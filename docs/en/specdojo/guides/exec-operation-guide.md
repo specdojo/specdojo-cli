@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 8b099dbd12833f53f8e8bf114360a982d19a2265eadddd457d579f4413694de1
-    date: "2026-12-25"
+    source_hash: 2baeae37cc0e1bb914b12b6cf2f8c4c392137e6d4a7c1ec31a8c2f00898177fb
+    date: "2026-12-26"
 ---
 
 # exec Operation Guide
@@ -75,7 +75,7 @@ See the [[specdojo:register-operation-guide|Register Operation Guide]] for opera
 
 Creating a weekly report or translating updated documents needs a new execution unit for each period or range of revisions, rather than re-executing the same completed Schedule task. Also, continuing to file the execution history of routine work in the register blurs its responsibility as a ledger of issues and decisions.
 
-For this reason, a Job is used as an origin of execution targets separate from Schedule/Register. A Job is a reusable work definition, and a job run is a one-time execution unit with its inputs determined; agent execution after plan generation shares the existing exec foundation. Use `exec run --job <job-id> --input key=value` for manual execution, and `action.kind: job` of a routine for scheduled starts. See [[sysd-job-execution|Job Execution Design]] for details.
+For this reason, a Job is used as an origin of execution targets separate from Schedule/Register. A Job is a reusable work definition, and a job run is a one-time execution unit with its inputs determined; agent execution after plan generation shares the existing exec foundation. Use `exec run --job <job-id> --input key=value` for manual execution, and `action.kind: job` of a routine for scheduled starts. See the [[specdojo:job-definition-standard|Job Definition Standard]] for how to write a definition, and “exec run --job” in the [[specdojo:command-reference-exec|CLI Command Reference (exec)]] for the behavior of the command.
 
 ### 1.3. Choosing by use case
 
@@ -103,7 +103,20 @@ When there are staged changes in the index of the root at the time of creating t
 
 Uncommitted changes to the sidecars of grade results, done criteria, and unfinished stages (`execution_path/grade/results/`, `criteria/`, `pipeline/`) are also included in the checkpoint. The worktree reads the evaluation results from before the branching and integrates the sidecars it updated. When the same sidecar is updated in the root after the branching, it stops the integration so as not to overwrite it with an old evaluation. Check the evaluation targets and contents of both sides, and then resume.
 
-The worktree integration of register and schedule does not include in the commit changes of the root that do not overlap the merge targets, and keeps their staged and unstaged contents. When running grade alongside a run and also recording the results and criteria, specify `grade run --commit`. When you do not want to write the grade results to the working tree, use `grade run --worktree` (or `run.grade_execution: worktree`), which evaluates in a dedicated worktree and merges once at the end. When evaluating multiple documents in a night queue, do not line up a stage per document; use one `grade run --worktree` with repeated `--path`. It does not make integration wait while the evaluation is running, and takes the same lifecycle slot as recording in the register and integration only for the section of reflecting and committing. When updates to the same sidecar overlap, the check above is necessary. See “grade” in the [[specdojo:command-reference-grade|CLI Command Reference (grade)]] for details.
+The worktree integration of register and schedule does not include in the commit changes of the root that do not overlap the merge targets, and keeps their staged and unstaged contents.
+
+When running grade alongside a run, choose from the following according to the situation.
+
+| Situation                                            | What to specify                                                                                                              |
+| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Also record the results and criteria                 | `grade run --commit`                                                                                                         |
+| Do not want to write the results to the working tree | `grade run --worktree` (or `run.grade_execution: worktree`). It evaluates in a dedicated worktree and merges once at the end |
+| Evaluate multiple documents in a night queue         | One `grade run --worktree` with repeated `--path`. Do not line up a stage per document                                       |
+
+- It does not make integration wait while the evaluation is running, and takes the same lifecycle slot as recording in the register and integration only for the section of reflecting and committing.
+- When updates to the same sidecar overlap, the check above is necessary.
+
+See “grade” in the [[specdojo:command-reference-grade|CLI Command Reference (grade)]] for details.
 
 The evaluation before the review of schedule starts `grade run` of the same package. It reuses the latest evaluation results, and for the evaluations needed, takes over the entity name and startup settings of the selected review agent. No development scripts need to be placed. On failure, it shows the target documents and reasons in the review plan, and the review decides on the freshness and usability of the evaluation results. In a project without `viewpoints_path`, it refers to the bundled `specdojo:pm-review-viewpoints`; if project-specific differences are needed, generate a template at the configured path with `config scaffold --viewpoints --project <id>`.
 
@@ -172,7 +185,7 @@ To investigate a timeout of parent validation, check `parent-validation-metrics.
 | `load`                                | PSI of CPU, memory, and I/O in Linux (`pressure`), `loadavg`, and memory and swap usage from `/proc/meminfo` (bytes). `avg10` and so on of PSI are ratios of waiting, and `total` is the accumulated waiting time (microseconds). Check the differences between start, end, and timeout                                                                                                                                                              |
 | `activity`                            | `scope: project-locks` is the number and PIDs of primary / join runs of the same project, and the child PIDs and worktree names of running executors. Reporters and finished executors are not counted. An execution without a shared lock counts only its own process as `scope: process`                                                                                                                                                           |
 
-The standard output and standard error of parent validation are written to a temporary file instead of a pipe, and read after the end. This is because the event loop of a `--parallel` runner stops during the preparation and integration of other tasks (such as `npm ci` and `specdojo build`), and with a pipe a validation with a lot of output would stop on writing (PJR-6690). The block reason of a timeout includes the elapsed time and stage, as in `validate-schema (timed out after 649s (stage: validate:schema:glossary))`, and `elapsed` and `stage` are also left in the failure log.
+The standard output and standard error of parent validation are written to a temporary file instead of a pipe, and read after the end. This is because the event loop of a `--parallel` runner stops during the preparation and integration of other tasks (such as `npm ci` and `specdojo build`), and with a pipe a validation with a lot of output would stop on writing. The block reason of a timeout includes the elapsed time and stage, as in `validate-schema (timed out after 649s (stage: validate:schema:glossary))`, and `elapsed` and `stage` are also left in the failure log.
 
 The Vitest configuration of this repository issues file start and end notifications only when `SPECDOJO_PARENT_VALIDATION_METRICS=1`, which parent validation passes. When validations in other repositories have no such notification, `active_test_files` is empty and the running files are not identified. Do not interpret the completed files shown in the recent output as running. There may also be no notification for a stop before the initialization of a test.
 
@@ -252,7 +265,7 @@ The executor and reporter of a parallel pipeline use a slot of `max_concurrency`
 
 ### 1.5. Storage granularity of execution events
 
-State events of a Schedule task are saved in `execution_path/exec/events/<task ID>/` as one JSON file per event. The file name is the UTC time and a random number to avoid collisions, and the actor and event type are held only in the content of the file. Reading processes such as `exec refresh` line up all events in chronological order and fold them to reconstruct the current state. The authoritative source for this storage norm is `scp-STA-001` in the [[sysd-cross-cutting-policy|SpecDojo System Design Cross-Cutting Policy]]. See the [[specdojo:record-event-versioning-guide|Record Event Versioning and Migration Guide]] for the format of events (`docs/specdojo/schemas/v1/exec-event.schema.yaml`), the rules for file names, how old formats are read, and the migration when raising the version.
+State events of a Schedule task are saved in `execution_path/exec/events/<task ID>/` as one JSON file per event. The file name is the UTC time and a random number to avoid collisions, and the actor and event type are held only in the content of the file. Reading processes such as `exec refresh` line up all events in chronological order and fold them to reconstruct the current state. See the [[specdojo:record-event-versioning-guide|Record Event Versioning and Migration Guide]] for the format of events (`docs/specdojo/schemas/v1/exec-event.schema.yaml`), the rules for file names, how old formats are read, and the migration when raising the version.
 
 The purpose of this granularity is not to increase the parallelism. There are the execution lock per project and the claim of tasks, so exclusion could be designed even with one file per task. The reason for keeping one JSON per event is to express a state change as the addition of a new file rather than a read-modify-write of an existing file, and to preserve the following.
 
@@ -294,7 +307,7 @@ With only `--agent`, there is no reporter; with `--agent` and `--reporter-by`, a
 
 Comparison records are consolidated in `execution_path/exec/trials/<item ID>/<comparison-id>/comparison.json`, and the record of each pair of executor and reporter is placed in `<trial-id>/` directly under it. `<comparison-id>` has the same form as a run ID, `<UTC>-<random number>` (e.g. `20261206T120332Z-314db765`); use this form also when specifying it with `--comparison`.
 
-Records in `exec/trials/<comparison-id>/trials/<trial-id>/` from before PJR-4N8Z can also be read with `status` and so on. Move them to the new location with the `trial-records` stage (`migrate-trial-records.js`) of the entry point for migrating records, `node node_modules/specdojo/dist/migrations/migrate-records.js --project <project-id>` (see “Migrating existing records” in the [[specdojo:plan-result-lifecycle-guide|plan/result Life Cycle Guide]] for the steps). Check the destination with `--dry-run`; the actual run moves them with `git mv` and goes as far as staging, without committing. A moved record leaves the old ID in `legacy_comparison_id`, and can be looked up also by passing the old ID to `--comparison`.
+Records in the old location `exec/trials/<comparison-id>/trials/<trial-id>/` can also be read with `status` and so on. Move them to the new location with the `trial-records` stage (`migrate-trial-records.js`) of the entry point for migrating records, `node node_modules/specdojo/dist/migrations/migrate-records.js --project <project-id>` (see “Migrating existing records” in the [[specdojo:plan-result-lifecycle-guide|plan/result Life Cycle Guide]] for the steps). Check the destination with `--dry-run`; the actual run moves them with `git mv` and goes as far as staging, without committing. A moved record leaves the old ID in `legacy_comparison_id`, and can be looked up also by passing the old ID to `--comparison`.
 
 #### 1.6.2. Recorded items and parent validation
 
@@ -367,7 +380,7 @@ For `fields=HEAD`, identify the contaminating commit and the HEAD before the cha
 | Remains `doing` after an interruption                                                                                         | `exec resume`                                    | Continues on the existing worktree                                                              |
 | `blocked` at the reporter of the pipeline                                                                                     | `exec resume --task <id>`                        | Resumes from the executor evidence                                                              |
 | Redoing from the executor a pipeline that is `blocked` at the reporter or integration stage, or `doing` after an interruption | `exec resume --task <id> --resume-from executor` | Takes over the existing worktree and changes, and re-executes executor → reporter → integration |
-| `blocked` at the integration stage of the pipeline                                                                            | `exec resume --task <id>`                        | Resumes only the integration (see “Executing and recovering the executor / reporter pipeline”)  |
+| `blocked` at the integration stage of the pipeline                                                                            | `exec resume --task <id>`                        | Resumes only the integration (see “Resuming only the integration stage”)                        |
 | Resolve the failure and continue the same attempt                                                                             | `exec unblock`                                   | `blocked -> doing`                                                                              |
 | Discard the attempt and start over from the beginning                                                                         | `exec release`                                   | `blocked -> todo`                                                                               |
 | Permanently cancel a task before it is started                                                                                | `exec cancel`                                    | `todo -> cancelled`                                                                             |
@@ -558,7 +571,16 @@ A run that has a checkpoint in the old location `<execution_path>/exec/evidence/
 | `reporter-attempt-<n>.stdout.log` / `reporter-attempt-<n>.stderr.log` | Raw output per format attempt of a failed reporter (confidential values are masked, each stream truncated at 64KiB)               |
 | `integrate.log`                                                       | Full stdout / stderr of commit / merge failures at the checkpoint and integration stages (confidential values are masked)         |
 
-Agent logs are a reference for humans to investigate and are not passed to the reporter. What the reporter receives is the plan, the list of changes in `evidence.json` excluding the records managed by the runner, and an output schema of only the text fields and the paths for matching. The changed paths, `outcome`, and `block_reason` of the result are generated mechanically by the runner from the evidence, and it is blocked if the validations of the executor or parent runner include failed / `not_run`. “Policy for passing evidence and logs” in the [[specdojo:exec-config-guide|exec Configuration Guide]] is the authoritative source for the judgment of `not_run`, `not_applicable`, and `requires_human` (when they are satisfied by the results of the parent runner, the conditions for establishing that a check does not apply, and appending to the handoff) and for the information passed to the reporter. The conditions of application by the kind of changed file follow the table of checks in the common conventions.
+The input to the reporter and how the result is made are as follows.
+
+- Input to the reporter: The plan, the list of changes in `evidence.json` excluding the records managed by the runner, and an output schema of only the text fields and the paths for matching. Agent logs are a reference for humans to investigate and are not passed to the reporter.
+- Mechanical generation of the result: The runner generates the changed paths, `outcome`, and `block_reason` from the evidence.
+- Condition for blocked: It is blocked if the validations of the executor or parent runner include failed / `not_run`.
+
+The details of the judgment follow the sources below.
+
+- Judgment of `not_run`, `not_applicable`, and `requires_human` (when they are satisfied by the results of the parent runner, the conditions for establishing that a check does not apply, and appending to the handoff) and the information passed to the reporter: “Policy for passing evidence and logs” in the [[specdojo:exec-config-guide|exec Configuration Guide]] is the authoritative source.
+- Conditions of application by the kind of changed file: They follow the table of checks in the common conventions.
 
 The runner renders the result from the output of a reporter that passed the format check, and before writing it, checks it with the same markdownlint rules as the check before integration (`Result Markdown notation violation before commit`). The rules are the markdownlint settings of the repository, or the SpecDojo defaults if there are none. If the repository has `packages/docs-lint` or the custom rules of an installed `@specdojo/docs-lint` (MD061 for Chinese character forms, MD062 for `{...}` at the end of a line, which the documentation site reads as attributes, and MD063 for tags that stop the build of the documentation site), they are also added, as in `lint:md`. If there is a violation, it shows the rendered line, rule, and content and has the reporter rewrite it. A rewrite is counted in the same quota as a re-execution for an output format error (at most 3 times); if it is not corrected by the limit, the reporter becomes `failed` and the violating lines and rules are left in the reason. In an environment without markdownlint, this check is omitted, as with the check before integration.
 
@@ -574,9 +596,7 @@ The failures by stage and the responses are as follows. `exec resume` and `exec 
 | Output format or notation error of the reporter | `failed` after re-executing the reporter at most 3 times              | Same as above (the executor is not re-executed)                                                                                          | Same as above (the executor is not re-executed)                                                                                                              |
 | Validation failure of the parent runner         | `source: runner` in the evidence is `failed`                          | Resolve the cause and resume the reporter with `exec resume --task <task-id>` (only parent validation is re-executed)                    | Resolve the cause and resume the reporter with `exec run --register <PJR-ID> --worktree --resume` (only parent validation is re-executed)                    |
 | Mechanical judgment of the evidence is blocked  | The result becomes `blocked` and the reason remains in `block_reason` | Read the reason, and have the executor fix a shortage on the deliverable side with `exec resume --task <task-id> --resume-from executor` | Read the reason, and have the executor fix a shortage on the deliverable side with `exec run --register <PJR-ID> --worktree --resume --resume-from executor` |
-| Failure of commit / merge / removal             | executor and reporter are `succeeded`, integration is `failed`        | Resume only the integration stage with `exec resume --task <task-id>`                                                                    | Resume only the integration stage with `exec run --register <PJR-ID> --worktree --resume`                                                                    |
-
-When the reason of an integration failure shows where a backup of staged changes (`staged.patch`) is, restore the backup before resuming. For the steps, see “When it stops because a backup of staged changes is left” in the [[specdojo:exec-worktree-guide|exec worktree Operation Guide]].
+| Failure of commit / merge / removal             | executor and reporter are `succeeded`, integration is `failed`        | `exec resume --task <task-id>` (see “Resuming only the integration stage”)                                                               | `exec run --register <PJR-ID> --worktree --resume` (see “Resuming only the integration stage”)                                                               |
 
 The display pages of YAML (`generated/<name>.md` at the same level) are not managed by git and are created when the worktree is prepared. Before parent validation, if there is a YAML newer than its page, or a changed YAML that has no page yet, the parent runner runs in the worktree the same generation as `specdojo build --only yaml-pages` to rebuild the pages. Both YAML changed by the executor and YAML merged from the integration destination at resumption are targets. In a run that does not change YAML, they are not rebuilt. When the rebuild fails, it records the changed YAML and the output of the generation as `failed` of `yaml-pages`, and treats it as a failure of parent validation. `lint-md-changed` and `lint-fm-changed` also include the display pages of changed YAML in the check. The pages do not go into the commit.
 
@@ -594,7 +614,23 @@ specdojo exec resume \
   --reporter-by <reporter-nickname>
 ```
 
-When it stopped at the commit, merge, or worktree removal after the executor and reporter succeeded, `exec resume --task <task-id>` resumes only the integration from the `integrate` stage of `pipeline-state.json`. Resuming the integration stage does not start an agent in either schedule or register, and integrates as is the deliverables and the filled-in result remaining in the worktree. When the previous merge has been completed, it does not merge the exec branch again, and only performs the remaining worktree removal and the recording of completion (for schedule, `exec complete` after checking the lifecycle diff left by the runner; for register, `register review`). When a normal execution succeeds, `integrate.status=succeeded` remains; when it fails, `failed` and `pipeline_state_ref` of the block event remain.
+#### 2.6.1. Resuming only the integration stage
+
+For a run that stopped at the commit, merge, or worktree removal after the executor and reporter succeeded, resume only the integration from the `integrate` stage of `pipeline-state.json`. The worktree is removed only when the integration is completed, so if a worktree with a succeeded reporter remains, the integration is unfinished.
+
+- Schedule task: `exec resume --task <task-id>`
+- Register item: `exec run --register <PJR-ID> --worktree --resume`
+
+When the reason of an integration failure shows where a backup of staged changes (`staged.patch`) is, restore the backup before resuming. For the steps, see “When it stops because a backup of staged changes is left” in the [[specdojo:exec-worktree-guide|exec worktree Operation Guide]].
+
+The behavior at the resumption is as follows.
+
+- Deliverables: It does not start an agent, and integrates as is the deliverables and the filled-in result remaining in the worktree.
+- When the previous merge has been completed: It does not merge the exec branch again, and only performs the remaining worktree removal and the recording of completion. The recording of completion is, for schedule, `exec complete` after checking the lifecycle diff left by the runner, and for register, `register review`.
+- With multiple repositories: It does not merge again a product already merged into the integration destination, and continues the integration from the repository that failed.
+- Merging the integration destination and validating again in register: It follows the order of the merge in “Resuming a register execution”.
+- Status of a register item: It returns to `in-progress` at the start of the resumption, and moves to `review` on success and to `waiting` on failure. Whether the retry succeeded remains in the status and events of the register.
+- Records of the integration stage: The start and failure are recorded in `integrate` of `pipeline-state.json`. When a normal execution succeeds, `integrate.status=succeeded` remains; when it fails, `failed` and `pipeline_state_ref` of the block event remain.
 
 ### 2.7. Review after register integration and automatic close
 
@@ -648,7 +684,7 @@ The stage to resume is decided automatically from `pipeline-state.json` of the l
 | --------------- | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
 | `executor`      | executor is `running` / `rate_limited` / `blocked`               | Re-executes with a new checkpoint, using the same plan/result and the existing worktree |
 | `reporter`      | executor is `succeeded`, reporter is unfinished                  | Starts only the reporter, and proceeds to integration after success                     |
-| `integrate`     | executor and reporter are `succeeded`, integration is unfinished | Performs only commit → merge → worktree removal                                         |
+| `integrate`     | executor and reporter are `succeeded`, integration is unfinished | Performs only the integration (see “Resuming only the integration stage”)               |
 
 To have the executor fix a failure of parent validation or integration, specify `--resume-from executor` for a run that stopped at the reporter stage, or a run that stopped at the integration stage (commit, check, and merge) with no repository integrated. The work in the worktree and the plan/result are kept, and the executor is re-executed with a new checkpoint. A normal `--resume` continues to resume from the stage that the state shows.
 
@@ -726,8 +762,6 @@ When `agent-config-write` or `agent-git-state-write` stopped the executor, the e
 
 The inputs for resuming the reporter stage are `pipeline-state.json` (the stage states and the plan / result references) and `evidence.json` (the changes, validation results, and final message of the executor). When `--reporter-by` is omitted, it takes over from the state the reporter agent used in that run. If the saved validations of the parent runner have failed or are missing, it re-executes them and updates the evidence, in the same way as Schedule execution. After the resumption succeeds, on the same path as a normal execution, it proceeds through filling in the result and updating its status, committing the deliverables, merging into the integration branch, and `register review`.
 
-Resuming the integration stage targets a run in which the commit, merge, or worktree removal failed after the executor and reporter succeeded. The worktree is removed only when the integration is completed, so the very fact that a worktree with a succeeded reporter remains means that the integration is unfinished. See the explanation of the integration stage in “Executing and recovering the executor / reporter pipeline” for the behavior of the resumption. At the start of the resumption the item returns to `in-progress`, and it moves to `review` on success and to `waiting` on failure, so whether the retry succeeded remains in the status and events of the register. The progress of the integration stage (start and failure) is also recorded in `integrate` of `pipeline-state.json`.
-
 When a change that is not to be committed, such as an addition that is not permitted, is found in the integration of register, it stops the commit and merge of the deliverables, sets the item to `waiting`, and keeps the worktree. It shows the number of uncommitted files, the paths of the first 3, and the location of `integrate.log` in the worktree in `block_reason`, and `uncommitted=<count>` in the final summary of the run. All the paths concerned remain in the log. Even when the deletion at the source of a move is permitted, the handling is the same if the destination is not permitted.
 
 When the change is necessary, such as a move to a new top-level directory, check the log and the diff, and after the approval of the user, commit in the kept worktree with the target paths specified explicitly. The following is an example of a move from `<source>` to `<destination>`. Replace `<worktree-path>` with the location shown when it stopped.
@@ -741,7 +775,7 @@ git -C <worktree-path> diff --cached --stat
 git -C <worktree-path> commit -m "Archive documents approved by user"
 ```
 
-After that, run the following from the worktree of the integration destination. It integrates the manual commit and the remaining deliverables without re-executing the executor and reporter. When they were unnecessary temporary files, remove only those in the worktree and then resume with the same command. Automatic permission of the new directory and discarding with `--force-restart` are not needed.
+After that, run the following from the worktree of the integration destination to resume only the integration stage and integrate the manual commit and the remaining deliverables. When they were unnecessary temporary files, remove only those in the worktree and then resume with the same command. Automatic permission of the new directory and discarding with `--force-restart` are not needed.
 
 ```bash
 specdojo exec run --project <project-id> --register <PJR-ID> --worktree --resume
@@ -749,7 +783,7 @@ specdojo exec run --project <project-id> --register <PJR-ID> --worktree --resume
 
 Even when the integration commit succeeds, if any of the files listed in commit-targets did not go into the commit, it stops the merge, sets the item to `waiting`, and keeps the worktree. The same applies when a commit hook (such as generation that rebuilds copies from the authoritative source) reverted the changes, all of them disappeared, and the commit became empty. It leaves in `block_reason` and `integrate.log` the files that did not go in and that a hook probably reverted them. A run whose commit-targets is empty (such as a run that only investigates) is success as before. When it stopped, the authoritative source must be fixed, not the copy, so do not resume only the integration stage; instruct the fix of the authoritative source with `--resume-note` and resume from the executor. If the authoritative source is a protected setting, a human or the orchestrator applies it to the authoritative source under approval.
 
-When `repos` is declared in a project of `specdojo.config.json`, the integration stage integrates the product repositories in the order of declaration and finally the project repository, and records the state per repository (`pending` / `merged` / `unchanged` / `failed`) in `integrate.repos` of `pipeline-state.json`. If it fails midway, the integrated repositories are left as they are, the item is returned to `waiting`, and the worktrees of all repositories are kept. In resuming the integration stage, it does not merge again a product already merged into the integration destination, and continues the integration from the repository that failed. See “Failure and resumption of integrating multiple repositories” in the [[specdojo:multi-repository-guide|Multi-Repository Operation Guide]] for details of the order of integration and partial states.
+When `repos` is declared in a project of `specdojo.config.json`, the integration stage integrates the product repositories in the order of declaration and finally the project repository, and records the state per repository (`pending` / `merged` / `unchanged` / `failed`) in `integrate.repos` of `pipeline-state.json`. If it fails midway, the integrated repositories are left as they are, the item is returned to `waiting`, and the worktrees of all repositories are kept. See “Resuming only the integration stage” for the behavior of the resumption, and “Failure and resumption of integrating multiple repositories” in the [[specdojo:multi-repository-guide|Multi-Repository Operation Guide]] for details of the order of integration and partial states.
 
 The target of the resumption is the latest by the creation date and time in the run ID, chosen from the run directories of the plan, result, and state records on the integration branch and in the worktree. Even when records of the latest run are missing, it does not go back to an older run. A pipeline that stopped at preparing the worktree redoes the preparation from the `prepare` stage with the same run ID, and proceeds to executor → parent validation → reporter → integration. For an old run without a state record of the preparation stage, it restores from the preparation only when the unfinished plan/result are both present and there are no execution records of the executor and reporter.
 
@@ -1025,7 +1059,7 @@ specdojo deliverable scaffold \
   --target-rulebook specdojo:tsd-rulebook
 ```
 
-`deliverable scaffold` can create a skeleton by specifying just one deliverable with `--target <doc-id>`. For a deliverable not in the catalog, add `--target-path` and `--target-rulebook` (PJR-S23T). Also, even for a rulebook without a template (declared `template: not-needed`) such as `specdojo:tsd-rulebook`, a skeleton of the minimum structure (frontmatter, headings, and `_TODO_` in the body) is generated. At that time, `type` in the skeleton frontmatter is set automatically to `deliverable_type` of the rulebook (`architecture` for a TSD; `project` if not declared), so it can pass the `frontmatter-deliverable-type` validation of `docs-lint` as is (PJR-YKYK).
+`deliverable scaffold` can create a skeleton by specifying just one deliverable with `--target <doc-id>`. For a deliverable not in the catalog, add `--target-path` and `--target-rulebook`. Also, even for a rulebook without a template (declared `template: not-needed`) such as `specdojo:tsd-rulebook`, a skeleton of the minimum structure (frontmatter, headings, and `_TODO_` in the body) is generated. At that time, `type` in the skeleton frontmatter is set automatically to `deliverable_type` of the rulebook (`architecture` for a TSD; `project` if not declared), so it can pass the `frontmatter-deliverable-type` validation of `docs-lint` as is.
 
 ```bash
 # 2. Fill in the context in the deliverable (or pass it with --input of the ticket)

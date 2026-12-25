@@ -73,7 +73,7 @@ register 実行は exec events を記録しないため、schedule の Ready・C
 
 週報作成や更新文書の翻訳は、完了済みの同一Schedule taskを再実行するのではなく、期間やrevision範囲ごとに新しい実行単位を生成する必要があります。また、定常作業の実行履歴をregisterへ起票し続けると、課題・判断の台帳という責務が曖昧になります。
 
-このため、Schedule/Registerとは別の実行対象の出どころとしてJobを使用します。Jobは再利用可能な作業定義、job runは入力を確定した1回限りの実行単位とし、plan生成後のagent実行は既存exec基盤を共用します。手動実行は`exec run --job <job-id> --input key=value`、定期起動はroutineの`action.kind: job`を使用します。詳細は[[sysd-job-execution|Job実行設計]]を参照してください。
+このため、Schedule/Registerとは別の実行対象の出どころとしてJobを使用します。Jobは再利用可能な作業定義、job runは入力を確定した1回限りの実行単位とし、plan生成後のagent実行は既存exec基盤を共用します。手動実行は`exec run --job <job-id> --input key=value`、定期起動はroutineの`action.kind: job`を使用します。定義の書き方は[[specdojo:job-definition-standard|Job 定義標準]]、コマンドの動きは[[specdojo:command-reference-exec|CLIコマンドリファレンス（exec）]]の「exec run --job」を参照してください。
 
 ### 1.3. ユースケース別の選び方
 
@@ -101,7 +101,20 @@ worktree の checkpoint 作成時に root の index に staged 変更がある�
 
 grade の結果・完了条件・未完了段のサイドカー（`execution_path/grade/results/`、`criteria/`、`pipeline/`）の未コミット変更も checkpoint に含めます。worktree は分岐前の評価結果を読み取り、更新したサイドカーを統合します。分岐後に root で同じサイドカーが更新された場合は、古い評価で上書きしないよう統合を止めます。両側の評価対象と内容を照合してから再開してください。
 
-register・schedule の worktree 統合は、merge 対象と重ならない root の変更を commit に含めず、stage 済み・未 stage の内容を保持します。run と並べて grade を流し、結果と criteria も記録する場合は `grade run --commit` を指定します。作業ツリーに grade の結果を書きたくない場合は `grade run --worktree`（または `run.grade_execution: worktree`）で、専用の worktree で評価して最後に 1 回で取り込みます。夜の列で複数の文書を評価するときは、文書ごとに段を並べず、`--path` を繰り返した 1 回の `grade run --worktree` にします。評価の実行中は統合を待たせず、反映と commit の区間だけ登録簿の記帳・統合と同じ lifecycle の枠を取ります。同じサイドカーの更新が重なる場合は、上記の照合が必要です。詳しくは [[specdojo:command-reference-grade|CLIコマンドリファレンス（grade）]] の「grade」を参照してください。
+register・schedule の worktree 統合は、merge 対象と重ならない root の変更を commit に含めず、stage 済み・未 stage の内容を保持します。
+
+run と並べて grade を流す場合は、状況に応じて次の指定を選びます。
+
+| 状況                           | 指定                                                                                                              |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| 結果と criteria も記録する     | `grade run --commit`                                                                                              |
+| 作業ツリーに結果を書きたくない | `grade run --worktree`（または `run.grade_execution: worktree`）。専用の worktree で評価して最後に 1 回で取り込む |
+| 夜の列で複数の文書を評価する   | `--path` を繰り返した 1 回の `grade run --worktree`。文書ごとに段を並べない                                       |
+
+- 評価の実行中は統合を待たせず、反映と commit の区間だけ登録簿の記帳・統合と同じ lifecycle の枠を取ります。
+- 同じサイドカーの更新が重なる場合は、上記の照合が必要です。
+
+詳しくは [[specdojo:command-reference-grade|CLIコマンドリファレンス（grade）]] の「grade」を参照してください。
 
 schedule の review 前の評価は、同じ package の `grade run` を起動します。最新の評価結果は再利用し、必要な評価では選択済み review agent の実体名と起動設定を引き継ぎます。開発用スクリプトの配置は不要です。失敗時は対象文書と理由を review plan に示し、review が評価結果の鮮度・利用可否を判断します。`viewpoints_path` がない project では同梱の `specdojo:pm-review-viewpoints` を参照し、固有の差分が必要なら設定したパスへ `config scaffold --viewpoints --project <id>` で雛形を生成します。
 
@@ -170,7 +183,7 @@ specdojo exec run --project <project-id> --register PJR-00QV --worktree --join
 | `load`                                | Linux の CPU・memory・I/O の PSI（`pressure`）、`loadavg`、`/proc/meminfo` 由来のメモリ・swap 使用量（bytes）。PSI の `avg10` などは待ちの割合、`total` は累積待ち時間（マイクロ秒）です。開始・終了・時間切れの差分で確認します                                                                                                      |
 | `activity`                            | `scope: project-locks` は同じ project の primary / join run の数と PID、および実行中 executor の子 PID・worktree 名。reporter と終了済み executor は数えません。共有ロックのない実行は `scope: process` として自プロセスだけを数えます                                                                                                |
 
-親検証の標準出力と標準エラーは pipe ではなく一時ファイルへ書かせ、終了後に読みます。`--parallel` の runner は他のタスクの準備・統合（`npm ci`・`specdojo build` など）の間 event loop が止まり、pipe では出力の多い検証が書き込みで止まるためです（PJR-6690）。時間切れの block 理由は `validate-schema (timed out after 649s (stage: validate:schema:glossary))` のように経過時間と段を含み、失敗ログにも `elapsed`・`stage` を残します。
+親検証の標準出力と標準エラーは pipe ではなく一時ファイルへ書かせ、終了後に読みます。`--parallel` の runner は他のタスクの準備・統合（`npm ci`・`specdojo build` など）の間 event loop が止まり、pipe では出力の多い検証が書き込みで止まるためです。時間切れの block 理由は `validate-schema (timed out after 649s (stage: validate:schema:glossary))` のように経過時間と段を含み、失敗ログにも `elapsed`・`stage` を残します。
 
 このリポジトリの Vitest 設定は、親検証が渡す `SPECDOJO_PARENT_VALIDATION_METRICS=1` のときだけファイル開始・終了通知を出します。他リポジトリの検証でこの通知がない場合、`active_test_files` は空で、実行ファイルは未特定です。直近の出力が示す完了済みファイルを実行中と解釈しないでください。テストの初期化前の停止も通知がない場合があります。
 
@@ -250,7 +263,7 @@ specdojo exec run \
 
 ### 1.5. 実行eventの保存粒度
 
-Schedule taskの状態eventは、`execution_path/exec/events/<task ID>/`へ1 event 1 JSONファイルで保存されます。ファイル名はUTC時刻と衝突回避用の乱数で、actorとevent種別はファイルの中身だけに持ちます。`exec refresh`などの読取処理は全eventを時系列に並べ、foldして現在状態を再構成します。この保存規範の正本は[[sysd-cross-cutting-policy|SpecDojo システム設計横断ルール]]の`scp-STA-001`です。イベントの形（`docs/specdojo/schemas/v1/exec-event.schema.yaml`）、ファイル名の規則、昔の形の読み替え、版を上げるときの移行は[[specdojo:record-event-versioning-guide|記録のイベントの版と移行ガイド]]を参照してください。
+Schedule taskの状態eventは、`execution_path/exec/events/<task ID>/`へ1 event 1 JSONファイルで保存されます。ファイル名はUTC時刻と衝突回避用の乱数で、actorとevent種別はファイルの中身だけに持ちます。`exec refresh`などの読取処理は全eventを時系列に並べ、foldして現在状態を再構成します。イベントの形（`docs/specdojo/schemas/v1/exec-event.schema.yaml`）、ファイル名の規則、昔の形の読み替え、版を上げるときの移行は[[specdojo:record-event-versioning-guide|記録のイベントの版と移行ガイド]]を参照してください。
 
 この粒度の目的は並列数を増やすことではありません。project単位の実行ロックとtaskのclaimがあるため、taskごとの1ファイルへ集約しても排他は設計できます。1 event 1 JSONを維持する理由は、状態変更を既存ファイルのread-modify-writeではなく新規ファイルの追加として表し、次を保つためです。
 
@@ -292,7 +305,7 @@ specdojo exec trial run \
 
 比較記録は`execution_path/exec/trials/<項目 ID>/<comparison-id>/comparison.json`へ集約し、executorとreporterの組ごとの記録をその直下の`<trial-id>/`へ置きます。`<comparison-id>`は run ID と同じ`<UTC>-<乱数>`の形（例: `20261206T120332Z-314db765`）で、`--comparison`で指定するときもこの形にします。
 
-PJR-4N8Z より前の`exec/trials/<comparison-id>/trials/<trial-id>/`の記録も、`status`などで読めます。新しい置き場へは、記録の移行の入口`node node_modules/specdojo/dist/migrations/migrate-records.js --project <project-id>`の`trial-records`段（`migrate-trial-records.js`）で移します（手順は[[specdojo:plan-result-lifecycle-guide|plan・result ライフサイクルガイド]]の「既存記録の移行」）。`--dry-run`で移す先を確かめ、本番は`git mv`で移して stage まで行い、commit はしません。移した記録は旧 ID を`legacy_comparison_id`に残し、`--comparison`に旧 ID を渡しても引けます。
+旧配置の`exec/trials/<comparison-id>/trials/<trial-id>/`の記録も、`status`などで読めます。新しい置き場へは、記録の移行の入口`node node_modules/specdojo/dist/migrations/migrate-records.js --project <project-id>`の`trial-records`段（`migrate-trial-records.js`）で移します（手順は[[specdojo:plan-result-lifecycle-guide|plan・result ライフサイクルガイド]]の「既存記録の移行」）。`--dry-run`で移す先を確かめ、本番は`git mv`で移して stage まで行い、commit はしません。移した記録は旧 ID を`legacy_comparison_id`に残し、`--comparison`に旧 ID を渡しても引けます。
 
 #### 1.6.2. 記録される項目と親検証
 
@@ -365,7 +378,7 @@ agent起動時はhook由来の`GIT_DIR`などを継承せず、各trialのcwdか
 | 中断で `doing` のまま                                                                   | `exec resume`                                    | 既存 worktree 上で継続                                             |
 | pipeline の reporter で `blocked`                                                       | `exec resume --task <id>`                        | executor evidence から再開                                         |
 | reporter・統合段で `blocked`、または中断で `doing` の pipeline を executor からやり直す | `exec resume --task <id> --resume-from executor` | 既存 worktree と変更を引き継ぎ、executor → reporter → 統合を再実行 |
-| pipeline の統合段で `blocked`                                                           | `exec resume --task <id>`                        | 統合だけ再開（「executor / reporter pipelineの実行と復旧」を参照） |
+| pipeline の統合段で `blocked`                                                           | `exec resume --task <id>`                        | 統合だけ再開（「統合段だけの再開」を参照）                         |
 | 障害を解消し同じ試行を続ける                                                            | `exec unblock`                                   | `blocked -> doing`                                                 |
 | 試行を破棄して最初からやり直す                                                          | `exec release`                                   | `blocked -> todo`                                                  |
 | 着手前のタスクを恒久的に中止する                                                        | `exec cancel`                                    | `todo -> cancelled`                                                |
@@ -556,7 +569,16 @@ specdojo exec run --project <project-id> --plan <execution_path>/runs/<出どこ
 | `reporter-attempt-<n>.stdout.log` / `reporter-attempt-<n>.stderr.log` | 失敗した reporter の形式試行別の生出力（秘匿値は伏せ字化、各ストリーム 64KiB で切り詰め）      |
 | `integrate.log`                                                       | checkpoint・統合段の commit / merge 失敗の stdout / stderr 全文（秘匿値は伏せ字化）            |
 
-agent ログは人が調査するための参照先で、reporter には渡りません。reporter が受け取るのは plan、runner 管理記録を除いた `evidence.json` の変更一覧、文章項目と対応づけ用パスだけの出力スキーマです。result の変更パス・`outcome`・`block_reason` は runner が evidence から機械生成し、executor または親 runner の検証に failed / `not_run` があれば blocked です。`not_run`・`not_applicable`・`requires_human` の判定（親 runner の結果で満たす場合、適用外と確定する条件、申し送りへの追記）と reporter に渡す情報は、[[specdojo:exec-config-guide|exec設定ガイド]] の「evidence とログの引き渡し方針」を正本とします。変更ファイルの種類による適用条件は共通規約の検査表に従います。
+reporter への入力と result の作り方は次のとおりです。
+
+- reporter への入力: plan、runner 管理記録を除いた `evidence.json` の変更一覧、文章項目と対応づけ用パスだけの出力スキーマです。agent ログは人が調査するための参照先で、reporter には渡りません。
+- result の機械生成: 変更パス・`outcome`・`block_reason` は、runner が evidence から生成します。
+- blocked の条件: executor または親 runner の検証に failed / `not_run` があれば blocked です。
+
+判定の詳細は次に従います。
+
+- `not_run`・`not_applicable`・`requires_human` の判定（親 runner の結果で満たす場合、適用外と確定する条件、申し送りへの追記）と reporter に渡す情報: [[specdojo:exec-config-guide|exec設定ガイド]] の「evidence とログの引き渡し方針」を正本とします。
+- 変更ファイルの種類による適用条件: 共通規約の検査表に従います。
 
 runner は、形式の検査を通った reporter の出力から result を描画し、書き込む前に統合の前の検査（`Result Markdown notation violation before commit`）と同じ markdownlint の規則で検査します。規則はリポジトリの markdownlint の設定、なければ SpecDojo の既定です。リポジトリに `packages/docs-lint` か、導入した `@specdojo/docs-lint` の独自の規則（中国語の字体の MD061、文書サイトが属性と読む行末の `{...}` の MD062、文書サイトの組み立てを止めるタグの MD063）があれば、`lint:md` と同じくそれも加えます。違反があれば、描画した行・規則・内容を示して reporter に書き直させます。書き直しは出力形式エラーの再実行と同じ枠（最大3回）で数え、上限まで直らなければ reporter を `failed` にし、違反の行と規則を理由に残します。markdownlint がない環境では、統合の前の検査と同じくこの検査を省きます。
 
@@ -572,9 +594,7 @@ stage 別の失敗と対応は次のとおりです。登録簿の項目では `
 | reporter の出力形式・記法エラー | reporter を最大3回再実行した後に `failed`              | 同上（executor は再実行されない）                                                                         | 同上（executor は再実行されない）                                                                                             |
 | 親 runner の検証失敗            | evidence の `source: runner` が `failed`               | 原因を解消し `exec resume --task <task-id>` で reporter を再開する（親検証だけ再実行される）              | 原因を解消し `exec run --register <PJR-ID> --worktree --resume` で reporter を再開する（親検証だけ再実行される）              |
 | evidence の機械判定が blocked   | result が `blocked` になり `block_reason` に理由が残る | 理由を読み、成果物側の不足は `exec resume --task <task-id> --resume-from executor` で executor に直させる | 理由を読み、成果物側の不足は `exec run --register <PJR-ID> --worktree --resume --resume-from executor` で executor に直させる |
-| commit / merge / 撤去の失敗     | executor・reporter が `succeeded`、統合が `failed`     | `exec resume --task <task-id>` で統合段だけ再開する                                                       | `exec run --register <PJR-ID> --worktree --resume` で統合段だけ再開する                                                       |
-
-統合の失敗の理由に stage の控え（`staged.patch`）の場所が出ているときは、再開の前に控えを戻します。手順は [[specdojo:exec-worktree-guide|exec worktree運用ガイド]] の「stage の控えが残って止まった場合」を参照してください。
+| commit / merge / 撤去の失敗     | executor・reporter が `succeeded`、統合が `failed`     | `exec resume --task <task-id>`（「統合段だけの再開」を参照）                                              | `exec run --register <PJR-ID> --worktree --resume`（「統合段だけの再開」を参照）                                              |
 
 YAML の表示のページ（同じ階層の `generated/<名前>.md`）は git の管理外で、worktree の準備のときに作られます。親 runner は親検証の前に、ページより新しい YAML、または変更した YAML でページがまだ無いものがあれば、worktree で `specdojo build --only yaml-pages` と同じ生成を流してページを作り直します。executor が変えた YAML も、再開で統合先から取り込んだ YAML も対象です。YAML を変えない run では作り直しません。作り直しが失敗した場合は、変えた YAML と生成の出力を `yaml-pages` の `failed` として記録し、親検証の失敗として扱います。`lint-md-changed`・`lint-fm-changed` は、変えた YAML の表示のページも検査の対象に含めます。ページは commit の対象に入りません。
 
@@ -592,7 +612,23 @@ specdojo exec resume \
   --reporter-by <reporter-nickname>
 ```
 
-executor と reporter が成功した後の commit・merge・worktree 撤去で止まった場合、`exec resume --task <task-id>` は `pipeline-state.json` の `integrate` 段から統合だけを再開します。統合段の再開は、schedule と register のどちらでも agent を起動せず、worktree に残っている成果物と記入済み result をそのまま統合します。前回の merge が完了している場合は exec branch を再 merge せず、残りの worktree 撤去と完了の記録（schedule は runner が残した lifecycle 差分を確認したうえで `exec complete`、register は `register review`）だけを行います。通常実行の成功時は `integrate.status=succeeded`、失敗時は `failed` と block event の `pipeline_state_ref` が残ります。
+#### 2.6.1. 統合段だけの再開
+
+executor と reporter が成功した後の commit・merge・worktree 撤去で止まった run は、`pipeline-state.json` の `integrate` 段から統合だけを再開します。worktree は統合が完了したときにだけ撤去されるため、reporter 成功済みの worktree が残っていれば統合は未完了です。
+
+- schedule のタスク: `exec resume --task <task-id>`
+- register の項目: `exec run --register <PJR-ID> --worktree --resume`
+
+統合の失敗の理由に stage の控え（`staged.patch`）の場所が出ているときは、再開の前に控えを戻します。手順は [[specdojo:exec-worktree-guide|exec worktree運用ガイド]] の「stage の控えが残って止まった場合」を参照してください。
+
+再開したときの動作は次のとおりです。
+
+- 成果物: agent を起動せず、worktree に残っている成果物と記入済み result をそのまま統合します。
+- 前回の merge が完了している場合: exec branch を再 merge せず、残りの worktree 撤去と完了の記録だけを行います。完了の記録は、schedule では runner が残した lifecycle 差分を確認したうえでの `exec complete`、register では `register review` です。
+- 複数リポジトリの場合: 統合先へ取り込み済みのプロダクトを merge し直さず、失敗したリポジトリから統合を続けます。
+- register の統合先の取り込みと再検証: 「register実行の再開」の取り込みの順に従います。
+- register の項目の状態: 再開の開始時に `in-progress` へ戻り、成功なら `review`、失敗なら `waiting` へ遷移します。再試行の成否は登録簿の状態とイベントに残ります。
+- 統合段の記録: 開始と失敗を `pipeline-state.json` の `integrate` に記録します。通常実行の成功時は `integrate.status=succeeded`、失敗時は `failed` と block event の `pipeline_state_ref` が残ります。
 
 ### 2.7. register統合後のreviewと自動close
 
@@ -646,7 +682,7 @@ specdojo exec run \
 | ----------- | -------------------------------------------------- | ------------------------------------------------------------------- |
 | `executor`  | executor が `running` / `rate_limited` / `blocked` | 同じ plan/result と既存 worktree を使い、新しい checkpoint で再実行 |
 | `reporter`  | executor が `succeeded`、reporter が未完了         | reporter だけを起動し、成功後に統合まで進む                         |
-| `integrate` | executor と reporter が `succeeded`、統合が未完了  | commit → merge → worktree 撤去だけ行う                              |
+| `integrate` | executor と reporter が `succeeded`、統合が未完了  | 統合だけ行う（「統合段だけの再開」を参照）                          |
 
 親検証や統合の失敗を executor に直させる場合は、reporter 段で止まった run、または統合段（commit・検査・merge）で止まってどのリポジトリも統合していない run に `--resume-from executor` を指定します。worktree の成果と plan/result は保持され、executor を新しい checkpoint で再実行します。通常の `--resume` は引き続き state が示す段から再開します。
 
@@ -724,8 +760,6 @@ runner は次のように検査します。
 
 reporter 段の再開の入力は、`pipeline-state.json`（stage 状態と plan / result の参照）と `evidence.json`（executor の変更・検証結果・最終メッセージ）です。`--reporter-by` を省略した場合は、その run で使った reporter agent を state から引き継ぎます。保存済みの親 runner 検証が失敗しているか不足していれば、Schedule 実行と同様に再実行して evidence を更新します。再開が成功した後は通常実行と同じ経路で、result の記入と status 更新、成果物の commit、統合ブランチへの merge、`register review` までを行います。
 
-統合段の再開は、executor と reporter が成功したまま commit・merge・worktree 撤去のいずれかが失敗した run が対象です。worktree は統合が完了したときにだけ撤去されるため、reporter 成功済みの worktree が残っていること自体が統合の未完了を意味します。再開の動作は「executor / reporter pipelineの実行と復旧」の統合段の説明を参照してください。再開の開始時に項目は `in-progress` へ戻り、成功なら `review`、失敗なら `waiting` へ遷移するため、再試行の成否は登録簿の状態とイベントに残ります。統合段の進捗（開始と失敗）は `pipeline-state.json` の `integrate` にも記録します。
-
 register の統合で許可外の追加など commit 対象外の変更が見つかると、成果物の commit・merge を止め、項目を `waiting` にして worktree を保持します。`block_reason` に未 commit の件数・先頭3件のパス・worktree 内の `integrate.log` の場所、run の最後の要約に `uncommitted=<件数>` を表示します。ログには全対象パスが残ります。移動元の削除が許可内でも、移動先が許可外なら同じ扱いです。
 
 新しい最上位ディレクトリへの移動など必要な変更の場合は、ログと差分を確認し、利用者の承認後に保持した worktree で対象パスを明示して commit します。次は `<移動元>` から `<移動先>` への移動の例です。`<worktree-path>` は停止時に表示された場所に置き換えます。
@@ -739,7 +773,7 @@ git -C <worktree-path> diff --cached --stat
 git -C <worktree-path> commit -m "Archive documents approved by user"
 ```
 
-その後、統合先の worktree から次を実行します。executor と reporter を再実行せず、手動 commit と残りの成果物を統合します。不要な一時ファイルだった場合は worktree 内で対象だけを除去してから同じコマンドで再開します。新しいディレクトリの自動許可や `--force-restart` による破棄は必要ありません。
+その後、統合先の worktree から次を実行して統合段だけを再開し、手動 commit と残りの成果物を統合します。不要な一時ファイルだった場合は worktree 内で対象だけを除去してから同じコマンドで再開します。新しいディレクトリの自動許可や `--force-restart` による破棄は必要ありません。
 
 ```bash
 specdojo exec run --project <project-id> --register <PJR-ID> --worktree --resume
@@ -747,7 +781,7 @@ specdojo exec run --project <project-id> --register <PJR-ID> --worktree --resume
 
 統合の commit が成功しても、commit-targets に挙げたファイルのうち commit に入らなかったものがあれば、merge を止めて項目を `waiting` にし、worktree を保持します。commit の hook（正本から写しを作り直す生成など）が変更を戻した場合で、変更が全部消えて commit が空になったときも同じです。`block_reason` と `integrate.log` に、入らなかったファイルと hook が戻した見込みであることを残します。commit-targets が空の run（調べるだけの run など）は、これまでどおり success です。止まったときは写しではなく正本を直す必要があるため、統合段だけの再開ではなく、`--resume-note` で正本の直しを指示して executor から再開します。正本が保護された設定なら、人または orchestrator が承認のもとで正本へ当てます。
 
-`specdojo.config.json` の project に `repos` を宣言している場合、統合段は宣言順のプロダクトリポジトリ、最後にプロジェクトリポジトリの順で統合し、リポジトリ別の状態（`pending` / `merged` / `unchanged` / `failed`）を `pipeline-state.json` の `integrate.repos` に記録します。途中で失敗すると、統合済みのリポジトリはそのまま残し、項目を `waiting` へ戻して全リポジトリの worktree を保持します。統合段の再開では、統合先へ取り込み済みのプロダクトを merge し直さず、失敗したリポジトリから統合を続けます。統合の順序と部分状態の詳細は [[specdojo:multi-repository-guide|複数リポジトリの運用ガイド]] の「複数リポジトリの統合の失敗と再開」を参照してください。
+`specdojo.config.json` の project に `repos` を宣言している場合、統合段は宣言順のプロダクトリポジトリ、最後にプロジェクトリポジトリの順で統合し、リポジトリ別の状態（`pending` / `merged` / `unchanged` / `failed`）を `pipeline-state.json` の `integrate.repos` に記録します。途中で失敗すると、統合済みのリポジトリはそのまま残し、項目を `waiting` へ戻して全リポジトリの worktree を保持します。再開の動作は「統合段だけの再開」を、統合の順序と部分状態の詳細は [[specdojo:multi-repository-guide|複数リポジトリの運用ガイド]] の「複数リポジトリの統合の失敗と再開」を参照してください。
 
 再開対象は、統合ブランチと worktree にある plan・result・状態記録の run ディレクトリから、run ID の作成日時で最新のものを選びます。最新 run の記録が欠けていても、古い run へは遡りません。worktree の用意で止まった pipeline は `prepare` 段から同じ run ID で準備をやり直し、executor → 親検証 → reporter → 統合へ進みます。準備段の状態記録がない旧 run では、未完了の plan/result が揃い、executor・reporter の実行記録がない場合だけ準備から復元します。
 
@@ -1023,7 +1057,7 @@ specdojo deliverable scaffold \
   --target-rulebook specdojo:tsd-rulebook
 ```
 
-`deliverable scaffold` は `--target <doc-id>` で成果物を 1 つだけ指定して雛形を作成できます。カタログにない成果物は、`--target-path` と `--target-rulebook` を添えて作成します（PJR-S23T）。また、`specdojo:tsd-rulebook` のように template を持たない（`template: not-needed` と宣言された）rulebook であっても、最小構成の雛形（frontmatter、見出し、本文の `_TODO_`）が生成されます。その際、雛形 frontmatter の `type` は rulebook の `deliverable_type`（TSD の場合は `architecture`）が自動設定されるため（未宣言なら `project`）、`docs-lint` の `frontmatter-deliverable-type` 検証をそのまま通過できます（PJR-YKYK）。
+`deliverable scaffold` は `--target <doc-id>` で成果物を 1 つだけ指定して雛形を作成できます。カタログにない成果物は、`--target-path` と `--target-rulebook` を添えて作成します。また、`specdojo:tsd-rulebook` のように template を持たない（`template: not-needed` と宣言された）rulebook であっても、最小構成の雛形（frontmatter、見出し、本文の `_TODO_`）が生成されます。その際、雛形 frontmatter の `type` は rulebook の `deliverable_type`（TSD の場合は `architecture`）が自動設定されるため（未宣言なら `project`）、`docs-lint` の `frontmatter-deliverable-type` 検証をそのまま通過できます。
 
 ```bash
 # 2. 成果物に文脈を記入する（または個票の --input で渡す）
