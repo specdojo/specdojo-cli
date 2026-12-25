@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import { Command } from "commander";
 import { registerGitCommand } from "../../../src/commands/git.js";
 import {
+  agentGitRefusal,
   commitPathspecs,
   gitExecutionPath,
   inspectGitArguments,
@@ -13,6 +14,7 @@ import {
   unlockedGitWarning,
 } from "../../../src/git/git.js";
 import { registerLifecyclePoolPath } from "../../../src/register/lifecycle-lock.js";
+import { AGENT_ROLE_ENV } from "../../../src/shared/agent-role.js";
 import {
   acquirePoolSlot,
   CrossProcessMutex,
@@ -166,6 +168,95 @@ describe("Git remote-write guard", () => {
       }
     },
   );
+});
+
+describe("Git agent role guard (PJR-0ETK)", () => {
+  const refusedArguments = [
+    ["commit", "-m", "subject"],
+    ["add", "docs/"],
+    ["reset", "--hard"],
+    ["config", "user.name", "agent"],
+    ["branch", "-D", "develop"],
+    ["checkout", "develop"],
+    ["merge", "develop"],
+    ["stash"],
+    ["worktree", "add", "../other"],
+    ["update-ref", "HEAD", "HEAD~1"],
+    ["-C", "../other-repo", "status"],
+    ["-C../other-repo", "log"],
+    ["-c", "core.pager=sh", "log"],
+    ["--config-env=core.pager=PAGER", "log"],
+    ["--git-dir=../other-repo/.git", "status"],
+    ["--work-tree", "../other-repo", "status"],
+    ["--namespace=other", "log"],
+    ["diff", "--output=patch.diff"],
+    ["log", "--output", "log.txt"],
+    ["grep", "-Osh", "pattern"],
+    ["grep", "--open-files-in-pager=sh", "pattern"],
+  ];
+
+  it.each(refusedArguments.map((args) => [args.join(" "), args] as const))(
+    "refuses %s for an agent before starting any Git process",
+    async (_label, args) => {
+      vi.stubEnv(AGENT_ROLE_ENV, "executor");
+      const unexpectedGit = () => {
+        throw new Error("Git must not start");
+      };
+      const spawn = vi.spyOn(childProcess, "spawn").mockImplementation(unexpectedGit);
+      const spawnSync = vi.spyOn(childProcess, "spawnSync").mockImplementation(unexpectedGit);
+      try {
+        // 拒む文は理由（agent の環境であること）と、runner が commit することを伝える。
+        await expect(runSerializedGit(args, { project: "p" })).rejects.toThrow(
+          /during executor\/reporter execution \(SPECDOJO_AGENT_ROLE is set\).*The runner commits/u,
+        );
+        expect(spawn).not.toHaveBeenCalled();
+        expect(spawnSync).not.toHaveBeenCalled();
+      } finally {
+        vi.restoreAllMocks();
+        vi.unstubAllEnvs();
+      }
+    },
+  );
+
+  it.each([
+    ["status", "--short"],
+    ["log", "--oneline", "-5"],
+    ["diff", "HEAD", "--", "--output=name-of-a-file"],
+    ["show", "HEAD:README.md"],
+    ["--no-pager", "blame", "README.md"],
+    ["rev-parse", "HEAD"],
+    ["ls-files"],
+    ["grep", "-n", "pattern"],
+    ["--version"],
+  ])("lets an agent read with %s", (...args) => {
+    expect(agentGitRefusal(args)).toBeUndefined();
+  });
+
+  it("runs a read for an agent and keeps a person's write unchanged", async () => {
+    const root = mkdtempSync(join(tmpdir(), "specdojo-git-agent-"));
+    const git = (...args: string[]): void => {
+      childProcess.execFileSync("git", args, { cwd: root, env: gitEnvironment(), stdio: "ignore" });
+    };
+    try {
+      git("init", "-q");
+      vi.stubEnv(AGENT_ROLE_ENV, "reporter");
+      const spawn = vi.spyOn(childProcess, "spawn");
+      expect(await runSerializedGit(["rev-parse", "--git-dir"], { cwd: root })).toBe(0);
+      expect(spawn).toHaveBeenCalledTimes(1);
+
+      // 目印が無い人・オーケストレーターの呼び出しは、これまでどおり引数の検査まで進む。
+      vi.unstubAllEnvs();
+      vi.stubEnv(AGENT_ROLE_ENV, undefined);
+      expect(inspectGitArguments(["-C", root, "commit", "-m", "subject"]).needsLock).toBe(true);
+      await expect(runSerializedGit(["commit", "-m", "subject"], { cwd: root })).rejects.toThrow(
+        "No config found",
+      );
+    } finally {
+      vi.restoreAllMocks();
+      vi.unstubAllEnvs();
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
 });
 
 describe("Git lifecycle context", () => {

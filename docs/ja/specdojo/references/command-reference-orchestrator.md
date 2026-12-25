@@ -467,6 +467,8 @@ specdojo git -- status --short
 
 この拒否はコマンドの入口に対する制限です。許可した commit などから起動する hook、pager、外部 diff、通信 helper などの設定されたプログラムは隔離しません。それらの設定・実行権限は別途管理してください。
 
+exec と trial の executor・reporter の環境（`SPECDOJO_AGENT_ROLE` がある環境）では、`status`・`log`・`diff`・`show`・`grep`・`blame` などの読み取りだけを通します。commit・add・reset・config・branch などの書き込みができるコマンド、別の場所や設定を指す `-C`・`-c`・`--config-env`・`--git-dir`・`--work-tree`・`--namespace`・`--bare`、ファイルへ書き出す `--output`、任意のコマンドを起動する `grep -O` は、Git を起動する前に拒否します。commit は agent の終了後に runner が行います。ほかのコマンドの扱いは「executor・reporter の環境で通すコマンド」を参照してください。
+
 `specdojo git --all-projects --warn-unlocked` は、設定の `projects` 全件の実行中の run を調べます。`external_projects` と `SPECDOJO_PROJECT` による絞り込みは適用せず、`--project` との併用はできません。`--all-projects` は警告チェック専用です。
 
 `specdojo git --project <id> --warn-unlocked` は pre-commit 用の警告チェックです。選択 project の primary / join run が実行中で、Git に渡された token が有効な lifecycle ロックと一致しない場合に警告します。commit は止めません。runner と `specdojo git` は保持中の token を Git 子プロセスへ渡すため警告対象になりません。新規の lefthook scaffold はこのチェックを含みます。既存リポジトリでは pre-commit への追加が必要です。生の Git コマンドや別 project のロックとは直列化されません。
@@ -500,6 +502,28 @@ specdojo guarded-push --project prj-0001 --repo core --branch site/next --dry-ru
 検査から Git と hook の終了まで、`specdojo git`・runner と同じ project の `exec-lifecycle` ロックを保持します。exec と trial の executor・reporter には起動時に `SPECDOJO_AGENT_ROLE` を渡し、この変数が存在する呼び出しは Git 起動前に拒否します。環境変数を消す操作や改変した CLI まで隔離する仕組みではないため、executor の権限設定でもこの入口を拒否する必要があります。hook・通信 helper などの設定されたプログラムは信頼する境界に含まれます。
 
 CLI は人の承認を代行しません。オーケストレーターでは、[[specdojo:orchestrator-operation-guide|オーケストレーター運用ガイド]] のとおり入口だけを毎回の承認対象にし、`git push` の deny を維持します。既存設定と指示の更新が承認・反映されるまでは、従来の push 禁止を維持してください。
+
+### 3.3. executor・reporter の環境で通すコマンド
+
+runner は exec と trial の executor・reporter を起動するときに `SPECDOJO_AGENT_ROLE` を渡します。この変数がある環境では、CLI は次の一覧にあるコマンドだけを通し、ほかのコマンドは処理を始める前に終了コード 1 で拒否します。拒否する文には、agent の環境であることと、commit・状態遷移・push は agent の終了後に runner が行うことを書きます。変数が無い人とオーケストレーターの操作は変わりません。
+
+- `exec`: `validate`（`--commit` を除く）・`status`・`slots`・`refresh`・`queue status`・`worktree status`・`trial status`
+- `register`: `build`・`history`・`branch-guard`・`branch-check`
+- `catalog`: `validate`・`build`・`plan validate`
+- `index`: `build`・`kata-column`・`lookup`・`replace`・`history`・`stale-translations`
+- `trace`: `specs`・`stale`・`touched`
+- `test-docs`: `generate`（`--commit` を除く）・`collect`・`stamp`
+- `grade`: `list`・`validate`・`result`
+- `kata`: `list`・`show`・`status`
+- `routine`: `validate`・`list`・`status`
+- `job`: `validate`・`list`・`checkpoint show`
+- `orchestrator`: `brief`・`watch-status`
+- `coordinator`: `collect`・`dashboard`
+- そのほか: `build`・`yaml-pages build`・`dashboard build`・`where`・`doctor`・`config show`・`project list`・`notice list`・`agent launch`・`git`（読み取りだけ。「git」を参照）
+
+通すのは、読み取りと検査、plan の共通規約が executor に流させる生成物の作り直し（`catalog build`・`register build`・`exec refresh`・`index build`）、runner が agent を起動する経路（`agent launch`）です。登録簿の起票と状態遷移、exec の実行と記帳、設定の書き出し、push などは、`--dry-run` を付けても拒否します。一覧に無いコマンドは拒否するため、新しいコマンドは一覧（`src/shared/agent-role.ts`）へ足すまで agent からは使えません。
+
+これは誤った呼び出しを止める入口の制限で、認証ではありません。環境変数を消す操作、改変した CLI、`specdojo` を通さない Git までは隔離しないため、agent の権限設定と、runner による Git の状態と保護された設定の検査を併せて使います。
 
 ## 4. 関連ガイド
 
