@@ -11,6 +11,13 @@ import {
 } from "../evidence.js";
 import { runPostIntegration } from "../post-integration.js";
 import { reviewTaskBlockReason } from "../review-completion.js";
+import {
+  changedReviewSubjectReason,
+  changedReviewSubjects,
+  recordChangedDuringReview,
+  withWorktreeReviewSubjects,
+  type ReviewSubjectHash,
+} from "../review-subject.js";
 import { limitEventMeta, type AgentLimitSignal } from "../limit.js";
 import {
   clearRepoIntegrations,
@@ -151,8 +158,21 @@ export async function runPreparedTask(
   let pipelineStateRef: string | undefined;
   let resumeReporter = false;
   let resumeIntegration = false;
+  let reviewSubjects: ReviewSubjectHash[] | undefined;
+  let recordedReviewSubjects: ReviewSubjectHash[] | undefined;
+  let reviewSubjectChanged = false;
+  const worktreeExecutionPath = pathInsideWorktree(repoRoot, prepared.worktree.path, executionPath);
+  const startReviewSubjects = (): ReviewSubjectHash[] | undefined =>
+    prepared.reviewSubjects &&
+    withWorktreeReviewSubjects(
+      prepared.reviewSubjects,
+      prepared.worktree.path,
+      { projectId, executionPath: worktreeExecutionPath },
+      recordedReviewSubjects,
+    );
 
   if (!prepared.pipelineRunId) {
+    reviewSubjects = startReviewSubjects();
     process.stdout.write(`  Running: ${prepared.agentCandidates[0]?.command ?? ""}\n`);
     const outcome = await runWithRetry(
       prepared.agentCandidates,
@@ -186,6 +206,7 @@ export async function runPreparedTask(
       taskId: prepared.task.id,
     });
     if (checkpoint) {
+      recordedReviewSubjects = checkpoint.state.review_subjects;
       pipelineState = checkpoint.state;
       pipelineStatePath = checkpoint.statePath;
       pipelineStateRef = prepared.pipelineStateRef;
@@ -269,6 +290,18 @@ export async function runPreparedTask(
     pipelineStatePath = location.path;
     pipelineStateRef = location.ref;
     writePipelineState(pipelineStatePath, pipelineState);
+  }
+
+  // A resumed reporter or integration completes the review that an earlier process started.
+  if (prepared.pipelineRunId) {
+    reviewSubjects =
+      resumeReporter || resumeIntegration
+        ? (recordedReviewSubjects ?? startReviewSubjects())
+        : startReviewSubjects();
+    if (reviewSubjects && pipelineState && pipelineStatePath) {
+      pipelineState = { ...pipelineState, review_subjects: reviewSubjects };
+      writePipelineState(pipelineStatePath, pipelineState);
+    }
   }
 
   if (
@@ -659,6 +692,37 @@ export async function runPreparedTask(
       executionPath,
       ...(catalogPath ? { catalogPath } : {}),
     };
+    if (result === "success" && worktreeResultPath && reviewSubjects?.length) {
+      // Once the branch is merged, its worktrees may already be partly removed.
+      const alreadyIntegrated =
+        resumeIntegration &&
+        isExecBranchMergedIntoCurrent({ context, worktree: prepared.worktree });
+      const worktreeCheckout = {
+        rootDir: prepared.worktree.path,
+        executionPath: worktreeExecutionPath,
+      };
+      const changes = changedReviewSubjects(
+        reviewSubjects,
+        {
+          integration: { rootDir: repoRoot, executionPath },
+          ...(alreadyIntegrated ? {} : { worktree: worktreeCheckout }),
+        },
+        projectId,
+      );
+      if (changes.length > 0) {
+        const reason = changedReviewSubjectReason(
+          changes,
+          `release the claim with \`specdojo exec release --task ${prepared.task.id} ` +
+            `--by ${prepared.claimActor}\` and run the review again from the start`,
+        );
+        recordChangedDuringReview(worktreeResultPath, reason);
+        reviewSubjectChanged = true;
+        result = "failure";
+        pipelineBlockReason = reason;
+        stderr = reason;
+        process.stdout.write(`  Review not completed: ${reason}\n`);
+      }
+    }
     const downgraded = downgradeUnfilledResult(
       result,
       worktreeResultPath,
@@ -883,7 +947,8 @@ export async function runPreparedTask(
       spawnBlock(projectId, prepared.task.id, prepared.claimActor, blockReason, {
         limit_deferred: "false",
         ...stageActorMeta(prepared.claimActor, failedStageActor()),
-        ...(prepared.pipelineRunId
+        // The exec branch holds the content reviewed before, so no stage of this run can be resumed.
+        ...(prepared.pipelineRunId && !reviewSubjectChanged
           ? pipelineRecoveryMeta({
               stage: pipelineFailureStage,
               evidenceRef: executorEvidenceRef,

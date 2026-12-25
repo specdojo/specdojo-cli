@@ -112,6 +112,13 @@ describe("pipeline state", () => {
       },
       "2026-08-10T07:01:00Z",
     );
+    state = {
+      ...state,
+      review_subjects: [
+        { path: "docs/a.md", integration: "a".repeat(64), worktree: "b".repeat(64) },
+        { path: "app1:docs/b.md", integration: null },
+      ],
+    };
     writePipelineState(location.path, state);
 
     expect(location.ref).toBe("execution/runs/schedule/T-TEST-doc-010/run-1/pipeline-state.json");
