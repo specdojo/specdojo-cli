@@ -212,3 +212,33 @@ terms:
     notes: CLI のコマンド名は `register` のままとする。訳文では、動詞は record in the register とする。record-keeping は使わず、コマンドの `register update` と紛れるため register update とも訳さない。
     relatedTerms: [tm-register, tm-filing]
     source: "[[specdojo:specdojo-overview-guide|SpecDojo概要ガイド]]、[[prj-0001:pjr-s64h-glossary-kicho-kihyo|記帳と起票の用語定義]]"
+  - id: tm-common-comprehension-debt
+    term: 理解の負債
+    englishName: comprehension debt
+    definition: つくったものや決めたことの背景・意図・前提を十分に共有・記録・更新しないことで、将来の理解・変更・引き継ぎに余計な労力が要る状態。
+    notes: SpecDojo が解く中心の課題である。文書の不足ではなく、判断の経緯と成果物のつながりが失われることを問題とする。
+    relatedTerms: [tm-common-continuous-specification-engineering, tm-kata, tm-register]
+    source: "[[specdojo:specdojo-philosophy|SpecDojo の考え方]] の「理解の負債とは」、[[specdojo:specdojo-overview-guide|SpecDojo概要ガイド]]"
+  - id: tm-common-continuous-specification-engineering
+    term: 継続的仕様工学
+    englishName: Continuous Specification Engineering
+    aliases: [CSpE]
+    definition: プロダクトの構築と運用に必要な要求・要件・仕様・設計を、相互に参照できる成果物の体系として整え、判断とその理由を記録し、型に沿って作成して評定で品質を確かめ、運用の間も変更に合わせて保ち続ける分野。
+    notes: 正式名称は英語で、継続的仕様工学はその日本語名、CSpE は正式な略称である。日本語の文書の初出では「継続的仕様工学（Continuous Specification Engineering; CSpE）」、訳文の初出では Continuous Specification Engineering (CSpE) と書き、2 回目以降は CSpE と書く。
+    relatedTerms: [tm-common-spec-do, tm-common-dojo, tm-common-comprehension-debt]
+    source: "[[specdojo:specdojo-philosophy|SpecDojo の考え方]] の「分野: 継続的仕様工学」、[[specdojo:specdojo-overview-guide|SpecDojo概要ガイド]]"
+  - id: tm-common-dojo
+    term: 道場
+    englishName: dojo
+    definition: 技能を身につける道場になぞらえた、継続的仕様工学を実践し稽古する場としての SpecDojo の呼び方。
+    notes: 型（Kata）・技（Waza）・流（Ryu）の関係を説明するメタファーの元でもある。技と流は [[gl-kata|用語集（型の記述）]] に定める。
+    relatedTerms: [tm-common-continuous-specification-engineering, tm-common-spec-do, tm-kata]
+    source: "[[specdojo:specdojo-philosophy|SpecDojo の考え方]] の「分野: 継続的仕様工学」「道場のメタファー: Kata・Waza・Ryu」、[[specdojo:specdojo-overview-guide|SpecDojo概要ガイド]]"
+  - id: tm-common-spec-do
+    term: Spec道
+    englishName: Spec-Dō
+    aliases: [仕様道, Spec道（仕様道）]
+    definition: 継続的仕様工学の愛称。
+    notes: 日本語の文書では Spec道 のまま書く。訳文では、文書の初出で Spec-Dō (the way of specification) のように意味を補う。
+    relatedTerms: [tm-common-continuous-specification-engineering, tm-common-dojo]
+    source: "[[specdojo:specdojo-philosophy|SpecDojo の考え方]] の「分野: 継続的仕様工学」、[[specdojo:specdojo-overview-guide|SpecDojo概要ガイド]]"

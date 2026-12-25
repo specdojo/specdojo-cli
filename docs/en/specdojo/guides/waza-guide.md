@@ -47,7 +47,7 @@ Use `specdojo where <kind> --project <id>` to check a storage path. See `Checkin
 
 ### 1.1. Names of Waza
 
-The main CLI features are given the names of techniques used in the dojo of Spec-do (the way of specifications).
+The main CLI features are given the names of techniques used in the dojo of Spec-Dō (the way of specification).
 
 | Name of Waza  | CLI feature                                                  | Role                                                                                                                           |
 | ------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |

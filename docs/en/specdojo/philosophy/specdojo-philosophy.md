@@ -7,8 +7,8 @@ specdojo:
     - documentation-philosophy
   translated_from:
     locale: ja
-    source_hash: 594e020e748fe57e5748c56546174e41e649b7bac1cb0370293f9a4c52f82035
-    date: "2026-12-24"
+    source_hash: 41e70e41003d4ecce8d790ed499393a92c366cb05b1557365a85ca31411b5b2a
+    date: "2026-12-26"
 ---
 
 # SpecDojo Philosophy
@@ -118,8 +118,8 @@ The field that SpecDojo advocates and practices is Continuous Specification Engi
 
 ### 2.1. Definition
 
-- Japanese: `継続的仕様工学（Continuous Specification Engineering; CSpE）は、プロダクトの構築と運用に必要な仕様と設計を、相互に参照できる成果物の体系として整え、判断とその理由を記録し、型に沿って作成して評定で品質を確かめ、運用の間も変更に合わせて保ち続ける分野である。`
-- English: Continuous Specification Engineering is the field of building the specifications and designs a product needs as a system of interlinked deliverables, recording decisions and their rationale, authoring them with shared kata and verifying their quality through grading, and keeping them current throughout operation.
+- Japanese: `継続的仕様工学（Continuous Specification Engineering; CSpE）は、プロダクトの構築と運用に必要な要求・要件・仕様・設計を、相互に参照できる成果物の体系として整え、判断とその理由を記録し、型に沿って作成して評定で品質を確かめ、運用の間も変更に合わせて保ち続ける分野である。`
+- English: Continuous Specification Engineering is the field of organizing the needs, requirements, specifications, and designs that a product requires as a system of interlinked deliverables, recording decisions and their rationale, authoring them with shared kata and verifying their quality through grading, and keeping them current throughout operation.
 
 “Specification” in the name may sound as if it refers only to specification documents, but the scope is the four elements given in the defining statement (the system of deliverables, the recording of decisions, kata and grading, and maintenance during operation). “Continuous” expresses not finishing after writing once, but continuing to sharpen during operation as well.
 

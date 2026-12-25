@@ -116,8 +116,8 @@ SpecDojo が提唱し実践する分野は、継続的仕様工学（Continuous 
 
 ### 2.1. 定義
 
-- 日本語: 継続的仕様工学（Continuous Specification Engineering; CSpE）は、プロダクトの構築と運用に必要な仕様と設計を、相互に参照できる成果物の体系として整え、判断とその理由を記録し、型に沿って作成して評定で品質を確かめ、運用の間も変更に合わせて保ち続ける分野である。
-- English: Continuous Specification Engineering is the field of building the specifications and designs a product needs as a system of interlinked deliverables, recording decisions and their rationale, authoring them with shared kata and verifying their quality through grading, and keeping them current throughout operation.
+- 日本語: 継続的仕様工学（Continuous Specification Engineering; CSpE）は、プロダクトの構築と運用に必要な要求・要件・仕様・設計を、相互に参照できる成果物の体系として整え、判断とその理由を記録し、型に沿って作成して評定で品質を確かめ、運用の間も変更に合わせて保ち続ける分野である。
+- English: Continuous Specification Engineering is the field of organizing the needs, requirements, specifications, and designs that a product requires as a system of interlinked deliverables, recording decisions and their rationale, authoring them with shared kata and verifying their quality through grading, and keeping them current throughout operation.
 
 名称の「Specification」は仕様書だけを指すように聞こえますが、範囲は定義の文に挙げた四つ（成果物の体系・判断の記録・型と評定・運用中の維持）です。「Continuous」は一度書いて終えず、運用の間も磨き続けることを表します。
 
