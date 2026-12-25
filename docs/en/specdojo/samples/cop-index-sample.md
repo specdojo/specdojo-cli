@@ -6,7 +6,7 @@ specdojo:
   rulebook: specdojo:cop-index-rulebook
   translated_from:
     locale: ja
-    source_hash: a49c41702d59c1062ad9b40d32e75ccbe31bee9957ba238fdd5cc2247347c542
+    source_hash: 5e701dfe8f74a78575edc2c6b8affd8f9d433f85396aad77baa637b2a11f2983
     date: "2026-12-25"
 ---
 
@@ -86,7 +86,7 @@ To start the switchover, each of the following conditions must be met by its “
 
 ## 6. Switchover decision points (GO/NO-GO)
 
-The following table shows what must be met at each decision point to go on, and what to do if it is not met. By the end report (T+9:00), the decision maker copies the decision results and the invocation of the rollback to `decision` items in the project register, and the failures of the day and the remaining work to `issue` items.
+The following table shows what must be met at each decision point to go on, and what to do if it is not met. The decision maker copies the decision results and the invocation of the rollback to `decision` items in the project register, and the failures and the remaining work to `issue` items. The deadline for copying is the end report (T+9:00) for those of the switchover day, and, for those in the period of parallel recording after that (including the decision at GO4), the same day as the decision, invocation, or occurrence.
 
 | Decision point | Condition                                                                                                                                                                                                                                                                   | Decision maker      | Handling on failure                                                                                                                 |
 | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
@@ -106,12 +106,12 @@ The recovery policy is to return to the old system, that is, to the state in whi
 
 The following table lists the steps of the rollback in the order they are performed, and shows the condition under which each step can be called done. The rollback is complete when the completion condition of the last step is met.
 
-| Step | Work                                                                                                          | Performed by                   | Evidence                                                              | Completion condition                                                                                                  |
-| ---- | ------------------------------------------------------------------------------------------------------------- | ------------------------------ | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| 1    | Write the invocation of the rollback and the reason in the contact group chat of the shop                     | Shop representative            | Message about the invocation in the chat                              | Everyone replied in the chat that they received it                                                                    |
-| 2    | Close the sales screen on the tablet, and take the tablet away from the shop floor                            | Developer                      | Photo of the tablet taken away from the shop floor                    | It is no longer possible to record in the system in the shop                                                          |
-| 3    | Copy the decision to invoke it to a `decision` item in the project register, and the cause to an `issue` item | Shop representative, developer | Records in both items                                                 | The conditions for doing it again and the setting of a new switchover day are written as open questions in both items |
-| 4    | Record one cash sale and one credit sale in the notebooks as a trial                                          | Family user representative     | Trial records in the sales notebook and the regular customer notebook | The sale and the credit could be recorded with only the notebooks                                                     |
+| Step | Work                                                                                                          | Performed by                   | Evidence                                                                          | Completion condition                                                                                                                                                            |
+| ---- | ------------------------------------------------------------------------------------------------------------- | ------------------------------ | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | Write the invocation of the rollback and the reason in the contact group chat of the shop                     | Shop representative            | Message about the invocation in the chat                                          | Everyone replied in the chat that they received it                                                                                                                              |
+| 2    | Close the sales screen on the tablet, and take the tablet away from the shop floor                            | Developer                      | Photo of the tablet taken away from the shop floor                                | It is no longer possible to record in the system in the shop                                                                                                                    |
+| 3    | Copy the decision to invoke it to a `decision` item in the project register, and the cause to an `issue` item | Shop representative, developer | Records in both items                                                             | The conditions for doing it again and the setting of a new switchover day are written as open questions in both items                                                           |
+| 4    | Record one cash sale and one credit sale in the notebooks, marked “Trial”, and cross them out after checking  | Family user representative     | Crossed-out “Trial” lines in the sales notebook and the regular customer notebook | The sale and the credit could be recorded with only the notebooks, and the “Trial” lines are crossed out and not included in the sales amount or the outstanding credit balance |
 
 ## 8. Decisions on failure and escalation
 

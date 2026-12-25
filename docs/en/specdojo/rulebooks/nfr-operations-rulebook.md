@@ -9,7 +9,7 @@ specdojo:
   template: not-needed
   translated_from:
     locale: ja
-    source_hash: d6fc507b57763c3b8186cc061fe6b0b05816ed051d6abd284472a5803d9e3f37
+    source_hash: 6e0059295d3600f8b6a8784d406659938094c51689653f020493b9dfd83b7725
     date: "2026-12-25"
 ---
 
@@ -22,7 +22,7 @@ This rulebook defines the rules for creating `nfr-operations`, which defines ope
 - Define operations as requirements for which pass or fail can be judged, covering the ability to monitor, notification, the conditions for manual intervention, and the ability to recover.
 - Write in this document only the operational results to be met (achievement criteria). Place the means of achieving them (the selection and settings of monitoring products and notification tools) in `opd-*`, and the execution procedures in `opr-*`.
 - **Common operation**: Follow the member definitions of the adopting project for role assignments, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for the promotion and approval of `status`, revision and retirement, and carrying over unresolved matters to the register; do not restate them in this document or in the deliverables. Handle the formatting and lint of documents in the validation of the repository, and do not include them in “Measurement and verification methods”.
-- _UNDECIDED_: Whether `recipe` and `template` are needed has not been decided. The sample is aligned with the 5 sections in “Content requirements”. Deciding whether the same structure can be made a template shared by the NFR separate volumes is a prerequisite for making this document `ready`.
+- **Composition of the kata**: Because the content requirements, writing guidance, and completed example are enough to decide how to create the deliverable, make `recipe` and `template` `not-needed`.
 
 ## 2. Position in the documentation
 

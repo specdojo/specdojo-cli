@@ -20,7 +20,7 @@ Non-Functional Requirements Reliability Documentation Rules
 - 要件は対象・条件・指標・基準を明示し、合否判定可能にする。
 - 設計・実装手順ではなく、結果として満たす品質基準を書く。
 - **共通の運用**: 役割の割り当ては適用先のメンバー定義に、`status` の昇格と承認、改訂と廃止、未決事項の登録簿への引き継ぎは [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] に従い、本書と成果物で言い直さない。文書の整形・lint はリポジトリの検証で扱い、「測定・検証方法」に含めない。
-- _UNDECIDED_: `recipe`・`template` の要否は未判断である。sample を「本文要件」に揃えた後、同じ構成を NFR 分冊で共通の template にできるかを論点として判断する。
+- **型の構成**: 本文要件・記述ガイド・完成例で作成を判断できるため、`recipe`・`template` は `not-needed` とする。
 
 ## 2. 位置づけ
 

@@ -10,7 +10,7 @@ specdojo:
   supersedes: []
   translated_from:
     locale: ja
-    source_hash: fa42847a81b38a7c7c9d55a31fc94d6fbb733b4cba889d595ead47935a64dc6f
+    source_hash: c833894a1a38f0c31fd7db573c309d99441188ed0e8624c13adfbb741c074e3b
     date: "2026-12-25"
 ---
 
@@ -66,6 +66,8 @@ The shopkeeper on duty writes the time of noticing, the state of the screen, and
 | P3       | Recording can continue with a workaround, such as when the display is broken | Report to `OPS` at the next monthly inspection    | Check the conditions for reproduction at the monthly inspection                                                | Write the workaround operation in the contact notebook, and continue recording                                                                                                                           | The fix was applied with the procedure in “Operational change work”                                                                                   | If the workaround no longer works, raise the priority by one and make contact |
 
 If one incident falls under multiple rows, use the higher priority. When `DEV` has narrowed down the range of the cause (app, data, device, or external), `DEV` tells `OPS`, and `OPS` writes that time in the incident record as the time the isolation was completed, together with the range of the cause.
+
+Within 15 minutes of the time of noticing, `OPS`, having been contacted about P1 or having assessed a liveness notification as P1, tells `PO` by telephone the details of the incident, the request for a decision on the switch, and the prospect of resumption, and writes the time of telling in the incident record. When `OPS` does not answer, the shopkeeper on duty who contacts `PO` tells the same content as far as it is known.
 
 ### 4.2. Decisions on stopping, switching, and rollback
 

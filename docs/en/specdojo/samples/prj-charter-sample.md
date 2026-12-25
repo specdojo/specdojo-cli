@@ -10,7 +10,7 @@ specdojo:
   supersedes: []
   translated_from:
     locale: ja
-    source_hash: 6de00e8e7061d2747e053a27eadefe79877577a2bde13a4540120b6adbd27e60
+    source_hash: be8bd54a53cd439a568063acca5c3eb903571d47dbec5f8ab586817f95638774
     date: "2026-12-25"
 ---
 
@@ -33,14 +33,15 @@ The following table shows what this document authorizes and does not authorize, 
 
 ## 2. Project purpose
 
-The purpose is to create a state in which sales, inventory, and outstanding credit balances are recorded with a system that the shop representative can use without strain, and can be checked with the same procedure when a family user minds the shop. The [[specdojo:prj-overview-sample|Project Overview]] is authoritative for the background, numerical targets, and measurement methods.
+The purpose is to create a state in which sales, inventory, and outstanding credit balances are recorded with a system that the shop representative can use without strain, and can be checked with the same procedure when a family user minds the shop, and to reduce stockouts and inventory waste. The [[specdojo:prj-overview-sample|Project Overview]] is authoritative for the background, the impact if the current situation continues, numerical targets, and measurement methods.
 
-| Viewpoint            | Expected benefit to check in the authorization decision                           |
-| -------------------- | --------------------------------------------------------------------------------- |
-| Sharing of records   | Sales, inventory, and sales on credit can be recorded by the same criteria        |
-| Business continuity  | Shopkeeping is easier to continue even when the shop representative is absent     |
-| Checking of balances | Outstanding credit balances can be checked in a short time                        |
-| Consistent procedure | The shop representative and the family users can use the same operating procedure |
+| Viewpoint               | Expected benefit to check in the authorization decision                                                        |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Sharing of records      | Sales, inventory, and sales on credit can be recorded by the same criteria                                     |
+| Business continuity     | Shopkeeping is easier to continue even when the shop representative is absent                                  |
+| Checking of balances    | Outstanding credit balances can be checked in a short time                                                     |
+| Consistent procedure    | The shop representative and the family users can use the same operating procedure                              |
+| Stockouts and inventory | The accumulated records can be used for purchasing to reduce stockouts of popular products and inventory waste |
 
 The [[specdojo:prj-success-criteria-and-acceptance-criteria-sample|Success Criteria and Acceptance Criteria]] is authoritative for the viewpoints for judging success and the acceptance criteria.
 
