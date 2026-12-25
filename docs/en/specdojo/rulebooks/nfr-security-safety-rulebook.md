@@ -9,8 +9,8 @@ specdojo:
   template: not-needed
   translated_from:
     locale: ja
-    source_hash: 20dad6b822d1b254e4a325282330b8e7f34188b1eab425c382d1b708962832ab
-    date: "2026-12-23"
+    source_hash: d284eae30793b6aaf3fbd272f41980205bc2ff4d62e88acc620ff84a5ad59552
+    date: "2026-12-25"
 ---
 
 # Non-Functional Requirements / Security and Safety Rulebook
@@ -110,7 +110,7 @@ For the whole picture of the completed example, see the sample declared in `samp
 
 ### 6.6. Links to related documents
 
-- **Decision criterion**: Link the documents in “Position in the documentation”, the design decisions `dec-*` (optional), and the security policy documents in a table of type, document ID, and purpose.
+- **Decision criterion**: Link the documents in “Position in the documentation”, the `decision` items in the project register that record design decisions (optional), and the security policy documents in a table of type, document ID, and purpose.
 
 ## 7. Prohibited content
 

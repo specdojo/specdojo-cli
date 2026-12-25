@@ -9,8 +9,8 @@ specdojo:
   template: not-needed
   translated_from:
     locale: ja
-    source_hash: fa2cda0c7f7c54a3577fba3ce9d15370416680f2b76a3d3d784c66b725d6c265
-    date: "2026-12-23"
+    source_hash: 763e91f8bd6f2023f5a011f2be39a11f37e0125cae7ee31563a97bc5c66717d3
+    date: "2026-12-25"
 ---
 
 # Cutover Plan (Production Switchover Procedure) Rulebook
@@ -21,7 +21,7 @@ These rules define the criteria for describing `cop-index`, the overall SSOT of 
 
 - **Level of description**: Write at a level of detail at which, on the day, the times, decisions, rollback, and contacts can be decided by looking only at this document and its separate volumes.
 - **Relationship with the separate volumes**: Even when there are separate volumes (`cop-<term>`), `cop-index` is authoritative for the overall premises and the decision framework, and the separate volumes are limited to target-specific procedures.
-- **Handoff of the decisions and issues of the day**: The decision maker of each decision point copies the results of the GO/NO-GO decisions and the invocation of the rollback to the decision log (`pm-decision-log`), and the failures of the day and the remaining work to the issue log (`pm-issue-log`), by the report that the switchover has ended. Write in this document the registers they are copied to, and do not add the decision results.
+- **Handoff of the decisions and issues of the day**: The decision maker of each decision point copies the results of the GO/NO-GO decisions and the invocation of the rollback to `decision` items in the project register, and the failures of the day and the remaining work to `issue` items, by the report that the switchover has ended. Write in this document the items they are copied to, and do not add the decision results.
 - **Common operation**: Follow the member definitions of the adopting project for role assignments, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for the promotion and approval of `status` and for revision and retirement; do not rephrase them in this document or in the deliverables.
 
 ## 2. Position in the documentation

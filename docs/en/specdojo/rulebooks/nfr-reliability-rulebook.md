@@ -9,8 +9,8 @@ specdojo:
   template: not-needed
   translated_from:
     locale: ja
-    source_hash: 3f225b83c138e3054c9f70345a8847333c1d61b745a6b2eb215b9c4dc2aee6c2
-    date: "2026-12-24"
+    source_hash: 4ace729676fdd63332e78b3ece977c2fdf1da8ffbcc9d5a924eb9269a3d34ac9
+    date: "2026-12-25"
 ---
 
 # Non-Functional Requirements / Reliability Rulebook
@@ -30,13 +30,13 @@ Connect the verification of the NFRs to the “Quality of service” rows of `cb
 
 This is a document used for the criterion values of reliability and for decisions on failures, and it connects to the following documents.
 
-| Document                  | Relationship                                                                                                                                                               | Navigation link from the body |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
-| `nfr-index`               | The entry point to all the NFRs. This document belongs to it as a separate volume through `part_of`                                                                        | Required                      |
-| `nfr-availability`        | The authoritative source for allowable stops and RTO/RPO. When you change the recovery objectives of failures that automatic recovery cannot handle, revise both documents | Required                      |
-| `sac-*` / `cbt-contracts` | The acceptance criteria of the reliability requirements, and the index to the quality of service contracts and tests                                                       | Required                      |
-| `opd-*` / `opr-*`         | The operations policy and procedures at a failure                                                                                                                          | Required                      |
-| `dec-*`                   | Design decisions on the criterion values and exclusion conditions                                                                                                          | Optional                      |
+| Document                                 | Relationship                                                                                                                                                               | Navigation link from the body |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| `nfr-index`                              | The entry point to all the NFRs. This document belongs to it as a separate volume through `part_of`                                                                        | Required                      |
+| `nfr-availability`                       | The authoritative source for allowable stops and RTO/RPO. When you change the recovery objectives of failures that automatic recovery cannot handle, revise both documents | Required                      |
+| `sac-*` / `cbt-contracts`                | The acceptance criteria of the reliability requirements, and the index to the quality of service contracts and tests                                                       | Required                      |
+| `opd-*` / `opr-*`                        | The operations policy and procedures at a failure                                                                                                                          | Required                      |
+| `decision` items in the project register | Design decisions on the criterion values and exclusion conditions                                                                                                          | Optional                      |
 
 ## 3. File naming and IDs
 

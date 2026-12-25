@@ -13,8 +13,8 @@ specdojo:
     - specdojo:document-metadata-standard
   translated_from:
     locale: ja
-    source_hash: a1e94aa2ee48cac1fac03c0553c4f2d9f404e865d7e2b8beac1ebe08c1a4c858
-    date: "2026-12-23"
+    source_hash: 9a3fc90603201460c212feb48f36fe3c9bd6bf6bf27eb73dfaf0989e9cf1a606
+    date: "2026-12-25"
 ---
 
 # Quality Management Plan Rulebook
@@ -93,7 +93,7 @@ The following are decision criteria and partial examples specific to the quality
 - The decision criterion is that the path from the nonconformity through corrective action and reassessment to the record of the result can be traced. Place only categories that differ in response, such as minor, value, structure and verification, and publication.
 - Separate “Reassessment condition” and “Responsibility for reassessment” into independent columns. The former is the condition IDs and gates to recheck after corrective action and the trigger for resuming the check; the latter is the role code that carries out the recheck.
 - Show the boundary for judging seriousness by the impact on required value and acceptance criteria, on whether verification holds, and on the safety of publication. Do not let a serious nonconformity pass the relevant gate until the corrective action is complete or a time-limited exception allowed by the management plan takes effect. For an exception, record the conditions it covers, the reason, the deadline, and the reassessment condition.
-- Identify where to record by the document ID or path of the review record, validation result, or register, and connect corrective action that involves changing a condition to a change request or decision log.
+- Identify where to record by the document ID or path of the review record, validation result, or register, and connect corrective action that involves changing a condition to `change-request` and `decision` items in the project register.
 - Good example: “For a technical nonconformity, correct the generation source. The reassessment condition is that the unmet AC-02 and the verification of the affected range succeed after regeneration; `QE` is responsible for the reassessment; and the target version and result are kept in a verification record that can be traced from the ticket of the issue.”
 - Bad example: “Response: correct; reassessment: `QE`; where to record: issue.” The condition, the trigger for the check, and the destination are unclear.
 

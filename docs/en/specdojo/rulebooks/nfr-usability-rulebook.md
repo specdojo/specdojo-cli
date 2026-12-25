@@ -9,8 +9,8 @@ specdojo:
   template: not-needed
   translated_from:
     locale: ja
-    source_hash: 192ecd1a98b985f129f763ec99b05535a1fa9e08aaa617fe0ef5a2d6f13175bf
-    date: "2026-12-23"
+    source_hash: bfe07c0dbcb034d771a5b8d4500471dd357eef4f0c4e9cb38c0628e24f2c313f
+    date: "2026-12-25"
 ---
 
 # Non-Functional Requirements / Usability Rulebook
@@ -87,7 +87,7 @@ For the whole picture of the completed example, see the sample declared in `samp
 
 ### 6.5. Links to related documents
 
-- **Decision criterion**: The references and purposes for the acceptance criteria (`sac-*`), the contracts and tests for the quality of service (the applicable rows of `cbt-contracts`), the UI specifications (`uis-*`), and the design decisions (`dec-*`, optional) are clear in a table.
+- **Decision criterion**: The references and purposes for the acceptance criteria (`sac-*`), the contracts and tests for the quality of service (the applicable rows of `cbt-contracts`), the UI specifications (`uis-*`), and the design decisions (`decision` items in the project register, optional) are clear in a table.
 
 ## 7. Prohibited content
 

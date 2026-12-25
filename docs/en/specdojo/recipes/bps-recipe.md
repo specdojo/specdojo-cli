@@ -7,8 +7,8 @@ specdojo:
   sample: specdojo:bps-sample
   translated_from:
     locale: ja
-    source_hash: 04a774f0b82d6a91691a1ab727bf24d45bca515b5614426888f8796aadb4302d
-    date: "2026-12-23"
+    source_hash: 6d03778f234f7cb9715eb7d193a760c41fb3f2172f96731aed55b5c8992c4c14
+    date: "2026-12-25"
 ---
 
 # Business Process Specification Recipe
@@ -142,7 +142,7 @@ When the content is shallow, look for claims that nothing corresponds to, in the
 | Viewpoint            | Good example                                                                                                                      | Bad example                                               |
 | -------------------- | --------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
 | Document boundary    | Covers from detecting that inventory fell below the criteria to finalizing the replenishment request                              | Covers all of inventory management, purchasing, and sales |
-| Trigger              | The inventory check judged that the current inventory fell below the replenishment criteria                                       | Replenishment became necessary                            |
+| Trigger              | The inventory check judged that the sellable quantity fell below the replenishment criteria (reorder point)                       | Replenishment became necessary                            |
 | Premise              | If the product is not currently being sold, record that replenishment is not needed, and do not start the processing              | Check the product and start if there is no problem        |
 | Processing           | The shop representative checks the basis for the decision, and approves a replenishment request that has a product and a quantity | Press the register button and call the API                |
 | Key exception        | If the replenishment criteria cannot be obtained, do not finalize the request; after they are filled in, resume from the decision | On an error, retry appropriately                          |

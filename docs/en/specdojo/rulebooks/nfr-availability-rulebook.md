@@ -9,8 +9,8 @@ specdojo:
   template: not-needed
   translated_from:
     locale: ja
-    source_hash: cab566c561c2ceecf41b493cc42e8aac49d63179dd76cc14cfb7074dbdb18e20
-    date: "2026-12-23"
+    source_hash: 4c21fe4022905a4f035b02737228f51ebb50472145a7309d26fab58a770e258c
+    date: "2026-12-25"
 ---
 
 # Non-Functional Requirements / Availability Rulebook
@@ -105,11 +105,11 @@ Decision criterion: Under which conditions a stop is covered by a requirement ca
 - Describe them in a table (`Requirement ID` / `Scope` / `Indicator` / `Criterion` / `Basis and business impact` / `Technical premises`).
 - In `Scope`, state explicitly which of the system, a function, or a component it is. Indicators are, for example, the monthly operating rate, RTO, and RPO.
 - Add a unit and a direction of comparison (or more / within) to `Criterion`. Add `_ASSUMPTION_` to the values of initial hypotheses, to distinguish them from determined values.
-- In `Technical premises`, write the premises of redundancy, backup, and monitoring that support the criterion value, and the corresponding design document or `dec-*`.
+- In `Technical premises`, write the premises of redundancy, backup, and monitoring that support the criterion value, and the corresponding design document or `decision` item in the project register.
 
 Decision criterion: Each requirement has a target, a criterion, a basis, and a mechanism that supports it, and it is clear whether it is determined or a hypothesis.
 
-- Good example: “`nfr-avl-002` / Checkout function / RPO / Within 15 minutes / Prevention of missing checkout records / Backup every 15 minutes (`dec-0003`)”
+- Good example: “`nfr-avl-002` / Checkout function / RPO / Within 15 minutes / Prevention of missing checkout records / Backup every 15 minutes (`PJR-A3D1`)”
 - Bad example: “RPO / Short / Because it is important” (there is no target, unit, direction of comparison, or technical premise)
 
 ### 6.4. Measurement and verification methods
@@ -125,7 +125,7 @@ Decision criterion: Pass / fail can be judged unambiguously from the measurement
 
 ### 6.5. Links to related documents
 
-- Link the documents in “Position in the documentation” and the `dec-*` of design decisions with a table of type, document ID, and purpose.
+- Link the documents in “Position in the documentation” and the `decision` items in the project register that record design decisions with a table of type, document ID, and purpose.
 - Make it clear which `sac-*` / `cbt-contracts` / `opr-*` to revise when a criterion value is changed.
 - For documents that have not been created, put a placeholder in backticks.
 

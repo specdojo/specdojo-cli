@@ -12,8 +12,8 @@ specdojo:
     - specdojo:people-and-organization-definition-standard
   translated_from:
     locale: ja
-    source_hash: db730589b6eb8f397c856e6e9ec5b3ea283ca405f566624e2170b63b186e496b
-    date: "2026-12-23"
+    source_hash: 591f4f010bd9de2e1525b26324f3fa805cc92a00269259ae0da2d0ca221b47cb
+    date: "2026-12-25"
 ---
 
 # Communication Plan Rulebook
@@ -69,7 +69,7 @@ Summarize the target project, the types of agreement needed, and whether there i
 
 Convert the information needs in the register into occasions for decisions, checks, sharing, and consultation, and write the target by stakeholder ID, the responsibility by adopted Role code, and the evidence by where the result is recorded. Do not place a row that corresponds to no information need, or a row without a place to record.
 
-- Good example: “Ask `STH-SHOP-OWNER` in an Issue to decide on a change of scope. The responsibility is `PM`, and the evidence is the change ID in the change request log”
+- Good example: “Ask `STH-SHOP-OWNER` in an Issue to decide on a change of scope. The responsibility is `PM`, and the evidence is the ID of the `change-request` item in the project register”
 - Bad example: “Meet with the shopkeeper regularly” (there is no content to decide, responsibility, or place to record)
 
 ### 6.3. Escalation
@@ -81,9 +81,9 @@ Separate the conditions under which the decision maker changes, such as purpose 
 
 ### 6.4. Information management and publication
 
-Define the categories needed, such as public, limited sharing, and recording prohibited, and map the information that can be handled by each means to where it is recorded. Copy decisions, issues, risks, and change requests separately into management records such as the issue log, risk register, and change request log, and show by Role code who copies verbal decisions.
+Define the categories needed, such as public, limited sharing, and recording prohibited, and map the information that can be handled by each means to where it is recorded. Copy decisions, issues, risks, and change requests separately into the `decision`, `issue`, `risk`, and `change-request` items in the project register, and show by Role code who copies verbal decisions.
 
-- Good example: “`PM` copies verbal decisions into the issue log, and files those that involve a change in the change request log”
+- Good example: “`PM` copies verbal decisions into `decision` items in the project register, and files those that involve a change as `change-request` items”
 - Bad example: “Record decisions” (there is neither a place to record nor a person who copies)
 
 ### 6.5. Revision triggers and unresolved matters

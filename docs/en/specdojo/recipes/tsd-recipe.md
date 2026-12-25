@@ -7,8 +7,8 @@ specdojo:
   sample: specdojo:tsd-sample
   translated_from:
     locale: ja
-    source_hash: f2e1609c828e9f4cd916d675587e577a15bf6d3b751c59aa16eff39be3a44932
-    date: "2026-12-24"
+    source_hash: c234a44b87bf905baca3787c9dc3522ff4f8cb53370bf9a7de2a3d69f8360300
+    date: "2026-12-25"
 ---
 
 # Detailed Technology Stack Definition by Technology Area (TSD) Recipe
@@ -25,17 +25,17 @@ This recipe shows how to create a document with which another person in charge c
 
 Do not collect secret values. In the notes, mark points that you cannot confirm with _TODO_, points that have not been decided with _UNDECIDED_, and premises assumed for the time being with _ASSUMPTION_.
 
-| Item                               | Information to collect                                                                                                                      | Where to get it                                                                             |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| Purpose of use                     | Who is to become able to do what, and the responsibilities and quality conditions to meet                                                   | Higher-level design, non-functional requirements                                            |
-| Document boundary                  | Whether the authoritative source is in the technology stack index, the platform definition, the connection settings, or the usage procedure | Technology stack index, existing TSDs                                                       |
-| Environment and permissions        | The OS, runtime, user, permissions, versions of dependencies, and resources for each place of execution                                     | Checking in the target environment, asking the person in charge of setup                    |
-| Placement and paths                | The placement of processes, the direction of communication, the listening and destination addresses, and the range of exposure              | Structure diagrams, network settings                                                        |
-| Facts about the settings           | The installed versions, the effective setting values, where they are saved, the order of priority, and whether a restart is needed          | Results of displaying and querying in the target environment                                |
-| Adoption decisions                 | The values already decided and the recommended candidates, and the constraints on compatibility, licenses, and resources                    | Decision records, official information, asking the person in charge of technology selection |
-| Authentication mechanism           | The authentication method, how secrets are obtained, stored, and injected, and whether specific connection destinations may be published    | Asking the administrator of the platform                                                    |
-| Records of checks                  | The minimum successful use, the expected result, and the environment, versions, and date of the check                                       | Execution records of the checks                                                             |
-| Continued use and impact of change | The state that remains after a disconnection, restart, or rebuild, conflicts with the old method, and the state lost on removal             | Trying it in the target environment, asking the person in charge of operations              |
+| Item                               | Information to collect                                                                                                                      | Where to get it                                                                                                     |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Purpose of use                     | Who is to become able to do what, and the responsibilities and quality conditions to meet                                                   | Higher-level design, non-functional requirements                                                                    |
+| Document boundary                  | Whether the authoritative source is in the technology stack index, the platform definition, the connection settings, or the usage procedure | Technology stack index, existing TSDs                                                                               |
+| Environment and permissions        | The OS, runtime, user, permissions, versions of dependencies, and resources for each place of execution                                     | Checking in the target environment, asking the person in charge of setup                                            |
+| Placement and paths                | The placement of processes, the direction of communication, the listening and destination addresses, and the range of exposure              | Structure diagrams, network settings                                                                                |
+| Facts about the settings           | The installed versions, the effective setting values, where they are saved, the order of priority, and whether a restart is needed          | Results of displaying and querying in the target environment                                                        |
+| Adoption decisions                 | The values already decided and the recommended candidates, and the constraints on compatibility, licenses, and resources                    | `decision` items in the project register, official information, asking the person in charge of technology selection |
+| Authentication mechanism           | The authentication method, how secrets are obtained, stored, and injected, and whether specific connection destinations may be published    | Asking the administrator of the platform                                                                            |
+| Records of checks                  | The minimum successful use, the expected result, and the environment, versions, and date of the check                                       | Execution records of the checks                                                                                     |
+| Continued use and impact of change | The state that remains after a disconnection, restart, or rebuild, conflicts with the old method, and the state lost on removal             | Trying it in the target environment, asking the person in charge of operations                                      |
 
 When you delegate the investigation or selection of technologies to an agent, write the range you delegate in the input when filing the item, and write an instruction for a particular section in that section of the template (example: in “Adopted technologies and settings”, `_CONTEXT_: Compare the mainstream frameworks, and propose the reasons for selection and the values to adopt`).
 

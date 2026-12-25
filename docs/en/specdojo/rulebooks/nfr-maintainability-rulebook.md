@@ -9,8 +9,8 @@ specdojo:
   template: not-needed
   translated_from:
     locale: ja
-    source_hash: 24944d5ec3b1daf63d9d2d5190b84464345b7fb28012eff007ee1a0c51040a0c
-    date: "2026-12-24"
+    source_hash: b0efb993112584d8aea65c95961c379768c26fb9a5a50036c4363f28514c5640
+    date: "2026-12-25"
 ---
 
 # Non-Functional Requirements / Maintainability Rulebook
@@ -32,14 +32,14 @@ Connect the verification of the NFRs to the “Quality of service” rows of `cb
 
 This is a document for deciding the thresholds of the efficiency of changes and incident response, and it connects to the following documents. When you change a threshold, revise the documents at the same time as shown in the column “What changing a threshold affects”.
 
-| Document           | Relationship                                                                                              | What changing a threshold affects                                                    |
-| ------------------ | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `nfr-index`        | The entry point to all the NFRs. This document belongs to it as a separate volume through `part_of`       | None                                                                                 |
-| `nfr-availability` | The authoritative source for allowable stops and RTO/RPO. This document covers only work efficiency       | Check whether the times of the first isolation and the rollback fit within the RTO   |
-| `cbt-contracts`    | The quality of service contracts, and the index to the tests, drills, and monthly inspections             | Check whether the relevant rows and verification methods refer to the same threshold |
-| `sac-*`            | Refers to the thresholds in the acceptance assessment of the maintainability requirements                 | Correct the assessment criteria to the same value                                    |
-| `opd-*` / `opr-*`  | Builds the procedures for incident response and changes on the premise of the thresholds in this document | Correct the time required for the procedures and the criteria of the drills          |
-| `dec-*`            | The record of the decisions that set or revised the thresholds and measurement methods                    | Leave the decision on the revision in a new `dec-*`                                  |
+| Document                                 | Relationship                                                                                              | What changing a threshold affects                                                    |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `nfr-index`                              | The entry point to all the NFRs. This document belongs to it as a separate volume through `part_of`       | None                                                                                 |
+| `nfr-availability`                       | The authoritative source for allowable stops and RTO/RPO. This document covers only work efficiency       | Check whether the times of the first isolation and the rollback fit within the RTO   |
+| `cbt-contracts`                          | The quality of service contracts, and the index to the tests, drills, and monthly inspections             | Check whether the relevant rows and verification methods refer to the same threshold |
+| `sac-*`                                  | Refers to the thresholds in the acceptance assessment of the maintainability requirements                 | Correct the assessment criteria to the same value                                    |
+| `opd-*` / `opr-*`                        | Builds the procedures for incident response and changes on the premise of the thresholds in this document | Correct the time required for the procedures and the criteria of the drills          |
+| `decision` items in the project register | The record of the decisions that set or revised the thresholds and measurement methods                    | Leave the decision on the revision in a new `decision` item                          |
 
 ### 2.2. Term definitions
 
@@ -108,8 +108,8 @@ For the completed example as a whole, see the sample declared in `sample` in the
 ### 6.4. Measurement and verification methods
 
 - **Decision criterion**: For each requirement ID, write the measurement method (such as monitoring records, incident reports, drills, or measurement in CI), the assessment timing, and who judges. Make who judges the Role code of a person, and let agents go only as far as assisting in aggregating the measured values.
-- Distinguish where to record what is found in the assessment. Carry over thresholds that have not been decided to the register as `_UNDECIDED_`, leave unmet criteria in a register ticket as issues, and leave decisions to change a threshold or measurement method in a `dec-*`.
-- Write the triggers for revising a threshold (the criterion continues to be unmet, a platform that measurement is premised on changes, or the business hours change), leave the result of the revision in a `dec-*`, and correct the affected documents in the table of “Position in the documentation”.
+- Distinguish where to record what is found in the assessment. Carry over thresholds that have not been decided to the register as `_UNDECIDED_`, leave unmet criteria in a register ticket as issues, and leave decisions to change a threshold or measurement method in a `decision` item.
+- Write the triggers for revising a threshold (the criterion continues to be unmet, a platform that measurement is premised on changes, or the business hours change), leave the result of the revision in a `decision` item, and correct the affected documents in the table of “Position in the documentation”.
 - **Good example**: “`nfr-mnt-003` / Difference between the detection time and the time the isolation was completed in the incident report / Post-incident review / `OPS`”
 - **Bad example**: “Judged by: SRE / PM” (they are not Role codes, and who judges is not determined unambiguously)
 

@@ -63,11 +63,13 @@ entities:
       - logical_name: Sale ID
         physical_name: sale_id
         type: string
-        description: Identifier for identifying one sale and checking all of its line items together.
+        description: >-
+          Identifier for identifying one sale and checking all of its line items together. It is the transaction number that the shop terminal assigns when the transaction starts.
+          When a cash sale is registered with headquarters, the same value is sent as the transaction ID (`transaction_id`) of the registration request.
         constraints:
           required: true
           unique: true
-        example: SALE-001
+        example: TX-20261108-0001
       - logical_name: Sale date and time
         physical_name: sold_at
         type: datetime
@@ -120,7 +122,7 @@ entities:
         description: Identifier of the sales transaction record that the line item belongs to. Line items that belong to the same sale have the same value.
         constraints:
           required: true
-        example: SALE-001
+        example: TX-20261108-0001
       - logical_name: Line number
         physical_name: line_number
         type: integer
@@ -166,11 +168,12 @@ entities:
         physical_name: sale_id
         description: >-
           Identifier of the sale assigned by headquarters. Because headquarters assigns it separately from the sale ID in the sales transaction record of the shop, the shop side compares the two without treating them as the same value.
-          The key for the comparison is the transaction ID (`transaction_id`) that the shop terminal assigns and attaches to the registration request; the [[specdojo:ifx-api-sample|Headquarters Sales Registration API]] is its authoritative source.
+          It is matched to the sales transaction record of the shop by the transaction ID attached to the registration request (`transaction_id`, the same value as the sale ID of the shop). The [[specdojo:ifx-api-sample|Headquarters Sales Registration API]] is the authoritative source for the format of the transaction ID and the handling of duplicates.
       - logical_name: Acceptance status
         physical_name: status
         description: >-
           Represents whether headquarters accepted the sale. Because headquarters returns a rejection with a response code, the absence of an acceptance status value is not treated as accepted.
+          The exception is the response (409) showing that a sale with the same transaction ID is already registered. It has no acceptance status value, but it is treated as accepted, and the headquarters sale ID in the response is saved.
           The allowed values match the response schema, and this dictionary maps their business meanings.
         allowed_values_detailed:
           - value: ACCEPTED

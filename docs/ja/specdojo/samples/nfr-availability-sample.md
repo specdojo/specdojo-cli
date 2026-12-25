@@ -79,7 +79,7 @@ _ASSUMPTION_: 店番担当は、記録できないと気付いた直後から全
 | 運用方針       | [[specdojo:opd-index-sample\|運用方針・設計（全体構成）]]                          | 監視・アラート方針、バックアップ・リストア方針                                                                                                                                                                           |
 | 運用手順       | [[specdojo:opr-backup-restore-sample\|バックアップ確認・リストア]]                 | `nfr-avl-003` の復元と月次演習の手順                                                                                                                                                                                     |
 | 運用手順       | [[specdojo:opr-incident-sample\|障害対応]]                                         | `nfr-avl-002` の復旧と障害記録、`nfr-avl-004` の紙の控え                                                                                                                                                                 |
-| 判断記録       | `dec-offline-recording`                                                            | オフライン時の記録方法と紙の販売控えへの切替の判断（決定待ち）。`nfr-avl-004` の前提                                                                                                                                     |
+| 判断記録       | プロジェクト登録簿の `decision` の項目                                             | オフライン時の記録方法と紙の販売控えへの切替の判断（決定待ち）。`nfr-avl-004` の前提                                                                                                                                     |
 
 ## 6. 未決事項
 
