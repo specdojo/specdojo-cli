@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: d4f1eef2e189757296f9bb5e2fd3cc7eee0508acc4b285295f57cae43cf295c2
-    date: "2026-12-24"
+    source_hash: 40b830fd06bb87190b1bc053a55ee101bdd4fed5e867f1a248ccab1879cbc495
+    date: "2026-12-26"
 ---
 
 # Review Guide
@@ -274,6 +274,7 @@ Execution and the handling of failures are as follows.
 - When the `content_hash` of the evaluation target matches the `content_hash` of the existing evaluation record sidecar, grade is not re-executed and the existing evaluation record is used. In either case, the evaluation is performed once.
 - grade is executed with `grade run --path <target-document>`, narrowed down to the one evaluation target. It is not executed when the evaluation target cannot be resolved or with `--dry-run`.
 - When grade fails, it is tried up to 3 times in total, with a different run ID each time. Even if it still fails, the review is not stopped: the execution result and the freshness of the evaluation record are shown in the review plan, and the review records them as the verdict (such as `grade-stale` / `grade-unavailable`). However, the runner does not make the task done but makes it blocked, and leaves the reason for the failure and the next operation in the block reason and in `block_reason` of the result.
+- When the target cannot be evaluated (grade still fails after the retries, or the verdict is `grade-unavailable`), the block reason also carries the stop scope as `scope=` and the person in charge of supplying what is missing as `owner=`. What is stopped is the completion of that review task and the tasks that depend on it. The person in charge is the `owner` of the task in the schedule; when there is none, `owner=undetermined` is written with the reason. The block reason stays free text, so earlier records without these two fields are read as before.
 - At the review phase, even if the executor records the freshness check by `grade list --changed-only` as a failure, the runner does not block on that alone. The freshness is judged by the verdict of the review. Failures of other validations block.
 - Also when resuming a review of the schedule (resuming from the reporter or the executor), the runner checks grade before the agent of the review. When the evaluation record sidecar in the worktree differs from the latest in the root, it creates a commit that merges it into the exec branch. The evaluation record section of the plan remains as of the previous execution, so the evaluation record as of the resumption is added to the instructions to the agent. In a resumption from the reporter in which such a merge occurred, the result of the executor judged with the old grade is not reused, and the run is redone from the executor.
 - The automatic grade waits for the end of execution in the same project with `--if-busy wait`, and isolates the retry state in the run with `--isolate-pipeline-state`. An identifier of the target path is included so that run IDs do not collide even when several kata are evaluated in the same second.

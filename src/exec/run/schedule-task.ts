@@ -644,6 +644,7 @@ export async function runPreparedTask(
         mode: prepared.task.mode,
         resultPath: worktreeResultPath,
         ...(prepared.reviewGradeOutcome ? { gradeOutcome: prepared.reviewGradeOutcome } : {}),
+        hold: { taskId: prepared.task.id, owner: prepared.task.owner },
       });
       if (reviewBlockReason) {
         result = "failure";
