@@ -81,7 +81,7 @@ export function registerRunCommand(exec: Command): void {
   );
   rcmd.option(
     "--resume-from <stage>",
-    "With --resume: resume a reporter-stage run from executor instead (accepted value: executor)",
+    "With --resume: resume a run that stopped at the reporter or integration stage from executor instead, unless a repository is already integrated (accepted value: executor)",
   );
   rcmd.option(
     "--resume-note <text>",
