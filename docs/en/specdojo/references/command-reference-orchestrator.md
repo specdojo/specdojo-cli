@@ -7,8 +7,8 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: d7f09189e246f0ce30f86352dddd5f0518be7537d6bfae7921b65c50f37e16d4
-    date: "2026-12-25"
+    source_hash: 3180b206a0fe2502f1da729055186ba5a28d8208eaa6c65b327b9a8748404556
+    date: "2026-12-26"
 ---
 
 # CLI Command Reference (Orchestrator)
@@ -469,6 +469,8 @@ Writes need `.specdojo/specdojo.config.json`. The project is selected in the ord
 
 This refusal is a restriction on the entry point of the command. It does not isolate configured programs, such as hooks, pagers, external diffs, and communication helpers, that are started from a permitted commit and so on. Manage their settings and execution permissions separately.
 
+In the environment of the executor and reporter of exec and trial (an environment that has `SPECDOJO_AGENT_ROLE`), only reads such as `status`, `log`, `diff`, `show`, `grep`, and `blame` pass. Commands that can write, such as commit, add, reset, config, and branch; `-C`, `-c`, `--config-env`, `--git-dir`, `--work-tree`, `--namespace`, and `--bare`, which point to another location or other settings; `--output`, which writes to a file; and `grep -O`, which starts an arbitrary command, are refused before Git is started. The runner makes the commit after the agent exits. See “Commands that pass in the environment of the executor and reporter” for how the other commands are handled.
+
 `specdojo git --all-projects --warn-unlocked` checks the running runs of all `projects` in the settings. `external_projects` and narrowing by `SPECDOJO_PROJECT` are not applied, and it cannot be used together with `--project`. `--all-projects` is only for the warning check.
 
 `specdojo git --project <id> --warn-unlocked` is a warning check for pre-commit. It warns when a primary / join run of the selected project is running and the token passed to Git does not match the valid lifecycle lock. It does not stop the commit. The runner and `specdojo git` pass the token they hold to the Git child process, so they are not targets of the warning. A new lefthook scaffold includes this check. In an existing repository, it must be added to pre-commit. It is not serialized with raw Git commands or with the locks of other projects.
@@ -502,6 +504,28 @@ In the execution after approval, add `--expect` to the same project, branch, and
 From the checks until Git and the hooks end, the `exec-lifecycle` lock of the project, the same lock as `specdojo git` and the runner use, is held. `SPECDOJO_AGENT_ROLE` is passed at startup to the executor and reporter of exec and trial, and a call in which this variable exists is refused before Git is started. This is not a mechanism that isolates operations that remove the environment variable or a modified CLI, so this entry point must also be refused in the permission settings of the executor. Configured programs such as hooks and communication helpers are inside the trust boundary.
 
 The CLI does not give approval on behalf of a person. For an orchestrator, as described in the [[specdojo:orchestrator-operation-guide|Orchestrator Operation Guide]], make only the entry point subject to approval every time, and keep the deny of `git push`. Until the updates to the existing settings and instructions are approved and applied, keep the previous prohibition of push.
+
+### 3.3. Commands that pass in the environment of the executor and reporter
+
+The runner passes `SPECDOJO_AGENT_ROLE` when it starts the executor and reporter of exec and trial. In an environment that has this variable, the CLI lets only the commands in the following list pass, and refuses the other commands with exit code 1 before starting any processing. The refusal message states that the call comes from the environment of an agent, and that the runner performs commits, state transitions, and pushes after the agent exits. The operations of a person and an orchestrator, which do not have the variable, do not change.
+
+- `exec`: `validate` (except `--commit`), `status`, `slots`, `refresh`, `queue status`, `worktree status`, `trial status`
+- `register`: `build`, `history`, `branch-guard`, `branch-check`
+- `catalog`: `validate`, `build`, `plan validate`
+- `index`: `build`, `kata-column`, `lookup`, `replace`, `history`, `stale-translations`
+- `trace`: `specs`, `stale`, `touched`
+- `test-docs`: `generate` (except `--commit`), `collect`, `stamp`
+- `grade`: `list`, `validate`, `result`
+- `kata`: `list`, `show`, `status`
+- `routine`: `validate`, `list`, `status`
+- `job`: `validate`, `list`, `checkpoint show`
+- `orchestrator`: `brief`, `watch-status`
+- `coordinator`: `collect`, `dashboard`
+- Others: `build`, `yaml-pages build`, `dashboard build`, `where`, `doctor`, `config show`, `project list`, `notice list`, `agent launch`, `git` (reads only; see “git”)
+
+What passes is reads and checks, the rebuilding of generated files that the common conventions of the plan have the executor run (`catalog build`, `register build`, `exec refresh`, `index build`), and the route by which the runner starts an agent (`agent launch`). Filing and state transitions of the register, execution and bookkeeping of exec, writing out settings, pushes, and so on are refused even with `--dry-run`. A command that is not in the list is refused, so a new command cannot be used from an agent until it is added to the list (`src/shared/agent-role.ts`).
+
+This is a restriction on the entry point that stops mistaken calls, not authentication. It does not isolate operations that remove the environment variable, a modified CLI, or Git that does not go through `specdojo`, so use it together with the permission settings of the agent and the checks of the Git state and the protected settings by the runner.
 
 ## 4. Related guides
 
