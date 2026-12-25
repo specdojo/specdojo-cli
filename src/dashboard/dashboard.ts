@@ -48,6 +48,7 @@ import {
   parseGradeResult,
   type GradeResult,
 } from "../grade/result.js";
+import { isDeprecatedDocument } from "../grade/target-discovery.js";
 import { locateRecordedDocument } from "../grade/targets.js";
 import { taskBelongsToTrack } from "../shared/schedule-task-id.js";
 import { buildScheduleIndex } from "../exec/schedule/schedule.js";
@@ -260,6 +261,17 @@ function isChangedAfterGrade(result: GradeResult, paths: DashboardPaths): boolea
   try {
     const { path } = locateRecordedDocument(result.path, paths.projectId, paths.repoRoot);
     return gradeContentHash(readFileSync(path, "utf8")) !== result.content_hash;
+  } catch {
+    return false;
+  }
+}
+
+/** Whether the result is of a kata that is deprecated now. False when it is not in this checkout. */
+function isDeprecatedKataResult(result: GradeResult, paths: DashboardPaths): boolean {
+  if (result.target !== "kata" || !paths.repoRoot) return false;
+  try {
+    const { path } = locateRecordedDocument(result.path, paths.projectId, paths.repoRoot);
+    return isDeprecatedDocument(path, paths.repoRoot);
   } catch {
     return false;
   }
@@ -688,9 +700,14 @@ function renderGradeSection(t: DashboardTranslator, paths: DashboardPaths): stri
     "score",
     "findings",
   ]);
-  const { results, unreadable } = paths.gradeResultsPath
+  const { results: saved, unreadable } = paths.gradeResultsPath
     ? collectDashboardGradeResults(paths.gradeResultsPath)
     : { results: [], unreadable: [] };
+  // 非推奨の型は直さないため、要修正の件数や最低スコアに残さない。
+  const results = saved.filter((result) => !isDeprecatedKataResult(result, paths));
+  const deprecatedCount = saved.length - results.length;
+  const deprecatedLines =
+    deprecatedCount === 0 ? [] : [`- ${t("grade.deprecated", { count: deprecatedCount })}`];
   const unreadableLines =
     unreadable.length === 0
       ? []
@@ -701,7 +718,8 @@ function renderGradeSection(t: DashboardTranslator, paths: DashboardPaths): stri
           ),
         ];
   if (results.length === 0) {
-    lines.push(...(unreadable.length > 0 ? unreadableLines : [`- ${t("common.none")}`]), "");
+    const notes = [...deprecatedLines, ...unreadableLines];
+    lines.push(...(notes.length > 0 ? notes : [`- ${t("common.none")}`]), "");
     return lines;
   }
 
@@ -719,7 +737,7 @@ function renderGradeSection(t: DashboardTranslator, paths: DashboardPaths): stri
     `- ${t("grade.verdictCounts")}: ${verdictSummary ? `\`${verdictSummary}\`` : t("common.none")}`,
   );
   if (changed.size > 0) lines.push(`- ${t("grade.changed", { count: changed.size })}`);
-  lines.push(...unreadableLines);
+  lines.push(...deprecatedLines, ...unreadableLines);
   lines.push("");
   const resultRow = (r: GradeResult): string =>
     `| \`${sanitizeDashboardCell(r.document)}\` | \`${r.target}\` | \`${r.verdict}\`${changed.has(r) ? t("grade.changedMark") : ""} | ${r.score} | ${gradeFindingCount(r)} |`;

@@ -411,7 +411,7 @@ function isDeprecated(metadata: unknown): boolean {
 }
 
 /** A document whose metadata cannot be read stays selected, so the later steps report it. */
-function isDeprecatedDocument(path: string, rootDir: string): boolean {
+export function isDeprecatedDocument(path: string, rootDir: string): boolean {
   try {
     return isDeprecated(gradeDocumentMetadata(path, rootDir));
   } catch {
