@@ -10,8 +10,8 @@ specdojo:
   supersedes: []
   translated_from:
     locale: ja
-    source_hash: 2eece50f69a11c7e38524baf7fdf84314a0ca339d1a6c23d7845f22c1c5aa18e
-    date: "2026-12-23"
+    source_hash: 3a11e0aa566168e6befece651f9554f3734aaf6784ab8d77417807417a5ce8ce
+    date: "2026-12-25"
 ---
 
 # Kinuya Candy Shop Sales Management System: Operations Procedure (Operational Changes)
@@ -43,6 +43,12 @@ The following table shows the changes covered by the procedures of this document
 | Contacts             | For an abnormality during application, from `DEV` to `OPS`; if `OPS` does not respond within 15 minutes, the `PO`                                                                                                                                                                                                                                                                                                                                     |
 
 When a procedure is newly written or revised, simulate an update of the app version and a rollback once each in the verification environment, and check that the items of the change record are kept as in the evidence column of the table of change types, approval, and conditions for carrying them out. Keep the result in the record of the procedure check in the evidence section.
+
+Before acceptance, carry out a rollback drill in the verification environment in the following order.
+
+1. `DEV` applies a version, writes the time the rollback was decided in the change record, and returns to the previous version.
+2. The shopkeeper on duty makes 1 record each of a sale, inventory, and a sale on credit, and `DEV` writes the time at which it was confirmed that recording had resumed in the change record.
+3. `OPS` judges the time at which it was confirmed that recording had resumed with the criterion of `nfr-mnt-002` in the [[specdojo:nfr-maintainability-sample|maintainability requirements]], and keeps the result in the record of the procedure check.
 
 ## 3. Daily, weekly, and monthly inspection procedures
 
@@ -90,7 +96,7 @@ After filing a change, `DEV` goes through “What to check” in the following t
 
 ### 8.3. Application procedure
 
-1. Filing: `DEV` files a change record, and writes the purpose of the change, the diff, the determination of the range of impact, and how to revert it.
+1. Filing: `DEV` files a change record, and writes the request date of the change, its purpose, the diff, the determination of the range of impact, and how to revert it.
 2. Verification: `DEV` applies the change to the verification environment, checks that 1 record each can be made of a sale, inventory, and a sale on credit and that the change can be undone in the way written for reverting it, and writes the result in the change record.
 3. Approval: The approver in the table of change types looks at the diff, the determination, and the result of the verification in the change record, decides whether the change may be applied, and writes this in the change record with the date.
 4. Prior announcement: Post a notice in the shop at closing time on the previous day. For a version that changes operations, post the updated operation notes of the shop; for a bulk change of prices, post the list of price tags to replace.
@@ -100,7 +106,7 @@ After filing a change, `DEV` goes through “What to check” in the following t
 
 ### 8.4. Rollback and escalation
 
-If a rollback condition is met, `DEV` returns to the previous version or to the prices before the change before investigating the cause. After reverting, do the same operations as in “Check” of the application procedure with the same division of work. If records can be made as before the change, the reverting is complete, and `DEV` writes the reason for reverting in the change record. If a version that changes the form of the data cannot be reverted, restore from the manual backup taken before application.
+If a rollback condition is met, `DEV` writes the time the rollback was decided in the change record, and returns to the previous version or to the prices before the change before investigating the cause. After reverting, do the same operations as in “Check” of the application procedure with the same division of work. If records can be made as before the change, the reverting is complete, and `DEV` writes the time at which it was confirmed that recording had resumed and the reason for reverting in the change record. If a version that changes the form of the data cannot be reverted, restore from the manual backup taken before application.
 
 The following table shows, for each thing that can happen while reverting, where to report it and by when.
 
@@ -124,16 +130,16 @@ See `opr-index`. For questions about operation that increase after a version upd
 
 The following table shows where the evidence of each stage of a change is kept, and by which identifiers it is reconciled.
 
-| Evidence type                 | Stored in                                 | Retention period                           | Viewing permissions | Minimum identifiers to keep                                  |
-| ----------------------------- | ----------------------------------------- | ------------------------------------------ | ------------------- | ------------------------------------------------------------ |
-| Change record                 | Issue management of the project           | See the unresolved matters in the overview | `OPS`, `DEV`, `PO`  | `ticket_id`, change type, and version to apply               |
-| Diff                          | Repository of the project                 | See the unresolved matters in the overview | `OPS`, `DEV`, `PO`  | Identifier of the change in which the `ticket_id` is written |
-| Record of approval            | Approval field of the change record       | Same as the change record                  | `OPS`, `DEV`, `PO`  | `ticket_id`, role that approved, and approval date           |
-| Implementation log            | Implementation field of the change record | Same as the change record                  | `OPS`, `DEV`, `PO`  | `ticket_id`, start and end times, and result of the check    |
-| Manual backup                 | Backup records of the hosting environment | See `opr-index`                            | `OPS`, `DEV`        | `run_id`, `ticket_id`                                        |
-| Record of the procedure check | Record of the monthly inspection          | See `opr-index`                            | `OPS`, `PO`         | `ticket_id`, check date, check environment, and pass or fail |
+| Evidence type                 | Stored in                                 | Retention period                           | Viewing permissions | Minimum identifiers to keep                                                |
+| ----------------------------- | ----------------------------------------- | ------------------------------------------ | ------------------- | -------------------------------------------------------------------------- |
+| Change record                 | Issue management of the project           | See the unresolved matters in the overview | `OPS`, `DEV`, `PO`  | `ticket_id`, request date of the change, change type, and version to apply |
+| Diff                          | Repository of the project                 | See the unresolved matters in the overview | `OPS`, `DEV`, `PO`  | Identifier of the change in which the `ticket_id` is written               |
+| Record of approval            | Approval field of the change record       | Same as the change record                  | `OPS`, `DEV`, `PO`  | `ticket_id`, role that approved, and approval date                         |
+| Implementation log            | Implementation field of the change record | Same as the change record                  | `OPS`, `DEV`, `PO`  | `ticket_id`, start and end times, and result of the check                  |
+| Manual backup                 | Backup records of the hosting environment | See `opr-index`                            | `OPS`, `DEV`        | `run_id`, `ticket_id`                                                      |
+| Record of the procedure check | Record of the monthly inspection          | See `opr-index`                            | `OPS`, `PO`         | `ticket_id`, check date, check environment, and pass or fail               |
 
-For a change that was reverted, `DEV` keeps the time of and the reason for reverting in the implementation log with the same `ticket_id` as when it was applied.
+For a change that was reverted, `DEV` keeps the time the rollback was decided, the time at which it was confirmed that recording had resumed, and the reason in the implementation log with the same `ticket_id` as when it was applied.
 
 ## 12. Links to related documents
 

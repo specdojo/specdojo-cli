@@ -9,8 +9,8 @@ specdojo:
     - specdojo:cop-index-sample
   translated_from:
     locale: ja
-    source_hash: 513d025c5fb5d0895b5c0c27f96446c6d063586e52ee6d0b9e7e68bd7de930f3
-    date: "2026-12-24"
+    source_hash: 7dbfa53ee3239d4369c20d9089bd5ad3770fb97ed56c9f51ba1d9df2357bc5ba
+    date: "2026-12-25"
 ---
 
 # Operations Transition Plan: Overview (Kinuya Candy Shop Sales Management System)
@@ -33,21 +33,21 @@ The following table shows, for each target watched after the switchover, what mu
 
 ## 3. Backup/restore
 
-- Frequency: After the daily closing on every business day, back up all data of sales, inventory, customers, and outstanding credit balances once.
-- Storage location: _ASSUMPTION_: Save it to a storage medium separate from the shop tablet (USB memory), and put it away in the locked drawer of the in-shop ledger storage shelf. Do not take it out of the shop.
-- Retention period: Keep 30 business days, and overwrite the oldest first.
+- Frequency: Every day, after the daily closing that follows the close of business, the nightly backup takes all data of sales, inventory, customers, and outstanding credit balances once.
+- Storage location: The hosting environment.
+- Retention period: _UNDECIDED_: Align it with the retention period of backups in `opd-index`. Until it is decided, do not delete any generation.
 - Person responsible for restores: The developer performs the restore, and the shop representative decides whether to restore and the state of which day to return to. The procedure for returning is placed in `opr-backup-restore`.
-- Verification of restores: Once within the first week of hypercare, the developer restores the backup of the previous day to a verification device. It passes if the number of products, the number of customers, and the total outstanding credit balance match the daily closing record of the previous day. If they do not match, correct the backup method, and check it once more the following week.
+- Verification of restores: Once within the first week of hypercare, the developer restores the backup of the previous day to the verification environment. It passes if the number of products, the number of customers, and the total outstanding credit balance match the daily closing record of the previous day. If they do not match, correct the backup method, and check it once more the following week.
 
 ## 4. Permission/account migration
 
 Anyone could write in any field of the notebooks, but in the system the operations possible are separated by role. The following table shows how what each role can do changes between the old (notebooks) and the new (system).
 
-| Role                       | Old (notebooks)                     | New (system account)                                                                                                                                 | Difference                                                                                                      |
-| -------------------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Shop representative        | Can write in and correct all fields | In addition to sales, credit, settlement, inventory check, and daily closing: changes to selling prices and credit limits, and cancellation of sales | Changes to selling prices and credit limits, and cancellation, become possible only for the shop representative |
-| Family user representative | Can write in and correct all fields | Sales, credit sales, credit settlement, inventory check, and daily closing                                                                           | Changes to selling prices and credit limits, and cancellation of sales, are no longer possible                  |
-| Developer                  | Does not write in them              | Backup and restore, and isolation of problems with the device. Cannot record sales and credit                                                        | A maintenance account is newly added                                                                            |
+| Role                       | Old (notebooks)                     | New (system account)                                                                                                                                                         | Difference                                                                                                                             |
+| -------------------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Shop representative        | Can write in and correct all fields | In addition to sales, credit, settlement, inventory check, and daily closing: changes to selling prices and credit limits, and correction of records after the daily closing | Changes to selling prices and credit limits, and corrections after the daily closing, become possible only for the shop representative |
+| Family user representative | Can write in and correct all fields | Sales, credit sales, credit settlement, inventory check, and daily closing, and cancellation of sales and credit sales of the same day before the daily closing              | Changes to selling prices and credit limits, and corrections after the daily closing, are no longer possible                           |
+| Developer                  | Does not write in them              | Backup and restore, and isolation of problems with the device. Cannot record sales and credit                                                                                | A maintenance account is newly added                                                                                                   |
 
 - Migration timing: In the morning of the switchover day (during the temporary closure), issue the accounts and set the permissions before the copying sheets are imported.
 - Verification method: In the operation check after the import, record one cash sale and one credit sale with each of the accounts of the shop representative and the family user representative. Next, try to change a selling price with the account of the family user representative, and confirm that it is refused. It passes when all permitted operations succeed and all operations that must be refused are refused. If even one differs, correct the settings before the opening at noon.
@@ -66,7 +66,7 @@ The following table shows, for each daily procedure that changes with the switch
 ## 6. Contact for inquiries/first response
 
 - Reception hours and channel: During business hours, the shopkeeper receives inquiries directly in the shop, and tells the shop representative. After the close of business and on non-business days, they are received in the contact group chat of the shop.
-- First response: The shop representative receives them during business hours, and the developer after the close of business; they explain unclear points of operation and correct errors in the records.
+- First response: The shop representative receives them during business hours, and the developer after the close of business; they explain unclear points of operation and accept errors in the records. The shopkeeper cancels and re-records errors of the same day before the daily closing, and only the shop representative makes corrections after the daily closing.
 - Priority classification: The following table shows how inquiries and problems are classified, and by when and to whom they are escalated.
 
 | Priority | Criterion for the classification                                            | Example                                                                    | Escalation condition                                                                                          | Escalation contact             |
@@ -79,12 +79,12 @@ The following table shows, for each daily procedure that changes with the switch
 
 The shop representative takes command, and decides whether to continue business or to return to business with only the notebooks. The developer is in charge of isolation and recovery, and consults the technical mentor about problems the developer cannot fix alone. The following table shows, for each stage from the occurrence of a P1 incident to the report, who must do what to go on to the next stage.
 
-| Stage    | What to do                                                                                                                                          | Role in charge | Condition for going on                                                             |
-| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- | ---------------------------------------------------------------------------------- |
-| Decision | Look at the state of the screen, judge that it is P1, and switch the recording of sales to the notebooks                                            | Shopkeeper     | Sales are being accepted with the notebooks                                        |
-| Contact  | Tell the developer and the shop representative what happened, the time, and the operation that stopped, in the contact group chat of the shop       | Shopkeeper     | The developer wrote in the group chat that it was received                         |
-| Recovery | Isolate the cause and fix it. If data is corrupted, return to the backup of the day decided by the shop representative                              | Developer      | One sale and one credit entry could be recorded and canceled                       |
-| Report   | Add the sales written in the notebooks during the incident to the system, and write the cause and recurrence prevention in the daily closing record | Developer      | The shop representative read the report, and decided to return to normal recording |
+| Stage    | What to do                                                                                                                                          | Role in charge                                                                                    | Condition for going on                                                                          |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Decision | Look at the state of the screen, judge that it is P1, and switch the recording of sales to the notebooks                                            | Shopkeeper                                                                                        | Sales are being accepted with the notebooks                                                     |
+| Contact  | Tell the developer and the shop representative what happened, the time, and the operation that stopped, in the contact group chat of the shop       | Shopkeeper                                                                                        | The developer wrote in the group chat that it was received                                      |
+| Recovery | Isolate the cause and fix it. If data is corrupted, return to the backup of the day decided by the shop representative                              | Developer (recovery), shopkeeper or shop representative (check of recording)                      | The shopkeeper or the shop representative could record and cancel one sale and one credit entry |
+| Report   | Add the sales written in the notebooks during the incident to the system, and write the cause and recurrence prevention in the daily closing record | Shopkeeper or shop representative (adding the sales), developer (cause and recurrence prevention) | The shop representative read the report, and decided to return to normal recording              |
 
 ## 8. Initial reinforced staffing (period, duty roster, SLA)
 
