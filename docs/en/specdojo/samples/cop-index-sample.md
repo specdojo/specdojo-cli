@@ -6,7 +6,7 @@ specdojo:
   rulebook: specdojo:cop-index-rulebook
   translated_from:
     locale: ja
-    source_hash: 5e701dfe8f74a78575edc2c6b8affd8f9d433f85396aad77baa637b2a11f2983
+    source_hash: dc8f72d22d60efddacc4636e2b6fe4f3bf82903576ee0bc16d463669b2abcb5f
     date: "2026-12-25"
 ---
 
@@ -76,13 +76,13 @@ The following table shows the roles that act on the switchover day and the conta
 
 To start the switchover, each of the following conditions must be met by its “When to check” in the table. If any is not met, the shop representative decides according to “Handling when not met” in the table.
 
-| Condition to complete in advance                                                                                        | When to check                      | Handling when not met                                                                       | Decision maker      |
-| ----------------------------------------------------------------------------------------------------------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------- | ------------------- |
-| In the migration rehearsal, the import and comparison passed, and the work finished by T+2:30                           | One week before the switchover day | Postponement. Decide how to shorten the working time, and do the rehearsal again            | Shop representative |
-| The read-through check of all records in the copying sheets against the original notebooks is done                      | 2 days before the switchover day   | Postponement. Set a new switchover day after the read-through check is done                 | Shop representative |
-| The notice of the temporary closure has been posted since one week before                                               | One week before the switchover day | Postponement. Set a new switchover day one week after the notice is posted                  | Shop representative |
-| The shop representative, developer, peer reviewer, and family user representative are in the shop from T+0:00 to T+3:00 | The day before the switchover day  | Postponement. If the developer cannot come, always postpone, because there is no substitute | Shop representative |
-| The final stocktaking is finished (GO1)                                                                                 | T-13:50 on the previous day        | Postponement. Continue business with the notebooks                                          | Shop representative |
+| Condition to complete in advance                                                                                        | When to check                                                 | Handling when not met                                                                       | Decision maker      |
+| ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ------------------- |
+| In the migration rehearsal, the import and comparison passed, and the work finished by T+2:30                           | One week before the switchover day                            | Postponement. Decide how to shorten the working time, and do the rehearsal again            | Shop representative |
+| The read-through check of all records in the copying sheets against the original notebooks is done                      | Before the first rehearsal, 21 days before the switchover day | Postponement. Set a new switchover day after the read-through check is done                 | Shop representative |
+| The notice of the temporary closure has been posted since one week before                                               | One week before the switchover day                            | Postponement. Set a new switchover day one week after the notice is posted                  | Shop representative |
+| The shop representative, developer, peer reviewer, and family user representative are in the shop from T+0:00 to T+3:00 | The day before the switchover day                             | Postponement. If the developer cannot come, always postpone, because there is no substitute | Shop representative |
+| The final stocktaking is finished (GO1)                                                                                 | T-13:50 on the previous day                                   | Postponement. Continue business with the notebooks                                          | Shop representative |
 
 ## 6. Switchover decision points (GO/NO-GO)
 

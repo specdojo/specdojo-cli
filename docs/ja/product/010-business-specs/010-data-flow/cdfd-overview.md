@@ -126,6 +126,22 @@ Spec道の道場である SpecDojo でプロジェクトを進めるときの業
 direction: down
 
 classes: {
+  process_project-config: {
+    shape: rectangle
+    style: {
+      border-radius: 8
+      fill: "#ffebee"
+      stroke: "#c62828"
+      font-color: "#000000"
+    }
+  }
+  flow_project-config: {
+    style: {
+      font-color: "#000000"
+      stroke: "#c62828"
+      stroke-width: 2
+    }
+  }
   process_register: {
     shape: rectangle
     style: {
@@ -304,6 +320,10 @@ exec_cycle <- report: "判断事項" { class: read_flow }
 deliverables <- deprecation: "非推奨化文書" { class: flow_deprecation }
 deprecation -> trash: "保管文書" { class: flow_deprecation }
 
+project_config: "🚀 プロジェクト構成の構築・管理\nP-01・P-12" { class: process_project-config }
+project_config -> register: "構成案・判断・検証結果・再開要求" { class: flow_project-config }
+project_config <- exec_log: "止まった位置・提案差分" { class: read_flow }
+
 routine_state: "⏱️ 定期実行状態" { class: store_transaction }
 routine_sys -> exec_cycle: "Job の実行要求" { class: flow_routine }
 exec_cycle -> routine_sys: "Job の結果・理由" { class: flow_exec-cycle }
@@ -330,7 +350,7 @@ layout_top -> schedule_sys: {style.opacity: 0}
 layout_top -> routine_sys: {style.opacity: 0}
 ```
 
-register・schedule・routine の 3 系統が計画を作り、実行サイクルが計画を受けて成果物と記録を残し、評価と報告が次の計画につながる関係を示す。
+register・schedule・routine の 3 系統が計画を作り、実行サイクルが計画を受けて成果物と記録を残し、評価と報告が次の計画につながる関係を示す。プロジェクト構成の構築・管理は、登録簿と実行記録の読み書きだけを示し、設定・構成情報は次の図に示す。
 
 ### 5.2. プロセスを実行する設定・構成情報の流れ
 
@@ -338,6 +358,22 @@ register・schedule・routine の 3 系統が計画を作り、実行サイク�
 direction: down
 
 classes: {
+  process_deprecation: {
+    shape: rectangle
+    style: {
+      border-radius: 8
+      fill: "#fce4ec"
+      stroke: "#c2185b"
+      font-color: "#000000"
+    }
+  }
+  flow_deprecation: {
+    style: {
+      font-color: "#000000"
+      stroke: "#c2185b"
+      stroke-width: 2
+    }
+  }
   process_project-config: {
     shape: rectangle
     style: {
@@ -484,6 +520,12 @@ project_config -> kata: "配置・版" { class: flow_project-config }
 exec_cycle <- job: "手順・成功条件" { class: read_flow }
 project_config <- kata: "provider 雛形" { class: read_flow }
 schedule_sys <- kata: "Kata・作成要件" { class: read_flow }
+project_config -> catalog: "索引・規模別の雛形" { class: flow_project-config }
+
+deprecation: "📦 文書の廃棄（非推奨化・保管）\nP-13" { class: process_deprecation }
+deprecation <- config: "カタログの置き場所" { class: read_flow }
+deprecation -> catalog: "移動先の path" { class: flow_deprecation }
+deprecation <- catalog: "旧文書の項目・依存する項目" { class: read_flow }
 
 # 配置制御用（受け渡しではない）
 project_config -> register_sys: {style.opacity: 0}
@@ -492,9 +534,10 @@ project_config -> routine_sys: {style.opacity: 0}
 register_sys -> exec_cycle: {style.opacity: 0}
 schedule_sys -> exec_cycle: {style.opacity: 0}
 routine_sys -> exec_cycle: {style.opacity: 0}
+exec_cycle -> deprecation: {style.opacity: 0}
 ```
 
-プロジェクト構成の構築・管理が整えた稼働構成と Kata、各系統が定めたカタログ・戦略・定期実行・ジョブの定義を、実行サイクルが使う流れを示す。
+プロジェクト構成の構築・管理が整えた稼働構成と Kata、各系統が定めたカタログ・戦略・定期実行・ジョブの定義を、実行サイクルが使う流れを示す。文書の廃棄は、保管庫へ移した文書のカタログの項目を移動先へ直す。
 
 ### 5.3. Orchestrator による PDCA の調整
 
