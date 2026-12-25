@@ -36,7 +36,7 @@ export interface RunDevcontainerScaffoldOptions {
 const POST_CREATE_DEPENDENCY_ANCHOR = "# Workspace volumes and dependencies";
 /** Placeholder in post-create.sh for the container path of the exec worktree volume. */
 const POST_CREATE_WORKTREE_DIR_PLACEHOLDER = "__SPECDOJO_WORKTREE_DIR__";
-const DEFAULT_WORKTREE_BASE = "../worktrees";
+export const DEFAULT_WORKTREE_BASE = "../worktrees";
 
 /** 画面の言語。`locale` を省いた呼び出しは英語のままとする。 */
 function screenTranslator(locale: OutputLocale | undefined): DevcontainerTranslator {
@@ -58,6 +58,11 @@ async function configuredWorktreeBase(
     process.stdout.write(`${screenTranslator(locale)("warning.configUnreadable", values)}\n`);
     return undefined;
   }
+  return worktreeBaseFromConfig(parsed);
+}
+
+/** `run.worktree_base` of the current project in a parsed `specdojo.config.json`. */
+export function worktreeBaseFromConfig(parsed: unknown): string | undefined {
   const config = objectValue(parsed);
   const projects = objectValue(config.projects);
   const current = typeof config.current_project === "string" ? config.current_project : undefined;
@@ -95,8 +100,9 @@ function workspaceVolumeMounts(
   worktreeDir: string | undefined,
   volumeName: (name: string) => string,
   locale: OutputLocale | undefined,
+  warnOutside: boolean,
 ): string[] {
-  if (!worktreeDir) {
+  if (!worktreeDir && warnOutside) {
     const values = { base: worktreeBase, root: workspaceRoot };
     process.stdout.write(`${screenTranslator(locale)("warning.worktreeOutside", values)}\n`);
   }
@@ -333,7 +339,10 @@ export interface DevcontainerFiles {
   sshConfigScript: string;
 }
 
-export type RenderDevcontainerOptions = Omit<RunDevcontainerScaffoldOptions, "force" | "dryRun">;
+export type RenderDevcontainerOptions = Omit<RunDevcontainerScaffoldOptions, "force" | "dryRun"> & {
+  /** Do not warn about a worktree_base outside the workspace (for renders that are only compared). */
+  suppressWorktreeWarning?: boolean;
+};
 
 /** 書き込まずに、devcontainer の scaffold が作るファイルの中身を組み立てる。 */
 export async function renderDevcontainerFiles(
@@ -386,7 +395,14 @@ export async function renderDevcontainerFiles(
     DEFAULT_WORKTREE_BASE;
   const worktreeDir = containerWorktreeDir(workspaceRoot, repoRoot, worktreeBase);
   devcontainer.mounts.push(
-    ...workspaceVolumeMounts(workspaceRoot, worktreeBase, worktreeDir, volumeName, opts.locale),
+    ...workspaceVolumeMounts(
+      workspaceRoot,
+      worktreeBase,
+      worktreeDir,
+      volumeName,
+      opts.locale,
+      !opts.suppressWorktreeWarning,
+    ),
   );
 
   const postCreateScriptPath = path.join(templateDir, "post-create.sh");
