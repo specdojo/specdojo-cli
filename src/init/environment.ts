@@ -112,6 +112,8 @@ export function detectTerminalLanguage(env: NodeJS.ProcessEnv = process.env): Ka
   return /^ja(?:[_.@-]|$)/iu.test(value) ? "ja" : "en";
 }
 
+/** Dev Container では tmux がコンテナの中で動くため、ホストの tmux を求める `--tmux` は付けない。 */
 function doctorFlags(pattern: EnvironmentPattern): string {
-  return `${pattern.devcontainer ? " --devcontainer" : ""}${pattern.tmux ? " --tmux" : ""}`;
+  if (pattern.devcontainer) return " --devcontainer";
+  return pattern.tmux ? " --tmux" : "";
 }

@@ -29,10 +29,10 @@ describe("presetIncludesTmux", () => {
 });
 
 describe("environmentNextSteps", () => {
-  it("guides the Dev Container with tmux pattern to the host script", () => {
+  it("guides the Dev Container with tmux pattern to the host script without a host tmux check", () => {
     const steps = environmentNextSteps({ devcontainer: true, tmux: true }, "macos");
 
-    expect(steps[0]).toBe("Check prerequisites: npx specdojo doctor --devcontainer --tmux");
+    expect(steps[0]).toBe("Check prerequisites: npx specdojo doctor --devcontainer");
     expect(steps.join("\n")).toContain("Reopen in Container");
     expect(steps.join("\n")).toContain(".specdojo/host/devcontainer-tmux.sh");
   });

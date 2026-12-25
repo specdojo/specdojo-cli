@@ -86,7 +86,7 @@ describe("specdojo init environment patterns", () => {
       flags: { devcontainer: true },
       local: false,
       host: true,
-      steps: "npx specdojo doctor --devcontainer --tmux",
+      steps: "npx specdojo doctor --devcontainer\n",
     },
   ])("writes the tmux script and next steps for $flags", async ({ flags, local, host, steps }) => {
     const repo = createRepo("specdojo-init-environment-");

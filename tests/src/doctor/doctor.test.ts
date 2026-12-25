@@ -295,6 +295,31 @@ describe("formatDoctorReport", () => {
     expect(report).toContain("-> sudo apt install tmux");
     expect(report).toContain("1 required prerequisite(s) are missing.");
   });
+
+  it.each(["en", "ja"] as const)(
+    "ends with the setup guide in the output language when something is missing (%s)",
+    (locale) => {
+      const report = formatDoctorReport(runDoctorChecks({ tmux: true }, context(BASE)), locale);
+      const lastLine = report.trimEnd().split("\n").at(-1);
+
+      expect(lastLine).toContain(
+        `https://docs.specdojo.org/${locale}/specdojo/guides/environment-setup-guide.html`,
+      );
+      expect(lastLine).toContain(locale === "ja" ? "環境の準備ガイド" : "Environment Setup Guide");
+    },
+  );
+
+  it("does not show the setup guide when nothing is missing or there are only warnings", () => {
+    const ok = { name: "node", status: "ok", detail: "v22.17.0" } as const;
+    const warn = { name: "docker", status: "warn", detail: "not found", hint: "fix" } as const;
+
+    expect(formatDoctorReport([ok], "ja")).toBe(
+      "[ok] node  v22.17.0\nAll required prerequisites are in place.\n",
+    );
+    expect(formatDoctorReport([warn], "ja")).toBe(
+      "[!!] docker  not found\n      -> fix\nAll required prerequisites are in place.\n",
+    );
+  });
 });
 
 describe("distributedFilesDoctorChecks", () => {
