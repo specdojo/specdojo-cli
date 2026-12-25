@@ -648,7 +648,7 @@ specdojo exec run \
 | `reporter`  | executor が `succeeded`、reporter が未完了         | reporter だけを起動し、成功後に統合まで進む                         |
 | `integrate` | executor と reporter が `succeeded`、統合が未完了  | commit → merge → worktree 撤去だけ行う                              |
 
-親検証の失敗を executor に直させる場合は、reporter 段から再開可能な run に `--resume-from executor` を指定します。worktree、未コミット成果、plan/result は保持され、executor を新しい checkpoint で再実行します。通常の `--resume` は引き続き state が示す段から再開します。
+親検証や統合の失敗を executor に直させる場合は、reporter 段で止まった run、または統合段（commit・検査・merge）で止まってどのリポジトリも統合していない run に `--resume-from executor` を指定します。worktree の成果と plan/result は保持され、executor を新しい checkpoint で再実行します。通常の `--resume` は引き続き state が示す段から再開します。
 
 ```bash
 specdojo exec run \
@@ -672,7 +672,7 @@ specdojo exec run \
   --resume-note "src 配下は変えない"
 ```
 
-強制した executor の prompt には、保存済み evidence にある失敗した親検証の ID と要約を申し送ります。保護機構の block から通常どおり executor を再開する場合は、保存済みの block 理由を申し送ります。統合段から executor へ戻す指定、worktree が無い run、再開できない run は、register の状態と既存成果を変えずに拒否します。
+強制した executor の prompt には、保存済み evidence にある失敗した親検証の ID と要約を申し送ります。保護機構の block から通常どおり executor を再開する場合は、保存済みの block 理由を申し送ります。worktree が無い run と再開できない run は、register の状態と既存成果を変えずに拒否します。
 
 executor のプロセス結果は、親 runner 検証を始める前に `executor.log` と `evidence.json` へ保存し、`pipeline-state.json` の executor を `succeeded` へ更新します。親検証中にプロセスが中断した場合、`--resume` は保存済みの executor evidence を再利用し、不足している親検証を実行してから reporter へ進みます。agent 実行中の中断で executor が `running` のまま残った場合は、未コミット成果を含む既存 worktree を破棄せず、同じ plan/result を入力に executor から再実行します。`--executor-by` / `--reporter-by` を省略した場合は state に記録された各 agent を引き継ぎます。
 
@@ -690,6 +690,8 @@ executor のプロセス結果は、親 runner 検証を始める前に `executo
 
 次の場合は、register の状態を変えずに再開を拒否し、理由を表示します。
 
+- `--resume-from executor` を指定した run が、統合に成功済み、一部のリポジトリを統合済み、または exec branch が merge 済みの場合。`--resume-from` を付けない `--resume` で、残りの統合を続けます。
+- `--resume-from executor` を指定した統合段の run の worktree が、merge の途中の場合（中止すると stage 済みの変更を失うため）。worktree で merge を解決するか commit してから、再開し直します。
 - 専用ブランチまたは統合先を取り込めない場合。
 - 個票の未コミットの変更と取り込み後の個票で、本文が重なって合わせられない場合。対象の個票を示します。
 - commit 済み変更が競合した場合、または退避した成果を戻す際に競合した場合。同期用の merge commit を巻き戻し、元の worktree へ executor の成果を戻します。

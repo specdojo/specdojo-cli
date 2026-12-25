@@ -67,6 +67,11 @@ const ALLOWED: Allowed[] = [
     reason: "見出しの比較のときに CLI が無視する全角の記号の一覧",
   },
   {
+    file: `${SPECDOJO}/references/command-reference-grade.md`,
+    lines: ["section of the Japanese rulebook"],
+    reason: "CLI が日本語の rulebook の本文要件の表から読み取る章名と列名",
+  },
+  {
     file: `${SPECDOJO}/rulebooks/opr-rulebook.md`,
     lines: ["`運用手順.md`"],
     reason: "日本語のファイル名を使うときの例",

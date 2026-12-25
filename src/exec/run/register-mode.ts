@@ -45,7 +45,10 @@ import {
   type RegisterRunContext,
 } from "./register-core.js";
 import { resolveRegisterPostReviewAgents } from "./register-post-review.js";
-import { resumeSingleRegisterItemWorktree } from "./register-resume.js";
+import {
+  registerExecutorResumeBlocker,
+  resumeSingleRegisterItemWorktree,
+} from "./register-resume.js";
 import { runSingleRegisterItemWorktree } from "./register-worktree.js";
 import { reportItemsAwaitingIntake } from "./sync-intake.js";
 import {
@@ -213,6 +216,20 @@ export async function runRegisterMode(opts: RunOpts): Promise<void> {
       });
       if (!worktree && lookup.kind === "resumable" && lookup.target.stage !== "prepare") {
         process.stdout.write(`[dry-run]   ${item.id}: no exec worktree — not resumable\n`);
+        continue;
+      }
+      const blocker =
+        worktree && lookup.kind === "resumable"
+          ? registerExecutorResumeBlocker({
+              projectId,
+              itemId: item.id,
+              worktree,
+              target: lookup.target,
+              context: { repoRoot, schedulePath, executionPath },
+            })
+          : undefined;
+      if (blocker) {
+        process.stdout.write(`[dry-run]   ${item.id}: not resumable (${blocker})\n`);
         continue;
       }
       process.stdout.write(

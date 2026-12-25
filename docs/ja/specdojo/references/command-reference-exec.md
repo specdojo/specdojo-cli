@@ -142,7 +142,7 @@ plan を生成して agent を実行します。Schedule のタスク、登録�
 | `--branch <repo>=<name>`                | run ごとのプロダクト作業ブランチ名（繰り返し可）を指定する                                                              | register の worktree モード                                                                         |
 | `--integration-branch <repo>=<branch>`  | run ごとのプロダクトリポジトリの統合先（繰り返し可）を指定する                                                          | register の worktree モード                                                                         |
 | `--resume`                              | run が止まった段（executor / reporter / 統合）を既存 worktree と checkpoint で再開する                                  | register の worktree モード                                                                         |
-| `--resume-from executor`                | reporter 段から再開可能な run を、既存成果を保持したまま executor 段から再開する                                        | register の worktree モード（`--resume` と併用）、schedule の `resume --task`（`--due` と併用不可） |
+| `--resume-from executor`                | reporter 段か、未統合の統合段で止まった run を、既存成果を保持したまま executor 段から再開する                          | register の worktree モード（`--resume` と併用）、schedule の `resume --task`（`--due` と併用不可） |
 | `--resume-note <text>`                  | executor から再開する前に、run の plan の共通規約の参照の前へ再開の指示を足す（繰り返し可）                             | `run --register <PJR-ID> --resume --resume-from executor`（ID は1件）                               |
 | `--force-restart`                       | 再開可能な run の成果があっても、worktree を退避せずに破棄して項目全体を再実行する                                      | register の worktree モード                                                                         |
 | `--join`                                | 実行中の register worktree 実行の終了を待たずに合流して並行実行する（上限は `run.max_concurrent_runs`）                 | register の worktree モード                                                                         |
@@ -279,7 +279,7 @@ agent の指定は repository 共通 roster nickname（`.specdojo/agent-members.
 
 複数項目を `--parallel` で実行する場合、指定は選択された各 item run に同じように適用されます。中断した run を `--resume` するときは、開始時の指定を `pipeline-state.json` から再利用するため、オプションを繰り返す必要はありません。再開時に値を再指定する場合、その値は開始時の指定と一致する必要があり、run の途中で統合先を変更・追加する指定は拒否します。result の複数リポジトリ trace には、実際に使った統合先ブランチと統合後の commit snapshot が記録されます。
 
-`--resume` は register の worktree モードの pipeline 専用で、途中で止まった最新の run を、既存 worktree と未コミット成果を保ったまま止まった段から再開します。再開する段は `pipeline-state.json` の記録で決まります。親検証の失敗を成果物側で直すときは `--resume-from executor` を併用し、reporter 段から再開可能な run を executor 段へ戻します。統合段から executor へ戻す指定、`--resume` を伴わない指定、`executor` 以外の値は拒否します。
+`--resume` は register の worktree モードの pipeline 専用で、途中で止まった最新の run を、既存 worktree と未コミット成果を保ったまま止まった段から再開します。再開する段は `pipeline-state.json` の記録で決まります。親検証や統合の失敗を成果物側で直すときは `--resume-from executor` を併用し、reporter 段か統合段で止まった run を executor 段へ戻します。統合に成功済みまたは一部のリポジトリを統合済みの run、統合段で止まって worktree が merge の途中の run、`--resume` を伴わない指定、`executor` 以外の値は拒否します。
 
 `--resume-note <text>` は、`--resume --resume-from executor` で戻すときに、再開の指示を run の plan へ足します。指示の中の山括弧を含む語（`reporter-attempt-<n>` など）は、自動でインラインコードに囲みます。`--resume-from executor` を伴わない指定、`--register` の ID が 1 件でない指定、`--register-filter` との併用、空の文字列は、register の状態を変える前にエラーで止めます。
 
