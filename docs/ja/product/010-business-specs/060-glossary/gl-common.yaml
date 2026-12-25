@@ -223,7 +223,7 @@ terms:
     term: 継続的仕様工学
     englishName: Continuous Specification Engineering
     aliases: [CSpE]
-    definition: プロダクトの構築と運用に必要な仕様と設計を、相互に参照できる成果物の体系として整え、判断とその理由を記録し、型に沿って作成して評定で品質を確かめ、運用の間も変更に合わせて保ち続ける分野。
+    definition: プロダクトの構築と運用に必要な要求・要件・仕様・設計を、相互に参照できる成果物の体系として整え、判断とその理由を記録し、型に沿って作成して評定で品質を確かめ、運用の間も変更に合わせて保ち続ける分野。
     notes: 正式名称は英語で、継続的仕様工学はその日本語名、CSpE は正式な略称である。日本語の文書の初出では「継続的仕様工学（Continuous Specification Engineering; CSpE）」、訳文の初出では Continuous Specification Engineering (CSpE) と書き、2 回目以降は CSpE と書く。
     relatedTerms: [tm-common-spec-do, tm-common-dojo, tm-common-comprehension-debt]
     source: "[[specdojo:specdojo-philosophy|SpecDojo の考え方]] の「分野: 継続的仕様工学」、[[specdojo:specdojo-overview-guide|SpecDojo概要ガイド]]"
