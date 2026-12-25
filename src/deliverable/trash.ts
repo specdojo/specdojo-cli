@@ -15,6 +15,13 @@ import { load } from "../shared/yaml.js";
 import { isDctCatalogFileName, type DctDoc, type DctSection } from "../catalog/types.js";
 import { resolveBasePath, resolveDeliverablePath } from "../catalog/paths.js";
 import { isRepoQualifiedPath } from "../shared/catalog-paths.js";
+import {
+  DEFAULT_PROJECTS_DIRECTORY,
+  isInDirectory,
+  projectBasePath,
+  projectDocumentLocale,
+  readableConfig,
+} from "../shared/project-document-paths.js";
 import { readSpecdojoNamespace } from "../docs/frontmatter-namespace.js";
 import { gitOutput } from "../shared/git.js";
 import { escapeRegExp } from "../shared/text.js";
@@ -71,10 +78,25 @@ function locateDeliverable(
   return null;
 }
 
-// Resolve the trash destination for a repo-relative document path. Only
-// docs/ja/product/** and docs/ja/projects/<project-id>/** are supported (2026-08:
-// the two content trees this convention currently applies to).
-function resolveTrashDestination(oldDocPath: string, projectId: string): string {
+// Directories whose documents can be moved, each into its own `trash/`: the product documents and
+// the project documents. The defaults are docs/ja/product and docs/ja/projects/<project-id>; a
+// `base_path` elsewhere adds itself and, for docs/<locale>/projects/, docs/<locale>/product.
+function trashableDirectories(repoRoot: string, projectId: string): string[] {
+  const project = readableConfig(repoRoot)?.projects[projectId];
+  const locale = projectDocumentLocale(project);
+  const basePath = projectBasePath(project);
+  return [
+    ...new Set([
+      "docs/ja/product",
+      ...(locale ? [`docs/${locale}/product`] : []),
+      `${DEFAULT_PROJECTS_DIRECTORY}/${projectId}`,
+      ...(basePath ? [basePath] : []),
+    ]),
+  ];
+}
+
+// Resolve the trash destination for a repo-relative document path.
+function resolveTrashDestination(repoRoot: string, oldDocPath: string, projectId: string): string {
   // Moving a document of a declared repository would change another checkout from the project
   // repository; trash it with a task that owns that repository instead.
   if (isRepoQualifiedPath(oldDocPath)) {
@@ -83,13 +105,12 @@ function resolveTrashDestination(oldDocPath: string, projectId: string): string 
         `move it in that repository and update the catalog path`,
     );
   }
-  const name = basename(oldDocPath);
-  if (oldDocPath.startsWith("docs/ja/product/")) return `docs/ja/product/trash/${name}`;
-  const projectPrefix = `docs/ja/projects/${projectId}/`;
-  if (oldDocPath.startsWith(projectPrefix)) return `docs/ja/projects/${projectId}/trash/${name}`;
+  const directories = trashableDirectories(repoRoot, projectId);
+  const directory = directories.find((candidate) => isInDirectory(oldDocPath, candidate));
+  if (directory) return `${directory}/trash/${basename(oldDocPath)}`;
   throw new Error(
     `Unsupported location for trash: ${oldDocPath} ` +
-      `(only docs/ja/product/** and docs/ja/projects/${projectId}/** are supported)`,
+      `(only ${directories.map((candidate) => `${candidate}/**`).join(" and ")} are supported)`,
   );
 }
 
@@ -138,7 +159,7 @@ export function planTrash(repoRoot: string, catalogDir: string, localId: string)
   if (!located) {
     throw new Error(`local_id '${localId}' not found in any dct-*.yaml under ${catalogDir}`);
   }
-  const newDocPath = resolveTrashDestination(located.docPath, located.projectId);
+  const newDocPath = resolveTrashDestination(repoRoot, located.docPath, located.projectId);
   const absOldPath = join(repoRoot, located.docPath);
   const frontmatterStatus = existsSync(absOldPath)
     ? ((readSpecdojoNamespace(readFileSync(absOldPath, "utf8")).status as string | undefined) ??

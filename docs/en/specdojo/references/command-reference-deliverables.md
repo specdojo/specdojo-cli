@@ -7,13 +7,26 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 21c74d8a2131d2d42fbd92b1578e6fd0ffe19f71768d3f9187b8451864f79c40
-    date: "2026-12-24"
+    source_hash: a977c337f7487ee7fdb32dc53382b56bdf14dd9c5dd630ebd559ea5d34962115
+    date: "2026-12-25"
 ---
 
 # CLI Command Reference (Deliverables and Planning)
 
-This document describes the uses, typical examples, and main options of `catalog`, `deliverable`, `schedule`, `timeline`, `index`, `watch`, `build`, `trace`, and `test-docs`. See the [[specdojo:command-reference|CLI Command Reference]] for the common options, the stability categories, and where the other commands are described.
+This document describes the uses, typical examples, and main options of `catalog`, `deliverable`, `schedule`, `timeline`, `index`, `watch`, `build`, `trace`, and `test-docs`.
+
+**Scope**
+
+- The commands `catalog`, `deliverable`, `schedule`, `timeline`, `index`, `watch`, `build`, `trace`, and `test-docs`
+
+**What you can look up here**
+
+- The use and execution examples of each command, the main options, and the form of the inputs and outputs
+
+**Where to find details**
+
+- See the [[specdojo:command-reference|CLI Command Reference]] for the common options, the stability categories, and where the other commands are described.
+- See the guides listed in “Related guides” for operational decisions and procedures.
 
 ## 1. catalog / deliverable
 
@@ -321,7 +334,7 @@ For all categories, `--dry-run` only shows the child commands that would be run,
 
 ### 5.2. build --only dashboard
 
-`build --only dashboard --project <id>` regenerates `execution/generated/dashboard.md` and the list of catalogs not yet created. The dashboard first shows the items that need human action (review, awaiting decisions, waiting, and human tasks), the recommended register items (the top 10 items whose preceding items are satisfied), and the active epics (start date, end date, and working days, and the progress of each phase and the tasks that can be run next). The table of items that need human action has columns for the kind, item, content, and next action. For a register item, the content is the title of its ticket. For a task of the schedule, it is the name of the target document, chosen in the order of the deliverable name in the task definition, the filename in the deliverable catalog, and `local_id`; if there is none of these, it is the task name, or `-` (the task name is not shown when it would duplicate the next action). After these, it shows, collapsed with `::: details`, the closed epics (a list with start dates, end dates, and working days), the list of routine definitions, the table of all grades, and the overall summary (Schedule progress and register summary). Each item has a relative link that can be opened on the documentation site, and a section without items shows that there are none. In the sections that use the register, the reason is shown instead when the register cannot be read, and the count and file names are shown when there are tickets that cannot be read. The grade section does not include results whose document body has changed after the grade in the counts by verdict; it counts them separately and marks them in the table. For grade results that cannot be read, the count, file names, and reasons are shown. When `output_locale` in the settings is `en`, the headings, table columns, and explanatory text are written in English ([[specdojo:specdojo-config-reference|SpecDojo Configuration Reference]]).
+`build --only dashboard --project <id>` regenerates `execution/generated/dashboard.md` and the list of catalogs not yet created. The dashboard first shows the items that need human action (review, awaiting decisions, waiting, and human tasks), the recommended register items (the top 10 items whose preceding items are satisfied), and the active epics (start date, end date, and working days, and the progress of each phase and the tasks that can be run next). The table of items that need human action has columns for the kind, item, content, and next action. For a register item, the content is the title of its ticket. For a task of the schedule, it is the name of the target document, chosen in the order of the deliverable name in the task definition, the filename in the deliverable catalog, and `local_id`; if there is none of these, it is the task name, or `-` (the task name is not shown when it would duplicate the next action). After these, it shows, collapsed with `::: details`, the closed epics (a list with start dates, end dates, and working days), the list of routine definitions, the table of all grades, and the overall summary (Schedule progress and register summary). Each item has a relative link that can be opened on the documentation site, and a section without items shows that there are none. In the sections that use the register, the reason is shown instead when the register cannot be read, and the count and file names are shown when there are tickets that cannot be read. The grade section does not include results whose document body has changed after the grade in the counts by verdict; it counts them separately and marks them in the table. Regardless of the `target` of the grade, results of documents in the kata directories (`rulebooks`, `recipes`, `samples`, and `templates` under `docs/<locale>/specdojo/`) that currently have `status: deprecated` (including documents in YAML) are left out of the counts by verdict, the results to recheck, the lowest 5 scores, and the table of all results; only the number left out is shown. For grade results that cannot be read, the count, file names, and reasons are shown. When `output_locale` in the settings is `en`, the headings, table columns, and explanatory text are written in English ([[specdojo:specdojo-config-reference|SpecDojo Configuration Reference]]).
 
 ### 5.3. watch
 
@@ -435,11 +448,18 @@ The baseline is held in `evidence_baseline` of the grade result of the document 
 - When grade gives `pass`, the baseline is recorded with the basis at that time. With anything other than `pass`, the previous baseline is kept. When the repository of the basis is not available locally, a warning is shown and the previous baseline is kept, and the grade result is written.
 - `trace confirm <path>` is used when a person decides that the document does not need to be corrected even though its basis changed. It records the reason and the person who confirmed, and updates the baseline with the current basis. `<path>` is `path` in the catalog (`<repo>:<path>` for a document in a declared repository). For a document without a grade result, run grade first.
 - The hash of the basis is taken as follows: when there is a `symbol`, only from its declaration; for a TypeScript or JavaScript file, from the syntax tree; for a directory, from each file under it; for other files, from the whole file (with line breaks normalized to LF). Because syntax trees are compared, differences only in whitespace, line breaks, comments, quotation marks, trailing commas, semicolons, or redundant parentheses do not appear in the list.
+- To leave the locations of generated files, such as `dist`, out of a directory basis, write them in `evidence.exclude` in the settings (“Keys of `evidence`” in the [[specdojo:specdojo-config-reference|SpecDojo Configuration Reference]]).
+
+When you add or change `evidence.exclude`, the hash changes for each directory basis whose excluded range changed, and its document appears in the list even if the implementation is the same. Record the baseline again in the following order.
+
+1. Before changing the setting, run `trace stale`, and check and settle the documents that are already in the list. After the change, they cannot be told apart from the documents listed because of the setting.
+2. Change the setting and run `trace stale` again. The documents that newly appear in the list are those affected by the setting.
+3. For each of these documents, run `trace confirm <path> --reason <text> --by <name>` with the change of the setting as the reason. If you also correct the document, correct it and run grade.
 
 The output of `trace stale` shows the following for each document.
 
 - The basis that changed (`changed`), the basis added to the catalog after the baseline (`added`), and the basis removed from the catalog (`removed`), by file and `symbol`.
-- The time and method of the baseline, and the commits that changed the files of the basis after it (`git log --since` in the repository of the basis). The commits are listed per file, and include commits not related to the `symbol`. If there is no commit, it shows that the change is uncommitted.
+- The time and method of the baseline, and the commits that changed the files of the basis after it (`git log --since` in the repository of the basis). The commits are listed per file, and include commits not related to the `symbol` and commits that changed only locations excluded with `evidence.exclude`. If there is no commit, it shows that the change is uncommitted.
 - In the `Summary` line, the counts of the documents compared (`checked`), the documents whose basis changed (`stale`), the documents without a baseline (`no-baseline`), the documents not yet written (`not-created`), the documents that cannot be compared because the repository of the basis or the document is not available locally or the grade result cannot be read (`unavailable`), and the catalogs that cannot be read (`skipped-catalogs`).
 - For a catalog that cannot be read (broken YAML, or no `groups`), the file name and the reason are shown, the remaining catalogs are checked, and the command ends with exit code 1. For a grade result that cannot be read, only that document is shown as `unavailable` with the reason, and the rest are checked.
 
@@ -465,7 +485,7 @@ npx specdojo trace touched --base origin/project/prj-0001/develop --format githu
 ```
 
 - `--staged` compares the index with `HEAD`, and `--base <rev>` compares the merge base of `<rev>` and `HEAD` with `HEAD`. Specify one of the two.
-- The comparison is the same as that of the hashes of the basis in `trace stale`. It does not warn about changes only in formatting, or changes that do not reach the declaration of the `symbol`. It warns about changes that delete a file.
+- The comparison is the same as that of the hashes of the basis in `trace stale`. It does not warn about changes only in formatting, changes that do not reach the declaration of the `symbol`, or changes in locations excluded with `evidence.exclude`. It warns about changes that delete a file.
 - Only the basis in the repository where the command is run is covered. The basis in a declared repository (`<repo>:<path>`) is checked when the command is run in that repository.
 - What could not be checked is shown with its name and the reason, and is counted in `skipped` on the last line. This covers catalogs that cannot be read, documents whose metadata cannot be read, documents whose basis cannot be resolved, and documents whose repository is not available locally. Documents not yet written and documents without metadata are not counted.
 - `--format github` outputs GitHub Actions annotations (`::warning file=...::`) for each changed file. If something could not be checked, one annotation with the count is added. `--json` outputs the result as JSON.

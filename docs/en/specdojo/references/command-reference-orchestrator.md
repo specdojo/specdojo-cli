@@ -7,13 +7,26 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: effe24a61c8ed04e62815e6a42fb9104af0b7798a075c9f9cd1b0f621b5ab0ac
-    date: "2026-12-24"
+    source_hash: d7f09189e246f0ce30f86352dddd5f0518be7537d6bfae7921b65c50f37e16d4
+    date: "2026-12-25"
 ---
 
 # CLI Command Reference (Orchestrator)
 
-This document describes the uses, typical examples, and main options of `orchestrator`, `coordinator`, `git`, and `guarded-push`. See the [[specdojo:command-reference|CLI Command Reference]] for the common options, the stability categories, and where the other commands are described.
+This document describes the uses, typical examples, and main options of `orchestrator`, `coordinator`, `git`, and `guarded-push`.
+
+**Scope**
+
+- The commands `orchestrator`, `coordinator`, `git`, and `guarded-push`
+
+**What you can look up here**
+
+- The use and execution examples of each command, the main options, the exit codes, and the fields of the status file and the output
+
+**Where to find details**
+
+- See the [[specdojo:command-reference|CLI Command Reference]] for the common options, the stability categories, and where the other commands are described.
+- See the guides listed in “Related guides” for operational decisions and procedures.
 
 ## 1. orchestrator
 
@@ -145,7 +158,9 @@ When the resume signal was not injected, read `usage_limit` and `unread_limit_sc
 | `prompt-hidden`    | After the reset, the input field is not visible because of a selection screen or the like                                                        |
 | `old-notice`       | It is regarded as an old display that remains in a conversation resumed with `--resume`, and is not counted as a limit (`ended_at` stays `null`) |
 
-The wait for input is recognized by three conditions: the user is not typing, the output is quiet, and the screen is waiting for input. The providers that have screen patterns are `claude`, `codex`, and `opencode`. For a provider without patterns (`antigravity` and `copilot`), the TUI is started wrapped in a PTY but nothing is injected, and one line is output to stderr at startup. When `node-pty` cannot be loaded, and when standard input and output are not a terminal, the reason (and also how to fix it when `node-pty` cannot be loaded) is output to stderr, and the start is switched to the same one as `orchestrator launch`. The handling of the terminal size (`SIGWINCH`), `SIGTERM`, `SIGHUP`, and the exit code is the same as in `orchestrator launch`. Even when the watch fails, the TUI is not stopped; one line is output to stderr, and only the notifications are stopped. See “Notification of register changes” in the [[specdojo:coordinator-orchestrator-guide|Coordinator Orchestrator Design Guide]] for the design.
+The wait for input is recognized by three conditions: the user is not typing, the output is quiet, and the screen is waiting for input. The providers that have screen patterns are `claude`, `codex`, and `opencode`. The patterns for the approval confirmations of `codex` and `opencode` are provisional and have not been confirmed on a real terminal. In these two, it cannot be guaranteed that a notification does not enter in the middle of an approval confirmation. When you want to avoid that, start with `--no-notify`.
+
+For a provider without patterns (`antigravity` and `copilot`), the TUI is started wrapped in a PTY but nothing is injected, and one line is output to stderr at startup. When `node-pty` cannot be loaded, and when standard input and output are not a terminal, the reason (and also how to fix it when `node-pty` cannot be loaded) is output to stderr, and the start is switched to the same one as `orchestrator launch`. The handling of the terminal size (`SIGWINCH`), `SIGTERM`, `SIGHUP`, and the exit code is the same as in `orchestrator launch`. Even when the watch fails, the TUI is not stopped; one line is output to stderr, and only the notifications are stopped. See “Notification of register changes” in the [[specdojo:coordinator-orchestrator-guide|Coordinator Orchestrator Design Guide]] for the design.
 
 ### 1.3. orchestrator night
 
@@ -369,10 +384,10 @@ items:
     reason: The due date is near
 ```
 
-| Command   | Options                                                                                                                                                                        |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `draft`   | `--project <id>`, `--date <YYYY-MM-DD>`, and `--input <file>` (required), `--epic <PJR-ID>` (the default is the open epic when there is only one), `--dry-run`, and `--commit` |
-| `approve` | `--project <id>`, `--id <PJR-ID of the plan>`, `--by <person>`, and `--reason <text>` (required), `--dry-run`, and `--commit`                                                  |
+| Command   | Options                                                                                                                                                                                                                                            |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `draft`   | `--project <id>`, `--date <YYYY-MM-DD>`, and `--input <file>` (required), `--epic <PJR-ID>` (the default is the open epic when there is only one), `--dry-run`, and `--commit`                                                                     |
+| `approve` | `--project <id>`, `--id <PJR-ID of the plan>`, `--by <person>`, and `--reason <text>` (required), `--allow-owner-mismatch` (outputs no warning when a person without `PO` approves, and notes it in the event reason), `--dry-run`, and `--commit` |
 
 `draft` behaves as follows.
 

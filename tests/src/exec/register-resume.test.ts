@@ -371,14 +371,40 @@ describe("selectResumableRegisterRun", () => {
     expect(actual.target.handoff).toEqual(["parent validation test-unit failed: 1 test failed"]);
   });
 
-  it("統合段から executor へ戻す指定は拒否する", () => {
-    const candidate = makeCandidate({ state: makeState({ reporterStatus: "succeeded" }) });
+  it.each([undefined, "failed", "running"] as const)(
+    "どのリポジトリも統合していない統合段（%s）の run は指定により executor から再開できる",
+    (integrateStatus) => {
+      const candidate = makeCandidate({
+        state: makeState({ reporterStatus: "succeeded", integrateStatus }),
+      });
 
-    const actual = selectResumableRegisterRun([candidate], { resumeFrom: "executor" });
+      expect(selectResumableRegisterRun([candidate], { resumeFrom: "executor" })).toMatchObject({
+        kind: "resumable",
+        target: { stage: "executor", runId: candidate.runId, initialChanges: ["docs/sample.md"] },
+      });
+      // 指定がなければ、これまでどおり統合だけを再開する。
+      expect(selectResumableRegisterRun([candidate])).toMatchObject({
+        kind: "resumable",
+        target: { stage: "integrate" },
+      });
+    },
+  );
 
-    expect(actual).toEqual({
+  it("統合が成功済みの run は、理由と次の操作を示して executor へ戻さない", () => {
+    const candidate = makeCandidate({
+      state: makeState({ reporterStatus: "succeeded", integrateStatus: "succeeded" }),
+    });
+
+    expect(
+      selectResumableRegisterRun([candidate], {
+        resumeFrom: "executor",
+        integratedNextStep: "run exec run --resume",
+      }),
+    ).toEqual({
       kind: "not-resumable",
-      reason: `cannot resume the executor from the integrate stage of run ${candidate.runId}`,
+      reason:
+        `cannot resume the executor after the integration of run ${candidate.runId} succeeded; ` +
+        "run exec run --resume",
     });
   });
 

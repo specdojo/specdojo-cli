@@ -8,8 +8,8 @@ specdojo:
     - specdojo:sysd-index-sample
   translated_from:
     locale: ja
-    source_hash: bff1f73212f1612c8c761c3e78a1061e322806df5221ef8cf490e238c3c46dba
-    date: "2026-12-24"
+    source_hash: 8982a804e1d8f50c4059d9166a90c62a665e2bfcf58d08c4aa19442d8ce34df4
+    date: "2026-12-25"
 ---
 
 # Kinuya Candy Shop: Cross-Cutting Policy for Sales Processing
@@ -47,17 +47,17 @@ The following table shows, for each role, the decisions made on the basis of the
 
 ## 2. Rule list (ID / category / summary / requirement level)
 
-| Rule ID     | Category      | Summary                                                                  | Level    | Owner     |
-| ----------- | ------------- | ------------------------------------------------------------------------ | -------- | --------- |
-| scp-ERR-001 | Error         | Distinguish checkout not executed, unknown result, and print warning     | MUST     | DEV       |
-| scp-IDM-001 | Idempotency   | Reconcile the acceptance result of the same transaction before resending | MUST     | ARC / DEV |
-| scp-TIM-001 | Timeout       | Decide the time limit and the cut-off boundary for each integration      | MUST     | DEV / OPS |
-| scp-RET-001 | Retry         | Retry only failures without side effects, within the limit               | MUST     | ARC       |
-| scp-LOG-001 | Logging       | Separate diagnostics from checkout audit, and do not save secrets        | MUST     | OPS       |
-| scp-TRC-001 | Tracing       | Trace acceptance, saving, and printing from the transaction              | MUST     | DEV       |
-| scp-SEC-001 | Security      | Output or persist authentication values                                  | MUST NOT | DEV / OPS |
-| scp-CFG-001 | Configuration | Resolve shop conditions and authentication settings separately           | MUST     | DEV       |
-| scp-MOD-001 | Module        | Separate the responsibilities of finalizing the checkout and printing    | MUST     | ARC       |
+| Rule ID     | Category      | Summary                                                                            | Level    | Owner     |
+| ----------- | ------------- | ---------------------------------------------------------------------------------- | -------- | --------- |
+| scp-ERR-001 | Error         | Distinguish checkout not executed, not accepted, unknown result, and print warning | MUST     | DEV       |
+| scp-IDM-001 | Idempotency   | Reconcile the acceptance result of the same transaction before resending           | MUST     | ARC / DEV |
+| scp-TIM-001 | Timeout       | Decide the time limit and the cut-off boundary for each integration                | MUST     | DEV / OPS |
+| scp-RET-001 | Retry         | Retry only failures without side effects, within the limit                         | MUST     | ARC       |
+| scp-LOG-001 | Logging       | Separate diagnostics from checkout audit, and do not save secrets                  | MUST     | OPS       |
+| scp-TRC-001 | Tracing       | Trace acceptance, saving, and printing from the transaction                        | MUST     | DEV       |
+| scp-SEC-001 | Security      | Output or persist authentication values                                            | MUST NOT | DEV / OPS |
+| scp-CFG-001 | Configuration | Resolve shop conditions and authentication settings separately                     | MUST     | DEV       |
+| scp-MOD-001 | Module        | Separate the responsibilities of finalizing the checkout and printing              | MUST     | ARC       |
 
 ### 2.1. Order and timing of the conformance check
 
@@ -75,12 +75,12 @@ Add `scp-` to the shortened Rule IDs. Do not pass K2 while the shop conditions, 
 
 ### 3.1. scp-ERR-001: Failure classification and the user's next step
 
-- **Rule (MUST)**: Separate a failure before the checkout request as not executed, a missing response after the request as an unknown result, and a print failure after finalization as a warning. The CLI notifies that the checkout is finalized only after it has confirmed the acceptance by headquarters and the saving of the local sales result. In every class, the CLI displays the target transaction, the retained records, and what to check next.
+- **Rule (MUST)**: Separate a failure before the checkout request as not executed, a response after the request in which headquarters explicitly rejected it with 400, 401, 403, or 429 as not accepted, a missing response after the request, or a 500 response that does not show whether the sale was accepted, as an unknown result, and a print failure after finalization as a warning. Do not treat what was not accepted as awaiting reconciliation, and follow the Headquarters Sales Registration API for the next step for each response. The CLI notifies that the checkout is finalized only after it has confirmed the acceptance by headquarters and the saving of the local sales result. In every class, the CLI displays the target transaction, the retained records, and what to check next.
 - **Rationale**: To keep the shopkeeper on duty from registering the same sale again, or from canceling the checkout because of a print failure.
 - **Scope**: Adding line items, the checkout request, local saving, and printing.
-- **Enforcement (verification)**: In K2, confirm that a failure before sending keeps the line items, no response after sending is awaiting reconciliation, and a print failure keeps the checkout. Compare the exit codes with the fictional authoritative source `kinuya-cli-reference`.
+- **Enforcement (verification)**: In K2, confirm that a failure before sending keeps the line items, a rejection response is displayed as not accepted and keeps the line items (the checkout is not finalized), no response or a 500 response after sending is awaiting reconciliation, and a print failure keeps the checkout. Compare the exit codes with the fictional authoritative source `kinuya-cli-reference`.
 - **Exception**: None. If the cause cannot be classified, the shopkeeper on duty puts the checkout on hold and passes it to the shop representative.
-- **References**: “Representative displays and the user's next action” in the [[specdojo:clis-sample|Sales Management CLI Specification]], and the fictional authoritative source `kinuya-cli-reference`.
+- **References**: “Representative displays and the user's next action” in the [[specdojo:clis-sample|Sales Management CLI Specification]], the [[specdojo:ifx-api-sample|Headquarters Sales Registration API]], and the fictional authoritative source `kinuya-cli-reference`.
 
 ### 3.2. scp-IDM-001: Reconciliation of acceptance and the save boundary
 
@@ -97,7 +97,7 @@ Add `scp-` to the shortened Rule IDs. Do not pass K2 while the shop conditions, 
 - **Rationale**: To avoid occupying the operation indefinitely, and to avoid overlapping with external processing that completes late.
 - **Scope**: HTTP integration with headquarters, and `receipt-print`.
 - **Enforcement (verification)**: In K2, inject the moment just before the limit of each attempt, reaching the limit, and an inability to terminate. A normal response just before the limit is adopted. On reaching the limit, for a lookup no line item is added, for a checkout it is awaiting reconciliation, and for printing the checkout and the receipt copy are kept and the print status is unknown. Even if printing completes late, do not restart automatically, and pass it to a check of the paper.
-- **Exception**: Acceptance is put on hold in Q-K1 for the limits of the integration with headquarters, and in Q-K3 for confirming on an actual device that printing stops.
+- **Exception**: None. The limits of the integration with headquarters (Q-K1) and confirming on an actual device that printing stops (Q-K3) are not exceptions but holds on acceptance, and are tracked in “Pending decisions and impact on follow-up work”.
 - **References**: `products.timeout_ms` and `sales.timeout_ms` (milliseconds, per attempt) in the fictional authoritative source `kinuya-execution-policy`. For the limit of printing and what is terminated, `execution.timeout_seconds` (seconds) and `error_handling.timeout_action` in the [[specdojo:ifx-cmd-sample|Receipt Printing Command Integration Specification]] are authoritative.
 
 ### 3.4. scp-RET-001: Range in which retry is allowed
@@ -158,16 +158,16 @@ Add `scp-` to the shortened Rule IDs. Do not pass K2 while the shop conditions, 
 
 ### 4.1. Entry point for exceptions
 
-There are no approved exceptions. When an exception is added, manage the target Rule ID, the reason and impact, the deadline, the decision of the shop representative, and the condition for returning in the fictional decision log `kinuya-decision-log`, and connect to it from this document. When the deadline comes, ARC confirms the return to the normal rule, and the PM (developer) tracks the result of the re-verification by QE. A retry when busy before sending is a normal rule; do not make poor communication or running out of paper the basis for an exception.
+There are no approved exceptions. When an exception is added, manage the target Rule ID, the reason and impact, the deadline, the decision of the shop representative, and the condition for returning in a `decision` item in the fictional project register `kinuya-register`, and connect to it from this document. When the deadline comes, ARC confirms the return to the normal rule, and the PM (developer) tracks the result of the re-verification by QE. A retry when busy before sending is a normal rule; do not make poor communication or running out of paper the basis for an exception.
 
 ### 4.2. Reporting and tracking
 
-| Event                                                                  | Where to record and type          | Responsibility for reporting and tracking                                                                                                                                |
-| ---------------------------------------------------------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Actual occurrence of double acceptance, a save failure, or the like    | issue in `kinuya-register`        | The shopkeeper on duty reports the target transaction to the developer, the developer investigates, the PM tracks it, and the peer reviewer confirms that it is resolved |
-| Possibility that acceptance is delayed by undecided contracts          | risk in the same register         | The technical mentor presents the impact, and the PM tracks dependencies and deadlines                                                                                   |
-| Change to a method, such as automatic resending                        | change in the same register       | The developer makes the proposal, and the peer reviewer verifies it                                                                                                      |
-| Allowing an exception, a reservation, or adopting a change to a method | decision in `kinuya-decision-log` | The shop representative decides, and the PM tracks how the decision is reflected                                                                                         |
+| Event                                                                  | Where to record and type                   | Responsibility for reporting and tracking                                                                                                                                |
+| ---------------------------------------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Actual occurrence of double acceptance, a save failure, or the like    | `issue` item in `kinuya-register`          | The shopkeeper on duty reports the target transaction to the developer, the developer investigates, the PM tracks it, and the peer reviewer confirms that it is resolved |
+| Possibility that acceptance is delayed by undecided contracts          | `risk` item in the same register           | The technical mentor presents the impact, and the PM tracks dependencies and deadlines                                                                                   |
+| Change to a method, such as automatic resending                        | `change-request` item in the same register | The developer makes the proposal, and the peer reviewer verifies it                                                                                                      |
+| Allowing an exception, a reservation, or adopting a change to a method | `decision` item in the same register       | The shop representative decides, and the PM tracks how the decision is reflected                                                                                         |
 
 The developer is the contact for inquiries and failures, and the shopkeeper on duty passes on the transaction number and the masked diagnostics.
 
@@ -184,17 +184,17 @@ The developer is the contact for inquiries and failures, and the shopkeeper on d
 | Non-functional requirements      | `kinuya-execution-policy`                                                             | Not bundled. Authoritative source for the time and retry limits of the integration with headquarters                                                |
 | Operations design and procedures | `kinuya-opd-monitoring`, `kinuya-opr-recovery`                                        | Not bundled. Authoritative sources for retention, monitoring, and recovery                                                                          |
 | Tests                            | `kinuya-test-index`                                                                   | Not bundled. Entry point to the cases of K1 to K3 and the evidence of execution                                                                     |
-| Decision records                 | `kinuya-register`, `kinuya-decision-log`, `kinuya-sales-schedule`                     | Not bundled. They track issues, risks, changes, decisions, and the progress of work                                                                 |
+| Decision records                 | `kinuya-register`, `kinuya-sales-schedule`                                            | Not bundled. They track issues, risks, changes, decisions, and the progress of work                                                                 |
 
 ### 5.2. Impact of changes and re-verification
 
 The verification commands are assumed to be executed at the root of the fictional repository of the learning example, and are not evidence of execution in this repository. Because they are not bundled, the check of whether they can be executed remains in Q-K3.
 
-| Check group | What to update and what has to follow                                                                                                                                                   | Verification command and target                                                                                                                                                                                                                                                                                                                                                        |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| K1          | The developer keeps the settings schema, the published CLI guide, and the adapter dependencies in sync. Updates the default values and the migration guide for a change to the settings | `npm run validate:config`, `npm run lint`, and `npm run test:unit -- tests/cli/sales.test.ts` in the design index. Compare missing, damaged, and overriding settings and when they take effect, secrets not being recorded, permissions, and the prohibition on calling sales with the expected results of each rule                                                                   |
-| K2          | The developer keeps the interaction contracts, storage schemas, and recovery procedures in sync. Maintains compatibility for reading existing shop copies                               | `npm run test:integration -- tests/infra/head-office.test.ts tests/infra/printer.test.ts` and `npm run test:unit -- tests/storage/recovery.test.ts` in the design index. Inject a missing response after acceptance, the limits of time and attempts, a restart after a save failure, and busy before sending and a generic print failure, and check the expected results of each rule |
-| K3          | The shop operations advisor updates the procedures for handoff, retention, viewing, and contact. If the developer changes the record format, also check the migration of old records    | `npm run test:unit -- tests/ops/logging.test.ts` in the design index and a demonstration of a shift change. Check the correlation of transactions, secrets not being recorded, comparison with the paper, and the handoff                                                                                                                                                              |
+| Check group | What to update and what has to follow                                                                                                                                                   | Verification command and target                                                                                                                                                                                                                                                                                                                                                                        |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| K1          | The developer keeps the settings schema, the published CLI guide, and the adapter dependencies in sync. Updates the default values and the migration guide for a change to the settings | `npm run validate:config`, `npm run lint`, and `npm run test:unit -- tests/cli/sales.test.ts` in the design index. Compare missing, damaged, and overriding settings and when they take effect, secrets not being recorded, permissions, and the prohibition on calling sales with the expected results of each rule                                                                                   |
+| K2          | The developer keeps the interaction contracts, storage schemas, and recovery procedures in sync. Maintains compatibility for reading existing shop copies                               | `npm run test:integration -- tests/infra/head-office.test.ts tests/infra/printer.test.ts` and `npm run test:unit -- tests/storage/recovery.test.ts` in the design index. Inject a missing response after acceptance, a 500 response, the limits of time and attempts, a restart after a save failure, and busy before sending and a generic print failure, and check the expected results of each rule |
+| K3          | The shop operations advisor updates the procedures for handoff, retention, viewing, and contact. If the developer changes the record format, also check the migration of old records    | `npm run test:unit -- tests/ops/logging.test.ts` in the design index and a demonstration of a shift change. Check the correlation of transactions, secrets not being recorded, comparison with the paper, and the handoff                                                                                                                                                                              |
 
 ## 6. Unresolved matters and pre-publication check
 

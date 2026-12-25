@@ -33,6 +33,7 @@ import {
   type LocalConfigOverride,
 } from "./local-config.js";
 import { getProjectMembersPath, getProjectRepos } from "./specdojo-project-paths.js";
+import { validateEvidenceConfig, type SpecDojoEvidenceConfig } from "./evidence-exclude.js";
 import { removedRegisterSyncMessage } from "./register-sync-removal.js";
 import {
   assertProtectedAgentMembersPath,
@@ -138,6 +139,8 @@ export type SpecDojoProjectConfig = {
   sync?: {
     enabled?: boolean;
     remote?: string;
+    /** Limit of one Git command that communicates with the remote (PJR-APTB, PJR-9S0T). */
+    fetch_timeout_seconds?: number;
     branches?: Partial<Record<SyncBranchKind, { branch?: string }>>;
   };
   catalog_path?: string;
@@ -167,6 +170,8 @@ export type SpecDojoProjectConfig = {
    * []) to keep the single-repository behavior.
    */
   repos?: SpecDojoRepoConfig[];
+  /** How the evidence of deliverables (`evidence_refs`) is hashed (PJR-10A1). */
+  evidence?: SpecDojoEvidenceConfig;
   run?: SpecDojoRunConfig;
   /** Projects this coordinator project manages (PJR-QYGZ). Read by `coordinator collect`. */
   coordinator?: SpecDojoCoordinatorConfig;
@@ -878,10 +883,20 @@ function isOmittedOrNonEmptyString(value: unknown): boolean {
 export const SYNC_BRANCH_KINDS = ["register", "exec-events", "routine"] as const;
 export type SyncBranchKind = (typeof SYNC_BRANCH_KINDS)[number];
 
+/** `sync.fetch_timeout_seconds` の既定。遅い回線の初回の取り込みでも普通は当たらない長さ。 */
+export const DEFAULT_SYNC_FETCH_TIMEOUT_SECONDS = 600;
+/** 設定できる最大（1 日）。Node.js のタイマーが扱える範囲に収める。 */
+const MAX_SYNC_FETCH_TIMEOUT_SECONDS = 86_400;
+const SYNC_KEYS: readonly string[] = ["enabled", "remote", "fetch_timeout_seconds", "branches"];
+
 function isValidSyncConfig(sync: unknown): boolean {
   if (!isRecord(sync)) return false;
-  if (Object.keys(sync).some((key) => !["enabled", "remote", "branches"].includes(key)))
-    return false;
+  if (Object.keys(sync).some((key) => !SYNC_KEYS.includes(key))) return false;
+  const timeout = sync.fetch_timeout_seconds;
+  if (timeout !== undefined) {
+    if (typeof timeout !== "number" || !Number.isInteger(timeout)) return false;
+    if (timeout < 1 || timeout > MAX_SYNC_FETCH_TIMEOUT_SECONDS) return false;
+  }
   if (sync.enabled !== undefined && typeof sync.enabled !== "boolean") return false;
   if (!isOmittedOrNonEmptyString(sync.remote)) return false;
   if (typeof sync.remote === "string" && !/^(?!-)[^\s:]+$/.test(sync.remote)) return false;
@@ -1006,7 +1021,8 @@ export function loadConfig(configRootDir: string = specdojoRootDir()): ConfigLoa
         `Invalid .specdojo/specdojo.config.json: projects.${projectId} must omit ` +
           `schedule_path/execution_path/integration_branch or set them to non-empty strings, ` +
           `project_context must be a string[] when present, and sync must contain only ` +
-          `enabled (boolean), remote (non-empty string) and branches.{register,exec-events,routine}.branch` +
+          `enabled (boolean), remote (non-empty string), fetch_timeout_seconds (integer from 1 to ` +
+          `${MAX_SYNC_FETCH_TIMEOUT_SECONDS}) and branches.{register,exec-events,routine}.branch ` +
           `(non-empty strings)`,
       );
     }
@@ -1033,6 +1049,11 @@ export function loadConfig(configRootDir: string = specdojoRootDir()): ConfigLoa
       ),
       ...validateProjectRepos(projectId, effective.projects[projectId], projectIds, rootDir),
     ]);
+  const evidenceErrors = projectIds.flatMap((projectId) => {
+    const { evidence, repos } = effective.projects[projectId];
+    const repoNames = Array.isArray(repos) ? repos.map((repo) => repo?.name) : [];
+    return validateEvidenceConfig(projectId, evidence, repoNames);
+  });
   const externalProjectErrors = validateExternalProjects(
     effective.external_projects,
     projectIds,
@@ -1058,6 +1079,7 @@ export function loadConfig(configRootDir: string = specdojoRootDir()): ConfigLoa
       : undefined;
   const configErrors = [
     ...repoErrors,
+    ...evidenceErrors,
     ...externalProjectErrors,
     ...coordinatorErrors,
     ...validateReferences(rootDir, effective),

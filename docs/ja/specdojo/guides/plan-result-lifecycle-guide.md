@@ -37,7 +37,7 @@ plan と result が持つ役割と、それぞれの配置場所を示します�
 
 plan と result は git 管理対象の通常ファイルとして扱います。`generated/` のような再生成物ではありません。
 
-plan / result の frontmatter には `targets`（対象文書の doc id リスト）を必須項目として焼き込みます。通常タスクの先頭は対象成果物の配置に対応する doc id（プロダクト文書は `<local-id>`、プロジェクト文書は `<project-id>:<local-id>`）、以降は `approach` に応じて変更・確定の対象になる型の doc id です。既存の成果物は frontmatter の `specdojo.id` を正本とし、未作成の成果物はカタログで解決した配置から ID 形式を決めます。`bootstrap` / `bootstrap-finalize` は rulebook / recipe / sample / template、`<kind>-maintenance` は対象の 1 種を含め、解決できない型は含めません。`cross-deliverable-dedup` と `cross-deliverable-check` では schedule の `target_local_ids` に対応する複数成果物だけを列挙し、型は変更対象に含めません。登録簿から流す `cross-deliverable-check` では、個票の `targets` に書いた 2 件以上の文書を列挙します。いずれも doc-index（`index lookup`）でパスへ解決できます。agent は plan、human は result を正本にするため、schedule やファイル名の命名規約に依存せず対象文書を機械的に取得できます。
+plan / result の frontmatter には `targets`（対象文書のリスト。原則は doc id）を必須項目として焼き込みます。通常タスクの先頭は対象成果物の配置に対応する doc id（プロダクト文書は `<local-id>`、プロジェクト文書は `<project-id>:<local-id>`）、以降は `approach` に応じて変更・確定の対象になる型の doc id です。既存の成果物は frontmatter の `specdojo.id` を正本とし、未作成の成果物はカタログで解決した配置から ID 形式を決めます。`bootstrap` / `bootstrap-finalize` は rulebook / recipe / sample / template、`<kind>-maintenance` は対象の 1 種を含め、解決できない型は含めません。`cross-deliverable-dedup` と `cross-deliverable-check` では schedule の `target_local_ids` に対応する複数成果物だけを列挙し、型は変更対象に含めません。登録簿から流す `cross-deliverable-check` では、個票の `targets` に書いた 2 件以上の文書を列挙します。doc id は doc-index（`index lookup`）でパスへ解決できます。`repos` で宣言したリポジトリの成果物（カタログのパスが `<repo>:<path>`）は、doc id ではなく `<repo>:<path>` で書きます。`<path>` は、そのリポジトリのルートからの相対パスです。agent は plan、human は result を正本にするため、schedule やファイル名の命名規約に依存せず対象文書を機械的に取得できます。
 
 `bootstrap` と `<kind>-maintenance` の edit plan 本文には、成果物のパスに加えて、rulebook frontmatter の宣言から解決した型の repo 相対パスと状態を記載します。状態は、既存文書を編集する `existing`、宣言済みパスへ新規作成する `missing`、宣言からパスを解決できず前提確認が必要な `unresolved` の3値です。`unresolved` のときは命名規則から対象を推測しません。
 
@@ -200,7 +200,7 @@ run ID が項目 ID と同じ固定の名前の run は、ディレクトリ名�
 - run: ディレクトリ名の日付（旧ミリ秒形式を含む）。日付のない human／job などの run は `result.md` の `started_at`。
 - イベント: ファイル名の先頭の日付。
 
-除外した件数は `exec shorten-run-dirs --dry-run` の出力で確かめられます（「run のディレクトリ名と Job の run」を参照）。過去の長いパスは残るため、Windows で扱う際は [[specdojo:quick-start-guide|Quick Start ガイド]] の長いパスの設定も確認してください。
+除外した件数は `exec shorten-run-dirs --dry-run` の出力で確かめられます（「run のディレクトリ名と Job の run」を参照）。過去の長いパスは残るため、Windows で扱う際は [[specdojo:environment-setup-guide|環境の準備ガイド]] の「Windows（Git Bash）」にある長いパスの設定も確認してください。
 
 ディレクトリ名を短くする前に作られた、項目 ID を繰り返す run のディレクトリ（`<項目 ID>-<UTC>-<識別子>/`）もそのまま読めます。同じ run ID の短いディレクトリがなく、旧名のディレクトリがあれば、再開・統合・検査とも旧名のディレクトリを使います。
 

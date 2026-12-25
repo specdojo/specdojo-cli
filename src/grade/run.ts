@@ -297,6 +297,7 @@ async function runGradeUnlocked(
       opts.kata,
       specdojoRootDir(),
       opts.kind === undefined ? undefined : (kind as KataDocumentKind),
+      opts.project,
     );
     documentsByKata = resolved.documentsByKata;
     for (const note of resolved.notes) process.stderr.write(`grade run: ${note}\n`);

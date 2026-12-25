@@ -52,14 +52,14 @@ import {
 import { registeredRecordPathRoots } from "../../shared/record-paths.js";
 import { buildTaskView } from "../task-view.js";
 import { type CurrentState, type ReadyTaskView } from "../types.js";
-import { PROJECT_REPO_NAME, mergeInProgress } from "../repo-integration-git.js";
 import {
   syncTaskWorktreesWithIntegrationTargets,
   type IntegrationTargetSync,
 } from "../repo-integration-sync.js";
 import { findExecWorktree, resolveWorktreeBase, type ExecWorktree } from "../worktree.js";
-import { currentBranch, isExecBranchMergedIntoCurrent } from "../worktree-ops.js";
+import { currentBranch } from "../worktree-ops.js";
 import { loadRosterForExecutionPath, pathInsideWorktree } from "./agent.js";
+import { executorResumeWorktreeBlocker, stoppedInIntegration } from "./integration-resume.js";
 import { collectExecLockUsage, execLocksDir, formatExecLockUsage } from "./lock.js";
 import {
   spawnBlock,
@@ -439,13 +439,6 @@ export function prepareScheduleIntegrationResume(params: {
   };
 }
 
-// 統合の段（reporter の後の commit・検査・merge）まで進んでから止まった run か。
-function stoppedInIntegration(state: PipelineState): boolean {
-  return (
-    state.stages.reporter.status === "succeeded" || (state.stages.integrate?.attempts ?? 0) > 0
-  );
-}
-
 // task 自身の run の記録（repo 相対）。block の後の記帳 commit（PJR-DVNV）が統合先へ入れた
 // 作業コピーは、exec branch 側の同じ記録と両側の追加として競合する。再開の取り込みでは exec branch
 // 側を採る。統合の merge と同じ向きで、再開した executor はこの記録を引き継いで書き直し、後の統合も
@@ -478,30 +471,18 @@ export function prepareExecutorResumeFromIntegration(params: {
   dryRun: boolean;
 }): IntegrationTargetSync[] {
   const { taskId, worktree, repoRoot } = params;
-  const context = {
-    repoRoot,
-    schedulePath: params.schedulePath,
-    executionPath: params.executionPath,
-  };
-  if (isExecBranchMergedIntoCurrent({ context, worktree })) {
-    throw new Error(
-      `cannot resume the executor for ${taskId}: ${worktree.branch} is already merged; ` +
-        `run exec resume --task ${taskId} to finish the integration cleanup`,
-    );
-  }
-  const merging = [
-    ...(worktree.repos ?? [])
-      .filter((product) => existsSync(product.path) && mergeInProgress(product.path))
-      .map((product) => product.name),
-    ...(mergeInProgress(worktree.path) ? [PROJECT_REPO_NAME] : []),
-  ];
-  if (merging.length > 0) {
-    throw new Error(
-      `cannot resume the executor for ${taskId}: a merge is in progress in ${merging.join(", ")} ` +
-        `(${worktree.path}); aborting it would discard staged changes. Commit or resolve the ` +
-        `merge in the worktree, then run exec resume --task ${taskId} --resume-from executor again`,
-    );
-  }
+  const blocker = executorResumeWorktreeBlocker({
+    taskId,
+    worktree,
+    context: {
+      repoRoot,
+      schedulePath: params.schedulePath,
+      executionPath: params.executionPath,
+    },
+    integrationCommand: `exec resume --task ${taskId}`,
+    executorCommand: `exec resume --task ${taskId} --resume-from executor`,
+  });
+  if (blocker) throw new Error(blocker);
   if (params.dryRun) return [];
   process.stdout.write(`  Syncing integration targets before executor resume: ${taskId}\n`);
   let synced: IntegrationTargetSync[];

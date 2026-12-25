@@ -8,8 +8,8 @@ specdojo:
   supersedes: []
   translated_from:
     locale: ja
-    source_hash: 399f53ad3113917665480456f82c5bd1807fb037250f672d6c52beb21bbb9d8b
-    date: "2026-12-24"
+    source_hash: 352eb984f6f0ccc9436bcb615967f39481b358c41feadfde17617e5949df56af
+    date: "2026-12-25"
 ---
 
 # Kinuya Candy Shop Sales Management System: Operations Policy and Design (Overall Structure)
@@ -26,6 +26,7 @@ The following table shows the unresolved matters of operation that the `PO` (Pro
 | _UNDECIDED_: Target for the uptime rate within business hours                                               | `PO`           | Only record the occurrence and length of stops, and do not assess whether the target is met                                                                  | SLO, SLA, and KPI                                                          |
 | _UNDECIDED_: Recovery time objective (RTO), recovery point objective (RPO), and retention period of backups | `PO`           | Take a backup every day after the shop closes, and check restoration monthly                                                                                 | Backup and restore policy                                                  |
 | _UNDECIDED_: Means of emergency contact outside business hours                                              | `PO`           | For an incident outside business hours, make contact before opening the next morning                                                                         | Organization and demarcation of responsibilities, incident response policy |
+| _UNDECIDED_: Response target for requests about permissions or settings                                     | `PO`           | Finish by moving the accepted request to a request for granting or revoking permissions, or for change management                                            | Inquiry handling policy                                                    |
 
 ## 2. Scope and premises of operations
 
@@ -158,13 +159,14 @@ The following table shows the cycle, the handling on failure, and the verifier f
 
 `OPS` is the single contact point, and the shopkeeper on duty makes inquiries verbally or through the message book in the shop.
 
-| Class                       | Example                                                   | Response target                                                     |
-| --------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------- |
-| Question about operation    | Does not know how to delete a record of a sale on credit  | By closing time that day                                            |
-| Request to correct a record | Entered the wrong quantity for a sale on the previous day | By opening on the next business day                                 |
-| Feature request             | Wants to see a list of the products with many stockouts   | The `PO` decides whether to adopt it at the next monthly inspection |
+| Class                                 | Example                                                                                            | Response target                                                     |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Question about operation              | Does not know how to find a product on the inventory screen                                        | By closing time that day                                            |
+| Request to correct a record           | Recorded a sale on credit by mistake, or entered the wrong quantity for a sale on the previous day | By opening on the next business day                                 |
+| Request about permissions or settings | Wants to add a person who minds the shop only on Saturdays                                         | _UNDECIDED_ (follow the table in the overview)                      |
+| Feature request                       | Wants to see a list of the products with many stockouts                                            | The `PO` decides whether to adopt it at the next monthly inspection |
 
-An inquiry that amounts to an incident is handled with the escalation table under organization and demarcation of responsibilities.
+If recording was possible but the content is wrong, it is a “Request to correct a record”; if the operation of recording is not possible, it is an incident. An inquiry that amounts to an incident is handled with the escalation table under organization and demarcation of responsibilities.
 
 ## 12. Links to related documents (`opr-index` and others)
 

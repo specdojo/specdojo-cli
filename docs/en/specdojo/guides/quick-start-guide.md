@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 37a73dd1105e3a171944273eb9985e73319f77e5fe5aa3d65b48d075dc4cc4ec
-    date: "2026-12-24"
+    source_hash: 4e702adf4bde686391c9c598caf5df528a0cc0de7b053519e49151bd533b59d9
+    date: "2026-12-25"
 ---
 
 # Quick Start Guide
@@ -44,39 +44,13 @@ Each step has the same structure:
 
 ## Prerequisites
 
-### Prepare for your OS
+You can start when you have the following.
 
-SpecDojo requires Node.js 22.17 or later. Install it together with npm from <https://nodejs.org/en/download>, then check `node --version` and `npm --version`. On Linux and WSL, use a method such as nvm from that page and select a version that meets this requirement.
+- Node.js 22.17 or later with npm, and Git
+- Your Git name and email (`user.name` and `user.email`) set
+- The agent CLI of the provider you use for the orchestrator and the executor (each CLI, if you assign different providers), signed in
 
-| Environment           | What to install                                                                                                                                                                                                           | Example installation                                                                                                                                                                                                                                                                                                                                              | Check after installing SpecDojo                                                                                                                                       |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| macOS                 | Node.js and npm, Git, an agent CLI; tmux if you want to keep sessions alive                                                                                                                                               | Use the Node.js page above. With Homebrew (<https://brew.sh/>) installed, run `brew install git`, and `brew install tmux` if needed. See below for Git settings and agent CLIs                                                                                                                                                                                    | `npx specdojo doctor`, or `npx specdojo doctor --tmux` when using tmux                                                                                                |
-| Windows with Git Bash | Windows Node.js and npm, Git for Windows (including Git Bash), an agent CLI                                                                                                                                               | Install Node.js from the page above and Git from <https://gitforwindows.org/>, then open Git Bash. See below for Git settings and agent CLIs, and "Using Windows and Git Bash" for long paths and line endings                                                                                                                                                    | Run `npx specdojo doctor` in Git Bash. Do not use tmux                                                                                                                |
-| Linux and WSL         | Node.js and npm, Git, an agent CLI in Linux; tmux if you want to keep sessions alive                                                                                                                                      | On Ubuntu and Debian, run `sudo apt install git`, and `sudo apt install tmux` if needed. Use the appropriate package manager on other distributions. Configure Git and install the agent CLI on the Linux side too                                                                                                                                                | Run `npx specdojo doctor` in the Linux or WSL terminal, or `npx specdojo doctor --tmux` when using tmux                                                               |
-| Dev Container         | Host Node.js and npm, Git, and an agent CLI for initial setup and doctor checks, Docker; Node.js and npm, Git, and an agent CLI inside the container. For host tmux sessions, also install tmux and the Dev Container CLI | Install Docker Desktop on macOS or Windows (enable WSL integration for WSL), or Docker Engine on Linux: <https://docs.docker.com/get-docker/>. Install the Dev Container CLI with `npm install -g @devcontainers/cli`; it is optional when opening only through VS Code. The container generated by `init` includes Node.js, Git, and the selected provider's CLI | On the host, run `npx specdojo doctor --devcontainer`, or `npx specdojo doctor --devcontainer --tmux` with host tmux. Inside the container, run `npx specdojo doctor` |
-
-Host tmux for Dev Containers runs on macOS, Linux, or WSL; use the installation example in the corresponding OS row. For the CLI, see <https://github.com/devcontainers/cli>. For container configuration and entry steps, see the [[specdojo:remote-host-development-guide|Always-On Host Operation Guide]]. Check the Git settings and agent login below inside the container too.
-
-### Git name and email
-
-The person creating commits sets these in the terminal of the environment where they work. Replace the example name and email with your own.
-
-```bash
-git config --global user.name "Your Name"
-git config --global user.email "you@example.com"
-```
-
-### Install and sign in to an agent CLI
-
-Install at least one provider CLI in the environment that runs the orchestrator and executor. If you assign a different provider to either role, install that CLI too. These npm examples follow the doctor hints; the official instructions were checked on 2026-12-04.
-
-| CLI         | Installation example                       | Sign in                                                                                                               | Official instructions                                                                                          |
-| ----------- | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Claude Code | `npm install -g @anthropic-ai/claude-code` | Start `claude` and follow the first-run browser sign-in prompts. To sign in again, use `/login` inside the session    | <https://code.claude.com/docs/en/setup#install-with-npm>, <https://code.claude.com/docs/en/quickstart>         |
-| Codex       | `npm install -g @openai/codex`             | Start `codex`, select "Sign in with ChatGPT", and follow the prompts                                                  | <https://github.com/openai/codex#installing-and-running-codex-cli>, <https://developers.openai.com/codex/cli/> |
-| OpenCode    | `npm install -g opencode-ai`               | Start `opencode`, select a provider with `/connect`, and follow its authentication steps, such as entering an API key | <https://opencode.ai/docs/>                                                                                    |
-
-`doctor` checks the Node.js version, Git name and email, agent CLI `--version` output, and other prerequisites. It does not verify agent login or API access, so start your chosen CLI and complete authentication yourself.
+If you are not there yet, follow the chapter for your environment (macOS, Linux, WSL, Git Bash on Windows, or a Dev Container) from top to bottom in the [[specdojo:environment-setup-guide|Environment Setup Guide]].
 
 ## 1. Installation and starting the orchestrator
 
@@ -91,16 +65,12 @@ landing-page-workspace/
 
 ### 1.1. Preparing the workspace and installing
 
-On Windows, keep the clone location and the exec worktree location shallow (for example `C:\ws\app`), and check the absolute path including a long user name or app name. Relative paths of run records are checked against a guideline of 160 characters, but existing long records remain. For the calculation and the exclusions, see the [[specdojo:plan-result-lifecycle-guide|plan/result Life Cycle Guide]].
-
-For long paths in Git for Windows, you can set `git config --global core.longpaths true` with your own user permissions ([Git for Windows FAQ](https://github.com/git-for-windows/git-for-windows.github.io/blob/main/content/faq.md)). Set it before cloning an existing repository. Old run records are not renamed, so you also need this setting when you create an exec worktree of prj-0001, which contains them, on Windows.
-
-The OS-side setting needs administrator permissions. Set `LongPathsEnabled` (DWORD) under the registry key `HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\FileSystem` to `1`, or enable the group policy "Computer Configuration → Administrative Templates → System → Filesystem → Enable Win32 long paths". A restart may be required. Applications also need to support long paths, so an editor or another tool may fail to open files even when Git can fetch them ([Microsoft's explanation of path length](https://learn.microsoft.com/en-us/windows/win32/fileio/maximum-file-path-limitation)). If you do not have administrator permissions, use a shallow layout and shorter IDs.
+On Windows, keep the clone location and the exec worktree location shallow (for example `C:\ws\app`), and check the absolute path including a long user name or app name. Relative paths of run records are checked against a guideline of 160 characters, but existing long records remain. For the calculation and the exclusions, see the [[specdojo:plan-result-lifecycle-guide|plan/result Life Cycle Guide]]; for the Git and Windows settings that allow long paths, see "Windows (Git Bash)" in the [[specdojo:environment-setup-guide|Environment Setup Guide]].
 
 #### Prerequisites
 
 - The workspace directory contains the existing product repository `landing-page/`.
-- Complete the OS setup, Git settings, and agent CLI login in "Prerequisites" above. After installing SpecDojo, run the doctor command listed there.
+- You meet the "Prerequisites" at the beginning. You can check them with `npx specdojo doctor` after `npm install` and before `init` in the commands below.
 
 #### Install and start commands
 
@@ -200,9 +170,7 @@ The generated initial layout:
 ```text
 landing-page-specdojo/
 ├── .specdojo/
-│   ├── specdojo.config.json
-│   ├── agent-members.yaml
-│   └── exec-defaults.yaml
+│   └── specdojo.config.json
 ├── docs/ja/projects/prj-0001/
 │   ├── 030-project-management/
 │   │   └── pm-members.yaml
@@ -213,11 +181,13 @@ landing-page-specdojo/
 └── package.json
 ```
 
+Running `init --exec` adds `agent-members.yaml` and `exec-defaults.yaml` to `.specdojo/`.
+
 </details>
 
 ### 1.2. Environment patterns
 
-You set up a Dev Container and tmux in the conversation after the orchestrator starts. To set up everything at once, pass the options below to `init --yes`. There are seven combinations. For tool installation and doctor checks, see "Prerequisites" above.
+You set up a Dev Container and tmux in the conversation after the orchestrator starts. To set up everything at once, pass the options below to `init --yes`. There are seven combinations. For tool installation and doctor checks, see the [[specdojo:environment-setup-guide|Environment Setup Guide]].
 
 | Pattern             | `init` answer / option                                           | What is created / how to enter                                                                                                                                      |
 | ------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -238,16 +208,14 @@ npm run orch:opus                   # ask the orchestrator to "file the first to
 ```
 
 - With the tmux patterns, the orchestrator and any `exec run` started inside the session keep running even if you close the terminal or lose the connection. Run the same script to re-enter.
-- On WSL, keep the working tree in the Linux home directory (for example `~/src`), not on the Windows side (under `/mnt/c`). Paths under `/mnt/c` are slow and prone to file permission problems; `doctor` warns about this.
+- On WSL, keep the working tree in the Linux home directory (for example `~/src`).
 
 ### 1.3. Using Windows and Git Bash
 
-You can use SpecDojo from Git Bash, which comes with Git for Windows, without installing WSL. For tools to install and checks to run, see the Windows row in "Prerequisites" above.
+You can use SpecDojo from Git Bash, which comes with Git for Windows, without installing WSL. First install the tools and set up Git for long paths and line endings, as described in "Windows (Git Bash)" in the [[specdojo:environment-setup-guide|Environment Setup Guide]].
 
 ```bash
-git config --global core.longpaths true   # once, before cloning
-git config --global core.autocrlf false   # leave line endings to .gitattributes
-npx specdojo init --yes --no-tmux         # Git Bash has no tmux, so do not use it
+npx specdojo init --yes --no-tmux   # Git Bash has no tmux, so do not use it
 ```
 
 - `init` (and `config init`) places a `.gitattributes` that normalizes line endings in the working tree to LF (only `*.cmd`, `*.bat`, and `*.ps1` use CRLF). If a `.gitattributes` already exists, the `*` line is added before the existing lines, so specific entries such as `*.sln text eol=crlf` keep working. If you already have files checked out with CRLF, run `git add --renormalize .` once as shown, and commit.
@@ -485,14 +453,14 @@ Orchestrator: Understood. I'll file the issue with the following:
   - Title: "Investigate and fix the navigation menu not closing on mobile"
   - topic: fix-mobile-nav-close
   - Priority: high, owner: owner, difficulty: medium
-  - The reproduction notes go in the item's "problem" section
+  - The reproduction notes go in the item's "Inputs" section
   May I file it?
 
 You: Yes, please file it.
 
 Orchestrator: Created item PJR-NV02 (example).
   It is also listed in the issue log (docs/ja/projects/prj-0001/controls/generated/pm-issue-log.md).
-  Once the investigation and fix are clear, record them in the item's "cause", "impact", and "results" sections.
+  Once the investigation and fix are clear, record them in the item's "Impact", "Response", and "Results" sections.
 ```
 
 #### Results and where to check them
@@ -606,6 +574,11 @@ npx specdojo register add \
   --by specdojo-orchestrator \
   --commit
 
+# After writing the options, the decision, and the reason in the item, commit it first
+# (if the item has uncommitted changes, the next register close --commit stops without recording)
+git add docs/ja/projects/prj-0001/controls/project-register/pjr-cf03-contact-form-strategy.md
+git commit -m "docs: record contact form decision"
+
 # Close after editing the item (transition to decided)
 npx specdojo register close \
   --project prj-0001 \
@@ -642,7 +615,7 @@ To protect your local working tree, SpecDojo runs tasks **in isolation** using G
 ### Prerequisites
 
 - The FAQ todo filed in 3.1 (`PJR-FA01`) has done criteria in its item.
-- `.specdojo/exec-defaults.yaml` has agent routing, and the required agent CLIs and providers are available. Check the settings created during initialization before running.
+- The agent member list (`.specdojo/agent-members.yaml`) and the agent routing (`.specdojo/exec-defaults.yaml`) exist, and the required agent CLIs and providers are available. The interactive `init` does not create these two files. If they are missing, create them with `npx specdojo init --exec --provider claude --project prj-0001` (replace the provider with the one you use), check their contents, and commit the files it created. An isolated run creates its working tree from committed content, so provider settings that are not committed do not reach the agent.
 - The `develop` branch of the product repository `../landing-page` is ready for work.
 
 ### Conversation
@@ -685,7 +658,7 @@ Orchestrator: Closed PJR-FA01 as done. Nice work!
 
 - On success, the changes are integrated into the configured integration branch. The commit subject's scope is empty unless specified; to get `feat(add-faq-section): ...`, pass `--commit-scope add-faq-section` when filing.
 - `result.md` is written to `docs/ja/projects/prj-0001/execution/runs/register/PJR-FA01/<run ID>/`, with the list of changed files and the check records.
-- Item `PJR-FA01` moves from `review` to `done`. `register close` stops while `_TODO_` remains in the item and shows the sections where it is left. If the agent left anything unfilled, such as the work items table, write it, commit it, and run the command again.
+- Item `PJR-FA01` moves from `review` to `done`. `register close` stops when the item's work items table has a row where `_TODO_` remains, or a row that is not `done` and has no reason in the notes column, and shows those rows. Fill them in, commit, and run the command again. A `_TODO_` left in any other section only gives a warning, and the close goes ahead; in that case `status` in the item's frontmatter stays `draft`.
 
 ### Collapsed commands and configuration diffs
 
@@ -804,7 +777,7 @@ Replace `PJR-AB12` with the ID of the epic you filed.
 #### Prerequisites
 
 - The epic is filed.
-- If you run it with an agent, the run settings such as `.specdojo/exec-defaults.yaml` are ready.
+- If you run it with an agent, the agent member list and `.specdojo/exec-defaults.yaml` exist. If they are missing, create them with the `init --exec` shown in the prerequisites of "Advanced: running one task in a worktree", and commit them.
 
 #### Conversation
 
@@ -943,7 +916,7 @@ npx specdojo exec refresh --project prj-0001
 #### Prerequisites
 
 - After `exec refresh`, there are actual Ready tasks. Check the task IDs and where their deliverables go in the generated output.
-- The agent member list (`.specdojo/agent-members.yaml`) has executor and reporter agents. Without them, `exec run --auto` stops with "No agents found" and does not run. The list is created with agents for the chosen provider when you set up everything at once, as in `init --yes --exec --provider claude`. `init --yes` alone does not create it.
+- The agent member list (`.specdojo/agent-members.yaml`) has executor and reporter agents. Without them, `exec run --auto` stops with "No agents found" and does not run. The list is created with agents for the chosen provider when you add `--exec` to `init`. The interactive `init` and `init --yes` alone do not create it. If it is missing, create it with the `init --exec` shown in the prerequisites of "Advanced: running one task in a worktree", and commit it.
 - If you run `init` again later, existing files (such as `.specdojo/specdojo.config.json`) are not rewritten and are reported as "Skipped (already exists)". Only missing lines and start scripts are added to `.gitignore`, `.gitattributes`, and `package.json`. Scaffolds are created for the project and locations already in the settings; if you pass a project that is not in the settings to `--project`, `init` stops without writing anything. Check which files would be written with `npx specdojo init --yes --exec --provider claude --dry-run` first. Check the options with `npx specdojo init --help`.
 
 #### Conversation
@@ -995,7 +968,7 @@ Define and automate jobs you want to repeat at fixed intervals, such as a daily 
 ### Prerequisites
 
 - `routines_path` (for example `routines`) and `jobs_path` are set in `.specdojo/specdojo.config.json`.
-- A Job is defined in `jobs_path`, and you have verified the inputs the routine passes, the command it runs, its permissions, and its side effects. If there is none, design, approve, and create the Job before the routine.
+- A Job is defined in `jobs_path`, and you have verified the inputs the routine passes, the command it runs, its permissions, and its side effects. If there is none, design, approve, and create the Job before the routine. A minimal example of a Job is in "Collapsed commands and configuration diffs" in this chapter. For how to write a Job, see [[specdojo:job-sequence-guide|Examples of Sequential Jobs]]; for operating routines, see the [[specdojo:routine-operation-guide|routine Operation Guide]].
 
 ### Conversation
 
@@ -1018,7 +991,7 @@ Orchestrator: Created the definition file. May I validate its syntax and do a dr
 
 You: Yes, please validate it and do a dry run.
 
-Orchestrator: routine validate passed, and the dry run correctly picked out the target todos.
+Orchestrator: routine validate passed, and I checked the command it will run with the dry run.
   For ongoing operation, call the run command periodically from cron or CI (such as a GitHub Actions scheduled workflow). Would you like a configuration example?
 
 You: Please show me a cron example.
@@ -1038,7 +1011,44 @@ Orchestrator: Here is a cron example that runs due routines at 9 a.m. on weekday
 <details>
 <summary>Routine definition file and CLI commands (click to expand)</summary>
 
-The following example follows the schema. Before saving, make sure `job-register-sweep` exists in `jobs_path` and that its input spec and side effects have been checked. If it doesn't exist, replace it with the ID and inputs of a real Job, and design, approve, and create that Job separately before validating.
+The following example follows the schema. First, prepare the Job that the routine calls. If `job-register-sweep` is not in `jobs_path`, place the minimal Job below. This Job actually runs the matching todos with `exec run` and changes deliverables, so check and approve the target conditions and the limit before saving it. To use another Job, replace `job` and `inputs` of the routine with the ID and inputs of that Job.
+
+Contents of `jobs/job-register-sweep.yaml`:
+
+```yaml
+id: job-register-sweep
+name: Sweep of register items
+inputs:
+  types:
+    type: list
+    enum: [todo]
+  priorities:
+    type: list
+    enum: [high, medium, low]
+  statuses:
+    type: list
+    enum: [open]
+  limit:
+    type: integer
+    minimum: 1
+task:
+  mode: command
+  command: |
+    {{specdojo}} exec run --project "{{project_id}}" --register-filter \
+      --register-types "{{inputs.types}}" \
+      --register-priorities "{{inputs.priorities}}" \
+      --register-statuses "{{inputs.statuses}}" \
+      --register-limit "{{inputs.limit}}" \
+      --on-failure continue --if-busy skip
+run:
+  idempotency_key: "{{job_id}}:{{scheduled_at}}"
+```
+
+Validate the Job definition.
+
+```bash
+npx specdojo job validate --project prj-0001
+```
 
 Contents of `routines/rtn-daily-register-sweep.yaml`:
 
@@ -1066,8 +1076,13 @@ npx specdojo routine validate --project prj-0001
 # List routines
 npx specdojo routine list --project prj-0001
 
-# Check the targets with a dry run
+# Check the planned command (this does not pick out the target todos)
 npx specdojo routine run --project prj-0001 --id rtn-daily-register-sweep --dry-run
+
+# Check which todos are picked out
+npx specdojo exec run --project prj-0001 --register-filter \
+  --register-types todo --register-priorities high --register-statuses open \
+  --register-limit 3 --dry-run
 
 # Run all routines that are due
 npx specdojo routine run --project prj-0001 --due

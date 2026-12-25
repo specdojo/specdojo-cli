@@ -130,17 +130,21 @@ function loadMarkdownIt() {
   return undefined;
 }
 
-let cachedParser;
-function siteParser() {
-  if (cachedParser !== undefined) return cachedParser;
+function createSiteParser() {
   const markdownIt = loadMarkdownIt();
-  if (!markdownIt) return (cachedParser = null);
-  cachedParser = markdownIt({ html: true });
-  cachedParser.block.ruler.at("html_block", htmlBlockRule, {
+  if (!markdownIt) return null;
+  const parser = markdownIt({ html: true });
+  parser.block.ruler.at("html_block", htmlBlockRule, {
     alt: ["paragraph", "reference", "blockquote"],
   });
-  cachedParser.inline.ruler.at("html_inline", htmlInlineRule);
-  cachedParser.inline.ruler.before("link", "specdojo_wikilink", wikilinkRule);
+  parser.inline.ruler.at("html_inline", htmlInlineRule);
+  parser.inline.ruler.before("link", "specdojo_wikilink", wikilinkRule);
+  return parser;
+}
+
+let cachedParser;
+function siteParser() {
+  if (cachedParser === undefined) cachedParser = createSiteParser();
   return cachedParser;
 }
 
@@ -158,7 +162,8 @@ function isSelfClosing(attributes) {
   return !/=\s*[^\s"']\S*$/.test(attributes.replace(/"[^"]*"|'[^']*'/g, '""'));
 }
 
-// Yields the start tags, end tags, and constructs Vue rejects, with their offsets in the HTML.
+// Yields the start tags, tags without content ("void"), end tags, and constructs Vue rejects, with
+// their offsets in the HTML.
 function* scanHtml(html) {
   MARKUP.lastIndex = 0;
   for (;;) {
@@ -178,8 +183,10 @@ function* scanHtml(html) {
     } else if (closeName) {
       yield { kind: "close", name: closeName, text, offset };
     } else if (openName) {
-      if (!VOID_TAGS.has(openName) && !isSelfClosing(attributes)) {
-        yield { kind: "open", name: openName, text, offset };
+      if (VOID_TAGS.has(openName) || isSelfClosing(attributes)) {
+        yield { kind: "void", name: openName, attributes, text, offset };
+      } else {
+        yield { kind: "open", name: openName, attributes, text, offset };
         if (RAW_TEXT_TAG.test(openName)) {
           const end = html.slice(resume).search(new RegExp(`</${openName}[\\s>]`, "i"));
           if (end === -1) return;
@@ -233,6 +240,7 @@ function findProblems(tokens) {
   const stack = [];
   const report = (tag, reason) => problems.push({ line: tag.line, text: tag.text, reason });
   for (const tag of pageTags(tokens)) {
+    if (tag.kind === "void") continue;
     const parent = stack.at(-1);
     if (parent?.html && RAW_TEXT_TAG.test(parent.name)) {
       // Everything up to the end tag is text, including the tags of the Markdown elements.
@@ -301,4 +309,6 @@ module.exports = {
       });
     }
   },
+  // Shared with active-content.ts, which must read HTML the same way.
+  docsSite: { createSiteParser, newlinesBefore, scanHtml },
 };

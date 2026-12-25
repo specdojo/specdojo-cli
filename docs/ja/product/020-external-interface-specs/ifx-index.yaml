@@ -12,7 +12,9 @@ supersedes: []
 # 特定 provider・モデル・ホスティング先を必須化せず、業務上の採否・公開可否は人間が判断する。
 # 外部 CLI の内部通信、内部ファイル操作、全依存パッケージの列挙は本一覧の対象外。
 # 以下のタイミング・失敗時の扱いは設計入力の仮定であり、現行実装の保証を表さない。
-# 公開対象は本一覧と対応する詳細仕様ドキュメント。社外へは当面公開しない。
+# 公開対象は本一覧と対応する詳細仕様ドキュメント。どちらも公開のリポジトリ（specdojo-cli）と、
+# 閲覧の認証を持たない文書サイト（docs.specdojo.org）で公開している。
+# 閲覧の認証は [[prj-0001:pjr-pst5-docs-site-auth-and-delivery|PJR-PST5]] で扱う。
 # 実運用の採否は詳細契約の整備後に決める。
 # 未整備・未確認の契約を解消済みとして公開しない。
 
@@ -28,12 +30,17 @@ interfaces:
     format: その他
     timing: 人が指定した作業、または合意した実行計画の対象作業を開始する時
     error_handling: >-
-      起動失敗・出力欠落・利用制限時は完了扱いにせず、成果物の差分と実行記録が一致するかを確認する。
+      起動失敗、成果物・実行記録の欠落、利用制限時は完了扱いにせず、成果物の差分と実行記録が一致するかを確認する。
+      agent の報告タグの欠落はこの欠落に含めず、完了の判定は詳細仕様に従う。
       再実行による利用枠消費・重複変更を考慮し、作業担当へ再開判断を引き継ぐ。
       認証とエラー識別・回復条件は詳細仕様を参照する。
     spec_ref: ifx-cmd-ai-provider-cli
-    # タイムアウト時間・最大並列数の設定参照表現と未決定事項は、
-    # 管理記録 [[prj-0001:pjr-h90h-ifx-cmd-ai-provider-cli-refine-confirmed-kata|PJR-H90H]] で追跡する。
+    # タイムアウト時間・最大並列数・再試行回数の設定参照表現と未決定事項は、詳細仕様の `_UNDECIDED_` が正本である。
+    # 最大並列数は [[prj-0001:pjr-y2x4-sysd-critical-flows-conformance|PJR-Y2X4]] の CF-U03、
+    # 再試行回数は sysd-cross-cutting-policy の Q1（照合は完了済みの PJR-39AB）で追跡する。
+    # 詳細仕様を整備した経緯は、完了済みの
+    # [[prj-0001:pjr-h90h-ifx-cmd-ai-provider-cli-refine-confirmed-kata|PJR-H90H]] の対応結果にある。
+    # 起動の後に runner が作る実施根拠のファイル（evidence.json など）の形式は ifx-file-agent-evidence を参照する。
     # 契約内容・実行境界を照合し、起動・失敗分類・報告解析の検証観点を整理する。
     # 確認者と合意対象: ARC が契約（起動・失敗分類・報告解析）、QE が結果照合、PO が実運用の採否を確認する。
 
@@ -54,13 +61,14 @@ interfaces:
     spec_ref: ifx-cmd-git-cli
     # 詳細契約は ifx-cmd-git-cli（draft）で整理した。未決（時間上限・並列数・出力解析失敗の共通処置・
     # リモートの認証方式と権限範囲の標準など）は同文書の `_UNDECIDED_` が正本で、
-    # [[prj-0001:pjr-cjmn-ifx-cmd-git-github|PJR-CJMN]] の対応結果で追跡する。
+    # 判断の経緯は完了済みの [[prj-0001:pjr-cjmn-ifx-cmd-git-github|PJR-CJMN]] の対応結果にある。
+    # 未決を進める登録簿の項目はまだない。起票するまで、下の受入の保留を続ける。
     # push・fetch などリモートと通信する操作も SpecDojo が git で行う。操作・相手・条件は同文書の side_effects を正とする。
     # 確認者と合意対象: ARC が契約、QE が競合時の期待結果、DEV が実装範囲を確認する。
     # 外部結合テスト着手前に結果照合・競合時の期待結果を確認するまで、当該経路の受入を保留する。
 
   - name: GitHub との成果物共有状態の確認・更新
-    source: SpecDojo の成果物管理機能
+    source: 人・対話型オーケストレーター（SpecDojo は gh を起動しない。書き込みは人が実行する）
     target: gh CLI を介した GitHub
     direction: bidirectional
     kind: コマンド
@@ -75,7 +83,9 @@ interfaces:
     # 詳細契約は ifx-cmd-github-cli（draft）で整理した。SpecDojo が gh を起動する実装はなく、
     # リモートとの push・fetch は git が受け持つ（ifx-cmd-git-cli）。
     # gh の書き込み操作（PR作成等）を SpecDojo が担うか、認証の権限範囲、受付結果の判定は
-    # 同文書の `_UNDECIDED_` が正本で、[[prj-0001:pjr-cjmn-ifx-cmd-git-github|PJR-CJMN]] の対応結果で追跡する。
+    # 同文書の `_UNDECIDED_` が正本で、判断の経緯は完了済みの
+    # [[prj-0001:pjr-cjmn-ifx-cmd-git-github|PJR-CJMN]] の対応結果にある。未決を進める登録簿の項目はまだない。
     # 外部結合テスト着手前に接続・認証拒否・受付結果不明時の期待結果を確認するまで受入を保留する。
     # 確認者と合意対象: ARC が書き込み操作の許可範囲、DEV が実装範囲、QE が受付結果不明時の期待結果を確認する。
-    # 外部結合テストの着手前に、各連携の確認と詳細契約の未決の解消を PM が確かめる。公開は PO が連携ごとに判断する。
+    # 外部結合テストの着手前に、各連携の確認と詳細契約の未決の解消を PM が確かめる。
+    # 契約を整備・確認済みのものとして公開するかは、PO が連携ごとに判断する。

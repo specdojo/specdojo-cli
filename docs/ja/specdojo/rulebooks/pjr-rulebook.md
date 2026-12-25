@@ -26,7 +26,7 @@ Project Register Documentation Rules
 - 個票 Frontmatter の現在値は、分類、処理状態、優先度、担当、日付、結論、起票元の唯一の正本である。
 - `events/pjr-XXXX.yaml` は、起票・状態遷移・更新を追う監査履歴の正本である。現在値の再計算には使わず、個票の現在値との整合を検証する。
 - 個票の H1 と本文は、それぞれタイトルと説明・根拠・経緯・対応内容の正本である。
-- `generated/pjr-index.md` とすべての派生ビューは個票から `register build` で生成し、直接編集しない。
+- `generated/pjr-index.md` とすべての派生ビュー（`controls/generated/` を含む）は個票から `register build` で生成し、直接編集せず、独自の詳細情報や手作業の修正も加えない。修正は個票に行い、`register build` を再実行する。
 - `<project-id>:pjr-index` は `generated/pjr-index.md` の文書 ID とする。`controls/**/generated/` はdoc-indexの限定走査対象とし、`register build` の後に `index build` を実行する。
 - 本書で登録項目の分類を指すときは `item_type` と書き、文書種別の `type`（`project`）と区別する。CLI の `--type` は `item_type` を指定する。
 - 個票の template は `item_type` ごとに異なり、`register add` が `本文要件` の表に従って選ぶ。Frontmatter の `template` は 1 件しか宣言できないため `not-needed` とし、対応は同表を正とする。
@@ -58,30 +58,34 @@ Project Register Documentation Rules
 
 共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `deliverable-frontmatter.schema.yaml` を正本とする。
 
-| 項目              | 値                                        | 必須        | 説明                                                        |
-| ----------------- | ----------------------------------------- | ----------- | ----------------------------------------------------------- |
-| `type`            | `project`                                 | ○           | 文書種別                                                    |
-| `rulebook`        | `specdojo:pjr-rulebook`                   | ○           | 本 rulebook の ID を宣言する                                |
-| `part_of`         | `<project-id>:pjr-index` を要素に持つ配列 | ○           | 所属する一覧                                                |
-| `item_type`       | 登録項目の分類                            | ○           | 登録項目の分類                                              |
-| `track`           | track の識別子                            | epic で必須 | epic が担う track。ほかの `item_type` では指定しない        |
-| `domains`         | domain の文字列配列                       | 任意        | epic が対象とする domain。ほかの `item_type` では指定しない |
-| `item_status`     | 処理状態                                  | ○           | 登録項目の処理状態                                          |
-| `priority`        | 優先度                                    | ○           | 対応優先度                                                  |
-| `difficulty`      | 作業難易度                                | 任意        | agent 振り分け用の作業難易度。省略時は agent を自動で選ぶ   |
-| `owner`           | 主担当者または役割                        | 任意        | 主担当者または役割                                          |
-| `registered_at`   | 起票日時                                  | 任意        | 起票日時                                                    |
-| `due_on`          | 日付                                      | 任意        | 対応期限または判断期限                                      |
-| `start_on`        | 日付                                      | 任意        | epic の予定開始日。ほかの `item_type` では指定しない        |
-| `completed_at`    | 日時                                      | 条件        | 完了・却下・決定日時                                        |
-| `block_reason`    | 理由                                      | 任意        | `waiting` へ遷移した直近の理由                              |
-| `conclusion`      | 結論要約                                  | 任意        | 終端時の結論要約                                            |
-| `derived_from`    | 登録項目 ID の配列                        | 任意        | 起票の元になった登録項目                                    |
-| `depends_on`      | 登録項目 ID の配列                        | 任意        | 実行前に完了しているべき先行の登録項目                      |
-| `approach`        | 進め方                                    | 任意        | 対象を作成・修正するときの進め方                            |
-| `target_path`     | リポジトリ相対パス                        | 任意        | カタログなしで作成する成果物のパス                          |
-| `target_rulebook` | rulebook ID                               | 任意        | 対象成果物の rulebook ID                                    |
-| `targets`         | doc id のリスト                           | 任意        | 変更対象文書の doc id リスト                                |
+| 項目              | 値                                        | 必須        | 説明                                                                                     |
+| ----------------- | ----------------------------------------- | ----------- | ---------------------------------------------------------------------------------------- |
+| `type`            | `project`                                 | ○           | 文書種別                                                                                 |
+| `rulebook`        | `specdojo:pjr-rulebook`                   | ○           | 本 rulebook の ID を宣言する                                                             |
+| `part_of`         | `<project-id>:pjr-index` を要素に持つ配列 | ○           | 所属する一覧                                                                             |
+| `item_type`       | 登録項目の分類                            | ○           | 登録項目の分類                                                                           |
+| `track`           | track の識別子                            | epic で必須 | epic が担う track。ほかの `item_type` では指定しない                                     |
+| `domains`         | domain の文字列配列                       | 任意        | epic が対象とする domain。ほかの `item_type` では指定しない                              |
+| `item_status`     | 処理状態                                  | ○           | 登録項目の処理状態                                                                       |
+| `priority`        | 優先度                                    | ○           | 対応優先度                                                                               |
+| `difficulty`      | 作業難易度                                | 任意        | agent 振り分け用の作業難易度。省略時は agent を自動で選ぶ                                |
+| `owner`           | 主担当者または役割                        | 任意        | 主担当者または役割                                                                       |
+| `registered_at`   | 起票日時                                  | 任意        | 起票日時                                                                                 |
+| `due_on`          | 日付                                      | 任意        | 対応期限または判断期限                                                                   |
+| `start_on`        | 日付                                      | 任意        | epic の予定開始日。ほかの `item_type` では指定しない                                     |
+| `completed_at`    | 日時                                      | 条件        | 完了・却下・決定日時                                                                     |
+| `block_reason`    | 理由                                      | 任意        | `waiting` へ遷移した直近の理由                                                           |
+| `conclusion`      | 結論要約                                  | 任意        | 終端時の結論要約                                                                         |
+| `derived_from`    | 登録項目 ID の配列                        | 任意        | 起票の元になった登録項目                                                                 |
+| `depends_on`      | 登録項目 ID の配列                        | 任意        | 実行前に完了しているべき先行の登録項目                                                   |
+| `approach`        | 進め方                                    | 任意        | 対象を作成・修正するときの進め方                                                         |
+| `target_path`     | リポジトリ相対パス                        | 任意        | カタログなしで作成する成果物のパス                                                       |
+| `target_rulebook` | rulebook ID                               | 任意        | 対象成果物の rulebook ID                                                                 |
+| `targets`         | doc id のリスト                           | 任意        | 変更対象文書の doc id リスト                                                             |
+| `sources`         | 文書 ID・パスの配列                       | 任意        | `*-authoring` で手本にする読み取り専用の文書・ファイル。ほかの `approach` では指定しない |
+| `autopilot`       | `approved`                                | 任意        | 記載済みの完了条件での夜間 queue 実行の承認。省略時は夜間 queue に入れない               |
+| `commit_type`     | Conventional Commits の type              | 任意        | 項目から作る commit の type。省略時は `item_type` と設定から決める                       |
+| `commit_scope`    | Conventional Commits の scope             | 任意        | 項目から作る commit の scope。該当がなければ省略する                                     |
 
 ## 4. 本文要件
 
@@ -113,22 +117,21 @@ Project Register Documentation Rules
 
 ### 4.2. 生成一覧と派生ビュー
 
-| 生成物                               | 内容                                 | 編集可否 |
-| ------------------------------------ | ------------------------------------ | -------- |
-| `generated/pjr-index.md`             | `depends_on` を含む全個票の一覧      | 不可     |
-| `generated/pjr-views-by-status.md`   | 状態別の補助一覧                     | 不可     |
-| `generated/pjr-views-by-priority.md` | 優先度別の補助一覧                   | 不可     |
-| `generated/pjr-views-by-owner.md`    | 担当者別の補助一覧                   | 不可     |
-| `generated/pjr-derived-items.md`     | 元項目と派生先の一覧                 | 不可     |
-| `generated/pjr-epic-items.md`        | epic ごとの直接の子項目と状態        | 不可     |
-| `generated/pjr-handoffs.md`          | 受け取り待ちと受け取り済みの handoff | 不可     |
-| `generated/pjr-dependent-items.md`   | 先行項目から後続項目を逆引きする一覧 | 不可     |
-| `generated/pjr-inbox.md`             | よそから来た未仕分けの open の項目   | 不可     |
-| `controls/generated/pm-*.md`         | `item_type` 別の管理ビュー           | 不可     |
+| 生成物                               | 内容                                 |
+| ------------------------------------ | ------------------------------------ |
+| `generated/pjr-index.md`             | `depends_on` を含む全個票の一覧      |
+| `generated/pjr-views-by-status.md`   | 状態別の補助一覧                     |
+| `generated/pjr-views-by-priority.md` | 優先度別の補助一覧                   |
+| `generated/pjr-views-by-owner.md`    | 担当者別の補助一覧                   |
+| `generated/pjr-derived-items.md`     | 元項目と派生先の一覧                 |
+| `generated/pjr-epic-items.md`        | epic ごとの直接の子項目と状態        |
+| `generated/pjr-handoffs.md`          | 受け取り待ちと受け取り済みの handoff |
+| `generated/pjr-dependent-items.md`   | 先行項目から後続項目を逆引きする一覧 |
+| `generated/pjr-inbox.md`             | よそから来た未仕分けの open の項目   |
+| `controls/generated/pm-*.md`         | `item_type` 別の管理ビュー           |
 
 - 一覧の標準列は ID、ステータス、タイトル、説明、分類、優先度、担当、登録日、期限、完了日、結論、個票、`depends_on` とする。
 - タイトルは個票の H1、説明は個票本文、その他の列は個票 Frontmatter から生成する。登録日と完了日は `日時と日付の使い分け` に従って導出する。
-- 生成ビューに独自の詳細情報や手作業の修正を追加しない。修正は個票に行い、`register build` を再実行する。
 
 ### 4.3. 構造化フィールドの意味と関係
 
@@ -167,7 +170,7 @@ Project Register Documentation Rules
 - 結果・結論には、完了を判定した根拠と後続対応を記載する。
 - 実行中に問題や後続作業を見つけて別の登録項目を起票するときは、起票元を `derived_from` に必ず記録する。decision から todo を起票する場合も同じ関係を使い、decision 本文へ追跡先を重複記載しない。既存本文の追跡先は移行のために書き換えない。
 - 確実に変更する対象文書が分かっている場合は、その文書 ID を `targets` へ宣言する。`targets` は agent 実行時の変更網羅検証（target coverage）に使う。未知の場合や対象を固定しない場合は省略する。
-- `approach` を宣言する場合、`targets` は 1 件だけ必須とする。成果物の対象はカタログを優先して解決し、カタログにない新規文書は `target_path` と `target_rulebook` を両方記録する。`*-maintenance` の対象は名前に対応する種別の kata の doc id とする。解決できない ID や、`approach` と種別が合わない対象は使用しない。approach ごとのカタログなしでの解決と拒否の条件は [[specdojo:ryu-guide|流（進め方）ガイド]] の `成果物カタログなしで進める` と [[specdojo:command-reference-register|CLIコマンドリファレンス（register）]] に従う。
+- `approach` を宣言する場合、`targets` は通常 1 件だけ必須とする。`cross-deliverable-check` は 2 件以上を必須とする。`*-authoring` は新しい型の ID を 1 件書き、手本は `sources` に置く。成果物の対象はカタログを優先して解決し、カタログにない新規文書は `target_path` と `target_rulebook` を両方記録する。`*-maintenance` の対象は名前に対応する種別の kata の doc id とする。解決できない ID や、`approach` と種別が合わない対象は使用しない。approach ごとのカタログなしでの解決と拒否の条件は [[specdojo:ryu-guide|流（進め方）ガイド]] の `成果物カタログなしで進める` と [[specdojo:command-reference-register|CLIコマンドリファレンス（register）]] に従う。
 
 ### 5.2. 構造化フィールドと生成
 
@@ -250,12 +253,11 @@ Project Register Documentation Rules
 
 | 禁止事項                                                                                                          | 理由                                                       |
 | ----------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| 生成された `pjr-index.md`、補助一覧、controls 全体の派生ビューを直接編集する                                      | 個票から `register build` で生成するため                   |
-| 一覧と個票の同期、一覧から個票への書き戻し、または個票を作るかどうかの分離基準を設ける                            | -                                                          |
+| 一覧と個票の同期、一覧から個票への書き戻し、または個票を作るかどうかの分離基準を設ける                            | 全項目が個票を持ち、一覧は個票から一方向に生成するため     |
 | 構造化フィールドを個票本文や別の正本へ重複管理する                                                                | 個票 Frontmatter の現在値が唯一の正本であるため            |
 | `item_type` / `item_status` / `priority` / `difficulty` に schema 未定義の値を使用する                            | 値の型と enum は schema を正本とするため                   |
 | `registered_at` / `completed_at` に、UTC 以外のオフセットやタイムゾーンを伴わない値、暦日だけの値を保存する       | 瞬間は UTC の RFC 3339・秒精度で記録し、日付は導出するため |
-| 個票の文書 ID から `<topic>` を省略したり、ファイル名と異なるローカル ID を使用したりする                         | -                                                          |
-| 必須節を、見出しだけ残した空欄のまま終端状態にする                                                                | -                                                          |
-| 実行していない主体を actor とする状態遷移を、記録の体裁を揃える目的で追加する                                     | -                                                          |
+| 個票の文書 ID から `<topic>` を省略したり、ファイル名と異なるローカル ID を使用したりする                         | 文書 ID とファイル名の対応が崩れ、参照を辿れなくなるため   |
+| 必須節を、見出しだけ残した空欄のまま終端状態にする                                                                | 完了・結論の根拠を個票から確かめられなくなるため           |
+| 実行していない主体を actor とする状態遷移を、記録の体裁を揃える目的で追加する                                     | 監査履歴が実際の経過と食い違うため                         |
 | `events/pjr-XXXX.yaml` を手書きで追加・修正・並べ替え・削除する（履歴補正が必要な場合も register コマンドを使う） | 監査イベントを破壊するため                                 |

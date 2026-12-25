@@ -50,6 +50,12 @@ import {
   specdojoRootDir,
 } from "../shared/specdojo-config.js";
 import { flattenTemplateFrontmatter } from "../docs/template-frontmatter.js";
+import {
+  isInDirectory,
+  projectBasePath,
+  projectDocumentLocale,
+  readableConfig,
+} from "../shared/project-document-paths.js";
 
 // ================================
 // Types
@@ -122,9 +128,27 @@ export function atomicWriteFile(path: string, content: string): void {
   }
 }
 
+const DEFAULT_REFERENCE_DIRECTORY = "docs/ja";
+
+// 参照を書き換える文書の置き場。docs/ja に加え、設定のどれかの project が docs/<locale>/projects/ に
+// あればその docs/<locale>、docs/ja の外のほかの場所にあればその base_path とする。
+function referenceDocumentDirectories(root: string): string[] {
+  const projects = Object.values(readableConfig(root)?.projects ?? {});
+  return [
+    ...new Set([
+      DEFAULT_REFERENCE_DIRECTORY,
+      ...projects.flatMap((project) => {
+        const basePath = projectBasePath(project);
+        if (!basePath || isInDirectory(basePath, DEFAULT_REFERENCE_DIRECTORY)) return [];
+        const locale = projectDocumentLocale(project);
+        return [locale ? `docs/${locale}` : basePath];
+      }),
+    ]),
+  ];
+}
+
 export function findMarkdownReferenceFiles(root: string): string[] {
-  const markdownFiles: string[] = [];
-  const docsJaPath = join(resolve(root), "docs", "ja");
+  const markdownFiles = new Set<string>();
 
   function walk(directory: string): void {
     for (const entry of readdirSync(directory, { withFileTypes: true })) {
@@ -134,13 +158,16 @@ export function findMarkdownReferenceFiles(root: string): string[] {
       if (entry.isDirectory()) {
         if (entry.name !== "generated") walk(entryPath);
       } else if (entry.isFile() && entry.name.endsWith(".md")) {
-        markdownFiles.push(entryPath);
+        markdownFiles.add(entryPath);
       }
     }
   }
 
-  if (existsSync(docsJaPath)) walk(docsJaPath);
-  return markdownFiles.sort((left, right) => left.localeCompare(right));
+  for (const directory of referenceDocumentDirectories(root)) {
+    const path = resolve(root, directory);
+    if (existsSync(path)) walk(path);
+  }
+  return [...markdownFiles].sort((left, right) => left.localeCompare(right));
 }
 
 export function prepareRegisterEventFile(

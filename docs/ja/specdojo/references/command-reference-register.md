@@ -11,7 +11,20 @@ specdojo:
 
 CLI Command Reference: Register
 
-`register` の用途、代表例、主要オプションを説明します。共通オプション、安定度の区分、ほかのコマンドの置き場は [[specdojo:command-reference|CLIコマンドリファレンス]] を参照します。
+`register` の用途、代表例、主要オプションを説明します。
+
+**対象範囲**
+
+- `register` の各サブコマンド
+
+**ここで引けるもの**
+
+- サブコマンドごとの用途と実行例、主要オプション、受け付ける値と拒否する条件、専用ブランチの操作
+
+**詳細の参照先**
+
+- 共通オプション、安定度の区分、ほかのコマンドの置き場は [[specdojo:command-reference|CLIコマンドリファレンス]] を参照してください。
+- 運用上の判断と手順は「関連ガイド」に挙げた各ガイドを参照してください。
 
 ## 1. register
 
@@ -64,6 +77,7 @@ CLI Command Reference: Register
 | `--completed <datetime>`                   | 完了・却下日時（タイムゾーン付き RFC 3339）。省略時は実行時刻                                                | `close` / `reject`                   |
 | `--by <actor>`                             | 名簿または予約一覧の actor を追記型 event に記録する                                                         | `add` / 更新 / 遷移コマンド          |
 | `--reason <text>`                          | event の理由を記録（`wait` では `block_reason` も更新）                                                      | `add` / 更新 / 遷移コマンド          |
+| `--allow-owner-mismatch`                   | 担当のロールを持たない主体が `decided` にするときの警告を出さず、event の理由に残す                          | `add` / `close`                      |
 | `--origin-project <id>`                    | 起票元の project を add event の `origin_project` に記録する                                                 | `add`                                |
 | `--origin-repository <name>`               | 起票元のリポジトリを `origin_repository` に記録する                                                          | `add`                                |
 | `--conclusion <text>`                      | 終端時の結論を記録・更新（`update` では `-` で削除）                                                         | `add` / `update` / 終端コマンド      |
@@ -96,6 +110,10 @@ CLI Command Reference: Register
 
 `register` の `--by` は、project の `pm-members.yaml` にある人の nickname、`.specdojo/agent-members.yaml` にある agent の nickname または alias、予約 actor の `SpecDojo`・`specdojo-orchestrator`・`night-orchestrator`・`coordinator-orchestrator` だけを受け付けます。`coordinator-orchestrator` は許す操作が絞られ、他の project への `add`（todo・question・note）、`update` の `--autopilot approved` と `--autopilot -`（と `--approval-ref`）だけの更新、統括の project（設定に `coordinator` を持つ project）の中の epic・decision・todo の `add` と `update` だけを通します。close・reject・defer・reopen などは記帳の前に終了コード 1 で拒否します。他の予約 actor は全部の操作を許します。agent alias は実体名で event に記録し、未知の値は書き込み前に拒否します。省略時は `SpecDojo` です。決定・承認では `PO` などの Role code や予約 actor ではなく、本人の nickname を指定します。
 
+`question`・`decision` を `decided` にする記帳（`close` と `add --status decided`）では、担当（`owner`）がロールで、`--by` の主体が記帳先の project の名簿でそのロールを持たないとき、標準エラー出力に `WARN:` を出します。記帳は止めず、終了コードも変えません。`--dry-run` でも同じ警告を出します。予約 actor は、ロールを持たない主体として扱います。PO からの委任など意図した記帳では `--allow-owner-mismatch` を付けると、警告を出さず、event の理由の末尾に `(--allow-owner-mismatch: owner PO)` の形で残します。`--by` を省いたとき、担当が人や agent の名前か未定のとき、名簿の人が誰も持たないロールのときは照合しません。
+
+この警告はうっかりの記帳を防ぐもので、権限を担保する仕組みではありません。`--by` は自己申告のため、権限の担保は、複数人の運用での統合ブランチの保護と Pull Request のレビューに任せます。
+
 `--registered` / `--completed` にはタイムゾーン付きの RFC 3339 値（`2026-08-09T14:08:51Z` または `2026-08-09T23:08:51+09:00`）を指定し、保存時に UTC へ正規化します。タイムゾーンを含まない値は解釈が実行環境に依存するため受け付けません。期限（`--due`）は瞬間ではなく暦日のため `YYYY-MM-DD` のままです。
 
 記帳系コマンドの `--commit` は、register の worktree 実行と同じ project の `register lifecycle` 枠を取得してから、記帳、`register build` 相当の検証・派生ビュー再生成、pathspec を限定した commit を行います。commit 対象はコマンドが新たに変更した個票・event・参照文書だけで、開始前からあるほかの変更を含めません。対象個票・event・参照文書に開始前の未 commit 変更がある場合は、既存差分との混在を避けるため記帳前に停止します。既定件名は `docs(register PJR-XXXX): <command> <title>` で、`-m` / `--message` により上書きできます。`git commit -m` と同じく `-m` は繰り返せ、各値を空行で区切った段落にします（1 つ目が件名、2 つ目以降が本文）。commit が hook などで失敗・中断した場合は、そのコマンドが変えたファイルと途中の commit だけを始める前へ戻し、git と hook の指摘（ファイル・行・規則など、最大 20 行）と戻したファイルを標準エラー出力へ書いて、終了コード 1 で終わります。戻せなかった場合は、確かめるファイルと直し方を示します。commit の hook が整形して stage したファイルは、commit の後に index から HEAD へ戻し、staged のまま残しません。schedule の task の統合も同じ枠を取るため、記帳の commit の途中に始まった統合は、記帳の staged のファイルで失敗せずに commit の終わりを待ちます。`--dry-run --commit` は変更予定だけを表示し、枠の取得と commit は行いません。`--commit` では、項目ごとの書き込みのたびに派生ビューを作り直さず、commit の前の 1 回の再生成にまとめます。この再生成の検証と派生ビューは、個票の読み込みを 1 回で共有します。
@@ -116,7 +134,17 @@ CLI Command Reference: Register
 
 `commit_type` を省いた項目の type は利用時に設定と既定対応から解決し、個票へは書き込みません。優先順位・既定対応・テンプレートの書き方は [[specdojo:specdojo-config-reference|設定リファレンス]] の「`repos`のキー」を参照してください。
 
-`--approach` を指定する場合、通常は `--target` が 1 件だけ必須です（`cross-deliverable-check` は 2 件以上）。成果物を作成・修正する approach の対象は、成果物カタログを優先して doc id を解決します。カタログがなくても、既存文書は文書索引と frontmatter から、新規文書は明示したパスと rulebook から解決できます。kata maintenance の対象は文書索引で解決し、approach に対応する kata 種別との一致も書き込み前に検証します。kata authoring は `--target` を新しい kata ID、`--source` を 0 件以上の読み取り専用の手本とします。2 個目以降の `--target` を手本として扱う旧入力は非推奨です。この版では `--source` と同じ手本として受け付け、標準エラーに `--source` への置き換え例を出します。
+`--approach` を指定すると、個票 Frontmatter に進め方と対象を書きます。`--target` に指定する対象は、進め方ごとに次のとおりです。
+
+| 進め方                                   | `--target`                           | 対象の解決                                                                                                                                    |
+| ---------------------------------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| 成果物の作成・修正                       | 成果物の文書 ID を 1 件              | 成果物カタログを優先して解決する。カタログがなくても、既存文書は文書索引と frontmatter から、新規文書は明示したパスと rulebook から解決できる |
+| `cross-deliverable-check`                | 既存の文書を 2 件以上                | 後述の `cross-deliverable-check` の説明のとおり                                                                                               |
+| kata の保守（`*-maintenance`）           | kata の文書 ID を 1 件               | 文書索引で解決し、進め方に対応する kata 種別との一致も書き込み前に検証する                                                                    |
+| kata の作成（`*-authoring`）             | 新しい kata ID を 1 件               | 手本は `--source` に 0 件以上を指定する。手本は読み取り専用で、個票 Frontmatter の `sources` へ保存する                                       |
+| `catalog-planning` / `strategy-planning` | `domain:<id>` / `track:<id>` を 1 件 | 文書 ID の代わりに作業単位を指定する（後述）                                                                                                  |
+
+kata の作成で 2 個目以降の `--target` を手本として扱う旧入力は非推奨です。この版では `--source` と同じ手本として受け付け、標準エラーに `--source` への置き換え例を出します。保存済みの個票の旧形式は警告なしで読み取ります。
 
 `sample-maintenance` は `type` を見ず、対象 `id` の末尾が `-sample` かどうかで判定します。利用者の authority の sample も同じ規則です。recipe・template・rulebook の maintenance は従来どおり `type` の一致を検証します。sample の `type` の規約は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] を参照してください。
 
@@ -186,7 +214,25 @@ specdojo register add --project prj-0001 --batch tmp/items.yaml --commit \
 
 `register add` でも `--section` と `--section-file` を指定でき、template から作った個票の章を起票と同時に埋めます。どちらも繰り返し指定でき、指定した順に組にします。数が合わない場合や、template にない章名・読み込めないファイル・Markdown 見出しを含むファイルを指定した場合は、個票を作らずにエラーになります。外部 project への `register add` では使えません。
 
-`register add --from <ID>` は、起票の元になった登録項目を個票 Frontmatter の `derived_from` へ記録します。`--from` は複数回指定でき、同じ project の項目は `PJR-XXXX`、別 project の項目は `<project-id>:PJR-XXXX` を使います。自己参照、未設定の project、存在しない項目は書き込み前に拒否します。別 project の項目は、その project の `integration_branch`（省略時は `project/<project-id>/develop`）の Git tree を読んで存在を確認します。その project が `sync` を有効にしているときは、取り込み前の個票も確かめられるよう、登録簿の専用ブランチ（ローカルと remote-tracking）も合わせて読みます。同じリポジトリの project も `external_projects` の project も同じ読み方です。`external_projects` の別名または `project_id` の項目は、`register add --project <別名>` と同じ解決（手元の設定の `path` の差し替えを含む）で相手のリポジトリを求め、相手の設定を読みます。作業ツリーはどのブランチを開いているか分からないため読みません。`register add` / `update` の `--from` では、別 project の項目が無いとき、同じリポジトリの project で読むブランチが 1 つも無いときに拒否します。相手のリポジトリが無い、設定が読めない、などで `external_projects` の項目を確かめられないときは、拒否せずに項目と `derived_from` を示す警告を出します。`register build`（一覧の作成）では、別 project の項目が見つからない・読めないときは `WARN:` を 1 件ずつ出して一覧の作成を続けます。同じ project の項目が無いとき、設定に無い project（`external_projects` にも無いもの）を指すときは、これまでどおりエラーで止まります。`register update --from <ID>` は一覧を置換し、`--from -` で削除します。`register build` は `generated/pjr-derived-items.md` を生成し、元の項目から派生先を逆引きできるようにします。decision から todo を起票するときも、この関係を追跡先として使います。
+`register add --from <ID>` は、起票の元になった登録項目を個票 Frontmatter の `derived_from` へ記録します。`--from` は複数回指定でき、同じ project の項目は `PJR-XXXX`、別 project の項目は `<project-id>:PJR-XXXX` を使います。`register update --from <ID>` は一覧を置換し、`--from -` で削除します。decision から todo を起票するときも、この関係を追跡先として使います。
+
+別 project の項目があるかは、その project の Git tree を読んで確かめます。同じリポジトリの project も `external_projects` の project も同じ読み方です。
+
+- 読むのは `integration_branch`（省略時は `project/<project-id>/develop`）です。その project が `sync` を有効にしているときは、取り込み前の個票も確かめられるよう、登録簿の専用ブランチ（ローカルと remote-tracking）も合わせて読みます。
+- 作業ツリーは、どのブランチを開いているか分からないため読みません。
+- `external_projects` の別名または `project_id` の項目は、`register add --project <別名>` と同じ解決（手元の設定の `path` の差し替えを含む）で相手のリポジトリを求め、相手の設定を読みます。
+
+参照先に問題があるときの扱いは、コマンドで異なります。
+
+| 場合                                                                                    | `register add` / `update`                        | `register build`（一覧の作成）  |
+| --------------------------------------------------------------------------------------- | ------------------------------------------------ | ------------------------------- |
+| 自己参照                                                                                | 書き込み前に拒否する                             | エラーで止まる                  |
+| 設定に無い project（`external_projects` にも無いもの）を指す                            | 書き込み前に拒否する                             | エラーで止まる                  |
+| 同じ project の項目が無い                                                               | 書き込み前に拒否する                             | エラーで止まる                  |
+| 別 project の項目が無い、同じリポジトリの project で読むブランチが 1 つも無い           | 書き込み前に拒否する                             | `WARN:` を 1 件ずつ出して続ける |
+| 相手のリポジトリが無い、設定が読めないなどで `external_projects` の項目を確かめられない | 拒否せず、項目と `derived_from` を示す警告を出す | `WARN:` を 1 件ずつ出して続ける |
+
+`register build` は `generated/pjr-derived-items.md` を生成し、元の項目から派生先を逆引きできるようにします。
 
 `register add` / `update` の `--depends-on <ID>` は、起票の由来を示す `derived_from` と区別して、先行項目を `depends_on` に記録します。反復指定で一覧を設定・置換し、`--depends-on -` 単独で削除します。書式と別 project の存在確認（統合ブランチと登録簿の専用ブランチを読む）は `--from` と同じです。存在しない ID、自己参照、project 間を含む循環を記帳前と `register build` で拒否し、変更を event に記録します。ただし `register build` では、別 project の項目が見つからない・読めないときは `WARN:` を出してその先行項目を飛ばし、一覧の作成を続けます。設定に無い project を指すときは `register build` でもエラーです。実行はすべての先行項目が `done` / `decided` の場合だけ許可し、`rejected` / `deferred` では進めません。直接の `exec run --register` は未完了の先行 ID と状態を表示して停止し、routine の sweep（`--register-filter`）と夜間 queue は対象を飛ばして理由を出力します。夜間の理由は朝報告にも残し、状態を自動で `waiting` に変えません。スキップは件数上限に数えません。先行完了後の再選択は次回の実行で行います。`generated/pjr-index.md` の `depends_on` 列と、逆引きビュー `generated/pjr-dependent-items.md` で関係を確認できます。
 
@@ -209,11 +255,9 @@ specdojo register add --project prj-0001 --type todo --from PJR-AB12 \
 - `strategy-planning`: `catalog_path` と `schedule_path` が必要です。対象 track を担う epic が必要です。範囲は既存 strategy の scope、epic の `domains`、互換用 timeline の順に解決します。plan は既存カタログと Schedule の kata を参照し、`sch-strategy-<track>.yaml` の `scope.catalogs`・`approach_rules` の intent・担当の宣言、`schedule strategy generate`、`schedule build --track` の成功を完了条件として展開します。
 - 対象はそれぞれ `domain:<id>` / `track:<id>` の 1 件です。ID は英小文字・数字・ハイフン、先頭は英小文字または数字、最大 63 文字です。個票の追加完了条件も plan に取り込みます。両 approach を schedule の成果物タスクへ指定することはできません。
 
-`register add --approach <approach> --target <doc-id>` は、個票 Frontmatter に進め方と対象を書きます。成果物を作成・修正する進め方は成果物カタログにある文書を、`rulebook-maintenance` などの保守の進め方は名前に対応する kata 種別を対象にし、対象は 1 件だけです。`rulebook-authoring` / `recipe-authoring` / `sample-authoring` / `template-authoring` は `--target` に新しい kata ID、繰り返し可能な `--source` に手本を指定し、個票 Frontmatter の `sources` へ保存します。
-
 `--source` は次の順で解釈します。コロンの前が対象 project の `repos[].name` と一致すれば `<repo>:<path>`、一致せず値に `/` または拡張子があればプロジェクトリポジトリのパス、残りは文書索引で解決する doc id です。パスはファイル、ディレクトリ、glob を受け付けます。ディレクトリと glob はファイルへ展開し、重複を除いた合計が 100 件を超えると停止します。この上限は広すぎるパターンによる読み取り範囲と plan の肥大化を防ぐためです。プロダクトリポジトリの手本は plan に `$SPECDOJO_REPO_<NAME>/<path>` として載ります。カタログは必須ではなく、いずれの形も見つからなければ起票時と実行時に理由を示して停止します。
 
-新しい ID の authority、種類別の末尾、既存 ID との重複も起票時と実行時に検証します。既存 ID には対応する `*-maintenance` を使います。手本がカタログ成果物で、該当参照が `undecided` または未記入なら同じ実行で新 ID へ更新します。別 ID または `not-needed` なら上書きせず result へ申し送り、カタログ外とプロダクトリポジトリの手本は変更も参照更新もしません。新しい kata ID に続く 2 個目以降の `--target` を手本とする旧入力は非推奨です（警告を出して受け付けます）。手本は `--source` で指定してください。保存済みの個票の旧形式は警告なしで読み取ります。`approach` を指定しない `--target` は複数回指定でき、従来どおり変更網羅検証の対象宣言として使えます。`register update` でも同じ検証を行います。
+新しい ID の authority、種類別の末尾、既存 ID との重複も起票時と実行時に検証します。既存 ID には対応する `*-maintenance` を使います。手本がカタログ成果物で、該当参照が `undecided` または未記入なら同じ実行で新 ID へ更新します。別 ID または `not-needed` なら上書きせず result へ申し送り、カタログ外とプロダクトリポジトリの手本は変更も参照更新もしません。`approach` を指定しない `--target` は複数回指定でき、従来どおり変更網羅検証の対象宣言として使えます。`register update` でも同じ検証を行います。
 
 kata authoring は register 専用です。Schedule の task は対象成果物を起点にするため、「新しい kata ID + 0 件以上の手本」という target 契約を損なわずに表現できません。strategy の phase に指定した場合は plan 生成時に停止します。
 

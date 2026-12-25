@@ -10,8 +10,8 @@ specdojo:
   supersedes: []
   translated_from:
     locale: ja
-    source_hash: 2eece50f69a11c7e38524baf7fdf84314a0ca339d1a6c23d7845f22c1c5aa18e
-    date: "2026-12-23"
+    source_hash: 99081100ef67656cd8376bd60172db3e11c86ff021a1b8f6dde615d60833db2c
+    date: "2026-12-25"
 ---
 
 # Kinuya Candy Shop Sales Management System: Operations Procedure (Operational Changes)
@@ -44,6 +44,12 @@ The following table shows the changes covered by the procedures of this document
 
 When a procedure is newly written or revised, simulate an update of the app version and a rollback once each in the verification environment, and check that the items of the change record are kept as in the evidence column of the table of change types, approval, and conditions for carrying them out. Keep the result in the record of the procedure check in the evidence section.
 
+Before acceptance, carry out a rollback drill in the verification environment in the following order.
+
+1. `DEV` applies a version, writes the time the rollback was decided in the change record, and returns to the previous version.
+2. The shopkeeper on duty makes 1 record each of a sale, inventory, and a sale on credit, and `DEV` writes the time at which it was confirmed that recording had resumed in the change record.
+3. `OPS` judges the time at which it was confirmed that recording had resumed with the criterion of `nfr-mnt-002` in the [[specdojo:nfr-maintainability-sample|maintainability requirements]], and keeps the result in the record of the procedure check.
+
 ## 3. Daily, weekly, and monthly inspection procedures
 
 See `opr-index`.
@@ -70,12 +76,12 @@ Change work does not include periodic batches, so this is out of scope of this d
 
 The following table shows the approver for each type of change, and the conditions for application, completion, and reverting.
 
-| Change type                                                 | Approver | Conditions for carrying it out                                                                                                                | Completion condition                                                                                             | Rollback condition                                                                | Evidence                                           |
-| ----------------------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | -------------------------------------------------- |
-| Update of the app version                                   | `PO`     | After the shop closes. For a version that changes how records are operated, a prior announcement was made at closing time on the previous day | 1 record each of a sale, inventory, and a sale on credit was made in production and could be canceled            | In the check after application, any of the 3 records cannot be made               | Change record (diff, approval, and implementation) |
-| Bulk change of the product master or prices                 | `PO`     | After the shop closes. A notice was posted in the shop at closing time on the previous day                                                    | Before opening the next morning, the shopkeeper on duty compared the prices of 3 products with the change record | In the check before opening, a price that differs from the change record is found | Change record (diff, approval, and implementation) |
-| Display correction that does not affect records             | `OPS`    | After the shop closes                                                                                                                         | 1 record could be made on the corrected screen                                                                   | Records cannot be operated because of a broken display                            | Change record (diff, approval, and implementation) |
-| Emergency change needed for the recovery from a P1 incident | `PO`     | Also possible during business hours. The `PO` approves by telephone, and it is written in the record afterward                                | The recovery conditions for P1 (the incident response procedures of `opr-index`) were met                        | The P1 state continues or gets worse even after application                       | Change record (diff, approval, and implementation) |
+| Change type                                                 | Approver | Conditions for carrying it out                                                                                                                                                                                                                                    | Completion condition                                                                                             | Rollback condition                                                                | Evidence                                           |
+| ----------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | -------------------------------------------------- |
+| Update of the app version                                   | `PO`     | After the shop closes. For a version that changes how records are operated, a prior announcement was made at closing time on the previous day. For a version that changes the form of the data, the success of the manual backup before application was confirmed | 1 record each of a sale, inventory, and a sale on credit was made in production and could be canceled            | In the check after application, any of the 3 records cannot be made               | Change record (diff, approval, and implementation) |
+| Bulk change of the product master or prices                 | `PO`     | After the shop closes. A notice was posted in the shop at closing time on the previous day                                                                                                                                                                        | Before opening the next morning, the shopkeeper on duty compared the prices of 3 products with the change record | In the check before opening, a price that differs from the change record is found | Change record (diff, approval, and implementation) |
+| Display correction that does not affect records             | `OPS`    | After the shop closes                                                                                                                                                                                                                                             | 1 record could be made on the corrected screen                                                                   | Records cannot be operated because of a broken display                            | Change record (diff, approval, and implementation) |
+| Emergency change needed for the recovery from a P1 incident | `PO`     | Also possible during business hours if the form of the data does not change. The `PO` approves by telephone, and it is written in the record afterward                                                                                                            | The recovery conditions for P1 (the incident response procedures of `opr-index`) were met                        | The P1 state continues or gets worse even after application                       | Change record (diff, approval, and implementation) |
 
 ### 8.2. Determining the range of impact
 
@@ -90,17 +96,27 @@ After filing a change, `DEV` goes through “What to check” in the following t
 
 ### 8.3. Application procedure
 
-1. Filing: `DEV` files a change record, and writes the purpose of the change, the diff, the determination of the range of impact, and how to revert it.
+1. Filing: `DEV` files a change record, and writes the request date of the change, its purpose, the diff, the determination of the range of impact, and how to revert it.
 2. Verification: `DEV` applies the change to the verification environment, checks that 1 record each can be made of a sale, inventory, and a sale on credit and that the change can be undone in the way written for reverting it, and writes the result in the change record.
 3. Approval: The approver in the table of change types looks at the diff, the determination, and the result of the verification in the change record, decides whether the change may be applied, and writes this in the change record with the date.
 4. Prior announcement: Post a notice in the shop at closing time on the previous day. For a version that changes operations, post the updated operation notes of the shop; for a bulk change of prices, post the list of price tags to replace.
-5. Application: `DEV` applies the change after the shop closes, and writes the start and end times and the version in the change record. For a version that changes the form of the data, take a manual backup before application.
+5. Application: `DEV` applies the change after the shop closes, and writes the start and end times and the version in the change record. For a version that changes the form of the data, finish the manual backup below before application.
 6. Check: Immediately after application, the shopkeeper on duty does in production the operations in the completion conditions of the table of change types, and `DEV` checks the result and writes it in the change record. Only for a bulk change of prices, the shopkeeper on duty does the comparison before opening the next morning.
 7. Completion: If the completion conditions are met, `DEV` completes the change record. If they are not met, go to the rollback.
 
+For a version that changes the form of the data, `DEV` takes a manual backup before application, in the following order. Backups with the same acquisition date overwrite the same generation ([[specdojo:opr-backup-restore-sample|Operations Procedure (Backup Check and Restore)]]), so take the manual backup after the nightly backup of the day. If it is taken earlier, the nightly backup after application erases the state before application.
+
+1. Confirm in the execution log that the nightly backup of the day succeeded.
+2. Take one manual backup with the day as the acquisition date. Confirm its success in the execution log, and write the `run_id` and the time the backup was completed in the change record.
+3. Apply the change after confirming that both of the above succeeded and that the `run_id` in the change record matches the execution log.
+
+If either backup failed or was not run, do not apply the change on that day, and start over from step 1 after the shop closes on another business day. For a failure of the nightly backup, follow the batch rerun and failure handling in `opr-index`.
+
+_ASSUMPTION_: Even for an emergency change needed for the recovery from a P1 incident, if the form of the data changes, do not skip this order, and apply the change after the shop closes. This is because, if it is applied during business hours, the generation before application is overwritten by the nightly backup of the day.
+
 ### 8.4. Rollback and escalation
 
-If a rollback condition is met, `DEV` returns to the previous version or to the prices before the change before investigating the cause. After reverting, do the same operations as in “Check” of the application procedure with the same division of work. If records can be made as before the change, the reverting is complete, and `DEV` writes the reason for reverting in the change record. If a version that changes the form of the data cannot be reverted, restore from the manual backup taken before application.
+If a rollback condition is met, `DEV` writes the time the rollback was decided in the change record, and returns to the previous version or to the prices before the change before investigating the cause. After reverting, do the same operations as in “Check” of the application procedure with the same division of work. If records can be made as before the change, the reverting is complete, and `DEV` writes the time at which it was confirmed that recording had resumed and the reason for reverting in the change record. If a version that changes the form of the data cannot be reverted, check the generation with the `run_id` in the change record, and restore from the manual backup taken before application.
 
 The following table shows, for each thing that can happen while reverting, where to report it and by when.
 
@@ -124,16 +140,16 @@ See `opr-index`. For questions about operation that increase after a version upd
 
 The following table shows where the evidence of each stage of a change is kept, and by which identifiers it is reconciled.
 
-| Evidence type                 | Stored in                                 | Retention period                           | Viewing permissions | Minimum identifiers to keep                                  |
-| ----------------------------- | ----------------------------------------- | ------------------------------------------ | ------------------- | ------------------------------------------------------------ |
-| Change record                 | Issue management of the project           | See the unresolved matters in the overview | `OPS`, `DEV`, `PO`  | `ticket_id`, change type, and version to apply               |
-| Diff                          | Repository of the project                 | See the unresolved matters in the overview | `OPS`, `DEV`, `PO`  | Identifier of the change in which the `ticket_id` is written |
-| Record of approval            | Approval field of the change record       | Same as the change record                  | `OPS`, `DEV`, `PO`  | `ticket_id`, role that approved, and approval date           |
-| Implementation log            | Implementation field of the change record | Same as the change record                  | `OPS`, `DEV`, `PO`  | `ticket_id`, start and end times, and result of the check    |
-| Manual backup                 | Backup records of the hosting environment | See `opr-index`                            | `OPS`, `DEV`        | `run_id`, `ticket_id`                                        |
-| Record of the procedure check | Record of the monthly inspection          | See `opr-index`                            | `OPS`, `PO`         | `ticket_id`, check date, check environment, and pass or fail |
+| Evidence type                 | Stored in                                 | Retention period                           | Viewing permissions | Minimum identifiers to keep                                                |
+| ----------------------------- | ----------------------------------------- | ------------------------------------------ | ------------------- | -------------------------------------------------------------------------- |
+| Change record                 | Issue management of the project           | See the unresolved matters in the overview | `OPS`, `DEV`, `PO`  | `ticket_id`, request date of the change, change type, and version to apply |
+| Diff                          | Repository of the project                 | See the unresolved matters in the overview | `OPS`, `DEV`, `PO`  | Identifier of the change in which the `ticket_id` is written               |
+| Record of approval            | Approval field of the change record       | Same as the change record                  | `OPS`, `DEV`, `PO`  | `ticket_id`, role that approved, and approval date                         |
+| Implementation log            | Implementation field of the change record | Same as the change record                  | `OPS`, `DEV`, `PO`  | `ticket_id`, start and end times, and result of the check                  |
+| Manual backup                 | Backup records of the hosting environment | See `opr-index`                            | `OPS`, `DEV`        | `run_id`, `ticket_id`                                                      |
+| Record of the procedure check | Record of the monthly inspection          | See `opr-index`                            | `OPS`, `PO`         | `ticket_id`, check date, check environment, and pass or fail               |
 
-For a change that was reverted, `DEV` keeps the time of and the reason for reverting in the implementation log with the same `ticket_id` as when it was applied.
+For a change that was reverted, `DEV` keeps the time the rollback was decided, the time at which it was confirmed that recording had resumed, and the reason in the implementation log with the same `ticket_id` as when it was applied.
 
 ## 12. Links to related documents
 
@@ -145,6 +161,7 @@ The following table shows the decision criteria for the procedures of this docum
 | Procedure | [[specdojo:opr-index-sample\|Operations Procedure (Overall Structure)]]                 | Check the common procedures for evidence, priority, and the monthly inspection | Created |
 | Procedure | [[specdojo:opr-access-control-sample\|Operations Procedure (Permissions and Accounts)]] | Change permissions and accounts                                                | Created |
 | Procedure | [[specdojo:opr-incident-sample\|Operations Procedure (Incident Response)]]              | Carry out the switching and recovery procedures when reverting leads to P1     | Created |
+| Procedure | [[specdojo:opr-backup-restore-sample\|Operations Procedure (Backup Check and Restore)]] | Check how generations of manual backups are handled, and the restore procedure | Created |
 | Plan      | (None)                                                                                  | Migration and switchover plans are not covered in the initial release          | -       |
 
 If the approvers or the conditions for reverting in change management of the operations policy change, revise the table of change types, approval, and conditions for carrying them out in this document at the same time.

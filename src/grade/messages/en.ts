@@ -30,6 +30,11 @@ export const en = {
     one: "grade: skipped {count} document that cannot be read",
     other: "grade: skipped {count} documents that cannot be read",
   },
+  "discovery.deprecatedCount": {
+    one: "grade: left out {count} deprecated kata document (status: deprecated); name it with --path or --kata to grade it",
+    other:
+      "grade: left out {count} deprecated kata documents (status: deprecated); name them with --path or --kata to grade them",
+  },
   "recheck.unreadableResult": "recheck: {path}: cannot read the grade result ({reason})",
 
   "run.kataComplete": "complete",

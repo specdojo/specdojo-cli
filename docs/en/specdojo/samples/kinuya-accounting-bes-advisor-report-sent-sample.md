@@ -8,8 +8,8 @@ specdojo:
     - specdojo:kinuya-accounting-bps-advisor-report-sample
   translated_from:
     locale: ja
-    source_hash: 46f10cda720fd14adbec56aaebf7c2090a02f24dcb3b793869a89bc907c0b187
-    date: "2026-12-24"
+    source_hash: 116a2a0ccd703483b022e444f59a62f41dffaee4abfff465f0d3c7db5e239236
+    date: "2026-12-25"
 ---
 
 # Business Event: The Monthly Confirmation Report Was Delivered to the Tax Accountant
@@ -39,7 +39,7 @@ The point at which the shop representative notified the successor tax accountant
 ## 4. Conditions for occurrence
 
 - The import for the target month has been reconciled, and the reconciliation of outstanding credit balances returned a result of match or mismatch ([[specdojo:kinuya-accounting-br-receivable-check-sample|Reconciliation of Outstanding Credit Balances]]).
-- Conditions under which it does not occur: a month with nothing to import, a case in which the reconciliation made no decision, and a case in which the report could not be placed in the shared folder. The shop representative investigates the cause of a mismatch, and the fix is delegated to the corrections in the creation of the monthly journal file if the monthly entries are the cause, or to entering the opening balances again in the migration plan if the opening balances are the cause.
+- Conditions under which it does not occur: a month with nothing to import, a case in which the reconciliation made no decision, a case in which the report could not be placed in the shared folder, and a case in which the target month was reconciled again after its report had been delivered (a reconciliation after the delivery does not start `T-01` of [[specdojo:kinuya-accounting-bps-advisor-report-sample|Monthly Confirmation Report for the Tax Accountant]]). The shop representative investigates the cause of a mismatch, and the fix is delegated to the corrections in the creation of the monthly journal file if the monthly entries are the cause, or to entering the opening balances again in the migration plan if the opening balances are the cause.
 
 ## 5. Factual data
 

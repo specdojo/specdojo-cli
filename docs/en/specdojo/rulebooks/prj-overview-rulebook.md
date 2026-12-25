@@ -10,8 +10,8 @@ specdojo:
   template: specdojo:prj-overview-template
   translated_from:
     locale: ja
-    source_hash: 5175f93f6625d6657761b15fad977d39ae29094719f13d52dabfb62e3a47897d
-    date: "2026-12-24"
+    source_hash: c9efed4728f7ad170bad6db380e823224a48409c1cfb421ee0ebca58c17dc78d
+    date: "2026-12-25"
 ---
 
 # Project Overview Rulebook
@@ -56,12 +56,12 @@ The recommended filename is `prj-overview.md`. For a Japanese name, use `プロ�
 
 The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required.
 
-| Field        | Value                                                                | Required | Description                                                                                                                                                                                                                |
-| ------------ | -------------------------------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `type`       | `project`                                                            | Yes      | Fixed to `project`                                                                                                                                                                                                         |
-| `rulebook`   | `specdojo:prj-overview-rulebook`                                     | Yes      | Declares the ID of this rulebook                                                                                                                                                                                           |
-| `based_on`   | Existing management policies, institutional materials, and past DECs | Optional | List only when there is something referred to directly as the basis                                                                                                                                                        |
-| `supersedes` | ID of the old document                                               | Optional | Replacement relationship. Only when the central hypothesis or the intended outcomes are rebuilt from the ground up, create a new document, specify the ID of the old document, and change the old document to `deprecated` |
+| Field        | Value                                                                                                    | Required | Description                                                                                                                                                                                                                |
+| ------------ | -------------------------------------------------------------------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`       | `project`                                                                                                | Yes      | Fixed to `project`                                                                                                                                                                                                         |
+| `rulebook`   | `specdojo:prj-overview-rulebook`                                                                         | Yes      | Declares the ID of this rulebook                                                                                                                                                                                           |
+| `based_on`   | Existing management policies, institutional materials, and past `decision` items in the project register | Optional | List only when there is something referred to directly as the basis                                                                                                                                                        |
+| `supersedes` | ID of the old document                                                                                   | Optional | Replacement relationship. Only when the central hypothesis or the intended outcomes are rebuilt from the ground up, create a new document, specify the ID of the old document, and change the old document to `deprecated` |
 
 ## 5. Content requirements
 

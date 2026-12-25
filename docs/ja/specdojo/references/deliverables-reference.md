@@ -244,8 +244,8 @@ flowchart
 | ドキュメント | 英語名称 | 推奨ファイル名 | 目的 | 主な内容 | 型 |
 | --- | --- | --- | --- | --- | --- |
 | [[specdojo:bdd-rulebook\|業務データ辞書]] | Business Data Dictionary | `bdd-<term>.yaml` | データの意味や構造に関する共通理解を作る | 業務上の管理単位（エンティティ）とその属性（項目）の論理名・物理名・説明・制約 など | [ru](../rulebooks/bdd-rulebook.md) [sa](../samples/bdd-sample.yaml) |
-| [業務データ辞書 / 概念データストア定義](../rulebooks/cdsd-rulebook.md) | Conceptual Data Store Definition | `cdsd-<term>` | 概念データストア（情報の保管場所）を一覧で定義する | データストア名、対応プロセス、内容、更新タイミング、粒度、主な用途 など | [ru](../rulebooks/cdsd-rulebook.md) [sa](../samples/cdsd-sample.md) |
-| [業務データ辞書 / 保管場所定義](../rulebooks/sld-rulebook.md) | Storage Location Definition | `sld-<term>` | 業務対象となる物の物理的な保管場所を一覧で定義する | 保管場所名、保管対象、内容・目的、関連プロセス、管理頻度 など | [ru](../rulebooks/sld-rulebook.md) [sa](../samples/sld-sample.md) |
+| [業務データ辞書 / 概念データストア定義](../rulebooks/cdsd-rulebook.md) | Conceptual Data Store Definition | `cdsd-<term>` | 概念データストア（業務で保持・参照する情報の集合）を一覧で定義する | データストア名、対応プロセス、内容、更新タイミング、粒度、主な用途 など | [ru](../rulebooks/cdsd-rulebook.md) [sa](../samples/cdsd-sample.md) |
+| [業務データ辞書 / 保管場所定義](../rulebooks/sld-rulebook.md) | Storage Location Definition | `sld-<term>` | 保管場所（現物と電子データの両方の置き場）を一覧で定義する | 保管場所名、保管対象、内容・目的、関連プロセス、管理頻度 など | [ru](../rulebooks/sld-rulebook.md) [sa](../samples/sld-sample.md) |
 | [業務データ辞書 / ステータス定義](../rulebooks/stsd-rulebook.md) | Status Definition | `stsd-<term>` | 業務上のエンティティが取り得る状態と状態間の遷移を一文書で定義する | 対象、状態名、通称、意味、成立条件、管理場所、状態遷移図、イベント、遷移条件など | [ru](../rulebooks/stsd-rulebook.md) [sa](../samples/stsd-sample.md) [te](../templates/stsd-template.md) [re](../recipes/stsd-recipe.md) |
 | [業務データ辞書 / 分類一覧](../rulebooks/cdt-rulebook.md) | Code Table | `cdt-<term>` | 業務上の分類（カテゴリ、種別、区分など）を一覧で定義する | 分類定義名、種別、分類名、説明など | [ru](../rulebooks/cdt-rulebook.md) [sa](../samples/cdt-sample.md) |
 | [概念クラス図](../rulebooks/ccd-mermaid-rulebook.md) | Conceptual Class Diagram | `ccd-<term>` | 業務上のエンティティ関係を図で定義する | 商品・在庫・発注・店舗などの概念と属性、関連（継承/親子/参照） など | [ru](../rulebooks/ccd-mermaid-rulebook.md) [sa](../samples/ccd-sample.md) |

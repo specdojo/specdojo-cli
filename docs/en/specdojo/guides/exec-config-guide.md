@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 29d8fd06b13df972a15284e4120726f39c00d5e8d306682fc6240a3156b3bd52
-    date: "2026-12-24"
+    source_hash: 7067b0afb40b4af5059feab717d7dfdcbe0aeffe02150a69646cd939ee3e8bc9
+    date: "2026-12-25"
 ---
 
 # exec Configuration Guide
@@ -98,9 +98,12 @@ The order of resolution is `--executor-by` / `--reporter-by`, then `agent` of th
 
 ## 3. Defining agents
 
-For a member in `.specdojo/agent-members.yaml`, define `type: agent` and `provider`, `capabilities`, `proficiency`, and `priority`. For an entity that represents a specific agent model, you can also define `model` and, when the provider supports it, `effort`. Normally, the startup command is not written in the member; it is resolved by expanding `providers.<provider>.command_template` in `.specdojo/exec-defaults.yaml` with the member attributes (`{nickname}`, `{model}`, `{mode}`, `{proficiency}`, and the variables of `command_params`). Use `command` of a member only as an override for special setups that cannot be expressed with the template.
+For a member in `.specdojo/agent-members.yaml`, define `type: agent` and `provider`, `capabilities`, `proficiency`, and `priority`. For an entity that represents a specific agent model, also define `model`. Define the reasoning effort not in the member but as `effort` in `command_params` (`by_proficiency`, `by_nickname`) of `exec-defaults.yaml`. The schema also accepts `effort` in a member, but it is not used to expand the startup command. Normally, the startup command is not written in the member; it is resolved by expanding `providers.<provider>.command_template` in `.specdojo/exec-defaults.yaml` with the member attributes (`{nickname}`, `{model}`, `{mode}`, `{proficiency}`, and the variables of `command_params`). Use `command` of a member only as an override for special setups that cannot be expressed with the template.
+
+The following is an example of a whole registry. The top-level `version` is required. `mode` and `model` are needed when `command_template` of the provider uses them. This example can be started with the opencode `command_template` in “Local LLM setup (same provider for executor and reporter)” (which uses `{model}`, and `{agent}` chosen from `mode`).
 
 ```yaml
+version: 1
 members:
   - nickname: edit-agent
     display_name: Edit Agent
@@ -108,6 +111,8 @@ members:
     roles: []
     type: agent
     provider: opencode
+    model: ollama-local/gemma4:31b-mlx-work-64k
+    mode: edit
     capabilities: []
     proficiency: normal
     priority: 10
@@ -118,6 +123,8 @@ members:
     roles: []
     type: agent
     provider: opencode
+    model: ollama-local/gemma4:31b-mlx-work-64k
+    mode: edit
     capabilities: [web_search]
     proficiency: expert
     priority: 10
@@ -126,6 +133,7 @@ members:
 Give an entity that has a model a `nickname` made of the model family and the role, without the model version (e.g. `opus-executor`, `sol-review-executor`). Record the version in `model`. When using the same model family from a provider other than the default, put the provider name in front, as in `copilot-opus-executor`. Place names that point to an entity, such as conventional names, in the top-level `aliases`, and point to the entity or another alias with `alias_of`.
 
 ```yaml
+version: 1
 members:
   - nickname: sol-executor
     display_name: Sol Executor
@@ -134,7 +142,6 @@ members:
     type: agent
     provider: codex
     model: gpt-6.1-sol
-    effort: high
     mode: edit
     stage_role: executor
     capabilities: [web_search]
@@ -429,7 +436,16 @@ When you write `related: true` in an element of `test-unit` or `test-integration
 - When the foundation or settings of the tests were changed (`vitest.*`, `tests/helpers/**`, `tests/setup/**`, `tests/fixtures/**`, `package.json`, `package-lock.json`, `tsconfig*.json`, `lefthook.yml`, `.specdojo/**`, and `docs/specdojo/**`).
 - When a file other than code (such as YAML or a snapshot) was changed under `src/`, `tests/`, `tools/`, `packages/`, or `scripts/`.
 
-The result of the selection remains in `test_selection` of the evidence of that validation. It consists of `mode` (`related` or `full`), `reason` (the reason for narrowing or reverting, and changed files on which no test depends), `selected_tests` (the tests that were run), and `omitted_tests` (the tests that were not run). `related tests only (...)` or `full run (...)` is also added at the beginning of `summary`. A validation that was narrowed and became `passed` also satisfies `covered_by` of `commit_hook_skips`, so the full hooks of the integration commit (such as `npm test`) are not run either.
+Imports do not connect a change to a test that scans directories of sources or documents to check a rule. The parent runner recognizes such scans automatically from the test and the helper code under `tests/` that it imports. A test that calls something that lists a directory (such as `readdir`, `glob`, or `git ls-files`) and starts from the real repository (such as `process.cwd()` or `import.meta`) is regarded as scanning the directories written in its code (such as `src` or `docs/en`), and it is also run when a file in them was changed. If the range cannot be read from the code, it is regarded as the whole repository. Tests that read only temporary directories are not included. When only scanning tests match the change, all of the tests are run, as when no related test is found.
+
+Because this is judged from the text of the code, the following scans are not recognized. A test is selected if you write the listing call and the paths of the scanned directories directly in it.
+
+- A scan done only inside a command or tool started as a child process.
+- A scan that an imported function delegates to yet another module.
+- A scan by a function called through `require` or an alias.
+- A scan for which only part of the range is written in the code and the rest is decided at execution.
+
+The result of the selection remains in `test_selection` of the evidence of that validation. It consists of `mode` (`related` or `full`), `reason` (the reason for narrowing or reverting, changed files on which no test depends, and the tests added because of a scan with the directories that matched the change; anything beyond 1,000 characters is cut off), `selected_tests` (the tests that were run), and `omitted_tests` (the tests that were not run). `related tests only (...)` or `full run (...)` is also added at the beginning of `summary`. A validation that was narrowed and became `passed` also satisfies `covered_by` of `commit_hook_skips`, so the full hooks of the integration commit (such as `npm test`) are not run either.
 
 ```yaml
 pipeline:
@@ -655,31 +671,42 @@ phase_sets:
             proficiency: normal
 ```
 
-On the member side, define the agents of both stages with the same provider, and separate only `stage_role`. Existing single agents without `stage_role` remain, only for the conventional flow.
+On the member side, define the agents of both stages with the same provider and `model`, and separate `stage_role` and `mode`. `model` is used for `{model}` in the `command_template` below, and `mode` is used to choose `{agent}` from `command_params.by_mode`, so the command cannot be built if they are omitted. Set `mode` of the reporter to `report`. Existing single agents without `stage_role` remain, only for the conventional flow.
 
 ```yaml
+version: 1
 members:
-  - nickname: opencode-executor
-    display_name: OpenCode Executor
+  - nickname: gemma-executor
+    display_name: OpenCode Gemma Executor
     email: null
     roles: []
     type: agent
     provider: opencode
+    model: ollama-local/gemma4:31b-mlx-work-64k
     mode: edit
     stage_role: executor
+    capabilities: []
     proficiency: normal
     priority: 1
 
-  - nickname: opencode-reporter
-    display_name: OpenCode Reporter
+  - nickname: gemma-reporter
+    display_name: OpenCode Gemma Reporter
     email: null
     roles: []
     type: agent
     provider: opencode
-    mode: edit
+    model: ollama-local/gemma4:31b-mlx-work-64k
+    mode: report
     stage_role: reporter
+    capabilities: []
     proficiency: normal
     priority: 1
+
+aliases:
+  - nickname: opencode-executor
+    alias_of: gemma-executor
+  - nickname: opencode-reporter
+    alias_of: gemma-reporter
 ```
 
 Both stages share a single model on the same host, so set `max_concurrency: 1` for the provider to serialize them (see “Settings per provider”).
@@ -720,21 +747,27 @@ phase_sets:
             proficiency: normal
 ```
 
-The executor is chosen from candidates across providers by `capabilities` / `proficiency` / `priority`. On the cloud provider side, use the existing command template as is, and just add `stage_role: executor` to the member.
+The executor is chosen from candidates across providers by `capabilities` / `proficiency` / `priority`. On the cloud provider side, use the existing command template as is, and define in the member `stage_role: executor` and the `model` that goes into `{model}` of the template. `{effort}` of codex is chosen from `command_params.by_proficiency`. As in “Defining agents”, `codex-expert-executor` is an alias of the concrete member `sol-executor`.
 
 ```yaml
+version: 1
 members:
-  - nickname: codex-expert-executor
-    display_name: Codex Expert Executor
+  - nickname: sol-executor
+    display_name: Codex Sol Executor
     email: null
     roles: []
     type: agent
     provider: codex
+    model: gpt-6.1-sol
     mode: edit
     stage_role: executor
-    proficiency: expert
     capabilities: [web_search]
+    proficiency: expert
     priority: 1
+
+aliases:
+  - nickname: codex-expert-executor
+    alias_of: sol-executor
 ```
 
 Save the fixed agents of normal operation in `agent` of the phase. Replace them with `--executor-by` / `--reporter-by` only in an emergency. When only one is specified, the other uses the by-name specification of the phase or, if there is none, automatic selection by requirements and priority.
@@ -860,11 +893,11 @@ The placement rules are determined mechanically from the provider name (under `a
 | copilot     | Reference snippets `agent-members-snippet.yaml` (agent definitions) and `exec-defaults-snippet.yaml` (command template and rate limit detection of `providers.copilot`), `specdojo-orchestrator.md` (definition of the orchestrator) | `.specdojo/copilot/`, `.github/agents/`               |
 | antigravity | `settings.edit.json` / `settings.orchestrator.json` / `settings.review.json` / `settings.report.json`, `orchestrator.md`, `agent-members-snippet.yaml` and `exec-defaults-snippet.yaml`                                              | `.specdojo/antigravity/`                              |
 
-For the five providers above, skills that the orchestrator reads according to the situation are also distributed. There are five: `specdojo-exec-in-session` (implement a register item in the conversation), `specdojo-exec-recover` (resume a stopped run), `specdojo-close-check` (check before close), `specdojo-onboarding` (arrange the settings right after introduction), and `specdojo-criteria-writing` (write done criteria). The authoritative `templates/agent-skills/<name>/SKILL.md` is placed in `.agents/skills/<name>/SKILL.md`. For providers other than Claude Code, only the authoritative version is placed. Claude Code reads only `.claude/skills`, so the wrapper `templates/claude/skills/<name>/SKILL.md`, which makes it read the authoritative version, is also placed in `.claude/skills/<name>/SKILL.md`. In both cases, existing files are not overwritten without `--force`.
+For the five providers above, skills that the orchestrator reads according to the situation are also distributed. There are six: `specdojo-exec-in-session` (implement a register item in the conversation), `specdojo-exec-recover` (resume a stopped run), `specdojo-close-check` (check before close), `specdojo-onboarding` (arrange the settings right after introduction), `specdojo-joining` (guide a person who joins a project already in operation), and `specdojo-criteria-writing` (write done criteria). The authoritative `templates/agent-skills/<name>/SKILL.md` is placed in `.agents/skills/<name>/SKILL.md`. For providers other than Claude Code, only the authoritative version is placed. Claude Code reads only `.claude/skills`, so the wrapper `templates/claude/skills/<name>/SKILL.md`, which makes it read the authoritative version, is also placed in `.claude/skills/<name>/SKILL.md`. In both cases, existing files are not overwritten without `--force`.
 
 See `templates/<provider>/README.md` of each provider for the introduction steps and manual settings (such as adjusting `.codex/config.toml` and the connection URL, and creating local derived tags with a Modelfile).
 
-In `providers.claude.command_template` of `.specdojo/exec-defaults.yaml`, specify `--settings .specdojo/claude/settings.{mode}.json`. Do not use `--permission-mode bypassPermissions` (`disableBypassPermissionsMode: "disable"` in `.claude/settings.json` refuses the startup itself).
+In `providers.claude.command_template` of `.specdojo/exec-defaults.yaml`, specify `--settings .specdojo/claude/settings.{mode}.json`. Do not use `--permission-mode bypassPermissions`. To refuse startup with this option, write `"disableBypassPermissionsMode": "disable"` under `permissions` in `.claude/settings.json` of the repository. `init` and `config scaffold` do not distribute `.claude/settings.json`, so startup is not refused unless you write it.
 
 `mode` of a Claude member is also used to expand this `{mode}` into the permission profile name. Specify `edit` for an edit executor, `review` for a review executor, and `report` for a reporter. The eligibility of a reporter is determined not by the task mode but by `stage_role: reporter`, and `settings.report.json` denies Edit/Write and `git add` / `git commit`.
 
@@ -1022,7 +1055,7 @@ For **opencode**, `permission` in the frontmatter of the agent definitions (`.op
 
 Codex project-local rules apply to all roles, so the orchestrator in the same repository cannot be exempted on its own. Codex keeps the complete refusal of `gh` for all agents. Claude and OpenCode can have settings only for the orchestrator, so they permit only read operations for that role, and pipeline executors and reporters refuse all of `gh`.
 
-**copilot** (GitHub Copilot CLI) controls permissions with flags of the command. deny always takes priority over allow, and can override even `--allow-all-tools`. In `.specdojo/agent-members.yaml`, define the copilot members with `disabled: true`, and define the startup command in `providers.copilot.command_template`. Keep the following setup when enabling them too.
+**copilot** (GitHub Copilot CLI) controls permissions with flags of the command. deny always takes priority over allow, and can override even `--allow-all-tools`. Define the startup command in `providers.copilot.command_template`. When you create the copilot members with `init --exec --provider copilot`, they are written to `.specdojo/agent-members.yaml` enabled. The members in the snippet that `config scaffold --provider copilot` places (`.specdojo/copilot/agent-members-snippet.yaml`) have `disabled: true`; change it to `disabled: false` when you copy them into the registry to use them. To keep them from being started until you have finished checking them, write `disabled: true` in the members of the registry, whichever way you created them. Keep the following setup for enabled members.
 
 ```yaml
 providers:

@@ -219,12 +219,20 @@ version は `develop` 上で上げます。`npm version` が作るタグは `dev
 
 次のコマンドは、このリポジトリの統合ブランチ `develop` で書いています。リリースの道具 `tools/release/publish.mjs` は、現在のブランチが `develop` か `project/<id>/develop`（`<id>` は `.specdojo/specdojo.config.json` の `projects` にある ID）なら統合ブランチとして受け付けます。ほかの名前のブランチから出す場合は `--develop-branch <ブランチ>` で指定します。
 
-版を上げた commit を `develop` へ push した後は、次の 1 つのコマンドで、PR の作成から CI の待機・merge・タグの push・npm の承認・公開後の確認までが進みます。先に `--dry-run` を付けると、公開の対象と承認の順番を変更なしで確かめられます。
+版を上げた commit を `develop` へ push した後は、次の 1 つのコマンドで、PR の作成から CI の待機・merge・`main` の検査の待機・タグの push・npm の承認・公開後の確認までが進みます。先に `--dry-run` を付けると、公開の対象と承認の順番を変更なしで確かめられます。
 
 ```sh
 node tools/release/publish.mjs --version <version> --body <PR本文ファイル>
 ```
 
+`main` への取り込みと公開を分けて進めるときは、`--phase` で段を選びます。
+
+```sh
+node tools/release/publish.mjs --version <version> --phase merge --body <PR本文ファイル>   # main の検査が通ったことの確認まで
+node tools/release/publish.mjs --version <version> --phase publish                         # タグの push から公開後の確認まで
+```
+
+- どの流し方でも、取り込んだ commit の `main` の検査（`main` への push で動く workflow）が通るまでタグを打ちません。検査の失敗・取り消しがあるとき、検査が見つからないときは止まります。CodeQL など止めない扱いの検査は PR のときと同じです。
 - `specdojo` 以外の package は、版を上げてタグがまだ無いときだけ公開の対象になります。
 - 途中で止まった場合は、同じコマンドを流すと続きから再開します。
 - `--yes` は段ごとの確認だけを省き、npm の 2FA は省きません。
@@ -244,7 +252,7 @@ gh pr create --base main --head develop --title "<version> を main へ昇格す
 
 merge 方式は **Create a merge commit** です。squash merge と rebase merge はリポジトリ設定で無効にしています。
 
-merge したあと、公開すると決めた時点で、`main` の昇格 merge commit にタグを付けて push します。
+merge したあと、`main` の検査が通ったことを確かめ、公開すると決めた時点で、`main` の昇格 merge commit にタグを付けて push します。
 
 ```sh
 git fetch origin

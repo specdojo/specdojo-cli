@@ -10,8 +10,8 @@ specdojo:
   template: specdojo:prj-stakeholder-register-template
   translated_from:
     locale: ja
-    source_hash: 29a3cc19431929a9128701bddb6dcb4de80d2b2e9efd8f84096937fe397b99bd
-    date: "2026-12-24"
+    source_hash: b7978bbb2db4485a21f81d4d256b825265343f9716d355aaa5080e35a4cf5e68
+    date: "2026-12-25"
 ---
 
 # Stakeholder Register Rulebook
@@ -97,7 +97,7 @@ The `template` is authoritative for the skeleton (heading order, tables, and ent
 - In this document, “engagement policy” refers to the rows of this section (current state, target, response, responsible person, deadline, and evidence).
 - Contrast the current state with the target, and write the response that closes the gap.
 - Use an action whose purpose is clear: providing information, consulting, reaching agreement, requesting approval, involving people, or reducing risk.
-- Make the evidence traceable through records such as meeting minutes, a decision log, Issues, and Pull Requests. For an undecided engagement policy or deadline, state explicitly the open question and the impact on users.
+- Make the evidence traceable through records such as meeting minutes, `decision` items in the project register, Issues, and Pull Requests. For an undecided engagement policy or deadline, state explicitly the open question and the impact on users.
 
 ### 6.4. Communication requirements
 
@@ -109,7 +109,7 @@ The `template` is authoritative for the skeleton (heading order, tables, and ent
 
 - Revise this document when the overview, scope, team structure, publication policy, or main impact on users changes.
 - When a regular revision is carried out, state explicitly what is checked and the approver, not only the cycle.
-- Make the addition or removal of stakeholders, changes in involvement, and the impact on the sections and the communication plan that use the same ID traceable through change differences or the decision log.
+- Make the addition or removal of stakeholders, changes in involvement, and the impact on the sections and the communication plan that use the same ID traceable through change differences or the `decision` items in the project register.
 
 ## 7. Prohibited content
 

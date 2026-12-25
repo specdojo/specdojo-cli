@@ -12,6 +12,8 @@ based_on:
 # - 共通の起動: src/shared/git.ts の gitResult・gitResultAsync・gitOutput。出力を受け取り、一時失敗を再試行する。
 # - 個別の起動: 各ファイルが git を直接起動する経路。共通の起動の出力の上限と再試行は当たらない。
 #   guarded-push（照合と push）、specdojo git、attach の fetch と、check-ignore・cat-file などの一部の読み取り。
+# 専用ブランチの取り込みの通信（src/shared/git-network.ts）は、共通の起動と同じ受け取り方・再試行に、
+# 時間の上限と、端末の無い実行での認証の扱いを加える。
 # 根拠は実装の src/shared/git.ts（起動・再試行・失敗整形）と src/shared/git-environment.ts（環境の隔離）。
 # 呼び出し元は src/exec/worktree.ts・worktree-ops-commit.ts・repo-integration.ts・repo-integration-sync.ts・
 # run/register-core.ts・run/job.ts など。
@@ -24,10 +26,21 @@ based_on:
 #   fetch・pull・clone は渡された引数どおりに実行する）
 # GitHub CLI（gh）は起動しない（ifx-cmd-github-cli）。
 # 検証: npm run validate:schema:file -- --schema docs/specdojo/schemas/v1/ifx-cmd.schema.yaml --data docs/ja/product/020-external-interface-specs/ifx-cmd-git-cli.yaml
-# 未決は _UNDECIDED_ で残し、追跡先は PJR-CJMN の対応結果とする。
+#
+# 未決は各キーに _UNDECIDED_ で残す。判断の経緯は完了済みの PJR-CJMN の対応結果にあり、未決を進める登録簿の項目は
+# まだない。起票するまでは次の扱いとし、ifx-index の受入の保留を続ける。判断の分担は ifx-cmd-github-cli と同じ
+# （ARC が案を整理し PO が承認）、期限は ifx-index のとおり外部結合テストの着手前とする。
+# - 実行時間の上限（timeout_seconds・timeout_action）: 決まるまで終了を待つ。git が止まったときは人が中断し、
+#   index.lock を確かめる。上限を決め、到達時の子プロセスとロックの扱いを書けば解消する。
+# - 最大の並列数（max_parallel）: 決まるまで呼び出し側のロックだけで順番に動かす。並列の値か、設けないことを決めれば解消する。
+# - 再試行の回数（max_attempts）: 実装の値は error_handling.retry のコメントを正とする。2 種類の上限を
+#   schema で表せるようにするか、表さないと決めれば解消する。
+# - リモートの認証方式と権限範囲の標準（secret_source）: 決まるまで利用者の Git の設定に従う。標準を決めれば解消する。
+# - 出力の解析に失敗したときの共通の処置（malformed_output_action）: 決まるまで呼び出し側の扱いに従う。
+#   共通の処置を決めるか、設けないと決めれば解消する。
 
 command:
-  executable: git（PATH から解決する。呼び出しは `git -C <作業ディレクトリ> <サブコマンド> ...` の形）
+  executable: git（PATH から解決する。共通の起動は `git -C <作業ディレクトリ> <サブコマンド> ...` の形。経路ごとの違いは execution.working_directory）
   purpose: >-
     SpecDojo が task worktree の作成・削除、変更の stage・commit、統合先ブランチとの merge、
     状態・差分の確認を行う。成功後は対象の作業ディレクトリに操作どおりの履歴・作業ツリーの状態が残る。
@@ -47,8 +60,11 @@ streams:
     mode: none
     format: text
     description: >-
-      共通の起動と attach の fetch では使わない（stdio は ignore）。guarded-push の照合は、commit の一覧を
-      渡すときだけ使う。guarded-push の push と specdojo git は端末の stdin を引き継ぐ。
+      mode の none は共通の起動と attach の fetch の値（stdio は ignore）。個別の起動の一部は stdin へ入力を渡す。
+      check-ignore --stdin はパスの一覧（NUL 区切り）、cat-file --batch と guarded-push の照合の
+      cat-file --batch-check は object の一覧、job の checkpoint の seed の hash-object --stdin は内容、
+      update-index --index-info は index の項目を受け取る。guarded-push の push と specdojo git は
+      端末の stdin を引き継ぐ。
   stdout:
     format: text
     encoding: UTF-8
@@ -73,7 +89,7 @@ streams:
 
 files:
   inputs:
-    - path: 作業ディレクトリ配下の git リポジトリ（`git -C` で指定した root）
+    - path: 作業ディレクトリの git リポジトリ（指定の仕方は execution.working_directory）
       format: git repository
       description: 読み取り・更新の対象。呼び出し元が task worktree またはリポジトリルートを渡す。
   outputs:
@@ -87,16 +103,16 @@ side_effects:
   - 作業ツリー・index・ローカルブランチ・worktree・stash・commit を作成・変更する（merge・reset --hard・clean を含む）
   - 作業ツリーに未コミットの変更がある場合、統合先との同期で一時的に stash へ退避し、復元できない場合は stash に残す
   - 呼び出し元の Git 環境変数（GIT_DIR・GIT_INDEX_FILE・GIT_WORK_TREE など）は子プロセスへ渡さず除去する
-  # ここから下がリモートと通信する操作。guarded-push 以外は、sync が有効な project だけで行う。
-  # その相手は sync.remote（既定は origin。名前の付いた remote に限る）で、送り先は専用ブランチだけとする。
+  # ここから下がリモートと通信する操作。guarded-push と specdojo git 以外は、sync が有効な project だけで行う。
+  # sync の相手は sync.remote（既定は origin。名前の付いた remote に限る）で、送り先は専用ブランチだけとする。
   - >-
     登録簿と実行イベントの記帳（register の --commit、exec の状態変更、register branch-push）で、専用ブランチを
-    fetch・pull --rebase してから、force を付けずに push する。専用ブランチが無ければ register branch-push が
+    fetch・rebase してから、force を付けずに push する。専用ブランチが無ければ register branch-push が
     統合ブランチを fetch して作る。register branch-refresh は、リモートの統合ブランチを fetch して専用ブランチへ
     merge し、push する
   - >-
     定期処理の実行（routine run。policy.lease が false の定義は除く）で、実行機会の取得と完了の印を routine の
-    専用ブランチへ fetch・pull --rebase・push する。routine publish は日ごとの報告を報告用の専用ブランチへ push する
+    専用ブランチへ fetch・rebase・push する。routine publish は日ごとの報告を報告用の専用ブランチへ push する
   - >-
     専用ブランチの取り込み（register branch-merge と、exec の run・resume・cycle などの開始時・統合時）で、
     専用ブランチを fetch して今のブランチへ merge する。push はしない
@@ -107,6 +123,10 @@ side_effects:
     ときだけ push する。送れるのは project の統合ブランチと feature/<project-id>/*、--repo で指したプロダクトの
     統合ブランチ・feature・hotfix・宣言した公開用ブランチに限る。--dry-run は照合の通信だけを行う。
     executor・reporter の実行中は拒む
+  - >-
+    specdojo git で、利用者が渡した引数のとおりに fetch・pull・clone・ls-remote などでリモートと通信し、
+    取得した refs・作業ツリー・clone 先を変更する。sync の設定によらない。push・send-pack・http-push・
+    receive-pack は起動する前に拒む
 
 # code は git が返した終了コードの代表値。識別は stderr の文面で行う。
 # transient_failure の 2 件は共通の起動だけの識別である。個別の起動は、同じ文面の失敗も permanent_failure として
@@ -116,14 +136,14 @@ exit_codes:
     meaning: サブコマンドが成功した。再試行の途中で成功した場合も 0 として返す
     category: success
     retryable: false
-  - code: 1
+  - code: 128
     meaning: >-
       共通の起動で、stderr の行頭の fatal・error の行が index.lock の取り合い（Unable to create '.../index.lock'）に一致した。
       git が何も変更する前に失敗するため、同じコマンドを再実行しても安全。
       hook の失敗は、出力に同じ文があっても終了コードと git の締めの行で見分け、ここに含めない
     category: transient_failure
     retryable: true
-  - code: 1
+  - code: 128
     meaning: >-
       共通の起動で、stderr が dubious ownership、または .git があるのに not a git repository に一致した。
       すぐの再試行では収まらないことがあるため、待機を長くして最大 3 回まで再試行する。
@@ -133,7 +153,9 @@ exit_codes:
   - code: 1
     meaning: >-
       上記以外の非ゼロ終了（競合、権限不足、不正な引数・参照、hook の失敗、起動失敗、シグナル終了、
-      リモートへの接続失敗・認証拒否・push の拒否）。
+      リモートへの接続失敗・認証拒否・push の拒否）。code の 1 は merge の競合や push の拒否などの代表値で、
+      git が fatal で止まる失敗（不正な参照、接続失敗、認証拒否など）は 128、ほかの値を返すサブコマンドもある。
+      合否は値ではなく非ゼロであることで判定する。起動失敗では終了コードが無い。
       merge の競合は想定する競合の経路だけ解決し、それ以外は merge を中止して失敗として停止する。
       権限不足と競合を分ける専用の識別はなく、この汎用失敗として利用者が診断を確認する
     category: permanent_failure
@@ -148,8 +170,8 @@ authentication:
   secret_source: >-
     ローカル操作に認証情報は不要で、SpecDojo は認証値を注入しない。commit の author・committer は
     利用者の Git 設定または実行環境の環境変数に従い、SpecDojo は git の設定を書き換えない。
-    リモート操作の認証も git に任せる。attach の fetch だけは、認証の入力を端末に求めない環境
-    （GIT_TERMINAL_PROMPT=0 など）で起動する。認証方式と権限範囲の標準は _UNDECIDED_ とする。
+    リモート操作の認証も git に任せる。attach の fetch と、端末の無い実行での専用ブランチの取り込み・記帳は、
+    認証の入力を端末に求めない環境（GIT_TERMINAL_PROMPT=0 など）で起動する。認証方式と権限範囲の標準は _UNDECIDED_ とする。
   log_policy: >-
     失敗ログと失敗理由は保存前に秘匿値を伏せ字化する。対象と保存境界は
     [[specdojo:exec-config-guide|exec設定ガイド]] の「evidence とログの引き渡し方針」を参照する。
@@ -158,7 +180,11 @@ authentication:
     端末へそのまま出す。
 
 execution:
-  working_directory: 呼び出し元が渡す task worktree のルート（または repository_root）。`git -C` と子プロセスの cwd の両方に同じパスを指定する
+  working_directory: >-
+    呼び出し元が渡す task worktree のルート（または repository_root）。共通の起動・専用ブランチの取り込みの通信・
+    attach の fetch は、`git -C` と子プロセスの cwd の両方に同じパスを指定する。guarded-push の照合と push は `-C` を付けず、
+    cwd だけで指定する。specdojo git は呼び出し元の cwd で起動し、利用者が渡した引数（`-C` を含む）をそのまま渡す。
+    ほかの個別の起動には、両方に指定するものと cwd だけのものがある
   timeout_seconds: _UNDECIDED_
   # ネットワークを要するのはリモートと通信する操作だけで、ローカル操作は接続なしで動く。
   network_required: true
@@ -182,7 +208,7 @@ error_handling:
     # index.lock は既定で最大 20 分（exec-defaults の run.git_index_lock_wait_seconds）。
     # 最初の 10 回は 1.5 秒間隔、その後は 5 秒間隔。dubious ownership 等は 2・5・10 秒の 3 回。
     # 上限が 2 種類あり、schema の単一整数では表せないため未決の目印のまま置く。
-    # 専用ブランチの記帳と実行機会の push が先を越されて拒まれたときは、これとは別に pull --rebase して
+    # 専用ブランチの記帳と実行機会の push が先を越されて拒まれたときは、これとは別に fetch・rebase して
     # 最大 3 回まで試す。
     max_attempts: _UNDECIDED_
     backoff: 共通の起動だけ。index.lock は固定間隔（1.5 秒を 10 回、その後 5 秒）、所有権などの一時失敗は 2・5・10 秒の段階
@@ -190,8 +216,10 @@ error_handling:
     子プロセスの実行時間に上限は設けず、終了まで待つ。上限を設けるか、到達時に
     子プロセスと index.lock をどう扱うかは未決定（_UNDECIDED_）。共通の起動の index.lock の待機だけは上限があり、
     超過すると待機を止めて失敗を返す。残ったロックのファイルは削除せず、古いロックと判断した場合も
-    人が git の不在を確認してから削除する。リモート操作も上限を持たない。例外は attach の fetch で、
-    60 秒で打ち切って次の回に任せる。
+    人が git の不在を確認してから削除する。リモート操作も上限を持たない。例外は 2 つある。
+    attach の fetch は、60 秒で打ち切って次の回に任せる。専用ブランチの取り込みと記帳の ls-remote・fetch・push は、
+    sync.fetch_timeout_seconds（既定 600 秒）で子孫のプロセスごと止め、失敗にする。rebase は通信と分けて動かし、
+    この上限では止めない。止めた push はリモートに届いていることがあり、次の同期がリモートの先端と照合する。
   malformed_output_action: >-
     stdout の解析失敗は呼び出し側のサブコマンドごとの扱いに従い、本契約では共通の処置を定めない
     （_UNDECIDED_）。上限のある経路（共通の起動・guarded-push の照合）で出力が上限を超えた場合（ENOBUFS）は、
@@ -199,6 +227,7 @@ error_handling:
     ないときも push せずに失敗する。出力を受け取らない経路（guarded-push の push・specdojo git）は対象外とする。
   authentication_failure_action: >-
     ローカル操作では認証失敗は起きない。リモート操作の認証失敗・接続失敗は自動で再試行せず、失敗を返す。
+    専用ブランチの取り込みと記帳は、端末の無い実行で認証が要るとき、その旨を失敗理由に示す。
     専用ブランチの記帳は、手元の commit を専用の worktree とブランチに残し、認証・接続を直した後に
     specdojo register branch-push で送る（同じ起票をやり直さない）。routine の実行機会を取れないときは、
     印の commit を手元から外し、その回を流さない。guarded-push の失敗は手元のブランチと作業ツリーを変えない。

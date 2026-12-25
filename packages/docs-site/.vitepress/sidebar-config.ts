@@ -106,6 +106,7 @@ export function buildSpecdojoSidebarItems(specdojoDir: string): SidebarItem[] {
           "はじめに",
           [
             guide("全体概要", "specdojo-overview-guide"),
+            guide("環境の準備", "environment-setup-guide"),
             guide("Quick Start", "quick-start-guide"),
             guide("ユースケース別", "use-case-guide"),
             guide("シビックテック入門", "civic-tech-starter-guide"),

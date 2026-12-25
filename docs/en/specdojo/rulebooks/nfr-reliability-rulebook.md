@@ -9,8 +9,8 @@ specdojo:
   template: not-needed
   translated_from:
     locale: ja
-    source_hash: 3f225b83c138e3054c9f70345a8847333c1d61b745a6b2eb215b9c4dc2aee6c2
-    date: "2026-12-24"
+    source_hash: 7720338b77d0443c3076d50d86c8f92f0b12065928a70fa232208cd0363274cc
+    date: "2026-12-25"
 ---
 
 # Non-Functional Requirements / Reliability Rulebook
@@ -22,7 +22,7 @@ This rulebook defines the rules for creating `nfr-reliability`, which defines re
 - State the target, condition, indicator, and criterion of each requirement explicitly, and make it possible to judge pass or fail.
 - Write quality criteria to be met as a result, not design or implementation procedures.
 - **Common operation**: Follow the member definitions of the adopting project for role assignments, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for the promotion and approval of `status`, revision and retirement, and carrying over unresolved matters to the register; do not restate them in this document or in the deliverables. Handle the formatting and lint of documents in the validation of the repository, and do not include them in “Measurement and verification methods”.
-- _UNDECIDED_: Whether `recipe` and `template` are needed has not been decided. After the sample is aligned with “Content requirements”, this is decided; the open question is whether the same structure can be made a template shared by the NFR separate volumes.
+- **Composition of the kata**: Because the content requirements, writing guidance, and completed example are enough to decide how to create the deliverable, make `recipe` and `template` `not-needed`.
 
 ## 2. Position in the documentation
 
@@ -30,13 +30,13 @@ Connect the verification of the NFRs to the “Quality of service” rows of `cb
 
 This is a document used for the criterion values of reliability and for decisions on failures, and it connects to the following documents.
 
-| Document                  | Relationship                                                                                                                                                               | Navigation link from the body |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
-| `nfr-index`               | The entry point to all the NFRs. This document belongs to it as a separate volume through `part_of`                                                                        | Required                      |
-| `nfr-availability`        | The authoritative source for allowable stops and RTO/RPO. When you change the recovery objectives of failures that automatic recovery cannot handle, revise both documents | Required                      |
-| `sac-*` / `cbt-contracts` | The acceptance criteria of the reliability requirements, and the index to the quality of service contracts and tests                                                       | Required                      |
-| `opd-*` / `opr-*`         | The operations policy and procedures at a failure                                                                                                                          | Required                      |
-| `dec-*`                   | Design decisions on the criterion values and exclusion conditions                                                                                                          | Optional                      |
+| Document                                 | Relationship                                                                                                                                                               | Navigation link from the body |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| `nfr-index`                              | The entry point to all the NFRs. This document belongs to it as a separate volume through `part_of`                                                                        | Required                      |
+| `nfr-availability`                       | The authoritative source for allowable stops and RTO/RPO. When you change the recovery objectives of failures that automatic recovery cannot handle, revise both documents | Required                      |
+| `sac-*` / `cbt-contracts`                | The acceptance criteria of the reliability requirements, and the index to the quality of service contracts and tests                                                       | Required                      |
+| `opd-*` / `opr-*`                        | The operations policy and procedures at a failure                                                                                                                          | Required                      |
+| `decision` items in the project register | Design decisions on the criterion values and exclusion conditions                                                                                                          | Optional                      |
 
 ## 3. File naming and IDs
 

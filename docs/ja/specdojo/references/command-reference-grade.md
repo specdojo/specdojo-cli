@@ -11,7 +11,20 @@ specdojo:
 
 CLI Command Reference: Grade
 
-`grade` の用途、代表例、主要オプションを説明します。共通オプション、安定度の区分、ほかのコマンドの置き場は [[specdojo:command-reference|CLIコマンドリファレンス]] を参照します。
+`grade` の用途、代表例、主要オプションを説明します。
+
+**対象範囲**
+
+- `grade` の各サブコマンド（内部用のものを含む）
+
+**ここで引けるもの**
+
+- サブコマンドごとの用途と実行例、対象の選択条件、終了コード、評価結果の保存先と記録する項目
+
+**詳細の参照先**
+
+- 共通オプション、安定度の区分、ほかのコマンドの置き場は [[specdojo:command-reference|CLIコマンドリファレンス]] を参照してください。
+- 運用上の判断と手順は「関連ガイド」に挙げた各ガイドを参照してください。
 
 ## 1. grade
 
@@ -42,13 +55,15 @@ CLI Command Reference: Grade
 
 ### 1.1. 対象の選択
 
-`grade list`・`grade run` などの対象選択は、`--path`・`--kata` を指定せずにカタログ（`--target deliverable`）または `docs/ja/specdojo/` の型（`--target kata`）から探した対象が 0 件の場合、終了コード 1 で停止します。カタログのパスが解決しない、宣言したリポジトリが手元に無いなどの設定の誤りを、評価する文書が無い成功と区別するためです。`--changed-only` などの絞り込みで 0 件になる場合は従来どおり成功です。カタログから探すときは、SpecDojo のメタ情報（frontmatter の `specdojo:`）を持たない文書（カタログに載せた `.github/instructions/*.md` など）を `grade: skipped <path>: ...` と標準エラーに出して飛ばし、残りを選びます。絞り込みに使う grade の結果が読めない文書も、同じ形で理由を出して飛ばします。飛ばした文書があれば、最後に件数を出します。`--path` で明示した場合は従来どおりエラーで止まります。読めないカタログ（YAML が壊れている、`groups` が無い）があれば、件数・ファイル名・理由を出して終了コード 1 で止まります。対象や完了条件が欠けたまま評価しないためです。
+`grade list`・`grade run` などの対象選択は、`--path`・`--kata` を指定せずにカタログ（`--target deliverable`）または `docs/ja/specdojo/` の型（`--target kata`。`base_path` が `docs/<locale>/projects/` の下なら `docs/<locale>/specdojo/` を優先）から探した対象が 0 件の場合、終了コード 1 で停止します。カタログのパスが解決しない、宣言したリポジトリが手元に無いなどの設定の誤りを、評価する文書が無い成功と区別するためです。`--changed-only` などの絞り込みで 0 件になる場合は従来どおり成功です。カタログから探すときは、SpecDojo のメタ情報（frontmatter の `specdojo:`）を持たない文書（カタログに載せた `.github/instructions/*.md` など）を `grade: skipped <path>: ...` と標準エラーに出して飛ばし、残りを選びます。絞り込みに使う grade の結果が読めない文書も、同じ形で理由を出して飛ばします。飛ばした文書があれば、最後に件数を出します。`--path` で明示した場合は従来どおりエラーで止まります。読めないカタログ（YAML が壊れている、`groups` が無い）があれば、件数・ファイル名・理由を出して終了コード 1 で止まります。対象や完了条件が欠けたまま評価しないためです。
 
 宣言済み `project.repos` 配下の文書は、プロジェクトリポジトリから `../product/docs/document.md` のように指定できます。宣言外のリポジトリや symlink による範囲外への参照は拒否します。
 
 `--kata <name>` は `--target kata` 専用で、繰り返し指定できます。指定するのは型の名前（rulebook の接頭辞。`pjr`・`sld` など）で、完全に一致するものだけを選びます。途中までの文字列による前方一致はしません。指定した型ごとに、対応する rulebook と sample の組を 1 回の実行で順に評価します。`--kind` を一緒に指定すると、その種類（`rulebook` / `recipe` / `sample` / `template`）だけを評価し、`all` は 4 種類すべてを評価します。recipe と template は rulebook の frontmatter 宣言（なければ `<名前>-recipe` などのファイル名）で解決し、型に無い種類（`not-needed` など）は評価せず、標準エラーにその旨を出します。存在しない型の名前は実行前にまとめてエラーにします。1 つの型の失敗や rate limit で残りの型をスキップせず、終了時に型ごとの結果（完了・失敗・未実行）を一覧表示します。完了と失敗が混在すると終了コード 2、rate limit に当たった場合は終了コード 75 を返します。`--path` とは併用できません。
 
 `--target` は `kata` または `deliverable` です。`--path` は繰り返し指定でき、明示した文書だけを対象にします。ただし、パス要素に `generated` を含む生成文書と `trash` を含む退避済み文書は自動探索から除外し、`--path` で明示した場合も入力エラーとして拒否します。`--changed-only` は grade result サイドカーの `content_hash` と現在の成果物ファイル全体の SHA-256 を比較します。`grade apply` はサイドカーだけを更新するため、評価結果の書き込み自体で成果物が変更扱いになることはありません。
+
+`--target kata` では、`status: deprecated` の文書（YAML の型を含む）を、`--path` か `--kata` で名指ししない限り選びません。非推奨の型は手本に使わず、直さないためです。`--kind` や `--changed-only`・`--verdict` などの絞り込みだけの指定は、名指しに当たりません。外した文書があれば、絞り込みの前の件数と名指しの方法を標準エラーに 1 行で出します。非推奨の文書を外して 0 件になる場合は成功です。
 
 `--changed-only` は、対象文書の本文が変わった文書に加えて、突き合わせ先が変わった文書も選びます。突き合わせ先は、対象文書に適用される継続評価の観点が `comparison_sources` で宣言したものです。`grade apply` は評価時点の突き合わせ先の SHA-256 をサイドカーの `source_hashes` へ記録し、`--changed-only` は記録と現在の値が 1 つでも異なる文書を選びます。宣言できる突き合わせ先と、`source_hashes` のキーは次のとおりです。
 
@@ -72,11 +87,11 @@ CLI Command Reference: Grade
 
 `--dependency-changed` は成果物だけを対象に、`depends_on` 先の現在の内容が `source_hashes` の `dependency:<local_id>` と異なる文書を選びます。依存先の評価日時は判定に使わないため、依存先を再評価しただけでは選びません。`grade apply` は突き合わせ先の宣言に関係なく、成果物の依存先の hash を記録します。
 
-`--rulebook-changed` は、frontmatter の `rulebook` で宣言した rulebook の内容が、評価の後に変わった文書を選びます。`grade apply` は評価の時点の rulebook の SHA-256 をサイドカーの `source_hashes` の `rulebook` に記録し、今の内容と比べます。rulebook を再評価しただけでは選びません。rulebook は、利用リポジトリのもの、なければ宣言した本体のリポジトリのものを使い、npm package に同梱した rulebook は対象にしません。記録のない結果（記録を始める前の評価）は、従来どおり rulebook の評価日時が文書の評価日時より新しければ選びます。記録した rulebook の SHA-256 は、`--changed-only` の判定には使いません。
+`--rulebook-changed` は、frontmatter の `rulebook` で宣言した rulebook の内容が、評価の後に変わった文書を選びます。`grade apply` は評価の時点の rulebook の SHA-256 をサイドカーの `source_hashes` の `rulebook` に記録し、今の内容と比べます。rulebook を再評価しただけでは選びません。rulebook は、利用リポジトリのもの、なければ宣言した本体のリポジトリのものを使い、npm package に同梱した rulebook は対象にしません。どちらのリポジトリでも、`base_path` が `docs/<locale>/projects/` の下なら `docs/<locale>/specdojo/` を `docs/ja/specdojo/` より優先します。記録のない結果（記録を始める前の評価）は、従来どおり rulebook の評価日時が文書の評価日時より新しければ選びます。記録した rulebook の SHA-256 は、`--changed-only` の判定には使いません。
 
 `--doc-type <type>` は成果物だけを対象に、`specdojo.type` が指定した種類の文書だけを選びます。繰り返しかカンマ区切りで複数を指定でき、`status: deprecated` の文書は選びません。ほかの選択条件と AND で組み合わせ、たとえば `--doc-type guide,standard,reference,philosophy --changed-only` は、これらの種類のうち本文が変わった文書と評価の記録のない文書を、1 件ずつ `--path` で並べずに選びます。
 
-`--standard-changed` は成果物だけを対象に、guide・philosophy・standard・reference のうち、評価の後に書き方の標準（利用リポジトリ、なければ宣言した本体のリポジトリの `docs/ja/specdojo/standards/<type>-authoring-standard.md`）の内容が変わった文書を選びます。`grade apply` はこれらの種類の文書で、評価の時点の標準の SHA-256 をサイドカーの `source_hashes` の `authoring-standard` に記録します。記録のない結果（記録を始める前の評価）は鮮度を確かめられないため、初回は変更として選びます。評価の記録のない文書、非推奨の文書、標準そのもの（自身の変更は `--changed-only` が扱います）は選びません。記録した標準の SHA-256 は、`--changed-only` の判定には使いません。
+`--standard-changed` は成果物だけを対象に、guide・philosophy・standard・reference のうち、評価の後に書き方の標準（利用リポジトリ、なければ宣言した本体のリポジトリの `docs/ja/specdojo/standards/<type>-authoring-standard.md`。`base_path` が `docs/<locale>/projects/` の下なら、`--rulebook-changed` と同じく `docs/<locale>/specdojo/` を優先）の内容が変わった文書を選びます。`grade apply` はこれらの種類の文書で、評価の時点の標準の SHA-256 をサイドカーの `source_hashes` の `authoring-standard` に記録します。記録のない結果（記録を始める前の評価）は鮮度を確かめられないため、初回は変更として選びます。評価の記録のない文書、非推奨の文書、標準そのもの（自身の変更は `--changed-only` が扱います）は選びません。記録した標準の SHA-256 は、`--changed-only` の判定には使いません。
 
 `--rubric-outdated` は、grade result サイドカーの `rubric` が、解決済みの観点定義にある `grade_rubric.id`（既定は `grade-rubric-v3`）と異なる文書を選びます。`rubric` が空の結果は、どの版で付けたか確かめられないため旧版として選びます。サイドカーがない文書は選ばず、`--ungraded` が扱います。そのため `--ungraded` との併用は入力エラーです。版の異なる結果は category と観点の構成が違い、score を比べられません。ルーブリックを改めたときは、この条件で旧版の結果を列挙して評価し直します。`grade list --rubric-outdated` の出力行数が、旧版の結果が残る文書の件数です。観点定義に `grade_rubric.id` がない場合は入力エラーとして終了します。
 
@@ -147,12 +162,13 @@ specdojo grade run --target deliverable --project prj-0001 --path <document.md> 
 
 再評価では、前回の指摘を plan で示し、残っているものを同じ文で再掲させます（示す内容は「grade plan」を参照）。`grade run` は、再掲された指摘を次のように確かめます。
 
-| 再掲の状態                                 | 扱い                                                                   |
-| ------------------------------------------ | ---------------------------------------------------------------------- |
-| `QUOTE` の引用が今の本文にある             | 同じ文で引き継ぎ、前回の severity より軽くしない                       |
-| `QUOTE` がない、または引用が今の本文にない | 今回の結果に入れない。外した指摘ごとの理由と件数を標準エラーに警告する |
-| 指摘の 9 割以上（5 件以上のとき）が再掲    | 標準エラーに警告する。指摘・verdict・score は変えない                  |
+| 再掲の状態                                 | 扱い                                                                                                             |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| `QUOTE` の引用が今の本文にある             | 同じ文で引き継ぐ。severity が前回より軽ければ前回値へ戻し、対応する viewpoint level を severity 上限まで補正する |
+| `QUOTE` がない、または引用が今の本文にない | 今回の結果に入れない。外した指摘ごとの理由と件数を標準エラーに警告する                                           |
+| 指摘の 9 割以上（5 件以上のとき）が再掲    | 標準エラーに警告する。指摘・verdict・score は変えない                                                            |
 
+- 再掲とみなすのは、前回の正本の `message` と `message_ja` のどちらかに一致する finding です。日本語で再掲された指摘はその日本語が新しい正本になり、英語の正本は再評価のたびに日本語へ移ります。
 - 行番号だけの再掲は、本文を読んだかを確かめられないため、根拠のない再掲として外します。前回にない新しい指摘は、引用がなくても外しません。
 - 指摘の一部を外した観点の level は、次の項の要再確認に当たらなければ、外した指摘が下げていた分だけ、残った指摘の severity 上限まで戻します。外した件数が多い結果は、`pass` でもそのまま信じず、別の評価者で評価し直してください。
 - 指摘がすべて外れた観点は、根拠が消えただけで直ったとは言えないため、「要再確認」として残します（後述）。一部だけが外れた観点も、残った指摘より level を低く抑える重い指摘が外れたときは、同じく要再確認とし、level を外す前の値のまま保ちます。
@@ -201,17 +217,43 @@ specdojo grade run --target kata --worktree --run-id bps-nightly \
   --path docs/ja/specdojo/samples/bps-sample.md
 ```
 
-ネイティブ経路は `--stages 1` と機械 reporter を扱います。`--reference` と `--embed-documents` は plan に反映し、`--kind` は kata の `rulebook` / `recipe` / `sample` / `template` / `all`（既定）を選びます。失敗した文書と理由は run 記録に残し、終了コード 1 を返します。agent の出力が読み取れなかった（`$analysis` の marker の誤りなど、出力の形の崩れ）ときは、その文書だけを同じ評価者でその場で 1 回やり直します。回数は 1 回に固定で、設定はありません。やり直したことと最初の崩れの 1 行は、ログ（`grade run: retry <path> (1/1) after unreadable output from <actor>: <reason>`）と run 記録の文書ごとの `retries` に残り、最初の出力は段のディレクトリの `executor-output.attempt-1.txt` に残ります。やり直しても読み取れなければ、1 回の失敗として数えます。読み取れた出力の観点の誤り（`unknown or non-applicable viewpoint` など）、agent の失敗・時間切れ・rate limit はやり直しません。`--worktree`・`--in-place` のどちらでも同じで、`--parallel` ではその worker だけがやり直し、ほかの文書の評価は続きます。`--max-stage-failures`（既定 3）に達するまでは未完了段を再開できます。`grade run` は翻訳の段を持ちません。finding は日本語の正本で書かれるため通常は翻訳が要らず、旧結果の英語の正本が再掲された場合だけ、必要に応じて `translation-plan` / `localize` で表示用の `message_ja` を作ります。開発用シェルの実験的な 3 段構成は CLI の対象外です。
+ネイティブ経路の対応範囲は次のとおりです。
+
+- `--stages 1` と機械 reporter を扱います。開発用シェルの実験的な 3 段構成は CLI の対象外です。
+- `--reference` と `--embed-documents` は plan に反映し、`--kind` は kata の `rulebook` / `recipe` / `sample` / `template` / `all`（既定）を選びます。
+- 翻訳の段を持ちません。finding は日本語の正本で書かれるため通常は翻訳が要らず、旧結果の英語の正本が再掲された場合だけ、必要に応じて `translation-plan` / `localize` で表示用の `message_ja` を作ります。
+
+失敗した文書と理由は run 記録に残し、`--max-stage-failures`（既定 3）に達するまでは未完了段を再開できます。終了コードは、「grade run」の、完了した文書と失敗した文書が混在するときの説明を参照してください。
+
+agent の出力が読み取れなかった（`$analysis` の marker の誤りなど、出力の形の崩れ）ときは、その文書だけを同じ評価者でその場で 1 回やり直します。
+
+- 回数は 1 回に固定で、設定はありません。やり直しても読み取れなければ、1 回の失敗として数えます。
+- やり直したことと最初の崩れの 1 行は、ログ（`grade run: retry <path> (1/1) after unreadable output from <actor>: <reason>`）と run 記録の文書ごとの `retries` に残り、最初の出力は段のディレクトリの `executor-output.attempt-1.txt` に残ります。
+- 読み取れた出力の観点の誤り（`unknown or non-applicable viewpoint` など）、agent の失敗・時間切れ・rate limit はやり直しません。
+- `--worktree`・`--in-place` のどちらでも同じです。`--parallel` ではその worker だけがやり直し、ほかの文書の評価は続きます。
 
 ### 1.4. grade plan
 
-`grade plan` は対象ごとに executor plan と reporter plan の2ファイルを生成し、既定では `<execution_path>/grade/generated/plans/<target>/` へ保存します。`generated/` 配下は再生成可能な派生生成物の置き場で、git 管理と文書索引の対象外です。`--out <directory>` で保存先を変更できます。ファイル名は対象パスから決定され、同じ対象の再生成は同じファイルを上書きするため履歴を増やしません。executor plan は評価対象を1件だけリポジトリ相対パスで示し、Kata の `rulebook` / `recipe` / `sample` / `template` 参照と逆参照から解決した対応文書も参考資料のパスとして列挙します。評価対象の `specdojo.type` が `guide` / `philosophy` / `standard` / `reference` の場合は、利用リポジトリの `docs/ja/specdojo/standards/<type>-authoring-standard.md` を参考資料に加え、章構成・記述・Frontmatter・禁止事項の物差しとして使うよう executor に指示します。標準そのものを評価する場合は自身を加えません。利用リポジトリに標準がない場合は加えません。`--random-reference` を指定した場合は、同じ種別で `status: ready` の別文書から良い実例を1件無作為に選び、記載水準を比較するリファレンスとして記録します。Kata は同じ rulebook / recipe / sample / template 種別、成果物は同じ `specdojo.type` を候補範囲とします。実例は評価対象ではなく、`ready` も品質保証ではありません。再生成のたびに候補集合から選び直すため、同じ対象の plan でも実例だけが変わることがあります。`--random-reference` も `--reference` も指定しなければリファレンスは付けません。reporter plan は対象の固定 facts と GradeSubmission テンプレートだけを持ち、評価資料は持ちません。既定の pipeline は reporter plan を使わず、LLM reporter を明示指定して書き写しの精度を比較する場合にだけ使います。
+`grade plan` は対象ごとに executor plan と reporter plan の2ファイルを生成し、既定では `<execution_path>/grade/generated/plans/<target>/` へ保存します。`generated/` 配下は再生成可能な派生生成物の置き場で、git 管理と文書索引の対象外です。`--out <directory>` で保存先を変更できます。ファイル名は対象パスから決定され、同じ対象の再生成は同じファイルを上書きするため履歴を増やしません。executor plan は評価対象を1件だけリポジトリ相対パスで示し、Kata の `rulebook` / `recipe` / `sample` / `template` 参照と逆参照から解決した対応文書も参考資料のパスとして列挙します。評価対象の `specdojo.type` が `guide` / `philosophy` / `standard` / `reference` の場合は、`--standard-changed` と同じ順に探した `<type>-authoring-standard.md` を参考資料に加え、章構成・記述・Frontmatter・禁止事項の物差しとして使うよう executor に指示します。標準そのものを評価する場合は自身を加えません。どこにも標準がない場合は加えません。`--random-reference` を指定した場合は、同じ種別で `status: ready` の別文書から良い実例を1件無作為に選び、記載水準を比較するリファレンスとして記録します。Kata は同じ rulebook / recipe / sample / template 種別、成果物は同じ `specdojo.type` を候補範囲とします。実例は評価対象ではなく、`ready` も品質保証ではありません。再生成のたびに候補集合から選び直すため、同じ対象の plan でも実例だけが変わることがあります。`--random-reference` も `--reference` も指定しなければリファレンスは付けません。reporter plan は対象の固定 facts と GradeSubmission テンプレートだけを持ち、評価資料は持ちません。既定の pipeline は reporter plan を使わず、LLM reporter を明示指定して書き写しの精度を比較する場合にだけ使います。
 
 既定では対象・参考資料・実例の本文を plan に埋め込みません。`--embed-documents` を指定した場合だけ、executor plan の「埋め込み資料」へ plan 生成時点の内容を格納します。Markdown の Frontmatter は行番号の対象外として本文と分離し、本文には Frontmatter を除く1始まりの行番号を付けます。この番号は finding の `line` と同じ基準で、通常は H1 が1行目です。埋め込み部分の上限は100,000文字です。評価対象・参考資料・実例を行番号付きで描画した合計が上限を超える場合は、CLI が警告し、当該 plan だけをパス参照へフォールバックします。上限内では、executor にファイル読み取りツールと検索ツールを使わず、埋め込み資料だけで判定するよう指示します。埋め込みは plan のサイズ増加と対象更新時の陳腐化を伴うため、既定値はパス参照のままです。
 
 成果物の plan は、成果物カタログの `done_criteria` を `DC-001` から順に列挙し、条件文、担当 Role code、viewpoint を executor へ渡します。executor は各条件を `satisfied` / `unsatisfied` として score とは独立に申告し、`grade apply` はその判定と不足理由を `[DONE_CRITERIA]` ブロックからそのまま GradeSubmission の `done_criteria` へ変換します。`grade apply --target deliverable` は過不足を検証し、grade result サイドカーの要約と `<execution_path>/grade/criteria/` の詳細 YAML を同時に更新します。詳細は成果物ごとに1ファイルで、再評価では同じファイルを上書きします。文書を移した後は「文書の場所が変わったとき」のとおり扱います。
 
-再評価時は、grade result サイドカーの `findings[]` から `rule`、`severity`、`line`、`message` を前回の指摘として plan へ含めます。`line` は、記録した文を今の本文から探し直した位置です。その行の文は示しません。示すと、本文を読まずに引用へ写せるためです。見つからない指摘は `line` を示さず、`location: changed-after-previous-grade` と前回の時点の文（`previous_anchor`）を示します。`message` には表示用の `message_ja` があればそれを、なければ正本の `message` を示します。英語を正本にした旧記録は、日本語訳があれば日本語で示されます。agent は各指摘が現在も未解消かを確認し、未解消なら示された `message` を一字一句変えず（英語で示された場合も訳さず）、前回と同等以上の severity と、今の本文からの `QUOTE` を付けて今回の finding に含めます。本文に根拠のない再掲の扱いは「前回の指摘の扱い」を参照してください。`grade apply` は前回の正本 `message` と `message_ja` のどちらかに一致する finding を未解消と扱い、提出された severity が前回より軽ければ前回値へ戻し、対応する viewpoint level を severity 上限まで補正します。日本語で再掲された指摘はその日本語が新しい正本になり、英語の正本は再評価のたびに日本語へ移ります。前回の問題が解消され、別の軽微な問題だけが残る場合は、新しい finding の `message` に引き下げの根拠を含めます。前回の観点割り当てに判定を引きずられないよう各 viewpoint を現在の根拠から独立に評価し、前回指摘にない問題も検出します。前回の level、score、verdict や解消履歴は plan に引き継ぎません。`--target kata` では、旧い機械的な検査が `_ASSUMPTION_` まで major にした指摘（message が「未解決の `_TODO_` / `_ASSUMPTION_` が残っています。」）を前回の指摘として示しません。`vp-qe-config-validity` の機械的な検査が付けた指摘は、どの対象でも示しません。現在も残る目印は、`grade apply` の検査が改めて指摘します。適用結果は最新サイドカーへ上書きされ、成果物本文は変更しません。
+再評価時は、grade result サイドカーの `findings[]` から `rule`、`severity`、`line`、`message` を前回の指摘として plan へ含めます。
+
+- `line` は、記録した文を今の本文から探し直した位置です。その行の文は示しません。示すと、本文を読まずに引用へ写せるためです。見つからない指摘は `line` を示さず、`location: changed-after-previous-grade` と前回の時点の文（`previous_anchor`）を示します。
+- `message` には表示用の `message_ja` があればそれを、なければ正本の `message` を示します。英語を正本にした旧記録は、日本語訳があれば日本語で示されます。
+- 前回の level、score、verdict や解消履歴は plan に引き継ぎません。
+- `--target kata` では、旧い機械的な検査が `_ASSUMPTION_` まで major にした指摘（message が「未解決の `_TODO_` / `_ASSUMPTION_` が残っています。」）を前回の指摘として示しません。`vp-qe-config-validity` の機械的な検査が付けた指摘は、どの対象でも示しません。現在も残る目印は、`grade apply` の検査が改めて指摘します。
+
+agent は、前回の指摘を次のように扱います。返した再掲の確かめ方は「前回の指摘の扱い」を参照してください。
+
+- 各指摘が現在も未解消かを確認し、未解消なら示された `message` を一字一句変えず（英語で示された場合も訳さず）、前回と同等以上の severity と、今の本文からの `QUOTE` を付けて今回の finding に含めます。
+- 前回の問題が解消され、別の軽微な問題だけが残る場合は、新しい finding の `message` に引き下げの根拠を含めます。
+- 前回の観点割り当てに判定を引きずられないよう各 viewpoint を現在の根拠から独立に評価し、前回指摘にない問題も検出します。
+
+適用結果は最新サイドカーへ上書きされ、成果物本文は変更しません。
 
 パス参照の executor は判定前に、plan が示す評価対象、すべての参考資料、選定された良い実例をファイル読み取りツールで全文読み、実行ログに各パスの読み取り操作を残します。埋め込みを使う executor は、plan に埋め込まれた同じ範囲だけを読みます。参考資料は成果物間整合、良い実例は章ごとの具体性・根拠の密度・過不足を比較する材料であり、どちらも評価対象にはしません。実例の表現や欠点を機械的に転用せず、rubric と viewpoint を最終的な判定基準にします。必要な資料を読み取れない場合は、内容を推測せず異常終了します。grade plan の Frontmatter と「このタスクで行うこと / 対象項目 / 進め方 / 完了手順 / 異常終了の条件」の章構成は exec plan に準拠します。`vp-qe-config-validity` の機械的な検査は、`--target deliverable` では本文の `_TODO_` / `_ASSUMPTION_` を major にしますが、`--target kata` では `_TODO_` だけを major にします。sample の標準が未確定の事項を `_ASSUMPTION_` / `_UNDECIDED_` で明示するよう求めるためです。どちらの対象でも、インラインコードとコードブロックの中の目印は記法の説明とみなし、数えません。
 
@@ -265,7 +307,7 @@ finding の任意項目 `cause` は原因を表します。成果物の grade pl
 
 `apply` は Markdown の文書の大きさを LLM を使わずに測り、grade result の `size_metrics` に記録します。記録するのは本文の文字数（空白・表の区切り行・finding コメントを除く）、成果物が宣言した sample との比、前回の grade の時点からの増え方、文書の運用・検証の章の割合です。前回の結果に `size_metrics` がない場合は増え方を記録しません。指標が `grade_rubric.size_limits` の上限を超えると `vp-arc-conciseness` に finding を付けます。executor が同じ観点で削れる箇所を minor 以上の finding で示さなかった場合、指標の finding は note になり減点しません。`size_metrics` を持たない旧い結果もそのまま読み込めます。
 
-運用・検証の章の集計では、文書が宣言する rulebook の `template` から本体の見出しを取得し、章番号と空白を除いて一致する節を除外します。たとえば成功基準と受入条件の「受入条件」は数えません。template にあっても、見直し・改訂・廃止・変更管理・変更影響・確認事項・未決事項・承認・公開、または文書の検証・検査・品質を表す見出しは従来どおり数えます。各行は最も深い見出しで判定するため、本体の下に追加した文書の検証節も集計対象です。rulebook または template を解決できない場合は従来の見出し語による集計を保ちます。しきい値と過去の採点記録は変更しません。
+運用・検証の章の集計では、文書が宣言する rulebook の `template` から本体の見出しを取得し、章番号と空白を除いて一致する節を除外します。たとえば成功基準と受入条件の「受入条件」は数えません。template を宣言しない型（`template: not-needed` など）では、rulebook の「本文要件」の章にある表から、必須（`○` または `必須`）の行の章名を本体の見出しとします。たとえば非機能要件の「測定・検証方法」は数えません。読み取るのは、章名の列（`章タイトル`・`見出し`・`章` のいずれか）と必須の列（`必須`・`必須・任意`・`必須/任意` のいずれか）を持つ表だけです。template や本文要件の表にあっても、見直し・改訂・廃止・変更管理・変更影響・確認事項・未決事項・承認・公開、または文書の検証・検査・品質を表す見出しは従来どおり数えます。各行は最も深い見出しで判定するため、本体の下に追加した文書の検証節も集計対象です。rulebook または宣言された template を解決できない場合と、本文要件の表から章名を読み取れない場合は、従来の見出し語による集計を保ちます。しきい値と過去の採点記録は変更しません。
 
 ```bash
 # executor の最終応答の marker を GradeSubmission へ機械変換して反映する

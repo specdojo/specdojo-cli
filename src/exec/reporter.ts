@@ -86,7 +86,8 @@ export type ReporterFactOptions = {
   /**
    * Repository-relative paths the executor changed, excluding runner-managed records. When set,
    * `catalog validate` applies only if a change reaches the project documents
-   * (`docs/ja/projects/`), matching the validation table of the plan's common conventions.
+   * (`docs/ja/projects/`, or the project's `base_path` outside it), matching the validation table
+   * of the plan's common conventions.
    */
   changedPaths?: readonly string[];
   /**

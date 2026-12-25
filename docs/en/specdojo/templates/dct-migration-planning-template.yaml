@@ -55,7 +55,7 @@ groups:
         path: dmd-index.md
         rulebook: specdojo:dmd-index-rulebook
         done_criteria:
-          - text: The data to migrate, conversion policy, and mapping can be checked from the business viewpoint
+          - text: The list of migration targets and the common conversion policy can be checked from the business viewpoint
             roles: [BA]
             viewpoint: vp-ba-requirements-completeness
           - text: The data migration design can be approved
@@ -71,13 +71,38 @@ groups:
             roles: [DEV]
             viewpoint: vp-dev-implementation-readiness
 
+      - local_id: dmd-_TERM_
+        name: Data Migration Design (per Target)
+        kind: work
+        depends_on:
+          - dmd-index
+        overview: Defines the old → new migration and consistency verification for each data area or dataset
+        path: dmd-_TERM_.md
+        rulebook: specdojo:dmd-rulebook
+        note: "_TERM_ is the name of the target data (the logical name key in the glossary, kebab-case)"
+        done_criteria:
+          - text: The range, mapping, and exclusion conditions of the target data can be checked from the business viewpoint
+            roles: [BA]
+            viewpoint: vp-ba-requirements-completeness
+          - text: The conversion rules, migration steps, and conditions for running again can be identified
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: Pass or fail can be decided for each verification item from the pass criteria and evidence
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+          - text: The document can be referred to as the foundation of implementing the data migration
+            roles: [DEV]
+            viewpoint: vp-dev-implementation-readiness
+
       - local_id: mtp-index
         name: Migration Test Plan (Rehearsal Plan)
         kind: work
         depends_on:
           - mip-index
+          - dmd-index
         overview: Defines the plan for migration rehearsals, and verifies validity before the switchover
         path: mtp-index.md
+        rulebook: specdojo:mtp-rulebook
         done_criteria:
           - text: The test scope, scenarios, and assessment criteria can be checked from the business viewpoint
             roles: [BA]

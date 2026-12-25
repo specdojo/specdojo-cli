@@ -7,8 +7,8 @@ specdojo:
   sample: specdojo:prj-assumptions-constraints-dependencies-sample
   translated_from:
     locale: ja
-    source_hash: e5eecf6f687fb8089cc43be70730d64136ee0b60844ff3d8fcb1f878035d72f0
-    date: "2026-12-23"
+    source_hash: ae07c3998db2f4b9828dfb65335565c0dbe9ba76d85b2b6cb6ce8f01821c3ef3
+    date: "2026-12-25"
 ---
 
 # Assumptions, Constraints, and Dependencies Recipe
@@ -23,13 +23,13 @@ This recipe shows how to finish the assumptions, constraints, and dependencies s
 
 ## 2. Information to collect
 
-| Item                               | Information to collect                                                                                                       | Where to get it                                                   |
-| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| Boundaries                         | What is out of scope, the criteria for deciding boundaries, and decisions that already have monitoring and a place to record | Scope and charter                                                 |
-| Constraints with only a conclusion | Conditions that have a conclusion but no monitoring mechanism, such as the budget limit and public information               | Key premises and constraints in the charter                       |
-| Conditions that must hold          | People, information, environments, and preceding deliverables without which you cannot proceed                               | Interviews with those in charge of planning and execution         |
-| Provisions and decisions received  | What you depend on, what you receive, the record that shows it was received, and open questions waiting for a decision       | Owner of what you depend on, and the decision log in the register |
-| Notice of change                   | Who learns of a change first, and its record                                                                                 | Interviews with candidate owners                                  |
+| Item                               | Information to collect                                                                                                       | Where to get it                                                               |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Boundaries                         | What is out of scope, the criteria for deciding boundaries, and decisions that already have monitoring and a place to record | Scope and charter                                                             |
+| Constraints with only a conclusion | Conditions that have a conclusion but no monitoring mechanism, such as the budget limit and public information               | Key premises and constraints in the charter                                   |
+| Conditions that must hold          | People, information, environments, and preceding deliverables without which you cannot proceed                               | Interviews with those in charge of planning and execution                     |
+| Provisions and decisions received  | What you depend on, what you receive, the record that shows it was received, and open questions waiting for a decision       | Owner of what you depend on, and the `decision` items in the project register |
+| Notice of change                   | Who learns of a change first, and its record                                                                                 | Interviews with candidate owners                                              |
 
 ## 3. Overall procedure
 

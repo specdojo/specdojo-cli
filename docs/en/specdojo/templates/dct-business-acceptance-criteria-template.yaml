@@ -27,7 +27,7 @@ groups:
           - text: The business validity of the acceptance criteria and the assessment criteria can be approved
             roles: [PO]
             viewpoint: vp-po-decision-readiness
-          - text: The system implementation is designed so that it can satisfy the acceptance criteria
+          - text: The acceptance criteria do not conflict with the technical constraints and can be referred to as input to design
             roles: [ARC]
             viewpoint: vp-arc-technical-constraints
           - text: The criteria can be used as the foundation of acceptance test design

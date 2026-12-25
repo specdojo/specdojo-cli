@@ -105,6 +105,7 @@ describe("register branch synchronization", () => {
             project_register_path: "controls/project-register",
             schedule_path: "schedule",
             execution_path: "execution",
+            members_path: "pm-members.yaml",
             sync,
             ...(repos === undefined ? {} : { repos }),
           },
@@ -117,6 +118,22 @@ describe("register branch synchronization", () => {
       { recursive: true },
     );
     write(join(repo, ".gitignore"), "**/generated/\n**/exec/.locks/\nnode_modules/\n");
+    write(
+      join(repo, "docs/sample/pm-members.yaml"),
+      [
+        "id: sample:pm-members",
+        "type: project",
+        "status: ready",
+        "title: Test members",
+        "rulebook: specdojo:pm-members-rulebook",
+        "version: 1",
+        "project_id: sample",
+        "members:",
+        "  - { nickname: alice, display_name: Alice, roles: [PO], type: human }",
+        "  - { nickname: bob, display_name: Bob, roles: [DEV], type: human }",
+        "",
+      ].join("\n"),
+    );
     write(join(repo, "product.txt"), "base\n");
     git(repo, "add", ".");
     git(repo, "commit", "-m", "test: initial repository");
@@ -208,6 +225,26 @@ describe("register branch synchronization", () => {
         .split("\n")
         .every((path) => path.startsWith(`${REGISTER}/`)),
     ).toBe(true);
+  });
+
+  it("warns about the owner's role once and still pushes the decision (PJR-S3ZM)", async () => {
+    fixture();
+    const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
+    await register(
+      ...["add", "--project", PROJECT, "--id", "PJR-QA12", "--type", "question"],
+      ...["--title", "question", "--topic", "question", "--owner", "PO", "--commit"],
+    );
+    stderr.mockClear();
+    await register(
+      ...["close", "--project", PROJECT, "--id", "PJR-QA12", "--by", "bob", "--commit"],
+    );
+
+    const warnings = stderr.mock.calls.flat().join("");
+    expect(process.exitCode, warnings).toBeUndefined();
+    expect(warnings.match(/WARN: PJR-QA12 の担当のロールは PO/g)).toHaveLength(1);
+    expect(git(remote, "show", `${BRANCH}:${ticket("PJR-QA12", "question")}`)).toContain(
+      "item_status: decided",
+    );
   });
 
   it("reads relative --section-file paths from the caller's cwd when committing to the register branch", async () => {

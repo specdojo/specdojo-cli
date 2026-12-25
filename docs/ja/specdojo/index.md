@@ -9,6 +9,7 @@ SpecDojo が提供する型（Kata）の入口です。ここには成果物そ�
 | 目的                                     | 参照先                                                       |
 | ---------------------------------------- | ------------------------------------------------------------ |
 | SpecDojo 全体の構成と流れを知る          | [全体概要ガイド](./guides/specdojo-overview-guide.md)        |
+| 使う環境に必要な道具を入れる             | [環境の準備ガイド](./guides/environment-setup-guide.md)      |
 | まず一度、最短で手を動かす               | [Quick Startガイド](./guides/quick-start-guide.md)           |
 | やりたいことから進め方を探す             | [ユースケース別ガイド](./guides/use-case-guide.md)           |
 | つながりのある文書をまとめて作る         | [文書の一式を作るガイド](./guides/document-set-guide.md)     |

@@ -168,6 +168,88 @@ describe("rulebook body chapters", () => {
     );
     expect(resolveBodyHeadings(metadata)).toEqual([]);
   });
+
+  const writeRulebook = (requirements: string, template = "not-needed") =>
+    writeFileSync(
+      join(directory, "docs/ja/specdojo/rulebooks/body-rulebook.md"),
+      `---\nspecdojo:\n  template: ${template}\n---\n# Rulebook\n${requirements}\n`,
+    );
+  const requiredTable = [
+    "## 5. 本文要件",
+    "| 順序 | 章 | 必須 | 内容 |",
+    "| --- | --- | --- | --- |",
+    "| 1 | 受入条件 | ○ | 条件 |",
+    "| 2 | 承認 | ○ | 承認者 |",
+    "| 3 | 受入条件の補足 | 条件付き | 補足 |",
+  ].join("\n");
+
+  it("reads the required chapters from the rulebook when no template is declared", () => {
+    writeRulebook(requiredTable);
+    expect(resolveBodyHeadings(metadata)).toEqual(["受入条件"]);
+
+    // 番号の列を「章」と呼ぶ表では「章タイトル」の列を読む。
+    writeRulebook(
+      "## 4. 本文要件\n| 章 | 章タイトル | 必須・任意 |\n| --- | --- | --- |\n| 1 | 検証・受入観点 | 必須 |",
+    );
+    expect(resolveBodyHeadings(metadata)).toEqual(["検証・受入観点"]);
+  });
+
+  it.each([
+    ["without the requirements chapter", requiredTable.replace("本文要件", "記述ガイド")],
+    ["without a chapter column", requiredTable.replace("| 章 |", "| 観点 |")],
+    ["without a required column", requiredTable.replace("| 必須 |", "| 必須の列 |")],
+    [
+      "with only chapter numbers in the chapter column",
+      "## 5. 本文要件\n| 章 | 内容 | 必須 |\n| --- | --- | --- |\n| 1 | 受入条件 | ○ |",
+    ],
+    ["with the table in a code fence", requiredTable.replace(/^\|[^]*$/m, "```text\n$&\n```")],
+    ["with a list instead of a table", "## 5. 本文要件\n- 受入条件（必須）"],
+  ])("preserves the old count for a rulebook %s", (_name, requirements) => {
+    writeRulebook(requirements);
+    expect(resolveBodyHeadings(metadata)).toEqual([]);
+  });
+
+  it("does not read the rulebook table when a template is declared", () => {
+    const table = requiredTable.replace("受入条件の補足 | 条件付き", "受入条件の補足 | ○");
+    writeRulebook(table, "specdojo:body-template");
+    expect(resolveBodyHeadings(metadata)).toEqual(["受入条件"]);
+    for (const template of ["specdojo:missing-template", "acme:body-template"]) {
+      writeRulebook(table, template);
+      expect(resolveBodyHeadings(metadata)).toEqual([]);
+    }
+  });
+});
+
+describe("non-functional requirements without a template", () => {
+  const categories = [
+    "availability",
+    "integrity",
+    "maintainability",
+    "operations",
+    "performance",
+    "reliability",
+    "security-safety",
+    "usability",
+  ];
+
+  it.each(categories)("does not count the measurement chapter of nfr-%s", (category) => {
+    const measurement = `## 4. 測定・検証方法\n${"測定".repeat(300)}`;
+    const operations = ["## 6. 未決事項", "論点", "## 7. 見直し条件", "契機", "## 8. 承認", "PO"];
+    const document = parseMarkdown(
+      `---\nspecdojo:\n  rulebook: specdojo:nfr-${category}-rulebook\n---\n# 要件\n${measurement}\n### 4.1. 文書の検証\n検査\n${operations.join("\n")}`,
+      "document.md",
+    );
+
+    const { metrics } = documentSizeMetrics({
+      document,
+      target: "deliverable",
+      limits: defaultLimits,
+    })!;
+
+    expect(metrics.operations_characters).toBe(
+      countSizeCharacters(["### 4.1. 文書の検証", "検査", ...operations].join("\n")),
+    );
+  });
 });
 
 describe("sizeLimitFindings with the default limits", () => {

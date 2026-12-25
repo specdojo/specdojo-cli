@@ -92,4 +92,4 @@ interfaces:
 # and the risk of double registration because the result of a sale is unknown, and to report to PO their impact on the acceptance of adding products and finalizing the checkout.
 # The check of printing on an actual device is tracked as work that must precede the decision to start the in-shop trial.
 # After registration, replace the comments on the remaining work of each integration with references to the actual work and management records;
-# manage owners, due dates, and progress in the schedule, and decisions on adoption and publication in the decision records.
+# manage owners, due dates, and progress in the schedule, and decisions on adoption and publication in the decision items of the project register.

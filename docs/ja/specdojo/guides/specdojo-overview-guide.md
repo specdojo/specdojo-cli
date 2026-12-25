@@ -211,13 +211,13 @@ flowchart TB
 登録簿の項目を回す流れは次のとおりです。
 
 1. 気づき・問題・確認事項・判断事項・決まった作業を、`todo` / `issue` / `question` / `decision` などの項目として起票し、個票に完了条件を書きます。
-2. agent に任せる項目は `exec run --register` で 1 件ずつ実行します。executor が成果物を変え、reporter が result を書き、項目は review に進みます。
+2. agent に任せる項目は `exec run --register` で 1 件ずつ実行します。executor が成果物を変え、reporter が result を書き、項目は review に進みます。worktree で実行すると、runner が変更を commit して統合します。`in-place` で実行すると、変更は未 commit のまま作業ツリーに残ります（`--register-commit` を付けた場合は commit します）。実行場所は `run.register_execution` か `--worktree` / `--in-place` で選び、どちらも指定しなければ `in-place` です（`init --exec` が作る設定は `worktree`）。
 3. 人が結果を確かめて `register close` します。足りなければ reopen や change-request で直し、見つかった改善点は次の項目にします。成果物から型そのものを見直す場合は、maintenance 系の `approach` で型を直します。
 
 schedule で一気に作る流れは次のとおりです。
 
-1. track ごとに `epic` を起票します。epic は全体計画の正本で、範囲（`domains`）、epic 間の順序（`depends_on`）、予定開始日と期限を持ち、`dashboard build` で全体計画として確かめられます。epic 自体は実行しません。
-2. epic の子 todo（`--from` で epic につなぐ）で、成果物カタログを作ります（`--approach catalog-planning --target domain:<id>`）。続く子 todo で strategy を作り（`--approach strategy-planning --target track:<id>`）、`schedule strategy generate` と `schedule build --track` で Schedule に展開します。子 todo は登録簿の項目なので、`exec run --register` で実行して close します。
+1. track ごとに `epic` を起票します。epic は全体計画の正本で、範囲（`domains`）、epic 間の順序（`depends_on`）、予定開始日と期限を持ち、`build --only dashboard` で全体計画として確かめられます。epic 自体は実行しません。
+2. epic の子 todo（`--from` で epic につなぐ）で、成果物カタログを作ります（`--approach catalog-planning --target domain:<id>`）。続く子 todo で strategy を作り（`--approach strategy-planning --target track:<id>`）、`schedule strategy generate` と `build --only schedule --track <track>` で Schedule に展開します。子 todo は登録簿の項目なので、`exec run --register` で実行して close します。
 3. 人またはエージェントが schedule の依存グラフに従って成果物を作成・更新します（`exec run --auto`、track を絞る場合は `--track` を併用、1件なら `--task`）。途中の進み具合は schedule のタスクの実行記録で追い、個々のタスクを登録簿に二重に起票しません。
 4. 機械検証に加え、grade で成果物の品質を評価します。review は grade の結果を事実として受け取り、変更内容・実行記録・完了条件を照合してタスクの完了可否を判断します。
 5. human が review result と成果物を確認して最終承認と `ready` への確定を行い、トラック全体の成果を確認して人が `epic` を close します。
@@ -236,13 +236,13 @@ schedule で一気に作る流れは次のとおりです。
 
 `SpecDojoとは` で挙げた3つの要素のうち、成果物と型で「何を・どう作るか」を定めた後、それを計画・実行・追跡・機械検証して最後まで通すのが **技（Waza）** です。技は、横軸を PDCA、縦軸を回し方（register / schedule / routine + Job）とする次のマトリクスで整理できます。
 
-| 回し方                               | P（記す・計画する）                                                                       | D（形にする）                                                                    | C（評価する）                                            | A（確定して次へ）                                                                          |
-| ------------------------------------ | ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| register（親: 起点・承認・完了）     | 起票し、完了条件を書く。track ごとに epic を起票し子 todo でカタログ・strategy を計画する | `exec run --register` で executor が実行する                                     | reporter が result を書いて review へ進め、人が確かめる  | runner が commit・統合する。close するか、reopen・change-request で直す（epic は人が判断） |
-| schedule（子: 途中の進捗・依存実行） | 成果物カタログから Schedule へ展開する                                                    | `exec run --auto`（`--track` で絞る）/ `--task` で実行する                       | grade（評定）と review                                   | 統合して `ready` へ確定する。直して次の反復へ                                              |
-| routine + Job                        | Job に「何を・誰が確かめるか（`task.review`）」を、routine に「いつ」を書く               | `routine run --due` が job run を作り、worktree で実行して runner が commit する | Job で指名した review agent が review し、verdict を出す | verdict に従って統合し、成功したときだけ checkpoint を進める                               |
+| 回し方                               | P（記す・計画する）                                                                       | D（形にする）                                                                    | C（評価する）                                            | A（確定して次へ）                                                                                              |
+| ------------------------------------ | ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| register（親: 起点・承認・完了）     | 起票し、完了条件を書く。track ごとに epic を起票し子 todo でカタログ・strategy を計画する | `exec run --register` で executor が実行する                                     | reporter が result を書いて review へ進め、人が確かめる  | worktree の実行では runner が commit・統合する。close するか、reopen・change-request で直す（epic は人が判断） |
+| schedule（子: 途中の進捗・依存実行） | 成果物カタログから Schedule へ展開する                                                    | `exec run --auto`（`--track` で絞る）/ `--task` で実行する                       | grade（評定）と review                                   | 統合して `ready` へ確定する。直して次の反復へ                                                                  |
+| routine + Job                        | Job に「何を・誰が確かめるか（`task.review`）」を、routine に「いつ」を書く               | `routine run --due` が job run を作り、worktree で実行して runner が commit する | Job で指名した review agent が review し、verdict を出す | verdict に従って統合し、成功したときだけ checkpoint を進める                                                   |
 
-A 列はいずれも、runner が結果を commit・統合し、次の周回の起点にする点でそろっています（成果物を `ready` へ確定するのは人です）。C 列は、誰が確かめるかの違いとして読めます。どの行でも、タスクの流（`approach`）が型をどこまで基準にするかを決めます。
+A 列はいずれも、worktree で実行したときに runner が結果を commit・統合し、次の周回の起点にする点でそろっています（成果物を `ready` へ確定するのは人です）。worktree を使わない実行（`in-place` の register 実行や、`--worktree` を付けない `exec run --task`）の変更は作業ツリーに残るため、人が確かめて commit します。C 列は、誰が確かめるかの違いとして読めます。どの行でも、タスクの流（`approach`）が型をどこまで基準にするかを決めます。
 
 register が業務の起点・着手承認・完了判断を持ち、途中の進み具合は schedule のタスクの実行記録で追います。両者は親子の階層関係として連携し、成果物カタログの成果物をトラック・実行フェーズ（またはパス）・タスクへ展開し、plan の生成、実行、result の記録という流れで作業状態と結果を記録します。
 
@@ -311,26 +311,32 @@ CLI の導入は
 
 ### 8.4. プロジェクトを実行・管理する
 
-| 目的                                                                    | 参照先                                                                     |
-| ----------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| 最短手順で1タスクを動かしてみる                                         | [[specdojo:quick-start-guide\|Quick Startガイド]]                          |
-| CLI の全体像と技ごとのガイドを知る                                      | [[specdojo:waza-guide\|技の全体ガイド]]                                    |
-| コマンドとオプションを調べる                                            | [[specdojo:command-reference\|CLIコマンドリファレンス]]                    |
-| 実行経路（schedule / register / routine）を使い分け、中断・再実行を扱う | [[specdojo:exec-operation-guide\|exec運用ガイド]]                          |
-| scheduleタスクを自動・手動で実行する                                    | [[specdojo:schedule-operation-guide\|Schedule実行運用ガイド]]              |
-| grade と review の役割、判定語彙、評価結果の読み方を理解する            | [[specdojo:review-guide\|レビューガイド]]                                  |
-| 定期実行する                                                            | [[specdojo:routine-operation-guide\|routine運用ガイド]]                    |
-| 止まった実行を定期に見つけ、手当て・診断・報告につなげる                | [[specdojo:exec-watch-guide\|実行の見張りガイド]]                          |
-| 課題、リスク、変更要求、意思決定を管理する                              | [[specdojo:register-operation-guide\|登録簿運用ガイド]]                    |
-| エージェント、権限、exec の共通設定を変更する                           | [[specdojo:exec-config-guide\|exec設定ガイド]]                             |
-| planとresultの生成・保管・再実行を理解する                              | [[specdojo:plan-result-lifecycle-guide\|plan/resultライフサイクルガイド]]  |
-| projectとtaskのブランチを運用する                                       | [[specdojo:branch-workflow-guide\|ブランチワークフローガイド]]             |
-| worktreeを使って手動で隔離実行する                                      | [[specdojo:exec-worktree-guide\|exec worktree運用ガイド]]                  |
-| 複数リポジトリにまたがる変更を統合・再開・追跡する                      | [[specdojo:multi-repository-guide\|複数リポジトリの運用ガイド]]            |
-| 対話でCLI操作を進める                                                   | [[specdojo:orchestrator-operation-guide\|オーケストレーター運用ガイド]]    |
-| 任意の Dev Container や常時稼働ホストで実行環境を分離する               | [[specdojo:remote-host-development-guide\|常時稼働ホスト運用ガイド]]       |
-| プロジェクトを管理用の別リポジトリへ移す手順と安全確認を行う            | [[specdojo:project-move-guide\|プロジェクト移行ガイド]]                    |
-| イベントの形の検査、版を上げるときの移行、移す前後の照合を行う          | [[specdojo:record-event-versioning-guide\|記録のイベントの版と移行ガイド]] |
+| 目的                                                                    | 参照先                                                                        |
+| ----------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| 使う環境（macOS・Linux・WSL・Windows・Dev Container）に道具を入れる     | [[specdojo:environment-setup-guide\|環境の準備ガイド]]                        |
+| 最短手順で1タスクを動かしてみる                                         | [[specdojo:quick-start-guide\|Quick Startガイド]]                             |
+| CLI の全体像と技ごとのガイドを知る                                      | [[specdojo:waza-guide\|技の全体ガイド]]                                       |
+| コマンドとオプションを調べる                                            | [[specdojo:command-reference\|CLIコマンドリファレンス]]                       |
+| 実行経路（schedule / register / routine）を使い分け、中断・再実行を扱う | [[specdojo:exec-operation-guide\|exec運用ガイド]]                             |
+| scheduleタスクを自動・手動で実行する                                    | [[specdojo:schedule-operation-guide\|Schedule実行運用ガイド]]                 |
+| grade と review の役割、判定語彙、評価結果の読み方を理解する            | [[specdojo:review-guide\|レビューガイド]]                                     |
+| 定期実行する                                                            | [[specdojo:routine-operation-guide\|routine運用ガイド]]                       |
+| 止まった実行を定期に見つけ、手当て・診断・報告につなげる                | [[specdojo:exec-watch-guide\|実行の見張りガイド]]                             |
+| 課題、リスク、変更要求、意思決定を管理する                              | [[specdojo:register-operation-guide\|登録簿運用ガイド]]                       |
+| エージェント、権限、exec の共通設定を変更する                           | [[specdojo:exec-config-guide\|exec設定ガイド]]                                |
+| planとresultの生成・保管・再実行を理解する                              | [[specdojo:plan-result-lifecycle-guide\|plan/resultライフサイクルガイド]]     |
+| projectとtaskのブランチを運用する                                       | [[specdojo:branch-workflow-guide\|ブランチワークフローガイド]]                |
+| worktreeを使って手動で隔離実行する                                      | [[specdojo:exec-worktree-guide\|exec worktree運用ガイド]]                     |
+| 複数リポジトリにまたがる変更を統合・再開・追跡する                      | [[specdojo:multi-repository-guide\|複数リポジトリの運用ガイド]]               |
+| 対話でCLI操作を進める                                                   | [[specdojo:orchestrator-operation-guide\|オーケストレーター運用ガイド]]       |
+| オーケストレーターの skill を使って対話の手順を呼び出す                 | [[specdojo:orchestrator-skill-guide\|オーケストレーターの skill 活用ガイド]]  |
+| 配布される skill の一覧と使い方を調べる                                 | [[specdojo:skill-reference\|オーケストレーターの skill リファレンス]]         |
+| 複数の project をまたいで統括する仕組みを知る                           | [[specdojo:coordinator-orchestrator-guide\|統括オーケストレーター設計ガイド]] |
+| 複数の処理を順に実行する Job を定義する                                 | [[specdojo:job-sequence-guide\|順次実行 Job の例]]                            |
+| `specdojo.config.json` の項目を調べる                                   | [[specdojo:specdojo-config-reference\|SpecDojo設定リファレンス]]              |
+| 任意の Dev Container や常時稼働ホストで実行環境を分離する               | [[specdojo:remote-host-development-guide\|常時稼働ホスト運用ガイド]]          |
+| プロジェクトを管理用の別リポジトリへ移す手順と安全確認を行う            | [[specdojo:project-move-guide\|プロジェクト移行ガイド]]                       |
+| イベントの形の検査、版を上げるときの移行、移す前後の照合を行う          | [[specdojo:record-event-versioning-guide\|記録のイベントの版と移行ガイド]]    |
 
 登録簿を agent 実行と並行して記帳する場合は、記帳コマンドの `--commit` が同じ project の `register lifecycle` 枠を使います。provider 設定を配布するときは `config scaffold` を使います。Dev Container は必須ではなく、必要な場合だけ `devcontainer scaffold` で追加します。各操作の詳細は上表のガイドと [[specdojo:command-reference|CLIコマンドリファレンス]] を参照してください。
 

@@ -29,7 +29,7 @@ Non-Functional Requirements Index Documentation Rules
 - `sac-*`: NFR を受け入れる条件。
 - `cbt-contracts`: NFR を確かめる「サービスの品質」の契約と、テストの置き場。
 - `opd-*` / `opr-*`: 運用方針・運用手順。
-- `dec-*`: 例外基準や判断記録。
+- プロジェクト登録簿の `decision` の項目: 例外基準や判断記録。
 
 ## 3. ファイル命名・ID規則
 

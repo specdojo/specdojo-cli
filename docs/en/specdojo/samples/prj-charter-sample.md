@@ -10,8 +10,8 @@ specdojo:
   supersedes: []
   translated_from:
     locale: ja
-    source_hash: 5ab45a7e6975a8e76be2ab490469a9c733cf1f23e1458c809a5646c0293bc2c9
-    date: "2026-12-23"
+    source_hash: a567e09ec59ec548aba9528d281bdb0fdac286f111ced251d849c3dec3f161b0
+    date: "2026-12-25"
 ---
 
 # Project Charter: Kinuya Candy Shop Sales Management System
@@ -33,14 +33,15 @@ The following table shows what this document authorizes and does not authorize, 
 
 ## 2. Project purpose
 
-The purpose is to create a state in which sales, inventory, and outstanding credit balances are recorded with a system that the shop representative can use without strain, and can be checked with the same procedure when a family user minds the shop. The [[specdojo:prj-overview-sample|Project Overview]] is authoritative for the background, numerical targets, and measurement methods.
+The purpose is to create a state in which sales, inventory, and outstanding credit balances are recorded with a system that the shop representative can use without strain, and can be checked with the same procedure when a family user minds the shop, and to reduce stockouts and inventory waste. The [[specdojo:prj-overview-sample|Project Overview]] is authoritative for the background, the impact if the current situation continues, numerical targets, and measurement methods.
 
-| Viewpoint            | Expected benefit to check in the authorization decision                           |
-| -------------------- | --------------------------------------------------------------------------------- |
-| Sharing of records   | Sales, inventory, and sales on credit can be recorded by the same criteria        |
-| Business continuity  | Shopkeeping is easier to continue even when the shop representative is absent     |
-| Checking of balances | Outstanding credit balances can be checked in a short time                        |
-| Consistent procedure | The shop representative and the family users can use the same operating procedure |
+| Viewpoint               | Expected benefit to check in the authorization decision                                                        |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Sharing of records      | Sales, inventory, and sales on credit can be recorded by the same criteria                                     |
+| Business continuity     | Shopkeeping is easier to continue even when the shop representative is absent                                  |
+| Checking of balances    | Outstanding credit balances can be checked in a short time                                                     |
+| Consistent procedure    | The shop representative and the family users can use the same operating procedure                              |
+| Stockouts and inventory | The accumulated records can be used for purchasing to reduce stockouts of popular products and inventory waste |
 
 The [[specdojo:prj-success-criteria-and-acceptance-criteria-sample|Success Criteria and Acceptance Criteria]] is authoritative for the viewpoints for judging success and the acceptance criteria.
 
@@ -61,12 +62,13 @@ The [[specdojo:dct-index-sample|Deliverable Catalog Index]] is authoritative for
 
 The following table shows the stakeholders who concern the authorization decision, and the responsibilities they have in it.
 
-| ID                | Stakeholder         | Involvement category     | Corresponding role code | Main responsibility in the authorization decision                                                     |
-| ----------------- | ------------------- | ------------------------ | ----------------------- | ----------------------------------------------------------------------------------------------------- |
-| `STH-SHOP-OWNER`  | Shop representative | Sponsor / decision maker | `PO`                    | Decides on the purpose, priority functions, budget limit, and whether to make the initial release     |
-| `STH-DEVELOPER`   | Developer           | Person who executes      | `DEV`                   | Creates plans within the authorized range, and shows the impact of changes to the shop representative |
-| `STH-TECH-MENTOR` | Technical mentor    | External collaborator    | -                       | Advises on the design policy                                                                          |
-| `STH-FAMILY-USER` | Family user         | User / person affected   | -                       | Checks the usability during shopkeeping and the method of handoff                                     |
+| ID                  | Stakeholder         | Involvement category     | Corresponding role code | Main responsibility in the authorization decision                                                                                                                |
+| ------------------- | ------------------- | ------------------------ | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `STH-SHOP-OWNER`    | Shop representative | Sponsor / decision maker | `PO`, `OPS`             | Decides on the purpose, priority functions, budget limit, and whether to make the initial release                                                                |
+| `STH-DEVELOPER`     | Developer           | Person who executes      | `PM`, `BA`, `DEV`       | Creates plans within the authorized range, and shows the impact of changes to the shop representative                                                            |
+| `STH-PEER-REVIEWER` | Peer reviewer       | Person who executes      | `QE`                    | Compares the acceptance criteria with the verification results, and passes to the shop representative the information for deciding on acceptance and publication |
+| `STH-TECH-MENTOR`   | Technical mentor    | External collaborator    | `ARC`                   | Advises on the design policy                                                                                                                                     |
+| `STH-FAMILY-USER`   | Family user         | User / person affected   | `UX`                    | Checks the usability during shopkeeping and the method of handoff                                                                                                |
 
 The [[specdojo:prj-stakeholder-register-sample|Stakeholder Register]] is authoritative for the expectations, concerns, and necessary agreements of each stakeholder.
 
@@ -74,11 +76,11 @@ The [[specdojo:prj-stakeholder-register-sample|Stakeholder Register]] is authori
 
 The following table shows the approving authority, responsible party, and party to consult for each item to decide, and the evidence in which the decision is kept.
 
-| Item                      | Approving authority        | Responsible party | Party to consult | Evidence                    |
-| ------------------------- | -------------------------- | ----------------- | ---------------- | --------------------------- |
-| Authorization to initiate | Shop representative (`PO`) | Developer (`DEV`) | Family user      | The table in “Approval”     |
-| Detailed planning         | Shop representative (`PO`) | Developer (`DEV`) | Family user      | Approval record of the plan |
-| Start of full execution   | Shop representative (`PO`) | Developer (`DEV`) | Family user      | GO / Not GO decision record |
+| Item                      | Approving authority        | Responsible party | Party to consult | Evidence                                                              |
+| ------------------------- | -------------------------- | ----------------- | ---------------- | --------------------------------------------------------------------- |
+| Authorization to initiate | Shop representative (`PO`) | Developer (`DEV`) | Family user      | The table in “Approval”                                               |
+| Detailed planning         | Shop representative (`PO`) | Developer (`DEV`) | Family user      | Approval record of the plan                                           |
+| Start of full execution   | Shop representative (`PO`) | Developer (`DEV`) | Family user      | `decision` item in the project register with the GO / Not GO decision |
 
 The decisions reserved for the shop representative are as follows.
 
@@ -102,13 +104,15 @@ The following table shows the premises and constraints that detailed planning fo
 
 While any viewpoint does not meet its pass criteria, the start of full execution and external publication are on hold.
 
-| Decision viewpoint           | What to check                                                                                               | Pass criteria                                                                                                                                                                                                  | Where to record                                                                                                  |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| Consistency with the purpose | Priority functions and what is published                                                                    | All of them correspond to the purpose in the overview, and the shop representative has confirmed them                                                                                                          | [[specdojo:pm-plan-sample\|Management Plan]], decision log                                                       |
-| Suitability for publication  | Screens, documents, and records to be published                                                             | They contain no information that must not be published, and the scope of publication has been approved                                                                                                         | Decision log, Pull Request                                                                                       |
-| Budget limit                 | Expenditure and operational burden                                                                          | The cost limit has been approved, and the planned expenditure is within the limit                                                                                                                              | Decision log                                                                                                     |
-| Team structure               | Roles in the organization definition, and assignment of responsibility for each piece of work               | Exactly one person is responsible for each piece of work, and the approving authority is the shop representative                                                                                               | [[specdojo:pm-organization-sample\|Organization Definition]], [[specdojo:pm-raci-sample\|RACI]]                  |
-| Quality                      | Implementation, operating procedure, acceptance results, and published items of the sales management system | The “Technical and publication” and “Initial acceptance” gates in the quality management plan have passed, and there is no serious nonconformity for which corrective action and reassessment are not finished | [[specdojo:pm-quality-management-plan-sample\|Quality Management Plan]], `execution/reviews/release-1/result.md` |
+| Decision viewpoint           | What to check                                                                                 | Pass criteria                                                                                                                                                                                        | Where to record                                                                                                  |
+| ---------------------------- | --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Consistency with the purpose | Priority functions and what is published                                                      | All of them correspond to the purpose in the overview, and the shop representative has confirmed them                                                                                                | [[specdojo:pm-plan-sample\|Management Plan]], `decision` item in the project register                            |
+| Suitability for publication  | Screens, documents, and records to be published                                               | They contain no information that must not be published, and the scope of publication has been approved                                                                                               | `decision` item in the project register, Pull Request                                                            |
+| Budget limit                 | Expenditure and operational burden                                                            | The cost limit has been approved, and the planned expenditure is within the limit                                                                                                                    | `decision` item in the project register                                                                          |
+| Team structure               | Roles in the organization definition, and assignment of responsibility for each piece of work | Exactly one person is responsible for each piece of work, and the approving authority for the decisions reserved for the shop representative in “Delegation of authority” is the shop representative | [[specdojo:pm-organization-sample\|Organization Definition]], [[specdojo:pm-raci-sample\|RACI]]                  |
+| Quality                      | Quality criteria and ways of checking set before implementation                               | The pass criteria, ways of checking, evidence, and verifiers of each gate are set in the quality management plan, and the shop representative has agreed to them                                     | [[specdojo:pm-quality-management-plan-sample\|Quality Management Plan]], `decision` item in the project register |
+
+Passing the “Technical and publication” and “Initial acceptance” gates in the quality management plan is not included in the conditions for starting full execution; it is decided at the “Initial release and start of in-shop trial” gate in the [[specdojo:pm-plan-sample|Management Plan]].
 
 ## 8. Approval
 

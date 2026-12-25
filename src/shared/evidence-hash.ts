@@ -209,19 +209,36 @@ export function sourceEvidenceHash(
 
 const SKIPPED_DIRECTORIES = new Set(["node_modules", ".git", "generated"]);
 
-/** True when a path inside a directory evidence is not part of its hash (see listFiles). */
-export function isSkippedEvidenceFile(relativePath: string): boolean {
-  return relativePath.split("/").some((segment) => SKIPPED_DIRECTORIES.has(segment));
+/** True when a path is one of `excluded` or lies inside one. */
+function isExcluded(relativePath: string, excluded: readonly string[]): boolean {
+  return excluded.some((path) => relativePath === path || relativePath.startsWith(`${path}/`));
 }
 
-function listFiles(directory: string): string[] {
+/**
+ * True when a path inside a directory evidence is not part of its hash (see listFiles). `excluded`
+ * are the paths of `evidence.exclude` relative to the evidence (see excludedPathsIn).
+ */
+export function isSkippedEvidenceFile(
+  relativePath: string,
+  excluded: readonly string[] = [],
+): boolean {
+  return (
+    relativePath.split("/").some((segment) => SKIPPED_DIRECTORIES.has(segment)) ||
+    isExcluded(relativePath, excluded)
+  );
+}
+
+function listFiles(root: string, excluded: readonly string[], directory = root): string[] {
   const files: string[] = [];
   for (const entry of readdirSync(directory, { withFileTypes: true })) {
+    const path = join(directory, entry.name);
+    if (excluded.length > 0 && isExcluded(relative(root, path).split(sep).join("/"), excluded)) {
+      continue;
+    }
     if (entry.isDirectory()) {
-      if (!SKIPPED_DIRECTORIES.has(entry.name))
-        files.push(...listFiles(join(directory, entry.name)));
+      if (!SKIPPED_DIRECTORIES.has(entry.name)) files.push(...listFiles(root, excluded, path));
     } else if (entry.isFile()) {
-      files.push(join(directory, entry.name));
+      files.push(path);
     }
   }
   return files;
@@ -229,9 +246,14 @@ function listFiles(directory: string): string[] {
 
 /**
  * Hash of one evidence reference. A `symbol` hashes the declarations it names; a file hashes
- * its syntax tree (code) or content (others); a directory hashes each file with its relative path.
+ * its syntax tree (code) or content (others); a directory hashes each file with its relative path,
+ * except the `excluded` paths below it.
  */
-export function evidenceHash(absolutePath: string, symbol?: string): string {
+export function evidenceHash(
+  absolutePath: string,
+  symbol?: string,
+  excluded: readonly string[] = [],
+): string {
   if (!existsSync(absolutePath)) return ABSENT_EVIDENCE_HASH;
   const stat = statSync(absolutePath);
   if (symbol !== undefined) {
@@ -240,7 +262,7 @@ export function evidenceHash(absolutePath: string, symbol?: string): string {
     return lookup.found ? syntaxHash(lookup.nodes) : ABSENT_EVIDENCE_HASH;
   }
   if (stat.isFile()) return hashFile(absolutePath);
-  const files = listFiles(absolutePath)
+  const files = listFiles(absolutePath, excluded)
     .map((file) => ({ file, rel: relative(absolutePath, file).split(sep).join("/") }))
     .sort((a, b) => (a.rel < b.rel ? -1 : a.rel > b.rel ? 1 : 0));
   if (files.length === 0) return ABSENT_EVIDENCE_HASH;

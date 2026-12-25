@@ -20,7 +20,7 @@ groups:
         path: nfr-index.md
         rulebook: specdojo:nfr-index-rulebook
         done_criteria:
-          - text: 非機能要件のカテゴリ構成と優先度が業務観点で確認できること
+          - text: 非機能要件のカテゴリごとの目的と代表指標が業務観点で確認できること
             roles: [BA]
             viewpoint: vp-ba-requirements-completeness
           - text: 非機能要件の全体方針を承認できること

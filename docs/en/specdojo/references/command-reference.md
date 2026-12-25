@@ -7,8 +7,8 @@ specdojo:
     - command-reference-guide
   translated_from:
     locale: ja
-    source_hash: 82347f0a3d673880bdf2a5c59d17cff95c99aa495db6afce4ef3d064a2a95e0c
-    date: "2026-12-22"
+    source_hash: 62ccf2ad2c91c1202ddf2cdbf4fb076ab418a5df4d3f6ab398bc3b81c6d20e6e
+    date: "2026-12-25"
 ---
 
 # CLI Command Reference
@@ -64,6 +64,13 @@ The contracts that a repository using SpecDojo relies on (settings, document for
 The common entry point of the migration path is the migration notice shown after `specdojo update` and by `doctor` (see “Migration notices (notice)” in the [[specdojo:command-reference-setup|CLI Command Reference (Setup and Settings)]]). To migrate the location of records, run `node node_modules/specdojo/dist/migrations/migrate-records.js`, as the notice instructs.
 
 For stable commands, compatibility is promised for the command path, options, positional arguments, and exit codes. The wording and order of human-readable output and the output of `--json` are not promised and are treated as experimental. Output to files (such as records and indexes) follows the category in the corresponding row of “List of contracts” below.
+
+The release in which a change ships is decided as follows.
+
+- Bug fixes to experimental items: may ship in a patch release.
+- Features added to experimental items, and changes to the names, options, output, or settings and document keys of experimental items: may ship in a patch release, but must be recorded in the changelog (`CHANGELOG.md`).
+- Bug fixes to stable items: ship in a patch release if they do not break compatibility, and in a minor release if they do.
+- Changes that affect stable items and new features, when none of the above applies: must ship in a minor release.
 
 #### 1.3.1. List of contracts
 
@@ -147,7 +154,7 @@ The use, execution examples, and main options of each command are written in one
 | Deliverables and planning             | `catalog`, `deliverable`, `schedule`, `timeline`, `index`, `watch`, `build`, `dashboard`, `yaml-pages`, `trace`, `test-docs` | [[specdojo:command-reference-deliverables\|CLI Command Reference (Deliverables and Planning)]]                                                    |
 | register                              | `register`                                                                                                                   | [[specdojo:command-reference-register\|CLI Command Reference (register)]]                                                                         |
 | Run                                   | `exec plan`, `exec run`, `exec queue`, `job`, `routine`                                                                      | [[specdojo:command-reference-exec#_1-run\|CLI Command Reference (exec): Run]]                                                                     |
-| Stop, watch, and resume               | `exec stop`, `exec watch`, `exec resume`, `exec release`, `exec handoff`                                                     | [[specdojo:command-reference-exec#_2-stop-watch-and-resume\|CLI Command Reference (exec): Stop, watch, and resume]]                               |
+| Stop, watch, and resume               | `exec stop`, `exec watch`, `exec resume`, `exec release`, `exec handoff`, `exec unblock`                                     | [[specdojo:command-reference-exec#_2-stop-watch-and-resume\|CLI Command Reference (exec): Stop, watch, and resume]]                               |
 | Check                                 | `exec validate`, `exec trial`, `exec smoke`                                                                                  | [[specdojo:command-reference-exec#_3-check\|CLI Command Reference (exec): Check]]                                                                 |
 | Maintenance of records and workspaces | `exec worktree`, `exec archive`, `exec shorten-run-dirs`, `exec move-events`                                                 | [[specdojo:command-reference-exec#_4-maintenance-of-records-and-workspaces\|CLI Command Reference (exec): Maintenance of records and workspaces]] |
 | Deprecated and internal               | `exec scaffold`, `agent`                                                                                                     | [[specdojo:command-reference-exec#_5-deprecated-and-internal\|CLI Command Reference (exec): Deprecated and internal]]                             |

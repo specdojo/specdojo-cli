@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { resolveRegisterPaths } from "../register/core.js";
 import { resolveRegisterDateTimeZone } from "../register/date.js";
+import { ALLOW_OWNER_MISMATCH_FLAG } from "../register/owner-mismatch.js";
 import { registerRegisterCommands } from "../register/register.js";
 import { loadRegisterItems } from "../register/views.js";
 import { resolveCoordinatorLimits } from "../shared/coordinator-config.js";
@@ -55,6 +56,7 @@ export type CoordinatorPlanApproveOptions = {
   id: string;
   by: string;
   reason: string;
+  allowOwnerMismatch?: boolean;
   dryRun?: boolean;
   commit?: boolean;
 };
@@ -237,6 +239,7 @@ export async function runCoordinatorPlanApprove(
     by,
     "--reason",
     planDigestReason(digest, opts.reason),
+    ...(opts.allowOwnerMismatch ? [ALLOW_OWNER_MISMATCH_FLAG] : []),
     ...(opts.dryRun ? ["--dry-run"] : []),
     ...(opts.commit ? ["--commit"] : []),
   ]);

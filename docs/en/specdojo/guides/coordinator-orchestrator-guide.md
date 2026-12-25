@@ -10,8 +10,8 @@ specdojo:
     - specdojo:project-move-guide
   translated_from:
     locale: ja
-    source_hash: 9a16843617aec2bf125f417375486536af9197df0749bd02de7acfd450be02a1
-    date: "2026-12-24"
+    source_hash: d09c9b2720f5e1cea96ca74429d5dc006f5a4a57e1c79ee7ba3e80c0fc443deb
+    date: "2026-12-25"
 ---
 
 # Coordinator Orchestrator Design Guide
@@ -36,7 +36,7 @@ This guide explains the design of the coordinator orchestrator (`coordinator-orc
 
 This guide covers the reasons for the design and the flow of operation; the three references listed in “What to read next” (orchestrator, register, and configuration) are authoritative for the specifications of the commands and settings. The `coordinator` commands, `register changes`, and `orchestrator attach` mentioned in this guide are already implemented. The following three remain.
 
-- Placing the coordinator project `prj-0000`, and checking it by running through one full day (“Proposal for dividing the child todos”).
+- Checking by running through one full day, and deciding whether to enable the routines (“Proposal for dividing the child todos”).
 - Limits on the number of items the coordinator files and on the depth of the chain (“Proposal for limits on cost and on the chain of filing”).
 - Checking the change notification in actual use (“Proposal for dividing the implementation”).
 
@@ -235,7 +235,10 @@ The receiving side confirms the reference to the approval by looking up the refs
 
 1. Stop the coordinator's routines, and set the open plans to `decided` or `rejected`.
 2. Move `prj-0000` to the new repository (e.g. `../specdojo-coordinator`) by the steps in the [[specdojo:project-move-guide|Project Move Guide]]. Do not change the ID of the project.
-3. In the settings of the new repository, declare `prj-0001` as an alias in `external_projects` (e.g. `prj-0001` → `../specdojo-specdojo`). If you give the alias the same name as the value in `manages` before the move, `manages` and `ref` of collect do not change.
+3. In `external_projects` of the settings of the new repository, declare an alias for every project listed in `manages`. If any of them is missing, `coordinator collect` cannot resolve the value in `manages`, and stops with a configuration error without reading anything.
+   - `prj-0001` becomes a project in another repository after the move, so declare it newly (e.g. `prj-0001` → `../specdojo-specdojo`).
+   - For `prj-0002`, copy the declaration in the settings of specdojo-specdojo, and adjust `path` to the location seen from the new repository (e.g. `prj-0002` → `../specdojo-prj-0002`).
+   - If you give the aliases the same names as the values in `manages` before the move, `manages` and `ref` of collect do not change.
 4. Remove `prj-0000` from `projects` of specdojo-specdojo, and add to `external_projects` an alias that points to the new repository. Give the alias the value of `coordinated_by.project` before the move (`prj-0000`) as its name. Then `coordinated_by` does not have to be rewritten, and the `approval_ref` values granted before the move (`prj-0000:PJR-XXXX`) can also be looked up from the same declaration. With a different name, the old references no longer point to the coordinator, and the checks on the receiving side refuse them. An alias with the same name cannot be placed while `prj-0000` remains in `projects`. On the prj-0002 side, rewrite only `path` of the alias.
 5. Compare the result of `coordinator collect --format json` with that before the move, and confirm that `ref` and the items match.
 
@@ -366,7 +369,7 @@ The patterns of each provider are placed one by one in the table of detectors (`
 | codex (0.177.4)                                     | `esc to interrupt` | `Would you like to …`, numbered choices, the guidance for confirming and canceling (provisional pattern) | The `›` input field between horizontal rules, and `? for shortcuts`                                                                                               |
 | opencode (1.19.6)                                   | `esc interrupt`    | `Permission required`, `Allow once` / `Allow always` / `Reject` (provisional pattern)                    | The input field framed with `┃` and its bottom edge, and the `tab agents` line after it                                                                           |
 
-The approval confirmations of codex and opencode have no captured screens; they are provisional patterns matched to the display in the published source. For opencode, the screen after a response ends has not been captured either. Neither has been confirmed on a real terminal, and they are to be checked in PJR-DAD0. Until then, it cannot be guaranteed that a notification does not enter in the middle of an approval confirmation in these two. When you want to avoid that, start with `--no-notify`.
+The approval confirmations of codex and opencode have no captured screens; they are provisional patterns matched to the display in the published source. For opencode, the screen after a response ends has not been captured either. Neither has been confirmed on a real terminal, and they are to be checked in PJR-DKMN. Until then, it cannot be guaranteed that a notification does not enter in the middle of an approval confirmation in these two. When you want to avoid that, start with `--no-notify`.
 
 For a provider whose patterns have not been decided (`antigravity`, `copilot`, and new versions that do not match the patterns), `attach` starts the TUI wrapped in a PTY but does not inject, and outputs one line to stderr at startup saying that notification is not supported for this provider. Not notifying is preferred to sending characters into an approval confirmation because of wrong recognition.
 
@@ -403,9 +406,9 @@ The premises for each environment are as follows. `specdojo doctor` checks wheth
 
 The watch component and `register changes` (PJR-R9MT), claude in `orchestrator attach` (PJR-481X), and the recognition of codex and opencode (PJR-JXH1) are already implemented. The following one piece of work remains.
 
-| Order | Item     | What remains                                                                                                                                                                                                                                                                                                                                         |
-| ----- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 4     | PJR-DAD0 | Check the notification from end to end in actual use. In claude 2.1.341, it was confirmed that it arrives while waiting for input, and does not enter while typing, while processing, or on a confirmation screen. What remains is codex and opencode, starting inside tmux, the switch when `node-pty` is absent, and key operations by human hands |
+| Order | Item     | What remains                                                                                                                                                                                                                                                                                                          |
+| ----- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 4     | PJR-DKMN | Check the notification from end to end in actual use. In claude 2.1.341, it was confirmed that it arrives while waiting for input, and does not enter while typing, while processing, or on a confirmation screen. What remains is codex and opencode, starting inside tmux, and the switch when `node-pty` is absent |
 
 ### 9.9. Resuming after the usage limit is reset
 
@@ -421,9 +424,8 @@ See the description of `orchestrator attach` in the [[specdojo:command-reference
 
 ## 10. Proposal for dividing the child todos
 
-Among the children of the epic PJR-FRTY, which builds the coordinator, the following two pieces of work remain. The other children are already implemented.
+Among the children of the epic PJR-FRTY, which builds the coordinator, the following piece of work remains. The other children are already implemented. For placing `prj-0000` in specdojo-specdojo (PJR-T9N4), the settings, the epic, `sch-milestones.yaml`, and the routines for the plan and the grant are already in place. The routines are set to `enabled: false`, and whether to enable them is decided in the following check.
 
-| Order | Item     | What remains                                                                                                                                                                    | Dependency |
-| ----- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| 7     | PJR-T9N4 | Placing `prj-0000` in specdojo-specdojo, the epics and sch-milestones, and the routines for the plan and the grant. A human changes the settings                                | None       |
-| 9     | PJR-C3GF | Check by running through one full day. Go through plan → approval → grant → overnight run of prj-0001 → close in actual use, and decide whether to enable the overnight routine | 7          |
+| Order | Item     | What remains                                                                                                                                                                                                     | Dependency |
+| ----- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| 9     | PJR-C3GF | Check by running through one full day. Go through plan → approval → grant → overnight run of prj-0001 → close in actual use, and decide whether to enable the overnight routine and the two coordinator routines | None       |

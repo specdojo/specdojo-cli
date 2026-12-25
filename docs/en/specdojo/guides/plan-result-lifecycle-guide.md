@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 45a9ba817b576f001ff37de24acd6d79da010fc2b98f70364119a6959282a1c3
-    date: "2026-12-24"
+    source_hash: 9ddcdaeb2f32a12fde466bacac7e7a6e403fb17cefd8720462938d72c7806e01
+    date: "2026-12-25"
 ---
 
 # plan/result Life Cycle Guide
@@ -39,7 +39,7 @@ This section shows the roles of plan and result, and the location of each.
 
 Treat plans and results as normal files managed by git. They are not regenerated files such as those in `generated/`.
 
-`targets` (the list of doc ids of the target documents) is written into the frontmatter of the plan / result as a required item. In a normal task, the first entry is the doc id corresponding to the location of the target deliverable (`<local-id>` for a product document, `<project-id>:<local-id>` for a project document), and the entries after it are the doc ids of the kata to be changed or finalized according to `approach`. For an existing deliverable, `specdojo.id` in the frontmatter is the authoritative source; for a deliverable not yet created, the form of the ID is determined from the location resolved in the catalog. `bootstrap` / `bootstrap-finalize` include the rulebook / recipe / sample / template, and `<kind>-maintenance` includes the one target type; kata that cannot be resolved are not included. `cross-deliverable-dedup` and `cross-deliverable-check` list only the several deliverables corresponding to `target_local_ids` of the schedule, and do not include kata as targets of change. `cross-deliverable-check` run from the register lists the two or more documents written in `targets` of the ticket. All of these can be resolved to paths with the doc-index (`index lookup`). Because the plan is authoritative for agent and the result is authoritative for human, the target documents can be obtained mechanically without depending on the schedule or on file naming conventions.
+`targets` (the list of the target documents, in principle doc ids) is written into the frontmatter of the plan / result as a required item. In a normal task, the first entry is the doc id corresponding to the location of the target deliverable (`<local-id>` for a product document, `<project-id>:<local-id>` for a project document), and the entries after it are the doc ids of the kata to be changed or finalized according to `approach`. For an existing deliverable, `specdojo.id` in the frontmatter is the authoritative source; for a deliverable not yet created, the form of the ID is determined from the location resolved in the catalog. `bootstrap` / `bootstrap-finalize` include the rulebook / recipe / sample / template, and `<kind>-maintenance` includes the one target type; kata that cannot be resolved are not included. `cross-deliverable-dedup` and `cross-deliverable-check` list only the several deliverables corresponding to `target_local_ids` of the schedule, and do not include kata as targets of change. `cross-deliverable-check` run from the register lists the two or more documents written in `targets` of the ticket. Doc ids can be resolved to paths with the doc-index (`index lookup`). A deliverable of a repository declared in `repos` (whose path in the catalog is `<repo>:<path>`) is written as `<repo>:<path>` instead of a doc id. `<path>` is relative to the root of that repository. Because the plan is authoritative for agent and the result is authoritative for human, the target documents can be obtained mechanically without depending on the schedule or on file naming conventions.
 
 The body of an edit plan of `bootstrap` and `<kind>-maintenance` states, in addition to the path of the deliverable, the repo-relative paths and states of the kata resolved from the declarations in the rulebook frontmatter. The state is one of three values: `existing`, in which an existing document is edited; `missing`, in which a document is newly created at the declared path; and `unresolved`, in which the path cannot be resolved from the declaration and the premises need to be confirmed. When it is `unresolved`, do not guess the target from the naming rules.
 
@@ -202,7 +202,7 @@ Records from before 2026-12-01 00:00:00 UTC are excluded from the check of path 
 - run: The date in the directory name (including the old format with milliseconds). For runs without a date, such as human and job runs, `started_at` in `result.md`.
 - Event: The date at the beginning of the file name.
 
-You can check the number of excluded files in the output of `exec shorten-run-dirs --dry-run` (see “Directory names of runs and Job runs”). Long paths from the past remain, so when handling them on Windows, also check the setting for long paths in the [[specdojo:quick-start-guide|Quick Start Guide]].
+You can check the number of excluded files in the output of `exec shorten-run-dirs --dry-run` (see “Directory names of runs and Job runs”). Long paths from the past remain, so when handling them on Windows, also check the settings for long paths in “Windows (Git Bash)” in the [[specdojo:environment-setup-guide|Environment Setup Guide]].
 
 A run directory that repeats the item ID, created before the directory names were shortened (`<item ID>-<UTC>-<identifier>/`), can also be read as is. If there is no short directory for the same run ID and there is a directory with the old name, resumption, integration, and checks all use the directory with the old name.
 

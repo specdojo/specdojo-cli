@@ -21,8 +21,14 @@ export const APPROVAL_RETRY_INTERVAL_MS: number;
 export const MAX_APPROVAL_RETRIES: number;
 export const RELEASE_PACKAGES: readonly ReleasePackageDefinition[];
 
+/** merge は main への取り込みと検査の確認まで、publish はタグの push から先。 */
+export type ReleasePhase = "merge" | "publish";
+export const RELEASE_PHASES: readonly ReleasePhase[];
+
 export interface ParsedArgs {
   version: string | null;
+  /** 省略・null は、続けて最後まで進む。 */
+  phase?: ReleasePhase | null;
   body: string | null;
   developBranch?: string | null;
   yes: boolean;
@@ -141,7 +147,7 @@ export function classifyWorktreeChanges(
   output: string,
   config: { projects: Record<string, { base_path: string; execution_path?: string }> },
 ): { ignored: string[]; blocking: string[] };
-export function formatUsage(): string;
+export function formatUsage(phase?: ReleasePhase | null): string;
 export function normalizeVersion(raw: string): string;
 export function parseArgs(argv: string[]): ParsedArgs;
 /** 現在のブランチを統合ブランチとして受け付けるか確かめ、PR の head にするブランチ名を返す。 */
@@ -166,6 +172,25 @@ export function isNonBlockingCheck(check: PrCheck): boolean;
 export function evaluatePrChecks(checks: PrCheck[]): PrChecksEvaluation;
 /** gh pr view --json statusCheckRollup の要素を PrCheck の形にする（gh 2.46 でも使える）。 */
 export function checksFromStatusRollup(rollup: unknown[] | null | undefined): PrCheck[];
+export interface WorkflowJob {
+  name: string;
+  status: string;
+  conclusion?: string | null;
+  url?: string;
+}
+/** workflow の実行と job を PrCheck の形にする。job に出ない待ち・失敗は実行そのものを 1 件に数える。 */
+export function checksFromWorkflowRuns(
+  runs:
+    | {
+        workflowName: string;
+        status: string;
+        conclusion?: string | null;
+        url?: string;
+        jobs?: WorkflowJob[] | null;
+      }[]
+    | null
+    | undefined,
+): PrCheck[];
 export function extractStageId(logText: string): string | null;
 /** 承認の失敗が、npm の自動の確認が終わっていないこと（E409）によるものか。 */
 export function isAutomatedReviewPending(stderr: string | null | undefined): boolean;

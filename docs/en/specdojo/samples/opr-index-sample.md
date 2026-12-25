@@ -9,8 +9,8 @@ specdojo:
   supersedes: []
   translated_from:
     locale: ja
-    source_hash: 875013e5e773adfdbbdd6ef1523b92b721fa7df754047f0d4eecb0ef44932d41
-    date: "2026-12-24"
+    source_hash: b35b9b205611eb96e3173276dec1231c5e766a7cf07560709ee8a4b6756dea42
+    date: "2026-12-25"
 ---
 
 # Kinuya Candy Shop Sales Management System Operations Procedure (Overall Structure)
@@ -35,10 +35,11 @@ The following table shows which sections in this document the unresolved matters
 | _UNDECIDED_: Recording method when offline                                                                  | Write on paper shop copies of sales, and copy them into the system after recovery                                                                            | Incident response procedures                            |
 | _UNDECIDED_: Recovery time objective (RTO), recovery point objective (RPO), and retention period of backups | It passes if the state as of the close of business on the previous day can be restored by opening on the next business day; do not delete backup generations | Backup check and restore procedures, Evidence           |
 | _UNDECIDED_: Means of emergency contact outside business hours                                              | For an abnormality noticed outside business hours, make contact before opening the next morning                                                              | Incident response procedures, Alert handling procedures |
+| _UNDECIDED_: Response target for requests about permissions or settings                                     | Finish by moving the accepted request to a request in “Procedures for granting and revoking accounts” or “Operational change work”                           | First-response procedures for inquiries                 |
 | _UNDECIDED_: Retention period of evidence other than audit logs                                             | Do not delete it until decided                                                                                                                               | Evidence                                                |
 | _UNDECIDED_: Change freeze period (handling of busy periods)                                                | Set no freeze period; changes may be made after the close of business                                                                                        | Operational change work                                 |
 
-_ASSUMPTION_: All unresolved matters are decided by the person responsible for the project (`PO`: Project Owner). The operations policy assigns `PO` only to the first 3 rows above; the remaining 2 rows are handled in the same way.
+_ASSUMPTION_: All unresolved matters are decided by the person responsible for the project (`PO`: Project Owner). The operations policy assigns `PO` only to the first 4 rows above; the remaining 2 rows are handled in the same way.
 
 ## 2. Scope and premises of the procedures
 
@@ -156,14 +157,15 @@ In the following cases, do not proceed in the normal order; follow the relevant 
 
 `OPS` is the only contact point, and the shopkeeper on duty makes inquiries orally or in the contact notebook in the shop. The following table shows an example answer and the handoff destination for each classification. For the flow from acceptance to completion, and the conditions for adding to the operation notes, follow the [[specdojo:opr-support-sample|Operations Procedure (First Response to Inquiries)]].
 
-| Classification              | Example answer                                                                                                           | Knowledge to refer to                    | Response target                     | Handoff condition and destination                  |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------- | ----------------------------------- | -------------------------------------------------- |
-| Question about an operation | “You can delete a credit entry with the cancellation on the customer screen, for entries of the same day only”           | Operation notes in the shop              | By the close of business of the day | Operations not in the operation notes go to `DEV`  |
-| Request to correct a record | “Correct the quantity of the previous day on the correction screen, and leave the reason”                                | Daily closing record                     | By opening on the next business day | Corrections that change a closed amount go to `PO` |
-| Feature request             | “We will decide at the next monthly inspection whether to adopt it, and let you know the result in the contact notebook” | List of requests in the issue management | The next monthly inspection         | To `PO` at the monthly inspection                  |
-| Matter that is an incident  | “We will record it as an incident, and handle it with the incident response procedures”                                  | Incident response procedures             | Follow the deadline of the priority | To the contact in “Incident response procedures”   |
+| Classification                        | Example answer                                                                                                                                                                                                                        | Knowledge to refer to                             | Response target                     | Handoff condition and destination                                                            |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- | ----------------------------------- | -------------------------------------------------------------------------------------------- |
+| Question about an operation           | “How to find a product is as in the line on the inventory screen in the operation notes”                                                                                                                                              | Operation notes in the shop                       | By the close of business of the day | Operations not in the operation notes go to `DEV`                                            |
+| Request to correct a record           | “You can delete an entry of the same day with the cancellation on the customer screen, before the daily closing”, “The shop representative corrects the quantity of the previous day on the correction screen, and leaves the reason” | Operation notes in the shop, daily closing record | By opening on the next business day | Corrections after the daily closing go to the shop representative (`PO`)                     |
+| Request about permissions or settings | “We accept it as a request, and will let you know the result of the approval”                                                                                                                                                         | Permission change record, change record           | _UNDECIDED_ (see “Overview”)        | To a request in “Procedures for granting and revoking accounts” or “Operational change work” |
+| Feature request                       | “We will decide at the next monthly inspection whether to adopt it, and let you know the result in the contact notebook”                                                                                                              | List of requests in the issue management          | The next monthly inspection         | To `PO` at the monthly inspection                                                            |
+| Matter that is an incident            | “We will record it as an incident, and handle it with the incident response procedures”                                                                                                                                               | Incident response procedures                      | Follow the deadline of the priority | To the contact in “Incident response procedures”                                             |
 
-`OPS` writes the classification, the answer, and whether there was a handoff in the inquiry record for each inquiry answered.
+If recording was possible but the content is wrong, it is a “Request to correct a record”; if the operation of recording is not possible, it is a “Matter that is an incident”. `OPS` writes the classification, the answer, and whether there was a handoff in the inquiry record for each inquiry answered.
 
 ## 11. Evidence (logs, tickets, checklists, records of execution)
 

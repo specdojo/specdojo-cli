@@ -11,7 +11,20 @@ specdojo:
 
 CLI Command Reference: Deliverables and Planning
 
-`catalog`・`deliverable`・`schedule`・`timeline`・`index`・`watch`・`build`・`trace`・`test-docs` の用途、代表例、主要オプションを説明します。共通オプション、安定度の区分、ほかのコマンドの置き場は [[specdojo:command-reference|CLIコマンドリファレンス]] を参照します。
+`catalog`・`deliverable`・`schedule`・`timeline`・`index`・`watch`・`build`・`trace`・`test-docs` の用途、代表例、主要オプションを説明します。
+
+**対象範囲**
+
+- `catalog`・`deliverable`・`schedule`・`timeline`・`index`・`watch`・`build`・`trace`・`test-docs` の各コマンド
+
+**ここで引けるもの**
+
+- コマンドごとの用途と実行例、主要オプション、入力と出力の形
+
+**詳細の参照先**
+
+- 共通オプション、安定度の区分、ほかのコマンドの置き場は [[specdojo:command-reference|CLIコマンドリファレンス]] を参照してください。
+- 運用上の判断と手順は「関連ガイド」に挙げた各ガイドを参照してください。
 
 ## 1. catalog / deliverable
 
@@ -319,7 +332,7 @@ schedule は track の明示と上書きの判断が必要なため、一括 `bu
 
 ### 5.2. build --only dashboard
 
-`build --only dashboard --project <id>` は `execution/generated/dashboard.md` と未作成カタログの一覧を再生成します。ダッシュボードは人の対応が要るもの（review、判断待ち、waiting、human タスク。表は種別・項目・内容・次にすることの列で、内容は登録簿の項目では個票のタイトル、schedule の task では対象の文書の名前を、task 定義の成果物名、成果物カタログのファイル名、`local_id` の順に選び、どれもなければ task 名、`-` とする。task 名は「次にすること」と重なるときは出さない）、おすすめの登録項目（先行項目充足済み上位 10 件）、実行中の epic（開始日・終了日・稼働日数、段ごとの進捗と次に流せるタスク）を先頭に表示し、終わった epic（開始日・終了日・稼働日数一覧）、routine 定義一覧、Grade 全体表、全体の集計（Schedule 進捗・登録簿集計）を `::: details` で折りたたみ表示します。各項目には文書サイトで開ける相対リンクを付与し、項目がない章は「ありません」を表示します。登録簿を読めないときは「ありません」の代わりに理由を、読めない個票があるときは件数とファイル名を、登録簿を使う章に表示します。Grade の章は、採点の後に本文が変わった結果を verdict 別件数に含めず、別に数えて表に印を付けます。読めない採点結果は、件数・ファイル名・理由を表示します。設定の `output_locale` を `en` にすると、見出し・表の列・説明の文を英語で書きます（[[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]]）。
+`build --only dashboard --project <id>` は `execution/generated/dashboard.md` と未作成カタログの一覧を再生成します。ダッシュボードは人の対応が要るもの（review、判断待ち、waiting、human タスク。表は種別・項目・内容・次にすることの列で、内容は登録簿の項目では個票のタイトル、schedule の task では対象の文書の名前を、task 定義の成果物名、成果物カタログのファイル名、`local_id` の順に選び、どれもなければ task 名、`-` とする。task 名は「次にすること」と重なるときは出さない）、おすすめの登録項目（先行項目充足済み上位 10 件）、実行中の epic（開始日・終了日・稼働日数、段ごとの進捗と次に流せるタスク）を先頭に表示し、終わった epic（開始日・終了日・稼働日数一覧）、routine 定義一覧、Grade 全体表、全体の集計（Schedule 進捗・登録簿集計）を `::: details` で折りたたみ表示します。各項目には文書サイトで開ける相対リンクを付与し、項目がない章は「ありません」を表示します。登録簿を読めないときは「ありません」の代わりに理由を、読めない個票があるときは件数とファイル名を、登録簿を使う章に表示します。Grade の章は、採点の後に本文が変わった結果を verdict 別件数に含めず、別に数えて表に印を付けます。型の置き場（`docs/<locale>/specdojo/` の `rulebooks`・`recipes`・`samples`・`templates`）にある、いま `status: deprecated` の文書（YAML を含む）の結果は、採点の `target` に関係なく、verdict 別件数・要再確認・点の低い 5 件・全体の表に含めず、外した件数だけを表示します。読めない採点結果は、件数・ファイル名・理由を表示します。設定の `output_locale` を `en` にすると、見出し・表の列・説明の文を英語で書きます（[[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]]）。
 
 ### 5.3. watch
 
@@ -433,11 +446,18 @@ baseline は文書の grade の結果（`<execution_path>/grade/results/` の YA
 - grade が `pass` を出すと、その時点の根拠で baseline を記録します。`pass` 以外では前の baseline を残します。根拠のリポジトリが手元に無いときは警告を出して前の baseline を残し、grade の結果は書きます。
 - `trace confirm <path>` は、根拠が変わっても文書を直さなくてよいと人が判断したときに、理由と確認した人を残して baseline を今の根拠で更新します。`<path>` はカタログの `path`（宣言したリポジトリの文書は `<repo>:<path>`）です。grade の結果が無い文書は、先に grade します。
 - 根拠のハッシュは、`symbol` があればその宣言だけ、TypeScript・JavaScript のファイルは構文木、ディレクトリは配下のファイルごと、それ以外のファイルは全体（改行を LF にそろえる）から取ります。構文木で比べるため、空白・改行・コメント・引用符・末尾のカンマ・セミコロン・余分な括弧の違いだけでは一覧に出ません。
+- ディレクトリの根拠から `dist` などの生成物の置き場を除くには、設定の `evidence.exclude` に書きます（[[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]] の「`evidence` のキー」）。
+
+`evidence.exclude` を足す・変えると、除く範囲が変わったディレクトリの根拠はハッシュが変わり、実装が同じでも一覧に出ます。次の順に baseline を取り直します。
+
+1. 設定を変える前に `trace stale` を流し、すでに一覧にある文書を照らし直して片付けます。変えた後では、実装の変更によるものと見分けられません。
+2. 設定を変え、`trace stale` をもう一度流します。新しく一覧に出た文書が、設定で変わった分です。
+3. その文書ごとに、設定の変更を理由に `trace confirm <path> --reason <text> --by <name>` を流します。文書も直すときは、直して grade します。
 
 `trace stale` の出力は、文書ごとに次を示します。
 
 - 変わった根拠（`changed`）、baseline の後にカタログへ足した根拠（`added`）、カタログから外した根拠（`removed`）を、ファイルと `symbol` で示します。
-- baseline の時刻と手段、その後に根拠のファイルを変えた commit（根拠のリポジトリの `git log --since`）を示します。commit はファイルの単位で、`symbol` に関係しない commit も含みます。commit が無ければ、変更が未 commit であることを示します。
+- baseline の時刻と手段、その後に根拠のファイルを変えた commit（根拠のリポジトリの `git log --since`）を示します。commit はファイルの単位で、`symbol` に関係しない commit や、`evidence.exclude` で除いた置き場だけを変えた commit も含みます。commit が無ければ、変更が未 commit であることを示します。
 - `Summary` の行に、比べた文書（`checked`）、根拠が変わった文書（`stale`）、baseline の無い文書（`no-baseline`）、まだ書かれていない文書（`not-created`）、根拠や文書のリポジトリが手元に無い、または grade の結果が読めず比べられない文書（`unavailable`）、読めないカタログ（`skipped-catalogs`）を数えます。
 - 読めないカタログ（YAML が壊れている、`groups` が無い）は、ファイル名と理由を出して残りのカタログを照らし、終了コード 1 で終わります。読めない grade の結果は、その文書だけを `unavailable` として理由とともに出し、残りを照らします。
 
@@ -463,7 +483,7 @@ npx specdojo trace touched --base origin/project/prj-0001/develop --format githu
 ```
 
 - `--staged` は index と `HEAD` を、`--base <rev>` は `<rev>` と `HEAD` の merge base と `HEAD` を比べます。どちらか 1 つを指定します。
-- 比べ方は `trace stale` の根拠のハッシュと同じです。整形だけの変更や、`symbol` の宣言に届かない変更は警告しません。ファイルを消した変更は警告します。
+- 比べ方は `trace stale` の根拠のハッシュと同じです。整形だけの変更や、`symbol` の宣言に届かない変更、`evidence.exclude` で除いた置き場の変更は警告しません。ファイルを消した変更は警告します。
 - 対象は、実行したリポジトリにある根拠だけです。宣言したリポジトリ（`<repo>:<path>`）の根拠は、そのリポジトリで実行したときに確かめます。
 - 確かめられなかったものは、名前と理由を出し、最後の行の `skipped` に数えます。読めないカタログ、メタ情報が読めない文書、根拠を解決できない文書、リポジトリが手元に無い文書が当たります。まだ書かれていない文書と、メタ情報の無い文書は数えません。
 - `--format github` は GitHub Actions の注記（`::warning file=...::`）を変更したファイルごとに出します。確かめられなかったものがあれば、その件数の注記を 1 つ足します。`--json` は結果を JSON で出します。

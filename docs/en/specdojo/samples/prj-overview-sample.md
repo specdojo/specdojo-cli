@@ -8,8 +8,8 @@ specdojo:
   supersedes: []
   translated_from:
     locale: ja
-    source_hash: 422a26c9a7766e087f77809ea24aeb08f69e5c9aae321fb6e4825e100bbc3ff1
-    date: "2026-12-23"
+    source_hash: 714518bae6cc763b809b195f807f52d91d352d94af8fb963ac9f51058e20e99a
+    date: "2026-12-25"
 ---
 
 # Project Overview: Kinuya Candy Shop Sales Management System
@@ -115,6 +115,6 @@ A delay in the initial release because a tablet is not secured, the impossibilit
 Responsibility for decisions, the publication policy, and the selection policy are as follows.
 
 - The shop representative makes the final business decisions, and the system is positioned to support recording and checking. The system does not automatically decide purchasing quantities or the handling of sales on credit.
-- The names and outstanding credit balances of customers are kept only in the records inside the shop, and are not included in shared documents (including this document). Contact information of customers is not managed.
+- The names and outstanding credit balances of customers are kept only in the sales management system and the records inside the shop, and are not taken outside. They are not included in shared documents (including this document). Contact information of customers is not managed.
 - For requests that do not fall within the range of the initial release, only a record is kept, and after the short-term indicators are assessed, whether to adopt them is decided by whether they would interfere with continued recording.
 - The policy for offline operation is _UNDECIDED_: it is decided in the plan for the initial release.

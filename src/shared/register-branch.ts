@@ -12,8 +12,20 @@ import {
   type SyncWaitOptions,
 } from "./cross-process-lock.js";
 import { CommitRolledBackError } from "./commit-rollback.js";
-import { gitOutput, gitResult, repoRelative, worktreeStatusPaths } from "./git.js";
 import {
+  formatGitResultFailure,
+  gitOutput,
+  gitResult,
+  repoRelative,
+  worktreeStatusPaths,
+} from "./git.js";
+import {
+  syncRemoteGitOutput,
+  syncRemoteGitResult,
+  type SyncRemoteGitResult,
+} from "./git-network.js";
+import {
+  DEFAULT_SYNC_FETCH_TIMEOUT_SECONDS,
   getProjectExecutionPath,
   getProjectRegisterPath,
   getProjectSchedulePath,
@@ -38,6 +50,8 @@ export type RegisterBranchTarget = {
   registerPath: string;
   eventsPath: string;
   scope: string[];
+  /** Limit of one Git command that communicates with the remote (PJR-APTB, PJR-9S0T). */
+  fetchTimeoutSeconds: number;
 };
 
 /**
@@ -90,7 +104,8 @@ export function resolveSyncBranchTargets(
     repoRoot,
     resolve(repoRoot, getProjectExecutionPath(project), "exec", "events"),
   );
-  const base = { repoRoot, projectId, remote, registerPath, eventsPath };
+  const fetchTimeoutSeconds = sync.fetch_timeout_seconds ?? DEFAULT_SYNC_FETCH_TIMEOUT_SECONDS;
+  const base = { repoRoot, projectId, remote, registerPath, eventsPath, fetchTimeoutSeconds };
   const routineScope = routineRecordScope(repoRoot, getProjectExecutionPath(project));
   const targets = SYNC_BRANCH_KINDS.map((kind): RegisterBranchTarget => {
     const configured = validatedBranch(
@@ -229,8 +244,8 @@ function branchStoragePaths(target: RegisterBranchTarget): {
   const storage = join(commonDir, "specdojo", branchPath);
   // Each branch has its own lock, so a register write no longer waits for the exec-events writes
   // of a run's integration (PJR-8AT2). The repository-wide lock is kept only for the short steps
-  // that share the main worktree's metadata across branches and projects: the fetch into its
-  // FETCH_HEAD, branch creation and `git worktree add`.
+  // that share the main worktree's metadata across branches and projects: the fetch into
+  // FETCH_REF, branch creation and `git worktree add`.
   // The locks stay in the common directory even when the worktree moves (PJR-P05C), so every
   // process of the repository shares them whatever local config it reads.
   return {
@@ -457,8 +472,8 @@ function assertOutgoingCommits(
 
 /**
  * Runs `operation` under the repository-wide lock without taking any branch lock. Develop's intake
- * fetches each sync branch into the main worktree's FETCH_HEAD, the same file the branch writers
- * fetch into, so it holds this lock only for that fetch.
+ * fetches each sync branch into the same ref as the branch writers, so it holds this lock only for
+ * that fetch.
  */
 export function withSyncRepositoryLockSync<T>(target: RegisterBranchTarget, operation: () => T): T {
   const acquired = acquirePoolSlotSync(
@@ -480,18 +495,88 @@ export function withSyncRepositoryLockSync<T>(target: RegisterBranchTarget, oper
   }
 }
 
+// Read instead of FETCH_HEAD, which a fetch outside the lock (an editor's auto fetch) overwrites.
+const FETCH_REF = "refs/specdojo/register-intake";
+
+/**
+ * Fetches `branch` of the sync remote and returns its head; no branch or file changes. The caller
+ * holds the repository-wide lock, because every such fetch goes through the same ref.
+ */
+export function fetchRemoteBranch(target: RegisterBranchTarget, branch: string): string {
+  // Fetch the exact ref even if a single-branch clone has a narrower fetch refspec.
+  const refspec = `+refs/heads/${branch}:${FETCH_REF}`;
+  syncRemoteGitOutput(target, ["fetch", "--", target.remote, refspec]);
+  const head = gitOutput(target.repoRoot, ["rev-parse", "--verify", FETCH_REF]).trim();
+  gitResult(target.repoRoot, ["update-ref", "-d", FETCH_REF]);
+  return head;
+}
+
+/**
+ * The remote head the branch's worktree last saw, private to that worktree. Unlike FETCH_HEAD, a
+ * fetch that is stopped or fails halfway leaves it as it was, so unpublished commits are still
+ * told apart from published ones.
+ */
+export const SYNC_REMOTE_HEAD_REF = "refs/worktree/specdojo-remote-head";
+
+/** Fetches the sync branch in its own worktree, under the branch lock only. */
+export function fetchSyncWorktree(target: RegisterBranchTarget, worktree: string): string {
+  const refspec = `+refs/heads/${target.branch}:${SYNC_REMOTE_HEAD_REF}`;
+  syncRemoteGitOutput({ ...target, repoRoot: worktree }, ["fetch", "--", target.remote, refspec]);
+  return gitOutput(worktree, ["rev-parse", "--verify", SYNC_REMOTE_HEAD_REF]).trim();
+}
+
+/** Pushes HEAD of `worktree` to the sync branch, without force. */
+export function pushSyncWorktree(
+  target: RegisterBranchTarget,
+  worktree: string,
+): SyncRemoteGitResult {
+  return syncRemoteGitResult({ ...target, repoRoot: worktree }, [
+    "push",
+    "--porcelain",
+    "--",
+    target.remote,
+    `HEAD:refs/heads/${target.branch}`,
+  ]);
+}
+
+/**
+ * The local half of `git pull --rebase`, for a head that is already fetched. It is kept apart from
+ * the fetch so that the time limit never stops a rebase halfway.
+ */
+export function rebaseOntoRemoteHead(
+  target: RegisterBranchTarget,
+  worktree: string,
+  remoteHead: string,
+): ReturnType<typeof gitResult> {
+  if (gitResult(worktree, ["merge-base", "--is-ancestor", "HEAD", remoteHead]).status === 0) {
+    return gitResult(worktree, ["merge", "--ff-only", "--quiet", remoteHead]);
+  }
+  // Like pull, leave out commits that the remote-tracking ref had before and no longer has.
+  const tracking = `refs/remotes/${target.remote}/${target.branch}`;
+  const tracked = gitResult(worktree, ["rev-parse", "--verify", "--quiet", tracking]);
+  const upstream =
+    String(tracked.stdout ?? "").trim() === remoteHead ? ["--fork-point", tracking] : [remoteHead];
+  return gitResult(worktree, ["rebase", "--no-autostash", ...upstream]);
+}
+
+function assertRebased(result: ReturnType<typeof gitResult>): void {
+  if (result.status !== 0) throw new Error(formatGitResultFailure(["rebase"], result));
+}
+
+/** Fetches the sync branch in its worktree and rebases the local commits onto it. */
+export function pullSyncWorktree(target: RegisterBranchTarget, worktree: string): void {
+  assertRebased(rebaseOntoRemoteHead(target, worktree, fetchSyncWorktree(target, worktree)));
+}
+
 /**
  * The steps that touch the main worktree's metadata, run under the repository-wide lock. Two
- * branches fetched from the same main worktree at once would overwrite each other's FETCH_HEAD.
+ * branches fetched from the same main worktree at once would overwrite each other's FETCH_REF.
  */
 function prepareRepositoryMetadata(
   target: RegisterBranchTarget,
   fallback: string,
 ): { worktree: string; remoteHead: string } {
-  // Fetch the exact ref even if a single-branch clone has a narrower fetch refspec.
-  gitOutput(target.repoRoot, ["fetch", "--", target.remote, `refs/heads/${target.branch}`]);
-  // FETCH_HEAD is per worktree. Carry the fetched object to a newly created worktree explicitly.
-  const remoteHead = gitOutput(target.repoRoot, ["rev-parse", "FETCH_HEAD"]).trim();
+  const remoteHead = fetchRemoteBranch(target, target.branch);
   if (
     gitResult(target.repoRoot, ["show-ref", "--verify", "--quiet", `refs/heads/${target.branch}`])
       .status !== 0
@@ -512,11 +597,12 @@ function prepareWorktree(
   worktree: string,
   remoteHead: string,
 ): string {
+  gitOutput(worktree, ["update-ref", SYNC_REMOTE_HEAD_REF, remoteHead]);
   assertClean(worktree);
   assertRecovered(worktree, remoteHead);
   // Never rebase unrelated, locally accumulated product commits onto the register branch.
   assertOutgoingCommits(target, worktree, remoteHead);
-  gitOutput(worktree, ["pull", "--rebase", "--no-autostash", "--", target.remote, target.branch]);
+  assertRebased(rebaseOntoRemoteHead(target, worktree, remoteHead));
   return worktree;
 }
 
@@ -539,23 +625,17 @@ export function pushRegisterBranch(
 ): void {
   for (let attempt = 0; attempt < 3; attempt++) {
     assertClean(worktree);
-    assertOutgoingCommits(target, worktree, "FETCH_HEAD");
-    const result = gitResult(worktree, [
-      "push",
-      "--porcelain",
-      "--",
-      target.remote,
-      `HEAD:refs/heads/${target.branch}`,
-    ]);
+    assertOutgoingCommits(target, worktree, SYNC_REMOTE_HEAD_REF);
+    const result = pushSyncWorktree(target, worktree);
     if (result.status === 0) return;
-    const output = `${result.stdout ?? ""}\n${result.stderr ?? ""}`;
+    const output = `${result.stdout}\n${result.stderr}`;
     if (!isPushRaceRejection(output)) {
       throw new Error(`Register push failed: ${output.trim()}`);
     }
     if (attempt === 2)
       throw new Error(`Register push still rejected after retries: ${output.trim()}`);
     assertClean(worktree);
-    gitOutput(worktree, ["pull", "--rebase", "--no-autostash", "--", target.remote, target.branch]);
+    pullSyncWorktree(target, worktree);
     afterRebase?.();
   }
 }
@@ -578,7 +658,8 @@ function recoveryError(target: RegisterBranchTarget, worktree: string, error: un
     if (error instanceof CommitRolledBackError && dirty.length === 0) return error;
     if (
       dirty.length ||
-      gitResult(worktree, ["merge-base", "--is-ancestor", "HEAD", "FETCH_HEAD"]).status === 1
+      gitResult(worktree, ["merge-base", "--is-ancestor", "HEAD", SYNC_REMOTE_HEAD_REF]).status ===
+        1
     ) {
       hasLocalBookkeeping = true;
       writeFileSync(

@@ -16,7 +16,7 @@ SpecDojo のリファレンス文書を、一貫して検索・参照できる�
 
 ## 1. 目的と適用範囲
 
-本標準は `docs/ja/specdojo/references/` 配下の `*-reference.md` に適用します。
+本標準は `docs/ja/specdojo/references/` 配下の `*-reference.md` と、1 つのリファレンスを分けた分割版（`*-reference-<区分>.md`）に適用します。分割版にも、導入ブロックを含む本標準の規定をすべて適用します。
 
 リファレンスは、成果物、コマンド、設定項目などを一覧・比較・確認するための文書です。読者が特定の項目を素早く引けることを目的とし、背景から順に理解させる guide や、遵守事項を定める standard とは役割を分けます。
 
@@ -43,6 +43,7 @@ specdojo:
 
 - `type` は必ず `reference` とする。
 - ファイル名は原則としてlocal-idと一致させ、完全IDは `specdojo:*`、local-idは `*-reference` で終える。
+- 分割版のlocal-idは `<親のlocal-id>-<区分>`（例: `command-reference-grade`）とし、`part_of` に親の完全IDを書く。
 - 置換前の文書がある場合は、`supersedes` に旧IDを記録する。
 
 ## 4. 導入ブロック

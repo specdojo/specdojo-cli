@@ -11,8 +11,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createRegisterChangesMonitor } from "../../../src/orchestrator/attach.js";
-import { createRegisterFetcher, fetchEnvironment } from "../../../src/orchestrator/attach-fetch.js";
+import { createRegisterFetcher } from "../../../src/orchestrator/attach-fetch.js";
 import type { RegisterRequestsResult } from "../../../src/register/requests.js";
+import { nonInteractiveGitEnvironment as fetchEnvironment } from "../../../src/shared/git-network.js";
 import {
   inRegisterBranch,
   resolveRegisterBranchTarget,

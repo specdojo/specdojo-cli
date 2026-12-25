@@ -13,8 +13,8 @@ specdojo:
   supersedes: []
   translated_from:
     locale: ja
-    source_hash: 73629f7f4ebb76b4f372fd790f5e8a1646c2975c6a3937e01909c295981ca6b1
-    date: "2026-12-23"
+    source_hash: b1670c5376b18d759c9d0c3506d784caf5a035c12671991cf1cf83176e981e8d
+    date: "2026-12-25"
 ---
 
 # Assumptions, Constraints, and Dependencies Rulebook
@@ -26,7 +26,7 @@ This rulebook organizes the conditions that must hold for the project, the limit
 - Describe the impact, checking method, trigger, owner, and response for each item.
 - Separate assumptions as “conditions placed as holding”, constraints as “limits to observe”, and dependencies as “conditions received from others, external services, preceding deliverables, and so on”.
 - Do not register again what is out of scope, boundaries, or responsibilities already decided in a higher-level document, or matters that already have continuing monitoring and a place to record; delegate them to the authoritative source at the beginning of the section concerned. A condition that has only a conclusion and no monitoring mechanism may be registered by showing the document and section it is expanded from and adding the checking method, trigger, owner, and response. Check that the condition actually exists in what you delegate to.
-- The document does not replace the details of planning, design, or implementation, or the risk register. Delegate the necessary details to their respective deliverables.
+- The document does not replace the details of planning, design, or implementation, or the `risk` items in the project register. Delegate the necessary details to their respective deliverables.
 - **Common operation**: Follow the member definitions of the adopting project for role assignment, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for promotion of `status` and approval, revision and retirement, and carrying over unresolved matters to the register. Handle the formatting and lint of documents in the validation of the repository, and do not include them in the acceptance check of the business.
 
 ## 2. Position in the documentation
@@ -113,7 +113,7 @@ Recommended table:
 - In “Condition for receipt and for holding”, describe both the state judged as holding, and who checks which evidence and when. Show a deadline or a decision event, and when the verification procedure is in another document, refer to that authoritative source.
 - When the creation or acceptance of a deliverable is a dependency, make it possible to refer to the target deliverable ID, the applicable acceptance criteria and quality gate, and the authoritative source of the evidence. Do not make a document a dependency only because you read it as the basis for this document.
 - Mark a dependency that is waiting for a decision with `_UNDECIDED_`, and show the open question, the impact if it does not hold, and the interim handling.
-- For a dependency that includes more than one decision, separate the part decided in the decision log from the undecided part. Do not treat the whole dependency as holding on the basis of a partial decision.
+- For a dependency that includes more than one decision, separate the part decided in a `decision` item in the project register from the undecided part. Do not treat the whole dependency as holding on the basis of a partial decision.
 
 Good example: Make the shop device what the project depends on, and write “The operation check before opening confirms that the user representatives can record during business hours.” Bad example: Write only “There is a device” or “Approved”, and do not show the evidence for checking the availability or what was approved.
 

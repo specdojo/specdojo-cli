@@ -52,7 +52,7 @@ SpecDojo は自律実行を前提とします。次の 2 つが作業端末の�
 
 ### 2.1. Dev Container を生成する（任意）
 
-導入前の前提は、ホストで `npx specdojo doctor --devcontainer` を実行して確かめます。Dev Container CLI の不足は警告として出ますが、コンテナを端末から起動する本書の構成では必要です。tmux はコンテナの中で使うため、ホストへの導入は要りません。詳細は [[specdojo:command-reference-setup|CLIコマンドリファレンス（導入と設定）]] の `doctor` を参照してください。
+Docker や Dev Container CLI の入れ方は [[specdojo:environment-setup-guide|環境の準備ガイド]] の「Dev Container」を参照してください。導入前の前提は、ホストで `npx specdojo doctor --devcontainer` を実行して確かめます。Dev Container CLI の不足は警告として出ますが、コンテナを端末から起動する本書の構成では必要です。tmux はコンテナの中で使うため、ホストへの導入は要りません。詳細は [[specdojo:command-reference-setup|CLIコマンドリファレンス（導入と設定）]] の `doctor` を参照してください。
 
 #### 2.1.1. preset と provider を選ぶ
 

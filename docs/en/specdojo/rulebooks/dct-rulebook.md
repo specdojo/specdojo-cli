@@ -8,8 +8,8 @@ specdojo:
   sample: specdojo:dct-sample
   translated_from:
     locale: ja
-    source_hash: 2aaf87df89892792e5df92648b7905ebf770923bbeaf9b332a0ef79a7bcd5318
-    date: "2026-12-24"
+    source_hash: 3ed3b46d50416a3db51b371406eac88e17cfcebbff99ce121c85694cd12ca507
+    date: "2026-12-25"
 ---
 
 # Deliverable Catalog (by Domain) Rulebook
@@ -60,16 +60,16 @@ Each catalog is referred to from the index in `dct-index`, and the deliverable i
 
 The [[specdojo:document-metadata-standard|Document Metadata Standard]] is the authoritative source for the types and allowed values of the common fields (such as `id` and `status`), and for which fields are required. Because the deliverable is YAML, write the metadata as top-level keys at the beginning of the file (e.g. `id`: `prj-0001:dct-project-definition`).
 
-| Field        | Value                                               | Required        | Description                                       |
-| ------------ | --------------------------------------------------- | --------------- | ------------------------------------------------- |
-| `type`       | `project` / `template`                              | Yes             | Type of the catalog                               |
-| `title`      | Document name                                       | Yes             | Becomes the heading of the display page           |
-| `rulebook`   | `specdojo:dct-rulebook`                             | Yes             | Declares the ID of this rulebook                  |
-| `part_of`    | `id` of the parent `dct-index` (array)              | Optional        | Shows the parent index                            |
-| `supersedes` | `id` of the catalogs before the replacement (array) | Optional        | Shows the catalogs before the replacement         |
-| `project_id` | Project ID (e.g. `prj-0001`)                        | Yes (`project`) | Shows the project in which the catalog is located |
-| `domain`     | Domain identifier                                   | Yes             | Match it with the filename `dct-<domain>.yaml`    |
-| `base_path`  | Default directory of the domain                     | Optional        | Write it as an absolute path that begins with `/` |
+| Field        | Value                                               | Required        | Description                                                                 |
+| ------------ | --------------------------------------------------- | --------------- | --------------------------------------------------------------------------- |
+| `type`       | `project` / `template`                              | Yes             | Type of the catalog                                                         |
+| `title`      | Document name                                       | Yes             | Becomes the heading of the display page                                     |
+| `rulebook`   | `specdojo:dct-rulebook`                             | Yes             | Declares the ID of this rulebook                                            |
+| `part_of`    | `id` of the parent `dct-index` (array)              | Optional        | Shows the parent index                                                      |
+| `supersedes` | `id` of the catalogs before the replacement (array) | Optional        | Shows the catalogs before the replacement                                   |
+| `project_id` | Project ID (e.g. `prj-0001`)                        | Yes (`project`) | Shows the project in which the catalog is located                           |
+| `domain`     | Domain identifier                                   | Yes             | Match it with the filename `dct-<domain>.yaml`                              |
+| `base_path`  | Default directory of the domain                     | Optional        | Write it as an absolute path that begins with `/`, or in the `<repo>:` form |
 
 ## 5. Content requirements
 
@@ -81,13 +81,13 @@ The root consists of the keys in “Recommended frontmatter” and `groups` (req
 
 Each group corresponds to a section of the Markdown catalog. A leaf group has `deliverables`, and a parent group has child `groups`; a group must not have both at the same time (the schema cannot detect this, so review it in “Checks after editing”).
 
-| Field          | Required    | Content                                                                   |
-| -------------- | ----------- | ------------------------------------------------------------------------- |
-| `name`         | Optional    | Section title (e.g. `Management plan`)                                    |
-| `base_path`    | Optional    | Directory in which the group is located                                   |
-| `note`         | Optional    | Additional information on the group (e.g. `Not broken down into the WBS`) |
-| `groups`       | Conditional | Array of child groups (parent group)                                      |
-| `deliverables` | Conditional | Array of deliverable entries (leaf group)                                 |
+| Field          | Required    | Content                                                                      |
+| -------------- | ----------- | ---------------------------------------------------------------------------- |
+| `name`         | Optional    | Section title (e.g. `Management plan`)                                       |
+| `base_path`    | Optional    | Directory in which the group is located (the `<repo>:` form is also allowed) |
+| `note`         | Optional    | Additional information on the group (e.g. `Not broken down into the WBS`)    |
+| `groups`       | Conditional | Array of child groups (parent group)                                         |
+| `deliverables` | Conditional | Array of deliverable entries (leaf group)                                    |
 
 ### 5.3. `deliverables[]` (deliverable entries)
 
@@ -100,7 +100,7 @@ Each group corresponds to a section of the Markdown catalog. A leaf group has `d
 | `depends_on`          | Optional     | Array of the `local_id` of the deliverables it directly depends on. `[]` if there are none                                                                                |
 | `overview`            | Yes          | Describes the purpose of the deliverable in one sentence                                                                                                                  |
 | `brief`               | Optional     | Premises passed continuously from outside the deliverable (such as the technology stack and constraints)                                                                  |
-| `path`                | Yes (`work`) | File path of the deliverable                                                                                                                                              |
+| `path`                | Yes (`work`) | File path of the deliverable (the `<repo>:` form is also allowed)                                                                                                         |
 | `rulebook`            | Optional     | Full ID of the rulebook; `undecided` if not decided, and `not-needed` if not needed                                                                                       |
 | `evidence_refs`       | Optional     | Non-deliverable evidence to read in `retrofit`                                                                                                                            |
 | `done_criteria`       | Yes (`work`) | Array of done criteria                                                                                                                                                    |
@@ -108,12 +108,12 @@ Each group corresponds to a section of the Markdown catalog. A leaf group has `d
 
 ### 5.4. `evidence_refs[]` (non-deliverable evidence)
 
-| Field     | Required | Content                                                                 |
-| --------- | -------- | ----------------------------------------------------------------------- |
-| `kind`    | Yes      | Type of evidence. Only `implementation` at present                      |
-| `path`    | Yes      | File or limited directory, relative to the repository root              |
-| `symbol`  | Optional | Narrows the range with a declaration in a TypeScript or JavaScript file |
-| `purpose` | Yes      | Current behavior and constraints to check from this reference           |
+| Field     | Required | Content                                                                                         |
+| --------- | -------- | ----------------------------------------------------------------------------------------------- |
+| `kind`    | Yes      | Type of evidence. Only `implementation` at present                                              |
+| `path`    | Yes      | File or limited directory, relative to the repository root (the `<repo>:` form is also allowed) |
+| `symbol`  | Optional | Narrows the range with a declaration in a TypeScript or JavaScript file                         |
+| `purpose` | Yes      | Current behavior and constraints to check from this reference                                   |
 
 ### 5.5. `done_criteria[]` (done criteria)
 
@@ -163,7 +163,7 @@ Distinguish planning deliverables by their life cycle, not by how they are gener
 ### 6.5. `evidence_refs`
 
 - This is input to the investigation, expanded as “Implementation evidence” in the edit / review plan of `approach: retrofit`. Do not use it for the basis or execution order between deliverables, as `depends_on` does, or for references to document IDs, as `based_on` does.
-- Make `path` a path relative to the repository root without a leading slash. `catalog validate` verifies that it exists and that there are no duplicates within the same deliverable.
+- Make `path` a path relative to the repository root without a leading slash. For a file in another repository, write `<repo>:` followed by the path relative to its root (e.g. `cli:src/index.ts`). `catalog validate` verifies that it exists and that there are no duplicates within the same deliverable.
 - Limit `path` to a unit of responsibility, and do not specify a broad range such as `src`, `tools`, `docs`, or the repository root. Refer to the file that contains the main body of the status transitions, assessments, or validation, and if the entry point only re-exports, trace where it forwards to (`catalog validate` warns about files that only re-export).
 - If only part of a large file is the basis, narrow it with `symbol`. What can be written is the name of a top-level function, class, interface, type, enum, variable, or export (`default` for the default export), and a member of a class or interface (`Class.member`). You may list the same file with different `symbol` values. `catalog validate` reports the following as errors: a `symbol` without a declaration, a `symbol` that is only forwarded (re-exported), and a `symbol` for a directory or for a file other than TypeScript or JavaScript. For files of other types, the whole file is the basis.
 - `evidence_refs` is also the unit of the record of the version against which the document was compared (baseline) and of the comparison by `trace stale`. The broader the basis, the more the document appears in the list because of changes unrelated to it. Refer to “trace” in the [[specdojo:command-reference-deliverables|CLI Command Reference (Deliverables and Planning)]] for how to use it.
@@ -172,9 +172,9 @@ Distinguish planning deliverables by their life cycle, not by how they are gener
 
 ### 6.6. Resolving `base_path` and `path`
 
-- A path that begins with `/` is resolved as an absolute path from the repository root, and a path that does not begin with `/` is resolved as a relative path joined to the resolved `base_path` of the nearest ancestor (group or domain).
-- Write `base_path` of a domain as an absolute path (beginning with `/`). The schema requires the leading `/`.
-- The canonical form of the resolved result is a path relative to the repository root, without a leading slash and with POSIX separators; do not leave a leading `/` in the notation downstream, such as in the dct views, exec plans, and doc-index.
+- A path that begins with `/` is resolved as an absolute path from the root of the project repository, a path that begins with `<repo>:` is resolved from the root of the repository with that name, and any other path is resolved as a relative path joined to the resolved `base_path` of the nearest ancestor (group or domain). Make `<repo>` a name declared in `projects.<project-id>.repos` in the settings.
+- Write `base_path` of a domain in the form that begins with `/` or in the `<repo>:` form. The schema requires one of the two.
+- The canonical form of the resolved result is a path relative to the repository root, without a leading slash and with POSIX separators (`<repo>:` is kept); do not leave a leading `/` in the notation downstream, such as in the dct views, exec plans, and doc-index.
 
 ### 6.7. `done_criteria`
 

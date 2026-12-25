@@ -14,6 +14,8 @@ oMLX は Apple Silicon 向けの MLX 推論サーバで、1 つのモデルを c
 
 SpecDojo のローカル LLM の基盤は Ollama（[[tsd-ollama]]）であり、oMLX は試行のためだけに構成を残す。2026-10-18 の決定（[[prj-0001:pjr-0zas-local-llm-consolidation]]）で、oMLX のモデルを使う member は名簿で無効にした。本書は、試行を再現するとき、または再び評価するときに使う。
 
+採用技術の一覧と、利用条件（ライセンス）の扱いは [[tsd-index|SpecDojo 技術スタック定義]] を正とする。テスト・CI/CD は本書の対象外とする。
+
 ## 1. oMLX実行環境
 
 oMLX は Mac ホスト側で実行し、opencode は devcontainer 内で実行する。本書は次の環境を対象とする。

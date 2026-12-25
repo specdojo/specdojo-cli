@@ -72,9 +72,64 @@ export const RELEASE_PACKAGES = [
 const SEMVER_PATTERN = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 const ANSI_ESCAPE_PATTERN = /\u001b\[[0-9;]*[A-Za-z]/g;
 
-export function formatUsage() {
+/** --phase に指定できる値。省略時は続けて最後まで進む。 */
+export const RELEASE_PHASES = ["merge", "publish"];
+
+/** 実行する段の説明。phases は、その段を含む --phase の値。 */
+const RELEASE_STEPS = [
+  {
+    phases: ["merge", "publish"],
+    lines: [
+      "  1. package.json の版・統合ブランチ（develop または project/<id>/develop）・clean 状態の確認",
+    ],
+  },
+  {
+    phases: ["merge"],
+    lines: ["  2. main への PR 作成（既存の open / merged PR があれば再利用）"],
+  },
+  {
+    phases: ["merge"],
+    lines: [
+      "  3. gh pr view --json statusCheckRollup で CI 完了を待機（CodeQL 等の止めない扱いの確認は除外）",
+    ],
+  },
+  {
+    phases: ["merge"],
+    lines: ["  4. merge commit での PR マージ（gh pr merge --merge）"],
+  },
+  {
+    phases: ["merge", "publish"],
+    lines: [
+      "  5. main の merge commit の検査の完了を待機（止めない扱いの確認は PR と同じ）",
+      "     失敗・取り消しがあるとき、検査が 1 件も見つからないときは、タグを打たずに止まる",
+    ],
+  },
+  {
+    phases: ["publish"],
+    lines: ["  6. main の merge commit への軽量タグ作成と push（版を上げた package のみ）"],
+  },
+  {
+    phases: ["publish"],
+    lines: ["  7. 公開 workflow の完了待機とログからの stage-id 抽出・表示"],
+  },
+  {
+    phases: ["publish"],
+    lines: [
+      "  8. npm の承認の起動と、latest が新しい版になるまでの待機",
+      "     @specdojo/update が対象なら先に承認し、latest に反映されてからほかの package を承認する。",
+      "     npm の自動の確認が終わっていない package は後回しにし、3 分おきに 5 回まで承認をやり直す。",
+      "     端末でない、stage-id が取れない、ほかの理由で承認に失敗した場合は、承認コマンドを表示して反映を待つ",
+    ],
+  },
+  {
+    phases: ["publish"],
+    lines: ["  9. npm provenance と GitHub Pages deploy の結果を検証"],
+  },
+];
+
+export function formatUsage(phase = null) {
   return [
-    "使い方: node tools/release/publish.mjs --version <版> [--body <PR本文ファイル>] [--develop-branch <ブランチ>] [--yes] [--dry-run] [--help]",
+    "使い方: node tools/release/publish.mjs --version <版> [--phase <merge|publish>] [--body <PR本文ファイル>] [--develop-branch <ブランチ>] [--yes] [--dry-run] [--help]",
     "",
     "specdojo のリリースの PR 作成から公開後の確認までを順に進めます。",
     "npm の公開承認（npm stage approve）も同じ端末で起動します。利用者は npm の login と 2FA の操作だけを行います。",
@@ -82,6 +137,9 @@ export function formatUsage() {
     "",
     "オプション:",
     "  --version <版>    公開する specdojo の版（例: 0.14.0。先頭の v は省略可）",
+    "  --phase <段>      merge: PR の作成から main への取り込みと main の検査の確認まで（タグは打たない）",
+    "                    publish: 取り込み済みの版のタグの push から公開後の確認まで（--body は不要）",
+    "                    省略時は続けて最後まで進む",
     "  --body <ファイル> PR の本文を読み込む Markdown ファイル（PR 新規作成時に必須）",
     "  --develop-branch <ブランチ>",
     "                    PR の head にする統合ブランチ。省略時は現在のブランチが develop か",
@@ -90,19 +148,21 @@ export function formatUsage() {
     "  --dry-run         GitHub・npm 等の状態を読み取り、実行予定を表示する（変更しない）",
     "  --help, -h        このヘルプを表示する",
     "",
-    "実行する段:",
-    "  1. package.json の版・統合ブランチ（develop または project/<id>/develop）・clean 状態の確認",
-    "  2. main への PR 作成（既存の open / merged PR があれば再利用）",
-    "  3. gh pr view --json statusCheckRollup で CI 完了を待機（CodeQL 等の止めない扱いの確認は除外）",
-    "  4. merge commit での PR マージ（gh pr merge --merge）",
-    "  5. main の merge commit への軽量タグ作成と push（版を上げた package のみ）",
-    "  6. 公開 workflow の完了待機とログからの stage-id 抽出・表示",
-    "  7. npm の承認の起動と、latest が新しい版になるまでの待機",
-    "     @specdojo/update が対象なら先に承認し、latest に反映されてからほかの package を承認する。",
-    "     npm の自動の確認が終わっていない package は後回しにし、3 分おきに 5 回まで承認をやり直す。",
-    "     端末でない、stage-id が取れない、ほかの理由で承認に失敗した場合は、承認コマンドを表示して反映を待つ",
-    "  8. npm provenance と GitHub Pages deploy の結果を検証",
+    phase ? `実行する段（--phase ${phase}）:` : "実行する段:",
+    ...RELEASE_STEPS.filter((step) => !phase || step.phases.includes(phase)).flatMap(
+      (step) => step.lines,
+    ),
   ].join("\n");
+}
+
+function parsePhase(raw) {
+  const value = String(raw ?? "").trim();
+  if (!RELEASE_PHASES.includes(value)) {
+    throw new Error(
+      `--phase の値が不正です: "${value}"（使える値: ${RELEASE_PHASES.join("、")}）。省略すると最後まで進みます。`,
+    );
+  }
+  return value;
 }
 
 export function normalizeVersion(raw) {
@@ -117,6 +177,7 @@ export function normalizeVersion(raw) {
 export function parseArgs(argv) {
   const options = {
     version: null,
+    phase: null,
     body: null,
     developBranch: null,
     yes: false,
@@ -141,6 +202,11 @@ export function parseArgs(argv) {
       i += 1;
     } else if (arg.startsWith("--version=")) {
       options.version = normalizeVersion(arg.slice("--version=".length));
+    } else if (arg === "--phase") {
+      options.phase = parsePhase(argv[i + 1]);
+      i += 1;
+    } else if (arg.startsWith("--phase=")) {
+      options.phase = parsePhase(arg.slice("--phase=".length));
     } else if (arg === "--body") {
       const value = argv[i + 1];
       if (!value || value.startsWith("-")) {
@@ -371,6 +437,37 @@ export function checksFromStatusRollup(rollup) {
     });
   }
   return checks;
+}
+
+/**
+ * workflow の実行と、その job（`gh run view --json jobs`）を、判定に使う形にする。
+ * job がまだ無い・登録されていない段や、job の結果に出ない失敗（起動の失敗など）は、実行そのものを 1 件として
+ * 数える。job だけを見ると、後の job が登録される前に通ったとみなすためである。
+ */
+export function checksFromWorkflowRuns(runs) {
+  const isCompleted = (item) => String(item?.status ?? "").toLowerCase() === "completed";
+  return (runs ?? []).flatMap((run) => {
+    const workflowName = String(run?.workflowName ?? "");
+    const toChecks = (items) =>
+      checksFromStatusRollup(
+        items.map((item) => ({
+          __typename: "CheckRun",
+          name: item.name,
+          workflowName,
+          status: item.status,
+          conclusion: item.conclusion,
+          detailsUrl: item.url,
+        })),
+      );
+    const jobChecks = toChecks(run?.jobs ?? []);
+    const [runCheck] = toChecks([{ ...run, name: workflowName }]);
+    const explained = isCompleted(run)
+      ? jobChecks.length > 0 &&
+        (classifyCheckOutcome(runCheck) !== "failed" ||
+          jobChecks.some((check) => classifyCheckOutcome(check) === "failed"))
+      : jobChecks.some((check) => classifyCheckOutcome(check) === "pending");
+    return explained ? jobChecks : [...jobChecks, runCheck];
+  });
 }
 
 function classifyCheckOutcome(check) {
@@ -664,7 +761,32 @@ export async function runPublish(options, deps = {}) {
   const remote = deps.remote ?? DEFAULT_REMOTE;
 
   const { version, body, yes, dryRun } = options;
+  const phase = options.phase ?? null;
   const prTitle = `release: v${version}`;
+
+  /** 前半・後半のどちらかを流すコマンドを、今回の指定を引き継いで組み立てる。 */
+  const formatPhaseCommand = (targetPhase) => {
+    const args = ["tools/release/publish.mjs", "--version", version, "--phase", targetPhase];
+    if (options.developBranch) args.push("--develop-branch", options.developBranch);
+    const bodyArg =
+      targetPhase === "publish" ? "" : ` --body ${body ? formatCommand(body) : "<PR本文ファイル>"}`;
+    return `${formatCommand("node", args)}${bodyArg}`;
+  };
+
+  const warnNonBlockingChecks = (evaluation) => {
+    for (const nb of evaluation.nonBlocking) {
+      if (nb.outcome !== "passed") {
+        warn(`  [non-blocking] ${nb.workflow || nb.name}: ${nb.name} (${nb.outcome})`);
+      }
+    }
+  };
+  const formatFailedChecks = (evaluation) =>
+    evaluation.blockingFailed
+      .map(
+        (c) =>
+          `  - ${c.workflow ? `${c.workflow} / ` : ""}${c.name} (${c.state ?? c.bucket})${c.link ? ` ${c.link}` : ""}`,
+      )
+      .join("\n");
 
   const askProceed = async (stepLabel) => {
     if (yes || dryRun) return;
@@ -687,7 +809,7 @@ export async function runPublish(options, deps = {}) {
     requested: options.developBranch ?? deps.developBranch ?? null,
     projectIds: Object.keys(config?.projects ?? {}),
   });
-  log(`[1/8] 事前確認（version=${version}, branch=${developBranch}）`);
+  log(`[1/9] 事前確認（version=${version}, branch=${developBranch}）`);
   const packageVersions = readPackageVersions(cwd, readFile);
   const statusOutput = execCommand(
     "git",
@@ -725,7 +847,8 @@ export async function runPublish(options, deps = {}) {
       "--json",
       "number,url,state,title,mergeCommit,headRefOid",
     ],
-    { cwd, allowFailure: dryRun },
+    // --phase publish は取り込み済みかをこの結果で決めるため、読めないときは dry-run でも止める。
+    { cwd, allowFailure: dryRun && phase !== "publish" },
   );
   const prs =
     prListResult.status === 0 && prListResult.stdout.trim()
@@ -737,6 +860,15 @@ export async function runPublish(options, deps = {}) {
   let prUrl = mergedPr?.url ?? openPr?.url ?? null;
   let isMerged = Boolean(mergedPr);
   let mergeCommit = mergedPr?.mergeCommit?.oid ?? null;
+
+  if (phase === "publish") {
+    if (!isMerged) {
+      throw new Error(
+        `"${prTitle}" の PR はまだ ${baseBranch} に取り込まれていません。先に次のコマンドを流してください。\n  ${formatPhaseCommand("merge")}`,
+      );
+    }
+    log(`  PR #${prNumber}（${prUrl}）は取り込み済みです（mergeCommit: ${mergeCommit}）。`);
+  }
 
   const resolvedPackages = resolveReleasePackages({
     packageVersions,
@@ -754,152 +886,265 @@ export async function runPublish(options, deps = {}) {
     log(`  対象外:   ${pkg.name}@${pkg.version}（タグ: ${pkg.tag} / ${pkg.reason}）`);
   }
 
-  // --- 段 2: PR の作成（既にあれば使う） ---
-  log("[2/8] PR の作成");
-  if (isMerged) {
-    log(`  既存の PR #${prNumber}（${prUrl}）はマージ済みです（mergeCommit: ${mergeCommit}）。`);
-  } else if (openPr) {
-    log(`  既存の open PR #${prNumber}（${prUrl}）を再利用します。`);
-  } else {
-    if (!body && !dryRun) {
-      throw new Error("新規に PR を作成するには --body <PR本文ファイル> が必要です。");
-    }
-    if (body && !fileExists(path.resolve(cwd, body))) {
-      throw new Error(`PR 本文ファイルが見つかりません: ${body}`);
-    }
-    const createArgs = [
-      "pr",
-      "create",
-      "--base",
-      baseBranch,
-      "--head",
-      developBranch,
-      "--title",
-      prTitle,
-      "--body-file",
-      body ?? "<PR本文ファイル>",
-    ];
-    if (dryRun) {
-      log(`  [dry-run] ${formatCommand("gh", createArgs)}`);
+  if (phase !== "publish") {
+    // --- 段 2: PR の作成（既にあれば使う） ---
+    log("[2/9] PR の作成");
+    if (isMerged) {
+      log(`  既存の PR #${prNumber}（${prUrl}）はマージ済みです（mergeCommit: ${mergeCommit}）。`);
+    } else if (openPr) {
+      log(`  既存の open PR #${prNumber}（${prUrl}）を再利用します。`);
     } else {
-      await askProceed(`PR "${prTitle}"（${developBranch} -> ${baseBranch}）を作成しますか？`);
-      const createRes = execCommand("gh", createArgs, { cwd });
-      const createdUrl = createRes.stdout.trim().split(/\r?\n/).pop()?.trim() ?? "";
-      const viewArgs = [
+      if (!body && !dryRun) {
+        throw new Error("新規に PR を作成するには --body <PR本文ファイル> が必要です。");
+      }
+      if (body && !fileExists(path.resolve(cwd, body))) {
+        throw new Error(`PR 本文ファイルが見つかりません: ${body}`);
+      }
+      const createArgs = [
         "pr",
-        "view",
-        createdUrl || developBranch,
-        "--json",
-        "number,url,state,title",
+        "create",
+        "--base",
+        baseBranch,
+        "--head",
+        developBranch,
+        "--title",
+        prTitle,
+        "--body-file",
+        body ?? "<PR本文ファイル>",
       ];
-      const viewed = parseJsonOrThrow(execCommand("gh", viewArgs, { cwd }).stdout, "gh pr view");
-      prNumber = viewed.number;
-      prUrl = viewed.url;
-      log(`  作成しました: PR #${prNumber}（${prUrl}）`);
+      if (dryRun) {
+        log(`  [dry-run] ${formatCommand("gh", createArgs)}`);
+      } else {
+        await askProceed(`PR "${prTitle}"（${developBranch} -> ${baseBranch}）を作成しますか？`);
+        const createRes = execCommand("gh", createArgs, { cwd });
+        const createdUrl = createRes.stdout.trim().split(/\r?\n/).pop()?.trim() ?? "";
+        const viewArgs = [
+          "pr",
+          "view",
+          createdUrl || developBranch,
+          "--json",
+          "number,url,state,title",
+        ];
+        const viewed = parseJsonOrThrow(execCommand("gh", viewArgs, { cwd }).stdout, "gh pr view");
+        prNumber = viewed.number;
+        prUrl = viewed.url;
+        log(`  作成しました: PR #${prNumber}（${prUrl}）`);
+      }
     }
-  }
 
-  // --- 段 3: statusCheckRollup で CI を待機 ---
-  log("[3/8] PR の CI 確認");
-  if (isMerged) {
-    log("  PR はマージ済みのため CI 確認をスキップします。");
-  } else {
-    const prRef = prNumber ? String(prNumber) : "<PR番号>";
-    const checksArgs = ["pr", "view", prRef, "--json", "statusCheckRollup"];
-    if (dryRun) {
-      log(
-        `  [dry-run] ${formatCommand("gh", checksArgs)}（CodeQL 等の止めない扱いの確認を除いて完了まで待機）`,
-      );
+    // --- 段 3: statusCheckRollup で CI を待機 ---
+    log("[3/9] PR の CI 確認");
+    if (isMerged) {
+      log("  PR はマージ済みのため CI 確認をスキップします。");
     } else {
-      await askProceed(`PR #${prNumber} の CI 完了を待ちますか？`);
-      let checksDone = false;
-      for (let attempt = 1; attempt <= maxPollAttempts; attempt += 1) {
-        const res = execCommand("gh", checksArgs, { cwd, allowFailure: true });
-        const raw = res.stdout.trim();
-        if (!raw) {
-          if (attempt <= checksGraceAttempts) {
-            log(`  CI の登録を待機中... (${attempt}/${checksGraceAttempts})`);
+      const prRef = prNumber ? String(prNumber) : "<PR番号>";
+      const checksArgs = ["pr", "view", prRef, "--json", "statusCheckRollup"];
+      if (dryRun) {
+        log(
+          `  [dry-run] ${formatCommand("gh", checksArgs)}（CodeQL 等の止めない扱いの確認を除いて完了まで待機）`,
+        );
+      } else {
+        await askProceed(`PR #${prNumber} の CI 完了を待ちますか？`);
+        let checksDone = false;
+        for (let attempt = 1; attempt <= maxPollAttempts; attempt += 1) {
+          const res = execCommand("gh", checksArgs, { cwd, allowFailure: true });
+          const raw = res.stdout.trim();
+          if (!raw) {
+            if (attempt <= checksGraceAttempts) {
+              log(`  CI の登録を待機中... (${attempt}/${checksGraceAttempts})`);
+              await sleep(pollIntervalMs);
+              continue;
+            }
+            if (res.status !== 0) {
+              throw new Error(
+                `PR の CI の結果（gh pr view --json statusCheckRollup）の取得に失敗しました: ${res.stderr.trim()}`,
+              );
+            }
+            log("  対象チェックがありません。続行します。");
+            checksDone = true;
+            break;
+          }
+          const checks = checksFromStatusRollup(
+            parseJsonOrThrow(raw, "gh pr view --json statusCheckRollup").statusCheckRollup,
+          );
+          if (checks.length === 0 && attempt <= checksGraceAttempts) {
+            log(`  CI の開始を待機中... (${attempt}/${checksGraceAttempts})`);
             await sleep(pollIntervalMs);
             continue;
           }
-          if (res.status !== 0) {
+          const evaluation = evaluatePrChecks(checks);
+          if (evaluation.status === "pending") {
+            const names = evaluation.blockingPending.map((c) => c.name).join(", ");
+            log(`  CI 実行中（待機: ${names}）... (${attempt}/${maxPollAttempts})`);
+            await sleep(pollIntervalMs);
+            continue;
+          }
+          warnNonBlockingChecks(evaluation);
+          if (evaluation.status === "failed") {
             throw new Error(
-              `PR の CI の結果（gh pr view --json statusCheckRollup）の取得に失敗しました: ${res.stderr.trim()}`,
+              `PR #${prNumber} の必須チェックが失敗しました:\n${formatFailedChecks(evaluation)}`,
             );
           }
-          log("  対象チェックがありません。続行します。");
+          log(`  必須チェックがすべて通過しました（${evaluation.blockingPassed.length} 件）。`);
           checksDone = true;
           break;
         }
-        const checks = checksFromStatusRollup(
-          parseJsonOrThrow(raw, "gh pr view --json statusCheckRollup").statusCheckRollup,
-        );
-        if (checks.length === 0 && attempt <= checksGraceAttempts) {
-          log(`  CI の開始を待機中... (${attempt}/${checksGraceAttempts})`);
-          await sleep(pollIntervalMs);
-          continue;
-        }
-        const evaluation = evaluatePrChecks(checks);
-        if (evaluation.status === "pending") {
-          const names = evaluation.blockingPending.map((c) => c.name).join(", ");
-          log(`  CI 実行中（待機: ${names}）... (${attempt}/${maxPollAttempts})`);
-          await sleep(pollIntervalMs);
-          continue;
-        }
-        for (const nb of evaluation.nonBlocking) {
-          if (nb.outcome !== "passed") {
-            warn(`  [non-blocking] ${nb.workflow || nb.name}: ${nb.name} (${nb.outcome})`);
-          }
-        }
-        if (evaluation.status === "failed") {
-          const lines = evaluation.blockingFailed.map(
-            (c) =>
-              `  - ${c.workflow ? `${c.workflow} / ` : ""}${c.name} (${c.state ?? c.bucket})${c.link ? ` ${c.link}` : ""}`,
+        if (!checksDone) {
+          throw new Error(
+            `PR #${prNumber} の CI 待機がタイムアウトしました。同じコマンドで再開できます。`,
           );
-          throw new Error(`PR #${prNumber} の必須チェックが失敗しました:\n${lines.join("\n")}`);
         }
-        log(`  必須チェックがすべて通過しました（${evaluation.blockingPassed.length} 件）。`);
-        checksDone = true;
-        break;
       }
-      if (!checksDone) {
+    }
+
+    // --- 段 4: merge commit での merge ---
+    log("[4/9] PR のマージ（merge commit）");
+    if (isMerged) {
+      log(`  マージ済みのためスキップします（mergeCommit: ${mergeCommit}）。`);
+    } else {
+      const prRef = prNumber ? String(prNumber) : "<PR番号>";
+      const mergeArgs = ["pr", "merge", prRef, "--merge"];
+      if (dryRun) {
+        log(`  [dry-run] ${formatCommand("gh", mergeArgs)}`);
+      } else {
+        await askProceed(`PR #${prNumber} を merge commit で ${baseBranch} にマージしますか？`);
+        execCommand("gh", mergeArgs, { cwd });
+        const viewed = parseJsonOrThrow(
+          execCommand("gh", ["pr", "view", String(prNumber), "--json", "state,mergeCommit"], {
+            cwd,
+          }).stdout,
+          "gh pr view",
+        );
+        mergeCommit = viewed?.mergeCommit?.oid ?? null;
+        if (!mergeCommit) {
+          throw new Error(`PR #${prNumber} の mergeCommit SHA を取得できませんでした。`);
+        }
+        isMerged = true;
+        log(`  マージしました（mergeCommit: ${mergeCommit}）。`);
+      }
+    }
+  }
+
+  // --- 段 5: 取り込んだ commit の main の検査を待つ ---
+  log(`[5/9] ${baseBranch} の検査の確認`);
+  const packagesNeedingTag = targetPackages.filter((pkg) => pkg.tagState !== "at-merge-commit");
+  const mainRunsArgs = [
+    "run",
+    "list",
+    "--commit",
+    mergeCommit ?? "<merge-commit>",
+    "--branch",
+    baseBranch,
+    "--event",
+    "push",
+    "--json",
+    "databaseId,workflowName,status,conclusion,headBranch,headSha,url",
+    "--limit",
+    "100",
+  ];
+
+  /** 検査を読む。まだ 1 件も無いか、読み取りに失敗したときは checks を空にし、理由を error に入れる。 */
+  const readMainChecks = () => {
+    const listRes = execCommand("gh", mainRunsArgs, { cwd, allowFailure: true });
+    if (listRes.status !== 0) return { checks: [], error: listRes.stderr.trim() };
+    // タグの push や、同じ commit に進んだほかのブランチの workflow は main の検査に数えない。
+    const runs = parseJsonOrThrow(listRes.stdout, "gh run list").filter(
+      (run) => run?.headBranch === baseBranch && run?.headSha === mergeCommit,
+    );
+    const runsWithJobs = [];
+    for (const run of runs) {
+      const viewRes = execCommand("gh", ["run", "view", String(run.databaseId), "--json", "jobs"], {
+        cwd,
+        allowFailure: true,
+      });
+      if (viewRes.status !== 0) return { checks: [], error: viewRes.stderr.trim() };
+      runsWithJobs.push({ ...run, jobs: parseJsonOrThrow(viewRes.stdout, "gh run view").jobs });
+    }
+    return { checks: checksFromWorkflowRuns(runsWithJobs), error: "" };
+  };
+
+  const waitForMainChecks = async () => {
+    if (!mergeCommit) {
+      throw new Error(`PR #${prNumber} の mergeCommit SHA を取得できませんでした。`);
+    }
+    let missingCount = 0;
+    for (let attempt = 1; attempt <= maxPollAttempts; attempt += 1) {
+      const { checks, error } = readMainChecks();
+      const evaluation = evaluatePrChecks(checks);
+      if (evaluation.status === "pending") {
+        missingCount = 0;
+        const names = evaluation.blockingPending.map((c) => c.name).join(", ");
+        log(`  ${baseBranch} の検査を実行中（待機: ${names}）... (${attempt}/${maxPollAttempts})`);
+        await sleep(pollIntervalMs);
+        continue;
+      }
+      if (evaluation.status === "failed") {
+        warnNonBlockingChecks(evaluation);
         throw new Error(
-          `PR #${prNumber} の CI 待機がタイムアウトしました。同じコマンドで再開できます。`,
+          `${baseBranch} の検査が失敗または取り消しになったため、タグを打たずに止めました（commit: ${mergeCommit}）:\n${formatFailedChecks(evaluation)}\n一時的な失敗なら GitHub で検査を流し直してから、同じコマンドで再開できます。`,
         );
       }
-    }
-  }
-
-  // --- 段 4: merge commit での merge ---
-  log("[4/8] PR のマージ（merge commit）");
-  if (isMerged) {
-    log(`  マージ済みのためスキップします（mergeCommit: ${mergeCommit}）。`);
-  } else {
-    const prRef = prNumber ? String(prNumber) : "<PR番号>";
-    const mergeArgs = ["pr", "merge", prRef, "--merge"];
-    if (dryRun) {
-      log(`  [dry-run] ${formatCommand("gh", mergeArgs)}`);
-    } else {
-      await askProceed(`PR #${prNumber} を merge commit で ${baseBranch} にマージしますか？`);
-      execCommand("gh", mergeArgs, { cwd });
-      const viewed = parseJsonOrThrow(
-        execCommand("gh", ["pr", "view", String(prNumber), "--json", "state,mergeCommit"], {
-          cwd,
-        }).stdout,
-        "gh pr view",
-      );
-      mergeCommit = viewed?.mergeCommit?.oid ?? null;
-      if (!mergeCommit) {
-        throw new Error(`PR #${prNumber} の mergeCommit SHA を取得できませんでした。`);
+      // 止めない扱いの検査しか無いときも、通ったとはみなさない。
+      if (evaluation.blockingPassed.length === 0) {
+        missingCount += 1;
+        if (missingCount > checksGraceAttempts) {
+          throw new Error(
+            error
+              ? `${baseBranch} の検査の取得に失敗しました: ${error}\n同じコマンドで再開できます。`
+              : `${baseBranch} の検査が見つからないため、タグを打たずに止めました（commit: ${mergeCommit}）。GitHub の Actions を確かめてください。同じコマンドで再開できます。`,
+          );
+        }
+        log(`  ${baseBranch} の検査の登録を待機中... (${missingCount}/${checksGraceAttempts})`);
+        await sleep(pollIntervalMs);
+        continue;
       }
-      isMerged = true;
-      log(`  マージしました（mergeCommit: ${mergeCommit}）。`);
+      warnNonBlockingChecks(evaluation);
+      log(
+        `  ${baseBranch} の検査がすべて通過しました（${evaluation.blockingPassed.length} 件、commit: ${mergeCommit}）。`,
+      );
+      return;
     }
+    throw new Error(
+      `${baseBranch} の検査の待機がタイムアウトしました。同じコマンドで再開できます。`,
+    );
+  };
+
+  if (phase !== "merge" && packagesNeedingTag.length === 0) {
+    log("  対象タグはすべて push 済みのためスキップします。");
+  } else if (dryRun) {
+    log(
+      `  [dry-run] ${formatCommand("gh", mainRunsArgs)}（止めない扱いの確認を除いて完了まで待機）`,
+    );
+  } else {
+    await askProceed(`${baseBranch} の検査の完了を待ちますか？`);
+    await waitForMainChecks();
   }
 
-  // --- 段 5: main の merge commit へのタグの作成と push ---
-  log("[5/8] タグの作成と push");
-  const packagesNeedingTag = targetPackages.filter((pkg) => pkg.tagState !== "at-merge-commit");
+  if (phase === "merge") {
+    if (dryRun) {
+      log("dry-run を完了しました（変更は行っていません）。");
+    } else {
+      log(
+        `v${version} の ${baseBranch} への取り込みと検査の確認まで完了しました（この段ではタグを打ちません）。`,
+      );
+      log(`公開へ進むときは、次のコマンドを流してください。\n  ${formatPhaseCommand("publish")}`);
+    }
+    return {
+      version,
+      dryRun,
+      prNumber,
+      prUrl,
+      mergeCommit,
+      targetPackages,
+      skippedPackages,
+      stageIds: {},
+      provenance: {},
+      pagesRun: null,
+    };
+  }
+
+  // --- 段 6: main の merge commit へのタグの作成と push ---
+  log("[6/9] タグの作成と push");
   if (packagesNeedingTag.length === 0) {
     log("  対象タグはすべて origin に push 済みのためスキップします。");
   } else {
@@ -941,8 +1186,8 @@ export async function runPublish(options, deps = {}) {
     }
   }
 
-  // --- 段 6: 公開の workflow の完了待機と stage-id の表示 ---
-  log("[6/8] 公開 workflow の待機と stage-id の取得");
+  // --- 段 7: 公開の workflow の完了待機と stage-id の表示 ---
+  log("[7/9] 公開 workflow の待機と stage-id の取得");
   const npmLatestByPackage = new Map();
   for (const pkg of targetPackages) {
     npmLatestByPackage.set(pkg.name, queryNpmLatest(pkg.name, execCommand, cwd));
@@ -1041,8 +1286,8 @@ export async function runPublish(options, deps = {}) {
     }
   }
 
-  // --- 段 7: 承認を起動し、npm の latest が新しい版になるのを待つ ---
-  log("[7/8] npm 公開の承認と latest への反映の確認");
+  // --- 段 8: 承認を起動し、npm の latest が新しい版になるのを待つ ---
+  log("[8/9] npm 公開の承認と latest への反映の確認");
   const approvalGroups = groupByApprovalOrder(unpublishedPackages);
   let loginAttempted = false;
 
@@ -1185,8 +1430,8 @@ export async function runPublish(options, deps = {}) {
     }
   }
 
-  // --- 段 8: provenance と Pages の deploy の結果の確かめ ---
-  log("[8/8] provenance と GitHub Pages deploy の確認");
+  // --- 段 9: provenance と Pages の deploy の結果の確かめ ---
+  log("[9/9] provenance と GitHub Pages deploy の確認");
   const rootTag = `v${version}`;
   const provenanceByPackage = new Map();
   let pagesRun = null;
@@ -1303,7 +1548,7 @@ export async function main(argv = process.argv.slice(2), deps = {}) {
   const log = deps.log ?? ((msg) => console.log(msg));
   const options = parseArgs(argv);
   if (options.help) {
-    log(formatUsage());
+    log(formatUsage(options.phase));
     return { help: true };
   }
   return runPublish(options, deps);

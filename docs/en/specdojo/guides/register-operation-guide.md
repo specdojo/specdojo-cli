@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 8decebba0c1e15351378ceeeb9e9a2c5d2d68ab22bb1f5013fb9fb587ec86ec7
-    date: "2026-12-24"
+    source_hash: 3f3e2e5f8d173d506b93a0bccf59b4360ac00f3f61e8c9cb543965449572c494
+    date: "2026-12-25"
 ---
 
 # Register Operation Guide
@@ -319,7 +319,7 @@ specdojo register update \
 ```
 
 - Make the topic a slug of lowercase letters and digits separated by single hyphens.
-- It updates the ticket file name, the document ID in the frontmatter, and the references to the old document ID under `docs/ja` together, and regenerates the list and derived views.
+- It updates the ticket file name, the document ID in the frontmatter, and the references to the old document ID under `docs/ja` together (for the range of a project outside `docs/ja`, see the description of `base_path` in the [[specdojo:specdojo-config-reference|Configuration Reference]]), and regenerates the list and derived views.
 - When the destination file already exists, it stops without rewriting any file.
 - The event is `action: update`, and `id` in `changes` keeps the document IDs before and after the change.
 
@@ -763,6 +763,8 @@ For other failures, it shows the cause, worktree, branch, and recovery steps wit
 3. Share it with `specdojo register branch-push --project <project-id>` (also add `--sync <kind>` if it is shown). It continues the stopped rebase and runs again from `pull --rebase` to push. If conflicts remain, it shows the files and how to fix them, and stops with exit code 1. Do not run the failed `add` again instead of the push.
 
 While there are unresolved records, subsequent synchronization is stopped. After recovery, the next synchronization confirms that the worktree is clean and that the local HEAD is included in the remote, and resumes.
+
+A push stopped at the time limit (`sync.fetch_timeout_seconds`) may or may not have reached the remote. In either case, the local commits remain. If it reached the remote, the next synchronization notices this in the check above and resumes. If it did not, send it with step 3.
 
 ### 5.2. Moving the dedicated branch from `register_sync` to `sync`
 

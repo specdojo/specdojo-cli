@@ -40,7 +40,11 @@ import {
   type ProductWorktree,
 } from "./worktree.js";
 import { resolveRepoQualifiedRef } from "../shared/specdojo-config.js";
-import { suspendStagedChanges } from "./merge-staged-changes.js";
+import {
+  assertNoLeftoverStagedChanges,
+  leftoverStagedChanges,
+  suspendStagedChanges,
+} from "./merge-staged-changes.js";
 import {
   PROJECT_REPO_NAME,
   branchExists,
@@ -421,6 +425,10 @@ export function productMergeBlockers(product: ProductWorktree): RepoIntegrationB
   }
   if (productMergeState(product) !== "pending") return blockers;
 
+  const checkout = checkoutOfBranch(product.repoRoot, target);
+  const guidance = checkout && leftoverStagedChanges(checkout);
+  if (guidance) return [...blockers, block(guidance)];
+
   if (
     product.integrationStrategy === "ff" &&
     gitResult(product.repoRoot, ["merge-base", "--is-ancestor", target, product.branch]).status !==
@@ -440,7 +448,6 @@ export function productMergeBlockers(product: ProductWorktree): RepoIntegrationB
   } else if (merged.kind === "error") {
     blockers.push(block(`cannot check the merge into ${target}: ${merged.detail}`));
   }
-  const checkout = checkoutOfBranch(product.repoRoot, target);
   if (checkout) {
     if (mergeInProgress(checkout)) {
       blockers.push(block(`a merge is in progress in ${checkout}`));
@@ -484,6 +491,8 @@ export function projectMergeBlockers(params: {
   if (target === worktree.branch) {
     return [block(`merge must run from a branch other than ${worktree.branch}`)];
   }
+  const guidance = leftoverStagedChanges(repoRoot);
+  if (guidance) return [block(guidance)];
   if (mergeInProgress(repoRoot)) return [block(`a merge is in progress in ${repoRoot}`)];
 
   const blockers: RepoIntegrationBlocker[] = [];
@@ -531,6 +540,7 @@ export async function mergeProductIntoTarget(params: {
   const { product } = params;
   const checkout = checkoutOfBranch(product.repoRoot, productIntegrationTarget(product));
   if (!checkout) return mergeProductIntoTargetUnlocked(params);
+  assertNoLeftoverStagedChanges(checkout);
   const changed = mergeChangedPaths(
     product.repoRoot,
     productIntegrationTarget(product),

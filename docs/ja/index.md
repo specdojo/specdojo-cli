@@ -19,6 +19,7 @@ SpecDojo の概要と、目的に合うガイドやリファレンスへの導�
 | 目的                                     | 読む文書                                                                                  |
 | ---------------------------------------- | ----------------------------------------------------------------------------------------- |
 | SpecDojo の全体像を理解する              | [全体概要ガイド](./specdojo/guides/specdojo-overview-guide.md)                            |
+| 使う環境に必要な道具を入れる             | [環境の準備ガイド](./specdojo/guides/environment-setup-guide.md)                          |
 | CLI を初期設定し、基本フローを試す       | [Quick Start ガイド](./specdojo/guides/quick-start-guide.md)                              |
 | 設定キーと必要なコマンドを調べる         | [SpecDojo設定リファレンス](./specdojo/references/specdojo-config-reference.md)            |
 | 文書の分類、ライフサイクル、配置を決める | [ドキュメント構成ガイド](./specdojo/guides/docs-structure-guide.md)                       |

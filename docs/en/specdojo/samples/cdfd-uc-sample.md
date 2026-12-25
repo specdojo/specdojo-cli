@@ -9,8 +9,8 @@ specdojo:
   supersedes: []
   translated_from:
     locale: ja
-    source_hash: 41c4ba568f0f19317708ce1570fe0998078c76e716123eef022181df5d6177ff
-    date: "2026-12-23"
+    source_hash: 854c54a617e69f550cc4a39de50544f514a185674dfda6944701c6ca86a9f557
+    date: "2026-12-25"
 ---
 
 # Conceptual Data Flow Diagram (by Use Case): From Stockout to Replenishment
@@ -199,7 +199,7 @@ See “Legend (common to this product)” in the [[specdojo:cdfd-overview-sample
 
 ### 5.2. Returns in exceptions
 
-Purchasing returns shortages in the replenishment request to inventory, sales returns mismatches in the acceptance result or the placement on the sales floor to purchasing, and the side to which they are returned presents again the information that it filled in or decided again.
+Purchasing returns to inventory the shortages in the replenishment request and the quantity that needs reconsideration after the supplier replied that it cannot accept the order. Sales returns mismatches in the acceptance result or the placement on the sales floor to purchasing. The side to which they are returned presents again the information that it filled in or decided again. When the supplier cannot accept the order, inventory presents the replenishment request again after the shop representative approves an alternative supplier or quantity, and purchasing resumes from determining the order content.
 
 ```d2
 shape: sequence_diagram
@@ -256,8 +256,10 @@ inventory: "📦 Inventory\nP-05 to P-06" { class: process_inventory }
 purchasing: "🚚 Purchasing\nP-01 to P-02" { class: process_purchasing }
 sales: "🛒 Sales\nP-03 to P-04" { class: process_sales }
 
-purchasing -> inventory: "Missing items, candidate products, current inventory, and replenishment criteria" { class: flow_purchasing }
+purchasing -> inventory: "Missing items, candidate products, sellable quantity, and replenishment criteria" { class: flow_purchasing }
 inventory -> purchasing: "Corrected and reapproved replenishment request" { class: flow_inventory }
+purchasing -> inventory: "Order not accepted, and quantity that needs reconsideration" { class: flow_purchasing }
+inventory -> purchasing: "Replenishment request with an approved alternative supplier or quantity" { class: flow_inventory }
 sales -> purchasing: "Quantity discrepancy, acceptance result not yet finalized, and placement status" { class: flow_sales }
 purchasing -> sales: "Received quantity and acceptance result, compared and with placement checked" { class: flow_purchasing }
 ```

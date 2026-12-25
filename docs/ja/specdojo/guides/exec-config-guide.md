@@ -96,9 +96,12 @@ pipeline では `agent_pipeline.stages` を `executor`、`reporter` の順に定
 
 ## 3. エージェントの定義
 
-`.specdojo/agent-members.yaml` の member には `type: agent` と `provider`・`capabilities`・`proficiency`・`priority` を定義します。特定のモデルを表す実体には `model` と、provider が対応する場合は `effort` も定義できます。起動コマンドは通常 member には書かず、`.specdojo/exec-defaults.yaml` の `providers.<provider>.command_template` を member 属性（`{nickname}`・`{model}`・`{mode}`・`{proficiency}` と `command_params` の変数）で展開して解決します。member の `command` はテンプレートで表現できない特殊構成向けの上書きとしてのみ使います。
+`.specdojo/agent-members.yaml` の member には `type: agent` と `provider`・`capabilities`・`proficiency`・`priority` を定義します。特定のモデルを表す実体には `model` も定義します。reasoning effort は member ではなく、`exec-defaults.yaml` の `command_params`（`by_proficiency`・`by_nickname`）に `effort` として定義します。schema は member の `effort` も受け付けますが、起動コマンドの展開には使いません。起動コマンドは通常 member には書かず、`.specdojo/exec-defaults.yaml` の `providers.<provider>.command_template` を member 属性（`{nickname}`・`{model}`・`{mode}`・`{proficiency}` と `command_params` の変数）で展開して解決します。member の `command` はテンプレートで表現できない特殊構成向けの上書きとしてのみ使います。
+
+次は名簿の全体の例です。トップレベルの `version` は必須です。`mode` と `model` は、provider の `command_template` が使う場合に必要です。この例は、「ローカルLLM構成（executor / reporter とも同一 provider）」にある opencode の `command_template`（`{model}` と、`mode` から選ぶ `{agent}` を使う）で起動できます。
 
 ```yaml
+version: 1
 members:
   - nickname: edit-agent
     display_name: Edit Agent
@@ -106,6 +109,8 @@ members:
     roles: []
     type: agent
     provider: opencode
+    model: ollama-local/gemma4:31b-mlx-work-64k
+    mode: edit
     capabilities: []
     proficiency: normal
     priority: 10
@@ -116,6 +121,8 @@ members:
     roles: []
     type: agent
     provider: opencode
+    model: ollama-local/gemma4:31b-mlx-work-64k
+    mode: edit
     capabilities: [web_search]
     proficiency: expert
     priority: 10
@@ -124,6 +131,7 @@ members:
 モデルを持つ実体の `nickname` は、モデルの版を含めず、モデルの系統と役割で付けます（例: `opus-executor`・`sol-review-executor`）。版は `model` に記録します。同じモデル系統を既定でない provider から使う場合は、`copilot-opus-executor` のように provider 名を前に付けます。従来名など実体を指す名前はトップレベルの `aliases` に置き、`alias_of` で実体または別の alias を指します。
 
 ```yaml
+version: 1
 members:
   - nickname: sol-executor
     display_name: Sol Executor
@@ -132,7 +140,6 @@ members:
     type: agent
     provider: codex
     model: gpt-6.1-sol
-    effort: high
     mode: edit
     stage_role: executor
     capabilities: [web_search]
@@ -427,7 +434,16 @@ pipeline:
 - テストの基盤や設定を変えた場合（`vitest.*`・`tests/helpers/**`・`tests/setup/**`・`tests/fixtures/**`・`package.json`・`package-lock.json`・`tsconfig*.json`・`lefthook.yml`・`.specdojo/**`・`docs/specdojo/**`）。
 - `src/`・`tests/`・`tools/`・`packages/`・`scripts/` 配下でコード以外のファイル（YAML・snapshot など）を変えた場合。
 
-選んだ結果は、その検証の evidence の `test_selection` に残ります。`mode`（`related` か `full`）、`reason`（絞った・戻した理由と、どのテストにも依存されない変更したファイル）、`selected_tests`（流したテスト）、`omitted_tests`（流さなかったテスト）です。`summary` の先頭にも `related tests only (...)` または `full run (...)` を付けます。絞って `passed` になった検証も `commit_hook_skips` の `covered_by` を満たすため、統合の commit の全件の hook（`npm test` など）も流れません。
+ソースや文書のディレクトリを走査して規則を確かめるテストは、import では変更とつながりません。親 runner はテストと、テストが読み込む `tests/` 配下の補助のコードから、走査を自動で見分けます。ディレクトリを列挙する呼び出し（`readdir`・`glob`・`git ls-files` など）があり、実リポジトリ（`process.cwd()`・`import.meta` など）を起点にするテストは、コードに書かれたディレクトリ（`src`・`docs/en` など）を走査するものとみなし、その中のファイルを変えたときに一緒に流します。範囲が読み取れなければリポジトリの全体とみなします。一時ディレクトリだけを読むテストは対象にしません。変更に当たるのが走査するテストだけの場合は、関係するテストが見つからない場合と同じく全件を流します。
+
+コードの文面から判定するため、次の走査は見分けられません。テストの中に、列挙の呼び出しと走査するディレクトリのパスを直接書くと選ばれます。
+
+- 子プロセスのコマンドやツールの中だけで行う走査。
+- 読み込んだ関数が、さらに別のモジュールに任せて行う走査。
+- `require` や別名を通して呼ぶ関数の走査。
+- 範囲の一部だけをコードに書き、残りを実行時に決める走査。
+
+選んだ結果は、その検証の evidence の `test_selection` に残ります。`mode`（`related` か `full`）、`reason`（絞った・戻した理由、どのテストにも依存されない変更したファイル、走査のために加えたテストと変更に当たったディレクトリ。1,000 字を超えた分は切ります）、`selected_tests`（流したテスト）、`omitted_tests`（流さなかったテスト）です。`summary` の先頭にも `related tests only (...)` または `full run (...)` を付けます。絞って `passed` になった検証も `commit_hook_skips` の `covered_by` を満たすため、統合の commit の全件の hook（`npm test` など）も流れません。
 
 ```yaml
 pipeline:
@@ -653,31 +669,42 @@ phase_sets:
             proficiency: normal
 ```
 
-member 側は、両 stage の agent を同じ provider で定義し、`stage_role` だけを分けます。`stage_role` を持たない既存の単一 agent は従来フロー専用として残ります。
+member 側は、両 stage の agent を同じ provider と `model` で定義し、`stage_role` と `mode` を分けます。`model` は後の `command_template` の `{model}` に、`mode` は `command_params.by_mode` から `{agent}` を選ぶのに使うため、省くとコマンドを組み立てられません。reporter の `mode` は `report` にします。`stage_role` を持たない既存の単一 agent は従来フロー専用として残ります。
 
 ```yaml
+version: 1
 members:
-  - nickname: opencode-executor
-    display_name: OpenCode Executor
+  - nickname: gemma-executor
+    display_name: OpenCode Gemma Executor
     email: null
     roles: []
     type: agent
     provider: opencode
+    model: ollama-local/gemma4:31b-mlx-work-64k
     mode: edit
     stage_role: executor
+    capabilities: []
     proficiency: normal
     priority: 1
 
-  - nickname: opencode-reporter
-    display_name: OpenCode Reporter
+  - nickname: gemma-reporter
+    display_name: OpenCode Gemma Reporter
     email: null
     roles: []
     type: agent
     provider: opencode
-    mode: edit
+    model: ollama-local/gemma4:31b-mlx-work-64k
+    mode: report
     stage_role: reporter
+    capabilities: []
     proficiency: normal
     priority: 1
+
+aliases:
+  - nickname: opencode-executor
+    alias_of: gemma-executor
+  - nickname: opencode-reporter
+    alias_of: gemma-reporter
 ```
 
 同一ホストの単一モデルを両 stage が共有するため、provider に `max_concurrency: 1` を設定して直列化します（「provider ごとの設定」を参照）。
@@ -718,21 +745,27 @@ phase_sets:
             proficiency: normal
 ```
 
-executor 候補は provider をまたいで `capabilities` / `proficiency` / `priority` で選ばれます。クラウド provider 側は既存の command template をそのまま使い、member に `stage_role: executor` を足すだけです。
+executor 候補は provider をまたいで `capabilities` / `proficiency` / `priority` で選ばれます。クラウド provider 側は既存の command template をそのまま使い、member に `stage_role: executor` と、テンプレートの `{model}` に入る `model` を定義します。codex の `{effort}` は `command_params.by_proficiency` から選ばれます。`codex-expert-executor` は「エージェントの定義」と同じく、実体 `sol-executor` の別名です。
 
 ```yaml
+version: 1
 members:
-  - nickname: codex-expert-executor
-    display_name: Codex Expert Executor
+  - nickname: sol-executor
+    display_name: Codex Sol Executor
     email: null
     roles: []
     type: agent
     provider: codex
+    model: gpt-6.1-sol
     mode: edit
     stage_role: executor
-    proficiency: expert
     capabilities: [web_search]
+    proficiency: expert
     priority: 1
+
+aliases:
+  - nickname: codex-expert-executor
+    alias_of: sol-executor
 ```
 
 通常運用の固定先は phase の `agent` に保存します。緊急時だけ `--executor-by` / `--reporter-by` で差し替えます。片方だけ指定すると、もう一方は phase の by-name 指定、未指定なら要件と優先度による自動選択を使います。
@@ -858,11 +891,11 @@ agent が exec 実行時に読み込む provider 固有の設定（agent 定義�
 | copilot     | `agent-members-snippet.yaml`（agent 定義）と `exec-defaults-snippet.yaml`（`providers.copilot` の command template・rate limit 検出）の参照スニペット、`specdojo-orchestrator.md`（オーケストレーターの定義） | `.specdojo/copilot/`、`.github/agents/`               |
 | antigravity | `settings.edit.json` / `settings.orchestrator.json` / `settings.review.json` / `settings.report.json`、`orchestrator.md`、`agent-members-snippet.yaml` と `exec-defaults-snippet.yaml`                        | `.specdojo/antigravity/`                              |
 
-上の 5 つの provider には、オーケストレーターが場面ごとに読む skill も配ります。`specdojo-exec-in-session`（会話の中で登録簿の項目を実装する）、`specdojo-exec-recover`（止まった run を再開する）、`specdojo-close-check`（close の前に確かめる）、`specdojo-onboarding`（導入直後に設定を整える）、`specdojo-criteria-writing`（完了条件を書く）の 5 つです。正本 `templates/agent-skills/<name>/SKILL.md` を `.agents/skills/<name>/SKILL.md` へ置きます。Claude Code 以外の provider には、正本だけを置きます。Claude Code は `.claude/skills` だけを読むため、正本を読ませるラッパー `templates/claude/skills/<name>/SKILL.md` を `.claude/skills/<name>/SKILL.md` へ併せて置きます。どちらも、既にあるファイルは `--force` なしでは上書きしません。
+上の 5 つの provider には、オーケストレーターが場面ごとに読む skill も配ります。`specdojo-exec-in-session`（会話の中で登録簿の項目を実装する）、`specdojo-exec-recover`（止まった run を再開する）、`specdojo-close-check`（close の前に確かめる）、`specdojo-onboarding`（導入直後に設定を整える）、`specdojo-joining`（運用中の project に後から参加した人を案内する）、`specdojo-criteria-writing`（完了条件を書く）の 6 つです。正本 `templates/agent-skills/<name>/SKILL.md` を `.agents/skills/<name>/SKILL.md` へ置きます。Claude Code 以外の provider には、正本だけを置きます。Claude Code は `.claude/skills` だけを読むため、正本を読ませるラッパー `templates/claude/skills/<name>/SKILL.md` を `.claude/skills/<name>/SKILL.md` へ併せて置きます。どちらも、既にあるファイルは `--force` なしでは上書きしません。
 
 導入手順と手動設定（`.codex/config.toml` や接続先 URL の調整、Modelfile によるローカル派生タグの作成など）は各 `templates/<provider>/README.md` を参照します。
 
-`.specdojo/exec-defaults.yaml` の `providers.claude.command_template` には `--settings .specdojo/claude/settings.{mode}.json` を指定します。`--permission-mode bypassPermissions` は使いません（`.claude/settings.json` の `disableBypassPermissionsMode: "disable"` で起動自体を拒否します）。
+`.specdojo/exec-defaults.yaml` の `providers.claude.command_template` には `--settings .specdojo/claude/settings.{mode}.json` を指定します。`--permission-mode bypassPermissions` は使いません。この指定での起動自体を拒否するには、リポジトリの `.claude/settings.json` の `permissions` に `"disableBypassPermissionsMode": "disable"` を書きます。`init` と `config scaffold` は `.claude/settings.json` を配らないため、書かない限り拒否されません。
 
 Claude member の `mode` はこの `{mode}` を権限プロファイル名へ展開するためにも使います。edit executor は `edit`、review executor は `review`、reporter は `report` を指定します。reporter の適格性は task mode ではなく `stage_role: reporter` で決まり、`settings.report.json` は Edit/Write と `git add` / `git commit` を deny します。
 
@@ -1020,7 +1053,7 @@ provider によらず、exec の実行構造そのものが次の境界を提供
 
 Codex の project-local rule は役割共通であり、同じリポジトリのオーケストレーターだけを例外にできません。Codex は全 agent の `gh` 全面拒否を維持します。Claude と OpenCode はオーケストレーター専用設定を持てるため読み取りだけを許可し、pipeline executor・reporter は全 `gh` を拒否します。
 
-**copilot**（GitHub Copilot CLI）は command のフラグで権限を制御します。deny は allow より常に優先され、`--allow-all-tools` すら上書きできます。`.specdojo/agent-members.yaml` には copilot member を `disabled: true` で定義し、起動コマンドは `providers.copilot.command_template` に定義します。有効化する際も次の構成を維持します。
+**copilot**（GitHub Copilot CLI）は command のフラグで権限を制御します。deny は allow より常に優先され、`--allow-all-tools` すら上書きできます。起動コマンドは `providers.copilot.command_template` に定義します。copilot の member は、`init --exec --provider copilot` で作ると有効な状態で `.specdojo/agent-members.yaml` に入ります。`config scaffold --provider copilot` が置くスニペット（`.specdojo/copilot/agent-members-snippet.yaml`）の member は `disabled: true` で、名簿へ写して使うときに `disabled: false` にします。確認が済むまで起動させない場合は、どちらの作り方でも名簿の member に `disabled: true` を書きます。有効な member では次の構成を維持します。
 
 ```yaml
 providers:

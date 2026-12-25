@@ -15,6 +15,7 @@ import {
   type GradeTargetFilters,
   type MarkdownDocument,
 } from "./core.js";
+import { gradeKataBases } from "./kata-paths.js";
 import {
   currentGradePipelineState,
   isIncompleteGradePipelineState,
@@ -58,10 +59,10 @@ import { gradeTranslator } from "./messages/index.js";
 // Enumerated targets (the catalog, or the kata directories) that come out empty mean a broken
 // configuration, for example a catalog whose paths no longer resolve. Report it instead of a
 // successful run over nothing (PJR-WAXV). Selection filters may still narrow the result to zero.
-function noTargetsError(target: GradeTarget): Error {
+function noTargetsError(target: GradeTarget, kataBases: readonly string[]): Error {
   return new Error(
     target === "kata"
-      ? "No kata documents to grade were found under docs/ja/specdojo (or the declared SpecDojo repository); eject kata or pass --path"
+      ? `No kata documents to grade were found under ${kataBases.join(" or ")} (or the declared SpecDojo repository); eject kata or pass --path`
       : "No deliverables to grade were found in the catalog; check catalog_path, the deliverable paths and the declared repos",
   );
 }
@@ -73,6 +74,8 @@ type DiscoverGradeTargetsOptions = {
   /** Kata names or prefixes; with kind, selects only that kind of document. */
   kata?: string[];
   kind?: string;
+  /** Set for a second selection in one command, so the deprecated kata are reported once. */
+  quietDeprecated?: boolean;
 } & GradeTargetFilters;
 
 export function discoverGradeTargets(
@@ -110,6 +113,7 @@ function selectGradeTargets(
   // カタログから自動で選ぶときは、SpecDojo のメタ情報を持たない文書（例: カタログに載せた
   // `.github/instructions/*.md`）を警告して飛ばし、残りを選ぶ。--path で明示した文書は止める。
   const enumeratedDeliverables = opts.target === "deliverable" && !opts.paths?.length && !hasKata;
+  const kataBases = opts.target === "kata" ? gradeKataBases(rootDir, opts.project) : [];
   let candidates: string[];
   if (opts.paths && opts.paths.length > 0) {
     candidates = opts.paths.map((path) => resolveSafeMarkdownPath(path, rootDir, opts.project));
@@ -130,27 +134,24 @@ function selectGradeTargets(
       opts.kata,
       rootDir,
       opts.kind === undefined ? undefined : (kind as KataDocumentKind),
+      opts.project,
     ).allDocuments.map((path) => resolve(rootDir, path));
   } else if (opts.target === "kata") {
     // 対象の列挙は利用リポジトリと、`repos` で宣言した本体のリポジトリの作業中の型に限る。
-    // npm 同梱の kata（node_modules）は評価対象にしない。同じ相対パスは利用リポジトリを優先する。
+    // npm 同梱の kata（node_modules）は評価対象にしない。型の中の同じ相対パスは同じ id の文書なので、
+    // 利用リポジトリ、base_path の隣の置き場の順に優先して 1 つだけ選ぶ。
     const workingRoot = gradeWorkingKataRoot(rootDir, opts.project);
-    const local = KATA_DIRS.flatMap((dir) =>
-      listFilesRecursive(join(rootDir, "docs/ja/specdojo", dir)).filter((entry) =>
-        isGradeDocument(entry),
-      ),
-    );
-    const localRelative = new Set(local.map((path) => relativePathFromRoot(path, rootDir)));
-    const working = workingRoot
-      ? KATA_DIRS.flatMap((dir) =>
-          listFilesRecursive(join(workingRoot, "docs/ja/specdojo", dir)).filter(
-            (entry) =>
-              isGradeDocument(entry) &&
-              !localRelative.has(relativePathFromRoot(entry, workingRoot)),
-          ),
-        )
-      : [];
-    candidates = [...local, ...working];
+    const byKataPath = new Map<string, string>();
+    for (const repositoryRoot of [rootDir, ...(workingRoot ? [workingRoot] : [])]) {
+      for (const kataBase of kataBases) {
+        const directory = join(repositoryRoot, kataBase);
+        for (const path of KATA_DIRS.flatMap((dir) => listFilesRecursive(join(directory, dir)))) {
+          const kataPath = relativePathFromRoot(path, directory);
+          if (isGradeDocument(path) && !byKataPath.has(kataPath)) byKataPath.set(kataPath, path);
+        }
+      }
+    }
+    candidates = [...byKataPath.values()];
   } else {
     candidates = [...loadDeliverableCatalog(opts.project, rootDir).keys()];
   }
@@ -176,11 +177,20 @@ function selectGradeTargets(
       }
     })
     .sort();
-  if (unique.length === 0 && !opts.paths?.length && !hasKata) throw noTargetsError(opts.target);
+  if (unique.length === 0 && !opts.paths?.length && !hasKata)
+    throw noTargetsError(opts.target, kataBases);
+  // 非推奨の型は手本に使わず直さないため、名指しされない限り選ばない。
+  const active =
+    opts.target === "kata" && !opts.paths?.length && !hasKata
+      ? unique.filter((path) => !isDeprecatedDocument(path, rootDir))
+      : unique;
+  const deprecatedCount = unique.length - active.length;
+  if (deprecatedCount > 0 && !opts.quietDeprecated)
+    console.warn(t("discovery.deprecatedCount", { count: deprecatedCount }));
   const typed =
     docTypes.size === 0
-      ? unique
-      : unique.filter((path) => {
+      ? active
+      : active.filter((path) => {
           const metadata = gradeDocumentMetadata(path, rootDir);
           return docTypes.has(documentType(metadata)) && !isDeprecated(metadata);
         });
@@ -398,6 +408,15 @@ function gradeDocumentMetadata(path: string, rootDir: string): Record<string, un
 
 function isDeprecated(metadata: unknown): boolean {
   return isRecord(metadata) && metadata.status === "deprecated";
+}
+
+/** A document whose metadata cannot be read stays selected, so the later steps report it. */
+export function isDeprecatedDocument(path: string, rootDir: string): boolean {
+  try {
+    return isDeprecated(gradeDocumentMetadata(path, rootDir));
+  } catch {
+    return false;
+  }
 }
 
 function currentGradeRubricId(viewpoints: ReviewViewpointsDoc | undefined): string {

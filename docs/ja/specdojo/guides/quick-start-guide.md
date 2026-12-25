@@ -42,39 +42,13 @@ SpecDojo の導入から始め、オーケストレーターとの対話を通�
 
 ## 前提
 
-### OS ごとの準備
+次がそろっていれば始められます。
 
-SpecDojo の最低要件は Node.js 22.17 以上です。npm を含めて <https://nodejs.org/en/download> から導入し、`node --version` と `npm --version` で確かめます。Linux・WSL では、同ページの nvm などの手順で要件を満たす版を選びます。
+- Node.js 22.17 以上と npm、Git
+- Git の名前とメール（`user.name`・`user.email`）の設定
+- オーケストレーターと executor に使う provider の agent CLI（別の provider を割り当てるなら、それぞれの CLI）と、そのログイン
 
-| 環境                | 入れておくもの                                                                                                                                                          | 入れ方の例                                                                                                                                                                                                                                                                                                               | 確かめ方（SpecDojo 導入後）                                                                                                                                     |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| macOS               | Node.js と npm、Git、agent CLI。セッションを保つ場合は tmux                                                                                                             | Node.js は上の公式ページから。Homebrew（<https://brew.sh/>）を入れた端末で `brew install git`。tmux を使う場合は `brew install tmux`。Git の設定と agent CLI は下記                                                                                                                                                      | `npx specdojo doctor`。tmux を使う場合は `npx specdojo doctor --tmux`                                                                                           |
-| Windows ＋ Git Bash | Windows 版の Node.js と npm、Git for Windows（Git Bash を含む）、agent CLI                                                                                              | Node.js は上の公式ページ、Git は <https://gitforwindows.org/> から導入し、Git Bash を開く。Git の設定と agent CLI は下記。長いパスと改行は「Windows と Git Bash で使う」を参照                                                                                                                                           | Git Bash で `npx specdojo doctor`。tmux は使わない                                                                                                              |
-| Linux・WSL          | Linux 側の Node.js と npm、Git、agent CLI。セッションを保つ場合は tmux                                                                                                  | Ubuntu・Debian の例は `sudo apt install git`、tmux を使う場合は `sudo apt install tmux`。ほかのディストリビューションは対応するパッケージ管理を使う。Git の設定と agent CLI も Linux 側で行う                                                                                                                            | Linux・WSL の端末で `npx specdojo doctor`。tmux を使う場合は `npx specdojo doctor --tmux`                                                                       |
-| Dev Container       | 初期導入・doctor 用のホストの Node.js と npm・Git・agent CLI、Docker。コンテナ内の Node.js と npm・Git・agent CLI。ホストで tmux を使う場合は tmux と Dev Container CLI | macOS・Windows は Docker Desktop（WSL では WSL 連携を有効化）、Linux は Docker Engine を導入する（<https://docs.docker.com/get-docker/>）。Dev Container CLI は `npm install -g @devcontainers/cli`。VS Code で開くだけなら CLI は省略できる。`init` が生成するコンテナには Node.js・Git と選んだ provider の CLI が入る | ホストで `npx specdojo doctor --devcontainer`、ホストの tmux も使うなら `npx specdojo doctor --devcontainer --tmux`。コンテナに入った後は `npx specdojo doctor` |
-
-Dev Container のホスト用 tmux は macOS・Linux・WSL で使います。導入例は各 OS の行を参照してください。CLI の詳細は <https://github.com/devcontainers/cli>、コンテナの構成と入り方は [[specdojo:remote-host-development-guide|常時稼働ホストでの開発ガイド]] を参照してください。コンテナ内でも、次の Git 設定と agent のログインを確かめます。
-
-### Git の名前とメール
-
-commit を作る利用者が、作業する環境の端末で設定します。例の名前とメールは自分の値に置き換えてください。
-
-```bash
-git config --global user.name "Your Name"
-git config --global user.email "you@example.com"
-```
-
-### agent CLI の導入とログイン
-
-オーケストレーターと executor に選ぶ provider の CLI を、実行する環境に少なくとも 1 つ導入します。別の provider を割り当てる場合は、その CLI も必要です。次は doctor の案内に合わせた npm での導入例です（公式手順を 2026-12-04 に確認）。
-
-| CLI         | 導入例                                     | ログイン                                                                                           | 公式手順                                                                                                       |
-| ----------- | ------------------------------------------ | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Claude Code | `npm install -g @anthropic-ai/claude-code` | `claude` を起動し、初回の案内に従ってブラウザーでログインする。再ログインはセッション内の `/login` | <https://code.claude.com/docs/en/setup#install-with-npm>、<https://code.claude.com/docs/en/quickstart>         |
-| Codex       | `npm install -g @openai/codex`             | `codex` を起動して「Sign in with ChatGPT」を選び、案内に従ってログインする                         | <https://github.com/openai/codex#installing-and-running-codex-cli>、<https://developers.openai.com/codex/cli/> |
-| OpenCode    | `npm install -g opencode-ai`               | `opencode` を起動し、`/connect` で provider を選んで、その認証手順（API キーの入力など）に従う     | <https://opencode.ai/docs/>                                                                                    |
-
-`doctor` は Node.js の版、Git の名前とメール、agent CLI の `--version` などを確かめます。agent のログイン状態や API の利用可否までは確かめないため、利用者が選んだ CLI を起動して認証を済ませてください。
+まだの場合は、[[specdojo:environment-setup-guide|環境の準備ガイド]] で、使う環境（macOS・Linux・WSL・Windows の Git Bash・Dev Container）の章を上から順に進めてください。
 
 ## 1. 導入とオーケストレーターの起動
 
@@ -89,16 +63,12 @@ landing-page-workspace/
 
 ### 1.1. ワークスペースの準備と導入
 
-Windows では clone 先と exec の worktree の配置を浅くし（例: `C:\ws\app`）、長いユーザー名・app 名も含めた絶対パスを確かめてください。実行記録の相対パスは160文字以内を目安に検査しますが、過去の長い記録は残ります。計算と除外条件は [[specdojo:plan-result-lifecycle-guide|plan/resultライフサイクルガイド]] を参照してください。
-
-Git for Windows の長いパスの扱いは、利用者の権限で `git config --global core.longpaths true` を設定できます（[Git for Windows FAQ](https://github.com/git-for-windows/git-for-windows.github.io/blob/main/content/faq.md)）。既存リポジトリを clone する前に設定してください。古い実行記録の名前は変更しないため、それらを含む prj-0001 の exec worktree を Windows で作る場合にも、この設定が必要です。
-
-OS 側の設定は管理者の権限が必要です。レジストリ `HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\FileSystem` の `LongPathsEnabled`（DWORD）を `1` にするか、グループポリシーの「コンピューターの構成 → 管理用テンプレート → システム → ファイルシステム → Win32 の長いパスを有効にする」を有効にします。再起動が必要な場合があります。アプリ側も長いパスへの対応が必要なので、Git で取得できてもエディターや他の道具が開けない場合があります（[Microsoft のパス長の説明](https://learn.microsoft.com/en-us/windows/win32/fileio/maximum-file-path-limitation)）。管理者の権限がない場合は、浅い配置と ID の短縮を使ってください。
+Windows では clone 先と exec の worktree の配置を浅くし（例: `C:\ws\app`）、長いユーザー名・app 名も含めた絶対パスを確かめてください。実行記録の相対パスは160文字以内を目安に検査しますが、過去の長い記録は残ります。計算と除外条件は [[specdojo:plan-result-lifecycle-guide|plan/resultライフサイクルガイド]]、長いパスを使えるようにする Git と Windows の設定は [[specdojo:environment-setup-guide|環境の準備ガイド]] の「Windows（Git Bash）」を参照してください。
 
 #### 前提
 
 - ワークスペースディレクトリに既存のプロダクトリポジトリ `landing-page/` があること。
-- 冒頭の「前提」に従い、使う OS の準備・Git の設定・agent CLI のログインを済ませていること。SpecDojo 導入後に同節の doctor コマンドで確かめます。
+- 冒頭の「前提」を満たしていること。次のコマンドの `npm install` の後、`init` の前に `npx specdojo doctor` で確かめられます。
 
 #### 導入と起動コマンド（本文）
 
@@ -198,9 +168,7 @@ ls -l docs/ja/projects/prj-0001/controls/project-register/
 ```text
 landing-page-specdojo/
 ├── .specdojo/
-│   ├── specdojo.config.json
-│   ├── agent-members.yaml
-│   └── exec-defaults.yaml
+│   └── specdojo.config.json
 ├── docs/ja/projects/prj-0001/
 │   ├── 030-project-management/
 │   │   └── pm-members.yaml
@@ -211,11 +179,13 @@ landing-page-specdojo/
 └── package.json
 ```
 
+`init --exec` を実行すると、`.specdojo/` に `agent-members.yaml` と `exec-defaults.yaml` が加わります。
+
 </details>
 
 ### 1.2. 使う環境のパターン
 
-Dev Container と tmux は起動後の会話で設定します。一括設定では `init --yes` に以下のオプションを付けます。組み合わせは次の 7 つです。必要な道具の導入と doctor による確認は、冒頭の「前提」を参照してください。
+Dev Container と tmux は起動後の会話で設定します。一括設定では `init --yes` に以下のオプションを付けます。組み合わせは次の 7 つです。必要な道具の導入と doctor による確認は、[[specdojo:environment-setup-guide|環境の準備ガイド]] を参照してください。
 
 | パターン              | `init` の答え・オプション                            | 作られるもの・入り方                                                                                                                                           |
 | --------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -236,16 +206,14 @@ npm run orch:opus                   # オーケストレーターに「最初の
 ```
 
 - tmux のパターンでは、端末を閉じたり接続が切れたりしても、セッションの中で流したオーケストレーターや `exec run` が続きます。入り直すときは同じスクリプトを流します。
-- WSL では、作業ツリーを Windows 側（`/mnt/c` の下）ではなく Linux 側のホーム（例: `~/src`）に置きます。`/mnt/c` の下は遅く、ファイルの権限で詰まりやすいためです。`doctor` はこれを警告します。
+- WSL では、作業ツリーを Linux 側のホーム（例: `~/src`）に置きます。
 
 ### 1.3. Windows と Git Bash で使う
 
-WSL を入れずに、Git for Windows に付く Git Bash で使えます。導入する道具と確かめ方は、冒頭の「前提」の Windows の行を参照してください。
+WSL を入れずに、Git for Windows に付く Git Bash で使えます。道具の導入と、長いパス・改行の Git の設定は、先に [[specdojo:environment-setup-guide|環境の準備ガイド]] の「Windows（Git Bash）」で済ませます。
 
 ```bash
-git config --global core.longpaths true   # clone の前に 1 回だけ
-git config --global core.autocrlf false   # 改行は .gitattributes に任せる
-npx specdojo init --yes --no-tmux         # tmux は Git Bash に無いため使わない
+npx specdojo init --yes --no-tmux   # tmux は Git Bash に無いため使わない
 ```
 
 - `init`（と `config init`）は、作業ツリーの改行を LF にそろえる `.gitattributes` を置きます（`*.cmd`・`*.bat`・`*.ps1` だけ CRLF）。すでに `.gitattributes` があれば、`*` の行を前からある行より前に足すため、`*.sln text eol=crlf` のような個別の指定はそのまま効きます。すでに CRLF で checkout したファイルがある場合は、表示に従って `git add --renormalize .` を 1 回流して commit します。
@@ -483,14 +451,14 @@ specdojo:
   ・タイトル: 「スマホ表示でナビゲーションメニューが閉じない不具合の調査と修正」
   ・topic: fix-mobile-nav-close
   ・優先度: high、担当: owner、難しさ: medium
-  ・再現条件のメモを個票の「問題」セクションに記載します
+  ・再現条件のメモを個票の「入力」セクションに記載します
   起票を実行してよろしいですか？
 
 あなた: はい、起票してください。
 
 オーケストレーター: 個票 PJR-NV02（例）を作成しました。
   課題ログ（docs/ja/projects/prj-0001/controls/generated/pm-issue-log.md）にも登録されました。
-  調査結果や修正方針が定まったら、個票の「原因」「影響」「対応結果」に記録します。
+  調査結果や修正方針が定まったら、個票の「影響範囲」「対応方針」「対応結果」に記録します。
 ```
 
 #### 得られる結果と確認先
@@ -604,6 +572,11 @@ npx specdojo register add \
   --by specdojo-orchestrator \
   --commit
 
+# 選択肢・決定内容・採択理由を個票に書いたら、先に commit する
+# （個票に未 commit の変更があると、次の register close --commit は記帳せずに止まる）
+git add docs/ja/projects/prj-0001/controls/project-register/pjr-cf03-contact-form-strategy.md
+git commit -m "docs: record contact form decision"
+
 # 個票編集後のクローズ（decided への遷移）
 npx specdojo register close \
   --project prj-0001 \
@@ -640,7 +613,7 @@ register には上記のほか、以下の種別があります。目的に応�
 ### 前提
 
 - 3.1 で起票した FAQ 追加の todo（`PJR-FA01`）の個票に完了条件が書かれていること。
-- `.specdojo/exec-defaults.yaml` にagent ルーティングが設定され、必要な agent CLI / provider が利用可能であること。初期化で作られた設定を実行前に確認します。
+- agent の名簿（`.specdojo/agent-members.yaml`）と agent ルーティング（`.specdojo/exec-defaults.yaml`）があり、必要な agent CLI / provider が利用可能であること。対話式の `init` はこの 2 つを作りません。無ければ `npx specdojo init --exec --provider claude --project prj-0001` で作り（provider は使うものに替えます）、内容を確かめて、作られたファイルを commit します。隔離実行は commit 済みの内容から作業ツリーを作るため、commit しないと provider の設定が agent に届きません。
 - プロダクトリポジトリ `../landing-page` の `develop` ブランチが作業可能な状態であること。
 
 ### 具体的対話
@@ -683,7 +656,7 @@ register には上記のほか、以下の種別があります。目的に応�
 
 - 成功時は設定された統合先に変更が統合されます。コミット件名の scope は未指定なら空です。`feat(add-faq-section): ...` を使う場合は登録時に `--commit-scope add-faq-section` を指定します。
 - `docs/ja/projects/prj-0001/execution/runs/register/PJR-FA01/<run ID>/` に `result.md` が生成され、変更ファイル一覧や検証記録が保存されます。
-- 個票 `PJR-FA01` のステータスが `review` から `done` に遷移します。`register close` は、個票に `_TODO_` が残っていると止まり、残る章を示します。作業内容の表などに agent が埋めなかった所があれば、書いて commit してから流し直します。
+- 個票 `PJR-FA01` のステータスが `review` から `done` に遷移します。`register close` は、個票の「作業内容」の表に、`_TODO_` が残る行か、`done` でなく理由が「メモ」にない行があると止まり、その行を示します。書いて commit してから流し直します。ほかの章に残る `_TODO_` は警告だけで、close は進みます。このとき個票の frontmatter の `status` は `draft` のままです。
 
 ### 折りたたんだコマンドと設定差分
 
@@ -802,7 +775,7 @@ npx specdojo build --only dashboard
 #### 前提
 
 - epic が起票されていること。
-- agent で実行する場合は `.specdojo/exec-defaults.yaml` などの実行設定が整っていること。
+- agent で実行する場合は、agent の名簿と `.specdojo/exec-defaults.yaml` があること。無ければ「発展: worktreeで1タスクを隔離実行する」の前提にある `init --exec` で作り、commit します。
 
 #### 具体的対話
 
@@ -941,7 +914,7 @@ npx specdojo exec refresh --project prj-0001
 #### 前提
 
 - `exec refresh` 後に実際の Ready タスクがあること。task ID と成果物の配置先は生成結果で確認します。
-- agent の名簿（`.specdojo/agent-members.yaml`）に executor と reporter の agent が居ること。居ないと `exec run --auto` は「No agents found」で実行に進みません。名簿は `init --yes --exec --provider claude` のように一括で設定したときに、選んだ provider の agent で作られます。`init --yes` だけでは作られません。
+- agent の名簿（`.specdojo/agent-members.yaml`）に executor と reporter の agent が居ること。居ないと `exec run --auto` は「No agents found」で実行に進みません。名簿は `init` に `--exec` を付けたときに、選んだ provider の agent で作られます。対話式の `init` や `init --yes` だけでは作られません。無ければ「発展: worktreeで1タスクを隔離実行する」の前提にある `init --exec` で作り、commit します。
 - `init` を後から流し直すと、既にあるファイル（`.specdojo/specdojo.config.json` など）は「変更していません（すでにあります）」と示して書き換えません。`.gitignore`・`.gitattributes` と `package.json` には、足りない行と起動スクリプトだけを足します。雛形は設定にすでにある project と配置で作り、設定に無い project を `--project` に渡すと何も書かずに止まります。先に `npx specdojo init --yes --exec --provider claude --dry-run` で書かれるファイルを確かめます。オプションは `npx specdojo init --help` で確かめます。
 
 #### 具体的対話
@@ -993,7 +966,7 @@ npx specdojo exec complete --project prj-0001 --task <task-id> --by owner
 ### 前提
 
 - `.specdojo/specdojo.config.json` に `routines_path`（例: `routines`）および `jobs_path` が設定されていること。
-- `jobs_path` に定義済み Job があり、routine から渡す入力、実行コマンド、権限、副作用を検証済みであること。無ければ routine の前に Job の設計・承認・作成が必要です。
+- `jobs_path` に定義済み Job があり、routine から渡す入力、実行コマンド、権限、副作用を検証済みであること。無ければ routine の前に Job の設計・承認・作成が必要です。最小の Job の例は、この章の「折りたたんだコマンドと設定差分」にあります。Job の書き方は [[specdojo:job-sequence-guide|順次実行 Job の例]]、routine の運用は [[specdojo:routine-operation-guide|routine運用ガイド]] を参照してください。
 
 ### 具体的対話
 
@@ -1016,7 +989,7 @@ npx specdojo exec complete --project prj-0001 --task <task-id> --by owner
 
 あなた: はい、検証と dry-run をお願いします。
 
-オーケストレーター: routine validate に合格し、dry-run で対象の todo が正しく抽出されることを確認しました。
+オーケストレーター: routine validate に合格し、dry-run で実行する予定のコマンドを確認しました。
   継続運用では、cron や CI（GitHub Actions の scheduled workflow 等）から定期的に実行コマンドを呼び出します。設定例を確認しますか？
 
 あなた: cron の設定例を教えてください。
@@ -1036,7 +1009,44 @@ npx specdojo exec complete --project prj-0001 --task <task-id> --by owner
 <details>
 <summary>ルーチン定義ファイルと CLI コマンド（クリックで展開）</summary>
 
-次は schema に沿った例です。保存前に `job-register-sweep` が `jobs_path` に存在し、入力仕様と副作用が確認済みであることを確かめます。存在しない場合は実在 Job の ID と入力に置き換え、Job を別途設計・承認・作成してから検証してください。
+次は schema に沿った例です。先に、routine から呼ぶ Job を用意します。`job-register-sweep` が `jobs_path` にない場合は、次の最小の Job を置きます。この Job は、条件に合う todo を `exec run` で実際に実行し、成果物を変更します。保存する前に、対象の条件と件数の上限を確かめて承認してください。別の Job を使う場合は、routine の `job` と `inputs` をその Job の ID と入力に置き換えます。
+
+`jobs/job-register-sweep.yaml` の内容:
+
+```yaml
+id: job-register-sweep
+name: 登録簿項目のスイープ実行
+inputs:
+  types:
+    type: list
+    enum: [todo]
+  priorities:
+    type: list
+    enum: [high, medium, low]
+  statuses:
+    type: list
+    enum: [open]
+  limit:
+    type: integer
+    minimum: 1
+task:
+  mode: command
+  command: |
+    {{specdojo}} exec run --project "{{project_id}}" --register-filter \
+      --register-types "{{inputs.types}}" \
+      --register-priorities "{{inputs.priorities}}" \
+      --register-statuses "{{inputs.statuses}}" \
+      --register-limit "{{inputs.limit}}" \
+      --on-failure continue --if-busy skip
+run:
+  idempotency_key: "{{job_id}}:{{scheduled_at}}"
+```
+
+Job の定義を検証します。
+
+```bash
+npx specdojo job validate --project prj-0001
+```
 
 `routines/rtn-daily-register-sweep.yaml` の内容:
 
@@ -1064,8 +1074,13 @@ npx specdojo routine validate --project prj-0001
 # ルーチン一覧の確認
 npx specdojo routine list --project prj-0001
 
-# dry-run で実行対象を確認
+# 予定のコマンドを確認（対象の todo は抽出しない）
 npx specdojo routine run --project prj-0001 --id rtn-daily-register-sweep --dry-run
+
+# 抽出される todo を確認
+npx specdojo exec run --project prj-0001 --register-filter \
+  --register-types todo --register-priorities high --register-statuses open \
+  --register-limit 3 --dry-run
 
 # 期限が到来した（due）ルーチンを一括実行
 npx specdojo routine run --project prj-0001 --due

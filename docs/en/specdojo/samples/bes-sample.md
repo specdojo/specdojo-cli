@@ -10,8 +10,8 @@ specdojo:
   supersedes: []
   translated_from:
     locale: ja
-    source_hash: 61cb6d0b34c5a48d5723280bffaf1679620c3823b0c60639d2dc53201a32163a
-    date: "2026-12-23"
+    source_hash: 93a866c4b9b1dbfa7d2657aaad7da973aa2dfda6c91ed07240213a1e7109a5bd
+    date: "2026-12-25"
 ---
 
 # Business Event: Finalization of an Over-the-Counter Cash Checkout
@@ -50,7 +50,7 @@ The following shows, for each starting point of shopkeeping, the party that requ
 
 It occurs when all of the following conditions hold.
 
-1. It is an over-the-counter cash transaction whose checkout has not been finalized yet (the transaction status `payment_status` is `unconfirmed`; the placeholder ID of the status definition is `stsd-order-status`).
+1. It is an over-the-counter cash transaction, and the sales management system has no record yet that its checkout was finalized (the placeholder ID of the status definition is `stsd-order-status`).
 2. There is at least one product line item, and the shopkeeper on duty has checked the purchase content and the amount due.
 3. The amount received is equal to or greater than the amount due, and the shopkeeper on duty has checked the receipt and the change.
 4. The sales management system recorded the checkout finalization in response to the finalization request by the shopkeeper on duty.
@@ -86,7 +86,7 @@ The following shows the items held as the facts of the checkout finalization and
 
 The transaction number, checkout finalization time, amount due, payment category, and product line items correspond to the sale ID, sale date and time, total amount, payment method, and sales line items in the same dictionary.
 
-_UNDECIDED_: The same dictionary has no items corresponding to the amount received, change, and finalized by, and the status definition `stsd-order-status` has not been created, so the status value in condition 1 cannot be compared. For the time being, judge by the conditions in this document and the table of situations; once the dictionary and the status definition are settled, revisit condition 1 of “Conditions for occurrence” and the items in this section.
+_UNDECIDED_: The same dictionary has no items corresponding to the amount received, change, and finalized by, and the status definition `stsd-order-status` has not been created, so the status that corresponds to the fact in condition 1 cannot be compared. For the time being, judge by the conditions in this document and the table of situations; once the dictionary and the status definition are settled, revisit condition 1 of “Conditions for occurrence” and the items in this section.
 
 ### 5.1. Confirmation examples of the correspondence with transactions
 

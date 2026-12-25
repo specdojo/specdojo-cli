@@ -63,11 +63,13 @@ entities:
       - logical_name: 売上ID
         physical_name: sale_id
         type: string
-        description: 一回の販売を識別し、所属する全明細をまとめて確認するための識別子。
+        description: >-
+          一回の販売を識別し、所属する全明細をまとめて確認するための識別子。店舗端末が取引の開始時に採番する取引番号を使う。
+          現金販売を本部へ登録するときは、同じ値を登録要求の取引ID（`transaction_id`）として送る。
         constraints:
           required: true
           unique: true
-        example: SALE-001
+        example: TX-20261108-0001
       - logical_name: 売上日時
         physical_name: sold_at
         type: datetime
@@ -120,7 +122,7 @@ entities:
         description: 所属する売上記録の識別子。同じ売上に属する明細は同じ値を持つ。
         constraints:
           required: true
-        example: SALE-001
+        example: TX-20261108-0001
       - logical_name: 明細番号
         physical_name: line_number
         type: integer
@@ -164,11 +166,14 @@ entities:
     fields:
       - logical_name: 本部売上ID
         physical_name: sale_id
-        description: 本部が採番した売上の識別子。本部は店舗の売上記録の売上IDとは別に採番するため、店舗側は両者を同じ値と読み替えずに照合する。
+        description: >-
+          本部が採番した売上の識別子。本部は店舗の売上記録の売上IDとは別に採番するため、店舗側は両者を同じ値と読み替えずに照合する。
+          店舗の売上記録とは、登録要求に付けた取引ID（`transaction_id`。店舗の売上IDと同じ値）で対応付ける。取引IDの形式と重複の扱いは [[specdojo:ifx-api-sample|本部売上登録API]] を正本とする。
       - logical_name: 受付状態
         physical_name: status
         description: >-
           本部が売上を受け付けたかを表す。本部は拒否を応答コードで返すため、受付状態の値がないことを受付済みと扱わない。
+          例外は、同じ取引IDの売上が登録済みであることを示す応答（409）とする。受付状態の値を持たないが、受付済みとして扱い、応答の本部売上IDを保存する。
           許容値は応答スキーマに合わせ、本辞書では業務上の意味を対応付ける。
         allowed_values_detailed:
           - value: ACCEPTED

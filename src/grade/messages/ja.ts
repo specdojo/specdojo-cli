@@ -23,6 +23,8 @@ export const ja = {
   "discovery.unreadableSchedule":
     "schedule を読めないため、割り当てのない文書を決められません。直してから流し直してください: {path}（{reason}）",
   "discovery.skippedCount": "grade: 読めないため対象から飛ばした文書: {count} 件",
+  "discovery.deprecatedCount":
+    "grade: 非推奨（status: deprecated）のため対象から外した型の文書: {count} 件。採点するには --path か --kata で名指ししてください",
   "recheck.unreadableResult": "recheck: {path}: 採点結果を読めません（{reason}）",
 
   "run.kataComplete": "完了 (complete)",

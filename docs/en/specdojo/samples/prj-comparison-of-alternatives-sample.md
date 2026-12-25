@@ -11,8 +11,8 @@ specdojo:
   supersedes: []
   translated_from:
     locale: ja
-    source_hash: 483fb25d419478e75be472c56ed1c0f7f3b96e214e308e84280c242aaed98c4a
-    date: "2026-12-24"
+    source_hash: 2cbac802574da111538ef844516c634959df6a4e835084c1de30049360376f31
+    date: "2026-12-25"
 ---
 
 # Comparison of Alternatives: Kinuya Candy Shop Sales Management System
@@ -137,4 +137,4 @@ In D-01, ALT-04 is the first choice to try, and the unified forms of ALT-01 are 
 | Signs of missed migration, of a device or communication failure, or of the absence of a maintenance owner | Revise the risk evaluation and mitigation of the alternative concerned                                  |
 | A change in the approved limits, scope, users, device, or external dependencies                           | Compare all alternatives in the category concerned again. Do not adopt a specific product automatically |
 
-Keep the reason for the decision, the range of impact, and the methods of migration and withdrawal in the [[specdojo:dec-sample|Decision Log]].
+Keep the reason for the decision, the range of impact, and the methods of migration and withdrawal in a `decision` item in the [[specdojo:pjr-rulebook|project register]].

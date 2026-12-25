@@ -12,6 +12,11 @@ import {
 } from "../shared/specdojo-config.js";
 import { parseYamlSchemaModeline } from "../kata/yaml-schema-modeline.js";
 import type { OutputLocale } from "../shared/output-locale.js";
+import {
+  allProjectDocumentsDirectories,
+  isInDirectory,
+  projectDocumentsDirectory,
+} from "../shared/project-document-paths.js";
 import { execTranslator, type ExecTranslator } from "./messages/index.js";
 import { parseRepoSuffixedCommand } from "./parent-validation.js";
 import type { PackageManifestFacts, ReporterEvidence, ReporterFactOptions } from "./reporter.js";
@@ -149,7 +154,6 @@ export function runnerOwnedValidationReason(
   return execTranslator(locale)("applicability.indexBuild");
 }
 
-const PROJECT_DOCUMENTS_ROOT = "docs/ja/projects/";
 const RUNNER_MANAGED_EXEC_RECORD_PATTERN =
   /(?:^|\/)exec\/(?:plans|results|evidence|events|\.locks)\//u;
 const EXECUTOR_EDITABLE_EXEC_HISTORY_PATTERN = /(?:^|\/)exec\/(?:plans|results)\/.+\.md$/u;
@@ -187,15 +191,16 @@ function isRunnerManagedExecRecordPath(
   return true;
 }
 
-function isHistoryLinkTargetPath(path: string): boolean {
+// history-links が既定で見る範囲（packages/docs-lint/src/validate-history-links.ts）に合わせる。
+function isHistoryLinkTargetPath(path: string, projectDirectories: readonly string[]): boolean {
   const normalized = path.replaceAll("\\", "/").replace(/^\.\//u, "");
   if (normalized === "pjr-index.md" || normalized.endsWith("/pjr-index.md")) {
     return false;
   }
+  if (isRunRecordPath(normalized) && /\/(plan|result)\.md$/u.test(normalized)) return true;
   return (
-    /^docs\/ja\/projects\/.+\/controls\/project-register\/pjr-[^/]+\.md$/u.test(normalized) ||
-    /^docs\/ja\/projects\/.+\/exec\/(?:plans|results)\/.+\.md$/u.test(normalized) ||
-    (isRunRecordPath(normalized) && /\/(plan|result)\.md$/u.test(normalized))
+    projectDirectories.some((directory) => isInDirectory(normalized, directory)) &&
+    /\/(?:controls\/project-register\/pjr-[^/]+|exec\/(?:plans|results)\/.+)\.md$/u.test(normalized)
   );
 }
 
@@ -207,7 +212,7 @@ type ChangeScopedValidation = {
     | "applicability.files.markdown"
     | "applicability.files.history";
   matchesCommand: (command: string) => boolean;
-  matchesPath: (path: string, repoRoot: string) => boolean;
+  matchesPath: (path: string, repoRoot: string, projectDirectories: readonly string[]) => boolean;
 };
 
 // A YAML with a `specdojo-schema` directive and reason is skipped by `validate:schema:file`
@@ -262,7 +267,8 @@ const CHANGE_SCOPED_VALIDATIONS: readonly ChangeScopedValidation[] = [
       /^npm run validate:history-links(?:\s|$)/u.test(command) ||
       /^(?:npx\s+)?specdojo-docs-lint\s+history-links(?:\s|$)/u.test(command) ||
       /^node\s+\S*specdojo-docs-lint\.js\s+history-links(?:\s|$)/u.test(command),
-    matchesPath: isHistoryLinkTargetPath,
+    matchesPath: (path, _repoRoot, projectDirectories) =>
+      isHistoryLinkTargetPath(path, projectDirectories),
   },
 ];
 
@@ -318,7 +324,9 @@ function changeScopedValidationApplicability(
     projectId,
     executorAttemptPaths,
   );
-  return relevantPaths.some((path) => validation.matchesPath(path, repoRoot))
+  // この設定の base_path は project のリポジトリのもので、プロダクトのリポジトリには当てはまらない。
+  const projectDirectories = allProjectDocumentsDirectories(repoName === undefined ? config : null);
+  return relevantPaths.some((path) => validation.matchesPath(path, repoRoot, projectDirectories))
     ? { recognized: true, applicable: true }
     : {
         recognized: true,
@@ -327,12 +335,13 @@ function changeScopedValidationApplicability(
       };
 }
 
-function changesReachProjectDocuments(
+function changesReachDirectory(
   changedPaths: readonly string[],
+  directory: string,
   executorAttemptPaths?: ReadonlySet<string>,
 ): boolean {
   return deliverableChangedPathSides(changedPaths, executorAttemptPaths).some((path) =>
-    path.startsWith(PROJECT_DOCUMENTS_ROOT),
+    isInDirectory(path, directory),
   );
 }
 
@@ -369,16 +378,17 @@ function specdojoCommandApplicability(
     return { recognized: true, applicable: undefined };
   }
   if (typeof project.catalog_path === "string" && project.catalog_path.trim()) {
-    // plan の共通規約は catalog validate を docs/ja/projects/ 配下の変更（runner が書く
-    // exec/ 配下の plan・result などを除く）に限って求める。
+    // plan の共通規約は catalog validate を project の文書の置き場（既定は docs/ja/projects/）の
+    // 変更（runner が書く exec/ 配下の plan・result などを除く）に限って求める。
+    const directory = projectDocumentsDirectory(project);
     if (
       changedPaths !== undefined &&
-      !changesReachProjectDocuments(changedPaths, executorAttemptPaths)
+      !changesReachDirectory(changedPaths, directory, executorAttemptPaths)
     ) {
       return {
         recognized: true,
         applicable: false,
-        reason: t("applicability.outsideDirectory", { directory: PROJECT_DOCUMENTS_ROOT }),
+        reason: t("applicability.outsideDirectory", { directory: `${directory}/` }),
       };
     }
     return { recognized: true, applicable: true };

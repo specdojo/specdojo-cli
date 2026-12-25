@@ -10,8 +10,8 @@ specdojo:
   supersedes: []
   translated_from:
     locale: ja
-    source_hash: 605d247d217c9cf966e9559f0a114096d14ad9bc406095c56c96bf2e2c3223f3
-    date: "2026-12-23"
+    source_hash: 3f5982f9b2890fcccdeb4fcb9a9983d7668e703d207b7e57febb2f7fd2815ab0
+    date: "2026-12-25"
 ---
 
 # Assumptions, Constraints, and Dependencies: Kinuya Candy Shop Sales Management System
@@ -68,9 +68,9 @@ For each type of change in assumptions, constraints, and dependencies, the follo
 
 For each type of matter detected, the following shows where to record it, and how reporting and decisions are divided.
 
-| What was detected                                                                                                  | Where to record                                                                                                      | Reporting and decision                                                                                                                  |
-| ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Problems that have already occurred, such as missing records from a loss of communication or an unavailable device | [[specdojo:pm-issue-log-sample\|Issue Log]] (with the ACD item ID and the deadline for corrective action)            | The owner reports to the developer, and if the start or continuation is affected, the shop representative decides                       |
-| Uncertain future impact, such as a shortage of participants in the checks or a delay in advice                     | [[specdojo:pm-risk-register-sample\|Risk Register]] (once it materializes, move it to an issue with the original ID) | The developer reports to the shop representative weekly and when a sign is detected                                                     |
-| Proposed changes to the scope, the limits of cost and time, or due dates                                           | [[specdojo:pm-change-request-log-sample\|Change Request Log]]                                                        | The developer drafts it, and the shop representative approves it, rejects it, or puts it on hold                                        |
-| Resolution of an unresolved matter, or a decision to defer or resume                                               | Add the reason for the decision and the evidence to the PJR item, issue, or change request concerned                 | The developer checks the consequential updates to this document and the schedule, and reports the completion to the shop representative |
+| What was detected                                                                                                  | Where to record                                                                                                               | Reporting and decision                                                                                                                  |
+| ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Problems that have already occurred, such as missing records from a loss of communication or an unavailable device | `issue` item in the [[specdojo:pjr-rulebook\|project register]] (with the ACD item ID and the deadline for corrective action) | The owner reports to the developer, and if the start or continuation is affected, the shop representative decides                       |
+| Uncertain future impact, such as a shortage of participants in the checks or a delay in advice                     | `risk` item in the project register (once it materializes, move it to an `issue` item with the original ID)                   | The developer reports to the shop representative weekly and when a sign is detected                                                     |
+| Proposed changes to the scope, the limits of cost and time, or due dates                                           | `change-request` item in the project register                                                                                 | The developer drafts it, and the shop representative approves it, rejects it, or puts it on hold                                        |
+| Resolution of an unresolved matter, or a decision to defer or resume                                               | Add the reason for the decision and the evidence to the PJR item, issue, or change request concerned                          | The developer checks the consequential updates to this document and the schedule, and reports the completion to the shop representative |

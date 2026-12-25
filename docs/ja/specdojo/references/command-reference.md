@@ -63,6 +63,13 @@ specdojo where playbook --project prj-0001
 
 stable のコマンドが互換を約束する範囲は、コマンドの経路・オプション・位置引数・終了コードです。人が読む表示の文面と並び、`--json` の出力は約束せず、experimental として扱います。ファイルへの出力（記録・索引など）は、次の「約束ごとの一覧」のそれぞれの行の区分に従います。
 
+変更をどの版で出すかは、次のとおり分けます。
+
+- experimental の不具合の直し: パッチで出してよいものとします。
+- experimental への機能の追加と、experimental の名前・オプション・出力・設定や文書のキーの変更: パッチで出してよいものとしますが、変更履歴（`CHANGELOG.md`）に書きます。
+- stable の不具合の直し: 互換を壊さなければパッチ、壊すならマイナーで出します。
+- 上のどれにも当たらない、stable にかかわる変更と新しい機能: マイナーで出します。
+
 #### 1.3.1. 約束ごとの一覧
 
 `schemas/v1/` では互換を保つ項目や値の追加などを行い、既存の値の削除や意味の変更など互換を壊す変更は `v2` に分けます。追加の条件と移行の規則は [[specdojo:schema-versioning-standard|Schema 版管理標準]] に従います。cli のリポジトリの modeline は相対パス、利用者のリポジトリは公開 URL を使います。公開 URL の内容は最新の stable であり、古い CLI を使う project ではエディタの表示と CLI の検査がずれることがあります。エディタの表示は補助で、検査の正本は導入済み CLI の schema による `validate:schema` などです。開発中に追加したキーはリリースまで VS Code に警告が出ることがあります。schema は next に公開せず、npm のリリースと文書サイトの stable の公開を同時に行います。
@@ -145,7 +152,7 @@ stable のコマンドが互換を約束する範囲は、コマンドの経路�
 | 成果物と計画             | `catalog`・`deliverable`・`schedule`・`timeline`・`index`・`watch`・`build`・`dashboard`・`yaml-pages`・`trace`・`test-docs` | [[specdojo:command-reference-deliverables\|CLIコマンドリファレンス（成果物と計画）]]                                       |
 | register                 | `register`                                                                                                                   | [[specdojo:command-reference-register\|CLIコマンドリファレンス（register）]]                                               |
 | 実行する                 | `exec plan`・`exec run`・`exec queue`・`job`・`routine`                                                                      | [[specdojo:command-reference-exec#_1-実行する\|CLIコマンドリファレンス（exec）: 実行する]]                                 |
-| 止める・見張る・再開する | `exec stop`・`exec watch`・`exec resume`・`exec release`・`exec handoff`                                                     | [[specdojo:command-reference-exec#_2-止める・見張る・再開する\|CLIコマンドリファレンス（exec）: 止める・見張る・再開する]] |
+| 止める・見張る・再開する | `exec stop`・`exec watch`・`exec resume`・`exec release`・`exec handoff`・`exec unblock`                                     | [[specdojo:command-reference-exec#_2-止める・見張る・再開する\|CLIコマンドリファレンス（exec）: 止める・見張る・再開する]] |
 | 確かめる                 | `exec validate`・`exec trial`・`exec smoke`                                                                                  | [[specdojo:command-reference-exec#_3-確かめる\|CLIコマンドリファレンス（exec）: 確かめる]]                                 |
 | 記録と作業場所の保守     | `exec worktree`・`exec archive`・`exec shorten-run-dirs`・`exec move-events`                                                 | [[specdojo:command-reference-exec#_4-記録と作業場所の保守\|CLIコマンドリファレンス（exec）: 記録と作業場所の保守]]         |
 | 非推奨・内部             | `exec scaffold`・`agent`                                                                                                     | [[specdojo:command-reference-exec#_5-非推奨・内部\|CLIコマンドリファレンス（exec）: 非推奨・内部]]                         |

@@ -43,6 +43,7 @@ export const DOCUMENT_HEADINGS = {
   completionGoals: { ja: "完了の狙い", en: "Completion goals" },
   finalQualityCheck: { ja: "仕上げの品質チェック", en: "Final quality check" },
   documentsToCheck: { ja: "対象の文書", en: "Documents to check" },
+  conditionTable: { ja: "条件の表", en: "Condition table" },
   checkItems: { ja: "確かめること", en: "What to confirm" },
   fixOrLeave: { ja: "直すか、残すかの決め方", en: "How to decide whether to fix or leave" },
   resultRecord: { ja: "result への記録", en: "What to record in the result" },

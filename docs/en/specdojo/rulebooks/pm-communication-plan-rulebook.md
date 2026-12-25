@@ -12,8 +12,8 @@ specdojo:
     - specdojo:people-and-organization-definition-standard
   translated_from:
     locale: ja
-    source_hash: db730589b6eb8f397c856e6e9ec5b3ea283ca405f566624e2170b63b186e496b
-    date: "2026-12-23"
+    source_hash: f94b5ad4dcff7675cd0d721b5086e29a73e78950f9062cc0796c333573878b38
+    date: "2026-12-25"
 ---
 
 # Communication Plan Rulebook
@@ -34,7 +34,7 @@ This plan turns the decision gates in the management plan and the information ne
 
 - The recommended location is `docs/ja/projects/<project-id>/030-project-management/pm-communication-plan.md`.
 - The ID must be `<project-id>:pm-communication-plan`.
-- Write stakeholders by stakeholder ID, and responsible parties by adopted Role code.
+- In every section of the body, write stakeholders by stakeholder ID, and responsible parties (including those who copy or update records) by adopted Role code.
 
 ## 4. Recommended frontmatter
 
@@ -48,13 +48,13 @@ The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `deli
 
 ## 5. Content requirements
 
-| Section                                  | Required | Content and acceptance criteria                                                                                                                                        |
-| ---------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Policy and scope of application          | Yes      | The target and purpose, the choice between synchronous and asynchronous, and the boundary of decisions between humans and AI Agents are clear                          |
-| Communication occasions                  | Yes      | Each row corresponds to an information need of a stakeholder ID, the responsibility is filled in with an adopted Role code, and the evidence with where it is recorded |
-| Escalation                               | Yes      | The decision path for each condition can be traced                                                                                                                     |
-| Information management and publication   | Yes      | The range of sharing and where to record for each information category, and who copies verbal decisions, are clear                                                     |
-| Revision triggers and unresolved matters | Optional | The revision triggers and what has to be updated, and the impact, decision timing, and decision maker of the open questions                                            |
+| Section                                  | Required | Content and acceptance criteria                                                                                                                   |
+| ---------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Policy and scope of application          | Yes      | The target and purpose, the choice between synchronous and asynchronous, and the boundary of decisions between humans and AI Agents are clear     |
+| Communication occasions                  | Yes      | Each row corresponds to an information need in the register, and the target, the responsibility, and where the evidence is recorded are filled in |
+| Escalation                               | Yes      | The decision path for each condition can be traced                                                                                                |
+| Information management and publication   | Yes      | The range of sharing and where to record for each information category, and who copies verbal decisions, are clear                                |
+| Revision triggers and unresolved matters | Optional | The revision triggers and what has to be updated, and the impact, decision timing, and decision maker of the open questions                       |
 
 ## 6. Writing guidance
 
@@ -67,9 +67,9 @@ Summarize the target project, the types of agreement needed, and whether there i
 
 ### 6.2. Communication occasions
 
-Convert the information needs in the register into occasions for decisions, checks, sharing, and consultation, and write the target by stakeholder ID, the responsibility by adopted Role code, and the evidence by where the result is recorded. Do not place a row that corresponds to no information need, or a row without a place to record.
+Convert the information needs in the register into occasions for decisions, checks, sharing, and consultation, and write the target, the responsibility, and, as the evidence, where the result is recorded. Do not place a row that corresponds to no information need, or a row without a place to record.
 
-- Good example: “Ask `STH-SHOP-OWNER` in an Issue to decide on a change of scope. The responsibility is `PM`, and the evidence is the change ID in the change request log”
+- Good example: “Ask `STH-SHOP-OWNER` in an Issue to decide on a change of scope. The responsibility is `PM`, and the evidence is the ID of the `change-request` item in the project register”
 - Bad example: “Meet with the shopkeeper regularly” (there is no content to decide, responsibility, or place to record)
 
 ### 6.3. Escalation
@@ -81,15 +81,15 @@ Separate the conditions under which the decision maker changes, such as purpose 
 
 ### 6.4. Information management and publication
 
-Define the categories needed, such as public, limited sharing, and recording prohibited, and map the information that can be handled by each means to where it is recorded. Copy decisions, issues, risks, and change requests separately into management records such as the issue log, risk register, and change request log, and show by Role code who copies verbal decisions.
+Define the categories needed, such as public, limited sharing, and recording prohibited, and map the information that can be handled by each means to where it is recorded. Copy decisions, issues, risks, and change requests separately into the `decision`, `issue`, `risk`, and `change-request` items in the project register, and show who copies verbal decisions.
 
-- Good example: “`PM` copies verbal decisions into the issue log, and files those that involve a change in the change request log”
+- Good example: “`PM` copies verbal decisions into `decision` items in the project register, and files those that involve a change as `change-request` items”
 - Bad example: “Record decisions” (there is neither a place to record nor a person who copies)
 
 ### 6.5. Revision triggers and unresolved matters
 
 - Revise the plan when the stakeholders, decision gates, publication policy, or means of contact change.
-- When you change the timing of contact, the decision path, or the means of sharing, show what has to be updated (the decision gates in the management plan, the check and approval tasks in the schedule, the decision makers in the escalation, and the channel settings) and the Role code that updates each, and write where to record the evidence that the change was reflected in the operation of contact.
+- When you change the timing of contact, the decision path, or the means of sharing, show what has to be updated (the decision gates in the management plan, the check and approval tasks in the schedule, the decision makers in the escalation, and the channel settings) and who updates each, and write where to record the evidence that the change was reflected in the operation of contact.
 - Attach `_UNDECIDED_` to unresolved matters, and show the open question, the impact on whom to inform, the timing, and the means, and the decision timing and decision maker.
 
 ## 7. Prohibited content

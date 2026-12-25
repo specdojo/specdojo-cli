@@ -10,8 +10,8 @@ specdojo:
   supersedes: []
   translated_from:
     locale: ja
-    source_hash: 48fcfd52f13683ee0b2700a85dbfb6a6fa0c03deea4e727c131fc748c3f5e53a
-    date: "2026-12-23"
+    source_hash: fe10f8ae7f1ac28ec0eda4085f786ab17fa5483b8784abba9e7d8e136ed60f9d
+    date: "2026-12-25"
 ---
 
 # Kinuya Candy Shop Sales Management System Operations Procedure (Incident Response)
@@ -65,7 +65,9 @@ The shopkeeper on duty writes the time of noticing, the state of the screen, and
 | P2       | Recording is possible, but the inventory check or the daily closing is not   | Contact `OPS` by the close of business of the day | Look at the screen of the function concerned and the number of data records                                    | Continue recording; note the received quantities in the contact notebook, and put inventory adjustments on hold                                                                                          | The function concerned works, and the inventory adjustments on hold and the checks for the day were done again                                        | If it is not fixed before opening the next morning either, to `PO` as P1      |
 | P3       | Recording can continue with a workaround, such as when the display is broken | Report to `OPS` at the next monthly inspection    | Check the conditions for reproduction at the monthly inspection                                                | Write the workaround operation in the contact notebook, and continue recording                                                                                                                           | The fix was applied with the procedure in “Operational change work”                                                                                   | If the workaround no longer works, raise the priority by one and make contact |
 
-If one incident falls under multiple rows, use the higher priority.
+If one incident falls under multiple rows, use the higher priority. When `DEV` has narrowed down the range of the cause (app, data, device, or external), `DEV` tells `OPS`, and `OPS` writes that time in the incident record as the time the isolation was completed, together with the range of the cause.
+
+Within 15 minutes of the time of noticing, `OPS`, having been contacted about P1 or having assessed a liveness notification as P1, tells `PO` by telephone the details of the incident, the request for a decision on the switch, and the prospect of resumption, and writes the time of telling in the incident record. When `OPS` does not answer, the shopkeeper on duty who contacts `PO` tells the same content as far as it is known.
 
 ### 4.2. Decisions on stopping, switching, and rollback
 
@@ -86,13 +88,13 @@ If `PO` cannot be reached within 15 minutes, the shopkeeper on duty switches to 
 
 From noticing P1 until returning to recording in the system, proceed in the following order.
 
-1. From immediately after noticing that recording is impossible, the shopkeeper on duty writes the serial number of the copy, the time, the product, the quantity, and the amount for each sale. For credit repayments, write the amount received and the customer, and do not reflect them in the balance.
+1. From immediately after noticing that recording is impossible, the shopkeeper on duty writes the serial number of the copy, the time, the product, the quantity, and the amount for each sale. Write credit repayments on the same pad with the next serial numbers as well, with a “repayment” mark, the amount received, and the customer, and do not reflect them in the balance.
 2. When the switch to paper is decided, the shopkeeper on duty writes the time of the switch on the incident record form and stops recording in the system, and tells visitors orally and with a notice next to the register that “checkout takes time” and that “new credit entries are not being accepted”.
 3. When the shopkeeper changes, write the number of copies, the time at which credit was stopped, and the records not yet copied into the system in the contact notebook, and tell the next shopkeeper on duty orally.
-4. When `PO` decides to revert (or, when recording resumed before the switch, when `OPS` has confirmed that one sale and one credit entry can be recorded), the shopkeeper on duty copies all shop copies into the system in the order of their serial numbers. If the same sale already remains in the system, do not copy it, and write its transaction number on the shop copy.
-5. `DEV` receives the pad of shop copies from the shopkeeper on duty, matches the serial numbers of the copies one to one with the records in the system, confirms that nothing is uncopied or duplicated, and then compares the count and the total amount. If everything matches, treat it as reconciled, and write the date of the reconciliation on the pad of shop copies.
-6. After the reconciliation, the shopkeeper on duty reflects the credit repayments in the balances. Not reflecting them before the reconciliation prevents them from being reflected twice.
-7. `OPS` writes in the incident record the times of the switch and of reverting (if no switch was made, the time at which it was confirmed that recording had resumed), the number of copies, and the result of the reconciliation received from `DEV`.
+4. When `PO` decides to revert (or, when recording resumed before the switch, when `OPS` has confirmed that one sale and one credit entry can be recorded), the shopkeeper on duty copies all shop copies of sales into the system in the order of their serial numbers. Shop copies with the “repayment” mark are not copied here, and are handled in step 6. If the same sale already remains in the system, do not copy it, and write its transaction number on the shop copy.
+5. `DEV` receives the pad of shop copies from the shopkeeper on duty, matches the serial numbers of the copies of sales one to one with the records in the system, confirms that nothing is uncopied or duplicated, and then compares the count and the total amount. Only count the “repayment” copies, and leave them out as not yet reflected. If everything matches, treat the copies of sales as reconciled, and write the date of the reconciliation on the pad of shop copies.
+6. After the reconciliation, the shopkeeper on duty reflects the “repayment” copies in the balances one by one, and marks each copy as reflected. Not reflecting them before the reconciliation prevents them from being reflected twice. `DEV` matches the “repayment” copies one to one with the reflected records, and confirms that the count and the total amount received match.
+7. `OPS` writes in the incident record the times of the switch and of reverting (if no switch was made, the time at which it was confirmed that recording had resumed), the numbers of copies of sales and of repayments, and the result of the reconciliation received from `DEV`.
 
 If the reconciliation does not match, `DEV` identifies the shop copies with a difference and checks them with the shopkeeper on duty. Do not do the daily closing until, after the correction, `DEV` has reconciled again and has written what was corrected in the incident record.
 
@@ -144,16 +146,22 @@ See `opr-index`. If a visitor asks about an outstanding credit balance while the
 
 The following table shows where the evidence of the procedures in this document is kept and by which identifiers it is matched.
 
-| Type of evidence                 | Storage location                                                                  | Retention period | Who may view it                        | Minimum identifiers to keep                                                               |
-| -------------------------------- | --------------------------------------------------------------------------------- | ---------------- | -------------------------------------- | ----------------------------------------------------------------------------------------- |
-| Incident record                  | Issue management of the project                                                   | _UNDECIDED_      | `OPS`, `DEV`, `PO`                     | `ticket_id`, priority, time of noticing, time of recovery                                 |
-| Paper shop copies                | Pad next to the register (after the reconciliation, the document box in the shop) | _UNDECIDED_      | Shopkeeper on duty, `OPS`, `DEV`, `PO` | Serial number of the copy, `ticket_id` of the incident record, date of the reconciliation |
-| Handoff in the contact notebook  | Contact notebook in the shop                                                      | _UNDECIDED_      | Shopkeeper on duty, `OPS`              | Date of entry, time of the change of shopkeeper                                           |
-| Change record                    | Issue management of the project                                                   | _UNDECIDED_      | `OPS`, `DEV`, `PO`                     | `ticket_id`, version rolled back to                                                       |
-| Record of the daily inspection   | Inspection notebook in the shop (paper)                                           | _UNDECIDED_      | Shopkeeper on duty, `OPS`              | Inspection date, role that inspected                                                      |
-| Record of the monthly inspection | Issue management of the project                                                   | _UNDECIDED_      | `OPS`, `PO`                            | `ticket_id`, target month                                                                 |
+| Type of evidence                 | Storage location                                                                  | Retention period | Who may view it                        | Minimum identifiers to keep                                                                 |
+| -------------------------------- | --------------------------------------------------------------------------------- | ---------------- | -------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Incident record                  | Issue management of the project                                                   | _UNDECIDED_      | `OPS`, `DEV`, `PO`                     | `ticket_id`, priority, time of noticing, time the isolation was completed, time of recovery |
+| Paper shop copies                | Pad next to the register (after the reconciliation, the document box in the shop) | _UNDECIDED_      | Shopkeeper on duty, `OPS`, `DEV`, `PO` | Serial number of the copy, `ticket_id` of the incident record, date of the reconciliation   |
+| Handoff in the contact notebook  | Contact notebook in the shop                                                      | _UNDECIDED_      | Shopkeeper on duty, `OPS`              | Date of entry, time of the change of shopkeeper                                             |
+| Change record                    | Issue management of the project                                                   | _UNDECIDED_      | `OPS`, `DEV`, `PO`                     | `ticket_id`, version rolled back to                                                         |
+| Record of the daily inspection   | Inspection notebook in the shop (paper)                                           | _UNDECIDED_      | Shopkeeper on duty, `OPS`              | Inspection date, role that inspected                                                        |
+| Record of the monthly inspection | Issue management of the project                                                   | _UNDECIDED_      | `OPS`, `PO`                            | `ticket_id`, target month                                                                   |
 
 When a procedure is newly written or revised, `OPS` rehearses once in the verification environment from the start of writing paper shop copies in P1 through the switch, copying, and reconciliation (`DEV` does the reconciliation). Keep the date of the check, the environment of the check, and pass or fail under the `ticket_id` of the record of the monthly inspection of that month.
+
+Before acceptance, carry out a drill of the isolation that simulates a loss of communication, in the verification environment and in the following order.
+
+1. `OPS` cuts the communication, and the shopkeeper on duty writes the time of noticing on the incident record form and makes contact.
+2. `DEV` isolates the cause in the order of P1 in the table of “Initial action and recovery by priority”, and tells `OPS` when the range of the cause has been narrowed down.
+3. `OPS` writes the time the isolation was completed, judges the difference from the time of noticing with the criterion of `nfr-mnt-001` in the [[specdojo:nfr-maintainability-sample|maintainability requirements]], and keeps the result in the record of the monthly inspection.
 
 ## 12. Links to related documents
 

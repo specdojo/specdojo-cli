@@ -95,9 +95,13 @@ export function resolveBodyHeadings(metadata: Record<string, unknown>): string[]
   if (!rulebookPath) return [];
   try {
     const rulebook = parseMarkdown(readFileSync(rulebookPath, "utf8"), rulebookPath);
-    const templateId = firstSpecdojoId(
-      (rulebook.data.specdojo as Record<string, unknown>).template,
-    );
+    const declaredTemplate = (rulebook.data.specdojo as Record<string, unknown>).template;
+    // template を宣言しない型は、章立ての正本が rulebook の本文要件にある（PJR-GGN8）。
+    // `template: not-needed` などは宣言に含めない。文書 ID は必ず `:` を含む。
+    if (![declaredTemplate].flat().some((id) => typeof id === "string" && id.includes(":"))) {
+      return requiredChapterHeadings(rulebook.body);
+    }
+    const templateId = firstSpecdojoId(declaredTemplate);
     const templatePath = templateId ? kataPath("templates", templateId) : undefined;
     if (!templatePath) return [];
     const template = parseMarkdown(readFileSync(templatePath, "utf8"), templatePath);
@@ -116,9 +120,65 @@ export function resolveBodyHeadings(metadata: Record<string, unknown>): string[]
       return [normalizeHeading(heading[2])];
     });
   } catch {
-    // rulebook/template が無い・壊れている場合は従来の集計を保つ。
+    // 宣言した rulebook/template が無い・壊れている場合は従来の集計を保つ。
     return [];
   }
+}
+
+// chapterColumns は優先順。「章 | 章タイトル」のように番号の列を「章」と呼ぶ表があるため、
+// 章名を明示する列を先に探す。
+// i18n-exempt: 型の本文要件の表を読み取る語で、画面にも文書にも出さない。
+const REQUIREMENTS_TABLE = {
+  chapter: "本文要件",
+  chapterColumns: ["章タイトル", "見出し", "章"],
+  requiredColumns: ["必須", "必須・任意", "必須/任意"],
+  requiredMarks: ["○", "必須"],
+};
+
+// rulebook の「本文要件」の章から、章名の列と必須の列を持つ表だけを読み、必須の行の章名を返す。
+// 条件付き・任意の行と、文書の運用を扱う章は含めない。表の形が違う rulebook では何も返さず、
+// 従来の集計を保つ。書き方を推測して読むと、章でない語を本体の章とみなすおそれがあるため。
+function requiredChapterHeadings(rulebookBody: string): string[] {
+  const chapters: string[] = [];
+  let fence: string | undefined;
+  let isRequirements = false;
+  let columns: { chapter: number; required: number } | undefined;
+  let isInTable = false;
+  for (const line of rulebookBody.split(/\r?\n/)) {
+    const marker = line.match(FENCE_RE)?.[1][0];
+    if (marker) {
+      if (!fence) fence = marker;
+      else if (fence === marker) fence = undefined;
+    }
+    const heading = !fence && !marker ? line.match(HEADING_RE) : null;
+    if (heading && heading[1].length <= 2) {
+      isRequirements = normalizeHeading(heading[2]) === REQUIREMENTS_TABLE.chapter;
+    }
+    if (!isRequirements || fence || marker || !line.trim().startsWith("|")) {
+      isInTable = false;
+      continue;
+    }
+    const cells = line
+      .trim()
+      .split(/(?<!\\)\|/)
+      .slice(1, -1)
+      .map((cell) => cell.trim());
+    if (!isInTable) {
+      isInTable = true;
+      const chapterColumn = REQUIREMENTS_TABLE.chapterColumns.find((name) => cells.includes(name));
+      const required = cells.findIndex((cell) => REQUIREMENTS_TABLE.requiredColumns.includes(cell));
+      columns =
+        chapterColumn !== undefined && required >= 0
+          ? { chapter: cells.indexOf(chapterColumn), required }
+          : undefined;
+      continue;
+    }
+    if (!columns || !REQUIREMENTS_TABLE.requiredMarks.includes(cells[columns.required])) continue;
+    // 番号しか書かれていない行は、章名を読み取れず空になるため飛ばす。
+    const chapter = normalizeHeading(cells[columns.chapter]);
+    if (chapter && !DOCUMENT_OPERATIONS_RE.test(chapter)) chapters.push(chapter);
+  }
+  return chapters;
 }
 
 // 成果物が宣言した rulebook の sample を、id から解決する。sample の id はファイル名ベース

@@ -6,14 +6,17 @@ import { dirname, join, resolve } from "node:path";
 import { pushRegisterBranchForProject } from "../register/branch-push.js";
 import {
   gitOutput,
-  gitResult,
   repoRelative,
   restoreIndexAfterPathspecCommit,
   worktreeStatusPaths,
 } from "../shared/git.js";
+import { syncRemoteGitOutput, type SyncRemoteGitResult } from "../shared/git-network.js";
 import {
+  fetchRemoteBranch,
   inRegisterBranchSync,
   isPushRaceRejection,
+  pullSyncWorktree,
+  pushSyncWorktree,
   resolveRoutineBranchTarget,
   resolveRoutineLeaseTarget,
   withSyncRepositoryLockSync,
@@ -147,8 +150,8 @@ function commitPaths(worktree: string, paths: readonly string[], message: string
   }
 }
 
-function isRejected(result: ReturnType<typeof gitResult>): boolean {
-  return isPushRaceRejection(`${String(result.stdout ?? "")}\n${String(result.stderr ?? "")}`);
+function isRejected(result: SyncRemoteGitResult): boolean {
+  return isPushRaceRejection(`${result.stdout}\n${result.stderr}`);
 }
 
 function describeError(error: unknown): string {
@@ -167,7 +170,7 @@ export async function prepareRoutineBranch(
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
       const ref = `refs/heads/${target.branch}`;
-      if (gitOutput(target.repoRoot, ["ls-remote", "--heads", target.remote, ref]).trim()) {
+      if (syncRemoteGitOutput(target, ["ls-remote", "--heads", target.remote, ref]).trim()) {
         return { ok: true };
       }
       const { config } = loadConfig(target.repoRoot);
@@ -176,14 +179,8 @@ export async function prepareRoutineBranch(
         config!.projects[target.projectId],
       );
       withSyncRepositoryLockSync(target, () => {
-        gitOutput(target.repoRoot, ["fetch", "--", target.remote, `refs/heads/${integration}`]);
-        gitOutput(target.repoRoot, [
-          "push",
-          "--porcelain",
-          "--",
-          target.remote,
-          `FETCH_HEAD:${ref}`,
-        ]);
+        const head = fetchRemoteBranch(target, integration);
+        syncRemoteGitOutput(target, ["push", "--porcelain", "--", target.remote, `${head}:${ref}`]);
       });
       return { ok: true };
     } catch (error) {
@@ -230,30 +227,16 @@ export function acquireRoutineLease(
         writeLease(worktree, path, lease);
         const verb = current ? "take over" : "take";
         commitPaths(worktree, [path], `chore(routine): ${verb} ${params.routineId} ${params.slot}`);
-        const push = gitResult(worktree, [
-          "push",
-          "--porcelain",
-          "--",
-          target.remote,
-          `HEAD:refs/heads/${target.branch}`,
-        ]);
+        const push = pushSyncWorktree(target, worktree);
         if (push.status === 0) return { kind: "acquired", lease };
         // Drop only the mark commit so a failed take leaves nothing to publish.
         gitOutput(worktree, ["reset", "--hard", base]);
         if (!isRejected(push)) {
           throw new Error(
-            `push of the routine lease failed: ` +
-              `${String(push.stdout ?? "")}${String(push.stderr ?? "")}`.trim(),
+            `push of the routine lease failed: ${`${push.stdout}${push.stderr}`.trim()}`,
           );
         }
-        gitOutput(worktree, [
-          "pull",
-          "--rebase",
-          "--no-autostash",
-          "--",
-          target.remote,
-          target.branch,
-        ]);
+        pullSyncWorktree(target, worktree);
       }
       throw new Error(`the routine lease of ${params.routineId} ${params.slot} kept moving`);
     });
@@ -301,18 +284,11 @@ export function publishRoutineRecords(
 
 /** A rejected push discards only this attempt, then reads the winning snapshot again. */
 function pushSnapshot(target: RegisterBranchTarget, worktree: string, base: string): boolean {
-  const push = gitResult(worktree, [
-    "push",
-    "--porcelain",
-    "--",
-    target.remote,
-    `HEAD:refs/heads/${target.branch}`,
-  ]);
+  const push = pushSyncWorktree(target, worktree);
   if (push.status === 0) return true;
   gitOutput(worktree, ["reset", "--hard", base]);
-  if (!isRejected(push))
-    throw new Error(`routine push failed: ${String(push.stderr ?? push.stdout)}`);
-  gitOutput(worktree, ["pull", "--rebase", "--no-autostash", "--", target.remote, target.branch]);
+  if (!isRejected(push)) throw new Error(`routine push failed: ${push.stderr}`);
+  pullSyncWorktree(target, worktree);
   return false;
 }
 

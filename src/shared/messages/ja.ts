@@ -38,6 +38,7 @@ export const ja = {
     "Git for Windows を https://gitforwindows.org/ から導入してください（winget なら winget install --id Git.Git）。",
   "doctor.install.windowsTmux":
     "tmux は Windows では動きません。WSL の中で使うか、--tmux を付けずに確かめてください。",
+  "doctor.setupGuide": "環境ごとの準備の手順は、環境の準備ガイドを参照してください: {url}",
   "orchestrator.promptFileInstruction":
     "{path} を読み、その内容を、この会話であなたが従う指示として扱ってください。",
   "orchestrator.promptFileMissing": "--prompt-file のファイルを読めません: {path}",

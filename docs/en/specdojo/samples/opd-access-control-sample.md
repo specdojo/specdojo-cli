@@ -8,8 +8,8 @@ specdojo:
   supersedes: []
   translated_from:
     locale: ja
-    source_hash: 186181be1e7fef2dee3c353aea7252dd2ea539f88cfe84b59385b242630cdc8a
-    date: "2026-12-23"
+    source_hash: f0ddfe3249ba11aa96643ae332848e3bfc66fb677abcaae5cb2396be38f57565
+    date: "2026-12-25"
 ---
 
 # Kinuya Candy Shop Sales Management System: Operations Policy and Design (Permissions and Accounts)
@@ -34,12 +34,12 @@ Each person has one account, and as in `opd-index`, no shared accounts are creat
 
 `opd-index` only limits the people to whom permissions are granted to the shopkeepers on duty and the developer (`DEV`), and does not define the range of operations. The following table elaborates this.
 
-| Permission category | Granted to                                      | Operations allowed                                                                                                               | Operations not allowed                                                                                |
-| ------------------- | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Shopkeeping         | Shop representative, family user representative | Recording sales, checking inventory, recording sales on credit and checking the balance, and daily closing                       | Changing the price and product masters, correcting outstanding credit balances, and managing accounts |
-| Administration      | Shop representative (`PO`)                      | In addition to the operations of shopkeeping, changing the price and product masters, and correcting outstanding credit balances | Deleting audit logs                                                                                   |
-| Operations          | `OPS` (Operations / Release Manager)            | Creating and suspending accounts and changing their category, and viewing audit logs                                             | Recording and correcting sales and sales on credit                                                    |
-| Maintenance         | Developer (`DEV`)                               | Viewing the records needed to investigate an incident, and checking backups                                                      | Changing records (except when emergency access is used)                                               |
+| Permission category | Granted to                                      | Operations allowed                                                                                                                                                                                  | Operations not allowed                                                                                                                            |
+| ------------------- | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Shopkeeping         | Shop representative, family user representative | Recording sales, checking inventory, recording sales on credit and checking the balance, daily closing, and canceling records of sales and sales on credit of the same day before the daily closing | Changing the price and product masters, correcting records after the daily closing, correcting outstanding credit balances, and managing accounts |
+| Administration      | Shop representative (`PO`)                      | In addition to the operations of shopkeeping, changing the price and product masters, correcting records after the daily closing, and correcting outstanding credit balances                        | Deleting audit logs                                                                                                                               |
+| Operations          | `OPS` (Operations / Release Manager)            | Creating and suspending accounts and changing their category, and viewing audit logs                                                                                                                | Recording and correcting sales and sales on credit                                                                                                |
+| Maintenance         | Developer (`DEV`)                               | Viewing the records needed to investigate an incident, and checking backups                                                                                                                         | Changing records (except when emergency access is used)                                                                                           |
 
 The shop representative has both shopkeeping and administration. For a person who also serves as `OPS`, the operations category is added to that person's account, and no separate account is created for operations (elaboration). Everyone else is given only one permission category.
 
@@ -86,7 +86,7 @@ _ASSUMPTION_: The category is returned to its original state automatically by th
 
 - Add the creation and suspension of accounts and changes to their category, and the start and end of emergency access and the operations during it, to the targets of recording.
 - In each record, keep the date and time, the account, the type of operation, and the values before and after the change.
-- In the monthly inspection, `OPS` counts the corrections of outstanding credit balances and the price changes, and checks that there are 0 such operations by accounts other than those with the administration category. The operations of `DEV` during emergency access are handled in the check after the fact for emergency access, and are excluded from this count. If the count is not 0, `OPS` reports it to the `PO`, in the same way as when an unapproved grant is found in the account audit.
+- In the monthly inspection, `OPS` counts the corrections of outstanding credit balances and the price changes, and checks that there are 0 such operations by accounts other than those with the administration category. Cancellations of the same day, which are allowed in the shopkeeping category, are not counted as corrections. The operations of `DEV` during emergency access are handled in the check after the fact for emergency access, and are excluded from this count. If the count is not 0, `OPS` reports it to the `PO`, in the same way as when an unapproved grant is found in the account audit.
 - Make it impossible to delete the audit log with any permission category.
 
 ### 2.6. Account audit
@@ -97,13 +97,13 @@ In a month in which the monthly inspection could not be done, `OPS` carries out 
 
 In the account audit, reconcile the list of active accounts with the shopkeeping schedule and the permission change records. It is a pass if all of the following conditions are met.
 
-| What to check                                                                                                                             | Pass criterion                                                         |
-| ----------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| The owner of each active account is listed in the shopkeeping schedule, or in a permission change record for maintenance work in progress | 0 accounts of people who are not listed                                |
-| The permission category of each account matches the table of permission categories                                                        | 0 mismatches                                                           |
-| Every grant has an approval in the permission change record                                                                               | 0 unapproved grants                                                    |
-| Every use of emergency access since the previous account audit has had its check after the fact                                           | 0 unchecked                                                            |
-| The resolution of the discrepancies found is kept in the account audit record                                                             | The resolution date and the response are recorded for each discrepancy |
+| What to check                                                                                                                | Pass criterion                                                                                                                                                                      |
+| ---------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Reconciled with the shopkeeping schedule and the permission change records, no account that is no longer used remains active | 0 active accounts of people who dropped off the shopkeeping schedule 3 months ago or more. Also 0 active accounts of people who stopped shopkeeping or whose maintenance work ended |
+| The permission category of each account matches the table of permission categories                                           | 0 mismatches                                                                                                                                                                        |
+| Every grant has an approval in the permission change record                                                                  | 0 unapproved grants                                                                                                                                                                 |
+| Every use of emergency access since the previous account audit has had its check after the fact                              | 0 unchecked                                                                                                                                                                         |
+| The resolution of the discrepancies found is kept in the account audit record                                                | The resolution date and the response are recorded for each discrepancy                                                                                                              |
 
 `OPS` suspends unneeded accounts within the day, and corrects category mismatches within the day. If an unapproved grant is found, `OPS` suspends the account immediately and reports it to the `PO` the same day. `OPS` also registers the cause and the countermeasure as a risk in the issue management of the project.
 

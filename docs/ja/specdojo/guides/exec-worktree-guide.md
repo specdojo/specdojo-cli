@@ -269,7 +269,7 @@ specdojo exec worktree merge \
 
 `prepare` が統合先の作業ツリーに残した複製は、重複判定の前に解放します（「prepare」を参照）。それ以外の未commit変更が merge 対象パスと重複する場合は停止します。
 
-merge 対象と重ならない stage 済み変更は、index の差分を一時保存して merge 後に戻します。部分 stage とバイナリも保持し、作業中のファイルは書き換えません。統合 commit に入るのは exec branch の変更と runner の記録だけで、別の grade が書いた未 commit の結果・criteria は作業ツリーに残ります。複数リポジトリの統合先にも同じ規則を適用します。merge が失敗した場合も stage を戻します。外部の Git 操作との競合で復元できなければ、復旧用の差分ファイルの場所を示して停止します。
+merge 対象と重ならない stage 済み変更は、index の差分を一時保存して merge 後に戻します。部分 stage とバイナリも保持し、作業中のファイルは書き換えません。統合 commit に入るのは exec branch の変更と runner の記録だけで、別の grade が書いた未 commit の結果・criteria は作業ツリーに残ります。複数リポジトリの統合先にも同じ規則を適用します。merge が失敗した場合も stage を戻します。外部の Git 操作との競合で復元できないとき、または前の統合が途中で落ちて控えが残っているときは、控えの場所と戻し方を示して停止します（「stage の控えが残って止まった場合」を参照）。
 
 merge とその後の dist 更新も非同期で待ち、完了まで scheduler lock とタスク統合の排他を保持します。lock の取得待ちも event loop を止めません。処理別の所要時間は runner の標準エラーへ JSON の `worktree-operation-timing` として記録します。`operation` は `npm-ci`・`specdojo-build`・`yaml-pages-build`・`root-merge`・`product-merge`・`build-if-stale`、`at` は開始時刻、`duration_ms` は所要時間、`event_loop_delay_max_ms` は待機中の最長の停止時間です。
 
@@ -312,6 +312,39 @@ register 項目を `waiting` へ遷移したあとは、`wait` commit と、そ�
 git status
 git merge --abort
 ```
+
+#### 2.5.4. stage の控えが残って止まった場合
+
+統合の間、stage していた内容の控えは、統合先のリポジトリの Git の共通ディレクトリの下（`specdojo/merge-staged/` の中の `staged.patch`）にあり、戻し終えると消えます。統合の途中で runner が落ちると控えが残り、同じ作業ツリーへの次の統合は、始める前に止まって控えの場所と戻し方を示します。落ちた後に stage した内容と混ざるおそれがあるため、自動では戻しません。動いている run の控えと、別の作業ツリーの控えでは止まりません。
+
+案内された作業ツリーで、次の順に戻します。`<patch>` は案内に出た `staged.patch` のパスです。
+
+1. 途中の merge が残っているかを確かめます。commit の ID が出れば残っています。
+
+   ```bash
+   git rev-parse --verify --quiet MERGE_HEAD
+   ```
+
+2. 残っていれば、控えを戻す前に merge を終えます。`git status` を見て競合を直し、落ちた後に自分で stage したものがあれば stage から外してから、次を実行します。merge の取り消しは、落ちた後の変更も失うことがあるため勧めません。
+
+   ```bash
+   git merge --continue
+   ```
+
+3. 今の stage を見ます。控えと同じ内容がもう stage されていれば、手順 4 は要りません。
+
+   ```bash
+   git diff --cached
+   ```
+
+4. 控えを当てられるかを確かめてから戻します。当てられないときは index は変わらないため、控えの中身を見て手で stage し直します。
+
+   ```bash
+   git apply --cached --check <patch>
+   git apply --cached <patch>
+   ```
+
+5. 戻ったことを `git diff --cached` で確かめてから、`staged.patch` の入ったフォルダーを消し、統合を再開します。手順 2 で終えた merge がその task のものなら、再開は merge をやり直さずに残りの処理へ進みます。
 
 ### 2.6. remove
 

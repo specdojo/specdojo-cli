@@ -9,8 +9,8 @@ specdojo:
   template: not-needed
   translated_from:
     locale: ja
-    source_hash: cbe090591d58c5eb1bb79d16f6f7173a875c14e4564995ebcc77b4c4e2323ade
-    date: "2026-12-24"
+    source_hash: 6e0059295d3600f8b6a8784d406659938094c51689653f020493b9dfd83b7725
+    date: "2026-12-25"
 ---
 
 # Non-Functional Requirements / Operations Rulebook
@@ -22,7 +22,7 @@ This rulebook defines the rules for creating `nfr-operations`, which defines ope
 - Define operations as requirements for which pass or fail can be judged, covering the ability to monitor, notification, the conditions for manual intervention, and the ability to recover.
 - Write in this document only the operational results to be met (achievement criteria). Place the means of achieving them (the selection and settings of monitoring products and notification tools) in `opd-*`, and the execution procedures in `opr-*`.
 - **Common operation**: Follow the member definitions of the adopting project for role assignments, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for the promotion and approval of `status`, revision and retirement, and carrying over unresolved matters to the register; do not restate them in this document or in the deliverables. Handle the formatting and lint of documents in the validation of the repository, and do not include them in “Measurement and verification methods”.
-- _UNDECIDED_: Whether `recipe` and `template` are needed has not been decided. The sample is aligned with the 5 sections in “Content requirements”. Deciding whether the same structure can be made a template shared by the NFR separate volumes is a prerequisite for making this document `ready`.
+- **Composition of the kata**: Because the content requirements, writing guidance, and completed example are enough to decide how to create the deliverable, make `recipe` and `template` `not-needed`.
 
 ## 2. Position in the documentation
 
@@ -30,14 +30,14 @@ Connect the verification of the NFRs to the “Quality of service” rows of `cb
 
 This is a document for deciding the achievement criteria of operations, and for deciding whether the operations policy, procedures, and acceptance assessment meet them. It connects to the following documents.
 
-| Document        | Relationship                                                                                                         | When to refer to it                                           |
-| --------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| `nfr-index`     | The entry point to all the NFRs. This document belongs to it as a separate volume through `part_of`                  | When positioning the operations criteria among all the NFRs   |
-| `opd-*`         | Takes the criteria of this document into `based_on`, and designs the methods of monitoring, notification, and backup | When deciding the means that meet the criteria                |
-| `opr-*`         | The execution procedures in line with `opd-*` (runbooks, incident response, and backup)                              | When checking whether the procedures meet the criteria        |
-| `cbt-contracts` | The quality of service contracts, and the index to the tests, drills, and inspections                                | When tracing the verification destination of each requirement |
-| `sac-*`         | The pass/fail assessment criteria for each requirement ID of this document                                           | When judging the operations requirements at acceptance        |
-| `dec-*`         | Design decisions on the criterion values and what is out of scope                                                    | When tracing the basis of the criterion values                |
+| Document                                 | Relationship                                                                                                         | When to refer to it                                           |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `nfr-index`                              | The entry point to all the NFRs. This document belongs to it as a separate volume through `part_of`                  | When positioning the operations criteria among all the NFRs   |
+| `opd-*`                                  | Takes the criteria of this document into `based_on`, and designs the methods of monitoring, notification, and backup | When deciding the means that meet the criteria                |
+| `opr-*`                                  | The execution procedures in line with `opd-*` (runbooks, incident response, and backup)                              | When checking whether the procedures meet the criteria        |
+| `cbt-contracts`                          | The quality of service contracts, and the index to the tests, drills, and inspections                                | When tracing the verification destination of each requirement |
+| `sac-*`                                  | The pass/fail assessment criteria for each requirement ID of this document                                           | When judging the operations requirements at acceptance        |
+| `decision` items in the project register | Design decisions on the criterion values and what is out of scope                                                    | When tracing the basis of the criterion values                |
 
 - Create this document first, and have the `opd-*`, `opr-*`, `sac-*`, and the relevant rows of `cbt-contracts` refer to the requirement IDs of this document. While they have not been created, put placeholders for them in backticks in the navigation links of the body.
 - When you change a criterion value or the scope, revise the assessment criteria in the `sac-*`, the relevant rows of `cbt-contracts` and their tests, the methods in `opd-*`, and the procedures in `opr-*` that refer to the requirement ID concerned.
@@ -111,7 +111,7 @@ Decision criterion: Pass / fail can be judged unambiguously for each requirement
 ### 6.4. Measurement and verification methods
 
 - For each requirement ID, write the measurement method (monitoring dashboard, operations report, or drill results), the assessment timing, and the Role code of who judges. Refer to “List of operations requirements” for the criterion values, and do not restate them.
-- Leave results that did not meet a criterion in the test results of the relevant rows of `cbt-contracts` or in the records of inspections and drills, and at acceptance, link them to the assessment record of `sac-*`; the person who judges decides whether to take corrective action or to revise the criterion value. When the criterion value is revised, leave the decision in a `dec-*`.
+- Leave results that did not meet a criterion in the test results of the relevant rows of `cbt-contracts` or in the records of inspections and drills, and at acceptance, link them to the assessment record of `sac-*`; the person who judges decides whether to take corrective action or to revise the criterion value. When the criterion value is revised, leave the decision in a `decision` item in the project register.
 - Write the triggers for revising a criterion value (such as when it continues to be unmet, or when the team structure or business hours changed).
 
 Decision criterion: Pass / fail, and the next handling when it is not met, can be determined unambiguously from the measurement results.

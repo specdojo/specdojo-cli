@@ -90,9 +90,12 @@ function fakeAgent(fixture: Omit<SyncFixture, "root" | "remote" | "args">): stri
       if (prompt.includes("incomplete lower bound, not an upper bound")) {
         process.stdout.write("<specdojo_executor_evidence>" + JSON.stringify({
           final_message: "再開で成果物と個票を確かめた。",
-          target_coverage: [${JSON.stringify(SHARED)}, path].map((target) => ({
-            target, status: "changed", path: target, reason: "",
-          })),
+          // 統合の段で止まった run では、前の試行の変更が exec branch に commit 済みで差分に出ない。
+          target_coverage: [${JSON.stringify(SHARED)}, path].map((target) =>
+            execFileSync("git", ["status", "--porcelain", "--", target], { encoding: "utf8" }).trim()
+              ? { target, status: "changed", path: target, reason: "" }
+              : { target, status: "unchanged", path: "", reason: "前の試行の変更が commit 済み。" },
+          ),
           validations: [{ command: "npm test", status: "passed", summary: "全テスト成功。" }],
         }) + "</specdojo_executor_evidence>\\n");
         process.exit(0);
@@ -221,6 +224,8 @@ describe("exec run --register --resume with sync (PJR-XQHG)", () => {
     ["reporter", "reporter", "during the run"],
     ["integration", "integrate", "during the run"],
     ["integration", "integrate", "after the wait"],
+    ["executor", "integrate", "during the run"],
+    ["executor", "integrate", "after the wait"],
   ] as const)(
     "resumes from the %s after a %s stop with another item on the same file landing %s",
     { timeout: 180_000 },
@@ -238,6 +243,12 @@ describe("exec run --register --resume with sync (PJR-XQHG)", () => {
         ]);
 
         expectIntegrated(fixture, output);
+        // PJR-TJ56: 個票の本文は専用ブランチだけに入り、畳んだ exec の commit には入らない。
+        if (resumeFrom === "executor" && stage === "integrate") {
+          const folded = git(root, "log", "-1", "--format=%H", "--grep=Folded-Exec-Commits");
+          expect(folded).not.toBe("");
+          expect(git(root, "show", "--format=", "--name-only", folded)).not.toContain(TICKET);
+        }
       });
     },
   );

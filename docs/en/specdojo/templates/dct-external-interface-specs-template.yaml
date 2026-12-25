@@ -44,7 +44,7 @@ groups:
         overview: Defines API integration with external systems in OpenAPI format (YAML)
         path: ifx-api-_TERM_.yaml
         rulebook: specdojo:ifx-api-rulebook
-        note: "_TERM_ is the short name of the target external system (kebab-case)"
+        note: "_TERM_ is a name that represents the purpose of the integration (kebab-case)"
         done_criteria:
           - text: The endpoints, requests, and responses of the API can be checked from the viewpoint of business use
             roles: [BA]
@@ -111,5 +111,31 @@ groups:
             roles: [QE]
             viewpoint: vp-qe-verifiability
           - text: The specification can be referred to as the foundation of implementing the message publisher and consumer
+            roles: [DEV]
+            viewpoint: vp-dev-implementation-readiness
+
+      - local_id: ifx-cmd-_TERM_
+        name: External Command Integration Specification
+        kind: work
+        depends_on:
+          - ifx-index
+        overview: Defines the invocation contract of external CLI commands in YAML
+        path: ifx-cmd-_TERM_.yaml
+        rulebook: specdojo:ifx-cmd-rulebook
+        note: "_TERM_ is a name that represents the purpose of the integration or the external CLI (kebab-case)"
+        done_criteria:
+          - text: The purpose of execution, inputs and outputs, and side effects can be checked from the business viewpoint
+            roles: [BA]
+            viewpoint: vp-ba-requirements-completeness
+          - text: The command integration method can be approved
+            roles: [PO]
+            viewpoint: vp-po-decision-readiness
+          - text: The authoritative source for how to invoke the command, the authentication, and the execution constraints can be identified
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: The targets of testing can be identified from the assessment of each exit code and the handling on failure
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+          - text: The specification can be referred to as the foundation of implementing the command invocation and failure handling
             roles: [DEV]
             viewpoint: vp-dev-implementation-readiness

@@ -18,6 +18,7 @@ import {
 } from "../register-foreign-wait.js";
 import {
   findResumableRegisterRun,
+  registerResumeCommand,
   resolveRegisterResumeArtifacts,
   type RegisterResumeTarget,
 } from "../register-resume.js";
@@ -54,6 +55,7 @@ import {
   runReporterStage,
 } from "./agent-pipeline.js";
 import { expandPromptRefs } from "./agent.js";
+import { executorResumeWorktreeBlocker, stoppedInIntegration } from "./integration-resume.js";
 import { repoRelativePath } from "./mode-shared.js";
 import {
   registerReporterManagedPaths,
@@ -193,6 +195,30 @@ export function registerResumeConflictPaths(
     projectRunnerOwnedPaths: [...runRecordRelPaths],
     projectUncommittedResolvers,
   };
+}
+
+// PJR-TJ56: 統合の段で止まった register の run を executor へ戻せない worktree の状態を調べる。
+// 決まりは schedule（PJR-ED0K）と共通で、統合先の取り込みと register の遷移より前に確かめる。
+export function registerExecutorResumeBlocker(params: {
+  projectId: string;
+  itemId: string;
+  worktree: ExecWorktree;
+  target: RegisterResumeTarget;
+  context: { repoRoot: string; schedulePath: string; executionPath: string };
+}): string | undefined {
+  const { projectId, itemId, target, context } = params;
+  if (target.stage !== "executor" || !stoppedInIntegration(target.state)) return undefined;
+  return executorResumeWorktreeBlocker({
+    taskId: itemId,
+    worktree: withProductWorktrees(
+      params.worktree,
+      configuredProductRepos(context.schedulePath),
+      qualifyTaskId(projectId, itemId),
+    ),
+    context,
+    integrationCommand: registerResumeCommand(itemId),
+    executorCommand: registerResumeCommand(itemId, "executor"),
+  });
 }
 
 // 登録簿の専用ブランチ（register → exec-events）を統合先へ取り込む。sync を使わない project では
@@ -389,6 +415,16 @@ export async function resumeSingleRegisterItemWorktree(
       foundWorktree ? lookup.reason : `no exec worktree to resume for ${item.id}; ${lookup.reason}`,
     );
   const target = lookup.target;
+  const executorBlocker = foundWorktree
+    ? registerExecutorResumeBlocker({
+        projectId,
+        itemId: item.id,
+        worktree: foundWorktree,
+        target,
+        context: { repoRoot, schedulePath, executionPath },
+      })
+    : undefined;
+  if (executorBlocker) return refuse(executorBlocker);
   // PJR-XQHG: worktree を統合先と同期する前に、登録簿の専用ブランチを統合先へ取り込む。後回しに
   // すると、waiting の間に登録簿へ入った個票の記録が exec branch に届かない。executor は古い個票を
   // 書き直し、統合の段の個票の公開が古い基準で 3 方向に合わせて衝突する。

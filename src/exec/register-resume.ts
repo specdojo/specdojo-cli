@@ -27,16 +27,15 @@ import { readSpecdojoNamespace } from "../shared/frontmatter-namespace.js";
 // 再実行する。executor が成功済みで reporter が未完了なら reporter 段から、reporter も成功して
 // 統合（commit → merge → worktree 撤去）だけが残っているなら integrate 段から再開する。
 // reporter 段から再開可能な run は、明示指定により既存成果を保持して executor へ戻せる。
-// schedule では、どのリポジトリも統合していない統合の段の run も executor へ戻せる。
+// どのリポジトリも統合していない統合の段の run も、schedule・register とも executor へ戻せる。
 
 export type RegisterResumeStage = "prepare" | "executor" | "reporter" | "integrate";
 export type RegisterResumeFrom = "executor";
 
 type RegisterResumeSelectOptions = {
   resumeFrom?: RegisterResumeFrom;
-  // Schedule only: let --resume-from executor return to the executor after an integration that
-  // stopped before any repository was integrated. Register keeps refusing this case.
-  allowFailedIntegration?: boolean;
+  // Next operation appended to the reason when an integrated run refuses --resume-from executor.
+  integratedNextStep?: string;
 };
 
 // 統合の段が止まった run を executor へ戻せない理由を返す。統合が成功済み、または一部の
@@ -322,22 +321,11 @@ export function selectResumableRegisterRun(
   const inferredStage =
     latest.state.stages.reporter.status === "succeeded" ? "integrate" : "reporter";
   if (options.resumeFrom === "executor") {
-    if (inferredStage !== "reporter") {
-      const blocker = options.allowFailedIntegration
-        ? integratedRunBlocker(latest.state)
-        : `cannot resume the executor from the ${inferredStage} stage of run ${latest.runId}`;
-      if (!blocker) {
-        const forcedChanges =
-          initialChanges.length > 0
-            ? initialChanges
-            : (latest.evidence.attempt_changes ?? latest.evidence.changes).map(
-                (change) => change.path,
-              );
-        return { kind: "resumable", target: executorTarget(latest, forcedChanges) };
-      }
+    const blocker = integratedRunBlocker(latest.state);
+    if (blocker) {
       return {
         kind: "not-resumable",
-        reason: blocker,
+        reason: [blocker, options.integratedNextStep].filter(Boolean).join("; "),
       };
     }
     const forcedChanges =
@@ -359,6 +347,12 @@ export function selectResumableRegisterRun(
       evidenceRef,
     },
   };
+}
+
+/** Command that resumes a register run from the stage where it stopped, or from the executor. */
+export function registerResumeCommand(itemId: string, from?: RegisterResumeFrom): string {
+  const command = `exec run --register ${itemId} --worktree --resume`;
+  return from ? `${command} --resume-from ${from}` : command;
 }
 
 export function findResumableRegisterRun(input: {
@@ -496,7 +490,12 @@ export function findResumableRegisterRun(input: {
   }
   return selectResumableRegisterRun(
     candidates,
-    input.resumeFrom ? { resumeFrom: input.resumeFrom } : {},
+    input.resumeFrom
+      ? {
+          resumeFrom: input.resumeFrom,
+          integratedNextStep: `run ${registerResumeCommand(input.taskId)} to finish the integration`,
+        }
+      : {},
   );
 }
 
@@ -512,10 +511,7 @@ function runCreationOrder(runId: string, fallback: string): string {
 export function selectScheduleExecutorResume(
   candidates: readonly RegisterResumeCandidate[],
 ): RegisterResumeLookup {
-  const lookup = selectResumableRegisterRun(candidates, {
-    resumeFrom: "executor",
-    allowFailedIntegration: true,
-  });
+  const lookup = selectResumableRegisterRun(candidates, { resumeFrom: "executor" });
   if (lookup.kind !== "resumable") return lookup;
   const { state } = lookup.target;
   const candidate = candidates.find(
