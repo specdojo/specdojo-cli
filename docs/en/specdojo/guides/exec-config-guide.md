@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: f6390fb2a4ba539765eaf2fb308100259d520051abe21f9c8a8247b51392aeeb
+    source_hash: be8ea5ab33019b859392d92bee4b70d701a72859c3682b004802bf7fb07e3268
     date: "2026-12-26"
 ---
 
@@ -1115,11 +1115,15 @@ providers:
 The commit allowlist alone cannot protect the exclusion list method derived from register, or the path by which the parent runner starts validation before the commit. Therefore, with the fixed definitions in `src/exec/agent-protected-config.ts` (`PROTECTED_DIRECTORY_PREFIXES` and so on are the authoritative source), the following paths are prohibited from being written, in common for all providers.
 
 - `package.json`, `lefthook.yml` / `.lefthook.yml`
-- `node_modules/**`
+- `tools/specdojo-*.mjs`, `tools/install-lefthook.mjs` (the scripts that the distributed `lefthook.yml` calls, and the hook installer. Other files in `tools/` are out of scope)
+- `node_modules/**`. What is compared before and after the start is `node_modules/specdojo`, `node_modules/@specdojo`, and `node_modules/.bin`, which parent validation and hooks start
 - `.specdojo/**`. `agent-members.yaml` in it includes the identity, startup overrides, and selection attributes of agents, so this keeps an agent from rewriting the definition of itself or other agents
 - `.agents/rules/**`, `.agents/skills/**`
 - `.claude/**`, `.codex/**`, `.opencode/**`, `.github/agents/**`
 - `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`
+- `.github/instructions/**`, `.github/copilot-instructions.md` (the authoritative source of the rules for agents)
+- `opencode.json`, `.npmrc`, `.remarkrc.yaml`, `.gitattributes` (settings read by the provider, npm, the checks, and Git)
+- `.devcontainer/**`
 - `commitlint.config.*`, `.commitlintrc*`
 - `.github/workflows/**`, `.gitlab-ci.*`, `.gitlab/ci/**`, `.circleci/**`, and the settings of Azure Pipelines / Jenkins
 

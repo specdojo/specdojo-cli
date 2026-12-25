@@ -221,10 +221,10 @@ SpecDojo の実装・運用に共通する制約と受入条件の正本であ�
 
 ### 3.16. scp-SEC-002: 親実行設定の agent 書き込み禁止
 
-- **Rule（MUST NOT）**: agent 実行中に `package.json`、`node_modules/**`、lefthook・commitlint・CI の設定、`.specdojo/**`、agent の指示・設定ディレクトリ（`.agents/rules/`・`.claude/` 等）、root の指示ファイル（`AGENTS.md` 等）を変更し、その変更後の内容で親検証、commit、merge を行わない。
+- **Rule（MUST NOT）**: agent 実行中に `package.json`、`node_modules/**`、lefthook・commitlint・CI の設定、hook が呼ぶ配布スクリプト（`tools/specdojo-*.mjs`・`tools/install-lefthook.mjs`）、`.specdojo/**`、agent の指示・設定ディレクトリ（`.agents/rules/`・`.claude/`・`.github/instructions/` 等）、root の指示・設定ファイル（`AGENTS.md`・`opencode.json`・`.npmrc`・`.remarkrc.yaml`・`.gitattributes` 等）、`.devcontainer/**` を変更し、その変更後の内容で親検証、commit、merge を行わない。
 - **Rationale（意図）**: sandbox 外の親 runner や Git hook が実行するコマンドを agent に差し替えさせず、固定 argv と許可 ID の安全境界を維持する。
 - **Scope（適用範囲）**: provider を問わない agent executor / reporter の in-place・worktree・register 実行。
-- **Enforcement（検証）**: 保護パスの全件と除外は下記の実装の固定定義を正とし、agent 起動前後の差分を親検証前に検査する。worktree 統合時は未 commit 差分と exec branch 上の commit 済み差分を再検査し、違反パスを標準エラーへ出力して block する。
+- **Enforcement（検証）**: 保護パスの全件と除外は下記の実装の固定定義を正とし、agent 起動前後の差分を親検証前に検査する。`node_modules/**` のうち起動前後で比較するのは、親検証と hook が起動する `specdojo`・`@specdojo/*`・`.bin` とする。worktree 統合時は未 commit 差分と exec branch 上の commit 済み差分を再検査し、違反パスを標準エラーへ出力して block する。
 - **Exception（例外）**: agent 向け解除設定は設けない。必要な変更は result の申し送りへ記録し、人間または対話型 orchestrator が agent 実行外で内容を確認して適用する。
 - **References（参照）**: [[sysd-index|設計索引]] の保護設定・変更の入口、`src/exec/agent-protected-config.ts`、`src/exec/worktree-ops.ts`。
 
