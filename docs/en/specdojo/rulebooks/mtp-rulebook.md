@@ -9,8 +9,8 @@ specdojo:
   template: specdojo:mtp-template
   translated_from:
     locale: ja
-    source_hash: ce0d276b04830893d8d73e6cd736169d70a2f5eac712603d80f7e95d8150ddb0
-    date: "2026-12-23"
+    source_hash: fbdefd8e7a5dec1713818cb71fc17aeabda79bca8a308636f7f172ecab16dd4a
+    date: "2026-12-25"
 ---
 
 # Migration Test Plan Rulebook
@@ -82,8 +82,8 @@ See the sample declared in `sample` in the frontmatter for the completed example
 
 ### 6.2. Handling of discrepancies (accept / correct / rerun)
 
-- **Decision criterion**: Each category has its handling and who judges it, and the upper limit of reruns is written as a number of times and a deadline. By the result report of the rehearsal, the person who judges copies discrepancies over the tolerance and discrepancies whose cause is unresolved to the issue log (`pm-issue-log`), and the decisions on reruns and on the NO-GO proposal to the decision log (`pm-decision-log`).
-- **Good example**: “Over the tolerance: Correct the cause, and rerun once at most, by 3 days before production. QE decides, and copies the discrepancy and its cause to `pm-issue-log` and the decision on the rerun to `pm-decision-log`”.
+- **Decision criterion**: Each category has its handling and who judges it, and the upper limit of reruns is written as a number of times and a deadline. By the result report of the rehearsal, the person who judges copies discrepancies over the tolerance and discrepancies whose cause is unresolved to `issue` items in the project register, and the decisions on reruns and on the NO-GO proposal to `decision` items.
+- **Good example**: “Over the tolerance: Correct the cause, and rerun once at most, by 3 days before production. QE decides, and copies the discrepancy and its cause to an `issue` item in the project register and the decision on the rerun to a `decision` item”.
 - **Bad example**: “If there is a discrepancy, rerun as necessary” (there is no upper limit, person who judges, or place it is copied to).
 
 ### 6.3. Result report format and GO/NO-GO decision process

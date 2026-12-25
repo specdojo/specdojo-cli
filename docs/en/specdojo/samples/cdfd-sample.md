@@ -9,8 +9,8 @@ specdojo:
   supersedes: []
   translated_from:
     locale: ja
-    source_hash: 883451bf029fe13b9e2f7629737d37864ed8ebdc363ea0ec4cf8bbbc228a58a4
-    date: "2026-12-22"
+    source_hash: 198a5acce3e46acb9b321bbfaaebec14d7d1b215a90506294c5ff079bf7fb501
+    date: "2026-12-25"
 ---
 
 # Conceptual Data Flow Diagram (by Process Group): Purchasing
@@ -331,8 +331,8 @@ The following table shows, for each exception that stops the business in orderin
 
 The following table shows where the matters that this group does not decide are delegated, and the conditions under which processing returns to this group.
 
-| Delegated to            | Matter delegated                                                                                                                           | Information handed over                                                                                                      | Condition for returning to this group                                                                                     |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `cdfd-inventory`        | Calculating inventory quantities, comparing them with the replenishment criteria, and deciding what to replenish and the quantities needed | Inventory record, products and quantities that could not be ordered                                                          | A new or corrected replenishment request was passed to the purchasing group                                               |
-| `cdfd-sales`            | Over-the-counter sales using the goods on the display shelf                                                                                | Goods for the shelf, the finalized received quantities and acceptance results that `P-02-04` passes from the purchase record | The sales group returned a discrepancy between the received quantities and acceptance results and the goods for the shelf |
-| `cdfd-uc-replenishment` | The order across inventory, purchasing, and sales, and the conditions for handing over                                                     | Replenishment request, ordering and acceptance results, received quantities and acceptance results, goods for the shelf      | A decision to change the handover conditions between groups became necessary                                              |
+| Delegated to            | Matter delegated                                                                                                                                          | Information handed over                                                                                                      | Condition for returning to this group                                                                                     |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `cdfd-inventory`        | Calculating inventory quantities, comparing sellable quantities with the replenishment criteria, and deciding what to replenish and the quantities needed | Inventory record, products and quantities that could not be ordered                                                          | A new or corrected replenishment request was passed to the purchasing group                                               |
+| `cdfd-sales`            | Over-the-counter sales using the goods on the display shelf                                                                                               | Goods for the shelf, the finalized received quantities and acceptance results that `P-02-04` passes from the purchase record | The sales group returned a discrepancy between the received quantities and acceptance results and the goods for the shelf |
+| `cdfd-uc-replenishment` | The order across inventory, purchasing, and sales, and the conditions for handing over                                                                    | Replenishment request, ordering and acceptance results, received quantities and acceptance results, goods for the shelf      | A decision to change the handover conditions between groups became necessary                                              |

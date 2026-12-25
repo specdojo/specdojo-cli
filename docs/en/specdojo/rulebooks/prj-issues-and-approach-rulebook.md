@@ -13,8 +13,8 @@ specdojo:
   supersedes: []
   translated_from:
     locale: ja
-    source_hash: 4f45c6790a1ed556c9087a787481057ffbb88a5969db278114ae237f318a6116
-    date: "2026-12-23"
+    source_hash: f7bdfd0e9343ce625d45aa7a39980b9824e6547372352e1fb10d701d69187084
+    date: "2026-12-25"
 ---
 
 # Project Issues and Approach Rulebook
@@ -92,7 +92,7 @@ See the sample declared by `sample` in the frontmatter for a completed example. 
 ### 6.2. Issues
 
 - For an issue, write the troubling situation, and do not anticipate a solution. Good example: “Falling inventory is noticed late, and stockouts occur”. Bad example: “There is no automatic ordering”.
-- Assign issue IDs so that the causes, candidate approaches, and decision log can refer to them.
+- Assign issue IDs so that the causes, candidate approaches, and `decision` items in the project register can refer to them.
 - Set the priority to one of `High` (must be handled initially), `Medium` (handled initially, but may be done later), or `Low` (may be deferred), and make the basis for the decision readable from the impact column.
 
 | Issue ID | Issue | Impact | Priority | Notes |

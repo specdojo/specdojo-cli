@@ -8,8 +8,8 @@ specdojo:
     - specdojo:sysd-index-sample
   translated_from:
     locale: ja
-    source_hash: bff1f73212f1612c8c761c3e78a1061e322806df5221ef8cf490e238c3c46dba
-    date: "2026-12-24"
+    source_hash: c219da4d40f9f53c718b057291459c35a96dcf79908f8381b39411604accbec2
+    date: "2026-12-25"
 ---
 
 # Kinuya Candy Shop: Cross-Cutting Policy for Sales Processing
@@ -158,16 +158,16 @@ Add `scp-` to the shortened Rule IDs. Do not pass K2 while the shop conditions, 
 
 ### 4.1. Entry point for exceptions
 
-There are no approved exceptions. When an exception is added, manage the target Rule ID, the reason and impact, the deadline, the decision of the shop representative, and the condition for returning in the fictional decision log `kinuya-decision-log`, and connect to it from this document. When the deadline comes, ARC confirms the return to the normal rule, and the PM (developer) tracks the result of the re-verification by QE. A retry when busy before sending is a normal rule; do not make poor communication or running out of paper the basis for an exception.
+There are no approved exceptions. When an exception is added, manage the target Rule ID, the reason and impact, the deadline, the decision of the shop representative, and the condition for returning in a `decision` item in the fictional project register `kinuya-register`, and connect to it from this document. When the deadline comes, ARC confirms the return to the normal rule, and the PM (developer) tracks the result of the re-verification by QE. A retry when busy before sending is a normal rule; do not make poor communication or running out of paper the basis for an exception.
 
 ### 4.2. Reporting and tracking
 
-| Event                                                                  | Where to record and type          | Responsibility for reporting and tracking                                                                                                                                |
-| ---------------------------------------------------------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Actual occurrence of double acceptance, a save failure, or the like    | issue in `kinuya-register`        | The shopkeeper on duty reports the target transaction to the developer, the developer investigates, the PM tracks it, and the peer reviewer confirms that it is resolved |
-| Possibility that acceptance is delayed by undecided contracts          | risk in the same register         | The technical mentor presents the impact, and the PM tracks dependencies and deadlines                                                                                   |
-| Change to a method, such as automatic resending                        | change in the same register       | The developer makes the proposal, and the peer reviewer verifies it                                                                                                      |
-| Allowing an exception, a reservation, or adopting a change to a method | decision in `kinuya-decision-log` | The shop representative decides, and the PM tracks how the decision is reflected                                                                                         |
+| Event                                                                  | Where to record and type                   | Responsibility for reporting and tracking                                                                                                                                |
+| ---------------------------------------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Actual occurrence of double acceptance, a save failure, or the like    | `issue` item in `kinuya-register`          | The shopkeeper on duty reports the target transaction to the developer, the developer investigates, the PM tracks it, and the peer reviewer confirms that it is resolved |
+| Possibility that acceptance is delayed by undecided contracts          | `risk` item in the same register           | The technical mentor presents the impact, and the PM tracks dependencies and deadlines                                                                                   |
+| Change to a method, such as automatic resending                        | `change-request` item in the same register | The developer makes the proposal, and the peer reviewer verifies it                                                                                                      |
+| Allowing an exception, a reservation, or adopting a change to a method | `decision` item in the same register       | The shop representative decides, and the PM tracks how the decision is reflected                                                                                         |
 
 The developer is the contact for inquiries and failures, and the shopkeeper on duty passes on the transaction number and the masked diagnostics.
 
@@ -184,7 +184,7 @@ The developer is the contact for inquiries and failures, and the shopkeeper on d
 | Non-functional requirements      | `kinuya-execution-policy`                                                             | Not bundled. Authoritative source for the time and retry limits of the integration with headquarters                                                |
 | Operations design and procedures | `kinuya-opd-monitoring`, `kinuya-opr-recovery`                                        | Not bundled. Authoritative sources for retention, monitoring, and recovery                                                                          |
 | Tests                            | `kinuya-test-index`                                                                   | Not bundled. Entry point to the cases of K1 to K3 and the evidence of execution                                                                     |
-| Decision records                 | `kinuya-register`, `kinuya-decision-log`, `kinuya-sales-schedule`                     | Not bundled. They track issues, risks, changes, decisions, and the progress of work                                                                 |
+| Decision records                 | `kinuya-register`, `kinuya-sales-schedule`                                            | Not bundled. They track issues, risks, changes, decisions, and the progress of work                                                                 |
 
 ### 5.2. Impact of changes and re-verification
 

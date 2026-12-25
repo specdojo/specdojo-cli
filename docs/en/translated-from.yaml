@@ -162,8 +162,8 @@ files:
     source_hash: c9e8b46a94b3e3382da914acea8bb0ee0fe32fccd8e095f2150186e4e004d996
     date: "2026-12-24"
   specdojo/samples/ifx-index-sample.yaml:
-    source_hash: f0e8f913b8ddade6f0abeb88e3f8bd80bec278d637f8cb9b5414e200a5be22eb
-    date: "2026-12-24"
+    source_hash: a26f89f51fa32a7cdf69447324088e15331bd1cc6b647fde78ce22e527a1cfd8
+    date: "2026-12-25"
   specdojo/samples/ifx-msg-sample.yaml:
     source_hash: 83432beba21ae4236cc0bdce97ab501e9e4e4386d40e98f74da01848e84ee00c
     date: "2026-12-25"

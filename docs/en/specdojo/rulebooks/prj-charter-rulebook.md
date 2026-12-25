@@ -10,8 +10,8 @@ specdojo:
   template: specdojo:prj-charter-template
   translated_from:
     locale: ja
-    source_hash: b46c3c2a329094587d8e3db2ceaf2cc15b7fef3a13848278c86230327772323f
-    date: "2026-12-23"
+    source_hash: e645b3d3c10c967030fa9b755a1ab42518445e643b95fff453a88a0304352aad
+    date: "2026-12-25"
 ---
 
 # Project Charter Rulebook
@@ -143,7 +143,7 @@ Structure the project charter in the following order.
 ### 6.9. Approval and unresolved matters
 
 - The four columns `Approval date`, `Approver`, `Approval target`, and `Evidence link` are required in the approval history. Do not include a version number.
-- In the evidence link, write a record (such as a decision log, Pull Request, issue, or meeting minutes) that can identify both the expression of the intention to approve and the state of the approved document.
+- In the evidence link, write a record (such as a `decision` item in the project register, Pull Request, issue, or meeting minutes) that can identify both the expression of the intention to approve and the state of the approved document.
 - `status` in the frontmatter represents the maturity of the document, and the approval history represents the authorization state of the project; they are independent axes. Do not treat the project as formally authorized on the basis of `ready` alone. Check the authorization state by the approver, approval date, evidence, and fulfillment of the authorization condition.
 - For unresolved matters, describe the open question, the impact on the authorization or GO / Not GO, and the interim handling, and identify the conditions that have to be resolved before the later decision.
 

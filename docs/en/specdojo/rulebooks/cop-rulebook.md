@@ -7,8 +7,8 @@ specdojo:
   sample: specdojo:cop-sample
   translated_from:
     locale: ja
-    source_hash: b9fa03317e4eec4f16e1d5a3ce4a9f4b745bd06e1de2d21452092c30e865f201
-    date: "2026-12-23"
+    source_hash: 24298fd2f01edeccf19cf2afc567de28231a5adcbd1a3ce3f9e0b65b4652982a
+    date: "2026-12-25"
 ---
 
 # Cutover Plan Rulebook
@@ -20,7 +20,7 @@ These rules define the criteria for describing the cutover plan for each target,
 - **Purpose and scope of application**: When there are multiple targets (waves, areas, sites, or groups of systems), create a `cop-<term>` for each target. Define the timeline of the day, the work procedure, the decision points (GO/NO-GO), the rollback, the contact chain, and the announcement at a target-specific level of detail.
 - **References to the authoritative sources and boundary of responsibilities**: `cop-index` is authoritative for the overall premises, common rules, and decision framework, and `mip-index` for the success conditions and the minimum conditions for GO/NO-GO; do not restate or contradict them in `cop-<term>`.
 - **Common operation**: Follow the member definitions of the adopting project for role assignments, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for the promotion and approval of `status` and for revision and retirement; do not rephrase them in this document or in the deliverables.
-- **Records on the day**: Record the results of the GO/NO-GO decisions in a decision ticket of the register (gathered in `pm-decision-log`), and the issues of the day and unresolved matters in an issue ticket (gathered in `pm-issue-log`), with the Role code of the decision maker or the person who responds. Write only where to report and where to record in this document.
+- **Records on the day**: Record the results of the GO/NO-GO decisions in `decision` items in the project register, and the issues of the day and unresolved matters in `issue` items, with the Role code of the decision maker or the person who responds. Write only where to report and where to record in this document.
 - **Verification**: Bring the errors to 0 with `npm run lint:md` for Markdown and `npm run lint:fm` for the frontmatter. There is no machine verification of the presence and order of the required sections, so check them with a grade.
 
 ## 2. Position in the documentation
