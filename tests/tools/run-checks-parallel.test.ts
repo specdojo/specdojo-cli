@@ -1,13 +1,22 @@
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { beforeAll, describe, expect, it } from "vitest";
 
 type CheckResult = { script: string; status: number; seconds: number; output: string };
 type RunScript = (script: string, env: NodeJS.ProcessEnv) => Promise<CheckResult>;
-type Options = { test: boolean; maxWorkers?: number; concurrency: number; help?: boolean };
+type Options = {
+  test: boolean;
+  release: boolean;
+  maxWorkers?: number;
+  concurrency: number;
+  help?: boolean;
+};
 type ToolModule = {
   STATIC_CHECKS: string[];
+  RELEASE_CHECKS: string[];
   parseArguments: (argv: string[]) => Options;
+  selectChecks: (options: Pick<Options, "release">, env?: NodeJS.ProcessEnv) => string[];
   runStaticChecks: (
     checks: string[],
     options: { concurrency: number; run: RunScript; report?: (result: CheckResult) => void },
@@ -25,8 +34,16 @@ describe("run-checks-parallel parseArguments", () => {
   it("runs only the static checks when no option is given", () => {
     expect(tool.parseArguments([])).toEqual({
       test: false,
+      release: false,
       maxWorkers: undefined,
-      concurrency: tool.STATIC_CHECKS.length,
+      concurrency: tool.STATIC_CHECKS.length + tool.RELEASE_CHECKS.length,
+    });
+  });
+
+  it("accepts --release", () => {
+    expect(tool.parseArguments(["--test", "--release"])).toMatchObject({
+      test: true,
+      release: true,
     });
   });
 
@@ -47,6 +64,34 @@ describe("run-checks-parallel parseArguments", () => {
     expect(() => tool.parseArguments(["--concurrency", "0"])).toThrow(
       /--concurrency must be a positive integer: 0/,
     );
+  });
+});
+
+describe("run-checks-parallel selectChecks", () => {
+  it("adds the stale translation check with --release", () => {
+    expect(tool.RELEASE_CHECKS).toEqual(["stale-translations"]);
+    expect(tool.selectChecks({ release: true }, {})).toEqual([
+      ...tool.STATIC_CHECKS,
+      "stale-translations",
+    ]);
+  });
+
+  it("adds it when started from npm run check:release, which package.json runs without --release", () => {
+    const scripts = (
+      JSON.parse(readFileSync(path.resolve("package.json"), "utf8")) as {
+        scripts: Record<string, string>;
+      }
+    ).scripts;
+    expect(scripts["check:release"]).toContain("tools/run-checks-parallel.mjs");
+    expect(tool.selectChecks({ release: false }, { npm_lifecycle_event: "check:release" })).toEqual(
+      [...tool.STATIC_CHECKS, "stale-translations"],
+    );
+  });
+
+  it("does not add it to the daily checks", () => {
+    for (const env of [{}, { npm_lifecycle_event: "check:fast" }]) {
+      expect(tool.selectChecks({ release: false }, env)).toEqual(tool.STATIC_CHECKS);
+    }
   });
 });
 
