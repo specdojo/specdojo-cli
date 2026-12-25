@@ -4,7 +4,9 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { parse, printParseErrorCode, type ParseError } from "jsonc-parser";
 import {
+  DEFAULT_WORKTREE_BASE,
   renderDevcontainerFiles,
+  worktreeBaseFromConfig,
   type DevcontainerFiles,
   type RenderDevcontainerOptions,
 } from "../devcontainer/scaffold.js";
@@ -62,6 +64,9 @@ const IN_PROCESS_RENDERERS: Renderers = {
 const LEFTHOOK_PATH = "lefthook.yml";
 const WORKFLOW_PATH = ".github/workflows/specdojo-checks.yml";
 const DEVCONTAINER_JSON_PATH = ".devcontainer/devcontainer.json";
+/** 作業フォルダに依らない描画に使う、実在しない固定の置き場と名前。 */
+const STABLE_WORKSPACE_NAME = "specdojo-stable-workspace";
+const STABLE_REPO_ROOT = path.resolve("/", STABLE_WORKSPACE_NAME, "specdojo-stable-repository");
 
 async function importFunction(root: string, relDist: string, name: string): Promise<unknown> {
   const file = path.join(root, "dist", ...relDist.split("/"));
@@ -226,6 +231,32 @@ async function renderGroup(
   return files;
 }
 
+/**
+ * 「残す」判断のハッシュに使う描画（PJR-B8M4）。devcontainer は作業フォルダとその親の名前を中身に
+ * 入れるため、固定の名前で描画し直す。描画した後の文字の置き換えは、フォルダの名前が雛形のほかの
+ * 語と重なると雛形の部分まで変えるため使わない。ほかのグループはフォルダに依らないため undefined。
+ */
+async function renderStableGroup(
+  group: GeneratedGroup,
+  renderers: Renderers,
+  packageRoot: string,
+  repoRoot: string,
+): Promise<RenderedFiles | undefined> {
+  if (group !== "devcontainer") return undefined;
+  const config = readConfigUnvalidated(repoRoot);
+  return devcontainerFileMap(
+    await renderers.devcontainer({
+      ...(await inferDevcontainerOptions(repoRoot)),
+      packageRoot,
+      repoRoot: STABLE_REPO_ROOT,
+      workspaceName: STABLE_WORKSPACE_NAME,
+      worktreeBase: worktreeBaseFromConfig(config) ?? DEFAULT_WORKTREE_BASE,
+      locale: getOutputLocale(config),
+      suppressWorktreeWarning: true,
+    }),
+  );
+}
+
 /** グループの目印のファイル。どれかがあれば、その配布物を使っているとみなす。 */
 const GROUP_MARKER_PATHS: Readonly<Record<GeneratedGroup, readonly string[]>> = {
   lefthook: [LEFTHOOK_PATH],
@@ -268,8 +299,11 @@ export async function collectGeneratedDriftCandidates(opts: {
     );
     if (marker === undefined) continue;
     let next: RenderedFiles;
+    let stable: RenderedFiles | undefined;
     try {
-      next = await renderGroup(group, await loadRenderers(opts.nextRoot), opts.nextRoot, context);
+      const renderers = await loadRenderers(opts.nextRoot);
+      next = await renderGroup(group, renderers, opts.nextRoot, context);
+      stable = await renderStableGroup(group, renderers, opts.nextRoot, opts.repoRoot);
     } catch (error) {
       skipped.push({
         group,
@@ -298,7 +332,14 @@ export async function collectGeneratedDriftCandidates(opts: {
       const retainedCurrent = existsSync(destinationPath)
         ? await readFile(destinationPath, "utf8")
         : undefined;
-      const reviewReason = retainedReview(opts.record, relPath, retainedCurrent, nextContent);
+      const stableContent = stable?.get(relPath);
+      const reviewReason = retainedReview(
+        opts.record,
+        relPath,
+        retainedCurrent,
+        nextContent,
+        stableContent,
+      );
       if (reviewReason === "") continue;
       if (reviewReason) {
         candidates.push({
@@ -308,6 +349,7 @@ export async function collectGeneratedDriftCandidates(opts: {
           entry,
           currentContent: retainedCurrent,
           nextContent,
+          stableContent,
           reviewReason,
         });
         continue;
@@ -322,6 +364,7 @@ export async function collectGeneratedDriftCandidates(opts: {
           entry,
           currentContent: undefined,
           nextContent,
+          stableContent,
         });
         continue;
       }
@@ -334,6 +377,7 @@ export async function collectGeneratedDriftCandidates(opts: {
         entry,
         currentContent,
         nextContent,
+        stableContent,
       });
     }
   }

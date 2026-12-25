@@ -209,7 +209,10 @@ export async function recordMatchingDistributedFiles(
   return recordDistributedFiles(repoRoot, matching, specdojoVersion);
 }
 
-/** 意図した差分は配布時の hash と分ける。古い CLI は追加キーを無視できる。 */
+/**
+ * 意図した差分は配布時の hash と分ける。古い CLI は追加キーを無視できる。
+ * sourceContent には、作業フォルダの名前や場所で変わらない原本の中身を渡す（PJR-B8M4）。
+ */
 export async function retainDistributedFile(
   repoRoot: string,
   relPath: string,
@@ -236,16 +239,23 @@ export async function retainDistributedFile(
   return true;
 }
 
-/** undefined: 判断なし、空文字: 判断が有効、それ以外: 見直す理由。 */
+/**
+ * undefined: 判断なし、空文字: 判断が有効、それ以外: 見直す理由。
+ * stableSource は、作業フォルダの名前や場所で変わらない原本の中身（省略時は source と同じ）。
+ * source のハッシュも有効とするのは、stableSource を使う前の版の記録を記録し直させないため。
+ */
 export function retainedReview(
   record: DistributedFiles | undefined,
   relPath: string,
   current: string | undefined,
   source: string,
+  stableSource: string = source,
 ): string | undefined {
   const entry = record?.retained?.[relPath];
   if (!entry) return undefined;
-  const sourceChanged = entry.source_sha256 !== hashContent(source);
+  const sourceChanged =
+    entry.source_sha256 !== hashContent(stableSource) &&
+    entry.source_sha256 !== hashContent(source);
   const localChanged = entry.local_sha256 !== (current === undefined ? null : hashContent(current));
   if (!sourceChanged && !localChanged) return "";
   return `retained decision needs review (${[sourceChanged ? "source changed" : "", localChanged ? "local file changed" : ""].filter(Boolean).join(", ")}); reason: ${entry.reason}; review with npx specdojo update --files-only (y: apply, k: retain with a reason)`;

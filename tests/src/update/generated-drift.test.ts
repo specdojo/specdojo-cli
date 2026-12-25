@@ -1,8 +1,12 @@
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderDevcontainerFiles } from "../../../src/devcontainer/scaffold.js";
+import {
+  readDistributedFiles,
+  retainDistributedFile,
+} from "../../../src/shared/distributed-files.js";
 import { renderGithubActionsWorkflow } from "../../../src/shared/github-actions-scaffold.js";
 import {
   LEFTHOOK_TOOL_FILES,
@@ -169,6 +173,114 @@ describe("collectGeneratedDriftCandidates", () => {
     });
 
     expect(actual.candidates).toEqual([]);
+  });
+
+  describe("retained devcontainer decisions (PJR-B8M4)", () => {
+    const JSON_PATH = ".devcontainer/devcontainer.json";
+
+    const collect = (root: string) =>
+      collectGeneratedDriftCandidates({
+        repoRoot: root,
+        nextRoot: newRoot,
+        record: readDistributedFiles(root),
+      });
+
+    const configWithBase = (base: string) =>
+      JSON.stringify({
+        version: 1,
+        current_project: "p",
+        projects: { p: { run: { worktree_base: base } } },
+      });
+
+    /** 独自の構成の写しを置き、出た候補をすべて「残す」と記録する。legacy は前の版の計算。 */
+    async function retainAll(hash: "stable" | "legacy", configText?: string): Promise<void> {
+      await writeFiles(repoRoot, {
+        [JSON_PATH]: '{ "name": "my own container" }\n',
+        [POST_CREATE]: "# my own setup\n",
+        ...(configText ? { ".specdojo/specdojo.config.json": configText } : {}),
+      });
+      for (const candidate of (await collect(repoRoot)).candidates) {
+        await retainDistributedFile(
+          repoRoot,
+          candidate.entry.destinationRelPath,
+          candidate.currentContent,
+          hash === "stable"
+            ? (candidate.stableContent ?? candidate.nextContent)
+            : candidate.nextContent,
+          "1.0.0",
+          "own setup",
+        );
+      }
+      expect(Object.keys(readDistributedFiles(repoRoot).retained ?? {})).toEqual(
+        expect.arrayContaining([JSON_PATH, POST_CREATE]),
+      );
+    }
+
+    async function cloneTo(relPath: string): Promise<string> {
+      const clone = path.join(dir, relPath);
+      await cp(repoRoot, clone, { recursive: true });
+      return clone;
+    }
+
+    // 3 つ目からは、フォルダの名前が雛形のほかの語（パスの一部・volume の名前など）と重なる場合。
+    it.each([
+      "renamed",
+      "other-parent/Repo_2",
+      "workspaces/specdojo",
+      "node/worktrees",
+      "type/source",
+    ])("stays valid in a clone at %s", async (relPath) => {
+      await retainAll("stable");
+
+      const actual = await collect(await cloneTo(relPath));
+
+      expect(actual).toEqual({ candidates: [], skipped: [] });
+    });
+
+    it("still asks for a review in every folder when the template changes", async () => {
+      await retainAll("stable");
+      const clone = await cloneTo("node/worktrees");
+      const template = path.join(newRoot, "templates/devcontainer/devcontainer.json");
+      const json = JSON.parse(await readFile(template, "utf8")) as Record<string, unknown>;
+      await writeFile(template, JSON.stringify({ ...json, name: "changed name" }));
+
+      for (const root of [repoRoot, clone]) {
+        const actual = await collect(root);
+        expect(actual.candidates.map((c) => [c.entry.destinationRelPath, c.reviewReason])).toEqual([
+          [JSON_PATH, expect.stringContaining("(source changed)")],
+        ]);
+      }
+    });
+
+    it("keeps a record hashed by an earlier version valid in the folder that made it", async () => {
+      await retainAll("legacy");
+      expect((await collect(repoRoot)).candidates).toEqual([]);
+
+      const template = path.join(newRoot, "templates/devcontainer/post-create.sh");
+      await writeFile(template, `${await readFile(template, "utf8")}# changed\n`);
+      expect((await collect(repoRoot)).candidates.map((c) => c.reviewReason)).toEqual([
+        expect.stringContaining("(source changed)"),
+      ]);
+    });
+
+    it("follows worktree_base of the config and warns about it only once", async () => {
+      await retainAll("stable", configWithBase("../wt"));
+      const clone = await cloneTo("elsewhere/wt-clone");
+      expect((await collect(clone)).candidates).toEqual([]);
+
+      await writeFiles(clone, { ".specdojo/specdojo.config.json": configWithBase("/abs/wt") });
+      const write = vi.spyOn(process.stdout, "write").mockReturnValue(true);
+      let changed: string[];
+      let warnings: number;
+      try {
+        changed = (await collect(clone)).candidates.map((c) => c.entry.destinationRelPath);
+        warnings = write.mock.calls.filter(([text]) => String(text).includes("/abs/wt")).length;
+      } finally {
+        write.mockRestore();
+      }
+      expect(changed).toContain(JSON_PATH);
+      expect(warnings).toBe(1);
+    });
   });
 
   describe("lefthook hook entry files", () => {

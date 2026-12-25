@@ -1,6 +1,7 @@
-import { readFileSync, realpathSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { comparableRealPath } from "./comparable-path.js";
 import { documentHeading } from "./document-headings.js";
 import { sharedTranslator } from "./messages/index.js";
 import type { OutputLocale } from "./output-locale.js";
@@ -44,7 +45,7 @@ export function isBundledPackagePath(
 
 function realpathOrSelf(target: string): string {
   try {
-    return realpathSync(target);
+    return comparableRealPath(target);
   } catch {
     return path.resolve(target);
   }

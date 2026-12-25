@@ -1,6 +1,7 @@
 import { existsSync, realpathSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
+import { expandShortPathNames } from "./comparable-path.js";
 import { specdojoCliPackageRootDir } from "./package-paths.js";
 import { specdojoRootDir } from "./specdojo-config.js";
 import { redactSensitiveText } from "./text.js";
@@ -86,6 +87,9 @@ function rootVariants(path: string): string[] {
   try {
     const real = realpathSync(normalized);
     if (real !== normalized && isUsableRoot(real)) variants.push(real);
+    // Git の出力は Windows の短い名前を長い名前で示すため、その綴りも置き換える。
+    const long = expandShortPathNames(real);
+    if (!variants.includes(long) && isUsableRoot(long)) variants.push(long);
   } catch {
     // 存在しない root（片付け後など）は書かれたとおりの綴りだけを使う。
   }

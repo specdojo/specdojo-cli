@@ -380,12 +380,13 @@ Runの状態変更とattemptは上書きだけで失われない履歴として�
 
 Job DefinitionとRunは`job validate`とschemaで検証する。設計制約ごとの検証先は次のとおりとし、該当ケースの成功を合格とする。
 
-| 制約                             | 検証先                                                                              | 期待結果                                                  |
-| -------------------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| 定義・冪等性・checkpoint         | `tests/src/job/job.test.ts`、`tests/src/job/job-repository.integration.test.ts`     | 同じキーの Run を増やさず、失敗時は checkpoint を進めない |
-| `noop`の判定                     | `tests/src/job/noop.test.ts`                                                        | 記録以外の差分がない成功 Run だけを`noop`にする           |
-| 順次実行                         | `tests/src/job/sequence.test.ts`、`tests/src/exec/job-sequence.integration.test.ts` | 段の停止・続行・延期を定義どおりに分類する                |
-| 統合前 review                    | `tests/src/exec/job-worktree.integration.test.ts`                                   | 合格した Run だけを統合し、それ以外は worktree を保持する |
-| due 判定・取りこぼし・状態の保存 | `tests/src/routine/routine.test.ts`、`tests/src/routine/storage.test.ts`            | 同じ予定時刻を二重に起動せず、失敗を残す                  |
+| 制約                             | 検証先                                                                              | 期待結果                                                                            |
+| -------------------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| 定義・冪等性・checkpoint         | `tests/src/job/job.test.ts`、`tests/src/job/job-repository.integration.test.ts`     | 同じキーの Run を増やさず、失敗時は checkpoint を進めない                           |
+| `noop`の判定                     | `tests/src/job/noop.test.ts`                                                        | 記録以外の差分がない成功 Run だけを`noop`にする                                     |
+| 入力が読めない edit の停止       | `tests/src/exec/job-unreadable-records.integration.test.ts`                         | 異常終了・result 未記入・未完了の報告は`failed`で再実行でき、正常終了は`noop`になる |
+| 順次実行                         | `tests/src/job/sequence.test.ts`、`tests/src/exec/job-sequence.integration.test.ts` | 段の停止・続行・延期を定義どおりに分類する                                          |
+| 統合前 review                    | `tests/src/exec/job-worktree.integration.test.ts`                                   | 合格した Run だけを統合し、それ以外は worktree を保持する                           |
+| due 判定・取りこぼし・状態の保存 | `tests/src/routine/routine.test.ts`、`tests/src/routine/storage.test.ts`            | 同じ予定時刻を二重に起動せず、失敗を残す                                            |
 
 全体の所在は [[sysd-index|システム設計索引]]、共通の制約は [[sysd-cross-cutting-policy|システム設計横断ルール]]、実行の順序と失敗時の保持は [[sysd-critical-flows|システム設計重要フロー]]、定義の規約は [[specdojo:job-definition-standard|Job 定義標準]] を参照する。
