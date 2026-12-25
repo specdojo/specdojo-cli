@@ -116,16 +116,16 @@ Job Definition の owner は定義に記載した Role code とする。
 | task worktree                         | 統合前に worktree の名前・ブランチと task の識別を照合する                                                                                                    | 1 task に 1 つの worktree とブランチが対応し、他の task の変更を含まない                                                                                                                                                                                       | 統合を止め、混入した変更を元の task へ戻す                                                                            |
 | 定期処理定義、Job Definition          | `specdojo routine validate`、`specdojo job validate` で定義を検証する                                                                                         | どちらも終了コード 0 で、出力のエラー件数が0                                                                                                                                                                                                                   | 定義を修正して再検証する。合格まで Run を生成しない                                                                   |
 | routine 実行状態                      | `specdojo routine status --id <routine-id>` で直前の結果と直近の履歴を出し、委譲先の job run などの記録と照合する                                             | 終了コード 0 で、直前の結果が履歴と委譲先の記録に対応する。試行中の表示だけで処理の生存とみなさない                                                                                                                                                            | [[stsd-routine-run\|ステータス定義（定期処理の実行結果）]] の「人による確認と再実行」に従う。状態を推測で書き換えない |
-| job run 履歴（形式）                  | 表の後の手順で、対象の `job-run.json` を 1 件ずつ schema 検証する                                                                                             | 終了コード 0 で、対象のファイルごとに `valid` が出る。対象が 0 件なら未実行とする                                                                                                                                                                              | 不正な項目と Run を特定する。完了済みの Run は書き換えずに再実行する                                                  |
+| job run 履歴（形式）                  | 表の後の手順で、`job-run.json` を schema 検証する                                                                                                             | 終了コード 0 で、対象のファイルごとに `valid` が出る。対象が 0 件なら未実行とする                                                                                                                                                                              | 不正な項目と Run を特定する。完了済みの Run は書き換えずに再実行する                                                  |
 | job run 履歴（checkpoint）            | `specdojo job checkpoint show <job-id>` の `source`（出どころの Run）と `checkpoint` を、その Run の `job-run.json` の `state`・`checkpoint_after` と照合する | `state` が Job Definition の `checkpoint.advance_on` で許した結果（`succeeded`・`noop`）で、`checkpoint` が `checkpoint_after` と一致する。`source` が seed の場合は `execution/jobs/seeds/` の記録と一致する。`source` が `null` なら進んだ checkpoint がない | Run と checkpoint を確認し、完了済みの Run を書き換えずに再実行する                                                   |
 
-job run の記録は、今の置き場（`execution/runs/job/` 配下の `job-run.json`）を cli リポジトリのルートから 1 件ずつ検証する。
+job run の記録は、今の置き場（`execution/runs/job/` 配下の `job-run.json`）を、プロジェクトリポジトリのルートで次のコマンドを流してまとめて検証する（[[prj-0001:pjr-xcfd-align-protected-settings|PJR-XCFD]]）。
 
 ```sh
-npm run validate:schema:file -- --schema docs/specdojo/schemas/v1/job-run.schema.yaml --data <job-run.json のパス>
+npm run validate:schema:job-run
 ```
 
-`npm run validate:schema:job-run` が見るのは旧来の置き場（`execution/jobs/runs/*.json`）だけで、対象が 0 件でも終了コード 0 になる。合格しても今の記録を検証したことにはならないため、合格条件に使わない。今の置き場をまとめて検査する設定への変更は [[prj-0001:pjr-xcfd-align-protected-settings|PJR-XCFD]] で追う。
+記録は Git の管理外で、実行した作業ツリーにだけある。ほかの作業ツリーや CI では対象が 0 件になり、エラーで終わる。その場合は未実行とし、合格にしない。
 
 ## 5. 確認事項と変更影響
 
