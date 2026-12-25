@@ -220,8 +220,33 @@ describe("dashboard sources that are outdated or cannot be read", () => {
     expect(readFileSync(file, "utf8")).toBe(saved);
   });
 
+  it("leaves out deprecated kata graded as deliverables", () => {
+    writeDashboardFixture(root);
+    for (const kind of ["rulebook", "recipe", "sample", "template"]) {
+      writeGrade({
+        name: `old-${kind}`,
+        path: `docs/ja/specdojo/${kind}s/old-${kind}.md`,
+        target: "deliverable",
+        content: markdownKata(`old-${kind}`, "deprecated"),
+      });
+    }
+
+    const markdown = buildSection(6);
+
+    expect(markdown).toContain("非推奨の型（`status: deprecated`）: 4 件");
+    expect(markdown).toContain("`pass=1`");
+    expect(markdown).not.toContain("specdojo:old-");
+  });
+
   it("keeps deprecated deliverables and kata whose document is not found", () => {
     writeDashboardFixture(root);
+    // 型の置き場の隣にあっても、ガイドは型ではない。
+    writeGrade({
+      name: "old-guide",
+      path: "docs/ja/specdojo/guides/old-guide.md",
+      target: "deliverable",
+      content: markdownKata("old-guide", "deprecated"),
+    });
     writeGrade({
       name: "old-deliverable",
       path: "docs/old-deliverable.md",
@@ -232,7 +257,7 @@ describe("dashboard sources that are outdated or cannot be read", () => {
 
     const markdown = buildSection(6);
 
-    expect(markdown).toContain("`needs-work=2, pass=1`");
+    expect(markdown).toContain("`needs-work=3, pass=1`");
     expect(markdown).not.toContain("非推奨");
   });
 
