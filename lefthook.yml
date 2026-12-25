@@ -11,7 +11,7 @@ pre-commit:
     # 登録簿の同期（`sync`）を有効にしたため、develop などで個票・イベントを直接変える commit を止める。
     # 登録簿の専用ブランチの上では通す。hook の入口を devDependency に頼らせないため dist を使い、無ければ何もしない。
     register-branch-guard:
-      glob: "docs/ja/projects/*/{controls/project-register,execution/exec/events}/**"
+      glob: "docs/*/projects/*/{controls/project-register,execution/exec/events}/**"
       run: "[ ! -f dist/specdojo.js ] || node dist/specdojo.js register branch-guard --all-projects --staged"
 
     # 変更が ready の文書の根拠（evidence_refs）に触れるときに警告する（PJR-3D3D・BEQ7）。
@@ -36,9 +36,10 @@ pre-commit:
     # md は prettier で整形してから markdownlint でルール検査する。
     # 別コマンドかつ parallel:true だと「整形前の内容を検査して誤ブロック」する
     # 競合が起きるため、整形→検査を 1 コマンドに連結して順序を保証する。
+    # active-content は、文書サイトで動く HTML や {{ }} の警告だけを出し、commit は止めない。
     markdown:
       glob: "*.md"
-      run: node tools/hook-tool.mjs prettier --write {staged_files} && node packages/docs-lint/bin/specdojo-docs-lint.js markdownlint {staged_files} && node tools/hook-tool.mjs lint-mermaid {staged_files} && node tools/hook-tool.mjs lint-d2 {staged_files}
+      run: node tools/hook-tool.mjs prettier --write {staged_files} && node packages/docs-lint/bin/specdojo-docs-lint.js markdownlint {staged_files} && node tools/hook-tool.mjs lint-mermaid {staged_files} && node tools/hook-tool.mjs lint-d2 {staged_files} && node packages/docs-lint/bin/specdojo-docs-lint.js active-content {staged_files}
       stage_fixed: true
 
     # SSOT の変更をラッパーと配布テンプレートへ反映する。検査ではなく生成にしているのは、
@@ -77,11 +78,11 @@ pre-commit:
     # `catalog build` が「No project specified」で失敗していた（PJR-9M2Z、PJR-KV9V の統合が止まった）。
     # catalog-validate と同じく、project の成果物カタログだけを対象にする。
     catalog-build:
-      glob: "docs/ja/projects/**/dct-*.yaml"
+      glob: "docs/*/projects/**/dct-*.yaml"
       run: npx tsx src/specdojo.ts catalog build
 
     catalog-validate:
-      glob: "docs/ja/projects/**"
+      glob: "docs/*/projects/**"
       # 専用ブランチでは CLI が commit の前に個票とイベントを検証している（PJR-25TB）。
       skip:
         - ref: project/*/sync/*

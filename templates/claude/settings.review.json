@@ -1,7 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
   "permissions": {
-    "allow": ["Edit(docs/ja/projects/**/exec/results/**)"],
+    "allow": ["Edit(docs/*/projects/**/exec/results/**)"],
     "deny": [
       "Bash(git add *)",
       "Bash(git commit *)",

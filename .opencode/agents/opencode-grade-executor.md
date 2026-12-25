@@ -35,7 +35,7 @@ permission:
       "docs/**": allow,
       "src/**": allow,
       "tests/**": allow,
-      "docs/ja/projects/**/execution/exec/results/**": deny,
+      "docs/*/projects/**/execution/exec/results/**": deny,
     }
   task: deny
   webfetch: allow
