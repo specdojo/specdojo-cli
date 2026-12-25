@@ -11,8 +11,8 @@ specdojo:
   supersedes: []
   translated_from:
     locale: ja
-    source_hash: d8bbc7af85600a2ebbbf64c457804d8c0880206c803f0e42d6a89cf3d7826684
-    date: "2026-12-23"
+    source_hash: 85281cd6b48b0390c4abca1a1e15d38ade850c64351984c56e08e6971dbee691
+    date: "2026-12-25"
 ---
 
 # Kinuya Candy Shop Sales Management System: Operations Procedure (Permissions and Accounts)
@@ -138,7 +138,7 @@ Emergency access is a procedure for temporarily raising the maintenance category
 
 Handle discrepancies found in the account audit or the check of the audit log as follows.
 
-- For an active account of a person who is not on the schedule, or a category mismatch, `OPS` suspends or corrects it within the day, and writes the resolution date and the response in the account audit record.
+- For an active account of a person who dropped off the shopkeeping schedule 3 months ago or more, who stopped shopkeeping, or whose maintenance work ended, or for a category mismatch, `OPS` suspends or corrects it within the day, and writes the resolution date and the response in the account audit record.
 - For an unapproved granting, `OPS` suspends it immediately, reports it to the `PO` the same day, and registers the cause and the countermeasure as a risk in the issue management.
 
 ## 10. First-response procedures for inquiries

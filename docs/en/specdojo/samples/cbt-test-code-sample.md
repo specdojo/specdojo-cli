@@ -9,8 +9,8 @@ specdojo:
     - specdojo:cbt-contracts-sample
   translated_from:
     locale: ja
-    source_hash: d325f78d547e441fb7f3b978b751f245cf9ff09e42f28e7c21a99b7b15c843cc
-    date: "2026-12-23"
+    source_hash: 0a3ef67797a668a2e29069e400476f6e63162b34b403f4aee0d67dd76e33004f
+    date: "2026-12-25"
 ---
 
 # Kinuya Candy Shop: Sales Management CLI Test Implementation Rules
@@ -54,6 +54,8 @@ The following table shows the technique used for each form of contract, and exam
 
 - Start from one representative case, and add boundaries and then serious exceptions. For confirming the acceptance by headquarters, keeping unknown results, and the checkout when printing is not complete, boundaries and exceptions (a missing response and a timeout) are required because they concern money and loss of records. The contract list has no contracts of permissions.
 - In a review, read the preconditions and postconditions in the authoritative source for each row of the contract list, and decide sufficiency by whether there are names of tests for both the case where each holds and the case where it is broken.
+- Good example: Put `it("finalizes when the purchase quantity equals the inventory quantity")` and `it("does not finalize when the purchase quantity is one more than the inventory quantity")` side by side (both sides of the boundary are chosen)
+- Bad example: `it("works correctly for the main purchase quantities")` (which boundary was chosen is unknown)
 
 ## 4. Stand-ins
 
@@ -70,6 +72,8 @@ Because the headquarters API and the shop printer cannot be called in every test
 
 - As the responses returned by the stand-ins for the headquarters API and `receipt-print`, use only the examples verified in “Counterpart contract records”.
 - Stages that do not use stand-ins: the verification against the real thing in the counterpart contract tests, performance in the scenario contract tests run in the verification environment (`SAC-PERF-01` and `SAC-PERF-02`), and the smoke tests.
+- Good example: Inject `stubHqClient({ status: 201 })` (the own component that sends to headquarters is made the stand-in)
+- Bad example: `vi.spyOn(global, "fetch")` (a type that is not under your control is replaced directly)
 
 ## 5. Counterpart contract records
 
@@ -83,9 +87,16 @@ The following table shows, for each counterpart, the format and location of the 
 1. When what the Sales Management CLI relies on from the counterpart is changed, correct the record first, and in the same change correct the responses of the stand-ins and the tests that use that content.
 2. When the version of the OpenAPI of headquarters or the version of `receipt-print` to deploy has changed, it triggers running the verification of the real thing again, and the verification is performed in the next permitted hours in the table above (nightly, within the constraints on parallel runs and number of runs). Until it is run, do not count the counterpart contract tests for the target version as passes at the gate.
 
+Verify the responses of the stand-ins with the schema of the record before passing them.
+
+- Good example: `stubPrinter(validate("receipt-print.schema.json", { exit: 0 }))`
+- Bad example: `stubPrinter({ exit: 0 })` (a difference from the real thing goes unnoticed)
+
 ## 6. State designation and reports
 
-- Designate tests that are not run with `it.skip` or `it.todo`, and write the reason and the condition to resume in parentheses at the end of the test name. Example: `it.todo("reconciles a checkout with an unknown result by querying the acceptance by headquarters (until the query operation is decided)")`.
+- Designate tests that are not run with `it.skip` or `it.todo`, and write the reason and the condition to resume in parentheses at the end of the test name.
+  - Good example: `it.todo("reconciles a checkout with an unknown result by querying the acceptance by headquarters (until the query operation is decided)")`
+  - Bad example: `// it("reconciles a checkout with an unknown result by querying the acceptance by headquarters")` (when a test is stopped by commenting it out, neither the count nor the reason remains)
 - Make the report the JUnit XML of vitest, and store it as an artifact for each run of the CI. In checking the responses of headquarters, keep the transaction ID (`transaction_id`) and `sale_id` in the report with annotations.
 - For the performance tests (`tests/perf/`), two tests, “Response time of the checkout finalization” and “Checkout finalizations that are lost”, read the result of one trial. Keep in annotations P95 and P99, the version of the CLI, the plan of the verification environment, the number of items in the product master, the number and interval of the checkouts sent, and the number and start time of the trials. P99 is only kept and is not used for pass or fail. Make a trial whose number of checkouts or interval does not match “Operation” and “Premises” of the SAC a failure before comparing it with P95.
 - In judging gates, do not count `skipped` and `todo` tests as passes. Set `retry` of vitest to 0, so that no results that passed on a rerun are created.

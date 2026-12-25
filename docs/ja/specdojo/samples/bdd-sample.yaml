@@ -164,7 +164,9 @@ entities:
     fields:
       - logical_name: 本部売上ID
         physical_name: sale_id
-        description: 本部が採番した売上の識別子。本部は店舗の売上記録の売上IDとは別に採番するため、店舗側は両者を同じ値と読み替えずに照合する。
+        description: >-
+          本部が採番した売上の識別子。本部は店舗の売上記録の売上IDとは別に採番するため、店舗側は両者を同じ値と読み替えずに照合する。
+          照合の手掛かりは、店舗端末が採番して登録要求に付ける取引ID（`transaction_id`）とし、その正本は [[specdojo:ifx-api-sample|本部売上登録API]] とする。
       - logical_name: 受付状態
         physical_name: status
         description: >-

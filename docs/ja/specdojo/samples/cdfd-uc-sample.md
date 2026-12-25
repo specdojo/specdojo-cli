@@ -195,7 +195,7 @@ sales -> end: "販売対象の引受結果" { class: flow_sales }
 
 ### 5.2. 例外時の戻り
 
-仕入は補充依頼の不足を在庫へ、販売は受入結果や売場配置の不一致を仕入へ返し、返された側が補完・再判断した情報を再提示する。
+仕入は、補充依頼の不足と、仕入先から受注不可の回答を受けて再検討が必要になった数量を在庫へ返す。販売は、受入結果や売場配置の不一致を仕入へ返す。返された側は、補完・再判断した情報を再提示する。受注不可では、店主代表が代替仕入先または数量を承認した後、在庫が補充依頼を再提示し、仕入が発注内容の確定から再開する。
 
 ```d2
 shape: sequence_diagram
@@ -252,8 +252,10 @@ inventory: "📦 在庫\nP-05〜P-06" { class: process_inventory }
 purchasing: "🚚 仕入\nP-01〜P-02" { class: process_purchasing }
 sales: "🛒 販売\nP-03〜P-04" { class: process_sales }
 
-purchasing -> inventory: "不足項目・商品候補・現在庫・補充基準" { class: flow_purchasing }
+purchasing -> inventory: "不足項目・商品候補・販売可能数・補充基準" { class: flow_purchasing }
 inventory -> purchasing: "修正・再承認済みの補充依頼" { class: flow_inventory }
+purchasing -> inventory: "受注不可・再検討が必要な数量" { class: flow_purchasing }
+inventory -> purchasing: "代替仕入先または数量を承認した補充依頼" { class: flow_inventory }
 sales -> purchasing: "数量の差異・未確定の受入結果・配置状況" { class: flow_sales }
 purchasing -> sales: "照合・配置確認済みの入荷数量・受入結果" { class: flow_purchasing }
 ```

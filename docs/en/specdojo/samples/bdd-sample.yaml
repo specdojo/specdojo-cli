@@ -164,7 +164,9 @@ entities:
     fields:
       - logical_name: Headquarters sale ID
         physical_name: sale_id
-        description: Identifier of the sale assigned by headquarters. Because headquarters assigns it separately from the sale ID in the sales transaction record of the shop, the shop side compares the two without treating them as the same value.
+        description: >-
+          Identifier of the sale assigned by headquarters. Because headquarters assigns it separately from the sale ID in the sales transaction record of the shop, the shop side compares the two without treating them as the same value.
+          The key for the comparison is the transaction ID (`transaction_id`) that the shop terminal assigns and attaches to the registration request; the [[specdojo:ifx-api-sample|Headquarters Sales Registration API]] is its authoritative source.
       - logical_name: Acceptance status
         physical_name: status
         description: >-
