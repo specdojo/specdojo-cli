@@ -9,7 +9,7 @@ specdojo:
     - specdojo:cdsd-sample
   translated_from:
     locale: ja
-    source_hash: 08cf3b049852ae47f2399762bfd5674eed65a106bcf9578995c83c14a9296ef3
+    source_hash: 61413c19be3cc767579954990fc014e156b54aedbbce4a629b765a75955bcc26
     date: "2026-12-25"
 ---
 
@@ -17,7 +17,7 @@ specdojo:
 
 ## 1. Overview
 
-This report summarizes the quantity sold by product, the occurrence of stockouts, and the replenishment candidates for the next week, from one week of sales records and inventory records of Kinuya Candy Shop. With this report, the shop representative checks the trend of stockouts and judges the purchase quantities for the next week. It is also used to check the trend in the number of stockouts.
+This report summarizes the quantity sold by product, the occurrence of stockouts, and the replenishment candidates for the next week, from one week of daily closing records, sales records, and stockout records of Kinuya Candy Shop. With this report, the shop representative checks the trend of stockouts and judges the purchase quantities for the next week. It is also used to check the trend in the number of stockouts.
 
 ## 2. Readers and purpose of use
 
@@ -85,7 +85,7 @@ Sort by quantity sold in descending order, and by product name in the order of t
 - Assignment to periods: Judge the checkout finalization time of the sales record in Japan time.
 - Business days: A business day is a day with a finalized confirmation version of the daily closing record. Among the days without a finalized version, a day without any closing record, closing draft, or sales record is a shop holiday, and any other day has an unfinalized closing; neither is counted in the number of business days. A day on which the number of sales in the finalized closing is 0 and there is no sales record is a business day with 0 sales, and no note is added.
 - Closing version: For each day, use the latest confirmation version finalized by the shop representative as of the output, and total the sales set (set of sale IDs) of the daily sales summary of that version in its state as of the reference time of that version. Do not include corrections after the reference time until a new confirmation version is finalized. Re-output from the same version gives the same value. For a day without a finalized version, count with the sales records as of the output. In re-output, recount without carrying over the previous values.
-- Quantity sold: Total the quantities of the sales line items for each product, excluding canceled sales. If there is even one day on which the number of sales in the version does not match the number of readable sales in its sales set, mark the quantity sold of each product in that week as “Incomplete”. The quantity sold of a product without any sales record in that week is “Unknown”.
+- Quantity sold: Total the quantities of the sales line items for each product, excluding canceled sales. If there is even one day on which the number of sales in the version does not match the number of readable sales in its sales set, mark the quantity sold of each product in that week as “Incomplete”, and show the quantity sold of a product without any sales record in that week as “Unknown”. In a week without such a day, the quantity sold of a product without any sales record is 0.
 - Number of stockouts: Count stockouts of the same product on the same day as one.
 - Change from the previous week: For a product that is not in the report of the previous week, treat the previous week as 0. For the first report, display “No previous week”. A product to which any of the following applies is “Not comparable”, and no difference is given.
   - There is no report of the previous week, or it cannot be read.
