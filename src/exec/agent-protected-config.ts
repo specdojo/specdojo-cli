@@ -22,6 +22,9 @@ export const PROTECTED_DIRECTORY_PREFIXES = [
   ".circleci/",
   ".azure-pipelines/",
   ".jenkins/",
+  // PJR-94X6: agent の規則の正本と、開発環境の起動時に sandbox の外で実行されるスクリプト。
+  ".github/instructions/",
+  ".devcontainer/",
 ] as const;
 
 export const PROTECTED_EXACT_PATHS: ReadonlySet<string> = new Set([
@@ -36,10 +39,41 @@ export const PROTECTED_EXACT_PATHS: ReadonlySet<string> = new Set([
   "azure-pipelines.yml",
   "azure-pipelines.yaml",
   "Jenkinsfile",
+  // PJR-94X6: agent への指示、provider と npm の設定、検査と Git が読み込む設定、hook の導入。
+  ".github/copilot-instructions.md",
+  "opencode.json",
+  ".npmrc",
+  ".remarkrc.yaml",
+  ".gitattributes",
+  "tools/install-lefthook.mjs",
 ]);
+
+// PJR-94X6: 配布する `lefthook.yml` が呼ぶ hook のスクリプト。`tools/` の全体を保護すると、
+// リポジトリ自身の道具を直す task まで止まるため、配布するスクリプトの名前だけを対象にする。
+// provider の権限設定（`Edit(./<glob>)`）と照合できるよう、glob で持つ。
+export const PROTECTED_PATH_GLOBS = ["tools/specdojo-*.mjs"] as const;
+
+const PROTECTED_PATH_GLOB_PATTERNS = PROTECTED_PATH_GLOBS.map(
+  (glob) =>
+    new RegExp(
+      `^${glob
+        .split("*")
+        .map((part) => part.replace(/[.+?^${}()|[\]\\]/g, "\\$&"))
+        .join("[^/]*")}$`,
+    ),
+);
+
+// 配下の全体は保護しないが、直下に保護対象のファイルを持つディレクトリ。起動前後の比較では
+// 直下のファイルだけを見る。
+const SNAPSHOT_SHALLOW_DIRECTORIES = ["tools", ".github"] as const;
 
 const SNAPSHOT_DIRECTORY_ROOTS = [
   "node_modules/specdojo",
+  // PJR-94X6: 親の検証と hook が起動する package。`node_modules` は ignore のため統合前の
+  // 再検査に出ず、起動前後の比較だけが検知できる。`.bin` は多くがリンクで、リンク先の
+  // 差し替えと実体への置き換えを検知する。
+  "node_modules/.bin",
+  "node_modules/@specdojo",
   ".specdojo",
   ".agents/rules",
   ".agents/skills",
@@ -52,6 +86,8 @@ const SNAPSHOT_DIRECTORY_ROOTS = [
   ".circleci",
   ".azure-pipelines",
   ".jenkins",
+  ".github/instructions",
+  ".devcontainer",
 ] as const;
 
 // 保護対象ディレクトリの配下にあるが、設定ではなく再生成可能な既知の生成物。
@@ -137,6 +173,7 @@ export function isAgentProtectedConfigPath(path: string): boolean {
   if (PROTECTED_EXACT_PATHS.has(normalized)) return true;
   if (PROTECTED_DIRECTORY_PREFIXES.some((prefix) => normalized.startsWith(prefix))) return true;
   if (/^(?:commitlint\.config\.[^/]+|\.commitlintrc(?:\.[^/]+)?)$/.test(normalized)) return true;
+  if (PROTECTED_PATH_GLOB_PATTERNS.some((pattern) => pattern.test(normalized))) return true;
   return false;
 }
 
@@ -206,6 +243,17 @@ export function captureAgentProtectedConfigSnapshot(
   }
   for (const relRoot of SNAPSHOT_DIRECTORY_ROOTS) {
     addTreeFiles(repoRoot, join(repoRoot, relRoot), snapshot);
+  }
+  for (const relDir of SNAPSHOT_SHALLOW_DIRECTORIES) {
+    const dirPath = join(repoRoot, relDir);
+    if (!existsSync(dirPath) || !lstatSync(dirPath).isDirectory()) continue;
+    for (const entry of readdirSync(dirPath, { withFileTypes: true })) {
+      if (entry.isDirectory()) continue;
+      const relPath = `${relDir}/${entry.name}`;
+      if (isAgentProtectedConfigPath(relPath)) {
+        snapshot.set(relPath, fingerprint(join(dirPath, entry.name)));
+      }
+    }
   }
   const protectedPaths = new Set(agentProtectedConfigPaths(repoRoot, [...snapshot.keys()]));
   for (const path of snapshot.keys()) {

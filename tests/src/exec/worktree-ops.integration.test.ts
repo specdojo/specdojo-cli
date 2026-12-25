@@ -2421,6 +2421,30 @@ describe("exec worktree ops", () => {
     );
   });
 
+  // PJR-94X6: hook が sandbox の外で実行するスクリプトと agent の規則の正本は、register 由来の
+  // 除外リスト方式でも統合の前に止める。`tools/` のほかの道具は止めない。
+  it("blocks hook scripts and instruction sources before commit but not other tools", async () => {
+    const fixture = setupRepository();
+    const taskId = "PJR-0138-HOOKS";
+    const worktree = await prepare(
+      fixture,
+      taskId,
+      taskId,
+      planWithIdentity(taskId, { mode: "edit", origin: "register", targets: [] }),
+    );
+
+    writeFile(join(worktree.path, "tools", "lint-local.mjs"), "// repository tool\n");
+    writeFile(join(worktree.path, "tools", "specdojo-pre-commit.mjs"), "// injected\n");
+    writeFile(join(worktree.path, ".github", "instructions", "markdown.instructions.md"), "# x\n");
+
+    expect(() => commitWorktreeChanges({ context: fixture.context, worktree, taskId })).toThrow(
+      /agent-config-write: protected configuration changes detected; paths=\.github\/instructions\/markdown\.instructions\.md, tools\/specdojo-pre-commit\.mjs;/,
+    );
+    expect(git(worktree.path, "log", "-1", "--pretty=%s")).toBe(
+      `exec(${taskId}): prepare execution`,
+    );
+  });
+
   it("does not block a regenerated gitignored doc index before commit", async () => {
     const fixture = setupRepository();
     const taskId = "PJR-0138-GENERATED";
