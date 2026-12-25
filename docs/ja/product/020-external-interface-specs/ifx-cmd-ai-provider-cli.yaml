@@ -10,10 +10,10 @@ based_on:
   - sysd-agent-settings
   - opr-agent-cli-update
 
-# 未決事項は登録簿で追跡する。
 # 残る論点は、設定で決まる上限を schema で表せない値（時間・並列数・試行回数）の表し方である。
-# 判断・延期の記録先は
-# [[prj-0001:pjr-h90h-ifx-cmd-ai-provider-cli-refine-confirmed-kata|PJR-H90H]] の対応結果とする。
+# 表し方を決める登録簿の項目はまだない。上限の値そのものの追跡先は、並列数と試行回数の各キーのコメントに書く。
+# 本書を整備した経緯は、完了済みの
+# [[prj-0001:pjr-h90h-ifx-cmd-ai-provider-cli-refine-confirmed-kata|PJR-H90H]] の対応結果にある。
 # 検証: npm run validate:schema:file -- --schema docs/specdojo/schemas/v1/ifx-cmd.schema.yaml --data docs/ja/product/020-external-interface-specs/ifx-cmd-ai-provider-cli.yaml
 # 起動・失敗分類・報告解析の検証入口は exec設定ガイドの「親検証の設定」（test-unit / test-integration）、
 # 時間の上限は tests/src/exec/run/agent-timeout.test.ts と agent-timeout.integration.test.ts、テスト配置の入口は [[sysd-agent-settings|エージェント実行・共通設計]] の「検証観点・関連文書」を参照する。
@@ -148,7 +148,7 @@ error_handling:
     #   （初回パスを含む）を参照する。指名時の停止・待機・切替は exec設定ガイドを参照する。
     # - transient_failure: 待機・再パスはしない。設定された代替 agent への切替を 1 回だけ行う。
     # max_attempts は rate_limit の設定依存の上限を指す。schema で表せないため、値は未決の目印のまま置く。
-    # 延期とする（追跡先は PJR-39AB の Q1）。
+    # 延期とする（追跡先は [[sysd-cross-cutting-policy|システム設計横断ルール]] の Q1。照合は PJR-39AB で完了済み）。
     max_attempts: _UNDECIDED_
     # 待機時間・倍率は同じ起動設定の retry を参照する。
     backoff: exponential（rate_limit の自動選択の再パスだけ。transient_failure は待機しない）
