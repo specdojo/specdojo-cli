@@ -926,7 +926,7 @@ specdojo config scaffold --provider claude
 
 ### 7.2. agent の名簿の 2 段構成と移行
 
-`specdojo init --exec` と `config scaffold` が配布する agent の名簿と定義は、実体と別名の 2 段構成です（0.4.0 から）。実体は model の系統と役割で名付け、provider・`model`・役割を持ちます。従来の名前は `aliases` で実体を指す別名として残します。claude と opencode の agent の定義は役割（executor・review executor・reporter）ごとの 1 ファイルで `model` を持たず、`command_params.by_mode` で mode から定義を選び、model は実体の `model` を `--model {model}` で渡します。
+`specdojo init --exec` と `config scaffold` が配布する agent の名簿は、0.4.0 から「エージェントの定義」に示した実体と別名の 2 段構成です。従来の名前は別名として残します。claude と opencode の agent の定義は、役割（executor・review executor・reporter）ごとの 1 ファイルで `model` を持ちません。定義の選び方と model の渡し方は「provider ごとの設定」を参照してください。
 
 | provider    | init が生成する実体                                                                                                   | 別名（従来の名前）                                                   | model の書き場所                                                                 |
 | ----------- | --------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
@@ -969,17 +969,17 @@ members:
 
 既存の利用者の 1 段の名簿（`aliases` も `model` も持たない member と、`--agent {nickname}` の `command_template`）は、変更しなくてもそのまま動きます。
 
-- `aliases` は省略でき、`model` を持たない member は従来どおり `command_params`（`by_proficiency` など）の `model` で起動します。member の `model` がある場合だけ、そちらが優先されます。
+- `model` を持たない member は従来どおり `command_params`（`by_proficiency` など）の `model` で起動します。member の `model` がある場合だけ、そちらが優先されます。
 - init は既存の `.specdojo/agent-members.yaml` と `.specdojo/exec-defaults.yaml` を上書きしません。scaffold も、`--force` を指定しない限り既存の agent の定義を上書きしません。
 - 注意点は、`--force` で claude / opencode の定義を役割ごとの定義（`model` を持たない）に置き換えた場合です。従来の `--agent {nickname}` のままだと model が渡らず、provider の既定の model で起動します。置き換える場合は、次の手順で 2 段へ移します。
 
 1 段から 2 段へ移す手順は次のとおりです。`.specdojo/` は agent が書き換えられない保護設定のため、人間（または、利用者の承認を得たオーケストレーター）が行います。
 
-1. member ごとに、使っている model の系統と役割から実体の名前を決め（`claude-expert-executor` が opus なら `opus-executor`）、`nickname` を実体の名前へ変え、`model`（版を含む ID）を加えます。同じ系統を既定でない provider から使う場合は `copilot-opus-executor` のように provider 名を前に付けます。
+1. member ごとに、「エージェントの定義」の命名規則で実体の名前を決め（`claude-expert-executor` が opus なら `opus-executor`）、`nickname` を実体の名前へ変え、`model`（版を含む ID）を加えます。
 2. 従来の名前を、トップレベルの `aliases` に `nickname` と `alias_of`（実体の名前）の組で加えます。Job・routine・`sch-strategy`・文書・スクリプトにある名前は、別名として解決されるため変えなくて構いません。
 3. `.specdojo/exec-defaults.yaml` の `command_params.by_proficiency` などにある `model` を外し、member の `model` を正とします。codex の reasoning effort のように model 以外の値は残します。
 4. claude と opencode は、`templates/<provider>/agents/` の役割ごとの定義を `config scaffold --provider <name> --force` で配置し（手を加えた定義がある場合は差分を確認してから）、`command_template` を `--agent {agent} --model {model}` と `command_params.by_mode` の形へ改めます。model ごとに複製していた定義ファイル（`claude-expert-review-executor.md` など）は、別名から参照されなくなったら削除します。
-5. `npx specdojo exec run --register <id> --executor-by <alias> --reporter-by <alias> --dry-run` などで、別名から実体が選ばれ、起動のコマンドに `--model` の値が入ることを確かめてから、変更をコミットします。event と result の actor には実体の名前が記録されます。
+5. `npx specdojo exec run --register <id> --executor-by <alias> --reporter-by <alias> --dry-run` などで、別名から実体が選ばれ、起動のコマンドに `--model` の値が入ることを確かめてから、変更をコミットします。
 
 ### 7.3. claude の edit executor に許すコマンド
 
@@ -1218,4 +1218,6 @@ providers:
 
 Dev Container などで agy の `--sandbox` が動かない環境（`/proc` の下が覆われている、user namespace が使えない）では、`agent launch` が起動の前にそれを判定し、`--sandbox` を外して起動します。外したことと理由は標準エラーに出て、executor のログに残ります。許可ルールはそのまま効きます。外さずに止めたい場合は、環境変数 `SPECDOJO_AGY_SANDBOX_FALLBACK=fail` を設定します。
 
-利用条件と移行は [[specdojo:orchestrator-operation-guide|オーケストレーター運用ガイド]]、権限の制約と実機確認は [[sysd-antigravity-agent-settings|Antigravity CLI エージェント設定]] を参照してください。
+利用条件と移行は [[specdojo:orchestrator-operation-guide|オーケストレーター運用ガイド]]、権限の制約と、user-level 設定が必要な場合の手順は `node_modules/specdojo/templates/antigravity/README.md` を参照してください。
+
+`--settings` と既存のグローバル・project 設定の配列の結合は実機で未検証のため、Claude と同等の隔離を確認したとは扱いません。秘密情報のない環境と無害なファイルで、各役割の許可と拒否を確かめてから運用へ適用します。

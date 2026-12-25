@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 7067b0afb40b4af5059feab717d7dfdcbe0aeffe02150a69646cd939ee3e8bc9
-    date: "2026-12-25"
+    source_hash: f6390fb2a4ba539765eaf2fb308100259d520051abe21f9c8a8247b51392aeeb
+    date: "2026-12-26"
 ---
 
 # exec Configuration Guide
@@ -928,7 +928,7 @@ The behavior is as follows.
 
 ### 7.2. Two-part structure of the agent rosters and migration
 
-The agent member registry and definitions that `specdojo init --exec` and `config scaffold` distribute have a two-part structure of entities and aliases (from 0.4.0). An entity is named by the model family and the role, and has the provider, `model`, and role. The conventional names are kept in `aliases` as aliases that point to entities. The agent definitions of claude and opencode are one file per role (executor, review executor, and reporter) and have no `model`; the definition is chosen from the mode with `command_params.by_mode`, and `model` of the entity is passed with `--model {model}`.
+The agent member registry that `specdojo init --exec` and `config scaffold` distribute has, from 0.4.0, the two-part structure of entities and aliases shown in “Defining agents”. The conventional names are kept as aliases. The agent definitions of claude and opencode are one file per role (executor, review executor, and reporter) and have no `model`. See “Settings per provider” for how a definition is chosen and how the model is passed.
 
 | provider    | Entities that init generates                                                                                          | Aliases (conventional names)                                                                | Where the model is written                                                                            |
 | ----------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
@@ -971,17 +971,17 @@ The distributed `templates/codex/agents/*.toml` are also aligned with the same t
 
 The one-part registry of existing users (members that have neither `aliases` nor `model`, and a `command_template` with `--agent {nickname}`) works as is without changes.
 
-- `aliases` may be omitted, and a member without `model` is started with `model` of `command_params` (such as `by_proficiency`) as before. Only when the member has `model` does that take priority.
+- A member without `model` is started with `model` of `command_params` (such as `by_proficiency`) as before. Only when the member has `model` does that take priority.
 - init does not overwrite the existing `.specdojo/agent-members.yaml` and `.specdojo/exec-defaults.yaml`. scaffold also does not overwrite existing agent definitions unless `--force` is specified.
 - Take care when you have replaced the definitions of claude / opencode with the definitions per role (which have no `model`) with `--force`. If the conventional `--agent {nickname}` remains, the model is not passed, and it starts with the default model of the provider. When replacing them, move to the two-part structure by the following steps.
 
 The steps for moving from one part to two parts are as follows. `.specdojo/` is a protected setting that agents cannot rewrite, so a human (or an orchestrator that has obtained the approval of the user) performs them.
 
-1. For each member, decide the name of the entity from the family of the model in use and the role (if `claude-expert-executor` is opus, `opus-executor`), change `nickname` to the name of the entity, and add `model` (the ID including the version). When using the same family from a provider other than the default, put the provider name in front, as in `copilot-opus-executor`.
+1. For each member, decide the name of the entity by the naming rules in “Defining agents” (if `claude-expert-executor` is opus, `opus-executor`), change `nickname` to the name of the entity, and add `model` (the ID including the version).
 2. Add the conventional names to the top-level `aliases` as pairs of `nickname` and `alias_of` (the name of the entity). The names in Jobs, routines, `sch-strategy`, documents, and scripts may be left unchanged, because they are resolved as aliases.
 3. Remove `model` in `command_params.by_proficiency` and so on of `.specdojo/exec-defaults.yaml`, and make `model` of the member authoritative. Keep values other than the model, such as the reasoning effort of codex.
 4. For claude and opencode, install the role definitions from `templates/<provider>/agents/` with `config scaffold --provider <name> --force` (if there are definitions you have modified, after checking the diff), and revise `command_template` to the form of `--agent {agent} --model {model}` and `command_params.by_mode`. Delete the definition files duplicated per model (such as `claude-expert-review-executor.md`) once they are no longer referred to from aliases.
-5. With `npx specdojo exec run --register <id> --executor-by <alias> --reporter-by <alias> --dry-run` or the like, confirm that the entity is chosen from the alias and that the value of `--model` goes into the startup command, and then commit the changes. The name of the entity is recorded as the actor of events and results.
+5. With `npx specdojo exec run --register <id> --executor-by <alias> --reporter-by <alias> --dry-run` or the like, confirm that the entity is chosen from the alias and that the value of `--model` goes into the startup command, and then commit the changes.
 
 ### 7.3. Commands permitted to the edit executor of claude
 
@@ -1220,4 +1220,6 @@ providers:
 
 In an environment where `--sandbox` of agy does not work, such as a Dev Container (paths under `/proc` are masked, or user namespaces cannot be used), `agent launch` determines this before startup and starts it without `--sandbox`. The fact that it was removed and the reason appear in standard error, and remain in the log of the executor. The permission rules remain in effect as they are. To stop instead of removing it, set the environment variable `SPECDOJO_AGY_SANDBOX_FALLBACK=fail`.
 
-See the [[specdojo:orchestrator-operation-guide|Orchestrator Operation Guide]] for the conditions of use and migration, and [[sysd-antigravity-agent-settings|Antigravity CLI Agent Settings]] for the constraints on permissions and the checks on an actual machine.
+See the [[specdojo:orchestrator-operation-guide|Orchestrator Operation Guide]] for the conditions of use and migration, and `node_modules/specdojo/templates/antigravity/README.md` for the constraints on permissions and the steps when user-level settings are needed.
+
+How the arrays in `--settings` are merged with existing global and project settings has not been verified on an actual machine, so do not treat it as confirmed isolation equivalent to Claude. Check what each role is permitted and refused, in an environment without confidential information and with harmless files, before applying it to operation.
