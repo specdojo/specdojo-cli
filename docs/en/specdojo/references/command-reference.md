@@ -7,7 +7,7 @@ specdojo:
     - command-reference-guide
   translated_from:
     locale: ja
-    source_hash: 4577dfa2095a75c95216cb1d560edc5e2e141c1862d6071a2bbb2442a756cba3
+    source_hash: 62ccf2ad2c91c1202ddf2cdbf4fb076ab418a5df4d3f6ab398bc3b81c6d20e6e
     date: "2026-12-25"
 ---
 
@@ -68,8 +68,9 @@ For stable commands, compatibility is promised for the command path, options, po
 The release in which a change ships is decided as follows.
 
 - Bug fixes to experimental items: may ship in a patch release.
-- Changes to the names, options, or output of experimental items: may ship in a patch release, but must be recorded in the changelog (`CHANGELOG.md`).
-- Changes that affect stable items, and new features: must ship in a minor release.
+- Features added to experimental items, and changes to the names, options, output, or settings and document keys of experimental items: may ship in a patch release, but must be recorded in the changelog (`CHANGELOG.md`).
+- Bug fixes to stable items: ship in a patch release if they do not break compatibility, and in a minor release if they do.
+- Changes that affect stable items and new features, when none of the above applies: must ship in a minor release.
 
 #### 1.3.1. List of contracts
 
