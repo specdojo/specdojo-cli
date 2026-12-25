@@ -9,19 +9,32 @@ SpecDojo の利用者に影響する変更を記録します。
 - `specdojo-docs-lint active-content` を足しました。文書サイトで動く `script`・イベントの属性・`javascript:` のリンク・Vue の式（`{{ }}`）を警告します。`changed md` でも `docs/` の下の変えた文書に流れます。警告だけで、終了コードは変わりません（PJR-XDVE）。
 - 設定 `projects.<project-id>.evidence.exclude` で、ディレクトリを指す根拠（`evidence_refs`）のハッシュと `trace touched` の対象から、`dist` などの生成物の置き場を除けるようにしました。設定しなければ、記録済みの baseline のハッシュは変わりません。設定を足す・変えると、除く範囲が変わった根拠の文書は `trace stale` に出るため、`trace confirm` で baseline を取り直してください（PJR-10A1）。
 - `register close`・`register add --status decided`・`coordinator plan approve` は、`question`・`decision` を `decided` にする `--by` の主体が担当のロールを名簿で持たないとき、警告を出します。記帳は止めません。意図した記帳では `--allow-owner-mismatch` を付けると、警告を出さず、event の理由に残します（PJR-S3ZM）。
-- 設定 `projects.<project-id>.sync.fetch_timeout_seconds`（既定 600 秒）で、専用ブランチの取り込みがリモートと通信する時間の上限を決められます。上限に達すると、子のプロセスごと止めて失敗します（PJR-APTB）。
+- 設定 `projects.<project-id>.sync.fetch_timeout_seconds`（既定 600 秒）で、専用ブランチの同期がリモートと通信する時間の上限を決められます。取り込みのほか、記帳・`register branch-push`・`register branch-refresh`・routine の同期の push にも当てます。上限に達すると、子のプロセスごと止めて失敗します（PJR-APTB・PJR-9S0T）。
+- 「環境の準備ガイド」を足しました。Git・Node.js・agent の CLI・tmux・Docker・Dev Container CLI の導入と確かめを、macOS・Linux・WSL・Windows（Git Bash）・Dev Container の章に分けています。Quick Start ガイドの「前提」は、最低要件の要約とこのガイドへの参照に縮めました（PJR-X6J1）。
 
 ### 変更
 
 - `cross-deliverable-check` の plan に、台帳・状態定義・規則の条件を 1 行ずつ下流の文書に照らす「条件の表」の手順を足しました。result の雛形にも「条件の表」の章が入り、後の章の番号が 1 つずつ繰り下がります。突き合わせは文書を書いた agent と別の agent に任せます。台帳が対象に入っていれば、条件を満たす漏れや誤りをその場で直せます。事実の台帳の recipe には、値ごとに書く・消す・触らない処理を数える手順を足しました（PJR-S6MJ）。
 - CLI のコマンドリファレンスの「安定度の区分」に、変更をどの版で出すかの分け方を書きました。experimental の不具合の直しと、名前・オプション・出力の変更はパッチでも出します（後者は変更履歴に書きます）。stable にかかわる変更と新しい機能は、マイナーで出します（PJR-XRD5）。
+- `specdojo doctor` は、必須の前提が足りない（`[NG]` がある）とき、最後の行で環境の準備ガイドの URL を設定の言語に合わせて案内します。判定と終了コードは変わりません（PJR-PYAG）。
+- `grade list`・`grade run` などで型（`--target kata`）をまとめて選ぶとき、非推奨（`status: deprecated`）の文書を対象から外すようにしました。外した件数は標準エラー出力に出ます。採点するときは `--path` か `--kata` で名指ししてください（PJR-0S6X）。
+- 成果物カタログのひな形の `full` に `tsd-index`・`ifx-cmd-_TERM_`・`dmd-_TERM_` を加え、非推奨の `atc-index` を外しました。C4 図・データ移行設計・非機能要件などの依存と完了条件を、それぞれの rulebook に合わせました。作成済みのカタログは変わりません（PJR-WDH0）。
+- 事実の台帳・成果物カタログ・登録簿・ステークホルダー登録簿・運用メモの型の説明を足しました。事実の台帳では、作る文書の組み合わせや業務の流れが変わる足りない事実を、仮置きにせず答えを待つと決めました（PJR-WDH0）。
+- 型と完成例で、課題・決定などの記録先を、非推奨の個別のログや決定記録からプロジェクト登録簿の項目（`issue`・`decision`・`change-request`・`risk`）にそろえました（PJR-H46Y・PJR-Y1WB）。
+- 完成例の間の食い違いを直しました。切替・移行・運用の手順と時刻、非機能要件の測り方、補充の判断に使う数量、状態遷移と受入条件、きぬやの会計の橋渡しが主な対象です（PJR-FX4B・PJR-H46Y・PJR-7D61・PJR-W03W）。
+- ガイドとコマンドリファレンスの説明を今の実装に合わせました。`exec run --register` と `exec validate` の長い説明は箇条書きと表に分け、`exec release`・`exec unblock`・`exec resume` だけのオプションは各コマンドの節へ移しました（PJR-G546・PJR-NK0H）。
+- リファレンス作成標準と本文構成の schema の対象に、分割版のリファレンス（`*-reference-<区分>.md`）を加えました。schema の版の標準には、YAML の modeline で公開 URL を使う場合の扱いを加えました（PJR-G546）。
 
 ### 不具合修正
 
 - `docs/ja/projects/` の外（`docs/en/projects/<project-id>` など）に置いた project が、`history-links` の検査、文書サイトの採点結果、`grade` の型と `--rulebook-changed` の対象から漏れていたのを直しました。設定の `base_path` から探します（PJR-8B9E）。
 - 統合の途中で runner が落ちると、利用者が stage していた内容の控えの場所が分からなくなるのを直しました。控えを Git の共通ディレクトリの下に置き、残っているときは次の統合を始める前に止まって、控えの場所と戻し方を示します（PJR-SQKV）。
 - 親の検証の `related: true` が、`src/` や文書のディレクトリを走査して規則を確かめるテストを選ばず、違反を見逃すことがあったのを直しました。走査する範囲のファイルを変えると選ばれ、選んだ理由は evidence の `test_selection` に残ります（PJR-XBPW）。
-- cron・CI・バックグラウンドなど端末の無い実行で、専用ブランチの取り込みが認証の入力を待って止まることがあったのを直しました。入力を求めず、認証が要ることを示して失敗します（PJR-APTB）。
+- cron・CI・バックグラウンドなど端末の無い実行で、専用ブランチの取り込み・記帳と routine の同期が認証の入力を待って止まることがあったのを直しました。入力を求めず、認証が要ることを示して失敗します（PJR-APTB・PJR-9S0T）。
+- `docs/ja/projects/` の外に置いた project で、採点者に渡す参考の型と書き方の標準、`exec run` の検証の適用範囲、`deliverable trash`、`register renumber`・`register update --topic` の参照の書き換え、文書サイトのメニューが `docs/ja` だけを見ていたのを直しました（PJR-5BCY）。
+- 記帳の push が先を越された後の取り直しに失敗すると、手元に commit が残っているのに「何も残っていない」と案内することがあったのを直しました（PJR-9S0T）。
+- `trace touched` が、`lib/` や `./lib` のように書いたプロジェクトリポジトリの根拠について、配下の変更を警告しなかったのを直しました（PJR-FB0G）。
+- `specdojo init` が tmux 込みの Dev Container の構成で、ホストには要らない tmux まで確かめる `npx specdojo doctor --devcontainer --tmux` を案内していたのを、`npx specdojo doctor --devcontainer` に直しました（PJR-PYAG）。
 
 ## [0.20.0] - 2026-12-24
 
