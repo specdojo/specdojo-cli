@@ -24,6 +24,10 @@ SpecDojo の利用者に影響する変更を記録します。
 - 完成例の間の食い違いを直しました。切替・移行・運用の手順と時刻、非機能要件の測り方、補充の判断に使う数量、状態遷移と受入条件、きぬやの会計の橋渡しが主な対象です（PJR-FX4B・PJR-H46Y・PJR-7D61・PJR-W03W・PJR-KHVR）。
 - ガイドとコマンドリファレンスの説明を今の実装に合わせました。`exec run --register` と `exec validate` の長い説明は箇条書きと表に分け、`exec release`・`exec unblock`・`exec resume` だけのオプションは各コマンドの節へ移しました（PJR-G546・PJR-NK0H）。
 - リファレンス作成標準と本文構成の schema の対象に、分割版のリファレンス（`*-reference-<区分>.md`）を加えました。schema の版の標準には、YAML の modeline で公開 URL を使う場合の扱いを加えました（PJR-G546）。
+- ダッシュボードの「Grade」の集計（verdict 別の件数・要再確認・点の低い 5 件・全体の表）から、非推奨（`status: deprecated`）の型の結果を外し、外した件数だけを出すようにしました。成果物として採点した型も外します。保存済みの採点の結果は変わりません（PJR-R5G2）。
+- 配布する claude・opencode の agent の設定で、`docs/ja/projects/` に固定していた結果のファイルの範囲を `docs/*/projects/` に広げ、`docs/en/projects/` などに置いた project でも効くようにしました（PJR-XCFD）。
+- 登録簿・運用・信頼性の rulebook と完成例 10 件の、分冊や方針の文書と合わない指標・手順・導線を直しました。`pjr-rulebook` の推奨 Frontmatter には `sources`・`autopilot`・`commit_type`・`commit_scope` を加えました（PJR-4098）。
+- ガイドとコマンドリファレンスの、案内どおりに操作すると失敗する説明を直しました。登録簿の項目の再開のコマンド、agent の名簿と routine の Job の例、agent の設定を作る手順、commit と統合を行う実行場所の条件が主な対象です（PJR-J99H・PJR-HAZP）。
 
 ### 不具合修正
 
