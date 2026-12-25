@@ -4,7 +4,12 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { isSamePlace } from "../shared/comparable-path.js";
-import { LOCAL_CONFIG_RELATIVE_PATH, readLocalUserNickname } from "../shared/local-config.js";
+import { gitProbe } from "../shared/git.js";
+import {
+  LOCAL_CONFIG_RELATIVE_PATH,
+  readLocalUserNickname,
+  repositoryIdentityRoot,
+} from "../shared/local-config.js";
 import { setLocalUserNickname } from "../shared/local-user-config.js";
 import { warnDeprecated } from "../shared/deprecation.js";
 import { dump, load } from "../shared/yaml.js";
@@ -405,12 +410,12 @@ export async function collectInitAnswers(
     );
     const t = initTranslator(locale ?? answers.outputLocale ?? DEFAULT_OUTPUT_LOCALE);
     for (const [label, used] of [
-      ["project", !options.project && configuredProject === undefined],
-      ["name", !options.name],
+      [`project=${answers.projectId}`, !options.project && configuredProject === undefined],
+      [`name=${answers.projectName}`, !options.name],
       [`kata-locale=${DEFAULT_KATA_LOCALE}`, !options.kataLocale],
-      ["nickname", !options.nickname],
-      ["display-name", !options.displayName],
-      ["provider", !options.provider],
+      [`nickname=${answers.nickname}`, !options.nickname],
+      [`display-name=${answers.displayName}`, !options.displayName],
+      [`provider=${answers.providers.join(",")}`, !options.provider],
       ["register=yes", options.register !== false],
       ["exec=no", !options.exec],
       ["catalog=none", !options.catalog],
@@ -537,9 +542,25 @@ export async function collectInitAnswers(
   }
 }
 
+const SHARED_INTEGRATION_BRANCH = "develop";
+
+/**
+ * 新しい project の設定に書く統合ブランチ。`develop` で始めたリポジトリ（README と Quick Start の
+ * 手順）では、そのまま使えるように書く。ほかのブランチでは書かず、既定の `project/<id>/develop` に
+ * 任せる（`guarded-push` が送る統合ブランチの名前は、この 2 つだけのため）。
+ */
+function initialIntegrationBranch(repoRoot: string): { integration_branch?: string } {
+  // 最初の commit の前でも読めるよう、commit ではなく HEAD の指す名前を読む。
+  const head = gitProbe(repoRoot, ["symbolic-ref", "--quiet", "--short", "HEAD"]);
+  return head.stdout === SHARED_INTEGRATION_BRANCH
+    ? { integration_branch: SHARED_INTEGRATION_BRANCH }
+    : {};
+}
+
 function buildConfig(answers: InitAnswers, repoRoot: string): SpecDojoConfig {
   const project: SpecDojoProjectConfig = {
     base_path: `docs/ja/projects/${answers.projectId}`,
+    ...initialIntegrationBranch(repoRoot),
     ...(answers.catalog ? { catalog_path: "010-deliverables-catalog" } : {}),
     members_path: "030-project-management/pm-members.yaml",
     ...(answers.register ? { project_register_path: "controls/project-register" } : {}),
@@ -840,10 +861,40 @@ function reportMissingPath(project: string, key: string, locale: OutputLocale): 
   process.stdout.write(`${initTranslator(locale)("config.pathMissing", { project, key })}\n`);
 }
 
+/**
+ * `--nickname` で渡された名前を、このチェックアウトを使う人として手元の設定に保存する。既定の名前は
+ * 本人が選んだものではないため保存しない。名簿に無いなどで保存できないときは、雛形の作成を続ける。
+ */
+function saveGivenNickname(
+  repoRoot: string,
+  nickname: string,
+  locale: OutputLocale,
+  dryRun: boolean,
+): void {
+  if (readLocalUserNickname(repoRoot) === nickname) return;
+  const t = sharedTranslator(locale);
+  const path = LOCAL_CONFIG_RELATIVE_PATH;
+  if (dryRun) {
+    const exists = existsSync(join(repositoryIdentityRoot(repoRoot), path));
+    process.stdout.write(
+      `${t(exists ? "scaffold.wouldUpdate" : "scaffold.wouldWrite", { path })}\n`,
+    );
+    return;
+  }
+  try {
+    const { created } = setLocalUserNickname(repoRoot, nickname);
+    process.stdout.write(`${t(created ? "scaffold.created" : "scaffold.updated", { path })}\n`);
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    process.stderr.write(`${initTranslator(locale)("nickname.notSaved", { nickname, reason })}\n`);
+  }
+}
+
 function scaffoldRoster(
   repoRoot: string,
   config: SpecDojoConfig,
   answers: InitAnswers,
+  givenNickname: string | undefined,
   locale: OutputLocale,
   dryRun: boolean,
 ): void {
@@ -854,6 +905,7 @@ function scaffoldRoster(
   }
   const t = initTranslator(locale);
   writeNewFile(repoRoot, membersPath, humanRoster(answers, t), dryRun, locale);
+  if (givenNickname) saveGivenNickname(repoRoot, givenNickname, locale, dryRun);
   // 名簿に無い名前が保存されていると、以後のコマンドは設定の読み込みで止まる。
   const nickname = readLocalUserNickname(repoRoot);
   if (dryRun || nickname === undefined) return;
@@ -1101,9 +1153,9 @@ function printNextSteps(
     return;
   }
   const steps = [
+    t("next.commit"),
     command ? t("next.orchestrator", { command }) : t("next.firstItem"),
     ...(execAgents ? [t("next.exec", execAgents)] : []),
-    t("next.commit"),
   ];
   const environment = environmentNextSteps(
     { devcontainer: answers.devcontainer, tmux: answers.tmux },
@@ -1191,7 +1243,7 @@ export async function runInit(
     formatGitattributesReport(ensureGitattributes(repoRoot, { dryRun, locale }), dryRun, locale),
   );
   if (!answers.orchestratorOnly) {
-    scaffoldRoster(repoRoot, config, answers, locale, dryRun);
+    scaffoldRoster(repoRoot, config, answers, options.nickname?.trim(), locale, dryRun);
     scaffoldRegister(repoRoot, config, answers, locale, dryRun);
   } else if (wroteConfig) {
     if (dryRun) {

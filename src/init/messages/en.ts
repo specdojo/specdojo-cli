@@ -38,6 +38,8 @@ export const en = {
   "config.pathMissing": "Skipped (not configured): {key} of projects.{project}",
   "nickname.notInRoster":
     'Warning: the saved nickname "{nickname}" is not in the human member roster (members: {known}), so later commands will stop. Choose a name in the roster with `npx specdojo config set-user --nickname <name>`, or add "{nickname}" to {path}.',
+  "nickname.notSaved":
+    'Warning: could not save the nickname "{nickname}" in the local config: {reason}. Save a name in the roster with `npx specdojo config set-user --nickname <name>`.',
 
   "screen.default": "Using default: {label}",
   "validation.included": "Included parent validation: {id} (npm run {script})",
@@ -49,7 +51,7 @@ export const en = {
     "Omitted pipeline.parent_validations: no supported npm scripts were found in package.json.",
 
   "next.bootstrap":
-    "Next steps:\n  1. Run {command}\n  2. The orchestrator starts configuration from stage 0 of orchestrator brief (project ID and name, then other settings as needed).",
+    "Next steps:\n  1. Review and commit the files created by specdojo init.\n  2. Run {command}\n  3.The orchestrator starts configuration from stage 0 of orchestrator brief (project ID and name, then other settings as needed).",
   "next.title": "Next steps:",
   "next.orchestrator": "Run {command} and create the first register item.",
   "next.firstItem": "Create the first register item.",
@@ -57,7 +59,7 @@ export const en = {
     "To run an item without the orchestrator: npx specdojo exec run --register <id> --executor-by {executor} --reporter-by {reporter}",
   "next.commit": "Review and commit the files created by specdojo init.",
   "next.catalog":
-    "When deliverables are ready, configure catalog_path in .specdojo/specdojo.config.json and run npx specdojo catalog scaffold (see {url}).",
+    "When you start creating deliverables, configure catalog_path in .specdojo/specdojo.config.json and run npx specdojo catalog scaffold (see {url}).",
   "next.environment": "Environment:",
 
   "environment.doctor": "Check prerequisites: npx specdojo doctor{flags}",

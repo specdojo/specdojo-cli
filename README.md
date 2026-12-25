@@ -13,7 +13,7 @@ It is also an open-source toolkit that aims to make civic tech sustainable by re
 - **Keep a register**: record work, decisions, issues, questions, and risks as one Markdown file each. The files stay readable in Git even without SpecDojo.
 - **Work through conversation**: tell the bundled orchestrator what you want, and it runs the CLI for you. It asks for approval before changing state. It never runs `git push` directly; with your approval, it pushes only the branches that `guarded-push` allows.
 - **Delegate to AI in isolation**: agents work in a separate Git worktree, and you review the result before closing the item.
-- **Grow into kata**: create deliverables with more than 100 writing rules, procedures, samples, and templates, adding only what you need.
+- **Grow into kata**: create deliverables with more than 100 writing rules, procedures, samples, and templates, adding only what you need. Kata without an English version yet are used in Japanese (`kata list` marks them `ja (fallback)`).
 - **Grade and review**: `grade run`, included in the npm package, evaluates document quality, and `review` judges whether a task is complete. `grade` is experimental: its options and output may change between versions.
 
 | Dojo term | SpecDojo mechanism                                                                |
@@ -37,7 +37,7 @@ You need Node.js 22.17 or later, npm, Git, and the CLI of your AI agent. This ex
    npm install --save-dev specdojo
    ```
 
-2. **Set up.** Choose the language (`ja` or `en`), then answer with `claude` as the provider and a nickname of your choice. Then create the project, enable exec, and commit the initial setup.
+2. **Set up.** Choose the language (`ja` or `en`), then answer with `claude` as the provider and a nickname of your choice. Then create the project, enable exec, and commit the initial setup. A project created on `develop` uses `develop` as its integration branch.
 
    ```sh
    npx specdojo init
@@ -65,7 +65,7 @@ You need Node.js 22.17 or later, npm, Git, and the CLI of your AI agent. This ex
    "repos": [{ "name": "landing-page", "path": "../landing-page", "integration_branch": "main" }]
    ```
 
-6. **Write the done criteria** in the item file under `docs/ja/projects/prj-0001/controls/project-register/`, then commit both changes and let AI do the work.
+6. **Write the done criteria** in the item file under `docs/ja/projects/prj-0001/controls/project-register/`, then commit both changes and let AI do the work. `init` always places projects under `docs/ja/`, whatever language you chose, because that is its fixed default location; the files themselves are written in your language.
 
    ```sh
    git add .
