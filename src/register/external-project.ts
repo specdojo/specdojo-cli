@@ -1,14 +1,8 @@
 import { spawnSync, type SpawnSyncReturns } from "node:child_process";
-import {
-  existsSync,
-  mkdtempSync,
-  readFileSync,
-  realpathSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
+import { comparableRealPath } from "../shared/comparable-path.js";
 import { repositoryIdentityRoot } from "../shared/local-config.js";
 import { binShimName, platformSpawn, platformSpawnOptions } from "../shared/platform-spawn.js";
 import { COORDINATOR_REGISTER_ACTOR } from "../shared/specdojo-members.js";
@@ -247,7 +241,7 @@ function targetSpecdojoExecutable(repoRoot: string): { command: string; args: st
 export function realRepositoryRoot(rootDir: string): string {
   const root = repositoryIdentityRoot(rootDir);
   try {
-    return realpathSync(root);
+    return comparableRealPath(root);
   } catch {
     return root;
   }

@@ -1,4 +1,5 @@
 import { expandBranchTemplate } from "../shared/branch-template.js";
+import { isSamePlace } from "../shared/comparable-path.js";
 import { registerTaskRecordPaths } from "../shared/record-paths.js";
 import { existsSync, readdirSync, rmdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -631,7 +632,7 @@ export function discardStaleProductWorktrees(
     if (!branch) continue;
     const existing = findExecWorktree(product.repoRoot, taskId, branch);
     if (existing) {
-      if (resolve(product.repoRoot) === resolve(existing.path)) {
+      if (isSamePlace(product.repoRoot, existing.path)) {
         throw new Error(
           `Refusing to discard the main checkout of ${product.name} as stale residue: ${branch}`,
         );

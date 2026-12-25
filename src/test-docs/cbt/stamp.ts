@@ -1,8 +1,8 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { existsSync, realpathSync } from "node:fs";
 import path from "node:path";
 import { isRecord } from "../../shared/catalog-render.js";
 import { gitResult } from "../../shared/git.js";
+import { comparableDirectory } from "./collected.js";
 import { cbtFail, CbtInputError } from "./errors.js";
 import { readRepositoryState, type RepositoryState } from "./repository-state.js";
 import { formatTestRunRecord, parseTestRunRecord } from "./run-record.js";
@@ -44,8 +44,7 @@ function parseShardOption(value: string): TestRunRecord["shard"] {
 
 // 根からの相対の場所を、レポートのパスの前に足す形（末尾が `/`、根は空文字）で返す。
 function prefixOf(root: string, directory: string): string {
-  const real = existsSync(directory) ? realpathSync(directory) : directory;
-  const relative = path.relative(root, real).split(path.sep).join("/");
+  const relative = path.relative(root, comparableDirectory(directory)).split(path.sep).join("/");
   if (relative.split("/")[0] === ".." || path.isAbsolute(relative)) {
     cbtFail("--path-prefix", `is required, because ${directory} is outside the repository`);
   }

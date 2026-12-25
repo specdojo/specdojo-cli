@@ -1,6 +1,7 @@
 import { type Command } from "commander";
 import { spawn } from "node:child_process";
 import { AGENT_ROLE_ENV } from "../shared/agent-role.js";
+import { isSamePlace } from "../shared/comparable-path.js";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import {
@@ -206,8 +207,11 @@ function requireWorktree(context: ProjectContext, worktreeTaskId: string): ExecW
   return worktree;
 }
 
-function requireInsideWorktree(repoRoot: string, worktree: ExecWorktree): void {
-  if (resolve(repoRoot) !== resolve(worktree.path)) {
+export function requireInsideWorktree(
+  repoRoot: string,
+  worktree: Pick<ExecWorktree, "path">,
+): void {
+  if (!isSamePlace(repoRoot, worktree.path)) {
     throw new Error(`Run this command inside the task worktree: ${worktree.path}`);
   }
 }

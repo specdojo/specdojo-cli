@@ -1,7 +1,7 @@
 // `config` and `project` commands, and the .gitignore layout they write for a config.
 import { type Command, Option } from "commander";
 import { tmpdir } from "node:os";
-import { resolve } from "node:path";
+import { isSamePlace } from "./comparable-path.js";
 import { formatConfigShow } from "./local-config.js";
 import { setLocalUserNickname } from "./local-user-config.js";
 import { ensureMarkdownlintConfig } from "./markdownlint-config.js";
@@ -156,7 +156,7 @@ export function registerConfigCommands(
           return;
         }
         const rootDir = specdojoRootDir();
-        if (resolve(rootDir) === resolve(tmpdir())) {
+        if (isSamePlace(rootDir, tmpdir())) {
           throw new Error(
             "Refusing to initialize specdojo configuration directly under temporary directory root.",
           );

@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { join, relative } from "node:path";
+import { isSamePlace } from "../../shared/comparable-path.js";
 import { gitOutput, gitResultAsync, repoRelative, worktreeStatusPaths } from "../../shared/git.js";
 import { runItemDirectory } from "../run-records.js";
 import { missingRunRecords } from "../validate-records.js";
@@ -14,7 +15,7 @@ export async function prepareRegisterForceRestart(input: {
   worktreePath?: string;
 }): Promise<void> {
   const { repoRoot, executionPath, taskId, worktreePath } = input;
-  if (worktreePath && resolve(repoRoot) === resolve(worktreePath)) {
+  if (worktreePath && isSamePlace(repoRoot, worktreePath)) {
     throw new Error("Refusing to discard the merge-target worktree as stale residue.");
   }
   const itemDirectory = runItemDirectory(executionPath, "register", taskId);

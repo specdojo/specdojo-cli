@@ -1,4 +1,5 @@
-import { existsSync, realpathSync } from "node:fs";
+import { existsSync } from "node:fs";
+import { comparableRealPath } from "../shared/comparable-path.js";
 import { gitOutput, gitResult, worktreeStatusPaths } from "../shared/git.js";
 import { syncRemoteGitOutput } from "../shared/git-network.js";
 import {
@@ -239,8 +240,11 @@ function initialBase(state: BranchState, dryRun: boolean): InitialBase {
   return { commit: fetched, label, remoteTip: fetched };
 }
 
-function isSamePath(left: string, right: string): boolean {
-  return existsSync(left) && existsSync(right) && realpathSync(left) === realpathSync(right);
+/** Whether the branch's worktree (reported by Git) is the place the sync would create one. */
+export function isSamePath(left: string, right: string): boolean {
+  return (
+    existsSync(left) && existsSync(right) && comparableRealPath(left) === comparableRealPath(right)
+  );
 }
 
 function worktreeLine(state: BranchState, dryRun: boolean): string {
