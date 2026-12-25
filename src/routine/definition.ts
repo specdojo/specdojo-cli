@@ -371,6 +371,31 @@ function parseRoutineAction(
   };
 }
 
+const ROUTINE_KEYS = [
+  "id",
+  "name",
+  "description",
+  "enabled",
+  "interval",
+  "trigger",
+  "policy",
+  "action",
+];
+const TRIGGER_KEYS = ["cron", "timezone"];
+const POLICY_KEYS = ["missed_run", "overlap", "lease", "lease_ttl"];
+
+function pushUnknownKeys(
+  value: Record<string, unknown>,
+  known: readonly string[],
+  fieldName: string,
+  errors: string[],
+): void {
+  const unknownKeys = Object.keys(value).filter((key) => !known.includes(key));
+  if (unknownKeys.length > 0) {
+    errors.push(`${fieldName} has unknown key(s): ${unknownKeys.sort().join(", ")}`);
+  }
+}
+
 // rtn-*.yaml 1 ファイルぶんを検証し、妥当なら RoutineDoc として返す。
 // id はファイル名（拡張子なし）と一致させ、doc-index と同じ「ファイル名 = id」規約に揃える。
 export function parseRoutineDoc(
@@ -381,6 +406,12 @@ export function parseRoutineDoc(
   if (!isRecord(value)) {
     return { errors: [`${fileName}: routine file must be a YAML mapping`] };
   }
+
+  // routine.schema.yaml は知らないキーを禁じる。綴りを誤ったキー（`polcy`、`missed_runs` など）を
+  // 黙って捨てると既定の動きで流れてしまうため、ここでも同じく誤りとする。
+  pushUnknownKeys(value, ROUTINE_KEYS, "routine file", errors);
+  if (isRecord(value.trigger)) pushUnknownKeys(value.trigger, TRIGGER_KEYS, "trigger", errors);
+  if (isRecord(value.policy)) pushUnknownKeys(value.policy, POLICY_KEYS, "policy", errors);
 
   const expectedId = fileName.replace(/\.(yaml|yml)$/, "");
   const id = typeof value.id === "string" ? value.id.trim() : "";

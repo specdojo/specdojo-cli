@@ -7,8 +7,8 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: f634634deaccd4721de6e61a7135294903f96b314ff76e6826475c91d845771e
-    date: "2026-12-25"
+    source_hash: bd1b92f5c5b7680757879a2550e68a678b87ff82d46ff946050065b90a1aefb5
+    date: "2026-12-26"
 ---
 
 # CLI Command Reference (exec)
@@ -468,8 +468,8 @@ In a project where `sync` is enabled, `policy.lease` in the routine definition (
 
 - Location of the lease: `sync.branches.routine.branch` (`project/<project-id>/sync/routine` by default). The first execution with a lease creates it from the integration branch of the remote. The only commits newly sent here are the markers for obtaining and completing in `<execution_path>/routines/leases/<routine-id>/<scheduled run>.json`. It is not a target of `register branch-merge` or `branch-refresh`.
 - Competition: Only the clone that fetches the markers, commits a running marker, and succeeds in pushing it without force executes. A clone that conflicted reads again, and skips if the lease has already been obtained. A scheduled run is the scheduled time for cron, and the start of the interval slot (counted from Unix time 0) for interval. A manual `--id` also takes the most recent scheduled run.
-- Expiration: A running marker can be taken again after `policy.lease_ttl` (`6h` by default) has passed. A completion marker is not deleted by expiration, which prevents double execution of old scheduled runs too. A clone that lost its lease cannot overwrite the completion of another clone.
-- Communication failure: A scheduled run whose lease cannot be obtained leaves a `warning:` and, in the history on the local machine, `skip_reason: lease` and `retry_pending: true`, and is carried over to the next check with exit code 0. When the push of the completion fails, a warning is left, and the lease can be taken again after it expires. `--force` skips obtaining the lease, and leaves `forced: true` in the completion marker and the history (with `policy.lease: false`, no marker is created).
+- Expiration: A running marker can be taken again after `policy.lease_ttl` (`6h` by default) has passed. A completion marker is not deleted by expiration, which prevents double execution of old scheduled runs too. A clone that lost its lease cannot overwrite the completion of another clone. A scheduled run that was skipped as busy and waits for re-execution gets no completion marker; its running marker is removed, and the next `routine run --due` or another clone can take it again.
+- Communication failure: A scheduled run whose lease cannot be obtained leaves a `warning:` and, in the history on the local machine, `skip_reason: lease` and `retry_pending: true`, and is carried over to the next check with exit code 0. When the push of the completion, or the push that removes the marker of a busy skip, fails, a warning is left, and the lease can be taken again after it expires. `--force` skips obtaining the lease, and leaves `forced: true` in the completion marker and the history (with `policy.lease: false`, no marker is created).
 
 The execution and review records of Jobs (`runs/job/`), the events, diagnoses, and control records of the watch (`watch/`), and the failure records of routines are saved in the working tree and are not put in Git. Reading them back, `exec watch`, and the idempotency and checkpoint of Jobs read these local records. A Job with a review commits and reviews only the deliverables, and removes the worktree after copying the records of the accepted execution to the caller. The records are not shared with a new clone, so use the lease of the routine to prevent double execution between clones.
 

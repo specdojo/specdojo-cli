@@ -51,13 +51,13 @@ action:
 | `interval`             | `trigger` とどちらか一方  | 正の整数と単位 `m` / `h` / `d` / `w`（例: `30m`、`6h`、`1d`、`1w`）。両方を書くと検証エラー                            |
 | `trigger`              | `interval` とどちらか一方 | `cron`（分・時・日・月・曜日の 5 項目、数字で指定）と `timezone` の両方が必須                                          |
 | `policy.missed_run`    | 任意                      | `skip` / `latest` / `all`。cron の取りこぼしの扱いで、省略時は `latest` と同じ（「既存項目の再探索と実行単位の反復」） |
-| `policy.overlap`       | 任意                      | 指定できる値は `skip` だけ                                                                                             |
+| `policy.overlap`       | 任意                      | 予約のキーで、書いても動きは変わらない。指定できる値は `skip` だけ（重複起動は「due判定と実行」の lock が常に防ぐ）    |
 | `policy.lease`         | 任意                      | 省略時は `true`（「lease と記録の公開」）                                                                              |
 | `policy.lease_ttl`     | 任意                      | 省略時は `6h`。書式は `interval` と同じ                                                                                |
 | `action`               | ○                         | `kind: job` は `job`、`kind: specdojo` は `args` が必須。配列も書ける（「複数 action の順次実行」）                    |
 | `action.inputs`        | 任意（`kind: job` だけ）  | 値は文字列だけ。数値や真偽値も `"3"`、`"true"` のように引用符で囲む。囲まないと検証エラー                              |
 
-書式の正本は `docs/specdojo/schemas/v1/routine.schema.yaml` です。編集後は `specdojo routine validate --project <project-id>` で検証します。
+書式の正本は `docs/specdojo/schemas/v1/routine.schema.yaml` です。編集後は `specdojo routine validate --project <project-id>` で検証します。最上位・`trigger`・`policy`・`action` にスキーマにないキー（綴りの誤りを含む）があると検証エラーになり、その routine は実行されません。
 
 resume → auto → register → grade → build のように前段の完了を待つ流れは、command Job の `task.steps` に定義し、routine からその Job を1回呼びます。各段の失敗方針・状態判定・有限の lock 待機は runner が処理するため、agent の会話再開機能を必要としません。設定例と cron 起動は [[specdojo:job-sequence-guide|順次実行 Job の例]] を参照してください。
 
@@ -236,7 +236,7 @@ specdojo grade list --target deliverable --project prj-0001 --rubric-outdated | 
 
 ## 2. due判定と実行
 
-最終実行時刻と結果は端末側の `routine-state.json` に記録され、`interval` が経過したもの、または `trigger.cron` の未実行の回があるものを due と判定します。配列 action の場合は段別結果も同じ state に記録します。多重起動は同じ保存先の lock で防ぎます。
+最終実行時刻と結果は端末側の `routine-state.json` に記録され、`interval` が経過したもの、または `trigger.cron` の未実行の回があるものを due と判定します。配列 action の場合は段別結果も同じ state に記録します。多重起動は同じ保存先の lock で防ぎます。lock は実行中のプロセスが数秒ごとに更新するため、何時間続く実行の間も、後から起動した `routine run` は `Another routine run is in progress` で止まります。プロセスが落ちて更新が止まった lock は、30 秒を過ぎると次の実行が回収します。状態は routine ごとに書き、ほかの実行が書いた routine の記録を上書きしません。
 
 実行履歴は同じ保存先の `routine-runs.jsonl` へ1実行1行で追記します。各行は `routine_id`、`scheduled_for`、`started_at`、`completed_at`、`result`、`job_run_ids` を持ち、`docs/specdojo/schemas/v1/routine-run.schema.yaml` に従います。最新状態は due 判定、追記履歴は dashboard の日別実績表示に使います。
 
@@ -289,7 +289,7 @@ specdojo routine run --project <project-id> --due --dry-run
 [routine] rtn-daily-register-sweep: busy skip 1/24, retried on the next routine run --due
 ```
 
-別の run の lock による skip（busy）は済んだ回として扱いません。cron の routine は `missed_run` が `latest` または `all`（省略時を含む）なら `last_scheduled_for` を進めず、空いた次の `routine run --due` でその回を流し直します。`latest` で新しい回が既に来ていれば新しい回だけを流します。`all` で同じ実行内に後の回が残っていても、busy の回より後は流さず次に回します。interval の routine は `busy_skip_count` が正の間、interval の経過を待たずに次の回で due になります。続いた busy skip が 24 回（毎時の `routine run --due` でおよそ 1 日）を超えたら、その回を済んだ回として扱い、`last_reason` と履歴の `reason` に上限到達を残します。`missed_run: skip` の cron、Job precondition の skip、失敗の回は従来どおり流し直しません。履歴の各行には skip の内訳を `skip_reason`（`busy` / `precondition` / `lease`）で、流し直し待ちを `retry_pending: true` で、`routine run --force` で取り合いを飛ばした回を `forced: true` で残し、`routine status` で状態と直近の履歴を確認できます。
+別の run の lock による skip（busy）は済んだ回として扱いません。cron の routine は `missed_run` が `latest` または `all`（省略時を含む）なら `last_scheduled_for` を進めず、空いた次の `routine run --due` でその回を流し直します。`latest` で新しい回が既に来ていれば新しい回だけを流します。`all` で同じ実行内に後の回が残っていても、busy の回より後は流さず次に回します。interval の routine は `busy_skip_count` が正の間、interval の経過を待たずに次の回で due になります。lease を使う routine は、流し直しを待つ回に完了の印を付けず、取った実行中の印を外します。そのため、同じ clone の次の `routine run --due` も、ほかの clone も、その回を取って流せます。続いた busy skip が 24 回（毎時の `routine run --due` でおよそ 1 日）を超えたら、その回を済んだ回として扱い、`last_reason` と履歴の `reason` に上限到達を残します。`missed_run: skip` の cron、Job precondition の skip、失敗の回は従来どおり流し直しません。履歴の各行には skip の内訳を `skip_reason`（`busy` / `precondition` / `lease`）で、流し直し待ちを `retry_pending: true` で、`routine run --force` で取り合いを飛ばした回を `forced: true` で残し、`routine status` で状態と直近の履歴を確認できます。
 
 `routine-state.json` の `last_result` は、実行開始時に `running` が記録され、実行完了時に `success`、`partial`、`failure`、`skipped` のいずれかへ更新されます。実行中は前回の結果や理由を残さず、`routine list` の最終実行の欄には `(running)` と表示されます（例: `2026-10-15T21:00:03Z (running)`）。実行プロセスの異常終了などにより `running` の表示が残った場合でも、次回の due 判定は `last_run` の時刻（cron の場合は `last_scheduled_for`）に基づいて判定されるため、次回の実行機会には影響しません。`partial` は完了分の統合と失敗分の再試行待ちが混在する状態であり、`routine list` では `(partial)` と表示されます。`skipped` は failure 件数や終了コードへ加算されません。内訳（履歴の `skip_reason` と同じ `busy` / `precondition` / `lease`）は `routine-state.json` の `last_skip_reason` に残ります。`routine list` では最終実行時刻の後ろに `(skipped)` と表示されます。
 
@@ -351,7 +351,7 @@ cat logs/routine-cron-heartbeat.log
 | 新しい実行単位の反復 | 毎週分の週報を作る                      | `kind: job`で期間ごとのRunを生成する |
 | checkpoint差分の反復 | 前回成功後に更新された文書を翻訳する    | Jobのcheckpointを使用する            |
 
-`interval: 1w`は前回実行から7日が経過したかを判定します。「毎週金曜日17時」のような暦上の予定は`trigger.cron`と`trigger.timezone`で定義します。取りこぼした実行枠は`policy.missed_run: skip|latest|all`で扱います。`skip`は現在の分が cron に一致するときだけ実行し、停止中の枠を再実行しません。実行中の重複起動は`policy.overlap: skip`で扱います。
+`interval: 1w`は前回実行から7日が経過したかを判定します。「毎週金曜日17時」のような暦上の予定は`trigger.cron`と`trigger.timezone`で定義します。取りこぼした実行枠は`policy.missed_run: skip|latest|all`で扱います。`skip`は現在の分が cron に一致するときだけ実行し、停止中の枠を再実行しません。実行中の重複起動は、`policy.overlap`の有無によらず「due判定と実行」の lock が防ぎます。
 
 ### 3.2. 順次実行（exec-cycle）
 
