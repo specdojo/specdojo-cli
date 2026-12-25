@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: ea2be44848d612eb696b5945e8320f0a894a195c84d7c02d2833a93c4079e5c8
+    source_hash: dc2ff9d831276a4c8fcf0971a4470a73c40e2730f8529afb19d8d17e278502a2
     date: "2026-12-25"
 ---
 
@@ -664,31 +664,42 @@ phase_sets:
             proficiency: normal
 ```
 
-On the member side, define the agents of both stages with the same provider, and separate only `stage_role`. Existing single agents without `stage_role` remain, only for the conventional flow.
+On the member side, define the agents of both stages with the same provider and `model`, and separate `stage_role` and `mode`. `model` is used for `{model}` in the `command_template` below, and `mode` is used to choose `{agent}` from `command_params.by_mode`, so the command cannot be built if they are omitted. Set `mode` of the reporter to `report`. Existing single agents without `stage_role` remain, only for the conventional flow.
 
 ```yaml
+version: 1
 members:
-  - nickname: opencode-executor
-    display_name: OpenCode Executor
+  - nickname: gemma-executor
+    display_name: OpenCode Gemma Executor
     email: null
     roles: []
     type: agent
     provider: opencode
+    model: ollama-local/gemma4:31b-mlx-work-64k
     mode: edit
     stage_role: executor
+    capabilities: []
     proficiency: normal
     priority: 1
 
-  - nickname: opencode-reporter
-    display_name: OpenCode Reporter
+  - nickname: gemma-reporter
+    display_name: OpenCode Gemma Reporter
     email: null
     roles: []
     type: agent
     provider: opencode
-    mode: edit
+    model: ollama-local/gemma4:31b-mlx-work-64k
+    mode: report
     stage_role: reporter
+    capabilities: []
     proficiency: normal
     priority: 1
+
+aliases:
+  - nickname: opencode-executor
+    alias_of: gemma-executor
+  - nickname: opencode-reporter
+    alias_of: gemma-reporter
 ```
 
 Both stages share a single model on the same host, so set `max_concurrency: 1` for the provider to serialize them (see “Settings per provider”).
@@ -729,21 +740,27 @@ phase_sets:
             proficiency: normal
 ```
 
-The executor is chosen from candidates across providers by `capabilities` / `proficiency` / `priority`. On the cloud provider side, use the existing command template as is, and just add `stage_role: executor` to the member.
+The executor is chosen from candidates across providers by `capabilities` / `proficiency` / `priority`. On the cloud provider side, use the existing command template as is, and define in the member `stage_role: executor` and the `model` that goes into `{model}` of the template. `{effort}` of codex is chosen from `command_params.by_proficiency`. As in “Defining agents”, `codex-expert-executor` is an alias of the concrete member `sol-executor`.
 
 ```yaml
+version: 1
 members:
-  - nickname: codex-expert-executor
-    display_name: Codex Expert Executor
+  - nickname: sol-executor
+    display_name: Codex Sol Executor
     email: null
     roles: []
     type: agent
     provider: codex
+    model: gpt-6.1-sol
     mode: edit
     stage_role: executor
-    proficiency: expert
     capabilities: [web_search]
+    proficiency: expert
     priority: 1
+
+aliases:
+  - nickname: codex-expert-executor
+    alias_of: sol-executor
 ```
 
 Save the fixed agents of normal operation in `agent` of the phase. Replace them with `--executor-by` / `--reporter-by` only in an emergency. When only one is specified, the other uses the by-name specification of the phase or, if there is none, automatic selection by requirements and priority.
@@ -869,7 +886,7 @@ The placement rules are determined mechanically from the provider name (under `a
 | copilot     | Reference snippets `agent-members-snippet.yaml` (agent definitions) and `exec-defaults-snippet.yaml` (command template and rate limit detection of `providers.copilot`), `specdojo-orchestrator.md` (definition of the orchestrator) | `.specdojo/copilot/`, `.github/agents/`               |
 | antigravity | `settings.edit.json` / `settings.orchestrator.json` / `settings.review.json` / `settings.report.json`, `orchestrator.md`, `agent-members-snippet.yaml` and `exec-defaults-snippet.yaml`                                              | `.specdojo/antigravity/`                              |
 
-For the five providers above, skills that the orchestrator reads according to the situation are also distributed. There are five: `specdojo-exec-in-session` (implement a register item in the conversation), `specdojo-exec-recover` (resume a stopped run), `specdojo-close-check` (check before close), `specdojo-onboarding` (arrange the settings right after introduction), and `specdojo-criteria-writing` (write done criteria). The authoritative `templates/agent-skills/<name>/SKILL.md` is placed in `.agents/skills/<name>/SKILL.md`. For providers other than Claude Code, only the authoritative version is placed. Claude Code reads only `.claude/skills`, so the wrapper `templates/claude/skills/<name>/SKILL.md`, which makes it read the authoritative version, is also placed in `.claude/skills/<name>/SKILL.md`. In both cases, existing files are not overwritten without `--force`.
+For the five providers above, skills that the orchestrator reads according to the situation are also distributed. There are six: `specdojo-exec-in-session` (implement a register item in the conversation), `specdojo-exec-recover` (resume a stopped run), `specdojo-close-check` (check before close), `specdojo-onboarding` (arrange the settings right after introduction), `specdojo-joining` (guide a person who joins a project already in operation), and `specdojo-criteria-writing` (write done criteria). The authoritative `templates/agent-skills/<name>/SKILL.md` is placed in `.agents/skills/<name>/SKILL.md`. For providers other than Claude Code, only the authoritative version is placed. Claude Code reads only `.claude/skills`, so the wrapper `templates/claude/skills/<name>/SKILL.md`, which makes it read the authoritative version, is also placed in `.claude/skills/<name>/SKILL.md`. In both cases, existing files are not overwritten without `--force`.
 
 See `templates/<provider>/README.md` of each provider for the introduction steps and manual settings (such as adjusting `.codex/config.toml` and the connection URL, and creating local derived tags with a Modelfile).
 
