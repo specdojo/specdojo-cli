@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 2baeae37cc0e1bb914b12b6cf2f8c4c392137e6d4a7c1ec31a8c2f00898177fb
+    source_hash: 11a60221d80b5472b0c7d54b7fa9beda4f85ddaf2ff857f66d8bf72d4b132e25
     date: "2026-12-26"
 ---
 
@@ -398,7 +398,7 @@ It can be used for a pipeline that stopped in either of the following ways.
 
 In the following cases, it shows the reason and stops.
 
-- A run whose integration has already succeeded, a run in which some repositories have been integrated, and a run whose exec branch has been merged.
+- A run whose integration has already succeeded, a run in which some repositories have been integrated, and a run whose exec branch has been merged. Whether a repository is integrated is checked with both the record (`merged` in `integrate.repos`) and the state of Git. A product without changes (`unchanged`) and a product only retained with `branch-only` are not counted as integrated.
 - A run whose worktree is in the middle of a merge (because aborting it would lose staged changes).
 - A run whose executor has not succeeded (except one stopped as incomplete, as above), and a run that is not a pipeline.
 - When a value other than `executor` is specified for `--resume-from`.
@@ -719,7 +719,7 @@ Whichever stage is resumed, the runner merges the latest of the integration dest
 The merge proceeds in the following order.
 
 1. In a project with the dedicated register branch (`sync`) enabled, it first merges the dedicated branch into the integration destination. Publishing the ticket at the integration stage also merges three-way based on the latest ticket.
-2. It merges the integration destination. In a project with multiple repositories, the order is the integration destination of each product in the order of declaration (`integration_branch`, or the current branch if not specified), and finally the integration destination of the project. Products already integrated (`merged` / `unchanged`) in `integrate.repos` of `pipeline-state.json` are not merged, and no merge commit is created on the exec branch.
+2. It merges the integration destination. In a project with multiple repositories, the order is the integration destination of each product in the order of declaration (`integration_branch`, or the current branch if not specified), and finally the integration destination of the project. Products already integrated (`merged` / `unchanged`) in `integrate.repos` of `pipeline-state.json` are not merged, and no merge commit is created on the exec branch. With `--resume-from executor`, however, `unchanged` products are also brought up to date, because the executor may change them.
 3. It puts back the uncommitted changes of the worktree moved aside before the merge.
    - The work of the executor, including untracked files, is temporarily moved aside and put back without restoring the index. Even in the same file, if the hunks do not conflict, the changes of both the integration destination and the executor are kept.
    - The execution records of the run being resumed (the run directory and the plan and result) are excluded from what is moved aside and put back as they are.
