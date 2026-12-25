@@ -34,7 +34,7 @@ Coordinator Orchestrator Design Guide
 
 この guide は設計の理由と運用の流れを扱い、コマンドと設定の仕様は「次に読む文書」に挙げた 3 つのリファレンス（オーケストレーター・register・設定）を正とします。この guide に挙げる `coordinator` の各コマンド、`register changes`、`orchestrator attach` は実装済みです。残っているのは次の 3 つです。
 
-- 統括の project `prj-0000` の配置と、1 日分を通した確かめ（「子の todo の分け方の案」）。
+- 1 日分を通した確かめと、routine を有効にするかの決定（「子の todo の分け方の案」）。
 - 統括の起票の数と連鎖の深さの上限（「費用と起票の連鎖の上限の案」）。
 - 変化の通知の実地の確かめ（「実装の分け方の案」）。
 
@@ -233,7 +233,10 @@ prj-0002 のリポジトリには、統括を指す別名と `coordinated_by` �
 
 1. 統括の routine を止め、開いている計画を `decided` か `rejected` にします。
 2. [[specdojo:project-move-guide|プロジェクト移行ガイド]] の手順で `prj-0000` を新しいリポジトリ（例: `../specdojo-coordinator`）へ移します。project の ID は変えません。
-3. 新しいリポジトリの設定で、`prj-0001` を `external_projects` の別名（例: `prj-0001` → `../specdojo-specdojo`）として宣言します。別名を移す前の `manages` の値と同じ名前にすれば、`manages` と collect の `ref` は変わりません。
+3. 新しいリポジトリの設定の `external_projects` に、`manages` に挙げたすべての project の別名を宣言します。どれかが欠けると、`coordinator collect` は `manages` の値を解決できず、何も読まずに設定の誤りで止まります。
+   - `prj-0001` は、移すと別のリポジトリの project になるため、新しく宣言します（例: `prj-0001` → `../specdojo-specdojo`）。
+   - `prj-0002` は、specdojo-specdojo の設定にある宣言を写し、`path` を新しいリポジトリから見た場所に合わせます（例: `prj-0002` → `../specdojo-prj-0002`）。
+   - 別名を移す前の `manages` の値と同じ名前にすれば、`manages` と collect の `ref` は変わりません。
 4. specdojo-specdojo の `projects` から `prj-0000` を外し、新しいリポジトリを指す別名を `external_projects` に足します。別名の名前は移す前の `coordinated_by.project` の値（`prj-0000`）にします。`coordinated_by` は書き換えずに済み、移す前に付けた `approval_ref`（`prj-0000:PJR-XXXX`）も同じ宣言から引けます。違う名前にすると、古い参照は統括を指さなくなり、相手の側の検査が拒否します。`projects` に `prj-0000` を残したままでは同じ名前の別名を置けません。prj-0002 の側は別名の `path` だけを書き換えます。
 5. `coordinator collect --format json` の結果を移す前と比べ、`ref` と項目がそろうことを確かめます。
 
@@ -419,9 +422,8 @@ attach の誤りは端末の標準エラーにしか出ず、注入を待って�
 
 ## 10. 子の todo の分け方の案
 
-統括を作る epic PJR-FRTY の子のうち、残る作業は次の 2 つです。ほかの子は実装済みです。
+統括を作る epic PJR-FRTY の子のうち、残る作業は次の 1 つです。ほかの子は実装済みです。specdojo-specdojo への `prj-0000` の配置（PJR-T9N4）は、設定・epic・`sch-milestones.yaml`・計画と付与の routine を置き終えています。routine は `enabled: false` で、有効にするかは次の確かめで決めます。
 
-| 順  | 項目     | 残っていること                                                                                                                   | 依存 |
-| --- | -------- | -------------------------------------------------------------------------------------------------------------------------------- | ---- |
-| 7   | PJR-T9N4 | specdojo-specdojo への `prj-0000` の配置、epic・sch-milestones、計画と付与の routine。設定は人が変える                           | なし |
-| 9   | PJR-C3GF | 1 日分を通して確かめる。計画 → 承認 → 付与 → prj-0001 の夜間実行 → close までを実地で通し、夜間の routine を有効にするかを決める | 7    |
+| 順  | 項目     | 残っていること                                                                                                                                           | 依存 |
+| --- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| 9   | PJR-C3GF | 1 日分を通して確かめる。計画 → 承認 → 付与 → prj-0001 の夜間実行 → close までを実地で通し、夜間の routine と統括の 2 つの routine を有効にするかを決める | なし |

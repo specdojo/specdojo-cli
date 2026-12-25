@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: d999d4017a2cd7514a13d6f4af858d02be948b8175afd3af6940d46e1d40faf1
+    source_hash: e252865ae94f27d8e1f0a1fd401c512c18e875a13da731ff0e3426466df2ef77
     date: "2026-12-25"
 ---
 
@@ -343,7 +343,12 @@ When an agent is started, it does not inherit `GIT_DIR` and so on derived from h
 
 ## 2. Interruption, correction, and re-execution
 
-This section covers how to return when an execution stopped midway, when correcting the judgment of completion itself, and when interrupted by a usage limit. These mainly target schedule execution, but except for `reopen`, the ideas are also common to register execution.
+This section covers how to return when an execution stopped midway, when correcting the judgment of completion itself, and when interrupted by a usage limit. Use the commands in this chapter as follows, depending on the kind of execution.
+
+- Schedule tasks: `exec resume`, `exec unblock`, `exec release`, `exec cancel`, and `exec reopen` record exec events and return the state.
+- Register items: They have no exec events, so the five commands above cannot be used. Resume a stopped run with `exec run --register <PJR-ID> --worktree --resume` in “Resuming a register execution”, and add `--force-restart` instead of `--resume` to discard it and start over from the beginning. Correct or cancel the status of the item with the register commands, such as `register reopen` and `register reject`.
+
+How to investigate the cause of a stop and the handling of usage limits are common to both kinds of execution.
 
 ### 2.1. Recovering when a Git state change is detected
 
@@ -371,7 +376,27 @@ For `fields=HEAD`, identify the contaminating commit and the HEAD before the cha
 
 In the executor / reporter pipeline, the state of each stage (executor / reporter, and the integration stage `integrate` handled by the runner), the agents, the number of attempts, and the evidence / result references are saved in `<execution_path>/runs/<origin>/<item ID>/<run ID>/pipeline-state.json` per run. The block event of an executor interruption has `pipeline_stage=executor`, a reporter failure has `pipeline_stage=reporter`, and an integration failure has `pipeline_stage=integrate`; in every case, the same run is resumed from `pipeline_state_ref`. `exec resume --task <task-id>` resumes from the unfinished stage according to the state, and does not execute a completed agent stage twice.
 
-To have the executor fix a shortage in the deliverables, add `--resume-from executor`. The targets are limited to a pipeline whose executor is `succeeded` and that stopped with the reporter unfinished or at the integration stage (commit, check, and merge), and a pipeline that the runner stopped at the executor stage because the report lacked required items of the approach (such as `condense_records`). It increases the number of executor attempts of the existing run, and resumption from `blocked` records an `unblock` event. When returning from the integration stage, it merges the integration destination (for the project, the current branch of the root) into the exec branch and worktree before starting the executor, so you can receive defects fixed at the integration destination without `git merge` in the worktree. Uncommitted changes and the records of the run are moved aside before the merge and put back; if they cannot be put back, it returns to the state before the merge and stops. The block reason and result of the integration stage record the message of the failed operation and two next operations: this resumption, and retrying only the integration (`exec resume --task <id>`). For a run whose integration has already succeeded, a run in which some repositories have been integrated, a run whose exec branch has been merged, a run whose worktree is in the middle of a merge (because aborting it would lose staged changes), an executor that has not succeeded, something other than a pipeline, and a value other than `executor`, it shows the reason and stops. This specification needs `--task` and cannot be used together with `--due`.
+To have the executor fix a shortage in the deliverables, add `--resume-from executor` to `exec resume`. This specification needs `--task` and cannot be used together with `--due`.
+
+It can be used for a pipeline that stopped in either of the following ways.
+
+- The executor is `succeeded`, and the pipeline stopped with the reporter unfinished or at the integration stage (commit, check, and merge).
+- The runner treated the report of the executor as incomplete (`completion_status: incomplete`) and stopped it at the executor stage. This includes a report that lacks required items of the approach (such as `condense_records`).
+
+In the following cases, it shows the reason and stops.
+
+- A run whose integration has already succeeded, a run in which some repositories have been integrated, and a run whose exec branch has been merged.
+- A run whose worktree is in the middle of a merge (because aborting it would lose staged changes).
+- A run whose executor has not succeeded (except one stopped as incomplete, as above), and a run that is not a pipeline.
+- When a value other than `executor` is specified for `--resume-from`.
+
+The runner behaves as follows at the resumption.
+
+- It increases the number of executor attempts of the existing run. Resumption from `blocked` records an `unblock` event.
+- When returning from the integration stage, it merges the integration destination (for the project, the current branch of the root) into the exec branch and worktree before starting the executor. You can receive defects fixed at the integration destination without `git merge` in the worktree.
+- Uncommitted changes and the records of the run are moved aside before the merge and put back. If they cannot be put back, it returns to the state before the merge and stops.
+
+The block reason and result left when it stopped at the integration stage contain the message of the failed operation and two choices for the next operation: this resumption, and retrying only the integration with `exec resume --task <id>`.
 
 To add to the instructions of the plan after a stop, resume by the following steps.
 
@@ -672,9 +697,26 @@ In the following cases, it refuses the resumption without changing the status of
 - When committed changes conflicted, or a conflict occurred when putting back the work moved aside. It rolls back the merge commit for synchronization and puts the work of the executor back in the original worktree.
 - When `git stash` saves nothing, such as when the uncommitted changes are only inside a submodule. The working tree and the stashes pushed by users or parallel runs are not touched. Commit or revert the changes in that submodule, then resume.
 
-When re-executing an interrupted executor, the runner adds to the prompt the changed paths that existed in the worktree before the resumption, and instructs it to check the whole plan and all `targets` without regarding the existing diff as evidence of completion. The executor evidence after the resumption has `target_coverage` for each target, and the runner checks that, for a changed target, the repo-relative `path` actually exists in the accumulated worktree diff, and that a target that did not need a change has a concrete `reason`. If there is even one missing target, declaration of a change not in the diff, or declaration of no change without a reason, the runner treats the report of the executor as incomplete (`completion_status: incomplete`), makes the executor stage `blocked`, and does not proceed to the reporter or integration. The register item returns to `waiting`, and the missing targets and the resume command remain in `block_reason`. The worktree and uncommitted work are kept, so you can resume the executor with `--resume --resume-from executor` without discarding them with `--force-restart`. This check is the same when the executor stage is resumed from a rate limit, a crash, or a manual stop.
+When an interrupted executor is re-executed, the runner checks whether the report after the resumption handled all the targets. This is the same when the executor stage is resumed from a rate limit, a crash, or a manual stop.
 
-When a plan derived from register does not declare `targets`, the runner compares before and after the start of the first executor, and records the files substantially changed in that attempt in `attempt_changes` of the evidence. At resumption, it uses the first recorded `attempt_changes` as the lower limit of target coverage, and requires `changed`, or `unchanged` with a reason, for each path. Even when the same run is resumed repeatedly, it reads the first set again from the evidence of the earlier attempts moved aside (`evidence.attempt-<n>.json`). When a path of the lower limit is neither in the working tree nor in the accumulated worktree diff (the diff from the integration destination) at the time of resumption, the runner removes it from the lower limit and leaves the removed path and the reason in `excluded_coverage_targets` of the evidence. For a file that an earlier attempt created by mistake, such as a build product created in a wrong output destination, no declaration is required if you delete it before resuming. This set is an incomplete lower limit that contains only the targets known up to the interruption, not the upper limit of the range of work. The executor rereads the whole plan, including what is outside the lower limit, and checks the necessary deliverables. When the plan declares `targets`, that declaration takes priority, and the targets are not derived from the set of first changes. When the runner could not save the evidence and record the lower limit, such as because the process was forcibly terminated, it applies the recheck of the whole plan by the prompt as before.
+The user does the following two things.
+
+- When the item returned to `waiting` because targets were missing, check the missing targets in `block_reason` and resume with `--resume --resume-from executor`. The worktree and uncommitted work are kept, so do not discard them with `--force-restart`.
+- Delete a file that an earlier attempt created by mistake, such as a build product created in a wrong output destination, before resuming. No declaration is required for a deleted file.
+
+The runner checks as follows.
+
+- It adds to the prompt the changed paths that existed in the worktree before the resumption, and instructs the executor to check the whole plan and all `targets` without regarding the existing diff as evidence of completion.
+- The executor evidence after the resumption has `target_coverage` for each target. The runner checks that, for a changed target, the repo-relative `path` actually exists in the accumulated worktree diff, and that a target that did not need a change has a concrete `reason`.
+- If there is even one missing target, declaration of a change not in the diff, or declaration of no change without a reason, it treats the report of the executor as incomplete (`completion_status: incomplete`), makes the executor stage `blocked`, and does not proceed to the reporter or integration. The register item returns to `waiting`, and the missing targets and the resume command remain in `block_reason`.
+
+The targets it checks are those declared in `targets` of the plan, if declared. When a plan derived from register does not declare `targets`, the runner decides the lower limit as follows.
+
+- It compares before and after the start of the first executor, and records the files substantially changed in that attempt in `attempt_changes` of the evidence. At resumption, it uses the first recorded `attempt_changes` as the lower limit, and requires `changed`, or `unchanged` with a reason, for each path.
+- Even when the same run is resumed repeatedly, it reads the first set again from the evidence of the earlier attempts moved aside (`evidence.attempt-<n>.json`).
+- When a path of the lower limit is neither in the working tree nor in the accumulated worktree diff (the diff from the integration destination) at the time of resumption, it removes the path from the lower limit and leaves the removed path and the reason in `excluded_coverage_targets` of the evidence.
+- The lower limit is incomplete, containing only the targets known up to the interruption, and is not the upper limit of the range of work. The executor rereads the whole plan, including what is outside the lower limit, and checks the necessary deliverables.
+- When it could not save the evidence and record the lower limit, such as because the process was forcibly terminated, it applies the recheck of the whole plan by the prompt.
 
 The runner copies the reason for a target accepted as not needing a change to “Handoff” of the result that the reporter generates. This way, the absence of a file diff is not silently treated as success, and the basis for judging that no change is needed is left in the completion record. In a normal new run, `target_coverage` is not required, to maintain compatibility with existing executors, and this additional guard is limited to resuming the executor after an interruption.
 
@@ -913,13 +955,13 @@ When the combination of `approach` and target is wrong, it is validated **at the
   - Deliverables: In a project with a catalog configured, they are resolved with the catalog. For a document not in the catalog, both `--target-path` and `--target-rulebook` are needed. In a project without a catalog, an existing document is resolved from the document index and frontmatter, and a new document needs the same two specifications. See “register add” in the [[specdojo:command-reference-register|CLI Command Reference (register)]] for details such as the approaches that can be used without a catalog.
   - Existing kata (`*-maintenance`): Resolved with the document index.
   - New kata (`*-authoring`): An ID not yet created is accepted. It is an error when an existing ID is specified or when the authoring source in `--source` is not found.
-- It is also an error when `--target` is omitted, or more than one is specified, while `approach` is specified.
+- It is also an error when `--target` is omitted, or more than one is specified, while `approach` is specified. However, `cross-deliverable-check` takes two or more existing documents.
 
 ### 4.5. Generation of the plan and handling of owner
 
 The plan generated by `exec run --register` (or `exec plan --register`) is not a normal register plan but a plan that uses the approach templates shared with schedule.
 
-- **Combining the done criteria**: **Both** the `done_criteria` of the deliverable catalog (DCT) and the conditions written in the “2. Done criteria” section of the ticket **appear in the plan**. The `done_criteria` of the DCT are the base, and the done criteria of the ticket are written together as additional conditions.
+- **Combining the done criteria**: **Both** the `done_criteria` of the deliverable catalog (DCT) and the conditions written in the “Done criteria” section of the ticket **appear in the plan**. The `done_criteria` of the DCT are the base, and the done criteria of the ticket are written together as additional conditions.
 - **Plan for kata maintenance**: The document ID of the specified kata is the target of editing. If there is a deliverable in the catalog that uniquely declares the kata, it is written together as the basis; when it is shared or not declared, a maintenance plan for the kata alone is generated.
 - **Handling of owner**: It does not refer to `owner_rules` used for schedule tasks (automatic resolution rules per track), and **uses `owner` of the ticket (e.g. `DEV`) as is as the owner of the plan**.
 
@@ -1036,4 +1078,15 @@ Execute the filed tickets following the order of `depends_on`.
 3. **Finalization by a human (finalize)**:
    A human checks the deliverable, confirming that it meets `done_criteria` and that no unreflected `_CONTEXT_:` remains. If there is no problem, promote `status` to `ready` and close the ticket.
 
-To execute them together at night or automatically, schedule them in one queue with `exec queue` and run them in order (“exec queue” in the [[specdojo:command-reference-exec|CLI Command Reference (exec)]]). When the preceding task succeeds and is integrated, the subsequent task is executed taking over its deliverable.
+To execute them together at night or automatically, schedule them in one queue with `exec queue` and run them in order (“exec queue” in the [[specdojo:command-reference-exec|CLI Command Reference (exec)]]).
+
+A subsequent item with `depends_on` does not start until the preceding item becomes `done` or `decided`. If the item stays in `review` even though the integration is finished, the subsequent stage becomes an error and the queue stops there. To run them in succession in a queue, add `--post-review` to the preceding stage so that an item that passed the review after integration is closed automatically.
+
+```bash
+specdojo exec queue add 20261206-tsd-draft --project prj-0001 \
+  --step "exec run --register <DRAFT-PJR-ID> --worktree --post-review" \
+  --step "exec run --register <REFINE-PJR-ID> --worktree"
+specdojo exec queue run 20261206-tsd-draft --project prj-0001
+```
+
+When the item did not pass the review and stays in `review`, check the content, run `register close`, and then continue the queue. See “Review after register integration and automatic close” for the conditions of automatic close. Finalization (finalize) is done by a human, so do not put it in the queue.

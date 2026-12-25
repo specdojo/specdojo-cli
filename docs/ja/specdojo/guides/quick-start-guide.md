@@ -168,9 +168,7 @@ ls -l docs/ja/projects/prj-0001/controls/project-register/
 ```text
 landing-page-specdojo/
 ├── .specdojo/
-│   ├── specdojo.config.json
-│   ├── agent-members.yaml
-│   └── exec-defaults.yaml
+│   └── specdojo.config.json
 ├── docs/ja/projects/prj-0001/
 │   ├── 030-project-management/
 │   │   └── pm-members.yaml
@@ -180,6 +178,8 @@ landing-page-specdojo/
 │           └── events/
 └── package.json
 ```
+
+`init --exec` を実行すると、`.specdojo/` に `agent-members.yaml` と `exec-defaults.yaml` が加わります。
 
 </details>
 
@@ -451,14 +451,14 @@ specdojo:
   ・タイトル: 「スマホ表示でナビゲーションメニューが閉じない不具合の調査と修正」
   ・topic: fix-mobile-nav-close
   ・優先度: high、担当: owner、難しさ: medium
-  ・再現条件のメモを個票の「問題」セクションに記載します
+  ・再現条件のメモを個票の「入力」セクションに記載します
   起票を実行してよろしいですか？
 
 あなた: はい、起票してください。
 
 オーケストレーター: 個票 PJR-NV02（例）を作成しました。
   課題ログ（docs/ja/projects/prj-0001/controls/generated/pm-issue-log.md）にも登録されました。
-  調査結果や修正方針が定まったら、個票の「原因」「影響」「対応結果」に記録します。
+  調査結果や修正方針が定まったら、個票の「影響範囲」「対応方針」「対応結果」に記録します。
 ```
 
 #### 得られる結果と確認先
@@ -651,7 +651,7 @@ register には上記のほか、以下の種別があります。目的に応�
 
 - 成功時は設定された統合先に変更が統合されます。コミット件名の scope は未指定なら空です。`feat(add-faq-section): ...` を使う場合は登録時に `--commit-scope add-faq-section` を指定します。
 - `docs/ja/projects/prj-0001/execution/runs/register/PJR-FA01/<run ID>/` に `result.md` が生成され、変更ファイル一覧や検証記録が保存されます。
-- 個票 `PJR-FA01` のステータスが `review` から `done` に遷移します。`register close` は、個票に `_TODO_` が残っていると止まり、残る章を示します。作業内容の表などに agent が埋めなかった所があれば、書いて commit してから流し直します。
+- 個票 `PJR-FA01` のステータスが `review` から `done` に遷移します。`register close` は、個票の「作業内容」の表に、`_TODO_` が残る行か、`done` でなく理由が「メモ」にない行があると止まり、その行を示します。書いて commit してから流し直します。ほかの章に残る `_TODO_` は警告だけで、close は進みます。このとき個票の frontmatter の `status` は `draft` のままです。
 
 ### 折りたたんだコマンドと設定差分
 
@@ -961,7 +961,7 @@ npx specdojo exec complete --project prj-0001 --task <task-id> --by owner
 ### 前提
 
 - `.specdojo/specdojo.config.json` に `routines_path`（例: `routines`）および `jobs_path` が設定されていること。
-- `jobs_path` に定義済み Job があり、routine から渡す入力、実行コマンド、権限、副作用を検証済みであること。無ければ routine の前に Job の設計・承認・作成が必要です。
+- `jobs_path` に定義済み Job があり、routine から渡す入力、実行コマンド、権限、副作用を検証済みであること。無ければ routine の前に Job の設計・承認・作成が必要です。最小の Job の例は、この章の「折りたたんだコマンドと設定差分」にあります。Job の書き方は [[specdojo:job-sequence-guide|順次実行 Job の例]]、routine の運用は [[specdojo:routine-operation-guide|routine運用ガイド]] を参照してください。
 
 ### 具体的対話
 
@@ -984,7 +984,7 @@ npx specdojo exec complete --project prj-0001 --task <task-id> --by owner
 
 あなた: はい、検証と dry-run をお願いします。
 
-オーケストレーター: routine validate に合格し、dry-run で対象の todo が正しく抽出されることを確認しました。
+オーケストレーター: routine validate に合格し、dry-run で実行する予定のコマンドを確認しました。
   継続運用では、cron や CI（GitHub Actions の scheduled workflow 等）から定期的に実行コマンドを呼び出します。設定例を確認しますか？
 
 あなた: cron の設定例を教えてください。
@@ -1004,7 +1004,44 @@ npx specdojo exec complete --project prj-0001 --task <task-id> --by owner
 <details>
 <summary>ルーチン定義ファイルと CLI コマンド（クリックで展開）</summary>
 
-次は schema に沿った例です。保存前に `job-register-sweep` が `jobs_path` に存在し、入力仕様と副作用が確認済みであることを確かめます。存在しない場合は実在 Job の ID と入力に置き換え、Job を別途設計・承認・作成してから検証してください。
+次は schema に沿った例です。先に、routine から呼ぶ Job を用意します。`job-register-sweep` が `jobs_path` にない場合は、次の最小の Job を置きます。この Job は、条件に合う todo を `exec run` で実際に実行し、成果物を変更します。保存する前に、対象の条件と件数の上限を確かめて承認してください。別の Job を使う場合は、routine の `job` と `inputs` をその Job の ID と入力に置き換えます。
+
+`jobs/job-register-sweep.yaml` の内容:
+
+```yaml
+id: job-register-sweep
+name: 登録簿項目のスイープ実行
+inputs:
+  types:
+    type: list
+    enum: [todo]
+  priorities:
+    type: list
+    enum: [high, medium, low]
+  statuses:
+    type: list
+    enum: [open]
+  limit:
+    type: integer
+    minimum: 1
+task:
+  mode: command
+  command: |
+    {{specdojo}} exec run --project "{{project_id}}" --register-filter \
+      --register-types "{{inputs.types}}" \
+      --register-priorities "{{inputs.priorities}}" \
+      --register-statuses "{{inputs.statuses}}" \
+      --register-limit "{{inputs.limit}}" \
+      --on-failure continue --if-busy skip
+run:
+  idempotency_key: "{{job_id}}:{{scheduled_at}}"
+```
+
+Job の定義を検証します。
+
+```bash
+npx specdojo job validate --project prj-0001
+```
 
 `routines/rtn-daily-register-sweep.yaml` の内容:
 
@@ -1032,8 +1069,13 @@ npx specdojo routine validate --project prj-0001
 # ルーチン一覧の確認
 npx specdojo routine list --project prj-0001
 
-# dry-run で実行対象を確認
+# 予定のコマンドを確認（対象の todo は抽出しない）
 npx specdojo routine run --project prj-0001 --id rtn-daily-register-sweep --dry-run
+
+# 抽出される todo を確認
+npx specdojo exec run --project prj-0001 --register-filter \
+  --register-types todo --register-priorities high --register-statuses open \
+  --register-limit 3 --dry-run
 
 # 期限が到来した（due）ルーチンを一括実行
 npx specdojo routine run --project prj-0001 --due

@@ -10,7 +10,7 @@ specdojo:
     - specdojo:document-metadata-standard
   translated_from:
     locale: ja
-    source_hash: cc3a8fc6ee542824cf348425e2a95e50e9d2d0658c9e48e7b11fb9d9156b2cb2
+    source_hash: 6312d2fac8e59a51a9b42256be499b05df7970299d57b1b4c8eeb036a9eebcba
     date: "2026-12-25"
 ---
 
@@ -218,8 +218,8 @@ The flow of working through register items is as follows.
 
 The flow of creating at once with the schedule is as follows.
 
-1. File an `epic` for each track. The epic is the authoritative source for the overall plan; it holds the scope (`domains`), the order between epics (`depends_on`), and the planned start date and due date, and can be checked as the overall plan with `dashboard build`. The epic itself is not executed.
-2. Create the deliverable catalog with a child todo of the epic (connected to the epic with `--from`) (`--approach catalog-planning --target domain:<id>`). Create the strategy with the child todo that follows (`--approach strategy-planning --target track:<id>`), and expand it into the Schedule with `schedule strategy generate` and `schedule build --track`. Child todos are register items, so execute them with `exec run --register` and close them.
+1. File an `epic` for each track. The epic is the authoritative source for the overall plan; it holds the scope (`domains`), the order between epics (`depends_on`), and the planned start date and due date, and can be checked as the overall plan with `build --only dashboard`. The epic itself is not executed.
+2. Create the deliverable catalog with a child todo of the epic (connected to the epic with `--from`) (`--approach catalog-planning --target domain:<id>`). Create the strategy with the child todo that follows (`--approach strategy-planning --target track:<id>`), and expand it into the Schedule with `schedule strategy generate` and `build --only schedule --track <track>`. Child todos are register items, so execute them with `exec run --register` and close them.
 3. People or agents create and update the deliverables following the dependency graph of the schedule (`exec run --auto`; add `--track` to narrow down to a track, or use `--task` for just one). The progress in between is tracked in the execution records of the schedule tasks, and individual tasks are not filed again in the register.
 4. In addition to machine validation, evaluate the quality of the deliverables with grade. review takes the grade results as facts, checks the changes, execution records, and done criteria against each other, and decides whether the task can be completed.
 5. A human checks the review result and the deliverables, gives the final approval, and finalizes them to `ready`; then a human checks the results of the whole track and closes the `epic`.
@@ -331,6 +331,11 @@ You do not need to read through the 2 philosophies in this section before starti
 | Execute manually in isolation using a worktree                                                                 | [[specdojo:exec-worktree-guide\|exec worktree Operation Guide]]                         |
 | Integrate, resume, and trace changes that span multiple repositories                                           | [[specdojo:multi-repository-guide\|Multi-Repository Operation Guide]]                   |
 | Proceed with CLI operations in a conversation                                                                  | [[specdojo:orchestrator-operation-guide\|Orchestrator Operation Guide]]                 |
+| Call the steps of a conversation using the skills of the orchestrator                                          | [[specdojo:orchestrator-skill-guide\|Orchestrator Skill Guide]]                         |
+| Look up the list of distributed skills and how to use them                                                     | [[specdojo:skill-reference\|Orchestrator Skill Reference]]                              |
+| Learn how several projects are coordinated                                                                     | [[specdojo:coordinator-orchestrator-guide\|Coordinator Orchestrator Design Guide]]      |
+| Define a Job that executes several processes in order                                                          | [[specdojo:job-sequence-guide\|Examples of Sequential Jobs]]                            |
+| Look up the items of `specdojo.config.json`                                                                    | [[specdojo:specdojo-config-reference\|SpecDojo Configuration Reference]]                |
 | Separate the execution environment with an optional Dev Container or an always-on host                         | [[specdojo:remote-host-development-guide\|Always-On Host Operation Guide]]              |
 | Follow the steps and safety checks for moving a project to a separate repository for management                | [[specdojo:project-move-guide\|Project Move Guide]]                                     |
 | Check the format of events, migrate when raising the version, and compare before and after a move              | [[specdojo:record-event-versioning-guide\|Record Event Versioning and Migration Guide]] |

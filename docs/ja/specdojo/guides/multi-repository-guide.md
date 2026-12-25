@@ -118,8 +118,11 @@ Refs: prj-0001:PJR-XXXX
 - プロダクト側の commit snapshot は、意図する統合先ブランチが実装変更を含んだ直後の40文字の完全長 hash と
   します。merge commit が作られた場合はその merge commit、fast-forward または squash merge の
   場合は統合後の先端を記録します。統合する変更が無かったリポジトリは `not applicable (no changes)` とします。
-- 記録と確認はプロダクト側の統合成功後、プロジェクト側の result と成果物を統合する前に行います。プロダクト側への
-  統合が未完了なら PR や hash を推測で記録しません。
+- 記録と確認の時期は、誰が統合するかで変わります。どちらの場合も、プロダクト側への統合が未完了なら PR や hash を
+  推測で記録しません。
+  - runner が統合する場合（`merge`・`ff`）: runner がプロダクトとプロジェクトを続けて統合し、`Refs:` と commit snapshot も
+    記録します。利用者は run の後、項目を close する前に、result の「トレーサビリティ」と `Refs:` を確かめます。
+  - 手で統合する場合: プロダクト側の統合成功後、プロジェクト側の result と成果物を統合する前に行います。
 - `integration_strategy: branch-only` のプロダクトは例外で、未統合と記録したままプロジェクト側を先に統合します。
   PR が統合された後に、最終 hash と PR 番号または URL を確認して result へ追記します。
 - 文書のみの項目でプロダクト側の変更がない場合は、`product change: not applicable` とその理由を記録します。
@@ -142,9 +145,13 @@ rebase や squash により commit hash は変わるため、統合後の commit
    git log <target-branch> --grep='^Refs: prj-0001:PJR-XXXX$' --format='%H %s'
    ```
 
-4. 表示された最終 hash と PR 番号または URL を result へ記録します。対象 commit が表示されなければ、
-   プロジェクト側を統合せず、プロダクト側のトレースキーを是正します。`branch-only` では
-   プロジェクト側が先に統合されているため、PR の統合後にこの確認を行い、足りない行は以後の commit で補います。
+4. 表示された最終 hash と PR 番号または URL を result へ記録します。対象 commit が表示されなければ、統合の方法に応じて
+   次のように扱います。
+   - 手で統合する場合: プロジェクト側を統合せず、プロダクト側のトレースキーを是正します。
+   - runner が `merge`・`ff` で統合した場合: プロジェクト側も統合済みのため、項目を close せずに原因を確かめます。
+     共有済みの履歴は書き換えず、足りない行は以後の commit で補います。
+   - `branch-only` の場合: プロジェクト側が先に統合されているため、PR の統合後にこの確認を行い、足りない行は以後の
+     commit で補います。
 
 修飾形を導入する前の履歴も含めて検索する場合は、修飾なしの `Refs: PJR-XXXX` も対象にします。修飾なしの ID は別のプロジェクトの同じ ID にも一致し得るため、表示された commit がどのプロジェクトの項目かを result や期間で確かめます。
 

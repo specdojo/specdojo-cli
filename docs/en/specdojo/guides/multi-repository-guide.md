@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 33c8733fd937ec2a878a9478f560394e9893f223df8c5fc8b31cdd53a128791e
+    source_hash: 6445d1aacdb473d74082521c1a648c5a529829d0ea50f1018541cdf9e69777e5
     date: "2026-12-25"
 ---
 
@@ -120,8 +120,11 @@ Operate with the following rules.
 - The product-side commit snapshot is the full 40-character hash right after the intended integration destination branch includes the implementation change.
   If a merge commit was created, record that merge commit; for a fast-forward or squash merge,
   record the tip after integration. For a repository that had no changes to integrate, use `not applicable (no changes)`.
-- Record and check after the product-side integration succeeds, and before integrating the result and deliverables on the project side. If integration into the product side
-  is not complete, do not record a PR or hash by guesswork.
+- When to record and check depends on who integrates. In either case, if integration into the product side is not complete, do not record a PR or hash
+  by guesswork.
+  - When the runner integrates (`merge` or `ff`): The runner integrates the products and the project in succession, and also records `Refs:` and the
+    commit snapshot. After the run and before closing the item, the user checks “Traceability” in the result and `Refs:`.
+  - When integrating by hand: Do it after the product-side integration succeeds, and before integrating the result and deliverables on the project side.
 - A product with `integration_strategy: branch-only` is an exception: the project side is integrated first while the product is still recorded as not integrated.
   After the PR is integrated, check the final hash and the PR number or URL, and add them to the result.
 - For a documentation-only item with no product-side change, record `product change: not applicable` and the reason.
@@ -144,9 +147,13 @@ after integration.
    git log <target-branch> --grep='^Refs: prj-0001:PJR-XXXX$' --format='%H %s'
    ```
 
-4. Record the final hash shown and the PR number or URL in the result. If the target commit is not shown,
-   do not integrate the project side, and correct the trace key on the product side. With `branch-only`,
-   the project side has already been integrated, so do this check after the PR is integrated, and add any missing lines in later commits.
+4. Record the final hash shown and the PR number or URL in the result. If the target commit is not shown, handle it as follows
+   according to how it was integrated.
+   - When integrating by hand: Do not integrate the project side, and correct the trace key on the product side.
+   - When the runner integrated with `merge` or `ff`: The project side has also been integrated, so check the cause without closing the item.
+     Do not rewrite shared history, and add any missing lines in later commits.
+   - With `branch-only`: The project side has already been integrated, so do this check after the PR is integrated, and add any missing lines in
+     later commits.
 
 When searching history that includes the period before the qualified form was introduced, include the unqualified `Refs: PJR-XXXX` as well. An unqualified ID can also match the same ID in another project, so use the result or the time period to check which project's item each commit shown belongs to.
 

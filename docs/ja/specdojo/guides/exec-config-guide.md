@@ -662,31 +662,42 @@ phase_sets:
             proficiency: normal
 ```
 
-member 側は、両 stage の agent を同じ provider で定義し、`stage_role` だけを分けます。`stage_role` を持たない既存の単一 agent は従来フロー専用として残ります。
+member 側は、両 stage の agent を同じ provider と `model` で定義し、`stage_role` と `mode` を分けます。`model` は後の `command_template` の `{model}` に、`mode` は `command_params.by_mode` から `{agent}` を選ぶのに使うため、省くとコマンドを組み立てられません。reporter の `mode` は `report` にします。`stage_role` を持たない既存の単一 agent は従来フロー専用として残ります。
 
 ```yaml
+version: 1
 members:
-  - nickname: opencode-executor
-    display_name: OpenCode Executor
+  - nickname: gemma-executor
+    display_name: OpenCode Gemma Executor
     email: null
     roles: []
     type: agent
     provider: opencode
+    model: ollama-local/gemma4:31b-mlx-work-64k
     mode: edit
     stage_role: executor
+    capabilities: []
     proficiency: normal
     priority: 1
 
-  - nickname: opencode-reporter
-    display_name: OpenCode Reporter
+  - nickname: gemma-reporter
+    display_name: OpenCode Gemma Reporter
     email: null
     roles: []
     type: agent
     provider: opencode
-    mode: edit
+    model: ollama-local/gemma4:31b-mlx-work-64k
+    mode: report
     stage_role: reporter
+    capabilities: []
     proficiency: normal
     priority: 1
+
+aliases:
+  - nickname: opencode-executor
+    alias_of: gemma-executor
+  - nickname: opencode-reporter
+    alias_of: gemma-reporter
 ```
 
 同一ホストの単一モデルを両 stage が共有するため、provider に `max_concurrency: 1` を設定して直列化します（「provider ごとの設定」を参照）。
@@ -727,21 +738,27 @@ phase_sets:
             proficiency: normal
 ```
 
-executor 候補は provider をまたいで `capabilities` / `proficiency` / `priority` で選ばれます。クラウド provider 側は既存の command template をそのまま使い、member に `stage_role: executor` を足すだけです。
+executor 候補は provider をまたいで `capabilities` / `proficiency` / `priority` で選ばれます。クラウド provider 側は既存の command template をそのまま使い、member に `stage_role: executor` と、テンプレートの `{model}` に入る `model` を定義します。codex の `{effort}` は `command_params.by_proficiency` から選ばれます。`codex-expert-executor` は「エージェントの定義」と同じく、実体 `sol-executor` の別名です。
 
 ```yaml
+version: 1
 members:
-  - nickname: codex-expert-executor
-    display_name: Codex Expert Executor
+  - nickname: sol-executor
+    display_name: Codex Sol Executor
     email: null
     roles: []
     type: agent
     provider: codex
+    model: gpt-6.1-sol
     mode: edit
     stage_role: executor
-    proficiency: expert
     capabilities: [web_search]
+    proficiency: expert
     priority: 1
+
+aliases:
+  - nickname: codex-expert-executor
+    alias_of: sol-executor
 ```
 
 通常運用の固定先は phase の `agent` に保存します。緊急時だけ `--executor-by` / `--reporter-by` で差し替えます。片方だけ指定すると、もう一方は phase の by-name 指定、未指定なら要件と優先度による自動選択を使います。
@@ -867,7 +884,7 @@ agent が exec 実行時に読み込む provider 固有の設定（agent 定義�
 | copilot     | `agent-members-snippet.yaml`（agent 定義）と `exec-defaults-snippet.yaml`（`providers.copilot` の command template・rate limit 検出）の参照スニペット、`specdojo-orchestrator.md`（オーケストレーターの定義） | `.specdojo/copilot/`、`.github/agents/`               |
 | antigravity | `settings.edit.json` / `settings.orchestrator.json` / `settings.review.json` / `settings.report.json`、`orchestrator.md`、`agent-members-snippet.yaml` と `exec-defaults-snippet.yaml`                        | `.specdojo/antigravity/`                              |
 
-上の 5 つの provider には、オーケストレーターが場面ごとに読む skill も配ります。`specdojo-exec-in-session`（会話の中で登録簿の項目を実装する）、`specdojo-exec-recover`（止まった run を再開する）、`specdojo-close-check`（close の前に確かめる）、`specdojo-onboarding`（導入直後に設定を整える）、`specdojo-criteria-writing`（完了条件を書く）の 5 つです。正本 `templates/agent-skills/<name>/SKILL.md` を `.agents/skills/<name>/SKILL.md` へ置きます。Claude Code 以外の provider には、正本だけを置きます。Claude Code は `.claude/skills` だけを読むため、正本を読ませるラッパー `templates/claude/skills/<name>/SKILL.md` を `.claude/skills/<name>/SKILL.md` へ併せて置きます。どちらも、既にあるファイルは `--force` なしでは上書きしません。
+上の 5 つの provider には、オーケストレーターが場面ごとに読む skill も配ります。`specdojo-exec-in-session`（会話の中で登録簿の項目を実装する）、`specdojo-exec-recover`（止まった run を再開する）、`specdojo-close-check`（close の前に確かめる）、`specdojo-onboarding`（導入直後に設定を整える）、`specdojo-joining`（運用中の project に後から参加した人を案内する）、`specdojo-criteria-writing`（完了条件を書く）の 6 つです。正本 `templates/agent-skills/<name>/SKILL.md` を `.agents/skills/<name>/SKILL.md` へ置きます。Claude Code 以外の provider には、正本だけを置きます。Claude Code は `.claude/skills` だけを読むため、正本を読ませるラッパー `templates/claude/skills/<name>/SKILL.md` を `.claude/skills/<name>/SKILL.md` へ併せて置きます。どちらも、既にあるファイルは `--force` なしでは上書きしません。
 
 導入手順と手動設定（`.codex/config.toml` や接続先 URL の調整、Modelfile によるローカル派生タグの作成など）は各 `templates/<provider>/README.md` を参照します。
 
