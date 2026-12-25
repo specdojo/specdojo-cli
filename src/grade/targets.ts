@@ -335,6 +335,22 @@ export function resolveGradeReferencePaths(path: string, project?: string): stri
   );
 }
 
+/** Kata directory that holds the document, or undefined when it is not in one graded as kata. */
+export function gradeKataDirectory(
+  path: string,
+  project?: string,
+  rootDir = specdojoRootDir(),
+): KataReference["kind"] | undefined {
+  const rel = repoRelativePath(path, rootDir);
+  const kataBases = gradeKataBases(rootDir, project);
+  return KATA_DIRS.find((candidate) =>
+    kataBases.some((base) => {
+      const marker = `${base}/${candidate}/`;
+      return rel.startsWith(marker) || rel.includes(`/${marker}`);
+    }),
+  );
+}
+
 function gradeReferenceExampleFamily(
   target: GradeTarget,
   path: string,
@@ -342,14 +358,7 @@ function gradeReferenceExampleFamily(
   project?: string,
 ): string | null {
   if (target === "kata") {
-    const rel = repoRelativePath(path);
-    const kataBases = gradeKataBases(specdojoRootDir(), project);
-    const kind = KATA_DIRS.find((candidate) =>
-      kataBases.some((base) => {
-        const marker = `${base}/${candidate}/`;
-        return rel.startsWith(marker) || rel.includes(`/${marker}`);
-      }),
-    );
+    const kind = gradeKataDirectory(path, project);
     if (kind) return kind;
   }
   const type = typeof metadata.type === "string" ? metadata.type.trim() : "";

@@ -49,7 +49,7 @@ import {
   type GradeResult,
 } from "../grade/result.js";
 import { isDeprecatedDocument } from "../grade/target-discovery.js";
-import { locateRecordedDocument } from "../grade/targets.js";
+import { gradeKataDirectory, locateRecordedDocument } from "../grade/targets.js";
 import { taskBelongsToTrack } from "../shared/schedule-task-id.js";
 import { buildScheduleIndex } from "../exec/schedule/schedule.js";
 import { type ScheduleNode } from "../shared/schedule-index.js";
@@ -266,12 +266,18 @@ function isChangedAfterGrade(result: GradeResult, paths: DashboardPaths): boolea
   }
 }
 
-/** Whether the result is of a kata that is deprecated now. False when it is not in this checkout. */
+/**
+ * Whether the result is of a kata that is deprecated now. False when it is not in this checkout.
+ * The directory decides, since kata listed in the catalog are also graded as `deliverable`.
+ */
 function isDeprecatedKataResult(result: GradeResult, paths: DashboardPaths): boolean {
-  if (result.target !== "kata" || !paths.repoRoot) return false;
+  if (!paths.repoRoot) return false;
   try {
     const { path } = locateRecordedDocument(result.path, paths.projectId, paths.repoRoot);
-    return isDeprecatedDocument(path, paths.repoRoot);
+    return (
+      gradeKataDirectory(path, paths.projectId, paths.repoRoot) !== undefined &&
+      isDeprecatedDocument(path, paths.repoRoot)
+    );
   } catch {
     return false;
   }
