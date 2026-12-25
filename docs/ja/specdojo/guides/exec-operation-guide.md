@@ -400,7 +400,7 @@ executor / reporter pipeline では、run ごとの `<execution_path>/runs/<出�
 
 1. `specdojo exec worktree status --project <project-id> --task <task-id>` で残っている worktree を確認する。
 2. その worktree の `<execution_path>/runs/<出どころ>/<項目 ID>/<run ID>/plan.md` を編集し、追加の指示と、変更の理由・再開までの経緯を result の申し送りへ残す指示を書く。
-3. `specdojo exec resume --project <project-id> --task <task-id> --resume-from executor`（登録簿の場合は `specdojo exec run --project <project-id> --register <id> --resume --resume-from executor`）を実行する。root で plan を生成し直さず、worktree にある編集済み plan を executor と reporter へ渡す。既存の成果物と未コミット変更も引き継ぎ、統合時には直した plan がコミットに含まれて元の plan で上書きされずに履歴に残る。
+3. `specdojo exec resume --project <project-id> --task <task-id> --resume-from executor`（登録簿の場合は `specdojo exec run --project <project-id> --register <id> --worktree --resume --resume-from executor`）を実行する。root で plan を生成し直さず、worktree にある編集済み plan を executor と reporter へ渡す。既存の成果物と未コミット変更も引き継ぎ、統合時には直した plan がコミットに含まれて元の plan で上書きされずに履歴に残る。
 4. 再開後の result で経緯と検証結果を確認する。pipeline の executor は result を直接編集せず、報告の `handoff` に経緯を記載し、reporter と runner が result へ反映する。
 
 stage agent を明示する場合は次のように指定します。片方を省略すると、その stage は要件と優先度から自動選択されます。
@@ -562,17 +562,17 @@ runner は、形式の検査を通った reporter の出力から result を描�
 
 失敗理由の要約だけでは原因が分からない場合は、記録済み `evidence.json` の `log_refs` から stdout / stderr を個別に確認します。ログは Git 管理対象の evidence ディレクトリにありますが、失敗中の worktree では未コミットのため、`--force-restart` などで破棄する前に確認します（詳細は [[specdojo:exec-config-guide|exec設定ガイド]] の `evidence とログの引き渡し方針`）。
 
-stage 別の失敗と対応は次のとおりです。
+stage 別の失敗と対応は次のとおりです。登録簿の項目では `exec resume` と `exec release` を使えないため、右の列のコマンドを使います（詳細は「register実行の再開」）。
 
-| 失敗                            | 状態の見え方                                           | 対応                                                                                               |
-| ------------------------------- | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
-| executor の異常終了             | executor が `failed`、reporter は `pending`            | 原因を解消し `exec resume --task <task-id>` で executor から継続、または `exec release` でやり直す |
-| executor の rate limit          | executor が `rate_limited`、block に再開時刻           | `レートリミット対応` と同じ（`exec resume --due`）                                                 |
-| reporter のプロセス失敗         | executor が `succeeded`、reporter が `failed`          | `exec resume --task <task-id>` で reporter から再開する                                            |
-| reporter の出力形式・記法エラー | reporter を最大3回再実行した後に `failed`              | 同上（executor は再実行されない）                                                                  |
-| 親 runner の検証失敗            | evidence の `source: runner` が `failed`               | 原因を解消して reporter を再開する（親検証だけ再実行される）                                       |
-| evidence の機械判定が blocked   | result が `blocked` になり `block_reason` に理由が残る | executor または親検証の理由を読み、成果物側の不足を解消してから再実行する                          |
-| commit / merge / 撤去の失敗     | executor・reporter が `succeeded`、統合が `failed`     | `exec resume --task <task-id>` で統合段だけ再開する                                                |
+| 失敗                            | 状態の見え方                                           | schedule のタスクの対応                                                                                   | register の項目の対応                                                                                                         |
+| ------------------------------- | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| executor の異常終了             | executor が `failed`、reporter は `pending`            | 原因を解消し `exec resume --task <task-id>` で executor から継続、または `exec release` でやり直す        | `failed` は `--resume` で再開できない。原因を解消し `exec run --register <PJR-ID> --worktree` で最初から実行する              |
+| executor の rate limit          | executor が `rate_limited`、block に再開時刻           | `レートリミット対応` と同じ（`exec resume --due`）                                                        | 再開時刻を過ぎてから `exec run --register <PJR-ID> --worktree --resume` で executor から再開する                              |
+| reporter のプロセス失敗         | executor が `succeeded`、reporter が `failed`          | `exec resume --task <task-id>` で reporter から再開する                                                   | `exec run --register <PJR-ID> --worktree --resume` で reporter から再開する                                                   |
+| reporter の出力形式・記法エラー | reporter を最大3回再実行した後に `failed`              | 同上（executor は再実行されない）                                                                         | 同上（executor は再実行されない）                                                                                             |
+| 親 runner の検証失敗            | evidence の `source: runner` が `failed`               | 原因を解消し `exec resume --task <task-id>` で reporter を再開する（親検証だけ再実行される）              | 原因を解消し `exec run --register <PJR-ID> --worktree --resume` で reporter を再開する（親検証だけ再実行される）              |
+| evidence の機械判定が blocked   | result が `blocked` になり `block_reason` に理由が残る | 理由を読み、成果物側の不足は `exec resume --task <task-id> --resume-from executor` で executor に直させる | 理由を読み、成果物側の不足は `exec run --register <PJR-ID> --worktree --resume --resume-from executor` で executor に直させる |
+| commit / merge / 撤去の失敗     | executor・reporter が `succeeded`、統合が `failed`     | `exec resume --task <task-id>` で統合段だけ再開する                                                       | `exec run --register <PJR-ID> --worktree --resume` で統合段だけ再開する                                                       |
 
 統合の失敗の理由に stage の控え（`staged.patch`）の場所が出ているときは、再開の前に控えを戻します。手順は [[specdojo:exec-worktree-guide|exec worktree運用ガイド]] の「stage の控えが残って止まった場合」を参照してください。
 
@@ -699,7 +699,7 @@ executor のプロセス結果は、親 runner 検証を始める前に `executo
 
 利用者がすることは次の 2 つです。
 
-- 対象の不足で項目が `waiting` に戻ったら、`block_reason` の足りない対象を確かめ、`--resume --resume-from executor` で再開します。worktree と未コミット成果は残っているため、`--force-restart` で破棄しません。
+- 対象の不足で項目が `waiting` に戻ったら、`block_reason` の足りない対象を確かめ、`--worktree --resume --resume-from executor` で再開します。worktree と未コミット成果は残っているため、`--force-restart` で破棄しません。
 - 誤った出力先に作られた build 生成物のように、以前の試行がうっかり作ったファイルは、削除してから再開します。削除したファイルは申告を求められません。
 
 runner は次のように検査します。
