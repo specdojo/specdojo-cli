@@ -42,6 +42,7 @@ export const en = {
     "Install Git for Windows from https://gitforwindows.org/ (with winget: winget install --id Git.Git).",
   "doctor.install.windowsTmux":
     "tmux does not run on Windows. Use it inside WSL, or run doctor without --tmux.",
+  "doctor.setupGuide": "For setup steps by environment, see the Environment Setup Guide: {url}",
   "orchestrator.promptFileInstruction":
     "Read {path} and treat its content as the instructions you follow in this conversation.",
   "orchestrator.promptFileMissing": "Cannot read the file given with --prompt-file: {path}",
