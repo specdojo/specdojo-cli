@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 2baeae37cc0e1bb914b12b6cf2f8c4c392137e6d4a7c1ec31a8c2f00898177fb
+    source_hash: 725104be6c34b956a7324e8938ccb93be63a8ccb7fb7f30f5409b762a1ec08fb
     date: "2026-12-26"
 ---
 
@@ -398,7 +398,7 @@ It can be used for a pipeline that stopped in either of the following ways.
 
 In the following cases, it shows the reason and stops.
 
-- A run whose integration has already succeeded, a run in which some repositories have been integrated, and a run whose exec branch has been merged.
+- A run whose integration has already succeeded, a run in which some repositories have been integrated, and a run whose exec branch has been merged. Whether a repository is integrated is checked with both the record (`merged` in `integrate.repos`) and the state of Git. A product without changes (`unchanged`) and a product only retained with `branch-only` are not counted as integrated.
 - A run whose worktree is in the middle of a merge (because aborting it would lose staged changes).
 - A run whose executor has not succeeded (except one stopped as incomplete, as above), and a run that is not a pipeline.
 - When a value other than `executor` is specified for `--resume-from`.
@@ -597,6 +597,7 @@ The failures by stage and the responses are as follows. `exec resume` and `exec 
 | Validation failure of the parent runner         | `source: runner` in the evidence is `failed`                          | Resolve the cause and resume the reporter with `exec resume --task <task-id>` (only parent validation is re-executed)                    | Resolve the cause and resume the reporter with `exec run --register <PJR-ID> --worktree --resume` (only parent validation is re-executed)                    |
 | Mechanical judgment of the evidence is blocked  | The result becomes `blocked` and the reason remains in `block_reason` | Read the reason, and have the executor fix a shortage on the deliverable side with `exec resume --task <task-id> --resume-from executor` | Read the reason, and have the executor fix a shortage on the deliverable side with `exec run --register <PJR-ID> --worktree --resume --resume-from executor` |
 | Failure of commit / merge / removal             | executor and reporter are `succeeded`, integration is `failed`        | `exec resume --task <task-id>` (see “Resuming only the integration stage”)                                                               | `exec run --register <PJR-ID> --worktree --resume` (see “Resuming only the integration stage”)                                                               |
+| Change of a subject during the review           | verdict is `changed-during-review`, the result is `blocked`           | Cannot be resumed. Run from the start after `exec release` (see the [[specdojo:review-guide\|Review Guide]])                             | Not applicable (occurs only in tasks of `mode: review`)                                                                                                      |
 
 The display pages of YAML (`generated/<name>.md` at the same level) are not managed by git and are created when the worktree is prepared. Before parent validation, if there is a YAML newer than its page, or a changed YAML that has no page yet, the parent runner runs in the worktree the same generation as `specdojo build --only yaml-pages` to rebuild the pages. Both YAML changed by the executor and YAML merged from the integration destination at resumption are targets. In a run that does not change YAML, they are not rebuilt. When the rebuild fails, it records the changed YAML and the output of the generation as `failed` of `yaml-pages`, and treats it as a failure of parent validation. `lint-md-changed` and `lint-fm-changed` also include the display pages of changed YAML in the check. The pages do not go into the commit.
 
@@ -719,7 +720,7 @@ Whichever stage is resumed, the runner merges the latest of the integration dest
 The merge proceeds in the following order.
 
 1. In a project with the dedicated register branch (`sync`) enabled, it first merges the dedicated branch into the integration destination. Publishing the ticket at the integration stage also merges three-way based on the latest ticket.
-2. It merges the integration destination. In a project with multiple repositories, the order is the integration destination of each product in the order of declaration (`integration_branch`, or the current branch if not specified), and finally the integration destination of the project. Products already integrated (`merged` / `unchanged`) in `integrate.repos` of `pipeline-state.json` are not merged, and no merge commit is created on the exec branch.
+2. It merges the integration destination. In a project with multiple repositories, the order is the integration destination of each product in the order of declaration (`integration_branch`, or the current branch if not specified), and finally the integration destination of the project. Products already integrated (`merged` / `unchanged`) in `integrate.repos` of `pipeline-state.json` are not merged, and no merge commit is created on the exec branch. With `--resume-from executor`, however, `unchanged` products are also brought up to date, because the executor may change them.
 3. It puts back the uncommitted changes of the worktree moved aside before the merge.
    - The work of the executor, including untracked files, is temporarily moved aside and put back without restoring the index. Even in the same file, if the hunks do not conflict, the changes of both the integration destination and the executor are kept.
    - The execution records of the run being resumed (the run directory and the plan and result) are excluded from what is moved aside and put back as they are.

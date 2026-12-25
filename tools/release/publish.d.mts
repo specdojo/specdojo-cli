@@ -3,6 +3,15 @@ export const DEVELOP_BRANCH: string;
 export const DEFAULT_REMOTE: string;
 export const PAGES_WORKFLOW_FILE: string;
 export const PAGES_WORKFLOW_NAME: string;
+/** 公開の候補を進める前に、統合ブランチの先頭の commit で成功していなければならない workflow の名前。 */
+export const DEVELOP_REQUIRED_WORKFLOWS: readonly string[];
+export const DOCS_SITE_BASE_URL: string;
+export const DOCS_SITE_LOCALES: readonly string[];
+/** CLI が日英で案内する文書（`docsSiteUrl` の引数）。 */
+export const DOCS_SITE_GUIDED_DOCUMENTS: readonly string[];
+/** CLI が英語版だけを案内する文書。 */
+export const DOCS_SITE_ENGLISH_ONLY_DOCUMENTS: readonly string[];
+export const DOCS_URL_CHECK_ATTEMPTS: number;
 
 export interface ReleasePackageDefinition {
   name: string;
@@ -76,6 +85,30 @@ export interface WorkflowRun {
   createdAt?: string;
 }
 
+export interface UrlCheckResult {
+  ok: boolean;
+  status?: number | null;
+  error?: string;
+}
+
+export interface DevelopGateRun {
+  databaseId?: number;
+  workflowName: string;
+  status: string;
+  conclusion?: string | null;
+  headBranch: string;
+  headSha: string;
+  url?: string;
+  createdAt?: string;
+}
+
+export interface DevelopGateProblem {
+  workflow: string;
+  state: "missing" | "pending" | "failed";
+  detail: string;
+  url: string;
+}
+
 export interface ExecCommandOptions {
   cwd?: string;
   allowFailure?: boolean;
@@ -117,6 +150,10 @@ export interface PublishDeps {
   /** 標準入出力が端末か。端末でなければ承認を起動せず、コマンドを表示して待つ。 */
   isInteractive?: () => boolean;
   sleep?: (ms: number) => Promise<void>;
+  /** 文書サイトの URL が開けるかを確かめる。 */
+  checkUrl?: (url: string) => UrlCheckResult | Promise<UrlCheckResult>;
+  /** 案内の URL を確かめる回数。 */
+  urlCheckAttempts?: number;
   log?: (message: string) => void;
   warn?: (message: string) => void;
   pollIntervalMs?: number;
@@ -203,5 +240,13 @@ export function selectWorkflowRun(
   runs: WorkflowRun[],
   criteria: { tag: string; mergeCommit?: string | null },
 ): WorkflowRun | null;
+/** 統合ブランチの先頭の commit で、必須の workflow がすべて成功しているか。成功は success だけ。 */
+export function evaluateDevelopGate(
+  runs: readonly DevelopGateRun[] | null | undefined,
+  criteria: { branch: string; sha: string; workflows?: readonly string[] },
+): { passed: boolean; problems: DevelopGateProblem[] };
+/** npm の承認の前に開けることを確かめる、文書サイトの URL の一覧。 */
+export function docsSiteCheckUrls(): string[];
+export function defaultCheckUrl(url: string): Promise<UrlCheckResult>;
 export function runPublish(options: ParsedArgs, deps?: PublishDeps): Promise<PublishResult>;
 export function main(argv?: string[], deps?: PublishDeps): Promise<{ help: true } | PublishResult>;

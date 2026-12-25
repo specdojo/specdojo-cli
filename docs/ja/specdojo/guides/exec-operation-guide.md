@@ -396,7 +396,7 @@ executor / reporter pipeline では、run ごとの `<execution_path>/runs/<出�
 
 次の場合は、理由を表示して停止します。
 
-- 統合が成功済みの run、一部のリポジトリを統合済みの run、exec branch が merge 済みの run。
+- 統合が成功済みの run、一部のリポジトリを統合済みの run、exec branch が merge 済みの run。統合済みかどうかは、記録（`integrate.repos` の `merged`）と Git の状態の両方で確かめます。変更の無いプロダクト（`unchanged`）と、`branch-only` で保持しただけのプロダクトは、統合済みに数えません。
 - worktree が merge の途中の run（中止すると stage 済みの変更を失うため）。
 - executor が未成功の run（上の未完了として止めたものを除く）、pipeline 以外の run。
 - `--resume-from` に `executor` 以外の値を指定した場合。
@@ -586,15 +586,16 @@ runner は、形式の検査を通った reporter の出力から result を描�
 
 stage 別の失敗と対応は次のとおりです。登録簿の項目では `exec resume` と `exec release` を使えないため、右の列のコマンドを使います（詳細は「register実行の再開」）。
 
-| 失敗                            | 状態の見え方                                           | schedule のタスクの対応                                                                                   | register の項目の対応                                                                                                         |
-| ------------------------------- | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| executor の異常終了             | executor が `failed`、reporter は `pending`            | 原因を解消し `exec resume --task <task-id>` で executor から継続、または `exec release` でやり直す        | `failed` は `--resume` で再開できない。原因を解消し `exec run --register <PJR-ID> --worktree` で最初から実行する              |
-| executor の rate limit          | executor が `rate_limited`、block に再開時刻           | `レートリミット対応` と同じ（`exec resume --due`）                                                        | 再開時刻を過ぎてから `exec run --register <PJR-ID> --worktree --resume` で executor から再開する                              |
-| reporter のプロセス失敗         | executor が `succeeded`、reporter が `failed`          | `exec resume --task <task-id>` で reporter から再開する                                                   | `exec run --register <PJR-ID> --worktree --resume` で reporter から再開する                                                   |
-| reporter の出力形式・記法エラー | reporter を最大3回再実行した後に `failed`              | 同上（executor は再実行されない）                                                                         | 同上（executor は再実行されない）                                                                                             |
-| 親 runner の検証失敗            | evidence の `source: runner` が `failed`               | 原因を解消し `exec resume --task <task-id>` で reporter を再開する（親検証だけ再実行される）              | 原因を解消し `exec run --register <PJR-ID> --worktree --resume` で reporter を再開する（親検証だけ再実行される）              |
-| evidence の機械判定が blocked   | result が `blocked` になり `block_reason` に理由が残る | 理由を読み、成果物側の不足は `exec resume --task <task-id> --resume-from executor` で executor に直させる | 理由を読み、成果物側の不足は `exec run --register <PJR-ID> --worktree --resume --resume-from executor` で executor に直させる |
-| commit / merge / 撤去の失敗     | executor・reporter が `succeeded`、統合が `failed`     | `exec resume --task <task-id>`（「統合段だけの再開」を参照）                                              | `exec run --register <PJR-ID> --worktree --resume`（「統合段だけの再開」を参照）                                              |
+| 失敗                            | 状態の見え方                                            | schedule のタスクの対応                                                                                   | register の項目の対応                                                                                                         |
+| ------------------------------- | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| executor の異常終了             | executor が `failed`、reporter は `pending`             | 原因を解消し `exec resume --task <task-id>` で executor から継続、または `exec release` でやり直す        | `failed` は `--resume` で再開できない。原因を解消し `exec run --register <PJR-ID> --worktree` で最初から実行する              |
+| executor の rate limit          | executor が `rate_limited`、block に再開時刻            | `レートリミット対応` と同じ（`exec resume --due`）                                                        | 再開時刻を過ぎてから `exec run --register <PJR-ID> --worktree --resume` で executor から再開する                              |
+| reporter のプロセス失敗         | executor が `succeeded`、reporter が `failed`           | `exec resume --task <task-id>` で reporter から再開する                                                   | `exec run --register <PJR-ID> --worktree --resume` で reporter から再開する                                                   |
+| reporter の出力形式・記法エラー | reporter を最大3回再実行した後に `failed`               | 同上（executor は再実行されない）                                                                         | 同上（executor は再実行されない）                                                                                             |
+| 親 runner の検証失敗            | evidence の `source: runner` が `failed`                | 原因を解消し `exec resume --task <task-id>` で reporter を再開する（親検証だけ再実行される）              | 原因を解消し `exec run --register <PJR-ID> --worktree --resume` で reporter を再開する（親検証だけ再実行される）              |
+| evidence の機械判定が blocked   | result が `blocked` になり `block_reason` に理由が残る  | 理由を読み、成果物側の不足は `exec resume --task <task-id> --resume-from executor` で executor に直させる | 理由を読み、成果物側の不足は `exec run --register <PJR-ID> --worktree --resume --resume-from executor` で executor に直させる |
+| commit / merge / 撤去の失敗     | executor・reporter が `succeeded`、統合が `failed`      | `exec resume --task <task-id>`（「統合段だけの再開」を参照）                                              | `exec run --register <PJR-ID> --worktree --resume`（「統合段だけの再開」を参照）                                              |
+| review 中の対象の変更           | verdict が `changed-during-review`、result が `blocked` | 再開できない。`exec release` の後に最初から実行する（[[specdojo:review-guide\|レビューガイド]] を参照）   | 対象外（`mode: review` のタスクだけで起きる）                                                                                 |
 
 YAML の表示のページ（同じ階層の `generated/<名前>.md`）は git の管理外で、worktree の準備のときに作られます。親 runner は親検証の前に、ページより新しい YAML、または変更した YAML でページがまだ無いものがあれば、worktree で `specdojo build --only yaml-pages` と同じ生成を流してページを作り直します。executor が変えた YAML も、再開で統合先から取り込んだ YAML も対象です。YAML を変えない run では作り直しません。作り直しが失敗した場合は、変えた YAML と生成の出力を `yaml-pages` の `failed` として記録し、親検証の失敗として扱います。`lint-md-changed`・`lint-fm-changed` は、変えた YAML の表示のページも検査の対象に含めます。ページは commit の対象に入りません。
 
@@ -717,7 +718,7 @@ executor のプロセス結果は、親 runner 検証を始める前に `executo
 取り込みは次の順に進みます。
 
 1. 登録簿の専用ブランチ（`sync`）を有効にした project では、先に専用ブランチを統合先へ取り込みます。統合の段の個票の公開も、最新の個票を基準に 3 方向で合わせます。
-2. 統合先を取り込みます。複数リポジトリの project では、宣言順に各プロダクトの統合先（`integration_branch`、未指定なら現在のブランチ）、最後にプロジェクトの統合先の順です。`pipeline-state.json` の `integrate.repos` で統合済み（`merged` / `unchanged`）のプロダクトは取り込まず、exec branch に merge commit を作りません。
+2. 統合先を取り込みます。複数リポジトリの project では、宣言順に各プロダクトの統合先（`integration_branch`、未指定なら現在のブランチ）、最後にプロジェクトの統合先の順です。`pipeline-state.json` の `integrate.repos` で統合済み（`merged` / `unchanged`）のプロダクトは取り込まず、exec branch に merge commit を作りません。ただし `--resume-from executor` では、executor が変更し得るため `unchanged` のプロダクトにも取り込みます。
 3. 取り込みの前に控えておいた、worktree の未コミットの変更を戻します。
    - executor の成果は、未追跡ファイルを含めて一時退避し、index を復元せず戻します。同じファイルでも hunk が競合しなければ、統合先と executor の変更を両方保持します。
    - 再開する run の実行の記録（run のディレクトリと plan・result）は、退避の対象から外し、そのまま戻します。

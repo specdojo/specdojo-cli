@@ -1,11 +1,18 @@
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
 import {
+  DEVELOP_REQUIRED_WORKFLOWS,
+  DOCS_SITE_ENGLISH_ONLY_DOCUMENTS,
+  DOCS_SITE_GUIDED_DOCUMENTS,
   classifyWorktreeChanges,
   checksFromStatusRollup,
   checksFromWorkflowRuns,
   chunkTags,
   defaultRunInteractive,
+  docsSiteCheckUrls,
+  evaluateDevelopGate,
   evaluatePrChecks,
   extractStageId,
   formatUsage,
@@ -69,6 +76,44 @@ function passedMainChecks(args: string[], mergeCommit: string): ExecCommandResul
   }
   return null;
 }
+
+/** 統合ブランチの先頭の commit。 */
+const DEVELOP_HEAD = "dddddd1";
+
+/**
+ * 統合ブランチの先頭の commit と、その commit の検査の照会に答える。ほかの照会なら null。
+ * conclusions は workflow ごとの結果で、"running" は未完了、null は実行なし。
+ */
+function developGate(
+  command: string,
+  args: string[],
+  branch: string,
+  conclusions: Record<string, string | null> = {},
+): ExecCommandResult | null {
+  const key = `${command} ${args.join(" ")}`;
+  if (key === `git ls-remote origin refs/heads/${branch}`) {
+    return { status: 0, stdout: `${DEVELOP_HEAD}\trefs/heads/${branch}\n`, stderr: "" };
+  }
+  if (!key.startsWith(`gh run list --branch ${branch} --commit ${DEVELOP_HEAD} `)) return null;
+  const runs = DEVELOP_REQUIRED_WORKFLOWS.flatMap((workflowName, index) => {
+    const conclusion = workflowName in conclusions ? conclusions[workflowName] : "success";
+    if (conclusion === null) return [];
+    return [
+      {
+        databaseId: 800 + index,
+        workflowName,
+        status: conclusion === "running" ? "in_progress" : "completed",
+        conclusion: conclusion === "running" ? "" : conclusion,
+        headBranch: branch,
+        headSha: DEVELOP_HEAD,
+        url: `https://example/runs/${800 + index}`,
+      },
+    ];
+  });
+  return { status: 0, stdout: JSON.stringify(runs), stderr: "" };
+}
+
+const urlOpens = async () => ({ ok: true, status: 200 });
 
 function makeReadFile(versions: {
   specdojo?: string;
@@ -473,6 +518,8 @@ describe("tools/release/publish.mjs orchestration", () => {
       if (command === "gh" && args[0] === "pr" && args[1] === "list") {
         return { status: 0, stdout: "[]", stderr: "" };
       }
+      const gate = developGate(command, args, PROJECT_DEVELOP_BRANCH);
+      if (gate) return gate;
       if (command === "gh" && args[0] === "pr" && args[1] === "create") {
         return { status: 0, stdout: "https://github.com/specdojo/specdojo/pull/51\n", stderr: "" };
       }
@@ -636,6 +683,7 @@ describe("tools/release/publish.mjs orchestration", () => {
         fileExists: () => true,
         isInteractive: () => false,
         sleep: async () => {},
+        checkUrl: urlOpens,
         log: (msg) => logs.push(msg),
         warn: (msg) => logs.push(msg),
         pollIntervalMs: 0,
@@ -715,12 +763,15 @@ describe("tools/release/publish.mjs orchestration", () => {
       "gh pr list --base main --head project/one/develop --state all --limit 20 --json number,url,state,title,mergeCommit,headRefOid",
       "npm view specdojo dist-tags.latest",
     ]);
+    expect(
+      logs.some((l) => l.includes("[dry-run] gh run list --branch project/one/develop --commit")),
+    ).toBe(true);
     expect(logs.some((l) => l.includes("[dry-run] gh pr create"))).toBe(true);
     expect(logs.some((l) => l.includes("[dry-run] gh pr merge"))).toBe(true);
     expect(logs.some((l) => l.includes("[dry-run] git push origin v0.14.0"))).toBe(true);
   });
 
-  it("resumes from step 9 when PR is merged, tags are pushed, and npm latest is already updated", async () => {
+  it("resumes from step 8 when PR is merged, tags are pushed, and npm latest is already updated", async () => {
     const calls: string[] = [];
 
     const execCommand = (command: string, args: string[]): ExecCommandResult => {
@@ -792,6 +843,7 @@ describe("tools/release/publish.mjs orchestration", () => {
         execCommand,
         readFile: makeReadFile({ specdojo: "0.14.0", docsSite: "0.9.0", docsLint: "0.6.0" }),
         sleep: async () => {},
+        checkUrl: urlOpens,
         log: () => {},
         pollIntervalMs: 0,
       },
@@ -883,6 +935,8 @@ describe("tools/release/publish.mjs orchestration", () => {
             if (cmd === "git" && args[0] === "status") {
               return { status: 0, stdout: "", stderr: "" };
             }
+            const gate = developGate(cmd, args, PROJECT_DEVELOP_BRANCH);
+            if (gate) return gate;
             if (cmd === "git" && args[0] === "ls-remote") {
               return { status: 0, stdout: "", stderr: "" };
             }
@@ -904,6 +958,8 @@ describe("tools/release/publish.mjs orchestration", () => {
             if (cmd === "git" && args[0] === "status") {
               return { status: 0, stdout: "", stderr: "" };
             }
+            const gate = developGate(cmd, args, PROJECT_DEVELOP_BRANCH);
+            if (gate) return gate;
             if (cmd === "git" && args[0] === "ls-remote") {
               return { status: 0, stdout: "", stderr: "" };
             }
@@ -1031,6 +1087,8 @@ describe("tools/release/publish.mjs npm approval", () => {
     /** 自動の確認が終わっておらず、承認が E409 で失敗する回数。 */
     reviewPending?: Partial<Record<PackageName, number>>;
     interactive?: boolean;
+    /** 文書サイトの公開の workflow の状態。省略時は成功。 */
+    pages?: { status?: string; conclusion?: string };
   }
 
   /** PR の merge まで済んだ状態から始める。承認した package は、2 回目の照会で latest に反映される。 */
@@ -1102,7 +1160,9 @@ describe("tools/release/publish.mjs npm approval", () => {
         const index = NAMES.findIndex((name) => PACKAGES[name].workflow === workflow);
         return ok(
           JSON.stringify([
-            index < 0 ? runOf(99, PACKAGES.specdojo.tag) : runOf(index, PACKAGES[NAMES[index]].tag),
+            index < 0
+              ? { ...runOf(99, PACKAGES.specdojo.tag), ...init.pages }
+              : runOf(index, PACKAGES[NAMES[index]].tag),
           ]),
         );
       }
@@ -1149,6 +1209,7 @@ describe("tools/release/publish.mjs npm approval", () => {
         update: "0.2.0",
       }),
       sleep: async () => {},
+      checkUrl: urlOpens,
       log: (msg) => logs.push(msg),
       warn: (msg) => logs.push(msg),
       pollIntervalMs: 0,
@@ -1355,13 +1416,96 @@ describe("tools/release/publish.mjs npm approval", () => {
     expect(scenario.logs.at(-1)).toContain(`specdojo@0.20.0: ${approveOf("specdojo")}`);
   });
 
+  it("checks the docs site and the guided URLs in both languages before the first approval", async () => {
+    const scenario = makeScenario();
+    await scenario.publish({
+      checkUrl: async (url) => {
+        scenario.events.push(`url ${url}`);
+        return { ok: true, status: 200 };
+      },
+    });
+    const urls = scenario.events.filter((event) => event.startsWith("url "));
+    expect(urls.map((event) => event.slice(4))).toEqual(docsSiteCheckUrls());
+    for (const locale of ["ja", "en"]) {
+      expect(urls).toContain(
+        `url https://docs.specdojo.org/${locale}/specdojo/guides/quick-start-guide.html`,
+      );
+    }
+    expect(scenario.events.lastIndexOf(urls[urls.length - 1])).toBeLessThan(
+      scenario.events.indexOf(approveOf("@specdojo/update")),
+    );
+    const steps = scenario.logs.filter((line) => /^\[[89]\/9\]/.test(line));
+    expect(steps).toHaveLength(2);
+    expect(steps[0]).toMatch(/^\[8\/9\] 文書サイト/);
+    expect(steps[1]).toMatch(/^\[9\/9\] npm 公開の承認/);
+  });
+
+  const pagesCases: [string, { status?: string; conclusion?: string }, RegExp][] = [
+    [
+      "failed",
+      { conclusion: "failure" },
+      /成功しなかったため、npm の承認へ進まずに止めました（conclusion=failure）/,
+    ],
+    ["was cancelled", { conclusion: "cancelled" }, /conclusion=cancelled/],
+    [
+      "does not finish",
+      { status: "in_progress", conclusion: "" },
+      /待っても終わらないため、npm の承認へ進まずに止めました/,
+    ],
+  ];
+  it.each(pagesCases)(
+    "does not approve when the docs site deploy %s",
+    async (_label, pages, reason) => {
+      const scenario = makeScenario({ pages });
+      await expect(scenario.publish()).rejects.toThrow(reason);
+      expect(scenario.runInteractive).not.toHaveBeenCalled();
+    },
+  );
+
+  it("does not approve when a guided URL stays closed and names the URL and the reason", async () => {
+    const scenario = makeScenario();
+    const closed = "https://docs.specdojo.org/en/specdojo/guides/quick-start-guide.html";
+    const checked: string[] = [];
+    await expect(
+      scenario.publish({
+        urlCheckAttempts: 3,
+        checkUrl: async (url) => {
+          checked.push(url);
+          return url === closed ? { ok: false, status: 404 } : { ok: true, status: 200 };
+        },
+      }),
+    ).rejects.toThrow(
+      /URL が開けないため、npm の承認へ進まずに止めました:\n {2}- \S+\/en\/\S+quick-start-guide\.html（HTTP 404）/,
+    );
+    expect(scenario.runInteractive).not.toHaveBeenCalled();
+    // 開けた URL は確かめ直さず、開けない URL だけを回数の上限まで確かめる。
+    expect(checked.filter((url) => url === closed)).toHaveLength(3);
+    expect(checked).toHaveLength(docsSiteCheckUrls().length + 2);
+  });
+
+  it("waits until a guided URL opens", async () => {
+    const scenario = makeScenario();
+    let left = 2;
+    await scenario.publish({
+      checkUrl: async () => (left-- > 0 ? { ok: false, error: "fetch failed" } : { ok: true }),
+    });
+    expect(scenario.approvals()).toHaveLength(4);
+    expect(scenario.logs.join("\n")).toContain("案内の URL の公開待ち: 2 件");
+  });
+
   it("only shows the approval order in --dry-run mode", async () => {
     const scenario = makeScenario({ loggedIn: false, tagsPushed: false });
     await scenario.publish({}, true);
     expect(scenario.runInteractive).not.toHaveBeenCalled();
     expect(scenario.pushes).toEqual([]);
-    expect(scenario.logs.join("\n")).toContain(
+    const text = scenario.logs.join("\n");
+    expect(text).toContain(
       "承認の順番: @specdojo/update@0.2.0 → specdojo@0.20.0, @specdojo/docs-site@0.10.0, @specdojo/docs-lint@0.8.0",
+    );
+    expect(text).toContain("[dry-run] GET https://docs.specdojo.org/ja/");
+    expect(text.indexOf("[dry-run] GET https://docs.specdojo.org/en/")).toBeGreaterThan(-1);
+    expect(text.indexOf("[dry-run] GET https://docs.specdojo.org/en/")).toBeLessThan(
+      text.indexOf("stage approve <stage-id>"),
     );
   });
 });
@@ -1388,6 +1532,8 @@ describe("tools/release/publish.mjs phases and main checks", () => {
     /** main の検査を読むたびに返す実行。最後の要素を繰り返す。"error" は読み取りの失敗。 */
     polls?: (Run[] | "error")[];
     tagsPushed?: boolean;
+    /** 統合ブランチの先頭の commit の検査の結果。省略時は ci・Onboarding とも成功。 */
+    develop?: Record<string, string | null>;
   }
 
   /** PR・タグの状態を保ち、同じ場面で繰り返し流せる。公開の対象は specdojo だけ。 */
@@ -1418,6 +1564,8 @@ describe("tools/release/publish.mjs phases and main checks", () => {
       calls.push(key);
       if (key === "git rev-parse --abbrev-ref HEAD") return ok("develop\n");
       if (key.startsWith("git status") || key.startsWith("git fetch")) return ok("");
+      const gate = developGate(command, args, "develop", init.develop);
+      if (gate) return gate;
       if (key.startsWith("git ls-remote")) {
         const others = ["docs-site-v0.9.0", "docs-lint-v0.7.0", "update-v0.1.1"].map(
           (tag) => `1111111\trefs/tags/${tag}`,
@@ -1487,6 +1635,7 @@ describe("tools/release/publish.mjs phases and main checks", () => {
           fileExists: () => true,
           isInteractive: () => false,
           sleep: async () => {},
+          checkUrl: urlOpens,
           log: (msg) => logs.push(msg),
           warn: (msg) => logs.push(msg),
           pollIntervalMs: 0,
@@ -1509,7 +1658,7 @@ describe("tools/release/publish.mjs phases and main checks", () => {
     expect(result.mergeCommit).toBe(MERGE_COMMIT);
     expect(result.pagesRun).toBeNull();
     expect(scenario.steps()).toEqual([1, 2, 3, 4, 5]);
-    expect(scenario.called("gh run list")).toBe(3);
+    expect(scenario.called("gh run list --commit")).toBe(3);
     expect(scenario.called("git tag") + scenario.called("git push")).toBe(0);
     expect(scenario.logs.at(-1)).toContain(
       "node tools/release/publish.mjs --version 0.21.0 --phase publish",
@@ -1526,6 +1675,77 @@ describe("tools/release/publish.mjs phases and main checks", () => {
     expect(scenario.calls.findIndex((call) => call.includes("--commit"))).toBeLessThan(
       scenario.calls.findIndex((call) => call.startsWith("git tag")),
     );
+  });
+
+  const developCases: [string, Record<string, string | null>, RegExp][] = [
+    [
+      "ci failed",
+      { ci: "failure" },
+      /ci: 成功していません（conclusion=failure） https:\/\/example\/runs\/800/,
+    ],
+    ["Onboarding failed", { Onboarding: "failure" }, /Onboarding: 成功していません/],
+    [
+      "Onboarding was cancelled",
+      { Onboarding: "cancelled" },
+      /Onboarding: 成功していません（conclusion=cancelled）/,
+    ],
+    ["ci is still running", { ci: "running" }, /ci: 未完了（status=in_progress）/],
+    ["Onboarding did not run", { Onboarding: null }, /Onboarding: 実行が見つかりません/],
+  ];
+  it.each(developCases)(
+    "does not create or merge the PR when %s on the head of develop",
+    async (_label, develop, reason) => {
+      for (const pr of ["none", "open"] as const) {
+        for (const phase of ["merge", null] as const) {
+          const scenario = makeScenario({ pr, develop });
+          const error = await scenario.run(phase, { body: "pr.md" }).catch((e: Error) => e);
+          expect(error).toBeInstanceOf(Error);
+          const message = (error as Error).message;
+          expect(message).toMatch(reason);
+          expect(message).toContain(
+            `develop の先頭の commit（${DEVELOP_HEAD}）の検査が成功していない`,
+          );
+          expect(scenario.steps()).toEqual([1]);
+          expect(scenario.called("gh pr create") + scenario.called("gh pr merge")).toBe(0);
+          expect(scenario.called("git tag") + scenario.called("git push")).toBe(0);
+        }
+      }
+    },
+  );
+
+  it("checks the head of develop before the PR and not again once it is merged", async () => {
+    const scenario = makeScenario();
+    await scenario.run("merge", { body: "pr.md" });
+    const gateIndex = scenario.calls.findIndex((call) =>
+      call.startsWith(`gh run list --branch develop --commit ${DEVELOP_HEAD}`),
+    );
+    expect(gateIndex).toBeGreaterThan(-1);
+    expect(gateIndex).toBeLessThan(
+      scenario.calls.findIndex((call) => call.startsWith("gh pr create")),
+    );
+    await scenario.run("publish");
+    expect(scenario.called("gh run list --branch develop")).toBe(1);
+  });
+
+  it("stops when the integration branch is not on the remote", async () => {
+    const calls: string[] = [];
+    const run = runPublish(
+      { version: "0.21.0", phase: "merge", body: "pr.md", yes: true, dryRun: false, help: false },
+      {
+        cwd: "/repo",
+        readFile: makeReadFile({ specdojo: "0.21.0" }),
+        log: () => {},
+        execCommand: (command, args) => {
+          calls.push(`${command} ${args.join(" ")}`);
+          if (command === "git" && args[0] === "rev-parse") {
+            return { status: 0, stdout: "develop\n", stderr: "" };
+          }
+          return { status: 0, stdout: command === "gh" ? "[]" : "", stderr: "" };
+        },
+      },
+    );
+    await expect(run).rejects.toThrow(/origin に develop が見つかりません/);
+    expect(calls.at(-1)).toBe("git ls-remote origin refs/heads/develop");
   });
 
   it.each(["none", "open"] as const)(
@@ -1629,6 +1849,108 @@ describe("tools/release/publish.mjs phases and main checks", () => {
     for (const scenario of [merge, publish]) {
       expect(scenario.called("gh pr create") + scenario.called("gh pr merge")).toBe(0);
       expect(scenario.called("git tag") + scenario.called("git push")).toBe(0);
+    }
+  });
+});
+
+describe("evaluateDevelopGate", () => {
+  const criteria = { branch: "develop", sha: DEVELOP_HEAD };
+  const runOf = (workflowName: string, conclusion: string, extra: object = {}) => ({
+    databaseId: 1,
+    workflowName,
+    status: "completed",
+    conclusion,
+    headBranch: "develop",
+    headSha: DEVELOP_HEAD,
+    ...extra,
+  });
+
+  it("requires ci and Onboarding", () => {
+    expect(DEVELOP_REQUIRED_WORKFLOWS).toEqual(["ci", "Onboarding"]);
+    expect(
+      evaluateDevelopGate([runOf("ci", "success"), runOf("Onboarding", "success")], criteria),
+    ).toEqual({ passed: true, problems: [] });
+  });
+
+  it.each(["failure", "cancelled", "skipped", "neutral", "timed_out", ""])(
+    "does not treat the conclusion %j as a success",
+    (conclusion) => {
+      const gate = evaluateDevelopGate(
+        [runOf("ci", "success"), runOf("Onboarding", conclusion)],
+        criteria,
+      );
+      expect(gate.passed).toBe(false);
+      expect(gate.problems.map((p) => [p.workflow, p.state])).toEqual([["Onboarding", "failed"]]);
+    },
+  );
+
+  it("ignores runs of another commit or branch and of other workflows", () => {
+    const gate = evaluateDevelopGate(
+      [
+        runOf("ci", "success", { headSha: "0000000" }),
+        runOf("Onboarding", "success", { headBranch: "main" }),
+        runOf("CodeQL", "success"),
+      ],
+      criteria,
+    );
+    expect(gate.problems.map((p) => [p.workflow, p.state])).toEqual([
+      ["ci", "missing"],
+      ["Onboarding", "missing"],
+    ]);
+  });
+
+  it("judges the newest run of each workflow", () => {
+    const older = { databaseId: 1, createdAt: "2026-12-25T10:00:00Z" };
+    const newer = { databaseId: 2, createdAt: "2026-12-25T11:00:00Z" };
+    const rerunPassed = [
+      runOf("ci", "success"),
+      runOf("Onboarding", "failure", older),
+      runOf("Onboarding", "success", newer),
+    ];
+    expect(evaluateDevelopGate(rerunPassed, criteria).passed).toBe(true);
+    const rerunRunning = [
+      runOf("ci", "success"),
+      runOf("Onboarding", "success", older),
+      runOf("Onboarding", "", { ...newer, status: "in_progress" }),
+    ];
+    expect(evaluateDevelopGate(rerunRunning, criteria).problems.map((p) => p.state)).toEqual([
+      "pending",
+    ]);
+  });
+});
+
+describe("docsSiteCheckUrls", () => {
+  const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+
+  function sourceFiles(dir: string): string[] {
+    return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) return sourceFiles(full);
+      return entry.name.endsWith(".ts") ? [full] : [];
+    });
+  }
+
+  it("covers every page that the CLI guides to, in Japanese and English", () => {
+    const guided = new Set<string>();
+    const englishOnly = new Set<string>();
+    for (const file of sourceFiles(path.join(repoRoot, "src"))) {
+      const text = readFileSync(file, "utf8");
+      for (const match of text.matchAll(/docsSiteUrl\(\s*"([^"]+)"/g)) guided.add(match[1]);
+      for (const match of text.matchAll(
+        /"https:\/\/docs\.specdojo\.org\/en\/specdojo\/([^"]+)\.html"/g,
+      )) {
+        englishOnly.add(match[1]);
+      }
+    }
+    expect([...guided].sort()).toEqual([...DOCS_SITE_GUIDED_DOCUMENTS]);
+    expect([...englishOnly].sort()).toEqual([...DOCS_SITE_ENGLISH_ONLY_DOCUMENTS]);
+
+    const urls = docsSiteCheckUrls();
+    expect(urls).toHaveLength(DOCS_SITE_GUIDED_DOCUMENTS.length * 2 + 1);
+    for (const document of DOCS_SITE_GUIDED_DOCUMENTS) {
+      for (const locale of ["ja", "en"]) {
+        expect(urls).toContain(`https://docs.specdojo.org/${locale}/specdojo/${document}.html`);
+      }
     }
   });
 });

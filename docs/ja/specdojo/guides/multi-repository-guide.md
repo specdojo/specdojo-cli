@@ -232,7 +232,7 @@ PR レビューを必須にするプロダクトは `"integration_strategy": "br
 - リポジトリ別の状態（`pending` / `merged` / `unchanged` / `branch-only` / `failed`）は、run の `pipeline-state.json` の `stages.integrate.repos` に記録します。失敗の詳細は同じ run の `integrate.log` に残ります。
 - `block_reason` には、失敗したリポジトリ、統合済みのリポジトリ、未統合のリポジトリを記録します。
 - 失敗後も全リポジトリの worktree と exec branch を保持します。原因を解消した後、登録項目は `exec run --register <item-id> --worktree --resume`、schedule のタスクは `exec resume --task <task-id>` で統合段から再開します。agent は再実行しません。
-- 再開の前に、runner は未統合のリポジトリにだけ統合先の最新を取り込みます。`stages.integrate.repos` で統合済み（`merged` / `unchanged`）または方式が `branch-only`・`ff` のプロダクトは取り込まず、exec branch に merge commit を作りません。
+- 再開の前に、runner は未統合のリポジトリにだけ統合先の最新を取り込みます。`stages.integrate.repos` で統合済み（`merged` / `unchanged`）または方式が `branch-only`・`ff` のプロダクトは取り込まず、exec branch に merge commit を作りません。`--resume-from executor` で executor からやり直す場合は、`unchanged` のプロダクトにも取り込みます。
 - `ff` のプロダクトは、統合先が先に進んで早送りできずに止まった場合、利用者が exec branch の履歴を整理してから再開します。詳細は [[specdojo:specdojo-config-reference|specdojo.config.json リファレンス]] の「`repos`のキー」を参照してください。
 - 再開時は、統合先へ取り込み済みのプロダクトを merge し直さず、最初の統合で作った merge commit を result の trace 表へ記録します。
 

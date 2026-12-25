@@ -9,7 +9,7 @@ import { type PjrItem, type RegisterPaths } from "../../register/register.js";
 import { loadConfig, type MemberRoster } from "../../shared/specdojo-config.js";
 import { type ExecDefaultsConfig } from "../agent-config.js";
 import { failedParentValidationReason } from "../parent-validation.js";
-import { integratedRepoNames } from "../pipeline-state.js";
+import { integratedRepoNames, mergedRepoNames } from "../pipeline-state.js";
 import { resolveProductBranches } from "../product-branches.js";
 import {
   adoptForeignWaitRecords,
@@ -673,6 +673,7 @@ export async function resumeSingleRegisterItemWorktree(
   // 変えずに再開を拒否する。merge 済みで撤去だけが残る統合再開は取り込まない。
   // PJR-6RN3: 前回の統合段で統合済み（merged / unchanged）と記録されたプロダクトも取り込まない。
   // 取り込むと exec branch に新しい merge commit ができ、統合段がそのプロダクトを再び統合する。
+  // PJR-AC7B: executor へ戻す場合は unchanged のプロダクトも変更し得るため、取り込んでから始める。
   let syncedIntegrationTargets = false;
   if (
     !isExecBranchMergedIntoCurrent({
@@ -696,7 +697,10 @@ export async function resumeSingleRegisterItemWorktree(
           ticketPath ? repoRelativePath(repoRoot, ticketPath) : null,
           runRecordRelPaths(target.stateRef, artifacts.planRef, artifacts.resultRef),
         ),
-        integratedProducts: integratedRepoNames(target.state),
+        integratedProducts:
+          target.stage === "executor"
+            ? mergedRepoNames(target.state)
+            : integratedRepoNames(target.state),
       });
     } catch (error) {
       return refuse(

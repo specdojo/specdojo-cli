@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 6445d1aacdb473d74082521c1a648c5a529829d0ea50f1018541cdf9e69777e5
-    date: "2026-12-25"
+    source_hash: 6e91728f8809ccf30b7203ad87e8d55eae6ebfdf7377f8d98e11c5f47f0b465c
+    date: "2026-12-26"
 ---
 
 # Multi-Repository Operation Guide
@@ -233,7 +233,7 @@ If integration fails partway, the repositories before the point of failure remai
 - The state of each repository (`pending` / `merged` / `unchanged` / `branch-only` / `failed`) is recorded in `stages.integrate.repos` of the run's `pipeline-state.json`. Details of the failure remain in `integrate.log` of the same run.
 - `block_reason` records the failed repository, the integrated repositories, and the repositories not integrated.
 - Even after a failure, the worktrees and exec branches of all repositories are kept. After resolving the cause, resume from the integration stage with `exec run --register <item-id> --worktree --resume` for a register item, and with `exec resume --task <task-id>` for a schedule task. The agent is not rerun.
-- Before resuming, the runner brings in the latest integration destination only for the repositories not yet integrated. It does not bring it in for products that are integrated (`merged` / `unchanged`) in `stages.integrate.repos` or whose method is `branch-only` or `ff`, and does not create merge commits on their exec branches.
+- Before resuming, the runner brings in the latest integration destination only for the repositories not yet integrated. It does not bring it in for products that are integrated (`merged` / `unchanged`) in `stages.integrate.repos` or whose method is `branch-only` or `ff`, and does not create merge commits on their exec branches. When redoing from the executor with `--resume-from executor`, it also brings it in for `unchanged` products.
 - For an `ff` product, if it stopped because the integration destination moved ahead and a fast-forward was not possible, the user cleans up the history of the exec branch and then resumes. See “Keys of `repos`” in the [[specdojo:specdojo-config-reference|specdojo.config.json Reference]] for details.
 - On resumption, products already brought into the integration destination are not merged again, and the merge commit created in the first integration is recorded in the trace table of the result.
 

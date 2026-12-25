@@ -2,9 +2,9 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import type { ExecEvidence } from "./evidence.js";
 import {
-  integratedRepoNames,
   createPipelineState,
   loadPipelineResumeCheckpoint,
+  mergedRepoNames,
   updatePipelineStage,
   type PipelineState,
 } from "./pipeline-state.js";
@@ -40,12 +40,14 @@ type RegisterResumeSelectOptions = {
 
 // 統合の段が止まった run を executor へ戻せない理由を返す。統合が成功済み、または一部の
 // リポジトリを統合済みの run を戻すと、統合済みの成果と食い違うため止める。
+// 変更の無いリポジトリと `branch-only` で保持したブランチは、統合先へ何も入れていないため数えない
+// （PJR-AC7B）。記録に残らなかった統合は、executorResumeWorktreeBlocker が Git の状態で確かめる。
 function integratedRunBlocker(state: PipelineState): string | undefined {
   const integrate = state.stages.integrate;
   if (integrate?.status === "succeeded") {
     return `cannot resume the executor after the integration of run ${state.run_id} succeeded`;
   }
-  const integrated = [...integratedRepoNames(state)].sort();
+  const integrated = [...mergedRepoNames(state)].sort();
   if (integrated.length > 0) {
     return (
       `cannot resume the executor from the integrate stage of run ${state.run_id}: ` +

@@ -7,6 +7,7 @@ import {
 } from "../shared/specdojo-config.js";
 import { registerConfigCommands } from "./config.js";
 import { applyStabilityLabels } from "../shared/command-stability.js";
+import { installAgentRoleGuard } from "../shared/agent-role.js";
 import { registerExecCommands } from "../exec/exec.js";
 import { registerCatalogCommands } from "../catalog/catalog.js";
 import { registerDeliverableCommands } from "../deliverable/deliverable.js";
@@ -91,5 +92,6 @@ export function createProgram(): Command {
   registerNoticeCommands(program);
 
   applyStabilityLabels(program);
+  installAgentRoleGuard(program);
   return program;
 }
