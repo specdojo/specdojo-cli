@@ -11,7 +11,7 @@ specdojo:
     - specdojo:prj-assumptions-constraints-dependencies-sample
   translated_from:
     locale: ja
-    source_hash: 3eec1cbade9bba63cd970a9dc26f3e5d415fde5999154a1eb576056441b20f93
+    source_hash: 3f3c023e887e1a028acb5a971d091d2a91a3bb83d4896d26f414f7704d061697
     date: "2026-12-25"
 ---
 
@@ -48,6 +48,8 @@ An abnormality is delivered in the following stages. The time of each stage is c
 | 1     | The liveness check has no response for 5 minutes in a row, or the shopkeeper on duty notices it | `OPS`           | Email for the liveness check, and the telephone in the shop for the shopkeeper on duty | `OPS` does not respond to the shopkeeper on duty within 15 minutes                                   |
 | 2     | There is no response at stage 1, or `OPS` judges it to be a P1                                  | `PO`            | Telephone                                                                              | Until `PO` decides to switch to the paper shop copy of the sale or to resume                         |
 | 3     | `OPS` decides that isolation is needed                                                          | `DEV`           | Telephone                                                                              | If it is not recovered by the close of business of that day, it is reported to `PO` the next morning |
+
+The shopkeeper on duty raises stage 1 to stage 2. Because the liveness email does not reach the shopkeeper on duty, the shopkeeper on duty counts 15 minutes from the time of noticing that recording is not possible, and telephones `PO` if `OPS` does not respond.
 
 ## 3. List of operations requirements
 

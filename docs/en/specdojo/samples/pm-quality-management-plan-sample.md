@@ -9,7 +9,7 @@ specdojo:
     - specdojo:prj-success-criteria-and-acceptance-criteria-sample
   translated_from:
     locale: ja
-    source_hash: f639201770be5d2ab588b2f87bd0e7ee0938352f10bf3f8acbc7f1f55991b1fa
+    source_hash: 63199a1cf0a6a3e0c7a8f9c906fa4ae0ff34c03952beaab75757491d9ca78fae
     date: "2026-12-25"
 ---
 
@@ -22,6 +22,8 @@ Value quality means that the shop representative and the family user representat
 This plan applies from the start of preparation for the initial release until the decision to continue at the end of the two-week in-shop trial and the completion of the handoff to follow-up observation. It covers the management of sales, inventory, and sales on credit in a single shop with one tablet, and follows the [[specdojo:pm-plan-sample|Management Plan]] for the scope and specific dates. Measurement of medium- and long-term effects is handled in a subsequent plan.
 
 The assessment conditions are referred to by the condition IDs in the [[specdojo:prj-success-criteria-and-acceptance-criteria-sample|Success Criteria and Acceptance Criteria]] (hereafter “success conditions”), and this document does not redefine the thresholds or calculation methods. Cash expenditure, work time for preparation and development, and the burden of maintenance and handoff are checked separately by M-03, M-04, and M-06 of the management plan. They are not included in SC-03, which measures the burden of daily operation.
+
+An AI Agent supports drafting, organizing, verification, and the comparison of evidence. The human in the corresponding Role makes the final decisions on pass or fail, holds, and reassessment.
 
 ## 2. Quality gates
 

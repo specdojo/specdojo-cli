@@ -14,7 +14,7 @@ specdojo:
     - pjr-index-rulebook
   translated_from:
     locale: ja
-    source_hash: 631e2ec73e0218802aae41724d6a2935f51caf25958684f71a29ab8a9876c7d9
+    source_hash: 6ab3aec2adce0ce1a8143e09ee34bacbb4bb8f30df6dd5ead16c69857ca2834f
     date: "2026-12-25"
 ---
 
@@ -28,7 +28,7 @@ These rules cover how to write the individual register items of the project regi
 - The current values in the ticket frontmatter are the only authoritative source for the item type, item status, priority, owner, dates, conclusion, and origin.
 - `events/pjr-XXXX.yaml` is the authoritative source for the audit history of filing, status transitions, and updates. Do not use it to recalculate the current values; validate that it is consistent with the current values in the ticket.
 - The H1 of the ticket is the authoritative source for the title, and the body is the authoritative source for the description, basis, history, and response.
-- Generate `generated/pjr-index.md` and all derived views from the tickets with `register build`, and do not edit them directly.
+- Generate `generated/pjr-index.md` and all derived views (including `controls/generated/`) from the tickets with `register build`. Do not edit them directly, and do not add details of your own or manual corrections to them. Correct the ticket, and run `register build` again.
 - `<project-id>:pjr-index` is the document ID of `generated/pjr-index.md`. Include `controls/**/generated/` in the limited scan targets of the doc-index, and run `index build` after `register build`.
 - When this document refers to the classification of a register item, it writes `item_type`, to distinguish it from `type` (`project`), which is the document type. `--type` of the CLI specifies `item_type`.
 - The ticket template differs by `item_type`, and `register add` chooses it according to the table in `Content requirements`. Because `template` in the frontmatter can declare only one template, set it to `not-needed`; that table is authoritative for the mapping.
@@ -60,30 +60,34 @@ These rules cover how to write the individual register items of the project regi
 
 The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required.
 
-| Field             | Value                                        | Required          | Description                                                                                           |
-| ----------------- | -------------------------------------------- | ----------------- | ----------------------------------------------------------------------------------------------------- |
-| `type`            | `project`                                    | Yes               | Document type                                                                                         |
-| `rulebook`        | `specdojo:pjr-rulebook`                      | Yes               | Declares the ID of this rulebook                                                                      |
-| `part_of`         | Array that contains `<project-id>:pjr-index` | Yes               | The list the item belongs to                                                                          |
-| `item_type`       | Classification of the register item          | Yes               | Classification of the register item                                                                   |
-| `track`           | Identifier of a track                        | Required for epic | The track the epic is responsible for. Do not specify it for any other `item_type`                    |
-| `domains`         | Array of domain strings                      | Optional          | The domains the epic covers. Do not specify it for any other `item_type`                              |
-| `item_status`     | Item status                                  | Yes               | Processing status of the register item                                                                |
-| `priority`        | Priority                                     | Yes               | Priority of the response                                                                              |
-| `difficulty`      | Difficulty                                   | Optional          | Difficulty of the work, used to route it to an agent. When omitted, the agent is chosen automatically |
-| `owner`           | Main person in charge or role                | Optional          | Main person in charge or role                                                                         |
-| `registered_at`   | Date and time of filing                      | Optional          | Date and time of filing                                                                               |
-| `due_on`          | Date                                         | Optional          | Due date of the response or decision                                                                  |
-| `start_on`        | Date                                         | Optional          | Planned start date of the epic. Do not specify it for any other `item_type`                           |
-| `completed_at`    | Date and time                                | Conditional       | Date and time of completion, rejection, or decision                                                   |
-| `block_reason`    | Reason                                       | Optional          | Most recent reason for moving to `waiting`                                                            |
-| `conclusion`      | Summary of the conclusion                    | Optional          | Summary of the conclusion when the item ends                                                          |
-| `derived_from`    | Array of register item IDs                   | Optional          | Register items that led to the filing of this item                                                    |
-| `depends_on`      | Array of register item IDs                   | Optional          | Preceding register items that must be completed before execution                                      |
-| `approach`        | Approach                                     | Optional          | Approach used to create or correct the target                                                         |
-| `target_path`     | Path relative to the repository root         | Optional          | Path of a deliverable created without a catalog                                                       |
-| `target_rulebook` | Rulebook ID                                  | Optional          | Rulebook ID of the target deliverable                                                                 |
-| `targets`         | List of doc IDs                              | Optional          | List of the doc IDs of the documents to change                                                        |
+| Field             | Value                                        | Required          | Description                                                                                                                     |
+| ----------------- | -------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `type`            | `project`                                    | Yes               | Document type                                                                                                                   |
+| `rulebook`        | `specdojo:pjr-rulebook`                      | Yes               | Declares the ID of this rulebook                                                                                                |
+| `part_of`         | Array that contains `<project-id>:pjr-index` | Yes               | The list the item belongs to                                                                                                    |
+| `item_type`       | Classification of the register item          | Yes               | Classification of the register item                                                                                             |
+| `track`           | Identifier of a track                        | Required for epic | The track the epic is responsible for. Do not specify it for any other `item_type`                                              |
+| `domains`         | Array of domain strings                      | Optional          | The domains the epic covers. Do not specify it for any other `item_type`                                                        |
+| `item_status`     | Item status                                  | Yes               | Processing status of the register item                                                                                          |
+| `priority`        | Priority                                     | Yes               | Priority of the response                                                                                                        |
+| `difficulty`      | Difficulty                                   | Optional          | Difficulty of the work, used to route it to an agent. When omitted, the agent is chosen automatically                           |
+| `owner`           | Main person in charge or role                | Optional          | Main person in charge or role                                                                                                   |
+| `registered_at`   | Date and time of filing                      | Optional          | Date and time of filing                                                                                                         |
+| `due_on`          | Date                                         | Optional          | Due date of the response or decision                                                                                            |
+| `start_on`        | Date                                         | Optional          | Planned start date of the epic. Do not specify it for any other `item_type`                                                     |
+| `completed_at`    | Date and time                                | Conditional       | Date and time of completion, rejection, or decision                                                                             |
+| `block_reason`    | Reason                                       | Optional          | Most recent reason for moving to `waiting`                                                                                      |
+| `conclusion`      | Summary of the conclusion                    | Optional          | Summary of the conclusion when the item ends                                                                                    |
+| `derived_from`    | Array of register item IDs                   | Optional          | Register items that led to the filing of this item                                                                              |
+| `depends_on`      | Array of register item IDs                   | Optional          | Preceding register items that must be completed before execution                                                                |
+| `approach`        | Approach                                     | Optional          | Approach used to create or correct the target                                                                                   |
+| `target_path`     | Path relative to the repository root         | Optional          | Path of a deliverable created without a catalog                                                                                 |
+| `target_rulebook` | Rulebook ID                                  | Optional          | Rulebook ID of the target deliverable                                                                                           |
+| `targets`         | List of doc IDs                              | Optional          | List of the doc IDs of the documents to change                                                                                  |
+| `sources`         | Array of document IDs and paths              | Optional          | Read-only documents and files used as examples to follow with `*-authoring`. Do not specify it with any other `approach`        |
+| `autopilot`       | `approved`                                   | Optional          | Approval to run the item in the night queue with its stated done criteria. When omitted, the item is not put in the night queue |
+| `commit_type`     | Conventional Commits type                    | Optional          | Type of the commits made from the item. When omitted, it is decided from `item_type` and the configuration                      |
+| `commit_scope`    | Conventional Commits scope                   | Optional          | Scope of the commits made from the item. Omit it when no scope applies                                                          |
 
 ## 4. Content requirements
 
@@ -115,22 +119,21 @@ The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `deli
 
 ### 4.2. Generated list and derived views
 
-| Generated file                       | Content                                                       | Editable |
-| ------------------------------------ | ------------------------------------------------------------- | -------- |
-| `generated/pjr-index.md`             | List of all tickets, including `depends_on`                   | No       |
-| `generated/pjr-views-by-status.md`   | Auxiliary list by status                                      | No       |
-| `generated/pjr-views-by-priority.md` | Auxiliary list by priority                                    | No       |
-| `generated/pjr-views-by-owner.md`    | Auxiliary list by owner                                       | No       |
-| `generated/pjr-derived-items.md`     | List of original items and the items derived from them        | No       |
-| `generated/pjr-epic-items.md`        | Direct child items of each epic and their statuses            | No       |
-| `generated/pjr-handoffs.md`          | Handoffs waiting to be received and handoffs already received | No       |
-| `generated/pjr-dependent-items.md`   | List for looking up subsequent items from a preceding item    | No       |
-| `generated/pjr-inbox.md`             | Open items that came from elsewhere and have not been triaged | No       |
-| `controls/generated/pm-*.md`         | Management views by `item_type`                               | No       |
+| Generated file                       | Content                                                       |
+| ------------------------------------ | ------------------------------------------------------------- |
+| `generated/pjr-index.md`             | List of all tickets, including `depends_on`                   |
+| `generated/pjr-views-by-status.md`   | Auxiliary list by status                                      |
+| `generated/pjr-views-by-priority.md` | Auxiliary list by priority                                    |
+| `generated/pjr-views-by-owner.md`    | Auxiliary list by owner                                       |
+| `generated/pjr-derived-items.md`     | List of original items and the items derived from them        |
+| `generated/pjr-epic-items.md`        | Direct child items of each epic and their statuses            |
+| `generated/pjr-handoffs.md`          | Handoffs waiting to be received and handoffs already received |
+| `generated/pjr-dependent-items.md`   | List for looking up subsequent items from a preceding item    |
+| `generated/pjr-inbox.md`             | Open items that came from elsewhere and have not been triaged |
+| `controls/generated/pm-*.md`         | Management views by `item_type`                               |
 
 - Make the standard columns of the list ID, status, title, description, type, priority, owner, registered date, due date, completed date, conclusion, ticket, and `depends_on`.
 - Generate the title from the H1 of the ticket, the description from the body, and the other columns from the frontmatter. Derive the registered and completed dates according to `When to use timestamps and dates`.
-- Do not add details of your own or manual corrections to generated views. Correct the ticket, and run `register build` again.
 
 ### 4.3. Meaning and relationships of structured fields
 
@@ -252,12 +255,11 @@ When splitting off an impact analysis, do the following.
 
 | Prohibited content                                                                                                                                           | Reason                                                                                          |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
-| Directly editing the generated `pjr-index.md`, the auxiliary lists, or the derived views of all controls                                                     | They are generated from the tickets with `register build`                                       |
-| Introducing synchronization between the list and the tickets, writing back from the list to the tickets, or criteria for deciding whether to create a ticket | -                                                                                               |
+| Introducing synchronization between the list and the tickets, writing back from the list to the tickets, or criteria for deciding whether to create a ticket | Every item has a ticket, and the list is generated in one direction from the tickets            |
 | Managing structured fields redundantly in the body of the ticket or in another authoritative source                                                          | The current values in the ticket frontmatter are the only authoritative source                  |
 | Using values not defined in the schema for `item_type` / `item_status` / `priority` / `difficulty`                                                           | The schema is the authoritative source for value types and enums                                |
 | Saving in `registered_at` / `completed_at` a value with an offset other than UTC, a value without a time zone, or only a calendar day                        | Instants are recorded in UTC in RFC 3339 with second precision, and dates are derived from them |
-| Omitting `<topic>` from the document ID of a ticket, or using a local ID that differs from the file name                                                     | -                                                                                               |
-| Moving an item to a terminal status while a required section is left empty with only its heading                                                             | -                                                                                               |
-| Adding a status transition whose actor did not perform it, just to make the records look consistent                                                          | -                                                                                               |
+| Omitting `<topic>` from the document ID of a ticket, or using a local ID that differs from the file name                                                     | The document ID and the file name no longer match, and references cannot be traced              |
+| Moving an item to a terminal status while a required section is left empty with only its heading                                                             | The basis of the completion or conclusion can no longer be checked from the ticket              |
+| Adding a status transition whose actor did not perform it, just to make the records look consistent                                                          | The audit history disagrees with what actually happened                                         |
 | Adding, correcting, reordering, or deleting entries in `events/pjr-XXXX.yaml` by hand (use register commands also when the history must be corrected)        | It destroys audit events                                                                        |
