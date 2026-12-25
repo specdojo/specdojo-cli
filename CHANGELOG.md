@@ -15,19 +15,22 @@ SpecDojo の利用者に影響する変更を記録します。
 ### 変更
 
 - `cross-deliverable-check` の plan に、台帳・状態定義・規則の条件を 1 行ずつ下流の文書に照らす「条件の表」の手順を足しました。result の雛形にも「条件の表」の章が入り、後の章の番号が 1 つずつ繰り下がります。突き合わせは文書を書いた agent と別の agent に任せます。台帳が対象に入っていれば、条件を満たす漏れや誤りをその場で直せます。事実の台帳の recipe には、値ごとに書く・消す・触らない処理を数える手順を足しました（PJR-S6MJ）。
-- CLI のコマンドリファレンスの「安定度の区分」に、変更をどの版で出すかの分け方を書きました。experimental の不具合の直しと、名前・オプション・出力の変更はパッチでも出します（後者は変更履歴に書きます）。stable にかかわる変更と新しい機能は、マイナーで出します（PJR-XRD5）。
+- CLI のコマンドリファレンスの「安定度の区分」に、変更をどの版で出すかの分け方を書きました。stable の不具合の直しは、互換を壊さなければパッチ、壊すならマイナーで出します。experimental の不具合の直し・機能の追加と、名前・オプション・出力・設定や文書のキーの変更は、パッチでも出します（不具合の直しのほかは変更履歴に書きます）。それ以外の stable にかかわる変更と新しい機能は、マイナーで出します（PJR-XRD5・PJR-ZKHB）。
 - `specdojo doctor` は、必須の前提が足りない（`[NG]` がある）とき、最後の行で環境の準備ガイドの URL を設定の言語に合わせて案内します。判定と終了コードは変わりません（PJR-PYAG）。
 - `grade list`・`grade run` などで型（`--target kata`）をまとめて選ぶとき、非推奨（`status: deprecated`）の文書を対象から外すようにしました。外した件数は標準エラー出力に出ます。採点するときは `--path` か `--kata` で名指ししてください（PJR-0S6X）。
 - 成果物カタログのひな形の `full` に `tsd-index`・`ifx-cmd-_TERM_`・`dmd-_TERM_` を加え、非推奨の `atc-index` を外しました。C4 図・データ移行設計・非機能要件などの依存と完了条件を、それぞれの rulebook に合わせました。作成済みのカタログは変わりません（PJR-WDH0）。
 - 事実の台帳・成果物カタログ・登録簿・ステークホルダー登録簿・運用メモの型の説明を足しました。事実の台帳では、作る文書の組み合わせや業務の流れが変わる足りない事実を、仮置きにせず答えを待つと決めました（PJR-WDH0）。
 - 型と完成例で、課題・決定などの記録先を、非推奨の個別のログや決定記録からプロジェクト登録簿の項目（`issue`・`decision`・`change-request`・`risk`）にそろえました（PJR-H46Y・PJR-Y1WB）。
-- 完成例の間の食い違いを直しました。切替・移行・運用の手順と時刻、非機能要件の測り方、補充の判断に使う数量、状態遷移と受入条件、きぬやの会計の橋渡しが主な対象です（PJR-FX4B・PJR-H46Y・PJR-7D61・PJR-W03W・PJR-KHVR）。
+- 完成例の間の食い違いを直しました。切替・移行・運用の手順と時刻、非機能要件の測り方、補充の判断に使う数量、状態遷移と受入条件、きぬやの会計の橋渡しが主な対象です（PJR-FX4B・PJR-H46Y・PJR-7D61・PJR-W03W・PJR-KHVR・PJR-028X）。
+- きぬや会計の事実の台帳の完成例で、登録済みの仕訳の直し方と締めの結果の取り出し方を、店主の答えが出た事実にしました（PJR-ZKHB）。
 - ガイドとコマンドリファレンスの説明を今の実装に合わせました。`exec run --register` と `exec validate` の長い説明は箇条書きと表に分け、`exec release`・`exec unblock`・`exec resume` だけのオプションは各コマンドの節へ移しました（PJR-G546・PJR-NK0H）。
 - リファレンス作成標準と本文構成の schema の対象に、分割版のリファレンス（`*-reference-<区分>.md`）を加えました。schema の版の標準には、YAML の modeline で公開 URL を使う場合の扱いを加えました（PJR-G546）。
 - ダッシュボードの「Grade」の集計（verdict 別の件数・要再確認・点の低い 5 件・全体の表）から、非推奨（`status: deprecated`）の型の結果を外し、外した件数だけを出すようにしました。成果物として採点した型も外します。保存済みの採点の結果は変わりません（PJR-R5G2）。
 - 配布する claude・opencode の agent の設定で、`docs/ja/projects/` に固定していた結果のファイルの範囲を `docs/*/projects/` に広げ、`docs/en/projects/` などに置いた project でも効くようにしました（PJR-XCFD）。
 - 登録簿・運用・信頼性の rulebook と完成例 10 件の、分冊や方針の文書と合わない指標・手順・導線を直しました。`pjr-rulebook` の推奨 Frontmatter には `sources`・`autopilot`・`commit_type`・`commit_scope` を加えました（PJR-4098）。
 - ガイドとコマンドリファレンスの、案内どおりに操作すると失敗する説明を直しました。登録簿の項目の再開のコマンド、agent の名簿と routine の Job の例、agent の設定を作る手順、commit と統合を行う実行場所の条件が主な対象です（PJR-J99H・PJR-HAZP）。
+- 採点の大きさの指標で、template の無い型（非機能要件など）も、rulebook の「本文要件」の表が必須とする章（「測定・検証方法」など）を、運用・検証の章に数えないようにしました（PJR-GGN8）。
+- exec 設定ガイドの `bypassPermissions` の説明を直しました。起動を拒否するには、利用者が `.claude/settings.json` に `disableBypassPermissionsMode` を書く必要があります（PJR-028X）。
 
 ### 不具合修正
 
@@ -39,6 +42,7 @@ SpecDojo の利用者に影響する変更を記録します。
 - 記帳の push が先を越された後の取り直しに失敗すると、手元に commit が残っているのに「何も残っていない」と案内することがあったのを直しました（PJR-9S0T）。
 - `trace touched` が、`lib/` や `./lib` のように書いたプロジェクトリポジトリの根拠について、配下の変更を警告しなかったのを直しました（PJR-FB0G）。
 - `specdojo init` が tmux 込みの Dev Container の構成で、ホストには要らない tmux まで確かめる `npx specdojo doctor --devcontainer --tmux` を案内していたのを、`npx specdojo doctor --devcontainer` に直しました（PJR-PYAG）。
+- `exec run --register <ID> --worktree --resume --resume-from executor` が、統合の段で止まり、どのリポジトリも統合していない run を断っていたのを直しました。worktree の成果を保ったまま executor からやり直せます。統合済みの run と、worktree が merge の途中の run は、次の操作を示して断ります（PJR-TJ56）。
 
 ## [0.20.0] - 2026-12-24
 
