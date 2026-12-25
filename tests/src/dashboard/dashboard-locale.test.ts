@@ -1,6 +1,7 @@
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { dump, load } from "js-yaml";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   buildDashboard,
@@ -8,6 +9,7 @@ import {
   resolveDashboardPaths,
 } from "../../../src/dashboard/dashboard.js";
 import { renderTraceStaleLines } from "../../../src/dashboard/trace-stale.js";
+import { gradeContentHash } from "../../../src/shared/grade-result.js";
 import type { OutputLocale } from "../../../src/shared/output-locale.js";
 import type { TraceStaleReport } from "../../../src/trace/stale.js";
 import {
@@ -151,6 +153,104 @@ describe("dashboard sources that are outdated or cannot be read", () => {
 
     expect(markdown).toContain("`cart.yaml`");
     expect(markdown).not.toContain("- ありません");
+  });
+
+  // 採点の結果を 1 件書く。`content` を省くと、文書がこの作業ツリーにない結果になる。
+  const writeGrade = (options: {
+    name: string;
+    path: string;
+    target: "kata" | "deliverable";
+    content?: string;
+  }): string => {
+    if (options.content !== undefined) {
+      mkdirSync(dirname(join(root, options.path)), { recursive: true });
+      writeFileSync(join(root, options.path), options.content, "utf8");
+    }
+    const cart = readFileSync(join(resultsPath(), "cart.yaml"), "utf8");
+    const file = join(resultsPath(), `${options.name}.yaml`);
+    const result = {
+      ...(load(cart) as Record<string, unknown>),
+      document: `specdojo:${options.name}`,
+      path: options.path,
+      target: options.target,
+      verdict: "needs-work",
+      score: 10,
+      content_hash: gradeContentHash(options.content ?? ""),
+      recheck: [{ viewpoint: "vp-test", level: 2, findings: [] }],
+    };
+    writeFileSync(file, dump(result), "utf8");
+    return file;
+  };
+  const markdownKata = (name: string, status: string): string =>
+    `---\nspecdojo:\n  id: specdojo:${name}\n  type: sample\n  status: ${status}\n---\n\n# ${name}\n`;
+  const SAMPLES = "docs/ja/specdojo/samples";
+
+  it.each([
+    ["ja", "集計から外した非推奨の型（`status: deprecated`）: 2 件"],
+    ["en", "Deprecated kata left out of the summary (`status: deprecated`): 2"],
+  ] as const)("leaves deprecated kata out of the grade summary (%s)", (output_locale, expected) => {
+    writeDashboardFixture(root, { config: { output_locale } });
+    const file = writeGrade({
+      name: "old-sample",
+      path: `${SAMPLES}/old-sample.md`,
+      target: "kata",
+      content: markdownKata("old-sample", "deprecated"),
+    });
+    writeGrade({
+      name: "old-yaml-sample",
+      path: `${SAMPLES}/old-yaml-sample.yaml`,
+      target: "kata",
+      content: "id: specdojo:old-yaml-sample\ntype: sample\nstatus: deprecated\nrulebook: none\n",
+    });
+    writeGrade({
+      name: "live-sample",
+      path: `${SAMPLES}/live-sample.md`,
+      target: "kata",
+      content: markdownKata("live-sample", "draft"),
+    });
+    const saved = readFileSync(file, "utf8");
+
+    const markdown = buildSection(6);
+
+    expect(markdown).toContain("`needs-work=1, pass=1`");
+    expect(markdown.split("\n")).toContain(`- ${expected}`);
+    expect(markdown).not.toContain("specdojo:old-");
+    // 要再確認・点の低い 5 件・全体の表
+    expect(markdown.split("| `specdojo:live-sample` |")).toHaveLength(4);
+    expect(readFileSync(file, "utf8")).toBe(saved);
+  });
+
+  it("keeps deprecated deliverables and kata whose document is not found", () => {
+    writeDashboardFixture(root);
+    writeGrade({
+      name: "old-deliverable",
+      path: "docs/old-deliverable.md",
+      target: "deliverable",
+      content: markdownKata("old-deliverable", "deprecated"),
+    });
+    writeGrade({ name: "gone-sample", path: `${SAMPLES}/gone-sample.md`, target: "kata" });
+
+    const markdown = buildSection(6);
+
+    expect(markdown).toContain("`needs-work=2, pass=1`");
+    expect(markdown).not.toContain("非推奨");
+  });
+
+  it("shows only the count when every result is a deprecated kata", () => {
+    writeDashboardFixture(root);
+    writeGrade({
+      name: "old-sample",
+      path: `${SAMPLES}/old-sample.md`,
+      target: "kata",
+      content: markdownKata("old-sample", "deprecated"),
+    });
+    rmSync(join(resultsPath(), "cart.yaml"));
+
+    const markdown = buildSection(6);
+
+    expect(markdown).toContain("非推奨の型（`status: deprecated`）: 1 件");
+    expect(markdown).not.toContain("- ありません");
+    expect(markdown).not.toContain("specdojo:old-sample");
   });
 
   it.each([

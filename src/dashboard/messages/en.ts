@@ -99,6 +99,7 @@ export const en = {
   "grade.verdictCounts": "Count by verdict",
   "grade.changed": "Changed after the grade (not in the count by verdict): {count}",
   "grade.changedMark": " (content changed)",
+  "grade.deprecated": "Deprecated kata left out of the summary (`status: deprecated`): {count}",
   "grade.unreadable": "Grade results that cannot be read: {count}",
   "grade.lowestScores": "Lowest 5 scores",
   "grade.all": { one: "All results ({count} item)", other: "All results ({count} items)" },
