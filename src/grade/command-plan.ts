@@ -121,7 +121,12 @@ export function registerGradePlanCommands(grade: Command): void {
         // 比較リファレンスは既定で付けない。効果が未実証であり、付けると executor の
         // 読み込み対象が増えるためである。利用する場合は明示的に指定する。
         const referenceExampleCandidates = options.randomReference
-          ? discoverGradeTargets({ target, project: options.project, changedOnly: false })
+          ? discoverGradeTargets({
+              target,
+              project: options.project,
+              changedOnly: false,
+              quietDeprecated: true,
+            })
           : [];
         const outputDirectory =
           options.out ??

@@ -74,6 +74,8 @@ type DiscoverGradeTargetsOptions = {
   /** Kata names or prefixes; with kind, selects only that kind of document. */
   kata?: string[];
   kind?: string;
+  /** Set for a second selection in one command, so the deprecated kata are reported once. */
+  quietDeprecated?: boolean;
 } & GradeTargetFilters;
 
 export function discoverGradeTargets(
@@ -177,10 +179,18 @@ function selectGradeTargets(
     .sort();
   if (unique.length === 0 && !opts.paths?.length && !hasKata)
     throw noTargetsError(opts.target, kataBases);
+  // 非推奨の型は手本に使わず直さないため、名指しされない限り選ばない。
+  const active =
+    opts.target === "kata" && !opts.paths?.length && !hasKata
+      ? unique.filter((path) => !isDeprecatedDocument(path, rootDir))
+      : unique;
+  const deprecatedCount = unique.length - active.length;
+  if (deprecatedCount > 0 && !opts.quietDeprecated)
+    console.warn(t("discovery.deprecatedCount", { count: deprecatedCount }));
   const typed =
     docTypes.size === 0
-      ? unique
-      : unique.filter((path) => {
+      ? active
+      : active.filter((path) => {
           const metadata = gradeDocumentMetadata(path, rootDir);
           return docTypes.has(documentType(metadata)) && !isDeprecated(metadata);
         });
@@ -398,6 +408,15 @@ function gradeDocumentMetadata(path: string, rootDir: string): Record<string, un
 
 function isDeprecated(metadata: unknown): boolean {
   return isRecord(metadata) && metadata.status === "deprecated";
+}
+
+/** A document whose metadata cannot be read stays selected, so the later steps report it. */
+function isDeprecatedDocument(path: string, rootDir: string): boolean {
+  try {
+    return isDeprecated(gradeDocumentMetadata(path, rootDir));
+  } catch {
+    return false;
+  }
 }
 
 function currentGradeRubricId(viewpoints: ReviewViewpointsDoc | undefined): string {

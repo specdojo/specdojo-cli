@@ -63,6 +63,8 @@ CLI Command Reference: Grade
 
 `--target` は `kata` または `deliverable` です。`--path` は繰り返し指定でき、明示した文書だけを対象にします。ただし、パス要素に `generated` を含む生成文書と `trash` を含む退避済み文書は自動探索から除外し、`--path` で明示した場合も入力エラーとして拒否します。`--changed-only` は grade result サイドカーの `content_hash` と現在の成果物ファイル全体の SHA-256 を比較します。`grade apply` はサイドカーだけを更新するため、評価結果の書き込み自体で成果物が変更扱いになることはありません。
 
+`--target kata` では、`status: deprecated` の文書（YAML の型を含む）を、`--path` か `--kata` で名指ししない限り選びません。非推奨の型は手本に使わず、直さないためです。`--kind` や `--changed-only`・`--verdict` などの絞り込みだけの指定は、名指しに当たりません。外した文書があれば、絞り込みの前の件数と名指しの方法を標準エラーに 1 行で出します。非推奨の文書を外して 0 件になる場合は成功です。
+
 `--changed-only` は、対象文書の本文が変わった文書に加えて、突き合わせ先が変わった文書も選びます。突き合わせ先は、対象文書に適用される継続評価の観点が `comparison_sources` で宣言したものです。`grade apply` は評価時点の突き合わせ先の SHA-256 をサイドカーの `source_hashes` へ記録し、`--changed-only` は記録と現在の値が 1 つでも異なる文書を選びます。宣言できる突き合わせ先と、`source_hashes` のキーは次のとおりです。
 
 | `comparison_sources` の値 | `source_hashes` のキー   | hash の対象                                           |
