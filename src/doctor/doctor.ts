@@ -22,6 +22,7 @@ import {
   agentCliInstallHint,
   isAgentCliProvider,
 } from "../shared/agent-cli.js";
+import { docsSiteUrl } from "../shared/docs-site.js";
 import { gitBashProblem, resolveGitBash, type GitBashOptions } from "../shared/git-bash.js";
 import { gitVersionBelow, PRODUCT_INTEGRATION_MIN_GIT } from "../shared/git-version.js";
 import { DEFAULT_SCAFFOLD_LOCALE, sharedTranslator } from "../shared/messages/index.js";
@@ -522,7 +523,11 @@ export async function nodePtyDoctorCheck(
 
 const MARK: Record<CheckStatus, string> = { ok: "ok", missing: "NG", warn: "!!", info: "--" };
 
-export function formatDoctorReport(checks: DoctorCheck[]): string {
+/** 検査の結果を画面の文にする。必須の不足があるときだけ、最後の行で環境の準備ガイドを案内する。 */
+export function formatDoctorReport(
+  checks: DoctorCheck[],
+  locale: OutputLocale = DEFAULT_SCAFFOLD_LOCALE,
+): string {
   const width = Math.max(...checks.map((check) => check.name.length));
   const lines = checks.map((check) => {
     const head = `[${MARK[check.status]}] ${check.name.padEnd(width)}  ${check.detail}`;
@@ -534,6 +539,10 @@ export function formatDoctorReport(checks: DoctorCheck[]): string {
       ? "All required prerequisites are in place."
       : `${missing} required prerequisite(s) are missing.`,
   );
+  if (missing > 0) {
+    const url = docsSiteUrl("guides/environment-setup-guide", locale);
+    lines.push(sharedTranslator(locale)("doctor.setupGuide", { url }));
+  }
   return `${lines.join("\n")}\n`;
 }
 
@@ -549,6 +558,6 @@ export async function runDoctorCommand(options: DoctorOptions): Promise<void> {
     ...(await collectDistributedFilesChecks()),
     ...collectInboxChecks(),
   ];
-  process.stdout.write(formatDoctorReport(checks));
+  process.stdout.write(formatDoctorReport(checks, context.locale));
   if (checks.some((check) => check.status === "missing")) process.exitCode = 1;
 }

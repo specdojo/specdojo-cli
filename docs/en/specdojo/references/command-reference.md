@@ -7,7 +7,7 @@ specdojo:
     - command-reference-guide
   translated_from:
     locale: ja
-    source_hash: e5891953743b64b06f21b9bc1c2df1081cf9ffcc1130ad6d98cd966bc132260d
+    source_hash: 4577dfa2095a75c95216cb1d560edc5e2e141c1862d6071a2bbb2442a756cba3
     date: "2026-12-25"
 ---
 
@@ -153,7 +153,7 @@ The use, execution examples, and main options of each command are written in one
 | Deliverables and planning             | `catalog`, `deliverable`, `schedule`, `timeline`, `index`, `watch`, `build`, `dashboard`, `yaml-pages`, `trace`, `test-docs` | [[specdojo:command-reference-deliverables\|CLI Command Reference (Deliverables and Planning)]]                                                    |
 | register                              | `register`                                                                                                                   | [[specdojo:command-reference-register\|CLI Command Reference (register)]]                                                                         |
 | Run                                   | `exec plan`, `exec run`, `exec queue`, `job`, `routine`                                                                      | [[specdojo:command-reference-exec#_1-run\|CLI Command Reference (exec): Run]]                                                                     |
-| Stop, watch, and resume               | `exec stop`, `exec watch`, `exec resume`, `exec release`, `exec handoff`                                                     | [[specdojo:command-reference-exec#_2-stop-watch-and-resume\|CLI Command Reference (exec): Stop, watch, and resume]]                               |
+| Stop, watch, and resume               | `exec stop`, `exec watch`, `exec resume`, `exec release`, `exec handoff`, `exec unblock`                                     | [[specdojo:command-reference-exec#_2-stop-watch-and-resume\|CLI Command Reference (exec): Stop, watch, and resume]]                               |
 | Check                                 | `exec validate`, `exec trial`, `exec smoke`                                                                                  | [[specdojo:command-reference-exec#_3-check\|CLI Command Reference (exec): Check]]                                                                 |
 | Maintenance of records and workspaces | `exec worktree`, `exec archive`, `exec shorten-run-dirs`, `exec move-events`                                                 | [[specdojo:command-reference-exec#_4-maintenance-of-records-and-workspaces\|CLI Command Reference (exec): Maintenance of records and workspaces]] |
 | Deprecated and internal               | `exec scaffold`, `agent`                                                                                                     | [[specdojo:command-reference-exec#_5-deprecated-and-internal\|CLI Command Reference (exec): Deprecated and internal]]                             |
