@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 25598ef8b71a704a807eb5139065ca56de0e800c1d663bb5643173a3bb56d899
+    source_hash: 4e702adf4bde686391c9c598caf5df528a0cc0de7b053519e49151bd533b59d9
     date: "2026-12-25"
 ---
 
@@ -574,6 +574,11 @@ npx specdojo register add \
   --by specdojo-orchestrator \
   --commit
 
+# After writing the options, the decision, and the reason in the item, commit it first
+# (if the item has uncommitted changes, the next register close --commit stops without recording)
+git add docs/ja/projects/prj-0001/controls/project-register/pjr-cf03-contact-form-strategy.md
+git commit -m "docs: record contact form decision"
+
 # Close after editing the item (transition to decided)
 npx specdojo register close \
   --project prj-0001 \
@@ -610,7 +615,7 @@ To protect your local working tree, SpecDojo runs tasks **in isolation** using G
 ### Prerequisites
 
 - The FAQ todo filed in 3.1 (`PJR-FA01`) has done criteria in its item.
-- `.specdojo/exec-defaults.yaml` has agent routing, and the required agent CLIs and providers are available. Check the settings created during initialization before running.
+- The agent member list (`.specdojo/agent-members.yaml`) and the agent routing (`.specdojo/exec-defaults.yaml`) exist, and the required agent CLIs and providers are available. The interactive `init` does not create these two files. If they are missing, create them with `npx specdojo init --exec --provider claude --project prj-0001` (replace the provider with the one you use), check their contents, and commit the files it created. An isolated run creates its working tree from committed content, so provider settings that are not committed do not reach the agent.
 - The `develop` branch of the product repository `../landing-page` is ready for work.
 
 ### Conversation
@@ -772,7 +777,7 @@ Replace `PJR-AB12` with the ID of the epic you filed.
 #### Prerequisites
 
 - The epic is filed.
-- If you run it with an agent, the run settings such as `.specdojo/exec-defaults.yaml` are ready.
+- If you run it with an agent, the agent member list and `.specdojo/exec-defaults.yaml` exist. If they are missing, create them with the `init --exec` shown in the prerequisites of "Advanced: running one task in a worktree", and commit them.
 
 #### Conversation
 
@@ -911,7 +916,7 @@ npx specdojo exec refresh --project prj-0001
 #### Prerequisites
 
 - After `exec refresh`, there are actual Ready tasks. Check the task IDs and where their deliverables go in the generated output.
-- The agent member list (`.specdojo/agent-members.yaml`) has executor and reporter agents. Without them, `exec run --auto` stops with "No agents found" and does not run. The list is created with agents for the chosen provider when you set up everything at once, as in `init --yes --exec --provider claude`. `init --yes` alone does not create it.
+- The agent member list (`.specdojo/agent-members.yaml`) has executor and reporter agents. Without them, `exec run --auto` stops with "No agents found" and does not run. The list is created with agents for the chosen provider when you add `--exec` to `init`. The interactive `init` and `init --yes` alone do not create it. If it is missing, create it with the `init --exec` shown in the prerequisites of "Advanced: running one task in a worktree", and commit it.
 - If you run `init` again later, existing files (such as `.specdojo/specdojo.config.json`) are not rewritten and are reported as "Skipped (already exists)". Only missing lines and start scripts are added to `.gitignore`, `.gitattributes`, and `package.json`. Scaffolds are created for the project and locations already in the settings; if you pass a project that is not in the settings to `--project`, `init` stops without writing anything. Check which files would be written with `npx specdojo init --yes --exec --provider claude --dry-run` first. Check the options with `npx specdojo init --help`.
 
 #### Conversation

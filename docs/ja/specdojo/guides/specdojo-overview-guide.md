@@ -211,7 +211,7 @@ flowchart TB
 登録簿の項目を回す流れは次のとおりです。
 
 1. 気づき・問題・確認事項・判断事項・決まった作業を、`todo` / `issue` / `question` / `decision` などの項目として起票し、個票に完了条件を書きます。
-2. agent に任せる項目は `exec run --register` で 1 件ずつ実行します。executor が成果物を変え、reporter が result を書き、項目は review に進みます。
+2. agent に任せる項目は `exec run --register` で 1 件ずつ実行します。executor が成果物を変え、reporter が result を書き、項目は review に進みます。worktree で実行すると、runner が変更を commit して統合します。`in-place` で実行すると、変更は未 commit のまま作業ツリーに残ります（`--register-commit` を付けた場合は commit します）。実行場所は `run.register_execution` か `--worktree` / `--in-place` で選び、どちらも指定しなければ `in-place` です（`init --exec` が作る設定は `worktree`）。
 3. 人が結果を確かめて `register close` します。足りなければ reopen や change-request で直し、見つかった改善点は次の項目にします。成果物から型そのものを見直す場合は、maintenance 系の `approach` で型を直します。
 
 schedule で一気に作る流れは次のとおりです。
@@ -236,13 +236,13 @@ schedule で一気に作る流れは次のとおりです。
 
 `SpecDojoとは` で挙げた3つの要素のうち、成果物と型で「何を・どう作るか」を定めた後、それを計画・実行・追跡・機械検証して最後まで通すのが **技（Waza）** です。技は、横軸を PDCA、縦軸を回し方（register / schedule / routine + Job）とする次のマトリクスで整理できます。
 
-| 回し方                               | P（記す・計画する）                                                                       | D（形にする）                                                                    | C（評価する）                                            | A（確定して次へ）                                                                          |
-| ------------------------------------ | ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| register（親: 起点・承認・完了）     | 起票し、完了条件を書く。track ごとに epic を起票し子 todo でカタログ・strategy を計画する | `exec run --register` で executor が実行する                                     | reporter が result を書いて review へ進め、人が確かめる  | runner が commit・統合する。close するか、reopen・change-request で直す（epic は人が判断） |
-| schedule（子: 途中の進捗・依存実行） | 成果物カタログから Schedule へ展開する                                                    | `exec run --auto`（`--track` で絞る）/ `--task` で実行する                       | grade（評定）と review                                   | 統合して `ready` へ確定する。直して次の反復へ                                              |
-| routine + Job                        | Job に「何を・誰が確かめるか（`task.review`）」を、routine に「いつ」を書く               | `routine run --due` が job run を作り、worktree で実行して runner が commit する | Job で指名した review agent が review し、verdict を出す | verdict に従って統合し、成功したときだけ checkpoint を進める                               |
+| 回し方                               | P（記す・計画する）                                                                       | D（形にする）                                                                    | C（評価する）                                            | A（確定して次へ）                                                                                              |
+| ------------------------------------ | ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| register（親: 起点・承認・完了）     | 起票し、完了条件を書く。track ごとに epic を起票し子 todo でカタログ・strategy を計画する | `exec run --register` で executor が実行する                                     | reporter が result を書いて review へ進め、人が確かめる  | worktree の実行では runner が commit・統合する。close するか、reopen・change-request で直す（epic は人が判断） |
+| schedule（子: 途中の進捗・依存実行） | 成果物カタログから Schedule へ展開する                                                    | `exec run --auto`（`--track` で絞る）/ `--task` で実行する                       | grade（評定）と review                                   | 統合して `ready` へ確定する。直して次の反復へ                                                                  |
+| routine + Job                        | Job に「何を・誰が確かめるか（`task.review`）」を、routine に「いつ」を書く               | `routine run --due` が job run を作り、worktree で実行して runner が commit する | Job で指名した review agent が review し、verdict を出す | verdict に従って統合し、成功したときだけ checkpoint を進める                                                   |
 
-A 列はいずれも、runner が結果を commit・統合し、次の周回の起点にする点でそろっています（成果物を `ready` へ確定するのは人です）。C 列は、誰が確かめるかの違いとして読めます。どの行でも、タスクの流（`approach`）が型をどこまで基準にするかを決めます。
+A 列はいずれも、worktree で実行したときに runner が結果を commit・統合し、次の周回の起点にする点でそろっています（成果物を `ready` へ確定するのは人です）。worktree を使わない実行（`in-place` の register 実行や、`--worktree` を付けない `exec run --task`）の変更は作業ツリーに残るため、人が確かめて commit します。C 列は、誰が確かめるかの違いとして読めます。どの行でも、タスクの流（`approach`）が型をどこまで基準にするかを決めます。
 
 register が業務の起点・着手承認・完了判断を持ち、途中の進み具合は schedule のタスクの実行記録で追います。両者は親子の階層関係として連携し、成果物カタログの成果物をトラック・実行フェーズ（またはパス）・タスクへ展開し、plan の生成、実行、result の記録という流れで作業状態と結果を記録します。
 

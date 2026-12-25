@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: dc2ff9d831276a4c8fcf0971a4470a73c40e2730f8529afb19d8d17e278502a2
+    source_hash: 246dc16cf643150c7d53f72f1391c58c6aa9555b6421a478edbafcd0298e3007
     date: "2026-12-25"
 ---
 
@@ -98,9 +98,12 @@ The order of resolution is `--executor-by` / `--reporter-by`, then `agent` of th
 
 ## 3. Defining agents
 
-For a member in `.specdojo/agent-members.yaml`, define `type: agent` and `provider`, `capabilities`, `proficiency`, and `priority`. For an entity that represents a specific agent model, you can also define `model` and, when the provider supports it, `effort`. Normally, the startup command is not written in the member; it is resolved by expanding `providers.<provider>.command_template` in `.specdojo/exec-defaults.yaml` with the member attributes (`{nickname}`, `{model}`, `{mode}`, `{proficiency}`, and the variables of `command_params`). Use `command` of a member only as an override for special setups that cannot be expressed with the template.
+For a member in `.specdojo/agent-members.yaml`, define `type: agent` and `provider`, `capabilities`, `proficiency`, and `priority`. For an entity that represents a specific agent model, also define `model`. Define the reasoning effort not in the member but as `effort` in `command_params` (`by_proficiency`, `by_nickname`) of `exec-defaults.yaml`. The schema also accepts `effort` in a member, but it is not used to expand the startup command. Normally, the startup command is not written in the member; it is resolved by expanding `providers.<provider>.command_template` in `.specdojo/exec-defaults.yaml` with the member attributes (`{nickname}`, `{model}`, `{mode}`, `{proficiency}`, and the variables of `command_params`). Use `command` of a member only as an override for special setups that cannot be expressed with the template.
+
+The following is an example of a whole registry. The top-level `version` is required. `mode` and `model` are needed when `command_template` of the provider uses them. This example can be started with the opencode `command_template` in “Local LLM setup (same provider for executor and reporter)” (which uses `{model}`, and `{agent}` chosen from `mode`).
 
 ```yaml
+version: 1
 members:
   - nickname: edit-agent
     display_name: Edit Agent
@@ -108,6 +111,8 @@ members:
     roles: []
     type: agent
     provider: opencode
+    model: ollama-local/gemma4:31b-mlx-work-64k
+    mode: edit
     capabilities: []
     proficiency: normal
     priority: 10
@@ -118,6 +123,8 @@ members:
     roles: []
     type: agent
     provider: opencode
+    model: ollama-local/gemma4:31b-mlx-work-64k
+    mode: edit
     capabilities: [web_search]
     proficiency: expert
     priority: 10
@@ -126,6 +133,7 @@ members:
 Give an entity that has a model a `nickname` made of the model family and the role, without the model version (e.g. `opus-executor`, `sol-review-executor`). Record the version in `model`. When using the same model family from a provider other than the default, put the provider name in front, as in `copilot-opus-executor`. Place names that point to an entity, such as conventional names, in the top-level `aliases`, and point to the entity or another alias with `alias_of`.
 
 ```yaml
+version: 1
 members:
   - nickname: sol-executor
     display_name: Sol Executor
@@ -134,7 +142,6 @@ members:
     type: agent
     provider: codex
     model: gpt-6.1-sol
-    effort: high
     mode: edit
     stage_role: executor
     capabilities: [web_search]
@@ -1048,7 +1055,7 @@ For **opencode**, `permission` in the frontmatter of the agent definitions (`.op
 
 Codex project-local rules apply to all roles, so the orchestrator in the same repository cannot be exempted on its own. Codex keeps the complete refusal of `gh` for all agents. Claude and OpenCode can have settings only for the orchestrator, so they permit only read operations for that role, and pipeline executors and reporters refuse all of `gh`.
 
-**copilot** (GitHub Copilot CLI) controls permissions with flags of the command. deny always takes priority over allow, and can override even `--allow-all-tools`. In `.specdojo/agent-members.yaml`, define the copilot members with `disabled: true`, and define the startup command in `providers.copilot.command_template`. Keep the following setup when enabling them too.
+**copilot** (GitHub Copilot CLI) controls permissions with flags of the command. deny always takes priority over allow, and can override even `--allow-all-tools`. Define the startup command in `providers.copilot.command_template`. When you create the copilot members with `init --exec --provider copilot`, they are written to `.specdojo/agent-members.yaml` enabled. The members in the snippet that `config scaffold --provider copilot` places (`.specdojo/copilot/agent-members-snippet.yaml`) have `disabled: true`; change it to `disabled: false` when you copy them into the registry to use them. To keep them from being started until you have finished checking them, write `disabled: true` in the members of the registry, whichever way you created them. Keep the following setup for enabled members.
 
 ```yaml
 providers:

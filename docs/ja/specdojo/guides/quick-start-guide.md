@@ -572,6 +572,11 @@ npx specdojo register add \
   --by specdojo-orchestrator \
   --commit
 
+# 選択肢・決定内容・採択理由を個票に書いたら、先に commit する
+# （個票に未 commit の変更があると、次の register close --commit は記帳せずに止まる）
+git add docs/ja/projects/prj-0001/controls/project-register/pjr-cf03-contact-form-strategy.md
+git commit -m "docs: record contact form decision"
+
 # 個票編集後のクローズ（decided への遷移）
 npx specdojo register close \
   --project prj-0001 \
@@ -608,7 +613,7 @@ register には上記のほか、以下の種別があります。目的に応�
 ### 前提
 
 - 3.1 で起票した FAQ 追加の todo（`PJR-FA01`）の個票に完了条件が書かれていること。
-- `.specdojo/exec-defaults.yaml` にagent ルーティングが設定され、必要な agent CLI / provider が利用可能であること。初期化で作られた設定を実行前に確認します。
+- agent の名簿（`.specdojo/agent-members.yaml`）と agent ルーティング（`.specdojo/exec-defaults.yaml`）があり、必要な agent CLI / provider が利用可能であること。対話式の `init` はこの 2 つを作りません。無ければ `npx specdojo init --exec --provider claude --project prj-0001` で作り（provider は使うものに替えます）、内容を確かめて、作られたファイルを commit します。隔離実行は commit 済みの内容から作業ツリーを作るため、commit しないと provider の設定が agent に届きません。
 - プロダクトリポジトリ `../landing-page` の `develop` ブランチが作業可能な状態であること。
 
 ### 具体的対話
@@ -770,7 +775,7 @@ npx specdojo build --only dashboard
 #### 前提
 
 - epic が起票されていること。
-- agent で実行する場合は `.specdojo/exec-defaults.yaml` などの実行設定が整っていること。
+- agent で実行する場合は、agent の名簿と `.specdojo/exec-defaults.yaml` があること。無ければ「発展: worktreeで1タスクを隔離実行する」の前提にある `init --exec` で作り、commit します。
 
 #### 具体的対話
 
@@ -909,7 +914,7 @@ npx specdojo exec refresh --project prj-0001
 #### 前提
 
 - `exec refresh` 後に実際の Ready タスクがあること。task ID と成果物の配置先は生成結果で確認します。
-- agent の名簿（`.specdojo/agent-members.yaml`）に executor と reporter の agent が居ること。居ないと `exec run --auto` は「No agents found」で実行に進みません。名簿は `init --yes --exec --provider claude` のように一括で設定したときに、選んだ provider の agent で作られます。`init --yes` だけでは作られません。
+- agent の名簿（`.specdojo/agent-members.yaml`）に executor と reporter の agent が居ること。居ないと `exec run --auto` は「No agents found」で実行に進みません。名簿は `init` に `--exec` を付けたときに、選んだ provider の agent で作られます。対話式の `init` や `init --yes` だけでは作られません。無ければ「発展: worktreeで1タスクを隔離実行する」の前提にある `init --exec` で作り、commit します。
 - `init` を後から流し直すと、既にあるファイル（`.specdojo/specdojo.config.json` など）は「変更していません（すでにあります）」と示して書き換えません。`.gitignore`・`.gitattributes` と `package.json` には、足りない行と起動スクリプトだけを足します。雛形は設定にすでにある project と配置で作り、設定に無い project を `--project` に渡すと何も書かずに止まります。先に `npx specdojo init --yes --exec --provider claude --dry-run` で書かれるファイルを確かめます。オプションは `npx specdojo init --help` で確かめます。
 
 #### 具体的対話

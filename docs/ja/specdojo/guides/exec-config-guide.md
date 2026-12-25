@@ -96,9 +96,12 @@ pipeline では `agent_pipeline.stages` を `executor`、`reporter` の順に定
 
 ## 3. エージェントの定義
 
-`.specdojo/agent-members.yaml` の member には `type: agent` と `provider`・`capabilities`・`proficiency`・`priority` を定義します。特定のモデルを表す実体には `model` と、provider が対応する場合は `effort` も定義できます。起動コマンドは通常 member には書かず、`.specdojo/exec-defaults.yaml` の `providers.<provider>.command_template` を member 属性（`{nickname}`・`{model}`・`{mode}`・`{proficiency}` と `command_params` の変数）で展開して解決します。member の `command` はテンプレートで表現できない特殊構成向けの上書きとしてのみ使います。
+`.specdojo/agent-members.yaml` の member には `type: agent` と `provider`・`capabilities`・`proficiency`・`priority` を定義します。特定のモデルを表す実体には `model` も定義します。reasoning effort は member ではなく、`exec-defaults.yaml` の `command_params`（`by_proficiency`・`by_nickname`）に `effort` として定義します。schema は member の `effort` も受け付けますが、起動コマンドの展開には使いません。起動コマンドは通常 member には書かず、`.specdojo/exec-defaults.yaml` の `providers.<provider>.command_template` を member 属性（`{nickname}`・`{model}`・`{mode}`・`{proficiency}` と `command_params` の変数）で展開して解決します。member の `command` はテンプレートで表現できない特殊構成向けの上書きとしてのみ使います。
+
+次は名簿の全体の例です。トップレベルの `version` は必須です。`mode` と `model` は、provider の `command_template` が使う場合に必要です。この例は、「ローカルLLM構成（executor / reporter とも同一 provider）」にある opencode の `command_template`（`{model}` と、`mode` から選ぶ `{agent}` を使う）で起動できます。
 
 ```yaml
+version: 1
 members:
   - nickname: edit-agent
     display_name: Edit Agent
@@ -106,6 +109,8 @@ members:
     roles: []
     type: agent
     provider: opencode
+    model: ollama-local/gemma4:31b-mlx-work-64k
+    mode: edit
     capabilities: []
     proficiency: normal
     priority: 10
@@ -116,6 +121,8 @@ members:
     roles: []
     type: agent
     provider: opencode
+    model: ollama-local/gemma4:31b-mlx-work-64k
+    mode: edit
     capabilities: [web_search]
     proficiency: expert
     priority: 10
@@ -124,6 +131,7 @@ members:
 モデルを持つ実体の `nickname` は、モデルの版を含めず、モデルの系統と役割で付けます（例: `opus-executor`・`sol-review-executor`）。版は `model` に記録します。同じモデル系統を既定でない provider から使う場合は、`copilot-opus-executor` のように provider 名を前に付けます。従来名など実体を指す名前はトップレベルの `aliases` に置き、`alias_of` で実体または別の alias を指します。
 
 ```yaml
+version: 1
 members:
   - nickname: sol-executor
     display_name: Sol Executor
@@ -132,7 +140,6 @@ members:
     type: agent
     provider: codex
     model: gpt-6.1-sol
-    effort: high
     mode: edit
     stage_role: executor
     capabilities: [web_search]
@@ -1046,7 +1053,7 @@ provider によらず、exec の実行構造そのものが次の境界を提供
 
 Codex の project-local rule は役割共通であり、同じリポジトリのオーケストレーターだけを例外にできません。Codex は全 agent の `gh` 全面拒否を維持します。Claude と OpenCode はオーケストレーター専用設定を持てるため読み取りだけを許可し、pipeline executor・reporter は全 `gh` を拒否します。
 
-**copilot**（GitHub Copilot CLI）は command のフラグで権限を制御します。deny は allow より常に優先され、`--allow-all-tools` すら上書きできます。`.specdojo/agent-members.yaml` には copilot member を `disabled: true` で定義し、起動コマンドは `providers.copilot.command_template` に定義します。有効化する際も次の構成を維持します。
+**copilot**（GitHub Copilot CLI）は command のフラグで権限を制御します。deny は allow より常に優先され、`--allow-all-tools` すら上書きできます。起動コマンドは `providers.copilot.command_template` に定義します。copilot の member は、`init --exec --provider copilot` で作ると有効な状態で `.specdojo/agent-members.yaml` に入ります。`config scaffold --provider copilot` が置くスニペット（`.specdojo/copilot/agent-members-snippet.yaml`）の member は `disabled: true` で、名簿へ写して使うときに `disabled: false` にします。確認が済むまで起動させない場合は、どちらの作り方でも名簿の member に `disabled: true` を書きます。有効な member では次の構成を維持します。
 
 ```yaml
 providers:
