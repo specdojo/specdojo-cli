@@ -13,6 +13,7 @@ import { runPostIntegration } from "../post-integration.js";
 import { reviewTaskBlockReason } from "../review-completion.js";
 import { limitEventMeta, type AgentLimitSignal } from "../limit.js";
 import {
+  clearRepoIntegrations,
   createPipelineState,
   loadPipelineResumeCheckpoint,
   pipelineStateLocation,
@@ -277,7 +278,10 @@ export async function runPreparedTask(
     pipelineState &&
     pipelineStatePath
   ) {
-    if (prepared.pipelineResumeStage === "executor") snapshotRunAttempt(pipelineStatePath);
+    if (prepared.pipelineResumeStage === "executor") {
+      snapshotRunAttempt(pipelineStatePath);
+      pipelineState = clearRepoIntegrations(pipelineState);
+    }
     const executorStartedAt = new Date().toISOString();
     pipelineState = updatePipelineStage(
       pipelineState,

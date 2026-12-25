@@ -342,6 +342,34 @@ export function productMergeState(product: ProductWorktree): ProductMergeState {
   return firstParent.includes(gitText(tip.stdout).trim()) ? "unchanged" : "merged";
 }
 
+/**
+ * Whether work of the exec branch ever entered the integration target, judged by Git alone. A run
+ * that stopped right after the merge keeps `pending` in its record, and the next resume then
+ * fast-forwards the exec branch to the target, which makes `productMergeState` see it as unchanged.
+ * The earlier tips in the reflog of the exec branch still show the merge.
+ */
+export function productWasIntegrated(product: ProductWorktree): boolean {
+  if (productMergeState(product) === "merged") return true;
+  if (product.integrationStrategy === "ff") return false;
+  const target = productIntegrationTarget(product);
+  const reflog = gitResult(product.repoRoot, [
+    "log",
+    "--walk-reflogs",
+    "--format=%H",
+    `refs/heads/${product.branch}`,
+    "--",
+  ]);
+  const chain = gitResult(product.repoRoot, ["rev-list", "--first-parent", target, "--"]);
+  if (reflog.status !== 0 || chain.status !== 0) return false;
+  const firstParent = new Set(gitText(chain.stdout).split("\n"));
+  const earlierTips = new Set(gitText(reflog.stdout).split("\n").filter(Boolean));
+  return [...earlierTips].some(
+    (tip) =>
+      !firstParent.has(tip) &&
+      gitResult(product.repoRoot, ["merge-base", "--is-ancestor", tip, target]).status === 0,
+  );
+}
+
 // ── 事前検査 ───────────────────────────────────────────────────────────────
 
 export type RepoIntegrationBlocker = { repo: string; message: string };

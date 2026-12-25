@@ -348,6 +348,30 @@ export function integratedRepoNames(state: PipelineState): Set<string> {
   );
 }
 
+/**
+ * Names of repositories recorded as merged into their integration target. Unlike
+ * `integratedRepoNames`, a repository without changes and a retained `branch-only` branch are left
+ * out: nothing of them is in an integration target, so the executor can still redo the work.
+ */
+export function mergedRepoNames(state: PipelineState): Set<string> {
+  return new Set(
+    Object.entries(state.stages.integrate?.repos ?? {})
+      .filter(([, entry]) => entry.status === "merged")
+      .map(([name]) => name),
+  );
+}
+
+/**
+ * Drop the per-repository integration records before the executor runs again. The new attempt can
+ * change a repository the previous one left unchanged, so the old records no longer hold.
+ */
+export function clearRepoIntegrations(state: PipelineState): PipelineState {
+  if (!state.stages.integrate?.repos) return state;
+  const integrate: PipelineIntegrateStageState = { ...state.stages.integrate };
+  delete integrate.repos;
+  return { ...state, stages: { ...state.stages, integrate } };
+}
+
 function resolveArtifactRef(worktreePath: string, ref: string): string | null {
   const root = resolve(worktreePath);
   const path = resolve(root, ref);

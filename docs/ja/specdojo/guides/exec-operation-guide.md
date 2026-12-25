@@ -396,7 +396,7 @@ executor / reporter pipeline では、run ごとの `<execution_path>/runs/<出�
 
 次の場合は、理由を表示して停止します。
 
-- 統合が成功済みの run、一部のリポジトリを統合済みの run、exec branch が merge 済みの run。
+- 統合が成功済みの run、一部のリポジトリを統合済みの run、exec branch が merge 済みの run。統合済みかどうかは、記録（`integrate.repos` の `merged`）と Git の状態の両方で確かめます。変更の無いプロダクト（`unchanged`）と、`branch-only` で保持しただけのプロダクトは、統合済みに数えません。
 - worktree が merge の途中の run（中止すると stage 済みの変更を失うため）。
 - executor が未成功の run（上の未完了として止めたものを除く）、pipeline 以外の run。
 - `--resume-from` に `executor` 以外の値を指定した場合。
@@ -717,7 +717,7 @@ executor のプロセス結果は、親 runner 検証を始める前に `executo
 取り込みは次の順に進みます。
 
 1. 登録簿の専用ブランチ（`sync`）を有効にした project では、先に専用ブランチを統合先へ取り込みます。統合の段の個票の公開も、最新の個票を基準に 3 方向で合わせます。
-2. 統合先を取り込みます。複数リポジトリの project では、宣言順に各プロダクトの統合先（`integration_branch`、未指定なら現在のブランチ）、最後にプロジェクトの統合先の順です。`pipeline-state.json` の `integrate.repos` で統合済み（`merged` / `unchanged`）のプロダクトは取り込まず、exec branch に merge commit を作りません。
+2. 統合先を取り込みます。複数リポジトリの project では、宣言順に各プロダクトの統合先（`integration_branch`、未指定なら現在のブランチ）、最後にプロジェクトの統合先の順です。`pipeline-state.json` の `integrate.repos` で統合済み（`merged` / `unchanged`）のプロダクトは取り込まず、exec branch に merge commit を作りません。ただし `--resume-from executor` では、executor が変更し得るため `unchanged` のプロダクトにも取り込みます。
 3. 取り込みの前に控えておいた、worktree の未コミットの変更を戻します。
    - executor の成果は、未追跡ファイルを含めて一時退避し、index を復元せず戻します。同じファイルでも hunk が競合しなければ、統合先と executor の変更を両方保持します。
    - 再開する run の実行の記録（run のディレクトリと plan・result）は、退避の対象から外し、そのまま戻します。
