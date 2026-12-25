@@ -2,7 +2,8 @@ import { rewriteSchemaModeline, schemaModelineRef } from "../shared/schema-model
 import { createInterface } from "node:readline/promises";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, relative, resolve } from "node:path";
+import { dirname, join, relative } from "node:path";
+import { isSamePlace } from "../shared/comparable-path.js";
 import { LOCAL_CONFIG_RELATIVE_PATH, readLocalUserNickname } from "../shared/local-config.js";
 import { setLocalUserNickname } from "../shared/local-user-config.js";
 import { warnDeprecated } from "../shared/deprecation.js";
@@ -1126,7 +1127,7 @@ export async function runInit(
   deps?: { prompter?: InitPrompter; completeBootstrap?: boolean },
 ): Promise<void> {
   const repoRoot = specdojoRootDir();
-  if (resolve(repoRoot) === resolve(tmpdir())) {
+  if (isSamePlace(repoRoot, tmpdir())) {
     throw new Error("Refusing to initialize specdojo directly under temporary directory root.");
   }
   const packageRoot = specdojoPackageRootDir();

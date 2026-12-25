@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join, posix, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { parseSpecdojoDocument } from "../docs/frontmatter-namespace.js";
+import { isSamePlace } from "../shared/comparable-path.js";
 import { literalPathspecs } from "../shared/git.js";
 import { specdojoRootDir } from "../shared/specdojo-config.js";
 import { isAgentProtectedConfigPath } from "./agent-protected-config.js";
@@ -302,6 +303,13 @@ async function confirmed(options: HandoffApplyOptions): Promise<boolean> {
   }
 }
 
+/** The handoff is applied to the integration checkout, never to the task worktree itself. */
+export function assertIntegrationCheckout(root: string, worktreePath: string): void {
+  if (isSamePlace(worktreePath, root)) {
+    throw new Error("Run handoff apply from the integration checkout, not the task worktree.");
+  }
+}
+
 export async function applyRegisterProtectionHandoff(
   options: HandoffApplyOptions,
 ): Promise<{ applied: boolean; commits: Array<{ repo: string; sha: string }> }> {
@@ -315,9 +323,7 @@ export async function applyRegisterProtectionHandoff(
   const worktreeTaskId = qualifyTaskId(registerPaths.projectId, itemId);
   const worktree = findExecWorktree(root, worktreeTaskId);
   if (!worktree) throw new Error(`No blocked exec worktree found for ${itemId}.`);
-  if (resolve(worktree.path) === resolve(root)) {
-    throw new Error("Run handoff apply from the integration checkout, not the task worktree.");
-  }
+  assertIntegrationCheckout(root, worktree.path);
 
   const resultPath = latestResultForTask(registerPaths.executionPath ?? "", itemId);
   const handoff = extractProtectedConfigHandoff(readFileSync(resultPath, "utf8"));

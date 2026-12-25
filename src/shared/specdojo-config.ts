@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import dotenv from "dotenv";
 import { isValidBranchName, validateBranchTemplate } from "./branch-template.js";
+import { expandShortPathNames } from "./comparable-path.js";
 import { hasRefspecSyntax, isReservedPreviewBranch } from "./preview-branch.js";
 import { parseRepoRef, REPO_NAME_PATTERN, type RepoQualifiedRef } from "./repo-ref.js";
 import { VALID_COMMIT_TYPES } from "./commit-types.js";
@@ -432,7 +433,8 @@ export function configRosterNicknames(rootDir: string, config: SpecDojoConfig): 
 
 export function specdojoRootDir(startDir: string = process.cwd()): string {
   const current = resolve(startDir);
-  const systemTmp = resolve(tmpdir());
+  // Windows の一時ディレクトリは短い名前（`RUNNER~1`）で届くことがあるため、同じ形に直して比べる。
+  const systemTmp = expandShortPathNames(resolve(tmpdir()));
 
   let dir = current;
   let firstGitDir: string | null = null;
@@ -440,7 +442,7 @@ export function specdojoRootDir(startDir: string = process.cwd()): string {
   while (true) {
     // 一時ディレクトリのルートそのもの（/tmp など）にある設定は、テストや検証の
     // 漏洩・干渉を防ぐため親として拾わない。また一時ディレクトリ内から systemTmp を越えて探索しない。
-    if (dir === systemTmp) {
+    if (expandShortPathNames(dir) === systemTmp) {
       break;
     }
 

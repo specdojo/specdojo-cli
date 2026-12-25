@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { cp, mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -380,6 +380,27 @@ describe("runUpdate", () => {
         third.candidates.find((item) => item.entry.destinationRelPath === "lefthook.yml")
           ?.reviewReason,
       ).toContain("shared hooks");
+    });
+
+    it("records devcontainer decisions that stay valid in a differently named clone", async () => {
+      const relPath = ".devcontainer/devcontainer.json";
+      await cp(
+        path.join(process.cwd(), "templates/devcontainer"),
+        path.join(repoRoot, "node_modules/specdojo/templates/devcontainer"),
+        { recursive: true },
+      );
+      await writeFiles(repoRoot, { [relPath]: '{ "name": "my own container" }\n' });
+      const listed = await runUpdate({ repoRoot, dryRun: true, interactive: false }, fakeDeps());
+      expect(listed.candidates.map((item) => item.entry.destinationRelPath)).toContain(relPath);
+      await runUpdate(
+        { repoRoot, dryRun: false, interactive: true },
+        fakeDeps(listed.candidates.flatMap(() => ["k", "own setup"])),
+      );
+
+      const clone = path.join(dir, "elsewhere/node");
+      await cp(repoRoot, clone, { recursive: true });
+      const packageRoot = path.join(clone, "node_modules/specdojo");
+      expect((await distributedFilesStatus(clone, packageRoot)).candidates).toEqual([]);
     });
 
     it("continues reviewing absent provider files after all local provider markers are gone", async () => {

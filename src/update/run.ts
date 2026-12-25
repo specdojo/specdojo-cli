@@ -231,7 +231,7 @@ async function reviewCandidatesInteractively(
         repoRoot,
         candidate.entry.destinationRelPath,
         candidate.currentContent,
-        candidate.nextContent,
+        candidate.stableContent ?? candidate.nextContent,
         version,
         reason,
       );

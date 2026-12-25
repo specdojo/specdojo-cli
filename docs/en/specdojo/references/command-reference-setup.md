@@ -7,8 +7,8 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: a6215bed945b86bc7ad29dd14897a0c801aaaf816119979e69c1721cca5bd526
-    date: "2026-12-25"
+    source_hash: 3beebcba8b7a54dca3702342abae3740619615920870a2996d1ae08dfbd83a2b
+    date: "2026-12-26"
 ---
 
 # CLI Command Reference (Setup and Settings)
@@ -379,7 +379,7 @@ In the dialogue of `npx specdojo update --files-only`, select `k` and enter the 
 
 The decision is saved in the optional top-level `retained` of `version: 1`, as `local_sha256` (`null` when the file does not exist), `source_sha256`, `specdojo_version`, and `reason` for each path. It is recorded separately from `files`, written at distribution, so a manual correction that was kept is not treated as an unmodified copy.
 
-While the original and the local file are as they were at the time of the record, `doctor` and `update --files-only` do not count the file as a difference or as a candidate not yet added. When the original or the local file changes (including deletion and addition), they show the recorded reason and guide you to revisit it with `npx specdojo update --files-only`. When only the version number changed and the original is the same, nothing is reported. When revisiting, either apply the original with `y` and cancel the decision, or record the reason and hash again with `k`. `--dry-run` and the non-interactive list do not record a decision.
+While the original and the local file are as they were at the time of the record, `doctor` and `update --files-only` do not count the file as a difference or as a candidate not yet added. When the original or the local file changes (including deletion and addition), they show the recorded reason and guide you to revisit it with `npx specdojo update --files-only`. When only the version number changed and the original is the same, nothing is reported. The names of the working folder and its parent, which appear in the generated files of `.devcontainer/`, are not included in `source_sha256`, so the decision stays valid in a clone or worktree with a different name or location (a record made by a version before this calculation is valid in a folder with the same names as when it was recorded). When revisiting, either apply the original with `y` and cancel the decision, or record the reason and hash again with `k`. `--dry-run` and the non-interactive list do not record a decision.
 
 Previous records of `version: 1` can also be read. An old CLI version ignores the added `retained` and reads the record as before, but it does not suppress the differences, and the decision may be lost when it rewrites the record. Use a version that supports `retained` for operations that save a decision.
 

@@ -1,3 +1,4 @@
+import { isSamePlace } from "../shared/comparable-path.js";
 import { gitResultAsync, literalPathspecs } from "../shared/git.js";
 import { copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { withPlanConventionsFiles } from "../shared/plan-conventions.js";
@@ -57,7 +58,7 @@ export function removeWorktree(params: {
   dryRun?: boolean;
 }): void {
   const { context, worktree, taskId } = params;
-  if (resolve(context.repoRoot) === resolve(worktree.path)) {
+  if (isSamePlace(context.repoRoot, worktree.path)) {
     throw new Error("Run remove from the merge-target worktree, not the task worktree.");
   }
   const dirty = commitTargetPaths(context, worktree, taskId);
@@ -219,7 +220,7 @@ export function discardStaleExecWorktree(params: {
   const products = params.products ?? [];
   const branch = `exec/${worktreeNameFromTaskId(worktreeTaskId)}`;
   const existing = findExecWorktree(context.repoRoot, worktreeTaskId);
-  if (existing && resolve(context.repoRoot) === resolve(existing.path)) {
+  if (existing && isSamePlace(context.repoRoot, existing.path)) {
     throw new Error(`Refusing to discard the merge-target worktree as stale residue: ${branch}`);
   }
   const hasProjectBranch = execBranchExists(context.repoRoot, worktreeTaskId);

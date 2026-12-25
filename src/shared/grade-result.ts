@@ -1,7 +1,8 @@
 import { isYamlDocument, readYamlMetadata } from "./document-metadata.js";
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
+import { comparableRealPath } from "./comparable-path.js";
 import { load } from "./yaml.js";
 import { isFindingCause, type FindingCause } from "./finding-cause.js";
 import {
@@ -265,12 +266,12 @@ export function gradeResultPathForDocument(opts: {
   const content = readFileSync(absolute, "utf8");
   const { config } = loadConfig(rootDir);
   const project = config?.projects[selectConfigProjectId(config, opts.project)];
-  const documentRealPath = realpathSync(absolute);
+  const documentRealPath = comparableRealPath(absolute);
   // 宣言済み repo の実体で判定し、相対・絶対パスや worktree の配置によらず同じ場所を使う。
   const repo = (project?.repos ?? [])
     .map((entry) => {
       const root = resolveRepoRoot(rootDir, entry);
-      return { name: entry.name, root: existsSync(root) ? realpathSync(root) : root };
+      return { name: entry.name, root: existsSync(root) ? comparableRealPath(root) : root };
     })
     .sort((a, b) => b.root.length - a.root.length)
     .find(({ root }) => {

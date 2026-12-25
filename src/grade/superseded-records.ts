@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
-import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
+import { comparableRealPath } from "../shared/comparable-path.js";
 import { load } from "../shared/yaml.js";
 import { isRecord } from "./core.js";
 import { gradeDocumentId, gradeResultFileName } from "./result.js";
@@ -21,7 +22,7 @@ export function isRecordOfOtherDocument(
   // Unknown counts as another document: a record is removed only when its place was checked.
   if (recorded.isRepositoryMissing) return true;
   if (!existsSync(recorded.path)) return false;
-  if (realpathSync(recorded.path) === realpathSync(document.absolutePath)) return false;
+  if (comparableRealPath(recorded.path) === comparableRealPath(document.absolutePath)) return false;
   try {
     return gradeDocumentId(readFileSync(recorded.path, "utf8"), recorded.path) === document.id;
   } catch {
