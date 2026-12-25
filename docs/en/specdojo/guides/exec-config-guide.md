@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 246dc16cf643150c7d53f72f1391c58c6aa9555b6421a478edbafcd0298e3007
+    source_hash: 7067b0afb40b4af5059feab717d7dfdcbe0aeffe02150a69646cd939ee3e8bc9
     date: "2026-12-25"
 ---
 
@@ -897,7 +897,7 @@ For the five providers above, skills that the orchestrator reads according to th
 
 See `templates/<provider>/README.md` of each provider for the introduction steps and manual settings (such as adjusting `.codex/config.toml` and the connection URL, and creating local derived tags with a Modelfile).
 
-In `providers.claude.command_template` of `.specdojo/exec-defaults.yaml`, specify `--settings .specdojo/claude/settings.{mode}.json`. Do not use `--permission-mode bypassPermissions` (`disableBypassPermissionsMode: "disable"` in `.claude/settings.json` refuses the startup itself).
+In `providers.claude.command_template` of `.specdojo/exec-defaults.yaml`, specify `--settings .specdojo/claude/settings.{mode}.json`. Do not use `--permission-mode bypassPermissions`. To refuse startup with this option, write `"disableBypassPermissionsMode": "disable"` under `permissions` in `.claude/settings.json` of the repository. `init` and `config scaffold` do not distribute `.claude/settings.json`, so startup is not refused unless you write it.
 
 `mode` of a Claude member is also used to expand this `{mode}` into the permission profile name. Specify `edit` for an edit executor, `review` for a review executor, and `report` for a reporter. The eligibility of a reporter is determined not by the task mode but by `stage_role: reporter`, and `settings.report.json` denies Edit/Write and `git add` / `git commit`.
 

@@ -10,7 +10,7 @@ specdojo:
   supersedes: []
   translated_from:
     locale: ja
-    source_hash: c833894a1a38f0c31fd7db573c309d99441188ed0e8624c13adfbb741c074e3b
+    source_hash: fe10f8ae7f1ac28ec0eda4085f786ab17fa5483b8784abba9e7d8e136ed60f9d
     date: "2026-12-25"
 ---
 
@@ -88,13 +88,13 @@ If `PO` cannot be reached within 15 minutes, the shopkeeper on duty switches to 
 
 From noticing P1 until returning to recording in the system, proceed in the following order.
 
-1. From immediately after noticing that recording is impossible, the shopkeeper on duty writes the serial number of the copy, the time, the product, the quantity, and the amount for each sale. For credit repayments, write the amount received and the customer, and do not reflect them in the balance.
+1. From immediately after noticing that recording is impossible, the shopkeeper on duty writes the serial number of the copy, the time, the product, the quantity, and the amount for each sale. Write credit repayments on the same pad with the next serial numbers as well, with a “repayment” mark, the amount received, and the customer, and do not reflect them in the balance.
 2. When the switch to paper is decided, the shopkeeper on duty writes the time of the switch on the incident record form and stops recording in the system, and tells visitors orally and with a notice next to the register that “checkout takes time” and that “new credit entries are not being accepted”.
 3. When the shopkeeper changes, write the number of copies, the time at which credit was stopped, and the records not yet copied into the system in the contact notebook, and tell the next shopkeeper on duty orally.
-4. When `PO` decides to revert (or, when recording resumed before the switch, when `OPS` has confirmed that one sale and one credit entry can be recorded), the shopkeeper on duty copies all shop copies into the system in the order of their serial numbers. If the same sale already remains in the system, do not copy it, and write its transaction number on the shop copy.
-5. `DEV` receives the pad of shop copies from the shopkeeper on duty, matches the serial numbers of the copies one to one with the records in the system, confirms that nothing is uncopied or duplicated, and then compares the count and the total amount. If everything matches, treat it as reconciled, and write the date of the reconciliation on the pad of shop copies.
-6. After the reconciliation, the shopkeeper on duty reflects the credit repayments in the balances. Not reflecting them before the reconciliation prevents them from being reflected twice.
-7. `OPS` writes in the incident record the times of the switch and of reverting (if no switch was made, the time at which it was confirmed that recording had resumed), the number of copies, and the result of the reconciliation received from `DEV`.
+4. When `PO` decides to revert (or, when recording resumed before the switch, when `OPS` has confirmed that one sale and one credit entry can be recorded), the shopkeeper on duty copies all shop copies of sales into the system in the order of their serial numbers. Shop copies with the “repayment” mark are not copied here, and are handled in step 6. If the same sale already remains in the system, do not copy it, and write its transaction number on the shop copy.
+5. `DEV` receives the pad of shop copies from the shopkeeper on duty, matches the serial numbers of the copies of sales one to one with the records in the system, confirms that nothing is uncopied or duplicated, and then compares the count and the total amount. Only count the “repayment” copies, and leave them out as not yet reflected. If everything matches, treat the copies of sales as reconciled, and write the date of the reconciliation on the pad of shop copies.
+6. After the reconciliation, the shopkeeper on duty reflects the “repayment” copies in the balances one by one, and marks each copy as reflected. Not reflecting them before the reconciliation prevents them from being reflected twice. `DEV` matches the “repayment” copies one to one with the reflected records, and confirms that the count and the total amount received match.
+7. `OPS` writes in the incident record the times of the switch and of reverting (if no switch was made, the time at which it was confirmed that recording had resumed), the numbers of copies of sales and of repayments, and the result of the reconciliation received from `DEV`.
 
 If the reconciliation does not match, `DEV` identifies the shop copies with a difference and checks them with the shopkeeper on duty. Do not do the daily closing until, after the correction, `DEV` has reconciled again and has written what was corrected in the incident record.
 

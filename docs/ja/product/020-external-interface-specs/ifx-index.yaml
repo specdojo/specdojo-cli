@@ -33,8 +33,11 @@ interfaces:
       再実行による利用枠消費・重複変更を考慮し、作業担当へ再開判断を引き継ぐ。
       認証とエラー識別・回復条件は詳細仕様を参照する。
     spec_ref: ifx-cmd-ai-provider-cli
-    # タイムアウト時間・最大並列数の設定参照表現と未決定事項は、
-    # 管理記録 [[prj-0001:pjr-h90h-ifx-cmd-ai-provider-cli-refine-confirmed-kata|PJR-H90H]] で追跡する。
+    # タイムアウト時間・最大並列数・再試行回数の設定参照表現と未決定事項は、詳細仕様の `_UNDECIDED_` が正本である。
+    # 最大並列数は [[prj-0001:pjr-y2x4-sysd-critical-flows-conformance|PJR-Y2X4]] の CF-U03、
+    # 再試行回数は sysd-cross-cutting-policy の Q1（照合は完了済みの PJR-39AB）で追跡する。
+    # 詳細仕様を整備した経緯は、完了済みの
+    # [[prj-0001:pjr-h90h-ifx-cmd-ai-provider-cli-refine-confirmed-kata|PJR-H90H]] の対応結果にある。
     # 起動の後に runner が作る実施根拠のファイル（evidence.json など）の形式は ifx-file-agent-evidence を参照する。
     # 契約内容・実行境界を照合し、起動・失敗分類・報告解析の検証観点を整理する。
     # 確認者と合意対象: ARC が契約（起動・失敗分類・報告解析）、QE が結果照合、PO が実運用の採否を確認する。

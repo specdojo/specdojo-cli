@@ -10,7 +10,7 @@ specdojo:
   supersedes: []
   translated_from:
     locale: ja
-    source_hash: b10f637f93c3c5c5246362930ced4feb6102a5c86f608ceff27a2cf74ce70f39
+    source_hash: d419e79894b4f69105fe98775cc973eb4971e730177dfe811172fcd398093bb1
     date: "2026-12-25"
 ---
 
@@ -42,6 +42,7 @@ The following shows the occasions for each information need in the register. “
 | Announcement to `STH-REGULAR-CUSTOMER`                                 | What changes in how to check the outstanding credit balance, and the start date                                                                                                                                                        | From before the start date of the switch in how sales on credit are recorded until that date                                                                            | A notice in the shop, and an explanation in the shop when asked                                                                                           | `PO`           | Announcement text in the Issue (does not include names or balances)                           |
 | Notice of stopping to `STH-SHOP-OWNER` and `STH-FAMILY-USER`           | The function whose use was stopped, the substitute procedure with the paper notebook, and when it is expected to resume                                                                                                                | On the day use was stopped because a main operation was impossible or records were inconsistent                                                                         | During business hours, verbally in the shop and by chat. Outside business hours, see the unresolved matters in “Revision triggers and unresolved matters” | `PM`           | ID of the `issue` item in the project register                                                |
 | Check of the trial results with `STH-SHOP-OWNER` and `STH-FAMILY-USER` | Information for deciding whether to continue, additional operation time, and candidate improvements                                                                                                                                    | Before the decision gate “Continuation after the in-shop trial” (after the end date of the trial)                                                                       | Face-to-face interview                                                                                                                                    | `BA`           | Records by business day in `kinuya-trial-log`, and issue IDs of the improvements              |
+| Request to `STH-SHOP-OWNER` for a decision to continue or stop         | Results of SC-02, SC-03, and SC-08, whether maintenance and handover can be taken on, and the assignment of the later observations                                                                                                     | Decision gate “Continuation after the in-shop trial” (after the check of the trial results)                                                                             | Put a summary of the results in an Issue, explain it face to face, and hear the decision                                                                  | `PM`           | Decision to continue or stop in `kinuya-trial-log`                                            |
 
 ## 3. Escalation
 
