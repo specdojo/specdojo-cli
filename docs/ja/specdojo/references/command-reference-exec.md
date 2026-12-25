@@ -466,8 +466,8 @@ specdojo routine run --project prj-0001 --due --dry-run
 
 - lease の置き場: `sync.branches.routine.branch`（既定 `project/<project-id>/sync/routine`）です。最初の lease 付き実行がリモートの統合ブランチから作ります。ここへ新たに送る commit は `<execution_path>/routines/leases/<routine-id>/<回>.json` の取得と完了の印だけです。`register branch-merge`・`branch-refresh` の対象には入りません。
 - 取り合い: 印を fetch し、実行中の印を commit して force なしの push が通った clone だけが実行します。競合した clone は読み直し、取得済みなら skip します。回は cron の予定時刻、interval の区切りの始まり（Unix 時刻 0 起点）です。手動の `--id` も直近の回を取ります。
-- 期限: 実行中の印は `policy.lease_ttl`（既定 `6h`）を過ぎると取り直せます。完了の印は期限で削除せず、古い回も二重実行を防ぎます。取得を失った clone は別の clone の完了を上書きできません。
-- 通信失敗: 取得できない回は `warning:` と端末側履歴の `skip_reason: lease`・`retry_pending: true` を残し、終了コード 0 で次の確認へ回します。完了の push が失敗した場合は警告を残し、lease の期限後に取り直せます。`--force` は取得を飛ばし、完了の印と履歴に `forced: true` を残します（`policy.lease: false` なら印は作りません）。
+- 期限: 実行中の印は `policy.lease_ttl`（既定 `6h`）を過ぎると取り直せます。完了の印は期限で削除せず、古い回も二重実行を防ぎます。取得を失った clone は別の clone の完了を上書きできません。busy で skip して流し直しを待つ回は、完了の印を付けずに実行中の印を外し、次の `routine run --due` やほかの clone が取り直せます。
+- 通信失敗: 取得できない回は `warning:` と端末側履歴の `skip_reason: lease`・`retry_pending: true` を残し、終了コード 0 で次の確認へ回します。完了の push、または busy の skip で印を外す push が失敗した場合は警告を残し、lease の期限後に取り直せます。`--force` は取得を飛ばし、完了の印と履歴に `forced: true` を残します（`policy.lease: false` なら印は作りません）。
 
 Job の実行・review 記録（`runs/job/`）、見張りの events・diagnoses・制御記録（`watch/`）、routine の失敗記録は作業ツリーへ保存し、Git に入れません。読み返し・`exec watch`・Job の idempotency と checkpoint はこの手元の記録を読みます。review 付き Job は成果物だけを commit・review し、受理した実行の記録を呼び出し元へ写してから worktree を撤去します。新しい clone へは記録を共有しないため、clone 間の二重実行防止には routine の lease を使います。
 
