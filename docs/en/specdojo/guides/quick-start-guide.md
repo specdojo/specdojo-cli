@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 51ec4b8dd1faed2c0b658539718f852323cfeb0eb790ac11094da94f7d9f4e53
+    source_hash: 25598ef8b71a704a807eb5139065ca56de0e800c1d663bb5643173a3bb56d899
     date: "2026-12-25"
 ---
 
@@ -170,9 +170,7 @@ The generated initial layout:
 ```text
 landing-page-specdojo/
 ├── .specdojo/
-│   ├── specdojo.config.json
-│   ├── agent-members.yaml
-│   └── exec-defaults.yaml
+│   └── specdojo.config.json
 ├── docs/ja/projects/prj-0001/
 │   ├── 030-project-management/
 │   │   └── pm-members.yaml
@@ -182,6 +180,8 @@ landing-page-specdojo/
 │           └── events/
 └── package.json
 ```
+
+Running `init --exec` adds `agent-members.yaml` and `exec-defaults.yaml` to `.specdojo/`.
 
 </details>
 
@@ -453,14 +453,14 @@ Orchestrator: Understood. I'll file the issue with the following:
   - Title: "Investigate and fix the navigation menu not closing on mobile"
   - topic: fix-mobile-nav-close
   - Priority: high, owner: owner, difficulty: medium
-  - The reproduction notes go in the item's "problem" section
+  - The reproduction notes go in the item's "Inputs" section
   May I file it?
 
 You: Yes, please file it.
 
 Orchestrator: Created item PJR-NV02 (example).
   It is also listed in the issue log (docs/ja/projects/prj-0001/controls/generated/pm-issue-log.md).
-  Once the investigation and fix are clear, record them in the item's "cause", "impact", and "results" sections.
+  Once the investigation and fix are clear, record them in the item's "Impact", "Response", and "Results" sections.
 ```
 
 #### Results and where to check them
@@ -653,7 +653,7 @@ Orchestrator: Closed PJR-FA01 as done. Nice work!
 
 - On success, the changes are integrated into the configured integration branch. The commit subject's scope is empty unless specified; to get `feat(add-faq-section): ...`, pass `--commit-scope add-faq-section` when filing.
 - `result.md` is written to `docs/ja/projects/prj-0001/execution/runs/register/PJR-FA01/<run ID>/`, with the list of changed files and the check records.
-- Item `PJR-FA01` moves from `review` to `done`. `register close` stops while `_TODO_` remains in the item and shows the sections where it is left. If the agent left anything unfilled, such as the work items table, write it, commit it, and run the command again.
+- Item `PJR-FA01` moves from `review` to `done`. `register close` stops when the item's work items table has a row where `_TODO_` remains, or a row that is not `done` and has no reason in the notes column, and shows those rows. Fill them in, commit, and run the command again. A `_TODO_` left in any other section only gives a warning, and the close goes ahead; in that case `status` in the item's frontmatter stays `draft`.
 
 ### Collapsed commands and configuration diffs
 
@@ -963,7 +963,7 @@ Define and automate jobs you want to repeat at fixed intervals, such as a daily 
 ### Prerequisites
 
 - `routines_path` (for example `routines`) and `jobs_path` are set in `.specdojo/specdojo.config.json`.
-- A Job is defined in `jobs_path`, and you have verified the inputs the routine passes, the command it runs, its permissions, and its side effects. If there is none, design, approve, and create the Job before the routine.
+- A Job is defined in `jobs_path`, and you have verified the inputs the routine passes, the command it runs, its permissions, and its side effects. If there is none, design, approve, and create the Job before the routine. A minimal example of a Job is in "Collapsed commands and configuration diffs" in this chapter. For how to write a Job, see [[specdojo:job-sequence-guide|Examples of Sequential Jobs]]; for operating routines, see the [[specdojo:routine-operation-guide|routine Operation Guide]].
 
 ### Conversation
 
@@ -986,7 +986,7 @@ Orchestrator: Created the definition file. May I validate its syntax and do a dr
 
 You: Yes, please validate it and do a dry run.
 
-Orchestrator: routine validate passed, and the dry run correctly picked out the target todos.
+Orchestrator: routine validate passed, and I checked the command it will run with the dry run.
   For ongoing operation, call the run command periodically from cron or CI (such as a GitHub Actions scheduled workflow). Would you like a configuration example?
 
 You: Please show me a cron example.
@@ -1006,7 +1006,44 @@ Orchestrator: Here is a cron example that runs due routines at 9 a.m. on weekday
 <details>
 <summary>Routine definition file and CLI commands (click to expand)</summary>
 
-The following example follows the schema. Before saving, make sure `job-register-sweep` exists in `jobs_path` and that its input spec and side effects have been checked. If it doesn't exist, replace it with the ID and inputs of a real Job, and design, approve, and create that Job separately before validating.
+The following example follows the schema. First, prepare the Job that the routine calls. If `job-register-sweep` is not in `jobs_path`, place the minimal Job below. This Job actually runs the matching todos with `exec run` and changes deliverables, so check and approve the target conditions and the limit before saving it. To use another Job, replace `job` and `inputs` of the routine with the ID and inputs of that Job.
+
+Contents of `jobs/job-register-sweep.yaml`:
+
+```yaml
+id: job-register-sweep
+name: Sweep of register items
+inputs:
+  types:
+    type: list
+    enum: [todo]
+  priorities:
+    type: list
+    enum: [high, medium, low]
+  statuses:
+    type: list
+    enum: [open]
+  limit:
+    type: integer
+    minimum: 1
+task:
+  mode: command
+  command: |
+    {{specdojo}} exec run --project "{{project_id}}" --register-filter \
+      --register-types "{{inputs.types}}" \
+      --register-priorities "{{inputs.priorities}}" \
+      --register-statuses "{{inputs.statuses}}" \
+      --register-limit "{{inputs.limit}}" \
+      --on-failure continue --if-busy skip
+run:
+  idempotency_key: "{{job_id}}:{{scheduled_at}}"
+```
+
+Validate the Job definition.
+
+```bash
+npx specdojo job validate --project prj-0001
+```
 
 Contents of `routines/rtn-daily-register-sweep.yaml`:
 
@@ -1034,8 +1071,13 @@ npx specdojo routine validate --project prj-0001
 # List routines
 npx specdojo routine list --project prj-0001
 
-# Check the targets with a dry run
+# Check the planned command (this does not pick out the target todos)
 npx specdojo routine run --project prj-0001 --id rtn-daily-register-sweep --dry-run
+
+# Check which todos are picked out
+npx specdojo exec run --project prj-0001 --register-filter \
+  --register-types todo --register-priorities high --register-statuses open \
+  --register-limit 3 --dry-run
 
 # Run all routines that are due
 npx specdojo routine run --project prj-0001 --due

@@ -116,7 +116,7 @@ provider 設定、登録簿作成の順に次のコマンドを案内します�
 追記した行と飛ばした行を表示し、追記があった場合は管理済みの `node_modules/` や生成物を
 追跡から外す手順を案内します。先に `git ls-files -ci --exclude-standard` で外す対象の一覧を確かめ、自分で管理しているファイル（`generated/` に置いた API クライアントなど）があれば `.gitignore` の末尾に `!<path>` の行を足して除外を外し、残りを `git rm -r --cached` で外します。`config init --dry-run` は設定と `.gitignore` を
 書き込まず、予定の内容だけを表示します。`specdojo.config.json` が JSON として読めないときは、`config init` と `project list` はファイルのパスと理由を 1 行で示して終了コード 1 で終わります。`config scaffold` の `--provider` には
-`claude`、`codex`、`copilot`、`opencode`、`antigravity` を指定でき、`--dry-run` と `--force` も利用できます。どの provider でも、配る skill（`specdojo-exec-in-session`・`specdojo-exec-recover`・`specdojo-close-check`・`specdojo-onboarding`・`specdojo-criteria-writing`）の正本を `.agents/skills/<name>/SKILL.md` へ置きます。`.agents/skills` を読まない Claude Code には、正本を読ませるラッパーを `.claude/skills/<name>/SKILL.md` へ置きます。既にあるファイルは `--force` なしでは上書きしません。生成先はリポジトリ内で、利用者の設定（user-level）の生成には対応していません。
+`claude`、`codex`、`copilot`、`opencode`、`antigravity` を指定でき、`--dry-run` と `--force` も利用できます。どの provider でも、配る skill（`specdojo-exec-in-session`・`specdojo-exec-recover`・`specdojo-close-check`・`specdojo-onboarding`・`specdojo-joining`・`specdojo-criteria-writing`）の正本を `.agents/skills/<name>/SKILL.md` へ置きます。`.agents/skills` を読まない Claude Code には、正本を読ませるラッパーを `.claude/skills/<name>/SKILL.md` へ置きます。既にあるファイルは `--force` なしでは上書きしません。生成先はリポジトリ内で、利用者の設定（user-level）の生成には対応していません。
 
 通常の `init` と `config init` は、markdownlint の設定がなければリポジトリ直下に
 `.markdownlint.yaml` を作成します。SpecDojo の文書規約に合わせて MD013（行長）、MD024（見出しの重複）、
@@ -277,7 +277,39 @@ specdojo config scaffold --workspace --force
 
 ### 1.6. doctor
 
-`doctor` は、Node.js（`engines` の版）、Git とその `user.name`・`user.email`、agent の CLI（claude・codex・opencode・copilot・agy）を確かめます。agent の CLI は、`package.json` の script が `orchestrator launch --provider <name>` で使うものを求めます。使うもののすべてが無ければ必須の不足、一部だけ無ければ警告とし、`--devcontainer` をホストで流すときは、別の CLI があれば警告にとどめます（CLI はコンテナの中で動かすため）。そのような script が無ければ、どれか 1 つがあれば足ります。`repos` を宣言した project があり、Git が 2.38 より古いときは、`[NG] git for repos` の行で必要な版と今の版を示します。Windows では、agent のコマンドを動かす Git for Windows の `bash.exe` も `Git Bash` の行で確かめます（探す順は [[specdojo:exec-config-guide|exec設定ガイド]] の「Windows での起動」）。`--devcontainer` では Docker と Dev Container CLI（Dev Container の中では省く）、`--tmux` では tmux も確かめます。WSL で作業ツリーが `/mnt/` の下にある場合は警告します。必須のものが足りないと、OS に合わせた入れ方（Linux は Debian・Ubuntu の例）を表示し、最後の行で [[specdojo:environment-setup-guide|環境の準備ガイド]] の URL を案内して、終了コード 1 で終わります。あわせて、設定の各 project に当てはまる移行のお知らせ（本書の「移行のお知らせ（notice）」）を `[!!] notice <project-id>` の警告として示します。お知らせは終了コードを変えません。配ったファイル（skill・agent 定義・`lefthook.yml` など）が入っている版の原本と違うときは、`[!!] distributed files` の 1 行で、違う数と由来ごとの内訳（配ったまま手を加えていない・手を加えた・由来の分からない。本書の「配った写しの記録」）と、`npx specdojo update --files-only`（手を加えていない写しがあれば `--apply-unmodified` も）を示します。無いファイルは通常数えませんが、残す判断の後で原本や手元が変わったものは理由と見直し方を添えて知らせます（本書の「意図して残す差分」）。終了コードは変えません。各 project の受信箱（`generated/pjr-inbox.md` と同じ判定）に未仕分けの項目があるときは、`[!!] inbox <project-id>` の 1 行で件数と読み方を示します。0 件の project は出さず、終了コードも変えません。
+`doctor` は、導入と設定の状態を項目ごとに 1 行で示します。行の頭の印は、`[ok]` が問題なし、`[NG]` が必須の不足、`[!!]` が警告、`[--]` が実行環境の情報です。`[NG]` が 1 つでもあれば終了コード 1、無ければ 0 で終わります。警告は終了コードを変えません。必須のものが足りないと、OS に合わせた入れ方（Linux は Debian・Ubuntu の例）や直し方を表示し、最後の行で [[specdojo:environment-setup-guide|環境の準備ガイド]] の URL を案内します。
+
+| 確認項目                                              | 確かめる条件                                                                                                          | 問題があるときの判定                               |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| Node.js（`engines` の版）                             | 常に                                                                                                                  | 必須の不足                                         |
+| Git とその `user.name`・`user.email`                  | 常に                                                                                                                  | 必須の不足                                         |
+| agent の CLI（claude・codex・opencode・copilot・agy） | 常に                                                                                                                  | 必須の不足か警告（下の「agent の CLI の判定」）    |
+| `config`                                              | `.specdojo/specdojo.config.json` を読み込めないか、検査で止まるときだけ行を出す                                       | 必須の不足                                         |
+| `agent settings`                                      | 読まなくなった置き場（`.specdojo/exec-agent.yaml`、exec strategy の `rate_limit_policy`）に設定が残るときだけ行を出す | 必須の不足（移す先を示す）                         |
+| `git for repos`                                       | `repos` を宣言した project があり、Git が 2.38 より古いときだけ行を出す                                               | 必須の不足（必要な版と今の版を示す）               |
+| `Git Bash`                                            | Windows。agent のコマンドを動かす Git for Windows の `bash.exe` を探す                                                | 必須の不足                                         |
+| Docker                                                | `--devcontainer`（Dev Container の中では省く）                                                                        | 必須の不足                                         |
+| Dev Container CLI                                     | `--devcontainer`（Dev Container の中では省く）                                                                        | 警告。`--tmux` も付けたときは必須の不足            |
+| tmux                                                  | `--tmux`（`--devcontainer` も付けて Dev Container の中で流すときは省く）                                              | 必須の不足                                         |
+| `WSL path`                                            | WSL で作業ツリーが `/mnt/` の下にあるときだけ行を出す                                                                 | 警告                                               |
+| `node-pty`                                            | 常に                                                                                                                  | 警告（`orchestrator attach` が変化を通知できない） |
+| `notice <project-id>`                                 | 移行のお知らせが当てはまるときだけ行を出す                                                                            | 警告                                               |
+| `distributed files`                                   | 配ったファイルが入っている版の原本と違うときだけ行を出す                                                              | 警告                                               |
+| `inbox <project-id>`                                  | 受信箱に未仕分けの項目があるときだけ行を出す                                                                          | 警告                                               |
+
+`Git Bash` を探す順は [[specdojo:exec-config-guide|exec設定ガイド]] の「Windows での起動」を参照してください。
+
+agent の CLI の判定は次のとおりです。求めるのは、`package.json` の script が `orchestrator launch --provider <name>` で使う CLI です。
+
+- そのような script が無ければ、どれか 1 つがあれば足ります。1 つも無ければ必須の不足です。
+- 使うもののすべてが無ければ必須の不足、一部だけ無ければ警告です。
+- `--devcontainer` をホストで流すときは、別の CLI があれば警告にとどめます（CLI はコンテナの中で動かすため）。
+
+警告の行が示す内容は次のとおりです。
+
+- `notice <project-id>`: 設定の各 project に当てはまる移行のお知らせ（本書の「移行のお知らせ（notice）」）。
+- `distributed files`: 配ったファイル（skill・agent 定義・`lefthook.yml` など）のうち原本と違う数と、由来ごとの内訳（配ったまま手を加えていない・手を加えた・由来の分からない。本書の「配った写しの記録」）、`npx specdojo update --files-only`（手を加えていない写しがあれば `--apply-unmodified` も）。無いファイルは通常数えませんが、残す判断の後で原本や手元が変わったものは理由と見直し方を添えて知らせます（本書の「意図して残す差分」）。
+- `inbox <project-id>`: 各 project の受信箱（`generated/pjr-inbox.md` と同じ判定）にある未仕分けの項目の件数と読み方。0 件の project は出しません。
 
 ### 1.7. project move
 

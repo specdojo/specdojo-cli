@@ -341,7 +341,12 @@ agent起動時はhook由来の`GIT_DIR`などを継承せず、各trialのcwdか
 
 ## 2. 中断・訂正・再実行
 
-実行が途中で止まった場合、完了判定そのものを訂正する場合、利用制限で中断した場合の戻し方を扱います。これらは schedule 実行を主な対象としますが、`reopen` を除き register 実行にも共通する考え方です。
+実行が途中で止まった場合、完了判定そのものを訂正する場合、利用制限で中断した場合の戻し方を扱います。この章のコマンドは、実行の種類で次のように使い分けます。
+
+- schedule のタスク: `exec resume`・`exec unblock`・`exec release`・`exec cancel`・`exec reopen` で、exec のイベントを記録して状態を戻します。
+- register の項目: exec のイベントを持たないため、上の 5 つは使えません。止まった run は「register実行の再開」の `exec run --register <PJR-ID> --worktree --resume` で再開し、破棄して最初からやり直すときは `--resume` の代わりに `--force-restart` を付けます。項目の状態の訂正や中止は、`register reopen`・`register reject` などの登録簿のコマンドで行います。
+
+止まった原因の調べ方と利用制限の扱いは、どちらの実行にも共通します。
 
 ### 2.1. Git状態変更を検知した場合の復旧
 
@@ -369,7 +374,27 @@ agent起動時はhook由来の`GIT_DIR`などを継承せず、各trialのcwdか
 
 executor / reporter pipeline では、run ごとの `<execution_path>/runs/<出どころ>/<項目 ID>/<run ID>/pipeline-state.json` に各段（executor / reporter と、runner が担う統合段 `integrate`）の状態、agent、試行回数、evidence / result 参照を保存します。executor 中断の block event は `pipeline_stage=executor`、reporter 失敗は `pipeline_stage=reporter`、統合失敗は `pipeline_stage=integrate` を持ち、いずれも `pipeline_state_ref` から同じ run を再開します。`exec resume --task <task-id>` は state に応じて未完了の段から再開し、完了済みの agent 段を重複実行しません。
 
-成果物の不足を executor に直させる場合は `--resume-from executor` を付けます。対象は executor が `succeeded` で、reporter が未完了または統合段（commit・検査・merge）で止まった pipeline と、approach の必須項目（`condense_records` など）を欠いた報告として runner が executor の段で止めた pipeline に限ります。既存 run の executor 試行回数を増やし、`blocked` からの再開は `unblock` イベントを記録します。統合段から戻す場合は、executor を起動する前に統合先（project は root の現在ブランチ）を exec branch と worktree へ取り込むため、統合先で直した不具合を worktree で `git merge` せずに受け取れます。未 commit の変更と run の記録は取り込みの前に控えて戻し、戻せない場合は取り込み前へ戻して停止します。統合段の block 理由と result には、失敗した操作のメッセージと、この再開と統合だけの再試行（`exec resume --task <id>`）の 2 つの次の操作を記録します。統合が成功済みの run、一部のリポジトリを統合済みの run、exec branch が merge 済みの run、worktree が merge の途中の run（中止すると stage 済みの変更を失うため）、executor 未成功、pipeline 以外、`executor` 以外の値は理由を表示して停止します。この指定には `--task` が必要で、`--due` とは併用できません。
+成果物の不足を executor に直させる場合は `exec resume` に `--resume-from executor` を付けます。この指定には `--task` が必要で、`--due` とは併用できません。
+
+使えるのは、次のどちらかで止まった pipeline です。
+
+- executor が `succeeded` で、reporter が未完了のもの、または統合段（commit・検査・merge）で止まったもの。
+- executor の報告を未完了（`completion_status: incomplete`）として、runner が executor の段で止めたもの。approach の必須項目（`condense_records` など）を欠いた報告を含みます。
+
+次の場合は、理由を表示して停止します。
+
+- 統合が成功済みの run、一部のリポジトリを統合済みの run、exec branch が merge 済みの run。
+- worktree が merge の途中の run（中止すると stage 済みの変更を失うため）。
+- executor が未成功の run（上の未完了として止めたものを除く）、pipeline 以外の run。
+- `--resume-from` に `executor` 以外の値を指定した場合。
+
+再開したときの runner の動作は次のとおりです。
+
+- 既存 run の executor の試行回数を増やします。`blocked` からの再開は `unblock` イベントを記録します。
+- 統合段から戻す場合は、executor を起動する前に、統合先（project は root の現在ブランチ）を exec branch と worktree へ取り込みます。統合先で直した不具合を、worktree で `git merge` せずに受け取れます。
+- 未 commit の変更と run の記録は取り込みの前に控えて戻します。戻せない場合は、取り込み前へ戻して停止します。
+
+統合段で止まったときの block 理由と result には、失敗した操作のメッセージと、次の操作の 2 つの選択肢（この再開と、統合だけの再試行の `exec resume --task <id>`）が残ります。
 
 停止後に plan の指示を補う場合は、次の手順で再開します。
 
@@ -670,9 +695,26 @@ executor のプロセス結果は、親 runner 検証を始める前に `executo
 - commit 済み変更が競合した場合、または退避した成果を戻す際に競合した場合。同期用の merge commit を巻き戻し、元の worktree へ executor の成果を戻します。
 - 未コミットの変更が submodule の中だけにあるなど、`git stash` が何も保存しない場合。作業ツリーと、利用者や並行の run が積んだ stash には触れません。その submodule で commit するか元に戻してから再開します。
 
-中断した executor を再実行するとき、runner は再開前から worktree に存在する変更パスを prompt へ添え、既存差分を完了の証拠とみなさず plan 全体と全 `targets` を確認するよう指示します。再開後の executor evidence は各 target について `target_coverage` を持ち、変更した target は repo 相対 `path` が累積 worktree 差分に実在すること、変更不要の target は具体的な `reason` があることを runner が検査します。target の欠落、差分にない変更申告、理由のない未変更申告が一つでもあれば、runner は executor の報告を未完了（`completion_status: incomplete`）として executor 段を `blocked` にし、reporter と統合へ進みません。register 項目は `waiting` に戻り、足りない対象と再開コマンドが `block_reason` に残ります。worktree と未コミット成果は保持されるため、`--force-restart` で破棄せず、`--resume --resume-from executor` で executor を再開できます。この検査は rate limit、crash、手動停止のいずれから executor 段を再開した場合も同じです。
+中断した executor を再実行すると、runner は再開後の報告が全部の対象を扱ったかを検査します。rate limit、crash、手動停止のいずれから executor 段を再開した場合も同じです。
 
-register 由来の plan が `targets` を宣言していない場合、runner は初回 executor の開始前後を比較し、その試行で実質的に変更されたファイルを evidence の `attempt_changes` へ記録します。再開時は最初に記録した `attempt_changes` を target coverage の下限として使い、各パスについて `changed` または理由付きの `unchanged` を要求します。同じ run を繰り返し再開しても、退避された以前の試行の evidence（`evidence.attempt-<n>.json`）から最初の集合を読み直します。下限のパスが再開の時点で作業ツリーになく、累積 worktree 差分（統合先との差分）にもない場合は、runner が下限から外し、外したパスと理由を evidence の `excluded_coverage_targets` に残します。誤った出力先に作られた build 生成物のように、以前の試行がうっかり作ったファイルは、削除してから再開すれば申告を求められません。この集合は中断時点までに判明した対象だけを含む不完全な下限であり、作業範囲の上限ではありません。executor は下限外も含めて plan 全体を読み直し、必要な成果物を確認します。plan が `targets` を宣言している場合は、その宣言を優先し、初回変更集合から対象を導出しません。プロセスの強制終了などで runner が evidence を保存できず下限を記録できなかった場合は、従来どおり prompt による plan 全体の再確認を適用します。
+利用者がすることは次の 2 つです。
+
+- 対象の不足で項目が `waiting` に戻ったら、`block_reason` の足りない対象を確かめ、`--resume --resume-from executor` で再開します。worktree と未コミット成果は残っているため、`--force-restart` で破棄しません。
+- 誤った出力先に作られた build 生成物のように、以前の試行がうっかり作ったファイルは、削除してから再開します。削除したファイルは申告を求められません。
+
+runner は次のように検査します。
+
+- 再開前から worktree に存在する変更パスを prompt へ添え、既存差分を完了の証拠とみなさず plan 全体と全 `targets` を確認するよう executor に指示します。
+- 再開後の executor evidence は、各 target について `target_coverage` を持ちます。変更した target は repo 相対 `path` が累積 worktree 差分に実在すること、変更不要の target は具体的な `reason` があることを検査します。
+- target の欠落、差分にない変更申告、理由のない未変更申告が一つでもあれば、executor の報告を未完了（`completion_status: incomplete`）として executor 段を `blocked` にし、reporter と統合へ進みません。register 項目は `waiting` に戻り、足りない対象と再開コマンドが `block_reason` に残ります。
+
+検査する対象は、plan の `targets` の宣言があればその宣言です。register 由来の plan が `targets` を宣言していない場合は、runner が次のように下限を決めます。
+
+- 初回 executor の開始前後を比較し、その試行で実質的に変更されたファイルを evidence の `attempt_changes` へ記録します。再開時は最初に記録した `attempt_changes` を下限として使い、各パスについて `changed` または理由付きの `unchanged` を要求します。
+- 同じ run を繰り返し再開しても、退避された以前の試行の evidence（`evidence.attempt-<n>.json`）から最初の集合を読み直します。
+- 下限のパスが再開の時点で作業ツリーになく、累積 worktree 差分（統合先との差分）にもない場合は、下限から外し、外したパスと理由を evidence の `excluded_coverage_targets` に残します。
+- 下限は中断時点までに判明した対象だけを含む不完全なもので、作業範囲の上限ではありません。executor は下限外も含めて plan 全体を読み直し、必要な成果物を確認します。
+- プロセスの強制終了などで evidence を保存できず下限を記録できなかった場合は、prompt による plan 全体の再確認を適用します。
 
 変更不要として受理した target の理由は reporter が生成する result の「申し送り」へ runner が転記します。これにより、ファイル差分がないことを黙って成功扱いにせず、変更不要と判断した根拠を完了記録に残します。通常の新規 run は既存 executor との互換性を保つため `target_coverage` を必須とせず、この追加ガードは中断後の executor 再開に限定します。
 
@@ -911,13 +953,13 @@ specdojo register add \
   - 成果物: カタログを設定した project では、カタログで解決します。カタログにない文書には `--target-path` と `--target-rulebook` の両方が必要です。カタログのない project では、既存文書は文書索引と frontmatter から解決し、新規文書には同じ 2 つの指定が必要です。カタログなしで使える approach などの詳細は [[specdojo:command-reference-register|CLIコマンドリファレンス（register）]] の「register add」を参照してください。
   - 既存の kata（`*-maintenance`）: 文書索引で解決します。
   - 新しい kata（`*-authoring`）: 未作成の ID を受け付けます。既存の ID を指定した場合と、`--source` の手本が見つからない場合はエラーになります。
-- `approach` を指定しながら `--target` が省略されている場合や、複数件指定されている場合もエラーになります。
+- `approach` を指定しながら `--target` が省略されている場合や、複数件指定されている場合もエラーになります。ただし `cross-deliverable-check` は、既存の文書を 2 件以上指定します。
 
 ### 4.5. plan の生成と owner の扱い
 
 `exec run --register`（または `exec plan --register`）で生成される plan は、通常の register plan ではなく、schedule と共通の approach テンプレートを用いた plan になります。
 
-- **完了条件の合成**: 成果物カタログ（DCT）の `done_criteria` と、個票の「2. 完了条件」節に記載された条件の **両方が plan に載ります**。DCT の `done_criteria` を基本とし、個票の完了条件を追加の条件として併記します。
+- **完了条件の合成**: 成果物カタログ（DCT）の `done_criteria` と、個票の「完了条件」の章に記載された条件の **両方が plan に載ります**。DCT の `done_criteria` を基本とし、個票の完了条件を追加の条件として併記します。
 - **kata 保守の plan**: 指定された kata の文書 ID を編集対象とします。カタログ上でその kata を一意に宣言している成果物があれば根拠として併記し、共有または未宣言の場合は kata 単独の保守 plan を生成します。
 - **owner の扱い**: schedule のタスクで使われる `owner_rules`（トラック別の自動解決規則）は参照せず、**個票の `owner`（例: `DEV`）をそのまま plan の担当（owner）として使用します**。
 
@@ -1034,4 +1076,15 @@ specdojo register add \
 3. **人間による確定（finalize）**:
    人が成果物を確認し、`done_criteria` を満たしていること、未反映の `_CONTEXT_:` が残っていないことをチェックします。問題がなければ `status` を `ready` へ昇格し、個票を close します。
 
-夜間や自動でまとめて実行する場合は、`exec queue` でこれらを 1 本の列に予約して順に流します（[[specdojo:command-reference-exec|CLIコマンドリファレンス（exec）]] の「exec queue」）。先行タスクが成功して統合されることで、後続タスクがその成果物を引き継いで実行されます。
+夜間や自動でまとめて実行する場合は、`exec queue` でこれらを 1 本の列に予約して順に流します（[[specdojo:command-reference-exec|CLIコマンドリファレンス（exec）]] の「exec queue」）。
+
+`depends_on` を持つ後続は、先行の項目が `done` か `decided` になるまで始まりません。統合が済んでも項目が `review` のままなら、後続の段はエラーになり、列はそこで止まります。列で続けて流すときは、先行の段に `--post-review` を付けて、統合後の review に通った項目を自動で close させます。
+
+```bash
+specdojo exec queue add 20261206-tsd-draft --project prj-0001 \
+  --step "exec run --register <DRAFT-PJR-ID> --worktree --post-review" \
+  --step "exec run --register <REFINE-PJR-ID> --worktree"
+specdojo exec queue run 20261206-tsd-draft --project prj-0001
+```
+
+review に通らず `review` に残った場合は、内容を確かめて `register close` してから、列を続けます。自動で close する条件は「register統合後のreviewと自動close」を参照してください。確定（finalize）は人が行うため、列に入れません。
