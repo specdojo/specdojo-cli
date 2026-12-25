@@ -141,7 +141,7 @@ files:
     source_hash: a0b8a27368e4d2f375dae1c31a294e189b4b4e821046e73f8a47cac529ad666b
     date: "2026-12-24"
   specdojo/samples/bdd-sample.yaml:
-    source_hash: ebc1ac4c115e927fcfef8897f72ab07b6d3dd126f8c86172b60b1ea4ce083d1c
+    source_hash: e557f20c6821e07ead440bf61e316bbf974d7b96c4e54bd0487cf083707108c1
     date: "2026-12-25"
   specdojo/samples/dct-index-sample.yaml:
     source_hash: eabec2d53417bc9a5b9551cd457aed1056b7b522ace0b5bf4e385609b486dbd5
