@@ -7,13 +7,12 @@ locale: ja
 status: draft
 
 # 単一店舗の販売・在庫・つけ管理を扱う。外部システムとの連携と本格会計は対象外。
-# 「商品」は共通用語集 gl-common（tm-common-product）を正本とし、本書では定義しない。
 # tm-reorder-point など領域接頭辞のない ID は参照済みの既存 ID として維持し、新規は tm-<領域>-<概念> で採番する。
 terms:
   - id: tm-actor
     term: アクター
     englishName: actor
-    definition: システムの利用者または外部システム。
+    definition: 業務に関わる人・組織・外部システム。
     notes: この店舗の初期リリースでは、人が販売・在庫・つけの記録と確認を行う。外部システムとの連携は扱わない。
     status: official
 
@@ -83,7 +82,7 @@ terms:
   - id: tm-reorder-point
     term: 発注点
     englishName: reorder point
-    aliases: [発注基準点]
+    aliases: [発注基準点, 補充基準]
     definition: 販売可能数が下回った定番商品を発注候補とみなす基準数量。
     notes: 販売可能数は在庫数量から予約分を除いた数で、計算は [[specdojo:br-sample|在庫不足判定]] に従う。発注候補に挙がった後の発注数量と発注先は店主代表が判断する。
     category: tm-inventory
@@ -230,7 +229,6 @@ terms:
   - id: tm-sales-credit-sale
     term: つけ販売
     englishName: credit sale
-    aliases: [sale on credit]
     definition: 商品を渡し、代金をつけとして記録する一回の取引。
     category: tm-sales
     relatedTerms: [tm-accounts-receivable]
@@ -413,6 +411,14 @@ terms:
     category: tm-sales
     status: official
 
+  - id: tm-sales-product
+    term: 商品
+    englishName: product
+    definition: 店舗が仕入先から仕入れ、顧客に販売する品物。
+    category: tm-sales
+    relatedTerms: [tm-standard-product]
+    status: official
+
   - id: tm-sales-product-lookup
     term: 商品照会
     englishName: product lookup
@@ -525,16 +531,9 @@ terms:
   - id: tm-inventory-replenishment-decision
     term: 補充判断
     englishName: replenishment decision
-    definition: 補充基準を下回った商品を見付け、補充する商品と数量を決める業務。
+    definition: 発注点を下回った商品を見付け、補充する商品と数量を決める業務。
     category: tm-inventory
-    relatedTerms: [tm-inventory-replenishment-criteria, tm-inventory-replenishment-request]
-    status: official
-
-  - id: tm-inventory-replenishment-criteria
-    term: 補充基準
-    englishName: replenishment criteria
-    definition: 商品ごとに、補充を考え始める在庫の数の決まり。
-    category: tm-inventory
+    relatedTerms: [tm-reorder-point, tm-inventory-replenishment-request]
     status: official
 
   - id: tm-inventory-replenishment-request

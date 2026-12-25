@@ -19,9 +19,9 @@ base_path: /docs/ja/projects/prj-0001/020-project-definition
 # Because the domain is not divided into subdomains, the deliverables are listed in a single leaf group.
 groups:
   - deliverables:
-      # 2 deliverables are added to the default for the size small (overview, scope, and success criteria and acceptance criteria).
-      # _ASSUMPTION_: To organize, before planning, the constraint of the initial release before the summer vacation and the issue of migrating records from the notebook,
-      # “Assumptions, Constraints, and Dependencies” and “Project Issues and Approach” were additionally adopted. The other default deliverables of medium are not adopted.
+      # 3 deliverables are added to the default for the size small (Project Overview, and Project Issues and Approach).
+      # _ASSUMPTION_: To organize the scope, acceptance criteria, and assumptions before planning under the constraint of the initial release before the summer vacation,
+      # “Project Scope”, which medium adds, and “Success Criteria and Acceptance Criteria” and “Assumptions, Constraints, and Dependencies”, which only full has, were additionally adopted. The other deliverables of full are not adopted.
       - local_id: prj-overview
         name: Project Overview
         kind: work

@@ -8,8 +8,8 @@ specdojo:
     - specdojo:kinuya-accounting-cdfd-bridge-sample
   translated_from:
     locale: ja
-    source_hash: 3e3a348df2d4dfefeee04d7f0f1c06f7e9d8ad551ab12293ba67826703b2aa42
-    date: "2026-12-24"
+    source_hash: 822d93ddb52d9f1ad28ad2334781d46be631034a3b08f5506618d7d09e44665b
+    date: "2026-12-25"
 ---
 
 # Reconciliation of Outstanding Credit Balances
@@ -66,12 +66,12 @@ Premises: The opening balance of accounts receivable (sales on credit) is 23,400
 
 ## 5. Exceptions / abnormal cases
 
-| ID   | Situation                                                                                                                        | Handling         | User's next action                                                                                                                         |
-| ---- | -------------------------------------------------------------------------------------------------------------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Z-01 | There is no closing on the last business day of the target month (for a month with no business days, the business day before it) | Make no decision | The shop representative finalizes the closing in sales management                                                                          |
-| Z-02 | The import for the target month has not been reconciled                                                                          | Make no decision | The shop representative decides after finishing the reconciliation                                                                         |
-| Z-03 | The opening balance of accounts receivable (sales on credit) has not been entered                                                | Make no decision | The shop representative decides after finishing step 3 of [[specdojo:kinuya-accounting-dmd-opening-balance-sample\|Data Migration Design]] |
-| Z-04 | None of Z-01 to Z-03 applies, but the balance in sales management or the cloud accounting service cannot be obtained             | Make no decision | The shop representative reads again the balance that could not be obtained, and then decides                                               |
+| ID   | Situation                                                                                                                        | Handling         | User's next action                                                                                                                                                                                                                                                                                                   |
+| ---- | -------------------------------------------------------------------------------------------------------------------------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Z-01 | There is no closing on the last business day of the target month (for a month with no business days, the business day before it) | Make no decision | The shop representative finalizes the closing in sales management                                                                                                                                                                                                                                                    |
+| Z-02 | The import for the target month has not been reconciled                                                                          | Make no decision | The shop representative decides after finishing the reconciliation. If the reconciliation is a mismatch, fix January to November with the file for the next month, and fix December not with the next month but with a fix file whose target month is the same December, and decide after its reconciliation matches |
+| Z-03 | The opening balance of accounts receivable (sales on credit) has not been entered                                                | Make no decision | The shop representative decides after finishing step 3 of [[specdojo:kinuya-accounting-dmd-opening-balance-sample\|Data Migration Design]]                                                                                                                                                                           |
+| Z-04 | None of Z-01 to Z-03 applies, but the balance in sales management or the cloud accounting service cannot be obtained             | Make no decision | The shop representative reads again the balance that could not be obtained, and then decides                                                                                                                                                                                                                         |
 
 ## 6. Notes / future issues
 

@@ -16,7 +16,7 @@ specdojo:
 - 承認の聞き方や close の前の一般的な確かめ方は、配布するオーケストレーターの指示の本文に従う。本書は、店頭の端末 1 台と営業時間の制約から生じる事柄だけを加える。
 - 記述は 2026-04-01 から 2026-04-15 の運用（初期リリースの準備）で起きたことに基づく。店頭の端末の台数か営業時間が変わったら書き直す。
 
-`PJR-KN12`〜`PJR-KN15` の項目 ID と `kinuya-*` の記録は、未同梱の架空の参照名である。`kinuya-test-data` は [[specdojo:cbt-policy-sample|テスト方針]] の「代役と環境」が定めるテストのデータを指す。
+`PJR-KN12`〜`PJR-KN15` の項目 ID と `kinuya-*` の記録は、未同梱の架空の参照名である。`kinuya-test-data` は検証用の環境に入れる架空のデータで、商品 A（単価 30 円、在庫 5 個）と架空の常連顧客 1 名を持つ。
 
 ## 2. agent の使い分けと癖
 
@@ -31,11 +31,11 @@ specdojo:
 
 ## 3. 実行の運び方
 
-登録簿の項目は `exec run --register` で流す。複数件をまとめて流すときは、次の形で列を組む。
+登録簿の項目は `exec run --register` で流す。複数件をまとめて流すときは、次の形で列を組み、動いている実行の終わりを `--if-busy wait` で待って順に流す。
 
 ```bash
 npx specdojo exec run --project kinuya --register <PJR-ID> --worktree \
-  --join --if-busy wait --on-rate-limit fallback \
+  --if-busy wait --on-rate-limit fallback \
   --executor-by cloud-light-executor --fallback-executor-by cloud-executor \
   --reporter-by local-reporter --fallback-reporter-by cloud-reporter
 ```
@@ -57,7 +57,7 @@ npx specdojo exec run --project kinuya --register <PJR-ID> --worktree \
 
 ## 5. close の前の確かめ方
 
-- 売上・在庫・つけの記録の処理を変えた項目は、統合の後に検証用の環境で `kinuya-test-data` へ戻してから同じ販売・在庫・つけの記録を流し、つけ残高の合計が変更前の版と一致することを確かめてから close する。
+- 売上・在庫・つけの記録の処理を変えた項目は、統合の後に検証用の環境で `kinuya-test-data` へ戻してから同じ販売・在庫・つけの記録を流し、売上金額、商品ごとの在庫数、顧客ごとのつけ残高がすべて変更前の版と一致することを確かめてから close する。
 - executor が `requires_human` と報告した検証は、オーケストレーターが自分で流す。例: タブレットの画面での表示の確認は、開発用の PC のエミュレーターで流し、画面の写しを個票に残した（`PJR-KN14`）。
 - 文書だけを変えた項目では、記録の照合は要らない。
 

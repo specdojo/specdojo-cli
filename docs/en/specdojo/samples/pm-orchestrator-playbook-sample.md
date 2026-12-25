@@ -7,8 +7,8 @@ specdojo:
   supersedes: []
   translated_from:
     locale: ja
-    source_hash: 1ebed10b671178e5406e39e5aa56244688292ac945cfcade39e4c89f7c656201
-    date: "2026-12-23"
+    source_hash: 46642d95ca5e0aaa052100c1e618d3925513143057f02af7e1019b6011df9486
+    date: "2026-12-25"
 ---
 
 # Orchestrator Playbook for the Kinuya Candy Shop Sales Management System
@@ -20,7 +20,7 @@ This document is the playbook with which the interactive orchestrator that handl
 - For how to ask for approval and the general ways of checking before close, follow the body of the distributed orchestrator instructions. This document adds only the matters that arise from the constraints of the one shop device and the business hours.
 - The descriptions are based on what happened in the operation from 2026-04-01 to 2026-04-15 (preparation of the initial release). Rewrite them if the number of shop devices or the business hours change.
 
-The item IDs `PJR-KN12` to `PJR-KN15` and the `kinuya-*` records are fictional reference names that are not bundled. `kinuya-test-data` refers to the test data defined in “Stand-ins and environments” of the [[specdojo:cbt-policy-sample|Testing Policy]].
+The item IDs `PJR-KN12` to `PJR-KN15` and the `kinuya-*` records are fictional reference names that are not bundled. `kinuya-test-data` is fictional data put into the verification environment, and has product A (unit price 30 yen, inventory of 5 units) and 1 fictional regular customer.
 
 ## 2. How to choose among agents and their quirks
 
@@ -35,11 +35,11 @@ The item IDs `PJR-KN12` to `PJR-KN15` and the `kinuya-*` records are fictional r
 
 ## 3. How to carry out execution
 
-Run register items with `exec run --register`. When running several items together, set up the queue in the following form.
+Run register items with `exec run --register`. When running several items together, set up the queue in the following form, and run them in order, waiting with `--if-busy wait` for the end of the execution in progress.
 
 ```bash
 npx specdojo exec run --project kinuya --register <PJR-ID> --worktree \
-  --join --if-busy wait --on-rate-limit fallback \
+  --if-busy wait --on-rate-limit fallback \
   --executor-by cloud-light-executor --fallback-executor-by cloud-executor \
   --reporter-by local-reporter --fallback-reporter-by cloud-reporter
 ```
@@ -61,7 +61,7 @@ npx specdojo exec run --project kinuya --register <PJR-ID> --worktree \
 
 ## 5. How to check before close
 
-- For an item that changed the processing of the records of sales, inventory, and credit: after the integration, return the verification environment to `kinuya-test-data`, run the same records of sales, inventory, and credit, and confirm that the total of the outstanding credit balances matches the version before the change; then close it.
+- For an item that changed the processing of the records of sales, inventory, and credit: after the integration, return the verification environment to `kinuya-test-data`, run the same records of sales, inventory, and credit, and confirm that the sales amount, the inventory quantity of each product, and the outstanding credit balance of each customer all match the version before the change; then close it.
 - The orchestrator itself runs the validations that the executor reported as `requires_human`. Example: the check of the display on the screen of the tablet was run on the emulator of the development PC, and a copy of the screen was left in the ticket (`PJR-KN14`).
 - For an item that changed only documents, the comparison of the records is not needed.
 

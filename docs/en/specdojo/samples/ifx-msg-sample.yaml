@@ -57,7 +57,6 @@ components:
   schemas:
     CloudEventStockChanged:
       type: object
-      additionalProperties: false
       required:
         - specversion
         - type
@@ -94,7 +93,6 @@ components:
 
     StockChangedData:
       type: object
-      additionalProperties: false
       required: [product_id, delta, current_quantity]
       properties:
         product_id:
