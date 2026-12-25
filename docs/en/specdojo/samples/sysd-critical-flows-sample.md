@@ -9,8 +9,8 @@ specdojo:
   based_on: []
   translated_from:
     locale: ja
-    source_hash: 4d82c048cf64c258651f0e0af1bf9ba9b19b5a8b92b78b3669199d1ac8294180
-    date: "2026-12-24"
+    source_hash: 6e7c7f056e132a13ef5aaaf11845f577413a551b3a411ec8e7a75d740f0ff6dc
+    date: "2026-12-25"
 ---
 
 # Kinuya Candy Shop Sales Management System: Critical Flows
@@ -66,6 +66,7 @@ flowchart LR
   S -->|Save after confirming acceptance| D
   D -->|Display finalized after confirming the save| U
   S -.->|Awaiting reconciliation if the response is missing| Q
+  S -.->|Display not accepted and the next operation if rejected or rate limited| U
   O -.->|Decision on comparing acceptance with the shop copy| Q
   Q -->|Query the acceptance status| A
   A -->|Query result| Q
@@ -74,7 +75,11 @@ flowchart LR
 ```
 
 - **Persistence points and determination of success**: If the transaction number and the line items to send cannot be saved before sending, headquarters is not called. A transaction for which the start of sending was recorded remains subject to reconciliation even after a restart. The display that the checkout is finalized is allowed only after both the acceptance record at headquarters and the local sales result have been confirmed. For an interruption after the sales result is saved and before it is displayed, the saved result is displayed again, and the sale is not registered with headquarters again.
-- **Consistency, idempotency, and re-execution**: Saving at headquarters and saving on the terminal cannot be combined into a single atomic operation, so a partial success is recovered by reconciling by transaction number. After the checkout request, the line items are fixed, and finalization of the same transaction is not run more than once at a time on the terminal. If the transaction was accepted, the record is recovered; sending of the same transaction is resumed only when it is confirmed that it was not accepted. If this cannot be confirmed, awaiting reconciliation is kept. How to implement mutual exclusion and saving is decided in SU-01, and the contract with headquarters and the resend conditions in SU-02.
+- **Consistency, idempotency, and re-execution**: Saving at headquarters and saving on the terminal cannot be combined into a single atomic operation, so a partial success is recovered by reconciling by transaction number. After the checkout request, the line items are fixed, except for a correction when headquarters rejects the request for invalid input, and finalization of the same transaction is not run more than once at a time on the terminal. If the transaction was accepted, the record is recovered; sending of the same transaction is resumed only when it is confirmed that it was not accepted. If this cannot be confirmed, awaiting reconciliation is kept. How to implement mutual exclusion and saving is decided in SU-01, and the contract with headquarters and the resend conditions in SU-02.
+- **Handling of responses rejected by headquarters**: Treat a 400, 401, 403, or 429 response as not accepted, and do not put it in awaiting reconciliation. Do not finalize the checkout; keep the transaction number and the line items, and display to the shopkeeper on duty that the sale was not accepted and the next operation. The [[specdojo:ifx-api-sample|Headquarters Sales Registration API]] is the authoritative source for the handling of each response.
+  - 400 (invalid input): Correct the item that `field` in `details` points to, and then send again.
+  - 401 (authentication failure) and 403 (authorization failure): Do not send again; DEV checks the API key (401) or the registration permission of the shop (403).
+  - 429 (rate limit): Do not send again automatically. After the number of seconds in `Retry-After` has elapsed, send again with the same transaction number by an operation of the shopkeeper on duty.
 - **Failure, retention, compensation, and resumption**: Invalid input is corrected before sending. On a missing response or a save failure, the CLI keeps the line items and the acceptance information, and the shop representative (PO) and the developer (DEV) reconcile them. An accepted sale is not reversed by deleting the transaction file or by a cancellation before finalization. Returns and corrections after finalization are passed to a separate business decision.
 - **Acceptance criteria**: `KA-01`: The shopkeeper on duty can tell “finalized” from “awaiting reconciliation”. The peer reviewer (QE) confirms that repeating the operation for the same transaction still results in one sale at headquarters and one shop copy on the terminal, and the shop representative (PO) can decide on the handoff from awaiting reconciliation.
 

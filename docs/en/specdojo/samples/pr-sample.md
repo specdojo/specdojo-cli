@@ -6,8 +6,8 @@ specdojo:
   rulebook: specdojo:pr-rulebook
   translated_from:
     locale: ja
-    source_hash: d51e83eb2732aaff1d6eaebeffe812d480fa1b21e956145723fbce8bf3b9b1fd
-    date: "2026-12-23"
+    source_hash: 12c67fabb37e918827a921816a9981b2b4260cdd3949720f48532ee9a691d164
+    date: "2026-12-25"
 ---
 
 # Kinuya Candy Shop Sales Management System Development: Progress Report (Period Ending 2026-04-19)
@@ -22,11 +22,11 @@ This is the weekly progress report for the development of the Kinuya Candy Shop 
 
 The following table maps the work completed in the period to the schedule task IDs with which the completion can be confirmed.
 
-| No. | Content                                                                                                                                                                                                                 | Basis ID |
-| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| 1   | Finalized the proposed revision of the rules for deciding on inventory replenishment. Set the replenishment points of the 20 popular products covered by the stockout reduction (a 50% reduction in monthly stockouts). | `T-11`   |
-| 2   | Recorded stockouts daily on all 5 business days. The 20 target products had 9 stockouts in the period, and this number is used as the baseline for the stockout reduction.                                              | `T-12`   |
-| 3   | Finalized the wording of the stockout alert that gives notice in the shop of products that have reached the replenishment point. It shows 3 items: product name, current inventory quantity, and replenishment point.   | `T-13`   |
+| No. | Content                                                                                                                                                                                                                                         | Basis ID |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| 1   | Finalized the proposed revision of the rules for deciding on inventory replenishment. Set the replenishment points of the 20 popular products covered by the stockout reduction (a 50% reduction in monthly stockouts).                         | `T-11`   |
+| 2   | Recorded stockouts daily on all 5 business days. The 9 stockouts of the 20 target products in the period are an interim record, and the baseline for the stockout reduction is decided from the total of the one month before operation starts. | `T-12`   |
+| 3   | Finalized the wording of the stockout alert that gives notice in the shop of products that have reached the replenishment point. It shows 3 items: product name, current inventory quantity, and replenishment point.                           | `T-13`   |
 
 ## 3. Items in progress
 

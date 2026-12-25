@@ -7,13 +7,12 @@ locale: en
 status: draft
 
 # Covers the management of sales, inventory, and sales on credit in a single shop. Integration with external systems and full-scale accounting are out of scope.
-# The common glossary gl-common (tm-common-product) is the authoritative source for “product”, and this document does not define it.
 # IDs without an area prefix, such as tm-reorder-point, are kept as existing IDs that are already referred to. Assign new IDs as tm-<area>-<concept>.
 terms:
   - id: tm-actor
     term: actor
     englishName: actor
-    definition: A user of the system, or an external system.
+    definition: A person, organization, or external system involved in the business.
     notes: In the initial release for this shop, people record and check sales, inventory, and sales on credit. Integration with external systems is not covered.
     status: official
 
@@ -83,7 +82,7 @@ terms:
   - id: tm-reorder-point
     term: reorder point
     englishName: reorder point
-    aliases: [reorder level]
+    aliases: [reorder level, replenishment criteria]
     definition: The reference quantity for ordering; a regular product whose sellable quantity falls below it is regarded as a candidate for ordering.
     notes: The sellable quantity is the inventory quantity minus the reserved units; follow the [[specdojo:br-sample|Inventory Shortage Decision]] for the calculation. After a product is listed as a candidate for ordering, the shop representative decides the order quantity and the supplier.
     category: tm-inventory
@@ -230,7 +229,6 @@ terms:
   - id: tm-sales-credit-sale
     term: credit sale
     englishName: credit sale
-    aliases: [sale on credit]
     definition: A single transaction in which products are handed over and the payment for them is recorded as owed on credit.
     category: tm-sales
     relatedTerms: [tm-accounts-receivable]
@@ -413,6 +411,14 @@ terms:
     category: tm-sales
     status: official
 
+  - id: tm-sales-product
+    term: product
+    englishName: product
+    definition: An item that the shop purchases from suppliers and sells to customers.
+    category: tm-sales
+    relatedTerms: [tm-standard-product]
+    status: official
+
   - id: tm-sales-product-lookup
     term: product lookup
     englishName: product lookup
@@ -525,16 +531,9 @@ terms:
   - id: tm-inventory-replenishment-decision
     term: replenishment decision
     englishName: replenishment decision
-    definition: The work of finding products that have fallen below the replenishment criteria, and deciding the products and quantities to replenish.
+    definition: The work of finding products that have fallen below the reorder point, and deciding the products and quantities to replenish.
     category: tm-inventory
-    relatedTerms: [tm-inventory-replenishment-criteria, tm-inventory-replenishment-request]
-    status: official
-
-  - id: tm-inventory-replenishment-criteria
-    term: replenishment criteria
-    englishName: replenishment criteria
-    definition: The rule for each product on the inventory count at which replenishment starts to be considered.
-    category: tm-inventory
+    relatedTerms: [tm-reorder-point, tm-inventory-replenishment-request]
     status: official
 
   - id: tm-inventory-replenishment-request
