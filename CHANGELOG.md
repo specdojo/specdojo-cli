@@ -54,6 +54,7 @@ SpecDojo の利用者に影響する変更を記録します。
 - `trace touched` が、`lib/` や `./lib` のように書いたプロジェクトリポジトリの根拠について、配下の変更を警告しなかったのを直しました（PJR-FB0G）。
 - `specdojo init` が tmux 込みの Dev Container の構成で、ホストには要らない tmux まで確かめる `npx specdojo doctor --devcontainer --tmux` を案内していたのを、`npx specdojo doctor --devcontainer` に直しました（PJR-PYAG）。
 - `exec run --register <ID> --worktree --resume --resume-from executor` が、統合の段で止まり、どのリポジトリも統合していない run を断っていたのを直しました。worktree の成果を保ったまま executor からやり直せます。統合済みの run と、worktree が merge の途中の run は、次の操作を示して断ります（PJR-TJ56）。
+- Windows で、リポジトリの場所が短い名前（`RUNNER~1` の形）で渡されると、`trace touched` が根拠の変更を警告しなかったのを直しました（PJR-WR0Y）。
 
 ## [0.20.0] - 2026-12-24
 
