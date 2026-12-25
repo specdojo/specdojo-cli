@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: e252865ae94f27d8e1f0a1fd401c512c18e875a13da731ff0e3426466df2ef77
+    source_hash: 7cd85ba3394cb3227b38679193633793502633b2921dff1c7df395d609f61cff
     date: "2026-12-25"
 ---
 
@@ -402,7 +402,7 @@ To add to the instructions of the plan after a stop, resume by the following ste
 
 1. Check the remaining worktree with `specdojo exec worktree status --project <project-id> --task <task-id>`.
 2. Edit `<execution_path>/runs/<origin>/<item ID>/<run ID>/plan.md` in that worktree, and write the additional instructions and an instruction to leave the reason for the change and the history up to the resumption in the handoff of the result.
-3. Run `specdojo exec resume --project <project-id> --task <task-id> --resume-from executor` (for the register, `specdojo exec run --project <project-id> --register <id> --resume --resume-from executor`). It does not regenerate the plan in the root, and passes the edited plan in the worktree to the executor and reporter. It also takes over the existing deliverables and uncommitted changes, and at integration the corrected plan is included in the commit and remains in the history without being overwritten by the original plan.
+3. Run `specdojo exec resume --project <project-id> --task <task-id> --resume-from executor` (for the register, `specdojo exec run --project <project-id> --register <id> --worktree --resume --resume-from executor`). It does not regenerate the plan in the root, and passes the edited plan in the worktree to the executor and reporter. It also takes over the existing deliverables and uncommitted changes, and at integration the corrected plan is included in the commit and remains in the history without being overwritten by the original plan.
 4. Check the history and validation results in the result after the resumption. The executor of a pipeline does not edit the result directly; it writes the history in `handoff` of the report, and the reporter and runner reflect it in the result.
 
 To specify the stage agents explicitly, do so as follows. When one is omitted, that stage is chosen automatically from the requirements and priority.
@@ -564,17 +564,17 @@ The runner renders the result from the output of a reporter that passed the form
 
 When the cause is not clear from the summary of the failure reason alone, check stdout / stderr individually from `log_refs` in the recorded `evidence.json`. The logs are in the evidence directory managed by Git, but they are uncommitted in a failing worktree, so check them before discarding with `--force-restart` and so on (see `Policy for passing evidence and logs` in the [[specdojo:exec-config-guide|exec Configuration Guide]] for details).
 
-The failures by stage and the responses are as follows.
+The failures by stage and the responses are as follows. `exec resume` and `exec release` cannot be used for register items, so use the commands in the right column for them (see “Resuming a register execution” for details).
 
-| Failure                                         | How the state looks                                                   | Response                                                                                                                |
-| ----------------------------------------------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Abnormal end of the executor                    | executor is `failed`, reporter is `pending`                           | Resolve the cause and continue from the executor with `exec resume --task <task-id>`, or start over with `exec release` |
-| Rate limit of the executor                      | executor is `rate_limited`, resume time in the block                  | Same as `Handling rate limits` (`exec resume --due`)                                                                    |
-| Process failure of the reporter                 | executor is `succeeded`, reporter is `failed`                         | Resume from the reporter with `exec resume --task <task-id>`                                                            |
-| Output format or notation error of the reporter | `failed` after re-executing the reporter at most 3 times              | Same as above (the executor is not re-executed)                                                                         |
-| Validation failure of the parent runner         | `source: runner` in the evidence is `failed`                          | Resolve the cause and resume the reporter (only parent validation is re-executed)                                       |
-| Mechanical judgment of the evidence is blocked  | The result becomes `blocked` and the reason remains in `block_reason` | Read the reason of the executor or parent validation, resolve the shortage on the deliverable side, and then re-execute |
-| Failure of commit / merge / removal             | executor and reporter are `succeeded`, integration is `failed`        | Resume only the integration stage with `exec resume --task <task-id>`                                                   |
+| Failure                                         | How the state looks                                                   | Response for a schedule task                                                                                                             | Response for a register item                                                                                                                                 |
+| ----------------------------------------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Abnormal end of the executor                    | executor is `failed`, reporter is `pending`                           | Resolve the cause and continue from the executor with `exec resume --task <task-id>`, or start over with `exec release`                  | `failed` cannot be resumed with `--resume`. Resolve the cause and execute from the beginning with `exec run --register <PJR-ID> --worktree`                  |
+| Rate limit of the executor                      | executor is `rate_limited`, resume time in the block                  | Same as `Handling rate limits` (`exec resume --due`)                                                                                     | After the resume time, resume from the executor with `exec run --register <PJR-ID> --worktree --resume`                                                      |
+| Process failure of the reporter                 | executor is `succeeded`, reporter is `failed`                         | Resume from the reporter with `exec resume --task <task-id>`                                                                             | Resume from the reporter with `exec run --register <PJR-ID> --worktree --resume`                                                                             |
+| Output format or notation error of the reporter | `failed` after re-executing the reporter at most 3 times              | Same as above (the executor is not re-executed)                                                                                          | Same as above (the executor is not re-executed)                                                                                                              |
+| Validation failure of the parent runner         | `source: runner` in the evidence is `failed`                          | Resolve the cause and resume the reporter with `exec resume --task <task-id>` (only parent validation is re-executed)                    | Resolve the cause and resume the reporter with `exec run --register <PJR-ID> --worktree --resume` (only parent validation is re-executed)                    |
+| Mechanical judgment of the evidence is blocked  | The result becomes `blocked` and the reason remains in `block_reason` | Read the reason, and have the executor fix a shortage on the deliverable side with `exec resume --task <task-id> --resume-from executor` | Read the reason, and have the executor fix a shortage on the deliverable side with `exec run --register <PJR-ID> --worktree --resume --resume-from executor` |
+| Failure of commit / merge / removal             | executor and reporter are `succeeded`, integration is `failed`        | Resume only the integration stage with `exec resume --task <task-id>`                                                                    | Resume only the integration stage with `exec run --register <PJR-ID> --worktree --resume`                                                                    |
 
 When the reason of an integration failure shows where a backup of staged changes (`staged.patch`) is, restore the backup before resuming. For the steps, see “When it stops because a backup of staged changes is left” in the [[specdojo:exec-worktree-guide|exec worktree Operation Guide]].
 
@@ -701,7 +701,7 @@ When an interrupted executor is re-executed, the runner checks whether the repor
 
 The user does the following two things.
 
-- When the item returned to `waiting` because targets were missing, check the missing targets in `block_reason` and resume with `--resume --resume-from executor`. The worktree and uncommitted work are kept, so do not discard them with `--force-restart`.
+- When the item returned to `waiting` because targets were missing, check the missing targets in `block_reason` and resume with `--worktree --resume --resume-from executor`. The worktree and uncommitted work are kept, so do not discard them with `--force-restart`.
 - Delete a file that an earlier attempt created by mistake, such as a build product created in a wrong output destination, before resuming. No declaration is required for a deleted file.
 
 The runner checks as follows.
