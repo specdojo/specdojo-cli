@@ -81,6 +81,7 @@ export const ja = {
   "grade.verdictCounts": "verdict 別件数",
   "grade.changed": "採点の後に本文が変わったもの（verdict 別件数に含めない）: {count} 件",
   "grade.changedMark": "（本文が変わった）",
+  "grade.deprecated": "集計から外した非推奨の型（`status: deprecated`）: {count} 件",
   "grade.unreadable": "読めない採点結果: {count} 件",
   "grade.lowestScores": "点の低い 5 件",
   "grade.all": "全体の表（{count}件）",
