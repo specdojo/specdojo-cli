@@ -1,5 +1,6 @@
 import { realpathSync } from "node:fs";
 import path from "node:path";
+import { comparableRealPath } from "../../shared/comparable-path.js";
 import { gitOutput, gitResult, worktreeStatusPaths } from "../../shared/git.js";
 import { CbtInputError } from "./errors.js";
 
@@ -16,9 +17,10 @@ export interface RepositoryState {
 // あってよい。commit していない変更がある文書と、Git で管理していない文書は null。
 export function committedVersionOf(file: string): string | null {
   try {
-    const real = realpathSync(file);
+    // Git の根は長い名前で返るため、文書の場所も同じ形に直してから根からの位置を数える。
+    const real = comparableRealPath(file);
     const top = gitOutput(path.dirname(real), ["rev-parse", "--show-toplevel"]).trim();
-    const root = realpathSync(top);
+    const root = comparableRealPath(top);
     const relative = path.relative(root, real).split(path.sep).join("/");
     if (worktreeStatusPaths(root, [relative]).length > 0) return null;
     if (gitResult(root, ["cat-file", "-e", `HEAD:${relative}`]).status !== 0) return null;

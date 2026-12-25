@@ -1,5 +1,6 @@
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
+import { isSamePlace } from "../../shared/comparable-path.js";
 import { gitOutput, gitResult, repoRelative, worktreeStatusPaths } from "../../shared/git.js";
 import { planConventionsFiles } from "../../shared/plan-conventions.js";
 import {
@@ -63,7 +64,7 @@ export function keepInterruptedRunRecords(input: {
   worktreePath: string;
 }): void {
   const { repoRoot, executionPath, taskId, worktreePath } = input;
-  if (resolve(repoRoot) === resolve(worktreePath)) return;
+  if (isSamePlace(repoRoot, worktreePath)) return;
   const itemDirectory = runItemDirectory(executionPath, "register", taskId);
   if (!existsSync(itemDirectory)) return;
   const itemRef = repoRelative(repoRoot, itemDirectory);
