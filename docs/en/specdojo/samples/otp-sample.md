@@ -9,8 +9,8 @@ specdojo:
     - specdojo:mip-index-sample
   translated_from:
     locale: ja
-    source_hash: 40963a43679e90e3dbd77f9fc6143b380e918835e4c4f069102616f8ec14edcc
-    date: "2026-12-24"
+    source_hash: f2a14e72c516447691ff47b50977141925606ea5f598195386e069891ff56c55
+    date: "2026-12-25"
 ---
 
 # Operations Transition Plan: Hypercare Duty Roster and Inquiry Record (Kinuya Candy Shop Sales Management System)
@@ -33,10 +33,10 @@ The monitoring targets in `otp-index` are used as they are. The following table 
 
 ## 3. Backup/restore
 
-- Frequency, storage location, and retention period: Follow `otp-index`. This document adds copies of the duty roster and the inquiry record to what the daily backup covers. At the same time as the daily backup after the close of business, the developer photographs the pages of the duty roster and the inquiry record of the day with the tablet, and saves them to the same USB memory.
+- Frequency, storage location, and retention period: Follow `otp-index`. The nightly backup does not cover the duty roster and the inquiry record, which are on paper. _UNDECIDED_: Where to keep copies of the duty roster and the inquiry record. The shop representative decides it because they contain the names of customers, and until it is decided, no copies are made and only the originals are kept.
 - Person responsible for restores, and the decision: Following `otp-index`, the developer restores the data, and the shop representative decides which day to return to. Follow `opr-backup-restore` for the procedure.
-- Completion criterion of a restore: The match of the counts and balances in `otp-index` is a premise. In addition, the restore is complete when the number of P1 and P2 cases written in the inquiry record since the day returned to, and the number of shopkeeping memo lines marked as added, match the records in the system. Leave lines that do not match in the inquiry record as P2, and the shop representative checks them before opening on the next business day.
-- RTO/RPO: _ASSUMPTION_: Return to the point of the daily closing of the previous day (RPO), and reach a state in which sales can be recorded before opening on the next business day (RTO). Add the sales of the day from the shopkeeping memo.
+- Completion criterion of a restore: The match of the counts and balances in `otp-index` is a premise. In addition, match the shopkeeping memo lines marked as added since the day returned to against the sales in the system, and the restore is complete when all of them match. Leave lines that do not match in the inquiry record as P2, and the shop representative checks them before opening on the next business day.
+- RTO/RPO: _ASSUMPTION_: Return to the point of the daily closing of the previous day (RPO), and reach a state in which sales can be recorded before opening on the next business day (RTO). The entries of the day from before the incident are a tolerated loss, and only what was written in the notebooks or the shopkeeping memo from immediately after noticing the incident is copied into the system.
 
 ## 4. Permission/account migration
 
