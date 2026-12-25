@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: aa7ce8f34429fbabb9c9f8a44323af2372dd5c87962e07f9d882a885c204ed8b
+    source_hash: 316f48751261445adc70b3eb7b4160984edce6d0dd4784bd4dc4581aa404307f
     date: "2026-12-25"
 ---
 
@@ -64,6 +64,8 @@ Documents under a declared `project.repos` can be specified from the project rep
 `--kata <name>` is only for `--target kata` and can be specified repeatedly. Specify the name of a kata (the prefix of the rulebook, such as `pjr` or `sld`); only exact matches are selected. A partial string is not matched as a prefix. For each specified kata, the corresponding pair of rulebook and sample is evaluated in order in one execution. When `--kind` is also specified, only that kind (`rulebook` / `recipe` / `sample` / `template`) is evaluated, and `all` evaluates all four kinds. The recipe and template are resolved from the declarations in the rulebook frontmatter (if there are none, from filenames such as `<name>-recipe`); a kind that the kata does not have (such as `not-needed`) is not evaluated, and this is output to standard error. Names of kata that do not exist are reported together as an error before execution. A failure or rate limit of one kata does not cause the remaining kata to be skipped, and at the end the result of each kata (completed, failed, or not executed) is listed. The exit code is 2 when completions and failures are mixed, and 75 when a rate limit was hit. It cannot be used with `--path`.
 
 `--target` is `kata` or `deliverable`. `--path` can be specified repeatedly and targets only the explicitly specified documents. However, generated documents whose path elements include `generated`, and documents moved aside whose path elements include `trash`, are excluded from the automatic search, and are rejected as an input error even when explicitly specified with `--path`. `--changed-only` compares `content_hash` in the grade result sidecar with the SHA-256 of the whole current deliverable file. `grade apply` updates only the sidecar, so writing the evaluation record does not itself make the deliverable count as changed.
+
+With `--target kata`, documents with `status: deprecated` (including kata in YAML) are not selected unless they are named with `--path` or `--kata`. This is because deprecated kata are not used as models and are not corrected. Specifying only `--kind`, or narrowing such as `--changed-only` and `--verdict`, does not count as naming. If any document was left out, one line on standard error shows the count before narrowing and how to name the documents. When leaving out deprecated documents results in 0 targets, it is a success.
 
 In addition to documents whose body has changed, `--changed-only` also selects documents whose comparison sources have changed. The comparison sources are those declared in `comparison_sources` by the viewpoints for continuous evaluation that apply to the target document. `grade apply` records the SHA-256 of the comparison sources at the time of the evaluation in `source_hashes` of the sidecar, and `--changed-only` selects documents for which even one recorded value differs from the current value. The comparison sources that can be declared, and the keys of `source_hashes`, are as follows.
 
