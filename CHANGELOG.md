@@ -4,6 +4,16 @@ SpecDojo の利用者に影響する変更を記録します。
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-25
+
+0.20.0 の監査と採点で見つかった不具合と、説明の食い違いを直した版です。端末の無い実行（cron など）が認証の入力を待って止まる問題、統合の途中で落ちたときの控えの扱い、`docs/ja/projects/` の外に置いた project の扱いを直しました。あわせて、環境の準備ガイドと、文書サイトで動く HTML の警告を足しました。
+
+### 移行の注意
+
+- 配布する claude・opencode の agent の設定を変えました。`npx specdojo update --files-only` で差分を確かめて取り込んでください（PJR-XCFD）。
+- `cross-deliverable-check` の result の雛形で、章の番号が 1 つずつ繰り下がります。章の番号で result を読む道具があれば直してください（PJR-S6MJ）。
+- `grade` で型をまとめて選ぶと、非推奨の型は対象に入りません。採点するときは `--path` か `--kata` で名指ししてください（PJR-0S6X）。
+
 ### 追加
 
 - `specdojo-docs-lint active-content` を足しました。文書サイトで動く `script`・イベントの属性・`javascript:` のリンク・Vue の式（`{{ }}`）を警告します。`changed md` でも `docs/` の下の変えた文書に流れます。警告だけで、終了コードは変わりません（PJR-XDVE）。
@@ -31,6 +41,7 @@ SpecDojo の利用者に影響する変更を記録します。
 - ガイドとコマンドリファレンスの、案内どおりに操作すると失敗する説明を直しました。登録簿の項目の再開のコマンド、agent の名簿と routine の Job の例、agent の設定を作る手順、commit と統合を行う実行場所の条件が主な対象です（PJR-J99H・PJR-HAZP）。
 - 採点の大きさの指標で、template の無い型（非機能要件など）も、rulebook の「本文要件」の表が必須とする章（「測定・検証方法」など）を、運用・検証の章に数えないようにしました（PJR-GGN8）。
 - exec 設定ガイドの `bypassPermissions` の説明を直しました。起動を拒否するには、利用者が `.claude/settings.json` に `disableBypassPermissionsMode` を書く必要があります（PJR-028X）。
+- `@specdojo/docs-lint` を 0.10.0、`@specdojo/docs-site` を 0.13.1 にしました。`@specdojo/update` は 0.1.2 のままです。
 
 ### 不具合修正
 
