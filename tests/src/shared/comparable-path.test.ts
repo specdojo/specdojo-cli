@@ -21,7 +21,8 @@ let long: string;
 let short: string;
 
 beforeEach(() => {
-  root = realpathSync(mkdtempSync(join(tmpdir(), "specdojo-comparable-path-")));
+  // Windows の CI は一時フォルダ自体が短い名前（`RUNNER~1`）になるため、先に長い名前へ直す。
+  root = realpathSync.native(mkdtempSync(join(tmpdir(), "specdojo-comparable-path-")));
   long = join(root, "repository-long");
   short = join(root, "ALIAS~7");
   mkdirSync(long);
