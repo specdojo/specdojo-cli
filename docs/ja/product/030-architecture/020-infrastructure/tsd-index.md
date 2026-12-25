@@ -51,7 +51,7 @@ SpecDojo が採用する技術の一覧。各技術の担当責務を明示し�
 
 - Ollama の詳細（モデル定義・チューニング）は [[tsd-ollama]]、opencode からの接続は [[tsd-ollama-opencode]] を参照。
 - oMLX の詳細（モデル定義・並列実行）は [[tsd-omlx]]、opencode からの接続は [[tsd-omlx-opencode]] を参照。
-- 選定理由は登録簿の `decision` の項目に残す。ローカル LLM の基盤を Ollama とした理由は [[prj-0001:pjr-0zas-local-llm-consolidation]] を参照。ほかの技術には選定時の記録がないものがあり、一覧は今の採用の事実だけを示す。
+- 選定理由は登録簿の `decision` の項目に残す。ローカル LLM の基盤を Ollama とした理由は [[prj-0001:pjr-0zas-local-llm-consolidation]] を、TypeScript と Node.js・AJV・VitePress・GitHub・複数の agent CLI への対応の理由は [[prj-0001:pjr-7qx9-main-technology-selection-reasons]] を参照。残りの技術には選定理由の記録がないものがあり、それらについて一覧は今の採用の事実だけを示す。
 - 自宅 MacBook Pro を常時起動の開発サーバとして使う初期設定は [[tsd-home-mac-dev-server]]、tmux と SpecDojo の日常運用は [[tsd-home-mac-dev-server-usage]] を参照。
 - agent CLI は Claude Code、Codex、GitHub Copilot CLI、Antigravity CLI、OpenCode から選ぶ。設定は [[sysd-agent-settings]]、更新は [[opr-agent-cli-update]] を参照。
 - docs.specdojo.org と projects.specdojo.org を公開する基盤（onamae.com・Cloudflare・GitHub Pages）の構成と初期の準備は [[tsd-docs-site-hosting]] を参照。
