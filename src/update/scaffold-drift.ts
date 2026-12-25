@@ -37,6 +37,8 @@ export interface DriftCandidate {
   currentContent: string | undefined;
   /** 新しい版の原本の中身。 */
   nextContent: string;
+  /** 「残す」判断のハッシュに使う、作業フォルダに依らない中身。省略時は nextContent と同じ。 */
+  stableContent?: string;
 }
 
 /** provider 固有の写し（共有 skill 以外）、または残す判断があれば比較対象とする。 */
