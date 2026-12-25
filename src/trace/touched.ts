@@ -152,8 +152,9 @@ export function collectGitChanges(
   return { changedFiles: paths.length, changes };
 }
 
+// The native version also expands Windows short names (`RUNNER~1`), which git reports in full.
 function realRoot(path: string): string {
-  return existsSync(path) ? realpathSync(path) : path;
+  return existsSync(path) ? realpathSync.native(path) : path;
 }
 
 /**
