@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 40b830fd06bb87190b1bc053a55ee101bdd4fed5e867f1a248ccab1879cbc495
+    source_hash: 804fafc34c593a86b7aea00d7c9161a631146f6054868fa2aa693e78827c0bfe
     date: "2026-12-26"
 ---
 
@@ -291,7 +291,17 @@ When the intent of the Schedule is `improve-kata` / `bootstrap-kata-set`, regard
 | Not evaluated, old result, or unresolved reference (not declared, `undecided`, or unresolved in `bootstrap_scope`) | `grade-stale`       |
 | Unreadable                                                                                                         | `grade-unavailable` |
 
-### 3.3. Generating the review plan
+### 3.3. Comparing the subjects before recording completion
+
+For a review of the schedule, and for a review plan executed in place (`exec run --task` / `--plan`), the runner takes the hash of the content of the subjects when the review starts, and compares it again before it records completion. It does not rely on what the reviewer reports.
+
+- The subjects are the evaluation target of grade, all the deliverables when the task targets several, and, in a schedule that maintains kata, the rulebook and the declared sample, recipe, and template.
+- It compares both the working tree of the integration destination and, in an isolated run, the task worktree. The same applies to documents in a product repository (`<repo>:<path>`). Uncommitted edits also count as a change.
+- Because it compares only the files of the subjects, the result and the execution records that the review writes do not stop it. When a subject is a directory, the files that Git ignores and those under `execution_path` are excluded.
+
+If even one of them changed, the runner does not record completion. It rewrites the verdict of the result to `changed-during-review` and makes the task blocked. The changed documents, where they changed, and the next operation remain in the block reason and in `block_reason` of the result. The exec branch still holds the content before the change, so you cannot continue with `exec resume`. Release the claim with `exec release`, and run the review from the start. When the review rewrote a subject in the task worktree, that change is not integrated, and it is saved before the next run.
+
+### 3.4. Generating the review plan
 
 The review plan is generated mechanically by `specdojo exec plan` or `specdojo exec run` (for tasks with `mode: review`). `exec refresh` updates execution states such as Ready, but does not generate a plan. `exec plan` does not execute grade, and presents the evaluation record at that point.
 
@@ -311,7 +321,7 @@ The `Evaluation record` section of the review plan presents the following as est
 - The level and score of all viewpoints that grade judged. What is presented is not narrowed down by the classification of the viewpoint (`evaluation`)
 - Findings (ID, severity, viewpoint, line, and content)
 
-### 3.4. Location of the review plan
+### 3.5. Location of the review plan
 
 The review plan is generated in `<execution_path>/runs/schedule/<task-id>/<run-id>/plan.md` (`runs/register/<item ID>/<run ID>/plan.md` for post-review of register). `<execution_path>` refers to the execution directory of the project (e.g. `execution`).
 
@@ -321,7 +331,7 @@ Example
 execution/runs/schedule/T-LAUNCH-prj-overview-030/<run-id>/plan.md
 ```
 
-### 3.5. Composition of the review plan
+### 3.6. Composition of the review plan
 
 The review plan consists of the frontmatter and the sections of the body. `on_critical_path` is output as `true` only when the task is on the critical path, and the item is omitted otherwise.
 
@@ -359,7 +369,7 @@ The value that `<run-id>` refers to differs depending on where it is used. “ru
 
 `Decision procedure for review` in the common conventions injected into the plan is the authoritative source for the decision procedure and the definitions of the verdicts. When you do not have the plan at hand, you can read it in `docs/ja/specdojo/exec-templates/xrp-common-conventions-template.md` in the SpecDojo package.
 
-### 3.6. Review execution
+### 3.7. Review execution
 
 A person or agent reviews following the review plan. `<execution_path>/runs/schedule/<task-id>/<run-id>/result.md` (`runs/register/<item ID>/<run ID>/result.md` for post-review of register) is scaffolded at the time of `specdojo exec claim` (both for a manual claim and for a claim via `exec run`), so the agent or person fills in the result there.
 
@@ -383,7 +393,7 @@ npx specdojo exec run --project <project-id> --plan <execution_path>/runs/schedu
 
 For what to check in the review according to `approach`, follow `How to proceed` in the plan and the [[specdojo:ryu-guide|Ryu Guide]]. Proceed with the decision in line with `Decision procedure for review` in the common conventions shown in `Composition of the review plan`. An agent does not bear final approval, the decision on whether to publish, or accountability.
 
-### 3.7. Composition of the review result
+### 3.8. Composition of the review result
 
 The review result is generated and updated in `<execution_path>/runs/schedule/<task-id>/<run-id>/result.md` (`runs/register/<item ID>/<run ID>/result.md` for post-review of register).
 
@@ -413,7 +423,7 @@ specdojo:
 
 `verdict` is one of `complete` / `complete-with-findings` / `incomplete` / `grade-stale` / `grade-unavailable` / `changed-during-review`. `verdict_definitions` in `pm-review-viewpoints.yaml` also defines the same 6 values. For the conditions for choosing each value, follow the table in the common conventions shown in `Composition of the review plan`. Even when the verdict is other than `complete`, end normally if the review result could be recorded. The runner proceeds to re-evaluation or replanning according to the verdict. For tasks of the schedule, a review of `grade-stale` / `grade-unavailable` / `changed-during-review` is made blocked, not done.
 
-### 3.8. Rules for using grade results as input to review
+### 3.9. Rules for using grade results as input to review
 
 Divide the vocabulary of judgment by what is judged, and use a single vocabulary only for judging the same target.
 

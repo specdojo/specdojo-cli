@@ -1113,11 +1113,15 @@ providers:
 commit 許可リストだけでは、register 由来の除外リスト方式や、commit より前に親 runner が検証を起動する経路を守れません。そのため `src/exec/agent-protected-config.ts` の固定定義（`PROTECTED_DIRECTORY_PREFIXES` などが正本）で、次のパスを全 provider 共通の書き込み禁止対象にします。
 
 - `package.json`、`lefthook.yml` / `.lefthook.yml`
-- `node_modules/**`
+- `tools/specdojo-*.mjs`、`tools/install-lefthook.mjs`（配布する `lefthook.yml` が呼ぶスクリプトと hook の導入。`tools/` のほかのファイルは対象外）
+- `node_modules/**`。起動前後で内容を比較するのは、親検証と hook が起動する `node_modules/specdojo`・`node_modules/@specdojo`・`node_modules/.bin` です
 - `.specdojo/**`。この中の `agent-members.yaml` は agent の identity・起動上書き・選択属性を含むため、agent が自身や他の agent の定義を書き換えられないようにする
 - `.agents/rules/**`、`.agents/skills/**`
 - `.claude/**`、`.codex/**`、`.opencode/**`、`.github/agents/**`
 - `AGENTS.md`、`CLAUDE.md`、`GEMINI.md`
+- `.github/instructions/**`、`.github/copilot-instructions.md`（agent の規則の正本）
+- `opencode.json`、`.npmrc`、`.remarkrc.yaml`、`.gitattributes`（provider・npm・検査・Git が読み込む設定）
+- `.devcontainer/**`
 - `commitlint.config.*`、`.commitlintrc*`
 - `.github/workflows/**`、`.gitlab-ci.*`、`.gitlab/ci/**`、`.circleci/**`、Azure Pipelines / Jenkins の設定
 

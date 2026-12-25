@@ -100,8 +100,18 @@ import {
   spawnComplete,
   stageActorMeta,
 } from "./mode-shared.js";
-import { enforceScheduleKataReview, gradeBeforeReviewPlan } from "./schedule-prepare.js";
+import {
+  enforceScheduleKataReview,
+  gradeBeforeReviewPlan,
+  reviewSubjectPaths,
+} from "./schedule-prepare.js";
 import { reviewTaskBlockReason } from "../review-completion.js";
+import {
+  captureReviewSubjects,
+  changedReviewSubjectReason,
+  changedReviewSubjects,
+  recordChangedDuringReview,
+} from "../review-subject.js";
 import type { ReviewGradeOutcome } from "../../review/grade.js";
 import {
   pinnedExecutor,
@@ -458,6 +468,13 @@ export async function runInPlaceMode(opts: RunOpts): Promise<void> {
     });
   }
 
+  const subjectProjectId = projectId || planProjectId || undefined;
+  const reviewSubjects = captureReviewSubjects(
+    task ? reviewSubjectPaths({ task, projectId: subjectProjectId, catalogPath }) : [],
+    repoRoot,
+    { projectId: subjectProjectId, executionPath },
+  );
+
   const planPrompt = expandPromptRefs(readPlanFile(planPath));
   const prompt = task?.agent_pipeline
     ? buildExecutorPrompt(planPrompt, execDefaults.pipeline?.parent_validations)
@@ -531,6 +548,9 @@ export async function runInPlaceMode(opts: RunOpts): Promise<void> {
       executorActor: actor,
       reporterActor: reporterCandidates?.[0]?.actor,
     });
+    if (reviewSubjects.length > 0) {
+      pipelineState = { ...pipelineState, review_subjects: reviewSubjects };
+    }
     pipelineState = updatePipelineStage(
       pipelineState,
       "executor",
@@ -833,6 +853,26 @@ export async function runInPlaceMode(opts: RunOpts): Promise<void> {
     blockReason = reviewBlockReason;
     process.stdout.write(`run blocked: ${label} (${reviewBlockReason})\n`);
   }
+  const subjectChanges =
+    exitCode === 0
+      ? changedReviewSubjects(
+          reviewSubjects,
+          { integration: { rootDir: repoRoot, executionPath } },
+          subjectProjectId,
+        )
+      : [];
+  if (subjectChanges.length > 0 && resultPath) {
+    effectiveExit = 1;
+    blockReason = changedReviewSubjectReason(
+      subjectChanges,
+      trackState && opts.task
+        ? `release the claim with \`specdojo exec release --task ${opts.task.trim()} ` +
+            `--by ${actor}\` and run the review again from the start`
+        : "run the review again from the start",
+    );
+    recordChangedDuringReview(resultPath, blockReason);
+    process.stdout.write(`run blocked: ${label} (${blockReason})\n`);
+  }
   if (
     exitCode === 0 &&
     resultPath &&
@@ -869,7 +909,8 @@ export async function runInPlaceMode(opts: RunOpts): Promise<void> {
         {
           limit_deferred: "false",
           ...stageActorMeta(actor, failedStageActor),
-          ...(pipelineRunId
+          // A changed subject needs a new review, so no stage of this run can be resumed.
+          ...(pipelineRunId && subjectChanges.length === 0
             ? pipelineRecoveryMeta({
                 stage: pipelineFailureStage,
                 evidenceRef: pipelineEvidenceRef,

@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 11a60221d80b5472b0c7d54b7fa9beda4f85ddaf2ff857f66d8bf72d4b132e25
+    source_hash: 725104be6c34b956a7324e8938ccb93be63a8ccb7fb7f30f5409b762a1ec08fb
     date: "2026-12-26"
 ---
 
@@ -597,6 +597,7 @@ The failures by stage and the responses are as follows. `exec resume` and `exec 
 | Validation failure of the parent runner         | `source: runner` in the evidence is `failed`                          | Resolve the cause and resume the reporter with `exec resume --task <task-id>` (only parent validation is re-executed)                    | Resolve the cause and resume the reporter with `exec run --register <PJR-ID> --worktree --resume` (only parent validation is re-executed)                    |
 | Mechanical judgment of the evidence is blocked  | The result becomes `blocked` and the reason remains in `block_reason` | Read the reason, and have the executor fix a shortage on the deliverable side with `exec resume --task <task-id> --resume-from executor` | Read the reason, and have the executor fix a shortage on the deliverable side with `exec run --register <PJR-ID> --worktree --resume --resume-from executor` |
 | Failure of commit / merge / removal             | executor and reporter are `succeeded`, integration is `failed`        | `exec resume --task <task-id>` (see “Resuming only the integration stage”)                                                               | `exec run --register <PJR-ID> --worktree --resume` (see “Resuming only the integration stage”)                                                               |
+| Change of a subject during the review           | verdict is `changed-during-review`, the result is `blocked`           | Cannot be resumed. Run from the start after `exec release` (see the [[specdojo:review-guide\|Review Guide]])                             | Not applicable (occurs only in tasks of `mode: review`)                                                                                                      |
 
 The display pages of YAML (`generated/<name>.md` at the same level) are not managed by git and are created when the worktree is prepared. Before parent validation, if there is a YAML newer than its page, or a changed YAML that has no page yet, the parent runner runs in the worktree the same generation as `specdojo build --only yaml-pages` to rebuild the pages. Both YAML changed by the executor and YAML merged from the integration destination at resumption are targets. In a run that does not change YAML, they are not rebuilt. When the rebuild fails, it records the changed YAML and the output of the generation as `failed` of `yaml-pages`, and treats it as a failure of parent validation. `lint-md-changed` and `lint-fm-changed` also include the display pages of changed YAML in the check. The pages do not go into the commit.
 

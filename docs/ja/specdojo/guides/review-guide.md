@@ -289,7 +289,17 @@ Schedule の intent が `improve-kata` / `bootstrap-kata-set` の場合は、rev
 | 未評価・古い結果・参照未解決（未宣言、`undecided`、`bootstrap_scope` の未解決） | `grade-stale`       |
 | 読取不能                                                                        | `grade-unavailable` |
 
-### 3.3. review plan の生成
+### 3.3. 完了の記録の前の対象の照合
+
+schedule の review と、その場で実行する review plan（`exec run --task` / `--plan`）では、runner が review の開始時に対象の内容のハッシュを取り、完了を記録する前にもう一度比べます。review の担当の申告には頼りません。
+
+- 対象は、grade の評価対象、タスクが複数の成果物を対象に持つ場合はそのすべて、型の整備の schedule では rulebook と宣言済みの sample・recipe・template です。
+- 統合先の作業ツリーと、隔離実行では task worktree の両方を比べます。プロダクトのリポジトリの文書（`<repo>:<path>`）も同じです。未 commit の編集も変化に数えます。
+- 対象のファイルだけを比べるため、review が書く result と実行の記録では止まりません。対象がディレクトリの場合は、Git が無視するファイルと `execution_path` の下を除きます。
+
+1 つでも変わっていれば完了を記録せず、result の verdict を `changed-during-review` に書き換えてタスクを blocked にします。変わった文書・場所と次の操作は、block の理由と result の `block_reason` に残ります。exec branch には変更前の内容が残るため、`exec resume` では続けられません。`exec release` で着手を解放し、review を最初から実行してください。review が task worktree の対象を書き換えていた場合、その変更は統合されず、次の実行の前に退避されます。
+
+### 3.4. review plan の生成
 
 review plan は `specdojo exec plan` または `specdojo exec run` によって機械生成します（`mode: review` のタスクが対象）。`exec refresh` は Ready などの実行状態を更新しますが、plan は生成しません。`exec plan` は grade を実行せず、その時点の評価結果を提示します。
 
@@ -309,7 +319,7 @@ review plan の `評価結果` 章には、評価結果を確定済みの事実�
 - grade が判定した全観点の level と score。観点の区分（`evaluation`）で提示を絞らない
 - finding（ID、severity、観点、行、内容）
 
-### 3.4. review plan の配置
+### 3.5. review plan の配置
 
 review plan は `<execution_path>/runs/schedule/<task-id>/<run-id>/plan.md` に生成します（register の post-review では `runs/register/<項目 ID>/<run ID>/plan.md`）。`<execution_path>` はプロジェクトの実行ディレクトリ（例: `execution`）を指します。
 
@@ -319,7 +329,7 @@ review plan は `<execution_path>/runs/schedule/<task-id>/<run-id>/plan.md` に�
 execution/runs/schedule/T-LAUNCH-prj-overview-030/<run-id>/plan.md
 ```
 
-### 3.5. review plan の構成
+### 3.6. review plan の構成
 
 review plan は Frontmatter と本文セクションで構成します。`on_critical_path` はクリティカルパス上のときだけ `true` を出力し、それ以外では項目を省きます。
 
@@ -357,7 +367,7 @@ specdojo:
 
 判断の手順と verdict の定義は、plan に注入される共通規約の `review の判断手順` を正本とします。plan が手元にない場合は、SpecDojo のパッケージにある `docs/ja/specdojo/exec-templates/xrp-common-conventions-template.md` で読めます。
 
-### 3.6. review execution
+### 3.7. review execution
 
 人または agent は review plan に従って review します。`<execution_path>/runs/schedule/<task-id>/<run-id>/result.md`（register の post-review では `runs/register/<項目 ID>/<run ID>/result.md`）は `specdojo exec claim` の時点で scaffold される（手動 claim でも `exec run` 経由の claim でも同様）ため、agent または人はそこに結果を記入します。
 
@@ -381,7 +391,7 @@ npx specdojo exec run --project <project-id> --plan <execution_path>/runs/schedu
 
 review で `approach` に応じて何を確かめるかは、plan の `進め方` と [[specdojo:ryu-guide|流（進め方）ガイド]] に従います。判断は、`review plan の構成` に示した共通規約の `review の判断手順` に沿って進めます。agent は最終承認、公開可否判断、説明責任を担いません。
 
-### 3.7. review result の構成
+### 3.8. review result の構成
 
 review result は `<execution_path>/runs/schedule/<task-id>/<run-id>/result.md`（register の post-review では `runs/register/<項目 ID>/<run ID>/result.md`）に生成・更新します。
 
@@ -411,7 +421,7 @@ specdojo:
 
 `verdict` は `complete` / `complete-with-findings` / `incomplete` / `grade-stale` / `grade-unavailable` / `changed-during-review` のいずれかです。`pm-review-viewpoints.yaml` の `verdict_definitions` も同じ 6 値を定義します。各値を選ぶ条件は、`review plan の構成` に示した共通規約の表に従います。verdict が `complete` 以外でも、review result を記録できた場合は正常終了します。runner は verdict に応じて再評価または再計画へ進みます。schedule のタスクでは、`grade-stale` / `grade-unavailable` / `changed-during-review` の review を done にせず blocked にします。
 
-### 3.8. grade の結果を review の入力にする規則
+### 3.9. grade の結果を review の入力にする規則
 
 判定の語彙は判定対象ごとに分け、同じ対象を判定する語彙だけを一つにします。
 
