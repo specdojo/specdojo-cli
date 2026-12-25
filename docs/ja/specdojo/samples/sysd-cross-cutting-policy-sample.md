@@ -43,17 +43,17 @@ _ASSUMPTION_: 本書は、タブレット1台で店番担当が操作する学�
 
 ## 2. ルール一覧（ID/カテゴリ/要約/必須度）
 
-| Rule ID     | Category      | Summary                                  | Level    | Owner     |
-| ----------- | ------------- | ---------------------------------------- | -------- | --------- |
-| scp-ERR-001 | Error         | 会計未実施・結果不明・印字警告を区別する | MUST     | DEV       |
-| scp-IDM-001 | Idempotency   | 同じ取引の受付結果を照合してから再送する | MUST     | ARC / DEV |
-| scp-TIM-001 | Timeout       | 連携ごとに時間上限と打切りの境界を決める | MUST     | DEV / OPS |
-| scp-RET-001 | Retry         | 副作用のない失敗だけを上限内で再試行する | MUST     | ARC       |
-| scp-LOG-001 | Logging       | 診断と会計監査を分け秘密情報を保存しない | MUST     | OPS       |
-| scp-TRC-001 | Tracing       | 取引から受付・保存・印字を追跡する       | MUST     | DEV       |
-| scp-SEC-001 | Security      | 認証値の出力・永続化                     | MUST NOT | DEV / OPS |
-| scp-CFG-001 | Configuration | 店舗条件と認証設定を分離して解決する     | MUST     | DEV       |
-| scp-MOD-001 | Module        | 会計確定と印字の責務を分離する           | MUST     | ARC       |
+| Rule ID     | Category      | Summary                                          | Level    | Owner     |
+| ----------- | ------------- | ------------------------------------------------ | -------- | --------- |
+| scp-ERR-001 | Error         | 会計未実施・未受付・結果不明・印字警告を区別する | MUST     | DEV       |
+| scp-IDM-001 | Idempotency   | 同じ取引の受付結果を照合してから再送する         | MUST     | ARC / DEV |
+| scp-TIM-001 | Timeout       | 連携ごとに時間上限と打切りの境界を決める         | MUST     | DEV / OPS |
+| scp-RET-001 | Retry         | 副作用のない失敗だけを上限内で再試行する         | MUST     | ARC       |
+| scp-LOG-001 | Logging       | 診断と会計監査を分け秘密情報を保存しない         | MUST     | OPS       |
+| scp-TRC-001 | Tracing       | 取引から受付・保存・印字を追跡する               | MUST     | DEV       |
+| scp-SEC-001 | Security      | 認証値の出力・永続化                             | MUST NOT | DEV / OPS |
+| scp-CFG-001 | Configuration | 店舗条件と認証設定を分離して解決する             | MUST     | DEV       |
+| scp-MOD-001 | Module        | 会計確定と印字の責務を分離する                   | MUST     | ARC       |
 
 ### 2.1. 適合確認の順序と時機
 
@@ -71,12 +71,12 @@ _ASSUMPTION_: 本書は、タブレット1台で店番担当が操作する学�
 
 ### 3.1. scp-ERR-001: 失敗分類と利用者の次の手
 
-- **Rule（MUST）**: 会計要求前の失敗は未実施、要求後の応答欠落は結果不明、確定後の印字失敗は警告として分ける。CLI は、本部受付とローカル販売実績の保存を確認してから会計確定を通知する。どの分類でも、CLI は対象取引・保持記録・次の確認先を表示する。
+- **Rule（MUST）**: 会計要求前の失敗は未実施、要求後に本部が 400・401・403・429 で明示的に拒否した応答は未受付、要求後の応答欠落は結果不明、確定後の印字失敗は警告として分ける。未受付は照合待ちにせず、応答ごとの次の手は本部売上登録API に従う。CLI は、本部受付とローカル販売実績の保存を確認してから会計確定を通知する。どの分類でも、CLI は対象取引・保持記録・次の確認先を表示する。
 - **Rationale（意図）**: 店番担当が同じ売上を登録し直したり、印字失敗を理由に会計を取り消したりしないため。
 - **Scope（適用範囲）**: 明細追加、会計要求、ローカル保存、印字。
-- **Enforcement（検証）**: K2 で送信前失敗は明細保持、送信後の無応答は照合待ち、印字失敗は会計維持を確認する。終了コードは架空正本 `kinuya-cli-reference` と照合する。
+- **Enforcement（検証）**: K2 で送信前失敗は明細保持、拒否の応答は未受付の表示と明細保持（会計を確定しない）、送信後の無応答は照合待ち、印字失敗は会計維持を確認する。終了コードは架空正本 `kinuya-cli-reference` と照合する。
 - **Exception（例外）**: なし。原因を分類できなければ、店番担当が会計を保留して店主代表へ渡す。
-- **References（参照）**: [[specdojo:clis-sample|販売管理 CLI 仕様]] の「代表的な表示と利用者の次の手」、架空正本 `kinuya-cli-reference`。
+- **References（参照）**: [[specdojo:clis-sample|販売管理 CLI 仕様]] の「代表的な表示と利用者の次の手」、[[specdojo:ifx-api-sample|本部売上登録API]]、架空正本 `kinuya-cli-reference`。
 
 ### 3.2. scp-IDM-001: 受付照合と保存境界
 
@@ -93,7 +93,7 @@ _ASSUMPTION_: 本書は、タブレット1台で店番担当が操作する学�
 - **Rationale（意図）**: 操作を無期限に占有せず、遅れて完了する外部処理を重ねないため。
 - **Scope（適用範囲）**: 本部 HTTP 連携と `receipt-print`。
 - **Enforcement（検証）**: K2 で各 attempt の上限直前・到達時と終了不能を注入する。上限直前の正常応答は採用する。上限到達時は、照会は明細未追加、会計は照合待ち、印字は会計維持・控え保持・印字状態不明とする。印字が遅れて完了しても自動再起動せず、紙面確認へ渡す。
-- **Exception（例外）**: 本部連携の上限値は Q-K1、印刷の実機停止確認は Q-K3 の受入保留とする。
+- **Exception（例外）**: なし。本部連携の上限値（Q-K1）と印刷の実機停止確認（Q-K3）は例外ではなく受入の保留とし、「判断待ちと後続への影響」で追う。
 - **References（参照）**: 架空正本 `kinuya-execution-policy` の `products.timeout_ms`・`sales.timeout_ms`（ミリ秒、attempt ごと）。印刷の上限・終了対象は [[specdojo:ifx-cmd-sample|レシート印刷コマンド連携仕様]] の `execution.timeout_seconds`（秒）と `error_handling.timeout_action` を正とする。
 
 ### 3.4. scp-RET-001: 再試行の許可範囲

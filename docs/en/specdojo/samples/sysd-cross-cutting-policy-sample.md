@@ -8,7 +8,7 @@ specdojo:
     - specdojo:sysd-index-sample
   translated_from:
     locale: ja
-    source_hash: c219da4d40f9f53c718b057291459c35a96dcf79908f8381b39411604accbec2
+    source_hash: e1cedd526fc2e473ba74b3ff8afedc40f2b69859a79402d4656313e47f32424a
     date: "2026-12-25"
 ---
 
@@ -47,17 +47,17 @@ The following table shows, for each role, the decisions made on the basis of the
 
 ## 2. Rule list (ID / category / summary / requirement level)
 
-| Rule ID     | Category      | Summary                                                                  | Level    | Owner     |
-| ----------- | ------------- | ------------------------------------------------------------------------ | -------- | --------- |
-| scp-ERR-001 | Error         | Distinguish checkout not executed, unknown result, and print warning     | MUST     | DEV       |
-| scp-IDM-001 | Idempotency   | Reconcile the acceptance result of the same transaction before resending | MUST     | ARC / DEV |
-| scp-TIM-001 | Timeout       | Decide the time limit and the cut-off boundary for each integration      | MUST     | DEV / OPS |
-| scp-RET-001 | Retry         | Retry only failures without side effects, within the limit               | MUST     | ARC       |
-| scp-LOG-001 | Logging       | Separate diagnostics from checkout audit, and do not save secrets        | MUST     | OPS       |
-| scp-TRC-001 | Tracing       | Trace acceptance, saving, and printing from the transaction              | MUST     | DEV       |
-| scp-SEC-001 | Security      | Output or persist authentication values                                  | MUST NOT | DEV / OPS |
-| scp-CFG-001 | Configuration | Resolve shop conditions and authentication settings separately           | MUST     | DEV       |
-| scp-MOD-001 | Module        | Separate the responsibilities of finalizing the checkout and printing    | MUST     | ARC       |
+| Rule ID     | Category      | Summary                                                                            | Level    | Owner     |
+| ----------- | ------------- | ---------------------------------------------------------------------------------- | -------- | --------- |
+| scp-ERR-001 | Error         | Distinguish checkout not executed, not accepted, unknown result, and print warning | MUST     | DEV       |
+| scp-IDM-001 | Idempotency   | Reconcile the acceptance result of the same transaction before resending           | MUST     | ARC / DEV |
+| scp-TIM-001 | Timeout       | Decide the time limit and the cut-off boundary for each integration                | MUST     | DEV / OPS |
+| scp-RET-001 | Retry         | Retry only failures without side effects, within the limit                         | MUST     | ARC       |
+| scp-LOG-001 | Logging       | Separate diagnostics from checkout audit, and do not save secrets                  | MUST     | OPS       |
+| scp-TRC-001 | Tracing       | Trace acceptance, saving, and printing from the transaction                        | MUST     | DEV       |
+| scp-SEC-001 | Security      | Output or persist authentication values                                            | MUST NOT | DEV / OPS |
+| scp-CFG-001 | Configuration | Resolve shop conditions and authentication settings separately                     | MUST     | DEV       |
+| scp-MOD-001 | Module        | Separate the responsibilities of finalizing the checkout and printing              | MUST     | ARC       |
 
 ### 2.1. Order and timing of the conformance check
 
@@ -75,12 +75,12 @@ Add `scp-` to the shortened Rule IDs. Do not pass K2 while the shop conditions, 
 
 ### 3.1. scp-ERR-001: Failure classification and the user's next step
 
-- **Rule (MUST)**: Separate a failure before the checkout request as not executed, a missing response after the request as an unknown result, and a print failure after finalization as a warning. The CLI notifies that the checkout is finalized only after it has confirmed the acceptance by headquarters and the saving of the local sales result. In every class, the CLI displays the target transaction, the retained records, and what to check next.
+- **Rule (MUST)**: Separate a failure before the checkout request as not executed, a response after the request in which headquarters explicitly rejected it with 400, 401, 403, or 429 as not accepted, a missing response after the request as an unknown result, and a print failure after finalization as a warning. Do not treat what was not accepted as awaiting reconciliation, and follow the Headquarters Sales Registration API for the next step for each response. The CLI notifies that the checkout is finalized only after it has confirmed the acceptance by headquarters and the saving of the local sales result. In every class, the CLI displays the target transaction, the retained records, and what to check next.
 - **Rationale**: To keep the shopkeeper on duty from registering the same sale again, or from canceling the checkout because of a print failure.
 - **Scope**: Adding line items, the checkout request, local saving, and printing.
-- **Enforcement (verification)**: In K2, confirm that a failure before sending keeps the line items, no response after sending is awaiting reconciliation, and a print failure keeps the checkout. Compare the exit codes with the fictional authoritative source `kinuya-cli-reference`.
+- **Enforcement (verification)**: In K2, confirm that a failure before sending keeps the line items, a rejection response is displayed as not accepted and keeps the line items (the checkout is not finalized), no response after sending is awaiting reconciliation, and a print failure keeps the checkout. Compare the exit codes with the fictional authoritative source `kinuya-cli-reference`.
 - **Exception**: None. If the cause cannot be classified, the shopkeeper on duty puts the checkout on hold and passes it to the shop representative.
-- **References**: “Representative displays and the user's next action” in the [[specdojo:clis-sample|Sales Management CLI Specification]], and the fictional authoritative source `kinuya-cli-reference`.
+- **References**: “Representative displays and the user's next action” in the [[specdojo:clis-sample|Sales Management CLI Specification]], the [[specdojo:ifx-api-sample|Headquarters Sales Registration API]], and the fictional authoritative source `kinuya-cli-reference`.
 
 ### 3.2. scp-IDM-001: Reconciliation of acceptance and the save boundary
 
@@ -97,7 +97,7 @@ Add `scp-` to the shortened Rule IDs. Do not pass K2 while the shop conditions, 
 - **Rationale**: To avoid occupying the operation indefinitely, and to avoid overlapping with external processing that completes late.
 - **Scope**: HTTP integration with headquarters, and `receipt-print`.
 - **Enforcement (verification)**: In K2, inject the moment just before the limit of each attempt, reaching the limit, and an inability to terminate. A normal response just before the limit is adopted. On reaching the limit, for a lookup no line item is added, for a checkout it is awaiting reconciliation, and for printing the checkout and the receipt copy are kept and the print status is unknown. Even if printing completes late, do not restart automatically, and pass it to a check of the paper.
-- **Exception**: Acceptance is put on hold in Q-K1 for the limits of the integration with headquarters, and in Q-K3 for confirming on an actual device that printing stops.
+- **Exception**: None. The limits of the integration with headquarters (Q-K1) and confirming on an actual device that printing stops (Q-K3) are not exceptions but holds on acceptance, and are tracked in “Pending decisions and impact on follow-up work”.
 - **References**: `products.timeout_ms` and `sales.timeout_ms` (milliseconds, per attempt) in the fictional authoritative source `kinuya-execution-policy`. For the limit of printing and what is terminated, `execution.timeout_seconds` (seconds) and `error_handling.timeout_action` in the [[specdojo:ifx-cmd-sample|Receipt Printing Command Integration Specification]] are authoritative.
 
 ### 3.4. scp-RET-001: Range in which retry is allowed

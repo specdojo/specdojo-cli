@@ -9,7 +9,7 @@ specdojo:
   template: not-needed
   translated_from:
     locale: ja
-    source_hash: 4ace729676fdd63332e78b3ece977c2fdf1da8ffbcc9d5a924eb9269a3d34ac9
+    source_hash: 7720338b77d0443c3076d50d86c8f92f0b12065928a70fa232208cd0363274cc
     date: "2026-12-25"
 ---
 
@@ -22,7 +22,7 @@ This rulebook defines the rules for creating `nfr-reliability`, which defines re
 - State the target, condition, indicator, and criterion of each requirement explicitly, and make it possible to judge pass or fail.
 - Write quality criteria to be met as a result, not design or implementation procedures.
 - **Common operation**: Follow the member definitions of the adopting project for role assignments, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for the promotion and approval of `status`, revision and retirement, and carrying over unresolved matters to the register; do not restate them in this document or in the deliverables. Handle the formatting and lint of documents in the validation of the repository, and do not include them in “Measurement and verification methods”.
-- _UNDECIDED_: Whether `recipe` and `template` are needed has not been decided. After the sample is aligned with “Content requirements”, this is decided; the open question is whether the same structure can be made a template shared by the NFR separate volumes.
+- **Composition of the kata**: Because the content requirements, writing guidance, and completed example are enough to decide how to create the deliverable, make `recipe` and `template` `not-needed`.
 
 ## 2. Position in the documentation
 

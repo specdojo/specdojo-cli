@@ -9,7 +9,7 @@ specdojo:
     - specdojo:cdsd-sample
   translated_from:
     locale: ja
-    source_hash: 73eb249d82dbfc58682814c69caee6b80ed234f93ffd0b41d7a6b6c08b8488b9
+    source_hash: 08cf3b049852ae47f2399762bfd5674eed65a106bcf9578995c83c14a9296ef3
     date: "2026-12-25"
 ---
 
@@ -17,7 +17,7 @@ specdojo:
 
 ## 1. Overview
 
-This report summarizes the quantity sold by product, the occurrence of stockouts, and the replenishment candidates for the next week, from one week of sales records and inventory records of Kinuya Candy Shop. With this report, the shop representative checks the trend of stockouts and judges the purchase quantities for the next week. It is also used to measure the reduction in the number of stockouts.
+This report summarizes the quantity sold by product, the occurrence of stockouts, and the replenishment candidates for the next week, from one week of sales records and inventory records of Kinuya Candy Shop. With this report, the shop representative checks the trend of stockouts and judges the purchase quantities for the next week. It is also used to check the trend in the number of stockouts.
 
 ## 2. Readers and purpose of use
 
@@ -117,6 +117,6 @@ The following table shows the matters not yet in place in this document and thei
 | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Business events that are the basis    | The business events for the finalization of credit sales and for stockout records (`bes-stock-out-recorded`) are not bundled and are not connected in `based_on`. This report is not fully accepted until the boundaries of these business events are confirmed; during limited acceptance, the number of stockouts and the replenishment candidates are displayed for reference and are not used as the basis for purchase quantities. The BA tracks their creation with an `issue` item in the project register |
 | Criteria for replenishment candidates | `_UNDECIDED_`: Whether a product becomes a candidate with even one stockout, or whether to narrow it to two or more. The PO decides after looking at the first report, and until then it is one or more. The decision is recorded in a `decision` item in the project register                                                                                                                                                                                                                                    |
-| Measuring the reduction of stockouts  | The monthly aggregation needed to judge the 50% monthly reduction in the number of stockouts is not included. This report becomes a source record in the business document specification of the monthly report                                                                                                                                                                                                                                                                                                    |
+| Measuring the reduction of stockouts  | The monthly aggregation needed to judge the 50% monthly reduction in the number of stockouts is not included. The number of stockouts in a week that spans two months cannot be divided into calendar months, so the monthly aggregation is based on the stockout records, which have dates, and not on this report, and is defined in the business document specification of the monthly report                                                                                                                  |
 | Higher-level index                    | `bds-index` has not been created, and common matters such as the time reference and who can view the report are written in this document. Once the index is created, this document keeps only the differences. The BA tracks its creation with an `issue` item in the project register                                                                                                                                                                                                                            |
 | Changes to this document              | Changing the display items, calculation rules, or trigger affects the scheduled processing, the re-output of past weeks (“Output timing and triggers”), the change from the previous week, and comparison with filed reports. After the change is applied, re-output the most recent week and compare the change from the previous week                                                                                                                                                                           |
