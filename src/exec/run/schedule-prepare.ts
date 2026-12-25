@@ -44,6 +44,7 @@ import {
   targetDocIdsForScheduledTask,
 } from "../plans.js";
 import type { RegisterResumeTarget } from "../register-resume.js";
+import { captureReviewSubjects, type ReviewSubjectHash } from "../review-subject.js";
 import { isResultUnfilled, readResultFrontmatterSnapshot, scaffoldResult } from "../results.js";
 import {
   findRunRecord,
@@ -133,6 +134,8 @@ export type PreparedTask = {
   // Grade sidecars refreshed into a resumed review worktree. Executor evidence from before the
   // refresh judged an older grade, so the reporter must not reuse it (PJR-ZSRD).
   reviewGradeRefreshed?: readonly string[];
+  // Review subjects of the integration checkout when the review started (PJR-XFPZ).
+  reviewSubjects?: ReviewSubjectHash[];
 };
 
 export type PlanGenPaths = {
@@ -236,6 +239,27 @@ export async function gradeBeforeReviewPlan(params: {
           : `not run: ${outcome.detail}`;
   process.stdout.write(`  [grade] ${summary}\n`);
   return outcome;
+}
+
+// Every document that the review judges: the graded subject, the targets of a task on a set of
+// deliverables, and the kata of a kata schedule. Empty for tasks that are not reviews.
+export function reviewSubjectPaths(params: {
+  task: ReadyTaskView;
+  projectId: string | undefined;
+  catalogPath: string | undefined;
+}): string[] {
+  const { task, projectId, catalogPath } = params;
+  if ((task.mode ?? "edit") !== "review") return [];
+  const deliverableOf = (localId: string | undefined): ReturnType<typeof findDeliverableInfo> =>
+    localId && catalogPath ? findDeliverableInfo(catalogPath, localId) : null;
+  const paths = [
+    reviewGradeSubject(catalogPath ?? "", task, projectId)?.path,
+    ...(task.target_local_ids ?? []).map((localId) => deliverableOf(localId)?.resolvedPath),
+    ...scheduleKataReviewSubjects(task, deliverableOf(task.local_id), projectId).map(
+      (kata) => kata.path,
+    ),
+  ].filter((path): path is string => !!path && path !== "_MISSING_");
+  return [...new Set(paths)];
 }
 
 // Root-side grade sidecars of the deliverable and kata subjects that the review judges.
@@ -580,6 +604,13 @@ export async function prepareSingleTask(
     by: agentCandidates[0]?.actor,
     execDefaultsPath: resolveExecDefaultsPath(rateLimitOverrides, schedulePath),
   });
+  const subjectPaths = dryRun
+    ? []
+    : reviewSubjectPaths({ task, projectId, catalogPath: planGenPaths.catalogPath });
+  const reviewSubjects = captureReviewSubjects(subjectPaths, repoRoot, {
+    projectId,
+    executionPath,
+  });
   const withResumedGradeNote = (text: string, refreshed: readonly string[]): string =>
     refreshed.length > 0 && projectId
       ? `${text.trimEnd()}\n\n${resumedReviewGradeNote(task, projectId, planGenPaths.catalogPath, reviewGradeOutcome)}\n`
@@ -645,6 +676,7 @@ export async function prepareSingleTask(
       reporterRateLimitOptions,
       ...(reviewGradeOutcome ? { reviewGradeOutcome } : {}),
       ...(refreshed.length > 0 ? { reviewGradeRefreshed: refreshed } : {}),
+      ...(reviewSubjects.length > 0 ? { reviewSubjects } : {}),
     };
   }
 
@@ -872,6 +904,7 @@ export async function prepareSingleTask(
     reporterRateLimitOptions,
     ...(reviewGradeOutcome ? { reviewGradeOutcome } : {}),
     ...(reviewGradeRefreshed.length > 0 ? { reviewGradeRefreshed } : {}),
+    ...(reviewSubjects.length > 0 ? { reviewSubjects } : {}),
   };
 }
 

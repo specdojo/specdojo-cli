@@ -398,4 +398,24 @@ describe("kata schedule review stage", { timeout: TEST_TIMEOUT_MS }, () => {
     expect(reviewFiles(fixture.repo, "result.md")).toContain("verdict を `incomplete` に制限した");
     expect(output).toContain("Reporter complete");
   });
+
+  it("records changed-during-review when a subject changes while the review runs", () => {
+    const fixture = setupFixture("pass", false);
+    const agentPath = join(fixture.repo, "fake-agent.cjs");
+    // reporter が動く間に、対象の 1 つ（宣言された rulebook）が変わる。
+    writeFileSync(
+      agentPath,
+      `${readFileSync(agentPath, "utf8")}if (role === 'reporter') fs.appendFileSync(${JSON.stringify(RULEBOOK_PATH)}, "\\nChanged.\\n");\n`,
+      "utf8",
+    );
+
+    const result = runReviewStage(fixture.repo);
+
+    const output = `${result.stdout}\n${result.stderr}`;
+    expect(result.status, output).toBe(1);
+    expect(output).toContain(`${RULEBOOK_PATH} (integration checkout)`);
+    const review = reviewFiles(fixture.repo, "result.md");
+    expect(review).toMatch(/^- verdict: changed-during-review$/m);
+    expect(review).toContain("block_reason:");
+  });
 });

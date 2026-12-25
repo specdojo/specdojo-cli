@@ -3,6 +3,7 @@ import { dirname, join, relative, resolve, sep } from "node:path";
 import type { ExecEvidence } from "./evidence.js";
 import { resolveRunRecordRef, runEvidencePath, taskEvidencePaths } from "./run-records.js";
 import { recordJson } from "../shared/record-paths.js";
+import type { ReviewSubjectHash } from "./review-subject.js";
 import type { RateLimitRecoveryEvent } from "./run/shared.js";
 import { ensureDir } from "./shared.js";
 import type { AgentStageRole } from "./types.js";
@@ -80,6 +81,8 @@ export type PipelineState = {
   integration_branches?: Record<string, string>;
   /** Instructions added to the plan by `--resume-note`, one entry per resume. */
   resume_notes?: PipelineResumeNote[];
+  /** Content of the review subjects when the review started (review tasks only). */
+  review_subjects?: ReviewSubjectHash[];
 };
 
 export type PipelineStateLocation = {
@@ -246,6 +249,23 @@ function isResumeNotes(value: unknown): value is PipelineResumeNote[] {
   );
 }
 
+function isReviewSubjects(value: unknown): value is ReviewSubjectHash[] {
+  const isHash = (hash: unknown): boolean => hash === null || typeof hash === "string";
+  return (
+    Array.isArray(value) &&
+    value.every((entry) => {
+      if (!entry || typeof entry !== "object" || Array.isArray(entry)) return false;
+      const subject = entry as Record<string, unknown>;
+      return (
+        typeof subject.path === "string" &&
+        !!subject.path &&
+        isHash(subject.integration) &&
+        (subject.worktree === undefined || isHash(subject.worktree))
+      );
+    })
+  );
+}
+
 export function isPipelineState(value: unknown): value is PipelineState {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const state = value as Record<string, unknown>;
@@ -269,6 +289,7 @@ export function isPipelineState(value: unknown): value is PipelineState {
   )
     return false;
   if (state.resume_notes !== undefined && !isResumeNotes(state.resume_notes)) return false;
+  if (state.review_subjects !== undefined && !isReviewSubjects(state.review_subjects)) return false;
   const stages = state.stages as Record<string, unknown>;
   if (stages.prepare !== undefined && !isStageState(stages.prepare)) return false;
   if (stages.integrate !== undefined && !isIntegrateStageState(stages.integrate)) return false;
