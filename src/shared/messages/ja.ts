@@ -23,6 +23,18 @@ export const ja = {
     "Windows で agent のコマンドを動かすには、Git for Windows の bash.exe が要ります（WSL の bash.exe は使えません）。https://gitforwindows.org/ から導入してください。導入済みなら、環境変数 {variable} に bash.exe の絶対パス（例: C:\\Program Files\\Git\\bin\\bash.exe）を設定してください。",
   "gitBash.configuredMissing":
     "環境変数 {variable} の {path} は使えません。Git for Windows の bash.exe の絶対パス（例: C:\\Program Files\\Git\\bin\\bash.exe）に直してください。ファイルが無いか、WSL の bash.exe を指しています。未導入なら https://gitforwindows.org/ から導入してください。",
+  // 専用ブランチの同期が止まったときの案内。
+  "sync.timedOut":
+    "{remote} と通信する git {command} を、上限の {seconds} 秒で止めました。上限は .specdojo/specdojo.config.json の {setting} で決めています。リモートへの接続を確かめてください。接続が遅いだけなら、上限を延ばしてください。",
+  "sync.timedOutPush":
+    "push はリモートに届いていることも、届いていないこともあります。次の同期が確かめます。",
+  "sync.authentication":
+    "リモート {remote} には認証が必要ですが、このプロセスには入力を求める端末がありません。Git の credential helper を設定するか、パスフレーズの入力なしで使える SSH 鍵（ssh-agent）と既知のホスト鍵を用意してください。または、specdojo を端末の前面で実行してください。",
+  "sync.nothingLeft":
+    "worktree {worktree} にもブランチ {branch} にも、登録簿の記帳は残っていません。commit も push もしていません。リモートのブランチが無いときは、{command} でプロジェクトの develop ブランチから作ってください。それ以外のときは、上の原因を直してからコマンドを再実行してください。",
+  "sync.uncommitted": "commit していないファイル: {paths}",
+  "sync.preserved":
+    "登録簿の記帳はローカルに残っています。worktree {worktree} とブランチ {branch} を確かめてください。リモートのブランチが無いときは、{command} でプロジェクトの develop ブランチから作ってください。接続や権限の問題を直し、衝突を解消して（解消したファイルを git add する）、その worktree に残る記帳を commit してから（不要な変更は破棄してもかまいません）、{command} を実行してください。このコマンドは git rebase --continue を済ませ、{remote}/{branch} の上に rebase して push します（git rebase --abort でローカルの commit に戻せます）。push をやり直すために add を繰り返さないでください。",
   "agentCli.install": "足りない CLI を導入し（{steps}）、一度起動してログインしてください。",
   "agentCli.launchMissing":
     "{command} のコマンドが見つかりません。{install} ほかの前提は npx specdojo doctor で確かめられます。",

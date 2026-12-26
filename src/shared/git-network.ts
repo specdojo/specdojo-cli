@@ -11,6 +11,8 @@ import {
   gitRetryNotice,
   runGitWithTransientRetry,
 } from "./git.js";
+import { sharedTranslator } from "./messages/index.js";
+import type { OutputLocale } from "./output-locale.js";
 
 /** 時間切れの SIGTERM で終わらないときに SIGKILL を送るまでの間。 */
 const KILL_GRACE_MS = 2_000;
@@ -172,6 +174,8 @@ export type SyncRemote = {
   projectId: string;
   remote: string;
   fetchTimeoutSeconds: number;
+  /** 案内の言語（`output_locale`）。Git 自身の出力は訳さない。 */
+  locale: OutputLocale;
 };
 
 export type SyncRemoteGitResult = { status: number | null; stdout: string; stderr: string };
@@ -237,27 +241,21 @@ function runSyncRemoteGit(
     { args },
   );
   if (result.status === 0) return { result };
+  const t = sharedTranslator(target.locale);
   if (result.status === TIMED_OUT_STATUS) {
-    const setting = `projects.${target.projectId}.sync.fetch_timeout_seconds`;
+    const stopped = t("sync.timedOut", {
+      command: args[0] ?? "",
+      remote: target.remote,
+      seconds,
+      setting: `projects.${target.projectId}.sync.fetch_timeout_seconds`,
+    });
     return {
       result,
-      notice:
-        `git ${args[0]} with ${target.remote} was stopped after ${seconds}s, the limit set by ` +
-        `${setting} in .specdojo/specdojo.config.json. Check the connection to the remote; ` +
-        `raise the limit if the connection is only slow.` +
-        (args[0] === "push"
-          ? ` The push may or may not have reached the remote; the next sync checks it.`
-          : ""),
+      notice: args[0] === "push" ? `${stopped}${t("sync.timedOutPush")}` : stopped,
     };
   }
   if (!interactive && AUTHENTICATION_FAILURE.test(result.stderr)) {
-    return {
-      result,
-      notice:
-        `The remote ${target.remote} needs authentication, and this process has no terminal to ask ` +
-        `for it. Set up a Git credential helper, or an SSH key usable without a passphrase prompt ` +
-        `(ssh-agent) and a known host key; or run specdojo in the foreground of a terminal.`,
-    };
+    return { result, notice: t("sync.authentication", { remote: target.remote }) };
   }
   return { result };
 }

@@ -84,6 +84,7 @@ exec の result の commit 前検査にも、利用リポジトリに設定が�
   - `build --only yaml-pages` が作る YAML の表示ページの見出し・表の列・注記。YAML の中身は訳しません。
   - `build --only catalog` が作る成果物カタログの表示ページと索引、`catalog` の画面の表示とエラー。`catalog plan prompt` が出す agent への指示。
   - `build --only register` が作る登録簿の一覧と派生ビュー、`register` の画面の表示とエラー。`register add` などが新しく作る個票（英語の雛形から作ります）。すでにある個票の見出しは書き換えず、日本語と英語の個票が混ざっていても同じに扱います。
+  - 専用ブランチの同期（`sync`）で、リモートとの通信が時間の上限で止まったときと認証に失敗したときの案内、記帳の同期に失敗したときの復旧の案内。Git 自身の出力は訳しません。`register branch-push`・`branch-refresh` のそのほかの画面の表示は、どの設定でも英語です。
   - `build --only exec`（`exec refresh`）と `exec claim` が作るガントチャート（`gantt-chart*.md`・`gantt-chart*.svg`）の題・表の列・進捗サマリー。`exec` の記録と状態のコマンドの画面の表示は、どの設定でも英語です。
   - `exec run` が result に書く見出し・表の列・注記・引き継ぎ（保護機構の停止、最上位の新規ファイル、トレーサビリティなど）と、検証が該当しない理由、job と review の判定の文。`exec smoke` が起票する待ちの理由。
   - `exec plan`・`exec run` が作る plan・result・review の文書。選んだ言語の雛形（`docs/<locale>/specdojo/exec-templates/`）を使い、CLI が差し込む文と、plan に載せる共通のレビュー観点の題名・確認内容も同じ言語にそろえます。その言語の雛形が無い文書は日本語の雛形で作り、`[output_locale] <雛形>: no 'en' version; using the 'ja' version` と標準エラー出力に知らせます。英語の雛形は、package が持つすべての雛形にあります。利用リポジトリに置いた雛形は、日本語だけでも package の英語の雛形より優先します。
