@@ -281,14 +281,26 @@ export const SENSITIVE_TEXT_RULES: ReadonlyArray<{
   },
   {
     kind: "quoted-credential",
+    // Prefixed names (DB_PASSWORD, client_secret) count; `_auth` does not, as in `require_auth: true`.
+    // References and placeholders such as ${NAME}, <value>, ... and *** are not credentials.
     pattern:
-      /(\b(?:api[_-]?key|access[_-]?token|auth(?:orization)?|password|passwd|secret)\b["']?\s*[:=]\s*)(["'])(?:\\[\s\S]|(?!\2)[^\\\r\n])+\2/giu,
+      /((?:\bauth(?:orization)?|(?<![A-Za-z0-9])(?:api[_-]?key|access[_-]?token|password|passwd|secret(?:[_-]?(?:access[_-]?)?key)?))\b["']?\s*[:=]\s*)(["'])(?!(?:\$\{\{[^{}"'\r\n]*\}\}|\$\{\w+\}|<[^<>\r\n]*>|\.{3}|\*+)\2)(?:\\[\s\S]|(?!\2)[^\\\r\n])+\2/giu,
     replacement: "$1$2[REDACTED]$2",
   },
   {
     kind: "credential-assignment",
     pattern:
-      /(\b(?:api[_-]?key|access[_-]?token|auth(?:orization)?|password|passwd|secret)\b["']?\s*[:=]\s*)(?:Bearer\s+)?[^\s,;}"'`\\]+/giu,
+      /((?:\bauth(?:orization)?|(?<![A-Za-z0-9])(?:api[_-]?key|access[_-]?token|password|passwd|secret(?:[_-]?(?:access[_-]?)?key)?))\b["']?\s*[:=]\s*)(?!(?:\$\{\{[^{}"'\r\n]*\}\}|\$\{\w+\}|<[^<>\r\n]*>|\.{3}|\*+)(?:[\s,;}"'`\\]|$))(?:Bearer\s+)?[^\s,;}"'`\\]+/giu,
+    replacement: "$1[REDACTED]",
+  },
+  {
+    kind: "token-assignment",
+    // `token` is also an ordinary word, so the value needs 8 characters and must not be a call, an
+    // environment reference or a URL. Lock tokens in SpecDojo's own records are not credentials:
+    // `lock_token` (exec events) and a 12-digit hex "token" (routine leases). `access_token` belongs
+    // to the rules above.
+    pattern:
+      /((?<![A-Za-z0-9])(?<!(?<![A-Za-z0-9])lock[_-])(?<!access[_-])(?:auth[_-]?)?token\b["']?[ \t]*[:=][ \t]*["']?)(?!(?<="token": ")[0-9a-f]{12}"|undefined\b|process\.env\b|https?:)[A-Za-z0-9_+/][^\s,;}"'`\\(]{7,}(?![^\s,;}"'`\\])/giu,
     replacement: "$1[REDACTED]",
   },
 ];
