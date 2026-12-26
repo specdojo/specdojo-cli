@@ -98,6 +98,11 @@ jobs:
           if [ "$TMUX" = true ]; then
             devcontainer exec --workspace-folder "$project" bash -lc               'npx specdojo doctor --devcontainer --tmux && tmux new-session -d -s onboarding && tmux has-session -t onboarding && tmux kill-session -t onboarding'
           fi
+      # 同期の通信の監視は macOS で別の経路（ps）を通る。利用時間を抑え、1 つの組でこのファイルだけを流す（PJR-XDGK）。
+      - name: Test the time limit of Git on macOS
+        if: ${{ !cancelled() && matrix.os == 'macos-latest' && !matrix.tmux }}
+        timeout-minutes: 5
+        run: npx vitest run --config vitest.integration.config.ts tests/src/shared/git-network.integration.test.ts
   # Windows では Git Bash（shell: bash）で導入と記帳を確かめる（PJR-4RG8）。
   # POSIX の挙動に頼る単体テストが落ちたら、外すか直す項目を起票する。
   windows-git-bash:
@@ -113,6 +118,10 @@ jobs:
           node-version: "22"
       - run: npm ci
       - run: npm run test:unit
+      # 同期の通信の監視は Windows で別の経路（taskkill）を通る（PJR-XDGK）。
+      - name: Test the time limit of Git on Windows
+        timeout-minutes: 5
+        run: npx vitest run --config vitest.integration.config.ts tests/src/shared/git-network.integration.test.ts
       - name: Pack current source
         if: ${{ github.event_name != 'workflow_dispatch' || inputs.scope == 'all' }}
         run: npm pack --pack-destination "$RUNNER_TEMP"
