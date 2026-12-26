@@ -148,9 +148,10 @@ export function readLaterHumanFinalizeTaskIds(
 
 export type FinalizeJudgement = "approved" | "sent-back";
 
-// 雛形の語（承認・差し戻し、approve・send back）とその活用だけを、行の全体として読み取る。前方一致に
-// すると「差し戻し不要、承認」のような打ち消しを差し戻しと読む（PJR-4C46）。語の後ろに許すのは、
-// 「承認（留保付き）」のような括弧書きの補足と文末の句点だけとする。
+// 雛形の語（承認・差し戻し、approve・send back）とその活用だけを読み取る。前方一致にすると
+// 「差し戻し不要、承認」のような打ち消しを差し戻しと読む（PJR-4C46）。語の後ろに許すのは、
+// 「承認（留保付き）」のような括弧書きの補足と文末の句点とする。差し戻しだけは、区切りの記号に続く
+// 理由も許す。読み落とすと、差し戻した対象の完了が記録されるため。
 // i18n-exempt: 確定用の result に人が書く確定判断の語を、どちらの言語でも読み取る形。
 const SENT_BACK_WORD = "差し?戻(?:し(?:た|ます|ました)?|す)|(?:send(?:s|ing)?|sent)[ -]back";
 // i18n-exempt: 同じく、確定判断の承認の語をどちらの言語でも読み取る形。
@@ -167,6 +168,28 @@ const REVERSING_NOTE = new RegExp(
   `^(?:${REVERSAL_WORD}|${SENT_BACK_WORD}|${APPROVED_WORD})$`,
   "iu",
 );
+// i18n-exempt: 「差し戻し: 根拠が無い」のように、区切りの記号の後ろに理由が続く形。どちらの言語の
+// 記号でも読み取る。
+const SENT_BACK_WITH_REASON = new RegExp(
+  `^(?:${SENT_BACK_WORD})\\s*(?:（([^（）]*)）|\\(([^()]*)\\))?\\s*` +
+    `[。.、,，:：;；…—–―‐−-][。.、,，:：;；…—–―‐−\\s-]*(.*)$`,
+  "iu",
+);
+// 理由の先頭の節の全体が、打ち消しか承認であるもの。節の終わりまで見るのは、「不要な章が残る」
+// 「承認者が未記入」「no evidence」「No. 3 is unmet」のような理由を打ち消しと読まないため。
+// i18n-exempt: 人が書く打ち消しと承認の節を、どちらの言語でも読み取る形。
+const REVERSING_REASON = new RegExp(
+  `^(?!no\\.?\\s*\\d)[（(]?(?:(?:${SENT_BACK_WORD})は?)?` +
+    `(?:${REVERSAL_WORD}|${APPROVED_WORD}|(?:必要|該当|特に)(?:は)?(?:なし|無し|ない|ありません)` +
+    `|しません|取り?消(?:す|します|した)|not necessary|n/a)` +
+    `(?:です|だ|とする|とします|とした|と判断(?:し|する|します|した|しました)|する|します|した)?[）)]?` +
+    `\\s*(?:（[^（）]*）|\\([^()]*\\))?\\s*(?:$|[。.、,，:：;；…—–―−]|-(?![a-z]))`,
+  "iu",
+);
+
+function isReversed(note: string | undefined): boolean {
+  return REVERSING_NOTE.test((note ?? "").trim());
+}
 
 function judgementValue(content: string): string {
   return content.match(/^- judgement:[ \t]*(.*?)[ \t]*$/mu)?.[1] ?? "";
@@ -175,13 +198,20 @@ function judgementValue(content: string): string {
 /**
  * Judgement written in a finalize result (`- judgement: ...`). Returns undefined when the line
  * is missing, still holds the scaffold placeholder, or says anything but the scaffold words.
+ * A send back may also be followed by a separator and its reason, unless the reason starts with
+ * a negation or an approval.
  */
 export function finalizeJudgement(content: string): FinalizeJudgement | undefined {
   const value = judgementValue(content);
   const sentBack = SENT_BACK.exec(value);
   const match = sentBack ?? APPROVED.exec(value);
-  if (!match || REVERSING_NOTE.test((match[1] ?? match[2] ?? "").trim())) return undefined;
-  return sentBack ? "sent-back" : "approved";
+  if (match) {
+    if (isReversed(match[1] ?? match[2])) return undefined;
+    return sentBack ? "sent-back" : "approved";
+  }
+  const reasoned = SENT_BACK_WITH_REASON.exec(value);
+  if (!reasoned || isReversed(reasoned[1] ?? reasoned[2])) return undefined;
+  return REVERSING_REASON.test(reasoned[3] ?? "") ? undefined : "sent-back";
 }
 
 /**

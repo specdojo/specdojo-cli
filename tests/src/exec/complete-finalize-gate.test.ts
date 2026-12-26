@@ -203,10 +203,14 @@ afterEach(() => {
 });
 
 describe("exec complete of a human finalize task", () => {
-  it.each([[[] as string[]], [["--force"]]])(
-    "refuses a task whose result is sent back (extra options: %j)",
-    async (extra) => {
-      const repo = setupRepository("差し戻し");
+  it.each([
+    ["差し戻し", [] as string[]],
+    ["差し戻し", ["--force"]],
+    ["差し戻し: 根拠が無い", []],
+  ])(
+    "refuses a task whose result is sent back (judgement: %s, extra options: %j)",
+    async (judgement, extra) => {
+      const repo = setupRepository(judgement);
       const stdout = captureStdout();
       try {
         await completeFinalize(repo, extra);
