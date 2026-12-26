@@ -10,7 +10,7 @@ specdojo:
     - specdojo:document-metadata-standard
   translated_from:
     locale: ja
-    source_hash: d2f179b999401e2c5ce98aee6815a7f15f142d4dc3002d25496a41be44ebf9d4
+    source_hash: 7bb5d75e3cbf02d62c38ba1934d043764a1eb50b388a698bf4cc9424a84e682b
     date: "2026-12-26"
 ---
 
@@ -88,9 +88,7 @@ SpecDojo broadly provides the following three elements.
 | Kata             | How to make it | With rulebook / recipe / sample / template and the documents that support them, provide the policies, conventions, steps, concrete examples, and templates for making deliverables                                   |
 | Waza (technique) | How to run it  | With register / schedule / routine + Job and the CLI, keep recording, live practice, grading, and critique going, and move forward the planning, execution, state management, and machine validation of deliverables |
 
-Ryu (`approach`) is an attribute that connects deliverables, kata, and Waza. It expresses, for each task, “how closely to follow the kata when using Waza”; it is not a kind of Waza usage. For tasks of the schedule, `schedule strategy generate` derives the value from the purpose (intent) declared in `approach_rules` of the strategy, the readiness of the kata, and the grade results. For a todo in the register, declare it with `--approach`. See the [[specdojo:ryu-guide|Ryu Guide]] for details.
-
-Waza can be organized in a matrix with PDCA on the horizontal axis and the way of running (register / schedule / routine + Job) on the vertical axis. See `From deliverables to execution management` for details.
+What connects these three is Ryu (`approach`). See `Roles of kata` for the meanings of kata, Waza, and Ryu, and `From deliverables to execution management` for how to run the work with Waza.
 
 SpecDojo does not uniformly fix the development process itself.
 It is a framework for choosing the necessary deliverables according to the purpose and scale of the project, and for making their basis, dependencies, and done criteria clear.
@@ -103,7 +101,7 @@ There are the following three basic policies. They aim for documentation that is
 | Basic policy           | Overview                                                                                                                                                                                        |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Docs as Code           | Keep the authoritative source in Git, and manage it with the same discipline as code through structure, a single authoritative source, generation, machine validation, and IDs and traceability |
-| Kata, Waza, and Ryu    | Prepare the kata that support how deliverables are made, run the work with Waza, and choose a Ryu to proceed. See `Roles of kata` in this guide for the definitions of the terms                |
+| Kata, Waza, and Ryu    | Prepare the kata that support how deliverables are made, run the work with Waza, and choose a Ryu to proceed. See `Roles of kata` in this guide for the meanings of the terms                   |
 | Human & AI Readability | Use a structure in which people can understand the reasons for decisions, and AI and tools can parse, generate, and validate                                                                    |
 
 Among the Waza, `register` is called “recording”, `exec` “live practice”, `grade` “grading”, and `review` “critique”. These are names used in displays and documents; the command names of the CLI do not change. See the [[specdojo:approach-reference|approach Reference]] for the names of the Ryu and their correspondence with `approach`.
@@ -166,18 +164,18 @@ for the boundaries of the current implementation in the separate-repository setu
 
 ## 4. Roles of kata
 
-This section is the authoritative source for the definitions of the terms kata, application of kata, Waza, and Ryu.
+`The three concepts and their roles` in the [[specdojo:specdojo-philosophy|SpecDojo Philosophy]] is the authoritative source for the definitions of the terms kata, application of kata, Waza, and Ryu. This section gives short descriptions for reading this guide, and the documents with the details.
 
-| Term                | Definition                                                                                                                                                                 |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kata                | All of the documents that support how deliverables are made. They consist of the 8 types philosophy / standard / rulebook / recipe / template / sample / guide / reference |
-| Application of kata | An exec plan creating a deliverable on the basis of the 4 types rulebook / recipe / sample / template. Do not create another name for these 4 types                        |
-| Waza (technique)    | The way of running the planning, execution, state management, and validation of deliverables. register / schedule / routine + Job and the CLI handle it                    |
-| Ryu (approach)      | The way of working (`approach`) chosen according to the purpose of the task and the readiness of the kata                                                                  |
+| Term                | Short description                                                                                | Document with the details                                                                                                                                  |
+| ------------------- | ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kata                | The documents that support how deliverables are made                                             | [[specdojo:practice-system-composition-guide\|Kata Composition Guide]] (the role of each type, their relationships, and how they are tied to deliverables) |
+| Application of kata | Creating a deliverable on the basis of rulebook / recipe / sample / template                     | [[specdojo:kata-guide\|Kata Guide]] (when to use each of the 4 types, and the conditions for creating and revising kata)                                   |
+| Waza (technique)    | The way of running planning, execution, and validation                                           | [[specdojo:waza-guide\|Waza Guide]] (the overall picture of the CLI, and directions to the operation guide of each Waza)                                   |
+| Ryu (approach)      | The way of working that expresses, for each task, how closely to follow the kata when using Waza | [[specdojo:ryu-guide\|Ryu Guide]] (how to choose), [[specdojo:approach-reference\|approach Reference]] (list of values)                                    |
 
-See the [[specdojo:practice-system-composition-guide|Kata Composition Guide]] for the roles and relationships of the 8 types of kata and how they are tied to deliverables, and the [[specdojo:kata-guide|Kata Guide]] for when to use each of the 4 types when applying kata and the conditions for creating and revising them. Take philosophy / standard into account as premises and common conventions that apply to everything, and use guide / reference for cross-cutting understanding and lookup.
+As for the kata other than the 4 types used in the application, take philosophy / standard into account as premises and common conventions that apply to everything, and use guide / reference for cross-cutting understanding and lookup.
 
-Choose how closely to follow the kata by the Ryu, and execute with Waza. See the [[specdojo:ryu-guide|Ryu Guide]] for how to choose a Ryu, the [[specdojo:approach-reference|approach Reference]] for the list of `approach` values, and the [[specdojo:waza-guide|Waza Guide]] for the overall picture of the CLI and directions to the operation guide of each Waza.
+Ryu is not a kind of Waza usage but an attribute of a task. For tasks of the schedule, `schedule strategy generate` derives the value from the purpose (intent) declared in `approach_rules` of the strategy, the readiness of the kata, and the grade results. For a todo in the register, declare it with `--approach`.
 
 ## 5. Basic flow of a project
 
@@ -224,7 +222,7 @@ The flow of creating at once with the schedule is as follows.
 4. In addition to machine validation, evaluate the quality of the deliverables with grade. review takes the grade results as facts, checks the changes, execution records, and done criteria against each other, and decides whether the task can be completed.
 5. A human checks the review result and the deliverables, gives the final approval, and finalizes them to `ready`; then a human checks the results of the whole track and closes the `epic`.
 
-The 2 flows are connected by the register. What was investigated and decided in a register item becomes the starting point of the schedule (the epic and its scope), and the planning of the epic is executed as child todos in the register flow. Unplanned responses and points for improvement that arise while the schedule is being executed are filed as register items. See `Choosing an execution path` in the [[specdojo:exec-operation-guide|exec Operation Guide]] for the details of when to use which.
+The 2 flows are connected by the register. The register, as the parent, holds the starting point of the work, the approval to start, and the decision on completion, and the schedule, as the child, holds the progress in between. What was investigated and decided in a register item becomes the starting point of the schedule (the epic and its scope), and the planning of the epic is executed as child todos in the register flow. Unplanned responses and points for improvement that arise while the schedule is being executed are filed as register items. See `Choosing an execution path` in the [[specdojo:exec-operation-guide|exec Operation Guide]] for the details of when to use which.
 
 See the
 [[specdojo:track-design-guide|Track Design Guide]]
@@ -244,9 +242,9 @@ Of the three elements listed in `What SpecDojo is`, after deliverables and kata 
 | schedule (child: progress in between, dependency execution) | Expand from the deliverable catalog into the Schedule                                                                     | Execute with `exec run --auto` (narrow down with `--track`) / `--task`                   | grade (grading) and review                                                         | Integrate and finalize to `ready`. Correct and move on to the next iteration                                                                           |
 | routine + Job                                               | Write “what, and who checks it (`task.review`)” in the Job, and “when” in the routine                                     | `routine run --due` creates a job run, executes it in a worktree, and the runner commits | The review agent designated in the Job reviews and issues a verdict                | Integrate according to the verdict, and advance the checkpoint only on success                                                                         |
 
-Column A is the same in every row in that, when executed in a worktree, the runner commits and integrates the result and makes it the starting point of the next round (a human finalizes deliverables to `ready`). The changes of an execution that does not use a worktree (an `in-place` register execution, or `exec run --task` without `--worktree`) remain in the working tree, so a human checks and commits them. Column C can be read as the difference in who checks. In every row, the Ryu (`approach`) of the task determines how closely the kata are followed.
+Column A is the same in every row in that, when executed in a worktree, the runner commits and integrates the result and makes it the starting point of the next round (a human finalizes deliverables to `ready`). The changes of an execution that does not use a worktree (an `in-place` register execution, or `exec run --task` without `--worktree`) remain in the working tree, so a human checks and commits them. Column C can be read as the difference in who checks.
 
-The register holds the starting point of the work, the approval to start, and the decision on completion, and the progress in between is tracked in the execution records of the schedule tasks. The two work together in a parent-child hierarchy: the deliverables of the deliverable catalog are expanded into tracks, execution phases (or passes), and tasks, and the work state and results are recorded in the flow of generating the plan, executing, and recording the result.
+In the schedule, the deliverables of the deliverable catalog are expanded into tracks, execution phases (or passes), and tasks, and the work state and results are recorded in the flow of generating the plan, executing, and recording the result. See `Basic flow of a project` for how the register and the schedule divide the work.
 
 See the
 [[specdojo:schedule-design-guide|Schedule Design Guide]]

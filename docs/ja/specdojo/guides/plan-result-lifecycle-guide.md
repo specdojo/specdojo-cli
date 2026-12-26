@@ -17,7 +17,7 @@ Plan and Result Lifecycle Guide
 
 **この文書で分かること**
 
-- plan・result の役割、配置、命名、生成ルール、status、テンプレート、アーカイブ、再実行時の扱い
+- plan・result の役割、配置、命名、成果物の指定の解決（「deliverable指定の解決」）、生成ルール、status、テンプレート、アーカイブ、再実行時の扱い
 - 実行記録の配置の検査（「配置の検査」）と、版を上げたときの記録の移行（「既存記録の移行」）
 
 **次に読む文書**
@@ -131,7 +131,13 @@ run の外の記録も、実行記録と同じ規則（項目ごとのディレ�
 - `<文書名>` は文書のファイル名から拡張子を除いたものです。grade の pipeline の状態は英数字・`.`・`_`・`-` 以外を `-` にし、grade の完了条件の詳細は小文字にして英数字と `-` 以外を `-` にします。パスはリポジトリのルートからの相対です。文書を移すと名前も変わるため、次の評価で前の場所の記録を消します（[[specdojo:command-reference-grade]] の「文書の場所が変わったとき」を参照）。
 - Job の checkpoint の seed は、名前の順に読みます。昔からの名前を保ち、移しません。
 
-### 1.5. 記録のパスの印
+### 1.5. exec のイベント
+
+exec のイベントも run と同じく、項目のディレクトリの下に時刻と乱数を並べます（PJR-G2CC）。置き場は `exec/events/<タスク ID>/<UTC>-<乱数 8 桁>[-<連番>].json` で、`by` と `type` はファイルの中身だけに持ちます。1 つのタスクのイベントは `exec/events/<タスク ID>/` を見れば揃います。
+
+それより前の `exec/events/<UTC>_<by>_<タスク ID>_<type>_<乱数>.json` もそのまま読め、「既存記録の移行」の 1 つの入口で新しい置き場へ移せます。名前の規則・タスクごとの探し方・移す手順の正本は [[specdojo:record-event-versioning-guide|記録のイベントの版と移行ガイド]] です。
+
+### 1.6. 記録のパスの印
 
 runner が `execution/` の下へ書く記録（`evidence*.json`・各ログ・`pipeline-state.json`・`job-run.json`・`exec/events/`・`exec/trials/`・`watch/` の event と診断など）には、その PC の絶対パスを書きません。書く前に、次の root を印へ置き換えます。
 
@@ -209,13 +215,23 @@ plan と result のファイル名はそれぞれ `plan.md` と `result.md` で�
 
 state と evidence は元も残し、ログは退避先へ移します。退避した evidence の `log_refs` も退避先を指します。引き継ぐ evidence が参照するログは元の名前でも保持します。reporter からの再開では executor の試行を退避せず、evidence とログをそのまま使います。
 
-### 2.3. exec のイベント
+## 3. deliverable指定の解決
 
-exec のイベントも run と同じく、項目のディレクトリの下に時刻と乱数を並べます（PJR-G2CC）。置き場は `exec/events/<タスク ID>/<UTC>-<乱数 8 桁>[-<連番>].json` で、`by` と `type` はファイルの中身だけに持ちます。1 つのタスクのイベントは `exec/events/<タスク ID>/` を見れば揃います。
+`--deliverable <local_id>` は成果物カタログ全体から `local_id` を検索します。
 
-それより前の `exec/events/<UTC>_<by>_<タスク ID>_<type>_<乱数>.json` もそのまま読め、「既存記録の移行」の 1 つの入口で新しい置き場へ移せます。名前の規則・タスクごとの探し方・移す手順の正本は [[specdojo:record-event-versioning-guide|記録のイベントの版と移行ガイド]] です。
+| 一致件数 | 挙動                                  |
+| -------- | ------------------------------------- |
+| 0件      | エラー                                |
+| 1件      | その成果物を対象にする                |
+| 2件以上  | エラーにし、`local_id` の一意化を促す |
 
-### 2.4. 既存記録の移行
+先頭一致や domain の暗黙選択は行いません。`local_id` はプロジェクト全体で一意にします。
+
+## 4. 既存記録の移行
+
+版を上げて記録の置き場や名前が変わったときの移行の手順と、段ごとの扱いを示します。
+
+### 4.1. 移行の入口と手順
 
 版を上げて記録の置き場や名前が変わったときは、npm で導入した specdojo の `dist/migrations/migrate-records.js` を対象リポジトリで流します（PJR-0E58）。CLI のサブコマンドではありません。project は `--project`、`SPECDOJO_PROJECT`、設定の `current_project`、設定の先頭の project の順で選び、`.env` は読みません。
 
@@ -244,7 +260,7 @@ node node_modules/specdojo/dist/migrations/migrate-records.js --project <project
 
 段ごとの道具（`migrate-run-records.js`・`exec shorten-run-dirs`・`exec move-events`・`migrate-record-layout.js`・`migrate-trial-records.js`）も残しており、1 つの段だけを調べ直すときに使えます。`item-named-runs` 段は入口だけで流します。版を上げたときの移行は、段の順番を守るため入口を使います。
 
-#### 2.4.1. run のディレクトリ名と Job の run
+### 4.2. run のディレクトリ名と Job の run
 
 `run-dirs` 段（`exec shorten-run-dirs`）は、項目 ID を繰り返す run のディレクトリを短い名前へ移します。移さなくても CLI は読めますが、パスが長いままだと Windows で clone できないことがあります。段だけを流す `exec shorten-run-dirs --dry-run` は、移す run の件数・飛ばす run・書き換える記録の件数と、runs 配下の最長のパスが何文字から何文字に縮むかを示します。
 
@@ -267,16 +283,16 @@ skipped: <run のパス> (<理由>)
 - Job の昔の run（`runs/job/JBR-<slug>-<ハッシュ>/` 配下の `JBR-...`・`JBR-...-review`・`attempt-<n>`）は、`jobs/runs/JBR-....json` の `job_id` と `scheduled_at` から新しい run ID を導き、`runs/job/<Job の定義の ID>/<UTC>-<識別子>[-review]/` へ移して状態の JSON も新しい run ID の名前へ改名します。記録の `id`・`task_id`・`run_id` などの ID の項目も新しい run ID に書き換え、実行したコマンドとログの本文は変えません。状態の JSON が読めない run は `skipped:` に理由を出して残します。移した後も、イベントなどに残る昔の置き場の参照は読むときに新しい置き場へ読み替えます。
 - 2 回目以降は移すものがなく、何も書き換えません。
 
-#### 2.4.2. 項目 ID をそのまま名前にした run
+### 4.3. 項目 ID をそのまま名前にした run
 
-run ID がタスク ID と同じ（時刻を持たない）昔の schedule の run は、`run-records` 段で `runs/schedule/<タスク ID>/<タスク ID>/` に移り、項目 ID を繰り返します。`item-named-runs` 段は、run ID の規則（`<項目 ID>-<UTC>-<識別子>`）に合わせてこのディレクトリを `<UTC>-<識別子>` へ移す段です（PJR-0E58）。今の入口でこの段に移すものがない理由は、「既存記録の移行」の段の表を参照してください。この段がすでに移した run は、次の規則の名前のまま読めます。
+run ID がタスク ID と同じ（時刻を持たない）昔の schedule の run は、`run-records` 段で `runs/schedule/<タスク ID>/<タスク ID>/` に移り、項目 ID を繰り返します。`item-named-runs` 段は、run ID の規則（`<項目 ID>-<UTC>-<識別子>`）に合わせてこのディレクトリを `<UTC>-<識別子>` へ移す段です（PJR-0E58）。今の入口でこの段に移すものがない理由は、「移行の入口と手順」の段の表を参照してください。この段がすでに移した run は、次の規則の名前のまま読めます。
 
 - 時刻は `result.md` の `started_at`（無ければ `completed_at`）を秒の UTC にします。識別子は昔の名前の SHA-256 の先頭 8 桁です。乱数も時計も使わないため、`--dry-run` と本番、何度流しても同じ名前になります。
 - 対象は `register` と `schedule` の出どころです。Job の run は `run-dirs` 段が扱います。
 - 参照の書き換え・stage・飛ばす run（作業中の exec worktree、移す先が既にある run）と専用ブランチの範囲の扱いは `run-dirs` 段と同じです。`result.md` が無い、または時刻が読めない run は `skipped` に理由を出して残します。
 - 昔の名前のパス（イベントに残る参照など）は、読むときに移した先へ読み替えます。タスク ID を run ID にした読み出し（`taskRecordPaths` など）も移した先を返します。
 
-#### 2.4.3. 専用ブランチを有効にした project
+### 4.4. 専用ブランチを有効にした project
 
 登録簿の専用ブランチ（`sync`）を有効にした project では、専用ブランチの範囲のファイル（`execution/exec/events/` の exec のイベント）を統合ブランチで変えると `register-branch-guard` が commit を止めます。そのため入口は、今のブランチで段を分けます（PJR-0E58）。
 
@@ -294,7 +310,7 @@ run ID がタスク ID と同じ（時刻を持たない）昔の schedule の r
 
 手順 3 の代わりに、統合ブランチで `specdojo exec move-events --project <project-id>` を流しても、専用ブランチの worktree で移して stage します。worktree が無いときと rebase が止まっているときは、何も移さずに終了コード 1 で止まります。詳しくは [[specdojo:record-event-versioning-guide|記録のイベントの版と移行ガイド]] の「昔の置き場から移す」を参照してください。
 
-#### 2.4.4. `exec/plans`・`results`・`evidence` からの移行
+### 4.5. `exec/plans`・`results`・`evidence` からの移行
 
 項目 ID を繰り返す配置より前の旧配置（`exec/plans/`・`exec/results/`・`exec/evidence/`）の記録は、CLI の通常の探索では使いません。移行コマンド `exec migrate-records` は 0.10.0 で削除しました。移さない場合の制約は次のとおりです。
 
@@ -321,7 +337,7 @@ JSON の参照フィールドと `log_refs` 内の `path`、plan/result の Fron
 
 result だけの `execution: human` 記録は plan を必要としないため `missing` にせずそのまま移し、同じ項目の plan/result が別の run にある過去の evidence とともに配置検査の例外になります（「配置の検査」を参照）。事前確認後にディスク障害などで止まった場合は、表示された一覧と Git の差分を確認してから復旧します。
 
-#### 2.4.5. npm tarball からの導入確認（オーケストレーター）
+### 4.6. npm tarball からの導入確認（オーケストレーター）
 
 移行の道具を変えたときは、変更したソースのリポジトリで pack し、空の一時リポジトリへ導入します。build によって `dist/migrations/` が生成され、npm の `files` に含まれることを確かめる手順です。
 
@@ -349,7 +365,7 @@ node node_modules/specdojo/dist/migrations/migrate-records.js --dry-run
 
 最初の `--dry-run` は `run-records` 段に 2 ファイルの移動を表示し、元のファイルと index を保ちます。本実行後は `execution/runs/register/PJR-AB12/20260901T120000Z-a1/` に plan/result があり、配置検査が通り、最後の `--dry-run` でどの段も `moves` が空になることを確認します。一時リポジトリは確認後に片付けます。
 
-#### 2.4.6. 記録の置き場と名前の移行
+### 4.7. 記録の置き場と名前の移行
 
 「記録の置き場と名前の一覧」の昔の置き場の記録は、`record-layout` 段（`dist/migrations/migrate-record-layout.js`）で新しい置き場へ移します。
 
@@ -361,27 +377,15 @@ node node_modules/specdojo/dist/migrations/migrate-records.js --dry-run
 - `watch-events.jsonl` に読めない行があれば分けずに残し、`skipped` に行番号を出します。
 - ログ・evidence・個票の本文に残る昔のパスと文書 id は書き換えません。
 
-#### 2.4.7. リポジトリを分けるときのカタログと grade の結果
+### 4.8. リポジトリを分けるときのカタログと grade の結果
 
 リポジトリを分ける日は、版を上げる移行とは別に、カタログのプロダクト文書のパスと grade の結果の置き場を `catalog rewrite-repo-paths` で一度に直します（PJR-8FC9）。`repos` の宣言、`--map` の書き方、`--dry-run` の見方、対象外の記録は [[specdojo:command-reference-deliverables|CLIコマンドリファレンス（成果物と計画）]] の「catalog / deliverable」を参照してください。流した後は、`specdojo catalog validate --project <project-id>` が通ることを確かめてから commit します。
 
-### 2.5. deliverable指定の解決
-
-`--deliverable <local_id>` は成果物カタログ全体から `local_id` を検索します。
-
-| 一致件数 | 挙動                                  |
-| -------- | ------------------------------------- |
-| 0件      | エラー                                |
-| 1件      | その成果物を対象にする                |
-| 2件以上  | エラーにし、`local_id` の一意化を促す |
-
-先頭一致や domain の暗黙選択は行いません。`local_id` はプロジェクト全体で一意にします。
-
-## 3. 生成とテンプレート
+## 5. 生成とテンプレート
 
 どの操作が plan / result を生成するか、`mode` / `approach` に応じたテンプレートの選び方を示します。
 
-### 3.1. 生成ルール
+### 5.1. 生成ルール
 
 | 操作                                                                                 | plan                                          | result                                                                      | 状態event                                    |
 | ------------------------------------------------------------------------------------ | --------------------------------------------- | --------------------------------------------------------------------------- | -------------------------------------------- |
@@ -401,7 +405,7 @@ node node_modules/specdojo/dist/migrations/migrate-records.js --dry-run
 
 `exec refresh` は state、Ready、CPM などの `generated/` 更新に専念し、plan は生成・削除しません。agent タスクの plan は `exec plan` / `exec run` でオンデマンド生成します。`execution: human` のタスクは plan を持たず（`exec plan` はエラーになります）、`exec claim` が生成する result を使います。
 
-### 3.2. planテンプレート
+### 5.2. planテンプレート
 
 plan は `mode` / `approach` に応じたテンプレートから生成します。
 plan の構造と生成規則は schema・本ガイド・各テンプレートを正本とするため、生成する Frontmatter の `rulebook` は `none` とします。
@@ -460,7 +464,7 @@ register のカタログなしの成果物 plan は、個票の `target_path`・
 
 型の扱いは [[specdojo:ryu-guide|流（進め方）ガイド]] を参照します。
 
-#### 3.2.1. condense の記録
+#### 5.2.1. condense の記録
 
 `condense` は既存の 1 文書を対象とする edit で、標準フローでは磨き込みの後・review の前に置きます。plan は `xep-condense-template.md`、result は `xer-condense-template.md` を使います。判定基準は [[specdojo:pm-review-viewpoints]] の `vp-arc-conciseness` とし、判断に要る背景・制約・例外・完了条件と意味を維持します。
 
@@ -478,7 +482,7 @@ Kata が原因とするのは、宣言された Kata の箇所を示せる場合
 
 Kata の手入れ plan は成果物ごとの最新の完了済み `condense` result から Kata が原因の記録を展開します。成果物が宣言する rulebook から辿れる対象 Kata と原因の種類が一致する記録に限り、grade 由来とは出どころを区別します。
 
-### 3.3. resultテンプレート
+### 5.3. resultテンプレート
 
 result テンプレートも plan と同じ `docs/ja/specdojo/exec-templates/` 配下に置きます。
 
@@ -514,17 +518,17 @@ agent の終了コードが 0 でも、result 本文の必須プレースホル�
 
 worktree を再利用する `exec resume` では、再開直前の worktree result をその試行の厳密な比較基準にします。rate-limit 後に runner が付けた `status: blocked`、`completed_at`、`block_reason` は元 scaffold との差分として許容しますが、元 scaffold との不変項目の照合も継続します。このため、正常な lifecycle 遷移は frontmatter 改変と誤判定せず、前回試行から持ち越された識別情報や固定値の破壊は再開後も block します。
 
-## 4. アーカイブと再実行
+## 6. アーカイブと再実行
 
 完了済み plan の扱いと、完了済み task をやり直したときの記録を示します。
 
-### 4.1. アーカイブ
+### 6.1. アーカイブ
 
 実行記録は通常の run ディレクトリにそのまま残るため、保存の操作は不要です。`exec archive`（`--delete` なし）と `exec run --archive-on-success` は非推奨です。引き続き受け付けますが、無作用であることと、指定しなくても記録が run ディレクトリに残ることを警告します。`exec complete` や `exec run --track-state` の成功時も保存先は変わりません。
 
 不要な plan は `exec archive --delete` で従来どおり削除でき、非推奨の警告は出ません。result は実行記録として残ります。記録の保管期間は変わりません。
 
-### 4.2. 再実行
+### 6.2. 再実行
 
 完了済み task をやり直すと、`exec run` は新しい run の plan / result を作ります。`exec plan --task` は新しい run を作らず、`fixed` の `plan.md` を上書きします。指示を書き足した plan を残す場合は、流し直す前に commit してください。
 
