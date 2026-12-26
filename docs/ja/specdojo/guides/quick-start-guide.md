@@ -79,13 +79,13 @@ mkdir -p landing-page-workspace
 cd landing-page-workspace
 # 既存プロダクト landing-page と並べてプロジェクトリポジトリを作成
 mkdir landing-page-specdojo
-git -C landing-page-specdojo init -b develop
+git -C landing-page-specdojo init -b main
 cd landing-page-specdojo
 npm init -y
 npm install --save-dev specdojo
 npx specdojo init
-# 起動の前に初期設定を commit する（exec 用の設定は、起動後の会話で足す）
-git add . && git commit -m "chore: initialize SpecDojo project"
+# 起動の前に、土台を自分で main に commit する（project と exec 用の設定は、起動後の会話で足す）
+git add . && git commit -m "chore: initialize SpecDojo"
 ```
 
 対話式 `init` で聞くのは言語・provider・ニックネームの 3 問だけです（`[]` 内は既定値）。言語の既定は端末の言語（`LC_ALL`・`LC_MESSAGES`・`LANG`）で決まり、日本語でなければ `en` です。答えた言語は、以後の質問と画面、型（kata）、CLI が書く文に使います。
@@ -100,7 +100,9 @@ git add . && git commit -m "chore: initialize SpecDojo project"
 
 オーケストレーターを起動すると、project がまだ無いことを確かめて ID と名前を聞き、`npx specdojo config init --project prj-0001 --name "LP サイト改善プロジェクト"` で設定・登録簿・人の名簿を作ります。人の名簿には保存済みのニックネームを使います。agent への委譲や開発環境は、その後の会話で必要に応じて設定します。
 
-project の統合ブランチ（登録簿の記帳と作業の結果を集めるブランチ）は、上の手順では `develop` です。`init` と `config init` は、`develop` の上で新しい project を作ると、設定に `"integration_branch": "develop"` を書きます。ほかのブランチの上で作ると書かず、既定の `project/<project-id>/develop` を使います。このブランチが無ければ、`orchestrator brief` が作り方を案内します。このリポジトリに別の project を足すときは、設定の `projects` に足す側にも `"integration_branch": "develop"` を書いて共有します。project ごとにブランチを分けるときは省きます。選び方は [[specdojo:git-branching-standard|Git ブランチ運用標準]] の「別リポジトリ構成のブランチ」を参照してください。
+project の統合ブランチ（登録簿の記帳と作業の結果を集めるブランチ）は、既定の `project/<project-id>/develop` です。`main` には土台だけを置き、オーケストレーターが project を作った後、利用者の承認を得てこのブランチを `main` から作って切り替え、project の設定をそこへ commit します。オーケストレーターは `main` に commit しません。手で作るときは、`orchestrator brief` が案内する `git switch -c project/prj-0001/develop main` を使います。
+
+このリポジトリに別の project を足すときも、`main` から `project/<project-id>/develop` を分けて、その上で project を作ります。前の project の途中の記録を含まずに始められます。`git init -b develop` で始めたリポジトリでは、`init` と `config init` が設定に `"integration_branch": "develop"` を書き、`develop` をそのまま統合ブランチとして使えます。選び方と 2 つ目の project の足し方は [[specdojo:git-branching-standard|Git ブランチ運用標準]] の「別リポジトリ構成のブランチ」を参照してください。
 
 AI に作業を任せる前には、例えば次のようにオーケストレーターが提案します。
 
@@ -110,7 +112,7 @@ AI に作業を任せる前には、例えば次のようにオーケストレ�
 
 一般形は `npx specdojo init --exec --provider <name> --project <project-id>` です。project がまだ無ければ、保存済みのニックネームで project・登録簿・人の名簿も作ります。すでにある project では、設定を変えずに、設定にある置き場へ足りないファイルだけを作ります。`config scaffold --provider` は provider の設定ファイルを置きますが、agent の名簿は作りません。`init` の最後の案内に出る `claude-executor` は名簿の別名で、`exec run --dry-run` には向き先の agent（`sonnet-executor`）が出ます。
 
-一括で設定する場合は、従来どおり `npx specdojo init --yes --project prj-0001 --name "LP サイト改善プロジェクト" --nickname owner --provider claude --exec` を使えます。`--project` または `--yes` は質問せず project を作り、`--nickname` の名前は人の名簿と手元の設定に保存します。`--catalog`・`--devcontainer`・`--lefthook`・`--kata-locale`・`--slidev` などの指定も使えます。
+一括で設定する場合は、従来どおり `npx specdojo init --yes --project prj-0001 --name "LP サイト改善プロジェクト" --nickname owner --provider claude --exec` を使えます。`--project` または `--yes` は質問せず project を作り、`--nickname` の名前は人の名簿と手元の設定に保存します。統合ブランチがまだ無ければ、最後の「次の手順」が、commit の後に `git switch -c project/prj-0001/develop` で作って切り替えることを案内します。`main` に土台だけを置くには、先に統合ブランチを作ってから流します。`--catalog`・`--devcontainer`・`--lefthook`・`--kata-locale`・`--slidev` などの指定も使えます。
 
 Git hook を作ると、commit の前に文書の整形・検査と実行記録の認証情報の検査を、push の前に実行記録の配置の検査を流します。main への push を拒む検査は `--protect-main` を付けたときだけ足します。GitHub Actions の workflow は質問せず、`--github-actions` を付けたときだけ作ります。後から足す場合は `npx specdojo config scaffold --lefthook` と `npx specdojo config scaffold --github-actions` を使います。詳細は [[specdojo:command-reference-setup|CLIコマンドリファレンス（導入と設定）]] の `config scaffold` を参照してください。
 
@@ -137,7 +139,13 @@ provider に応じて `npm run orch:sonnet`、`npm run orch:sol`、`npm run orch
 
 あなた: LP サイト改善プロジェクトです。
 
-オーケストレーター: 保存済みのニックネーム owner で人の名簿と登録簿を作ります。その後、プロダクトリポジトリとブランチの設定を進めます。
+オーケストレーター: 保存済みのニックネーム owner で人の名簿と登録簿を作ります。
+
+オーケストレーター: 作りました。今のブランチは `main` です。`main` から統合ブランチ `project/prj-0001/develop` を作って切り替え、project の設定をそこへ commit します。`main` には commit しません。よいですか？
+
+あなた: はい。
+
+オーケストレーター: 統合ブランチに切り替えて commit しました。続けて、プロダクトリポジトリとブランチの設定を進めます。
 ```
 
 プロジェクト名は `.specdojo/specdojo.config.json` の project の `name` を書き換えて変更できます。名前を変更するコマンドと、ID を変更する手段はありません。
@@ -146,6 +154,7 @@ provider に応じて `npm run orch:sonnet`、`npm run orch:sol`、`npm run orch
 
 - `docs/ja/projects/prj-0001/controls/project-register/` に登録簿の基本構造が作成されます。
 - `package.json` に `orch:opus` などの起動スクリプトが追加されます。
+- 統合ブランチ `project/prj-0001/develop` が作られ、以後の記帳と作業の結果はここに集まります。
 - オーケストレーターが対話可能になります。
 
 SpecDojo の版を上げるときは、まず `npx @specdojo/update --dry-run` で計画を確かめ、`npx @specdojo/update` で流します。道具は移行のお知らせを読み、古い版で行う段、設定の書き換え、導入、新しい版で行う段、配った写しの確かめを順に進めます。人が行う作業では止まって案内します。0.18.x 以前から上げる最初の 1 回はこの呼び方を使ってください。0.19.0 以降の `npx specdojo update` は同じ道具の最新版へ引数を渡します。
@@ -314,7 +323,7 @@ npx specdojo init --yes --no-tmux   # tmux は Git Bash に無いため使わな
 }
 ```
 
-`install: true` は追跡済み `package-lock.json` ごとに `npm ci` を行います。変更後の `.specdojo/specdojo.config.json` は、exec 実行前にプロジェクトの `develop` に commit してください。
+`install: true` は追跡済み `package-lock.json` ごとに `npm ci` を行います。変更後の `.specdojo/specdojo.config.json` は、exec 実行前にプロジェクトの統合ブランチ（`project/prj-0001/develop`）に commit してください。
 
 対応する手動確認・ワークスペース生成コマンド:
 

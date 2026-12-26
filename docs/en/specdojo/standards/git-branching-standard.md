@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 65f1311cb1aec470159fdb2bbea18c4502059f205ca0bf1b7c213d59e4e84a1b
-    date: "2026-12-24"
+    source_hash: 97d6fc0a8ad13396a536144c5cb6b86b145c535ddb889055156f215e47301419
+    date: "2026-12-26"
 ---
 
 # Git Branching Standard
@@ -66,16 +66,19 @@ When runs of several projects are executed side by side in the same repository, 
 
 ### 3.3. Branches in a separate-repository setup
 
-In a setup in which the project repository and the product repository are separate (“Separate-repository setup” in the [[specdojo:docs-structure-guide|Documentation Structure Guide]]), make the integration branch of the project repository a single `develop`. A single `develop` is recommended for the product repository as well. When the product side has its own branch rules (such as GitHub flow), those rules take priority over the recommendation; declare an integration destination that fits them in `repos[].integration_branch`.
+In a setup in which the project repository and the product repository are separate (“Separate-repository setup” in the [[specdojo:docs-structure-guide|Documentation Structure Guide]]), start the project repository on `main`, and keep only the shared foundation on `main` (the installation of SpecDojo and the initial settings made before a project is created). The integration branch of a project is the default `project/<project-id>/develop`, branched from `main`. A single `develop` is recommended for the product repository. When the product side has its own branch rules (such as GitHub flow), those rules take priority over the recommendation; declare an integration destination that fits them in `repos[].integration_branch`.
 
-| Repository                             | Integration branch                                                                                       | Working branches                                                                                                                          |
-| -------------------------------------- | -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| Project repository                     | `develop`. All projects placed in it share it with `projects.<project-id>.integration_branch: "develop"` | `feature/<project-id>/<topic>`, `exec/<project-id>-<task-id>`, and `project/<project-id>/sync/<kind>`                                     |
-| Product repository (recommended setup) | `develop`. Declared with `repos[].integration_branch: "develop"`                                         | `feature/<project-id>/<topic>`, `feature/<topic>`, `exec/<project-id>-<task-id>`, and `hotfix/<topic>` for urgent fixes after publication |
+| Repository                             | Integration branch                                                                                               | Working branches                                                                                                                          |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Project repository                     | `project/<project-id>/develop` for each project (the default; not written in the settings). Branched from `main` | `feature/<project-id>/<topic>`, `exec/<project-id>-<task-id>`, and `project/<project-id>/sync/<kind>`                                     |
+| Product repository (recommended setup) | `develop`. Declared with `repos[].integration_branch: "develop"`                                                 | `feature/<project-id>/<topic>`, `feature/<topic>`, `exec/<project-id>-<task-id>`, and `hotfix/<topic>` for urgent fixes after publication |
 
-- Except for `feature/<topic>` and `hotfix/<topic>` in a product repository, keep the project ID in the names of working branches and sync branches. This is because, even when the integration branch is shared, which project a change belongs to and where its records are written are separate for each project.
+- The user makes the first commit to `main` (the foundation). The interactive orchestrator does not commit to `main`; with the approval of the user, it creates the integration branch, switches to it, and commits the project settings there.
+- Branch the second and later projects from `main` as well. Create the integration branch with `git switch -c project/<project-id>/develop main`, then run `specdojo config init --project <project-id>` on it and commit. To execute runs side by side, separate the working trees according to `Permanent working tree for each project`. Do not branch from the integration branch of another project, because the unfinished records of that project would be included.
+- A repository operated with a single `develop` (one started with `git init -b develop`) can be used as it is. `init` and `config init` write `"integration_branch": "develop"` in the settings of a project created on `develop`. When you add a project, write the same value in the settings of the added project to share the branch. In this setup, an added project includes the records of the earlier projects, and runs cannot be executed side by side for each project, because the same branch cannot be checked out in two working trees. Migration to a branch for each project is not required.
+- Except for `feature/<topic>` and `hotfix/<topic>` in a product repository, keep the project ID in the names of working branches and sync branches. This is to keep which project a change belongs to and where its records are written separate for each project.
 - Cut `hotfix/<topic>` from the `main` of the published version, bring it into `main` as a review unit, assign a version, and then merge it into `develop` as well. Do not cut it in the project repository.
-- In a setup that places the product and projects in the same repository (single-repository setup), `project/<project-id>/develop` may be used for each project.
+- A setup that places the product and projects in the same repository (single-repository setup) also uses `project/<project-id>/develop` for each project.
 
 ## 4. Norms for branching and integration
 

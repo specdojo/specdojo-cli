@@ -7,8 +7,8 @@ specdojo:
     - specdojo:git-branching-standard
   translated_from:
     locale: ja
-    source_hash: 090edcc99fdb16b1b61e34759dbacbb24d1e62a979f4336abfe259dba67061fc
-    date: "2026-12-23"
+    source_hash: a4ff5c6c1cec1ce616dd588c3d6f0eddae3bd3b896e1933a2f31b645ff42536a
+    date: "2026-12-26"
 ---
 
 # Branch Workflow Guide
@@ -500,7 +500,7 @@ For a branch that is under review or that several people are working on, it is s
 
 ## 10. Specifying the integration destination of a product repository
 
-In a separate-repository setup, a single `develop` is recommended for the product repository as well. If the product side has its own branch rules (such as GitHub flow or git flow), follow them and specify the integration destination in `repos[].integration_branch`. In that case, branch names do not need to include the project ID, and how changes are brought into `main` and the merge method also follow the rules of the product side.
+In a separate-repository setup, a single `develop` is recommended for the product repository. If the product side has its own branch rules (such as GitHub flow or git flow), follow them and specify the integration destination in `repos[].integration_branch`. In that case, branch names do not need to include the project ID, and how changes are brought into `main` and the merge method also follow the rules of the product side.
 
 ### 10.1. Choosing `integration_branch` with GitHub flow and git flow
 
@@ -522,7 +522,7 @@ For a repository that sends PRs upstream, you can use `repos[].commit_body`, whi
 
 ### 10.3. Operating both repositories with a single develop
 
-In line with “Branches in a separate-repository setup” in the [[specdojo:git-branching-standard|Git Branching Standard]], set the integration destination of every project in the project repository, and of the product repository, to `develop`.
+In a project repository started with `git init -b develop`, you can set the integration destination of every project, and of the product repository, to `develop`. Start a new project repository on `main` in line with “Branches in a separate-repository setup” in the [[specdojo:git-branching-standard|Git Branching Standard]], and use `project/<project-id>/develop` for each project.
 
 ```json
 {

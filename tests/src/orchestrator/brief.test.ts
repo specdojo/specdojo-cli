@@ -139,8 +139,11 @@ describe("decideBrief next step", () => {
     expect(report.stage).toMatchObject({ number: 1, key: "no-branch" });
     expect(report.next).toMatchObject({
       source: "stage",
-      command: "git branch project/prj-0001/main",
+      command: "git switch -c project/prj-0001/main",
     });
+    expect(
+      decideBrief(operating({ branchExists: false, branchStartPoint: "main" })).next.command,
+    ).toMatch(/^git switch -c \S+ main$/u);
     expectValid(report);
   });
 
@@ -152,7 +155,7 @@ describe("decideBrief next step", () => {
     expect(report.stage).toMatchObject({ number: 1, key: "no-branch" });
     expect(report.next.message).toContain("develop");
     expect(report.next.command).toContain("git commit");
-    expect(report.next.command).not.toContain("git branch");
+    expect(report.next.command).not.toContain("git switch");
     expectValid(report);
   });
 

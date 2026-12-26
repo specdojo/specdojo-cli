@@ -242,14 +242,78 @@ describe("following the guidance from init --yes to register add", () => {
     git("symbolic-ref", "HEAD", "refs/heads/main");
     await runInit({ yes: true, provider: "none" });
     expect(readConfig().projects["prj-0001"].integration_branch).toBeUndefined();
+    // 「次の手順」は commit → 統合ブランチ → 起票の順に並ぶ。
+    const steps = shown.join("").split(/^次の手順:$/mu)[1];
+    expect(steps).toMatch(
+      / 1\. .*commit.*\n {2}2\. .*git switch -c project\/prj-0001\/develop.*\n {2}3\. /u,
+    );
     expect((await brief()).next.command).toContain("git commit");
 
     commitAll("chore: initialize SpecDojo project");
     const { next } = await brief();
-    expect(next.command).toBe("git branch project/prj-0001/develop");
+    expect(next.command).toBe("git switch -c project/prj-0001/develop main");
     git(...next.command.split(" ").slice(1));
 
     expect((await brief()).stage.key).toBe("empty-register");
+  });
+});
+
+// main に土台だけを置き、project ごとの統合ブランチを分ける道（PJR-F7A7 の案 B、PJR-CCCY）。
+describe("starting on main and branching each project from it", () => {
+  const ticket = (topic: string): string[] =>
+    git("ls-files")
+      .split("\n")
+      .filter((path) => path.endsWith(`-${topic}.md`));
+
+  /** brief の案内どおりに project を作り、統合ブランチへ切り替えて、最初の項目を commit する。 */
+  async function addProject(projectId: string, topic: string): Promise<void> {
+    git("switch", "--quiet", "main");
+    await cli(registerConfigCommands, "config", "init", "--project", projectId);
+    expect(process.exitCode, shown.join("")).toBeUndefined();
+
+    vi.stubEnv("SPECDOJO_PROJECT", projectId);
+    const branch = await brief();
+    expect(branch.stage.key).toBe("no-branch");
+    expect(branch.next.command).toBe(`git switch -c project/${projectId}/develop main`);
+    git(...branch.next.command.split(" ").slice(1), "--quiet");
+    commitAll(`chore: add project ${projectId}`);
+
+    const first = await brief();
+    expect(first.stage.key).toBe("empty-register");
+    expect(first.next.command).toContain(`register add --project ${projectId}`);
+    await cli(
+      registerRegisterCommands,
+      ...["register", "add", "--project", projectId, "--type", "todo", "--by", "taro"],
+      ...["--title", "Add an FAQ section", "--topic", topic, "--commit"],
+    );
+    expect(process.exitCode, shown.join("")).toBeUndefined();
+    expect((await brief()).stage.key).toBe("operating");
+    expect(git("status", "--porcelain")).toBe("");
+    expect(ticket(topic)).toHaveLength(1);
+  }
+
+  it.each(["ja", "en"])("goes from init to the first item in %s", async (locale) => {
+    git("symbolic-ref", "HEAD", "refs/heads/main");
+    await interactiveInit([locale, "claude", "taro"]);
+
+    // 土台の commit の前は、作れないブランチではなく、利用者の commit を案内する。
+    expect(shown.join("")).toMatch(/ 1\. .*commit/u);
+    commitAll("chore: initialize SpecDojo");
+    const foundation = git("rev-parse", "main").trim();
+    expect((await brief()).stage.key).toBe("unconfigured");
+
+    await addProject("prj-0001", "add-faq-section");
+    await addProject("prj-0002", "add-contact-form");
+
+    // main は土台のままで、2 つ目の project は 1 つ目の設定と記録を含まない。
+    expect(git("rev-parse", "main").trim()).toBe(foundation);
+    expect(git("branch", "--show-current").trim()).toBe("project/prj-0002/develop");
+    expect(Object.keys(readConfig().projects)).toEqual(["prj-0002"]);
+    expect(ticket("add-faq-section")).toEqual([]);
+    expect(git("ls-files", "docs/ja/projects/prj-0001")).toBe("");
+    expect(git("merge-base", "project/prj-0001/develop", "project/prj-0002/develop").trim()).toBe(
+      foundation,
+    );
   });
 });
 

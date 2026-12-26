@@ -128,10 +128,10 @@ describe("orchestrator brief from an empty repository", () => {
     const stage1 = await briefJson(repo);
     expect(stage1.project).toBe(PROJECT);
     expect(stage1.stage).toMatchObject({ number: 1, key: "no-branch" });
-    expect(stage1.next.command).toBe(`git branch ${DEVELOP}`);
+    expect(stage1.next.command).toBe(`git switch -c ${DEVELOP} main`);
 
     // 段階 2: 統合ブランチができたが、登録簿が無い・空。
-    git(repo, "switch", "-c", DEVELOP);
+    git(repo, ...stage1.next.command.split(" ").slice(1));
     const stage2 = await briefJson(repo);
     expect(stage2.stage).toMatchObject({ number: 2, key: "empty-register" });
     expect(stage2.next.command).toBe(`npx specdojo register scaffold --project ${PROJECT}`);
