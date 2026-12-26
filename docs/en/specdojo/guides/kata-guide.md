@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 8f756948fa8fe73403f871579779d53a50056430e7fd41dfce14608b86746ba9
+    source_hash: 04b908319692530fa5801b500a1fff134e52286a989af7d5a30b677b9f929c54
     date: "2026-12-26"
 ---
 
@@ -21,7 +21,7 @@ This guide explains when to use rulebook / recipe / sample / template when creat
 
 - The roles of rulebook, recipe, sample, and template, and when to use each when writing a deliverable
 - The conditions for creating and revising kata, and how agents review kata phase by phase before they are finalized
-- The steps for verifying Slidev kata, and the location and copying of the supplementary files of kata
+- How to set up Slidev and verify Slidev kata, and the location and copying of the supplementary files of kata
 
 **What to read next**
 
@@ -94,23 +94,94 @@ When the need for a kata changes, also update the declaration in the rulebook fr
 
 ## 3. Verifying Slidev kata
 
-When you create a sample or template of slides, you can build and check the kata if you also prepare a Slidev execution environment in the repository where SpecDojo is installed. Use `specdojo init --slidev` for a new installation, and the following commands to add it to an existing repository.
+Only when you create a sample or template of slides, set up Slidev yourself in the repository where SpecDojo is installed. You can then build and check the kata. `--slidev` of `init` and `config scaffold` makes the same settings as steps 1 to 4 of “Setting up Slidev yourself”, but it is deprecated and will be removed in a later version.
 
-```bash
-specdojo config scaffold --slidev --dry-run
-specdojo config scaffold --slidev
-npm install
-```
+### 3.1. Setting up Slidev yourself
 
-See the explanations of `config scaffold --slidev` and `config scaffold --lefthook` in the [[specdojo:command-reference-setup|CLI Command Reference (Setup and Settings)]] for the dependencies and settings that are added and for migrating from the settings of the old scaffold. Existing settings are not rewritten automatically, so integrate by hand whatever is missing from the additions displayed as examples, and then format and commit.
+If a settings file does not exist, create it with the following content. If it already exists, add only the missing items. See “How existing markdownlint settings are handled” in the [[specdojo:command-reference-setup|CLI Command Reference (Setup and Settings)]] for how to migrate when you already have markdownlint settings.
 
-The default targets are `docs/ja/specdojo/samples/**/*-slidev-sample.md` and `docs/ja/specdojo/templates/**/*-slidev-template.md`. For example, if the `kata_authority` of the user is `edu-scratch`, place the sample at `docs/ja/specdojo/samples/edu-scratch/lesson-slidev-sample.md`. For a kata with another name such as `lsd-sample.md` or a kata in the old location, add its actual path in three places: `files` in the Prettier overrides, `overrides.filter` in `.markdownlint-cli2.yaml`, and `.markdownlintignore`. If a Slidev file is formatted as normal Markdown, the settings immediately after a page break may turn into body text, so apply the `slidev` parser and `prettier-plugin-slidev` only to Slidev files. The way of setting this follows the [explanation of the official plugin](https://github.com/slidevjs/prettier-plugin).
+1. Add the dependencies to `devDependencies` in `package.json`, and run `npm install`.
+   Keep the items that are already in `dependencies` or `devDependencies` as they are.
 
-The CLI2 override for Slidev turns off some of the rules on headings and blank lines in order to allow a heading level and an H1 for each slide, and blocks adjacent to page breaks. CLI2 overrides use only the first match, so place the one for Slidev at the beginning; Prettier gives priority to later matches, so place the one for Slidev at the end.
+   ```json
+   {
+     "devDependencies": {
+       "@slidev/cli": "^53.0.0",
+       "prettier-plugin-slidev": "^1.0.5",
+       "prettier": "^3.8.4"
+     }
+   }
+   ```
 
-### 3.1. Building and displaying a sample
+2. Add the formatting for Slidev to `.prettierrc`. Prettier gives priority to later matches, so place it at the end of `overrides`.
 
-Selecting and installing a theme is the work of the user. The scaffold does not choose a theme such as `slidev-theme-neversink`. Add the development dependency that matches `theme` in the Slidev frontmatter at the beginning of the sample. For example, when using `theme: default`, do the following.
+   ```json
+   {
+     "overrides": [
+       {
+         "files": [
+           "docs/ja/specdojo/samples/**/*-slidev-sample.md",
+           "docs/ja/specdojo/templates/**/*-slidev-template.md"
+         ],
+         "options": { "parser": "slidev", "plugins": ["prettier-plugin-slidev"] }
+       }
+     ]
+   }
+   ```
+
+3. Create the markdownlint settings. If there is a `.markdownlint.yaml` created by `init`, move its rules to the following `.markdownlintrc` and then delete it. If it remains, `overrides` of CLI2 does not take effect.
+
+   ```json
+   {
+     "MD013": false,
+     "MD024": false,
+     "MD033": false,
+     "MD036": false,
+     "MD041": false,
+     "MD060": false
+   }
+   ```
+
+   Add the override for Slidev to `.markdownlint-cli2.yaml`. CLI2 uses only the first match, so place it at the beginning of `overrides`.
+
+   ```yaml
+   config:
+     extends: .markdownlintrc
+   overrides:
+     - filter:
+         - docs/ja/specdojo/samples/**/*-slidev-sample.md
+         - docs/ja/specdojo/templates/**/*-slidev-template.md
+       combine: merge
+       config:
+         MD001: false
+         MD022: false
+         MD025: false
+         MD031: false
+         MD032: false
+   ```
+
+4. Add the following lines to `.markdownlintignore` to exclude the slides from the commit hook and the result check.
+
+   ```text
+   docs/ja/specdojo/samples/**/*-slidev-sample.md
+   docs/ja/specdojo/templates/**/*-slidev-template.md
+   ```
+
+5. To preview slides in VS Code, install the extension `antfu.slidev`. In a Dev Container, add it to the list of extensions in `.devcontainer/devcontainer.json` and recreate the container. `update` does not suggest removing the extension you added. To recommend it to other users, also add it to `recommendations` in `.vscode/extensions.json`.
+
+   ```json
+   { "customizations": { "vscode": { "extensions": ["antfu.slidev"] } } }
+   ```
+
+The targets of the above settings are `docs/ja/specdojo/samples/**/*-slidev-sample.md` and `docs/ja/specdojo/templates/**/*-slidev-template.md`. For example, if the `kata_authority` of the user is `edu-scratch`, place the sample at `docs/ja/specdojo/samples/edu-scratch/lesson-slidev-sample.md`. For a kata with another name such as `lsd-sample.md` or a kata in the old location, add its actual path in three places: `files` in the Prettier overrides, `overrides.filter` in `.markdownlint-cli2.yaml`, and `.markdownlintignore`.
+
+If a Slidev file is formatted as normal Markdown, the settings immediately after a page break may turn into body text, so apply the `slidev` parser and `prettier-plugin-slidev` only to Slidev files. The way of setting this follows the [explanation of the official plugin](https://github.com/slidevjs/prettier-plugin). CLI2 turns off some of the rules on headings and blank lines in order to allow a heading level and an H1 for each slide, and blocks adjacent to page breaks.
+
+When you no longer use Slidev, run `npm uninstall @slidev/cli prettier-plugin-slidev`, and delete only the items for Slidev that were added in steps 2 to 5. Keep `prettier` and `.markdownlintrc`, because they are used for formatting and checking other documents.
+
+### 3.2. Building and displaying a sample
+
+The user chooses and installs the theme. Add the development dependency that matches `theme` in the Slidev frontmatter at the beginning of the sample. For example, when using `theme: default`, do the following.
 
 ```bash
 npm install --save-dev @slidev/theme-default
@@ -120,11 +191,11 @@ npm install --save-dev @slidev/theme-default
 
 Confirm that the exit code of `build` is 0, open the displayed local URL in a browser, and check the page breaks, layouts, Japanese text, and components. See the [official Slidev CLI reference](https://sli.dev/builtin/cli) for the arguments of the CLI. When opening it over SSH or a Dev Container, add `--remote` to the command of the development server and forward port 3030. `tmp/` is an output destination for verification, so add `/tmp/` to the `.gitignore` of the user to exclude it from version control.
 
-### 3.2. Activity-specific parts and templates
+### 3.3. Activity-specific parts and templates
 
 The user prepares, from the product repository, activity-specific components such as `ScratchBlocks.vue`, additional dependencies such as `scratchblocks`, images, styles, and setup. When a sample depends on such parts, copy the sample to `tmp/slidev-check/slides.md`, place `components/`, `public/`, and so on of the same activity next to it to reproduce the relative references, and then run `./node_modules/.bin/slidev build tmp/slidev-check/slides.md --out "$PWD/tmp/slidev-dist"`. For a template, use the same steps with a copy for verification in which the placeholders are filled in, and keep the original kata.
 
-The scaffold does not include Playwright and Chromium, which are used for exporting PNG / PDF, or their OS libraries and Japanese fonts. If you also run `slidev export`, add them yourself. First perform the build and check the display in a browser.
+The above steps do not include Playwright and Chromium, which are used for exporting PNG / PDF, or their OS libraries and Japanese fonts. If you also run `slidev export`, add them yourself. First perform the build and check the display in a browser.
 
 ## 4. Supplementary files of kata
 

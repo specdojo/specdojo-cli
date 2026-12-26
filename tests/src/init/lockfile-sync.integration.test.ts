@@ -108,7 +108,7 @@ describe("npm ci right after init", () => {
   it("keeps the lock and names the command when the registry is unreachable", async () => {
     useRegistry("http://127.0.0.1:1/");
     const before = readFileSync(join(repo, "package-lock.json"), "utf8");
-    await runInit({ yes: true, provider: "none", devcontainer: true, devcontainerPreset: "full" });
+    await runInit({ yes: true, provider: "none", slidev: true });
     expect(readFileSync(join(repo, "package-lock.json"), "utf8")).toBe(before);
     expect(output.at(-1)).toContain("1. ホストで npm install を実行し");
 

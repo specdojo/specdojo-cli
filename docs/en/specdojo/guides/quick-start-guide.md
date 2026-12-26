@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 1d584a7a7b7973a5302564c947529cf1c844432a06d17b95121ce03ef8628ea5
+    source_hash: 47e41fe2b27335f1ddc3829acf03b6ca8238a578789038f6f9827e46ea0a3df5
     date: "2026-12-26"
 ---
 
@@ -114,7 +114,7 @@ Orchestrator: Let's run `npx specdojo init --exec --provider claude --project pr
 
 The general form is `npx specdojo init --exec --provider <name> --project <project-id>`. If the project does not exist yet, this also creates the project, the register, and the list of people with your saved nickname. For an existing project, it leaves the settings unchanged and creates only the missing files in the locations given in the settings. `config scaffold --provider` places the settings files of the provider, but does not create the list of agents. The `claude-executor` shown in the guidance at the end of `init` is an alias in that list; `exec run --dry-run` shows the agent it points to (`sonnet-executor`).
 
-To set up everything at once, you can still use `npx specdojo init --yes --project prj-0001 --name "Landing page improvements" --nickname owner --provider claude --exec`. With `--project` or `--yes`, it creates the project without asking questions, and saves the name given with `--nickname` in the list of people and in your local settings. If the integration branch does not exist yet, the "Next steps" at the end tell you to create it and switch to it with `git switch -c project/prj-0001/develop` after the commit. To keep only the foundation on `main`, create the integration branch first and then run the command. You can also pass options such as `--catalog`, `--devcontainer`, `--lefthook`, `--kata-locale`, and `--slidev`.
+To set up everything at once, you can still use `npx specdojo init --yes --project prj-0001 --name "Landing page improvements" --nickname owner --provider claude --exec`. With `--project` or `--yes`, it creates the project without asking questions, and saves the name given with `--nickname` in the list of people and in your local settings. If the integration branch does not exist yet, the "Next steps" at the end tell you to create it and switch to it with `git switch -c project/prj-0001/develop` after the commit. To keep only the foundation on `main`, create the integration branch first and then run the command. You can also pass options such as `--catalog`, `--devcontainer`, `--lefthook`, and `--kata-locale`.
 
 If you create Git hooks, they format and check documents and check run records for credentials before each commit, and check where run records are placed before each push. The check that rejects pushes to main is added only when you pass `--protect-main`. The GitHub Actions workflow is not asked about; it is created only when you pass `--github-actions`. To add them later, use `npx specdojo config scaffold --lefthook` and `npx specdojo config scaffold --github-actions`. For details, see `config scaffold` in the [[specdojo:command-reference-setup|CLI Command Reference (Setup and Settings)]].
 

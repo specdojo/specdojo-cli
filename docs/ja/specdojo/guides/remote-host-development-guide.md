@@ -90,7 +90,7 @@ npx specdojo devcontainer scaffold --provider claude --preset recommended
 
 `recommended` / `full` は、次の VS Code 拡張と設定を追加します。既存の設定は上書きしません。
 
-- 拡張: Git Graph、markdownlint、YAML、Prettier、remark、Markdown All in One、Code Spell Checker、EditorConfig、Error Lens、Even Better TOML と、選択した provider の拡張。`full` は Slidev も加えます。同じ拡張を `.vscode/extensions.json` の recommendation にも追加します。
+- 拡張: Git Graph、markdownlint、YAML、Prettier、remark、Markdown All in One、Code Spell Checker、EditorConfig、Error Lens、Even Better TOML と、選択した provider の拡張。同じ拡張を `.vscode/extensions.json` の recommendation にも追加します。
 - 設定: Markdown と YAML を保存時に Prettier で整形し、主要な SpecDojo YAML を `docs/specdojo/schemas/v1/` の schema へ関連付けます。
 
 Emacs を含める構成（`--editor emacs`、または `recommended` 以上）で生成される `.devcontainer/emacs/init.el` は、`~/.emacs`、`~/.emacs.el`、`~/.emacs.d/init.el`、`~/.config/emacs/init.el` のいずれも無い場合だけコピーされます。`~/.emacs.d` があればその中の `init.el` へ、なければ `~/.config/emacs/init.el` へ配置し、配置先を出力します。初回作成前の既定値は生成されたテンプレートで変更でき、作成後は出力されたコピー先を編集します。

@@ -15,7 +15,7 @@ export const en = {
   "prompt.devcontainerPreset": "Dev Container preset (minimal, recommended, full) [recommended]: ",
   "prompt.tmux": "Keep agent sessions running with tmux ({place})? [{default}]: ",
   "prompt.lefthook": "Create Git hooks with lefthook? [{default}]: ",
-  "prompt.slidev": "Set up Slidev for kata? [{default}]: ",
+  "prompt.slidev": "Set up Slidev for kata (deprecated)? [{default}]: ",
   "prompt.yesNo": "Answer yes or no: {answer}",
 
   "error.unknownProvider": "Unknown provider: {names}. Available: {available}",

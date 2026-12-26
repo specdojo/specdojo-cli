@@ -408,7 +408,7 @@ export async function collectInitAnswers(
         catalog: parseCatalog(options.catalog),
         devcontainer,
         lefthook: !!options.lefthook,
-        slidev: options.slidev ?? (devcontainer && devcontainerPreset === "full"),
+        slidev: !!options.slidev,
         ...(devcontainerPreset ? { devcontainerPreset } : {}),
         tmux: options.tmux ?? (devcontainer && presetIncludesTmux(devcontainerPreset)),
       },
@@ -427,7 +427,7 @@ export async function collectInitAnswers(
       ["catalog=none", !options.catalog],
       ["devcontainer=no", !options.devcontainer],
       ["lefthook=no", !options.lefthook],
-      [`slidev=${answers.slidev ? "yes" : "no"}`, options.slidev === undefined],
+      ["slidev=no", options.slidev === undefined],
       ["devcontainer-preset=recommended", devcontainer && options.devcontainerPreset === undefined],
       [`tmux=${answers.tmux ? "yes" : "no"}`, options.tmux === undefined],
     ] as const) {
@@ -521,8 +521,7 @@ export async function collectInitAnswers(
       (answer) => parseBoolean(answer, tmuxDefault, t),
     );
     const lefthook = await askYesNo("prompt.lefthook", lefthookDefault);
-    const slidevDefault = options.slidev ?? (devcontainer && devcontainerPreset === "full");
-    const slidev = await askYesNo("prompt.slidev", slidevDefault);
+    const slidev = await askYesNo("prompt.slidev", !!options.slidev);
     return validateAnswers(
       {
         projectId,

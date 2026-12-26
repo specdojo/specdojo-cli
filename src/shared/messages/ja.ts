@@ -104,6 +104,8 @@ export const ja = {
     "{file} を消しました。init が作ったままで、同じ規則を .markdownlintrc に移したためです。",
   "markdownlint.wouldReplaceInit":
     "[dry-run] {file} を消す予定: init が作ったままで、同じ規則を .markdownlintrc に移すためです。",
+  "slidev.deprecated":
+    "注意: Slidev の設定（--slidev）は非推奨で、その後の版で廃止します。この版では今までどおり設定します。自分で入れる手順は、型の活用ガイドの「Slidev を自分で入れる」にあります: {url}",
   "slidev.plannedPackage": "package.json に足す内容（Slidev）:",
   "slidev.packageMissing":
     "package.json が無いため更新していません。作成してから上の内容を足してください。",

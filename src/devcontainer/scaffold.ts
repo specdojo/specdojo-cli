@@ -128,6 +128,9 @@ const RECOMMENDED_VSCODE_EXTENSIONS = [
   "tamasfe.even-better-toml",
 ] as const;
 
+/** The full preset of earlier versions added it. Now the user adds it (see the Kata Guide). */
+export const SLIDEV_VSCODE_EXTENSION = "antfu.slidev";
+
 const PROVIDER_VSCODE_EXTENSIONS: Readonly<Record<string, readonly string[]>> = {
   claude: ["anthropic.claude-code"],
   codex: ["openai.chatgpt"],
@@ -342,6 +345,8 @@ export interface DevcontainerFiles {
 export type RenderDevcontainerOptions = Omit<RunDevcontainerScaffoldOptions, "force" | "dryRun"> & {
   /** Do not warn about a worktree_base outside the workspace (for renders that are only compared). */
   suppressWorktreeWarning?: boolean;
+  /** Keep the Slidev extension that an earlier full preset or the user added (for comparison). */
+  keepSlidevExtension?: boolean;
 };
 
 /** 書き込まずに、devcontainer の scaffold が作るファイルの中身を組み立てる。 */
@@ -512,11 +517,7 @@ fi`);
   let vscodeExtensions: string[] = [];
   let extensionsFile: ExtensionsFile | undefined;
   if (includesRecommended) {
-    vscodeExtensions = unique([
-      ...RECOMMENDED_VSCODE_EXTENSIONS,
-      ...providerExtensions(providers),
-      ...(full ? ["antfu.slidev"] : []),
-    ]);
+    vscodeExtensions = unique([...RECOMMENDED_VSCODE_EXTENSIONS, ...providerExtensions(providers)]);
     const customizations = (devcontainer.customizations ??= {});
     const vscode = (customizations.vscode ??= {});
     const existingExtensions = Array.isArray(vscode.extensions)
@@ -542,6 +543,10 @@ fi`);
 
     const extensionsPath = path.join(repoRoot, ".vscode", "extensions.json");
     extensionsFile = await mergeExtensionsFile(extensionsPath, unique(vscodeExtensions));
+  }
+  if (opts.keepSlidevExtension) {
+    const { vscode } = devcontainer.customizations;
+    vscode.extensions = unique([...vscode.extensions, SLIDEV_VSCODE_EXTENSION]);
   }
 
   if (aptPackages.length > 0) {
