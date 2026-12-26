@@ -28,7 +28,7 @@ docs.specdojo.org（製品の文書）と projects.specdojo.org（project の文
 対象外:
 
 - workflow の中身と組み立ての段（[[opr-docs-site-publishing|運用手順: 文書のサイトの公開]]）
-- 閲覧の認証（PJR-PST5 で扱う）
+- 閲覧の認証（付けないと決めた。[[prj-0001:pjr-pst5-docs-site-auth-and-delivery|PJR-PST5]]。private の文書や、社外の人・取引先の情報を載せることになったときに、リポジトリの公開範囲も合わせて見直す）
 - Cloudflare・onamae.com・GitHub のアカウント、API トークン、認証情報の値
 
 ## 2. 対象環境と前提条件
