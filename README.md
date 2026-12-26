@@ -79,7 +79,7 @@ You need Node.js 22.17 or later, npm, Git, and the CLI of your AI agent. This ex
    npx specdojo exec run --project prj-0001 --register PJR-XXXX --worktree
    ```
 
-7. **Check and close.** Review the commit and the page yourself, then close the item. Closing stops while `_TODO_` remains in the item file, so fill in anything left, such as the work items table, and commit it before you close. File anything you noticed as the next item.
+7. **Check and close.** Review the commit and the page yourself, then close the item. Closing stops when the item's work items table has a row where `_TODO_` remains, or a row that is not `done` and has no reason in the notes column, so fill those in and commit before you close. A `_TODO_` left in any other section only gives a warning, and the close goes ahead. File anything you noticed as the next item.
 
    ```sh
    git -C ../landing-page log -1 --stat
