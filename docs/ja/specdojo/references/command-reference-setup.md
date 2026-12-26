@@ -96,6 +96,8 @@ Antigravity（`agy`）provider を復元しました。`init`・`config scaffold
 拡張の選択とリポジトリの npm・整形設定は独立しているため、`--no-slidev` は拡張を外しません。
 `devcontainer scaffold --preset full` 単体では npm・整形設定を変更しません。
 
+Slidev か Git hook の依存を `package.json` に足したとき、`package-lock.json` があれば、`init` は `npm install --package-lock-only --ignore-scripts` で lock にも足します（通信が要ります。`node_modules` には入れません）。合わない lock のままでは、Dev Container を作るときの `npm ci` が失敗するためです。足した件数を表示し、既存の項目の版と取得元は変えません。既存の項目が変わる場合、通信できない場合、旧形式（`lockfileVersion` 1）の場合は、lock を元のまま残して理由を表示し、最後の「次の手順」でホストの `npm install` を案内します。`config scaffold` は lock を更新しないため、続けて `npm install` を実行してください。
+
 `--tmux` は、Dev Container を作る場合は Dev Container の tmux と常時稼働ホストで使う本体スクリプト（`.specdojo/host/devcontainer-tmux.sh`）を作り、Dev Container を作らない場合は手元で tmux のセッションを作るか入るスクリプト（`.specdojo/host/local-tmux.sh`）を作ります。どちらのスクリプトも、既にあれば手を加えた内容を残すため書き換えません。入っている版の内容へ更新するときは `update --files-only` で差分を確かめて選びます。最後の案内には、選んだパターンの次の手順だけを出します。
 
 `init` が作る `.specdojo/agent-members.yaml` と `.specdojo/exec-defaults.yaml` は、選択した

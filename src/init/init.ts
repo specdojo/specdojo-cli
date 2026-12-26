@@ -28,9 +28,13 @@ import {
 import { runDevcontainerScaffold, type DevcontainerPreset } from "../devcontainer/scaffold.js";
 import { ORCHESTRATOR_NPM_SCRIPTS, runProviderScaffold } from "../shared/provider-scaffold.js";
 import { runGithubActionsScaffold } from "../shared/github-actions-scaffold.js";
-import { runLefthookScaffold } from "../shared/lefthook-scaffold.js";
+import { REQUIRED_DEV_DEPENDENCIES, runLefthookScaffold } from "../shared/lefthook-scaffold.js";
 import { ensureMarkdownlintConfig } from "../shared/markdownlint-config.js";
-import { runSlidevScaffold, SLIDEV_KATA_PATTERNS } from "../shared/slidev-scaffold.js";
+import {
+  runSlidevScaffold,
+  SLIDEV_DEPENDENCY_NAMES,
+  SLIDEV_KATA_PATTERNS,
+} from "../shared/slidev-scaffold.js";
 import { generateDerivedViewFiles, type RegisterPaths } from "../register/register.js";
 import {
   configRosterNicknames,
@@ -66,6 +70,7 @@ import {
   type OutputLocale,
 } from "../shared/output-locale.js";
 import { artifactNameFromCatalogTitle } from "../schedule/strategy-generate-scope.js";
+import { syncLockfile, type LockfileNpmRunner, type LockfileSyncOutcome } from "./lockfile-sync.js";
 import { initTranslator, type InitTranslator } from "./messages/index.js";
 import { runDevcontainerHostScript } from "../devcontainer/host-script.js";
 import { resolveRegisterDateTimeZone } from "../register/date.js";
@@ -1143,6 +1148,7 @@ function printNextSteps(
   answers: InitAnswers,
   execAgents: ExecAgentNames | undefined,
   hasCatalogPath: boolean,
+  lockfile: LockfileSyncOutcome,
   locale: OutputLocale,
 ): void {
   const t = initTranslator(locale);
@@ -1153,6 +1159,7 @@ function printNextSteps(
     return;
   }
   const steps = [
+    ...(lockfile === "manual" ? [t("next.lockfile")] : []),
     t("next.commit"),
     command ? t("next.orchestrator", { command }) : t("next.firstItem"),
     ...(execAgents ? [t("next.exec", execAgents)] : []),
@@ -1176,7 +1183,11 @@ function printNextSteps(
 
 export async function runInit(
   options: InitOptions,
-  deps?: { prompter?: InitPrompter; completeBootstrap?: boolean },
+  deps?: {
+    prompter?: InitPrompter;
+    completeBootstrap?: boolean;
+    runLockfileNpm?: LockfileNpmRunner;
+  },
 ): Promise<void> {
   const repoRoot = specdojoRootDir();
   if (isSamePlace(repoRoot, tmpdir())) {
@@ -1321,7 +1332,17 @@ export async function runInit(
     await runSlidevScaffold({ repoRoot, dryRun, locale });
   }
   if (!answers.lefthook && !answers.slidev) ensureMarkdownlintConfig(repoRoot, dryRun, locale);
+  const lockfile = syncLockfile({
+    repoRoot,
+    names: [
+      ...(answers.lefthook ? REQUIRED_DEV_DEPENDENCIES : []),
+      ...(answers.slidev ? SLIDEV_DEPENDENCY_NAMES : []),
+    ],
+    dryRun,
+    locale,
+    runNpm: deps?.runLockfileNpm,
+  });
 
   const hasCatalogPath = !!config.projects[answers.projectId]?.catalog_path;
-  printNextSteps(answers, execAgents, hasCatalogPath, locale);
+  printNextSteps(answers, execAgents, hasCatalogPath, lockfile, locale);
 }
