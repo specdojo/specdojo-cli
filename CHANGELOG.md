@@ -34,14 +34,14 @@ SpecDojo の利用者に影響する変更を記録します。
 - `init` の「次の手順」は commit を先に案内し、既定値の表示に使った値を出すようにしました（PJR-6JDC）。
 - 評価不能（review の前の採点が再試行の後も失敗した場合と、verdict が `grade-unavailable` の場合）で review のタスクを止めるとき、止めた範囲（`scope=`）と補完の担当（`owner=`）を理由に残すようにしました。担当は schedule のタスクの `owner` で、無いときは未定と書きます（PJR-VJP2）。
 - 「記録のイベントの版と移行ガイド」に、実行証跡（`evidence.json`）と段の状態（`pipeline-state.json`）の版を上げるときの決まりを足しました。動作は変わりません（PJR-CKCH）。
-- schedule の review で verdict が `incomplete` のとき、同じ成果物の後ろに人の確定（`execution: human` の finalize）のタスクが無ければ、完了を記録せず blocked にするようにしました。理由に、直す点と起票の案内を残します。確定用の result が差し戻しのタスクは、`exec complete` で完了を記録できません（`--force` でも同じです）（PJR-7TJR）。
+- schedule の review で verdict が `incomplete` のとき、同じ成果物の後ろに人の確定（`execution: human` の finalize）のタスクが無ければ、完了を記録せず blocked にするようにしました。理由に、直す点と起票の案内を残します。確定用の result が差し戻しのタスクは、`exec complete` で完了を記録できません（`--force` でも同じです）。確定判断を承認とも差し戻しとも読み取れないときは、警告を出して完了を記録します（PJR-7TJR）。
 - `exec complete` が、担当のロールを持たない主体の完了に警告を出すようにしました。記録は止めません。意図した記録では `--allow-owner-mismatch` を付けると、警告の代わりに event に残します（PJR-NM1Q）。
 - `grade run` が、評価役と、文書を最後に書いた agent（exec の実行記録の executor）を評価の前に照合するようにしました。名簿の同じ agent なら警告し、評価結果の `editor_match` に残します。`.specdojo/exec-defaults.yaml` の `run.grade_same_agent: stop` で、評価を始めずに終わらせることもできます（PJR-K609）。
 - 登録簿の項目から作る plan で、個票の入力を引用で区切り、指示ではなく前提として読むことを明記しました。入力に見出しや閉じないコードの囲みがあっても、plan の章は崩れません（PJR-1085）。
 - agent の起動前後の Git の状態の比較に、ほかの branch と tag の移動、agent の worktree から積まれた stash、hook のファイル、global の設定の変化を加えました。変化があると統合の前に止まります。global の設定の値は記録も表示もしません（PJR-JTFM）。
 - Dev Container の `recommended` の preset に ripgrep・fd・fzf・yq・shellcheck・shfmt を足しました。`minimal` の生成物は変わりません（PJR-26KJ）。
 - README・Quick Start・Git ブランチ運用標準の案内を、プロジェクトリポジトリを `main` で始め、project ごとの統合ブランチ `project/<project-id>/develop` をオーケストレーターとの対話で作る形に変えました。`develop` で始めたリポジトリは、そのまま使えます（PJR-CCCY）。
-- `orchestrator brief` の段階 1 の案内を、作って切り替える `git switch -c <統合ブランチ>`（ローカルに `main` があれば `main` から）に変えました。`init` の「次の手順」も、統合ブランチがまだ無いとき、commit の後にこの手順を示します（PJR-CCCY）。
+- `orchestrator brief` の段階 1 の案内を、作って切り替える `git switch -c <統合ブランチ>`（今の commit がローカルの `main` に含まれるときは `main` から）に変えました。`init` の「次の手順」も、統合ブランチがまだ無いとき、commit の後にこの手順を示します（PJR-CCCY）。
 - Dev Container の `full` の preset から Slidev を外しました。`full` は `recommended` に Ollama 接続と cron を足す構成になります。`update` は、導入済みの Slidev の拡張を外す差分を出しません（PJR-DRY5）。
 - `init` と `config scaffold` の `--slidev` を非推奨にしました。この版では今までどおり動き、代わりの手順の場所を表示します。その後の版で廃止します（PJR-DRY5）。
 - `grade run` の `--path` で指定した文書について、前回の評価と `--target` が違うときと、ガイド・思想・標準・リファレンスを `--target kata` で評価しようとしたときに、評価の前に警告するようにしました。評価は止めません（PJR-QW66）。
@@ -67,6 +67,7 @@ SpecDojo の利用者に影響する変更を記録します。
 - 実行記録の伏せ字と commit のときの検査が、`DB_PASSWORD`・`client_secret` のように接頭辞の付いた名前と、`token` への代入を見つけるようにしました。`${NAME}` などの参照と仮の値は対象にしません（PJR-7FAS）。
 - 端末の無い実行と `orchestrator attach` の fetch で、`GIT_ASKPASS`・`core.askPass`・`SSH_ASKPASS` が設定されていると認証の入力の画面が出て止まることがあったのを直しました。入力を求めず、認証が要ることを示して失敗します（PJR-ACZD）。
 - 完成例 `sld-sample` に、廃棄済みを含む商品の状態と置き場所の対応を足しました。非推奨の試験の完成例で、隣の完成例と合わない受入条件・期限・前提を直しました（PJR-X74G）。
+- `update --files-only` が、`lefthook.yml` が無く GitHub Actions の workflow だけを使う環境でも、`tools/specdojo-evidence-scan.mjs` の差分を示すようにしました（PJR-TNS0）。
 
 ## [0.21.0] - 2026-12-25
 
