@@ -548,11 +548,12 @@ export async function collectInitAnswers(
 }
 
 const SHARED_INTEGRATION_BRANCH = "develop";
+const STABLE_BRANCH = "main";
 
 /**
- * 新しい project の設定に書く統合ブランチ。`develop` で始めたリポジトリ（README と Quick Start の
- * 手順）では、そのまま使えるように書く。ほかのブランチでは書かず、既定の `project/<id>/develop` に
- * 任せる（`guarded-push` が送る統合ブランチの名前は、この 2 つだけのため）。
+ * 新しい project の設定に書く統合ブランチ。`develop` で始めたリポジトリでは、そのまま使えるように
+ * 書く。ほかのブランチ（README と Quick Start の手順の `main` を含む）では書かず、既定の
+ * `project/<id>/develop` に任せる（`guarded-push` が送る統合ブランチの名前は、この 2 つだけのため）。
  */
 function initialIntegrationBranch(repoRoot: string): { integration_branch?: string } {
   // 最初の commit の前でも読めるよう、commit ではなく HEAD の指す名前を読む。
@@ -1145,15 +1146,19 @@ function orchestratorCommand(provider: InitProvider): string {
 }
 
 /**
- * まだ無い統合ブランチの名前。`main` で始めたリポジトリでは、commit の後にこのブランチを作ってから
- * 起票する（PJR-CCCY）。今のブランチが統合ブランチのとき（`develop` で始めた場合）と、Git の
- * リポジトリでない場所では undefined を返し、手順を足さない。
+ * まだ無い統合ブランチの名前と、それを作るコマンド。`main` で始めたリポジトリでは、commit の後にこのブランチを
+ * 作ってから起票する（PJR-CCCY）。今のブランチが統合ブランチのとき（`develop` で始めた場合）と、
+ * Git のリポジトリでない場所では undefined を返し、手順を足さない。
+ *
+ * 起点は `orchestrator brief` の段階 1 と同じ判断にする（PJR-TNS0）。手順の 1 番目の commit の後に
+ * 今の commit が `main` に含まれるのは、今のブランチが `main` のときだけのため、そのときだけ `main`
+ * を起点に書き、ほかのブランチでは今の commit から分ける。
  */
 function missingIntegrationBranch(
   repoRoot: string,
   projectId: string,
   project: SpecDojoProjectConfig | undefined,
-): string | undefined {
+): { branch: string; command: string } | undefined {
   if (!project) return undefined;
   const branch = resolveProjectIntegrationBranch(projectId, project);
   const head = gitProbe(repoRoot, ["symbolic-ref", "--quiet", "--short", "HEAD"]);
@@ -1164,7 +1169,9 @@ function missingIntegrationBranch(
     `refs/heads/${branch}`,
     `refs/remotes/*/${branch}`,
   ]);
-  return refs.status === 0 && refs.stdout === "" ? branch : undefined;
+  if (refs.status !== 0 || refs.stdout !== "") return undefined;
+  const start = head.stdout === STABLE_BRANCH ? ` ${STABLE_BRANCH}` : "";
+  return { branch, command: `git switch -c ${branch}${start}` };
 }
 
 function printNextSteps(
@@ -1173,7 +1180,7 @@ function printNextSteps(
   hasCatalogPath: boolean,
   lockfile: LockfileSyncOutcome,
   locale: OutputLocale,
-  integrationBranch: string | undefined,
+  integrationBranch: { branch: string; command: string } | undefined,
 ): void {
   const t = initTranslator(locale);
   const firstProvider = answers.providers[0];
@@ -1185,7 +1192,7 @@ function printNextSteps(
   const steps = [
     ...(lockfile === "manual" ? [t("next.lockfile")] : []),
     t("next.commit"),
-    ...(integrationBranch ? [t("next.branch", { branch: integrationBranch })] : []),
+    ...(integrationBranch ? [t("next.branch", integrationBranch)] : []),
     command ? t("next.orchestrator", { command }) : t("next.firstItem"),
     ...(execAgents ? [t("next.exec", execAgents)] : []),
   ];

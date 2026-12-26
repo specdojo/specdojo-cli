@@ -65,6 +65,8 @@ const IN_PROCESS_RENDERERS: Renderers = {
 const LEFTHOOK_PATH = "lefthook.yml";
 const WORKFLOW_PATH = ".github/workflows/specdojo-checks.yml";
 const DEVCONTAINER_JSON_PATH = ".devcontainer/devcontainer.json";
+/** `config scaffold --github-actions` が workflow と一緒に配る、`tools/` のファイル。 */
+const WORKFLOW_TOOL_FILES = ["specdojo-evidence-scan.mjs"] as const;
 /** 作業フォルダに依らない描画に使う、実在しない固定の置き場と名前。 */
 const STABLE_WORKSPACE_NAME = "specdojo-stable-workspace";
 const STABLE_REPO_ROOT = path.resolve("/", STABLE_WORKSPACE_NAME, "specdojo-stable-repository");
@@ -229,20 +231,27 @@ async function renderGroup(
   if (!context.config) {
     throw new Error("`.specdojo/specdojo.config.json` is missing; the file is generated from it");
   }
+  // hook と workflow の入口のファイルは、パッケージの templates/lefthook/tools をそのまま配る。
+  const addTools = async (files: RenderedFiles, filenames: readonly string[]) => {
+    for (const filename of filenames) {
+      const source = path.join(packageRoot, "templates", "lefthook", "tools", filename);
+      if (existsSync(source)) files.set(`tools/${filename}`, await readFile(source, "utf8"));
+    }
+    return files;
+  };
   if (group === "github-actions") {
-    return new Map([[WORKFLOW_PATH, renderers.workflow(context.config)]]);
+    // workflow が呼ぶ検査のスクリプトは、hook を使わない環境でも比べる（PJR-TNS0）。
+    return addTools(
+      new Map([[WORKFLOW_PATH, renderers.workflow(context.config)]]),
+      WORKFLOW_TOOL_FILES,
+    );
   }
   const current = await readFile(path.join(context.repoRoot, LEFTHOOK_PATH), "utf8");
   const protectMain = current.includes("--protect-main");
-  const files: RenderedFiles = new Map([
-    [LEFTHOOK_PATH, renderers.lefthook(context.config, { protectMain })],
-  ]);
-  // hook の入口のファイルは、パッケージの templates/lefthook/tools をそのまま配る。
-  for (const filename of LEFTHOOK_TOOL_FILES) {
-    const source = path.join(packageRoot, "templates", "lefthook", "tools", filename);
-    if (existsSync(source)) files.set(`tools/${filename}`, await readFile(source, "utf8"));
-  }
-  return files;
+  return addTools(
+    new Map([[LEFTHOOK_PATH, renderers.lefthook(context.config, { protectMain })]]),
+    LEFTHOOK_TOOL_FILES,
+  );
 }
 
 /**
@@ -306,6 +315,8 @@ export async function collectGeneratedDriftCandidates(opts: {
     configError = errorText(error);
   }
   const context: RenderContext = { repoRoot: opts.repoRoot, config };
+  // hook と workflow の両方が配るファイルは、先のグループで 1 度だけ比べる。
+  const compared = new Set<string>();
 
   for (const group of GENERATED_GROUPS) {
     const marker = GROUP_MARKER_PATHS[group].find((relPath) =>
@@ -340,6 +351,8 @@ export async function collectGeneratedDriftCandidates(opts: {
       }
     }
     for (const [relPath, nextContent] of [...next].sort(([a], [b]) => a.localeCompare(b))) {
+      if (compared.has(relPath)) continue;
+      compared.add(relPath);
       const destinationPath = path.join(opts.repoRoot, ...relPath.split("/"));
       const entry = { sourcePath: "", destinationPath, destinationRelPath: relPath };
       opts.distributed?.set(relPath, nextContent);

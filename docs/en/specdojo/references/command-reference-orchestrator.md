@@ -7,8 +7,8 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: b98e3b5af605953458718f2da21e8c230ac080c5a426fb9957c4f6c3e49493bf
-    date: "2026-12-26"
+    source_hash: 14a346d14a3b59be8a50bbd7df658576dc28b66941c1fb47975a79af87e7309c
+    date: "2026-12-27"
 ---
 
 # CLI Command Reference (Orchestrator)
@@ -246,12 +246,12 @@ specdojo orchestrator brief --project prj-0001 --format json
 
 There are the following four stages, and the first one that applies, from the top, is returned.
 
-| Number | `key`            | Condition                                                                                                                                                  | Next step                                                                                                                                                                  |
-| ------ | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0      | `unconfigured`   | There is no settings file, `projects` is empty, the settings cannot be read, or the specified project is not in the settings                               | Such as `init` (asks for the ID and name of the project), `doctor` (when the settings cannot be read), and `project list`                                                  |
-| 1      | `no-branch`      | The integration branch of the target project (`integration_branch`, default `project/<id>/develop`) exists neither locally nor as a remote-tracking branch | `git switch -c <integration branch>` (branched from `main` when a local `main` exists). If there is no commit yet, the first commit, which the user makes, comes before it |
-| 2      | `empty-register` | The register has no items (including when there is no `project_register_path` or no register directory)                                                    | `register scaffold`, or `register add` for the first item if the register has already been created                                                                         |
-| 3      | `operating`      | None of the above applies                                                                                                                                  | The command of the first caution. If there are no cautions, `register changes`                                                                                             |
+| Number | `key`            | Condition                                                                                                                                                  | Next step                                                                                                                                                                                                                            |
+| ------ | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 0      | `unconfigured`   | There is no settings file, `projects` is empty, the settings cannot be read, or the specified project is not in the settings                               | Such as `init` (asks for the ID and name of the project), `doctor` (when the settings cannot be read), and `project list`                                                                                                            |
+| 1      | `no-branch`      | The integration branch of the target project (`integration_branch`, default `project/<id>/develop`) exists neither locally nor as a remote-tracking branch | `git switch -c <integration branch>` (branched from `main` when the local `main` contains the current commit, otherwise from the current commit). If there is no commit yet, the first commit, which the user makes, comes before it |
+| 2      | `empty-register` | The register has no items (including when there is no `project_register_path` or no register directory)                                                    | `register scaffold`, or `register add` for the first item if the register has already been created                                                                                                                                   |
+| 3      | `operating`      | None of the above applies                                                                                                                                  | The command of the first caution. If there are no cautions, `register changes`                                                                                                                                                       |
 
 Separately from the stage, the cautions are listed in the following order, each with one recommended command.
 
