@@ -67,6 +67,12 @@ entities:
       - logical_name: クリティカルパス上
         physical_name: on_critical_path
         description: task の余裕日数が 0 のときだけ付く印。遅れが全体の完了に響くことを executor と PM に伝える。
+      - logical_name: 実行の開始状態
+        physical_name: run_state
+        description: "`exec plan` だけで作った plan に付く印。run を始めると外す。印がある間は、実行結果と実施根拠記録が無くても欠落として扱わない。"
+        allowed_values_detailed:
+          - value: not_started
+            label: plan だけを作り、まだ実行していない
 
   - logical_name: 実行結果
     physical_name: exec_result

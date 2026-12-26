@@ -229,6 +229,8 @@ export type ExecPlanMeta = {
   // タスクが対象とする文書の doc id リスト。先頭は対象成果物（project 修飾 doc id）、
   // 以降は approach に応じて変更・確定しうる参考資料の doc id。
   targets?: string[];
+  // `exec plan` だけの run の印。実行を始めると外す（planned-run.ts）。
+  run_state?: "not_started";
 };
 
 export type ExecResultMeta = {

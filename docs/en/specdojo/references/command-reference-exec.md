@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: bf8b30e596229c29e1e5013756dd93c97d9e40b381d2b367a290c62d6d778945
+    source_hash: 9c1d9cb3d4ec784f6a15b22aa7b4f5bfbc33b436520807f85023a253dba3337a
     date: "2026-12-26"
 ---
 
@@ -677,6 +677,7 @@ The following are neither errors nor warnings, both in normal use and with `--re
 - A stopped run: it has plan, result, and state but no evidence, some stage in state is `blocked` or `failed`, and no stage is `running` (not excluded when state cannot be read or has a different form)
 - An old Job run that kept its attempts in separate runs: it has no plan, result, state, or evidence, and its `job-run.json` points to a plan or result in another run of the same Job
 - A run of work done by a human (the result has `execution: human`): it has only the result
+- A run that has not started: it has only a plan created by `exec plan` with `run_state: not_started`
 - Records in the old `exec/plans/`, `results/`, and `evidence/`
 - `execution/grade/generated/` and empty lock directories
 

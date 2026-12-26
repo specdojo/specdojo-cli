@@ -5,6 +5,7 @@ import { JOB_RUN_STATE_FILE } from "../job/run-state.js";
 import { readSpecdojoNamespace } from "../shared/frontmatter-namespace.js";
 import { gitEnvironment } from "../shared/git-environment.js";
 import { runRecordLocation, runRecordsDirectory } from "../shared/run-records.js";
+import { isPlannedRun } from "./planned-run.js";
 import { auditRecordPathBudget, RUN_RECORD_PATH_BUDGET } from "./record-path-budget.js";
 
 export type RecordLayoutIssue = {
@@ -71,6 +72,8 @@ export function missingRunRecords(
   const paths = runRecordLocation(executionPath, directory);
   if (!paths) return [];
   const exists = (path: string) => isFile(path) || existsSync(path);
+  // `exec plan` alone creates no result or evidence until a run starts (PJR-V67A).
+  if (isFile(paths.plan) && isPlannedRun(paths.plan)) return [];
   // Before evidence existed, a plan/result pair was a complete run.
   if (isFile(paths.plan) && isFile(paths.result) && !exists(paths.state) && !exists(paths.evidence))
     return [];
@@ -174,7 +177,7 @@ function hasSiblingPair(
   return found;
 }
 
-/** Read-only layout audit. Logs, evidence and checkpoint contents are never read; pipeline state is read only to recognize stopped runs. */
+/** Read-only layout audit. Logs, evidence and checkpoint contents are never read; pipeline state is read only to recognize stopped runs, and a lone plan only to recognize a run that has not started. */
 export function validateRunRecordLayout(options: {
   executionPath: string;
   repoRoot: string;
