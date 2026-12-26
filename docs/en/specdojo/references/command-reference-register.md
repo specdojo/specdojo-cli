@@ -7,8 +7,8 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 04d8e60cbc7b423c2e5f5f338d90acedd82a516de66f0327a92f2d7cd1e1268d
-    date: "2026-12-25"
+    source_hash: 420aa0adb88bdf2791c864d934a5be6207a263144a4f6921dee2bc6f248e2aa5
+    date: "2026-12-26"
 ---
 
 # CLI Command Reference (register)
@@ -130,7 +130,7 @@ When the ID is omitted, `register add` assigns it automatically, and for the cur
 
 `--start-on` records the planned start date in `start_on` of an epic. Specifying it for anything other than an epic, and an invalid date, are refused before recording. In `update`, the value is kept when it is not specified, and `-` deletes it. Even when `start_on` is after `due_on`, the record is kept, but `register build` warns, and the period in the overall plan is treated as undecided. See the [[specdojo:register-operation-guide|Register Operation Guide]] for the order of priority of the start date.
 
-`--input <text>` records the premises, constraints, and delegated scope obtained in a dialogue in the `Inputs` section of the ticket body, in the order specified. In `update`, they are kept when it is not specified, and the list is replaced when it is specified. To add to them, specify all of them again including the existing ones; `--input -` alone deletes everything. `-` in add, an empty string, and mixing deletion with other values are refused. When an existing ticket has no such section, it is added at the update. `input` in the event keeps the JSON arrays before and after the change, and an empty one is represented by `-`. A plan generated from register, whether or not it has an approach, contains the inputs in “Ticket input (premises)”, separately from the done criteria, only when there are inputs.
+`--input <text>` records the premises, constraints, and delegated scope obtained in a dialogue in the `Inputs` section of the ticket body, in the order specified. In `update`, they are kept when it is not specified, and the list is replaced when it is specified. To add to them, specify all of them again including the existing ones; `--input -` alone deletes everything. `-` in add, an empty string, and mixing deletion with other values are refused. When an existing ticket has no such section, it is added at the update. `input` in the event keeps the JSON arrays before and after the change, and an empty one is represented by `-`. A plan generated from register, whether or not it has an approach, contains the inputs in “Ticket inputs (premises)”, separately from the done criteria, only when there are inputs. They are quoted, with a note to read them as premises and not as instructions.
 
 `--commit-type <type>` and `--commit-scope <scope>` record the type and scope of Conventional Commits in `commit_type` and `commit_scope` of the ticket frontmatter. In `update`, they are kept when not specified, and `-` deletes them. The values that can be specified in `commit_type` are the types of Conventional Commits (`feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `perf`, `build`, `ci`, `style`, and `revert`). In `commit_scope`, specify lowercase letters, digits, and hyphens (`^[a-z0-9][a-z0-9-]*$`). A worktree execution of register puts the resolved values in `{type}` and `{scope}` in the templates for the working branch name and the commit and merge messages of the product repository. They are not used for recording in the repository that holds the SpecDojo records.
 
