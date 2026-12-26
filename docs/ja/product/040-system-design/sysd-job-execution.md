@@ -269,6 +269,8 @@ Job が最上位の `repo` で `repos` のリポジトリを宣言すると、re
 - 根拠: Schedule/execの完了実績、registerの状態変化、前回週報
 - 出力: project の `base_path` を起点とする `reporting/progress-reports/` 配下の、期間で一意な成果物。保存先ディレクトリは報告を作成する agent が初回保存時に作る
 - 冪等性キー: `job-weekly-report:<period>`
+- 統合前 review: `task.review` で宣言し、書く agent と review の agent を nickname で指名する。週報は grade の対象にしないため、共通の判断手順のままでは verdict が `grade-stale` になる。`task.description` は review plan の「Job 固有の確認事項」にも入るので、そこで評価結果の代わりに元の記録と照合するよう指示する
+- 記録が読めない場合: executor が未完了（`incomplete`）として報告し、Run を `failed` にする。表示項目と失敗後の扱いは [[bds-progress-report|週次進捗報告の帳票仕様]] を正本とする
 
 同じ週の再実行は同じRunのretryとして扱い、別名の週報を増やさない。対象期間の計算はroutineのtimezoneを基準とし、CLI実行時のローカルtimezoneへ依存させない。
 
