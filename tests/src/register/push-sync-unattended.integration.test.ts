@@ -39,7 +39,7 @@ import {
 const BRANCH = `project/${PROJECT}/sync/register`;
 const ROUTINE = `project/${PROJECT}/sync/routine`;
 const STOPPED = new RegExp(
-  `stopped after 3s.*projects\\.${PROJECT}\\.sync\\.fetch_timeout_seconds`,
+  `上限の 3 秒で止めました.*projects\\.${PROJECT}\\.sync\\.fetch_timeout_seconds`,
   "su",
 );
 
@@ -141,19 +141,45 @@ describe.skipIf(process.platform === "win32")("sync branch writers without a ter
     vi.stubEnv("GIT_SSH_COMMAND", `${ssh} -F none`);
     git(repo, ["remote", "set-url", "origin", "ssh://git@example.invalid/repo.git"]);
 
-    await expect(run()).rejects.toThrow(/needs authentication.*no terminal/su);
+    await expect(run()).rejects.toThrow(/認証が必要.*端末がありません/su);
     for (const call of readFileSync(log, "utf8").trim().split("\n")) {
       expect(call).toContain("prompt=0 -F none -oBatchMode=yes");
     }
     expectNoLock();
   });
 
+  // 言語は設定から読む。原因の案内に続く復旧の案内も、同じ言語で出る（PJR-F74R）。
+  it.each([
+    {
+      locale: "ja",
+      stopped: "git push を、上限の 3 秒で止めました",
+      unknown: "届いていることも、届いていないこともあります",
+      kept: "登録簿の記帳はローカルに残っています",
+    },
+    {
+      locale: "en",
+      stopped: "git push with origin was stopped after 3s",
+      unknown: "may or may not have reached",
+      kept: "Register bookkeeping is preserved locally",
+    },
+  ])("writes the whole guidance in output_locale ($locale)", async ({ locale, ...expected }) => {
+    const path = join(repo, ".specdojo/specdojo.config.json");
+    const config = JSON.parse(readFileSync(path, "utf8")) as Record<string, unknown>;
+    writeFileSync(path, JSON.stringify({ ...config, output_locale: locale }));
+    target = resolveRegisterBranchTarget(PROJECT, repo)!;
+    git(repo, ["config", "remote.origin.receivepack", hang()]);
+    const error = String(await record("a.md", limited()).catch((reason: unknown) => reason));
+    for (const text of Object.values(expected)) expect(error).toContain(text);
+    expect(error).toContain(`projects.${PROJECT}.sync.fetch_timeout_seconds`);
+    expect(error).toContain(`specdojo register branch-push --project ${PROJECT} --sync register`);
+  });
+
   it("keeps the commit of a push stopped at the limit, and sends it with branch-push", async () => {
     git(repo, ["config", "remote.origin.receivepack", hang()]);
     const error = await record("a.md", limited()).catch((reason: unknown) => reason);
     expect(String(error)).toMatch(STOPPED);
-    expect(String(error)).toContain("may or may not have reached");
-    expect(String(error)).toContain("preserved locally");
+    expect(String(error)).toContain("届いていることも、届いていないこともあります");
+    expect(String(error)).toContain("ローカルに残っています");
     expect(remoteHas("a.md")).toBe(false);
     const kept = git(repo, ["rev-parse", BRANCH]);
     expect(git(repo, ["show", `${kept}:${REGISTER}/a.md`])).toBe("a.md");
@@ -195,7 +221,7 @@ describe.skipIf(process.platform === "win32")("sync branch writers without a ter
       pushRegisterBranch(limited(), worktree);
     }).catch((reason: unknown) => reason);
     expect(String(error)).toMatch(STOPPED);
-    expect(String(error)).toContain("preserved locally");
+    expect(String(error)).toContain("ローカルに残っています");
 
     git(repo, ["config", "--unset", "remote.origin.uploadpack"]);
     await pushRegisterBranchForProject(PROJECT, "UTC");

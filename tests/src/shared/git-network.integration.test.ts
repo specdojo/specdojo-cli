@@ -8,7 +8,9 @@ import {
   canPromptOnTerminal,
   isForegroundStat,
   syncRemoteGitOutput,
+  syncRemoteGitResult,
 } from "../../../src/shared/git-network.js";
+import type { OutputLocale } from "../../../src/shared/output-locale.js";
 
 describe("terminal detection (PJR-APTB)", () => {
   it("treats CI as having no terminal", () => {
@@ -44,11 +46,12 @@ describe.skipIf(process.platform === "win32")("Git with a terminal (PJR-APTB)", 
     vi.stubEnv("GIT_SSH_COMMAND", ssh);
   }
 
-  const remote = (fetchTimeoutSeconds: number) => ({
+  const remote = (fetchTimeoutSeconds: number, locale: OutputLocale = "en") => ({
     repoRoot: repo,
     projectId: "prj-0001",
     remote: "origin",
     fetchTimeoutSeconds,
+    locale,
   });
   const read = (seconds: number, interactive: boolean): string =>
     syncRemoteGitOutput(remote(seconds), ["ls-remote", "origin"], interactive);
@@ -69,6 +72,36 @@ echo "Permission denied (publickey)." >&2\nexit 255`);
 
     expect(() => read(60, false)).toThrow("needs authentication");
     expect(readFileSync(log, "utf8")).not.toContain(`pgid=${processGroup(process.pid)}\n`);
+  });
+
+  it.each<[OutputLocale, string, string]>([
+    [
+      "ja",
+      "リモート origin には認証が必要ですが",
+      "origin と通信する git ls-remote を、上限の 1 秒で止めました",
+    ],
+    [
+      "en",
+      "The remote origin needs authentication",
+      "git ls-remote with origin was stopped after 1s",
+    ],
+  ])("explains the stop in %s, and leaves the output of Git as it is", (locale, auth, limit) => {
+    const run = (seconds: number): string =>
+      syncRemoteGitResult(remote(seconds, locale), ["ls-remote", "origin"], false).stderr;
+    const detail = "git@example.invalid: Permission denied (publickey).";
+    useSsh(`echo "${detail}" >&2\nexit 255`);
+    const denied = run(60);
+    expect(denied.startsWith(auth)).toBe(true);
+    expect(denied).toContain("credential helper");
+    expect(denied).toContain("ssh-agent");
+    expect(denied).toContain(`\n${detail}\n`);
+    expect(denied).toContain("fatal: Could not read from remote repository.");
+
+    useSsh("exec sleep 20");
+    const stopped = run(1);
+    expect(stopped.startsWith(limit)).toBe(true);
+    expect(stopped).toContain("projects.prj-0001.sync.fetch_timeout_seconds");
+    expect(stopped).toContain(".specdojo/specdojo.config.json");
   });
 
   // 疑似端末は util-linux の `script` で作る。引数の形が違う macOS と、無い環境では飛ばす。
