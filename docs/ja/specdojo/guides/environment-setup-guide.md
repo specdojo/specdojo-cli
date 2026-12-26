@@ -374,6 +374,6 @@ git config --global user.email "you@example.com"
 All required prerequisites are in place.
 ```
 
-`[NG]` の行は必須の不足です。その下の `->` の案内に従って直し、もう一度流します。`[!!]` は警告で、`init` は流せます。
+`[NG]` の行は必須の不足です。その下の `->` の案内に従って直し、もう一度流します。`[!!]` は警告で、`init` は流せます。`[--]` は使っている環境などの参考の行で、対応は要りません。
 
 `doctor` は agent のログインと API の利用可否を確かめません。`init` の前に、選んだ CLI を起動してログインを済ませてください。

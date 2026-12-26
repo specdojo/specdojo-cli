@@ -84,7 +84,7 @@ cd landing-page-specdojo
 npm init -y
 npm install --save-dev specdojo
 npx specdojo init
-# 初期設定を Git に記録してから、exec 用設定を追加・commitする
+# 起動の前に初期設定を commit する（exec 用の設定は、起動後の会話で足す）
 git add . && git commit -m "chore: initialize SpecDojo project"
 ```
 
@@ -98,7 +98,9 @@ git add . && git commit -m "chore: initialize SpecDojo project"
 
 この時点では project・登録簿・名簿を作りません。共有の設定の `projects` は空で、ニックネームは Git 管理外の `.specdojo/specdojo.local.config.json` の `user.nickname` に保存します。選んだ provider のオーケストレーター本文・skill と起動スクリプトを配置します。
 
-オーケストレーターを起動すると、`orchestrator brief` の段階 0 から project の ID と名前を聞き、`npx specdojo config init --project prj-0001 --name "LP サイト改善プロジェクト"` で設定・登録簿・人の名簿を作ります。人の名簿には保存済みのニックネームを使います。agent への委譲や開発環境は、その後の会話で必要に応じて設定します。
+オーケストレーターを起動すると、project がまだ無いことを確かめて ID と名前を聞き、`npx specdojo config init --project prj-0001 --name "LP サイト改善プロジェクト"` で設定・登録簿・人の名簿を作ります。人の名簿には保存済みのニックネームを使います。agent への委譲や開発環境は、その後の会話で必要に応じて設定します。
+
+project の統合ブランチ（登録簿の記帳と作業の結果を集めるブランチ）は、上の手順では `develop` です。`init` と `config init` は、`develop` の上で新しい project を作ると、設定に `"integration_branch": "develop"` を書きます。ほかのブランチの上で作ると書かず、既定の `project/<project-id>/develop` を使います。このブランチが無ければ、`orchestrator brief` が作り方を案内します。このリポジトリに別の project を足すときは、設定の `projects` に足す側にも `"integration_branch": "develop"` を書いて共有します。project ごとにブランチを分けるときは省きます。選び方は [[specdojo:git-branching-standard|Git ブランチ運用標準]] の「別リポジトリ構成のブランチ」を参照してください。
 
 AI に作業を任せる前には、例えば次のようにオーケストレーターが提案します。
 
@@ -106,9 +108,9 @@ AI に作業を任せる前には、例えば次のようにオーケストレ�
 オーケストレーター: agent の名簿と `exec-defaults.yaml` を追加するため、`npx specdojo init --exec --provider claude --project prj-0001` を実行しましょう。`exec run` が `agent nickname not found in agent-members.yaml` で止まる場合にも、この設定を確認します。
 ```
 
-一般形は `npx specdojo init --exec --provider <name> --project <project-id>` です。project がまだ無ければ、保存済みのニックネームで project・登録簿・人の名簿も作ります。すでにある project では、設定を変えずに、設定にある置き場へ足りないファイルだけを作ります。`config scaffold --provider` は provider の設定ファイルを置きますが、agent の名簿は作りません。
+一般形は `npx specdojo init --exec --provider <name> --project <project-id>` です。project がまだ無ければ、保存済みのニックネームで project・登録簿・人の名簿も作ります。すでにある project では、設定を変えずに、設定にある置き場へ足りないファイルだけを作ります。`config scaffold --provider` は provider の設定ファイルを置きますが、agent の名簿は作りません。`init` の最後の案内に出る `claude-executor` は名簿の別名で、`exec run --dry-run` には向き先の agent（`sonnet-executor`）が出ます。
 
-一括で設定する場合は、従来どおり `npx specdojo init --yes --project prj-0001 --name "LP サイト改善プロジェクト" --provider claude --exec` を使えます。`--project` または `--yes` は質問せず project を作り、`--catalog`・`--devcontainer`・`--lefthook`・`--kata-locale`・`--slidev` などの指定も使えます。
+一括で設定する場合は、従来どおり `npx specdojo init --yes --project prj-0001 --name "LP サイト改善プロジェクト" --nickname owner --provider claude --exec` を使えます。`--project` または `--yes` は質問せず project を作り、`--nickname` の名前は人の名簿と手元の設定に保存します。`--catalog`・`--devcontainer`・`--lefthook`・`--kata-locale`・`--slidev` などの指定も使えます。
 
 Git hook を作ると、commit の前に文書の整形・検査と実行記録の認証情報の検査を、push の前に実行記録の配置の検査を流します。main への push を拒む検査は `--protect-main` を付けたときだけ足します。GitHub Actions の workflow は質問せず、`--github-actions` を付けたときだけ作ります。後から足す場合は `npx specdojo config scaffold --lefthook` と `npx specdojo config scaffold --github-actions` を使います。詳細は [[specdojo:command-reference-setup|CLIコマンドリファレンス（導入と設定）]] の `config scaffold` を参照してください。
 
@@ -143,7 +145,7 @@ provider に応じて `npm run orch:sonnet`、`npm run orch:sol`、`npm run orch
 #### 得られる結果と確認先
 
 - `docs/ja/projects/prj-0001/controls/project-register/` に登録簿の基本構造が作成されます。
-- `package.json` に `orch:<provider>` スクリプトが追加されます。
+- `package.json` に `orch:opus` などの起動スクリプトが追加されます。
 - オーケストレーターが対話可能になります。
 
 SpecDojo の版を上げるときは、まず `npx @specdojo/update --dry-run` で計画を確かめ、`npx @specdojo/update` で流します。道具は移行のお知らせを読み、古い版で行う段、設定の書き換え、導入、新しい版で行う段、配った写しの確かめを順に進めます。人が行う作業では止まって案内します。0.18.x 以前から上げる最初の 1 回はこの呼び方を使ってください。0.19.0 以降の `npx specdojo update` は同じ道具の最新版へ引数を渡します。
@@ -174,12 +176,11 @@ landing-page-specdojo/
 │   │   └── pm-members.yaml
 │   └── controls/
 │       └── project-register/
-│           ├── generated/
-│           └── events/
+│           └── generated/
 └── package.json
 ```
 
-`init --exec` を実行すると、`.specdojo/` に `agent-members.yaml` と `exec-defaults.yaml` が加わります。
+`init --exec` を実行すると、`.specdojo/` に `agent-members.yaml` と `exec-defaults.yaml` が加わります。最初の項目を起票すると、`project-register/` に個票と `events/` が加わります。
 
 </details>
 
@@ -187,15 +188,15 @@ landing-page-specdojo/
 
 Dev Container と tmux は起動後の会話で設定します。一括設定では `init --yes` に以下のオプションを付けます。組み合わせは次の 7 つです。必要な道具の導入と doctor による確認は、[[specdojo:environment-setup-guide|環境の準備ガイド]] を参照してください。
 
-| パターン              | `init` の答え・オプション                            | 作られるもの・入り方                                                                                                                                           |
-| --------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Dev Container         | `--devcontainer --devcontainer-preset minimal`       | `.devcontainer/`。VS Code の「Dev Containers: Reopen in Container」で開く                                                                                      |
-| Dev Container ＋ tmux | `--devcontainer`（recommended と full は tmux 込み） | `.devcontainer/` と `.specdojo/host/devcontainer-tmux.sh`。常時稼働ホストでの使い方は [[specdojo:remote-host-development-guide\|常時稼働ホストでの開発ガイド]] |
-| macOS                 | 既定（Dev Container・tmux とも使わない）             | 手元の端末でそのまま使う                                                                                                                                       |
-| macOS ＋ tmux         | `--tmux`                                             | `.specdojo/host/local-tmux.sh`。`bash .specdojo/host/local-tmux.sh` でセッションに入る                                                                         |
-| WSL                   | 既定                                                 | WSL の端末でそのまま使う                                                                                                                                       |
-| WSL ＋ tmux           | `--tmux`                                             | `.specdojo/host/local-tmux.sh`。`bash .specdojo/host/local-tmux.sh` でセッションに入る                                                                         |
-| Windows ＋ Git Bash   | `--no-tmux`                                          | Git Bash の端末でそのまま使う。手順と注意は「Windows と Git Bash で使う」                                                                                      |
+| パターン              | `init` の答え・オプション                            | 作られるもの・入り方                                                                                                                                       |
+| --------------------- | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dev Container         | `--devcontainer --devcontainer-preset minimal`       | `.devcontainer/`。VS Code の「Dev Containers: Reopen in Container」で開く                                                                                  |
+| Dev Container ＋ tmux | `--devcontainer`（recommended と full は tmux 込み） | `.devcontainer/` と `.specdojo/host/devcontainer-tmux.sh`。常時稼働ホストでの使い方は [[specdojo:remote-host-development-guide\|常時稼働ホスト運用ガイド]] |
+| macOS                 | 既定（Dev Container・tmux とも使わない）             | 手元の端末でそのまま使う                                                                                                                                   |
+| macOS ＋ tmux         | `--tmux`                                             | `.specdojo/host/local-tmux.sh`。`bash .specdojo/host/local-tmux.sh` でセッションに入る                                                                     |
+| WSL                   | 既定                                                 | WSL の端末でそのまま使う                                                                                                                                   |
+| WSL ＋ tmux           | `--tmux`                                             | `.specdojo/host/local-tmux.sh`。`bash .specdojo/host/local-tmux.sh` でセッションに入る                                                                     |
+| Windows ＋ Git Bash   | `--no-tmux`                                          | Git Bash の端末でそのまま使う。手順と注意は「Windows と Git Bash で使う」                                                                                  |
 
 どのパターンでも、最初の 10 分の目標は「最初の todo を起票し、agent に 1 件流す」ことです。
 
@@ -220,7 +221,7 @@ npx specdojo init --yes --no-tmux   # tmux は Git Bash に無いため使わな
 - 長いパスに備えて、clone 先と worktree の置き場は浅くします（「ワークスペースの準備と導入」を参照）。
 - SpecDojo が `npm`・`specdojo`・`markdownlint` などの `.cmd` を起動するときは、Windows では `cmd.exe` を介します。改行を含む引数は `cmd.exe` で渡せないため、複数行の本文は `register add --section-file` などでファイルから渡します。
 - agent の `command_template` は、PowerShell や `cmd.exe` から `specdojo` を起動しても Git for Windows の `bash.exe` で動きます。一重引用符・コマンドの前の環境変数・`"$(cat)"` は Linux・macOS と同じ書き方で使えます。`bash.exe` は `git` の場所と既定の導入先から探し、見つからなければ `doctor` と `exec run` が導入を案内して止まります。別の場所に入れた場合は、環境変数 `SPECDOJO_GIT_BASH` に `bash.exe` の絶対パスを設定します。詳細は [[specdojo:exec-config-guide|exec設定ガイド]] の「Windows での起動」を参照してください。
-- job と routine の段は、agent のコマンドと違い、Windows では `cmd.exe` で動きます。段の書き方の注意は [[specdojo:job-sequence-guide|ジョブシーケンスガイド]] を参照してください。
+- job と routine の段は、agent のコマンドと違い、Windows では `cmd.exe` で動きます。段の書き方の注意は [[specdojo:job-sequence-guide|順次実行 Job の例]] を参照してください。
 - 以前の版が `package.json` に追加した `orch:sol`・`orch:luna`・`orch:agy`・`orch:agy-neon` は `"$(cat …)"` を含むため、Windows では指示が渡りません。直し方は [[specdojo:orchestrator-operation-guide|オーケストレーター運用ガイド]] の「Windows で使う」を参照してください。
 - Claude Code と codex の sandbox の効き方は、Windows では Linux・macOS と違います。agent に任せる前に、実機で `npx specdojo exec run --register <id>` を 1 件流し、agent が作業ツリーの外へ書けないことと、検証が通ることを確かめます。
 

@@ -144,6 +144,18 @@ describe("decideBrief next step", () => {
     expectValid(report);
   });
 
+  it("stage 1 asks for the first commit when there is none to branch from", () => {
+    const report = decideBrief(
+      operating({ branchExists: false, noCommit: true, integrationBranch: "develop" }),
+    );
+
+    expect(report.stage).toMatchObject({ number: 1, key: "no-branch" });
+    expect(report.next.message).toContain("develop");
+    expect(report.next.command).toContain("git commit");
+    expect(report.next.command).not.toContain("git branch");
+    expectValid(report);
+  });
+
   it("stage 2 scaffolds a missing register, then files the first item", () => {
     const unscaffolded = decideBrief(
       operating({ registerScaffolded: false, registerItemCount: 0 }),
