@@ -125,11 +125,10 @@ provider 設定、登録簿作成の順に次のコマンドを案内します�
 通常の `init` と `config init` は、markdownlint の設定がなければリポジトリ直下に
 `.markdownlint.yaml` を作成します。SpecDojo の文書規約に合わせて MD013（行長）、MD024（見出しの重複）、
 MD033（HTML）、MD036（強調だけの行）、MD041（先頭の H1）、MD060（表の列幅）を無効にします。
-それ以外は markdownlint の既定の規則を使います。既存の `.markdownlint.*`・`.markdownlintrc`・
-`.markdownlint-cli2.*` は保持し、競合する設定は追加しません。`--dry-run` は設定を書き込みません。
+それ以外は markdownlint の既定の規則を使います。`--dry-run` は設定を書き込みません。
 `init --lefthook` / `--slidev` では、後述の `.markdownlintrc` と CLI2 設定の配置を使います。
-後から `config scaffold --lefthook` / `--slidev` を流すと、`init` が作ったままの `.markdownlint.yaml` は、
-同じ規則の `.markdownlintrc` へ置き換えます。
+既存の設定がある場合と、後から `config scaffold --lefthook` / `--slidev` を流す場合は、
+「config scaffold」の「既存の markdownlint の設定の扱い」を参照してください。
 
 既存リポジトリでは `specdojo config init --dry-run` を確認してから `specdojo config init` を再実行すると、
 SpecDojo の設定ファイルが既にあっても markdownlint の不足設定を追加できます。既存の規則を変更する場合は
@@ -182,11 +181,9 @@ overrides:
       MD032: false
 ```
 
-`.prettierrc`（別拡張子や `prettier.config.*`、`package.json` の `prettier` 設定を含む）と
-`.markdownlintignore`、既存の `.markdownlint.*`・`.markdownlintrc`・`.markdownlint-cli2.*` は
-`--force` を付けても保持し、手で統合する設定例を表示します。既存の設定と競合する場合は新規設定も
-自動作成せず、不足する設定と移行方法を表示します。ただし、markdownlint の設定が `init` の作ったままの
-`.markdownlint.yaml` だけなら、`.markdownlintrc` と `.markdownlint-cli2.yaml` を作り、それを消して知らせます。
+既存の `.prettierrc`（別拡張子や `prettier.config.*`、`package.json` の `prettier` 設定を含む）は
+`--force` を付けても保持し、手で統合する設定例を表示します。markdownlint の設定と ignore は、
+後述の「既存の markdownlint の設定の扱い」に従います。
 `--lefthook --slidev` の同時指定では、新規の ignore に agent 定義とスライドの両方の除外を含めます。
 `--dry-run` は内容を表示するだけで書き込みません。指定しなければ Slidev の依存・設定は追加しません。
 
@@ -235,8 +232,7 @@ specdojo config scaffold --github-actions
 ```
 
 生成する markdownlint 設定は SpecDojo の文書向けに行長などの規則を調整し、ignore は Claude Code、
-GitHub Copilot、OpenCode の agent 定義を検査対象から外します。既存の markdownlint 設定と ignore は
-`--force` を付けても上書きしません（`init` が作ったままの `.markdownlint.yaml` の置き換えを除く）。既存の `lefthook.yml` と `tools/` のファイルは `--force` なしでは
+GitHub Copilot、OpenCode の agent 定義を検査対象から外します。既存の `lefthook.yml` と `tools/` のファイルは `--force` なしでは
 上書きしません。以前の版で生成した `lefthook.yml` を残した場合、pre-push と追加の検査は入りません。`--force` で作り直し、手で直していた箇所はその後に戻してください。必要な
 `lefthook`・`prettier`・`markdownlint-cli` の devDependencies と `prepare`・`pre-commit` npm script は、
 不足している項目を `package.json` の変更前に表示してから追加します。同名の script、dependencies、
@@ -254,6 +250,15 @@ repository-local 環境変数を除いてから staged files を調べます。
 | `.markdownlint-cli2.yaml` | VS Code の markdownlint 拡張と markdownlint-cli2 用。`config.extends` で `.markdownlintrc` を読み、`overrides` でファイル別に調整 |
 | `.markdownlintignore`     | markdownlint-cli 用。agent 定義や Slidev の kata を hook・result 検査の対象外にする。CLI2 と VS Code の拡張は読まない             |
 
+**既存の markdownlint の設定の扱い**
+
+`init` と `config init` は、既存の `.markdownlint.*`・`.markdownlintrc`・`.markdownlint-cli2.*` があれば
+残し、`.markdownlint.yaml` を追加しません。`--lefthook` と `--slidev` は、次のように扱います。
+
+- 既存の設定と `.markdownlintignore` は、`--force` を付けても上書きせずに残し、手で統合する設定例を表示します。`.markdownlintignore` に足す行を表示するのは、`--slidev` を付けたときだけです。
+- 既存の設定と競合する場合は、足りない設定ファイルも自動作成せず、不足する設定を表示します。`.markdownlint.*` を残した場合は移行方法も表示します。下の移行手順は `--force` でも自動実行しません。
+- 例外として、markdownlint の設定が `init` か `config init` の作ったままの `.markdownlint.yaml` だけなら、同じ規則の `.markdownlintrc` と、`.markdownlint-cli2.yaml` を作り、元のファイルを消して知らせます。注釈や規則を変えたもの、ほかの markdownlint の設定と並ぶものは残します。
+
 以前の scaffold が生成した `.markdownlint.jsonc` などが残っていると、VS Code で CLI2 の
 `overrides` が効きません。既存リポジトリは次の手順で移行してください。
 
@@ -267,8 +272,7 @@ repository-local 環境変数を除いてから staged files を調べます。
 4. Prettier の Slidev override は末尾へ置き、`.markdownlintignore` と CLI2 の `filter` を同じ glob にそろえます。
    VS Code でスライドと通常の文書を開き、hook と result 検査でも基本設定が効くことを確認してください。
 
-scaffold は `--force` でもこの移行を自動実行しません。`init` が作ったままの `.markdownlint.yaml` だけは、
-規則が同じなので自動で置き換えます。注釈や規則を変えたもの、ほかの markdownlint の設定と並ぶものは残します。Slidev のビルド・表示の検証手順は
+自動で置き換える例外は、上の「既存の markdownlint の設定の扱い」を参照してください。Slidev のビルド・表示の検証手順は
 [[specdojo:kata-guide|型の活用ガイド]] を参照してください。
 
 `config scaffold --workspace` は、`.specdojo/specdojo.config.json` の `repos` 宣言から VS Code のマルチルートワークスペース（`<project-id>.code-workspace`）をリポジトリルートに生成します。`folders` にはプロジェクトリポジトリ（`.`）と各プロダクトリポジトリ（`repos[].path`）を宣言順に並べ、別リポジトリ構成でも 1 つの VS Code ウィンドウでプロジェクトとプロダクトを同時に開けます。`--project <id>` で対象 project を指定でき、省略時は `SPECDOJO_PROJECT`、`current_project`、`projects` の先頭の順に選びます。既存のファイルは `--force` を指定しない限り上書きしません。`repos` が宣言されていない project ではエラーになります。`--dry-run` は書き込まず予定の内容だけを表示します。
