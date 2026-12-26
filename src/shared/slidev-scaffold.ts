@@ -18,6 +18,7 @@ const DEV_DEPENDENCIES = {
   "prettier-plugin-slidev": "^1.0.5",
   prettier: "^3.8.4",
 };
+export const SLIDEV_DEPENDENCY_NAMES: readonly string[] = Object.keys(DEV_DEPENDENCIES);
 
 const PRETTIER_CONFIG = {
   overrides: [
