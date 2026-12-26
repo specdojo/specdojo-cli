@@ -7,8 +7,8 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 63193ed39c551911939fe744c33b36d819156def94f76bc86377911fdbc15f06
-    date: "2026-12-26"
+    source_hash: 790a9ebba5e8be35cbebe724494f3af5844f96594f6441c6f6c97202155c8755
+    date: "2026-12-27"
 ---
 
 # CLI Command Reference (Setup and Settings)
@@ -330,7 +330,7 @@ npx specdojo update --files-only --apply-unmodified
 
 This processing does not query npm; it compares the originals of the installed version with the distributed files. It cannot be used together with `--to`.
 
-- The targets are the agent definitions, skills, and rules of the providers in use, and the existing `lefthook.yml`, workflow, `.devcontainer/`, scripts in `.specdojo/host/`, and entry points of the hooks. For the distributed files that are generated, the settings of the adopting repository are used; when the conditions cannot be read, the reason is shown and the comparison is skipped. `.vscode/extensions.json`, which is mixed with the content of the user, is not compared.
+- The targets are the agent definitions, skills, and rules of the providers in use, and the existing `lefthook.yml`, workflow, `.devcontainer/`, scripts in `.specdojo/host/`, and entry points of the hooks. `tools/specdojo-evidence-scan.mjs`, which the workflow uses, is also compared in an environment that has no `lefthook.yml` and uses only the workflow. For the distributed files that are generated, the settings of the adopting repository are used; when the conditions cannot be read, the reason is shown and the comparison is skipped. `.vscode/extensions.json`, which is mixed with the content of the user, is not compared.
 - In the dialogue, it shows the difference and asks for `y` (apply), `n` (skip), `a` (apply all the rest), or `k` (keep the local file / do not add). For `k`, enter a reason that is not empty. `n` skips only this time, and does not record a decision. The default is to skip. When it is not a TTY, and with `--no-interactive`, a list is shown.
 - `--apply-unmodified` does not automatically overwrite the files for which a decision to keep needs to be revisited; it updates, without asking, only the copies that are unmodified since distribution according to the record. Modified copies and copies of unknown origin are left to the dialogue or the list. `--dry-run` rewrites nothing, including the record.
 - Finally, it shows the changed files, the remaining distributed files with the breakdown by origin, what to compare by hand, and the migration notices that apply.

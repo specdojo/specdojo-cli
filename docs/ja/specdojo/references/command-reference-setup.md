@@ -387,7 +387,7 @@ npx specdojo update --files-only --apply-unmodified
 
 この処理は npm に問い合わせず、入っている版の原本と配布物を比べます。`--to` とは併用できません。
 
-- 対象は使用中の provider の agent 定義・skill・rules と、既存の `lefthook.yml`・workflow・`.devcontainer/`・`.specdojo/host/` のスクリプトおよび hook の入口です。生成する配布物は利用リポジトリの設定を使い、条件を読めないものは理由を示して比較を省きます。利用者の内容と混ぜる `.vscode/extensions.json` は比べません。
+- 対象は使用中の provider の agent 定義・skill・rules と、既存の `lefthook.yml`・workflow・`.devcontainer/`・`.specdojo/host/` のスクリプトおよび hook の入口です。workflow が使う `tools/specdojo-evidence-scan.mjs` は、`lefthook.yml` が無く workflow だけを使う環境でも比べます。生成する配布物は利用リポジトリの設定を使い、条件を読めないものは理由を示して比較を省きます。利用者の内容と混ぜる `.vscode/extensions.json` は比べません。
 - 対話では差分を示し、`y`（適用）・`n`（省略）・`a`（残りすべて適用）・`k`（手元を残す／追加しない）を聞きます。`k` では空でない理由を入力します。`n` は今回だけ省略し、判断を記録しません。既定は省略です。TTY でないときと `--no-interactive` は一覧を示します。
 - `--apply-unmodified` は、残す判断の見直し対象を自動上書きせず、記録上、配ったままの写しだけを聞かずに更新します。手を加えた写しと由来の分からない写しは対話か一覧に残します。`--dry-run` は記録を含め何も書き換えません。
 - 最後に変更ファイル、配布物の残りと由来の内訳、手で比べる対象、該当する移行のお知らせを示します。

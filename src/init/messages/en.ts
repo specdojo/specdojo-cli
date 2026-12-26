@@ -62,7 +62,7 @@ export const en = {
   "next.lockfile":
     "Run npm install on the host so that package-lock.json matches package.json (before you create the Dev Container; otherwise npm ci in the container fails).",
   "next.bootstrap":
-    "Next steps:\n  1. Review and commit the files created by specdojo init.\n  2. Run {command}\n  3.The orchestrator starts configuration from stage 0 of orchestrator brief (project ID and name, then other settings as needed).",
+    "Next steps:\n  1. Review and commit the files created by specdojo init.\n  2. Run {command}\n  3. The orchestrator starts configuration from stage 0 of orchestrator brief (project ID and name, then other settings as needed).",
   "next.title": "Next steps:",
   "next.orchestrator": "Run {command} and create the first register item.",
   "next.firstItem": "Create the first register item.",
@@ -70,7 +70,7 @@ export const en = {
     "To run an item without the orchestrator: npx specdojo exec run --register <id> --executor-by {executor} --reporter-by {reporter}",
   "next.commit": "Review and commit the files created by specdojo init.",
   "next.branch":
-    "Create the integration branch {branch} and switch to it: git switch -c {branch} (the orchestrator can also create it in the conversation).",
+    "Create the integration branch {branch} and switch to it: {command} (the orchestrator can also create it in the conversation).",
   "next.catalog":
     "When you start creating deliverables, configure catalog_path in .specdojo/specdojo.config.json and run npx specdojo catalog scaffold (see {url}).",
   "next.environment": "Environment:",

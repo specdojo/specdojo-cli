@@ -58,7 +58,7 @@ export const ja = {
   "next.lockfile":
     "ホストで npm install を実行し、package-lock.json を package.json に合わせる（Dev Container を作る前に行う。合わないままでは、コンテナの中の npm ci が失敗する）。",
   "next.bootstrap":
-    "次の手順:\n  1. specdojo init が作ったファイルを確かめて commit する。\n  2. {command} を実行する。\n  3.オーケストレーターが orchestrator brief の段階 0 から設定を始める（project の ID と名前。ほかの設定は必要になったとき）。",
+    "次の手順:\n  1. specdojo init が作ったファイルを確かめて commit する。\n  2. {command} を実行する。\n  3. オーケストレーターが orchestrator brief の段階 0 から設定を始める（project の ID と名前。ほかの設定は必要になったとき）。",
   "next.title": "次の手順:",
   "next.orchestrator": "{command} を実行し、最初の項目を起票する。",
   "next.firstItem": "最初の項目を起票する。",
@@ -66,7 +66,7 @@ export const ja = {
     "オーケストレーターを使わずに項目を実行するとき: npx specdojo exec run --register <id> --executor-by {executor} --reporter-by {reporter}",
   "next.commit": "specdojo init が作ったファイルを確かめて commit する。",
   "next.branch":
-    "統合ブランチ {branch} を作って切り替える: git switch -c {branch}（オーケストレーターとの対話でも作れる）。",
+    "統合ブランチ {branch} を作って切り替える: {command}（オーケストレーターとの対話でも作れる）。",
   "next.catalog":
     "成果物を作る段になったら、.specdojo/specdojo.config.json に catalog_path を設定し、npx specdojo catalog scaffold を実行する（{url} を参照）。",
   "next.environment": "環境:",
