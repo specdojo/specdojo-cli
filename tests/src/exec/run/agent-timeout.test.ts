@@ -105,6 +105,19 @@ describe("waitForAgentExit", () => {
     expect(await pending).toEqual({ exitCode: null, timedOut: true });
   });
 
+  it("does not stop an agent that finishes before the limit", async () => {
+    vi.useFakeTimers();
+    const child = fakeChild();
+    const pending = waitForAgentExit(child, { seconds: 5, key: "providers.claude.x" });
+
+    await vi.advanceTimersByTimeAsync(4_999);
+    child.emit("close", 0);
+    expect(await pending).toEqual({ exitCode: 0, timedOut: false });
+
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(child.signals).toEqual([]);
+  });
+
   it("sends SIGKILL after the grace period and returns without the pipes closing", async () => {
     vi.useFakeTimers();
     const child = fakeChild();
