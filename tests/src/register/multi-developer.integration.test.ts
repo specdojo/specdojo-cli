@@ -319,11 +319,11 @@ if (!existsSync(marker)) {
     chmodSync(hook, 0o755);
     const rejected = await add(b, "retained-item");
     expect(rejected.code).toBe(1);
-    expect(rejected.stderr).toContain("Register bookkeeping is preserved locally");
+    expect(rejected.stderr).toContain("登録簿の記帳はローカルに残っています");
     expect(rejected.stderr).toContain(
       `specdojo register branch-push --project ${PROJECT} --sync register`,
     );
-    expect(rejected.stderr).toContain("Do not repeat add");
+    expect(rejected.stderr).toContain("add を繰り返さないでください");
     expect(paths(REGISTER_BRANCH, REGISTER)).toEqual([]);
     rmSync(hook);
     passed(await add(a, "peer-item"));
@@ -344,7 +344,7 @@ if (!existsSync(marker)) {
     expect(outcomes[1]!.stdout).toContain(
       `Cannot publish claim for ${task("ba")}: exec-events branch state is doing`,
     );
-    expect(outcomes[1]!.stdout).toContain("Register bookkeeping is preserved locally");
+    expect(outcomes[1]!.stdout).toContain("登録簿の記帳はローカルに残っています");
     expect(git(remote, "rev-parse", EVENTS_BRANCH)).toBe(readFileSync(join(root, "a"), "utf8"));
     expect(events()).toMatchObject([
       { type: "claim", task_id: task("ba"), by: "collab-a", meta: { claim_owner: "BA" } },
