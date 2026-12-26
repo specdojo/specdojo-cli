@@ -12,7 +12,7 @@ import { pendingNotices } from "../notice/notice.js";
 import { resolveProjectIntegrationBranch } from "../register/cross-project.js";
 import { collectRegisterInboxEntries } from "../register/inbox.js";
 import { loadRegisterItems, resolveRegisterPaths } from "../register/register.js";
-import { gitResult } from "../shared/git.js";
+import { gitProbe, gitResult } from "../shared/git.js";
 import { readLocalUserNickname } from "../shared/local-config.js";
 import { specdojoPackageRootDir } from "../shared/package-paths.js";
 import {
@@ -95,6 +95,8 @@ export type BriefFacts = {
   unknownProject?: string;
   integrationBranch?: string;
   branchExists?: boolean;
+  /** 今のブランチに commit が 1 つも無いか（`git init` の直後）。ブランチはまだ作れない。 */
+  noCommit?: boolean;
   /** `project_register_path` を設定しているか。 */
   registerConfigured?: boolean;
   /** 登録簿の一覧ファイル（`generated/pjr-index.md`）のリポジトリ相対パス。 */
@@ -285,12 +287,21 @@ function stageNext(stage: BriefStageKey, facts: BriefFacts): BriefNext | undefin
           "the config has no project; ask for the project ID and name, then create the first project",
         command: "npx specdojo config init --project <project-id> --name <name>",
       };
-    case "no-branch":
+    case "no-branch": {
+      const branch = facts.integrationBranch ?? `project/${project}/develop`;
+      if (facts.noCommit) {
+        return {
+          source: "stage",
+          message: `the current branch has no commit yet; review the files and make the first commit, because the integration branch ${branch} needs one`,
+          command: 'git add . && git commit -m "chore: initialize SpecDojo project"',
+        };
+      }
       return {
         source: "stage",
-        message: `create the integration branch ${facts.integrationBranch ?? `project/${project}/develop`} from the commit to start from`,
-        command: `git branch ${facts.integrationBranch ?? `project/${project}/develop`}`,
+        message: `create the integration branch ${branch} from the commit to start from`,
+        command: `git branch ${branch}`,
       };
+    }
     case "empty-register":
       if (!facts.registerConfigured) {
         return {
@@ -387,6 +398,11 @@ function branchExists(rootDir: string, branch: string): boolean {
     .some((ref) => ref === `refs/heads/${branch}` || /^refs\/remotes\/[^/]+\//u.test(ref));
 }
 
+function hasNoCommit(rootDir: string): boolean {
+  // Git のリポジトリでない場所（128）は区別し、HEAD が commit を指さないとき（1）だけを当てる。
+  return gitProbe(rootDir, ["rev-parse", "--verify", "--quiet", "HEAD"]).status === 1;
+}
+
 function toItemRef(view: { id: string; item: { title: string } }): BriefItemRef {
   return { id: view.id, title: view.item.title };
 }
@@ -450,6 +466,7 @@ export async function collectBriefFacts(
 
   facts.integrationBranch = resolveProjectIntegrationBranch(projectId, project);
   facts.branchExists = branchExists(rootDir, facts.integrationBranch);
+  if (!facts.branchExists) facts.noCommit = hasNoCommit(rootDir);
 
   for (const repo of project.repos ?? []) {
     if (!existsSync(resolve(rootDir, repo.path))) {

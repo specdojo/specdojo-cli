@@ -246,7 +246,7 @@ specdojo orchestrator brief --project prj-0001 --format json
 | 番号 | `key`            | 当たる条件                                                                                                         | 次の一手                                                                            |
 | ---- | ---------------- | ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
 | 0    | `unconfigured`   | 設定ファイルが無い、`projects` が空、設定が読めない、指定した project が設定に無い                                 | `init`（project の ID と名前を聞く）、`doctor`（読めないとき）、`project list` など |
-| 1    | `no-branch`      | 対象 project の統合ブランチ（`integration_branch`、既定 `project/<id>/develop`）がローカルにもリモート追跡にも無い | `git branch <統合ブランチ>`                                                         |
+| 1    | `no-branch`      | 対象 project の統合ブランチ（`integration_branch`、既定 `project/<id>/develop`）がローカルにもリモート追跡にも無い | `git branch <統合ブランチ>`。commit がまだ無ければ、先に最初の commit               |
 | 2    | `empty-register` | 登録簿に項目が 1 件も無い（`project_register_path` が無い・登録簿のディレクトリが無い場合を含む）                  | `register scaffold`、作ってあれば最初の項目の `register add`                        |
 | 3    | `operating`      | 上のどれでもない                                                                                                   | 注意の先頭のコマンド。注意が無ければ `register changes`                             |
 

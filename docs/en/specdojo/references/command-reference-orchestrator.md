@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 3180b206a0fe2502f1da729055186ba5a28d8208eaa6c65b327b9a8748404556
+    source_hash: f3bb9f57c801e9b641076f7884e7e3ae6ac7a81f653ef2ab3521c21dafe8ff13
     date: "2026-12-26"
 ---
 
@@ -248,7 +248,7 @@ There are the following four stages, and the first one that applies, from the to
 | Number | `key`            | Condition                                                                                                                                                  | Next step                                                                                                                 |
 | ------ | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | 0      | `unconfigured`   | There is no settings file, `projects` is empty, the settings cannot be read, or the specified project is not in the settings                               | Such as `init` (asks for the ID and name of the project), `doctor` (when the settings cannot be read), and `project list` |
-| 1      | `no-branch`      | The integration branch of the target project (`integration_branch`, default `project/<id>/develop`) exists neither locally nor as a remote-tracking branch | `git branch <integration branch>`                                                                                         |
+| 1      | `no-branch`      | The integration branch of the target project (`integration_branch`, default `project/<id>/develop`) exists neither locally nor as a remote-tracking branch | `git branch <integration branch>`. If there is no commit yet, the first commit comes before it                            |
 | 2      | `empty-register` | The register has no items (including when there is no `project_register_path` or no register directory)                                                    | `register scaffold`, or `register add` for the first item if the register has already been created                        |
 | 3      | `operating`      | None of the above applies                                                                                                                                  | The command of the first caution. If there are no cautions, `register changes`                                            |
 

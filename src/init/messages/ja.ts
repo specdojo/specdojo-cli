@@ -36,6 +36,8 @@ export const ja = {
   "config.pathMissing": "変更していません（設定にありません）: projects.{project} の {key}",
   "nickname.notInRoster":
     '警告: 保存済みのニックネーム "{nickname}" が人の名簿にありません（名簿: {known}）。このままでは以後のコマンドが止まります。`npx specdojo config set-user --nickname <name>` で名簿の名前を選ぶか、{path} に "{nickname}" を足してください。',
+  "nickname.notSaved":
+    '警告: ニックネーム "{nickname}" を手元の設定に保存できませんでした: {reason}。`npx specdojo config set-user --nickname <name>` で名簿の名前を保存してください。',
 
   "screen.default": "既定値を使います: {label}",
   "validation.included": "親の検証に含めました: {id}（npm run {script}）",
@@ -46,7 +48,7 @@ export const ja = {
     "pipeline.parent_validations を省きました: package.json に使える npm script がありません。",
 
   "next.bootstrap":
-    "次の手順:\n  1. {command} を実行する。\n  2. オーケストレーターが orchestrator brief の段階 0 から設定を始める（project の ID と名前。ほかの設定は必要になったとき）。",
+    "次の手順:\n  1. specdojo init が作ったファイルを確かめて commit する。\n  2. {command} を実行する。\n  3.オーケストレーターが orchestrator brief の段階 0 から設定を始める（project の ID と名前。ほかの設定は必要になったとき）。",
   "next.title": "次の手順:",
   "next.orchestrator": "{command} を実行し、最初の項目を起票する。",
   "next.firstItem": "最初の項目を起票する。",

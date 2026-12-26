@@ -397,6 +397,24 @@ export function gitResult(
   );
 }
 
+/**
+ * 再試行せずに Git の状態を 1 回だけ読む。gitResult は「リポジトリでない」も一時的な失敗とみなして
+ * 待つため、`git init` の前でも流れるコマンド（`init` など）の確かめにはこちらを使う。
+ */
+export function gitProbe(
+  repoRoot: string,
+  args: string[],
+): { status: number | null; stdout: string } {
+  const cwd = resolve(repoRoot);
+  const { status, stdout } = spawnSync("git", args, {
+    cwd,
+    encoding: "utf8",
+    env: gitEnvironment(),
+    stdio: ["ignore", "pipe", "ignore"],
+  });
+  return { status, stdout: (stdout ?? "").trim() };
+}
+
 export function gitRetryNotice(
   repoRoot: string,
   args: readonly string[],

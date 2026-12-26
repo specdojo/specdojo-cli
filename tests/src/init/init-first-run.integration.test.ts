@@ -17,6 +17,7 @@ import { load } from "js-yaml";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { registerConfigCommands } from "../../../src/commands/config.js";
 import { runInit, type InitOptions } from "../../../src/init/init.js";
+import { runOrchestratorBrief, type BriefReport } from "../../../src/orchestrator/brief.js";
 import { resolveOrchestratorLaunch } from "../../../src/orchestrator/launch.js";
 import { registerRegisterCommands } from "../../../src/register/register.js";
 import { gitEnvironment } from "../../../src/shared/git-environment.js";
@@ -186,6 +187,103 @@ describe("after the interactive init", () => {
   });
 });
 
+async function brief(): Promise<BriefReport> {
+  return JSON.parse(await runOrchestratorBrief({ format: "json" })) as BriefReport;
+}
+
+function commitAll(message: string): void {
+  git("add", ".");
+  git("-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-qm", message);
+}
+
+const LOCAL_CONFIG = ".specdojo/specdojo.local.config.json";
+
+// README と Quick Start の道（PJR-6JDC）。案内の順に進め、案内どおりのコマンドが通ることを確かめる。
+describe("following the guidance from init --yes to register add", () => {
+  it.each(["ja", "en"])("works on develop in %s", async (locale) => {
+    git("symbolic-ref", "HEAD", "refs/heads/develop");
+    await runInit({
+      yes: true,
+      kataLocale: locale,
+      provider: "claude",
+      exec: true,
+      nickname: "taro",
+    });
+
+    expect(readConfig().projects["prj-0001"].integration_branch).toBe("develop");
+    const steps = shown.join("").split(/^(?:次の手順|Next steps):$/mu)[1];
+    expect(steps).toMatch(/ 1\. .*commit.*\n {2}2\. .*npm run orch:opus/u);
+
+    // commit の前に brief を流しても、作れないブランチではなく commit を先に案内する。
+    const before = await brief();
+    expect(before.cautions).toEqual([]);
+    expect(before.stage.key).toBe("no-branch");
+    expect(before.next.command).toContain("git commit");
+
+    commitAll("chore: initialize SpecDojo project");
+    expect(git("ls-files", LOCAL_CONFIG)).toBe("");
+    const after = await brief();
+    expect(after.cautions).toEqual([]);
+    expect(after.stage.key).toBe("empty-register");
+    expect(after.next.command).toContain("register add --project prj-0001");
+    expect(after.next.command).toContain("--by taro");
+
+    await cli(
+      registerRegisterCommands,
+      ...["register", "add", "--project", "prj-0001", "--type", "todo", "--by", "taro"],
+      ...["--title", "Add an FAQ section", "--topic", "add-faq-section"],
+    );
+    expect(process.exitCode, shown.join("")).toBeUndefined();
+    expect((await brief()).stage.key).toBe("operating");
+    expect(git("branch", "--format=%(refname:short)").trim()).toBe("develop");
+  });
+
+  it("keeps the default integration branch when started on another branch", async () => {
+    git("symbolic-ref", "HEAD", "refs/heads/main");
+    await runInit({ yes: true, provider: "none" });
+    expect(readConfig().projects["prj-0001"].integration_branch).toBeUndefined();
+    expect((await brief()).next.command).toContain("git commit");
+
+    commitAll("chore: initialize SpecDojo project");
+    const { next } = await brief();
+    expect(next.command).toBe("git branch project/prj-0001/develop");
+    git(...next.command.split(" ").slice(1));
+
+    expect((await brief()).stage.key).toBe("empty-register");
+  });
+});
+
+describe("the nickname given to a batch init", () => {
+  it("keeps the other values of the local config", async () => {
+    mkdirSync(join(repo, ".specdojo"));
+    const local = { version: 1, sync_worktree_root: join(repo, "sync"), user: { nickname: "old" } };
+    writeFileSync(join(repo, LOCAL_CONFIG), JSON.stringify(local));
+
+    await runInit({ yes: true, provider: "none", nickname: "taro" });
+
+    expect(JSON.parse(read(LOCAL_CONFIG))).toEqual({ ...local, user: { nickname: "taro" } });
+  });
+
+  it("is not saved when the roster lacks it, and init goes on", async () => {
+    await runInit({ yes: true, kataLocale: "en", provider: "none", nickname: "taro" });
+
+    await runInit({ yes: true, provider: "claude", exec: true, nickname: "hanako" });
+
+    expect(loadConfig(repo).userNickname).toBe("taro");
+    expect(shown.join("")).toContain('could not save the nickname "hanako"');
+    expect(files()).toContain(".specdojo/agent-members.yaml");
+  });
+
+  it("is not written by a dry run, nor is the default name saved", async () => {
+    await runInit({ yes: true, provider: "none", nickname: "taro", dryRun: true });
+    expect(shown.join("")).toContain(LOCAL_CONFIG);
+    expect(files()).not.toContain(".specdojo");
+
+    await runInit({ yes: true, provider: "none" });
+    expect(files()).not.toContain(LOCAL_CONFIG);
+  });
+});
+
 describe("with a project in the config", () => {
   const project = {
     base_path: "records/app",
@@ -196,6 +294,7 @@ describe("with a project in the config", () => {
   it("scaffolds from the configured project and layout", async () => {
     writeConfig({ version: 1, projects: { app: project } });
     const before = read(CONFIG);
+    git("symbolic-ref", "HEAD", "refs/heads/develop");
 
     await runInit({ yes: true, provider: "none", lefthook: true });
 
