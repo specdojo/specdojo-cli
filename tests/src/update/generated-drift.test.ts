@@ -459,6 +459,70 @@ describe("collectGeneratedDriftCandidates", () => {
     });
   });
 
+  // PJR-TNS0: workflow が呼ぶ検査のスクリプトは、hook を使わない環境でも比べる。
+  describe("the evidence scan script of the workflow", () => {
+    const SCAN = "tools/specdojo-evidence-scan.mjs";
+    const WORKFLOW = ".github/workflows/specdojo-checks.yml";
+    const scanTemplate = (root: string) =>
+      path.join(root, "templates", "lefthook", "tools", "specdojo-evidence-scan.mjs");
+
+    async function useOldScan(extra: Record<string, string> = {}): Promise<string> {
+      const old = await readFile(scanTemplate(oldRoot), "utf8");
+      await writeFiles(repoRoot, {
+        [WORKFLOW]: renderGithubActionsWorkflow(config),
+        [SCAN]: old,
+        ...extra,
+      });
+      await writeFile(scanTemplate(newRoot), `${old}// new in this version\n`, "utf8");
+      return `${old}// new in this version\n`;
+    }
+
+    const collect = () =>
+      collectGeneratedDriftCandidates({ repoRoot, nextRoot: newRoot, previousRoot: oldRoot });
+
+    it("reports and applies the script without lefthook.yml", async () => {
+      const next = await useOldScan();
+
+      const actual = await collect();
+
+      expect(actual.skipped).toEqual([]);
+      expect(
+        actual.candidates.map((c) => [c.provider, c.entry.destinationRelPath, c.origin]),
+      ).toEqual([["github-actions", SCAN, "stale"]]);
+      // `--apply-unmodified` は、由来が stale の候補をこの関数で書き込む。
+      await applyDriftCandidate(actual.candidates[0]);
+      expect(await readFile(path.join(repoRoot, SCAN), "utf8")).toBe(next);
+      expect((await collect()).candidates).toEqual([]);
+    });
+
+    it("reports the script once when lefthook.yml is also used", async () => {
+      await useOldScan({ "lefthook.yml": renderLefthookConfig(config) });
+
+      const actual = await collect();
+
+      expect(
+        actual.candidates
+          .filter((c) => c.entry.destinationRelPath === SCAN)
+          .map((c) => [c.provider, c.origin]),
+      ).toEqual([["lefthook", "stale"]]);
+    });
+
+    it("honors a decision to keep the script without lefthook.yml", async () => {
+      const next = await useOldScan();
+      const current = await readFile(path.join(repoRoot, SCAN), "utf8");
+      await retainDistributedFile(repoRoot, SCAN, current, next, "1.0.0", "keep the old scan");
+
+      const actual = await collectGeneratedDriftCandidates({
+        repoRoot,
+        nextRoot: newRoot,
+        previousRoot: oldRoot,
+        record: readDistributedFiles(repoRoot),
+      });
+
+      expect(actual.candidates).toEqual([]);
+    });
+  });
+
   it("skips a generated file with the reason when the config is missing", async () => {
     await rm(path.join(repoRoot, ".specdojo"), { recursive: true });
     await writeFiles(repoRoot, { "lefthook.yml": "pre-commit:\n" });

@@ -203,10 +203,14 @@ afterEach(() => {
 });
 
 describe("exec complete of a human finalize task", () => {
-  it.each([[[] as string[]], [["--force"]]])(
-    "refuses a task whose result is sent back (extra options: %j)",
-    async (extra) => {
-      const repo = setupRepository("差し戻し");
+  it.each([
+    ["差し戻し", [] as string[]],
+    ["差し戻し", ["--force"]],
+    ["差し戻し: 根拠が無い", []],
+  ])(
+    "refuses a task whose result is sent back (judgement: %s, extra options: %j)",
+    async (judgement, extra) => {
+      const repo = setupRepository(judgement);
       const stdout = captureStdout();
       try {
         await completeFinalize(repo, extra);
@@ -227,6 +231,24 @@ describe("exec complete of a human finalize task", () => {
       }
     },
   );
+
+  it("records the completion with a notice when the judgement cannot be read", async () => {
+    const repo = setupRepository("差し戻し不要、承認");
+    captureStdout();
+    const stderr = vi.mocked(process.stderr.write);
+    try {
+      await completeFinalize(repo);
+
+      expect(process.exitCode).toBe(0);
+      expect(completeEvents(repo).sort()).toEqual([REVIEW_ID, FINALIZE_ID]);
+      expect(stderr.mock.calls.map(([chunk]) => String(chunk)).join("")).toMatch(
+        /^WARN: .*差し戻し不要、承認/mu,
+      );
+    } finally {
+      process.chdir(originalCwd);
+      rmSync(repo, { recursive: true, force: true });
+    }
+  });
 
   it.each([
     ["approved", "承認"],

@@ -9,6 +9,7 @@ import {
   laterHumanFinalizeTaskIds,
   readLaterHumanFinalizeTaskIds,
   scheduledFinalizeCompletionBlockReason,
+  unreadableJudgementNotice,
   type FinalizeTaskKind,
 } from "../../../src/exec/finalize-gate.js";
 import { scaffoldResultPath } from "../../../src/exec/results.js";
@@ -194,12 +195,57 @@ describe("finalizeJudgement", () => {
     ["差し戻し（done_criteria 3 が未充足）", "sent-back"],
     ["send back", "sent-back"],
     ["Sent back", "sent-back"],
+    ["差戻し", "sent-back"],
+    ["差し戻しました。", "sent-back"],
+    ["差し戻し（根拠の記載なし）", "sent-back"],
+    ["send back (criterion 3 is unmet)", "sent-back"],
+    ["差し戻し: 根拠が無い", "sent-back"],
+    ["差し戻し：根拠が無い", "sent-back"],
+    ["差し戻し。理由は根拠が無いため", "sent-back"],
+    ["差し戻し、根拠を足す", "sent-back"],
+    ["差し戻し — 根拠が無い", "sent-back"],
+    ["差し戻し（項目 3）。根拠が無い", "sent-back"],
+    ["差し戻し:", "sent-back"],
+    ["send back: missing evidence", "sent-back"],
+    ["send back - missing evidence", "sent-back"],
+    ["差し戻し: 不要な章が残る", "sent-back"],
+    ["差し戻し: 承認者が未記入", "sent-back"],
+    ["差し戻し: No.3 が未充足", "sent-back"],
+    ["send back: no evidence", "sent-back"],
+    ["send back: No. 3 is unmet", "sent-back"],
     ["承認", "approved"],
     ["承認（留保付き）", "approved"],
     ["approve", "approved"],
     ["approved", "approved"],
   ] as const)("reads `%s` as %s", (value, expected) => {
     expect(finalizeJudgement(`## 4. 確定判断\n\n- judgement: ${value}\n`)).toBe(expected);
+  });
+
+  it.each([
+    "差し戻し不要、承認",
+    "差し戻しは不要",
+    "差し戻し（不要）",
+    "差し戻し: なし",
+    "差し戻し: 不要。承認",
+    "差し戻し: 不要（承認）",
+    "差し戻し: 必要なし",
+    "差し戻し、承認",
+    "差し戻し: 承認とする",
+    "差し戻し（不要）。承認",
+    "send back: none",
+    "send back: not needed, approve",
+    "send back: no - approve",
+    "承認。ただし根拠を足す",
+    "approve: evidence is complete",
+    "差し戻し → 承認",
+    "承認せず差し戻し",
+    "承認しない",
+    "send back is not needed",
+    "approve / send back",
+    "approve (send back)",
+    "保留",
+  ])("does not read `%s`, which is more or other than a scaffold word", (value) => {
+    expect(finalizeJudgement(`- judgement: ${value}\n`)).toBeUndefined();
   });
 
   it.each([
@@ -248,6 +294,26 @@ describe("finalizeCompletionBlockReason", () => {
       expect(
         finalizeCompletionBlockReason({ taskId: "T-A-140", kind: HUMAN_FINALIZE, resultPath }),
       ).toBeUndefined();
+    },
+  );
+
+  it("gives a notice, not a stop, for a judgement that is not a scaffold word", async () => {
+    await writeFile(resultPath, "- judgement: 差し戻し不要、承認\n", "utf8");
+    const params = { taskId: "T-A-140", kind: HUMAN_FINALIZE, resultPath };
+
+    expect(finalizeCompletionBlockReason(params)).toBeUndefined();
+    expect(unreadableJudgementNotice({ ...params, locale: "ja" })).toContain(
+      `確定判断「差し戻し不要、承認」は承認とも差し戻しとも読み取れなかった`,
+    );
+    expect(unreadableJudgementNotice({ ...params, locale: "en" })).toContain(resultPath);
+  });
+
+  it.each(["承認", "差し戻し", "_TODO_（承認 / 差し戻し）", ""])(
+    "gives no notice for the judgement %j",
+    async (value) => {
+      await writeFile(resultPath, `- judgement: ${value}\n`, "utf8");
+
+      expect(unreadableJudgementNotice({ kind: HUMAN_FINALIZE, resultPath })).toBeUndefined();
     },
   );
 
@@ -382,6 +448,19 @@ describe("finalize gate on a schedule read from files", () => {
 
   it("finds nothing when the schedule cannot be read", () => {
     expect(readLaterHumanFinalizeTaskIds(path.join(dir, "missing"), REVIEW_ID)).toEqual([]);
+  });
+
+  it("has no answer for a task outside the schedule", async () => {
+    await writeSchedule(true);
+
+    expect(readLaterHumanFinalizeTaskIds(schedulePath, "adhoc-review")).toBeUndefined();
+  });
+
+  it("finds nothing when a schedule file is broken, since the task may be in it", async () => {
+    await writeSchedule(true);
+    await writeFile(path.join(schedulePath, "sch-track-docs.yaml"), "tasks: [\n", "utf8");
+
+    expect(readLaterHumanFinalizeTaskIds(schedulePath, REVIEW_ID)).toEqual([]);
   });
 
   it("refuses to complete the finalize task whose result is sent back", async () => {

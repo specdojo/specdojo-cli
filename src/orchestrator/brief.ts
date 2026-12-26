@@ -98,8 +98,9 @@ export type BriefFacts = {
   /** 今のブランチに commit が 1 つも無いか（`git init` の直後）。ブランチはまだ作れない。 */
   noCommit?: boolean;
   /**
-   * 統合ブランチを分ける起点。ローカルに `main` があれば `main`（別の project の途中の記録を
-   * 含めないため）。無ければ undefined で、今の commit から分ける。
+   * 統合ブランチを分ける起点。今の commit がローカルの `main` に含まれるときだけ `main`。
+   * `main` が無いときと、今の commit が `main` に無いときは undefined で、今の commit から分ける
+   * （`main` に無い設定を置いていかないため）。
    */
   branchStartPoint?: string;
   /** `project_register_path` を設定しているか。 */
@@ -305,7 +306,7 @@ function stageNext(stage: BriefStageKey, facts: BriefFacts): BriefNext | undefin
       const start = facts.branchStartPoint;
       return {
         source: "stage",
-        message: `create the integration branch ${branch} from ${start ?? "the commit to start from"} and switch to it`,
+        message: `create the integration branch ${branch} from ${start ?? "the current commit"} and switch to it`,
         command: `git switch -c ${branch}${start ? ` ${start}` : ""}`,
       };
     }
@@ -412,9 +413,15 @@ function hasNoCommit(rootDir: string): boolean {
 
 const STABLE_BRANCH = "main";
 
-function hasLocalBranch(rootDir: string, branch: string): boolean {
+/**
+ * 今の commit が手元の `branch` に含まれるか。含まれないとき（`develop` で `init` の結果を commit
+ * した場合など）に `branch` から分けると、今の commit にある設定が無いブランチへ切り替わる（PJR-TNS0）。
+ */
+function headIsInLocalBranch(rootDir: string, branch: string): boolean {
+  const ref = `refs/heads/${branch}`;
   return (
-    gitProbe(rootDir, ["show-ref", "--verify", "--quiet", `refs/heads/${branch}`]).status === 0
+    gitProbe(rootDir, ["show-ref", "--verify", "--quiet", ref]).status === 0 &&
+    gitProbe(rootDir, ["merge-base", "--is-ancestor", "HEAD", ref]).status === 0
   );
 }
 
@@ -483,7 +490,7 @@ export async function collectBriefFacts(
   facts.branchExists = branchExists(rootDir, facts.integrationBranch);
   if (!facts.branchExists) {
     facts.noCommit = hasNoCommit(rootDir);
-    if (!facts.noCommit && hasLocalBranch(rootDir, STABLE_BRANCH)) {
+    if (!facts.noCommit && headIsInLocalBranch(rootDir, STABLE_BRANCH)) {
       facts.branchStartPoint = STABLE_BRANCH;
     }
   }

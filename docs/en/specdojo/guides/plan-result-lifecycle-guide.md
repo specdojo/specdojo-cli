@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 8983c00780b69cedcbb321140adbfc11155d01cc9acac63528b41f2ea22ad027
-    date: "2026-12-26"
+    source_hash: ec572d927bdea1d5d74148c187809f366e72d16078174d29848bb37293125db4
+    date: "2026-12-27"
 ---
 
 # plan/result Life Cycle Guide
@@ -68,7 +68,7 @@ Logs are saved according to the stages that were executed, and the logs of paren
 
 ### 1.3. Checking the location
 
-`exec validate` checks the location of execution records together with the schedule and events, and reports missing records with `WARN:`. If records are only missing, the exit code is 0. To check only the location, such as in CI, and make missing records an error as well, use the following.
+`exec validate` checks the location of execution records together with the schedule and events, and reports missing records with `WARN:`. If records are only missing, the exit code is 0. To check only the records without examining the schedule, such as in CI, and make missing records an error as well, use the following. In addition to the location of execution records, `--records-only` also checks the schema, location, and file names of exec events.
 
 ```bash
 specdojo exec validate --project <project-id> --records-only
@@ -85,7 +85,7 @@ The following records are not made an error or warning in either the normal chec
 
 In addition, a result that states `execution: human` is regarded as normal on its own. Any other run that lacks `plan.md`, `result.md`, or `evidence.json` is reported normally as a warning, and with `--records-only` as `ERROR:` with exit code 1. This includes a run in which `exec run` stopped while starting and left only the plan, and an interrupted run. Logs and checkpoints are optional records according to the stages executed, and attempts moved aside can also be kept in the same run.
 
-Everything other than missing records of a run is handled the same in both modes.
+For the location of execution records, everything other than missing records of a run is handled the same in both modes. Only `--records-only` checks the schema, location, and file names of exec events.
 
 - What is made an error: plans, results, evidence, checkpoints, and logs outside a run, except for the exceptions above, and an invalid origin or depth.
 - What is excluded from the check as an independent format: `exec/events/` and `exec/trials/`, the versions of the conventions, `grade/results/` and `grade/generated/`, the job states in the old location (`jobs/runs/`), the seeds of Job checkpoints (`jobs/seeds/`), generated files, the failure records of routines, and the stop records. `job-run.json` in the directory of a run is not excluded, and is handled as a normal file in the run.
@@ -189,7 +189,7 @@ The document ID of a plan or result is `<project-id>:<prefix>-<run ID in lowerca
 | `edit`   | `xep` | `xer`  |
 | `review` | `xrp` | `xrr`  |
 
-The directory name of a run (the `<run ID>` level in the location) is `<UTC>-<identifier>`, which is the run ID without the item ID at the beginning (e.g. `runs/register/PJR-ZXC8/20261130T134900Z-6fa94ebb/`, `runs/job/job-nightly-integration-tests/20261205T190000Z-21cc17f82b57/`). The item ID is not repeated because the parent directory holds it. A run ID that does not begin with the item ID (including one that is not in the form `<UTC>-<identifier>`) is used as the directory name as is. `run_id` in the state and evidence remains the run ID including the item ID; to restore the run ID from the directory, `run_id` in `pipeline-state.json` of the run is used if it exists, and otherwise the item ID in the parent directory is added.
+The directory name of a run (the `<run ID>` level in the location) is `<UTC>-<identifier>`, which is the run ID without the item ID at the beginning (e.g. `runs/register/PJR-ZXC8/20261130T134900Z-6fa94ebb/`, `runs/job/job-nightly-integration-tests/20261205T190000Z-21cc17f82b57/`). The item ID is not repeated because the parent directory holds it. A run ID that does not begin with the item ID, and a run ID whose remainder after the item ID is not in the form `<UTC>-<identifier>` (including a sequence number and `-review` of a Job), is used as the directory name as is. A review run after the integration of register falls under this, and the run ID including the item ID becomes the directory name (e.g. `runs/register/PJR-ZXC8/PJR-ZXC8-20261130T134900Z-6fa94ebb-post-review/`). `run_id` in the state and evidence remains the run ID including the item ID; to restore the run ID from the directory, `run_id` in `pipeline-state.json` of the run is used if it exists, and otherwise the item ID in the parent directory is added.
 
 For a run with a fixed name whose run ID is the same as the item ID, the directory name is `fixed` (e.g. `runs/schedule/<task ID>/fixed/result.md`; PJR-XSZY). Because the task ID is not repeated, even a long task ID fits within the guideline for the length of the location. The `<run ID in lowercase>` part of the document ID is the task ID in lowercase. The records that go into `fixed` are as follows.
 
@@ -287,7 +287,7 @@ skipped: <path of the run> (<reason>)
 
 ### 4.3. Runs named with the item ID as is
 
-An old run of the schedule whose run ID is the same as the task ID (without a time) moves to `runs/schedule/<task ID>/<task ID>/` in the `run-records` stage, and repeats the item ID. The `item-named-runs` stage moves this directory to `<UTC>-<identifier>` in line with the rule for run IDs (`<item ID>-<UTC>-<identifier>`) (PJR-0E58). See the table of stages in “Entry point and steps for migration” for the reason that this stage has nothing to move in the current entry point. Runs that this stage has already moved can be read with names that follow the rules below.
+The `item-named-runs` stage (PJR-0E58) moves an old run of the schedule whose run ID is the same as the task ID (`runs/schedule/<task ID>/<task ID>/`) to `<UTC>-<identifier>`. It has nothing to move in the current entry point (see the table of stages in “Entry point and steps for migration”). Runs that this stage has already moved can be read with names that follow the rules below.
 
 - For the time, `started_at` in `result.md` (or `completed_at` if it is absent) is converted to UTC in seconds. The identifier is the first 8 digits of the SHA-256 of the old name. Because neither a random number nor the clock is used, the name is the same in `--dry-run` and the actual run, no matter how many times it is run.
 - The targets are the origins `register` and `schedule`. The `run-dirs` stage handles Job runs.
@@ -337,7 +337,7 @@ When `missing` appears, handle it in one of the following ways.
 - Leave it in the old location as is: Move only the other complete pairs in the actual run. The constraint that records left in the old location do not appear in normal lists continues.
 - When the missing records remain in the Git history or in the original worktree: Restore the actual files to the original location, make them tracked, confirm with another `--dry-run` that they are in `moves`, and then move them. Do not create a plan or change the record to `execution: human` in order to hide what is missing.
 
-A record of `execution: human` with only a result does not need a plan, so it is not made `missing` and is moved as is. Together with past evidence whose plan/result of the same item are in another run, it is an exception to the location check (see “Checking the location”). If it stopped after the prior check because of a disk failure or the like, check the displayed list and the Git diff before recovering.
+A record of `execution: human` with only a result is not made `missing` and is moved as is. See “Checking the location” for how it is handled after the move. If it stopped after the prior check because of a disk failure or the like, check the displayed list and the Git diff before recovering.
 
 ### 4.6. Checking installation from an npm tarball (orchestrator)
 
@@ -532,6 +532,6 @@ You can delete unneeded plans with `exec archive --delete` as before, and the de
 
 ### 6.2. Re-execution
 
-When a completed task is redone, `exec run` creates the plan / result of a new run. `exec plan --task` does not create a new run, and overwrites `plan.md` in `fixed`. To keep a plan to which you added instructions, commit it before running it again.
+When a completed task is redone, `exec run` creates the plan / result of a new run. The plan of `exec plan --task` is overwritten when it is run again (see “run ID”), so to keep a plan to which you added instructions, commit it before running it again.
 
 “Returning a completed task to todo” and “Re-executing a completed task” in the [[specdojo:exec-operation-guide|exec Operation Guide]] are the authoritative source for lightweight re-execution, the steps for canceling the judgment of completion with `reopen` and then redoing `claim`, `run`, and `complete`, and the conditions for `reopen`.

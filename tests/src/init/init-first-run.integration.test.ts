@@ -245,7 +245,7 @@ describe("following the guidance from init --yes to register add", () => {
     // 「次の手順」は commit → 統合ブランチ → 起票の順に並ぶ。
     const steps = shown.join("").split(/^次の手順:$/mu)[1];
     expect(steps).toMatch(
-      / 1\. .*commit.*\n {2}2\. .*git switch -c project\/prj-0001\/develop.*\n {2}3\. /u,
+      / 1\. .*commit.*\n {2}2\. .*git switch -c project\/prj-0001\/develop main（.*\n {2}3\. /u,
     );
     expect((await brief()).next.command).toContain("git commit");
 
@@ -254,6 +254,25 @@ describe("following the guidance from init --yes to register add", () => {
     expect(next.command).toBe("git switch -c project/prj-0001/develop main");
     git(...next.command.split(" ").slice(1));
 
+    expect((await brief()).stage.key).toBe("empty-register");
+  });
+
+  // PJR-TNS0: `main` に無い commit に設定があるとき、`main` から分けると設定の無いブランチになる。
+  it("branches from the current commit when init ran on a branch outside main", async () => {
+    git("symbolic-ref", "HEAD", "refs/heads/main");
+    commitAll("chore: initial commit");
+    git("switch", "--quiet", "-c", "setup");
+    await runInit({ yes: true, provider: "none" });
+    const steps = shown.join("").split(/^次の手順:$/mu)[1];
+    expect(steps).toMatch(/ 2\. .*: git switch -c project\/prj-0001\/develop（/u);
+
+    commitAll("chore: initialize SpecDojo project");
+    const { next } = await brief();
+    expect(next.command).toBe("git switch -c project/prj-0001/develop");
+    expect(next.message).toContain("from the current commit");
+    git(...next.command.split(" ").slice(1), "--quiet");
+
+    expect(existsSync(join(repo, CONFIG))).toBe(true);
     expect((await brief()).stage.key).toBe("empty-register");
   });
 });

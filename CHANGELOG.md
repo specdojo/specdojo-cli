@@ -8,14 +8,18 @@ SpecDojo の利用者に影響する変更を記録します。
 
 - `rtn-*.yaml` を使っている場合は、更新の後に `npx specdojo routine validate` を流し、スキーマに無いキーのエラーが出たら直してください。直すまで、その routine は実行されません（PJR-GCW9）。
 - claude を使っている場合は、`npx specdojo update --files-only` で `.specdojo/claude/settings.edit.json` を更新し、増えた保護の場所を agent の編集の禁止に加えてください。更新しなくても、runner が統合の前に止めます（PJR-94X6）。
+- 増えた保護の場所（`.github/instructions/`・`.devcontainer/`・`opencode.json`・`.npmrc` など。全体は下の「変更」の PJR-94X6 の項）を agent に直させている task は、人が行う形に変えてください。agent が直すと、run が `agent-config-write` で止まります（PJR-94X6）。
+- 自作の Job・skill・個票の指示などで、executor・reporter に SpecDojo の書き込みのコマンドを流させている場合は、指示から外してください。agent の環境では、一覧に無いコマンドを終了コード 1 で拒みます。`register add`・`register close`・`exec run`・`exec complete`・`deliverable scaffold`・`grade run`・`config scaffold` などが当たり、`--dry-run` を付けても拒みます。起票・実行・設定の書き出しなどは人かオーケストレーターが流し、run の commit と状態遷移は runner に任せます。通すコマンドの一覧は、オーケストレーターのコマンドリファレンスの「executor・reporter の環境で通すコマンド」にあります（PJR-0ETK）。
+- 同じリポジトリを使う環境は、SpecDojo の版をそろえてください。新しい版で `.devcontainer/` のファイルを「残す」と記録すると、0.21.0 以前の版では見直しの注意が出ます（PJR-B8M4）。新しい `recommended` を取り込んだ Dev Container は、0.21.0 の `update --files-only` が `full` と見誤り、Ollama などを足す差分を出します（PJR-26KJ）。
+- 前の版で `.devcontainer/` のファイルを「残す」と記録し、フォルダ名の違う clone や worktree でも使う場合は、`npx specdojo update --files-only` で記録し直してください。記録したときと同じ名前のフォルダでは、することはありません（PJR-B8M4）。
 - 依存先や rulebook などの記録が無い古い評価結果は、次の review の前に一度だけ採点し直します。その分、agent の実行が増えます（PJR-S7X7）。
 - 人が行うタスク（`execution: human`）を agent の名前や `specdojo-orchestrator` で `exec complete` している手順やスクリプトには、`--msg` で理由を付けてください。理由が無いと記録せずに止まります（PJR-NM1Q）。
 - review の後ろに人の確定のタスクが無い schedule では、verdict が `incomplete` の review が完了にならず blocked になります。指摘を直して review をやり直すか、確定の段を足してください（PJR-7TJR）。
 - run の間に `git branch -f`・`git fetch origin <branch>:<branch>`・既存の tag の付け替え・global の Git 設定の変更を行うと、走行中の run が統合の前に止まります。止まったときは、原因を確かめて `--resume` で再開してください（PJR-JTFM）。
 - Dev Container の `recommended` を使っている場合は、`npx specdojo update --files-only` で `.devcontainer/devcontainer.json` と `.devcontainer/post-create.sh` に差分が出ます。取り込むときは両方を更新し、コンテナを作り直してください。約 50 MB 増えます。要らない場合は、残す理由を記録できます（PJR-26KJ）。
 - `full` を選んで Slidev を使っている場合、導入済みの環境ですることはありません。新しく `full` で作る環境と、`devcontainer scaffold --preset full --force` で作り直した環境には Slidev が入らないため、型の活用ガイドの「Slidev を自分で入れる」で足してください。`full` で入った Slidev を外したい場合の手順も、同じガイドにあります（PJR-DRY5）。
-- cron・CI・裏での実行など端末の無い実行で、画面を出さない askpass（`GIT_ASKPASS` など）に Git の認証を任せていた環境では、credential helper を設定してください（PJR-ACZD）。
-- 実行記録の検査の hook を使っている場合は、`npx specdojo config scaffold --lefthook --force` で `tools/specdojo-evidence-scan.mjs` を更新してください（PJR-7FAS）。
+- cron・CI・裏での実行など端末の無い実行で、画面を出さない askpass（`GIT_ASKPASS` など）に Git の認証を任せていた環境では、credential helper を設定してください。たとえば、VS Code の端末が設定する askpass に頼り、その端末から裏で実行している環境が当たります。`orchestrator attach` の fetch も、端末の有無によらず askpass を使いません（PJR-ACZD）。
+- 実行記録の検査を hook か GitHub Actions で使っている場合は、`npx specdojo update --files-only` で差分を確かめ、`tools/specdojo-evidence-scan.mjs` を更新してください。`npx specdojo config scaffold --lefthook --force` でも更新できますが、`lefthook.yml` と `tools/` の配布ファイルの手直しを上書きします。`main` への push を拒む設定を使っている場合は、`--protect-main` も付け直さないと外れます（PJR-7FAS）。
 
 ### 変更
 
@@ -30,14 +34,14 @@ SpecDojo の利用者に影響する変更を記録します。
 - `init` の「次の手順」は commit を先に案内し、既定値の表示に使った値を出すようにしました（PJR-6JDC）。
 - 評価不能（review の前の採点が再試行の後も失敗した場合と、verdict が `grade-unavailable` の場合）で review のタスクを止めるとき、止めた範囲（`scope=`）と補完の担当（`owner=`）を理由に残すようにしました。担当は schedule のタスクの `owner` で、無いときは未定と書きます（PJR-VJP2）。
 - 「記録のイベントの版と移行ガイド」に、実行証跡（`evidence.json`）と段の状態（`pipeline-state.json`）の版を上げるときの決まりを足しました。動作は変わりません（PJR-CKCH）。
-- schedule の review で verdict が `incomplete` のとき、同じ成果物の後ろに人の確定（`execution: human` の finalize）のタスクが無ければ、完了を記録せず blocked にするようにしました。理由に、直す点と起票の案内を残します。確定用の result が差し戻しのタスクは、`exec complete` で完了を記録できません（`--force` でも同じです）（PJR-7TJR）。
+- schedule の review で verdict が `incomplete` のとき、同じ成果物の後ろに人の確定（`execution: human` の finalize）のタスクが無ければ、完了を記録せず blocked にするようにしました。理由に、直す点と起票の案内を残します。確定用の result が差し戻しのタスクは、`exec complete` で完了を記録できません（`--force` でも同じです）。確定判断を承認とも差し戻しとも読み取れないときは、警告を出して完了を記録します（PJR-7TJR）。
 - `exec complete` が、担当のロールを持たない主体の完了に警告を出すようにしました。記録は止めません。意図した記録では `--allow-owner-mismatch` を付けると、警告の代わりに event に残します（PJR-NM1Q）。
 - `grade run` が、評価役と、文書を最後に書いた agent（exec の実行記録の executor）を評価の前に照合するようにしました。名簿の同じ agent なら警告し、評価結果の `editor_match` に残します。`.specdojo/exec-defaults.yaml` の `run.grade_same_agent: stop` で、評価を始めずに終わらせることもできます（PJR-K609）。
 - 登録簿の項目から作る plan で、個票の入力を引用で区切り、指示ではなく前提として読むことを明記しました。入力に見出しや閉じないコードの囲みがあっても、plan の章は崩れません（PJR-1085）。
 - agent の起動前後の Git の状態の比較に、ほかの branch と tag の移動、agent の worktree から積まれた stash、hook のファイル、global の設定の変化を加えました。変化があると統合の前に止まります。global の設定の値は記録も表示もしません（PJR-JTFM）。
-- Dev Container の `recommended` の preset に fd・fzf・yq・shellcheck・shfmt を足しました。`minimal` の生成物は変わりません（PJR-26KJ）。
+- Dev Container の `recommended` の preset に ripgrep・fd・fzf・yq・shellcheck・shfmt を足しました。`minimal` の生成物は変わりません（PJR-26KJ）。
 - README・Quick Start・Git ブランチ運用標準の案内を、プロジェクトリポジトリを `main` で始め、project ごとの統合ブランチ `project/<project-id>/develop` をオーケストレーターとの対話で作る形に変えました。`develop` で始めたリポジトリは、そのまま使えます（PJR-CCCY）。
-- `orchestrator brief` の段階 1 の案内を、作って切り替える `git switch -c <統合ブランチ>`（ローカルに `main` があれば `main` から）に変えました。`init` の「次の手順」も、統合ブランチがまだ無いとき、commit の後にこの手順を示します（PJR-CCCY）。
+- `orchestrator brief` の段階 1 の案内を、作って切り替える `git switch -c <統合ブランチ>`（今の commit がローカルの `main` に含まれるときは `main` から）に変えました。`init` の「次の手順」も、統合ブランチがまだ無いとき、commit の後にこの手順を示します（PJR-CCCY）。
 - Dev Container の `full` の preset から Slidev を外しました。`full` は `recommended` に Ollama 接続と cron を足す構成になります。`update` は、導入済みの Slidev の拡張を外す差分を出しません（PJR-DRY5）。
 - `init` と `config scaffold` の `--slidev` を非推奨にしました。この版では今までどおり動き、代わりの手順の場所を表示します。その後の版で廃止します（PJR-DRY5）。
 - `grade run` の `--path` で指定した文書について、前回の評価と `--target` が違うときと、ガイド・思想・標準・リファレンスを `--target kata` で評価しようとしたときに、評価の前に警告するようにしました。評価は止めません（PJR-QW66）。
@@ -46,7 +50,7 @@ SpecDojo の利用者に影響する変更を記録します。
 
 ### 不具合修正
 
-- `update --files-only` で「残す」と記録した `.devcontainer/` のファイルが、フォルダ名の違う clone や worktree で「source changed」と扱われ、見直しの注意が出る問題を直しました。前の版の記録は、記録したときと同じ名前のフォルダでそのまま有効です。ほかの名前のフォルダでも有効にするには、`npx specdojo update --files-only` で記録し直してください。新しい記録を 0.21.0 以前の版で読むと注意が出るため、同じリポジトリを使う環境の版をそろえてください（PJR-B8M4）。
+- `update --files-only` で「残す」と記録した `.devcontainer/` のファイルが、フォルダ名の違う clone や worktree で「source changed」と扱われ、見直しの注意が出る問題を直しました（PJR-B8M4）。
 - Windows で、リポジトリや一時ディレクトリを短い名前（8.3 形式、`RUNNER~1` など）のパスで開いたときに、Git が返す長い名前のパスと別の場所とみなす誤りを直しました。task worktree の取り違えを防ぐ検査（`exec worktree remove`・やり直しの前の片付け・`exec handoff apply`）、参照ディレクトリの重なりの検査、採点の記録の置き場、テストの収集（CBT）の場所、端末ごとの状態の置き場、一時ディレクトリの根での `init` の拒否が対象です（PJR-3XEB）。
 - 登録簿などの同期を使う project で、ほかの実行と重なって飛ばした routine の回に完了の印が付き、流し直されない不具合を直しました。印を外し、次の `routine run --due` が流します（PJR-GCW9）。
 - 1 時間を超える `routine run` のロックが奪われ、routine が並行に流れて状態の記録が消える不具合を直しました。ロックは実行中のプロセスが更新し続け、落ちたプロセスのロックは 30 秒後に回収します（PJR-GCW9）。
@@ -59,10 +63,11 @@ SpecDojo の利用者に影響する変更を記録します。
 - 専用ブランチの同期が時間の上限や認証の失敗で止まったときの案内と、記帳の同期に失敗したときの復旧の案内を、`output_locale` の言語で出すようにしました。これまでは設定によらず英語でした（PJR-F74R）。
 - `exec plan` で計画だけを作り、まだ実行していない run に、`exec validate` が result と evidence の欠けを報告しないようにしました。前の版で作った計画だけの run は、`exec plan` をやり直すと対象になります（PJR-V67A）。
 - `orchestrator attach` で claude を使うとき、裏で shell や agent が動いている間も、待ち受けなら通知が入るようにしました。`--restart-on-update` の再起動は、裏の処理が終わるまで待ちます（PJR-A7JR）。
-- `init` で Slidev（`full` か `--slidev`）や Git hook（`--lefthook`）の依存を足したとき、`package-lock.json` にも足すようにしました。直後に Dev Container を作っても `npm ci` が失敗しません。lock を直せないときは元のまま残し、最後の「次の手順」でホストの `npm install` を案内します（PJR-KYX0）。
+- `init` で Slidev（`--slidev`）や Git hook（`--lefthook`）の依存を足したとき、`package-lock.json` にも足すようにしました。直後に Dev Container を作っても `npm ci` が失敗しません。lock を直せないときは元のまま残し、最後の「次の手順」でホストの `npm install` を案内します（PJR-KYX0）。
 - 実行記録の伏せ字と commit のときの検査が、`DB_PASSWORD`・`client_secret` のように接頭辞の付いた名前と、`token` への代入を見つけるようにしました。`${NAME}` などの参照と仮の値は対象にしません（PJR-7FAS）。
 - 端末の無い実行と `orchestrator attach` の fetch で、`GIT_ASKPASS`・`core.askPass`・`SSH_ASKPASS` が設定されていると認証の入力の画面が出て止まることがあったのを直しました。入力を求めず、認証が要ることを示して失敗します（PJR-ACZD）。
 - 完成例 `sld-sample` に、廃棄済みを含む商品の状態と置き場所の対応を足しました。非推奨の試験の完成例で、隣の完成例と合わない受入条件・期限・前提を直しました（PJR-X74G）。
+- `update --files-only` が、`lefthook.yml` が無く GitHub Actions の workflow だけを使う環境でも、`tools/specdojo-evidence-scan.mjs` の差分を示すようにしました（PJR-TNS0）。
 
 ## [0.21.0] - 2026-12-25
 
