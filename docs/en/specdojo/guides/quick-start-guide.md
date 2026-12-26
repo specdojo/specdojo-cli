@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 7388c8db08540ffb8e67de5bb389e2b696a45319a382b07ec424e91b0a4bcd27
+    source_hash: 47e41fe2b27335f1ddc3829acf03b6ca8238a578789038f6f9827e46ea0a3df5
     date: "2026-12-26"
 ---
 
@@ -81,13 +81,13 @@ mkdir -p landing-page-workspace
 cd landing-page-workspace
 # Create the project repository next to the existing product, landing-page
 mkdir landing-page-specdojo
-git -C landing-page-specdojo init -b develop
+git -C landing-page-specdojo init -b main
 cd landing-page-specdojo
 npm init -y
 npm install --save-dev specdojo
 npx specdojo init
-# Commit the initial setup before starting (the exec settings are added later, in the conversation)
-git add . && git commit -m "chore: initialize SpecDojo project"
+# Before starting, commit the foundation to main yourself (the project and the exec settings are added later, in the conversation)
+git add . && git commit -m "chore: initialize SpecDojo"
 ```
 
 The interactive `init` asks only three questions: language, provider, and nickname (values in `[]` are defaults). The default language comes from the language of your terminal (`LC_ALL`, `LC_MESSAGES`, `LANG`); it is `en` unless that is Japanese. The language you answer is used for the rest of the questions and output, for the kata, and for the text the CLI writes.
@@ -102,7 +102,9 @@ No project, register, or member list is created at this point. `projects` in the
 
 When you start the orchestrator, it sees that there is no project yet, asks for the project ID and name, and creates the settings, the register, and the list of people with `npx specdojo config init --project prj-0001 --name "Landing page improvements"`. The list of people uses your saved nickname. Delegation to agents and the development environment are set up later in the conversation, when you need them.
 
-With the steps above, the integration branch of the project (the branch that collects register entries and the results of the work) is `develop`. When `init` or `config init` creates a new project on `develop`, it writes `"integration_branch": "develop"` in the settings. On any other branch it writes nothing, and the default `project/<project-id>/develop` applies; if that branch does not exist, `orchestrator brief` shows how to create it. When you add another project to this repository, also write `"integration_branch": "develop"` in the entry you add to `projects`, so that the projects share the branch. Leave it out to give each project its own branch. For how to choose, see "Branches in a separate-repository setup" in the [[specdojo:git-branching-standard|Git Branching Standard]].
+The integration branch of the project (the branch that collects register entries and the results of the work) is the default `project/<project-id>/develop`. `main` holds only the foundation. After the orchestrator creates the project, it asks for your approval, creates this branch from `main`, switches to it, and commits the project settings there. The orchestrator does not commit to `main`. To create the branch by hand, use `git switch -c project/prj-0001/develop main`, which `orchestrator brief` shows.
+
+When you add another project to this repository, also branch `project/<project-id>/develop` from `main` and create the project on it. The new project then starts without the unfinished records of the earlier one. In a repository started with `git init -b develop`, `init` and `config init` write `"integration_branch": "develop"` in the settings, and `develop` serves as the integration branch as it is. For how to choose and how to add a second project, see "Branches in a separate-repository setup" in the [[specdojo:git-branching-standard|Git Branching Standard]].
 
 Before you delegate work to AI, the orchestrator makes a proposal such as this one.
 
@@ -112,7 +114,7 @@ Orchestrator: Let's run `npx specdojo init --exec --provider claude --project pr
 
 The general form is `npx specdojo init --exec --provider <name> --project <project-id>`. If the project does not exist yet, this also creates the project, the register, and the list of people with your saved nickname. For an existing project, it leaves the settings unchanged and creates only the missing files in the locations given in the settings. `config scaffold --provider` places the settings files of the provider, but does not create the list of agents. The `claude-executor` shown in the guidance at the end of `init` is an alias in that list; `exec run --dry-run` shows the agent it points to (`sonnet-executor`).
 
-To set up everything at once, you can still use `npx specdojo init --yes --project prj-0001 --name "Landing page improvements" --nickname owner --provider claude --exec`. With `--project` or `--yes`, it creates the project without asking questions, and saves the name given with `--nickname` in the list of people and in your local settings. You can also pass options such as `--catalog`, `--devcontainer`, `--lefthook`, `--kata-locale`, and `--slidev`.
+To set up everything at once, you can still use `npx specdojo init --yes --project prj-0001 --name "Landing page improvements" --nickname owner --provider claude --exec`. With `--project` or `--yes`, it creates the project without asking questions, and saves the name given with `--nickname` in the list of people and in your local settings. If the integration branch does not exist yet, the "Next steps" at the end tell you to create it and switch to it with `git switch -c project/prj-0001/develop` after the commit. To keep only the foundation on `main`, create the integration branch first and then run the command. You can also pass options such as `--catalog`, `--devcontainer`, `--lefthook`, and `--kata-locale`.
 
 If you create Git hooks, they format and check documents and check run records for credentials before each commit, and check where run records are placed before each push. The check that rejects pushes to main is added only when you pass `--protect-main`. The GitHub Actions workflow is not asked about; it is created only when you pass `--github-actions`. To add them later, use `npx specdojo config scaffold --lefthook` and `npx specdojo config scaffold --github-actions`. For details, see `config scaffold` in the [[specdojo:command-reference-setup|CLI Command Reference (Setup and Settings)]].
 
@@ -139,7 +141,13 @@ Orchestrator: What is the name of the project?
 
 You: Landing page improvements.
 
-Orchestrator: I'll create the list of people and the register with your saved nickname, owner. After that, we'll set up the product repository and its branches.
+Orchestrator: I'll create the list of people and the register with your saved nickname, owner.
+
+Orchestrator: Done. The current branch is `main`. I'll create the integration branch `project/prj-0001/develop` from `main`, switch to it, and commit the project settings there. I won't commit to `main`. Is that fine?
+
+You: Yes.
+
+Orchestrator: I've switched to the integration branch and committed. Next, we'll set up the product repository and its branches.
 ```
 
 To change the project name, edit `name` of the project in `.specdojo/specdojo.config.json`. There is no command for changing the name, and no way to change the ID.
@@ -148,6 +156,7 @@ To change the project name, edit `name` of the project in `.specdojo/specdojo.co
 
 - The basic register structure is created under `docs/ja/projects/prj-0001/controls/project-register/`. `init` always places projects under `docs/ja/`, whatever language you chose, because that is its fixed default location; the files themselves are written in your language.
 - Start scripts such as `orch:opus` are added to `package.json`.
+- The integration branch `project/prj-0001/develop` is created; from then on, register entries and the results of the work are collected there.
 - You can now talk to the orchestrator.
 
 To upgrade SpecDojo, first check the plan with `npx @specdojo/update --dry-run`, then run `npx @specdojo/update`. The tool reads the migration notices and goes through the steps in order: those run with the old version, the changes to the settings, the installation, those run with the new version, and the check of the distributed copies. It stops and guides you where a person has to do the work. Use this form for the first upgrade from 0.18.x or earlier. From 0.19.0 on, `npx specdojo update` passes its arguments to the latest version of the same tool.
@@ -316,7 +325,7 @@ Configuration diff in `.specdojo/specdojo.config.json`:
 }
 ```
 
-`install: true` runs `npm ci` for each tracked `package-lock.json`. Commit the updated `.specdojo/specdojo.config.json` to the project's `develop` before running exec.
+`install: true` runs `npm ci` for each tracked `package-lock.json`. Commit the updated `.specdojo/specdojo.config.json` to the project's integration branch (`project/prj-0001/develop`) before running exec.
 
 Matching commands for manual checks and workspace generation:
 

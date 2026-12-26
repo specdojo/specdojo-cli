@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: e7aee432db9217a3b5714d4f79ff804410c0607d7464a0bbc08e2fbf695819bf
-    date: "2026-12-25"
+    source_hash: 9a1aadb798b8776679213a7f3db5b0e91ce026d715c5e9a3f05a09753344313e
+    date: "2026-12-26"
 ---
 
 # Always-On Host Operation Guide
@@ -92,7 +92,7 @@ Git worktrees created inside the container record absolute paths. When you chang
 
 `recommended` / `full` add the following VS Code extensions and settings. Existing settings are not overwritten.
 
-- Extensions: Git Graph, markdownlint, YAML, Prettier, remark, Markdown All in One, Code Spell Checker, EditorConfig, Error Lens, Even Better TOML, and the extensions of the selected providers. `full` also adds Slidev. The same extensions are also added to the recommendations in `.vscode/extensions.json`.
+- Extensions: Git Graph, markdownlint, YAML, Prettier, remark, Markdown All in One, Code Spell Checker, EditorConfig, Error Lens, Even Better TOML, and the extensions of the selected providers. The same extensions are also added to the recommendations in `.vscode/extensions.json`.
 - Settings: Markdown and YAML are formatted with Prettier on save, and the main SpecDojo YAML files are associated with the schemas in `docs/specdojo/schemas/v1/`.
 
 `.devcontainer/emacs/init.el`, which is generated in setups that include Emacs (`--editor emacs`, or `recommended` and above), is copied only when none of `~/.emacs`, `~/.emacs.el`, `~/.emacs.d/init.el`, and `~/.config/emacs/init.el` exists. If there is `~/.emacs.d`, it is placed at `init.el` in it; otherwise it is placed at `~/.config/emacs/init.el`. The destination is output. You can change the default values in the generated template before the first creation, and after creation you edit the copy at the destination that was output.

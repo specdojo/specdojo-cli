@@ -262,7 +262,7 @@ project の `integration_branch` は、`repos[].integration_branch` とは別の
 
 `branches` とその中の種類は省略でき、省略した種類は既定の名前を使います。2 つの種類に同じブランチは指定できません。`branches` に書ける種類は `register`・`exec-events`・`routine` だけです。
 
-専用ブランチの取り込み（`register branch-merge` と、exec の開始時・統合時の自動の取り込み）と、専用ブランチへの記帳（`--commit`、schedule のイベント、`register branch-push`・`branch-refresh`、routine の lease と報告）は、`fetch_timeout_seconds` に達すると Git とその子プロセスを止め、秒数と設定のキーを示して失敗します。push の時間には pre-push の hook も含みます。止めた push の後の扱いは [[specdojo:register-operation-guide|登録簿運用ガイド]] の「同期の失敗から復旧する」を参照してください。端末の無い実行（cron・CI・バックグラウンドなど）では認証の入力を求めず、認証が要ることを示して失敗します。credential helper や ssh-agent など、入力の要らない認証を用意してください。端末で前面に動かすときは、Git と ssh の入力にそのまま答えられます。環境変数 `CI` があるときは、端末があっても入力を求めません。
+専用ブランチの取り込み（`register branch-merge` と、exec の開始時・統合時の自動の取り込み）と、専用ブランチへの記帳（`--commit`、schedule のイベント、`register branch-push`・`branch-refresh`、routine の lease と報告）は、`fetch_timeout_seconds` に達すると Git とその子プロセスを止め、秒数と設定のキーを示して失敗します。push の時間には pre-push の hook も含みます。止めた push の後の扱いは [[specdojo:register-operation-guide|登録簿運用ガイド]] の「同期の失敗から復旧する」を参照してください。端末の無い実行（cron・CI・バックグラウンドなど）では、認証の入力を端末にも入力の画面（`GIT_ASKPASS`・`core.askPass`・`SSH_ASKPASS` のプログラム）にも求めず、認証が要ることを示して失敗します。credential helper や ssh-agent など、入力の要らない認証を用意してください。端末で前面に動かすときは、Git と ssh の入力にそのまま答えられます。環境変数 `CI` があるときは、端末があっても入力を求めません。
 
 有効時は `integration_branch` よりこの同期先を優先します。`external_projects` 経由の起票も、相手の CLI と project の設定に従います。相手も v0.10.0 以上に更新してください。`--commit` のない register 操作は現在の worktree に書き、`--dry-run --commit` は同期しません。
 
@@ -361,7 +361,7 @@ Windows では、`exec_defaults` の `command_template` などの agent のコ�
 }
 ```
 
-除外を指定しない場合、有効な一覧は「共有 defaults の `pipeline.parent_validations` → project の `run.parent_validations`」の順です。同じ ID と実行先の組が両方にある場合は重複として agent 起動前にエラーになります。追加も除外も省略した project には共有 defaults だけが適用されるため、`repos` を持たない別 project はプロダクトリポジトリ向けの追加検証に影響されません。許可される ID と実行結果の記録は [[specdojo:exec-config-guide|exec設定ガイド]] を参照してください。
+除外を指定しない場合、有効な一覧は「共有 defaults の `pipeline.parent_validations` → project の `run.parent_validations`」の順です。同じ ID と実行先の組が両方にある場合は重複として agent 起動前にエラーになります。追加も除外も省略した project には共有 defaults だけが適用されるため、`repos` を持たない別 project はプロダクトリポジトリ向けの追加検証に影響されません。許可される ID は [[specdojo:exec-config-guide|exec設定ガイド]]、実行結果の記録は [[specdojo:exec-outcome-guide|exec結果の判定・再開ガイド]] を参照してください。
 
 共有検証を減らす場合は `run.parent_validations_exclude` を指定します。要素の形式は `parent_validations` と同じです。有効な一覧は「共有の `pipeline.parent_validations` から除外 → `run.parent_validations` を追記」の順になり、共有一覧の残りと追記分の順序を保ちます。除外を省略するか `[]` にした project は従来どおりです。共有 defaults のほかの設定や、別 project の検証は変わりません。
 

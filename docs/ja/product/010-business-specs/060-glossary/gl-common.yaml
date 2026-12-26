@@ -20,7 +20,7 @@ terms:
     notes: exec plan が rulebook・recipe・sample・template の 4 種を基準にして成果物を作ることを型の適用と呼ぶ。4 種に別の呼び名は作らない。
     category: tm-data-store
     relatedTerms: [tm-rulebook, tm-recipe, tm-sample, tm-template, tm-deliverable]
-    source: "[[specdojo:specdojo-overview-guide|SpecDojo概要ガイド]]"
+    source: "[[specdojo:specdojo-philosophy|SpecDojo の考え方]] の「三つの概念と役割」"
   - id: tm-rulebook
     term: rulebook
     englishName: rulebook

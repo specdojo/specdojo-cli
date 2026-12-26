@@ -9,7 +9,7 @@ specdojo:
 
 Kata Guide
 
-成果物を作成・更新・レビューするときの rulebook / recipe / sample / template の使い分けと、型（kata）を作る・直す条件を説明します。以下では型を kata とも呼びます。語の定義は [[specdojo:specdojo-overview-guide|全体概要ガイド]] の `型の役割` を参照してください。
+成果物を作成・更新・レビューするときの rulebook / recipe / sample / template の使い分けと、型（kata）を作る・直す条件を説明します。以下では型を kata とも呼びます。語の定義は [[specdojo:specdojo-philosophy|SpecDojo の考え方]] の `三つの概念と役割` を参照してください。
 
 **対象読者**
 
@@ -19,7 +19,7 @@ Kata Guide
 
 - rulebook・recipe・sample・template それぞれの役割と、成果物を書くときの使い分け
 - 型を作る・直す条件と、確定前に agent が段ごとにレビューする方法
-- Slidev の kata の検証手順と、kata の付属ファイルの配置・コピー
+- Slidev の入れ方と kata の検証手順、kata の付属ファイルの配置・コピー
 
 **次に読む文書**
 
@@ -69,7 +69,7 @@ rulebook / recipe / sample / template はすべてを機械的に作るのでは
 - 成果物と型を一組で初めて作る場合は `bootstrap` を使います。
 - 型だけを作る場合（既存の成果物から再利用できる型を起こす場合と、手本なしで作る場合）は、`rulebook-authoring` / `recipe-authoring` / `sample-authoring` / `template-authoring` を使います。
 
-authoring は登録簿の todo として `register add` で起票し、`--approach` に進め方、`--target` に新しい kata ID、`--source` に手本（任意、繰り返し可）を指定します。起票から実行までの手順は [[specdojo:exec-operation-guide|exec運用ガイド]] の `register の todo から approach で成果物・kata を作る・直す手順` を参照してください。手本の指定形式と件数の上限、手本側の kata 参照の更新は [[specdojo:command-reference-register|CLIコマンドリファレンス（register）]] の `register add` を参照してください。
+authoring は登録簿の todo として `register add` で起票し、`--approach` に進め方、`--target` に新しい kata ID、`--source` に手本（任意、繰り返し可）を指定します。起票から実行までの手順は [[specdojo:deliverable-authoring-guide|成果物・型の作成ガイド]] を参照してください。手本の指定形式と件数の上限、手本側の kata 参照の更新は [[specdojo:command-reference-register|CLIコマンドリファレンス（register）]] の `register add` を参照してください。
 
 利用者が作る kata の ID には、リポジトリ単位の `kata_authority` を使います。配置の規則と例は [[specdojo:id-and-file-naming-standard|ID・ファイル命名標準]] の `型の文書のID` を参照してください。`specdojo:` は SpecDojo 本体専用であり、利用者リポジトリでは新規作成できません。これにより、同じリポジトリの複数 project で型を共有しながら、将来追加される同名の同梱 kata と衝突しません。
 
@@ -92,37 +92,111 @@ authoring は登録簿の todo として `register add` で起票し、`--approa
 
 ## 3. Slidev の kata を検証する
 
-スライドの sample・template を作る場合、SpecDojo を入れたリポジトリにも Slidev の実行環境を
-用意すると、kata をビルドして確かめられます。新規導入は `specdojo init --slidev`、既存リポジトリへの
-追加は次のコマンドを使います。
+スライドの sample・template を作る場合だけ、SpecDojo を入れたリポジトリに Slidev を自分で入れます。
+kata をビルドして確かめられるようになります。`init` と `config scaffold` の `--slidev` は、
+「Slidev を自分で入れる」の手順 1 から 4 と同じ設定を作りますが、非推奨で、その後の版で廃止します。
 
-```bash
-specdojo config scaffold --slidev --dry-run
-specdojo config scaffold --slidev
-npm install
-```
+### 3.1. Slidev を自分で入れる
 
-追加される依存と設定、旧 scaffold の設定からの移行は、[[specdojo:command-reference-setup|CLIコマンドリファレンス（導入と設定）]] の
-`config scaffold --slidev` と `config scaffold --lefthook` の説明を参照してください。既存の設定は
-自動で書き換えないため、表示された追加例のうち足りないものを手で統合してから整形・commit してください。
+設定ファイルが無ければ、次の内容で作ります。既にあれば、足りない項目だけを足します。
+markdownlint の設定が既にあるときの移し方は、[[specdojo:command-reference-setup|CLIコマンドリファレンス（導入と設定）]] の
+「既存の markdownlint の設定の扱い」を参照してください。
 
-既定の対象は `docs/ja/specdojo/samples/**/*-slidev-sample.md` と
+1. `package.json` の `devDependencies` に依存を足し、`npm install` を実行します。
+   `dependencies` か `devDependencies` に既にある項目は、そのまま残します。
+
+   ```json
+   {
+     "devDependencies": {
+       "@slidev/cli": "^53.0.0",
+       "prettier-plugin-slidev": "^1.0.5",
+       "prettier": "^3.8.4"
+     }
+   }
+   ```
+
+2. `.prettierrc` に Slidev 用の整形を足します。Prettier は後の一致を優先するため、`overrides` の末尾に置きます。
+
+   ```json
+   {
+     "overrides": [
+       {
+         "files": [
+           "docs/ja/specdojo/samples/**/*-slidev-sample.md",
+           "docs/ja/specdojo/templates/**/*-slidev-template.md"
+         ],
+         "options": { "parser": "slidev", "plugins": ["prettier-plugin-slidev"] }
+       }
+     ]
+   }
+   ```
+
+3. markdownlint の設定を作ります。`init` が作った `.markdownlint.yaml` があれば、次の `.markdownlintrc` に
+   規則を移してから消します。残すと、CLI2 の `overrides` が効きません。
+
+   ```json
+   {
+     "MD013": false,
+     "MD024": false,
+     "MD033": false,
+     "MD036": false,
+     "MD041": false,
+     "MD060": false
+   }
+   ```
+
+   `.markdownlint-cli2.yaml` には Slidev 用の override を足します。CLI2 は最初の一致だけを使うため、
+   `overrides` の先頭に置きます。
+
+   ```yaml
+   config:
+     extends: .markdownlintrc
+   overrides:
+     - filter:
+         - docs/ja/specdojo/samples/**/*-slidev-sample.md
+         - docs/ja/specdojo/templates/**/*-slidev-template.md
+       combine: merge
+       config:
+         MD001: false
+         MD022: false
+         MD025: false
+         MD031: false
+         MD032: false
+   ```
+
+4. `.markdownlintignore` に次の行を足し、commit の hook と result の検査から外します。
+
+   ```text
+   docs/ja/specdojo/samples/**/*-slidev-sample.md
+   docs/ja/specdojo/templates/**/*-slidev-template.md
+   ```
+
+5. VS Code でプレビューする場合は、拡張 `antfu.slidev` を入れます。Dev Container では
+   `.devcontainer/devcontainer.json` の拡張の一覧に足し、コンテナを作り直します。`update` は、足した拡張を外す差分を出しません。
+   利用者に勧める場合は、`.vscode/extensions.json` の `recommendations` にも足します。
+
+   ```json
+   { "customizations": { "vscode": { "extensions": ["antfu.slidev"] } } }
+   ```
+
+上の設定の対象は、`docs/ja/specdojo/samples/**/*-slidev-sample.md` と
 `docs/ja/specdojo/templates/**/*-slidev-template.md` です。たとえば利用者の `kata_authority` が
 `edu-scratch` なら、sample は `docs/ja/specdojo/samples/edu-scratch/lesson-slidev-sample.md` に置きます。
 別名の `lsd-sample.md` や旧配置の kata は、実際のパスを Prettier overrides の `files`、
 `.markdownlint-cli2.yaml` の `overrides.filter`、`.markdownlintignore` の 3 か所に追加してください。
+
 通常の Markdown として整形するとページ区切り直後の
 設定が本文に変わる場合があるため、Slidev のファイルだけに `slidev` parser と
 `prettier-plugin-slidev` を当てます。設定方法は [公式 plugin の説明](https://github.com/slidevjs/prettier-plugin) に従っています。
+CLI2 で見出しと空行の一部の規則を外すのは、スライドごとの見出しレベル・H1 と、
+ページ区切りに隣接するブロックを許すためです。
 
-CLI2 の Slidev 用の override で見出しと空行の一部の規則を外すのは、スライドごとの見出しレベル・H1 と、
-ページ区切りに隣接するブロックを許すためです。CLI2 の overrides は最初の一致だけを使うため Slidev 用を
-先頭に置き、Prettier は後の一致を優先するため Slidev 用を末尾に置きます。
+Slidev を使わなくなったら、`npm uninstall @slidev/cli prettier-plugin-slidev` を実行し、手順 2 から 5 で足した
+Slidev 用の項目だけを消します。`prettier` と `.markdownlintrc` は、ほかの文書の整形と検査に使うため残します。
 
-### 3.1. sample のビルドと表示
+### 3.2. sample のビルドと表示
 
-テーマの選定とインストールは利用者の作業です。scaffold は `slidev-theme-neversink` などのテーマを
-選びません。sample の先頭の Slidev frontmatter の `theme` に合わせて開発依存を追加します。
+テーマは、利用者が選んで入れます。sample の先頭の Slidev frontmatter の `theme` に合わせて開発依存を追加します。
 たとえば `theme: default` を使う場合は次のようにします。
 
 ```bash
@@ -136,7 +210,7 @@ npm install --save-dev @slidev/theme-default
 SSH / Dev Container 越しに開く場合は、開発サーバーのコマンドに `--remote` を加え、ポート 3030 を転送します。
 `tmp/` は検証用の出力先なので、利用者の `.gitignore` に `/tmp/` を追加して管理対象から外してください。
 
-### 3.2. 活動固有の部品と template
+### 3.3. 活動固有の部品と template
 
 `ScratchBlocks.vue` などの活動固有のコンポーネント、`scratchblocks` などの追加依存、画像・
 スタイル・setup は利用者がプロダクトリポジトリから用意します。部品に依存する場合は、sample を
@@ -144,7 +218,7 @@ SSH / Dev Container 越しに開く場合は、開発サーバーのコマンド
 相対参照を再現したうえで `./node_modules/.bin/slidev build tmp/slidev-check/slides.md --out "$PWD/tmp/slidev-dist"`
 を実行します。template はプレースホルダを埋めた検証用コピーで同じ手順を使い、kata の原本を保持します。
 
-PNG / PDF の書き出しに使う Playwright・Chromium、その OS ライブラリと日本語フォントは scaffold に
+PNG / PDF の書き出しに使う Playwright・Chromium、その OS ライブラリと日本語フォントは上の手順に
 含みません。`slidev export` も行う場合は利用者が追加してください。ビルドとブラウザでの表示確認を先に行います。
 
 ## 4. kata の付属ファイル

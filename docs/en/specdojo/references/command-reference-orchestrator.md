@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 2b4ecd03040d634c5cc14950d4c429ba635f2782fe8049d6c07baab4d40ff506
+    source_hash: b98e3b5af605953458718f2da21e8c230ac080c5a426fb9957c4f6c3e49493bf
     date: "2026-12-26"
 ---
 
@@ -79,7 +79,7 @@ With `requests`, nothing is injected when there are only changes that are not re
 So that filings by other people are noticed, the dedicated branch that carries the register (`sync`, or `register_sync` for compatibility) is fetched from the remote at startup and every `--fetch-interval` (default `5m`; `0` means do not fetch). For a coordinator project, the dedicated branch of each managed project is fetched. For a project in which `sync` is disabled, nothing is fetched.
 
 - Only the remote-tracking refs are updated. The working tree, the local branches, and `FETCH_HEAD` are not changed. When this overlaps with recording or merging, the refs are advanced after waiting for that to end.
-- It does not prompt for authentication input on the terminal. The limit for one fetch is 60 seconds. For a remote that needs authentication, prepare a method that needs no input, such as a credential helper or ssh-agent.
+- It prompts for authentication input neither on the terminal nor in an input window (the program of `GIT_ASKPASS`, `core.askPass`, or `SSH_ASKPASS`). The limit for one fetch is 60 seconds. For a remote that needs authentication, prepare a method that needs no input, such as a credential helper or ssh-agent.
 - Even when a fetch fails, the TUI and the notifications are not stopped, and checking continues with what is available locally. The guidance is output to stderr only once during consecutive failures.
 
 Every `--interval`, the child process of the watch compares the version in `package.json` at the same path of the package from which attach itself was loaded, and the build time, with those at the previous detection (at startup for the first time). It does not look for another install in `node_modules` of the working tree or in `PATH`. It also detects that `dist` was rebuilt with the same version number, and restarts the watch with the new version. The relay and the conversation continue, and the read cursor and the record of what was already notified are kept. When a file cannot be read in the middle of an installation or a build, it is checked again at the next interval. An update of the same build is not notified twice, and when updates continue before the TUI waits for input, they are combined into one notification like the following, which covers from the first version to the latest.
@@ -246,12 +246,12 @@ specdojo orchestrator brief --project prj-0001 --format json
 
 There are the following four stages, and the first one that applies, from the top, is returned.
 
-| Number | `key`            | Condition                                                                                                                                                  | Next step                                                                                                                 |
-| ------ | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| 0      | `unconfigured`   | There is no settings file, `projects` is empty, the settings cannot be read, or the specified project is not in the settings                               | Such as `init` (asks for the ID and name of the project), `doctor` (when the settings cannot be read), and `project list` |
-| 1      | `no-branch`      | The integration branch of the target project (`integration_branch`, default `project/<id>/develop`) exists neither locally nor as a remote-tracking branch | `git branch <integration branch>`. If there is no commit yet, the first commit comes before it                            |
-| 2      | `empty-register` | The register has no items (including when there is no `project_register_path` or no register directory)                                                    | `register scaffold`, or `register add` for the first item if the register has already been created                        |
-| 3      | `operating`      | None of the above applies                                                                                                                                  | The command of the first caution. If there are no cautions, `register changes`                                            |
+| Number | `key`            | Condition                                                                                                                                                  | Next step                                                                                                                                                                  |
+| ------ | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0      | `unconfigured`   | There is no settings file, `projects` is empty, the settings cannot be read, or the specified project is not in the settings                               | Such as `init` (asks for the ID and name of the project), `doctor` (when the settings cannot be read), and `project list`                                                  |
+| 1      | `no-branch`      | The integration branch of the target project (`integration_branch`, default `project/<id>/develop`) exists neither locally nor as a remote-tracking branch | `git switch -c <integration branch>` (branched from `main` when a local `main` exists). If there is no commit yet, the first commit, which the user makes, comes before it |
+| 2      | `empty-register` | The register has no items (including when there is no `project_register_path` or no register directory)                                                    | `register scaffold`, or `register add` for the first item if the register has already been created                                                                         |
+| 3      | `operating`      | None of the above applies                                                                                                                                  | The command of the first caution. If there are no cautions, `register changes`                                                                                             |
 
 Separately from the stage, the cautions are listed in the following order, each with one recommended command.
 

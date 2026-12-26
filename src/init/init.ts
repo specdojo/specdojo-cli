@@ -36,6 +36,7 @@ import {
   SLIDEV_KATA_PATTERNS,
 } from "../shared/slidev-scaffold.js";
 import { generateDerivedViewFiles, type RegisterPaths } from "../register/register.js";
+import { resolveProjectIntegrationBranch } from "../register/cross-project.js";
 import {
   configRosterNicknames,
   defaultWorktreeBase,
@@ -407,7 +408,7 @@ export async function collectInitAnswers(
         catalog: parseCatalog(options.catalog),
         devcontainer,
         lefthook: !!options.lefthook,
-        slidev: options.slidev ?? (devcontainer && devcontainerPreset === "full"),
+        slidev: !!options.slidev,
         ...(devcontainerPreset ? { devcontainerPreset } : {}),
         tmux: options.tmux ?? (devcontainer && presetIncludesTmux(devcontainerPreset)),
       },
@@ -426,7 +427,7 @@ export async function collectInitAnswers(
       ["catalog=none", !options.catalog],
       ["devcontainer=no", !options.devcontainer],
       ["lefthook=no", !options.lefthook],
-      [`slidev=${answers.slidev ? "yes" : "no"}`, options.slidev === undefined],
+      ["slidev=no", options.slidev === undefined],
       ["devcontainer-preset=recommended", devcontainer && options.devcontainerPreset === undefined],
       [`tmux=${answers.tmux ? "yes" : "no"}`, options.tmux === undefined],
     ] as const) {
@@ -520,8 +521,7 @@ export async function collectInitAnswers(
       (answer) => parseBoolean(answer, tmuxDefault, t),
     );
     const lefthook = await askYesNo("prompt.lefthook", lefthookDefault);
-    const slidevDefault = options.slidev ?? (devcontainer && devcontainerPreset === "full");
-    const slidev = await askYesNo("prompt.slidev", slidevDefault);
+    const slidev = await askYesNo("prompt.slidev", !!options.slidev);
     return validateAnswers(
       {
         projectId,
@@ -1144,12 +1144,36 @@ function orchestratorCommand(provider: InitProvider): string {
     : `npx ${ORCHESTRATOR_NPM_SCRIPTS[provider]![script]}`;
 }
 
+/**
+ * まだ無い統合ブランチの名前。`main` で始めたリポジトリでは、commit の後にこのブランチを作ってから
+ * 起票する（PJR-CCCY）。今のブランチが統合ブランチのとき（`develop` で始めた場合）と、Git の
+ * リポジトリでない場所では undefined を返し、手順を足さない。
+ */
+function missingIntegrationBranch(
+  repoRoot: string,
+  projectId: string,
+  project: SpecDojoProjectConfig | undefined,
+): string | undefined {
+  if (!project) return undefined;
+  const branch = resolveProjectIntegrationBranch(projectId, project);
+  const head = gitProbe(repoRoot, ["symbolic-ref", "--quiet", "--short", "HEAD"]);
+  if (head.status !== 0 || head.stdout === branch) return undefined;
+  const refs = gitProbe(repoRoot, [
+    "for-each-ref",
+    "--format=%(refname)",
+    `refs/heads/${branch}`,
+    `refs/remotes/*/${branch}`,
+  ]);
+  return refs.status === 0 && refs.stdout === "" ? branch : undefined;
+}
+
 function printNextSteps(
   answers: InitAnswers,
   execAgents: ExecAgentNames | undefined,
   hasCatalogPath: boolean,
   lockfile: LockfileSyncOutcome,
   locale: OutputLocale,
+  integrationBranch: string | undefined,
 ): void {
   const t = initTranslator(locale);
   const firstProvider = answers.providers[0];
@@ -1161,6 +1185,7 @@ function printNextSteps(
   const steps = [
     ...(lockfile === "manual" ? [t("next.lockfile")] : []),
     t("next.commit"),
+    ...(integrationBranch ? [t("next.branch", { branch: integrationBranch })] : []),
     command ? t("next.orchestrator", { command }) : t("next.firstItem"),
     ...(execAgents ? [t("next.exec", execAgents)] : []),
   ];
@@ -1344,5 +1369,10 @@ export async function runInit(
   });
 
   const hasCatalogPath = !!config.projects[answers.projectId]?.catalog_path;
-  printNextSteps(answers, execAgents, hasCatalogPath, lockfile, locale);
+  const integrationBranch = missingIntegrationBranch(
+    repoRoot,
+    answers.projectId,
+    config.projects[answers.projectId],
+  );
+  printNextSteps(answers, execAgents, hasCatalogPath, lockfile, locale, integrationBranch);
 }

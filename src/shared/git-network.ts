@@ -20,19 +20,25 @@ const KILL_GRACE_MS = 2_000;
 const TIMED_OUT_STATUS = 124;
 
 /**
- * 認証の入力を端末に求めない環境。SSH のコマンドが `ssh` でないとき（`GIT_SSH`・plink など）は、
- * 渡せるオプションが違うため変えない。
+ * 認証の入力を、端末にも入力の画面（askpass）にも求めない環境。credential helper は変えない。
+ * SSH のコマンドが `ssh` でないとき（`GIT_SSH`・plink など）は、渡せるオプションが違うため変えない。
  */
 export function nonInteractiveGitEnvironment(
   repoRoot: string,
   base = gitEnvironment(),
 ): NodeJS.ProcessEnv {
-  const env: NodeJS.ProcessEnv = {
-    ...base,
+  const env: NodeJS.ProcessEnv = { ...base };
+  // Windows の環境変数は、大文字と小文字を区別しない。
+  const askpass = new RegExp("^(?:GIT|SSH)_ASKPASS$", process.platform === "win32" ? "iu" : "u");
+  for (const name of Object.keys(env)) if (askpass.test(name)) delete env[name];
+  Object.assign(env, {
     GIT_TERMINAL_PROMPT: "0",
+    // Git は `GIT_ASKPASS`、`core.askPass`、`SSH_ASKPASS` の順に、最初に設定のあるものを使う。
+    // 空の `GIT_ASKPASS` は「設定があり、起動するものが無い」となり、後ろの 2 つも読まれない（PJR-ACZD）。
+    GIT_ASKPASS: "",
     GCM_INTERACTIVE: "never",
     SSH_ASKPASS_REQUIRE: "never",
-  };
+  });
   let ssh = env.GIT_SSH_COMMAND?.trim();
   if (!ssh) {
     const configured = gitResult(repoRoot, ["config", "--get", "core.sshCommand"]);
@@ -84,6 +90,9 @@ export function canPromptOnTerminal(env: NodeJS.ProcessEnv = process.env): boole
  * 残すため、別のプロセスから子孫ごと止める。`group` では git を新しいセッションで動かし、グループごと
  * 止める。`terminal` では端末から入力できるよう同じグループのまま動かし、止めるときに子孫を数える。
  * 呼び出し元が先に終わったときと、止めるシグナルを受けたときも、同じように後を片づける。
+ * 呼び出し元が先に終わったかは `parentIsGone` で確かめる。Windows では親が終わっても ppid が
+ * 変わらないため、親のプロセスがあるかも見る（PJR-ACZD）。権限が無くて確かめられないときは、
+ * あるものとして扱う。
  */
 const SUPERVISOR_SCRIPT = String.raw`
 const { spawn, spawnSync } = require("node:child_process");
@@ -156,8 +165,17 @@ git.on("exit", (status, signal) => {
   if (!stopping) process.exit(status === null ? 128 + (constants.signals[signal] || 0) : status);
 });
 setTimeout(() => stop(Number(timedOutText)), Number(limitText));
+function parentIsGone() {
+  if (process.ppid !== parent) return true;
+  try {
+    process.kill(parent, 0);
+    return false;
+  } catch (error) {
+    return error.code === "ESRCH";
+  }
+}
 setInterval(() => {
-  if (process.ppid !== parent) stop(129);
+  if (parentIsGone()) stop(129);
 }, 1000);
 for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) {
   process.on(signal, () => stop(128 + constants.signals[signal]));

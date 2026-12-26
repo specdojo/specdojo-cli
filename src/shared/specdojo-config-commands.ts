@@ -252,7 +252,11 @@ export function registerConfigCommands(
       "Generate a GitHub Actions workflow for the credential scan and run record layout check",
       false,
     )
-    .option("--slidev", "Set up Slidev and formatting for kata", false)
+    .option(
+      "--slidev",
+      "Deprecated; set up Slidev and formatting for kata (see the Kata Guide)",
+      false,
+    )
     .option(
       "--project <id>",
       "Target project ID for --workspace and --viewpoints (defaults to current_project)",

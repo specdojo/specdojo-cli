@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 9ffef4775a367726587fbaecaec23ae9a96116a59d52c39448dc1f117d95bd83
+    source_hash: 8983c00780b69cedcbb321140adbfc11155d01cc9acac63528b41f2ea22ad027
     date: "2026-12-26"
 ---
 
@@ -19,7 +19,7 @@ This guide explains the generation, naming, re-execution, and archiving of the p
 
 **What you will learn from this document**
 
-- The roles, location, naming, generation rules, status, templates, archiving, and handling at re-execution of plans and results
+- The roles, location, naming, resolution of a specified deliverable (“Resolving a deliverable specification”), generation rules, status, templates, archiving, and handling at re-execution of plans and results
 - Checking the location of execution records (“Checking the location”), and migrating records when raising the version (“Migrating existing records”)
 
 **What to read next**
@@ -133,7 +133,13 @@ The following records do not follow the rule of time and random number, because 
 - `<document name>` is the file name of the document without its extension. For the state of the grade pipeline, characters other than alphanumerics, `.`, `_`, and `-` are changed to `-`; for the details of the grade done criteria, it is changed to lowercase, and characters other than alphanumerics and `-` are changed to `-`. The path is relative to the root of the repository. When a document is moved, the name also changes, so the next evaluation deletes the record for the previous place (see “When the location of a document has changed” in the [[specdojo:command-reference-grade]]).
 - The seeds of Job checkpoints are read in the order of their names. They keep their old names and are not moved.
 
-### 1.5. Markers for paths in records
+### 1.5. exec events
+
+exec events are also, like runs, lined up by time and random number under the directory of the item (PJR-G2CC). The location is `exec/events/<task ID>/<UTC>-<8-digit random number>[-<sequence number>].json`, and `by` and `type` are held only in the content of the file. All the events of one task can be found in `exec/events/<task ID>/`.
+
+The earlier `exec/events/<UTC>_<by>_<task ID>_<type>_<random number>.json` can also be read as is, and can be moved to the new location through the single entry point in “Migrating existing records”. The [[specdojo:record-event-versioning-guide|Record Event Versioning and Migration Guide]] is the authoritative source for the naming rules, how to look up the events of each task, and the steps for moving them.
+
+### 1.6. Markers for paths in records
 
 In the records that the runner writes under `execution/` (such as `evidence*.json`, each log, `pipeline-state.json`, `job-run.json`, `exec/events/`, `exec/trials/`, and the events and diagnoses in `watch/`), it does not write absolute paths of the PC. Before writing, it replaces the following roots with markers.
 
@@ -211,13 +217,23 @@ The file names of the plan and result are `plan.md` and `result.md`, respectivel
 
 The originals of the state and evidence are also kept, and the logs are moved to the destination of the files moved aside. `log_refs` in the evidence moved aside also point there. Logs referenced by carried-over evidence are also kept under their original names. In a resumption from the reporter, the attempt of the executor is not moved aside, and the evidence and logs are used as they are.
 
-### 2.3. exec events
+## 3. Resolving a deliverable specification
 
-exec events are also, like runs, lined up by time and random number under the directory of the item (PJR-G2CC). The location is `exec/events/<task ID>/<UTC>-<8-digit random number>[-<sequence number>].json`, and `by` and `type` are held only in the content of the file. All the events of one task can be found in `exec/events/<task ID>/`.
+`--deliverable <local_id>` searches the whole deliverable catalog for the `local_id`.
 
-The earlier `exec/events/<UTC>_<by>_<task ID>_<type>_<random number>.json` can also be read as is, and can be moved to the new location through the single entry point in “Migrating existing records”. The [[specdojo:record-event-versioning-guide|Record Event Versioning and Migration Guide]] is the authoritative source for the naming rules, how to look up the events of each task, and the steps for moving them.
+| Number of matches | Behavior                                                         |
+| ----------------- | ---------------------------------------------------------------- |
+| 0                 | Error                                                            |
+| 1                 | Targets that deliverable                                         |
+| 2 or more         | Makes it an error, and prompts you to make the `local_id` unique |
 
-### 2.4. Migrating existing records
+It does not perform prefix matching or an implicit choice of domain. Make `local_id` unique in the whole project.
+
+## 4. Migrating existing records
+
+This section shows the steps for migrating records when raising the version has changed their locations or names, and how each stage is handled.
+
+### 4.1. Entry point and steps for migration
 
 When raising the version has changed the locations or names of records, run `dist/migrations/migrate-records.js` of the specdojo installed with npm in the target repository (PJR-0E58). It is not a subcommand of the CLI. The project is chosen in the order of `--project`, `SPECDOJO_PROJECT`, `current_project` in the settings, and the first project in the settings, and `.env` is not read.
 
@@ -246,7 +262,7 @@ The entry point runs the following stages in a fixed order. Each stage gives the
 
 The tools for each stage (`migrate-run-records.js`, `exec shorten-run-dirs`, `exec move-events`, `migrate-record-layout.js`, and `migrate-trial-records.js`) are also kept, and can be used to reexamine only one stage. The `item-named-runs` stage is run only by the entry point. For the migration when raising the version, use the entry point in order to keep the order of the stages.
 
-#### 2.4.1. Directory names of runs and Job runs
+### 4.2. Directory names of runs and Job runs
 
 The `run-dirs` stage (`exec shorten-run-dirs`) moves run directories that repeat the item ID to short names. The CLI can read them without moving them, but if the paths remain long, cloning may not be possible on Windows. `exec shorten-run-dirs --dry-run`, which runs only the stage, shows the number of runs to move, the runs to skip, the number of records to rewrite, and from how many to how many characters the longest path under runs shrinks.
 
@@ -269,16 +285,16 @@ skipped: <path of the run> (<reason>)
 - For an old run of a Job (`JBR-...`, `JBR-...-review`, and `attempt-<n>` under `runs/job/JBR-<slug>-<hash>/`), it derives the new run ID from `job_id` and `scheduled_at` in `jobs/runs/JBR-....json`, moves the run to `runs/job/<Job definition ID>/<UTC>-<identifier>[-review]/`, and renames the JSON of the state to the name of the new run ID as well. The ID items of the records, such as `id`, `task_id`, and `run_id`, are also rewritten to the new run ID, while the executed commands and the bodies of logs are not changed. A run whose state JSON cannot be read is left in place, with the reason output in `skipped:`. Also after the move, references to the old location that remain in events and elsewhere are read as the new location.
 - From the second time on, there is nothing to move, and nothing is rewritten.
 
-#### 2.4.2. Runs named with the item ID as is
+### 4.3. Runs named with the item ID as is
 
-An old run of the schedule whose run ID is the same as the task ID (without a time) moves to `runs/schedule/<task ID>/<task ID>/` in the `run-records` stage, and repeats the item ID. The `item-named-runs` stage moves this directory to `<UTC>-<identifier>` in line with the rule for run IDs (`<item ID>-<UTC>-<identifier>`) (PJR-0E58). See the table of stages in “Migrating existing records” for the reason that this stage has nothing to move in the current entry point. Runs that this stage has already moved can be read with names that follow the rules below.
+An old run of the schedule whose run ID is the same as the task ID (without a time) moves to `runs/schedule/<task ID>/<task ID>/` in the `run-records` stage, and repeats the item ID. The `item-named-runs` stage moves this directory to `<UTC>-<identifier>` in line with the rule for run IDs (`<item ID>-<UTC>-<identifier>`) (PJR-0E58). See the table of stages in “Entry point and steps for migration” for the reason that this stage has nothing to move in the current entry point. Runs that this stage has already moved can be read with names that follow the rules below.
 
 - For the time, `started_at` in `result.md` (or `completed_at` if it is absent) is converted to UTC in seconds. The identifier is the first 8 digits of the SHA-256 of the old name. Because neither a random number nor the clock is used, the name is the same in `--dry-run` and the actual run, no matter how many times it is run.
 - The targets are the origins `register` and `schedule`. The `run-dirs` stage handles Job runs.
 - The rewriting of references, the staging, the runs to skip (an exec worktree in progress, or a destination that already exists), and the handling of the range of the dedicated branches are the same as in the `run-dirs` stage. A run that has no `result.md` or whose time cannot be read is left in place, with the reason output in `skipped`.
 - Paths with the old name (such as references that remain in events) are read as the destination. Reads that use the task ID as the run ID (such as `taskRecordPaths`) also return the destination.
 
-#### 2.4.3. Projects with dedicated branches enabled
+### 4.4. Projects with dedicated branches enabled
 
 In a project with the dedicated branches of the register (`sync`) enabled, changing files in the range of the dedicated branches (the exec events in `execution/exec/events/`) on the integration branch makes `register-branch-guard` stop the commit. For this reason, the entry point divides the stages by the current branch (PJR-0E58).
 
@@ -296,7 +312,7 @@ The steps are as follows.
 
 Instead of step 3, running `specdojo exec move-events --project <project-id>` on the integration branch also moves and stages in the worktree of the dedicated branch. When there is no worktree or a rebase is stopped, it stops with exit code 1 without moving anything. See “Moving from the old location” in the [[specdojo:record-event-versioning-guide|Record Event Versioning and Migration Guide]] for details.
 
-#### 2.4.4. Migrating from `exec/plans`, `results`, and `evidence`
+### 4.5. Migrating from `exec/plans`, `results`, and `evidence`
 
 Records in the old location that precedes the location that repeats the item ID (`exec/plans/`, `exec/results/`, and `exec/evidence/`) are not used in the normal search of the CLI. The migration command `exec migrate-records` was removed in 0.10.0. The constraints when they are not moved are as follows.
 
@@ -323,7 +339,7 @@ When `missing` appears, handle it in one of the following ways.
 
 A record of `execution: human` with only a result does not need a plan, so it is not made `missing` and is moved as is. Together with past evidence whose plan/result of the same item are in another run, it is an exception to the location check (see “Checking the location”). If it stopped after the prior check because of a disk failure or the like, check the displayed list and the Git diff before recovering.
 
-#### 2.4.5. Checking installation from an npm tarball (orchestrator)
+### 4.6. Checking installation from an npm tarball (orchestrator)
 
 When you have changed a migration tool, pack it in the repository of the changed source, and install it in an empty temporary repository. These steps confirm that the build generates `dist/migrations/` and that it is included in `files` of npm.
 
@@ -351,7 +367,7 @@ node node_modules/specdojo/dist/migrations/migrate-records.js --dry-run
 
 The first `--dry-run` displays the move of 2 files in the `run-records` stage, and keeps the original files and the index. After the actual run, confirm that the plan/result are in `execution/runs/register/PJR-AB12/20260901T120000Z-a1/`, that the location check passes, and that `moves` is empty in every stage of the last `--dry-run`. Clean up the temporary repository after the check.
 
-#### 2.4.6. Migrating record locations and names
+### 4.7. Migrating record locations and names
 
 The records in the old locations in “List of record locations and names” are moved to the new locations in the `record-layout` stage (`dist/migrations/migrate-record-layout.js`).
 
@@ -363,27 +379,15 @@ The records in the old locations in “List of record locations and names” are
 - If `watch-events.jsonl` has a line that cannot be read, it is left without being split, and the line number is output in `skipped`.
 - Old paths and document ids that remain in the bodies of logs, evidence, and tickets are not rewritten.
 
-#### 2.4.7. Catalog and grade results when separating repositories
+### 4.8. Catalog and grade results when separating repositories
 
 On the day you separate the repositories, apart from the migration for raising the version, fix the paths of product documents in the catalog and the locations of grade results at once with `catalog rewrite-repo-paths` (PJR-8FC9). See “catalog / deliverable” in the [[specdojo:command-reference-deliverables|CLI Command Reference (Deliverables and Planning)]] for the declaration of `repos`, how to write `--map`, how to read `--dry-run`, and the records that are out of scope. After running it, confirm that `specdojo catalog validate --project <project-id>` passes, and then commit.
 
-### 2.5. Resolving a deliverable specification
-
-`--deliverable <local_id>` searches the whole deliverable catalog for the `local_id`.
-
-| Number of matches | Behavior                                                         |
-| ----------------- | ---------------------------------------------------------------- |
-| 0                 | Error                                                            |
-| 1                 | Targets that deliverable                                         |
-| 2 or more         | Makes it an error, and prompts you to make the `local_id` unique |
-
-It does not perform prefix matching or an implicit choice of domain. Make `local_id` unique in the whole project.
-
-## 3. Generation and templates
+## 5. Generation and templates
 
 This section shows which operation generates a plan / result, and how the template is chosen according to `mode` / `approach`.
 
-### 3.1. Generation rules
+### 5.1. Generation rules
 
 | Operation                                                                              | plan                                                               | result                                                                                     | State event                                                      |
 | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------- |
@@ -403,7 +407,7 @@ Resume an item of the register not with `exec resume` but with `exec run --regis
 
 `exec refresh` concentrates on updating `generated/`, such as the state, Ready, and CPM, and does not generate or delete plans. The plan of an agent task is generated on demand by `exec plan` / `exec run`. A task with `execution: human` has no plan (`exec plan` gives an error), and uses the result that `exec claim` generates.
 
-### 3.2. plan templates
+### 5.2. plan templates
 
 A plan is generated from the template according to `mode` / `approach`.
 The schema, this guide, and each template are the authoritative sources for the structure and generation rules of the plan, so `rulebook` in the generated frontmatter is `none`.
@@ -462,7 +466,7 @@ For `approach: retrofit`, `evidence_refs` declared in the DCT entry of the targe
 
 See the [[specdojo:ryu-guide|Ryu Guide]] for the handling of kata.
 
-#### 3.2.1. Records of condense
+#### 5.2.1. Records of condense
 
 `condense` is an edit that targets one existing document, and in the standard flow it is placed after polishing and before review. The plan uses `xep-condense-template.md`, and the result uses `xer-condense-template.md`. The assessment criterion is `vp-arc-conciseness` in the [[specdojo:pm-review-viewpoints]], and the background, constraints, exceptions, and done criteria needed for decisions are kept, along with the meaning.
 
@@ -476,11 +480,11 @@ See the [[specdojo:ryu-guide|Ryu Guide]] for the handling of kata.
 | `reason`   | The basis for saying the meaning was kept, or the reason it was retained                                                                                                                    |
 | `cause`    | `FindingCause`: `{"type":"document"}`, or `{"type":"kata","kind":"recipe","location":"place that is the basis"}`. `kind` is rulebook / recipe / sample / template                           |
 
-Treat a kata as the cause only when you can show the place in the declared kata. The schema refers from `condense-records.schema.yaml` to the common `finding-cause.schema.yaml`. The pipeline executor outputs `condense_records` in the final evidence, and the runner copies the same validated list into the frontmatter and the table. It is not omitted or changed by the summary of the reporter. When the executor does not output `condense_records` or its form is not correct, the reporter is not started, and the run is stopped as a failure of the executor stage (see the explanation of the executor report in the [[specdojo:exec-config-guide]]). Normal identification items are compared with the scaffold, and `condense_records` is validated as a variable item for recording. The records are kept also after status updates such as completion and block.
+Treat a kata as the cause only when you can show the place in the declared kata. The schema refers from `condense-records.schema.yaml` to the common `finding-cause.schema.yaml`. The pipeline executor outputs `condense_records` in the final evidence, and the runner copies the same validated list into the frontmatter and the table. It is not omitted or changed by the summary of the reporter. When the executor does not output `condense_records` or its form is not correct, the reporter is not started, and the run is stopped as a failure of the executor stage (see “Conditions for stopping as incomplete” in the [[specdojo:exec-outcome-guide|exec Outcome Guide]]). Normal identification items are compared with the scaffold, and `condense_records` is validated as a variable item for recording. The records are kept also after status updates such as completion and block.
 
 The kata maintenance plan expands records caused by kata from each deliverable’s latest completed `condense` result. It includes only records whose cause kind matches the kind of the target kata reachable from the deliverable’s declared rulebook, and distinguishes their origin from records derived from grade.
 
-### 3.3. result templates
+### 5.3. result templates
 
 The result templates are also placed under `docs/ja/specdojo/exec-templates/`, the same as the plan templates.
 
@@ -516,17 +520,17 @@ Even when the exit code of the agent is 0, if required placeholders remain in th
 
 In `exec resume`, which reuses the worktree, the worktree result immediately before the resumption is the strict basis for comparison for that attempt. `status: blocked`, `completed_at`, and `block_reason`, which the runner attached after a rate limit, are allowed as differences from the original scaffold, but the comparison of invariant items with the original scaffold also continues. For this reason, a normal life cycle transition is not misjudged as an alteration of the frontmatter, while destruction of identification information or fixed values carried over from the previous attempt is blocked also after the resumption.
 
-## 4. Archiving and re-execution
+## 6. Archiving and re-execution
 
 This section shows the handling of completed plans, and the records when a completed task is redone.
 
-### 4.1. Archiving
+### 6.1. Archiving
 
 Execution records remain as they are in the normal run directory, so no operation for saving is needed. `exec archive` (without `--delete`) and `exec run --archive-on-success` are deprecated. They are still accepted, but warn that they have no effect and that the records remain in the run directory without specifying them. The storage location does not change when `exec complete` or `exec run --track-state` succeeds, either.
 
 You can delete unneeded plans with `exec archive --delete` as before, and the deprecation warning is not given. The result remains as an execution record. The retention period of the records does not change.
 
-### 4.2. Re-execution
+### 6.2. Re-execution
 
 When a completed task is redone, `exec run` creates the plan / result of a new run. `exec plan --task` does not create a new run, and overwrites `plan.md` in `fixed`. To keep a plan to which you added instructions, commit it before running it again.
 

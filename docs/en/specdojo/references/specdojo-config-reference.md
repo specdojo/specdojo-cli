@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 11883dd62e8e0904cf687377fbca5ca1159bd64bd11cf8b38a75453bcd9bc5c1
+    source_hash: b6ca33e31f0815fa7d3c5b9fc5ae449741f0e56a1a74b02702f440af53f3b160
     date: "2026-12-26"
 ---
 
@@ -264,7 +264,7 @@ The epics in `project_register_path` are the authoritative source for the overal
 
 `branches` and the kinds in it can be omitted, and an omitted kind uses the default name. The same branch cannot be specified for two kinds. The only kinds that can be written in `branches` are `register`, `exec-events`, and `routine`.
 
-When merging the dedicated branches (`register branch-merge`, and the automatic merge at the start of exec and during integration) or recording to them (`--commit`, the events of the schedule, `register branch-push` and `branch-refresh`, and the leases and reports of routines) reaches `fetch_timeout_seconds`, Git and its child processes are stopped, and the operation fails with the number of seconds and the setting key. The time of a push includes the pre-push hook. For what to do after a push was stopped, see “Recovering from synchronization failures” in the [[specdojo:register-operation-guide|Register Operation Guide]]. A run without a terminal (cron, CI, in the background, and so on) does not ask for authentication input, and fails with a message that authentication is needed. Prepare authentication that needs no input, such as a credential helper or ssh-agent. When you run it in the foreground of a terminal, you can answer the prompts of Git and ssh as usual. When the environment variable `CI` is set, no input is requested even if there is a terminal.
+When merging the dedicated branches (`register branch-merge`, and the automatic merge at the start of exec and during integration) or recording to them (`--commit`, the events of the schedule, `register branch-push` and `branch-refresh`, and the leases and reports of routines) reaches `fetch_timeout_seconds`, Git and its child processes are stopped, and the operation fails with the number of seconds and the setting key. The time of a push includes the pre-push hook. For what to do after a push was stopped, see “Recovering from synchronization failures” in the [[specdojo:register-operation-guide|Register Operation Guide]]. A run without a terminal (cron, CI, in the background, and so on) asks for authentication input neither on the terminal nor in an input window (the program of `GIT_ASKPASS`, `core.askPass`, or `SSH_ASKPASS`), and fails with a message that authentication is needed. Prepare authentication that needs no input, such as a credential helper or ssh-agent. When you run it in the foreground of a terminal, you can answer the prompts of Git and ssh as usual. When the environment variable `CI` is set, no input is requested even if there is a terminal.
 
 When enabled, this synchronization destination takes priority over `integration_branch`. Filing via `external_projects` also follows the settings of the CLI and project of the other side. Update the other side to v0.10.0 or later as well. Register operations without `--commit` write to the current worktree, and `--dry-run --commit` does not synchronize.
 
@@ -363,7 +363,7 @@ As in the shared defaults, an element of `parent_validations` is a validation ID
 }
 ```
 
-When no exclusion is specified, the effective list is in the order “`pipeline.parent_validations` of the shared defaults → `run.parent_validations` of the project”. When the same pair of ID and execution location is in both, it is a duplicate and causes an error before the agent is started. Only the shared defaults apply to a project that omits both additions and exclusions, so other projects without `repos` are not affected by the additional validations for product repositories. See the [[specdojo:exec-config-guide|exec Configuration Guide]] for the allowed IDs and the recording of the results.
+When no exclusion is specified, the effective list is in the order “`pipeline.parent_validations` of the shared defaults → `run.parent_validations` of the project”. When the same pair of ID and execution location is in both, it is a duplicate and causes an error before the agent is started. Only the shared defaults apply to a project that omits both additions and exclusions, so other projects without `repos` are not affected by the additional validations for product repositories. See the [[specdojo:exec-config-guide|exec Configuration Guide]] for the allowed IDs, and the [[specdojo:exec-outcome-guide|exec Outcome Guide]] for the recording of the results.
 
 To reduce the shared validations, specify `run.parent_validations_exclude`. The form of an element is the same as in `parent_validations`. The effective list is in the order “exclude from the shared `pipeline.parent_validations` → append `run.parent_validations`”, and keeps the order of what remains of the shared list and of what is appended. A project that omits the exclusion or sets it to `[]` is as before. Other settings in the shared defaults and the validations of other projects do not change.
 

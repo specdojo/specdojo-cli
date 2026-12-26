@@ -6,6 +6,7 @@ import { parse, printParseErrorCode, type ParseError } from "jsonc-parser";
 import {
   DEFAULT_WORKTREE_BASE,
   renderDevcontainerFiles,
+  SLIDEV_VSCODE_EXTENSION,
   worktreeBaseFromConfig,
   type DevcontainerFiles,
   type RenderDevcontainerOptions,
@@ -149,12 +150,13 @@ async function inferDevcontainerOptions(
     (typeof parsed.postAttachCommand === "string" && parsed.postAttachCommand.includes("cron"));
   const customizations = isRecord(parsed.customizations) ? parsed.customizations : {};
   const vscode = isRecord(customizations.vscode) ? customizations.vscode : {};
-  const slidev = Array.isArray(vscode.extensions) && vscode.extensions.includes("antfu.slidev");
-  // full は recommended に Slidev・Ollama・cron を足した構成。どれかを個別に足しただけの
-  // recommended を full とみなさないよう、3 つがそろうときだけ full とする。
+  // 前の版の full か利用者が足した Slidev の拡張。preset の判定には使わず、外す差分も出さない。
+  const keepSlidevExtension =
+    Array.isArray(vscode.extensions) && vscode.extensions.includes(SLIDEV_VSCODE_EXTENSION);
+  // full は recommended に Ollama と cron を足した構成。片方だけの recommended とは区別する。
   const preset = !hasMount("/home/node/.config/gh")
     ? undefined
-    : slidev && ollama && cron
+    : ollama && cron
       ? "full"
       : "recommended";
   return {
@@ -169,6 +171,7 @@ async function inferDevcontainerOptions(
     ollama,
     cron,
     tmux: existsSync(path.join(devcontainerDir, "tmux.conf")),
+    keepSlidevExtension,
   };
 }
 

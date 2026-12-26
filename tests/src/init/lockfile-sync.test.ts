@@ -74,7 +74,7 @@ const unexpectedNpm = (): never => {
 
 describe("init and package-lock.json", () => {
   it.each<{ options: InitOptions; added: number }>([
-    { options: { devcontainer: true, devcontainerPreset: "full" }, added: 3 },
+    { options: { devcontainer: true, devcontainerPreset: "full", slidev: true }, added: 3 },
     { options: { slidev: true }, added: 3 },
     { options: { lefthook: true }, added: 3 },
     { options: { slidev: true, lefthook: true }, added: 5 },
@@ -92,7 +92,7 @@ describe("init and package-lock.json", () => {
   it.each<InitOptions>([
     { devcontainer: true, devcontainerPreset: "minimal" },
     { devcontainer: true, devcontainerPreset: "recommended" },
-    { devcontainer: true, devcontainerPreset: "full", slidev: false },
+    { devcontainer: true, devcontainerPreset: "full" },
   ])("does not touch the lock with %o", async (options) => {
     const before = read("package-lock.json");
     await init(options, unexpectedNpm);

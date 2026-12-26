@@ -114,7 +114,7 @@ entities:
         description: 直前の結果がスキップのとき、なぜスキップしたか。流し直すかどうかの判断に使う。
         allowed_values_detailed:
           - value: busy
-            label: 別の run が lock を持っていた。lease を取らない定義は上限まで同じ実行機会を流し直す。ただし cron で `missed_run` が `skip` の定義は流し直さず、その実行機会を消化済みとする。lease を取る定義は完了の印が付くため、同じ実行機会は次の定時の起動で消化済みになる
+            label: 別の run が lock を持っていた。上限まで同じ実行機会を流し直す。ただし cron で `missed_run` が `skip` の定義は流し直さず、その実行機会を消化済みとする
           - value: precondition
             label: Job の前提条件で対象がなかった。その実行機会は消化済み
           - value: lease
@@ -122,7 +122,7 @@ entities:
       - logical_name: 流し直し待ち回数
         physical_name: busy_skip_count
         description: >-
-          busy によるスキップが同じ routine で続いた回数。正の間は次の定時の起動で同じ実行機会を選び直す。lease を取る定義では、選び直した同じ実行機会が完了済みと判定され、実行せずに消す。24 回を超えたらその回を消化済みとして消し、busy 以外の結果でも消す。
+          busy によるスキップが同じ routine で続いた回数。正の間は次の定時の起動で同じ実行機会を選び直す。24 回を超えたらその回を消化済みとして消し、busy 以外の結果でも消す。
 
   - logical_name: 定期処理実行履歴
     physical_name: routine_run_history
@@ -169,7 +169,6 @@ entities:
         physical_name: retry_pending
         description: >-
           次の定時の起動で同じ実行機会を選び直すときに真を記録する。busy のスキップで上限内のとき（cron で `missed_run` が `skip` の定義を除く）、および lease のスキップで別の端末が実行中または remote に届かないときが当たる。それ以外の回では省略する。
-          lease を取る定義の busy のスキップでは、真でも次の定時の起動で完了済みと判定され、実行しない。
       - logical_name: 取り合いの省略
         physical_name: forced
         description: "`routine run --force` で sync/routine の取り合いを飛ばして流した回に真を記録する。それ以外の回では省略する。"

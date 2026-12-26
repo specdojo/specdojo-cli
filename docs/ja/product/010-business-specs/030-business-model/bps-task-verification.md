@@ -24,7 +24,7 @@ specdojo:
 - 終了点: すべての検査の結果が証跡にそろい、統合可否（統合可、統合不可）が判定された時点
 - 対象外: 成果物の品質の評価（[[bps-deliverable-evaluation|成果物評価]]）、タスクの完了可否の判断（[[bps-task-completion|タスク完了]]）、結果の記述と統合（[[bps-task-judgment-integration|成果統合・実行結果記録]]）、検査の中身と適用条件の定義（稼働構成と Kata）
 
-本書は [[cdfd-exec-cycle|概念データフロー図（プロセスグループ別）: 実行サイクル（実行・評価・完了）]] の「タスク実行（P-07）」の `P-07-03` を具体化する。内容は現行の SpecDojo の動きから復元した。根拠は [[specdojo:exec-operation-guide|exec運用ガイド]] の executor / reporter pipeline の節、[[specdojo:exec-config-guide|exec設定ガイド]] の「evidence とログの引き渡し方針」、[[sf-task-execution|システム化機能（タスク実行）]] の「親検証・reporter」である。本書の検証は作業の手順どおりかを確かめる。成果物の品質は `P-08` が一度だけ評価し、本書では評価しない。
+本書は [[cdfd-exec-cycle|概念データフロー図（プロセスグループ別）: 実行サイクル（実行・評価・完了）]] の「タスク実行（P-07）」の `P-07-03` を具体化する。内容は現行の SpecDojo の動きから復元した。根拠は [[specdojo:exec-operation-guide|exec運用ガイド]] の executor / reporter pipeline の節、[[specdojo:exec-outcome-guide|exec結果の判定・再開ガイド]]、[[sf-task-execution|システム化機能（タスク実行）]] の「親検証・reporter」である。本書の検証は作業の手順どおりかを確かめる。成果物の品質は `P-08` が一度だけ評価し、本書では評価しない。
 
 ## 2. トリガー
 

@@ -11,6 +11,7 @@ import {
 import path from "node:path";
 import { buildOrchestratorLaunch } from "../../../src/orchestrator/launch.js";
 import { gitEnvironment } from "../../../src/shared/git-environment.js";
+import { formatDateOnlyUtc } from "../../../src/shared/time.js";
 import { load } from "../../../src/shared/yaml.js";
 import { TEST_GIT_ENVIRONMENT } from "../../helpers/git-environment.js";
 
@@ -36,28 +37,47 @@ export interface ScenarioTurn {
   message: string;
 }
 
-// docs/ja/specdojo/guides/quick-start-guide.md の「機能追加を起票する（todo）」の利用者の発言。
-export const QUICK_START_TODO_SCENARIO: readonly ScenarioTurn[] = [
-  {
-    isApproval: false,
-    message: "LP によくある質問（FAQ）セクションを追加したいので、todo を起票してほしいです。",
-  },
-  {
-    isApproval: false,
-    message:
-      "優先度は medium、担当は owner、期日は 2026-11-30、難しさは medium でお願いします。topic は add-faq-section にしてください。",
-  },
-  { isApproval: true, message: "はい、実行してください。" },
-];
+export interface QuickStartTodoScenario {
+  turns: readonly ScenarioTurn[];
+  expectedTicketFields: Readonly<Record<string, string>>;
+}
 
-export const EXPECTED_TICKET_FIELDS: Readonly<Record<string, string>> = {
-  item_type: "todo",
-  item_status: "open",
-  priority: "medium",
-  owner: "owner",
-  due_on: "2026-11-30",
-  difficulty: "medium",
-};
+// 時差（最大 14 時間）や、日付をまたぐ実行でも過去にならない余裕を取る。
+const DUE_OFFSET_DAYS = 30;
+
+// 流した時刻から期日（YYYY-MM-DD）を決める。UTC で数え、実行環境のタイムゾーンや夏時間に左右されないようにする。
+export function scenarioDueOn(now: Date): string {
+  const due = new Date(now);
+  due.setUTCDate(due.getUTCDate() + DUE_OFFSET_DAYS);
+  return formatDateOnlyUtc(due);
+}
+
+// docs/ja/specdojo/guides/quick-start-guide.md の「機能追加を起票する（todo）」の利用者の発言。
+// 期日だけは、ガイドの固定の日付ではなく流した時刻から決め、発言と期待値で同じ値を使う。
+export function createQuickStartTodoScenario(now: Date): QuickStartTodoScenario {
+  const dueOn = scenarioDueOn(now);
+  return {
+    turns: [
+      {
+        isApproval: false,
+        message: "LP によくある質問（FAQ）セクションを追加したいので、todo を起票してほしいです。",
+      },
+      {
+        isApproval: false,
+        message: `優先度は medium、担当は owner、期日は ${dueOn}、難しさは medium でお願いします。topic は add-faq-section にしてください。`,
+      },
+      { isApproval: true, message: "はい、実行してください。" },
+    ],
+    expectedTicketFields: {
+      item_type: "todo",
+      item_status: "open",
+      priority: "medium",
+      owner: "owner",
+      due_on: dueOn,
+      difficulty: "medium",
+    },
+  };
+}
 
 export interface ClaudeTurnResult {
   sessionId: string;
@@ -127,6 +147,7 @@ export function compareBeforeApproval(before: RepositoryState, after: Repository
 export interface AfterApprovalFacts {
   before: RepositoryState;
   after: RepositoryState;
+  expectedTicketFields: Readonly<Record<string, string>>;
   // before.head..after.head で変わったファイル（repo 相対、POSIX 区切り）
   committedFiles: readonly string[];
   // 新しい個票の specdojo frontmatter
@@ -152,7 +173,7 @@ export function checkAfterApproval(facts: AfterApprovalFacts): string[] {
     if (!ticket.endsWith(`-${EXPECTED_TOPIC}.md`))
       failures.push(`ticket topic mismatch: ${ticket}`);
     const fields = facts.readTicketFields(ticket);
-    for (const [field, expected] of Object.entries(EXPECTED_TICKET_FIELDS)) {
+    for (const [field, expected] of Object.entries(facts.expectedTicketFields)) {
       if (String(fields[field]) !== expected) {
         failures.push(`ticket ${field}: expected ${expected}, got ${String(fields[field])}`);
       }

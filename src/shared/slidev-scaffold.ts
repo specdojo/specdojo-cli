@@ -67,6 +67,8 @@ export async function runSlidevScaffold(opts: {
   const locale = opts.locale ?? DEFAULT_SCAFFOLD_LOCALE;
   const t = sharedTranslator(locale);
   const print = (line: string): boolean => process.stdout.write(`${line}\n`);
+  const guideUrl = docsSiteUrl("guides/kata-guide", locale);
+  process.stderr.write(`${t("slidev.deprecated", { url: guideUrl })}\n`);
   print(t("slidev.plannedPackage"));
   print(JSON.stringify({ devDependencies: additions }, null, 2));
   for (const name of Object.keys(DEV_DEPENDENCIES)) {
@@ -113,5 +115,5 @@ export async function runSlidevScaffold(opts: {
     await writeFile(ignorePath, ignoreContent, "utf8");
     print(t("scaffold.written", { path: ".markdownlintignore" }));
   }
-  print(t("slidev.nextSteps", { url: docsSiteUrl("guides/kata-guide", locale) }));
+  print(t("slidev.nextSteps", { url: guideUrl }));
 }

@@ -12,7 +12,7 @@ specdojo:
 
 Kata Composition Guide
 
-型の 8 種の構成、各種別の役割、成果物との結びつきを示す正本です。語の定義は [[specdojo:specdojo-overview-guide|全体概要ガイド]] の `型の役割` を参照してください。
+型の 8 種の構成、各種別の役割、成果物との結びつきを示す正本です。語の定義は [[specdojo:specdojo-philosophy|SpecDojo の考え方]] の `三つの概念と役割` を参照してください。
 
 **対象読者**
 
@@ -33,7 +33,8 @@ Kata Composition Guide
 
 | 正本・ガイド                                           | 担当                                                    |
 | ------------------------------------------------------ | ------------------------------------------------------- |
-| [[specdojo:specdojo-overview-guide\|全体概要ガイド]]   | 型・型の適用・技・流の語の定義と SpecDojo の全体像      |
+| [[specdojo:specdojo-philosophy\|SpecDojo の考え方]]    | 型・型の適用・技・流の語の定義                          |
+| [[specdojo:specdojo-overview-guide\|全体概要ガイド]]   | SpecDojo の全体像                                       |
 | 本ガイド                                               | 型の 8 種の構成・役割・関係・成果物への紐付け           |
 | [[specdojo:kata-guide\|型の活用ガイド]]                | 型を適用するときの 4 種の使い分けと、型を作る・直す条件 |
 | [[specdojo:ryu-guide\|流（進め方）ガイド]]             | `approach` の選び方と、メンテナンス・review への適用    |

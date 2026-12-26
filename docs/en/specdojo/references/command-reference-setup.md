@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 3c4693e4e3749ee46277867de5997e67b0985386f7f7ddda957fa1285632347a
+    source_hash: 63193ed39c551911939fe744c33b36d819156def94f76bc86377911fdbc15f06
     date: "2026-12-26"
 ---
 
@@ -36,7 +36,7 @@ This document describes the uses, typical examples, and main options of `init`, 
 | `config init`     | Prepares `specdojo.config.json` and `.gitignore` individually                                                                           | `specdojo config init`                      |
 | `config show`     | Displays the effective `repos` and `references`, and the values that come from the local settings                                       | `specdojo config show --project prj-0001`   |
 | `config set-user` | Writes the nickname of the person who uses this checkout (`user.nickname`) in the local settings                                        | `specdojo config set-user --nickname indie` |
-| `config scaffold` | Places individually the providers, the differences in viewpoints, a VS Code workspace, Git hooks, a GitHub Actions workflow, and Slidev | `specdojo config scaffold --slidev`         |
+| `config scaffold` | Places individually the providers, the differences in viewpoints, a VS Code workspace, Git hooks, a GitHub Actions workflow, and Slidev | `specdojo config scaffold --lefthook`       |
 | `project list`    | Displays the registered projects                                                                                                        | `specdojo project list`                     |
 | `doctor`          | Checks the prerequisites for setup according to the pattern of the environment you use                                                  | `specdojo doctor --tmux`                    |
 | `project move`    | Performs a read-only inspection before moving a project to another repository                                                           | `specdojo project move prj-0002 --check`    |
@@ -51,7 +51,7 @@ After launching, you can create the first project, register, and human member ro
 
 `init` with `--yes` or `--project` asks no questions, and creates the project, register, and rosters as before. A non-interactive environment also uses the same default values as before. The combined setup with `--exec`, `--catalog`, `--devcontainer`, `--lefthook`, and so on is kept. Existing files are not overwritten, and the skipped paths are displayed. `--dry-run` only displays the plan, and does not change files or `package.json`.
 
-When it creates a project and the current branch is `develop`, it writes `"integration_branch": "develop"` in the settings (also before the first commit). On any other branch, or outside a Git repository, it does not write the key, and the default `project/<project-id>/develop` is used. When you pass `--nickname`, the name is also saved in `user.nickname` of the local settings, and the other values are kept. When you do not pass it and the default `owner` is used, the name is not saved.
+When it creates a project and the current branch is `develop`, it writes `"integration_branch": "develop"` in the settings (also before the first commit). On any other branch, or outside a Git repository, it does not write the key, and the default `project/<project-id>/develop` is used. When that branch does not exist yet, the "Next steps" at the end tell you to create it and switch to it with `git switch -c project/<project-id>/develop` after the commit. When you pass `--nickname`, the name is also saved in `user.nickname` of the local settings, and the other values are kept. When you do not pass it and the default `owner` is used, the name is not saved.
 
 When you run `init` or `config init --project` again with settings that already have a project, the settings are not rewritten, and the missing files are created for the project and layout in the settings (such as `base_path`, `members_path`, `project_register_path`, and `catalog_path`). The target is decided in the order of `--project`, `current_project`, and the first entry in `projects`.
 
@@ -81,8 +81,8 @@ In a non-interactive environment, no questions are asked, and the following main
 | `--lefthook`                   | Creates Git hooks that check documents and SpecDojo before a commit and before a push                                             | Not created                                                 |
 | `--protect-main`               | Adds to the pre-push Git hook a check that refuses a push to main (Git hooks are needed)                                          | Not added                                                   |
 | `--github-actions`             | Creates a GitHub Actions workflow (not asked in the dialogue)                                                                     | Not created                                                 |
-| `--slidev`                     | Adds Slidev itself and the formatting and check settings for kata                                                                 | Added only for `full`                                       |
-| `--no-slidev`                  | Cancels adding Slidev even when `full` is selected                                                                                | -                                                           |
+| `--slidev`                     | Deprecated. Adds Slidev itself and the formatting and check settings for kata                                                     | Not added                                                   |
+| `--no-slidev`                  | Does not add Slidev (same as the default)                                                                                         | -                                                           |
 | `--devcontainer-preset <name>` | Selects the preset of the Dev Container (`minimal` / `recommended` / `full`)                                                      | `recommended`                                               |
 | `--tmux` / `--no-tmux`         | Keeps the session with tmux (for a Dev Container, also creates the main script on the host)                                       | Used only for Dev Containers with `recommended` and `full`  |
 | `--workspace-name <name>`      | The name of the parent directory used inside the Dev Container                                                                    | The name of the parent directory on the host                |
@@ -93,9 +93,8 @@ See “How to decide the metadata and the size” in the [[specdojo:dct-index-ru
 To use SpecDojo in English, answer `en` to the first question of the interactive `init`, or add `--kata-locale en`. The selected language is written in the settings, and the later `config init --project` and `init --project` take it over. When `ja` is selected, `output_locale` is not written, because the default is `ja`. With `--yes` and in a non-interactive environment, the language is not asked, and `ja` is used whatever the language of the terminal is. An existing `output_locale` is not overwritten. The screen, and the comments and titles in the files that `init` creates, are written in this language. The SpecDojo documents that the screen refers to are shown as URLs of the public documentation site.
 
 `--devcontainer-preset none` and `-` are deprecated. This version accepts them as the same configuration as `minimal`, and shows an example of replacing them with `--devcontainer-preset minimal` on standard error. Specify `minimal`.
-`init --yes --devcontainer --devcontainer-preset full` also adds Slidev. `full` of the Dev Container also includes the VS Code extension `antfu.slidev`, and `minimal` / `recommended` do not.
-The selection of extensions is independent of the npm and formatting settings of the repository, so `--no-slidev` does not remove the extension.
-`devcontainer scaffold --preset full` alone does not change the npm and formatting settings.
+
+`--slidev` (also in `config scaffold`) is deprecated and will be removed in a later version. In this version it works as before, and shows on standard error where the replacement steps are. No preset adds Slidev. To use slides, follow “Setting up Slidev yourself” in the [[specdojo:kata-guide|Kata Guide]].
 
 When `init` adds the dependencies of Slidev or the Git hooks to `package.json` and `package-lock.json` exists, it also adds them to the lock with `npm install --package-lock-only --ignore-scripts` (this needs network access, and installs nothing in `node_modules`). This is because `npm ci`, which runs when the Dev Container is created, fails with a lock that does not match. It displays the number of added entries, and does not change the versions and sources of the existing entries. When an existing entry would change, when there is no network access, or when the lock is in the old format (`lockfileVersion` 1), it leaves the lock as it was, displays the reason, and guides you in the final “Next steps” to run `npm install` on the host. `config scaffold` does not update the lock, so run `npm install` after it.
 
@@ -123,37 +122,9 @@ When `package.json` exists, a launch script of the orchestrator for each provide
 
 ### 1.5. config scaffold
 
-`config scaffold --slidev` displays the missing devDependencies among `@slidev/cli`, `prettier-plugin-slidev`, and `prettier`, and then adds them to `package.json`; if they have not been created yet, it creates `.prettierrc`, `.markdownlintignore`, `.markdownlintrc` with the basic settings, and `.markdownlint-cli2.yaml` for VS Code. Items with the same names in the existing dependencies / devDependencies are kept, and when there is no `package.json`, only an example of the additions is displayed. The user installs the dependencies with `npm install`.
-
-```bash
-specdojo init --yes --slidev
-# To add it to a repository that has already been initialized
-specdojo config scaffold --slidev --dry-run
-specdojo config scaffold --slidev
-npm install
-```
-
-The CLI2 settings have the following form. Match this form also when merging them into existing settings by hand.
-
-```yaml
-config:
-  extends: .markdownlintrc
-overrides:
-  - filter:
-      - docs/ja/specdojo/samples/**/*-slidev-sample.md
-      - docs/ja/specdojo/templates/**/*-slidev-template.md
-    combine: merge
-    config:
-      MD001: false
-      MD022: false
-      MD025: false
-      MD031: false
-      MD032: false
-```
+`config scaffold --slidev` (deprecated) displays the missing devDependencies among `@slidev/cli`, `prettier-plugin-slidev`, and `prettier`, and then adds them to `package.json`; if they have not been created yet, it creates `.prettierrc`, `.markdownlintignore`, `.markdownlintrc` with the basic settings, and `.markdownlint-cli2.yaml` for VS Code. Items with the same names in the existing dependencies / devDependencies are kept, and when there is no `package.json`, only an example of the additions is displayed. The user installs the dependencies with `npm install`. The content of the settings it creates is the same as in “Setting up Slidev yourself” in the [[specdojo:kata-guide|Kata Guide]].
 
 An existing `.prettierrc` (including those with other extensions, `prettier.config.*`, and the `prettier` settings in `package.json`) is kept even with `--force`, and an example of the settings to merge by hand is displayed. The markdownlint settings and ignore file follow “How existing markdownlint settings are handled” below. When `--lefthook --slidev` are specified together, the new ignore file includes the exclusions of both agent definitions and slides. `--dry-run` only displays the content and does not write. Unless specified, the dependencies and settings of Slidev are not added.
-
-See “Verifying Slidev kata” in the [[specdojo:kata-guide|Kata Guide]] for the naming that is covered, where to add slides with other names, the order of the overrides and the reasons for the disabled rules, building a sample, and preparing themes and parts.
 
 `config scaffold --lefthook` (and likewise `init --lefthook`) generates in the adopting repository `lefthook.yml`, `.markdownlintrc`, `.markdownlint-cli2.yaml`, `.markdownlintignore`, and `tools/install-lefthook.mjs`, `tools/specdojo-pre-commit.mjs`, `tools/specdojo-pre-push.mjs`, and `tools/specdojo-evidence-scan.mjs`, which can be started without dependencies. In pre-commit, only staged Markdown and YAML are formatted with Prettier, and only staged Markdown is checked with markdownlint. If `@specdojo/docs-lint` is available, the custom rules of `specdojo-docs-lint markdownlint`, such as the one for tags that stop the build of the documentation site (MD063), are also added. In addition, `specdojo register build` is run for a project that has staged changes under `project_register_path` in `.specdojo/specdojo.config.json`, and `specdojo catalog validate` for a project that has changes under `catalog_path`. However, for a commit to a dedicated branch of the register (`branches` of `sync`, including the default names), the CLI has finished the checks before the commit, so these two are skipped and one line of guidance is output. They are not skipped with a detached HEAD. When `.specdojo/specdojo.config.json` cannot be read as JSON, these two and `register-branch-guard` described below stop the commit, showing the file to fix and the reason in one line. In a setup without `catalog_path`, the catalog command is not generated, and tests are not included in the hooks.
 
@@ -212,12 +183,12 @@ If `.markdownlint.jsonc` and so on generated by an earlier scaffold remain, `ove
    Convert YAML to JSON, remove the comments, and make the file begin with `{`.
    If there is an existing `.markdownlintrc`, merge the rules.
 2. Remove the old `.markdownlint.*` that you moved. Also check for settings in the parent directories of the target files.
-3. Set `config.extends: .markdownlintrc` from the above example in the existing `.markdownlint-cli2.*` if there is one, or in `.markdownlint-cli2.yaml` if not. Make the relative path match the location of the CLI2 settings file.
-   Merge the overrides displayed by `--slidev` at the beginning.
+3. Set `config.extends: .markdownlintrc` in the existing `.markdownlint-cli2.*` if there is one, or in `.markdownlint-cli2.yaml` if not. Make the relative path match the location of the CLI2 settings file.
+   If you use Slidev, merge its override at the beginning.
 4. Place the Slidev override of Prettier at the end, and use the same globs in `.markdownlintignore` and in `filter` of CLI2.
    Open slides and normal documents in VS Code, and confirm that the basic settings also take effect in the hook and result checks.
 
-For the exception that is replaced automatically, see “How existing markdownlint settings are handled” above. See the [[specdojo:kata-guide|Kata Guide]] for the steps for verifying the build and display of Slidev.
+For the exception that is replaced automatically, see “How existing markdownlint settings are handled” above. See “Verifying Slidev kata” in the [[specdojo:kata-guide|Kata Guide]] for the steps for verifying the build and display of Slidev.
 
 `config scaffold --workspace` generates a VS Code multi-root workspace (`<project-id>.code-workspace`) in the repository root from the `repos` declaration in `.specdojo/specdojo.config.json`. `folders` lists the project repository (`.`) and each product repository (`repos[].path`) in the order of declaration, so that even in a separate-repository setup you can open the project and the products at the same time in one VS Code window. You can specify the target project with `--project <id>`; when omitted, `SPECDOJO_PROJECT`, `current_project`, and the first of `projects` are used in this order. An existing file is not overwritten unless `--force` is specified. It is an error for a project that does not declare `repos`. `--dry-run` only displays the planned content without writing.
 
@@ -466,7 +437,7 @@ The differences between the presets are as follows. Select a preset separately f
 | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `minimal`     | The minimal configuration needed for the CLIs of the selected providers and for SpecDojo to work. The same as when the preset is omitted.                                                                       |
 | `recommended` | Adds to `minimal` `gh`, Emacs, Vim, tmux, ripgrep, fd, fzf, yq, shellcheck, shfmt, and VS Code extensions and settings for working on documents. fd can be used as the `fd` command from the `fd-find` package. |
-| `full`        | Adds to `recommended` the VS Code extension for Slidev, the Ollama connection, and cron.                                                                                                                        |
+| `full`        | Adds to `recommended` the Ollama connection and cron.                                                                                                                                                           |
 
 ```bash
 # Generate a Dev Container that includes the CLIs for claude and codex

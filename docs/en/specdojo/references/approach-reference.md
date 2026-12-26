@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: a67943a5be2d06695839f05e124d8f14d3bb2da1b340e76849c00dced9694c5f
-    date: "2026-12-25"
+    source_hash: 8975f4ae5be1feb56c19c293362be7b55256e89a5746032329c971824799be47
+    date: "2026-12-26"
 ---
 
 # approach Reference
@@ -147,4 +147,4 @@ These are ways of working for creating the planning deliverables, namely the cat
 | `catalog-planning`  | A catalog (`catalog_path` is required)                                    | [edit](../../../ja/specdojo/exec-templates/xep-catalog-planning-template.md)  |
 | `strategy-planning` | The strategy of a track (`catalog_path` and `schedule_path` are required) | [edit](../../../ja/specdojo/exec-templates/xep-strategy-planning-template.md) |
 
-See the [[specdojo:command-reference-register|CLI Command Reference (register)]] for how to specify them and the done criteria expanded into the plan, the [[specdojo:exec-operation-guide|exec Operation Guide]] for how to proceed with the register, and the [[specdojo:schedule-design-guide|Schedule Design Guide]] for generating the strategy.
+See the [[specdojo:command-reference-register|CLI Command Reference (register)]] for how to specify them and the done criteria expanded into the plan, the [[specdojo:deliverable-authoring-guide|Deliverable and Kata Authoring Guide]] for how to proceed with the register, and the [[specdojo:schedule-design-guide|Schedule Design Guide]] for generating the strategy.

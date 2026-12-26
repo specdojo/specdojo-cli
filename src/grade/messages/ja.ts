@@ -30,6 +30,10 @@ export const ja = {
   "run.kataComplete": "完了 (complete)",
   "run.kataPending": "未実行 (pending)",
   "run.kataFailed": "失敗 (failed)",
+  "run.targetChanged":
+    "{path}: 前回の採点（{gradedAt}）は --target {previous} ですが、今回は --target {target} です。採点は続けます。種類の指定が正しいか確かめてください",
+  "run.targetNotKata":
+    "{path}: 種類が {type} の文書は型（kata）ではありませんが、--target kata が指定されています。採点は続けます。--target deliverable の誤りでないか確かめてください",
 
   "plan.size.characters": "- 本文の文字数（空白・表の区切り行を除く）: {characters} 字",
   "plan.size.sample":

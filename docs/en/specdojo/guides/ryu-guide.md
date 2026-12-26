@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 00e1dd9a61e883473e490f6148cf3d84e88a8619d954d157010645b16293e4b1
-    date: "2026-12-24"
+    source_hash: 36dd77c4f00274a65c0e69f502483b8326a13e747bcf45da82d1c096149889e8
+    date: "2026-12-26"
 ---
 
 # Ryu Guide
@@ -24,7 +24,7 @@ Ryu (approach) is the way of working chosen for each task, specified by the valu
 **What to read next**
 
 - See the [[specdojo:approach-reference|approach Reference]] for the reference policy and the corresponding template of each value of `approach`.
-- See `Roles of kata` in the [[specdojo:specdojo-overview-guide|Overview Guide]] for the definitions of the terms kata, Waza, and Ryu, and the [[specdojo:kata-guide|Kata Guide]] for when to use which kata and the conditions for creating and revising them.
+- See `The three concepts and their roles` in the [[specdojo:specdojo-philosophy|SpecDojo Philosophy]] for the definitions of the terms kata, Waza, and Ryu, and the [[specdojo:kata-guide|Kata Guide]] for when to use which kata and the conditions for creating and revising them.
 - See the [[specdojo:schedule-design-guide|Schedule Design Guide]] for how to set `approach` on a task and execute it with a schedule.
 
 ## 1. When to use this guide and the Kata Guide

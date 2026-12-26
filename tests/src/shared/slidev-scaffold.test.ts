@@ -9,12 +9,18 @@ import { runSlidevScaffold, SLIDEV_KATA_PATTERNS } from "../../../src/shared/sli
 
 let repoRoot: string;
 let output: string[];
+let errors: string[];
 
 beforeEach(() => {
   repoRoot = mkdtempSync(join(tmpdir(), "specdojo-slidev-"));
   output = [];
+  errors = [];
   vi.spyOn(process.stdout, "write").mockImplementation((chunk) => {
     output.push(String(chunk));
+    return true;
+  });
+  vi.spyOn(process.stderr, "write").mockImplementation((chunk) => {
+    errors.push(String(chunk));
     return true;
   });
 });
@@ -86,6 +92,41 @@ describe("Slidev scaffold", () => {
     expect(readFileSync(join(repoRoot, ".markdownlintrc"), "utf8").startsWith("{")).toBe(true);
     expect(output.join("")).toContain("FIRST in markdownlint-cli2 overrides");
     expect(output.join("")).toContain("LAST in Prettier overrides");
+  });
+
+  it.each([
+    { locale: "en", dryRun: false, text: "is deprecated and will be removed in a later version" },
+    { locale: "ja", dryRun: true, text: "は非推奨で、その後の版で廃止します" },
+  ] as const)("announces the deprecation and the guide in $locale", async (item) => {
+    await runSlidevScaffold({ repoRoot, dryRun: item.dryRun, locale: item.locale });
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toContain(item.text);
+    expect(errors[0]).toContain(`/${item.locale}/specdojo/guides/kata-guide`);
+  });
+
+  it.each([
+    { locale: "ja", heading: "### 3.1. Slidev を自分で入れる" },
+    { locale: "en", heading: "### 3.1. Setting up Slidev yourself" },
+  ])("makes the same settings as the steps in the $locale Kata Guide", async (item) => {
+    writeFileSync(join(repoRoot, "package.json"), '{"name":"fixture"}\n');
+    await runSlidevScaffold({ repoRoot, dryRun: false });
+    const guide = readFileSync(
+      join(process.cwd(), "docs", item.locale, "specdojo/guides/kata-guide.md"),
+      "utf8",
+    ).replaceAll("\r\n", "\n");
+    const section = guide.split(item.heading)[1]?.split("\n### ")[0] ?? "";
+    const settings = [...section.matchAll(/```(?:json|yaml|text)\n([\s\S]*?)```/gu)].map(
+      ([, body]) => body.replace(/^ {3}/gmu, "").trim(),
+    );
+    const made = (file: string) => readFileSync(join(repoRoot, file), "utf8");
+
+    expect(settings).toHaveLength(6);
+    expect(JSON.parse(settings[0])).toEqual({ devDependencies: readPackage().devDependencies });
+    expect(JSON.parse(settings[1])).toEqual(JSON.parse(made(".prettierrc")));
+    expect(JSON.parse(settings[2])).toEqual(JSON.parse(made(".markdownlintrc")));
+    expect(load(settings[3])).toEqual(load(made(".markdownlint-cli2.yaml")));
+    expect(settings[4]).toBe(made(".markdownlintignore").trim());
+    expect(settings[5]).toContain('"antfu.slidev"');
   });
 
   it("includes Slidev overrides when lefthook and Slidev are scaffolded together", async () => {

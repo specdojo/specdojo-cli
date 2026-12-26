@@ -86,9 +86,7 @@ SpecDojo が提供するものは、大きく次の三つです。
 | 型（Kata） | どう作るか | rulebook / recipe / sample / template と、それを支える文書で、成果物を作るための方針、規約、手順、具体例、雛形を提供する    |
 | 技（Waza） | どう回すか | register / schedule / routine + Job と CLI で、記帳・実戦・評定・講評を回し、成果物の計画、実行、状態管理、機械検証を進める |
 
-流（Ryu、`approach`）は、成果物・型・技をつなぐ属性です。タスクごとに「型をどこまで基準にして技を使うか」を表し、技の使い方の種類ではありません。schedule のタスクでは、strategy の `approach_rules` が宣言する目的（intent）と型の整備状況・grade の結果から、`schedule strategy generate` が値を導き出します。register の todo では `--approach` で宣言します。詳細は [[specdojo:ryu-guide|流（進め方）ガイド]] を参照してください。
-
-技は、横軸を PDCA、縦軸を回し方（register / schedule / routine + Job）とするマトリクスで整理できます。詳細は `成果物から実行管理への展開` を参照してください。
+この三つをつなぐのが流（Ryu、`approach`）です。型・技・流の意味は `型の役割`、技の回し方は `成果物から実行管理への展開` を参照してください。
 
 SpecDojo は開発プロセスそのものを一律に固定するものではありません。
 プロジェクトの目的や規模に応じて必要な成果物を選び、それらの根拠、依存関係、完了条件を明らかにするための枠組みです。
@@ -101,7 +99,7 @@ SpecDojo では、文書をプロジェクトを定義・実行・検証する�
 | 基本方針                      | 概要                                                                                                     |
 | ----------------------------- | -------------------------------------------------------------------------------------------------------- |
 | Docs as Code                  | 正本を Git に置き、構造化・単一正本・生成・機械検証・ID とトレーサビリティで、コードと同じ規律で管理する |
-| Kata・Waza・Ryu（型・技・流） | 成果物の作り方を支える型を整え、技で回し、流を選んで進める。語の定義は本書の `型の役割` を参照           |
+| Kata・Waza・Ryu（型・技・流） | 成果物の作り方を支える型を整え、技で回し、流を選んで進める。語の意味は本書の `型の役割` を参照           |
 | Human & AI Readability        | 人が判断理由を理解でき、AI とツールが解析・生成・検証できる構造にする                                    |
 
 Waza（技）のうち、`register` を「記帳」、`exec` を「実戦」、`grade` を「評定」、`review` を「講評」と呼びます。これらは表示と文書で使う名前であり、CLI のコマンド名は変わりません。Ryu（流）の名前と `approach` の対応は [[specdojo:approach-reference|approach リファレンス]] を参照してください。
@@ -164,18 +162,18 @@ flowchart LR
 
 ## 4. 型の役割
 
-本節を、型・型の適用・技・流の語の定義の正本とします。
+型・型の適用・技・流の語の定義は [[specdojo:specdojo-philosophy|SpecDojo の考え方]] の `三つの概念と役割` を正本とします。ここでは、本書を読むための短い説明と、詳しい文書を示します。
 
-| 語         | 定義                                                                                                                                  |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| 型（Kata） | 成果物の作り方を支える文書の全体。philosophy / standard / rulebook / recipe / template / sample / guide / reference の 8 種で構成する |
-| 型の適用   | exec plan が rulebook / recipe / sample / template の 4 種を基準にして成果物を作ること。この 4 種に別の呼び名は作らない               |
-| 技（Waza） | 成果物の計画・実行・状態管理・検証を回すための回し方。register / schedule / routine + Job と CLI が担う                               |
-| 流（Ryu）  | タスクの目的と型の整備状況に応じて選ぶ進め方（`approach`）                                                                            |
+| 語         | 短い説明                                                           | 詳しい文書                                                                                                               |
+| ---------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| 型（Kata） | 成果物の作り方を支える文書                                         | [[specdojo:practice-system-composition-guide\|型の構成ガイド]]（種別ごとの役割・関係・成果物への紐付け）                 |
+| 型の適用   | rulebook / recipe / sample / template を基準にして成果物を作ること | [[specdojo:kata-guide\|型の活用ガイド]]（4 種の使い分けと、型を作る・直す条件）                                          |
+| 技（Waza） | 計画・実行・検証の回し方                                           | [[specdojo:waza-guide\|技の全体ガイド]]（CLI の全体像と、技ごとの操作ガイドへの案内）                                    |
+| 流（Ryu）  | 型をどこまで基準にして技を使うかを、タスクごとに表す進め方         | [[specdojo:ryu-guide\|流（進め方）ガイド]]（選び方）、[[specdojo:approach-reference\|approach リファレンス]]（値の一覧） |
 
-型の 8 種の役割・関係・成果物への紐付けは [[specdojo:practice-system-composition-guide|型の構成ガイド]]、型を適用するときの 4 種の使い分けと作る・直す条件は [[specdojo:kata-guide|型の活用ガイド]] を参照してください。philosophy / standard は全体に効く前提・共通規約として踏まえ、guide / reference は横断的な理解と参照に使います。
+適用に使う 4 種のほかの型は、philosophy / standard を全体に効く前提・共通規約として踏まえ、guide / reference を横断的な理解と参照に使います。
 
-流によって型をどこまで基準にするかを選び、技で実行します。流の選び方は [[specdojo:ryu-guide|流（進め方）ガイド]]、`approach` の一覧は [[specdojo:approach-reference|approach リファレンス]]、CLI の全体像と技ごとの操作ガイドへの案内は [[specdojo:waza-guide|技の全体ガイド]] を参照してください。
+流は技の使い方の種類ではなく、タスクの属性です。schedule のタスクでは、strategy の `approach_rules` が宣言する目的（intent）と型の整備状況・grade の結果から、`schedule strategy generate` が値を導き出します。register の todo では `--approach` で宣言します。
 
 ## 5. プロジェクトの基本的な流れ
 
@@ -220,9 +218,9 @@ schedule で一気に作る流れは次のとおりです。
 2. epic の子 todo（`--from` で epic につなぐ）で、成果物カタログを作ります（`--approach catalog-planning --target domain:<id>`）。続く子 todo で strategy を作り（`--approach strategy-planning --target track:<id>`）、`schedule strategy generate` と `build --only schedule --track <track>` で Schedule に展開します。子 todo は登録簿の項目なので、`exec run --register` で実行して close します。
 3. 人またはエージェントが schedule の依存グラフに従って成果物を作成・更新します（`exec run --auto`、track を絞る場合は `--track` を併用、1件なら `--task`）。途中の進み具合は schedule のタスクの実行記録で追い、個々のタスクを登録簿に二重に起票しません。
 4. 機械検証に加え、grade で成果物の品質を評価します。review は grade の結果を事実として受け取り、変更内容・実行記録・完了条件を照合してタスクの完了可否を判断します。
-5. human が review result と成果物を確認して最終承認と `ready` への確定を行い、トラック全体の成果を確認して人が `epic` を close します。
+5. 人が review result と成果物を確認して最終承認と `ready` への確定を行い、トラック全体の成果を確認して人が `epic` を close します。
 
-2 つの流れは登録簿でつながります。登録簿の項目で調べて決めたことが schedule の起点（epic と範囲）になり、epic の計画は子 todo として登録簿の流れで実行します。schedule の実行中に出た計画外の対応や改善点は、登録簿の項目として起票します。使い分けの詳細は [[specdojo:exec-operation-guide|exec運用ガイド]] の `実行経路の使い分け` を参照してください。
+2 つの流れは登録簿でつながります。登録簿が親として業務の起点・着手承認・完了判断を持ち、schedule が子として途中の進み具合を持ちます。登録簿の項目で調べて決めたことが schedule の起点（epic と範囲）になり、epic の計画は子 todo として登録簿の流れで実行します。schedule の実行中に出た計画外の対応や改善点は、登録簿の項目として起票します。使い分けの詳細は [[specdojo:exec-operation-guide|exec運用ガイド]] の `実行経路の使い分け` を参照してください。
 
 トラックの構成と実行順序は
 [[specdojo:track-design-guide|トラック設計ガイド]]、
@@ -242,9 +240,9 @@ schedule で一気に作る流れは次のとおりです。
 | schedule（子: 途中の進捗・依存実行） | 成果物カタログから Schedule へ展開する                                                    | `exec run --auto`（`--track` で絞る）/ `--task` で実行する                       | grade（評定）と review                                   | 統合して `ready` へ確定する。直して次の反復へ                                                                  |
 | routine + Job                        | Job に「何を・誰が確かめるか（`task.review`）」を、routine に「いつ」を書く               | `routine run --due` が job run を作り、worktree で実行して runner が commit する | Job で指名した review agent が review し、verdict を出す | verdict に従って統合し、成功したときだけ checkpoint を進める                                                   |
 
-A 列はいずれも、worktree で実行したときに runner が結果を commit・統合し、次の周回の起点にする点でそろっています（成果物を `ready` へ確定するのは人です）。worktree を使わない実行（`in-place` の register 実行や、`--worktree` を付けない `exec run --task`）の変更は作業ツリーに残るため、人が確かめて commit します。C 列は、誰が確かめるかの違いとして読めます。どの行でも、タスクの流（`approach`）が型をどこまで基準にするかを決めます。
+A 列はいずれも、worktree で実行したときに runner が結果を commit・統合し、次の周回の起点にする点でそろっています（成果物を `ready` へ確定するのは人です）。worktree を使わない実行（`in-place` の register 実行や、`--worktree` を付けない `exec run --task`）の変更は作業ツリーに残るため、人が確かめて commit します。C 列は、誰が確かめるかの違いとして読めます。
 
-register が業務の起点・着手承認・完了判断を持ち、途中の進み具合は schedule のタスクの実行記録で追います。両者は親子の階層関係として連携し、成果物カタログの成果物をトラック・実行フェーズ（またはパス）・タスクへ展開し、plan の生成、実行、result の記録という流れで作業状態と結果を記録します。
+schedule では、成果物カタログの成果物をトラック・実行フェーズ（またはパス）・タスクへ展開し、plan の生成、実行、result の記録という流れで作業状態と結果を記録します。register と schedule の分担は `プロジェクトの基本的な流れ` を参照してください。
 
 成果物カタログと Schedule の関係（`内容分類軸と実行管理軸`）、タスク設計は
 [[specdojo:schedule-design-guide|Schedule設計ガイド]]、
@@ -318,6 +316,8 @@ CLI の導入は
 | CLI の全体像と技ごとのガイドを知る                                      | [[specdojo:waza-guide\|技の全体ガイド]]                                       |
 | コマンドとオプションを調べる                                            | [[specdojo:command-reference\|CLIコマンドリファレンス]]                       |
 | 実行経路（schedule / register / routine）を使い分け、中断・再実行を扱う | [[specdojo:exec-operation-guide\|exec運用ガイド]]                             |
+| 登録簿の todo から、成果物や型の作成・修正を agent に任せる             | [[specdojo:deliverable-authoring-guide\|成果物・型の作成ガイド]]              |
+| 実行結果の判定と、止まった理由・再開の動きを調べる                      | [[specdojo:exec-outcome-guide\|exec結果の判定・再開ガイド]]                   |
 | scheduleタスクを自動・手動で実行する                                    | [[specdojo:schedule-operation-guide\|Schedule実行運用ガイド]]                 |
 | grade と review の役割、判定語彙、評価結果の読み方を理解する            | [[specdojo:review-guide\|レビューガイド]]                                     |
 | 定期実行する                                                            | [[specdojo:routine-operation-guide\|routine運用ガイド]]                       |

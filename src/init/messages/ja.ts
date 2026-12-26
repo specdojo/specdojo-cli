@@ -13,7 +13,7 @@ export const ja = {
     "Dev Container の preset (minimal, recommended, full) [recommended]: ",
   "prompt.tmux": "agent のセッションを tmux で保ちますか（{place}）？ [{default}]: ",
   "prompt.lefthook": "lefthook で Git の hook を作りますか？ [{default}]: ",
-  "prompt.slidev": "kata 用に Slidev を設定しますか？ [{default}]: ",
+  "prompt.slidev": "kata 用に Slidev を設定しますか（非推奨）？ [{default}]: ",
   "prompt.yesNo": "yes/no で答えてください: {answer}",
 
   "error.unknownProvider": "知らない provider です: {names}。使えるもの: {available}",
@@ -65,6 +65,8 @@ export const ja = {
   "next.exec":
     "オーケストレーターを使わずに項目を実行するとき: npx specdojo exec run --register <id> --executor-by {executor} --reporter-by {reporter}",
   "next.commit": "specdojo init が作ったファイルを確かめて commit する。",
+  "next.branch":
+    "統合ブランチ {branch} を作って切り替える: git switch -c {branch}（オーケストレーターとの対話でも作れる）。",
   "next.catalog":
     "成果物を作る段になったら、.specdojo/specdojo.config.json に catalog_path を設定し、npx specdojo catalog scaffold を実行する（{url} を参照）。",
   "next.environment": "環境:",

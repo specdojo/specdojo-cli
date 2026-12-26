@@ -32,24 +32,30 @@ You need Node.js 22.17 or later, npm, Git, and the CLI of your AI agent. This ex
    cd landing-page-workspace   # the directory that contains landing-page/
    mkdir landing-page-specdojo
    cd landing-page-specdojo
-   git init -b develop
+   git init -b main
    npm init -y
    npm install --save-dev specdojo
    ```
 
-2. **Set up.** Choose the language (`ja` or `en`), then answer with `claude` as the provider and a nickname of your choice. Then create the project, enable exec, and commit the initial setup. A project created on `develop` uses `develop` as its integration branch.
+2. **Set up.** Choose the language (`ja` or `en`), then answer with `claude` as the provider and a nickname of your choice. Commit the resulting foundation to `main` yourself.
 
    ```sh
    npx specdojo init
-   npx specdojo init --exec --provider claude --project prj-0001
    git add .
-   git commit -m "chore: initialize SpecDojo project"
+   git commit -m "chore: initialize SpecDojo"
    ```
 
-3. **Start the orchestrator.** From here on, you can ask it in your own words, for example "File a todo to add an FAQ section". The commands below do the same by hand.
+3. **Start the orchestrator.** From here on, you can ask it in your own words, for example "Create a project and file a todo to add an FAQ section". The orchestrator creates the project, creates the integration branch `project/prj-0001/develop` from `main`, and switches to it. It does not commit to `main`. The commands below do the same by hand.
 
    ```sh
    npm run orch:opus
+   ```
+
+   ```sh
+   git switch -c project/prj-0001/develop main
+   npx specdojo init --exec --provider claude --project prj-0001
+   git add .
+   git commit -m "chore: add project prj-0001"
    ```
 
 4. **File the work.** The command prints the item ID. Use it in place of `PJR-XXXX` below.

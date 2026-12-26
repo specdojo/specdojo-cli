@@ -64,16 +64,19 @@ Git Branching Standard
 
 ### 3.3. 別リポジトリ構成のブランチ
 
-プロジェクトリポジトリとプロダクトリポジトリを分けた構成（[[specdojo:docs-structure-guide|ドキュメント構成ガイド]] の「別リポジトリ構成」）では、プロジェクトリポジトリの統合ブランチを `develop` 1 本にします。プロダクトリポジトリも `develop` 1 本を推奨します。プロダクト側にブランチの決まり（GitHub flow など）がある場合は、推奨よりその決まりを優先し、決まりに合う統合先を `repos[].integration_branch` で宣言します。
+プロジェクトリポジトリとプロダクトリポジトリを分けた構成（[[specdojo:docs-structure-guide|ドキュメント構成ガイド]] の「別リポジトリ構成」）では、プロジェクトリポジトリを `main` で始め、`main` には共通の土台（SpecDojo の導入と、project を作る前の初期設定）だけを置きます。project の統合ブランチは既定の `project/<project-id>/develop` とし、`main` から分けます。プロダクトリポジトリは `develop` 1 本を推奨します。プロダクト側にブランチの決まり（GitHub flow など）がある場合は、推奨よりその決まりを優先し、決まりに合う統合先を `repos[].integration_branch` で宣言します。
 
-| リポジトリ                         | 統合ブランチ                                                                                          | 作業ブランチ                                                                                                            |
-| ---------------------------------- | ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| プロジェクトリポジトリ             | `develop`。置いたすべての project が `projects.<project-id>.integration_branch: "develop"` で共有する | `feature/<project-id>/<topic>`・`exec/<project-id>-<task-id>`・`project/<project-id>/sync/<kind>`                       |
-| プロダクトリポジトリ（推奨の構成） | `develop`。`repos[].integration_branch: "develop"` で宣言する                                         | `feature/<project-id>/<topic>`・`feature/<topic>`・`exec/<project-id>-<task-id>`・公開後の急ぎの修正の `hotfix/<topic>` |
+| リポジトリ                         | 統合ブランチ                                                                             | 作業ブランチ                                                                                                            |
+| ---------------------------------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| プロジェクトリポジトリ             | project ごとの `project/<project-id>/develop`（既定。設定に書かない）。`main` から分ける | `feature/<project-id>/<topic>`・`exec/<project-id>-<task-id>`・`project/<project-id>/sync/<kind>`                       |
+| プロダクトリポジトリ（推奨の構成） | `develop`。`repos[].integration_branch: "develop"` で宣言する                            | `feature/<project-id>/<topic>`・`feature/<topic>`・`exec/<project-id>-<task-id>`・公開後の急ぎの修正の `hotfix/<topic>` |
 
-- プロダクトリポジトリの `feature/<topic>` と `hotfix/<topic>` を除き、作業ブランチと sync ブランチの名前には project ID を残します。統合ブランチを共有しても、変更の所属と記帳の書き先が project ごとに分かれるためです。
+- `main` への最初の commit（土台）は利用者が行います。対話型オーケストレーターは `main` に commit せず、利用者の承認を得て統合ブランチを作って切り替え、project の設定をそこへ commit します。
+- 2 つ目以降の project も `main` から分けます。`git switch -c project/<project-id>/develop main` で統合ブランチを作り、その上で `specdojo config init --project <project-id>` を実行して commit します。run を並べて実行するときは、`project ごとの常設の作業ツリー` に従って作業ツリーを分けます。ほかの project の統合ブランチからは分けません。その project の途中の記録が入るためです。
+- `develop` 1 本で運用しているリポジトリ（`git init -b develop` で始めたもの）は、そのまま使えます。`init` と `config init` は、`develop` の上で作った project の設定に `"integration_branch": "develop"` を書きます。project を足すときは、足す側の設定にも同じ値を書いて共有します。この構成では、足した project が前の project の記録を含み、同じブランチを 2 つの作業ツリーで開けないため、project ごとに run を並べて実行できません。project ごとのブランチへの移行は必須としません。
+- プロダクトリポジトリの `feature/<topic>` と `hotfix/<topic>` を除き、作業ブランチと sync ブランチの名前には project ID を残します。変更の所属と記帳の書き先を project ごとに分けるためです。
 - `hotfix/<topic>` は公開した版の `main` から切り、`main` へレビュー単位で取り込んで版を付けた後、`develop` へも merge します。プロジェクトリポジトリでは切りません。
-- 同じリポジトリにプロダクトと project を置く構成（同一リポジトリ構成）では、project ごとの `project/<project-id>/develop` を使えます。
+- 同じリポジトリにプロダクトと project を置く構成（同一リポジトリ構成）でも、project ごとの `project/<project-id>/develop` を使います。
 
 ## 4. 分岐・統合の規範
 

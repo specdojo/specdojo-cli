@@ -113,7 +113,7 @@ authentication:
   log_policy: >-
     コマンド引数・stdout・stderr に秘密値を含めない。GitHub のトークン（ghp_ などの形式）は
     evidence と実行ログの保存前に伏せ字化される。対象と保存境界は
-    [[specdojo:exec-config-guide|exec設定ガイド]] の「evidence とログの引き渡し方針」を参照する。
+    [[specdojo:exec-outcome-guide|exec結果の判定・再開ガイド]] の「ログの保存と秘匿」を参照する。
 
 execution:
   working_directory: 対象リポジトリのルート（gh がリポジトリを推定する場合）。指定の標準は _UNDECIDED_
