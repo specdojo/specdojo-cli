@@ -253,6 +253,9 @@ export const en = {
   "protection.localConfig":
     "local-config (key names only; values are not printed because they may hold credentials):",
   "protection.localConfigValues": "The keys are the same and only values changed.",
+  "protection.hooks": "hooks (file names only, no content; + added, - removed, ~ changed):",
+  "protection.globalConfig":
+    "global-config: changed (values are neither kept nor printed; only the change is detected)",
 
   "applicability.indexBuild":
     "the runner regenerates the index while preparing the worktree and before integration",
