@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: f3bb9f57c801e9b641076f7884e7e3ae6ac7a81f653ef2ab3521c21dafe8ff13
+    source_hash: 2b4ecd03040d634c5cc14950d4c429ba635f2782fe8049d6c07baab4d40ff506
     date: "2026-12-26"
 ---
 
@@ -88,7 +88,7 @@ Every `--interval`, the child process of the watch compares the version in `pack
 [specdojo] specdojo 0.18.0 → 0.19.0 (a new build if the version is the same). The watch has been updated. The agent instructions stay old until you start a new conversation.
 ```
 
-By default, the agent is not restarted. Only when `--restart-on-update` is specified, the agent is ended after it has been confirmed twice in a row that it is waiting for input, and is started again with the same arguments plus `--continue`. The notification is delivered when the restarted agent is waiting for input. This option supports Claude and OpenCode; with other providers, the command stops with exit code 1 before starting. The agent is not restarted while it is processing, while the user is typing, or during an approval confirmation. With `--no-notify`, on an unsupported screen, and in an environment where a PTY cannot be used, neither the watch for updates nor the restart is performed.
+By default, the agent is not restarted. Only when `--restart-on-update` is specified, the agent is ended after it has been confirmed twice in a row that it is waiting for input, and is started again with the same arguments plus `--continue`. The notification is delivered when the restarted agent is waiting for input. This option supports Claude and OpenCode; with other providers, the command stops with exit code 1 before starting. The agent is not restarted while it is processing, while the user is typing, or during an approval confirmation. While `↓ to manage` is shown on the bottom line of Claude (while shells or agents are running in the background), the restart and the update notification also wait so as not to stop them, and only the notifications of the register are injected. With `--no-notify`, on an unsupported screen, and in an environment where a PTY cannot be used, neither the watch for updates nor the restart is performed.
 
 For `claude`, the display of the usage limit and the time of the reset are read from the screen, and notifications are stopped during the limit. Only when the TUI is still stopped waiting for input 2 minutes after the reset, the following line is injected once. The changes that accumulated during the limit are then conveyed in one notification.
 
@@ -131,6 +131,7 @@ While notifications are enabled, the state of the watch and the reason for waiti
 | `confirm`       | The screen matches the pattern for an approval confirmation                                                                                          |
 | `unknown`       | The screen does not match the pattern for waiting for input. Compare `waiting.screen` with the pattern to check whether the pattern fits the version |
 | `limit`         | The usage limit is in effect, and notifications are stopped                                                                                          |
+| `background`    | The restart of `--restart-on-update` is waiting for the shells or agents in the background to end                                                    |
 
 When the resume signal was not injected, read `usage_limit` and `unread_limit_screens` before ending attach.
 

@@ -436,11 +436,14 @@ export async function runOrchestratorAttach(
       void watch();
       timers.push(setInterval(() => void watch(), options.intervalMs));
     };
+    // agent を終えると裏の shell や agent も止まるため、再起動を伴う更新だけは、裏の処理が終わるまで待つ。
+    const restartHeld = (): boolean =>
+      pendingUpdate !== undefined && restartPending && detector?.background() === true;
     const nextInjection = (): { text: string; resume: boolean; update?: boolean } | undefined => {
       const resume = limits?.due(now());
       if (resume) return { text: resume, resume: true };
       if (limits?.holding()) return undefined;
-      if (pendingUpdate) {
+      if (pendingUpdate && !restartHeld()) {
         const safe = (value: string): string => value.replace(/[^\w.+-]/gu, "");
         return {
           text: `${NOTICE_MARKER} ${orchestratorTranslator(options.locale)("notify.update", {
@@ -471,7 +474,9 @@ export async function runOrchestratorAttach(
           now(),
           held
             ? { kind: pendingUpdate !== undefined ? "update" : "notice", reason: "limit" }
-            : undefined,
+            : restartHeld()
+              ? { kind: "update", reason: "background" }
+              : undefined,
         );
         return;
       }

@@ -10,8 +10,8 @@ specdojo:
     - specdojo:project-move-guide
   translated_from:
     locale: ja
-    source_hash: d09c9b2720f5e1cea96ca74429d5dc006f5a4a57e1c79ee7ba3e80c0fc443deb
-    date: "2026-12-25"
+    source_hash: 294782af8548f97b3c9b294d07f534b1ccecda79dca577c721513d005cd89cfb
+    date: "2026-12-26"
 ---
 
 # Coordinator Orchestrator Design Guide
@@ -363,11 +363,18 @@ Injection is performed only when all of the following three hold; if any is miss
 
 The patterns of each provider are placed one by one in the table of detectors (`src/orchestrator/attach-idle.ts`), together with the version in which they were confirmed.
 
-| Provider (version)                                  | Processing         | Approval confirmation (any of these)                                                                     | Waiting for input                                                                                                                                                 |
-| --------------------------------------------------- | ------------------ | -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| claude (2.1.341; waiting with `--agent` is 2.1.348) | `esc to interrupt` | `Do you want to`, numbered choices, `enter to confirm` / `esc to cancel`                                 | The `❯` input field between horizontal rules (the name of the agent or conversation may be attached at the right end of the upper rule), and `shift+tab to cycle` |
-| codex (0.177.4)                                     | `esc to interrupt` | `Would you like to …`, numbered choices, the guidance for confirming and canceling (provisional pattern) | The `›` input field between horizontal rules, and `? for shortcuts`                                                                                               |
-| opencode (1.19.6)                                   | `esc interrupt`    | `Permission required`, `Allow once` / `Allow always` / `Reject` (provisional pattern)                    | The input field framed with `┃` and its bottom edge, and the `tab agents` line after it                                                                           |
+| Provider (version)                                  | Processing         | Approval confirmation (any of these)                                                                     | Waiting for input                                                                                                                                                                                                                                  |
+| --------------------------------------------------- | ------------------ | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| claude (2.1.341; waiting with `--agent` is 2.1.348) | `esc to interrupt` | `Do you want to`, numbered choices, `enter to confirm` / `esc to cancel`                                 | The `❯` input field between horizontal rules (the name of the agent or conversation may be attached at the right end of the upper rule), and either `shift+tab to cycle` or `↓ to manage` on the bottom line (the latter is a provisional pattern) |
+| codex (0.177.4)                                     | `esc to interrupt` | `Would you like to …`, numbered choices, the guidance for confirming and canceling (provisional pattern) | The `›` input field between horizontal rules, and `? for shortcuts`                                                                                                                                                                                |
+| opencode (1.19.6)                                   | `esc interrupt`    | `Permission required`, `Allow once` / `Allow always` / `Reject` (provisional pattern)                    | The input field framed with `┃` and its bottom edge, and the `tab agents` line after it                                                                                                                                                            |
+
+In claude, `shift+tab to cycle` on the bottom line is replaced by `↓ to manage` while shells or agents are running in the background. In this case too, a notification is injected if the input field is waiting for input (policy of indie, 2026-12-26, PJR-A7JR). It waits only while a response is being processed, during an approval confirmation, and while there is an unfinished input.
+
+- This is a provisional pattern matched to the bottom line that was reported. There is no captured screen, and the version of claude on the reported screen is unknown either.
+- It has not been confirmed whether `esc to interrupt` remains on the bottom line during processing, so when the bottom line has `↓ to manage`, a line such as `✻ Pontificating… (3s)` is also regarded as processing.
+- So as not to confuse it with the same text in the body of the conversation, `↓ to manage` is looked for only on the last line of the screen.
+- The restart of `--restart-on-update` would also stop the background work, so it waits until `↓ to manage` disappears. Notifications of the register are still injected in the meantime.
 
 The approval confirmations of codex and opencode have no captured screens; they are provisional patterns matched to the display in the published source. For opencode, the screen after a response ends has not been captured either. Neither has been confirmed on a real terminal, and they are to be checked in PJR-DKMN. Until then, it cannot be guaranteed that a notification does not enter in the middle of an approval confirmation in these two. When you want to avoid that, start with `--no-notify`.
 
@@ -381,6 +388,7 @@ Errors of attach appear only on the standard error of the terminal, and the reas
 
 - It is written at the end of each check by the watch, when the reason changes, when something is injected, and every 30 seconds. If `updated_at` is old, you can tell that attach has stopped. When attach ends, it deletes the file.
 - The end of the screen is kept only when the reason is the recognition of the screen (`output`, `busy`, `confirm`, or `unknown`). This is for confirming, without looking at the terminal, that a pattern does not match the screen of a new version. It is not kept when the reason is that the user is typing, because the user's draft would be visible.
+- Even when the unrecognized state (`unknown`) continues for a long time, attach does not tell the user. Writing to stderr while the TUI is running breaks the screen, and injecting into a screen that cannot be recognized is dangerous. It is noticed by reading `waiting.reason` and `reason_since`.
 - The file is not committed, and its permission is `0600`, readable only by the owner. Even if it cannot be written, injection is not stopped, and guidance is output to stderr only once.
 
 ### 9.6. PTY
