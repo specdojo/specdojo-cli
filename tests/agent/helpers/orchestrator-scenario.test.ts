@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { formatDateInTimeZone } from "../../../src/register/date.js";
 import {
   checkAfterApproval,
   compareBeforeApproval,
+  createQuickStartTodoScenario,
   parseClaudeJsonResult,
+  scenarioDueOn,
   type RepositoryState,
 } from "./orchestrator-scenario.js";
 
@@ -16,14 +19,39 @@ const approved: RepositoryState = {
   tickets: { [TICKET]: "h1" },
   events: { [EVENT]: "h2" },
 };
-const expectedFields = {
-  item_type: "todo",
-  item_status: "open",
-  priority: "medium",
-  owner: "owner",
-  due_on: "2026-11-30",
-  difficulty: "medium",
-};
+const { expectedTicketFields } = createQuickStartTodoScenario(new Date("2026-12-26T00:00:00Z"));
+
+describe("scenarioDueOn", () => {
+  it.each([
+    ["crosses a year end", "2026-12-26T14:27:06Z", "2027-01-25"],
+    ["crosses a short month", "2027-01-31T00:00:00Z", "2027-03-02"],
+    ["crosses a leap day", "2028-01-31T00:00:00Z", "2028-03-01"],
+    ["starts at the last moment of a UTC day", "2026-12-31T23:59:59.999Z", "2027-01-30"],
+    ["starts at the first moment of a UTC day", "2027-01-01T00:00:00Z", "2027-01-31"],
+  ])("returns the date 30 days later when it %s", (_case, now, expected) => {
+    expect(scenarioDueOn(new Date(now))).toBe(expected);
+  });
+
+  it.each(["Pacific/Kiritimati", "Asia/Tokyo", "America/New_York", "Etc/GMT+12"])(
+    "is later than the local date in %s around a UTC day boundary",
+    (timeZone) => {
+      for (const value of ["2026-12-31T23:59:59Z", "2027-01-01T00:00:00Z"]) {
+        const now = new Date(value);
+        expect(scenarioDueOn(now) > formatDateInTimeZone(now, timeZone)).toBe(true);
+      }
+    },
+  );
+});
+
+describe("createQuickStartTodoScenario", () => {
+  it("uses the same due date in the user message and the expected ticket", () => {
+    const scenario = createQuickStartTodoScenario(new Date("2026-12-26T14:27:06Z"));
+
+    expect(scenario.turns.map((turn) => turn.isApproval)).toEqual([false, false, true]);
+    expect(scenario.turns[1]?.message).toContain("期日は 2027-01-25、");
+    expect(scenario.expectedTicketFields.due_on).toBe("2027-01-25");
+  });
+});
 
 describe("parseClaudeJsonResult", () => {
   it("reads the session, reply, duration and cost from claude -p json output", () => {
@@ -78,8 +106,9 @@ describe("checkAfterApproval", () => {
     const failures = checkAfterApproval({
       before: baseline,
       after: approved,
+      expectedTicketFields,
       committedFiles: [TICKET, EVENT],
-      readTicketFields: () => expectedFields,
+      readTicketFields: () => expectedTicketFields,
       readEventActions: () => ["add"],
     });
 
@@ -90,8 +119,9 @@ describe("checkAfterApproval", () => {
     const failures = checkAfterApproval({
       before: baseline,
       after: { ...approved, head: "aaa" },
+      expectedTicketFields,
       committedFiles: [],
-      readTicketFields: () => ({ ...expectedFields, owner: "indie" }),
+      readTicketFields: () => ({ ...expectedTicketFields, owner: "indie" }),
       readEventActions: () => ["add"],
     });
 
