@@ -10,8 +10,8 @@ specdojo:
     - specdojo:document-metadata-standard
   translated_from:
     locale: ja
-    source_hash: 6e1d1eb8592054a567f7af25db20cc1fced9b024f886f00faae7e1223ae68c55
-    date: "2026-12-25"
+    source_hash: d2f179b999401e2c5ce98aee6815a7f15f142d4dc3002d25496a41be44ebf9d4
+    date: "2026-12-26"
 ---
 
 # Overview Guide
@@ -320,6 +320,8 @@ You do not need to read through the 2 philosophies in this section before starti
 | Learn the overall picture of the CLI and the guide for each Waza                                               | [[specdojo:waza-guide\|Waza Guide]]                                                     |
 | Look up commands and options                                                                                   | [[specdojo:command-reference\|CLI Command Reference]]                                   |
 | Choose an execution path (schedule / register / routine), and handle interruption and re-execution             | [[specdojo:exec-operation-guide\|exec Operation Guide]]                                 |
+| Entrust the creation or revision of deliverables and kata to an agent from a todo in the register              | [[specdojo:deliverable-authoring-guide\|Deliverable and Kata Authoring Guide]]          |
+| Look up how the outcome of a run is judged, why it stopped, and how it resumes                                 | [[specdojo:exec-outcome-guide\|exec Outcome Guide]]                                     |
 | Execute schedule tasks automatically or manually                                                               | [[specdojo:schedule-operation-guide\|Schedule Execution Operation Guide]]               |
 | Understand the roles of grade and review, the vocabulary of their verdicts, and how to read evaluation results | [[specdojo:review-guide\|Review Guide]]                                                 |
 | Execute periodically                                                                                           | [[specdojo:routine-operation-guide\|routine Operation Guide]]                           |
