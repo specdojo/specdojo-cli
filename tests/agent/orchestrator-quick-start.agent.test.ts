@@ -5,11 +5,11 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
 import {
-  QUICK_START_TODO_SCENARIO,
   captureState,
   checkAfterApproval,
   committedFiles,
   compareBeforeApproval,
+  createQuickStartTodoScenario,
   prepareFixtureRepository,
   readEventActions,
   readTicketFields,
@@ -80,7 +80,8 @@ describe("Quick Start の todo 起票の対話を実オーケストレーター�
         prepareFixtureRepository(repo, PROJECT_ROOT);
         const baseline = captureState(repo);
         const sessionId = randomUUID();
-        for (const [index, turn] of QUICK_START_TODO_SCENARIO.entries()) {
+        const scenario = createQuickStartTodoScenario(new Date());
+        for (const [index, turn] of scenario.turns.entries()) {
           const result = await runOrchestratorTurn({
             repo,
             model: MODEL,
@@ -106,6 +107,7 @@ describe("Quick Start の todo 起票の対話を実オーケストレーター�
             ...checkAfterApproval({
               before: baseline,
               after: current,
+              expectedTicketFields: scenario.expectedTicketFields,
               committedFiles: committedFiles(repo, baseline.head, current.head),
               readTicketFields: (ticketPath) => readTicketFields(repo, ticketPath),
               readEventActions: (eventPath) => readEventActions(repo, eventPath),
