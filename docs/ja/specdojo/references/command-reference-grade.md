@@ -148,6 +148,10 @@ specdojo grade run --target deliverable --project prj-0001 --run-id framework-do
 
 `--by` を省略すると、名簿の有効な review executor を既存の priority 規則で選びます。該当しなければ旧形式の review agent を選びます。別名で指定してもサイドカーの `graded_by` と run 記録には実体名を残します。`--exec-defaults` で起動設定を引き継げます。旧 `--stage-1-executor` は `--by` の非推奨の別名です。この版では受け付け、標準エラーに `--by` への置き換え例を出します。両方を指定するとエラーで止まります。`--dry-run` は選択と actor を表示し、agent の起動とファイル更新を行いません。同一 project の grade 実行は排他制御します。
 
+`grade run` は agent を起動する前に、評価役と、文書を書いた agent を照合します。書いた agent は、`<execution_path>/runs/` の実行記録（executor の evidence）のうち、その文書を最後に変更して成功した記録から特定します。同じ主体とは名簿の同じ agent のことで、別名は実体の agent とみなし、モデルだけの一致は同じ主体としません。一致すると標準エラーに警告を出して評価を続け、サイドカーの `editor_match`（`editor` と、その exec の `run_id`）に残します。`.specdojo/exec-defaults.yaml` の `run.grade_same_agent` を `stop` にすると、評価役（`--fallback-by` を含む）のいずれかが一致するとき、どの agent も起動せずに、文書と agent を示して終了コード 1 で終わります。その場合は別の `--by` で流し直します。`--dry-run` は一致を表示するだけで止まりません。
+
+人が書いた文書、実行記録のない文書、名簿にない agent が書いた文書は照合しません。実行記録に残らない手作業の編集は判定に入らないため、agent の編集の後に人が直した文書は、記録上の最後の agent と照合します。
+
 `--if-busy fail|wait` は同一 project の grade が実行中の場合の動作を指定します。省略時と `fail` は即時エラー、`wait` は既存 run の lock 解放を待って実行します。待機方針は同じ run ID の再開条件に含めません。Schedule の review 前の grade は `wait` を指定します。
 
 `--commit` は、文書ごとに今回書いた結果と criteria、および完了時に削除したその文書の追跡済み pipeline JSON を同じ commit に含めます。追跡されていない JSON の削除は commit 対象になりません。評価 agent の実行後に登録簿の記帳・run の統合と同じ project の lifecycle 枠を取り、取得待ちの間に評価対象が変わっていないことを確認してから反映・commit・hook の完了まで保持します。別の文書の pipeline JSON や、ほかの stage 済み変更は commit に含めません。省略時は従来どおり作業ツリーへの反映だけです。同じ run ID の再開時にも追加でき、未 commit の結果と削除を評価し直さず記録します。hook などで commit が失敗した場合は、書いた結果と criteria を作業ツリーに残し、今回の stage を外して、同じ run ID で再開できます。生成された plan・応答や、残っている再試行 state はこの commit に含めません。`--dry-run` との併用では commit も行いません。

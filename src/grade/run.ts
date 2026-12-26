@@ -7,6 +7,7 @@ import {
   getOutputLocale,
   getProjectExecutionPath,
   loadConfig,
+  loadMemberRoster,
   specdojoRootDir,
 } from "../shared/specdojo-config.js";
 import { delay, LOCK_POLL_MS, tryAcquireLock, releaseLock } from "../shared/cross-process-lock.js";
@@ -16,6 +17,13 @@ import {
   gradeAnalysisParseFailure,
 } from "./apply.js";
 import { type GradeTarget, type GradeTargetFilters } from "./core.js";
+import {
+  describeEditorMatch,
+  findDocumentEditors,
+  matchGraderWithEditor,
+  type DocumentEditor,
+  type GradeEditorMatch,
+} from "./editor.js";
 import {
   gradePipelineStatePath,
   readGradePipelineState,
@@ -477,7 +485,42 @@ async function runGradeUnlocked(
         throw new Error(`--fallback-by must differ from the primary graders: ${fallbackActor}`);
     }
   }
+  // PJR-K609: compare the graders with the agent that wrote each document before any agent starts.
+  const pendingDocuments = state.documents.filter((document) => document.status !== "complete");
+  const editors = hasPending
+    ? findDocumentEditors({
+        documentPaths: pendingDocuments.map(documentFile),
+        executionPath,
+        projectId,
+        rootDir: specdojoRootDir(),
+      })
+    : new Map<string, DocumentEditor>();
+  // Without a recorded writer nothing is compared, so the roster is not read.
+  const roster = editors.size > 0 ? loadMemberRoster(specdojoRootDir(), project) : null;
+  const editorMatch = (document: DocumentRun, grader: string): GradeEditorMatch | undefined =>
+    matchGraderWithEditor({ grader, editor: editors.get(documentFile(document)), roster });
+  const sameAgentDocuments = pendingDocuments.flatMap((document) => {
+    const graders = [...new Set([...actors, ...(fallbackActor ? [fallbackActor] : [])])];
+    const match = graders.map((grader) => editorMatch(document, grader)).find(Boolean);
+    return match ? [`${document.path}: ${describeEditorMatch(match)}`] : [];
+  });
+  const sameAgentPolicy =
+    sameAgentDocuments.length > 0
+      ? (runtime.resolveSameAgentPolicy?.({ project: projectId, execDefaultsPath }) ?? "warn")
+      : "warn";
+  const sameAgentStop =
+    sameAgentPolicy === "stop"
+      ? // One self-contained line per document: review preparation reports the last line.
+        sameAgentDocuments
+          .map(
+            (line) =>
+              `grade run: not started: ${line}, a grader of this run (run.grade_same_agent: stop); rerun with a different --by / --fallback-by`,
+          )
+          .join("\n")
+      : undefined;
   if (opts.dryRun) {
+    for (const line of sameAgentDocuments)
+      process.stdout.write(`[dry-run] same-agent=${sameAgentPolicy} ${line}\n`);
     process.stdout.write(`[dry-run] parallel=${parallel} graders=${actors.join(",")}\n`);
     for (const [index, document] of state.documents.entries())
       process.stdout.write(
@@ -485,6 +528,18 @@ async function runGradeUnlocked(
       );
     return { documents: state.documents };
   }
+  // Before the run state is written: a stopped run leaves nothing to resume.
+  if (sameAgentStop) throw new Error(sameAgentStop);
+  // Warn once per document and grader; a fallback grader may match after the first one did not.
+  const sameAgentWarned = new Set<string>();
+  const warnSameAgent = (document: DocumentRun, grader: string): void => {
+    const match = editorMatch(document, grader);
+    if (!match || sameAgentWarned.has(`${document.path}\0${match.editor}`)) return;
+    sameAgentWarned.add(`${document.path}\0${match.editor}`);
+    process.stderr.write(
+      `warning: grade run: ${document.path}: the grader is the agent that wrote the document (${describeEditorMatch(match)}); the grade is not independent and its result records editor_match\n`,
+    );
+  };
   writeState(statePath, state);
   const lifecycle = new CrossProcessMutex(
     resolveSafeRepositoryPath(registerLifecyclePoolPath(executionPath), "grade lifecycle lock"),
@@ -635,6 +690,7 @@ async function runGradeUnlocked(
       let actualActor: string;
       let converted: ReturnType<typeof buildGradeSubmissionFromAnalysis>;
       for (;;) {
+        warnSameAgent(document, lane.actor);
         let { execution, actor } = await execute();
         if (
           !execution?.aborted &&
@@ -650,6 +706,7 @@ async function runGradeUnlocked(
           lane.actor = fallbackActor;
           document.actor = lane.actor;
           writeState(statePath, state);
+          warnSameAgent(document, lane.actor);
           ({ execution, actor } = await execute());
         }
         actualActor = actor;
@@ -717,7 +774,9 @@ async function runGradeUnlocked(
             ].join("\n"),
           );
         document.appliedAt = new Date().toISOString();
+        const match = editorMatch(document, actualActor);
         const application = {
+          ...(match ? { editorMatchByPath: new Map([[document.path, match]]) } : {}),
           submission: converted.submission,
           viewpoints,
           target: opts.target,

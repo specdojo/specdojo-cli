@@ -30,6 +30,7 @@ import { runGradeAgent } from "../exec/grade-agent.js";
 import {
   createGradeWorktreeRuntime,
   resolveGradeExecutionSetting,
+  resolveGradeSameAgentSetting,
 } from "../exec/grade-worktree.js";
 import { watchGradeStop } from "../exec/grade-stop.js";
 import { registerKataCommands } from "../kata/command.js";
@@ -78,6 +79,7 @@ export function createProgram(): Command {
     resolveActor: resolveGradingPlanActor,
     executePlan: runGradeAgent,
     resolveExecution: resolveGradeExecutionSetting,
+    resolveSameAgentPolicy: resolveGradeSameAgentSetting,
     worktree: createGradeWorktreeRuntime(),
     watchStop: watchGradeStop,
   });

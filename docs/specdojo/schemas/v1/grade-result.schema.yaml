@@ -46,6 +46,24 @@ properties:
   graded_by:
     type: string
     minLength: 1
+  editor_match:
+    type: object
+    additionalProperties: false
+    required: [editor]
+    description: >
+      Recorded by grade run when the grader is the same roster agent as the agent that wrote the
+      document (PJR-K609); an alias counts as its agent and the model is not compared. Omitted when
+      they differ, when a person wrote the document, when its writer is unknown, and in earlier
+      results.
+    properties:
+      editor:
+        type: string
+        minLength: 1
+        description: "Roster nickname of the agent that wrote the document; equal to graded_by."
+      run_id:
+        type: string
+        minLength: 1
+        description: "Exec run in which that agent last changed the document."
   content_hash:
     type: string
     pattern: "^[a-f0-9]{64}$"
