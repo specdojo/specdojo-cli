@@ -20,6 +20,7 @@ import {
   runParentValidationBatch,
   runParentValidations,
   validationExitTiming,
+  type ParentValidationId,
   type ParentValidationInvoker,
 } from "../../../src/exec/parent-validation.js";
 import {
@@ -268,6 +269,32 @@ describe("parent validation allowlist", () => {
     } finally {
       await rm(root, { recursive: true, force: true });
     }
+  });
+
+  it("limits every parent validation command to ten minutes", () => {
+    // Record なので、検証の ID を足してここへ書き忘れると型検査で止まる。
+    const ids: Record<ParentValidationId, true> = {
+      "validate-schema": true,
+      typecheck: true,
+      "test-unit": true,
+      "test-integration": true,
+      "lint-ts": true,
+      "lint-fm": true,
+      "lint-md": true,
+      "lint-fm-changed": true,
+      "lint-md-changed": true,
+      "test-docs": true,
+      "lint-mermaid": true,
+      "lint-d2": true,
+      build: true,
+      "format-check": true,
+    };
+
+    const definitions = resolveParentValidationDefinitions(Object.keys(ids));
+
+    expect(definitions).toHaveLength(Object.keys(ids).length);
+    for (const definition of definitions)
+      expect(definition.timeoutMs, definition.id).toBe(10 * 60 * 1_000);
   });
 
   it("names the elapsed time and the npm script stage of a timed-out validation", async () => {
