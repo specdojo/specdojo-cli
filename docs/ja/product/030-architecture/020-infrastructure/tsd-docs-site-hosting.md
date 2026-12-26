@@ -176,7 +176,7 @@ done
 ## 8. 変更と撤去
 
 - サイトを足す・ドメインを替える流れ（承認と順序）は [[opr-docs-site-publishing|運用手順: 文書のサイトの公開]] の「運用変更作業」を正とする。基盤の側では、Cloudflare の CNAME・Pages の Custom domain・`github-pages` の environment をそろえて変える。
-- サイトを止める: リポジトリの Settings → Pages で「Unpublish site」を押す。Custom domain と CNAME は残す。
+- サイトを止める: [[opr-docs-site-publishing|運用手順: 文書のサイトの公開]] の「公開を止める」に従う。「Unpublish site」だけでは、次の push や定期の実行で再び配備される。Custom domain と CNAME は残す。
 - サイトを撤去する: Custom domain を空にした後に、Cloudflare の CNAME を消す。`specdojo.github.io` を指す CNAME だけを残すと、ほかのアカウントがその名前を取りうるため、verified domain は外さない。
 - ネームサーバーを Cloudflare から戻すときは、先に Cloudflare のゾーンのレコードを移す先へ写し、onamae.com のネームサーバーの設定を替える。
 
