@@ -845,6 +845,7 @@ export async function runInPlaceMode(opts: RunOpts): Promise<void> {
           mode: task.mode,
           resultPath,
           ...(reviewGradeOutcome ? { gradeOutcome: reviewGradeOutcome } : {}),
+          hold: { taskId: task.id, owner: task.owner },
         })
       : undefined;
   if (reviewBlockReason) {

@@ -27,9 +27,55 @@ describe("reviewCompletionBlockReason", () => {
     expect(actual).toBe(
       "review grade failed after 3 attempt(s): docs/a.md: exit 1: CAUSE requires a preceding FINDING" +
         "; need=fix the grade failure (for example the grade output format) and re-run the review task" +
-        "; ref=grade run review-T-1-a3",
+        "; ref=grade run review-T-1-a3" +
+        "; scope=completion of this review task and the tasks that depend on it" +
+        "; owner=undetermined (the task has no owner; decide who supplies the missing grade)",
     );
   });
+
+  it("records the stop scope and the supplementing owner of a failed grade", () => {
+    const actual = reviewCompletionBlockReason({
+      verdict: "complete",
+      gradeOutcome: { action: "failed", runId: "review-T-1-a3", detail: "exit 1", attempts: 3 },
+      hold: { taskId: "T-1-REVIEW", owner: "QE" },
+    });
+
+    expect(actual).toMatch(
+      /; ref=grade run review-T-1-a3; scope=completion of review task T-1-REVIEW and the tasks that depend on it; owner=QE$/,
+    );
+  });
+
+  it("records the stop scope and the supplementing owner of a grade-unavailable verdict", () => {
+    const actual = reviewCompletionBlockReason({
+      verdict: "grade-unavailable",
+      hold: { taskId: "T-1-REVIEW", owner: "QE" },
+    });
+
+    expect(actual).toMatch(
+      /^review verdict is grade-unavailable; need=\S.*; scope=completion of review task T-1-REVIEW and the tasks that depend on it; owner=QE$/,
+    );
+  });
+
+  it("states that the owner is undetermined when the task has none", () => {
+    const actual = reviewCompletionBlockReason({
+      verdict: "grade-unavailable",
+      hold: { taskId: "T-1-REVIEW", owner: " " },
+    });
+
+    expect(actual).toMatch(/; owner=undetermined \(the task has no owner; /);
+  });
+
+  it.each(["grade-stale", "changed-during-review"] as const)(
+    "does not add a stop scope to a %s verdict, which is not ungradable",
+    (verdict) => {
+      const actual = reviewCompletionBlockReason({
+        verdict,
+        hold: { taskId: "T-1-REVIEW", owner: "QE" },
+      });
+
+      expect(actual).not.toMatch(/scope=|owner=/);
+    },
+  );
 
   it.each(["grade-stale", "grade-unavailable", "changed-during-review"] as const)(
     "blocks a review whose verdict is %s",
