@@ -33,13 +33,13 @@ docs.specdojo.org（製品の文書）と projects.specdojo.org（project の文
 
 ## 2. 対象環境と前提条件
 
-| 呼び名             | 役割                                     | 操作の場所                                   | 担い手             |
-| ------------------ | ---------------------------------------- | -------------------------------------------- | ------------------ |
-| onamae.com         | `specdojo.org` の登録（registrar）       | お名前.com Navi（ブラウザ）                  | 利用者             |
-| Cloudflare         | ネームサーバー・DNS                      | Cloudflare の dashboard（ブラウザ）          | 利用者             |
-| GitHub Pages       | 配信。workflow が成果物を配置する        | specdojo organization と各リポジトリの画面   | 利用者             |
-| GitHub Actions     | 組み立てと `actions/deploy-pages` の配置 | 各リポジトリの workflow                      | オーケストレーター |
-| 作業端末（確かめ） | 反映の確かめ                             | devcontainer の shell（`dig`・`curl`・`gh`） | オーケストレーター |
+| 呼び名             | 役割                                     | 操作の場所                                   | 担い手                                   |
+| ------------------ | ---------------------------------------- | -------------------------------------------- | ---------------------------------------- |
+| onamae.com         | `specdojo.org` の登録（registrar）       | お名前.com Navi（ブラウザ）                  | 利用者                                   |
+| Cloudflare         | ネームサーバー・DNS                      | Cloudflare の dashboard（ブラウザ）          | 利用者                                   |
+| GitHub Pages       | 配信。workflow が成果物を配置する        | specdojo organization と各リポジトリの画面   | 利用者                                   |
+| GitHub Actions     | 組み立てと `actions/deploy-pages` の配置 | 各リポジトリの workflow                      | オーケストレーター（手動の実行は利用者） |
+| 作業端末（確かめ） | 反映の確かめ                             | devcontainer の shell（`dig`・`curl`・`gh`） | オーケストレーター                       |
 
 - 権限: onamae.com の `specdojo.org` の契約者、Cloudflare の `specdojo.org` のゾーンの編集、GitHub の specdojo organization の owner（verified domain・Pages・environment の設定）。
 - 2 つのリポジトリ（specdojo-cli・specdojo-specdojo）は public である。GitHub Pages の独自ドメインには、リポジトリが Pages を使える plan であることが要る。
@@ -128,7 +128,7 @@ Proxy status は DNS only にする。将来 proxied に替える場合も、Git
 
 1. Settings → Pages → Build and deployment の Source を「GitHub Actions」にする。
 2. Settings → Environments → `github-pages` → Deployment branches and tags を「Selected branches and tags」にし、「採用設定」の配置してよい ref を足す。
-3. オーケストレーターが workflow を手動で 1 回流し、配置が通るのを待つ（projects.specdojo.org の workflow の反映は [[opr-docs-site-publishing|運用手順: 文書のサイトの公開]] の「projects.specdojo.org を始める」）。
+3. 利用者が workflow を手動で 1 回流し、オーケストレーターが配置の通ったことを確かめる（projects.specdojo.org の workflow の反映は [[opr-docs-site-publishing|運用手順: 文書のサイトの公開]] の「projects.specdojo.org を始める」）。
 4. Settings → Pages の Custom domain にサイトの名前を入れて Save する。DNS check successful と出るのを待つ。
 5. 証明書が発行された後に「Enforce HTTPS」を有効にする。
 
