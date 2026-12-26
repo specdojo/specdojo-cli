@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 0b10e2c6503b29cc60b22eea996c0af8802c135a69b3b7063d3272227bd5734e
+    source_hash: 11883dd62e8e0904cf687377fbca5ca1159bd64bd11cf8b38a75453bcd9bc5c1
     date: "2026-12-26"
 ---
 
@@ -564,7 +564,7 @@ OpenCode has no startup argument for specifying additional roots, so with `OPENC
 
 For the interactive orchestrator, `specdojo orchestrator launch` reads the same `repos` and permits the roots of the product repositories themselves. Claude Code, Codex, and GitHub Copilot follow the same argument rules as in the table above. For OpenCode, in the same form as exec, the inline config at startup replaces `permission.external_directory` of the selected agent with “deny everything, and allow only the declared roots”, and permits `permission.edit` for the declared roots by the relative path from the place of startup. This setting applies only to the process of the orchestrator, and does not rewrite the agent definition or the user's configuration files. In a project that omits `repos`, no additional arguments or settings are passed.
 
-The checks on protected settings (such as `package.json` and CI settings) and on the Git state (HEAD and local config) before and after agent execution are also done on the product worktrees with the same list. Changed files in the evidence are recorded as `<name>:<path>` for the product side.
+The checks on protected settings (such as `package.json` and CI settings) and on the Git state (HEAD, local config, branches, tags, stash, hooks, and global config) before and after agent execution are also done on the product worktrees with the same list. Changed files in the evidence are recorded as `<name>:<path>` for the product side.
 
 In the integration stage of `exec run --worktree`, the runner commits the changes of the product repositories for each repository, processes the products in the declared order by their configured method, and finally integrates the project. See “Worktrees and integration order for multiple repositories” and “Failure and resumption of multi-repository integration” in the [[specdojo:multi-repository-guide|Multi-Repository Operation Guide]] for the order of integration, the partial state on failure, and resumption. `exec worktree commit` does not integrate the product side, so for a task that has uncommitted changes in a product worktree or commits remaining on its exec branch, it stops before the commit on the project side. Removal is done all together after confirming that the worktrees of all repositories can be removed.
 
