@@ -1,6 +1,7 @@
-import { type Command } from "commander";
+import { type Command, Option } from "commander";
 import { existsSync } from "node:fs";
 import { isAbsolute, relative, resolve } from "node:path";
+import { ALLOW_OWNER_MISMATCH_FLAG } from "../register/owner-mismatch.js";
 import {
   assertValidExecActor,
   getOutputLocale,
@@ -8,6 +9,11 @@ import {
   loadMemberRoster,
   specdojoRootDir,
 } from "../shared/specdojo-config.js";
+import {
+  checkCompletionOwner,
+  DEFAULT_COMPLETE_MESSAGE,
+  RECORDED_BY_RUNNER_FLAG,
+} from "./completion-owner.js";
 import {
   acquireSchedulerLockAsync,
   buildEvent,
@@ -105,6 +111,7 @@ export type ExecCommandOpts = {
   lockStaleMs?: string;
   owner?: string;
   allowOwnerMismatch?: boolean;
+  recordedByRunner?: boolean;
   strategy?: string;
   dryRun?: boolean;
   force?: boolean;
@@ -168,11 +175,25 @@ export function addOwnerOptions(cmd: Command): Command {
     .option("--allow-owner-mismatch", "Allow claiming a task assigned to a different owner", false);
 }
 
+export function addCompletionOwnerOptions(cmd: Command): Command {
+  return cmd
+    .option(
+      ALLOW_OWNER_MISMATCH_FLAG,
+      "Complete a task as an actor without the owner's role on purpose: no warning, noted in the event message",
+      false,
+    )
+    .addOption(
+      new Option(RECORDED_BY_RUNNER_FLAG, "Internal: the runner records the completion")
+        .default(false)
+        .hideHelp(),
+    );
+}
+
 // Fixed default messages for routine state transitions. Events whose message carries the
 // reason itself (block / unblock / reopen / cancel) have no default and keep --msg required.
 export const DEFAULT_EVENT_MESSAGES: Partial<Record<ExecEventType, string>> = {
   claim: "claim task",
-  complete: "complete task",
+  complete: DEFAULT_COMPLETE_MESSAGE,
   release: "release task",
 };
 
@@ -521,6 +542,19 @@ export async function runLockedEventCommand(
     }
 
     const event = buildEvent(action.type, resolvedOpts);
+    if (action.type === "complete") {
+      event.msg = checkCompletionOwner({
+        schedulePath,
+        schedule: state.schedule,
+        taskId,
+        actor,
+        roster,
+        message: event.msg,
+        recordedByRunner: !!opts.recordedByRunner,
+        allowOwnerMismatch: !!opts.allowOwnerMismatch,
+        locale: getOutputLocale(loadConfig().config),
+      });
+    }
     if (action.type === "release" && check.meta) {
       event.meta = { ...event.meta, ...check.meta };
     }

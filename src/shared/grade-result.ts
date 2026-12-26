@@ -47,6 +47,11 @@ export type GradePreviousFindingCounts = {
   restated: number;
   /** Restated findings left out because no quote was found in the current document. */
   dropped: number;
+  /**
+   * Previous findings not shown because their viewpoint no longer applies to the document, counted
+   * by viewpoint. Omitted when there are none.
+   */
+  not_applicable?: Record<string, number>;
 };
 
 /** Why a restated previous finding was left out of the grade. */
@@ -79,6 +84,11 @@ export type GradeResult = {
   score: number;
   graded_at: string;
   graded_by: string;
+  /**
+   * The grader is the roster agent that wrote the document (PJR-K609). Omitted when they differ,
+   * when a person wrote it, and when the writer is unknown.
+   */
+  editor_match?: { editor: string; run_id?: string };
   content_hash: string;
   /** Hashes of the comparison sources and dependencies the grade depended on, keyed by source. */
   source_hashes?: Record<string, string>;
@@ -86,7 +96,7 @@ export type GradeResult = {
   viewpoints: Record<string, { level: number; score: number }>;
   finding_counts: Record<StoredGradeSeverity, number>;
   findings: StoredGradeFinding[];
-  /** Handling of the previous findings. Omitted when the previous grade had none to show. */
+  /** Handling of the previous findings. Omitted when there were none to show or leave out. */
   previous_findings?: GradePreviousFindingCounts;
   /** Viewpoints to grade again without the previous findings. Omitted when there are none. */
   recheck?: StoredGradeRecheck[];
@@ -338,6 +348,16 @@ export function parseGradeResult(content: string, path: string): GradeResult {
       ))
   ) {
     throw new Error(`${path}: size_metrics must record numeric size metrics`);
+  }
+  if (
+    result.editor_match !== undefined &&
+    (!isRecord(result.editor_match) ||
+      typeof result.editor_match.editor !== "string" ||
+      result.editor_match.editor === "" ||
+      (result.editor_match.run_id !== undefined &&
+        (typeof result.editor_match.run_id !== "string" || result.editor_match.run_id === "")))
+  ) {
+    throw new Error(`${path}: invalid editor_match`);
   }
   if (result.evidence_baseline !== undefined && !isEvidenceBaseline(result.evidence_baseline)) {
     throw new Error(`${path}: invalid evidence_baseline`);

@@ -57,6 +57,13 @@ CLI Command Reference: Exec
 
 `exec claim`・`release`・`block`・`unblock`・`complete`・`reopen`・`cancel` などの記帳コマンドの `--by` は、名簿の人と agent に加え、`register` と同じ予約 actor（`SpecDojo`・`specdojo-orchestrator`・`night-orchestrator`）を受け付けます。`coordinator-orchestrator` は実行の主体にならないため、`exec` の `--by` では拒否します。予約 actor で記帳した event も `exec refresh`・`exec status` はそのまま読みます。名簿にも予約 actor にもない名前は、記帳の前にエラーで止まります。`reopen` と `--take-over` は人の actor に限ります。
 
+`exec complete` は、`--by` の主体をタスクの担当と照合します。`--dry-run` でも同じ照合をします。
+
+- 担当のロールとの不一致: タスクの `owner` のロールを `--by` の主体が名簿で持たないとき、標準エラー出力に `WARN:` を出します。記録は止めず、終了コードも変えません。意図した記録では `--allow-owner-mismatch` を付けると、警告を出さず、event の `msg` の末尾に `(--allow-owner-mismatch: owner PO)` の形で残します。予約 actor の扱いと照合しない担当は `register close` と同じです（[[specdojo:command-reference-register|CLIコマンドリファレンス（register）]]）。名簿の agent が `execution: agent` のタスクを完了にするときは照合しません。
+- 人が行うタスクの代行: `execution: human` のタスクを agent または予約 actor の名前で完了にするときは、`--msg "<理由>"` が必須です。省略したとき、空のとき、省略時の固定メッセージ `complete task` を書いたときは、記録せずに終了コード 1 で止まります。理由は event の `msg` に残ります。担当のロールとの不一致の警告は、理由を付けても出ます。
+
+`exec run` などの runner が自動で記録する完了は、どちらの照合も受けません。
+
 `exec refresh` と `exec claim` が作るガントチャートの題・表の列・進捗サマリーと、`exec run` が result に書く見出し・注記・引き継ぎは、設定の `output_locale` で選んだ言語で書きます。`exec plan` と `exec run` が作る plan・result・review の文書も、選んだ言語の雛形から作ります。その言語の雛形が無ければ日本語の雛形で作り、標準エラー出力で知らせます。どちらの言語で書いた plan・result・個票も読むため、設定を切り替えた後も続きから再開できます（[[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]]）。
 
 次のコマンドは runner・job・orchestrator が部品として呼ぶ内部用のコマンドです。help の一覧には表示しませんが、呼び出しは従来どおり動きます。
@@ -73,6 +80,7 @@ CLI Command Reference: Exec
 | ----------------------------------------- | ------- | ----------------------------------------------- |
 | `claim` / `complete` / `release`          | 省略可  | `claim task` / `complete task` / `release task` |
 | `block` / `unblock` / `reopen` / `cancel` | 必須    | -（理由・再開根拠をメッセージ自体が表すため）   |
+| `complete`（人が行うタスクの代行）        | 必須    | -（代行の理由をメッセージ自体が表すため）       |
 
 ### 1.1. exec plan
 
@@ -667,6 +675,7 @@ Schedule・event・実行記録の配置と lock の Git 除外を検証しま�
 - 止まった run: plan・result・state がそろって evidence がなく、state のいずれかの段が `blocked` か `failed` で、`running` の段がない（state が読めない場合と形が違う場合は除外しない）
 - 試行を別の run に分けていた旧い Job の run: plan・result・state・evidence がなく、`job-run.json` が同じ Job の別 run にある plan か result を指す
 - 人が行った作業の run（result が `execution: human`）: result だけがある
+- まだ実行していない run: `exec plan` で作った、`run_state: not_started` の plan だけがある
 - 旧 `exec/plans/`・`results/`・`evidence/` の記録
 - `execution/grade/generated/` と、空の lock のディレクトリ
 

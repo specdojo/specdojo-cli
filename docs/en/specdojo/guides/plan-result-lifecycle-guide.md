@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 9ddcdaeb2f32a12fde466bacac7e7a6e403fb17cefd8720462938d72c7806e01
-    date: "2026-12-25"
+    source_hash: 9ffef4775a367726587fbaecaec23ae9a96116a59d52c39448dc1f117d95bd83
+    date: "2026-12-26"
 ---
 
 # plan/result Life Cycle Guide
@@ -80,9 +80,10 @@ The following records are not made an error or warning in either the normal chec
 - An earlier attempt whose plan and result were consolidated by the migration: a run that has `pipeline-state.json` and `evidence.json`, lacks both the plan and the result, and for which another run of the same origin and item has a pair of plan and result.
 - An old Job run whose attempt records are in another directory: a run under `runs/job/` that has only `job-run.json`, in which any of `plan_ref`, `result_ref`, and `attempts[].result_ref` points to an existing file in another run of the same Job. Before PJR-NKM7, the run directory was separate for each attempt, so moving the JSON of the state produces this form. Because the JSON of the state is looked up from the run ID, it is not moved to the directory of the attempt.
 - A run that stopped and was not integrated: a run that has `plan.md`, `result.md`, and `pipeline-state.json`, lacks `evidence.json`, and in whose `pipeline-state.json` some stage is `blocked` or `failed` and no stage is `running`. When the state cannot be read or its form is different, the run is not excluded.
+- A run that has not started: a run that has only the `plan.md` created by `exec plan`, with `run_state: not_started` in its frontmatter. `exec plan` adds this mark, and it is removed when a run starts from the plan (when the result is created). Plans created by `exec run` do not have it.
 - The old location: under `execution/exec/plans/`, `results/`, and `evidence/`. These are excluded from the targets of the check even when evidence or a paired record is missing.
 
-In addition, a result that states `execution: human` is regarded as normal on its own. Any other run that lacks `plan.md`, `result.md`, or `evidence.json` is reported normally as a warning, and with `--records-only` as `ERROR:` with exit code 1. This includes a lone plan immediately after generation and an interrupted run. Logs and checkpoints are optional records according to the stages executed, and attempts moved aside can also be kept in the same run.
+In addition, a result that states `execution: human` is regarded as normal on its own. Any other run that lacks `plan.md`, `result.md`, or `evidence.json` is reported normally as a warning, and with `--records-only` as `ERROR:` with exit code 1. This includes a run in which `exec run` stopped while starting and left only the plan, and an interrupted run. Logs and checkpoints are optional records according to the stages executed, and attempts moved aside can also be kept in the same run.
 
 Everything other than missing records of a run is handled the same in both modes.
 

@@ -45,11 +45,11 @@ files:
     source_hash: 6f65d92f72a366cc35ae69f7e7f4ce6d7729decac55debe0d4fa49d5564dc06b
     date: "2026-12-24"
   specdojo/exec-templates/xep-register-investigate-template.md:
-    source_hash: 0a5173e7d2d12ea1a45afd05094e8aaa8b9e68cc3b038b89435c53ce472f983c
-    date: "2026-12-24"
+    source_hash: 64b355feb8644ca9867c27418534cfc6bec8b64908e9acb857b6c8abfc5a69d0
+    date: "2026-12-26"
   specdojo/exec-templates/xep-register-template.md:
-    source_hash: 5fe1fad1ab2f152c4a390bb08b0f6790b29eec64f7466f94a793b57fbbdba78e
-    date: "2026-12-24"
+    source_hash: 03bffaf012ca303b61934e8227a529a79d33cee2846260a4f2c52448564fc4a7
+    date: "2026-12-26"
   specdojo/exec-templates/xep-retrofit-template.md:
     source_hash: a625289ee02327873ecae9796a4a1e58879df479111968374a2c7f637cccb67a
     date: "2026-12-24"

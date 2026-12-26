@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: bd1b92f5c5b7680757879a2550e68a678b87ff82d46ff946050065b90a1aefb5
+    source_hash: 9c1d9cb3d4ec784f6a15b22aa7b4f5bfbc33b436520807f85023a253dba3337a
     date: "2026-12-26"
 ---
 
@@ -59,6 +59,13 @@ This document describes the uses, typical examples, and main options of `exec`, 
 
 In addition to the people and agents in the rosters, `--by` of the recording commands such as `exec claim`, `release`, `block`, `unblock`, `complete`, `reopen`, and `cancel` accepts the same reserved actors as `register` (`SpecDojo`, `specdojo-orchestrator`, and `night-orchestrator`). `coordinator-orchestrator` does not execute anything itself, so it is refused in `--by` of `exec`. `exec refresh` and `exec status` read events recorded by a reserved actor as they are. A name that is neither in the rosters nor a reserved actor stops with an error before recording. `reopen` and `--take-over` are limited to human actors.
 
+`exec complete` checks the actor in `--by` against the owner of the task. The same check is made with `--dry-run`.
+
+- Mismatch with the owner's role: When the actor in `--by` does not have the role in the task's `owner` in the roster, `WARN:` is output to standard error. The recording is not stopped, and the exit code does not change. For an intended recording, add `--allow-owner-mismatch`: no warning is output, and the fact is left at the end of `msg` of the event in the form `(--allow-owner-mismatch: owner PO)`. The handling of reserved actors and the owners that are not checked are the same as for `register close` ([[specdojo:command-reference-register|CLI Command Reference (register)]]). The check is not made when an agent in the roster completes a task with `execution: agent`.
+- Completing a human task on someone's behalf: `--msg "<reason>"` is required when a task with `execution: human` is completed in the name of an agent or a reserved actor. If it is omitted, is blank, or is the fixed message `complete task` that is recorded when omitted, the command stops with exit code 1 without recording. The reason is left in `msg` of the event. The warning about a mismatch with the owner's role is output even when a reason is given.
+
+Neither check applies to completion that the runner, such as `exec run`, records automatically.
+
 The title, table columns, and progress summary of the Gantt chart that `exec refresh` and `exec claim` create, and the headings, notes, and handoff that `exec run` writes in the result, are written in the language selected with `output_locale` in the settings. The plan, result, and review documents that `exec plan` and `exec run` create are also created from the template in the selected language. If there is no template in that language, they are created from the Japanese template, and this is reported to standard error. Plans, results, and tickets are read in either language, so you can resume from where you left off even after switching the setting ([[specdojo:specdojo-config-reference|SpecDojo Configuration Reference]]).
 
 The following are internal commands that the runner, jobs, and the orchestrator call as components. They are not shown in the help list, but calling them works as before.
@@ -71,10 +78,11 @@ The following are internal commands that the runner, jobs, and the orchestrator 
 
 Whether `--msg` of a state event is required or may be omitted depends on the event type.
 
-| Command                                   | `--msg`        | Fixed message recorded when omitted                                        |
-| ----------------------------------------- | -------------- | -------------------------------------------------------------------------- |
-| `claim` / `complete` / `release`          | May be omitted | `claim task` / `complete task` / `release task`                            |
-| `block` / `unblock` / `reopen` / `cancel` | Required       | - (because the message itself states the reason or the basis for resuming) |
+| Command                                       | `--msg`        | Fixed message recorded when omitted                                         |
+| --------------------------------------------- | -------------- | --------------------------------------------------------------------------- |
+| `claim` / `complete` / `release`              | May be omitted | `claim task` / `complete task` / `release task`                             |
+| `block` / `unblock` / `reopen` / `cancel`     | Required       | - (because the message itself states the reason or the basis for resuming)  |
+| `complete` (a human task on someone's behalf) | Required       | - (because the message itself states the reason for acting on their behalf) |
 
 ### 1.1. exec plan
 
@@ -669,6 +677,7 @@ The following are neither errors nor warnings, both in normal use and with `--re
 - A stopped run: it has plan, result, and state but no evidence, some stage in state is `blocked` or `failed`, and no stage is `running` (not excluded when state cannot be read or has a different form)
 - An old Job run that kept its attempts in separate runs: it has no plan, result, state, or evidence, and its `job-run.json` points to a plan or result in another run of the same Job
 - A run of work done by a human (the result has `execution: human`): it has only the result
+- A run that has not started: it has only a plan created by `exec plan` with `run_state: not_started`
 - Records in the old `exec/plans/`, `results/`, and `evidence/`
 - `execution/grade/generated/` and empty lock directories
 

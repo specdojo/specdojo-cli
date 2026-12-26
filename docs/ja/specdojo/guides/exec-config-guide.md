@@ -492,6 +492,8 @@ pipeline:
 
 `run.grade_execution` は、`grade run` の既定の実行場所です。`run.register_execution` と同じく `worktree` または `in-place` を指定し、省略時は従来どおり `in-place` です。CLI の `--worktree` / `--in-place` が設定を上書きします。`worktree` では、結果を専用の worktree のブランチへ commit し、run の最後に現在のブランチへ 1 回で取り込むため、流している間も作業ツリーが clean のまま保たれます。exec の worktree の中で動く入口（review 前の grade、`job-grade-kata`・`job-grade-deliverable`）は `--in-place` を明示しており、この設定に影響されません。取り込みの詳細は [[specdojo:command-reference-grade|CLIコマンドリファレンス（grade）]] の `grade run` を参照してください。
 
+`run.grade_same_agent` は、`grade run` の評価役が、文書を書いた agent と同じ主体（名簿の同じ agent。別名を含み、モデルだけの一致は含まない）のときの動作です。`warn`（省略時）は警告して評価を続け、評価結果の `editor_match` に一致を残します。`stop` は agent を起動せずにエラーで終わります。使える agent が 1 つだけの project でも評価できるよう、省略時は `warn` です。人が書いた文書と、書いた主体が分からない文書は、どちらの値でも照合せずに評価します。照合の方法は同じリファレンスの `grade run` を参照してください。
+
 `run.max_concurrent_runs` は、同じ project で同時に動かせる `exec run` プロセスの数の上限です。最初の run と、register の worktree 実行へ `--join` で合流する run の合計で数えます。正の整数だけを指定でき、省略時や不正な値の場合は `4` です。`1` を指定すると `--join` は無効になります。現在の使用数は `exec slots --project <project-id>` で確認できます。
 
 `run.git_index_lock_wait_seconds` は、runner の統合・記帳などの git 操作が、別のプロセス（手の commit の pre-commit hook など）が握る `index.lock` の解放を待つ秒数です。0 以上の整数だけを指定でき、省略時は `1200`（20 分）です。不正な値は設定の読み込みでエラーになります。最初の 10 回は 1.5 秒間隔、その後は 5 秒間隔でやり直し、待っている間は 30 秒ごとに `warning: waiting for index.lock to be released (elapsed <経過> / limit <上限>, lock: <パス>, ...)` を出力します。上限を越えると、lock のパスと原因の候補（hook の実行中、または異常終了した git が残した古い lock）を添えて失敗します。最初の 10 回の後、lock のファイルが残っているのに git のプロセスが 1 つも動いていない場合は古い lock とみなし、上限を待たずに `index.lock looks stale` で失敗します。この判定は Linux の `/proc` で行います。読めない環境（macOS・Windows）では、lock のファイルの更新から 1 時間を過ぎていれば古い lock とみなし、それより新しければ上限まで待ちます。runner は lock のファイルを消しません。git のプロセスが動いていないことを確かめてから、人が消してください。hook の失敗は取り合いとみなしません。hook の出力に `index.lock` の文字があっても、やり直さずに hook の失敗として返します。
@@ -1024,7 +1026,7 @@ provider によらず、exec の実行構造そのものが次の境界を提供
 | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | worktree 隔離              | agent はタスク専用 worktree 内で作業し、root の作業ツリーへ直接書き込まない                                                                   |
 | git 操作の分離             | `git add` / `commit` / `merge` は specdojo CLI が親プロセスで行い、agent には git 権限を与えない                                              |
-| Git 環境・状態ガード       | repository 固有環境を除去し、agent 前後の HEAD・local config 変更を検知して block する                                                        |
+| Git 環境・状態ガード       | repository 固有環境を除去し、agent 前後の HEAD・local config・branch・tag・stash・hook・global config の変更を検知して block する             |
 | ready 昇格の human-only 化 | `docs/` 配下の成果物や型の `status` の `ready` への昇格を commit 時に検出し、agent 実行では block する。`tests/` などの fixture は対象外      |
 | commit 対象の除外          | plan や対象 run 以外の実行記録などを commit しない。一覧は [[specdojo:exec-worktree-guide\|exec worktree運用ガイド]] の「commit」を正本とする |
 | merge の重複ガード         | root 側の未 commit 変更と merge 対象パスが重複する場合は merge しない                                                                         |
@@ -1143,7 +1145,24 @@ TypeScriptのテスト・tool・本体コードが`spawnSync`、`spawn`、`execF
 
 executor / reporter pipelineのexecutor promptは、commitとrepository設定を親runnerが所有することを明記し、`git commit`およびlocal / global / system configの変更（`user.name` / `user.email`を含む）を禁止します。fixture commitに使うテスト用identityはVitest workerと子プロセスの環境変数だけへ注入し、fixtureを含むrepositoryのlocal configへは書き込みません。
 
-さらに`src/exec/agent-git-state.ts`が各agent試行の直前にagentのcwdから解決したHEAD（commitとsymbolic ref）およびlocal configを記録し、終了直後に比較します。runnerが作成したworktree branchをVS Codeが発見した際に付与する`branch.*.vscode-merge-base`は表示用metadataなので比較から除外します。それ以外のlocal configは順序と重複を保って比較し、`core.bare`などrepository動作に関わる変更を検知します。HEADまたは監視対象設定に差分があれば`agent-git-state-write:`と変更フィールドを標準エラーへ出力し、親検証・reporter・commit・mergeへ進まずblockします。通常のworktree実行だけでなく、in-place、`exec trial`、`exec worktree agent`にも同じ境界を適用します。
+さらに`src/exec/agent-git-state.ts`が各agent試行の直前にagentのcwdから解決したGit状態を記録し、終了直後に比較します。branch・tag・stash・hook・local configは全worktreeで共有し、global configは利用者ごとに1つのため、並行の作業（ほかのrun・runner・登録簿の同期・人の操作）が普通に変えるものは止めません。
+
+| フィールド      | 止める変化                                                                                                                                                              | 止めない変化                                                                                                                                                                                                     |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `HEAD`          | agent worktreeのcommitとsymbolic refの変化                                                                                                                              | 別worktreeのcommit                                                                                                                                                                                               |
+| `local-config`  | 順序と重複を保って比べた差分（`core.bare`などrepository動作に関わる変更）                                                                                               | VS Codeが付ける表示用の`branch.*.vscode-merge-base`、追跡branchの作成・削除、remoteの追加                                                                                                                        |
+| `branches`      | 起動前からあるbranchの移動のうち、reflogの記録が右の形でないもの（`git branch -f`、ローカルへのpush、`git fetch <src>:<branch>`、メッセージのない`git update-ref`など） | branchの作成・削除。branchをcheckoutしたworktreeの中のGitコマンド（commit・merge・pull・rebase・cherry-pick・revert・am・reset）による移動。runnerが`exec:`・`specdojo:`で始まるreflogを付けて行う統合と畳み込み |
+| `tags`          | 起動前からあるtagの移動と削除                                                                                                                                           | tagの作成（リリースやfetch）                                                                                                                                                                                     |
+| `stash`         | agent worktreeのbranchから積まれたstash（reflogが`WIP on <branch>:`または`On <branch>:`で始まるもの）                                                                   | ほかのbranchから積まれたstash、stashの取り出しと削除                                                                                                                                                             |
+| `hooks`         | hookの置き場（`git rev-parse --git-path hooks`で解決する共有の`.git/hooks`または`core.hooksPath`）の直下のファイルの追加・削除と、内容・実行権限の変化                  | `*.sample`の変化、同じ内容での入れ直し（`lefthook install`など）                                                                                                                                                 |
+| `global-config` | `git config --global --includes --list`の出力の変化                                                                                                                     | なし                                                                                                                                                                                                             |
+
+global configは出力のハッシュだけを保持し、キーも値も記録・表示しません。差分があれば`agent-git-state-write:`と変更フィールドを標準エラーへ出力し、親検証・reporter・commit・mergeへ進まずblockします。通常のworktree実行だけでなく、in-place、`exec trial`、`exec worktree agent`にも同じ境界を適用します。
+
+この比較は前後の状態とreflogの記録で見分けるため、次の範囲が残ります。
+
+- 検知できない変更: agentがほかのworktreeの中で行ったcommitやreset、reflogのメッセージを右の列の形に装った移動、branch・tagの作成、branchの削除、ほかのbranchから積まれたstashの取り出しと削除、reflogを残さないrepository（bare repositoryなど）でのbranchの移動、detached HEADのagent worktreeから積んだstash。remote追跡の参照・`refs/replace`・notes・system config・worktreeごとの設定は比べません。
+- agentの変更でなくても止まる操作: runの間に人が行う`git branch -f`や`git fetch origin <branch>:<branch>`でのbranchの移動、既存のtagの付け替えと削除、内容の違うhookの入れ直し（依存の更新でhook管理ツールの版が変わった場合など）、global configの変更。in-placeの実行では、同じ作業ツリーで人が積んだstashも止まります。原因を確かめたうえで`--resume`で再開します。
 
 設定変更が必要なタスクでは、agent は対象パス、変更理由、提案差分、変更後に必要な検証を result の申し送りへ記載して block します。人間または対話型オーケストレーターは agent 実行外で `specdojo exec handoff apply --project <project-id> --register <PJR-ID>` を実行し、表示された提案差分を確認して統合先へ適用・commit します。対話入力では `y` / `yes`、非対話実行では `--yes` が必要で、確認がなければ変更しません。`package.json` の依存定義を変更した場合は、コマンドの案内に従って対応する lock ファイルを再生成・commit してから `exec run --register ... --worktree --resume` で再開します。提案差分がない、切り詰められている、対象パスと一致しない、または統合先へ安全に適用できない場合は自動適用せずエラーにします。agent 用の解除フラグはありません。
 
@@ -1151,7 +1170,7 @@ executor / reporter pipelineのexecutor promptは、commitとrepository設定を
 
 - 保護機構名と、標準エラーへ出力するものと同じ block メッセージ。
 - 対象パス（`agent-config-write`）または対象フィールド（`agent-git-state-write`）。
-- 提案差分。`agent-config-write` は対象パスの `git diff` を、未追跡と確認できた新規ファイルは現在の内容を追加行として記録します。Git status や diff の取得に失敗した場合はファイル全文へフォールバックせず、取得できなかった事実と Git の失敗理由だけを記録します。`agent-git-state-write` は HEAD の before / after と local config の増減キーを記録します。local config は値に資格情報を含みうるためキー名だけを出力します。
+- 提案差分。`agent-config-write` は対象パスの `git diff` を、未追跡と確認できた新規ファイルは現在の内容を追加行として記録します。Git status や diff の取得に失敗した場合はファイル全文へフォールバックせず、取得できなかった事実と Git の失敗理由だけを記録します。`agent-git-state-write` は HEAD の before / after と local config の増減キーを記録します。local config は値に資格情報を含みうるためキー名だけを出力します。branch と tag は参照名と前後の commit（branch は判定に使った reflog のメッセージも）、stash は積まれた entry、hook はファイル名だけ、global config は変化した事実だけを記録します。
 - 変更理由と変更後に必要な検証。これらは機構では復元できないため、agent が申し送りを書いていれば「agent 記入を参照」と示し、未記入なら「agent の記入なし」と明示します。
 
 自動記録は edit result の申し送り節（無い場合は末尾に専用節）へ書き込み、agent が書いた申し送りは残したまま自動記録を後ろへ追加します。同じ result へ再度 block した場合は前回の自動記録を置き換えます。frontmatter と他節（`実施内容` / `変更ファイル` のプレースホルダを含む）は変更しないため、未記入 result を block として扱う判定と終了コードの契約はそのままです。記録先の result が無い run では自動記録を行わず、その旨を実行ログへ出力します。`exec trial` は exec result を持たないため、違反は trial の evidence と標準エラーにのみ残ります。

@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 982d9bb78077526e45ad2dfc79350a1a15039fc1bf03f19db21dd49b32ac57cc
+    source_hash: 94413a0d6d77a6701a4f94f85d2e4c904e430098c4e56c82f01efc2e3bcc4b5b
     date: "2026-12-26"
 ---
 
@@ -96,6 +96,8 @@ To use SpecDojo in English, answer `en` to the first question of the interactive
 `init --yes --devcontainer --devcontainer-preset full` also adds Slidev. `full` of the Dev Container also includes the VS Code extension `antfu.slidev`, and `minimal` / `recommended` do not.
 The selection of extensions is independent of the npm and formatting settings of the repository, so `--no-slidev` does not remove the extension.
 `devcontainer scaffold --preset full` alone does not change the npm and formatting settings.
+
+When `init` adds the dependencies of Slidev or the Git hooks to `package.json` and `package-lock.json` exists, it also adds them to the lock with `npm install --package-lock-only --ignore-scripts` (this needs network access, and installs nothing in `node_modules`). This is because `npm ci`, which runs when the Dev Container is created, fails with a lock that does not match. It displays the number of added entries, and does not change the versions and sources of the existing entries. When an existing entry would change, when there is no network access, or when the lock is in the old format (`lockfileVersion` 1), it leaves the lock as it was, displays the reason, and guides you in the final “Next steps” to run `npm install` on the host. `config scaffold` does not update the lock, so run `npm install` after it.
 
 When a Dev Container is created, `--tmux` creates tmux in the Dev Container and the main script used on the always-on host (`.specdojo/host/devcontainer-tmux.sh`); when a Dev Container is not created, it creates a script that creates or enters a local tmux session (`.specdojo/host/local-tmux.sh`). If either script already exists, it is not rewritten, so that your changes are kept. To update it to the content of the installed version, review the difference with `update --files-only` and choose. The final guidance shows only the next steps for the selected pattern.
 
@@ -452,11 +454,11 @@ Main options:
 
 The differences between the presets are as follows. Select a preset separately from the providers; you can additionally specify `--ollama`, `--cron`, `--tmux`, and `--editor` individually.
 
-| preset        | Content                                                                                                                                                        |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `minimal`     | The minimal configuration needed for the CLIs of the selected providers and for SpecDojo to work. The same as when the preset is omitted.                      |
-| `recommended` | Adds to `minimal` `gh`, Emacs, Vim, tmux, and VS Code extensions and settings for working on documents.                                                        |
-| `full`        | Adds to `recommended` ripgrep, fd, fzf, yq, shellcheck, shfmt, the Ollama connection, and cron. fd can be used as the `fd` command from the `fd-find` package. |
+| preset        | Content                                                                                                                                                                                                         |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `minimal`     | The minimal configuration needed for the CLIs of the selected providers and for SpecDojo to work. The same as when the preset is omitted.                                                                       |
+| `recommended` | Adds to `minimal` `gh`, Emacs, Vim, tmux, ripgrep, fd, fzf, yq, shellcheck, shfmt, and VS Code extensions and settings for working on documents. fd can be used as the `fd` command from the `fd-find` package. |
+| `full`        | Adds to `recommended` the VS Code extension for Slidev, the Ollama connection, and cron.                                                                                                                        |
 
 ```bash
 # Generate a Dev Container that includes the CLIs for claude and codex

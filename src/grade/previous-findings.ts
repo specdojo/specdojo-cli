@@ -1,5 +1,7 @@
 import {
   SEVERITY_LEVEL_CAP,
+  agentViewpoints,
+  gradedViewpoints,
   levelCapForFindings,
   sanitizeCommentText,
   type GradeFindingInput,
@@ -16,6 +18,7 @@ import type {
   StoredUngroundedReason,
 } from "./result.js";
 import { isSizeMetricMessage } from "./size-metrics.js";
+import type { ReviewViewpointsDoc } from "../review/types.js";
 import { findQuoteLine } from "../shared/finding-location.js";
 
 // 本文に残った目印を機械的に検査する観点。
@@ -30,16 +33,31 @@ const OBSOLETE_KATA_PLACEHOLDER_MESSAGE = "未解決の _TODO_ / _ASSUMPTION_ �
 export const RESTATED_WARNING_MIN_FINDINGS = 5;
 export const RESTATED_WARNING_RATIO = 0.9;
 
+export type PreviousFindings = {
+  /** 採点者へ前回の指摘として示すもの。 */
+  agent: StoredGradeFinding[];
+  /** 今の文書に適用しない観点の指摘。示さず、今回の指摘とも照合しない。 */
+  notApplicable: StoredGradeFinding[];
+};
+
 /**
- * 前回の結果のうち、採点者へ前回の指摘として示すもの。CLI が毎回付け直す機械の検査と大きさの
- * 指標の指摘は、示すと採点者が再掲してしまうため除く。旧い検査は kata の _ASSUMPTION_ も major に
- * しており、その文も kata では除く（_TODO_ は現在の検査が改めて指摘する）。
+ * 前回の結果を、採点者へ前回の指摘として示すものと、観点が適用外のため除くものに分ける。CLI が
+ * 毎回付け直す機械の検査と大きさの指標の指摘は、示すと採点者が再掲してしまうため、どちらにも
+ * 入れない。旧い検査は kata の _ASSUMPTION_ も major にしており、その文も kata では除く（_TODO_ は
+ * 現在の検査が改めて指摘する）。
+ * 示す観点は、応答の検査が受け付ける観点（agentViewpoints）に限る。ほかの観点の指摘を示すと、
+ * 採点者がその観点でも答え、応答全体が拒否される（PJR-FCG1）。
  */
-export function previousAgentFindings(
-  previous: GradeResult | undefined,
-  target: GradeTarget,
-): StoredGradeFinding[] {
-  return (previous?.findings ?? []).filter(
+export function previousAgentFindings(opts: {
+  previous: GradeResult | undefined;
+  target: GradeTarget;
+  viewpoints: ReviewViewpointsDoc;
+  metadata: Record<string, unknown>;
+}): PreviousFindings {
+  const { target, viewpoints, metadata } = opts;
+  const agentIds = new Set(agentViewpoints(viewpoints, target, metadata).map(({ id }) => id));
+  const gradedIds = new Set(gradedViewpoints(viewpoints, target, metadata).map(({ id }) => id));
+  const candidates = (opts.previous?.findings ?? []).filter(
     (finding) =>
       finding.rule !== PLACEHOLDER_VIEWPOINT &&
       !isSizeMetricMessage(finding.message) &&
@@ -48,6 +66,25 @@ export function previousAgentFindings(
         [finding.message, finding.message_ja].includes(OBSOLETE_KATA_PLACEHOLDER_MESSAGE)
       ),
   );
+  return {
+    agent: candidates.filter((finding) => agentIds.has(finding.rule)),
+    notApplicable: candidates.filter((finding) => !gradedIds.has(finding.rule)),
+  };
+}
+
+/** 観点が適用外のため除いた前回の指摘を、採点した人へ伝える文。 */
+export function notApplicableFindingNotes(findings: readonly StoredGradeFinding[]): string[] {
+  return findings.map(
+    (finding) =>
+      `left out a previous finding (${finding.rule}, ${finding.severity}, viewpoint-not-applicable): ${JSON.stringify(finding.message)}`,
+  );
+}
+
+/** 指摘の、観点ごとの件数。 */
+export function countByViewpoint(findings: readonly StoredGradeFinding[]): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const { rule } of findings) counts[rule] = (counts[rule] ?? 0) + 1;
+  return counts;
 }
 
 // agent が引用に付けがちな飾り（埋め込み本文の行番号、囲みの記号、末尾の省略記号）を外した候補。

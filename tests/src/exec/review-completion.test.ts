@@ -97,6 +97,64 @@ describe("reviewCompletionBlockReason", () => {
       expect(actual).toBeUndefined();
     },
   );
+
+  it("blocks an incomplete review that no human finalize task follows", () => {
+    const actual = reviewCompletionBlockReason({
+      verdict: "incomplete",
+      laterFinalizeTaskIds: [],
+      unmetItems: "done_criteria 2 の根拠が\n  本文にない。",
+    });
+
+    expect(actual).toBe(
+      "review verdict is incomplete and no human finalize task follows this review for the same subject" +
+        "; fix=done_criteria 2 の根拠が 本文にない。" +
+        "; need=fix the unmet items, then release the claim of the review task and run the review again" +
+        "; when the fix does not fit this task, register it yourself with `specdojo register add` " +
+        "(no register item is created automatically)",
+    );
+  });
+
+  it("points to the review result when the unmet items are not recorded, and shortens long ones", () => {
+    const unrecorded = reviewCompletionBlockReason({
+      verdict: "incomplete",
+      laterFinalizeTaskIds: [],
+    });
+    const long = reviewCompletionBlockReason({
+      verdict: "incomplete",
+      laterFinalizeTaskIds: [],
+      unmetItems: "x".repeat(500),
+    });
+
+    expect(unrecorded).toContain("; fix=the unmet items recorded in the review result; need=");
+    expect(long).toContain(`; fix=${"x".repeat(400)}...; need=`);
+  });
+
+  it("leaves an incomplete review to the human finalize task that follows it", () => {
+    const actual = reviewCompletionBlockReason({
+      verdict: "incomplete",
+      laterFinalizeTaskIds: ["T-1-FINALIZE"],
+    });
+
+    expect(actual).toBeUndefined();
+  });
+
+  it.each(["complete", "complete-with-findings"] as const)(
+    "does not block a %s review that no human finalize task follows",
+    (verdict) => {
+      const actual = reviewCompletionBlockReason({ verdict, laterFinalizeTaskIds: [] });
+
+      expect(actual).toBeUndefined();
+    },
+  );
+
+  it("keeps the reason of a pending verdict when no human finalize task follows", () => {
+    const actual = reviewCompletionBlockReason({
+      verdict: "grade-stale",
+      laterFinalizeTaskIds: [],
+    });
+
+    expect(actual).toMatch(/^review verdict is grade-stale; need=/);
+  });
 });
 
 describe("reviewTaskBlockReason", () => {
@@ -127,6 +185,53 @@ describe("reviewTaskBlockReason", () => {
     const actual = reviewTaskBlockReason({ mode: "edit", resultPath });
 
     expect(actual).toBeUndefined();
+  });
+
+  it("blocks an incomplete review without a later human finalize task, with the unmet items", async () => {
+    const resultPath = path.join(dir, "result.md");
+    await writeFile(
+      resultPath,
+      "# Review Result\n\n## 2. 判断根拠\n\n- 根拠\n\n## 3. 未充足事項・改善指示\n\n" +
+        "- 完了条件 2 が未充足。\n- 表を直す。\n\n## 4. approach に応じた確認\n\n- 確認した。\n\n" +
+        "## 5. decision\n\n- verdict: incomplete\n",
+      "utf8",
+    );
+
+    const actual = reviewTaskBlockReason({
+      mode: "review",
+      resultPath,
+      laterFinalizeTaskIds: () => [],
+    });
+
+    expect(actual).toContain("; fix=完了条件 2 が未充足。 表を直す。; need=");
+  });
+
+  it("completes an incomplete review when a human finalize task follows or no schedule is given", async () => {
+    const resultPath = path.join(dir, "result.md");
+    await writeFile(resultPath, reviewResult("incomplete"), "utf8");
+
+    expect(
+      reviewTaskBlockReason({ mode: "review", resultPath, laterFinalizeTaskIds: () => ["T-140"] }),
+    ).toBeUndefined();
+    expect(reviewTaskBlockReason({ mode: "review", resultPath })).toBeUndefined();
+  });
+
+  it("looks up the later finalize tasks only for an incomplete verdict", async () => {
+    const resultPath = path.join(dir, "result.md");
+    await writeFile(resultPath, reviewResult("complete-with-findings"), "utf8");
+    let calls = 0;
+
+    const actual = reviewTaskBlockReason({
+      mode: "review",
+      resultPath,
+      laterFinalizeTaskIds: () => {
+        calls += 1;
+        return [];
+      },
+    });
+
+    expect(actual).toBeUndefined();
+    expect(calls).toBe(0);
   });
 
   it("ignores a verdict placeholder that is not a review verdict", async () => {

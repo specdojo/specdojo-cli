@@ -148,6 +148,10 @@ specdojo grade run --target deliverable --project prj-0001 --run-id framework-do
 
 `--by` を省略すると、名簿の有効な review executor を既存の priority 規則で選びます。該当しなければ旧形式の review agent を選びます。別名で指定してもサイドカーの `graded_by` と run 記録には実体名を残します。`--exec-defaults` で起動設定を引き継げます。旧 `--stage-1-executor` は `--by` の非推奨の別名です。この版では受け付け、標準エラーに `--by` への置き換え例を出します。両方を指定するとエラーで止まります。`--dry-run` は選択と actor を表示し、agent の起動とファイル更新を行いません。同一 project の grade 実行は排他制御します。
 
+`grade run` は agent を起動する前に、評価役と、文書を書いた agent を照合します。書いた agent は、`<execution_path>/runs/` の実行記録（executor の evidence）のうち、その文書を最後に変更して成功した記録から特定します。同じ主体とは名簿の同じ agent のことで、別名は実体の agent とみなし、モデルだけの一致は同じ主体としません。一致すると標準エラーに警告を出して評価を続け、サイドカーの `editor_match`（`editor` と、その exec の `run_id`）に残します。`.specdojo/exec-defaults.yaml` の `run.grade_same_agent` を `stop` にすると、評価役（`--fallback-by` を含む）のいずれかが一致するとき、どの agent も起動せずに、文書と agent を示して終了コード 1 で終わります。その場合は別の `--by` で流し直します。`--dry-run` は一致を表示するだけで止まりません。
+
+人が書いた文書、実行記録のない文書、名簿にない agent が書いた文書は照合しません。実行記録に残らない手作業の編集は判定に入らないため、agent の編集の後に人が直した文書は、記録上の最後の agent と照合します。
+
 `--if-busy fail|wait` は同一 project の grade が実行中の場合の動作を指定します。省略時と `fail` は即時エラー、`wait` は既存 run の lock 解放を待って実行します。待機方針は同じ run ID の再開条件に含めません。Schedule の review 前の grade は `wait` を指定します。
 
 `--commit` は、文書ごとに今回書いた結果と criteria、および完了時に削除したその文書の追跡済み pipeline JSON を同じ commit に含めます。追跡されていない JSON の削除は commit 対象になりません。評価 agent の実行後に登録簿の記帳・run の統合と同じ project の lifecycle 枠を取り、取得待ちの間に評価対象が変わっていないことを確認してから反映・commit・hook の完了まで保持します。別の文書の pipeline JSON や、ほかの stage 済み変更は commit に含めません。省略時は従来どおり作業ツリーへの反映だけです。同じ run ID の再開時にも追加でき、未 commit の結果と削除を評価し直さず記録します。hook などで commit が失敗した場合は、書いた結果と criteria を作業ツリーに残し、今回の stage を外して、同じ run ID で再開できます。生成された plan・応答や、残っている再試行 state はこの commit に含めません。`--dry-run` との併用では commit も行いません。
@@ -173,7 +177,7 @@ specdojo grade run --target deliverable --project prj-0001 --path <document.md> 
 - 指摘の一部を外した観点の level は、次の項の要再確認に当たらなければ、外した指摘が下げていた分だけ、残った指摘の severity 上限まで戻します。外した件数が多い結果は、`pass` でもそのまま信じず、別の評価者で評価し直してください。
 - 指摘がすべて外れた観点は、根拠が消えただけで直ったとは言えないため、「要再確認」として残します（後述）。一部だけが外れた観点も、残った指摘より level を低く抑える重い指摘が外れたときは、同じく要再確認とし、level を外す前の値のまま保ちます。
 - 確かめられるのは引用が本文にあることまでです。引用した行と指摘の中身が合うかは判定しないため、警告が出たときは本文と照らします。
-- 件数は grade result の `previous_findings` に残ります。`shown` は示した前回の指摘、`restated` は同じ文の再掲（外したものを含む）、`dropped` は外した再掲の件数です。前回に示す指摘がなければ記録しません。
+- 件数は grade result の `previous_findings` に残ります。`shown` は示した前回の指摘、`restated` は同じ文の再掲（外したものを含む）、`dropped` は外した再掲の件数です。観点が適用外のため示さなかった前回の指摘があれば、`not_applicable` に観点ごとの件数を残します。どちらの指摘もなければ記録しません。
 
 要再確認の観点は、grade result の `recheck` に、外す前の `level` と、外した指摘の `severity`・`reason`（`no-quote` は引用なし、`quote-not-found` は引用が本文にない）・`message` を記録します。外した指摘は `findings` と `finding_counts` に数えません。
 
@@ -246,6 +250,7 @@ agent の出力が読み取れなかった（`$analysis` の marker の誤りな
 - `message` には表示用の `message_ja` があればそれを、なければ正本の `message` を示します。英語を正本にした旧記録は、日本語訳があれば日本語で示されます。
 - 前回の level、score、verdict や解消履歴は plan に引き継ぎません。
 - `--target kata` では、旧い機械的な検査が `_ASSUMPTION_` まで major にした指摘（message が「未解決の `_TODO_` / `_ASSUMPTION_` が残っています。」）を前回の指摘として示しません。`vp-qe-config-validity` の機械的な検査が付けた指摘は、どの対象でも示しません。現在も残る目印は、`grade apply` の検査が改めて指摘します。
+- 示すのは、今回 agent が評価する観点の指摘だけです。今の文書に適用しない観点の指摘は除き、`grade plan`・`grade apply`・`grade run` が、観点・severity・`message` を標準エラーに警告します（`left out a previous finding`）。同じ文の指摘が別の観点で出ても、再掲とはみなしません。文書の構造など CLI が機械的に検査する観点の指摘も示しませんが、検査が改めて指摘するため警告しません。
 
 agent は、前回の指摘を次のように扱います。返した再掲の確かめ方は「前回の指摘の扱い」を参照してください。
 

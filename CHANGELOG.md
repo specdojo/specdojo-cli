@@ -9,6 +9,10 @@ SpecDojo の利用者に影響する変更を記録します。
 - `rtn-*.yaml` を使っている場合は、更新の後に `npx specdojo routine validate` を流し、スキーマに無いキーのエラーが出たら直してください。直すまで、その routine は実行されません（PJR-GCW9）。
 - claude を使っている場合は、`npx specdojo update --files-only` で `.specdojo/claude/settings.edit.json` を更新し、増えた保護の場所を agent の編集の禁止に加えてください。更新しなくても、runner が統合の前に止めます（PJR-94X6）。
 - 依存先や rulebook などの記録が無い古い評価結果は、次の review の前に一度だけ採点し直します。その分、agent の実行が増えます（PJR-S7X7）。
+- 人が行うタスク（`execution: human`）を agent の名前や `specdojo-orchestrator` で `exec complete` している手順やスクリプトには、`--msg` で理由を付けてください。理由が無いと記録せずに止まります（PJR-NM1Q）。
+- review の後ろに人の確定のタスクが無い schedule では、verdict が `incomplete` の review が完了にならず blocked になります。指摘を直して review をやり直すか、確定の段を足してください（PJR-7TJR）。
+- run の間に `git branch -f`・`git fetch origin <branch>:<branch>`・既存の tag の付け替え・global の Git 設定の変更を行うと、走行中の run が統合の前に止まります。止まったときは、原因を確かめて `--resume` で再開してください（PJR-JTFM）。
+- Dev Container の `recommended` を使っている場合は、`npx specdojo update --files-only` で `.devcontainer/devcontainer.json` と `.devcontainer/post-create.sh` に差分が出ます。取り込むときは両方を更新し、コンテナを作り直してください。約 50 MB 増えます。要らない場合は、残す理由を記録できます（PJR-26KJ）。
 
 ### 変更
 
@@ -23,6 +27,12 @@ SpecDojo の利用者に影響する変更を記録します。
 - `init` の「次の手順」は commit を先に案内し、既定値の表示に使った値を出すようにしました（PJR-6JDC）。
 - 評価不能（review の前の採点が再試行の後も失敗した場合と、verdict が `grade-unavailable` の場合）で review のタスクを止めるとき、止めた範囲（`scope=`）と補完の担当（`owner=`）を理由に残すようにしました。担当は schedule のタスクの `owner` で、無いときは未定と書きます（PJR-VJP2）。
 - 「記録のイベントの版と移行ガイド」に、実行証跡（`evidence.json`）と段の状態（`pipeline-state.json`）の版を上げるときの決まりを足しました。動作は変わりません（PJR-CKCH）。
+- schedule の review で verdict が `incomplete` のとき、同じ成果物の後ろに人の確定（`execution: human` の finalize）のタスクが無ければ、完了を記録せず blocked にするようにしました。理由に、直す点と起票の案内を残します。確定用の result が差し戻しのタスクは、`exec complete` で完了を記録できません（`--force` でも同じです）（PJR-7TJR）。
+- `exec complete` が、担当のロールを持たない主体の完了に警告を出すようにしました。記録は止めません。意図した記録では `--allow-owner-mismatch` を付けると、警告の代わりに event に残します（PJR-NM1Q）。
+- `grade run` が、評価役と、文書を最後に書いた agent（exec の実行記録の executor）を評価の前に照合するようにしました。名簿の同じ agent なら警告し、評価結果の `editor_match` に残します。`.specdojo/exec-defaults.yaml` の `run.grade_same_agent: stop` で、評価を始めずに終わらせることもできます（PJR-K609）。
+- 登録簿の項目から作る plan で、個票の入力を引用で区切り、指示ではなく前提として読むことを明記しました。入力に見出しや閉じないコードの囲みがあっても、plan の章は崩れません（PJR-1085）。
+- agent の起動前後の Git の状態の比較に、ほかの branch と tag の移動、agent の worktree から積まれた stash、hook のファイル、global の設定の変化を加えました。変化があると統合の前に止まります。global の設定の値は記録も表示もしません（PJR-JTFM）。
+- Dev Container の `recommended` の preset に fd・fzf・yq・shellcheck・shfmt を足しました。`full` は `recommended` に Slidev の拡張・Ollama 接続・cron を足す構成になります。`minimal` と `full` の生成物は変わりません（PJR-26KJ）。
 
 ### 不具合修正
 
@@ -35,6 +45,11 @@ SpecDojo の利用者に影響する変更を記録します。
 - 依存先の文書・rulebook・書き方の標準・観点の内容が採点の後に変わったとき、review の前に採点し直すようにしました。これまでは、対象の文書の内容が同じなら古い採点のまま review に進んでいました（PJR-S7X7）。
 - 一括の `init` と `config init --project` に渡した `--nickname` が手元の設定に保存されず、`orchestrator brief` が `missing-nickname` を出していたのを直しました（PJR-6JDC）。
 - commit が 1 つも無いリポジトリで、`orchestrator brief` が失敗するブランチの作成を案内していたのを、最初の commit の案内に直しました（PJR-6JDC）。
+- 再採点の指示に、今の文書に適用しない観点の前回の指摘が混ざり、採点が確定しないことがあったのを直しました。除いた指摘は警告し、観点ごとの件数を評価結果の `previous_findings.not_applicable` に残します（PJR-FCG1）。
+- 専用ブランチの同期が時間の上限や認証の失敗で止まったときの案内と、記帳の同期に失敗したときの復旧の案内を、`output_locale` の言語で出すようにしました。これまでは設定によらず英語でした（PJR-F74R）。
+- `exec plan` で計画だけを作り、まだ実行していない run に、`exec validate` が result と evidence の欠けを報告しないようにしました。前の版で作った計画だけの run は、`exec plan` をやり直すと対象になります（PJR-V67A）。
+- `orchestrator attach` で claude を使うとき、裏で shell や agent が動いている間も、待ち受けなら通知が入るようにしました。`--restart-on-update` の再起動は、裏の処理が終わるまで待ちます（PJR-A7JR）。
+- `init` で Slidev（`full` か `--slidev`）や Git hook（`--lefthook`）の依存を足したとき、`package-lock.json` にも足すようにしました。直後に Dev Container を作っても `npm ci` が失敗しません。lock を直せないときは元のまま残し、最後の「次の手順」でホストの `npm install` を案内します（PJR-KYX0）。
 
 ## [0.21.0] - 2026-12-25
 

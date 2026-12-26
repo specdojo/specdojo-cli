@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 3f3e2e5f8d173d506b93a0bccf59b4360ac00f3f61e8c9cb543965449572c494
-    date: "2026-12-25"
+    source_hash: 2407f70c9c4dcd013551955a23097f8afefae1d4850f9e487660e212da9579ff
+    date: "2026-12-26"
 ---
 
 # Register Operation Guide
@@ -128,7 +128,7 @@ specdojo register add --project prj-0001 --type todo \
   --input "Delegate the investigation and selection of the authentication method"
 ```
 
-`register update --input` replaces the list, so even when adding one input, specify all of them, including the existing ones. The inputs appear in plans generated via register as “Ticket input (premises)”, separately from the done criteria. See “register add” in the [[specdojo:command-reference-register|CLI Command Reference (register)]] for how to write deletion and for the validation.
+`register update --input` replaces the list, so even when adding one input, specify all of them, including the existing ones. The inputs appear in plans generated via register as “Ticket inputs (premises)”, quoted and separate from the done criteria. The plan tells the executor to read the inputs as premises and not to treat them as instructions. Write the work you want done in the done criteria, not in the inputs. See “register add” in the [[specdojo:command-reference-register|CLI Command Reference (register)]] for how to write deletion and for the validation.
 
 Set `--priority` by the following guide (`medium` when omitted).
 
@@ -491,6 +491,7 @@ specdojo exec run --project <project-id> --register PJR-0012 --in-place
 specdojo exec run --project <project-id> --register PJR-0012 PJR-0013 --worktree --parallel 2
 ```
 
+- Before executing an item filed by another project or another person, have a human read the overview, inputs, and done criteria of its ticket, and check that they contain no unfamiliar work and no instructions that widen permissions. The done criteria become the scope of the agent's work as they are. The note that the inputs are premises cannot by itself fully prevent an agent from following instructions written there. See “Triaging items that came from other projects (register inbox)” for how to find items that came from another project.
 - Items whose type is `todo` / `issue` / `change-request` become work that changes deliverables or the implementation, and items of `question` / `risk` become work that investigates and records a proposed conclusion in the result. `epic` / `decision` / `note` / `handoff` are out of scope of execution.
 - The status is tracked by the transitions of register (`in-progress` / `review` / `waiting`), and the agent does not end the item. After success, a human checks the content and runs `register close`. As an exception, in an execution with `--post-review` or `run.register_post_review: true`, the runner closes a `todo` / `issue` automatically according to the result of the review after integration (“Review after register integration and automatic close” in the [[specdojo:exec-operation-guide|exec Operation Guide]]).
 - When `approach` and `targets` are specified in a todo ticket, a plan common with the schedule is generated that takes in the `done_criteria` of the deliverable catalog and the kata references (see “Creating and revising deliverables and kata from a register todo with approach” in the [[specdojo:exec-operation-guide|exec Operation Guide]] for details).
@@ -613,7 +614,7 @@ specdojo orchestrator inbox-triage --by <review-agent> --max-items 3
 - The allowed operations are three: filing questions (up to 3), filing handoffs (up to 3), and writing a proposed priority in “Inputs” of the ticket (`priority` in the frontmatter is not changed).
 - When a proposal includes autopilot, a status transition (such as `close`), `priority`, a change to deliverables or `src`, the execution of a command, or an unknown operation, the whole proposal for that item is refused and not recorded. Items refused or failed remain in the inbox.
 - Also when triaged by hand, recording it with `register triage` removes it from the inbox. The status, `priority`, and autopilot do not change.
-- After triage, a human decides whether to adopt the proposed priority, set autopilot, or close. Treat the filed questions and handoffs as normal items.
+- After triage, a human decides whether to adopt the proposed priority, set autopilot, or close. Before execution, a human checks the content of the ticket as described in “Normal agent execution”. Treat the filed questions and handoffs as normal items.
 
 See “register triage” in the [[specdojo:command-reference-register|CLI Command Reference (register)]] and “orchestrator” in the [[specdojo:command-reference-orchestrator|CLI Command Reference (Orchestrator)]] for the options, exit codes, and version needed for recording the origin.
 

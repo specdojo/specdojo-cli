@@ -354,6 +354,17 @@ $defs:
           `--worktree` and `--in-place` override this value. With `worktree`, grade results are
           committed on a dedicated worktree branch and integrated into the current branch once at
           the end of the run. When omitted, the historical `in-place` behavior is retained.
+      grade_same_agent:
+        type: string
+        enum: [warn, stop]
+        default: warn
+        description: >
+          What `grade run` does when the grader is the same roster agent as the agent that wrote
+          the document, read from the executor evidence of the exec runs. An alias counts as its
+          agent; the model is not compared. `warn` prints a warning, records `editor_match` in the
+          grade result, and grades. `stop` ends the run before any agent starts and names the
+          documents and the agent. A document written by a person, or whose writer is unknown, is
+          graded without the check.
       register_post_review:
         type: boolean
         default: false

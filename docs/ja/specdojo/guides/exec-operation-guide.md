@@ -350,7 +350,7 @@ specdojo exec trial discard --project <project-id> --comparison <comparison-id>
 
 1回の比較だけでは`.specdojo/agent-members.yaml`を自動変更しません。人が客観指標と主観評価を確認し、複数タスクで傾向が再現した場合にpriorityやcapabilitiesを更新します。この判断方針も比較記録の`agent_selection`へ保存されます。
 
-agent起動時はhook由来の`GIT_DIR`などを継承せず、各trialのcwdからGit repositoryを解決します。trial前後でagent worktreeのHEADまたは監視対象のlocal configが変化した場合、そのtrialは`agent-git-state-write:`で失敗し、採用対象になりません。別worktreeで行われたrunnerの遷移commitと、runnerが作成したbranchの表示用metadataは検知対象に含めません。local configは全worktreeで共有するため、並行の作業で変わる追跡branchの作成・削除とremoteの追加（`git remote add`）も含めません。hook・別名・利用者名・URLの書き換え・既存のremoteの変更など、それ以外の変化は検知します。通常のexec runでも同じ基準です。
+agent起動時はhook由来の`GIT_DIR`などを継承せず、各trialのcwdからGit repositoryを解決します。trial前後でagent worktreeのHEADまたは監視対象のlocal configが変化した場合、そのtrialは`agent-git-state-write:`で失敗し、採用対象になりません。別worktreeで行われたrunnerの遷移commitと、runnerが作成したbranchの表示用metadataは検知対象に含めません。local configは全worktreeで共有するため、並行の作業で変わる追跡branchの作成・削除とremoteの追加（`git remote add`）も含めません。hook・別名・利用者名・URLの書き換え・既存のremoteの変更など、それ以外の変化は検知します。共有のbranchとtagの移動、agent worktreeから積まれたstash、hookのファイル、global configの変化も同じく検知します。止める基準と、並行の作業と見分けられずに残る範囲は、[[specdojo:exec-config-guide|exec設定ガイド]] の「親 runner が実行する設定と Git 状態の変更ガード」を正本とします。通常のexec runでも同じ基準です。
 
 ## 2. 中断・訂正・再実行
 
@@ -366,6 +366,15 @@ agent起動時はhook由来の`GIT_DIR`などを継承せず、各trialのcwdか
 `agent-git-state-write:`が出た場合、またはhook内のテストが実repositoryを変更した疑いがある場合は、そのworktreeを統合せず保持して原因を確認します。最初に`git rev-parse --git-common-dir`で全worktreeが共有するrepositoryを特定し、`git config --local --list --show-origin`で`core.bare`とfixture用identityの混入を記録します。`git status`が`fatal: this operation must be run in a work tree`となる場合は、repositoryの管理者が影響範囲を確認したうえで共有repositoryに対して`git config --local core.bare false`を実行します。`user.name` / `user.email`は`git config --local --get-all <key>`で値を確認し、事故で追加された値だけを`git config --local --unset-all <key> '<value-regex>'`で除去します。正当なlocal設定を一括削除してはいけません。最後に`git status`と`git fsck`でrepositoryが復旧したことを確認します。
 
 `fields=HEAD`の場合は`git reflog`、`git log --oneline --decorate <起動前HEAD>..HEAD`、`git show --stat <commit>`で混入commitと変更前HEADを特定します。`git fetch origin`後に`git branch -r --contains <commit>`と`git tag --contains <commit>`を確認し、remote branchまたはtagへ到達していないことを確定してから破棄します。成果が不要なら対象exec / trial worktreeを破棄し、未統合branchを削除します。必要な成果が含まれる場合は、汚染branchを直接mergeせず、許可対象のファイル差分だけを新しいworktreeへ適用してrunner管理のcommitとして取り込みます。remoteへ到達済みの場合は履歴を書き換えず、管理者がrevertと関係者通知を行います。共有済み履歴のresetやforce pushは行いません。
+
+`fields`に`branches`・`tags`・`stash`・`hooks`・`global-config`がある場合は、resultの申し送りに記録された対象から確かめます。人の操作や依存の更新など並行の作業が原因と分かった場合は、戻さずに`--resume`で再開します。agentによる変更は、次のように戻してから再開します。
+
+| フィールド         | 確かめ方                                                               | 戻し方                                                                                                                                      |
+| ------------------ | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `branches`・`tags` | 申し送りの前後のcommitと`git reflog show <branch>`で動かした操作       | 管理者が`git update-ref <ref> <変更前のcommit> <現在のcommit>`で戻す。checkout中のbranchはそのworktreeで`git reset --keep <変更前のcommit>` |
+| `stash`            | `git stash list --format='%H %gs'`で申し送りのentry                    | worktreeへ戻す変更なら`git stash apply <commit>`で戻し、entryは位置を確かめて`git stash drop`で除く                                         |
+| `hooks`            | `git rev-parse --git-path hooks`の置き場にある申し送りのファイル       | hookの管理ツールで入れ直す（`npx lefthook install`など）。管理外のファイルは内容を確かめて除く                                              |
+| `global-config`    | 値を記録しないため、利用者が`git config --global --list --show-origin` | 利用者が意図しない設定を`git config --global --unset`で除く                                                                                 |
 
 ### 2.2. blockedタスクの復帰
 
@@ -586,16 +595,17 @@ runner は、形式の検査を通った reporter の出力から result を描�
 
 stage 別の失敗と対応は次のとおりです。登録簿の項目では `exec resume` と `exec release` を使えないため、右の列のコマンドを使います（詳細は「register実行の再開」）。
 
-| 失敗                            | 状態の見え方                                            | schedule のタスクの対応                                                                                   | register の項目の対応                                                                                                         |
-| ------------------------------- | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| executor の異常終了             | executor が `failed`、reporter は `pending`             | 原因を解消し `exec resume --task <task-id>` で executor から継続、または `exec release` でやり直す        | `failed` は `--resume` で再開できない。原因を解消し `exec run --register <PJR-ID> --worktree` で最初から実行する              |
-| executor の rate limit          | executor が `rate_limited`、block に再開時刻            | `レートリミット対応` と同じ（`exec resume --due`）                                                        | 再開時刻を過ぎてから `exec run --register <PJR-ID> --worktree --resume` で executor から再開する                              |
-| reporter のプロセス失敗         | executor が `succeeded`、reporter が `failed`           | `exec resume --task <task-id>` で reporter から再開する                                                   | `exec run --register <PJR-ID> --worktree --resume` で reporter から再開する                                                   |
-| reporter の出力形式・記法エラー | reporter を最大3回再実行した後に `failed`               | 同上（executor は再実行されない）                                                                         | 同上（executor は再実行されない）                                                                                             |
-| 親 runner の検証失敗            | evidence の `source: runner` が `failed`                | 原因を解消し `exec resume --task <task-id>` で reporter を再開する（親検証だけ再実行される）              | 原因を解消し `exec run --register <PJR-ID> --worktree --resume` で reporter を再開する（親検証だけ再実行される）              |
-| evidence の機械判定が blocked   | result が `blocked` になり `block_reason` に理由が残る  | 理由を読み、成果物側の不足は `exec resume --task <task-id> --resume-from executor` で executor に直させる | 理由を読み、成果物側の不足は `exec run --register <PJR-ID> --worktree --resume --resume-from executor` で executor に直させる |
-| commit / merge / 撤去の失敗     | executor・reporter が `succeeded`、統合が `failed`      | `exec resume --task <task-id>`（「統合段だけの再開」を参照）                                              | `exec run --register <PJR-ID> --worktree --resume`（「統合段だけの再開」を参照）                                              |
-| review 中の対象の変更           | verdict が `changed-during-review`、result が `blocked` | 再開できない。`exec release` の後に最初から実行する（[[specdojo:review-guide\|レビューガイド]] を参照）   | 対象外（`mode: review` のタスクだけで起きる）                                                                                 |
+| 失敗                                | 状態の見え方                                                                                         | schedule のタスクの対応                                                                                                                                                        | register の項目の対応                                                                                                         |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| executor の異常終了                 | executor が `failed`、reporter は `pending`                                                          | 原因を解消し `exec resume --task <task-id>` で executor から継続、または `exec release` でやり直す                                                                             | `failed` は `--resume` で再開できない。原因を解消し `exec run --register <PJR-ID> --worktree` で最初から実行する              |
+| executor の rate limit              | executor が `rate_limited`、block に再開時刻                                                         | `レートリミット対応` と同じ（`exec resume --due`）                                                                                                                             | 再開時刻を過ぎてから `exec run --register <PJR-ID> --worktree --resume` で executor から再開する                              |
+| reporter のプロセス失敗             | executor が `succeeded`、reporter が `failed`                                                        | `exec resume --task <task-id>` で reporter から再開する                                                                                                                        | `exec run --register <PJR-ID> --worktree --resume` で reporter から再開する                                                   |
+| reporter の出力形式・記法エラー     | reporter を最大3回再実行した後に `failed`                                                            | 同上（executor は再実行されない）                                                                                                                                              | 同上（executor は再実行されない）                                                                                             |
+| 親 runner の検証失敗                | evidence の `source: runner` が `failed`                                                             | 原因を解消し `exec resume --task <task-id>` で reporter を再開する（親検証だけ再実行される）                                                                                   | 原因を解消し `exec run --register <PJR-ID> --worktree --resume` で reporter を再開する（親検証だけ再実行される）              |
+| evidence の機械判定が blocked       | result が `blocked` になり `block_reason` に理由が残る                                               | 理由を読み、成果物側の不足は `exec resume --task <task-id> --resume-from executor` で executor に直させる                                                                      | 理由を読み、成果物側の不足は `exec run --register <PJR-ID> --worktree --resume --resume-from executor` で executor に直させる |
+| commit / merge / 撤去の失敗         | executor・reporter が `succeeded`、統合が `failed`                                                   | `exec resume --task <task-id>`（「統合段だけの再開」を参照）                                                                                                                   | `exec run --register <PJR-ID> --worktree --resume`（「統合段だけの再開」を参照）                                              |
+| review 中の対象の変更               | verdict が `changed-during-review`、result が `blocked`                                              | 再開できない。`exec release` の後に最初から実行する（[[specdojo:review-guide\|レビューガイド]] を参照）                                                                        | 対象外（`mode: review` のタスクだけで起きる）                                                                                 |
+| 後ろに人の確定がない未充足の review | verdict が `incomplete`、result が `blocked`、`block_reason` に直す点（`fix=`）と次の操作（`need=`） | 未充足を直し、`exec release` の後に review を最初から実行する。直す作業が収まらなければ `specdojo register add` で起票する（[[specdojo:review-guide\|レビューガイド]] を参照） | 対象外（schedule の `mode: review` のタスクだけで起きる）                                                                     |
 
 YAML の表示のページ（同じ階層の `generated/<名前>.md`）は git の管理外で、worktree の準備のときに作られます。親 runner は親検証の前に、ページより新しい YAML、または変更した YAML でページがまだ無いものがあれば、worktree で `specdojo build --only yaml-pages` と同じ生成を流してページを作り直します。executor が変えた YAML も、再開で統合先から取り込んだ YAML も対象です。YAML を変えない run では作り直しません。作り直しが失敗した場合は、変えた YAML と生成の出力を `yaml-pages` の `failed` として記録し、親検証の失敗として扱います。`lint-md-changed`・`lint-fm-changed` は、変えた YAML の表示のページも検査の対象に含めます。ページは commit の対象に入りません。
 
@@ -866,6 +876,8 @@ specdojo exec complete \
 # 5. 次の Ready を更新する
 specdojo exec refresh --project <project-id>
 ```
+
+手順 4 の `--by` には確定した人を指定します。agent または予約 actor の名前で代わりに記録するときは `--msg` の理由が必須で、担当のロールを持たない主体には警告が出ます。条件は [[specdojo:command-reference-exec|CLIコマンドリファレンス（exec）]] の「実行する」を参照してください。
 
 成果物の `status` を `ready` に昇格できるのは人だけです。エージェント実行では、`ready` へ昇格させるコミットは exec のガードで拒否されます。
 

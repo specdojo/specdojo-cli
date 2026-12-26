@@ -421,9 +421,6 @@ export async function renderDevcontainerFiles(
   if (includesRecommended) {
     aptPackages.push("gh");
     devcontainer.mounts.push(`source=${volumeName("gh")},target=/home/node/.config/gh,type=volume`);
-  }
-
-  if (full) {
     aptPackages.push("ripgrep", "fd-find", "fzf", "yq", "shellcheck", "shfmt");
     extraScripts.push(`# Debian installs fd as fdfind. Expose the upstream command name as well.
 if command -v fdfind >/dev/null 2>&1 && ! command -v fd >/dev/null 2>&1; then

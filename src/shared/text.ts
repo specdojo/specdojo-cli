@@ -59,10 +59,16 @@ export function errorSummary(error: unknown): string {
 }
 
 export function expandTemplate(template: string, values: Record<string, string>): string {
-  let result = template;
-  for (const [placeholder, value] of Object.entries(values)) {
-    result = result.split(placeholder).join(value);
-  }
+  // 1 回の走査で置き換える。順に置き換えると、登録簿の自由記述などの値に含まれるプレースホルダと
+  // 同じ文字列まで展開され、別の章の中身がそこへ入る（PJR-1085）。
+  const placeholders = Object.keys(values).sort((a, b) => b.length - a.length);
+  const result =
+    placeholders.length === 0
+      ? template
+      : template.replace(
+          new RegExp(placeholders.map(escapeRegExp).join("|"), "g"),
+          (placeholder) => values[placeholder]!,
+        );
   // 置換値が改行で始まる場合（depends_on の入れ子リストなど）、template 側の
   // `: _PLACEHOLDER_` の空白が行末に残る。生成 plan は prettier の整形対象外
   // （.prettierignore）で checkpoint commit 時に markdownlint の MD009 が直接効くため、

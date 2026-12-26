@@ -82,7 +82,7 @@ describe.skipIf(process.platform === "win32")("fetchSyncBranch without a termina
     vi.stubEnv("GIT_SSH_COMMAND", `${ssh} -F none`);
     git(repo, ["remote", "set-url", "origin", "ssh://git@example.invalid/repo.git"]);
 
-    expect(() => fetchSyncBranch(target)).toThrow(/needs authentication.*no terminal/su);
+    expect(() => fetchSyncBranch(target)).toThrow(/認証が必要.*端末がありません/su);
     const calls = readFileSync(log, "utf8");
     expect(calls).toContain("prompt=0 -F none -oBatchMode=yes");
     expect(existsSync(lockSlot())).toBe(false);
@@ -99,7 +99,10 @@ describe.skipIf(process.platform === "win32")("fetchSyncBranch without a termina
     const started = performance.now();
 
     expect(() => fetchSyncBranch({ ...target, fetchTimeoutSeconds: 1 })).toThrow(
-      new RegExp(`stopped after 1s.*projects\\.${PROJECT}\\.sync\\.fetch_timeout_seconds`, "su"),
+      new RegExp(
+        `上限の 1 秒で止めました.*projects\\.${PROJECT}\\.sync\\.fetch_timeout_seconds`,
+        "su",
+      ),
     );
     expect(performance.now() - started).toBeLessThan(15_000);
     expect(hasEnded(Number(readFileSync(pidFile, "utf8")))).toBe(true);

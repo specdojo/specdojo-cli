@@ -4,6 +4,7 @@ import { relative, sep } from "node:path";
 import { spawnInvocation } from "../../shared/platform-spawn.js";
 import { selfRunArgs } from "../../shared/spawn-self.js";
 import { specdojoRootDir } from "../../shared/specdojo-config.js";
+import { RECORDED_BY_RUNNER_FLAG } from "../completion-owner.js";
 import {
   readPipelineState,
   updatePipelineRepoIntegration,
@@ -70,6 +71,7 @@ export function spawnClaim(projectId: string | undefined, taskId: string, by: st
 
 export function spawnComplete(projectId: string | undefined, taskId: string, by: string): void {
   const args = ["exec", "complete", "--task", taskId, "--by", by, "--msg", "auto-complete"];
+  args.push(RECORDED_BY_RUNNER_FLAG);
   if (projectId) args.push("--project", projectId);
   spawnSelf(args);
 }

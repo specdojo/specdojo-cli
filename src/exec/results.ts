@@ -1,10 +1,11 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname } from "node:path";
+import { dirname, join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { buildSpecdojoFrontmatter, parseSpecdojoDocument } from "../docs/frontmatter-namespace.js";
 import { dump } from "../shared/yaml.js";
 import type { ExecEvidence } from "./evidence.js";
 import { formatMarkdownFile } from "./format.js";
+import { clearPlannedRunMark } from "./planned-run.js";
 import type { ReporterOutput } from "./reporter.js";
 import {
   isRunRecordPath,
@@ -307,6 +308,8 @@ export async function scaffoldResult(opts: {
   }
   const stem = scaffoldResultStem(opts);
   const resultPath = scaffoldResultPath(opts);
+  // The run starts here, so its plan is no longer "not started" (PJR-V67A).
+  if (isRunRecordPath(resultPath)) clearPlannedRunMark(join(dirname(resultPath), "plan.md"));
 
   // Idempotent: claim and exec run can both reach this; never clobber an in-progress result.
   if (existsSync(resultPath)) {

@@ -50,6 +50,17 @@ export const en = {
   "validation.omitted":
     "Omitted pipeline.parent_validations: no supported npm scripts were found in package.json.",
 
+  "lockfile.updating": "Adding the new package.json dependencies to {path} ({command})...",
+  "lockfile.updated": "Updated: {path} (added {count} entries; existing versions are unchanged)",
+  "lockfile.kept":
+    "Warning: left {path} unchanged: {reason}. It does not match package.json, so npm ci will fail. Run npm install on the host before you create the Dev Container.",
+  "lockfile.oldFormat":
+    "it uses the old format (lockfileVersion 1), and an update rewrites all of it",
+  "lockfile.wouldChange": "an update would change {count} existing entries ({entries})",
+  "lockfile.notAdded": "npm did not add these dependencies: {names}",
+
+  "next.lockfile":
+    "Run npm install on the host so that package-lock.json matches package.json (before you create the Dev Container; otherwise npm ci in the container fails).",
   "next.bootstrap":
     "Next steps:\n  1. Review and commit the files created by specdojo init.\n  2. Run {command}\n  3.The orchestrator starts configuration from stage 0 of orchestrator brief (project ID and name, then other settings as needed).",
   "next.title": "Next steps:",

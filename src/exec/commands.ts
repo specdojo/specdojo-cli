@@ -21,6 +21,7 @@ import {
   KNOWN_OWNER_LABELS,
   KNOWN_OWNER_LABELS_TEXT,
   addCommonAddOptions,
+  addCompletionOwnerOptions,
   addForceOption,
   addLockOptions,
   addOwnerOptions,
@@ -61,6 +62,8 @@ import {
   writeEventFile,
 } from "./events.js";
 import { noProductChangeWarnings } from "./executor-outcome-checks.js";
+import { proxyCompletionBlockReason } from "./completion-owner.js";
+import { scheduledFinalizeCompletionBlockReason } from "./finalize-gate.js";
 import { registerExecHandoffCommands } from "./handoff.js";
 import {
   archivePlan,
@@ -70,6 +73,7 @@ import {
   resolveDeliverableTarget,
   stemFromPlanPath,
 } from "./plans.js";
+import { markPlannedRun } from "./planned-run.js";
 import { eventsDirForProject, generatedDirForProject } from "./project.js";
 import { generateRegisterPlan, normalizePjrId, resolveRegisterRunTarget } from "./register.js";
 import {
@@ -183,8 +187,36 @@ export function registerExecCommands(program: Command): void {
     },
     complete: {
       type: "complete",
-      check: ({ schedule, snapshot }, taskId, actor, opts) =>
-        canCompleteTask(schedule, snapshot, taskId, actor, resolveForceOverride(opts, actor)),
+      check: ({ schedule, snapshot }, taskId, actor, opts) => {
+        const allowed = canCompleteTask(
+          schedule,
+          snapshot,
+          taskId,
+          actor,
+          resolveForceOverride(opts, actor),
+        );
+        if (!allowed.ok) return allowed;
+        // 確定用の result が差し戻しなら、確定のタスクを完了にしない（PJR-7TJR）。--force でも外さない。
+        const { schedulePath, executionPath } = resolveProjectContext(opts);
+        const reason = scheduledFinalizeCompletionBlockReason({
+          schedulePath,
+          executionPath,
+          schedule,
+          taskId,
+        });
+        if (reason) return { ok: false, reason };
+        // 人が行うタスクの agent による代行は、理由が無ければ記録しない（PJR-NM1Q）。
+        const proxyReason = proxyCompletionBlockReason({
+          schedulePath,
+          schedule,
+          taskId,
+          actor,
+          roster: loadRosterForOpts(opts),
+          message: opts.msg,
+          recordedByRunner: !!opts.recordedByRunner,
+        });
+        return proxyReason ? { ok: false, reason: proxyReason } : allowed;
+      },
     },
     reopen: {
       type: "reopen",
@@ -245,6 +277,7 @@ export function registerExecCommands(program: Command): void {
 
     if (t in lockedActions) addLockOptions(cmd);
     if (t === "claim") addOwnerOptions(cmd);
+    if (t === "complete") addCompletionOwnerOptions(cmd);
     if (t === "complete" || t === "block" || t === "release") addForceOption(cmd, t === "release");
     if (t === "unblock") addTakeOverOption(cmd);
     if (t === "release") {
@@ -507,6 +540,7 @@ export function registerExecCommands(program: Command): void {
           ...(outOverride ? { outPath: outOverride } : {}),
         });
       }
+      markPlannedRun(outPath);
       process.stdout.write(`Generated: ${outPath}\n`);
       exitWithCode(true);
     } catch (error) {

@@ -96,6 +96,8 @@ Antigravity（`agy`）provider を復元しました。`init`・`config scaffold
 拡張の選択とリポジトリの npm・整形設定は独立しているため、`--no-slidev` は拡張を外しません。
 `devcontainer scaffold --preset full` 単体では npm・整形設定を変更しません。
 
+Slidev か Git hook の依存を `package.json` に足したとき、`package-lock.json` があれば、`init` は `npm install --package-lock-only --ignore-scripts` で lock にも足します（通信が要ります。`node_modules` には入れません）。合わない lock のままでは、Dev Container を作るときの `npm ci` が失敗するためです。足した件数を表示し、既存の項目の版と取得元は変えません。既存の項目が変わる場合、通信できない場合、旧形式（`lockfileVersion` 1）の場合は、lock を元のまま残して理由を表示し、最後の「次の手順」でホストの `npm install` を案内します。`config scaffold` は lock を更新しないため、続けて `npm install` を実行してください。
+
 `--tmux` は、Dev Container を作る場合は Dev Container の tmux と常時稼働ホストで使う本体スクリプト（`.specdojo/host/devcontainer-tmux.sh`）を作り、Dev Container を作らない場合は手元で tmux のセッションを作るか入るスクリプト（`.specdojo/host/local-tmux.sh`）を作ります。どちらのスクリプトも、既にあれば手を加えた内容を残すため書き換えません。入っている版の内容へ更新するときは `update --files-only` で差分を確かめて選びます。最後の案内には、選んだパターンの次の手順だけを出します。
 
 `init` が作る `.specdojo/agent-members.yaml` と `.specdojo/exec-defaults.yaml` は、選択した
@@ -514,11 +516,11 @@ npx specdojo notice apply --project prj-0001 --commit
 
 preset の違いは次のとおりです。preset は provider とは別に選び、個別の `--ollama`・`--cron`・`--tmux`・`--editor` を追加指定できます。
 
-| preset        | 内容                                                                                                                                                 |
-| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `minimal`     | 選んだ provider の CLI と SpecDojo の動作に必要な最小構成。preset を省略した場合と同じ。                                                             |
-| `recommended` | `minimal` に `gh`、Emacs、Vim、tmux、文書作業向けの VS Code 拡張・設定を追加する。                                                                   |
-| `full`        | `recommended` に ripgrep、fd、fzf、yq、shellcheck、shfmt、Ollama 接続、cron を追加する。fd は `fd-find` package から `fd` コマンドとして利用できる。 |
+| preset        | 内容                                                                                                                                                                                    |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `minimal`     | 選んだ provider の CLI と SpecDojo の動作に必要な最小構成。preset を省略した場合と同じ。                                                                                                |
+| `recommended` | `minimal` に `gh`、Emacs、Vim、tmux、ripgrep、fd、fzf、yq、shellcheck、shfmt、文書作業向けの VS Code 拡張・設定を追加する。fd は `fd-find` package から `fd` コマンドとして利用できる。 |
+| `full`        | `recommended` に Slidev の VS Code 拡張、Ollama 接続、cron を追加する。                                                                                                                 |
 
 ```bash
 # claude と codex 用の CLI を含む Dev Container を生成する

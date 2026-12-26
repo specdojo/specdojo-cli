@@ -105,6 +105,7 @@ import {
   gradeBeforeReviewPlan,
   reviewSubjectPaths,
 } from "./schedule-prepare.js";
+import { readLaterHumanFinalizeTaskIds } from "../finalize-gate.js";
 import { reviewTaskBlockReason } from "../review-completion.js";
 import {
   captureReviewSubjects,
@@ -846,6 +847,7 @@ export async function runInPlaceMode(opts: RunOpts): Promise<void> {
           resultPath,
           ...(reviewGradeOutcome ? { gradeOutcome: reviewGradeOutcome } : {}),
           hold: { taskId: task.id, owner: task.owner },
+          laterFinalizeTaskIds: () => readLaterHumanFinalizeTaskIds(schedulePath, task.id),
         })
       : undefined;
   if (reviewBlockReason) {

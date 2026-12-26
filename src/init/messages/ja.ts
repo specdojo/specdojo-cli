@@ -47,6 +47,16 @@ export const ja = {
   "validation.omitted":
     "pipeline.parent_validations を省きました: package.json に使える npm script がありません。",
 
+  "lockfile.updating": "package.json に足した依存を {path} にも足します（{command}）...",
+  "lockfile.updated": "更新しました: {path}（{count} 件を追加。既存の項目の版は変えていません）",
+  "lockfile.kept":
+    "警告: {path} は元のまま残しました: {reason}。package.json と合わないため、このままでは npm ci が失敗します。Dev Container を作る前に、ホストで npm install を実行してください。",
+  "lockfile.oldFormat": "旧形式（lockfileVersion 1）のため、更新すると全体が書き直されます",
+  "lockfile.wouldChange": "更新すると既存の {count} 件が変わります（{entries}）",
+  "lockfile.notAdded": "npm が次の依存を足しませんでした: {names}",
+
+  "next.lockfile":
+    "ホストで npm install を実行し、package-lock.json を package.json に合わせる（Dev Container を作る前に行う。合わないままでは、コンテナの中の npm ci が失敗する）。",
   "next.bootstrap":
     "次の手順:\n  1. specdojo init が作ったファイルを確かめて commit する。\n  2. {command} を実行する。\n  3.オーケストレーターが orchestrator brief の段階 0 から設定を始める（project の ID と名前。ほかの設定は必要になったとき）。",
   "next.title": "次の手順:",

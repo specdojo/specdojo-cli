@@ -559,7 +559,7 @@ exit 1
     expect(process.exitCode).toBe(1);
     expect(stderr.join("")).toMatch(/pjr-ab12-first-item\.md:\d+:3 error MD034\/no-bare-urls/);
     expect(stderr.join("")).toContain("rolled back; nothing was committed");
-    expect(stderr.join("")).not.toContain("preserved locally");
+    expect(stderr.join("")).not.toContain("ローカルに残っています");
     expect(git(worktree, "status", "--porcelain")).toBe("");
     expect(git(worktree, "rev-parse", "HEAD")).toBe(head);
     expect(readFileSync(join(worktree, path), "utf8")).toBe(before);
@@ -678,7 +678,7 @@ exit 1
     await add("PJR-AB12", "missing-branch");
     expect(process.exitCode).toBe(1);
     expect(stderr.mock.calls.flat().join("")).toContain(
-      "create it from the project develop branch",
+      "プロジェクトの develop ブランチから作ってください",
     );
     expect(existsSync(join(repo, ticket("PJR-AB12", "missing-branch")))).toBe(false);
   });
@@ -701,8 +701,8 @@ exit 1
       inRegisterBranch(target, async () => {
         throw new Error("boom");
       }),
-    ).rejects.toThrow(/nothing was committed or pushed/);
-    expect(stderr).not.toHaveBeenCalledWith(expect.stringContaining("preserved locally"));
+    ).rejects.toThrow(/commit も push もしていません/);
+    expect(stderr).not.toHaveBeenCalledWith(expect.stringContaining("ローカルに残っています"));
   });
 
   it("does not create a worktree, fetch or push on dry-run", async () => {
@@ -855,7 +855,7 @@ exit 1
     );
     expect(git(remote, "rev-parse", BRANCH)).toBe(remoteHead);
     expect(stderr.mock.calls.flat().join("")).toContain("permission denied by test server");
-    expect(stderr.mock.calls.flat().join("")).toContain("Do not repeat add");
+    expect(stderr.mock.calls.flat().join("")).toContain("add を繰り返さないでください");
     // Do not let another command silently publish unresolved bookkeeping.
     process.exitCode = undefined;
     stderr.mockClear();

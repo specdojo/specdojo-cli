@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 6805cb1d6f6c16780bf9c3db4bb6bd02f9afffbc18e7105108f4d98bc1c5c194
-    date: "2026-12-25"
+    source_hash: 11883dd62e8e0904cf687377fbca5ca1159bd64bd11cf8b38a75453bcd9bc5c1
+    date: "2026-12-26"
 ---
 
 # SpecDojo Configuration Reference
@@ -86,6 +86,7 @@ The order for resolving the target project is `--project <id>`, `SPECDOJO_PROJEC
   - The headings, table columns, and notes of the display pages of YAML that `build --only yaml-pages` creates. The content of the YAML is not translated.
   - The display pages and index of the deliverable catalog that `build --only catalog` creates, and the on-screen display and errors of `catalog`. The instructions to the agent that `catalog plan prompt` outputs.
   - The register list and derived views that `build --only register` creates, and the on-screen display and errors of `register`. The tickets that `register add` and other commands newly create (they are created from the English templates). The headings of existing tickets are not rewritten, and Japanese and English tickets are handled in the same way even when they are mixed.
+  - In the synchronization of the dedicated branches (`sync`), the guidance shown when communication with the remote is stopped at the time limit or fails in authentication, and the guidance on recovery shown when synchronizing a record fails. The output of Git itself is not translated. The rest of the on-screen display of `register branch-push` and `branch-refresh` is English with any setting.
   - The titles, table columns, and progress summary of the Gantt charts (`gantt-chart*.md` and `gantt-chart*.svg`) that `build --only exec` (`exec refresh`) and `exec claim` create. The on-screen display of the `exec` commands for records and state is English with any setting.
   - The headings, table columns, notes, and handoffs (such as stops by the protection mechanism, new files at the top level, and traceability) that `exec run` writes in the result, the reasons why a validation is not applicable, and the text of job and review judgments. The reasons for waiting that `exec smoke` files.
   - The plan, result, and review documents that `exec plan` and `exec run` create. They use the template in the selected language (`docs/<locale>/specdojo/exec-templates/`), and the text that the CLI inserts, and the titles and checks of the common review viewpoints shown in the plan, are in the same language. A document without a template in that language is created from the Japanese template, and `[output_locale] <template>: no 'en' version; using the 'ja' version` is written to standard error. Every template in the package has an English version. A template placed in the adopting repository takes priority over the English template in the package, even if it is only in Japanese.
@@ -563,7 +564,7 @@ OpenCode has no startup argument for specifying additional roots, so with `OPENC
 
 For the interactive orchestrator, `specdojo orchestrator launch` reads the same `repos` and permits the roots of the product repositories themselves. Claude Code, Codex, and GitHub Copilot follow the same argument rules as in the table above. For OpenCode, in the same form as exec, the inline config at startup replaces `permission.external_directory` of the selected agent with “deny everything, and allow only the declared roots”, and permits `permission.edit` for the declared roots by the relative path from the place of startup. This setting applies only to the process of the orchestrator, and does not rewrite the agent definition or the user's configuration files. In a project that omits `repos`, no additional arguments or settings are passed.
 
-The checks on protected settings (such as `package.json` and CI settings) and on the Git state (HEAD and local config) before and after agent execution are also done on the product worktrees with the same list. Changed files in the evidence are recorded as `<name>:<path>` for the product side.
+The checks on protected settings (such as `package.json` and CI settings) and on the Git state (HEAD, local config, branches, tags, stash, hooks, and global config) before and after agent execution are also done on the product worktrees with the same list. Changed files in the evidence are recorded as `<name>:<path>` for the product side.
 
 In the integration stage of `exec run --worktree`, the runner commits the changes of the product repositories for each repository, processes the products in the declared order by their configured method, and finally integrates the project. See “Worktrees and integration order for multiple repositories” and “Failure and resumption of multi-repository integration” in the [[specdojo:multi-repository-guide|Multi-Repository Operation Guide]] for the order of integration, the partial state on failure, and resumption. `exec worktree commit` does not integrate the product side, so for a task that has uncommitted changes in a product worktree or commits remaining on its exec branch, it stops before the commit on the project side. Removal is done all together after confirming that the worktrees of all repositories can be removed.
 

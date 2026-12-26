@@ -59,7 +59,8 @@ Human Finalize Execution Standard
 
 - 承認する場合は、確定対象の frontmatter `status` を `ready` に更新します。
 - 差し戻す場合は未確定対象を `ready` に昇格させず、理由と次の行動を result に記録します。
-- 確定判断が差し戻しでも、`exec complete` を記録するとタスクは完了になり、後続タスクの依存が充足します。
+- 確定判断が差し戻しの result があるタスクは、`exec complete` で完了を記録できません。`--force` でも記録できません。拒否の理由に、直す点の場所（result の備考）と次の操作が出ます。未充足を直して確定判断を承認に書き換えてから完了を記録します。
+- 直す作業がそのタスクに収まらないときは、`specdojo register add` で登録簿に起票します。登録簿の項目は自動では作られません。
 - 差し戻した後に claim し直すと、同じ result を使い直します。本文と `targets` は前回の内容のまま残り、catalog から展開し直されません。
 - result に書き足す既存文書への参照は `[[id|title]]` とし、表セル内では `[[id\|title]]` と記載します。claim が「確定対象」に生成するパスの表記は対象外です。
 - 存在しない文書は wikilink にせず、ID またはファイル名をバッククォートで仮置きします。
@@ -68,7 +69,7 @@ Human Finalize Execution Standard
 
 - 確定対象を task ID や過去の plan から推測しません。result の `targets` と食い違う文書を確定するおそれがあるためです。
 - `targets` に含まれない文書を、根拠なく commit または `ready` 昇格の対象へ追加しません。
-- agent 実行を human 確定の代替にしません。`ready` 昇格は human の判断ゲートだからです。
+- agent 実行を human 確定の代替にしません。`ready` 昇格は human の判断ゲートだからです。決定で認めた例外として agent の名前で完了を記録する場合は、`exec complete` の `--msg` に根拠の決定と理由を書きます。理由が無ければ記録できません。
 
 ## 7. 運用・見直しルール
 

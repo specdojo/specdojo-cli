@@ -2,7 +2,10 @@ import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { renderDevcontainerFiles } from "../../../src/devcontainer/scaffold.js";
+import {
+  renderDevcontainerFiles,
+  type RenderDevcontainerOptions,
+} from "../../../src/devcontainer/scaffold.js";
 import {
   readDistributedFiles,
   retainDistributedFile,
@@ -25,7 +28,11 @@ let oldRoot: string;
 let newRoot: string;
 let repoRoot: string;
 
-async function writeDevcontainer(packageRoot: string, edit?: (text: string) => string) {
+async function writeDevcontainer(
+  packageRoot: string,
+  edit?: (text: string) => string,
+  options: Partial<RenderDevcontainerOptions> = {},
+) {
   const files = await renderDevcontainerFiles({
     packageRoot,
     repoRoot,
@@ -35,6 +42,7 @@ async function writeDevcontainer(packageRoot: string, edit?: (text: string) => s
     ollama: false,
     cron: false,
     tmux: false,
+    ...options,
   });
   await writeFiles(repoRoot, {
     ".devcontainer/devcontainer.json": `${JSON.stringify(files.devcontainer, null, 2)}\n`,
@@ -47,6 +55,9 @@ async function writeDevcontainer(packageRoot: string, edit?: (text: string) => s
     [POST_CREATE]: edit ? edit(files.postCreateScript) : files.postCreateScript,
     ".devcontainer/remote-host/specdojo-tmux.sh.sample": files.specdojoTmuxScript,
     ".devcontainer/remote-host/ssh-config.sample": files.sshConfigScript,
+    ...(files.tmuxConfTemplate ? { ".devcontainer/tmux.conf": files.tmuxConfTemplate } : {}),
+    ...(files.emacsInitTemplate ? { ".devcontainer/emacs/init.el": files.emacsInitTemplate } : {}),
+    ...(files.vimrcTemplate ? { ".devcontainer/vim/vimrc": files.vimrcTemplate } : {}),
   });
 }
 
@@ -173,6 +184,96 @@ describe("collectGeneratedDriftCandidates", () => {
     });
 
     expect(actual.candidates).toEqual([]);
+  });
+
+  describe("devcontainer preset detection (PJR-26KJ)", () => {
+    const JSON_PATH = ".devcontainer/devcontainer.json";
+    const APT = "ghcr.io/rocker-org/devcontainer-features/apt-packages:1";
+    const packageRoot = process.cwd();
+
+    interface ContainerJson {
+      features: Record<string, { packages: string }>;
+      customizations: { vscode: { extensions: string[] } };
+      postAttachCommand: string;
+    }
+
+    async function editJson(edit: (json: ContainerJson) => void): Promise<void> {
+      const file = path.join(repoRoot, JSON_PATH);
+      const json = JSON.parse(await readFile(file, "utf8")) as ContainerJson;
+      edit(json);
+      await writeFile(file, `${JSON.stringify(json, null, 2)}\n`);
+    }
+
+    const collect = () => collectGeneratedDriftCandidates({ repoRoot, nextRoot: packageRoot });
+
+    /** 0.21.0 までの recommended の写し。検索と shell の道具と、fd のリンクが無い。 */
+    async function writeOldRecommended(options: Partial<RenderDevcontainerOptions>) {
+      await writeDevcontainer(
+        packageRoot,
+        (text) => text.replace(/# Debian installs fd as fdfind\.[\s\S]*?\nfi\n\n/u, ""),
+        { ...options, preset: "recommended" },
+      );
+      await editJson((json) => {
+        json.features[APT].packages = [
+          "gh,tmux",
+          ...(options.cron ? ["cron"] : []),
+          "emacs-nox,ripgrep,vim-nox",
+        ].join(",");
+      });
+    }
+
+    // minimal と full の中身は 0.21.0 と同じため、新しい版の描画が前の版の写しを兼ねる。
+    it.each<[string, Partial<RenderDevcontainerOptions>]>([
+      ["minimal", { preset: "minimal" }],
+      ["minimal with every option", { preset: "minimal", ollama: true, cron: true, tmux: true }],
+      ["recommended", { preset: "recommended" }],
+      ["recommended with Ollama and cron", { preset: "recommended", ollama: true, cron: true }],
+      ["full", { preset: "full" }],
+    ])("reports nothing for an unedited %s copy", async (_name, options) => {
+      await writeDevcontainer(packageRoot, undefined, options);
+
+      expect(await collect()).toEqual({ candidates: [], skipped: [] });
+    });
+
+    it.each<[string, Partial<RenderDevcontainerOptions>]>([
+      ["without options", {}],
+      ["with Ollama and cron", { ollama: true, cron: true }],
+    ])("keeps an earlier recommended copy %s as recommended", async (_name, options) => {
+      await writeOldRecommended(options);
+
+      const { candidates } = await collect();
+
+      expect(candidates.map((c) => c.entry.destinationRelPath)).toEqual([JSON_PATH, POST_CREATE]);
+      for (const candidate of candidates) await applyDriftCandidate(candidate);
+      const updated = await readFile(path.join(repoRoot, JSON_PATH), "utf8");
+      expect(updated).toContain("gh,ripgrep,fd-find,fzf,yq,shellcheck,shfmt,tmux");
+      expect(updated).not.toContain("antfu.slidev");
+      expect(updated.includes("OLLAMA_BASE_URL")).toBe(options.ollama === true);
+      expect((await collect()).candidates).toEqual([]);
+    });
+
+    it("keeps a recommended copy with a hand-added Slidev extension as recommended", async () => {
+      await writeDevcontainer(packageRoot, undefined, { preset: "recommended" });
+      await editJson((json) => json.customizations.vscode.extensions.push("antfu.slidev"));
+
+      const { candidates } = await collect();
+
+      expect(candidates.map((c) => c.entry.destinationRelPath)).toEqual([JSON_PATH]);
+      expect(candidates[0].nextContent).not.toContain("OLLAMA_BASE_URL");
+    });
+
+    it("detects full in a copy from a version that did not check cron when attaching", async () => {
+      await writeDevcontainer(packageRoot, undefined, { preset: "full" });
+      await editJson((json) => {
+        json.postAttachCommand = "bash .devcontainer/kill-stale-vscode.sh";
+      });
+
+      const { candidates } = await collect();
+
+      expect(candidates.map((c) => c.entry.destinationRelPath)).toEqual([JSON_PATH]);
+      expect(candidates[0].nextContent).toContain("antfu.slidev");
+      expect(candidates[0].nextContent).toContain("ensure-cron.sh");
+    });
   });
 
   describe("retained devcontainer decisions (PJR-B8M4)", () => {
