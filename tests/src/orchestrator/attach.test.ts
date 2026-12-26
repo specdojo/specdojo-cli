@@ -138,6 +138,10 @@ const BUSY_SCREEN =
 const CONFIRM_SCREEN =
   ERASE +
   " Bash command\r\n   npm test\r\n Do you want to proceed?\r\n ❯ 1. Yes\r\n   2. No\r\n\r\n Esc to cancel\r\n";
+// 裏で shell や agent が動いている画面。実機の録りではない。`MANAGE_FOOTER` は PJR-A7JR で報告された
+// 最下行の写しで、まわりの入力欄と、ほかの最下行（shell だけ・agent だけ・処理中）は推定で組み立てた。
+const MANAGE_FOOTER = "⏵⏵ auto mode on · 4 shells · ← 1 agent · ↓ to manage";
+const MANAGE_SCREEN = ERASE + promptBox("", MANAGE_FOOTER);
 const TYPED_SCREEN = ERASE + promptBox("hello", "shift+tab to cycle");
 
 function change(
@@ -367,6 +371,72 @@ describe("attach-idle", () => {
         screenOf(CONFIRM_SCREEN.slice(ERASE.length) + named(IDLE_SCREEN).slice(ERASE.length)),
       ),
     ).toBe("confirm");
+  });
+
+  describe("with background work (PJR-A7JR, not recorded on a real terminal)", () => {
+    const body = (text: string, screen: string): string => text + screen.slice(ERASE.length);
+
+    it.each([
+      ["the reported footer", MANAGE_FOOTER],
+      ["shells only", "⏵⏵ auto mode on · 4 shells · ↓ to manage"],
+      ["one shell without a mode", "1 shell · ↓ to manage"],
+      ["agents only", "⏵⏵ auto mode on · ← 1 agent · ↓ to manage"],
+      ["agents only with the mode hint", "⏵⏵ auto mode on (shift+tab to cycle) · ← 1 agent"],
+    ])("waits for input with %s", (_name, footer) => {
+      const screen = ERASE + promptBox("", footer);
+      expect(classifyScreen(claude, screenOf(screen))).toBe("idle");
+      expect(classifyScreen(claude, screenOf(screen.replace(RULE, RULE + AGENT_LABEL)))).toBe(
+        "idle",
+      );
+      expect(classifyScreen(claude, screenOf(body("● done\r\n✻ Worked for 3s\r\n", screen)))).toBe(
+        "idle",
+      );
+    });
+
+    it("keeps busy and confirm ahead of the prompt", () => {
+      const interrupt = "⏵⏵ auto mode on · 4 shells · esc to interrupt · ↓ to manage";
+      expect(classifyScreen(claude, screenOf(ERASE + promptBox("", interrupt)))).toBe("busy");
+      // 最下行に `esc to interrupt` が無くても、処理中の行で見分ける。
+      for (const spinner of [
+        "✻ Pontificating… (3s · ↓ 120 tokens)\r\n",
+        "· Running the tests…\r\n  ⎿ Tip: something\r\n",
+      ]) {
+        expect(classifyScreen(claude, screenOf(body(spinner, MANAGE_SCREEN))), spinner).toBe(
+          "busy",
+        );
+      }
+      expect(classifyScreen(claude, screenOf(MANAGE_SCREEN + CONFIRM_SCREEN))).toBe("confirm");
+      expect(
+        classifyScreen(claude, screenOf(body(CONFIRM_SCREEN.slice(ERASE.length), MANAGE_SCREEN))),
+      ).toBe("confirm");
+    });
+
+    it("does not take the same text in the conversation for the prompt", () => {
+      const quoted = MANAGE_SCREEN.slice(ERASE.length);
+      const other = promptBox("", "some other footer");
+      for (const screen of [
+        `● The footer is ${MANAGE_FOOTER}\r\n`,
+        `● The footer is\r\n${quoted}● end\r\n`,
+        `● The footer is ${MANAGE_FOOTER}\r\n${other}`,
+        `● The footer is\r\n${quoted}${other}`,
+        promptBox("", "press ↓ to manage"),
+      ]) {
+        expect(classifyScreen(claude, screenOf(screen)), screen).toBe("unknown");
+      }
+    });
+
+    it("still waits for a draft to be sent or erased", () => {
+      const detector = new IdleDetector(claude);
+      detector.output(MANAGE_SCREEN, 0);
+      expect(detector.check(10_000)).toEqual({ idle: true });
+      expect(detector.background()).toBe(true);
+      detector.inputData("draft", 10_000);
+      expect(detector.check(20_000)).toEqual({ idle: false, reason: "input-pending" });
+      detector.inputData("\x15", 20_000);
+      expect(detector.check(30_000)).toEqual({ idle: true });
+      detector.output(IDLE_SCREEN, 30_000);
+      expect(detector.background()).toBe(false);
+    });
   });
 
   const XTVERSION_REPLY = "\x1bP>|tmux 3.5a\x1b\\";
@@ -1139,6 +1209,18 @@ describe("runOrchestratorAttach", () => {
     await run.exit;
   });
 
+  it("injects while shells and agents run in the background (PJR-A7JR)", async () => {
+    const run = setup();
+    await vi.advanceTimersByTimeAsync(0);
+    run.pty.emit(MANAGE_SCREEN);
+    run.setChanges(result([change("PJR-0001", "new", "e1")]));
+    await vi.advanceTimersByTimeAsync(95_000);
+    expect(run.pty.injections()).toHaveLength(1);
+    expect(run.pty.injections()[0]).toContain("register に変化 1 件");
+    run.pty.exit(0);
+    await run.exit;
+  });
+
   it("stops only the notices when the watch fails", async () => {
     const run = setup({
       changes: () => {
@@ -1217,6 +1299,41 @@ describe("runOrchestratorAttach", () => {
       run.pty.exit(0);
       await run.exit;
       expect(existsSync(statusPath)).toBe(false);
+    });
+
+    it("holds only the restart while background work runs (PJR-A7JR)", async () => {
+      const run = setup({ statusPath, restartOnUpdate: true });
+      await vi.advanceTimersByTimeAsync(0);
+      run.pty.emit(MANAGE_SCREEN);
+      run.setChanges({
+        ...result([change("PJR-0001", "new", "e1")]),
+        versionUpdate: {
+          before: "0.19.0",
+          after: "0.20.0",
+          modulePath: "/new/watch.js",
+          fingerprint: "build-1",
+        },
+      });
+      await vi.advanceTimersByTimeAsync(120_000);
+      // 依頼の通知は入り、agent は終わらせない。
+      expect(run.pty.killed).toEqual([]);
+      expect(run.pty.injections()).toHaveLength(1);
+      expect(run.pty.injections()[0]).toContain("register に変化 1 件");
+      expect(readStatus().waiting).toMatchObject({
+        kind: "update",
+        reason: "background",
+        screen: null,
+      });
+      run.pty.emit(IDLE_SCREEN);
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(run.pty.killed).toEqual(["SIGTERM"]);
+      run.pty.exit(0, 15);
+      run.pty.emit(IDLE_SCREEN);
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(run.pty.injections()).toHaveLength(2);
+      expect(run.pty.injections()[1]).toContain("0.19.0 → 0.20.0");
+      run.pty.exit(0);
+      await run.exit;
     });
 
     it("records that the watch stopped, with the error", async () => {
