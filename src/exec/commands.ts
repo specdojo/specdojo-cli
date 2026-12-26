@@ -63,7 +63,10 @@ import {
 } from "./events.js";
 import { noProductChangeWarnings } from "./executor-outcome-checks.js";
 import { proxyCompletionBlockReason } from "./completion-owner.js";
-import { scheduledFinalizeCompletionBlockReason } from "./finalize-gate.js";
+import {
+  scheduledFinalizeCompletionBlockReason,
+  scheduledUnreadableJudgementNotice,
+} from "./finalize-gate.js";
 import { registerExecHandoffCommands } from "./handoff.js";
 import {
   archivePlan,
@@ -215,7 +218,16 @@ export function registerExecCommands(program: Command): void {
           message: opts.msg,
           recordedByRunner: !!opts.recordedByRunner,
         });
-        return proxyReason ? { ok: false, reason: proxyReason } : allowed;
+        if (proxyReason) return { ok: false, reason: proxyReason };
+        const notice = scheduledUnreadableJudgementNotice({
+          schedulePath,
+          executionPath,
+          schedule,
+          taskId,
+          locale: getOutputLocale(loadConfig().config),
+        });
+        if (notice) process.stderr.write(`WARN: ${notice}\n`);
+        return allowed;
       },
     },
     reopen: {

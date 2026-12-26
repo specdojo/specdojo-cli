@@ -426,6 +426,8 @@ export const en = {
     "{repo}: Could not save the uncommitted changes to a stash before the sync with the integration target. The working tree and the other stashes were not touched. Changes: {files}. Commit or revert them (changes inside a submodule, in that submodule), then resume.",
   "sync.stashNotDropped":
     "Could not delete stash {stash} used for the sync. Its changes are back in the working tree. Find its number with `git stash list --format='%gd %H'`, then delete it with `git stash drop`.",
+  "finalize.unreadableJudgement":
+    'The judgement "{value}" could not be read as an approval or a send back, so it was not checked: {path}. Write only `approve` or `send back` after `- judgement:`, and put the reasons in the notes. If you meant to send the subject back, correct the line and return the task with `specdojo exec reopen`.',
   "trial.mergeInProgress":
     "A merge is in progress in {repo}, so the trial was not adopted. Commit or abort that merge, then run the command again.",
 } as const satisfies TranslatedMessages<typeof ja>;

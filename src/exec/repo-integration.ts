@@ -342,32 +342,48 @@ export function productMergeState(product: ProductWorktree): ProductMergeState {
   return firstParent.includes(gitText(tip.stdout).trim()) ? "unchanged" : "merged";
 }
 
+// Reflog subjects of the ways a branch comes to point at a commit made elsewhere: its creation, a
+// rename, a reset and a fast-forward. Every other entry records a commit made on the branch.
+const TIP_MADE_ELSEWHERE = /^(?:(?:branch|reset):|(?:merge|pull|fetch)\b.*: fast-forward)/iu;
+
 /**
- * Whether work of the exec branch ever entered the integration target, judged by Git alone. A run
- * that stopped right after the merge keeps `pending` in its record, and the next resume then
- * fast-forwards the exec branch to the target, which makes `productMergeState` see it as unchanged.
- * The earlier tips in the reflog of the exec branch still show the merge.
+ * Whether a commit made on the exec branch ever entered the integration target, judged by Git
+ * alone. A run that stopped right after the merge keeps `pending` in its record, and the next
+ * resume then fast-forwards the exec branch to the target, which makes `productMergeState` see it
+ * as unchanged. The earlier tips in the reflog of the exec branch still show the merge.
+ *
+ * Tips the branch only took over (its start, a fast-forward to the target) are not work of the run.
+ * They leave the first-parent line of the target when the target is fast-forwarded to another
+ * branch that had merged it, and must not count as integrated then (PJR-4C46).
  */
 export function productWasIntegrated(product: ProductWorktree): boolean {
-  if (productMergeState(product) === "merged") return true;
-  if (product.integrationStrategy === "ff") return false;
   const target = productIntegrationTarget(product);
   const reflog = gitResult(product.repoRoot, [
     "log",
     "--walk-reflogs",
-    "--format=%H",
+    "--format=%H%x00%gs",
     `refs/heads/${product.branch}`,
     "--",
   ]);
-  const chain = gitResult(product.repoRoot, ["rev-list", "--first-parent", target, "--"]);
-  if (reflog.status !== 0 || chain.status !== 0) return false;
-  const firstParent = new Set(gitText(chain.stdout).split("\n"));
-  const earlierTips = new Set(gitText(reflog.stdout).split("\n").filter(Boolean));
-  return [...earlierTips].some(
-    (tip) =>
-      !firstParent.has(tip) &&
-      gitResult(product.repoRoot, ["merge-base", "--is-ancestor", tip, target]).status === 0,
+  const entries = reflog.status === 0 ? gitText(reflog.stdout).split("\n").filter(Boolean) : [];
+  if (entries.length === 0) return tipWasIntegratedWithoutReflog(product);
+  const ownTips = new Set(
+    entries
+      .map((line) => line.split("\0"))
+      .filter(([, subject = ""]) => !TIP_MADE_ELSEWHERE.test(subject))
+      .map(([oid = ""]) => oid),
   );
+  return [...ownTips].some(
+    (tip) => gitResult(product.repoRoot, ["merge-base", "--is-ancestor", tip, target]).status === 0,
+  );
+}
+
+// reflog の無いリポジトリでは今の先端しか見られない。先端が作成時の起点のままなら、統合先の
+// first-parent から外れていても run の作業ではない。
+function tipWasIntegratedWithoutReflog(product: ProductWorktree): boolean {
+  if (productMergeState(product) !== "merged") return false;
+  const start = productBranchRecord(product.repoRoot, product.branch)?.startCommit;
+  return start !== gitOutput(product.repoRoot, ["rev-parse", product.branch]).trim();
 }
 
 // ── 事前検査 ───────────────────────────────────────────────────────────────

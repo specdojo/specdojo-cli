@@ -117,20 +117,22 @@ export function reviewTaskBlockReason(params: {
   hold?: ReviewHoldContext;
   /**
    * Looks up the human finalize tasks that follow this review for the same subject. It is
-   * called only for an `incomplete` verdict. Omit it for a task outside a schedule.
+   * called only for an `incomplete` verdict. Omit it, or return undefined, for a task outside a
+   * schedule: no finalize task can follow it, so its absence is no reason to block (PJR-4C46).
    */
-  laterFinalizeTaskIds?: () => readonly string[];
+  laterFinalizeTaskIds?: () => readonly string[] | undefined;
 }): string | undefined {
   if (params.mode !== "review") return undefined;
   const verdict = reviewResultVerdict(params.resultPath);
-  const unconfirmed = verdict === "incomplete" && params.laterFinalizeTaskIds !== undefined;
+  const laterFinalizeTaskIds =
+    verdict === "incomplete" ? params.laterFinalizeTaskIds?.() : undefined;
   return reviewCompletionBlockReason({
     verdict,
     ...(params.gradeOutcome ? { gradeOutcome: params.gradeOutcome } : {}),
     ...(params.hold ? { hold: params.hold } : {}),
-    ...(unconfirmed && params.laterFinalizeTaskIds
+    ...(laterFinalizeTaskIds
       ? {
-          laterFinalizeTaskIds: params.laterFinalizeTaskIds(),
+          laterFinalizeTaskIds,
           unmetItems: reviewImprovementsText(readFileSync(params.resultPath, "utf8")),
         }
       : {}),

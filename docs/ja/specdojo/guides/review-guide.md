@@ -431,6 +431,8 @@ specdojo:
 
 止まった review は、未充足を直してから claim を解放し、review を実行し直します。直す作業がそのタスクに収まらないときは、`specdojo register add` で起票します。runner は登録簿の項目を自動では作りません。`complete` と `complete-with-findings` の扱いは、後ろの確定のタスクの有無で変わりません。
 
+schedule に無い review（`exec run --plan` に渡した plan など）は、後ろに確定のタスクが付かないため、`incomplete` でも blocked にしません。未充足の扱いは、review を流した人が review result を読んで判断します。schedule を読めないときは、schedule に無いと確かめられないため blocked にします。
+
 ### 3.9. grade の結果を review の入力にする規則
 
 判定の語彙は判定対象ごとに分け、同じ対象を判定する語彙だけを一つにします。
