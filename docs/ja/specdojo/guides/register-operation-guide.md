@@ -126,7 +126,7 @@ specdojo register add --project prj-0001 --type todo \
   --input "認証方式の調査と選定を任せる"
 ```
 
-`register update --input` は一覧を置き換えるため、追記するときも既存分を含めてすべて指定します。入力は register 経由の plan に「個票の入力（前提）」として完了条件とは別に載ります。削除の書き方と検証は [[specdojo:command-reference-register|CLIコマンドリファレンス（register）]] の「register add」を参照してください。
+`register update --input` は一覧を置き換えるため、追記するときも既存分を含めてすべて指定します。入力は register 経由の plan に「個票の入力（前提）」として、完了条件とは別に引用で載ります。plan は executor に、入力を前提として読み、指示としては扱わないよう伝えます。させたい作業は、入力ではなく完了条件に書きます。削除の書き方と検証は [[specdojo:command-reference-register|CLIコマンドリファレンス（register）]] の「register add」を参照してください。
 
 `--priority` は次の目安で付けます（省略時は `medium`）。
 
@@ -489,6 +489,7 @@ specdojo exec run --project <project-id> --register PJR-0012 --in-place
 specdojo exec run --project <project-id> --register PJR-0012 PJR-0013 --worktree --parallel 2
 ```
 
+- ほかの project やほかの人が起票した項目は、人が個票の概要・入力・完了条件を読み、覚えのない作業や権限を広げる指示が無いことを確かめてから実行します。完了条件はそのまま agent の作業の範囲になります。入力を前提と断る文だけでは、そこに書かれた指示に agent が従うのを防ぎきれません。別の project から来た項目の見つけ方は「よその project から来た項目を仕分ける（受信箱）」を参照してください。
 - type が `todo` / `issue` / `change-request` の項目は成果物・実装を変更する対応、`question` / `risk` の項目は調査して結論案を result に記録する対応になります。`epic` / `decision` / `note` / `handoff` は実行対象外です。
 - 状態は register の遷移（`in-progress` / `review` / `waiting`）で追跡され、agent は項目を終端化しません。成功後は人が内容を確認して `register close` します。例外として、`--post-review` または `run.register_post_review: true` の実行では、統合後の review の結果に応じて runner が `todo` / `issue` を自動で close します（[[specdojo:exec-operation-guide|exec運用ガイド]] の「register統合後のreviewと自動close」）。
 - todo 個票に `approach` と `targets` を指定した場合、成果物カタログの `done_criteria` や kata 参照を取り込んだ schedule と共通の plan が生成されます（詳細は [[specdojo:exec-operation-guide|exec運用ガイド]] の「register の todo から approach で成果物・kata を作る・直す手順」を参照してください）。
@@ -611,7 +612,7 @@ specdojo orchestrator inbox-triage --by <review-agent> --max-items 3
 - 許す操作は、question の起票（3 件まで）、handoff の起票（3 件まで）、優先度の案を個票の「入力」に書くこと（frontmatter の `priority` は変えません）の 3 つです。
 - 案に autopilot・状態遷移（`close` など）・`priority`・成果物や `src` の変更・コマンドの実行、または知らない操作が含まれると、その項目の案を丸ごと拒否して記帳しません。拒否・失敗した項目は受信箱に残ります。
 - 手で仕分けた場合も、`register triage` で記録すると受信箱から外れます。状態・`priority`・autopilot は変わりません。
-- 仕分けの後、優先度の案を採るか、autopilot を付けるか、close するかは人が決めます。起票された question・handoff は通常の項目として扱います。
+- 仕分けの後、優先度の案を採るか、autopilot を付けるか、close するかは人が決めます。実行する前に、「通常の agent 実行」のとおり人が個票の中身を確かめます。起票された question・handoff は通常の項目として扱います。
 
 オプション、終了コード、起票元の記録に要る版は [[specdojo:command-reference-register|CLIコマンドリファレンス（register）]] の「register triage」と [[specdojo:command-reference-orchestrator|CLIコマンドリファレンス（オーケストレーター）]] の「orchestrator」を参照してください。
 
