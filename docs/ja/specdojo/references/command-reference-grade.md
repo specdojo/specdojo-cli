@@ -148,6 +148,13 @@ specdojo grade run --target deliverable --project prj-0001 --run-id framework-do
 
 `--by` を省略すると、名簿の有効な review executor を既存の priority 規則で選びます。該当しなければ旧形式の review agent を選びます。別名で指定してもサイドカーの `graded_by` と run 記録には実体名を残します。`--exec-defaults` で起動設定を引き継げます。旧 `--stage-1-executor` は `--by` の非推奨の別名です。この版では受け付け、標準エラーに `--by` への置き換え例を出します。両方を指定するとエラーで止まります。`--dry-run` は選択と actor を表示し、agent の起動とファイル更新を行いません。同一 project の grade 実行は排他制御します。
 
+`--path` で指定した文書は、agent を起動する前に `--target` を確かめます。次のどちらかに当たると標準エラーに警告を出し、評価は続けます（`--dry-run` でも警告します）。両方に当たる文書には、前回との違いだけを示します。
+
+- 前回の評価結果の `target` が今回の `--target` と違う。警告には前回と今回の種類を示します。前回の結果がない文書は、この条件では警告しません。
+- `--target kata` で、`specdojo.type` が `guide`・`philosophy`・`standard`・`reference` の文書を指定した。`rulebooks`・`recipes`・`samples`・`templates` の下の文書は除きます。
+
+型の置き場にある文書を `--target deliverable` で評価しても、2 つ目の条件に当たる警告は出しません。sample などは成果物カタログに載せて成果物として評価することがあるためです。
+
 `grade run` は agent を起動する前に、評価役と、文書を書いた agent を照合します。書いた agent は、`<execution_path>/runs/` の実行記録（executor の evidence）のうち、その文書を最後に変更して成功した記録から特定します。同じ主体とは名簿の同じ agent のことで、別名は実体の agent とみなし、モデルだけの一致は同じ主体としません。一致すると標準エラーに警告を出して評価を続け、サイドカーの `editor_match`（`editor` と、その exec の `run_id`）に残します。`.specdojo/exec-defaults.yaml` の `run.grade_same_agent` を `stop` にすると、評価役（`--fallback-by` を含む）のいずれかが一致するとき、どの agent も起動せずに、文書と agent を示して終了コード 1 で終わります。その場合は別の `--by` で流し直します。`--dry-run` は一致を表示するだけで止まりません。
 
 人が書いた文書、実行記録のない文書、名簿にない agent が書いた文書は照合しません。実行記録に残らない手作業の編集は判定に入らないため、agent の編集の後に人が直した文書は、記録上の最後の agent と照合します。

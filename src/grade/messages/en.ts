@@ -40,6 +40,10 @@ export const en = {
   "run.kataComplete": "complete",
   "run.kataPending": "pending",
   "run.kataFailed": "failed",
+  "run.targetChanged":
+    "{path}: the previous grade ({gradedAt}) used --target {previous}, but this run uses --target {target}. Grading continues; check that the target is correct",
+  "run.targetNotKata":
+    "{path}: a document of type {type} is not kata, but --target kata is specified. Grading continues; check whether --target deliverable was meant",
 
   "plan.size.characters":
     "- Characters in the body (without whitespace and table separator rows): {characters}",
