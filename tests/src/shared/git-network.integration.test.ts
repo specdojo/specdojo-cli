@@ -135,7 +135,8 @@ if (process.argv[2] !== "child") {
     expect(pids.filter(isRunning)).toEqual([]);
   });
 
-  it("does not ask for the password of an HTTP remote, and tells that it is needed", async () => {
+  /** 認証を求める（401 を返す）HTTP のリモートを `origin` にする。 */
+  async function useRemoteNeedingPassword(): Promise<void> {
     const portFile = join(repo, "port");
     const code = `const server = require("node:http").createServer((request, response) => {
   response.writeHead(401, { "WWW-Authenticate": 'Basic realm="test"' }).end();
@@ -149,24 +150,127 @@ server.listen(0, "127.0.0.1", () => {
     await vi.waitUntil(() => port().endsWith(";"), { timeout: 15_000 });
     const url = `http://127.0.0.1:${port().slice(0, -1)}/repo.git`;
     gitOutput(repo, ["remote", "add", "origin", url]);
-    // 開発機の credential helper と askpass（VS Code など）には答えさせない。
+    // 開発機の credential helper と askpass（VS Code など）には答えさせない。`core.askPass` は、空でも
+    // 設定があると `SSH_ASKPASS` が読まれないため、利用者の設定ごと外す。
     gitOutput(repo, ["config", "credential.helper", ""]);
-    gitOutput(repo, ["config", "core.askPass", ""]);
-    vi.stubEnv("GIT_ASKPASS", undefined);
+    const globalConfig = join(repo, "global.gitconfig");
+    writeFileSync(globalConfig, "");
+    vi.stubEnv("GIT_CONFIG_GLOBAL", globalConfig);
+    for (const name of ["GIT_ASKPASS", "SSH_ASKPASS"]) vi.stubEnv(name, undefined);
     vi.stubEnv("NO_PROXY", "127.0.0.1");
     vi.stubEnv("no_proxy", "127.0.0.1");
+  }
 
+  it("does not ask for the password of an HTTP remote, and tells that it is needed", async () => {
+    await useRemoteNeedingPassword();
     const { stderr } = lsRemote(10, false);
     expect(stderr).toMatch(/^The remote origin needs authentication/u);
     expect(stderr).toContain("terminal prompts disabled");
   });
 
+  // 入力の画面を出すプログラム（askpass）の代わり。呼ばれたことを書き残し、パスワードを答える。
+  // Git は Windows でも `#!/bin/sh` を自分で読んで起動する。パスは `/` で書く。
+  const slashed = (path: string): string => path.replaceAll("\\", "/");
+  type AskpassSetting = "GIT_ASKPASS" | "core.askPass" | "SSH_ASKPASS";
+  const askpassSettings: AskpassSetting[] = ["GIT_ASKPASS", "core.askPass", "SSH_ASKPASS"];
+  function useAskpass(setting: AskpassSetting): () => boolean {
+    const log = join(repo, "asked");
+    const program = join(repo, "askpass");
+    writeFileSync(program, `#!/bin/sh\necho "$1" >> "${slashed(log)}"\necho secret\n`);
+    chmodSync(program, 0o755);
+    if (setting === "core.askPass") gitOutput(repo, ["config", "core.askPass", slashed(program)]);
+    else vi.stubEnv(setting, slashed(program));
+    return () => existsSync(log);
+  }
+
+  it.each(askpassSettings)(
+    "opens no askpass without a terminal, also with %s (PJR-ACZD)",
+    async (setting) => {
+      await useRemoteNeedingPassword();
+      const asked = useAskpass(setting);
+      const { stderr } = lsRemote(10, false);
+      expect(asked()).toBe(false);
+      expect(stderr).toMatch(/^The remote origin needs authentication/u);
+      expect(stderr).toContain("terminal prompts disabled");
+    },
+  );
+
+  it.each(askpassSettings)(
+    "keeps the askpass of %s for a user at the terminal (PJR-ACZD)",
+    async (setting) => {
+      await useRemoteNeedingPassword();
+      const asked = useAskpass(setting);
+      // 偽の askpass の答えは通らないため、失敗はする。端末のある実行には案内を足さない。
+      const { status, stderr } = lsRemote(10, true);
+      expect(asked()).toBe(true);
+      expect(status).not.toBe(0);
+      expect(stderr).not.toContain("needs authentication");
+    },
+  );
+
+  it("still uses a credential helper without a terminal (PJR-ACZD)", async () => {
+    await useRemoteNeedingPassword();
+    const asked = useAskpass("GIT_ASKPASS");
+    const used = join(repo, "helper-used");
+    const helper = `!f() { echo used >> "${slashed(used)}"; echo username=user; echo password=secret; }; f`;
+    gitOutput(repo, ["config", "--add", "credential.helper", helper]);
+    const { stderr } = lsRemote(10, false);
+    expect(existsSync(used)).toBe(true);
+    expect(asked()).toBe(false);
+    // helper の答えも通らない。入力は求めず、認証の失敗として案内する。
+    expect(stderr).toMatch(/^The remote origin needs authentication/u);
+    expect(stderr).toContain("Authentication failed");
+  });
+
+  it("stops Git when the caller ends first (PJR-ACZD)", async () => {
+    const log = join(repo, "pid");
+    const hang = join(repo, "hang.cjs");
+    writeFileSync(
+      hang,
+      `require("node:fs").writeFileSync(${JSON.stringify(log)}, process.pid + ";");
+setTimeout(() => {}, 120_000);
+`,
+    );
+    const word = (text: string): string => text.replaceAll("%", "%%").replaceAll(" ", "% ");
+    gitOutput(repo, ["config", "protocol.ext.allow", "always"]);
+    gitOutput(repo, ["remote", "add", "origin", `ext::${word(process.execPath)} ${word(hang)}`]);
+    const target = {
+      repoRoot: repo,
+      projectId: "prj-0001",
+      remote: "origin",
+      fetchTimeoutSeconds: 120,
+      locale: "en",
+    };
+    const code = `import { syncRemoteGitResult } from ${JSON.stringify(MODULE)};
+syncRemoteGitResult(${JSON.stringify(target)}, ["ls-remote", "origin"], false);`;
+    const env = { ...process.env };
+    delete env.GIT_ALLOW_PROTOCOL;
+    const caller = spawn(process.execPath, ["--import", "tsx", "--input-type=module", "-e", code], {
+      env,
+      stdio: "ignore",
+      windowsHide: true,
+    });
+    const written = (): string => (existsSync(log) ? readFileSync(log, "utf8") : "");
+    await vi.waitUntil(() => written().endsWith(";"), { timeout: 30_000 });
+    const remoteHelper = Number(written().slice(0, -1));
+    expect(isRunning(remoteHelper)).toBe(true);
+
+    // 呼び出し元は後片づけをせずに終わる。監視役は 1 秒ごとに呼び出し元を確かめる。
+    caller.kill("SIGKILL");
+    await once(caller, "exit");
+    await vi.waitUntil(() => !isRunning(remoteHelper), { timeout: 15_000, interval: 200 });
+  }, 60_000);
+
   it("asks nothing over SSH, also with the path of ssh.exe", () => {
     const ssh = '"C:\\Program Files\\OpenSSH\\ssh.exe" -F none';
-    expect(nonInteractiveGitEnvironment(repo, { GIT_SSH_COMMAND: ssh })).toMatchObject({
+    const env = nonInteractiveGitEnvironment(repo, { GIT_SSH_COMMAND: ssh, SSH_ASKPASS: "ask" });
+    expect(env).toMatchObject({
       GIT_SSH_COMMAND: `${ssh} -oBatchMode=yes`,
       SSH_ASKPASS_REQUIRE: "never",
+      GIT_ASKPASS: "",
     });
+    // `BatchMode` を足せない SSH のコマンドや古い ssh にも、askpass を渡さない。
+    expect(env).not.toHaveProperty("SSH_ASKPASS");
   });
 });
 

@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 851bd4104c70ffd8203e10b87efa83ba08b2371922be50bbff22c335bbf5a876
+    source_hash: b98e3b5af605953458718f2da21e8c230ac080c5a426fb9957c4f6c3e49493bf
     date: "2026-12-26"
 ---
 
@@ -79,7 +79,7 @@ With `requests`, nothing is injected when there are only changes that are not re
 So that filings by other people are noticed, the dedicated branch that carries the register (`sync`, or `register_sync` for compatibility) is fetched from the remote at startup and every `--fetch-interval` (default `5m`; `0` means do not fetch). For a coordinator project, the dedicated branch of each managed project is fetched. For a project in which `sync` is disabled, nothing is fetched.
 
 - Only the remote-tracking refs are updated. The working tree, the local branches, and `FETCH_HEAD` are not changed. When this overlaps with recording or merging, the refs are advanced after waiting for that to end.
-- It does not prompt for authentication input on the terminal. The limit for one fetch is 60 seconds. For a remote that needs authentication, prepare a method that needs no input, such as a credential helper or ssh-agent.
+- It prompts for authentication input neither on the terminal nor in an input window (the program of `GIT_ASKPASS`, `core.askPass`, or `SSH_ASKPASS`). The limit for one fetch is 60 seconds. For a remote that needs authentication, prepare a method that needs no input, such as a credential helper or ssh-agent.
 - Even when a fetch fails, the TUI and the notifications are not stopped, and checking continues with what is available locally. The guidance is output to stderr only once during consecutive failures.
 
 Every `--interval`, the child process of the watch compares the version in `package.json` at the same path of the package from which attach itself was loaded, and the build time, with those at the previous detection (at startup for the first time). It does not look for another install in `node_modules` of the working tree or in `PATH`. It also detects that `dist` was rebuilt with the same version number, and restarts the watch with the new version. The relay and the conversation continue, and the read cursor and the record of what was already notified are kept. When a file cannot be read in the middle of an installation or a build, it is checked again at the next interval. An update of the same build is not notified twice, and when updates continue before the TUI waits for input, they are combined into one notification like the following, which covers from the first version to the latest.

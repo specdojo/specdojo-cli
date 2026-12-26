@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 5f6b40b2669d1702a8feec15ec10f5b5fd8bf133bf399e7f51a9095a901b0e2f
+    source_hash: b6ca33e31f0815fa7d3c5b9fc5ae449741f0e56a1a74b02702f440af53f3b160
     date: "2026-12-26"
 ---
 
@@ -264,7 +264,7 @@ The epics in `project_register_path` are the authoritative source for the overal
 
 `branches` and the kinds in it can be omitted, and an omitted kind uses the default name. The same branch cannot be specified for two kinds. The only kinds that can be written in `branches` are `register`, `exec-events`, and `routine`.
 
-When merging the dedicated branches (`register branch-merge`, and the automatic merge at the start of exec and during integration) or recording to them (`--commit`, the events of the schedule, `register branch-push` and `branch-refresh`, and the leases and reports of routines) reaches `fetch_timeout_seconds`, Git and its child processes are stopped, and the operation fails with the number of seconds and the setting key. The time of a push includes the pre-push hook. For what to do after a push was stopped, see “Recovering from synchronization failures” in the [[specdojo:register-operation-guide|Register Operation Guide]]. A run without a terminal (cron, CI, in the background, and so on) does not ask for authentication input, and fails with a message that authentication is needed. Prepare authentication that needs no input, such as a credential helper or ssh-agent. When you run it in the foreground of a terminal, you can answer the prompts of Git and ssh as usual. When the environment variable `CI` is set, no input is requested even if there is a terminal.
+When merging the dedicated branches (`register branch-merge`, and the automatic merge at the start of exec and during integration) or recording to them (`--commit`, the events of the schedule, `register branch-push` and `branch-refresh`, and the leases and reports of routines) reaches `fetch_timeout_seconds`, Git and its child processes are stopped, and the operation fails with the number of seconds and the setting key. The time of a push includes the pre-push hook. For what to do after a push was stopped, see “Recovering from synchronization failures” in the [[specdojo:register-operation-guide|Register Operation Guide]]. A run without a terminal (cron, CI, in the background, and so on) asks for authentication input neither on the terminal nor in an input window (the program of `GIT_ASKPASS`, `core.askPass`, or `SSH_ASKPASS`), and fails with a message that authentication is needed. Prepare authentication that needs no input, such as a credential helper or ssh-agent. When you run it in the foreground of a terminal, you can answer the prompts of Git and ssh as usual. When the environment variable `CI` is set, no input is requested even if there is a terminal.
 
 When enabled, this synchronization destination takes priority over `integration_branch`. Filing via `external_projects` also follows the settings of the CLI and project of the other side. Update the other side to v0.10.0 or later as well. Register operations without `--commit` write to the current worktree, and `--dry-run --commit` does not synchronize.
 
