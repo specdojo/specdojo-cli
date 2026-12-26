@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 1ba897ed723790fe7b122b58a13a782a0552b687d9dc713d4d071459bb631d17
+    source_hash: 5ba00d54bdd613443e58119eb6cf5950e6f9926916b54527c02d92f7d3b1e3f7
     date: "2026-12-26"
 ---
 
@@ -869,6 +869,8 @@ specdojo exec complete \
 # 5. Update the next Ready
 specdojo exec refresh --project <project-id>
 ```
+
+In `--by` of step 4, specify the person who finalized it. When you record it on their behalf in the name of an agent or a reserved actor, a reason in `--msg` is required, and a warning is output for an actor without the owner's role. See “Run” in the [[specdojo:command-reference-exec|CLI Command Reference (exec)]] for the conditions.
 
 Only a human may promote the `status` of a deliverable to `ready`. In agent execution, a commit that promotes to `ready` is refused by the guard of exec.
 

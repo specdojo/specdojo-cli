@@ -62,11 +62,36 @@ export function checkDecisionOwner(input: {
     actor,
   );
   if (!roles) return reason;
-  if (opts.allowOwnerMismatch) return `${reason} (${ALLOW_OWNER_MISMATCH_FLAG}: owner ${owner})`;
-
-  const t = registerTranslator(paths.locale);
-  const message = t("owner.mismatch", {
+  return reportOwnerMismatch({
     id: item.id,
+    owner,
+    actor,
+    roles,
+    reason,
+    allowed: !!opts.allowOwnerMismatch,
+    locale: paths.locale,
+  });
+}
+
+/**
+ * 食い違いを知らせ、event の理由を返す。明示の指定があれば警告の代わりに理由の末尾へ残す。
+ * 登録簿の記帳と `exec complete` が同じ文を使う。
+ */
+export function reportOwnerMismatch(input: {
+  id: string;
+  owner: string;
+  actor: string;
+  roles: readonly string[];
+  reason: string;
+  allowed: boolean;
+  locale: RegisterPaths["locale"];
+}): string {
+  const { id, owner, actor, roles, reason } = input;
+  if (input.allowed) return `${reason} (${ALLOW_OWNER_MISMATCH_FLAG}: owner ${owner})`;
+
+  const t = registerTranslator(input.locale);
+  const message = t("owner.mismatch", {
+    id,
     owner,
     actor,
     roles: roles.length > 0 ? roles.join(t("common.listSeparator")) : t("owner.noRoles"),
