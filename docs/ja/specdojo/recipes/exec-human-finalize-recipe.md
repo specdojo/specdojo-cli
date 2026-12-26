@@ -40,7 +40,7 @@ Human Finalize Execution Recipe
 6. 対象文書に必要な整形・静的検査・schema 検証を行い、確定できる文書の `status` を `ready` に更新します。
 7. result のチェックリスト、確定判断、備考を実際の結果で埋めます。
 8. 承認の場合は `specdojo exec complete --project <project-id> --task <task-id> --by <actor> --msg "<message>"` で完了を記録し、`specdojo exec refresh --project <project-id>` で次の Ready を更新します。
-9. 差し戻しの場合は、理由と次の行動を result に記録し、`specdojo exec block --project <project-id> --task <task-id> --by <actor> --msg "<reason>"` で止めます。complete すると後続の依存が充足するため、後続を止めるなら使いません。修正後は claim し直し、同じ result で再確認します。
+9. 差し戻しの場合は、理由と次の行動を result に記録し、`specdojo exec block --project <project-id> --task <task-id> --by <actor> --msg "<reason>"` で止めます。確定判断が差し戻しのままでは `exec complete` は拒否されます。修正後は claim し直して同じ result で再確認し、確定判断を承認に書き換えてから完了を記録します。直す作業がこのタスクに収まらないときは、`specdojo register add` で起票します。
 
 ## 4. 各確認の進め方
 

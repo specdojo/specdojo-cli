@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 40b05e2f79943e2dcfc8c69972c253ddf6d1f1210d8fb949d27b84abc3aeca14
+    source_hash: 2a5e8940602b64d1032c0ac5b86c85048eb39d95d1828a8d8788a89ab0adbdf7
     date: "2026-12-26"
 ---
 
@@ -423,6 +423,15 @@ specdojo:
 | decision                                     | `verdict` (6 values for whether the task can be completed. The list of values is as follows)                                                                                                                                                     |
 
 `verdict` is one of `complete` / `complete-with-findings` / `incomplete` / `grade-stale` / `grade-unavailable` / `changed-during-review`. `verdict_definitions` in `pm-review-viewpoints.yaml` also defines the same 6 values. For the conditions for choosing each value, follow the table in the common conventions shown in `Composition of the review plan`. Even when the verdict is other than `complete`, end normally if the review result could be recorded. The runner proceeds to re-evaluation or replanning according to the verdict. For tasks of the schedule, a review of `grade-stale` / `grade-unavailable` / `changed-during-review` is made blocked, not done.
+
+How a review of `incomplete` is handled depends on whether a human finalize task follows it for the same deliverable. A human finalize task is a task that depends on the review directly or indirectly, with `execution: human` and an `approach` of `finalize` or `bootstrap-finalize`. A cancelled or completed one does not count.
+
+| Human finalize task that follows | Handling of a review of `incomplete`                                                                                                                                                               |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Exists                           | It is made done. A person decides how to handle the unmet items in the finalize task                                                                                                               |
+| Does not exist                   | It is made blocked, not done. The reason for the block keeps the items to correct (the unmet items and improvement instructions of the review result) as `fix=`, and the next operation as `need=` |
+
+For a review that stopped, correct the unmet items, release the claim, and run the review again. When the correction does not fit the task, register it with `specdojo register add`. The runner does not create register items automatically. The handling of `complete` and `complete-with-findings` does not change with whether a finalize task follows.
 
 ### 3.9. Rules for using grade results as input to review
 

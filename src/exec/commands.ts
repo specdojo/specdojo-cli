@@ -61,6 +61,7 @@ import {
   writeEventFile,
 } from "./events.js";
 import { noProductChangeWarnings } from "./executor-outcome-checks.js";
+import { scheduledFinalizeCompletionBlockReason } from "./finalize-gate.js";
 import { registerExecHandoffCommands } from "./handoff.js";
 import {
   archivePlan,
@@ -183,8 +184,25 @@ export function registerExecCommands(program: Command): void {
     },
     complete: {
       type: "complete",
-      check: ({ schedule, snapshot }, taskId, actor, opts) =>
-        canCompleteTask(schedule, snapshot, taskId, actor, resolveForceOverride(opts, actor)),
+      check: ({ schedule, snapshot }, taskId, actor, opts) => {
+        const allowed = canCompleteTask(
+          schedule,
+          snapshot,
+          taskId,
+          actor,
+          resolveForceOverride(opts, actor),
+        );
+        if (!allowed.ok) return allowed;
+        // 確定用の result が差し戻しなら、確定のタスクを完了にしない（PJR-7TJR）。--force でも外さない。
+        const { schedulePath, executionPath } = resolveProjectContext(opts);
+        const reason = scheduledFinalizeCompletionBlockReason({
+          schedulePath,
+          executionPath,
+          schedule,
+          taskId,
+        });
+        return reason ? { ok: false, reason } : allowed;
+      },
     },
     reopen: {
       type: "reopen",

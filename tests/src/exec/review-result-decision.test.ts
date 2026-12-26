@@ -4,6 +4,7 @@ import { translateRecordedMessage } from "../../../src/exec/messages/index.js";
 import {
   failedReviewResultContent,
   overriddenReviewResultContent,
+  reviewImprovementsText,
   reviewRationaleText,
 } from "../../../src/exec/review-result-decision.js";
 import { renderReviewReporterBody } from "../../../src/exec/result-reporter-body.js";
@@ -93,6 +94,23 @@ describe("review results decided by the runner", () => {
     // 同じ理由は、書いた言語が違っても 1 回だけ残す。
     expect(overriddenReviewResultContent(ja, "grade-stale", "hash differs", "en")).toBe(ja);
     expect(reviewRationaleText(content)).toBe("All criteria are met.");
+  });
+});
+
+describe("reviewImprovementsText", () => {
+  it("reads the unmet items on one line in either language", () => {
+    const ja =
+      "## 3. 未充足事項・改善指示\n\n- 条件 2 が未充足。\n- 表を直す。\n\n## 4. approach に応じた確認\n";
+    const en =
+      "## 3. Unmet items and improvement instructions\n\n- Criterion 2 is unmet.\n\n## 4. Checks for the approach\n";
+
+    expect(reviewImprovementsText(ja)).toBe("条件 2 が未充足。 表を直す。");
+    expect(reviewImprovementsText(en)).toBe("Criterion 2 is unmet.");
+  });
+
+  it("returns nothing for the scaffold placeholder or a missing section", () => {
+    expect(reviewImprovementsText(TEMPLATE)).toBe("");
+    expect(reviewImprovementsText("## 2. 判断根拠\n\n- 根拠\n")).toBe("");
   });
 });
 
