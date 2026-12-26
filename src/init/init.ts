@@ -36,6 +36,7 @@ import {
   SLIDEV_KATA_PATTERNS,
 } from "../shared/slidev-scaffold.js";
 import { generateDerivedViewFiles, type RegisterPaths } from "../register/register.js";
+import { resolveProjectIntegrationBranch } from "../register/cross-project.js";
 import {
   configRosterNicknames,
   defaultWorktreeBase,
@@ -1144,12 +1145,36 @@ function orchestratorCommand(provider: InitProvider): string {
     : `npx ${ORCHESTRATOR_NPM_SCRIPTS[provider]![script]}`;
 }
 
+/**
+ * まだ無い統合ブランチの名前。`main` で始めたリポジトリでは、commit の後にこのブランチを作ってから
+ * 起票する（PJR-CCCY）。今のブランチが統合ブランチのとき（`develop` で始めた場合）と、Git の
+ * リポジトリでない場所では undefined を返し、手順を足さない。
+ */
+function missingIntegrationBranch(
+  repoRoot: string,
+  projectId: string,
+  project: SpecDojoProjectConfig | undefined,
+): string | undefined {
+  if (!project) return undefined;
+  const branch = resolveProjectIntegrationBranch(projectId, project);
+  const head = gitProbe(repoRoot, ["symbolic-ref", "--quiet", "--short", "HEAD"]);
+  if (head.status !== 0 || head.stdout === branch) return undefined;
+  const refs = gitProbe(repoRoot, [
+    "for-each-ref",
+    "--format=%(refname)",
+    `refs/heads/${branch}`,
+    `refs/remotes/*/${branch}`,
+  ]);
+  return refs.status === 0 && refs.stdout === "" ? branch : undefined;
+}
+
 function printNextSteps(
   answers: InitAnswers,
   execAgents: ExecAgentNames | undefined,
   hasCatalogPath: boolean,
   lockfile: LockfileSyncOutcome,
   locale: OutputLocale,
+  integrationBranch: string | undefined,
 ): void {
   const t = initTranslator(locale);
   const firstProvider = answers.providers[0];
@@ -1161,6 +1186,7 @@ function printNextSteps(
   const steps = [
     ...(lockfile === "manual" ? [t("next.lockfile")] : []),
     t("next.commit"),
+    ...(integrationBranch ? [t("next.branch", { branch: integrationBranch })] : []),
     command ? t("next.orchestrator", { command }) : t("next.firstItem"),
     ...(execAgents ? [t("next.exec", execAgents)] : []),
   ];
@@ -1344,5 +1370,10 @@ export async function runInit(
   });
 
   const hasCatalogPath = !!config.projects[answers.projectId]?.catalog_path;
-  printNextSteps(answers, execAgents, hasCatalogPath, lockfile, locale);
+  const integrationBranch = missingIntegrationBranch(
+    repoRoot,
+    answers.projectId,
+    config.projects[answers.projectId],
+  );
+  printNextSteps(answers, execAgents, hasCatalogPath, lockfile, locale, integrationBranch);
 }

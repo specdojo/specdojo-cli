@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 2b4ecd03040d634c5cc14950d4c429ba635f2782fe8049d6c07baab4d40ff506
+    source_hash: 851bd4104c70ffd8203e10b87efa83ba08b2371922be50bbff22c335bbf5a876
     date: "2026-12-26"
 ---
 
@@ -246,12 +246,12 @@ specdojo orchestrator brief --project prj-0001 --format json
 
 There are the following four stages, and the first one that applies, from the top, is returned.
 
-| Number | `key`            | Condition                                                                                                                                                  | Next step                                                                                                                 |
-| ------ | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| 0      | `unconfigured`   | There is no settings file, `projects` is empty, the settings cannot be read, or the specified project is not in the settings                               | Such as `init` (asks for the ID and name of the project), `doctor` (when the settings cannot be read), and `project list` |
-| 1      | `no-branch`      | The integration branch of the target project (`integration_branch`, default `project/<id>/develop`) exists neither locally nor as a remote-tracking branch | `git branch <integration branch>`. If there is no commit yet, the first commit comes before it                            |
-| 2      | `empty-register` | The register has no items (including when there is no `project_register_path` or no register directory)                                                    | `register scaffold`, or `register add` for the first item if the register has already been created                        |
-| 3      | `operating`      | None of the above applies                                                                                                                                  | The command of the first caution. If there are no cautions, `register changes`                                            |
+| Number | `key`            | Condition                                                                                                                                                  | Next step                                                                                                                                                                  |
+| ------ | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0      | `unconfigured`   | There is no settings file, `projects` is empty, the settings cannot be read, or the specified project is not in the settings                               | Such as `init` (asks for the ID and name of the project), `doctor` (when the settings cannot be read), and `project list`                                                  |
+| 1      | `no-branch`      | The integration branch of the target project (`integration_branch`, default `project/<id>/develop`) exists neither locally nor as a remote-tracking branch | `git switch -c <integration branch>` (branched from `main` when a local `main` exists). If there is no commit yet, the first commit, which the user makes, comes before it |
+| 2      | `empty-register` | The register has no items (including when there is no `project_register_path` or no register directory)                                                    | `register scaffold`, or `register add` for the first item if the register has already been created                                                                         |
+| 3      | `operating`      | None of the above applies                                                                                                                                  | The command of the first caution. If there are no cautions, `register changes`                                                                                             |
 
 Separately from the stage, the cautions are listed in the following order, each with one recommended command.
 

@@ -69,6 +69,8 @@ export const en = {
   "next.exec":
     "To run an item without the orchestrator: npx specdojo exec run --register <id> --executor-by {executor} --reporter-by {reporter}",
   "next.commit": "Review and commit the files created by specdojo init.",
+  "next.branch":
+    "Create the integration branch {branch} and switch to it: git switch -c {branch} (the orchestrator can also create it in the conversation).",
   "next.catalog":
     "When you start creating deliverables, configure catalog_path in .specdojo/specdojo.config.json and run npx specdojo catalog scaffold (see {url}).",
   "next.environment": "Environment:",

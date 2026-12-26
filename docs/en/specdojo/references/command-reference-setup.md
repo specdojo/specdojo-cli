@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 3c4693e4e3749ee46277867de5997e67b0985386f7f7ddda957fa1285632347a
+    source_hash: ef9d6fe32058f9c713981ff0bd6615ab282875ae680756b560a91c1b72f6ee85
     date: "2026-12-26"
 ---
 
@@ -51,7 +51,7 @@ After launching, you can create the first project, register, and human member ro
 
 `init` with `--yes` or `--project` asks no questions, and creates the project, register, and rosters as before. A non-interactive environment also uses the same default values as before. The combined setup with `--exec`, `--catalog`, `--devcontainer`, `--lefthook`, and so on is kept. Existing files are not overwritten, and the skipped paths are displayed. `--dry-run` only displays the plan, and does not change files or `package.json`.
 
-When it creates a project and the current branch is `develop`, it writes `"integration_branch": "develop"` in the settings (also before the first commit). On any other branch, or outside a Git repository, it does not write the key, and the default `project/<project-id>/develop` is used. When you pass `--nickname`, the name is also saved in `user.nickname` of the local settings, and the other values are kept. When you do not pass it and the default `owner` is used, the name is not saved.
+When it creates a project and the current branch is `develop`, it writes `"integration_branch": "develop"` in the settings (also before the first commit). On any other branch, or outside a Git repository, it does not write the key, and the default `project/<project-id>/develop` is used. When that branch does not exist yet, the "Next steps" at the end tell you to create it and switch to it with `git switch -c project/<project-id>/develop` after the commit. When you pass `--nickname`, the name is also saved in `user.nickname` of the local settings, and the other values are kept. When you do not pass it and the default `owner` is used, the name is not saved.
 
 When you run `init` or `config init --project` again with settings that already have a project, the settings are not rewritten, and the missing files are created for the project and layout in the settings (such as `base_path`, `members_path`, `project_register_path`, and `catalog_path`). The target is decided in the order of `--project`, `current_project`, and the first entry in `projects`.
 

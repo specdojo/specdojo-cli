@@ -97,6 +97,11 @@ export type BriefFacts = {
   branchExists?: boolean;
   /** 今のブランチに commit が 1 つも無いか（`git init` の直後）。ブランチはまだ作れない。 */
   noCommit?: boolean;
+  /**
+   * 統合ブランチを分ける起点。ローカルに `main` があれば `main`（別の project の途中の記録を
+   * 含めないため）。無ければ undefined で、今の commit から分ける。
+   */
+  branchStartPoint?: string;
   /** `project_register_path` を設定しているか。 */
   registerConfigured?: boolean;
   /** 登録簿の一覧ファイル（`generated/pjr-index.md`）のリポジトリ相対パス。 */
@@ -292,14 +297,16 @@ function stageNext(stage: BriefStageKey, facts: BriefFacts): BriefNext | undefin
       if (facts.noCommit) {
         return {
           source: "stage",
-          message: `the current branch has no commit yet; review the files and make the first commit, because the integration branch ${branch} needs one`,
+          message: `the current branch has no commit yet; have the user review the files and make the first commit (the orchestrator does not commit on main), because the integration branch ${branch} needs a commit to start from`,
           command: 'git add . && git commit -m "chore: initialize SpecDojo project"',
         };
       }
+      // 作るだけでは今のブランチ（`main` など）に記帳が入るため、切り替えまで案内する。
+      const start = facts.branchStartPoint;
       return {
         source: "stage",
-        message: `create the integration branch ${branch} from the commit to start from`,
-        command: `git branch ${branch}`,
+        message: `create the integration branch ${branch} from ${start ?? "the commit to start from"} and switch to it`,
+        command: `git switch -c ${branch}${start ? ` ${start}` : ""}`,
       };
     }
     case "empty-register":
@@ -403,6 +410,14 @@ function hasNoCommit(rootDir: string): boolean {
   return gitProbe(rootDir, ["rev-parse", "--verify", "--quiet", "HEAD"]).status === 1;
 }
 
+const STABLE_BRANCH = "main";
+
+function hasLocalBranch(rootDir: string, branch: string): boolean {
+  return (
+    gitProbe(rootDir, ["show-ref", "--verify", "--quiet", `refs/heads/${branch}`]).status === 0
+  );
+}
+
 function toItemRef(view: { id: string; item: { title: string } }): BriefItemRef {
   return { id: view.id, title: view.item.title };
 }
@@ -466,7 +481,12 @@ export async function collectBriefFacts(
 
   facts.integrationBranch = resolveProjectIntegrationBranch(projectId, project);
   facts.branchExists = branchExists(rootDir, facts.integrationBranch);
-  if (!facts.branchExists) facts.noCommit = hasNoCommit(rootDir);
+  if (!facts.branchExists) {
+    facts.noCommit = hasNoCommit(rootDir);
+    if (!facts.noCommit && hasLocalBranch(rootDir, STABLE_BRANCH)) {
+      facts.branchStartPoint = STABLE_BRANCH;
+    }
+  }
 
   for (const repo of project.repos ?? []) {
     if (!existsSync(resolve(rootDir, repo.path))) {

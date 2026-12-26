@@ -498,7 +498,7 @@ git push origin --delete feature/branch-policy
 
 ## 10. プロダクトリポジトリの統合先を指定する
 
-別リポジトリ構成では、プロダクトリポジトリも `develop` 1 本を推奨します。プロダクト側にブランチの決まり（GitHub flow・git flow など）がある場合は、その決まりに従い、統合先を `repos[].integration_branch` に指定します。その場合、ブランチ名に project ID を入れる必要はなく、`main` への取り込み方と merge の方式もプロダクト側の決まりに従います。
+別リポジトリ構成では、プロダクトリポジトリは `develop` 1 本を推奨します。プロダクト側にブランチの決まり（GitHub flow・git flow など）がある場合は、その決まりに従い、統合先を `repos[].integration_branch` に指定します。その場合、ブランチ名に project ID を入れる必要はなく、`main` への取り込み方と merge の方式もプロダクト側の決まりに従います。
 
 ### 10.1. GitHub flow と git flow での `integration_branch` の選び方
 
@@ -520,7 +520,7 @@ register の worktree 実行ごとにトピックを変える場合は、`exec r
 
 ### 10.3. 両方のリポジトリを develop 1 本で運用する
 
-[[specdojo:git-branching-standard|Git ブランチ運用標準]] の「別リポジトリ構成のブランチ」に沿って、プロジェクトリポジトリの全 project とプロダクトリポジトリの統合先を `develop` にします。
+`git init -b develop` で始めたプロジェクトリポジトリでは、全 project とプロダクトリポジトリの統合先を `develop` にして運用できます。新しく始めるプロジェクトリポジトリは、[[specdojo:git-branching-standard|Git ブランチ運用標準]] の「別リポジトリ構成のブランチ」に沿って `main` で始め、project ごとの `project/<project-id>/develop` を使います。
 
 ```json
 {
