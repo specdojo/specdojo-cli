@@ -13,7 +13,7 @@ export const ja = {
     "Dev Container の preset (minimal, recommended, full) [recommended]: ",
   "prompt.tmux": "agent のセッションを tmux で保ちますか（{place}）？ [{default}]: ",
   "prompt.lefthook": "lefthook で Git の hook を作りますか？ [{default}]: ",
-  "prompt.slidev": "kata 用に Slidev を設定しますか？ [{default}]: ",
+  "prompt.slidev": "kata 用に Slidev を設定しますか（非推奨）？ [{default}]: ",
   "prompt.yesNo": "yes/no で答えてください: {answer}",
 
   "error.unknownProvider": "知らない provider です: {names}。使えるもの: {available}",

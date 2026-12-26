@@ -39,8 +39,8 @@ export function registerInitCommand(program: Command): void {
       "Create a GitHub Actions workflow for the credential scan and run record layout check",
       false,
     )
-    .option("--slidev", "Set up Slidev and formatting for kata (default with full preset)")
-    .option("--no-slidev", "Skip Slidev setup, including with the full preset")
+    .option("--slidev", "Deprecated; set up Slidev and formatting for kata (see the Kata Guide)")
+    .option("--no-slidev", "Skip the Slidev setup (default)")
     .option(
       "--devcontainer-preset <name>",
       "Apply a Dev Container preset when creating it (minimal|recommended|full; none and - are deprecated aliases of minimal)",

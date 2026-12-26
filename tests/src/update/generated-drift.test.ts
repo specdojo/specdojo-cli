@@ -186,7 +186,7 @@ describe("collectGeneratedDriftCandidates", () => {
     expect(actual.candidates).toEqual([]);
   });
 
-  describe("devcontainer preset detection (PJR-26KJ)", () => {
+  describe("devcontainer preset detection (PJR-26KJ, PJR-DRY5)", () => {
     const JSON_PATH = ".devcontainer/devcontainer.json";
     const APT = "ghcr.io/rocker-org/devcontainer-features/apt-packages:1";
     const packageRoot = process.cwd();
@@ -222,7 +222,13 @@ describe("collectGeneratedDriftCandidates", () => {
       });
     }
 
-    // minimal と full の中身は 0.21.0 と同じため、新しい版の描画が前の版の写しを兼ねる。
+    /** 0.21.0 までの full の写し。拡張の一覧の最後に Slidev がある。ほかの中身は今の full と同じ。 */
+    async function writeOldFull(): Promise<void> {
+      await writeDevcontainer(packageRoot, undefined, { preset: "full", providers: ["claude"] });
+      await editJson((json) => json.customizations.vscode.extensions.push("antfu.slidev"));
+    }
+
+    // minimal の中身は 0.21.0 と同じため、新しい版の描画が前の版の写しを兼ねる。
     it.each<[string, Partial<RenderDevcontainerOptions>]>([
       ["minimal", { preset: "minimal" }],
       ["minimal with every option", { preset: "minimal", ollama: true, cron: true, tmux: true }],
@@ -252,14 +258,35 @@ describe("collectGeneratedDriftCandidates", () => {
       expect((await collect()).candidates).toEqual([]);
     });
 
-    it("keeps a recommended copy with a hand-added Slidev extension as recommended", async () => {
-      await writeDevcontainer(packageRoot, undefined, { preset: "recommended" });
-      await editJson((json) => json.customizations.vscode.extensions.push("antfu.slidev"));
+    it.each(["minimal", "recommended"])(
+      "reports nothing for a %s copy with a hand-added Slidev extension",
+      async (preset) => {
+        await writeDevcontainer(packageRoot, undefined, { preset });
+        await editJson((json) => json.customizations.vscode.extensions.push("antfu.slidev"));
+
+        expect(await collect()).toEqual({ candidates: [], skipped: [] });
+      },
+    );
+
+    it("does not suggest removing Slidev from a full copy of an earlier version", async () => {
+      await writeOldFull();
+      expect(await collect()).toEqual({ candidates: [], skipped: [] });
+
+      // 利用者が外した後は、足し直す差分も出さない。
+      await editJson((json) => json.customizations.vscode.extensions.pop());
+      expect(await collect()).toEqual({ candidates: [], skipped: [] });
+    });
+
+    it("keeps Slidev in an earlier full copy when another part of the file is updated", async () => {
+      await writeOldFull();
+      await editJson((json) => (json.features[APT].packages = "gh,tmux,cron"));
 
       const { candidates } = await collect();
 
       expect(candidates.map((c) => c.entry.destinationRelPath)).toEqual([JSON_PATH]);
-      expect(candidates[0].nextContent).not.toContain("OLLAMA_BASE_URL");
+      expect(candidates[0].nextContent).toContain("antfu.slidev");
+      expect(candidates[0].nextContent).toContain("OLLAMA_BASE_URL");
+      expect(candidates[0].nextContent).toContain("shellcheck");
     });
 
     it("detects full in a copy from a version that did not check cron when attaching", async () => {
@@ -271,7 +298,8 @@ describe("collectGeneratedDriftCandidates", () => {
       const { candidates } = await collect();
 
       expect(candidates.map((c) => c.entry.destinationRelPath)).toEqual([JSON_PATH]);
-      expect(candidates[0].nextContent).toContain("antfu.slidev");
+      expect(candidates[0].nextContent).not.toContain("antfu.slidev");
+      expect(candidates[0].nextContent).toContain("OLLAMA_BASE_URL");
       expect(candidates[0].nextContent).toContain("ensure-cron.sh");
     });
   });

@@ -105,6 +105,8 @@ export const en = {
     "Removed {file}: it was unchanged since init created it, and .markdownlintrc now has the same rules.",
   "markdownlint.wouldReplaceInit":
     "[dry-run] would remove {file}: it is unchanged since init created it, and .markdownlintrc will have the same rules.",
+  "slidev.deprecated":
+    'WARN: The Slidev setup (--slidev) is deprecated and will be removed in a later version. It still works as before in this version. To set up Slidev yourself, see "Setting up Slidev yourself" in the Kata Guide: {url}',
   "slidev.plannedPackage": "Planned package.json additions (Slidev):",
   "slidev.packageMissing":
     "Skipped package.json update (not found). Create it and add the entries above.",
