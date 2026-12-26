@@ -13,15 +13,15 @@ specdojo:
 
 Record Event Versioning Guide
 
-exec のイベントと登録簿の event について、形の正本と検査、v1 のうちに残す昔の形の読み替え、版（`v`）を上げるときの移行の道、記録を別のリポジトリへ移す前後の照合の仕方を説明します。
+exec のイベントと登録簿の event について、形の正本と検査、v1 のうちに残す昔の形の読み替え、版（`v`）を上げるときの移行の道、記録を別のリポジトリへ移す前後の照合の仕方を説明します。実行証跡（`evidence.json`）と段の状態（`pipeline-state.json`）については、版（`schema_version`）を上げるときの決まりを説明します。
 
 **対象読者**
 
-- SpecDojo の CLI でイベントの形を変える開発者、記録を別のリポジトリへ移す運用者
+- SpecDojo の CLI でイベント・証跡・段の状態の形を変える開発者、記録を別のリポジトリへ移す運用者
 
 **この文書で分かること**
 
-- イベントの形の正本と検査のコマンド、v1 で読み替えている昔の形、版を上げるときに残す読み替えの範囲・移行の道具・移行のお知らせ、移す前後でイベントの件数と内容を照合する手順
+- イベントの形の正本と検査のコマンド、v1 で読み替えている昔の形、版を上げるときに残す読み替えの範囲・移行の道具・移行のお知らせ、移す前後でイベントの件数と内容を照合する手順、証跡と段の状態の版を上げる条件と古い記録の扱い
 
 **次に読む文書**
 
@@ -30,12 +30,14 @@ exec のイベントと登録簿の event について、形の正本と検査�
 
 ## 1. 対象の記録と形の正本
 
-| 記録            | 置き場                                                                | 版     | 形の正本                                               | 検査                                                                                         |
-| --------------- | --------------------------------------------------------------------- | ------ | ------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
-| exec のイベント | `<execution_path>/exec/events/<task_id>/*.json`（1 event 1 ファイル） | `v: 1` | `docs/specdojo/schemas/v1/exec-event.schema.yaml`      | `specdojo exec validate --records-only`（`--commit <rev>` は commit の tree）                |
-| 登録簿の event  | `<project_register_path>/events/pjr-XXXX.yaml`（項目ごとの配列）      | `v: 1` | `docs/specdojo/schemas/v1/register-events.schema.yaml` | `register branch-check`・`build --only register`、ファイル先頭の modeline による schema 検査 |
+| 記録            | 置き場                                                                                                               | 版                  | 形の正本                                               | 検査                                                                                                |
+| --------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------- | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| exec のイベント | `<execution_path>/exec/events/<task_id>/*.json`（1 event 1 ファイル）                                                | `v: 1`              | `docs/specdojo/schemas/v1/exec-event.schema.yaml`      | `specdojo exec validate --records-only`（`--commit <rev>` は commit の tree）                       |
+| 登録簿の event  | `<project_register_path>/events/pjr-XXXX.yaml`（項目ごとの配列）                                                     | `v: 1`              | `docs/specdojo/schemas/v1/register-events.schema.yaml` | `register branch-check`・`build --only register`、ファイル先頭の modeline による schema 検査        |
+| 実行証跡        | `<execution_path>/runs/<origin>/<item>/<run>/evidence.json`（前の試行の控え `evidence.attempt-<n>.json` も同じ形）   | `schema_version: 1` | `docs/specdojo/schemas/v1/exec-evidence.schema.yaml`   | 再開と統合のときの CLI の読み込み（版と主なキーだけ）                                               |
+| 段の状態        | `<execution_path>/runs/<origin>/<item>/<run>/pipeline-state.json`（控え `pipeline-state.attempt-<n>.json` も同じ形） | `schema_version: 1` | `docs/specdojo/schemas/v1/pipeline-state.schema.yaml`  | 再開と統合のときの CLI の読み込み、SpecDojo のリポジトリの `npm run validate:schema:pipeline-state` |
 
-- `schemas/v1/` の `v1` は schema 群の版で、イベントの `v` とは別に数えます。イベントの版を上げても、同じ schema ファイルの中で版ごとの形を分けます（移行の道を参照）。
+- `schemas/v1/` の `v1` は schema 群の版で、イベントの `v` や証跡・段の状態の `schema_version` とは別に数えます。記録の版を上げても、同じ schema ファイルの中で版ごとの形を分けます（「版を上げるときの移行の道」「証跡と段の状態の版を上げるときの決まり」を参照）。
 - `exec validate --records-only` は、exec のイベントごとに schema の違反を `[invalid-event]`、ファイル名の違反を `[event-filename]` として終了コード 1 で報告します。CI の Check execution record layout と pre-push の検査（`--commit`）も同じ検査を通ります。
 
 ### 1.1. exec のイベントの置き場とファイル名
@@ -84,7 +86,7 @@ v1 の読み手は次の昔の形を今の意味へ読み替えます。件数�
 
 ## 3. 版を上げるときの移行の道
 
-exec のイベントと登録簿の event は、同じ手順で版を上げます。
+exec のイベントと登録簿の event は、同じ手順で版を上げます。証跡と段の状態は「証跡と段の状態の版を上げるときの決まり」に従います。
 
 ### 3.1. 版を上げる変更と上げない変更
 
@@ -113,7 +115,29 @@ exec のイベントと登録簿の event は、同じ手順で版を上げま�
 - `applies_when` は宣言的な条件しか書けず、正規表現でファイルの内容を判定できます。条件は、ディレクトリの下のどこかにファイルがある（`dir_has_files`）、ディレクトリの直下にファイルがある（`dir_has_direct_files`）、名前の形に合うファイルがある（`files_match`、`*`・`?`・`[...]` と `**` の glob）、内容が正規表現に合うファイルがある（`files_contain`）、パスの有無、設定のキーの有無から選び、移し終えた project には当てはまらない形にします。
 - `steps` に入口の `--dry-run` と本実行と、同じ project を扱う全員の CLI の版をそろえる注意を、`verification` に「もう一度 `--dry-run` を流すと、どの段も書き換える件数が 0」と「`npx specdojo exec validate --project {project_id} --records-only` が通る」を書きます。
 
-## 4. 別のリポジトリへ移す前後の照合
+## 4. 証跡と段の状態の版を上げるときの決まり
+
+`evidence.json` と `pipeline-state.json` の `schema_version` は、次の決まりで上げます（PJR-CD9K）。イベントと違い、古い記録を新しい形へ変換しないため、移行の道具は作りません。
+
+- 上げない変更: 任意のキーの追加。schema に足すだけにします。
+- 上げる変更: キーの意味・型・必須の変更、キーの削除・改名。
+- 書き方と読み方: 版を上げた CLI は新しい版で書き、旧版と新版の両方を読みます。旧版で止まった run も再開と統合ができます。
+- 旧版を読む期間: 旧版の読み取りは、新しい版を書き始めた版の、少なくとも次の minor 版まで残します。
+- 古い記録: 終わった run の記録は書き換えません。旧版の読み取りを外した後も schema には旧版の形を残し、古い記録が検査に落ちないようにします。
+
+### 4.1. 版を上げるときに要る作業
+
+今の CLI は `schema_version` が `1` 以外の記録を無効とみなすため、版を上げる変更に次の作業を含めます。
+
+1. 書き手と型（`src/exec/evidence.ts`・`src/exec/pipeline-state.ts`）を新しい版にします。
+2. 読み手（`src/exec/pipeline-state.ts` の `isPipelineState`・`isExecutorEvidence`）が両方の版を受け入れるようにします。版を確かめずに `evidence.json` を読む箇所（`src/exec/run/register-post-review.ts` など）も、旧版を読めることを確かめます。
+3. schema の `schema_version` を `enum` にし、版ごとの形を `if`/`then` で分けます。
+4. 旧版の記録で止まった run の再開と統合、両方の版の記録の schema 検査をテストに足します。
+5. CHANGELOG の「移行の注意」に、古い CLI は新しい版の記録を読めないため、同じ project を扱う全員の CLI の版をそろえることを書きます。
+
+旧版の読み取りを外す版では、CHANGELOG の「移行の注意」に、旧版で止まっている run を更新の前に終えることを書きます。
+
+## 5. 別のリポジトリへ移す前後の照合
 
 記録を別のリポジトリへ移す（PJR-S3PZ など）ときは、版を上げる移行と同じ commit にせず、内容を変えずに移します。移す前後で次の 2 つが一致すれば、件数と内容が揃っています。
 
