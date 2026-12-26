@@ -26,6 +26,8 @@ import {
   resolveGradingPlanActor as resolveActor,
   type runAgentPlan,
 } from "../../../src/exec/agent-plan.js";
+import type { ReviewViewpointsDoc } from "../../../src/review/types.js";
+import { dump, load } from "../../../src/shared/yaml.js";
 import { writeGradeRunFixture } from "../../helpers/grade-run-fixture.js";
 import { buildValidator } from "../../helpers/schema.js";
 
@@ -369,6 +371,94 @@ describe("restated finding warning", () => {
     expect((await apply(3, findings)).notes).toEqual([
       expect.stringContaining("(the document changed since the previous grade)"),
     ]);
+  });
+});
+
+describe("previous findings of a viewpoint that does not apply", () => {
+  const stale = "目次から章を見つけられません。";
+
+  // vp-flow は、rulebook を宣言しないこの文書には適用しない。
+  async function seed(rules: string[]): Promise<void> {
+    const path = join(root, "viewpoints.yaml");
+    const doc = load(readFileSync(path, "utf8")) as ReviewViewpointsDoc;
+    const base = doc.viewpoints![0];
+    doc.viewpoints!.push(
+      { ...base, id: "vp-flow", document_kinds: { unclassified: "exclude" } },
+      { ...base, id: "vp-arc-document-structure", evaluation: "deterministic" },
+    );
+    writeFileSync(path, dump(doc), "utf8");
+    const { result } = await apply(2, [major]);
+    const [finding] = result.findings;
+    result.findings = rules.map((rule, index) => ({
+      ...finding,
+      id: `F00${index + 1}`,
+      rule,
+      ...(rule === "vp-content" ? {} : { message: stale, message_ja: stale }),
+    }));
+    await writeGradeResult("execution/grade/results/test.document.yaml", result);
+  }
+
+  const renderPlan = () =>
+    renderGradePlan({
+      target: "deliverable",
+      path: DOCUMENT,
+      viewpoints: loadViewpoints("test"),
+      projectId: "test",
+    });
+
+  it("shows only the findings of the viewpoints the grader answers", async () => {
+    await seed(["vp-flow", "vp-content", "vp-flow"]);
+    const plan = renderPlan();
+    expect(plan).toContain(major.message);
+    expect(plan).not.toContain("vp-flow");
+    expect(plan).not.toContain(stale);
+  });
+
+  it("records and reports the findings left out", async () => {
+    await seed(["vp-flow", "vp-content", "vp-flow"]);
+    const { result, notes } = await apply(2, [major]);
+    expect(result.previous_findings).toEqual({
+      shown: 1,
+      restated: 1,
+      dropped: 0,
+      not_applicable: { "vp-flow": 2 },
+    });
+    const note = `document.md: left out a previous finding (vp-flow, major, viewpoint-not-applicable): "${stale}"`;
+    expect(notes).toEqual([note, note]);
+  });
+
+  it("treats the wording of a finding left out as a new finding", async () => {
+    await seed(["vp-flow"]);
+    const { result } = await apply(3, [{ severity: "minor", message: stale }]);
+    expect(result.findings).toMatchObject([{ severity: "minor", message: stale }]);
+    expect(result.previous_findings).toEqual({
+      shown: 0,
+      restated: 0,
+      dropped: 0,
+      not_applicable: { "vp-flow": 1 },
+    });
+  });
+
+  it("neither shows nor counts a finding of an applicable mechanical check", async () => {
+    await seed(["vp-arc-document-structure"]);
+    expect(renderPlan()).not.toContain(stale);
+    const { result, notes } = await apply(4, []);
+    expect(result.previous_findings).toBeUndefined();
+    expect(notes).toEqual([]);
+  });
+
+  it("warns about the findings left out in grade plan", async () => {
+    await seed(["vp-flow", "vp-content"]);
+    vi.spyOn(process.stdout, "write").mockReturnValue(true);
+    const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
+    const program = new Command();
+    registerGradeCommand(program, { executePlan: vi.fn<typeof runAgentPlan>(), resolveActor });
+    await program.parseAsync(
+      ["grade", "plan", "--target", "deliverable", "--path", DOCUMENT, "--out", "plans"],
+      { from: "user" },
+    );
+    const warnings = stderr.mock.calls.map(([text]) => String(text)).join("");
+    expect(warnings.match(/left out a previous finding \(vp-flow/g)).toHaveLength(1);
   });
 });
 

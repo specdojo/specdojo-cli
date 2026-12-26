@@ -47,6 +47,11 @@ export type GradePreviousFindingCounts = {
   restated: number;
   /** Restated findings left out because no quote was found in the current document. */
   dropped: number;
+  /**
+   * Previous findings not shown because their viewpoint no longer applies to the document, counted
+   * by viewpoint. Omitted when there are none.
+   */
+  not_applicable?: Record<string, number>;
 };
 
 /** Why a restated previous finding was left out of the grade. */
@@ -86,7 +91,7 @@ export type GradeResult = {
   viewpoints: Record<string, { level: number; score: number }>;
   finding_counts: Record<StoredGradeSeverity, number>;
   findings: StoredGradeFinding[];
-  /** Handling of the previous findings. Omitted when the previous grade had none to show. */
+  /** Handling of the previous findings. Omitted when there were none to show or leave out. */
   previous_findings?: GradePreviousFindingCounts;
   /** Viewpoints to grade again without the previous findings. Omitted when there are none. */
   recheck?: StoredGradeRecheck[];
