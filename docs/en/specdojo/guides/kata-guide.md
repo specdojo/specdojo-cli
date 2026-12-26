@@ -5,13 +5,13 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 04b908319692530fa5801b500a1fff134e52286a989af7d5a30b677b9f929c54
+    source_hash: 000d5bdfe87bd49fc5c00832450efe9316d24624cc5cc02c98b29b372c09358b
     date: "2026-12-26"
 ---
 
 # Kata Guide
 
-This guide explains when to use rulebook / recipe / sample / template when creating, updating, or reviewing a deliverable, and the conditions for creating and revising these documents. Below, they are called kata. See `Roles of kata` in the [[specdojo:specdojo-overview-guide|Overview Guide]] for the definitions of the terms.
+This guide explains when to use rulebook / recipe / sample / template when creating, updating, or reviewing a deliverable, and the conditions for creating and revising these documents. Below, they are called kata. See `The three concepts and their roles` in the [[specdojo:specdojo-philosophy|SpecDojo Philosophy]] for the definitions of the terms.
 
 **Audience**
 

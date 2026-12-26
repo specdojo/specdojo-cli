@@ -8,13 +8,13 @@ specdojo:
     - specdojo:docs-structure-guide
   translated_from:
     locale: ja
-    source_hash: 3bf00d8c119a147df34bdd68f752b9534d479cb331caea26fd0634c42531f7b1
-    date: "2026-12-23"
+    source_hash: 18621fda77122c35722c78dc7e13daf00a5ccdbd8dd6594f06c99e7eba7e93e0
+    date: "2026-12-26"
 ---
 
 # Kata Composition Guide
 
-This guide is the authoritative source for the composition of the eight types of kata, the role of each type, and how kata are tied to deliverables. See `Roles of kata` in the [[specdojo:specdojo-overview-guide|Overview Guide]] for the definitions of the terms.
+This guide is the authoritative source for the composition of the eight types of kata, the role of each type, and how kata are tied to deliverables. See `The three concepts and their roles` in the [[specdojo:specdojo-philosophy|SpecDojo Philosophy]] for the definitions of the terms.
 
 **Audience**
 
@@ -33,14 +33,15 @@ This guide is the authoritative source for the composition of the eight types of
 
 The guides related to kata, Waza, and Ryu divide their coverage as follows.
 
-| Authoritative source / guide                         | Coverage                                                                                                 |
-| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| [[specdojo:specdojo-overview-guide\|Overview Guide]] | Definitions of the terms kata, application of kata, Waza, and Ryu, and the overall picture of SpecDojo   |
-| This guide                                           | Composition, roles, and relationships of the eight types of kata, and how they are tied to deliverables  |
-| [[specdojo:kata-guide\|Kata Guide]]                  | When to use each of the four types when applying kata, and the conditions for creating and revising kata |
-| [[specdojo:ryu-guide\|Ryu Guide]]                    | How to choose an `approach`, and applying approaches in maintenance and review                           |
-| [[specdojo:approach-reference\|approach Reference]]  | List of the reference policy and corresponding template of each value of `approach`                      |
-| [[specdojo:waza-guide\|Waza Guide]]                  | Overall picture of the CLI, and directions to the operation guide of each Waza                           |
+| Authoritative source / guide                          | Coverage                                                                                                 |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| [[specdojo:specdojo-philosophy\|SpecDojo Philosophy]] | Definitions of the terms kata, application of kata, Waza, and Ryu                                        |
+| [[specdojo:specdojo-overview-guide\|Overview Guide]]  | Overall picture of SpecDojo                                                                              |
+| This guide                                            | Composition, roles, and relationships of the eight types of kata, and how they are tied to deliverables  |
+| [[specdojo:kata-guide\|Kata Guide]]                   | When to use each of the four types when applying kata, and the conditions for creating and revising kata |
+| [[specdojo:ryu-guide\|Ryu Guide]]                     | How to choose an `approach`, and applying approaches in maintenance and review                           |
+| [[specdojo:approach-reference\|approach Reference]]   | List of the reference policy and corresponding template of each value of `approach`                      |
+| [[specdojo:waza-guide\|Waza Guide]]                   | Overall picture of the CLI, and directions to the operation guide of each Waza                           |
 
 Identify a kata document by attaching to its ID an authority that represents its owner (`specdojo:` for SpecDojo core). See `IDs of kata documents` in the [[specdojo:id-and-file-naming-standard|Document ID and File Naming Standard]] for the rules on authority and the location of files.
 

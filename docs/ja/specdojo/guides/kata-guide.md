@@ -9,7 +9,7 @@ specdojo:
 
 Kata Guide
 
-成果物を作成・更新・レビューするときの rulebook / recipe / sample / template の使い分けと、型（kata）を作る・直す条件を説明します。以下では型を kata とも呼びます。語の定義は [[specdojo:specdojo-overview-guide|全体概要ガイド]] の `型の役割` を参照してください。
+成果物を作成・更新・レビューするときの rulebook / recipe / sample / template の使い分けと、型（kata）を作る・直す条件を説明します。以下では型を kata とも呼びます。語の定義は [[specdojo:specdojo-philosophy|SpecDojo の考え方]] の `三つの概念と役割` を参照してください。
 
 **対象読者**
 

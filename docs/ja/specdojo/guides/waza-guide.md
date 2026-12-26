@@ -9,7 +9,7 @@ specdojo:
 
 Waza Guide
 
-`specdojo` CLI の全体像と、技ごとの操作ガイドへの入口を示します。語の定義は [[specdojo:specdojo-overview-guide|全体概要ガイド]] の `型の役割`、コマンドとオプションの詳細は [[specdojo:command-reference|CLIコマンドリファレンス]] を参照してください。
+`specdojo` CLI の全体像と、技ごとの操作ガイドへの入口を示します。語の定義は [[specdojo:specdojo-philosophy|SpecDojo の考え方]] の `三つの概念と役割`、コマンドとオプションの詳細は [[specdojo:command-reference|CLIコマンドリファレンス]] を参照してください。
 
 **対象読者**
 
