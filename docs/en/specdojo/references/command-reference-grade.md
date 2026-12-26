@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: b2a8891b8836085074aa9430450f98b0fdb76cee1b02422bddd97a7a5b8a2d12
+    source_hash: d4c8e91fe3a2cc8284313c3c43273361635c21e4014fdb3dd22779c619014413
     date: "2026-12-26"
 ---
 
@@ -149,6 +149,13 @@ specdojo grade run --target deliverable --project prj-0001 --run-id framework-do
 `--isolate-pipeline-state` separates the retry state of each document from the shared `<execution_path>/grade/pipeline/` into `pipeline/` of the run's save destination. When `--work-dir` is also used, it is placed under that directory. The shared state is not used in the decision to resume; the number of consecutive failures and the retry limit are also managed only within the run, and the shared state is not updated or deleted. With the same arguments and run ID, the run resumes from the failed stage, and after success only its own state is deleted. The grade that a Schedule runs before review always specifies this option, so that updates of a failure state do not change the checkpoints of other runs. The separated state is not included in the shared state lists of `grade state --exhausted` and `grade list --incomplete`. The save destinations of the authoritative evaluation records and the done criteria details, and the exclusive control of grade per project, do not change.
 
 When `--by` is omitted, an active review executor in the roster is selected by the existing priority rules. If there is none, a review agent in the old format is selected. Even when an alias is specified, the actual name is kept in `graded_by` of the sidecar and in the run record. `--exec-defaults` can carry over the startup settings. The old `--stage-1-executor` is a deprecated alias of `--by`. This version accepts it and outputs an example of the replacement with `--by` to standard error. If both are specified, the command stops with an error. `--dry-run` shows the selection and the actor, and does not start agents or update files. Grade executions in the same project are under exclusive control.
+
+For documents specified with `--path`, `--target` is checked before an agent is started. In either of the following cases, a warning is output to standard error and the evaluation continues (`--dry-run` also warns). For a document that meets both, only the difference from the previous grade is shown.
+
+- The `target` of the previous grade result differs from the current `--target`. The warning shows the previous and current targets. A document without a previous result is not warned about under this condition.
+- `--target kata` is used for a document whose `specdojo.type` is `guide`, `philosophy`, `standard`, or `reference`. Documents under `rulebooks`, `recipes`, `samples`, and `templates` are excluded.
+
+Evaluating a document in a kata directory with `--target deliverable` does not cause a warning like the second one, because samples and similar documents may be listed in the deliverables catalog and evaluated as deliverables.
 
 Before starting an agent, `grade run` compares the grader with the agent that wrote the document. The agent that wrote it is taken from the run records under `<execution_path>/runs/` (the evidence of the executor): the last successful record that changed the document. The same subject means the same agent in the roster; an alias is regarded as its actual agent, and a match of the model alone is not regarded as the same subject. On a match, a warning is output to standard error, the evaluation continues, and the match is kept in `editor_match` of the sidecar (`editor`, and the `run_id` of that exec run). When `run.grade_same_agent` in `.specdojo/exec-defaults.yaml` is `stop` and any of the graders (including `--fallback-by`) matches, the command starts no agent, shows the document and the agent, and ends with exit code 1. In that case, run it again with another `--by`. `--dry-run` only shows the match and does not stop.
 

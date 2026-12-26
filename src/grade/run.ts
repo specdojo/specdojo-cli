@@ -39,6 +39,7 @@ import { registerLifecyclePoolPath } from "../register/lifecycle-lock.js";
 import { commitGradePaths } from "./commit.js";
 import { GRADE_RUN_STOP_EXIT_CODE, GradeRunInterruption } from "./interruption.js";
 import { gradeTranslator } from "./messages/index.js";
+import { gradeTargetWarning } from "./target-warning.js";
 import {
   gradeAgentReadRoots,
   loadViewpoints,
@@ -485,8 +486,21 @@ async function runGradeUnlocked(
         throw new Error(`--fallback-by must differ from the primary graders: ${fallbackActor}`);
     }
   }
-  // PJR-K609: compare the graders with the agent that wrote each document before any agent starts.
   const pendingDocuments = state.documents.filter((document) => document.status !== "complete");
+  if (opts.paths?.length) {
+    const t = gradeTranslator(locale);
+    for (const document of pendingDocuments) {
+      const warning = gradeTargetWarning({
+        file: documentFile(document),
+        path: document.path,
+        target: opts.target,
+        project: projectId,
+        t,
+      });
+      if (warning) process.stderr.write(`warning: grade run: ${warning}\n`);
+    }
+  }
+  // PJR-K609: compare the graders with the agent that wrote each document before any agent starts.
   const editors = hasPending
     ? findDocumentEditors({
         documentPaths: pendingDocuments.map(documentFile),
