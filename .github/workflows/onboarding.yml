@@ -4,10 +4,17 @@ on:
   push:
     branches: [develop, "project/*/develop"]
   workflow_dispatch:
+    inputs:
+      scope:
+        description: "all: every job / windows-unit: only the unit tests on Windows"
+        type: choice
+        options: [all, windows-unit]
+        default: all
 permissions:
   contents: read
 jobs:
   onboarding:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.scope == 'all' }}
     strategy:
       fail-fast: false
       matrix:
@@ -107,8 +114,10 @@ jobs:
       - run: npm ci
       - run: npm run test:unit
       - name: Pack current source
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.scope == 'all' }}
         run: npm pack --pack-destination "$RUNNER_TEMP"
       - name: Initialize a clean project
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.scope == 'all' }}
         run: |
           mkdir -p "$RUNNER_TEMP/onboarding/project"
           cd "$RUNNER_TEMP/onboarding/project"
@@ -120,6 +129,37 @@ jobs:
           cp "$RUNNER_TEMP"/specdojo-*.tgz .
           npm install --save-dev ./specdojo-*.tgz
           npx specdojo init --yes --no-tmux
+          npx specdojo register add --project prj-0001 --type todo --title 'CI onboarding'
+          find docs -name 'pjr-*.md' -exec grep -l 'CI onboarding' {} + | grep -q .
+          npx specdojo exec validate --project prj-0001 --records-only
+  # 英語の指定（--kata-locale en）で導入し、記帳までを確かめる（PJR-0SQJ）。
+  english:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.scope == 'all' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - run: npm ci
+      - name: Pack current source
+        run: npm pack --pack-destination "$RUNNER_TEMP"
+      # doctor が provider の CLI の有無を必須で見るため、先に入れる。
+      - name: Install prerequisites
+        run: npm install -g @anthropic-ai/claude-code
+      - name: Initialize a clean project in English
+        run: |
+          mkdir -p "$RUNNER_TEMP/onboarding/project"
+          cd "$RUNNER_TEMP/onboarding/project"
+          git init
+          git config --local user.name 'CI'
+          git config --local user.email 'ci@example.invalid'
+          npm init -y
+          cp "$RUNNER_TEMP"/specdojo-*.tgz .
+          npm install --save-dev ./specdojo-*.tgz
+          npx specdojo init --yes --provider claude --no-tmux --kata-locale en
+          grep -q '"output_locale": "en"' .specdojo/specdojo.config.json
+          npx specdojo doctor
           npx specdojo register add --project prj-0001 --type todo --title 'CI onboarding'
           find docs -name 'pjr-*.md' -exec grep -l 'CI onboarding' {} + | grep -q .
           npx specdojo exec validate --project prj-0001 --records-only
