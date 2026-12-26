@@ -67,11 +67,13 @@ import { repoResolverContextForProject } from "../shared/repo-resolver.js";
 import { findingCause, isFindingCause } from "../shared/finding-cause.js";
 import { nearestContentLine } from "../shared/finding-location.js";
 import {
+  countByViewpoint,
   dropUngroundedRestatements,
   holdRecheckLevels,
   holdRecheckVerdict,
   locateFindingQuote,
   mergeRecheck,
+  notApplicableFindingNotes,
   previousAgentFindings,
   restatedFindingNotes,
 } from "./previous-findings.js";
@@ -942,7 +944,14 @@ export async function applyGradeSubmission(opts: {
       const previous = readGradeResult(resultPath);
       const document = parseGradeDocument(current, rel);
       const bodyLines = document.body.split(/\r?\n/);
-      const storedAgentFindings = previousAgentFindings(previous, opts.target);
+      const { agent: storedAgentFindings, notApplicable } = previousAgentFindings({
+        previous,
+        target: opts.target,
+        viewpoints: opts.viewpoints,
+        metadata: document.data.specdojo as Record<string, unknown>,
+      });
+      // --without-previous-findings は前回の指摘を何も示さないため、適用外の分も数えない。
+      const leftOut = opts.withoutPreviousFindings ? [] : notApplicable;
       const shownFindings = opts.withoutPreviousFindings ? [] : storedAgentFindings;
       const checked = dropUngroundedRestatements({
         previousFindings: shownFindings,
@@ -950,14 +959,19 @@ export async function applyGradeSubmission(opts: {
         levelCorrections: input.level_corrections ?? [],
         lines: bodyLines,
       });
-      for (const text of restatedFindingNotes(
-        checked,
-        previous?.content_hash !== gradeContentHash(current),
-      )) {
+      for (const text of [
+        ...notApplicableFindingNotes(leftOut),
+        ...restatedFindingNotes(checked, previous?.content_hash !== gradeContentHash(current)),
+      ]) {
         note(`${rel}: ${text}`);
       }
       const agentResults = preserveStoredFindingSeverities(
-        opts.withoutPreviousFindings ? undefined : previous,
+        opts.withoutPreviousFindings || !previous
+          ? undefined
+          : {
+              ...previous,
+              findings: previous.findings.filter((finding) => !leftOut.includes(finding)),
+            },
         checked.viewpoints,
       );
       const correctionByViewpoint = new Map(
@@ -1069,12 +1083,13 @@ export async function applyGradeSubmission(opts: {
         viewpoints: summary.viewpoints,
         finding_counts: summary.findings,
         findings,
-        ...(storedAgentFindings.length > 0
+        ...(storedAgentFindings.length > 0 || leftOut.length > 0
           ? {
               previous_findings: {
                 shown: shownFindings.length,
                 restated: checked.restated,
                 dropped: checked.dropped.length,
+                ...(leftOut.length > 0 ? { not_applicable: countByViewpoint(leftOut) } : {}),
               },
             }
           : {}),

@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: f500f4a0c2f62bf7e8973dc055ae496e69a3988aa0f230f88a38b09966bd492c
+    source_hash: 3711afe2dc7055572136bf8899784b2e8047213ff0a10a20c081d040f8154fbf
     date: "2026-12-26"
 ---
 
@@ -175,7 +175,7 @@ In a re-evaluation, the plan shows the previous findings and has the grader rest
 - Unless the recheck in the next item applies, the level of a viewpoint from which some of the findings were dropped is raised back by the amount that the dropped findings had lowered it, up to the severity limit of the remaining findings. Do not trust a result with many dropped findings as it is, even if it is `pass`; evaluate it again with another grader.
 - A viewpoint from which all findings were dropped is kept as “recheck needed” (described later), because only the basis disappeared and it cannot be said that the problem was corrected. A viewpoint from which only some findings were dropped is also marked as needing a recheck, and its level is kept at the value before the drop, when a dropped finding was severe enough to limit the level lower than the remaining findings do.
 - What can be confirmed is only that the quotation is in the body. Whether the quoted line matches the content of the finding is not judged, so when a warning appears, check it against the body.
-- The counts are kept in `previous_findings` of the grade result. `shown` is the number of previous findings shown, `restated` is the number of restatements with the same text (including dropped ones), and `dropped` is the number of dropped restatements. Nothing is recorded if there are no previous findings to show.
+- The counts are kept in `previous_findings` of the grade result. `shown` is the number of previous findings shown, `restated` is the number of restatements with the same text (including dropped ones), and `dropped` is the number of dropped restatements. If previous findings were not shown because their viewpoint does not apply, `not_applicable` keeps their number for each viewpoint. Nothing is recorded if there are no findings of either kind.
 
 For a viewpoint that needs a recheck, `recheck` of the grade result records the `level` before the drop, and the `severity`, `reason` (`no-quote` means that there is no quotation, and `quote-not-found` means that the quotation is not in the body), and `message` of the dropped findings. The dropped findings are not counted in `findings` and `finding_counts`.
 
@@ -248,6 +248,7 @@ In a re-evaluation, `rule`, `severity`, `line`, and `message` from `findings[]` 
 - `message` shows `message_ja` for display if there is one, and otherwise the authoritative `message`. Old records with English as the authoritative text are shown in Japanese if there is a Japanese translation.
 - The previous levels, score, and verdict, and the history of resolution, are not carried over to the plan.
 - With `--target kata`, findings from the old mechanical check, which made even `_ASSUMPTION_` major (the message is the Japanese text meaning “Unresolved `_TODO_` / `_ASSUMPTION_` remains.”), are not shown as previous findings. Findings attached by the mechanical check of `vp-qe-config-validity` are not shown for any target. Markers that still remain are pointed out again by the check of `grade apply`.
+- Only the findings of the viewpoints that the agent evaluates this time are shown. Findings of viewpoints that do not apply to the current document are left out, and `grade plan`, `grade apply`, and `grade run` warn about their viewpoint, severity, and `message` on standard error (`left out a previous finding`). Even if a finding with the same text appears under another viewpoint, it is not regarded as a restatement. Findings of viewpoints that the CLI checks mechanically, such as the document structure, are not shown either, but there is no warning because the check points them out again.
 
 The agent handles the previous findings as follows. See “Handling of previous findings” for how the returned restatements are checked.
 

@@ -173,7 +173,7 @@ specdojo grade run --target deliverable --project prj-0001 --path <document.md> 
 - 指摘の一部を外した観点の level は、次の項の要再確認に当たらなければ、外した指摘が下げていた分だけ、残った指摘の severity 上限まで戻します。外した件数が多い結果は、`pass` でもそのまま信じず、別の評価者で評価し直してください。
 - 指摘がすべて外れた観点は、根拠が消えただけで直ったとは言えないため、「要再確認」として残します（後述）。一部だけが外れた観点も、残った指摘より level を低く抑える重い指摘が外れたときは、同じく要再確認とし、level を外す前の値のまま保ちます。
 - 確かめられるのは引用が本文にあることまでです。引用した行と指摘の中身が合うかは判定しないため、警告が出たときは本文と照らします。
-- 件数は grade result の `previous_findings` に残ります。`shown` は示した前回の指摘、`restated` は同じ文の再掲（外したものを含む）、`dropped` は外した再掲の件数です。前回に示す指摘がなければ記録しません。
+- 件数は grade result の `previous_findings` に残ります。`shown` は示した前回の指摘、`restated` は同じ文の再掲（外したものを含む）、`dropped` は外した再掲の件数です。観点が適用外のため示さなかった前回の指摘があれば、`not_applicable` に観点ごとの件数を残します。どちらの指摘もなければ記録しません。
 
 要再確認の観点は、grade result の `recheck` に、外す前の `level` と、外した指摘の `severity`・`reason`（`no-quote` は引用なし、`quote-not-found` は引用が本文にない）・`message` を記録します。外した指摘は `findings` と `finding_counts` に数えません。
 
@@ -246,6 +246,7 @@ agent の出力が読み取れなかった（`$analysis` の marker の誤りな
 - `message` には表示用の `message_ja` があればそれを、なければ正本の `message` を示します。英語を正本にした旧記録は、日本語訳があれば日本語で示されます。
 - 前回の level、score、verdict や解消履歴は plan に引き継ぎません。
 - `--target kata` では、旧い機械的な検査が `_ASSUMPTION_` まで major にした指摘（message が「未解決の `_TODO_` / `_ASSUMPTION_` が残っています。」）を前回の指摘として示しません。`vp-qe-config-validity` の機械的な検査が付けた指摘は、どの対象でも示しません。現在も残る目印は、`grade apply` の検査が改めて指摘します。
+- 示すのは、今回 agent が評価する観点の指摘だけです。今の文書に適用しない観点の指摘は除き、`grade plan`・`grade apply`・`grade run` が、観点・severity・`message` を標準エラーに警告します（`left out a previous finding`）。同じ文の指摘が別の観点で出ても、再掲とはみなしません。文書の構造など CLI が機械的に検査する観点の指摘も示しませんが、検査が改めて指摘するため警告しません。
 
 agent は、前回の指摘を次のように扱います。返した再掲の確かめ方は「前回の指摘の扱い」を参照してください。
 

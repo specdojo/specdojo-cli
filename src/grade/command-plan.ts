@@ -2,6 +2,7 @@ import { join } from "node:path";
 import { type Command } from "commander";
 import { discoverGradeTargets } from "./target-discovery.js";
 import { writeGradePlans } from "./plan.js";
+import { notApplicableFindingNotes } from "./previous-findings.js";
 import {
   gradeRecheckCommand,
   gradeRecheckSummary,
@@ -147,6 +148,9 @@ export function registerGradePlanCommands(grade: Command): void {
               : undefined,
         });
         for (const plan of plans) {
+          for (const note of notApplicableFindingNotes(plan.notApplicableFindings)) {
+            process.stderr.write(`warning: ${plan.target}: ${note}\n`);
+          }
           // 無作為選定を求めたのに同種別の ready が無い場合は、種別を跨いで代用せず
           // リファレンスなしで続行する。種別が違うと記載水準の基準として誤りを招く。
           // 気づかないまま基準なしで評価し続けることを避けるため警告する。

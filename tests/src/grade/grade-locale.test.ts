@@ -404,9 +404,12 @@ describe("grade records read back under the other language", () => {
     setLocale(to);
 
     const stored = readGradeResult(resultPath());
-    const shown = previousAgentFindings(stored, "kata").filter(
-      (finding) => finding.rule === "vp-arc-conciseness",
-    );
+    const shown = previousAgentFindings({
+      previous: stored,
+      target: "kata",
+      viewpoints: loadViewpoints("test"),
+      metadata: {},
+    }).agent.filter((finding) => finding.rule === "vp-arc-conciseness");
     expect(shown.map((finding) => finding.message)).toEqual([
       "The second paragraph repeats the first one.",
     ]);
