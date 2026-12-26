@@ -275,9 +275,18 @@ specdojo exec queue add 20261206-tsd-draft --project prj-0001 \
 specdojo exec queue run 20261206-tsd-draft --project prj-0001
 ```
 
-review に通らなかった `todo` は `waiting` になり、理由が個票の `block_reason` に残ります。成果は統合済みで、列はそこで止まります。review の result の指摘を確かめ、次のどちらかを済ませてから列を続けます。
+review に通らなかった `todo` は `waiting` になり、理由が個票の `block_reason` に残ります。成果は統合済みで、列はその段の失敗として止まります（`stopped`）。review の result の指摘を確かめ、次のどちらかで続けます。
 
-- 直しが要る: 個票に直す内容を足し、同じ項目を `exec run --register <PJR-ID> --worktree --post-review` で流し直します。
-- 直しが要らない: 個票の「作業内容」の表を実績に合わせ、`register close` します。
+- 直しが要る: 個票に直す内容を足し、同じ `exec queue run` を流します。列は止まった段から始まり、同じ項目を `--post-review` 付きで流し直します。review に通れば、後続の段へ進みます。
+- 直しが要らない: 個票の「作業内容」の表を実績に合わせ、`register close` します。止まった列は取り消し、残りの段だけの列を別の ID で作って流します。
+
+```bash
+specdojo exec queue cancel 20261206-tsd-draft --project prj-0001 --msg "DRAFT は close 済み"
+specdojo exec queue add 20261206-tsd-refine --project prj-0001 \
+  --step "exec run --register <REFINE-PJR-ID> --worktree"
+specdojo exec queue run 20261206-tsd-refine --project prj-0001
+```
+
+`done` になった項目の `exec run --register` はエラーになるため、close した後に同じ列を流すと、止まった段でまた止まります。列の外で項目を流し直して `done` にした場合も、同じく残りの段で列を作り直します。
 
 verdict ごとの遷移は [[specdojo:exec-operation-guide|exec運用ガイド]] の「register統合後のreviewと自動close」を参照してください。確定（finalize）は人が行うため、列に入れません。
