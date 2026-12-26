@@ -868,6 +868,8 @@ specdojo exec complete \
 specdojo exec refresh --project <project-id>
 ```
 
+手順 4 の `--by` には確定した人を指定します。agent または予約 actor の名前で代わりに記録するときは `--msg` の理由が必須で、担当のロールを持たない主体には警告が出ます。条件は [[specdojo:command-reference-exec|CLIコマンドリファレンス（exec）]] の「実行する」を参照してください。
+
 成果物の `status` を `ready` に昇格できるのは人だけです。エージェント実行では、`ready` へ昇格させるコミットは exec のガードで拒否されます。
 
 ## 4. register の todo から approach で成果物・kata を作る・直す手順

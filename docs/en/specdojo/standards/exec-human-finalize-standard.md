@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 1b0c2459cbf98d1a43191cf2d379b5cce6560f446e6f2af597580ff579d91062
+    source_hash: 11d0cc06b83e1f761c06e8aff45dda4753b3ad39ab4d05fbae92b3d2e50e7747
     date: "2026-12-26"
 ---
 
@@ -71,7 +71,7 @@ This standard defines the requirements for records, scope, and status updates wh
 
 - Do not infer the targets to finalize from the task ID or past plans. This is because you may finalize documents that differ from `targets` in the result.
 - Do not add documents that are not included in `targets` to what is committed or promoted to `ready` without a basis.
-- Do not substitute agent execution for finalization by a human. This is because promotion to `ready` is a decision gate for humans.
+- Do not substitute agent execution for finalization by a human. This is because promotion to `ready` is a decision gate for humans. When completion is recorded in the name of an agent as an exception approved by a decision, write the decision it is based on and the reason in `--msg` of `exec complete`. Completion cannot be recorded without a reason.
 
 ## 7. Maintenance and revision rules
 
