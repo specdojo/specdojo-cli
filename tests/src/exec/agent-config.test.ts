@@ -16,6 +16,7 @@ import {
   resolveMaxConcurrentRuns,
   resolvePinnedRateLimitPolicy,
   resolveGradeExecution,
+  resolveGradeSameAgentPolicy,
   resolveRegisterExecution,
   resolveRegisterPostReview,
   resolveRateLimitDetection,
@@ -787,6 +788,19 @@ describe("resolveGradeExecution", () => {
   it("未知の値を設定エラーにする", () => {
     const config = { run: { grade_execution: "nested" } } as unknown as ExecDefaultsConfig;
     expect(() => resolveGradeExecution(config)).toThrow(/run\.grade_execution/);
+  });
+});
+
+describe("resolveGradeSameAgentPolicy", () => {
+  it("未指定では warn、設定時は指定値を使う", () => {
+    expect(resolveGradeSameAgentPolicy({})).toBe("warn");
+    expect(resolveGradeSameAgentPolicy({ run: { grade_same_agent: "stop" } })).toBe("stop");
+    expect(resolveGradeSameAgentPolicy({ run: { grade_same_agent: "warn" } })).toBe("warn");
+  });
+
+  it("未知の値を設定エラーにする", () => {
+    const config = { run: { grade_same_agent: "block" } } as unknown as ExecDefaultsConfig;
+    expect(() => resolveGradeSameAgentPolicy(config)).toThrow(/run\.grade_same_agent/);
   });
 });
 

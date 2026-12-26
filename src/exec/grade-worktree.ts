@@ -1,5 +1,10 @@
 import { resolve } from "node:path";
-import type { GradeExecution, GradeWorktree, GradeWorktreeRuntime } from "../shared/agent-plan.js";
+import type {
+  GradeExecution,
+  GradeSameAgentPolicy,
+  GradeWorktree,
+  GradeWorktreeRuntime,
+} from "../shared/agent-plan.js";
 import {
   gitOutput,
   gitResult,
@@ -16,6 +21,7 @@ import {
   defaultExecDefaultsPath,
   loadExecDefaultsConfig,
   resolveGradeExecution,
+  resolveGradeSameAgentPolicy,
 } from "./agent-config.js";
 import {
   acquireSchedulerLockAsync,
@@ -45,6 +51,20 @@ export function resolveGradeExecutionSetting(opts: {
 }): GradeExecution {
   const project = projectConfig(opts.project);
   return resolveGradeExecution(
+    loadExecDefaultsConfig(
+      opts.execDefaultsPath ?? defaultExecDefaultsPath(),
+      getProjectExecutionPath(project),
+    ),
+  );
+}
+
+/** `run.grade_same_agent` of the same exec-defaults (PJR-K609). */
+export function resolveGradeSameAgentSetting(opts: {
+  project: string;
+  execDefaultsPath?: string;
+}): GradeSameAgentPolicy {
+  const project = projectConfig(opts.project);
+  return resolveGradeSameAgentPolicy(
     loadExecDefaultsConfig(
       opts.execDefaultsPath ?? defaultExecDefaultsPath(),
       getProjectExecutionPath(project),

@@ -19,6 +19,7 @@ import {
   type ParentValidationEntry,
 } from "./parent-validation.js";
 import { resolveCommitHookSkips, type CommitHookSkip } from "./commit-hook-skips.js";
+import type { GradeSameAgentPolicy } from "../shared/agent-plan.js";
 import { configureIndexLockWait, DEFAULT_INDEX_LOCK_WAIT_MS } from "../shared/git.js";
 import {
   OPENCODE_CONFIG_CONTENT_ENV,
@@ -133,6 +134,9 @@ export type ExecDefaultsConfig = {
     // Default execution location for `grade run` (PJR-SG6X). Named after register_execution and
     // takes the same values; omitted keeps grading in the current working tree.
     grade_execution?: "in-place" | "worktree";
+    // What `grade run` does when the grader is the roster agent that wrote the document
+    // (PJR-K609). Omitted warns, records the match in the result, and grades.
+    grade_same_agent?: "warn" | "stop";
     // Run a read-only completion review after a register worktree has been integrated. Disabled by
     // default because it can invoke additional agents and automatically close todo/issue items.
     register_post_review?: boolean;
@@ -507,6 +511,18 @@ export function resolveGradeExecution(config: ExecDefaultsConfig): RegisterExecu
   if (raw !== "in-place" && raw !== "worktree") {
     throw new Error(
       `run.grade_execution in exec-defaults must be "in-place" or "worktree": ${String(raw)}`,
+    );
+  }
+  return raw;
+}
+
+// Omitted keeps grading: a project with a single agent must still be able to grade (PJR-FC8T).
+export function resolveGradeSameAgentPolicy(config: ExecDefaultsConfig): GradeSameAgentPolicy {
+  const raw = config.run?.grade_same_agent;
+  if (raw === undefined) return "warn";
+  if (raw !== "warn" && raw !== "stop") {
+    throw new Error(
+      `run.grade_same_agent in exec-defaults must be "warn" or "stop": ${String(raw)}`,
     );
   }
   return raw;

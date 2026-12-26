@@ -29,6 +29,7 @@ import {
   type GradeValidationIssue,
   type GradeViewpointInput,
 } from "./core.js";
+import type { GradeEditorMatch } from "./editor.js";
 import { applicableDoneCriteria, deterministicResults, gradePlanFilename } from "./plan.js";
 import {
   gradeContentHash,
@@ -875,6 +876,11 @@ export async function applyGradeSubmission(opts: {
   /** grade run id recorded in the evidence baseline of a pass. */
   runId?: string;
   /**
+   * Documents whose grader is the agent that wrote them, keyed by the recorded path (PJR-K609).
+   * The match is recorded in the result sidecar.
+   */
+  editorMatchByPath?: ReadonlyMap<string, GradeEditorMatch>;
+  /**
    * The grader was not shown the previous findings, so a finding with the same wording is an
    * independent one: neither its severity nor its evidence is checked against the previous grade.
    */
@@ -1062,6 +1068,7 @@ export async function applyGradeSubmission(opts: {
       const sourceHashes = sourceContext
         ? gradeSourceHashes(absolute, document, opts.viewpoints, opts.target, sourceContext)
         : undefined;
+      const editorMatch = opts.editorMatchByPath?.get(rel);
       const result: GradeResult = {
         version: 1,
         document: documentId,
@@ -1075,6 +1082,7 @@ export async function applyGradeSubmission(opts: {
         score: summary.score,
         graded_at: gradedAt,
         graded_by: opts.gradedBy,
+        ...(editorMatch ? { editor_match: editorMatch } : {}),
         content_hash: gradeContentHash(current),
         ...(sourceHashes && Object.keys(sourceHashes).length > 0
           ? { source_hashes: sourceHashes }

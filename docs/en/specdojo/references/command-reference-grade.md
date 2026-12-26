@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 3711afe2dc7055572136bf8899784b2e8047213ff0a10a20c081d040f8154fbf
+    source_hash: b2a8891b8836085074aa9430450f98b0fdb76cee1b02422bddd97a7a5b8a2d12
     date: "2026-12-26"
 ---
 
@@ -149,6 +149,10 @@ specdojo grade run --target deliverable --project prj-0001 --run-id framework-do
 `--isolate-pipeline-state` separates the retry state of each document from the shared `<execution_path>/grade/pipeline/` into `pipeline/` of the run's save destination. When `--work-dir` is also used, it is placed under that directory. The shared state is not used in the decision to resume; the number of consecutive failures and the retry limit are also managed only within the run, and the shared state is not updated or deleted. With the same arguments and run ID, the run resumes from the failed stage, and after success only its own state is deleted. The grade that a Schedule runs before review always specifies this option, so that updates of a failure state do not change the checkpoints of other runs. The separated state is not included in the shared state lists of `grade state --exhausted` and `grade list --incomplete`. The save destinations of the authoritative evaluation records and the done criteria details, and the exclusive control of grade per project, do not change.
 
 When `--by` is omitted, an active review executor in the roster is selected by the existing priority rules. If there is none, a review agent in the old format is selected. Even when an alias is specified, the actual name is kept in `graded_by` of the sidecar and in the run record. `--exec-defaults` can carry over the startup settings. The old `--stage-1-executor` is a deprecated alias of `--by`. This version accepts it and outputs an example of the replacement with `--by` to standard error. If both are specified, the command stops with an error. `--dry-run` shows the selection and the actor, and does not start agents or update files. Grade executions in the same project are under exclusive control.
+
+Before starting an agent, `grade run` compares the grader with the agent that wrote the document. The agent that wrote it is taken from the run records under `<execution_path>/runs/` (the evidence of the executor): the last successful record that changed the document. The same subject means the same agent in the roster; an alias is regarded as its actual agent, and a match of the model alone is not regarded as the same subject. On a match, a warning is output to standard error, the evaluation continues, and the match is kept in `editor_match` of the sidecar (`editor`, and the `run_id` of that exec run). When `run.grade_same_agent` in `.specdojo/exec-defaults.yaml` is `stop` and any of the graders (including `--fallback-by`) matches, the command starts no agent, shows the document and the agent, and ends with exit code 1. In that case, run it again with another `--by`. `--dry-run` only shows the match and does not stop.
+
+A document written by a person, a document without a run record, and a document written by an agent that is not in the roster are not compared. A manual edit that leaves no run record does not enter the judgment, so a document that a person corrected after an agent edited it is compared with the last agent in the records.
 
 `--if-busy fail|wait` specifies the behavior when a grade of the same project is running. When omitted, and with `fail`, it is an immediate error; with `wait`, the command waits for the lock of the existing run to be released and then runs. The waiting policy is not included in the conditions for resuming the same run ID. The grade that a Schedule runs before review specifies `wait`.
 

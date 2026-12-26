@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: be8ea5ab33019b859392d92bee4b70d701a72859c3682b004802bf7fb07e3268
+    source_hash: 91393fd3ced1ddf780cb726fc36e479b0c0fbaef172d6be446985a7d4d825416
     date: "2026-12-26"
 ---
 
@@ -493,6 +493,8 @@ When `pipeline.mechanical_result` is set to `true`, the runner creates the edit 
 ### 5.5. Settings for the whole run
 
 `run.grade_execution` is the default execution location of `grade run`. As with `run.register_execution`, specify `worktree` or `in-place`; when omitted, it is `in-place` as before. `--worktree` / `--in-place` of the CLI overrides the setting. With `worktree`, the results are committed to the branch of a dedicated worktree and merged once into the current branch at the end of the run, so the working tree is kept clean while it is running. The entry points that work inside a worktree of exec (the grade before review, and `job-grade-kata` and `job-grade-deliverable`) specify `--in-place` explicitly and are not affected by this setting. See `grade run` in the [[specdojo:command-reference-grade|CLI Command Reference (grade)]] for details of the merge.
+
+`run.grade_same_agent` is the behavior when the grader of `grade run` is the same subject as the agent that wrote the document (the same agent in the roster; this includes an alias and does not include a match of the model alone). `warn` (when omitted) outputs a warning, continues the evaluation, and keeps the match in `editor_match` of the evaluation result. `stop` ends with an error without starting an agent. It is `warn` when omitted so that a project with only one usable agent can still evaluate. A document written by a person and a document whose writer is unknown are evaluated without the comparison with either value. See `grade run` in the same reference for how the comparison is made.
 
 `run.max_concurrent_runs` is the limit on the number of `exec run` processes that can run at the same time in the same project. It is counted as the total of the first run and the runs that join a register worktree execution with `--join`. Only a positive integer can be specified, and it is `4` when omitted or when the value is invalid. Specifying `1` disables `--join`. You can check the number currently in use with `exec slots --project <project-id>`.
 
