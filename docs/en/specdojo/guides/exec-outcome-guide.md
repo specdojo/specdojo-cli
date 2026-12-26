@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 58d816ba1a6fca09af7aabaef143d0a3b0a6d6e673f222cfaef1fbb2c82f7314
+    source_hash: 4cd6fb2758feda3414ebb02ccb3f908b41fa34d2cdbafe0945eab7c6f36013c5
     date: "2026-12-27"
 ---
 
@@ -131,4 +131,18 @@ Resumption starts from the executor stage. The previous reason, `handoff`, and t
 
 ## 6. Resuming the reporter and parent validation
 
-- In resuming the reporter stage, the executor evidence is reused only when the parent validations that match the currently configured IDs are all present in the saved evidence. When `{ id, repo }` is used, the pair of ID and repository must match. At re-execution too, the worktree of each repository is used as `cwd` with the same assignment. If all the saved parent validations succeeded, they are not re-executed. If there is `failed` / `not_run`, the parent runner re-executes the parent validations of the fixed allowlist in the current worktree, replaces the results with the same ID in the evidence, and then passes it to the reporter. Past parent validation logs are not replaced, and only new failure logs are added. Validations derived from the executor are not re-executed or replaced. When the configured IDs have changed or results are missing, Schedule execution starts over as a new executor run, and register execution refuses the resumption, prompting for an explicit re-execution.
+A run resumed from the reporter stage uses the saved executor evidence and does not re-execute the executor. This chapter is the source of truth for whether the saved parent validations are used as they are or run again. The handling is the same for schedule and register.
+
+| State of the saved parent validations                                                                                                                                      | Handling                                                                                               |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| They are all present in the same order as the current configuration, and each one succeeded or is a record of not being run because of `paths`                             | They are not run again and are passed to the reporter as they are                                      |
+| There is a failure                                                                                                                                                         | The parent validations of the current configuration are run again                                      |
+| Because of a configuration change or an interruption, the IDs, the pairs of ID and repository, or the order do not match the current configuration, or results are missing | The parent validations of the current configuration are run again                                      |
+| In resuming register, new commits came in by merging the integration destination                                                                                           | Even if they succeeded, all of the current configuration is run again without narrowing by change type |
+
+- Running again executes the validations of the fixed allowlist with the assignment of the current configuration, using the worktree of each repository as `cwd`.
+- In the evidence, all the results of `source: runner` are replaced with the new results. Validations derived from the executor are neither re-executed nor replaced. Failure logs are kept as described in “Saving logs and masking confidential values”.
+- The results of running again are also judged by “Judging validation results”.
+- Resuming register from the `integrate` stage also validates again under the same conditions before the integration.
+
+A configuration change or missing parent validation results does not make the run start over from the executor or refuse the resumption. See “Executing and recovering the executor / reporter pipeline” and “Resuming a register execution” in the [[specdojo:exec-operation-guide|exec Operation Guide]] for the handling when the executor evidence itself is missing or does not match the run, and for the order of merging the integration destination.

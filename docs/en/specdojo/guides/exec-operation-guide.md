@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 5d0c04eac696fdb859ae24b3396412bd5110fe956a63e910cafce70121b0e0b1
-    date: "2026-12-26"
+    source_hash: 08f655d9cfa8910f11ebde1bfc41752e87e82db58d27d73b8a40a9365770893a
+    date: "2026-12-27"
 ---
 
 # exec Operation Guide
@@ -616,7 +616,7 @@ When `related: true` is set for `test-unit` and `test-integration` (`pipeline.pa
 1. At night: Run `npm run test:integration` in the checkout of the integration destination (`npm test` if you also include unit tests). Put it on regular execution such as a routine or cron, and check the results in the morning.
 2. Before a release: Run `npm run check:release`, and proceed to the release steps after all of them pass. The same applies when `related: true` is not set.
 
-A task that stopped at the reporter can be resumed for the reporter only, with the same claim. At resumption, it confirms that the task ID / run ID of `pipeline-state.json` and the executor evidence match; when they do not match or are missing, it does not reuse the evidence and executes again from the executor as a new run. When only the saved validations of the parent runner have failed, it re-executes those fixed allowlist validations in the current worktree, reflects the results in the evidence, and then starts the reporter. A validation failure with `source: executor` is a record on the deliverable side, so it is not reevaluated on this path.
+A task that stopped at the reporter can be resumed for the reporter only, with the same claim. At resumption, it confirms that the task ID / run ID of `pipeline-state.json` and the executor evidence match; when they do not match or are missing, it does not reuse the evidence and executes again from the executor as a new run. “Resuming the reporter and parent validation” in the [[specdojo:exec-outcome-guide|exec Outcome Guide]] is the source of truth for whether the saved parent validations are used as they are or run again.
 
 ```bash
 specdojo exec resume \
@@ -735,7 +735,7 @@ The merge proceeds in the following order.
    - The work of the executor, including untracked files, is temporarily moved aside and put back without restoring the index. Even in the same file, if the hunks do not conflict, the changes of both the integration destination and the executor are kept.
    - The execution records of the run being resumed (the run directory and the plan and result) are excluded from what is moved aside and put back as they are.
    - For the ticket, it aligns the status fields with the integration destination, and then merges three-way with the ticket after the merge.
-4. When new commits came in with the merge, it validates again even if the recorded parent validation succeeded. When parent validation fails in resuming the `integrate` stage, it returns to `waiting` without integrating.
+4. When new commits came in with the merge, it validates again even if the recorded parent validation succeeded (see “Resuming the reporter and parent validation” in the [[specdojo:exec-outcome-guide|exec Outcome Guide]] for the conditions). When parent validation fails in resuming the `integrate` stage, it returns to `waiting` without integrating.
 
 In the following cases, it refuses the resumption without changing the status of register, and shows the reason.
 
@@ -771,7 +771,7 @@ The runner copies the reason for a target accepted as not needing a change to �
 
 When `agent-config-write` or `agent-git-state-write` stopped the executor, the executor is recorded as `blocked`, in distinction from `failed`, which shows a normal implementation failure. After a human or the orchestrator applies the configuration change in the handoff to the integration destination, and the diff of protected targets and Git state changes derived from the agent are resolved from the worktree, run `--resume`. The runner merges the integration destination into the worktree and then resumes the executor with the existing work kept, so you do not need to merge by hand in the worktree. If the content of the protected target that a human applied to the integration destination is the same as the change of the agent remaining in the worktree, the synchronization resolves the diff on the agent side, and it is not blocked again because of that change. When the two differ and conflict in the same place, it rolls back the synchronization and refuses the resumption without changing the status of register, and keeps the content applied by the human at the integration destination and the content proposed by the agent in the worktree. When it is resumed with the diff of the protected target remaining and without applying the handoff, even if the executor completes, it is blocked again by the protection check before integration, and the worktree is kept.
 
-The inputs for resuming the reporter stage are `pipeline-state.json` (the stage states and the plan / result references) and `evidence.json` (the changes, validation results, and final message of the executor). When `--reporter-by` is omitted, it takes over from the state the reporter agent used in that run. If the saved validations of the parent runner have failed or are missing, it re-executes them and updates the evidence, in the same way as Schedule execution. After the resumption succeeds, on the same path as a normal execution, it proceeds through filling in the result and updating its status, committing the deliverables, merging into the integration branch, and `register review`.
+The inputs for resuming the reporter stage are `pipeline-state.json` (the stage states and the plan / result references) and `evidence.json` (the changes, validation results, and final message of the executor). When `--reporter-by` is omitted, it takes over from the state the reporter agent used in that run. The conditions for running parent validation again follow “Resuming the reporter and parent validation” in the [[specdojo:exec-outcome-guide|exec Outcome Guide]]. After the resumption succeeds, on the same path as a normal execution, it proceeds through filling in the result and updating its status, committing the deliverables, merging into the integration branch, and `register review`.
 
 When a change that is not to be committed, such as an addition that is not permitted, is found in the integration of register, it stops the commit and merge of the deliverables, sets the item to `waiting`, and keeps the worktree. It shows the number of uncommitted files, the paths of the first 3, and the location of `integrate.log` in the worktree in `block_reason`, and `uncommitted=<count>` in the final summary of the run. All the paths concerned remain in the log. Even when the deletion at the source of a move is permitted, the handling is the same if the destination is not permitted.
 
