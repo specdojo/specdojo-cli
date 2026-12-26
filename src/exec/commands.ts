@@ -73,6 +73,7 @@ import {
   resolveDeliverableTarget,
   stemFromPlanPath,
 } from "./plans.js";
+import { markPlannedRun } from "./planned-run.js";
 import { eventsDirForProject, generatedDirForProject } from "./project.js";
 import { generateRegisterPlan, normalizePjrId, resolveRegisterRunTarget } from "./register.js";
 import {
@@ -539,6 +540,7 @@ export function registerExecCommands(program: Command): void {
           ...(outOverride ? { outPath: outOverride } : {}),
         });
       }
+      markPlannedRun(outPath);
       process.stdout.write(`Generated: ${outPath}\n`);
       exitWithCode(true);
     } catch (error) {

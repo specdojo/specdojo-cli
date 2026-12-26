@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { markPlannedRun } from "../../../src/exec/planned-run.js";
 import {
   validateExecEventRecordsAtCommit,
   validateRunRecordLayoutAtCommit,
@@ -74,6 +75,25 @@ describe("validateRunRecordLayoutAtCommit", () => {
       ["execution/runs/schedule/T-A-doc-010/run-1/evidence.json", "missing"],
       ["execution/runs/schedule/T-A-doc-010/run-1/result.md", "missing"],
     ]);
+  });
+
+  it("accepts a committed plan that exec plan marked, and judges the mark from the tree", () => {
+    const f = fixture();
+    const run = runRecordPaths(f.executionPath, "register", "PJR-PLAN", "run-1");
+    const plan = "---\nspecdojo:\n  type: exec-plan\n---\n\n# Plan\n";
+    f.write(run.plan, plan);
+    markPlannedRun(run.plan);
+    f.git("add", "-A");
+    f.git("commit", "-q", "-m", "planned run");
+    const planned = f.git("rev-parse", "HEAD");
+    f.write(run.plan, plan);
+    f.git("add", "-A");
+    f.git("commit", "-q", "-m", "started run that lost its records");
+    // The working tree goes back to the marked plan; the commit check must not read it.
+    markPlannedRun(run.plan);
+
+    expect(f.check(planned)).toEqual([]);
+    expect(f.check()).toHaveLength(2);
   });
 
   it("passes a committed complete run and ignores uncommitted local runs and empty directories", () => {

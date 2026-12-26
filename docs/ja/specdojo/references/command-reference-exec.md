@@ -675,6 +675,7 @@ Schedule・event・実行記録の配置と lock の Git 除外を検証しま�
 - 止まった run: plan・result・state がそろって evidence がなく、state のいずれかの段が `blocked` か `failed` で、`running` の段がない（state が読めない場合と形が違う場合は除外しない）
 - 試行を別の run に分けていた旧い Job の run: plan・result・state・evidence がなく、`job-run.json` が同じ Job の別 run にある plan か result を指す
 - 人が行った作業の run（result が `execution: human`）: result だけがある
+- まだ実行していない run: `exec plan` で作った、`run_state: not_started` の plan だけがある
 - 旧 `exec/plans/`・`results/`・`evidence/` の記録
 - `execution/grade/generated/` と、空の lock のディレクトリ
 
