@@ -76,7 +76,7 @@ describe("run-checks-parallel selectChecks", () => {
     ]);
   });
 
-  it("adds it when started from npm run check:release, which package.json runs without --release", () => {
+  it("adds it when started from npm run check:release even without --release", () => {
     const scripts = (
       JSON.parse(readFileSync(path.resolve("package.json"), "utf8")) as {
         scripts: Record<string, string>;
