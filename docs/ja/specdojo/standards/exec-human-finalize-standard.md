@@ -69,7 +69,7 @@ Human Finalize Execution Standard
 
 - 確定対象を task ID や過去の plan から推測しません。result の `targets` と食い違う文書を確定するおそれがあるためです。
 - `targets` に含まれない文書を、根拠なく commit または `ready` 昇格の対象へ追加しません。
-- agent 実行を human 確定の代替にしません。`ready` 昇格は human の判断ゲートだからです。
+- agent 実行を human 確定の代替にしません。`ready` 昇格は human の判断ゲートだからです。決定で認めた例外として agent の名前で完了を記録する場合は、`exec complete` の `--msg` に根拠の決定と理由を書きます。理由が無ければ記録できません。
 
 ## 7. 運用・見直しルール
 

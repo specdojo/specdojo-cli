@@ -1692,6 +1692,15 @@
           "default": false
         },
         {
+          "flags": "--allow-owner-mismatch",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--allow-owner-mismatch",
+          "default": false
+        },
+        {
           "flags": "--by <actor>",
           "value": "required",
           "variadic": false,
@@ -1766,6 +1775,15 @@
           "negate": false,
           "long": "--project",
           "valueName": "projectId"
+        },
+        {
+          "flags": "--recorded-by-runner",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--recorded-by-runner",
+          "default": false
         },
         {
           "flags": "--ref <k=v...>",
