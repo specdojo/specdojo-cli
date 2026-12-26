@@ -20,14 +20,14 @@ docs.specdojo.org（製品の文書）と projects.specdojo.org（project の文
 
 ## 2. 手順適用範囲・前提
 
-| 項目     | 内容                                                                                                                                                                             |
-| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 対象     | docs.specdojo.org（specdojo-cli の `.github/workflows/deploy.yml`）と projects.specdojo.org（specdojo-specdojo の `.github/workflows/publish-project-docs.yml`）の組み立てと公開 |
-| 対象外   | 閲覧の認証（PJR-PST5 で扱う）、`@specdojo/docs-site` の npm への公開の手順（specdojo-cli の `.github/workflows/publish-docs-site.yml`）、サイトの見た目と内容の変更              |
-| 時間帯   | 定めない。公開は push・定期・手動で動き、利用者の承認を要する変更は利用者の都合に合わせる                                                                                        |
-| 必要権限 | GitHub の specdojo organization の owner（Pages・environment・verified domain の設定）、Cloudflare の `specdojo.org` のゾーンの編集、Actions の手動の実行（write 以上）          |
-| 使用手段 | GitHub の画面、`gh` CLI、`dig`、`curl`、ブラウザ                                                                                                                                 |
-| 連絡先   | 利用者（GitHub・DNS の設定と push の承認）、オーケストレーター（workflow の反映・実行・確かめ）                                                                                  |
+| 項目     | 内容                                                                                                                                                                                       |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 対象     | docs.specdojo.org（specdojo-cli の `.github/workflows/deploy.yml`）と projects.specdojo.org（specdojo-specdojo の `.github/workflows/publish-project-docs.yml`）の組み立てと公開           |
+| 対象外   | 閲覧の認証（付けない。「アカウント付与・剥奪手順」）、`@specdojo/docs-site` の npm への公開の手順（specdojo-cli の `.github/workflows/publish-docs-site.yml`）、サイトの見た目と内容の変更 |
+| 時間帯   | 定めない。公開は push・定期・手動で動き、利用者の承認を要する変更は利用者の都合に合わせる                                                                                                  |
+| 必要権限 | GitHub の specdojo organization の owner（Pages・environment・verified domain の設定）、Cloudflare の `specdojo.org` のゾーンの編集、Actions の手動の実行（write 以上）                    |
+| 使用手段 | GitHub の画面、`gh` CLI、`dig`、`curl`、ブラウザ                                                                                                                                           |
+| 連絡先   | 利用者（GitHub・DNS の設定と push の承認）、オーケストレーター（workflow の反映・実行・確かめ）                                                                                            |
 
 2 つのサイトの違いは次のとおり。
 
@@ -278,7 +278,7 @@ npm の公開と同じリリース作業で、同じタグの文書サイトの 
 
 ## 9. アカウント付与・剥奪手順
 
-本書の範囲外。2 つのサイトは閲覧の認証を持たず、閲覧の認証は PJR-PST5 で扱う。GitHub の設定の権限は organization の権限の運用に従う。
+本書の範囲外。2 つのサイトは誰でも読める公開とし、閲覧の認証は付けない（[[prj-0001:pjr-pst5-docs-site-auth-and-delivery|PJR-PST5]]）ため、閲覧者のアカウントは無い。private の文書や、社外の人・取引先の情報を載せることになったときは、リポジトリの公開範囲も合わせて見直す。GitHub の設定の権限は organization の権限の運用に従う。
 
 ## 10. 問い合わせ一次対応手順
 

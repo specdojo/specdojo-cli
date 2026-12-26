@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 6f82a84f1497320f5e83d9a358fd903b9d05af5f469a8afedf91a69fe4f96cbf
-    date: "2026-12-25"
+    source_hash: 5b3d3013db4740ad38a0d19391ab5f8aa7652e4300701c85e5db68afd404708b
+    date: "2026-12-26"
 ---
 
 # Schema Versioning Standard
@@ -17,7 +17,7 @@ This standard defines the conditions for raising the version (`v1` / `v2`) of th
 
 - Target: The sets of schemas in `docs/specdojo/schemas/v<N>/` (language-neutral) and `docs/ja/specdojo/schemas/v<N>/` (language-specific).
 - Represent the version only by the schema directory name `v<N>` (`N` is an integer starting from 1).
-- `schema_version` in runtime JSON (such as `exec-evidence` and `pipeline-state`), and `v` in exec events and register events, are versions of those data formats, and are managed independently of the version in this standard (the directory name). Follow the [[specdojo:record-event-versioning-guide|Record Event Versioning and Migration Guide]] for how to raise `v` of an event.
+- `schema_version` in runtime JSON (such as `exec-evidence` and `pipeline-state`), and `v` in exec events and register events, are versions of those data formats, and are managed independently of the version in this standard (the directory name). Follow the [[specdojo:record-event-versioning-guide|Record Event Versioning and Migration Guide]] for how to raise `v` of an event and `schema_version` of `exec-evidence` and `pipeline-state`. Even when these versions are raised, stay at `v1` as long as the schema also accepts the old format.
 - This standard does not cover procedures. Write how to proceed with a migration in the migration notice (`templates/notices/`) and `CHANGELOG.md`.
 
 ## 2. Basic policy

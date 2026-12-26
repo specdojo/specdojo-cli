@@ -15,7 +15,7 @@ Schema Versioning Standard
 
 - 対象: `docs/specdojo/schemas/v<N>/`（言語中立）と `docs/ja/specdojo/schemas/v<N>/`（言語別）の schema 一式。
 - 版は schema ディレクトリ名 `v<N>`（`N` は 1 始まりの整数）だけで表す。
-- 実行時 JSON の `schema_version`（`exec-evidence`・`pipeline-state` など）と、exec のイベント・登録簿の event の `v` は、そのデータ形式の版であり、本標準の版（ディレクトリ名）とは独立に管理する。イベントの `v` の上げ方は [[specdojo:record-event-versioning-guide|記録のイベントの版と移行ガイド]] に従う。
+- 実行時 JSON の `schema_version`（`exec-evidence`・`pipeline-state` など）と、exec のイベント・登録簿の event の `v` は、そのデータ形式の版であり、本標準の版（ディレクトリ名）とは独立に管理する。イベントの `v` と、`exec-evidence`・`pipeline-state` の `schema_version` の上げ方は [[specdojo:record-event-versioning-guide|記録のイベントの版と移行ガイド]] に従う。これらの版を上げても、schema が旧版の形も受け入れる間は `v1` のまま行う。
 - 手順は扱わない。移行の進め方は移行のお知らせ（`templates/notices/`）と `CHANGELOG.md` に書く。
 
 ## 2. 基本方針
