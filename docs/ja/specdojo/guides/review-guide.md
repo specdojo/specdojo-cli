@@ -269,10 +269,11 @@ edit plan で観点別の自己レビューを行わないのは、各観点を�
 
 実行と失敗時の扱いは次のとおりです。
 
-- 評価対象の `content_hash` が既存の評価結果サイドカーの `content_hash` と一致する場合は、grade を再実行せず既存の評価結果を使います。どちらの場合も評価は 1 回です。
+- 評価対象の `content_hash` が既存の評価結果サイドカーの `content_hash` と一致し、評価の根拠も評価の時点から変わっていない場合は、grade を再実行せず既存の評価結果を使います。どちらの場合も評価は 1 回です。
+- 評価の根拠は、サイドカーの `source_hashes` に記録したものです。成果物の依存先、宣言した rulebook、書き方の標準、評価対象に適用される観点とルーブリック、観点が宣言した突き合わせ先を、内容のハッシュで比べます。依存先や型を採点し直しただけでは、変わったとみなしません。記録のない根拠は鮮度を確かめられないため、変わったとみなします。ただし観点の記録がない古い結果は、ルーブリックの版だけを比べます。npm package に同梱した rulebook の変化は対象にしません。
 - grade は `grade run --path <対象文書>` で評価対象 1 件に絞って実行します。評価対象を解決できない場合と `--dry-run` の場合は実行しません。
 - grade が失敗した場合は、別の run ID で合計 3 回まで試します。それでも失敗した場合も review は止めず、実行の結果と評価結果の鮮度を review plan に示し、review が verdict（`grade-stale` / `grade-unavailable` など）として記録します。ただし runner はそのタスクを done にせず blocked にし、失敗の理由と次の操作を block の理由と result の `block_reason` に残します。
-- review の段では、executor が `grade list --changed-only` による鮮度の確認を失敗として記録しても、runner はそれだけでは block にしません。鮮度は review の verdict で判断します。ほかの検証の失敗は block します。
+- review の段では、executor が `grade list` の `--changed-only`・`--dependency-changed`・`--rulebook-changed`・`--standard-changed` による鮮度の確認を失敗として記録しても、runner はそれだけでは block にしません。鮮度は review の verdict で判断します。ほかの検証の失敗は block します。
 - schedule の review を再開するとき（reporter や executor からの再開）も、runner は review の agent より前に grade を確かめます。worktree の評価結果サイドカーが root の最新と違う場合は、exec branch へ取り込む commit を作ります。plan の評価結果の節は前回の実行の時点のままなので、再開の時点の評価結果を agent への指示に足します。取り込みがあった reporter からの再開では、古い grade で判定した executor の結果を使い回さず、executor から流し直します。
 - 自動 grade は `--if-busy wait` で同一 project の実行終了を待ち、`--isolate-pipeline-state` で再試行状態を run 内へ分離します。同じ秒に複数の型を評価しても run ID が衝突しないよう、対象パスの識別子を含めます。
 
@@ -313,7 +314,7 @@ review plan は `specdojo exec plan` または `specdojo exec run` によって�
 review plan の `評価結果` 章には、評価結果を確定済みの事実として次を提示します。
 
 - runner の grade 実行の結果（実行した / 評価結果が最新のため省略した / 失敗した / 実行していない）
-- 鮮度（評価対象の `content_hash` と評価結果の `content_hash` が一致するか）。一致しない場合は、提示する評価結果が変更前の内容に対するものであることを明示する。一致する場合も、評価の後のルーブリック・rulebook・突き合わせ先の変更は確かめていないことを示す
+- 鮮度（評価対象の `content_hash` と評価の根拠が、評価の時点と同じか）。内容が違う場合は、提示する評価結果が変更前の内容に対するものであることを明示する。根拠が違う場合は、変わった根拠を `source_hashes` のキー（例: `dependency:<local_id>`、`rulebook`）で示す
 - grade の `verdict`、`score`、`graded_at`、finding 件数
 - grade が判定した全観点の level と score。観点の区分（`evaluation`）で提示を絞らない
 - finding（ID、severity、観点、行、内容）

@@ -7,6 +7,7 @@ import { repoRelative } from "../../shared/git.js";
 import { sharedTranslator } from "../../shared/messages/index.js";
 import type { OutputLocale } from "../../shared/output-locale.js";
 import { execOutputLocale } from "../messages/index.js";
+import { changedGradeSources } from "../../grade/changed-sources.js";
 import {
   ensureReviewGrade,
   reviewGradeFreshness,
@@ -173,7 +174,8 @@ export function findClaimEventPath(
 }
 
 // review フェーズの前段で runner が対象文書へ grade を実行する（PJR-KCMH、PJR-2ZVS 3.6）。
-// executor には実行させない。評価結果が最新（content_hash 一致）なら再実行しない。
+// executor には実行させない。評価結果が最新（内容と、依存先・型などの根拠が
+// 評価の時点と同じ）なら再実行しない。
 // grade は失敗すると再試行する。それでも失敗した場合も review は止めず、結果を plan に示すが、
 // runner はそのタスクを done にせず blocked にする（PJR-M18B）。
 export async function gradeBeforeReviewPlan(params: {
@@ -205,6 +207,7 @@ export async function gradeBeforeReviewPlan(params: {
         by: params.by,
         execDefaultsPath: params.execDefaultsPath,
         locale,
+        checkSources: changedGradeSources,
       })
     : { action: "not-run", detail: reviewTranslator(locale)("grade.unresolvedPath") };
   const deliverable =
@@ -224,6 +227,7 @@ export async function gradeBeforeReviewPlan(params: {
       by: params.by,
       execDefaultsPath: params.execDefaultsPath,
       locale,
+      checkSources: changedGradeSources,
     });
     if (kataOutcome.action === "failed" || kataOutcome.action === "not-run") {
       process.stdout.write(`  [grade] ${kata.label}: ${kataOutcome.detail}\n`);
@@ -231,7 +235,7 @@ export async function gradeBeforeReviewPlan(params: {
   }
   const summary =
     outcome.action === "skipped"
-      ? "skipped: content_hash matches the stored grade"
+      ? "skipped: the stored grade is current (content and sources unchanged)"
       : outcome.action === "executed"
         ? `executed: run id ${outcome.runId}`
         : outcome.action === "failed"

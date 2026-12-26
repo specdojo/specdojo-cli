@@ -148,7 +148,7 @@ function setupFixture(
   const reviewValidations = options.reviewValidationStatus
     ? [
         {
-          command: "specdojo grade list --dependency-changed",
+          command: "specdojo grade list --incomplete",
           status: options.reviewValidationStatus,
           summary:
             options.reviewValidationStatus === "failed"

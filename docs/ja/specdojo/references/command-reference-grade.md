@@ -79,7 +79,7 @@ CLI Command Reference: Grade
 `--changed-only` が検出しないものは次のとおりです。これらの変更で評価を更新する場合は、`--path` で対象を明示するか、フィルタなしの全件再評価を実行します。
 
 - 観点の `check` や `comparison_sources` に宣言していない文書の変更。
-- 評価に使うルーブリックや観点定義そのものの変更。rulebook の変更は `--rulebook-changed`、ルーブリックの版の変更は `--rubric-outdated` が扱います。
+- 評価に使うルーブリックや観点定義そのものの変更。rulebook の変更は `--rulebook-changed`、ルーブリックの版の変更は `--rubric-outdated` が扱います。`grade apply` は、文書に適用される観点とルーブリックの SHA-256 も `source_hashes` の `viewpoints` に記録しますが、`grade list` の判定には使わず、review の前の鮮度の判定（[[specdojo:review-guide|レビューガイド]]）だけが使います。
 - 書き方の標準（`<type>-authoring-standard.md`）の変更。guide などは `rulebook` を宣言しないため、`--rulebook-changed` も選びません。`--standard-changed` が扱います。
 - 生成物（`generated`）の変更。生成物は生成元の変更として検出します。
 

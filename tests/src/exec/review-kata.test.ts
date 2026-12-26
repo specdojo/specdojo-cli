@@ -20,6 +20,7 @@ import {
   enforceScheduleKataReview,
 } from "../../../src/exec/run/schedule-prepare.js";
 import type { ReadyTaskView } from "../../../src/exec/types.js";
+import { resolveGradeSourceHashes } from "../../../src/grade/targets.js";
 import * as reviewGrade from "../../../src/review/grade.js";
 import { gradeContentHash, gradeResultPathForDocument } from "../../../src/shared/grade-result.js";
 import type { GradeResult } from "../../../src/shared/grade-result.js";
@@ -69,12 +70,13 @@ function grade(path: string, verdict: GradeResult["verdict"] = "pass"): void {
     document: path === rulebookPath ? "specdojo:test-rulebook" : "specdojo:test-sample",
     path,
     target: "kata",
-    rubric: "grade-rubric-v2",
+    rubric: "grade-rubric-v3",
     verdict,
     score: verdict === "pass" ? 100 : 50,
     graded_at: "2026-11-14T00:00:00Z",
     graded_by: "test",
     content_hash: gradeContentHash(readFileSync(path, "utf8")),
+    source_hashes: resolveGradeSourceHashes({ path, target: "kata", project: "test" }, root),
     categories: {},
     viewpoints: {},
     finding_counts: { blocker: 0, major: 0, minor: 0, note: 0 },
@@ -277,6 +279,24 @@ describe("schedule kata review", () => {
     expect(kataReviewVerdict(subjects(), "test", root)).toBe("grade-unavailable");
     rmSync(sidecar);
     expect(kataReviewVerdict(subjects(), "test", root)).toBe("grade-stale");
+  });
+
+  it("detects a sample whose rulebook changed after the grade, and names it in the plan", () => {
+    write(
+      samplePath,
+      "---\nspecdojo:\n  id: specdojo:test-sample\n  rulebook: specdojo:test-rulebook\n---\n\n# Sample\n",
+    );
+    grade(rulebookPath);
+    grade(samplePath);
+    expect(kataReviewVerdict(subjects(), "test", root)).toBeUndefined();
+
+    write(rulebookPath, `${readFileSync(rulebookPath, "utf8")}changed\n`);
+    grade(rulebookPath);
+
+    expect(kataReviewVerdict(subjects(), "test", root)).toBe("grade-stale");
+    expect(kataReviewSummary(subjects(), "test")).toContain(
+      "最新でない（評価の根拠が評価の時点と違うか、評価の時点の記録がない: `rulebook`）",
+    );
   });
 
   it("renders all kata grades and the pass gate in the generated review plan", async () => {
