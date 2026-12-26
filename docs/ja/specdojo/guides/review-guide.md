@@ -269,10 +269,12 @@ edit plan で観点別の自己レビューを行わないのは、各観点を�
 
 実行と失敗時の扱いは次のとおりです。
 
-- 評価対象の `content_hash` が既存の評価結果サイドカーの `content_hash` と一致する場合は、grade を再実行せず既存の評価結果を使います。どちらの場合も評価は 1 回です。
+- 評価対象の `content_hash` が既存の評価結果サイドカーの `content_hash` と一致し、評価の根拠も評価の時点から変わっていない場合は、grade を再実行せず既存の評価結果を使います。どちらの場合も評価は 1 回です。
+- 評価の根拠は、サイドカーの `source_hashes` に記録したものです。成果物の依存先、宣言した rulebook、書き方の標準、評価対象に適用される観点とルーブリック、観点が宣言した突き合わせ先を、内容のハッシュで比べます。依存先や型を採点し直しただけでは、変わったとみなしません。記録のない根拠は鮮度を確かめられないため、変わったとみなします。ただし観点の記録がない古い結果は、ルーブリックの版だけを比べます。npm package に同梱した rulebook の変化は対象にしません。
 - grade は `grade run --path <対象文書>` で評価対象 1 件に絞って実行します。評価対象を解決できない場合と `--dry-run` の場合は実行しません。
 - grade が失敗した場合は、別の run ID で合計 3 回まで試します。それでも失敗した場合も review は止めず、実行の結果と評価結果の鮮度を review plan に示し、review が verdict（`grade-stale` / `grade-unavailable` など）として記録します。ただし runner はそのタスクを done にせず blocked にし、失敗の理由と次の操作を block の理由と result の `block_reason` に残します。
-- review の段では、executor が `grade list --changed-only` による鮮度の確認を失敗として記録しても、runner はそれだけでは block にしません。鮮度は review の verdict で判断します。ほかの検証の失敗は block します。
+- 評価不能（grade が再試行の後も失敗した場合と、verdict が `grade-unavailable` の場合）の block の理由には、停止の範囲を `scope=`、補完の担当を `owner=` で足します。止めるのはその review タスクの完了と、それに依存するタスクです。担当は schedule のタスクの `owner` で、無いときは `owner=undetermined` と理由を書きます。block の理由は自由記述のままなので、この 2 つが無い以前の記録もそのまま読めます。
+- review の段では、executor が `grade list` の `--changed-only`・`--dependency-changed`・`--rulebook-changed`・`--standard-changed` による鮮度の確認を失敗として記録しても、runner はそれだけでは block にしません。鮮度は review の verdict で判断します。ほかの検証の失敗は block します。
 - schedule の review を再開するとき（reporter や executor からの再開）も、runner は review の agent より前に grade を確かめます。worktree の評価結果サイドカーが root の最新と違う場合は、exec branch へ取り込む commit を作ります。plan の評価結果の節は前回の実行の時点のままなので、再開の時点の評価結果を agent への指示に足します。取り込みがあった reporter からの再開では、古い grade で判定した executor の結果を使い回さず、executor から流し直します。
 - 自動 grade は `--if-busy wait` で同一 project の実行終了を待ち、`--isolate-pipeline-state` で再試行状態を run 内へ分離します。同じ秒に複数の型を評価しても run ID が衝突しないよう、対象パスの識別子を含めます。
 
@@ -288,7 +290,17 @@ Schedule の intent が `improve-kata` / `bootstrap-kata-set` の場合は、rev
 | 未評価・古い結果・参照未解決（未宣言、`undecided`、`bootstrap_scope` の未解決） | `grade-stale`       |
 | 読取不能                                                                        | `grade-unavailable` |
 
-### 3.3. review plan の生成
+### 3.3. 完了の記録の前の対象の照合
+
+schedule の review と、その場で実行する review plan（`exec run --task` / `--plan`）では、runner が review の開始時に対象の内容のハッシュを取り、完了を記録する前にもう一度比べます。review の担当の申告には頼りません。
+
+- 対象は、grade の評価対象、タスクが複数の成果物を対象に持つ場合はそのすべて、型の整備の schedule では rulebook と宣言済みの sample・recipe・template です。
+- 統合先の作業ツリーと、隔離実行では task worktree の両方を比べます。プロダクトのリポジトリの文書（`<repo>:<path>`）も同じです。未 commit の編集も変化に数えます。
+- 対象のファイルだけを比べるため、review が書く result と実行の記録では止まりません。対象がディレクトリの場合は、Git が無視するファイルと `execution_path` の下を除きます。
+
+1 つでも変わっていれば完了を記録せず、result の verdict を `changed-during-review` に書き換えてタスクを blocked にします。変わった文書・場所と次の操作は、block の理由と result の `block_reason` に残ります。exec branch には変更前の内容が残るため、`exec resume` では続けられません。`exec release` で着手を解放し、review を最初から実行してください。review が task worktree の対象を書き換えていた場合、その変更は統合されず、次の実行の前に退避されます。
+
+### 3.4. review plan の生成
 
 review plan は `specdojo exec plan` または `specdojo exec run` によって機械生成します（`mode: review` のタスクが対象）。`exec refresh` は Ready などの実行状態を更新しますが、plan は生成しません。`exec plan` は grade を実行せず、その時点の評価結果を提示します。
 
@@ -303,12 +315,12 @@ review plan は `specdojo exec plan` または `specdojo exec run` によって�
 review plan の `評価結果` 章には、評価結果を確定済みの事実として次を提示します。
 
 - runner の grade 実行の結果（実行した / 評価結果が最新のため省略した / 失敗した / 実行していない）
-- 鮮度（評価対象の `content_hash` と評価結果の `content_hash` が一致するか）。一致しない場合は、提示する評価結果が変更前の内容に対するものであることを明示する。一致する場合も、評価の後のルーブリック・rulebook・突き合わせ先の変更は確かめていないことを示す
+- 鮮度（評価対象の `content_hash` と評価の根拠が、評価の時点と同じか）。内容が違う場合は、提示する評価結果が変更前の内容に対するものであることを明示する。根拠が違う場合は、変わった根拠を `source_hashes` のキー（例: `dependency:<local_id>`、`rulebook`）で示す
 - grade の `verdict`、`score`、`graded_at`、finding 件数
 - grade が判定した全観点の level と score。観点の区分（`evaluation`）で提示を絞らない
 - finding（ID、severity、観点、行、内容）
 
-### 3.4. review plan の配置
+### 3.5. review plan の配置
 
 review plan は `<execution_path>/runs/schedule/<task-id>/<run-id>/plan.md` に生成します（register の post-review では `runs/register/<項目 ID>/<run ID>/plan.md`）。`<execution_path>` はプロジェクトの実行ディレクトリ（例: `execution`）を指します。
 
@@ -318,7 +330,7 @@ review plan は `<execution_path>/runs/schedule/<task-id>/<run-id>/plan.md` に�
 execution/runs/schedule/T-LAUNCH-prj-overview-030/<run-id>/plan.md
 ```
 
-### 3.5. review plan の構成
+### 3.6. review plan の構成
 
 review plan は Frontmatter と本文セクションで構成します。`on_critical_path` はクリティカルパス上のときだけ `true` を出力し、それ以外では項目を省きます。
 
@@ -356,7 +368,7 @@ specdojo:
 
 判断の手順と verdict の定義は、plan に注入される共通規約の `review の判断手順` を正本とします。plan が手元にない場合は、SpecDojo のパッケージにある `docs/ja/specdojo/exec-templates/xrp-common-conventions-template.md` で読めます。
 
-### 3.6. review execution
+### 3.7. review execution
 
 人または agent は review plan に従って review します。`<execution_path>/runs/schedule/<task-id>/<run-id>/result.md`（register の post-review では `runs/register/<項目 ID>/<run ID>/result.md`）は `specdojo exec claim` の時点で scaffold される（手動 claim でも `exec run` 経由の claim でも同様）ため、agent または人はそこに結果を記入します。
 
@@ -380,7 +392,7 @@ npx specdojo exec run --project <project-id> --plan <execution_path>/runs/schedu
 
 review で `approach` に応じて何を確かめるかは、plan の `進め方` と [[specdojo:ryu-guide|流（進め方）ガイド]] に従います。判断は、`review plan の構成` に示した共通規約の `review の判断手順` に沿って進めます。agent は最終承認、公開可否判断、説明責任を担いません。
 
-### 3.7. review result の構成
+### 3.8. review result の構成
 
 review result は `<execution_path>/runs/schedule/<task-id>/<run-id>/result.md`（register の post-review では `runs/register/<項目 ID>/<run ID>/result.md`）に生成・更新します。
 
@@ -410,7 +422,7 @@ specdojo:
 
 `verdict` は `complete` / `complete-with-findings` / `incomplete` / `grade-stale` / `grade-unavailable` / `changed-during-review` のいずれかです。`pm-review-viewpoints.yaml` の `verdict_definitions` も同じ 6 値を定義します。各値を選ぶ条件は、`review plan の構成` に示した共通規約の表に従います。verdict が `complete` 以外でも、review result を記録できた場合は正常終了します。runner は verdict に応じて再評価または再計画へ進みます。schedule のタスクでは、`grade-stale` / `grade-unavailable` / `changed-during-review` の review を done にせず blocked にします。
 
-### 3.8. grade の結果を review の入力にする規則
+### 3.9. grade の結果を review の入力にする規則
 
 判定の語彙は判定対象ごとに分け、同じ対象を判定する語彙だけを一つにします。
 

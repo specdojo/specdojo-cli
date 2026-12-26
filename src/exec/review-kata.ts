@@ -2,6 +2,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative } from "node:path";
 import type { DeliverableInfo } from "../catalog/document-target.js";
 import { specdojoReferencePath } from "../docs/template-resolution.js";
+import { changedGradeSources } from "../grade/changed-sources.js";
 import { declaredKata, loadRulebookRefs, resolveKataRefs } from "../kata/kata.js";
 import { reviewGradeFreshness, renderReviewGradeSummary } from "../review/grade.js";
 import type { ReviewVerdict } from "../review/types.js";
@@ -96,6 +97,7 @@ export function kataReviewVerdict(
       subjectPath: subject.path === "_MISSING_" ? "" : subject.path,
       projectId,
       rootDir,
+      checkSources: changedGradeSources,
     }),
   );
   if (grades.some((grade) => grade.state === "unreadable")) return "grade-unavailable";
@@ -126,6 +128,7 @@ export function kataReviewSummary(
         projectId,
         rootDir: specdojoRootDir(),
         locale,
+        checkSources: changedGradeSources,
       });
       return [
         "",

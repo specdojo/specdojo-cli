@@ -27,10 +27,21 @@ export const RAW_LOG_MARKER = "raw-executor-log-marker";
 
 export type AgentBehavior = {
   role: "executor" | "reporter" | "legacy";
-  kind?: "ok" | "fail" | "invalid" | "rate_limit" | "resume_ok" | "path_mismatch" | "incomplete";
+  kind?:
+    | "ok"
+    | "fail"
+    | "invalid"
+    | "rate_limit"
+    | "resume_ok"
+    | "path_mismatch"
+    | "incomplete"
+    | "hang";
   task?: string;
   lockWorktree?: boolean;
+  /** `{local_id}` becomes the local ID of the task, for one agent that runs several tasks. */
   artifactPath?: string;
+  /** Keeps the agent running for `ms`, writing its start and end to `timelinePath`. */
+  hold?: { timelinePath: string; ms: number };
 };
 
 export type AgentInvocation = {
@@ -68,6 +79,20 @@ appendFileSync(
   JSON.stringify({ nickname, model, effort, mode, role: behavior.role, prompt }) + "\\n",
   "utf8",
 );
+
+if (behavior.artifactPath) {
+  const localId = prompt.match(/# Edit Plan: T-TEST-(\\w+)-/)?.[1] ?? "doc";
+  behavior.artifactPath = behavior.artifactPath.replace("{local_id}", localId);
+}
+if (behavior.kind === "hang") {
+  setInterval(() => {}, 1000);
+  await new Promise(() => {});
+}
+if (behavior.hold) {
+  appendFileSync(behavior.hold.timelinePath, "start\\n", "utf8");
+  await new Promise((resolve) => setTimeout(resolve, behavior.hold.ms));
+  appendFileSync(behavior.hold.timelinePath, "end\\n", "utf8");
+}
 
 if (behavior.role === "executor") {
   mkdirSync("docs/test", { recursive: true });

@@ -1055,7 +1055,7 @@ describe("specdojo init", () => {
           ),
         ),
       ).toBe(true);
-      expect(outputWithCatalog.join("")).not.toContain("When deliverables are ready");
+      expect(outputWithCatalog.join("")).not.toContain("When you start creating deliverables");
       expect(outputWithCatalog.join("")).toContain(
         "npx specdojo catalog scaffold --project prj-1234 --size small --domain business-model --var TERM=",
       );
@@ -1088,7 +1088,7 @@ describe("specdojo init", () => {
         existsSync(join(repoWithoutCatalog, "docs/ja/projects/prj-1234/010-deliverables-catalog")),
       ).toBe(false);
       expect(outputWithoutCatalog.join("")).toContain(
-        "When deliverables are ready, configure catalog_path in .specdojo/specdojo.config.json and run npx specdojo catalog scaffold",
+        "When you start creating deliverables, configure catalog_path in .specdojo/specdojo.config.json and run npx specdojo catalog scaffold",
       );
     } finally {
       process.chdir(originalCwd);

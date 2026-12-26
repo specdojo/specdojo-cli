@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: d4f1eef2e189757296f9bb5e2fd3cc7eee0508acc4b285295f57cae43cf295c2
-    date: "2026-12-24"
+    source_hash: 40b05e2f79943e2dcfc8c69972c253ddf6d1f1210d8fb949d27b84abc3aeca14
+    date: "2026-12-26"
 ---
 
 # Review Guide
@@ -271,10 +271,12 @@ The evaluation target and `--target` are determined as follows.
 
 Execution and the handling of failures are as follows.
 
-- When the `content_hash` of the evaluation target matches the `content_hash` of the existing evaluation record sidecar, grade is not re-executed and the existing evaluation record is used. In either case, the evaluation is performed once.
+- When the `content_hash` of the evaluation target matches the `content_hash` of the existing evaluation record sidecar, and the sources of the evaluation have not changed since the evaluation either, grade is not re-executed and the existing evaluation record is used. In either case, the evaluation is performed once.
+- The sources of the evaluation are those recorded in `source_hashes` of the sidecar. The dependencies of the deliverable, the declared rulebook, the authoring standard, the viewpoints and the rubric that apply to the evaluation target, and the comparison sources declared by the viewpoints are compared by the hash of their content. Merely re-evaluating a dependency or a kata does not count as a change. A source without a record counts as changed, because its freshness cannot be confirmed. However, for an old result without a record of the viewpoints, only the version of the rubric is compared. Changes to rulebooks bundled in the npm package are not covered.
 - grade is executed with `grade run --path <target-document>`, narrowed down to the one evaluation target. It is not executed when the evaluation target cannot be resolved or with `--dry-run`.
 - When grade fails, it is tried up to 3 times in total, with a different run ID each time. Even if it still fails, the review is not stopped: the execution result and the freshness of the evaluation record are shown in the review plan, and the review records them as the verdict (such as `grade-stale` / `grade-unavailable`). However, the runner does not make the task done but makes it blocked, and leaves the reason for the failure and the next operation in the block reason and in `block_reason` of the result.
-- At the review phase, even if the executor records the freshness check by `grade list --changed-only` as a failure, the runner does not block on that alone. The freshness is judged by the verdict of the review. Failures of other validations block.
+- When the target cannot be evaluated (grade still fails after the retries, or the verdict is `grade-unavailable`), the block reason also carries the stop scope as `scope=` and the person in charge of supplying what is missing as `owner=`. What is stopped is the completion of that review task and the tasks that depend on it. The person in charge is the `owner` of the task in the schedule; when there is none, `owner=undetermined` is written with the reason. The block reason stays free text, so earlier records without these two fields are read as before.
+- At the review phase, even if the executor records the freshness check by `--changed-only`, `--dependency-changed`, `--rulebook-changed`, or `--standard-changed` of `grade list` as a failure, the runner does not block on that alone. The freshness is judged by the verdict of the review. Failures of other validations block.
 - Also when resuming a review of the schedule (resuming from the reporter or the executor), the runner checks grade before the agent of the review. When the evaluation record sidecar in the worktree differs from the latest in the root, it creates a commit that merges it into the exec branch. The evaluation record section of the plan remains as of the previous execution, so the evaluation record as of the resumption is added to the instructions to the agent. In a resumption from the reporter in which such a merge occurred, the result of the executor judged with the old grade is not reused, and the run is redone from the executor.
 - The automatic grade waits for the end of execution in the same project with `--if-busy wait`, and isolates the retry state in the run with `--isolate-pipeline-state`. An identifier of the target path is included so that run IDs do not collide even when several kata are evaluated in the same second.
 
@@ -290,7 +292,17 @@ When the intent of the Schedule is `improve-kata` / `bootstrap-kata-set`, regard
 | Not evaluated, old result, or unresolved reference (not declared, `undecided`, or unresolved in `bootstrap_scope`) | `grade-stale`       |
 | Unreadable                                                                                                         | `grade-unavailable` |
 
-### 3.3. Generating the review plan
+### 3.3. Comparing the subjects before recording completion
+
+For a review of the schedule, and for a review plan executed in place (`exec run --task` / `--plan`), the runner takes the hash of the content of the subjects when the review starts, and compares it again before it records completion. It does not rely on what the reviewer reports.
+
+- The subjects are the evaluation target of grade, all the deliverables when the task targets several, and, in a schedule that maintains kata, the rulebook and the declared sample, recipe, and template.
+- It compares both the working tree of the integration destination and, in an isolated run, the task worktree. The same applies to documents in a product repository (`<repo>:<path>`). Uncommitted edits also count as a change.
+- Because it compares only the files of the subjects, the result and the execution records that the review writes do not stop it. When a subject is a directory, the files that Git ignores and those under `execution_path` are excluded.
+
+If even one of them changed, the runner does not record completion. It rewrites the verdict of the result to `changed-during-review` and makes the task blocked. The changed documents, where they changed, and the next operation remain in the block reason and in `block_reason` of the result. The exec branch still holds the content before the change, so you cannot continue with `exec resume`. Release the claim with `exec release`, and run the review from the start. When the review rewrote a subject in the task worktree, that change is not integrated, and it is saved before the next run.
+
+### 3.4. Generating the review plan
 
 The review plan is generated mechanically by `specdojo exec plan` or `specdojo exec run` (for tasks with `mode: review`). `exec refresh` updates execution states such as Ready, but does not generate a plan. `exec plan` does not execute grade, and presents the evaluation record at that point.
 
@@ -305,12 +317,12 @@ Main inputs
 The `Evaluation record` section of the review plan presents the following as established facts.
 
 - The result of the grade execution by the runner (executed / omitted because the evaluation record is up to date / failed / not executed)
-- Freshness (whether the `content_hash` of the evaluation target matches the `content_hash` of the evaluation record). When they do not match, it states explicitly that the evaluation record presented is for the content before the change. Even when they match, it states that changes to the rubric, the rulebook, and the comparison sources after the evaluation have not been checked
+- Freshness (whether the `content_hash` of the evaluation target and the sources of the evaluation are the same as at the time of the evaluation). When the content differs, it states explicitly that the evaluation record presented is for the content before the change. When the sources differ, it shows the changed sources by their keys in `source_hashes` (such as `dependency:<local_id>` and `rulebook`)
 - `verdict`, `score`, and `graded_at` of grade, and the number of findings
 - The level and score of all viewpoints that grade judged. What is presented is not narrowed down by the classification of the viewpoint (`evaluation`)
 - Findings (ID, severity, viewpoint, line, and content)
 
-### 3.4. Location of the review plan
+### 3.5. Location of the review plan
 
 The review plan is generated in `<execution_path>/runs/schedule/<task-id>/<run-id>/plan.md` (`runs/register/<item ID>/<run ID>/plan.md` for post-review of register). `<execution_path>` refers to the execution directory of the project (e.g. `execution`).
 
@@ -320,7 +332,7 @@ Example
 execution/runs/schedule/T-LAUNCH-prj-overview-030/<run-id>/plan.md
 ```
 
-### 3.5. Composition of the review plan
+### 3.6. Composition of the review plan
 
 The review plan consists of the frontmatter and the sections of the body. `on_critical_path` is output as `true` only when the task is on the critical path, and the item is omitted otherwise.
 
@@ -358,7 +370,7 @@ The value that `<run-id>` refers to differs depending on where it is used. “ru
 
 `Decision procedure for review` in the common conventions injected into the plan is the authoritative source for the decision procedure and the definitions of the verdicts. When you do not have the plan at hand, you can read it in `docs/ja/specdojo/exec-templates/xrp-common-conventions-template.md` in the SpecDojo package.
 
-### 3.6. Review execution
+### 3.7. Review execution
 
 A person or agent reviews following the review plan. `<execution_path>/runs/schedule/<task-id>/<run-id>/result.md` (`runs/register/<item ID>/<run ID>/result.md` for post-review of register) is scaffolded at the time of `specdojo exec claim` (both for a manual claim and for a claim via `exec run`), so the agent or person fills in the result there.
 
@@ -382,7 +394,7 @@ npx specdojo exec run --project <project-id> --plan <execution_path>/runs/schedu
 
 For what to check in the review according to `approach`, follow `How to proceed` in the plan and the [[specdojo:ryu-guide|Ryu Guide]]. Proceed with the decision in line with `Decision procedure for review` in the common conventions shown in `Composition of the review plan`. An agent does not bear final approval, the decision on whether to publish, or accountability.
 
-### 3.7. Composition of the review result
+### 3.8. Composition of the review result
 
 The review result is generated and updated in `<execution_path>/runs/schedule/<task-id>/<run-id>/result.md` (`runs/register/<item ID>/<run ID>/result.md` for post-review of register).
 
@@ -412,7 +424,7 @@ specdojo:
 
 `verdict` is one of `complete` / `complete-with-findings` / `incomplete` / `grade-stale` / `grade-unavailable` / `changed-during-review`. `verdict_definitions` in `pm-review-viewpoints.yaml` also defines the same 6 values. For the conditions for choosing each value, follow the table in the common conventions shown in `Composition of the review plan`. Even when the verdict is other than `complete`, end normally if the review result could be recorded. The runner proceeds to re-evaluation or replanning according to the verdict. For tasks of the schedule, a review of `grade-stale` / `grade-unavailable` / `changed-during-review` is made blocked, not done.
 
-### 3.8. Rules for using grade results as input to review
+### 3.9. Rules for using grade results as input to review
 
 Divide the vocabulary of judgment by what is judged, and use a single vocabulary only for judging the same target.
 

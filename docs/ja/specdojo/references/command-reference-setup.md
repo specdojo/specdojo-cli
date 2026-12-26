@@ -49,12 +49,14 @@ CLI Command Reference: Setup and Configuration
 
 `--yes` または `--project` を付けた `init` は質問せず、従来どおり project・登録簿・名簿を作ります。非対話環境も従来の既定値を使います。`--exec`・`--catalog`・`--devcontainer`・`--lefthook` などの一括設定は維持します。既存ファイルは上書きせず、スキップしたパスを表示します。`--dry-run` は予定だけを表示し、ファイルや `package.json` を変更しません。
 
+project を作るとき、今のブランチが `develop` なら、設定に `"integration_branch": "develop"` を書きます（最初の commit の前でも同じ）。ほかのブランチや Git のリポジトリでない場所では書かず、既定の `project/<project-id>/develop` を使います。`--nickname` を渡すと、その名前をローカル設定の `user.nickname` にも保存し、ほかの値は残します。渡さずに既定の `owner` を使ったときは保存しません。
+
 既に project がある設定で `init` か `config init --project` を流し直すと、設定は書き換えず、設定にある project と配置（`base_path`・`members_path`・`project_register_path`・`catalog_path` など）で足りないファイルを作ります。対象は `--project`、`current_project`、`projects` の先頭の順で決めます。
 
 - `--project` の値が設定に無い場合は、何も書く前に止まり、設定にある project と直し方を表示します。project を増やすときは、先に設定の `projects` に足します。
 - `members_path` か `project_register_path` が設定に無ければ、名簿か登録簿は作らず、足りないキーを表示します。`--catalog` を付けて `catalog_path` が無ければ、何も書く前に止まります。
 - 設定ファイルを JSON として読めないか `projects` が無い場合も、何も書く前に止まります。
-- 保存済みの `user.nickname` が人の名簿に無ければ、`config set-user --nickname <name>` で選び直すか名簿に足すように案内します。
+- 保存済みの `user.nickname` が人の名簿に無ければ、`config set-user --nickname <name>` で選び直すか名簿に足すように案内します。`--nickname` の名前が人の名簿に無ければ、保存せずに警告を出して続けます。
 
 Antigravity（`agy`）provider を復元しました。`init`・`config scaffold`・`devcontainer scaffold` に `antigravity` を指定できます。`orchestrator launch --provider antigravity` と、非対話用の `agent launch --provider antigravity --role <edit|review|report>` がセッション別の権限を生成します。利用条件と移行手順は [[specdojo:orchestrator-operation-guide|オーケストレーター運用ガイド]] を参照してください。user-level 設定生成（`--global`）は引き続き非対応です。
 
@@ -68,7 +70,7 @@ Antigravity（`agy`）provider を復元しました。`init`・`config scaffold
 | `--kata-locale <ja\|en>`       | kata と CLI が書く文の言語（`kata_locale` と `output_locale` に書く）                            | `ja`                                              |
 | `--output-locale <ja\|en>`     | CLI が書く文の言語を kata と別にする（`output_locale` だけに書く）                               | `--kata-locale` と同じ                            |
 | `--no-register`                | register を作らない                                                                              | register を作る                                   |
-| `--nickname <nickname>`        | 人の名簿に書く nickname                                                                          | `owner`                                           |
+| `--nickname <nickname>`        | 人の名簿に書き、ローカル設定に保存する nickname                                                  | `owner`                                           |
 | `--display-name <name>`        | 人の名簿に書く表示名                                                                             | `Project Owner`                                   |
 | `--provider <names>`           | provider をカンマ区切りで指定する                                                                | `codex`                                           |
 | `--exec`                       | executor / reporter の名簿と起動設定を作る                                                       | 作らない                                          |

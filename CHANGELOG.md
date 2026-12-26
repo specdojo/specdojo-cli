@@ -4,17 +4,37 @@ SpecDojo の利用者に影響する変更を記録します。
 
 ## [Unreleased]
 
+### 移行の注意
+
+- `rtn-*.yaml` を使っている場合は、更新の後に `npx specdojo routine validate` を流し、スキーマに無いキーのエラーが出たら直してください。直すまで、その routine は実行されません（PJR-GCW9）。
+- claude を使っている場合は、`npx specdojo update --files-only` で `.specdojo/claude/settings.edit.json` を更新し、増えた保護の場所を agent の編集の禁止に加えてください。更新しなくても、runner が統合の前に止めます（PJR-94X6）。
+- 依存先や rulebook などの記録が無い古い評価結果は、次の review の前に一度だけ採点し直します。その分、agent の実行が増えます（PJR-S7X7）。
+
 ### 変更
 
 - 帳票仕様の完成例（`bds-sample`）で、期間内に販売も欠品も無い取扱商品も明細に載せるようにしました。店主代表が、仕入れを見送る商品を報告から判断できます（PJR-V3KD）。
 - 概念データストア定義の完成例（`cdsd-sample`）の商品台帳に、ほかの完成例が使う販売状態（販売中・販売停止・終売）を足しました（PJR-80X9）。
 - exec の設定と運用のガイドの、繰り返しの説明と詰まった段落を整理しました。統合の段だけを再開する扱いは「統合段だけの再開」にまとめ、配布していない設計書への参照は、配布している文書への参照と説明に替えました。動作は変わりません（PJR-A3VV）。
 - 「SpecDojo の考え方」の継続的仕様工学（CSpE）の定義に、対象として要求と要件を加えました。技（Waza）のガイドの英語版で、Spec道の訳を Spec-Dō (the way of specification) にそろえました（PJR-PE0W）。
+- agent の実行環境（`SPECDOJO_AGENT_ROLE` がある環境）では、CLI が読み取りと検査のコマンドだけを通すようにしました。登録簿の起票と状態遷移、exec の実行と記帳、設定の書き出し、push などは入口で拒みます。`specdojo git` も読み取りだけを通し、`-C`・`-c`・`--git-dir`・`--work-tree` などの指定を拒みます。人とオーケストレーターの操作は変わりません（PJR-0ETK）。
+- agent が書き換えると hook や後の agent の動きが変わるファイルを、保護された設定に加えました。対象は `tools/specdojo-*.mjs`・`tools/install-lefthook.mjs`・`.github/instructions/`・`.github/copilot-instructions.md`・`opencode.json`・`.npmrc`・`.remarkrc.yaml`・`.gitattributes`・`.devcontainer/` です。agent がこれらを変えた run は `agent-config-write` で止まり、統合されません。起動の前後の比較は `node_modules/.bin` と `node_modules/@specdojo` も見ます（PJR-94X6）。
+- `routine validate` と routine の読み込みで、`rtn-*.yaml` の最上位・`trigger`・`policy` にスキーマに無いキーがあると、検証エラーにするようにしました。該当する routine は、直すまで実行されません（PJR-GCW9）。
+- `develop` の上で `init` か `config init --project` が新しい project を作ると、設定に `"integration_branch": "develop"` を書くようにしました。すでにある project の設定と既定値は変わりません（PJR-6JDC）。
+- `init` の「次の手順」は commit を先に案内し、既定値の表示に使った値を出すようにしました（PJR-6JDC）。
+- 評価不能（review の前の採点が再試行の後も失敗した場合と、verdict が `grade-unavailable` の場合）で review のタスクを止めるとき、止めた範囲（`scope=`）と補完の担当（`owner=`）を理由に残すようにしました。担当は schedule のタスクの `owner` で、無いときは未定と書きます（PJR-VJP2）。
+- 「記録のイベントの版と移行ガイド」に、実行証跡（`evidence.json`）と段の状態（`pipeline-state.json`）の版を上げるときの決まりを足しました。動作は変わりません（PJR-CKCH）。
 
 ### 不具合修正
 
 - `update --files-only` で「残す」と記録した `.devcontainer/` のファイルが、フォルダ名の違う clone や worktree で「source changed」と扱われ、見直しの注意が出る問題を直しました。前の版の記録は、記録したときと同じ名前のフォルダでそのまま有効です。ほかの名前のフォルダでも有効にするには、`npx specdojo update --files-only` で記録し直してください。新しい記録を 0.21.0 以前の版で読むと注意が出るため、同じリポジトリを使う環境の版をそろえてください（PJR-B8M4）。
 - Windows で、リポジトリや一時ディレクトリを短い名前（8.3 形式、`RUNNER~1` など）のパスで開いたときに、Git が返す長い名前のパスと別の場所とみなす誤りを直しました。task worktree の取り違えを防ぐ検査（`exec worktree remove`・やり直しの前の片付け・`exec handoff apply`）、参照ディレクトリの重なりの検査、採点の記録の置き場、テストの収集（CBT）の場所、端末ごとの状態の置き場、一時ディレクトリの根での `init` の拒否が対象です（PJR-3XEB）。
+- 登録簿などの同期を使う project で、ほかの実行と重なって飛ばした routine の回に完了の印が付き、流し直されない不具合を直しました。印を外し、次の `routine run --due` が流します（PJR-GCW9）。
+- 1 時間を超える `routine run` のロックが奪われ、routine が並行に流れて状態の記録が消える不具合を直しました。ロックは実行中のプロセスが更新し続け、落ちたプロセスのロックは 30 秒後に回収します（PJR-GCW9）。
+- `repos` を宣言した project で、変更の無いプロダクトや `branch-only` のプロダクトがあると、何も統合していない run でも `--resume-from executor` が断られる不具合を直しました。プロダクトの merge の直後に止まった run は、Git の状態で確かめて断ります（PJR-AC7B）。
+- schedule の review の間に対象の文書が変わったとき、runner が内容の変化を見つけ、完了を記録せず `changed-during-review` として止めるようにしました。続けるには、`exec release` の後に review を最初から実行します（PJR-XFPZ）。
+- 依存先の文書・rulebook・書き方の標準・観点の内容が採点の後に変わったとき、review の前に採点し直すようにしました。これまでは、対象の文書の内容が同じなら古い採点のまま review に進んでいました（PJR-S7X7）。
+- 一括の `init` と `config init --project` に渡した `--nickname` が手元の設定に保存されず、`orchestrator brief` が `missing-nickname` を出していたのを直しました（PJR-6JDC）。
+- commit が 1 つも無いリポジトリで、`orchestrator brief` が失敗するブランチの作成を案内していたのを、最初の commit の案内に直しました（PJR-6JDC）。
 
 ## [0.21.0] - 2026-12-25
 

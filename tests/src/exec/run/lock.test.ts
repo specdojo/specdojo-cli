@@ -204,6 +204,40 @@ describe("exec run --join", () => {
     });
   });
 
+  it("枠が埋まっている間の wait は待ち、枠の解放後に合流する", async () => {
+    await withTempExecution(async (executionPath) => {
+      const primary = await acquireExecRunLock(executionPath, {
+        actor: "primary",
+        ifBusy: "fail",
+        shareable: true,
+      });
+      const first = await acquireExecRunLock(executionPath, {
+        actor: "join-1",
+        ifBusy: "fail",
+        join: { limit: 1 },
+      });
+      let released = false;
+
+      const waiting = acquireExecRunLock(executionPath, {
+        actor: "join-2",
+        ifBusy: "wait",
+        join: { limit: 1 },
+        pollMs: 5,
+        onWait: () =>
+          setTimeout(() => {
+            released = true;
+            releaseExecRunLock(first!);
+          }, 20),
+      }).then((handle) => ({ handle, releasedBefore: released }));
+
+      const { handle, releasedBefore } = await waiting;
+      expect(handle).not.toBeNull();
+      expect(releasedBefore).toBe(true);
+      releaseExecRunLock(handle!);
+      releaseExecRunLock(primary!);
+    });
+  });
+
   it("--join なしの2つ目は shareable な主 run に対しても従来どおり busy になる", async () => {
     await withTempExecution(async (executionPath) => {
       const primary = await acquireExecRunLock(executionPath, {

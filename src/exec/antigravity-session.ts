@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, readdirSync, realpathSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
 import { specdojoPackageRootDir } from "../shared/package-paths.js";
 import {
@@ -168,8 +168,16 @@ export function buildAntigravitySession(options: {
     }
     permissions.deny.push(`write_file(${root}.git)`);
     if (role !== "orchestrator") {
+      // Antigravity の規則は glob を書けないため、glob で保護する hook のスクリプト
+      // （`tools/specdojo-*.mjs`）は、今あるファイルを列挙して 1 件ずつ拒否する。
+      const toolsDir = join(workspaceRoot, "tools");
       const discovered = existsSync(workspaceRoot)
-        ? readdirSync(workspaceRoot).filter(isAgentProtectedConfigPath)
+        ? [
+            ...readdirSync(workspaceRoot),
+            ...(existsSync(toolsDir) && statSync(toolsDir).isDirectory()
+              ? readdirSync(toolsDir).map((name) => `tools/${name}`)
+              : []),
+          ].filter(isAgentProtectedConfigPath)
         : [];
       for (const protectedPath of new Set([
         ...PROTECTED_DIRECTORY_PREFIXES,

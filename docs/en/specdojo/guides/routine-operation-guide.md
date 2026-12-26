@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 01efba30a65c6c26d68cb65cef9c252d25dab36a7b4f9fe8a5cec16cc8ec9d4f
-    date: "2026-12-24"
+    source_hash: 93ae88c04aac1a6abe12f4ac40bc998138f96b1d8f733309f2c67b63423983f1
+    date: "2026-12-26"
 ---
 
 # routine Operation Guide
@@ -45,21 +45,21 @@ action:
     limit: "3"
 ```
 
-| Item                   | Required                    | When omitted / constraints                                                                                                                                             |
-| ---------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`                   | Yes                         | Must match the file name (without the extension)                                                                                                                       |
-| `name` / `description` | Optional                    | Strings for display                                                                                                                                                    |
-| `enabled`              | Optional                    | Enabled when omitted. `false` excludes the routine from the targets of `--due`                                                                                         |
-| `interval`             | Either this or `trigger`    | A positive integer and the unit `m` / `h` / `d` / `w` (e.g. `30m`, `6h`, `1d`, `1w`). Writing both is a validation error                                               |
-| `trigger`              | Either this or `interval`   | Both `cron` (5 fields: minute, hour, day, month, and day of the week, specified with numbers) and `timezone` are required                                              |
-| `policy.missed_run`    | Optional                    | `skip` / `latest` / `all`. How missed cron runs are handled; when omitted, it is the same as `latest` (“Searching existing items again and repeating execution units”) |
-| `policy.overlap`       | Optional                    | The only value that can be specified is `skip`                                                                                                                         |
-| `policy.lease`         | Optional                    | `true` when omitted (“Leases and publishing records”)                                                                                                                  |
-| `policy.lease_ttl`     | Optional                    | `6h` when omitted. The format is the same as `interval`                                                                                                                |
-| `action`               | Yes                         | `job` is required for `kind: job`, and `args` for `kind: specdojo`. An array can also be written (“Executing multiple actions in sequence”)                            |
-| `action.inputs`        | Optional (only `kind: job`) | Values are strings only. Enclose numbers and booleans in quotation marks too, as in `"3"` and `"true"`. It is a validation error if you do not                         |
+| Item                   | Required                    | When omitted / constraints                                                                                                                                                   |
+| ---------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                   | Yes                         | Must match the file name (without the extension)                                                                                                                             |
+| `name` / `description` | Optional                    | Strings for display                                                                                                                                                          |
+| `enabled`              | Optional                    | Enabled when omitted. `false` excludes the routine from the targets of `--due`                                                                                               |
+| `interval`             | Either this or `trigger`    | A positive integer and the unit `m` / `h` / `d` / `w` (e.g. `30m`, `6h`, `1d`, `1w`). Writing both is a validation error                                                     |
+| `trigger`              | Either this or `interval`   | Both `cron` (5 fields: minute, hour, day, month, and day of the week, specified with numbers) and `timezone` are required                                                    |
+| `policy.missed_run`    | Optional                    | `skip` / `latest` / `all`. How missed cron runs are handled; when omitted, it is the same as `latest` (“Searching existing items again and repeating execution units”)       |
+| `policy.overlap`       | Optional                    | A reserved key that does not change the behavior. The only value that can be specified is `skip` (the lock in “Due judgment and execution” always prevents duplicate starts) |
+| `policy.lease`         | Optional                    | `true` when omitted (“Leases and publishing records”)                                                                                                                        |
+| `policy.lease_ttl`     | Optional                    | `6h` when omitted. The format is the same as `interval`                                                                                                                      |
+| `action`               | Yes                         | `job` is required for `kind: job`, and `args` for `kind: specdojo`. An array can also be written (“Executing multiple actions in sequence”)                                  |
+| `action.inputs`        | Optional (only `kind: job`) | Values are strings only. Enclose numbers and booleans in quotation marks too, as in `"3"` and `"true"`. It is a validation error if you do not                               |
 
-`docs/specdojo/schemas/v1/routine.schema.yaml` is the authoritative source for the format. After editing, validate with `specdojo routine validate --project <project-id>`.
+`docs/specdojo/schemas/v1/routine.schema.yaml` is the authoritative source for the format. After editing, validate with `specdojo routine validate --project <project-id>`. A key that is not in the schema (including a misspelled one) at the top level or in `trigger`, `policy`, or `action` is a validation error, and that routine is not executed.
 
 Define a flow that waits for the preceding step to complete, such as resume → auto → register → grade → build, in `task.steps` of a command Job, and call that Job once from the routine. The runner handles the failure policy and state judgment of each step and the finite wait for locks, so no conversation resumption feature of an agent is needed. See [[specdojo:job-sequence-guide|Examples of Sequential Jobs]] for configuration examples and starting from cron.
 
@@ -238,7 +238,7 @@ specdojo grade list --target deliverable --project prj-0001 --rubric-outdated | 
 
 ## 2. Due judgment and execution
 
-The last execution time and result are recorded in `routine-state.json` on the machine, and a routine is judged due when its `interval` has elapsed or when `trigger.cron` has a scheduled run that has not been executed. For an array action, the results per stage are also recorded in the same state. Multiple starts are prevented by a lock in the same storage location.
+The last execution time and result are recorded in `routine-state.json` on the machine, and a routine is judged due when its `interval` has elapsed or when `trigger.cron` has a scheduled run that has not been executed. For an array action, the results per stage are also recorded in the same state. Multiple starts are prevented by a lock in the same storage location. The running process refreshes the lock every few seconds, so a `routine run` started later stops with `Another routine run is in progress` even during an execution that continues for hours. A lock whose refreshing stopped because the process went down is reclaimed by the next execution after 30 seconds. The state is written per routine, and does not overwrite the records of routines written by other executions.
 
 The execution history is appended to `routine-runs.jsonl` in the same storage location, one line per execution. Each line has `routine_id`, `scheduled_for`, `started_at`, `completed_at`, `result`, and `job_run_ids`, and follows `docs/specdojo/schemas/v1/routine-run.schema.yaml`. The latest state is used for the due judgment, and the appended history for the display of daily results in the dashboard.
 
@@ -291,7 +291,7 @@ An action with `kind: job` passes `--if-busy skip` to what it delegates to (it i
 [routine] rtn-daily-register-sweep: busy skip 1/24, retried on the next routine run --due
 ```
 
-A skip because of the lock of another run (busy) is not treated as a finished scheduled run. For a cron routine, if `missed_run` is `latest` or `all` (including when omitted), `last_scheduled_for` is not advanced, and the scheduled run is executed again at the next `routine run --due` when the project is free. With `latest`, if a newer scheduled run has already come due, only the newer one is executed. With `all`, even if later scheduled runs remain within the same execution, those after the busy one are not executed and are carried over to the next time. An interval routine becomes due at the next time without waiting for the interval to elapse while `busy_skip_count` is positive. When consecutive busy skips exceed 24 (about 1 day with an hourly `routine run --due`), the scheduled run is treated as finished, and the fact that the limit was reached is left in `last_reason` and in `reason` of the history. A cron routine with `missed_run: skip`, a skip by the precondition of a Job, and a failed scheduled run are not executed again, as before. Each line of the history records the breakdown of skips in `skip_reason` (`busy` / `precondition` / `lease`), waiting for re-execution as `retry_pending: true`, and a scheduled run that bypassed the competition with `routine run --force` as `forced: true`. You can check the state and the recent history with `routine status`.
+A skip because of the lock of another run (busy) is not treated as a finished scheduled run. For a cron routine, if `missed_run` is `latest` or `all` (including when omitted), `last_scheduled_for` is not advanced, and the scheduled run is executed again at the next `routine run --due` when the project is free. With `latest`, if a newer scheduled run has already come due, only the newer one is executed. With `all`, even if later scheduled runs remain within the same execution, those after the busy one are not executed and are carried over to the next time. An interval routine becomes due at the next time without waiting for the interval to elapse while `busy_skip_count` is positive. A routine that uses leases does not put a completion marker on a scheduled run that waits for re-execution, and removes the running marker it took. Therefore both the next `routine run --due` of the same clone and the other clones can take and execute that scheduled run. When consecutive busy skips exceed 24 (about 1 day with an hourly `routine run --due`), the scheduled run is treated as finished, and the fact that the limit was reached is left in `last_reason` and in `reason` of the history. A cron routine with `missed_run: skip`, a skip by the precondition of a Job, and a failed scheduled run are not executed again, as before. Each line of the history records the breakdown of skips in `skip_reason` (`busy` / `precondition` / `lease`), waiting for re-execution as `retry_pending: true`, and a scheduled run that bypassed the competition with `routine run --force` as `forced: true`. You can check the state and the recent history with `routine status`.
 
 `last_result` in `routine-state.json` is recorded as `running` when the execution starts, and is updated to one of `success`, `partial`, `failure`, and `skipped` when the execution completes. During execution, the previous result and reason are not kept, and the last execution column of `routine list` shows `(running)` (e.g. `2026-10-15T21:00:03Z (running)`). Even if `running` remains displayed because, for example, the execution process ended abnormally, the next due judgment is based on the time of `last_run` (`last_scheduled_for` for cron), so the next execution occasion is not affected. `partial` is a state in which the integration of what completed and the waiting for retry of what failed are mixed, and `routine list` shows `(partial)`. `skipped` is not added to the number of failures or to the exit code. Its breakdown (`busy` / `precondition` / `lease`, the same as `skip_reason` in the history) remains in `last_skip_reason` of `routine-state.json`. `routine list` shows `(skipped)` after the last execution time.
 
@@ -353,7 +353,7 @@ Distinguish the following four types.
 | Repeating new execution units      | Create the weekly report of each week                      | Generate a Run for each period with `kind: job` |
 | Repeating the diff of a checkpoint | Translate the documents updated since the previous success | Use the checkpoint of the Job                   |
 
-`interval: 1w` judges whether 7 days have elapsed since the previous execution. Define a schedule on the calendar, such as “17:00 every Friday”, with `trigger.cron` and `trigger.timezone`. Handle missed execution slots with `policy.missed_run: skip|latest|all`. `skip` executes only when the current minute matches the cron expression, and does not execute again the slots missed while stopped. Handle duplicate starts during execution with `policy.overlap: skip`.
+`interval: 1w` judges whether 7 days have elapsed since the previous execution. Define a schedule on the calendar, such as “17:00 every Friday”, with `trigger.cron` and `trigger.timezone`. Handle missed execution slots with `policy.missed_run: skip|latest|all`. `skip` executes only when the current minute matches the cron expression, and does not execute again the slots missed while stopped. Duplicate starts during execution are prevented by the lock in “Due judgment and execution”, with or without `policy.overlap`.
 
 ### 3.2. Sequential execution (exec-cycle)
 

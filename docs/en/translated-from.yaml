@@ -102,8 +102,8 @@ files:
     source_hash: ec959bf03da566041fc8e51223c61d4071c05c4623011b1c08356b7085143996
     date: "2026-12-24"
   specdojo/exec-templates/xrp-common-conventions-template.md:
-    source_hash: 1ca900d7e41bb1ddca88bc53460d073ff4804f4624142fa750710ca36442c9f2
-    date: "2026-12-24"
+    source_hash: 1c28f9c440dbf94f03e27bf04cabc10fccb68335f54bb7389b1791e964ae6b6b
+    date: "2026-12-26"
   specdojo/exec-templates/xrp-freeform-template.md:
     source_hash: a300ff3fddfebf8af40e266387eed22f3073adeaf299bbc613cdf768cad8a665
     date: "2026-12-24"

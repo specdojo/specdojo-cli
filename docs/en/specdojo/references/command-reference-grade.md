@@ -7,8 +7,8 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 527479a2dc80f81f636b45867675830a5d82cdd2b4479d90218d5a1140345435
-    date: "2026-12-25"
+    source_hash: f500f4a0c2f62bf7e8973dc055ae496e69a3988aa0f230f88a38b09966bd492c
+    date: "2026-12-26"
 ---
 
 # CLI Command Reference (grade)
@@ -81,7 +81,7 @@ In addition to documents whose body has changed, `--changed-only` also selects d
 `--changed-only` does not detect the following. To update the evaluation for these changes, explicitly specify the targets with `--path`, or re-evaluate everything without filters.
 
 - Changes to documents not declared in `check` or `comparison_sources` of the viewpoints.
-- Changes to the rubric and the viewpoint definitions themselves that are used for the evaluation. `--rulebook-changed` handles changes to rulebooks, and `--rubric-outdated` handles changes to the version of the rubric.
+- Changes to the rubric and the viewpoint definitions themselves that are used for the evaluation. `--rulebook-changed` handles changes to rulebooks, and `--rubric-outdated` handles changes to the version of the rubric. `grade apply` also records the SHA-256 of the viewpoints and the rubric that apply to the document in `viewpoints` of `source_hashes`, but `grade list` does not use it for its judgment; only the freshness check before a review ([[specdojo:review-guide|Review Guide]]) does.
 - Changes to the authoring standards (`<type>-authoring-standard.md`). Guides and similar documents do not declare a `rulebook`, so `--rulebook-changed` does not select them either. `--standard-changed` handles them.
 - Changes to generated files (`generated`). Generated files are detected as changes to their generation sources.
 

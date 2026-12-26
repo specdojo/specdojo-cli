@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { type PipelineState } from "../pipeline-state.js";
 import { PROJECT_REPO_NAME, mergeInProgress } from "../repo-integration-git.js";
+import { productWasIntegrated } from "../repo-integration.js";
 import { type ExecWorktree } from "../worktree.js";
 import { isExecBranchMergedIntoCurrent, type WorktreeOpsContext } from "../worktree-ops.js";
 
@@ -28,6 +29,17 @@ export function executorResumeWorktreeBlocker(params: {
     return (
       `cannot resume the executor for ${taskId}: ${worktree.branch} is already merged; ` +
       `run ${params.integrationCommand} to finish the integration cleanup`
+    );
+  }
+  // PJR-AC7B: プロダクトの merge の直後に runner が落ちると、記録は `pending` のまま残る。
+  const integrated = (worktree.repos ?? [])
+    .filter(productWasIntegrated)
+    .map((product) => product.name)
+    .sort();
+  if (integrated.length > 0) {
+    return (
+      `cannot resume the executor for ${taskId}: already integrated repositories: ` +
+      `${integrated.join(", ")}; run ${params.integrationCommand} to finish the integration`
     );
   }
   const merging = [

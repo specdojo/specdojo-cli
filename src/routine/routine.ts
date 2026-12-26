@@ -1,11 +1,19 @@
 import { spawnSync } from "node:child_process";
-import { appendFileSync, existsSync, mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
+import { appendFileSync, existsSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { type Command } from "commander";
+import {
+  formatLockOwner,
+  readLockOwner,
+  releaseLock,
+  tryAcquireLock,
+  type LockHandle,
+  type LockTimingOptions,
+} from "../shared/cross-process-lock.js";
 import { ensureFreshDistBuildForEntry } from "../shared/dist-freshness.js";
 import { ROUTINE_BUSY_SKIP_EXIT_CODE, ROUTINE_EXEC_ENV } from "../exec/run/lock.js";
-import { ensureDir, listFilesRecursive, readJson, writeJson } from "../shared/fs.js";
+import { ensureDir, listFilesRecursive, readJson, writeJsonAtomic } from "../shared/fs.js";
 import { padEndDisplay } from "../shared/text.js";
 import { nowUtcIsoSeconds } from "../shared/time.js";
 import {
@@ -52,6 +60,7 @@ import {
   prepareRoutineBranch,
   publishRoutineRecords,
   publishDailyRoutineReports,
+  releaseRoutineLease,
   resolveRoutineSync,
   routineLeaseSlot,
   routineLeaseTtlMs,
@@ -109,9 +118,22 @@ function readRoutineState(statePath: string): RoutineStateFile {
   return { routines: {} };
 }
 
-function writeRoutineState(paths: RoutinePaths, state: RoutineStateFile): void {
+/**
+ * 1 つの routine の記録だけを書く。ファイルを書く直前に読み直し、起動時に読んだ内容を丸ごと
+ * 書き戻さないため、この実行の間にほかの実行が書いた routine の記録を消さない。`state` には
+ * 読み直した内容を写し、同じ実行の後の判定がほかの実行の記録を見られるようにする。
+ */
+export function writeRoutineStateEntry(
+  paths: Pick<RoutinePaths, "stateDirectory" | "statePath">,
+  state: RoutineStateFile,
+  routineId: string,
+  entry: RoutineStateEntry,
+): void {
   ensureDir(paths.stateDirectory);
-  writeJson(paths.statePath, state);
+  const latest = readRoutineState(paths.statePath);
+  latest.routines[routineId] = entry;
+  writeJsonAtomic(paths.statePath, latest);
+  state.routines = latest.routines;
 }
 
 export function recordRoutineStart(
@@ -236,32 +258,33 @@ export function appendRoutineRunHistory(runsPath: string, entry: RoutineRunHisto
 // Lock
 // ================================
 
-const ROUTINE_LOCK_STALE_MS = 60 * 60 * 1000;
+// 0.21.0 までの lock（owner.json を持たない）を古いとみなすまでの時間。旧版の実行が残っている
+// 間に奪わないよう、当時の決まりのまま 1 時間とする。
+export const ROUTINE_LEGACY_LOCK_STALE_MS = 60 * 60 * 1000;
 
-// routine run の多重起動（外部スケジューラの重複発火）を防ぐ簡易 lock。
-// 生存中の lock があれば即座に失敗し、stale（1 時間超）な lock は奪う。
-function acquireRoutineLock(lockDir: string): string {
+/**
+ * routine run の多重起動（外部スケジューラの重複発火）を防ぐ lock。持ち主が生きている間は
+ * heartbeat のプロセスが lock を更新し続けるため、何時間続く実行の lock も奪わない。持ち主が
+ * 落ちると heartbeat も止まり、staleMs（既定 30 秒）を過ぎた lock を次の実行が回収する。
+ * 生死は PID の確認と更新時刻だけで見るため、Windows でも同じに働く。
+ */
+export function acquireRoutineLock(lockDir: string, timing: LockTimingOptions = {}): LockHandle {
   ensureDir(resolve(lockDir, ".."));
-  try {
-    mkdirSync(lockDir);
-    return lockDir;
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException | null)?.code !== "EEXIST") throw error;
-    const ageMs = Date.now() - statSync(lockDir).mtimeMs;
-    if (ageMs > ROUTINE_LOCK_STALE_MS) {
-      rmSync(lockDir, { recursive: true, force: true });
-      mkdirSync(lockDir);
-      return lockDir;
-    }
-    throw new Error(
-      `Another routine run is in progress (lock: ${lockDir}). ` +
-        `Remove the lock directory if no other run is active.`,
-    );
-  }
+  const legacy = existsSync(lockDir) && readLockOwner(lockDir) === null;
+  const handle = tryAcquireLock(
+    lockDir,
+    { actor: "routine-run" },
+    legacy ? { ...timing, staleMs: ROUTINE_LEGACY_LOCK_STALE_MS } : timing,
+  );
+  if (handle) return handle;
+  throw new Error(
+    `Another routine run is in progress (lock: ${lockDir}, owner: ${formatLockOwner(lockDir)}). ` +
+      `Remove the lock directory if no other run is active.`,
+  );
 }
 
-function releaseRoutineLock(lockDir: string): void {
-  rmSync(lockDir, { recursive: true, force: true });
+export function releaseRoutineLock(handle: LockHandle): void {
+  releaseLock(handle);
 }
 
 // ================================
@@ -584,8 +607,7 @@ function settleLeaseSkip(params: {
     };
     delete next.busy_skip_count;
     delete next.last_action_results;
-    state.routines[doc.id] = next;
-    writeRoutineState(paths, state);
+    writeRoutineStateEntry(paths, state, doc.id, next);
   }
   appendRoutineRunHistory(paths.runsPath, {
     version: 1,
@@ -624,6 +646,28 @@ function publishRoutineOccurrence(
       `warning: [routine] ${lease.routine_id}: completion not published to ${sync.target.branch}: ${message}\n`,
     );
     return `completion not published to ${sync.target.branch}`;
+  }
+}
+
+/**
+ * Gives back the occurrence of a busy skip that is retried, instead of completing it. A completion
+ * mark would make every clone treat the occurrence as done and never run it (PJR-GCW9). Returns a
+ * history note when the mark could not be removed; it then expires with its time limit.
+ */
+function releaseRoutineOccurrence(sync: RoutineSync, lease: RoutineLease): string | undefined {
+  try {
+    if (releaseRoutineLease(sync, lease)) {
+      process.stdout.write(
+        `[routine] ${lease.routine_id}: released occurrence ${lease.slot} on ${sync.target.branch} (busy skip)\n`,
+      );
+    }
+    return undefined;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    process.stderr.write(
+      `warning: [routine] ${lease.routine_id}: occurrence ${lease.slot} not released on ${sync.target.branch}: ${message}\n`,
+    );
+    return `occurrence not released on ${sync.target.branch}`;
   }
 }
 
@@ -803,7 +847,7 @@ export function registerRoutineCommands(program: Command): void {
     false,
   );
   runCmd.action(async (opts) => {
-    let lockDir: string | null = null;
+    let lock: LockHandle | null = null;
     try {
       if (!opts.due && !opts.id) {
         throw new Error("Specify --due or --id <routine-id>.");
@@ -820,19 +864,19 @@ export function registerRoutineCommands(program: Command): void {
       if (errors.length > 0) process.exitCode = 1;
 
       if (!opts.dryRun) migrateRoutineStorage(paths.routinesPath);
-      const state = readRoutineState(paths.statePath);
+      let state = readRoutineState(paths.statePath);
       const now = new Date();
 
-      let selected: Array<{ entry: LoadedRoutine; scheduledAt: Date }>;
-      if (opts.id) {
-        const routineId = (opts.id as string).trim();
-        const found = routines.find((entry) => entry.doc.id === routineId);
-        if (!found) {
-          throw new Error(`Routine not found: ${routineId} (in ${paths.routinesPath})`);
+      const selectRuns = (): Array<{ entry: LoadedRoutine; scheduledAt: Date }> => {
+        if (opts.id) {
+          const routineId = (opts.id as string).trim();
+          const found = routines.find((entry) => entry.doc.id === routineId);
+          if (!found) {
+            throw new Error(`Routine not found: ${routineId} (in ${paths.routinesPath})`);
+          }
+          return [{ entry: found, scheduledAt: now }];
         }
-        selected = [{ entry: found, scheduledAt: now }];
-      } else {
-        selected = routines.flatMap((entry) => {
+        return routines.flatMap((entry) => {
           if (entry.doc.enabled === false) return [];
           const stateEntry = state.routines[entry.doc.id];
           if (entry.doc.trigger) {
@@ -842,7 +886,8 @@ export function registerRoutineCommands(program: Command): void {
           }
           return isRoutineEntryDue(entry.doc, stateEntry, now) ? [{ entry, scheduledAt: now }] : [];
         });
-      }
+      };
+      let selected = selectRuns();
 
       if (selected.length === 0) {
         process.stdout.write("[routine] no due routines — exit\n");
@@ -855,7 +900,15 @@ export function registerRoutineCommands(program: Command): void {
           process.exitCode = 1;
           return;
         }
-        lockDir = acquireRoutineLock(paths.lockPath);
+        lock = acquireRoutineLock(paths.lockPath);
+        // lock を取る前に読んだ状態は、直前まで動いていた実行の記録を含まないことがある。
+        // 取った後に読み直して選び直し、その実行が済ませた回をもう一度流さない。
+        state = readRoutineState(paths.statePath);
+        selected = selectRuns();
+        if (selected.length === 0) {
+          process.stdout.write("[routine] no due routines — exit\n");
+          return;
+        }
       }
 
       // Only routines opting into occurrence coordination contact the lease branch.
@@ -931,12 +984,16 @@ export function registerRoutineCommands(program: Command): void {
         // 発火まで再試行されない代わりに、失敗が高頻度で連続発火することを防ぐ。
         // また、実行中は last_result を "running" とし、前回の結果や理由が表示されるのを防ぐ。
         if (!dryRun) {
-          state.routines[entry.doc.id] = recordRoutineStart(
-            state.routines[entry.doc.id],
-            startedAt,
-            entry.doc.trigger ? scheduledAt.toISOString() : undefined,
+          writeRoutineStateEntry(
+            paths,
+            state,
+            entry.doc.id,
+            recordRoutineStart(
+              state.routines[entry.doc.id],
+              startedAt,
+              entry.doc.trigger ? scheduledAt.toISOString() : undefined,
+            ),
           );
-          writeRoutineState(paths, state);
         }
 
         let execution: RoutineRunResult;
@@ -971,8 +1028,7 @@ export function registerRoutineCommands(program: Command): void {
             result,
             execution.busySkipped,
           );
-          state.routines[entry.doc.id] = settlement.entry;
-          writeRoutineState(paths, state);
+          writeRoutineStateEntry(paths, state, entry.doc.id, settlement.entry);
           if (settlement.retryPending) {
             busyRoutineIds.add(entry.doc.id);
             process.stdout.write(
@@ -991,7 +1047,13 @@ export function registerRoutineCommands(program: Command): void {
           if (lease?.forced) history.forced = true;
           recordRoutineFailure(specdojoRootDir(), paths.failuresPath, history);
           if (routineSync && lease) {
-            const note = publishRoutineOccurrence(routineSync, lease, result);
+            // 流し直しを待つ busy の skip には完了の印を付けず、取った回を返す。--force の回は
+            // 実行中の印を出していないため、返すものがない。
+            const note = !settlement.retryPending
+              ? publishRoutineOccurrence(routineSync, lease, result)
+              : lease.forced
+                ? undefined
+                : releaseRoutineOccurrence(routineSync, lease);
             if (note) history.reason = history.reason ? `${history.reason}; ${note}` : note;
           }
           appendRoutineRunHistory(paths.runsPath, history);
@@ -1005,7 +1067,7 @@ export function registerRoutineCommands(program: Command): void {
     } catch (error) {
       printCommandError(error);
     } finally {
-      if (lockDir) releaseRoutineLock(lockDir);
+      if (lock) releaseRoutineLock(lock);
     }
   });
 }

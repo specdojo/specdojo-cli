@@ -58,6 +58,27 @@ properties:
           items:
             type: string
             minLength: 1
+  # Content hashes of the review subjects when the review started. The runner compares them before
+  # it records the completion. Only runs of review tasks have them.
+  review_subjects:
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      required: [path, integration]
+      properties:
+        # Catalog path: project-relative, or `<repo>:<path>` for a declared repository.
+        path:
+          type: string
+          minLength: 1
+        # Checkout that receives the work. Null when the subject could not be read.
+        integration:
+          type: [string, "null"]
+          pattern: "^[0-9a-f]{64}$"
+        # Task worktree that the review agent reads. Absent in in-place runs.
+        worktree:
+          type: [string, "null"]
+          pattern: "^[0-9a-f]{64}$"
   stages:
     type: object
     additionalProperties: false

@@ -428,9 +428,9 @@ describe("renderReviewGradeSummary", () => {
   });
 
   it.each([
-    ["ja", "ルーブリック・rulebook・突き合わせ先の変更は確かめていない"],
-    ["en", "changes to the rubric, the rulebook, and the comparison sources are not checked"],
-  ] as const)("最新と示すときに、確かめていないものを示す（%s）", (locale, expected) => {
+    ["ja", "依存先・型・観点・突き合わせ先の変化も見つからない"],
+    ["en", "no change was found in the dependencies, the kata, the viewpoints"],
+  ] as const)("最新と示すときに、内容のほかに確かめたものを示す（%s）", (locale, expected) => {
     const actual = renderReviewGradeSummary(
       { state: "fresh", sidecarPath: SIDECAR_PATH, result: gradeResult() },
       undefined,
@@ -438,6 +438,29 @@ describe("renderReviewGradeSummary", () => {
     );
 
     expect(actual).toContain(expected);
+  });
+
+  it.each([
+    ["ja", "- 鮮度: 最新でない（評価の根拠が", "- 鮮度: 最新と確かめられない"],
+    ["en", "- Freshness: not current (sources", "- Freshness: could not be confirmed as current"],
+  ] as const)("変わった根拠と、比べられない理由を示す（%s）", (locale, changed, unchecked) => {
+    const stale = { state: "stale", sidecarPath: SIDECAR_PATH, result: gradeResult() } as const;
+
+    const actual = renderReviewGradeSummary(
+      { ...stale, changedSources: ["dependency:doc-b", "rulebook"] },
+      undefined,
+      locale,
+    );
+    expect(actual).toContain(changed);
+    expect(actual).toContain("`dependency:doc-b`, `rulebook`");
+
+    const failed = renderReviewGradeSummary(
+      { ...stale, sourceError: "broken catalog" },
+      undefined,
+      locale,
+    );
+    expect(failed).toContain(unchecked);
+    expect(failed).toContain("broken catalog");
   });
 
   it("要再確認の観点と採点し直すコマンドを提示する", () => {
