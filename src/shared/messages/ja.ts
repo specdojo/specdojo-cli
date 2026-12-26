@@ -246,15 +246,19 @@ export const ja = {
   "plan.grade.lead":
     "runner が review の前に確認した評価結果を次に示す。これは grade が確定済みの事実であり、review で観点を評価し直したり、同じ finding を改めて指摘したりしない。",
   "plan.grade.run.skipped":
-    "runner の grade 実行: 省略した（評価対象の `content_hash` が評価結果と一致したため、既存の評価結果を使う）",
+    "runner の grade 実行: 省略した（評価対象の `content_hash` と、依存先・型などの評価の根拠が評価の時点と同じため、既存の評価結果を使う）",
   "plan.grade.run.executed": "runner の grade 実行: 実行した（run id: `{runId}`）",
   "plan.grade.run.failed":
     "runner の grade 実行: {count} 回試して失敗した（最後の run id: `{runId}`; {detail}）。runner はこの review タスクを完了にせず blocked にする",
   "plan.grade.run.notRun": "runner の grade 実行: 実行していない（{detail}）",
   "plan.grade.fresh":
-    "鮮度: 最新（評価対象の `content_hash` が評価結果の `content_hash` と一致する）。評価の後のルーブリック・rulebook・突き合わせ先の変更は確かめていない",
+    "鮮度: 最新（評価対象の `content_hash` が評価結果の `content_hash` と一致し、依存先・型・観点・突き合わせ先の変化も見つからない）",
   "plan.grade.stale":
     "鮮度: 最新でない（評価対象の `content_hash` が評価結果の `content_hash` と一致しない）。以下は変更前の内容に対する評価結果であり、現在の内容の評価ではない",
+  "plan.grade.sourcesChanged":
+    "鮮度: 最新でない（評価の根拠が評価の時点と違うか、評価の時点の記録がない: {sources}）。以下は、現在の依存先・型による評価とは限らない",
+  "plan.grade.sourcesUnchecked":
+    "鮮度: 最新と確かめられない（依存先・型などの評価の根拠を比べられない: {reason}）。以下の評価結果は最新でないものとして扱う",
   "plan.grade.missing": "鮮度: 評価結果がない（評価結果サイドカーが存在しない）",
   "plan.grade.unresolved": "鮮度: 確認できない（{reason}）",
   "plan.grade.unreadable": "鮮度: 確認できない（評価結果サイドカーを読み取れない: {reason}）",

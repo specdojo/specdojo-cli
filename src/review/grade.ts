@@ -20,13 +20,22 @@ import {
 
 // review フェーズの前段で runner が行う grade の実行判断と、その結果を review plan へ提示する
 // 文面を扱う（PJR-KCMH）。評価は grade が 1 回だけ行い、review は評価結果を事実として受け取る
-// （PJR-2ZVS）。鮮度は評価対象の content_hash と評価結果サイドカーの content_hash で判定する。
+// （PJR-2ZVS）。鮮度は評価対象の content_hash と、評価の根拠（依存先・型など）の source_hashes を、
+// 評価結果サイドカーの記録と比べて判定する（PJR-S7X7）。
 
 export type ReviewGradeTarget = "kata" | "deliverable";
 
 export type ReviewGradeFreshness =
   | { state: "fresh"; sidecarPath: string; result: GradeResult }
-  | { state: "stale"; sidecarPath: string; result: GradeResult }
+  | {
+      state: "stale";
+      sidecarPath: string;
+      result: GradeResult;
+      /** Sources changed since the grade. Omitted when the content of the subject changed. */
+      changedSources?: string[];
+      /** Why the sources could not be compared. */
+      sourceError?: string;
+    }
   | { state: "missing"; sidecarPath: string }
   | { state: "unresolved"; reason: string }
   | { state: "unreadable"; sidecarPath?: string; reason: string };
@@ -39,6 +48,17 @@ export type ReviewGradeOutcome =
 
 export type ReviewGradeAction = { run: true } | { run: false; outcome: ReviewGradeOutcome };
 
+/**
+ * Lists the sources (dependencies, kata, viewpoints) changed since the stored grade. src/review
+ * must not import src/grade, so the caller passes `changedGradeSources`.
+ */
+export type ReviewGradeSourceCheck = (opts: {
+  subjectPath: string;
+  projectId: string;
+  rootDir: string;
+  result: GradeResult;
+}) => string[];
+
 export type ReviewGradeInvoke = (
   command: string,
   args: readonly string[],
@@ -50,8 +70,8 @@ function errorMessage(error: unknown): string {
 }
 
 /**
- * Classify a stored grade against the current content of its subject. Only content_hash decides
- * freshness here; comparison-source changes are left to `grade list --dependency-changed`.
+ * Classify a stored grade against the current content of its subject. The sources that the grade
+ * was based on are compared by `reviewGradeFreshness`.
  */
 export function classifyReviewGrade(opts: {
   content: string;
@@ -71,12 +91,16 @@ export function classifyReviewGrade(opts: {
     : { state: "stale", sidecarPath, result };
 }
 
-/** Read the subject and its sidecar from disk and classify the stored grade. */
+/**
+ * Read the subject and its sidecar from disk and classify the stored grade. Callers that use the
+ * freshness pass `checkSources`; those that only need the sidecar path leave it out.
+ */
 export function reviewGradeFreshness(opts: {
   subjectPath: string;
   projectId: string;
   rootDir: string;
   locale?: OutputLocale;
+  checkSources?: ReviewGradeSourceCheck;
 }): ReviewGradeFreshness {
   const { subjectPath, projectId, rootDir } = opts;
   const t = reviewTranslator(opts.locale);
@@ -112,7 +136,18 @@ export function reviewGradeFreshness(opts: {
   } catch (error) {
     return { state: "unreadable", sidecarPath, reason: errorMessage(error) };
   }
-  return classifyReviewGrade({ content, sidecarPath, sidecarContent });
+  const freshness = classifyReviewGrade({ content, sidecarPath, sidecarContent });
+  if (freshness.state !== "fresh" || !opts.checkSources) return freshness;
+  const { result } = freshness;
+  try {
+    const changedSources = opts.checkSources({ subjectPath, projectId, rootDir, result });
+    return changedSources.length === 0
+      ? freshness
+      : { state: "stale", sidecarPath, result, changedSources };
+  } catch (error) {
+    // A grade whose sources cannot be compared is not shown to be current.
+    return { state: "stale", sidecarPath, result, sourceError: errorMessage(error) };
+  }
 }
 
 /**
@@ -229,12 +264,14 @@ export async function ensureReviewGrade(opts: {
   maxAttempts?: number;
   /** Language of the reasons shown on the screen when the grade does not run. */
   locale?: OutputLocale;
+  checkSources?: ReviewGradeSourceCheck;
 }): Promise<ReviewGradeOutcome> {
   const freshness = reviewGradeFreshness({
     subjectPath: opts.subjectPath,
     projectId: opts.projectId,
     rootDir: opts.repoRoot,
     locale: opts.locale,
+    checkSources: opts.checkSources,
   });
   const decision = decideReviewGradeAction({
     freshness:
@@ -321,7 +358,14 @@ function freshnessText(freshness: ReviewGradeFreshness, t: SharedTranslator): st
     case "fresh":
       return t("plan.grade.fresh");
     case "stale":
-      return t("plan.grade.stale");
+      if (freshness.sourceError !== undefined) {
+        return t("plan.grade.sourcesUnchecked", { reason: freshness.sourceError });
+      }
+      return freshness.changedSources
+        ? t("plan.grade.sourcesChanged", {
+            sources: freshness.changedSources.map((source) => `\`${source}\``).join(", "),
+          })
+        : t("plan.grade.stale");
     case "missing":
       return t("plan.grade.missing");
     case "unresolved":

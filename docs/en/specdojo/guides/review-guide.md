@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 804fafc34c593a86b7aea00d7c9161a631146f6054868fa2aa693e78827c0bfe
+    source_hash: 40b05e2f79943e2dcfc8c69972c253ddf6d1f1210d8fb949d27b84abc3aeca14
     date: "2026-12-26"
 ---
 
@@ -271,11 +271,12 @@ The evaluation target and `--target` are determined as follows.
 
 Execution and the handling of failures are as follows.
 
-- When the `content_hash` of the evaluation target matches the `content_hash` of the existing evaluation record sidecar, grade is not re-executed and the existing evaluation record is used. In either case, the evaluation is performed once.
+- When the `content_hash` of the evaluation target matches the `content_hash` of the existing evaluation record sidecar, and the sources of the evaluation have not changed since the evaluation either, grade is not re-executed and the existing evaluation record is used. In either case, the evaluation is performed once.
+- The sources of the evaluation are those recorded in `source_hashes` of the sidecar. The dependencies of the deliverable, the declared rulebook, the authoring standard, the viewpoints and the rubric that apply to the evaluation target, and the comparison sources declared by the viewpoints are compared by the hash of their content. Merely re-evaluating a dependency or a kata does not count as a change. A source without a record counts as changed, because its freshness cannot be confirmed. However, for an old result without a record of the viewpoints, only the version of the rubric is compared. Changes to rulebooks bundled in the npm package are not covered.
 - grade is executed with `grade run --path <target-document>`, narrowed down to the one evaluation target. It is not executed when the evaluation target cannot be resolved or with `--dry-run`.
 - When grade fails, it is tried up to 3 times in total, with a different run ID each time. Even if it still fails, the review is not stopped: the execution result and the freshness of the evaluation record are shown in the review plan, and the review records them as the verdict (such as `grade-stale` / `grade-unavailable`). However, the runner does not make the task done but makes it blocked, and leaves the reason for the failure and the next operation in the block reason and in `block_reason` of the result.
 - When the target cannot be evaluated (grade still fails after the retries, or the verdict is `grade-unavailable`), the block reason also carries the stop scope as `scope=` and the person in charge of supplying what is missing as `owner=`. What is stopped is the completion of that review task and the tasks that depend on it. The person in charge is the `owner` of the task in the schedule; when there is none, `owner=undetermined` is written with the reason. The block reason stays free text, so earlier records without these two fields are read as before.
-- At the review phase, even if the executor records the freshness check by `grade list --changed-only` as a failure, the runner does not block on that alone. The freshness is judged by the verdict of the review. Failures of other validations block.
+- At the review phase, even if the executor records the freshness check by `--changed-only`, `--dependency-changed`, `--rulebook-changed`, or `--standard-changed` of `grade list` as a failure, the runner does not block on that alone. The freshness is judged by the verdict of the review. Failures of other validations block.
 - Also when resuming a review of the schedule (resuming from the reporter or the executor), the runner checks grade before the agent of the review. When the evaluation record sidecar in the worktree differs from the latest in the root, it creates a commit that merges it into the exec branch. The evaluation record section of the plan remains as of the previous execution, so the evaluation record as of the resumption is added to the instructions to the agent. In a resumption from the reporter in which such a merge occurred, the result of the executor judged with the old grade is not reused, and the run is redone from the executor.
 - The automatic grade waits for the end of execution in the same project with `--if-busy wait`, and isolates the retry state in the run with `--isolate-pipeline-state`. An identifier of the target path is included so that run IDs do not collide even when several kata are evaluated in the same second.
 
@@ -316,7 +317,7 @@ Main inputs
 The `Evaluation record` section of the review plan presents the following as established facts.
 
 - The result of the grade execution by the runner (executed / omitted because the evaluation record is up to date / failed / not executed)
-- Freshness (whether the `content_hash` of the evaluation target matches the `content_hash` of the evaluation record). When they do not match, it states explicitly that the evaluation record presented is for the content before the change. Even when they match, it states that changes to the rubric, the rulebook, and the comparison sources after the evaluation have not been checked
+- Freshness (whether the `content_hash` of the evaluation target and the sources of the evaluation are the same as at the time of the evaluation). When the content differs, it states explicitly that the evaluation record presented is for the content before the change. When the sources differ, it shows the changed sources by their keys in `source_hashes` (such as `dependency:<local_id>` and `rulebook`)
 - `verdict`, `score`, and `graded_at` of grade, and the number of findings
 - The level and score of all viewpoints that grade judged. What is presented is not narrowed down by the classification of the viewpoint (`evaluation`)
 - Findings (ID, severity, viewpoint, line, and content)

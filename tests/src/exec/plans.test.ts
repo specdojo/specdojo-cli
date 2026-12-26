@@ -874,10 +874,26 @@ describe("review conventions", () => {
     }
   });
 
-  it("鮮度確認を E-01 と対応させ、grade list --changed-only で確かめる", () => {
-    expect(conventions).toContain("（`E-01`）");
-    expect(conventions).toContain("--changed-only");
-  });
+  it.each(["ja", "en"])(
+    "鮮度確認を E-01 と対応させ、内容・依存先・型の変化を確かめる（%s）",
+    (locale) => {
+      const freshness = readFileSync(
+        join(`docs/${locale}/specdojo/exec-templates`, "xrp-common-conventions-template.md"),
+        "utf8",
+      )
+        .split("\n")
+        .find((line) => line.startsWith("- ") && line.includes("`E-01`"));
+
+      for (const option of [
+        "--changed-only",
+        "--rulebook-changed",
+        "--dependency-changed",
+        "--standard-changed",
+      ]) {
+        expect(freshness).toContain(option);
+      }
+    },
+  );
 });
 
 describe("finding correction instructions in edit plan templates", () => {

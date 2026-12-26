@@ -54,11 +54,12 @@ properties:
     description: >
       SHA-256 of the documents other than the graded document that the grade depended on, keyed
       by source (catalog-entry, schedule, members, roles, authoring-standard, rulebook,
-      deliverable:<local_id>, dependency:<local_id>). grade list --changed-only,
+      viewpoints, deliverable:<local_id>, dependency:<local_id>). grade list --changed-only,
       --dependency-changed, --standard-changed, and --rulebook-changed compare them with the
-      current sources. Omitted in results recorded before source tracking.
+      current sources, and the freshness check before a review compares all of them. Omitted in
+      results recorded before source tracking.
     propertyNames:
-      pattern: "^(catalog-entry|schedule|members|roles|authoring-standard|rulebook|deliverable:[a-z0-9][a-z0-9-]*|dependency:[a-z0-9][a-z0-9-]*)$"
+      pattern: "^(catalog-entry|schedule|members|roles|authoring-standard|rulebook|viewpoints|deliverable:[a-z0-9][a-z0-9-]*|dependency:[a-z0-9][a-z0-9-]*)$"
     additionalProperties:
       type: string
       pattern: "^[a-f0-9]{64}$"

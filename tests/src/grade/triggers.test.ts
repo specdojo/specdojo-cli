@@ -239,6 +239,7 @@ describe("grade triggers", () => {
         "members",
         "roles",
         "schedule",
+        "viewpoints",
       ]);
       expect(validateSourceHashes(hashes), JSON.stringify(validateSourceHashes.errors)).toBe(true);
       expect(validateSourceHashes({ "unknown-source": "a".repeat(64) })).toBe(false);
@@ -271,7 +272,12 @@ describe("grade triggers", () => {
         rootDir,
       );
 
-      expect(Object.keys(hashes)).toEqual(["catalog-entry", "dependency:doc-b", "members"]);
+      expect(Object.keys(hashes)).toEqual([
+        "catalog-entry",
+        "dependency:doc-b",
+        "members",
+        "viewpoints",
+      ]);
       expect(hashes["dependency:doc-b"]).toBe(deliverableHash("doc-b"));
       expect(hashes.members).toBe(gradeContentHash(readFileSync(membersPath(), "utf8")));
     });

@@ -258,7 +258,7 @@ export const en = {
   "plan.grade.lead":
     "The grade result that the runner checked before the review is shown below. Grade has already settled these facts, so the review does not evaluate the viewpoints again or raise the same findings again.",
   "plan.grade.run.skipped":
-    "Grade by the runner: skipped (the `content_hash` of the subject matches the grade result, so the existing result is used)",
+    "Grade by the runner: skipped (the `content_hash` of the subject and the sources of the grade, such as the dependencies and the kata, are the same as at the time of the grade, so the existing result is used)",
   "plan.grade.run.executed": "Grade by the runner: executed (run id: `{runId}`)",
   "plan.grade.run.failed": {
     one: "Grade by the runner: failed after {count} attempt (last run id: `{runId}`; {detail}). The runner does not complete this review task and sets it to blocked",
@@ -267,9 +267,13 @@ export const en = {
   },
   "plan.grade.run.notRun": "Grade by the runner: not executed ({detail})",
   "plan.grade.fresh":
-    "Freshness: current (the `content_hash` of the subject matches the `content_hash` of the grade result). After the grade, changes to the rubric, the rulebook, and the comparison sources are not checked",
+    "Freshness: current (the `content_hash` of the subject matches the `content_hash` of the grade result, and no change was found in the dependencies, the kata, the viewpoints, or the comparison sources)",
   "plan.grade.stale":
     "Freshness: not current (the `content_hash` of the subject does not match the `content_hash` of the grade result). The result below is for the content before the change, not for the current content",
+  "plan.grade.sourcesChanged":
+    "Freshness: not current (sources of the grade differ from those at the time of the grade, or have no record from that time: {sources}). The result below may not reflect the current dependencies and kata",
+  "plan.grade.sourcesUnchecked":
+    "Freshness: could not be confirmed as current (the sources of the grade, such as the dependencies and the kata, cannot be compared: {reason}). Treat the result below as not current",
   "plan.grade.missing": "Freshness: no grade result (the grade result sidecar does not exist)",
   "plan.grade.unresolved": "Freshness: could not be checked ({reason})",
   "plan.grade.unreadable":
