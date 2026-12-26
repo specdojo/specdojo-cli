@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 2a5e8940602b64d1032c0ac5b86c85048eb39d95d1828a8d8788a89ab0adbdf7
-    date: "2026-12-26"
+    source_hash: ad2085ea66320fa301b9e1afbdd683bb4cfbc404815d8a76ce98ca4429e4e933
+    date: "2026-12-27"
 ---
 
 # Review Guide
@@ -432,6 +432,8 @@ How a review of `incomplete` is handled depends on whether a human finalize task
 | Does not exist                   | It is made blocked, not done. The reason for the block keeps the items to correct (the unmet items and improvement instructions of the review result) as `fix=`, and the next operation as `need=` |
 
 For a review that stopped, correct the unmet items, release the claim, and run the review again. When the correction does not fit the task, register it with `specdojo register add`. The runner does not create register items automatically. The handling of `complete` and `complete-with-findings` does not change with whether a finalize task follows.
+
+A review that is not in the schedule (such as a plan given to `exec run --plan`) can never be followed by a finalize task, so it is not made blocked even when it is `incomplete`. The person who ran the review reads the review result and decides how to handle the unmet items. When the schedule cannot be read, the review is made blocked, because it cannot be confirmed that the review is not in the schedule.
 
 ### 3.9. Rules for using grade results as input to review
 

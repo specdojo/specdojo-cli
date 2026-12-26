@@ -214,6 +214,9 @@ describe("reviewTaskBlockReason", () => {
       reviewTaskBlockReason({ mode: "review", resultPath, laterFinalizeTaskIds: () => ["T-140"] }),
     ).toBeUndefined();
     expect(reviewTaskBlockReason({ mode: "review", resultPath })).toBeUndefined();
+    expect(
+      reviewTaskBlockReason({ mode: "review", resultPath, laterFinalizeTaskIds: () => undefined }),
+    ).toBeUndefined();
   });
 
   it("looks up the later finalize tasks only for an incomplete verdict", async () => {

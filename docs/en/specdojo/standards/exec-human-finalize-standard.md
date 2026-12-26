@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 11d0cc06b83e1f761c06e8aff45dda4753b3ad39ab4d05fbae92b3d2e50e7747
-    date: "2026-12-26"
+    source_hash: 58397b9081b9b328c2704326502e60dfb31dd4cec8ab8e636ca15d3ae5775ff2
+    date: "2026-12-27"
 ---
 
 # Human Finalize Execution Standard
@@ -44,7 +44,7 @@ This standard defines the requirements for records, scope, and status updates wh
 - Expand all `done_criteria` of the catalog into the “Confirmation checklist” without duplication.
 - Include a check in the “Confirmation checklist” that no `_CONTEXT_:` instructions remain unincorporated in the body of the targets to finalize. If any remain, follow “Context markers” in the [[specdojo:document-metadata-standard|Document Metadata Standard]].
 - List in “Targets to finalize” the existing documents resolved from `targets`, and check each one off after confirming it and promoting it to `ready`.
-- Record in “Finalization decision” either approval or sending back as an actual value.
+- Record in “Finalization decision” either approval or sending back as an actual value. Write only the word from the template in `judgement`, and put supplements in parentheses after the word or in the notes. A sentence that goes on with a negation or another decision is not read; `exec complete` then shows a warning and records completion without checking the decision.
 - For `bootstrap-finalize`, add the checks for each type of kata, and delete the rows of types that do not exist among the targets.
 
 ## 4. Scope and assessment criteria for finalization

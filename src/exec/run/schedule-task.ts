@@ -679,7 +679,9 @@ export async function runPreparedTask(
         resultPath: worktreeResultPath,
         ...(prepared.reviewGradeOutcome ? { gradeOutcome: prepared.reviewGradeOutcome } : {}),
         hold: { taskId: prepared.task.id, owner: prepared.task.owner },
-        laterFinalizeTaskIds: () => readLaterHumanFinalizeTaskIds(schedulePath, prepared.task.id),
+        // この run の task は schedule から選んだもの。途中で schedule から消えても、今までどおり止める。
+        laterFinalizeTaskIds: () =>
+          readLaterHumanFinalizeTaskIds(schedulePath, prepared.task.id) ?? [],
       });
       if (reviewBlockReason) {
         result = "failure";

@@ -228,6 +228,24 @@ describe("exec complete of a human finalize task", () => {
     },
   );
 
+  it("records the completion with a notice when the judgement cannot be read", async () => {
+    const repo = setupRepository("差し戻し不要、承認");
+    captureStdout();
+    const stderr = vi.mocked(process.stderr.write);
+    try {
+      await completeFinalize(repo);
+
+      expect(process.exitCode).toBe(0);
+      expect(completeEvents(repo).sort()).toEqual([REVIEW_ID, FINALIZE_ID]);
+      expect(stderr.mock.calls.map(([chunk]) => String(chunk)).join("")).toMatch(
+        /^WARN: .*差し戻し不要、承認/mu,
+      );
+    } finally {
+      process.chdir(originalCwd);
+      rmSync(repo, { recursive: true, force: true });
+    }
+  });
+
   it.each([
     ["approved", "承認"],
     ["still the scaffold placeholder", "_TODO_（承認 / 差し戻し）"],
