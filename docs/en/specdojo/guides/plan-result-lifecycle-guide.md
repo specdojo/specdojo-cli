@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 9ffef4775a367726587fbaecaec23ae9a96116a59d52c39448dc1f117d95bd83
+    source_hash: 1d428a847cac27c7dbc6720f300ac717205d835636404332985ec6457fd1ad56
     date: "2026-12-26"
 ---
 
@@ -476,7 +476,7 @@ See the [[specdojo:ryu-guide|Ryu Guide]] for the handling of kata.
 | `reason`   | The basis for saying the meaning was kept, or the reason it was retained                                                                                                                    |
 | `cause`    | `FindingCause`: `{"type":"document"}`, or `{"type":"kata","kind":"recipe","location":"place that is the basis"}`. `kind` is rulebook / recipe / sample / template                           |
 
-Treat a kata as the cause only when you can show the place in the declared kata. The schema refers from `condense-records.schema.yaml` to the common `finding-cause.schema.yaml`. The pipeline executor outputs `condense_records` in the final evidence, and the runner copies the same validated list into the frontmatter and the table. It is not omitted or changed by the summary of the reporter. When the executor does not output `condense_records` or its form is not correct, the reporter is not started, and the run is stopped as a failure of the executor stage (see the explanation of the executor report in the [[specdojo:exec-config-guide]]). Normal identification items are compared with the scaffold, and `condense_records` is validated as a variable item for recording. The records are kept also after status updates such as completion and block.
+Treat a kata as the cause only when you can show the place in the declared kata. The schema refers from `condense-records.schema.yaml` to the common `finding-cause.schema.yaml`. The pipeline executor outputs `condense_records` in the final evidence, and the runner copies the same validated list into the frontmatter and the table. It is not omitted or changed by the summary of the reporter. When the executor does not output `condense_records` or its form is not correct, the reporter is not started, and the run is stopped as a failure of the executor stage (see “Conditions for stopping as incomplete” in the [[specdojo:exec-outcome-guide|exec Outcome Guide]]). Normal identification items are compared with the scaffold, and `condense_records` is validated as a variable item for recording. The records are kept also after status updates such as completion and block.
 
 The kata maintenance plan expands records caused by kata from each deliverable’s latest completed `condense` result. It includes only records whose cause kind matches the kind of the target kata reachable from the deliverable’s declared rulebook, and distinguishes their origin from records derived from grade.
 

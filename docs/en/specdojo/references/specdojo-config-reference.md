@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 11883dd62e8e0904cf687377fbca5ca1159bd64bd11cf8b38a75453bcd9bc5c1
+    source_hash: 5f6b40b2669d1702a8feec15ec10f5b5fd8bf133bf399e7f51a9095a901b0e2f
     date: "2026-12-26"
 ---
 
@@ -363,7 +363,7 @@ As in the shared defaults, an element of `parent_validations` is a validation ID
 }
 ```
 
-When no exclusion is specified, the effective list is in the order “`pipeline.parent_validations` of the shared defaults → `run.parent_validations` of the project”. When the same pair of ID and execution location is in both, it is a duplicate and causes an error before the agent is started. Only the shared defaults apply to a project that omits both additions and exclusions, so other projects without `repos` are not affected by the additional validations for product repositories. See the [[specdojo:exec-config-guide|exec Configuration Guide]] for the allowed IDs and the recording of the results.
+When no exclusion is specified, the effective list is in the order “`pipeline.parent_validations` of the shared defaults → `run.parent_validations` of the project”. When the same pair of ID and execution location is in both, it is a duplicate and causes an error before the agent is started. Only the shared defaults apply to a project that omits both additions and exclusions, so other projects without `repos` are not affected by the additional validations for product repositories. See the [[specdojo:exec-config-guide|exec Configuration Guide]] for the allowed IDs, and the [[specdojo:exec-outcome-guide|exec Outcome Guide]] for the recording of the results.
 
 To reduce the shared validations, specify `run.parent_validations_exclude`. The form of an element is the same as in `parent_validations`. The effective list is in the order “exclude from the shared `pipeline.parent_validations` → append `run.parent_validations`”, and keeps the order of what remains of the shared list and of what is appended. A project that omits the exclusion or sets it to `[]` is as before. Other settings in the shared defaults and the validations of other projects do not change.
 

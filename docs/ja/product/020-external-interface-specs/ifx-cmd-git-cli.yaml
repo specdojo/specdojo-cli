@@ -174,7 +174,7 @@ authentication:
     認証の入力を端末に求めない環境（GIT_TERMINAL_PROMPT=0 など）で起動する。認証方式と権限範囲の標準は _UNDECIDED_ とする。
   log_policy: >-
     失敗ログと失敗理由は保存前に秘匿値を伏せ字化する。対象と保存境界は
-    [[specdojo:exec-config-guide|exec設定ガイド]] の「evidence とログの引き渡し方針」を参照する。
+    [[specdojo:exec-outcome-guide|exec結果の判定・再開ガイド]] の「ログの保存と秘匿」を参照する。
     commit メッセージや引数に秘密値を含めない。guarded-push の照合と attach の fetch は、remote の URL に
     認証情報が含まれうるため git の stderr を失敗理由に出さない。guarded-push の push の段は git の出力を
     端末へそのまま出す。

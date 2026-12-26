@@ -318,6 +318,8 @@ CLI の導入は
 | CLI の全体像と技ごとのガイドを知る                                      | [[specdojo:waza-guide\|技の全体ガイド]]                                       |
 | コマンドとオプションを調べる                                            | [[specdojo:command-reference\|CLIコマンドリファレンス]]                       |
 | 実行経路（schedule / register / routine）を使い分け、中断・再実行を扱う | [[specdojo:exec-operation-guide\|exec運用ガイド]]                             |
+| 登録簿の todo から、成果物や型の作成・修正を agent に任せる             | [[specdojo:deliverable-authoring-guide\|成果物・型の作成ガイド]]              |
+| 実行結果の判定と、止まった理由・再開の動きを調べる                      | [[specdojo:exec-outcome-guide\|exec結果の判定・再開ガイド]]                   |
 | scheduleタスクを自動・手動で実行する                                    | [[specdojo:schedule-operation-guide\|Schedule実行運用ガイド]]                 |
 | grade と review の役割、判定語彙、評価結果の読み方を理解する            | [[specdojo:review-guide\|レビューガイド]]                                     |
 | 定期実行する                                                            | [[specdojo:routine-operation-guide\|routine運用ガイド]]                       |

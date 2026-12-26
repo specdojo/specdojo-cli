@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 3013e71a28c2635afcca650823261d6df1227d386d54d6b652ae19aec6d536ec
-    date: "2026-12-24"
+    source_hash: 8f756948fa8fe73403f871579779d53a50056430e7fd41dfce14608b86746ba9
+    date: "2026-12-26"
 ---
 
 # Kata Guide
@@ -71,7 +71,7 @@ Choose the approach for creating kata as follows.
 - When creating a deliverable and its kata as a set for the first time, use `bootstrap`.
 - When creating only kata (when deriving reusable kata from existing deliverables, and when creating them without an authoring source), use `rulebook-authoring` / `recipe-authoring` / `sample-authoring` / `template-authoring`.
 
-File authoring work as a todo in the register with `register add`, and specify the approach in `--approach`, the new kata ID in `--target`, and the authoring source in `--source` (optional, repeatable). See `Creating and revising deliverables and kata from a register todo with approach` in the [[specdojo:exec-operation-guide|exec Operation Guide]] for the steps from filing to execution. See `register add` in the [[specdojo:command-reference-register|CLI Command Reference (register)]] for the format for specifying authoring sources and the limit on their number, and for updating the kata references on the authoring source side.
+File authoring work as a todo in the register with `register add`, and specify the approach in `--approach`, the new kata ID in `--target`, and the authoring source in `--source` (optional, repeatable). See the [[specdojo:deliverable-authoring-guide|Deliverable and Kata Authoring Guide]] for the steps from filing to execution. See `register add` in the [[specdojo:command-reference-register|CLI Command Reference (register)]] for the format for specifying authoring sources and the limit on their number, and for updating the kata references on the authoring source side.
 
 For the ID of a kata that users create, use the `kata_authority` of the repository. See `IDs of kata documents` in the [[specdojo:id-and-file-naming-standard|Document ID and File Naming Standard]] for the location rules and examples. `specdojo:` is reserved for SpecDojo itself, and new kata cannot be created with it in a user repository. This lets several projects in the same repository share kata without colliding with bundled kata of the same name that may be added in the future.
 

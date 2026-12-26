@@ -1,0 +1,126 @@
+---
+specdojo:
+  id: specdojo:exec-outcome-guide
+  type: guide
+  status: draft
+---
+
+# exec結果の判定・再開ガイド
+
+exec Outcome Guide
+
+executor / reporter pipeline の実行結果を、runner がどう記録・判定し、どの条件で止め、どこから再開するかを説明します。run が blocked や未完了で止まった理由を調べるときと、result を確かめるときに読みます。
+
+**対象読者**
+
+- pipeline の実行結果を確かめ、止まった run の原因を調べて再開する開発者、運用者
+
+**この文書で分かること**
+
+- evidence とログに残る情報と秘匿の範囲、検証結果の判定、未完了として止める条件、result の作り方、executor・reporter の再開の動き
+
+**次に読む文書**
+
+- 失敗した段ごとの対処と再開のコマンドは [[specdojo:exec-operation-guide|exec運用ガイド]] を参照してください。
+- pipeline の構成と親検証の設定は [[specdojo:exec-config-guide|exec設定ガイド]] を参照してください。
+
+## 1. evidence とログの引き渡し方針
+
+executor の出力は、そのまま reporter へ渡さずに run 単位の evidence へ整形して保存します。保存先とファイルごとの内容は、[[specdojo:exec-operation-guide|exec運用ガイド]] の「executor / reporter pipelineの実行と復旧」を正本とします。失敗した親検証の stdout / stderr は、同じディレクトリの `parent-validation-attempt-<n>-<id>.log` に残ります。
+
+### 1.1. reporter へ渡す情報
+
+- reporter へ渡すのは、plan と `evidence.json` の内容と出力 JSON Schema だけです。ログ本文・生 diff は渡しません。runner の判定は reporter 専用の `runner_context` で渡します。`runner_managed_attempt_changes` は executor の試行中に実際に変わった runner 管理記録のパスと状態で、reporter は executor の最終メッセージがその変更に触れたのに `changed_files` にないという理由だけで確認を求めません。`mechanically_not_applicable` は runner が適用外と確定した検証で、reporter は同じ検証の実行を申し送りで求めません。
+- ログは `evidence.json` の `log_refs` に参照（パス・バイト数・切り詰めの有無）としてだけ現れます。ログ本文を読むのは人です。
+
+### 1.2. ログの保存と秘匿
+
+- executor と reporter の stderr は、終了コードによらず実行の記録に残します。executor の stderr は stdout と合わせて `executor.log` に、成功した reporter の stderr は空でない回だけ `reporter-attempt-<n>.stderr.log` に、evidence と同じ秘匿処理と大きさの上限を適用して保存します。
+- 保存前に上限を適用します。`executor.log` は全体で 64KiB、失敗した reporter のログは stdout / stderr の各ファイルを 64KiB とします。失敗した親検証は stdout / stderr をそれぞれ 1MiB まで取得し、両方を 1 つのログへ保存します。1MiB を超えたストリームは先頭と末尾を残して中間を省略します。最終メッセージと diff サマリは各 4,000 文字、検証結果は 50 件、変更ファイルは 1,000 件までです。超過分を切り詰めた事実は `log_refs.truncated` に残します。
+- 保存前に秘匿値を伏せ字化します。対象は `Bearer`、OpenAI・Anthropic・GitHub（fine-grained を含む）・AWS・Google・Slack のキーやトークン、JWT、秘密鍵の PEM ブロック全体、URL の認証情報、`api_key` / `access_token` / `password` / `secret` / `token` などの名前付きの値です。`DB_PASSWORD` や `client_secret` のように接頭辞の付いた名前も含みます。`token` の値は 8 文字以上のときだけ対象とし、`${NAME}` や `<value>` などの参照・仮の値と、実行記録のロックの照合値は対象外です。evidence と executor / reporter のログに適用します。
+- reporter が非ゼロ終了または形式エラーで失敗した場合、同じ reporter stage 内の各形式試行を `reporter-attempt-<n>.stdout.log` と `reporter-attempt-<n>.stderr.log` に保存します。同じ run を resume して再度失敗した場合は、直近の失敗内容でこれらのファイルと `log_refs` を置き換えます。
+- 親検証は失敗時だけ出力を保存し、成功時は要約だけを記録します。失敗ログは `parent-validation-output` として `log_refs` から参照します。同じ run の resume や統合段の再検証では attempt 番号を増やして新しいログを追加し、以前の失敗ログを上書きしません。親検証の要約は 1,000 文字以内で先頭と末尾を残すため、末尾に出る失敗ケース名と件数を evidence から確認できます。
+- evidence ディレクトリは Git の管理対象です。成功して統合された run のログは履歴に残り、失敗中の worktree では未コミットのまま保持されます。`--force-restart` などで worktree を破棄すると未コミットログも失われるため、必要な調査を先に行います。既知パターンは保存前に秘匿しますが、未知形式の秘密が残る可能性を考慮し、ログを外部共有する前に内容を確認します。
+
+## 2. executor の報告
+
+- executor が構造化した最終報告を返す場合は、標準出力に `<specdojo_executor_evidence>` タグで JSON（`final_message`・`validations`・省略可能な `completion_status`・`handoff`）を出します。`validations[].status` は `passed` / `failed` / `not_run` / `not_applicable` / `requires_human` のいずれかです。`not_applicable` はリポジトリが検査の適用条件を満たさない場合に使い、`reason` へ理由を必ず記録します。`requires_human` は、実 agent CLI の起動、利用枠や課金を伴う操作、認証情報やホスト側の操作など、agent の sandbox から実行できない確認だけに使います。実行できるが省略した検証には使わず、`not_run` として記録します。タグが無い場合は標準出力の残りを最終メッセージとして扱います。
+
+## 3. 検証結果の判定
+
+executor prompt には、親検証に設定済みの ID と対応コマンドを明示します。executor はそのコマンドや対象限定版を sandbox 内で実行せず、validations にも含めなくてよいものとします。親検証の結果は、`source: runner` と許可リストの `id` を付けて同じ `validations` 配列へ保存します。
+
+親検証が 1 件でも `failed` なら、run は blocked です。edit の executor が記録した検証は次の表で判定し、1 件でも blocked に当たれば run は blocked です。
+
+| executor の記録              | 条件                                                                                | 判定                                                                                                                                                                                            |
+| ---------------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `failed`                     | なし                                                                                | blocked。親検証の成功や適用外の判定では打ち消さない                                                                                                                                             |
+| `requires_human`             | なし                                                                                | block しない。申し送りへ「人の確認が必要」としてコマンドと要約を追記する。項目は review へ進み、人が確認してから close する                                                                     |
+| `not_run` / `not_applicable` | 同じリポジトリの同じコマンドの親検証が成功した、または `paths` により流されなかった | 満たす。親検証の結果を正とする                                                                                                                                                                  |
+| `not_run` / `not_applicable` | `specdojo index build`（起動形を問わない）                                          | 満たす。`.specdojo/doc-index.json` は agent が書き込めず、runner が worktree の準備と統合の前に再生成する（失敗すれば run は止まる）。`not_run` は申し送りへ「runner が担う検証」として追記する |
+| `not_run`                    | 合成コマンドで、構成する各コマンドが通っている                                      | 満たす                                                                                                                                                                                          |
+| `not_run`                    | runner が適用外と確定できる                                                         | block しない。申し送りへ「適用外の検証（runner の判定）」として追記する                                                                                                                         |
+| `not_run`                    | 上のどれにも当たらない                                                              | blocked                                                                                                                                                                                         |
+| `not_applicable`             | 理由があり、適用されると runner が確定できない                                      | block しない。申し送りへ「適用外の検証」としてコマンドと理由を追記する                                                                                                                          |
+| `not_applicable`             | 理由がない、または適用されると runner が確定できる                                  | 誤申告として blocked                                                                                                                                                                            |
+
+review は verdict で完了を判断するため、executor の `not_run` と `not_applicable` を block の理由にしません。
+
+runner が適用外と確定する条件は次のとおりです。`typecheck` など、変更の種類の条件がない検査は、script の有無だけで判定します。
+
+| コマンド                                                                                                     | 適用外と確定する条件                                                                                                                                                           |
+| ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `npm run <name>`・`npm test`                                                                                 | 対応する script がない。`npm init` が作る仮の `test` script は、ないものとみなす                                                                                               |
+| `npx <package>`                                                                                              | package が `dependencies` / `devDependencies` にない                                                                                                                           |
+| `npm run validate:schema:file`                                                                               | `*.yaml` / `*.yml` の変更がない。schema 検査を飛ばす印のある YAML は数えない                                                                                                   |
+| Prettier                                                                                                     | `*.md` / `*.ts` / `*.js` / `*.json` / `*.yaml` / `*.yml` の変更がない                                                                                                          |
+| `npm run lint:md`・markdownlint（`markdownlint-cli2` を含む）                                                | `*.md` の変更がない                                                                                                                                                            |
+| `validate:history-links`（`specdojo-docs-lint history-links` を含む）                                        | 履歴蓄積ファイルの変更がない。対象は個票（`pjr-index.md` を除く `pjr-*.md`）と、executor 自身が変更した `plan.md`・`result.md`（旧来の `exec/plans/`・`exec/results/` を含む） |
+| `specdojo catalog validate`（`npm run validate:catalog`、`tools/catalog-validate-if-configured.mjs` を含む） | 対象 project に `catalog_path` がない、または変更が `docs/ja/projects/` 配下に及ばない                                                                                         |
+
+判定に使う範囲は次のとおりに決めます。
+
+- 変更の範囲: runner が生成・更新する `exec/` 配下などの管理記録を除きます。rename は変更前後の両方を見ます。プロダクトリポジトリのコマンドは、そのリポジトリの変更だけで判定します。
+- 対象リポジトリ: `<repo>:<path>` の引数、`--prefix <repo>`（リポジトリ名か設定の `path`）、`$SPECDOJO_REPO_<NAME>` / `${SPECDOJO_REPO_<NAME>}` のどれかを含むコマンドは、対象 project の `repos` で宣言したそのリポジトリの `package.json` で判定します。
+- 対象 project: コマンドの `--project <id>`、run の対象 project、`current_project` の順に決めます。
+- SpecDojo のサブコマンド: `specdojo`、`npx specdojo`、ソースまたは配布済み CLI の直接起動を同じものとして扱います。package の有無では判定しません。
+- 確定できない場合: 設定が読めない、対象 project を特定できない、または適用条件が未定義のサブコマンドは、適用の有無を確定しません。`not_run` は blocked になり、理由付きの `not_applicable` は executor の申告に従います。
+
+合成コマンドは、`npm run check` のように npm script を `&&` でつないだだけの script です。対象リポジトリの `package.json` から展開し、構成する各コマンドが同じリポジトリの親検証か executor 自身の検証で通っていれば満たします。`npm test` は、`npm run test:unit` と `npm run test:integration` の両方で満たします。構成するコマンドの script の中身を executor が直接実行して通した場合も満たします（`tsx` の起動の書き方の違いはそろえて比べます）。任意のシェルを含む script は展開しません。
+
+## 4. 未完了として止める条件
+
+executor は計画の作業を終えられなかった場合、省略可能な欄 `completion_status`（`complete` / `incomplete`）を `incomplete` とし、理由を `final_message`、残作業を `handoff` に書きます。欄のない既存の報告は `complete` として扱い、この 2 値に合わない値は安全側に倒して `incomplete` として保存します。
+
+runner は、終了コード 0 や親検証の成功にかかわらず、次のどれかに当たる run を未完了として止めます。
+
+- 未完了の申告: `completion_status` が `incomplete` である。`block_reason` には、秘匿処理・文字数制限を適用した `final_message` の要旨を記録します。
+- approach が報告に求める項目の不足: `condense` の edit が求める `condense_records` が欠けている、または形式が正しくない。現在の対象はこの項目だけです。`block_reason` と result に、理由と再開の操作を残します。
+- プロダクトの変更がない edit: プロダクトリポジトリを対象にする項目なのに、そのプロダクトの worktree に未 commit の変更も exec branch の commit も無い。対象とみなすのは、plan の `targets`・個票の `target_path` / `targets` に `<repo>:<path>` がある場合と、approach の無い plan の本文が `<repo>:<path>` を参照する場合です。`block_reason` は `no product changes in <repo>` で始まり、runner の要約と `exec status` の末尾の `warnings (no product changes):` にも出ます。
+- ツールの権限による拒否がある edit: executor の出力（報告のタグの中を除く）に、opencode の permission rule の `deny` や Claude Code の `Permission to use ... has been denied` などがある。シェルの `Permission denied` は対象にしません。
+- 何もしなかった edit: この試行で変更したファイルが無く、`final_message` も空である。`block_reason` は `executor produced no changes and no output` で始まり、provider が「出力が無い」ことを示す既知の stderr（agy の `no output produced` など）があればその行を含めます。変える必要が無かったと `final_message` で報告した場合は、reporter へ進みます。
+
+止めた run の状態は次のとおりです。
+
+- evidence は `completion_status: incomplete`、pipeline の executor は `blocked` とします。evidence の `stage.status` と `exit_code` は、実際のプロセス結果のままです。
+- register の項目は `waiting` にします。worktree 実行では変更と evidence を残し、統合しません。
+
+再開は executor の段から始めます。前回の理由と `handoff`、途中の変更を executor に引き継ぎ、完了を申告し直して必要な検証を通過してから review・統合へ進みます。
+
+- schedule: `exec resume --task <id> --resume-from executor`
+- register: `exec run --register <id> --worktree --resume --resume-from executor`
+- agent を替える場合は `--executor-by` を加えます。
+- `condense_records` の検査より前に記録され、reporter の段で止まった run も、再開時に同じ検査で executor の段へ戻します。
+
+## 5. 申し送りと result の作成
+
+- `handoff` は executor が申し送る判断の理由、保護された設定の変更案、次のアクションなどの文字列配列です。先頭 100 件、各 4,000 文字までを秘匿処理して evidence に保存し、空文字列や文字列以外の要素は除外します。省略した既存の報告・evidence も有効です。reporter にはこの欄も渡し、edit result の「申し送り」には runner が reporter の補足と合わせて機械的に転記します。同一の文字列は重複させず、reporter が省略しても executor の記録は残します。register の完了条件が result への記録を求める場合、pipeline の executor は個票の対応結果と報告の `handoff` の両方に書きます。close の前には個票の対応結果と result の両方を確認します。
+- reporter の出力は JSON Schema で厳格に検証します。形式不正のときは同じ plan と evidence のまま reporter だけを最大 3 回再実行し、executor は再実行しません。
+- result の frontmatter は runner が scaffold した内容を保ち、本文は検証済みの reporter 文章と evidence 由来の事実を組み合わせて runner が描画します。reporter はファイルを書きません。
+- result の `changed_files` のパスは、evidence の `changes` から runner 管理記録（execution の evidence、project register とその派生ビュー、当該 result）を除いて runner が機械生成します。
+- edit の変更説明は、除外後の変更一覧のパスと対にして reporter から受け取ります。runner はパスで突き合わせるため、説明の順序は問いません。一覧にないパスの説明は捨てます。説明が不足したパスには Git の変更メタデータ（追加・変更・削除・名前の変更、行数）を記録し、変更ファイルが多い場合（50 件超）はディレクトリごとに集約します。
+- `outcome` と `block_reason` は、stage の状態・終了コード・保護機構が保存した理由・検証結果の判定から機械生成します。reporter の JSON Schema は文章項目と対応づけ用のパスだけを受け付けるため、reporter の文章では判定は変わりません。
+
+## 6. reporter の再開と親検証
+
+- reporter stage の再開では、現在の設定 ID と一致する親検証が保存済み evidence にそろっている場合だけ executor evidence を再利用します。`{ id, repo }` を使う場合は、ID とリポジトリの組が一致することを求めます。再実行時も同じ割り当てで、各リポジトリの worktree を `cwd` にします。保存済みの親検証がすべて成功していれば再実行しません。`failed` / `not_run` があれば、親 runner が現在の worktree で固定許可リストの親検証を再実行し、同じ ID の結果を evidence 上で置換してから reporter へ渡します。過去の親検証ログは置換せず、新しい失敗ログだけを追加します。executor 由来の検証は再実行・置換しません。設定 ID が変わった、または結果が欠けている場合、Schedule 実行は新しい executor run としてやり直し、register 実行は明示的な再実行を促して再開を拒否します。
