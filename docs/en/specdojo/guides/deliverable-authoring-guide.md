@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 967e3a05e24e1ec73b3d4873c97fb8c73670c8bd5b68efd05695aa62f0c644d8
+    source_hash: a12a21add597aaeebfed7e6e4cc25711772c55e372c2c738d4fe69e7f74c51a9
     date: "2026-12-27"
 ---
 
@@ -277,9 +277,18 @@ specdojo exec queue add 20261206-tsd-draft --project prj-0001 \
 specdojo exec queue run 20261206-tsd-draft --project prj-0001
 ```
 
-A `todo` that did not pass the review becomes `waiting`, and the reason is left in `block_reason` of the ticket. Its output is already integrated, and the queue stops there. Check the findings in the review result, and do one of the following before you continue the queue.
+A `todo` that did not pass the review becomes `waiting`, and the reason is left in `block_reason` of the ticket. Its output is already integrated, and the queue stops as a failure of that stage (`stopped`). Check the findings in the review result, and continue in one of the following ways.
 
-- A fix is needed: add what to fix to the ticket, and run the same item again with `exec run --register <PJR-ID> --worktree --post-review`.
-- No fix is needed: make the “Work content” table of the ticket match the actual work, and run `register close`.
+- A fix is needed: add what to fix to the ticket, and run the same `exec queue run`. The queue starts from the stage where it stopped and runs the same item again with `--post-review`. If the item passes the review, the queue proceeds to the subsequent stages.
+- No fix is needed: make the “Work content” table of the ticket match the actual work, and run `register close`. Cancel the stopped queue, then create a queue of only the remaining stages under another ID and run it.
+
+```bash
+specdojo exec queue cancel 20261206-tsd-draft --project prj-0001 --msg "DRAFT is already closed"
+specdojo exec queue add 20261206-tsd-refine --project prj-0001 \
+  --step "exec run --register <REFINE-PJR-ID> --worktree"
+specdojo exec queue run 20261206-tsd-refine --project prj-0001
+```
+
+`exec run --register` for an item that became `done` is an error, so running the same queue after the close stops again at the stage where it stopped. When you ran the item again outside the queue and it became `done`, recreate the queue from the remaining stages in the same way.
 
 See “Review after register integration and automatic close” in the [[specdojo:exec-operation-guide|exec Operation Guide]] for the transition for each verdict. Finalization (finalize) is done by a human, so do not put it in the queue.
