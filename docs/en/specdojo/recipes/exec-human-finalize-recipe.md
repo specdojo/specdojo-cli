@@ -6,8 +6,8 @@ specdojo:
   rulebook: none
   translated_from:
     locale: ja
-    source_hash: e850e5468245beed7eb81a0f53348d8af33142a6481a0c2639bb445db7683555
-    date: "2026-12-23"
+    source_hash: 7fb9f83e2dc6ea5390a840f37cfbb297a7b748203035c085d4702b16e8a85a7f
+    date: "2026-12-26"
 ---
 
 # Human Finalize Execution Recipe
@@ -42,7 +42,7 @@ This recipe shows the procedure for checking, correcting, and finalizing a final
 6. Perform the formatting, static checks, and schema validation that the target documents need, and update `status` of the documents that can be finalized to `ready`.
 7. Fill in the checklists, the finalization decision, and the notes in the result with the actual results.
 8. When you approve, record completion with `specdojo exec complete --project <project-id> --task <task-id> --by <actor> --msg "<message>"`, and update the next Ready tasks with `specdojo exec refresh --project <project-id>`.
-9. When you send back, record the reason and the next action in the result, and stop the task with `specdojo exec block --project <project-id> --task <task-id> --by <actor> --msg "<reason>"`. Because complete satisfies the dependencies of the subsequent tasks, do not use it when you want to stop them. After the corrections, claim the task again, and recheck with the same result.
+9. When you send back, record the reason and the next action in the result, and stop the task with `specdojo exec block --project <project-id> --task <task-id> --by <actor> --msg "<reason>"`. While the finalization decision remains send back, `exec complete` is refused. After the corrections, claim the task again, recheck with the same result, and rewrite the finalization decision to approve before you record completion. When the correction does not fit this task, register it with `specdojo register add`.
 
 ## 4. Performing each check
 

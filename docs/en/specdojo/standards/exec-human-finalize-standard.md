@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 21cef21dc88709dca7c5e1e91f8d3e49f54fcba4693d0d2b68fb58cad2a63999
-    date: "2026-12-23"
+    source_hash: 1b0c2459cbf98d1a43191cf2d379b5cce6560f446e6f2af597580ff579d91062
+    date: "2026-12-26"
 ---
 
 # Human Finalize Execution Standard
@@ -61,7 +61,8 @@ This standard defines the requirements for records, scope, and status updates wh
 
 - When approving, update `status` in the frontmatter of the targets to finalize to `ready`.
 - When sending back, do not promote unfinalized targets to `ready`, and record the reason and the next action in the result.
-- Even when the finalization decision is to send back, recording `exec complete` completes the task and satisfies the dependencies of the subsequent tasks.
+- A task whose result records the finalization decision as send back cannot be completed with `exec complete`, not even with `--force`. The reason for the refusal shows where the items to correct are (the notes of the result) and the next operation. Correct the unmet items and rewrite the finalization decision to approve before you record completion.
+- When the correction does not fit the task, register it in the project register with `specdojo register add`. No register item is created automatically.
 - When you claim again after sending back, the same result is reused. The body and `targets` remain as they were the previous time, and are not expanded again from the catalog.
 - Write references to existing documents that you add to the result as `[[id|title]]`, and as `[[id\|title]]` in table cells. The notation of the paths that claim generates in “Targets to finalize” is out of scope.
 - Do not make a document that does not exist a wikilink; put its ID or file name in backquotes as a placeholder.

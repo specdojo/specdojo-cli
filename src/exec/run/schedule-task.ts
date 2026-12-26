@@ -10,6 +10,7 @@ import {
   writeExecutorEvidence,
 } from "../evidence.js";
 import { runPostIntegration } from "../post-integration.js";
+import { readLaterHumanFinalizeTaskIds } from "../finalize-gate.js";
 import { reviewTaskBlockReason } from "../review-completion.js";
 import {
   changedReviewSubjectReason,
@@ -678,6 +679,7 @@ export async function runPreparedTask(
         resultPath: worktreeResultPath,
         ...(prepared.reviewGradeOutcome ? { gradeOutcome: prepared.reviewGradeOutcome } : {}),
         hold: { taskId: prepared.task.id, owner: prepared.task.owner },
+        laterFinalizeTaskIds: () => readLaterHumanFinalizeTaskIds(schedulePath, prepared.task.id),
       });
       if (reviewBlockReason) {
         result = "failure";

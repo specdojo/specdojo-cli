@@ -422,6 +422,15 @@ specdojo:
 
 `verdict` は `complete` / `complete-with-findings` / `incomplete` / `grade-stale` / `grade-unavailable` / `changed-during-review` のいずれかです。`pm-review-viewpoints.yaml` の `verdict_definitions` も同じ 6 値を定義します。各値を選ぶ条件は、`review plan の構成` に示した共通規約の表に従います。verdict が `complete` 以外でも、review result を記録できた場合は正常終了します。runner は verdict に応じて再評価または再計画へ進みます。schedule のタスクでは、`grade-stale` / `grade-unavailable` / `changed-during-review` の review を done にせず blocked にします。
 
+`incomplete` の review は、同じ成果物の後ろに人の確定のタスクがあるかで扱いが分かれます。人の確定のタスクは、その review に直接または間接に依存し、`execution: human` で `approach` が `finalize` か `bootstrap-finalize` のタスクです。中止または完了済みのものは数えません。
+
+| 後ろの人の確定のタスク | `incomplete` の review の扱い                                                                                                        |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| ある                   | done にします。未充足の扱いは、人が確定のタスクで判断します                                                                          |
+| ない                   | done にせず blocked にします。block の理由に、直す点（review result の未充足事項・改善指示）を `fix=`、次の操作を `need=` で残します |
+
+止まった review は、未充足を直してから claim を解放し、review を実行し直します。直す作業がそのタスクに収まらないときは、`specdojo register add` で起票します。runner は登録簿の項目を自動では作りません。`complete` と `complete-with-findings` の扱いは、後ろの確定のタスクの有無で変わりません。
+
 ### 3.9. grade の結果を review の入力にする規則
 
 判定の語彙は判定対象ごとに分け、同じ対象を判定する語彙だけを一つにします。
