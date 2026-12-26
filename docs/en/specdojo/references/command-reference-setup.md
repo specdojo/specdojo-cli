@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: bbef9580eb067ec0dfe63fd593e541f0843502c9ecdc62c94819dfd9e70ee20e
+    source_hash: 94413a0d6d77a6701a4f94f85d2e4c904e430098c4e56c82f01efc2e3bcc4b5b
     date: "2026-12-26"
 ---
 
@@ -454,11 +454,11 @@ Main options:
 
 The differences between the presets are as follows. Select a preset separately from the providers; you can additionally specify `--ollama`, `--cron`, `--tmux`, and `--editor` individually.
 
-| preset        | Content                                                                                                                                                        |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `minimal`     | The minimal configuration needed for the CLIs of the selected providers and for SpecDojo to work. The same as when the preset is omitted.                      |
-| `recommended` | Adds to `minimal` `gh`, Emacs, Vim, tmux, and VS Code extensions and settings for working on documents.                                                        |
-| `full`        | Adds to `recommended` ripgrep, fd, fzf, yq, shellcheck, shfmt, the Ollama connection, and cron. fd can be used as the `fd` command from the `fd-find` package. |
+| preset        | Content                                                                                                                                                                                                         |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `minimal`     | The minimal configuration needed for the CLIs of the selected providers and for SpecDojo to work. The same as when the preset is omitted.                                                                       |
+| `recommended` | Adds to `minimal` `gh`, Emacs, Vim, tmux, ripgrep, fd, fzf, yq, shellcheck, shfmt, and VS Code extensions and settings for working on documents. fd can be used as the `fd` command from the `fd-find` package. |
+| `full`        | Adds to `recommended` the VS Code extension for Slidev, the Ollama connection, and cron.                                                                                                                        |
 
 ```bash
 # Generate a Dev Container that includes the CLIs for claude and codex

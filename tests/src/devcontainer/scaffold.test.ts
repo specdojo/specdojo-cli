@@ -372,7 +372,18 @@ describe("runDevcontainerScaffold", () => {
     {
       name: "recommended",
       preset: "recommended",
-      aptPackages: ["gh", "tmux", "emacs-nox", "ripgrep", "vim-nox"],
+      aptPackages: [
+        "gh",
+        "ripgrep",
+        "fd-find",
+        "fzf",
+        "yq",
+        "shellcheck",
+        "shfmt",
+        "tmux",
+        "emacs-nox",
+        "vim-nox",
+      ],
       recommended: true,
       ollama: false,
       cron: false,
@@ -436,7 +447,7 @@ describe("runDevcontainerScaffold", () => {
       ).toBe(recommended);
 
       const script = String(findWriteCall("post-create.sh")[1]);
-      expect(script.includes("/usr/local/bin/fd")).toBe(preset === "full");
+      expect(script.includes("/usr/local/bin/fd")).toBe(recommended);
       expect(writeFileMock.mock.calls.some(([file]) => String(file).endsWith("tmux.conf"))).toBe(
         recommended,
       );

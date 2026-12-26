@@ -516,11 +516,11 @@ npx specdojo notice apply --project prj-0001 --commit
 
 preset の違いは次のとおりです。preset は provider とは別に選び、個別の `--ollama`・`--cron`・`--tmux`・`--editor` を追加指定できます。
 
-| preset        | 内容                                                                                                                                                 |
-| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `minimal`     | 選んだ provider の CLI と SpecDojo の動作に必要な最小構成。preset を省略した場合と同じ。                                                             |
-| `recommended` | `minimal` に `gh`、Emacs、Vim、tmux、文書作業向けの VS Code 拡張・設定を追加する。                                                                   |
-| `full`        | `recommended` に ripgrep、fd、fzf、yq、shellcheck、shfmt、Ollama 接続、cron を追加する。fd は `fd-find` package から `fd` コマンドとして利用できる。 |
+| preset        | 内容                                                                                                                                                                                    |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `minimal`     | 選んだ provider の CLI と SpecDojo の動作に必要な最小構成。preset を省略した場合と同じ。                                                                                                |
+| `recommended` | `minimal` に `gh`、Emacs、Vim、tmux、ripgrep、fd、fzf、yq、shellcheck、shfmt、文書作業向けの VS Code 拡張・設定を追加する。fd は `fd-find` package から `fd` コマンドとして利用できる。 |
+| `full`        | `recommended` に Slidev の VS Code 拡張、Ollama 接続、cron を追加する。                                                                                                                 |
 
 ```bash
 # claude と codex 用の CLI を含む Dev Container を生成する

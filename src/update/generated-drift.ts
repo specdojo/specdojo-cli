@@ -138,14 +138,25 @@ async function inferDevcontainerOptions(
   ].filter((name) => name !== "");
   const features = isRecord(parsed.features) ? parsed.features : {};
   const apt = features["ghcr.io/rocker-org/devcontainer-features/apt-packages:1"];
-  const aptPackages = isRecord(apt) && typeof apt.packages === "string" ? apt.packages : "";
+  const aptPackages =
+    isRecord(apt) && typeof apt.packages === "string" ? apt.packages.split(",") : [];
   const containerEnv = isRecord(parsed.containerEnv) ? parsed.containerEnv : {};
   const devcontainerDir = path.join(repoRoot, ".devcontainer");
-  const preset = aptPackages.split(",").includes("shellcheck")
-    ? "full"
-    : hasMount("/home/node/.config/gh")
-      ? "recommended"
-      : undefined;
+  const ollama = typeof containerEnv.OLLAMA_BASE_URL === "string";
+  // 接続時に cron を確かめる処理が無い版の写しもあるため、package の一覧も見る。
+  const cron =
+    aptPackages.includes("cron") ||
+    (typeof parsed.postAttachCommand === "string" && parsed.postAttachCommand.includes("cron"));
+  const customizations = isRecord(parsed.customizations) ? parsed.customizations : {};
+  const vscode = isRecord(customizations.vscode) ? customizations.vscode : {};
+  const slidev = Array.isArray(vscode.extensions) && vscode.extensions.includes("antfu.slidev");
+  // full は recommended に Slidev・Ollama・cron を足した構成。どれかを個別に足しただけの
+  // recommended を full とみなさないよう、3 つがそろうときだけ full とする。
+  const preset = !hasMount("/home/node/.config/gh")
+    ? undefined
+    : slidev && ollama && cron
+      ? "full"
+      : "recommended";
   return {
     repoRoot,
     workspaceName,
@@ -155,8 +166,8 @@ async function inferDevcontainerOptions(
       existsSync(path.join(devcontainerDir, "emacs")) ? "emacs" : "",
       existsSync(path.join(devcontainerDir, "vim")) ? "vim" : "",
     ].filter((name) => name !== ""),
-    ollama: typeof containerEnv.OLLAMA_BASE_URL === "string",
-    cron: typeof parsed.postAttachCommand === "string" && parsed.postAttachCommand.includes("cron"),
+    ollama,
+    cron,
     tmux: existsSync(path.join(devcontainerDir, "tmux.conf")),
   };
 }
