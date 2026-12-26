@@ -94,11 +94,17 @@ executor は計画の作業を終えられなかった場合、省略可能な�
 
 runner は、終了コード 0 や親検証の成功にかかわらず、次のどれかに当たる run を未完了として止めます。
 
+schedule・register・Job のどの実行にも当てはまる条件は次のとおりです。
+
 - 未完了の申告: `completion_status` が `incomplete` である。`block_reason` には、秘匿処理・文字数制限を適用した `final_message` の要旨を記録します。
 - approach が報告に求める項目の不足: `condense` の edit が求める `condense_records` が欠けている、または形式が正しくない。現在の対象はこの項目だけです。`block_reason` と result に、理由と再開の操作を残します。
+- 再開した executor の対象の申告の不足: executor の段から再開した run で、報告の `target_coverage` に対象の欠落、累積の worktree 差分にない変更の申告、理由のない未変更の申告のどれかがある。`block_reason` に足りない対象が残ります。新しい run には `target_coverage` を求めません。検査する対象の決め方は [[specdojo:exec-operation-guide|exec運用ガイド]] の「register実行の再開」を正本とします。
+- 何もしなかった edit: この試行で変更したファイルが無く、`final_message` も空である。`block_reason` は `executor produced no changes and no output` で始まり、provider が「出力が無い」ことを示す既知の stderr（agy の `no output produced` など）があればその行を含めます。変える必要が無かったと `final_message` で報告した場合は、reporter へ進みます。
+
+次の 2 つは register と Job の pipeline だけで検査し、schedule のタスクには適用しません。
+
 - プロダクトの変更がない edit: プロダクトリポジトリを対象にする項目なのに、そのプロダクトの worktree に未 commit の変更も exec branch の commit も無い。対象とみなすのは、plan の `targets`・個票の `target_path` / `targets` に `<repo>:<path>` がある場合と、approach の無い plan の本文が `<repo>:<path>` を参照する場合です。`block_reason` は `no product changes in <repo>` で始まり、runner の要約と `exec status` の末尾の `warnings (no product changes):` にも出ます。
 - ツールの権限による拒否がある edit: executor の出力（報告のタグの中を除く）に、opencode の permission rule の `deny` や Claude Code の `Permission to use ... has been denied` などがある。シェルの `Permission denied` は対象にしません。
-- 何もしなかった edit: この試行で変更したファイルが無く、`final_message` も空である。`block_reason` は `executor produced no changes and no output` で始まり、provider が「出力が無い」ことを示す既知の stderr（agy の `no output produced` など）があればその行を含めます。変える必要が無かったと `final_message` で報告した場合は、reporter へ進みます。
 
 止めた run の状態は次のとおりです。
 

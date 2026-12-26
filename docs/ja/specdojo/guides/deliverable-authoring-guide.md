@@ -98,7 +98,7 @@ specdojo:
 ### 3.1. 成果物を対象にする場合
 
 - **対象（`targets`）**: 成果物カタログ（DCT）に定義されている成果物の文書 ID（doc id）を指定します（例: `prj-0001:cxd-specdojo`、`specdojo:exec-config-guide`）。プロダクト成果物の場合は `local_id` の canonical 形式（`<project-id>:<local_id>`）も受け付けます。まだ文書ファイルが作成されていない成果物であっても、カタログに定義されていればカタログで解決され、起票・実行できます。カタログにない成果物を対象にする条件は「組み合わせの検証とエラー」を参照してください。
-- **進め方（`approach`）**: 成果物を作成・修正する進め方（`draft`（文脈を調べて下書き）、`fully-guided`（既存成果物の磨き込み）、`recipe-guided`、`freeform`、`bootstrap`、`retrofit`、`cross-deliverable-dedup`、`cross-deliverable-check`（採点の前に 2 件以上の文書を通読して突き合わせる）など）から目的に応じて選びます。
+- **進め方（`approach`）**: 成果物を作成・修正する進め方（`draft`（文脈を調べて下書き）、`fully-guided`（既存成果物の磨き込み）、`recipe-guided`、`freeform`、`bootstrap`、`retrofit`、`cross-deliverable-dedup`、`cross-deliverable-check`（採点の前に文書を通読して突き合わせる）など）から目的に応じて選びます。
 
 `draft`・`fully-guided`・`recipe-guided` の edit plan は、カタログの `evidence_refs` を「実装エビデンスと未作成の依存」節へ展開します。列挙された実装は読み取り専用で、変更許可範囲と commit 対象には入りません。`evidence_refs` がない場合やカタログなしの場合も、それだけでは停止しません。未作成の `depends_on` はインラインコードと「未作成」で示し、内容を推測せず `_TODO_` / `_ASSUMPTION_` と次のアクションを残して進めます。資料が食い違うときの根拠の使い分けは [[specdojo:ryu-guide|流（進め方）ガイド]] を参照してください。
 
@@ -141,7 +141,7 @@ specdojo register add \
   - 成果物: カタログを設定した project では、カタログで解決します。カタログにない文書には `--target-path` と `--target-rulebook` の両方が必要です。カタログのない project では、既存文書は文書索引と frontmatter から解決し、新規文書には同じ 2 つの指定が必要です。カタログなしで使える approach などの詳細は [[specdojo:command-reference-register|CLIコマンドリファレンス（register）]] の「register add」を参照してください。
   - 既存の kata（`*-maintenance`）: 文書索引で解決します。
   - 新しい kata（`*-authoring`）: 未作成の ID を受け付けます。既存の ID を指定した場合と、`--source` の手本が見つからない場合はエラーになります。
-- `approach` を指定しながら `--target` が省略されている場合や、複数件指定されている場合もエラーになります。ただし `cross-deliverable-check` は、既存の文書を 2 件以上指定します。
+- `approach` を指定しながら `--target` を省略した場合や、件数が「個票の起票と approach・target の指定」の決まりに合わない場合もエラーになります。
 
 ## 5. plan の生成と owner の扱い
 
@@ -275,4 +275,9 @@ specdojo exec queue add 20261206-tsd-draft --project prj-0001 \
 specdojo exec queue run 20261206-tsd-draft --project prj-0001
 ```
 
-review に通らず `review` に残った場合は、内容を確かめて `register close` してから、列を続けます。自動で close する条件は [[specdojo:exec-operation-guide|exec運用ガイド]] の「register統合後のreviewと自動close」を参照してください。確定（finalize）は人が行うため、列に入れません。
+review に通らなかった `todo` は `waiting` になり、理由が個票の `block_reason` に残ります。成果は統合済みで、列はそこで止まります。review の result の指摘を確かめ、次のどちらかを済ませてから列を続けます。
+
+- 直しが要る: 個票に直す内容を足し、同じ項目を `exec run --register <PJR-ID> --worktree --post-review` で流し直します。
+- 直しが要らない: 個票の「作業内容」の表を実績に合わせ、`register close` します。
+
+verdict ごとの遷移は [[specdojo:exec-operation-guide|exec運用ガイド]] の「register統合後のreviewと自動close」を参照してください。確定（finalize）は人が行うため、列に入れません。

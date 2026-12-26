@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 54bd5b3cd6fd1549be1406520e3fcd0d10a2601f2fb8dcf82a0fee460ec9c071
-    date: "2026-12-26"
+    source_hash: 58d816ba1a6fca09af7aabaef143d0a3b0a6d6e673f222cfaef1fbb2c82f7314
+    date: "2026-12-27"
 ---
 
 # exec Outcome Guide
@@ -96,11 +96,17 @@ When the executor could not finish the work of the plan, it sets the optional fi
 
 Regardless of exit code 0 or the success of parent validation, the runner stops as incomplete a run that falls under any of the following.
 
+The following conditions apply to every execution of schedule, register, and Job.
+
 - Declaration of incompleteness: `completion_status` is `incomplete`. `block_reason` records the gist of `final_message` with masking and the character limit applied.
 - Missing items that the approach requires in the report: `condense_records`, which an edit of `condense` requires, is missing or its format is not correct. At present, this item is the only target. The reason and the operation to resume are left in `block_reason` and the result.
+- Insufficient target declaration of a resumed executor: In a run resumed from the executor stage, `target_coverage` of the report has a missing target, a declared change that is not in the cumulative worktree diff, or a declared unchanged target without a reason. The missing targets are left in `block_reason`. A new run is not required to have `target_coverage`. “Resuming a register execution” in the [[specdojo:exec-operation-guide|exec Operation Guide]] is the source of truth for how the targets to check are decided.
+- An edit that did nothing: No file was changed in this attempt, and `final_message` is also empty. `block_reason` starts with `executor produced no changes and no output`, and includes the line if there is a known stderr with which the provider shows that “there is no output” (such as `no output produced` of agy). When it was reported in `final_message` that no change was needed, it proceeds to the reporter.
+
+The following two are checked only in the pipelines of register and Job, and do not apply to schedule tasks.
+
 - An edit without product changes: Although the item targets a product repository, the worktree of that product has neither uncommitted changes nor commits on the exec branch. A product repository is regarded as a target when `<repo>:<path>` appears in `targets` of the plan or `target_path` / `targets` of the ticket, or when the body of a plan without an approach refers to `<repo>:<path>`. `block_reason` starts with `no product changes in <repo>`, and it also appears in the summary of the runner and in `warnings (no product changes):` at the end of `exec status`.
 - An edit with a refusal by tool permissions: The output of the executor (excluding the inside of the report tag) contains `deny` of a permission rule of opencode, `Permission to use ... has been denied` of Claude Code, or the like. `Permission denied` of the shell is not a target.
-- An edit that did nothing: No file was changed in this attempt, and `final_message` is also empty. `block_reason` starts with `executor produced no changes and no output`, and includes the line if there is a known stderr with which the provider shows that “there is no output” (such as `no output produced` of agy). When it was reported in `final_message` that no change was needed, it proceeds to the reporter.
 
 The state of a stopped run is as follows.
 
