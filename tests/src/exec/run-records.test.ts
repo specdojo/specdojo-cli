@@ -395,6 +395,8 @@ describe("short run directories (PJR-ZXC8)", () => {
     ["PJR-AB12", "pjr-ab12", "fixed"],
     ["JBR-example-0123456789ab", "JBR-example-0123456789ab", "JBR-example-0123456789ab"],
     ["PJR-AB12", "PJR-AB12-post-review", "PJR-AB12-post-review"],
+    // register の統合後の review の run は、項目 ID を含む run ID のままになる（PJR-53BV）。
+    ["PJR-AB12", `${stem}-post-review`, `${stem}-post-review`],
     ["PJR-AB12", "pjr-ab12-20261130T134900Z-6fa94ebb", "20261130T134900Z-6fa94ebb"],
     ["job-x", "job-x-20261205T190000Z-21cc17f82b57", "20261205T190000Z-21cc17f82b57"],
     ["job-x", "job-x-20261205T190000Z-21cc17f82b57-review", "20261205T190000Z-21cc17f82b57-review"],

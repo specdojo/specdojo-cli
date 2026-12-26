@@ -66,7 +66,7 @@ execution/
 
 ### 1.3. 配置の検査
 
-`exec validate` は schedule・event とともに実行記録の配置を検査し、欠けた記録を `WARN:` で知らせます。欠落だけなら終了コードは 0 です。CI などで配置だけを検査し、欠落もエラーにする場合は次を使います。
+`exec validate` は schedule・event とともに実行記録の配置を検査し、欠けた記録を `WARN:` で知らせます。欠落だけなら終了コードは 0 です。CI などで schedule を調べずに記録だけを検査し、欠落もエラーにする場合は次を使います。`--records-only` は実行記録の配置に加えて、exec のイベントの schema・置き場・ファイル名も検査します。
 
 ```bash
 specdojo exec validate --project <project-id> --records-only
@@ -83,7 +83,7 @@ specdojo exec validate --project <project-id> --records-only
 
 このほか `execution: human` を明記した result は単独で正常とします。それ以外で `plan.md`・`result.md`・`evidence.json` が欠けた run は、通常は警告、`--records-only` では `ERROR:` と終了コード 1 で報告します。`exec run` が起動の途中で止まって plan だけを残した run や、中断中の run も含みます。ログと checkpoint は実行段に応じた任意の記録で、退避した試行も同じ run に保持できます。
 
-run の記録の欠けのほかは、両モードで同じに扱います。
+実行記録の配置は、run の記録の欠けのほかは両モードで同じに扱います。exec のイベントの schema・置き場・ファイル名は `--records-only` だけが検査します。
 
 - エラーにするもの: 上の例外を除く、run の外の plan・result・evidence・checkpoint・ログと、不正な出どころや深さ。
 - 独立した形式として検査から除くもの: `exec/events/`・`exec/trials/`、規約の版、`grade/results/`・`grade/generated/`、昔の置き場の job の状態（`jobs/runs/`）、Job の checkpoint の seed（`jobs/seeds/`）、生成物、routine の失敗記録、止めた記録。run のディレクトリの `job-run.json` は除かず、run の中の通常のファイルとして扱います。
@@ -187,7 +187,7 @@ plan と result の文書 ID は `<project-id>:<接頭辞>-<run ID を小文字�
 | `edit`   | `xep` | `xer`  |
 | `review` | `xrp` | `xrr`  |
 
-run のディレクトリ名（配置の `<run ID>` の段）は、run ID から先頭の項目 ID を除いた `<UTC>-<識別子>` です（例: `runs/register/PJR-ZXC8/20261130T134900Z-6fa94ebb/`、`runs/job/job-nightly-integration-tests/20261205T190000Z-21cc17f82b57/`）。項目 ID は親のディレクトリが持つため繰り返しません。項目 ID で始まらない run ID（`<UTC>-<識別子>` の形でないものを含む）は、そのままディレクトリ名にします。state・evidence の `run_id` は項目 ID を含む run ID のままで、ディレクトリから run ID を戻すときは、run の `pipeline-state.json` の `run_id` があればそれを、なければ親のディレクトリの項目 ID を補います。
+run のディレクトリ名（配置の `<run ID>` の段）は、run ID から先頭の項目 ID を除いた `<UTC>-<識別子>` です（例: `runs/register/PJR-ZXC8/20261130T134900Z-6fa94ebb/`、`runs/job/job-nightly-integration-tests/20261205T190000Z-21cc17f82b57/`）。項目 ID は親のディレクトリが持つため繰り返しません。項目 ID で始まらない run ID と、項目 ID を除いた残りが `<UTC>-<識別子>`（連番と Job の `-review` を含む）の形でない run ID は、そのままディレクトリ名にします。register の統合後の review の run はこれに当たり、項目 ID を含む run ID がディレクトリ名になります（例: `runs/register/PJR-ZXC8/PJR-ZXC8-20261130T134900Z-6fa94ebb-post-review/`）。state・evidence の `run_id` は項目 ID を含む run ID のままで、ディレクトリから run ID を戻すときは、run の `pipeline-state.json` の `run_id` があればそれを、なければ親のディレクトリの項目 ID を補います。
 
 run ID が項目 ID と同じ固定の名前の run は、ディレクトリ名を `fixed` にします（例: `runs/schedule/<タスク ID>/fixed/result.md`。PJR-XSZY）。タスク ID を繰り返さないため、長いタスク ID でも置き場の長さの目安に収まります。文書 ID の `<run ID を小文字にしたもの>` の部分は、タスク ID を小文字にしたものです。`fixed` に入る記録は次のとおりです。
 
@@ -285,7 +285,7 @@ skipped: <run のパス> (<理由>)
 
 ### 4.3. 項目 ID をそのまま名前にした run
 
-run ID がタスク ID と同じ（時刻を持たない）昔の schedule の run は、`run-records` 段で `runs/schedule/<タスク ID>/<タスク ID>/` に移り、項目 ID を繰り返します。`item-named-runs` 段は、run ID の規則（`<項目 ID>-<UTC>-<識別子>`）に合わせてこのディレクトリを `<UTC>-<識別子>` へ移す段です（PJR-0E58）。今の入口でこの段に移すものがない理由は、「移行の入口と手順」の段の表を参照してください。この段がすでに移した run は、次の規則の名前のまま読めます。
+`item-named-runs` 段（PJR-0E58）は、run ID がタスク ID と同じ昔の schedule の run（`runs/schedule/<タスク ID>/<タスク ID>/`）を `<UTC>-<識別子>` へ移す段です。今の入口では移すものがありません（「移行の入口と手順」の段の表を参照）。この段がすでに移した run は、次の規則の名前のまま読めます。
 
 - 時刻は `result.md` の `started_at`（無ければ `completed_at`）を秒の UTC にします。識別子は昔の名前の SHA-256 の先頭 8 桁です。乱数も時計も使わないため、`--dry-run` と本番、何度流しても同じ名前になります。
 - 対象は `register` と `schedule` の出どころです。Job の run は `run-dirs` 段が扱います。
@@ -335,7 +335,7 @@ JSON の参照フィールドと `log_refs` 内の `path`、plan/result の Fron
 - そのまま旧配置に残す: 他のそろった組だけを本実行で移します。旧配置に残した記録は通常の一覧に出ない制約が続きます。
 - Git の履歴や元の worktree に欠けた記録が残っている場合: 実物を元の置き場に復元して追跡対象にし、もう一度 `--dry-run` で `moves` に入ったことを確認してから移します。欠落を隠すために plan を作ったり、`execution: human` に変えたりしません。
 
-result だけの `execution: human` 記録は plan を必要としないため `missing` にせずそのまま移し、同じ項目の plan/result が別の run にある過去の evidence とともに配置検査の例外になります（「配置の検査」を参照）。事前確認後にディスク障害などで止まった場合は、表示された一覧と Git の差分を確認してから復旧します。
+result だけの `execution: human` 記録は `missing` にせずそのまま移します。移した先での扱いは「配置の検査」を参照してください。事前確認後にディスク障害などで止まった場合は、表示された一覧と Git の差分を確認してから復旧します。
 
 ### 4.6. npm tarball からの導入確認（オーケストレーター）
 
@@ -530,6 +530,6 @@ worktree を再利用する `exec resume` では、再開直前の worktree resu
 
 ### 6.2. 再実行
 
-完了済み task をやり直すと、`exec run` は新しい run の plan / result を作ります。`exec plan --task` は新しい run を作らず、`fixed` の `plan.md` を上書きします。指示を書き足した plan を残す場合は、流し直す前に commit してください。
+完了済み task をやり直すと、`exec run` は新しい run の plan / result を作ります。`exec plan --task` の plan は流し直すと上書きされるため（「run ID」を参照）、指示を書き足した plan を残す場合は、流し直す前に commit してください。
 
 軽量の再実行と、`reopen` で完了判定を取り消してから `claim`・`run`・`complete` をやり直す手順、`reopen` の条件は [[specdojo:exec-operation-guide|exec運用ガイド]] の「完了済みタスクをtodoに戻す」「完了済みタスクの再実行」を正本とします。

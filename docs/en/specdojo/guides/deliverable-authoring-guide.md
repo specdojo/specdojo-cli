@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: d2ea7b0580d18a4053cea494b9b713a35e128392afc5ef8832ed9fcd412e73b2
-    date: "2026-12-26"
+    source_hash: 967e3a05e24e1ec73b3d4873c97fb8c73670c8bd5b68efd05695aa62f0c644d8
+    date: "2026-12-27"
 ---
 
 # Deliverable and Kata Authoring Guide
@@ -100,7 +100,7 @@ How to write the target document specified in `targets`, and how to choose the a
 ### 3.1. When targeting a deliverable
 
 - **Target (`targets`)**: Specify the document ID (doc id) of a deliverable defined in the deliverable catalog (DCT) (e.g. `prj-0001:cxd-specdojo`, `specdojo:exec-config-guide`). For a product deliverable, the canonical form of `local_id` (`<project-id>:<local_id>`) is also accepted. Even a deliverable whose document file has not been created yet is resolved in the catalog if it is defined there, and can be filed and executed. See “Validation of combinations and errors” for the conditions for targeting a deliverable not in the catalog.
-- **Approach (`approach`)**: Choose according to the purpose from the approaches that create or revise deliverables (such as `draft` (investigate the context and draft), `fully-guided` (polish an existing deliverable), `recipe-guided`, `freeform`, `bootstrap`, `retrofit`, `cross-deliverable-dedup`, and `cross-deliverable-check` (read two or more documents through and cross-check them before the grading)).
+- **Approach (`approach`)**: Choose according to the purpose from the approaches that create or revise deliverables (such as `draft` (investigate the context and draft), `fully-guided` (polish an existing deliverable), `recipe-guided`, `freeform`, `bootstrap`, `retrofit`, `cross-deliverable-dedup`, and `cross-deliverable-check` (read the documents through and cross-check them before the grading)).
 
 The edit plans of `draft`, `fully-guided`, and `recipe-guided` expand `evidence_refs` of the catalog into the “Implementation evidence and dependencies not yet created” section. The listed implementation is read-only, and is not included in the range where changes are permitted or in what is committed. Also when there are no `evidence_refs` or there is no catalog, that alone does not stop it. A `depends_on` document not yet created is shown in inline code with “not created”; proceed without guessing its content, leaving `_TODO_` / `_ASSUMPTION_` and the next action. See the [[specdojo:ryu-guide|Ryu Guide]] for which basis to use when materials disagree.
 
@@ -143,7 +143,7 @@ When the combination of `approach` and target is wrong, it is validated **at the
   - Deliverables: In a project with a catalog configured, they are resolved with the catalog. For a document not in the catalog, both `--target-path` and `--target-rulebook` are needed. In a project without a catalog, an existing document is resolved from the document index and frontmatter, and a new document needs the same two specifications. See “register add” in the [[specdojo:command-reference-register|CLI Command Reference (register)]] for details such as the approaches that can be used without a catalog.
   - Existing kata (`*-maintenance`): Resolved with the document index.
   - New kata (`*-authoring`): An ID not yet created is accepted. It is an error when an existing ID is specified or when the authoring source in `--source` is not found.
-- It is also an error when `--target` is omitted, or more than one is specified, while `approach` is specified. However, `cross-deliverable-check` takes two or more existing documents.
+- It is also an error when `--target` is omitted while `approach` is specified, or when the number of targets does not follow the rule in “Filing a ticket and specifying approach and target”.
 
 ## 5. Generation of the plan and handling of owner
 
@@ -277,4 +277,9 @@ specdojo exec queue add 20261206-tsd-draft --project prj-0001 \
 specdojo exec queue run 20261206-tsd-draft --project prj-0001
 ```
 
-When the item did not pass the review and stays in `review`, check the content, run `register close`, and then continue the queue. See “Review after register integration and automatic close” in the [[specdojo:exec-operation-guide|exec Operation Guide]] for the conditions of automatic close. Finalization (finalize) is done by a human, so do not put it in the queue.
+A `todo` that did not pass the review becomes `waiting`, and the reason is left in `block_reason` of the ticket. Its output is already integrated, and the queue stops there. Check the findings in the review result, and do one of the following before you continue the queue.
+
+- A fix is needed: add what to fix to the ticket, and run the same item again with `exec run --register <PJR-ID> --worktree --post-review`.
+- No fix is needed: make the “Work content” table of the ticket match the actual work, and run `register close`.
+
+See “Review after register integration and automatic close” in the [[specdojo:exec-operation-guide|exec Operation Guide]] for the transition for each verdict. Finalization (finalize) is done by a human, so do not put it in the queue.
