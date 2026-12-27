@@ -832,6 +832,13 @@ export function productRepoPromptSection(
       `${products[0].name}:src/index.ts` +
       "`. Do not commit or change Git configuration in any repository.",
     "",
+    "To read the history or diff of another repository, run a read-only Git command from the " +
+      "working directory with `npx specdojo git -- -C <path> <command>`, e.g. " +
+      `\`npx specdojo git -- -C ${resolve(products[0].path)} log --oneline -5\`. ` +
+      "`<path>` can be any work tree of the project repository or of the declared product " +
+      "repositories, including the main checkouts. Work trees other than the ones listed above " +
+      "belong to other people or tasks: do not rely on their uncommitted changes, only on commits.",
+    "",
   ].join("\n");
 }
 

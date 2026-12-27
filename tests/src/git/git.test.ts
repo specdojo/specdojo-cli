@@ -193,6 +193,13 @@ describe("Git agent role guard (PJR-0ETK)", () => {
     ["log", "--output", "log.txt"],
     ["grep", "-Osh", "pattern"],
     ["grep", "--open-files-in-pager=sh", "pattern"],
+    ["grep", "--open=sh", "pattern"],
+    ["-C", ".", "-C", "src", "status"],
+    ["-C", ".", "commit", "-m", "subject"],
+    ["-C", ".", "-c", "core.pager=sh", "log"],
+    ["-C", ".", "diff", "--output=patch.diff"],
+    ["-C", ".", "diff", "-S", "--", "--output=patch.diff"],
+    ["-C", ".", "grep", "-e", "--", "-Osh"],
   ];
 
   it.each(refusedArguments.map((args) => [args.join(" "), args] as const))(
@@ -228,6 +235,9 @@ describe("Git agent role guard (PJR-0ETK)", () => {
     ["ls-files"],
     ["grep", "-n", "pattern"],
     ["--version"],
+    // `-C` の先を読めるかは、続けて場所の判定が決める。
+    ["-C", "../product", "log", "-1"],
+    ["--no-pager", "-C", "-C", "diff", "HEAD", "--", "--output=name-of-a-file"],
   ])("lets an agent read with %s", (...args) => {
     expect(agentGitRefusal(args)).toBeUndefined();
   });

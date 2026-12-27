@@ -239,6 +239,15 @@ describe("productRepoPromptSection", () => {
     expect(section).toContain("`SPECDOJO_REPO_ADMIN_UI`");
     expect(section).toContain("`app1:src/index.ts`");
   });
+
+  it("tells how to read another repository and not to rely on uncommitted work elsewhere", () => {
+    const section = productRepoPromptSection(products);
+
+    expect(section).toContain(
+      `\`npx specdojo git -- -C ${resolve("/work/task/app1")} log --oneline -5\``,
+    );
+    expect(section).toContain("do not rely on their uncommitted changes");
+  });
 });
 
 // PJR-3KWM・PJR-7VTQ: commit_body を false にしていないリポジトリに、本文の欄と書き方を指示する。

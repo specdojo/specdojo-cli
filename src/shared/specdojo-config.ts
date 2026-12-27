@@ -1161,6 +1161,15 @@ export function readConfigUnvalidated(
   }
 }
 
+/**
+ * The shared config with the local overrides applied, without loading `.env` or warning about
+ * missing repositories. For `specdojo git`, which must not alter the caller's environment.
+ */
+export function readConfigWithLocal(rootDir: string): SpecDojoConfig | null {
+  const shared = readConfigUnvalidated(rootDir);
+  return shared ? applyLocalConfigs(shared, readLocalConfigs(rootDir), REPO_KEYS).config : null;
+}
+
 export function writeConfig(config: SpecDojoConfig): void {
   const configPath = defaultConfigPath();
   mkdirSync(dirname(configPath), { recursive: true });
