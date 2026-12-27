@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 1df58bbaa718b232eb1ff1cdb2f6a90cbe6fb6f18412a931c1a7fe9c0ffef59c
-    date: "2026-12-27"
+    source_hash: b6417a13656b938163bd76d2a6a346909d8d98be08383f0af6a12a37ba0c6223
+    date: "2026-12-28"
 ---
 
 # Human Finalize Execution Standard
@@ -44,7 +44,7 @@ This standard defines the requirements for records, scope, and status updates wh
 - Expand all `done_criteria` of the catalog into the “Confirmation checklist” without duplication.
 - Include a check in the “Confirmation checklist” that no `_CONTEXT_:` instructions remain unincorporated in the body of the targets to finalize. If any remain, follow “Context markers” in the [[specdojo:document-metadata-standard|Document Metadata Standard]].
 - List in “Targets to finalize” the existing documents resolved from `targets`, and check each one off after confirming it and promoting it to `ready`.
-- Record in “Finalization decision” either approval or sending back as an actual value. Write only the word from the template in `judgement`, and put supplements in parentheses after the word or in the notes. A send back is also read when a separator (such as a period, comma, colon, or dash) and the reason follow it, as in “send back: missing evidence”. A send back followed by a negation or an approval, as in “send back is not needed” or “send back: not needed, approve”, and an approval followed by text outside parentheses are not read; `exec complete` then shows a warning and records completion without checking the decision.
+- Record in “Finalization decision” either approval or sending back as an actual value. Write only the word from the template in `judgement`, and put supplements in parentheses after the word or in the notes. A send back is also read when a separator (such as a period, comma, colon, or dash) and the reason follow it, as in “send back: missing evidence”. A send back followed by a negation or an approval, as in “send back is not needed” or “send back: not needed, approve”, and an approval followed by text outside parentheses are not read.
 - For `bootstrap-finalize`, add the checks for each type of kata, and delete the rows of types that do not exist among the targets.
 
 ## 4. Scope and assessment criteria for finalization
@@ -62,6 +62,7 @@ This standard defines the requirements for records, scope, and status updates wh
 - When approving, update `status` in the frontmatter of the targets to finalize to `ready`.
 - When sending back, do not promote unfinalized targets to `ready`, and record the reason and the next action in the result.
 - A task whose result records the finalization decision as send back cannot be completed with `exec complete`, not even with `--force`. The reason for the refusal shows where the items to correct are (the notes of the result) and the next operation. Correct the unmet items and rewrite the finalization decision to approve before you record completion.
+- For a task whose finalization decision is a word that is not read or is not filled in (still the template), or that has no finalize result, `exec complete` by default shows a warning and records completion without checking the decision. When the project setting `finalize.require_approval` is `true`, these cases, in which no approval is read, do not record completion either, as with a send back, and not even with `--force`. See “Keys of `finalize`” in the [[specdojo:specdojo-config-reference|SpecDojo Configuration Reference]] for the setting.
 - When the correction does not fit the task, register it in the project register with `specdojo register add`. No register item is created automatically.
 - When you claim again after sending back, the same result is reused. The body and `targets` remain as they were the previous time, and are not expanded again from the catalog.
 - Write references to existing documents that you add to the result as `[[id|title]]`, and as `[[id\|title]]` in table cells. The notation of the paths that claim generates in “Targets to finalize” is out of scope.

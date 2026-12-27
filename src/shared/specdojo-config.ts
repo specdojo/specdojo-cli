@@ -35,6 +35,7 @@ import {
 } from "./local-config.js";
 import { getProjectMembersPath, getProjectRepos } from "./specdojo-project-paths.js";
 import { validateEvidenceConfig, type SpecDojoEvidenceConfig } from "./evidence-exclude.js";
+import { validateFinalizeConfig, type SpecDojoFinalizeConfig } from "./finalize-config.js";
 import { removedRegisterSyncMessage } from "./register-sync-removal.js";
 import {
   assertProtectedAgentMembersPath,
@@ -173,6 +174,8 @@ export type SpecDojoProjectConfig = {
   repos?: SpecDojoRepoConfig[];
   /** How the evidence of deliverables (`evidence_refs`) is hashed (PJR-10A1). */
   evidence?: SpecDojoEvidenceConfig;
+  /** How strictly the completion of a human finalize task reads the judgement of its result. */
+  finalize?: SpecDojoFinalizeConfig;
   run?: SpecDojoRunConfig;
   /** Projects this coordinator project manages (PJR-QYGZ). Read by `coordinator collect`. */
   coordinator?: SpecDojoCoordinatorConfig;
@@ -1078,6 +1081,9 @@ export function loadConfig(configRootDir: string = specdojoRootDir()): ConfigLoa
     const repoNames = Array.isArray(repos) ? repos.map((repo) => repo?.name) : [];
     return validateEvidenceConfig(projectId, evidence, repoNames);
   });
+  const finalizeErrors = projectIds.flatMap((projectId) =>
+    validateFinalizeConfig(projectId, effective.projects[projectId].finalize),
+  );
   const externalProjectErrors = validateExternalProjects(
     effective.external_projects,
     projectIds,
@@ -1104,6 +1110,7 @@ export function loadConfig(configRootDir: string = specdojoRootDir()): ConfigLoa
   const configErrors = [
     ...repoErrors,
     ...evidenceErrors,
+    ...finalizeErrors,
     ...externalProjectErrors,
     ...coordinatorErrors,
     ...validateReferences(rootDir, effective),
