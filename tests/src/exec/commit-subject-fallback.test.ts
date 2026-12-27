@@ -103,6 +103,19 @@ describe("commit subject fallback (PJR-SQKP)", () => {
     expect(git("diff", "--cached", "--name-only")).toBe("");
   });
 
+  // Windows の既定（core.autocrlf=true）では、git が hook の出力の前に改行の警告を出す（PJR-1H73）。
+  it("reports the hook's reason instead of the line ending warning", () => {
+    git("config", "core.autocrlf", "true");
+    git("config", "core.safecrlf", "warn");
+    installHook("commit-msg", "echo 'always rejected' >&2; exit 1");
+
+    expect(() => commit()).toThrow(/^app: commit failed: always rejected$/);
+
+    expect(readFileSync(join(root, ".git", "integrate.log"), "utf8")).toContain(
+      "LF will be replaced by CRLF",
+    );
+  });
+
   it("does not retry when another hook stopped the commit", () => {
     installHook("commit-msg", "");
     installHook("pre-commit", "echo 'lint failed' >&2; exit 1");
