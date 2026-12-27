@@ -4,6 +4,7 @@ import {
   mergeRegisterTicketResponse,
   readRegisterTicketResponse,
   writeRegisterTicketResponse,
+  type RegisterTicketResponse,
 } from "../../register/ticket-response.js";
 import {
   assertRegisterBranchPaths,
@@ -33,12 +34,38 @@ function pendingResponsePath(sourceRoot: string): string {
   );
 }
 
+/** Both sides of a ticket response conflict are kept; the message names where each one is. */
+export class TicketResponseConflictError extends Error {}
+
+// 退避した対応結果を今の個票へ 3 方向で合わせる。合わせられないときは、どちらも上書きせずに残し、
+// 場所を示して止める。退避は JSON なので、人が読める写しを並べて置く。
+function mergePendingResponse(
+  sourceRoot: string,
+  pending: string,
+  current: string,
+  response: RegisterTicketResponse,
+): string {
+  try {
+    return mergeRegisterTicketResponse(sourceRoot, current, response);
+  } catch (error) {
+    const readable = pending.replace(/\.json$/u, ".md");
+    writeFileSync(readable, response.edited, "utf8");
+    throw new TicketResponseConflictError(
+      `earlier ticket response conflicts with the current ticket; both are kept: ` +
+        `current ${resolve(sourceRoot, response.path)}, earlier ${readable}; ` +
+        `copy what is needed into the current ticket, delete ${pending}, and resume`,
+      { cause: error },
+    );
+  }
+}
+
 /**
  * PJR-797D: set the executor's ticket edit aside before the exec commit, so that it is published
  * in the same register-branch commit as the review transition (`register review
  * --response-file`). The worktree ticket is put back to HEAD, as the exec commit must not carry
  * it. Returns the pending file when a response waits to be published, including one left by an
- * attempt that stopped before the review transition.
+ * attempt that stopped before the review transition. Throws, keeping both, when that earlier
+ * response conflicts with the current edit.
  */
 export function stageRegisterTicketResponse(
   projectId: string,
@@ -55,12 +82,12 @@ export function stageRegisterTicketResponse(
   const edited = readFileSync(source, "utf8");
   const pending = pendingResponsePath(sourceRoot);
   if (edited !== base) {
-    // 前の試行の退避が残っていれば、今回の編集と合わせて失わない。
+    // 前の試行の退避が残っていれば、今回の編集と合わせて失わない。退避の後に HEAD の個票が進んで
+    // いても、退避した時点の版からの差として合わせる（PJR-SQKP）。
     const earlier = readRegisterTicketResponse(pending);
-    const combined =
-      earlier && earlier.path === path && earlier.base === base
-        ? mergeRegisterTicketResponse(sourceRoot, earlier.edited, { path, base, edited })
-        : edited;
+    const combined = earlier
+      ? mergePendingResponse(sourceRoot, pending, edited, { ...earlier, path })
+      : edited;
     writeRegisterTicketResponse(pending, { path, base, edited: combined });
     gitOutput(sourceRoot, ["restore", "--source=HEAD", "--staged", "--worktree", "--", path]);
   }
@@ -69,15 +96,23 @@ export function stageRegisterTicketResponse(
 }
 
 /**
- * Put a response that was set aside back into the worktree ticket (the integration stopped before
- * the review transition published it). The waiting state then keeps it as an uncommitted ticket
- * edit, the same as a run that stopped before the integration stage.
+ * Put a response that was set aside back into the worktree ticket: when the integration stopped
+ * before the review transition published it, and before an executor is resumed in a worktree where
+ * the runner died in between (PJR-SQKP). The ticket then holds it as an uncommitted edit, the same
+ * as a run that stopped before the integration stage. A ticket that was edited meanwhile is merged
+ * with it; on a conflict this throws and leaves both in place.
  */
 export function restoreStagedRegisterTicketResponse(sourceRoot: string): void {
   const pending = pendingResponsePath(sourceRoot);
   const response = readRegisterTicketResponse(pending);
   if (!response) return;
-  writeFileSync(resolve(sourceRoot, response.path), response.edited, "utf8");
+  const ticket = resolve(sourceRoot, response.path);
+  const current = existsSync(ticket) ? readFileSync(ticket, "utf8") : response.base;
+  const restored =
+    current === response.base
+      ? response.edited
+      : mergePendingResponse(sourceRoot, pending, current, response);
+  writeFileSync(ticket, restored, "utf8");
   rmSync(pending, { force: true });
 }
 

@@ -13,6 +13,10 @@ const SUBJECT_RULES: [prompt: string, skill: string][] = [
   ["within 70 characters and do not end it with a period", "70 文字以内を目安"],
   ["do not know this project's task tracking", "題名と本文に、登録簿の ID、個票・plan・result"],
   ["Use the language given for the repository", "直近の commit に"],
+  [
+    "a commit hook may reject another form",
+    "commitlint の設定、`CONTRIBUTING.md`）があれば、この skill より優先する",
+  ],
 ];
 const BODY_RULES: [prompt: string, skill: string][] = [
   ["Explain why the change was needed", "なぜ変えたかを先に書き"],

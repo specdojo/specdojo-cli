@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 7f59d4365d11023843b1acfedc7c952800dafc09e7ad8b17d7352adbfeaf153b
+    source_hash: d68cb1c3fbe291df13dd474029d8e7701a46fec6d91457fe7a2e9f171b83d73b
     date: "2026-12-27"
 ---
 
@@ -305,10 +305,11 @@ The recording commits that `--commit` of a status transition and `exec run --reg
 | Failure of `exec run --register` (`wait`) | `exec(register <ID>): run stopped: <title>`           |
 
 - When the subject exceeds 100 characters, the end of the title is replaced with `…`. What happened is at the start, so it always stays in the subject.
-- The body holds, one per line, the change of status (`Status: <before> → <after>`), the reason (`Reason:`, when specified), the kind of recording (`Register-Event: <event>`), and the trace key (`Refs: <project-id>:<ID>`). The commit for the success of `exec run --register` puts the main points of the execution (the final message of the executor) before them.
+- The body holds, one per line, the change of status (`Status: <before> → <after>`), the reason (`Reason:`, when specified), the kind of recording (`Register-Event: <event>`), and the trace key (`Refs: <project-id>:<ID>`). The commit for the success of `exec run --register` puts the main points of the execution (the final message of the executor) before them. Record lines in the main points, such as `Refs:` and `Register-Event:`, are removed, and lines that start with `Status:`, `Reason:`, and so on become list items, so that they are distinct from the lines the runner writes.
 - When multiple items are moved in one operation, the subject stays `docs(register): <command> <list of IDs>`, and the `Register-Event:` and `Refs:` lines are added at the end of the body.
 - The subject of commands that are not transitions, such as `add` and `update`, stays `docs(register <ID>): <command> <title>`. When you specify `-m` / `--message`, the specified message is used.
 - `exec run --register` in worktree mode in a project where `sync` is enabled combines the transfer of the response and the transition to `review` into one commit on the dedicated branch (“Success of `exec run --register`” in the table above). In-place mode puts the transfer of the response (`exec(register): publish response for <file>`) and `review` in separate commits. `start` is sent to the dedicated branch as a commit of its own before the execution, to prevent other users from starting the same item twice.
+- The runner in worktree mode sets the edits to the ticket aside in the Git administrative area of the worktree until the response is sent. When the runner died after setting them aside, the resumption puts them back into the ticket, or merges them three-way with the new edits. When they cannot be merged, it stops without overwriting the current ticket, keeps both, and shows where each one is and which file to delete. Copy what you need into the current ticket, delete the file shown, and then resume.
 - Commits with the earlier subjects (such as `docs(register <ID>): start <title>`, `exec(register <ID>): wait`, and `exec(register): publish response for <file>`) remain in the history. The processing that excludes recording commits from the history of a document judges a commit as recording from either the earlier subjects or the `Register-Event:` line.
 
 ### 2.2. Creating a ticket

@@ -27,7 +27,12 @@ import {
 const ENV_KEYS = ["SPECDOJO_PROJECT", "SPECDOJO_SCHEDULE_PATH", "SPECDOJO_EXECUTION_PATH"];
 const originalEnv = Object.fromEntries(ENV_KEYS.map((key) => [key, process.env[key]]));
 const TASK_ID = "T-T-doc-010";
-const MESSAGE = "exec(T): task\n\nTransition: start → review\nRefs: test:T";
+
+// `Refs:` は exec branch の項目を指す（PJR-SQKP: 判定が両者の一致を確かめる）。
+function messageFor(worktree: ExecWorktree): string {
+  const project = worktree.branch === `exec/${TASK_ID}` ? "" : "prj-0001:";
+  return `exec(T): task\n\nTransition: start → review\nRefs: ${project}${TASK_ID}`;
+}
 
 type Fixture = {
   repo: string;
@@ -117,7 +122,7 @@ function integrate(fixture: Fixture, worktree: ExecWorktree): Promise<void> {
     context: fixture.context,
     worktree,
     taskId: TASK_ID,
-    message: MESSAGE,
+    message: messageFor(worktree),
     foldMessage: "exec(T): task",
     linear: true,
     releaseRootPaths: recordPaths(fixture),
@@ -181,7 +186,7 @@ describe("linear integration of an exec branch (PJR-797D)", () => {
       `${FOLDED_COMMITS_TRAILER}: exec(${TASK_ID}): prepare execution`,
       `${FOLDED_COMMITS_TRAILER}: exec(T): work`,
       `${INTEGRATED_EXEC_COMMIT_TRAILER}: ${tip}`,
-      "Refs: test:T",
+      `Refs: ${TASK_ID}`,
     ]);
 
     // exec branch と worktree には触れない。祖先ではないが、trailer で統合済みと分かる。
@@ -249,7 +254,7 @@ describe("linear integration of an exec branch (PJR-797D)", () => {
     const targetBefore = git(fixture.repo, "rev-parse", "HEAD");
     const tip = git(fixture.repo, "rev-parse", worktree.branch);
     const hook = join(fixture.repo, ".git", "hooks", "pre-merge-commit");
-    // hook は統合する木を index として見る（統合で入るファイルが staged に見える）。
+    // PJR-SQKP: hook があるときは Git の merge が流し、拒まれたら merge を中止する。
     writeFile(
       hook,
       [
@@ -268,7 +273,7 @@ describe("linear integration of an exec branch (PJR-797D)", () => {
         context: fixture.context,
         worktree,
         taskId: TASK_ID,
-        message: MESSAGE,
+        message: messageFor(worktree),
         foldMessage: "exec(T): task",
         linear: true,
         releaseRootPaths: recordPaths(fixture),
@@ -279,7 +284,10 @@ describe("linear integration of an exec branch (PJR-797D)", () => {
     expect(git(fixture.repo, "rev-parse", "HEAD")).toBe(targetBefore);
     expect(git(fixture.repo, "rev-parse", worktree.branch)).toBe(tip);
     expect(readFileSync(join(fixture.repo, ".git", "seen-by-hook"), "utf8")).toContain("docs/a.md");
-    expect(readFileSync(logPath, "utf8")).toContain("git hook run pre-merge-commit ===");
+    expect(git(fixture.repo, "status", "--porcelain", "--", "docs")).toBe("");
+    const log = readFileSync(logPath, "utf8");
+    expect(log).toContain("git merge --no-ff ");
+    expect(log).toContain("--- merge --abort ---\nexit: 0");
     expect(isExecBranchMergedIntoCurrent({ context: fixture.context, worktree })).toBe(false);
 
     rmSync(hook);

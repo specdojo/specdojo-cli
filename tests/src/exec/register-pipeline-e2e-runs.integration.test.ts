@@ -725,9 +725,9 @@ describe("exec run --register executor/reporter pipeline (E2E)", () => {
         expect(runIds).toHaveLength(1);
         const integrateLog = readFileSync(join(evidenceRoot, runIds[0]!, "integrate.log"), "utf8");
         expect(integrateLog).toContain("\u001b[31m╭── hook output ──╮\u001b[0m");
-        // PJR-797D: 1 件の commit での統合は merge を始める前に hook を流すため、中止は要らない。
-        expect(integrateLog).toContain("git hook run pre-merge-commit ===");
-        expect(integrateLog).toContain("--- merge --abort ---\nnot required");
+        // PJR-SQKP: hook があるときは Git の merge が hook を流し、拒まれたら merge を中止する。
+        expect(integrateLog).toContain("git merge --no-ff ");
+        expect(integrateLog).toContain("--- merge --abort ---\nexit: 0");
 
         rmSync(rejectMarker);
         await runExec([
