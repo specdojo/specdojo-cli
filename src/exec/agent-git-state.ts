@@ -159,9 +159,24 @@ function hookDigests(repoRoot: string): Record<string, string> | null {
   return digests;
 }
 
+// PJR-XAPV: VS Code rewrites the global `credential.helper` each time it reconnects to a Dev
+// Container. Only the commit of the VS Code server and the UUID of the connection differ, so both
+// are masked before the digest is taken. The home directory and the rest of the command stay in
+// the digest: any other shape, any other key, and adding or removing the helper still change it.
+const VSCODE_CREDENTIAL_HELPER =
+  /^(!f\(\) \{ (?:\/[\w.-]+)+\/\.vscode-server\/bin\/)[0-9a-f]{40}(\/node \/tmp\/vscode-remote-containers-)[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}(\.js git-credential-helper \$\*; \}; f)$/u;
+const CREDENTIAL_HELPER_ENTRY = "credential.helper\n";
+
+function maskReconnectValues(entry: string): string {
+  if (!entry.startsWith(CREDENTIAL_HELPER_ENTRY)) return entry;
+  const value = entry.slice(CREDENTIAL_HELPER_ENTRY.length);
+  return CREDENTIAL_HELPER_ENTRY + value.replace(VSCODE_CREDENTIAL_HELPER, "$1<commit>$2<uuid>$3");
+}
+
 function globalConfigDigest(repoRoot: string): string {
   const result = gitResult(repoRoot, ["config", "--global", "--includes", "--null", "--list"]);
-  const stdout = typeof result.stdout === "string" ? result.stdout : "";
+  const output = typeof result.stdout === "string" ? result.stdout : "";
+  const stdout = output.split("\0").map(maskReconnectValues).join("\0");
   return digest(JSON.stringify({ status: result.status, stdout }));
 }
 

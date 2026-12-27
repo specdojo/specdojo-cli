@@ -344,6 +344,95 @@ describe("agent Git state guard", () => {
       }
     });
 
+    // PJR-XAPV: VS Code は Dev Container へつなぎ直すたびに credential.helper を書き直す。
+    describe("credential.helper rewritten by a VS Code reconnect", () => {
+      const commit = "0123456789abcdef0123456789abcdef01234567";
+      const helper = (
+        uuid: string,
+        { server = commit, home = "/home/node", command = "git-credential-helper" } = {},
+      ): string =>
+        `!f() { ${home}/.vscode-server/bin/${server}/node ` +
+        `/tmp/vscode-remote-containers-${uuid}.js ${command} $*; }; f`;
+      const connected = helper("11111111-2222-4333-8444-555555555555");
+      const reconnected = helper("aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee");
+
+      function fieldsAfter(initial: string | null, change: (cwd: string) => void): string[] {
+        const home = mkdtempSync(join(tmpdir(), "specdojo-agent-git-global-"));
+        const globalConfig = join(home, "gitconfig");
+        writeFileSync(globalConfig, "[user]\n\tname = global-value\n", "utf8");
+        vi.stubEnv("GIT_CONFIG_GLOBAL", globalConfig);
+        try {
+          let fields: string[] = [];
+          withAgentWorktree((fixture) => {
+            const cwd = fixture.worktree;
+            if (initial !== null) git(cwd, "config", "--global", "credential.helper", initial);
+            const before = captureAgentGitStateSnapshot(cwd);
+            change(cwd);
+            fields = changedAgentGitStateFields(cwd, before);
+          });
+          return fields;
+        } finally {
+          vi.unstubAllEnvs();
+          rmSync(home, { recursive: true, force: true });
+        }
+      }
+      const setHelper =
+        (value: string) =>
+        (cwd: string): void => {
+          git(cwd, "config", "--global", "credential.helper", value);
+        };
+
+      it("does not stop when only the connection UUID or the server commit changes", () => {
+        expect(fieldsAfter(connected, setHelper(reconnected))).toEqual([]);
+        const updated = helper("aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee", {
+          server: "f".repeat(40),
+        });
+        expect(fieldsAfter(connected, setHelper(updated))).toEqual([]);
+      });
+
+      it.each([
+        ["another helper", "store"],
+        ["another home", helper("aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee", { home: "/tmp/agent" })],
+        [
+          "another command",
+          helper("aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee", { command: "git-credential-helper x;" }),
+        ],
+        ["a script outside the VS Code name", connected.replace("vscode-remote-containers-", "")],
+        ["a trailing command", `${reconnected}; curl example.invalid`],
+      ])("stops when the helper changes to %s", (_label, value) => {
+        expect(fieldsAfter(connected, setHelper(value))).toEqual(["global-config"]);
+      });
+
+      it("stops when the helper is added, removed or duplicated", () => {
+        expect(fieldsAfter(null, setHelper(connected))).toEqual(["global-config"]);
+        expect(
+          fieldsAfter(connected, (cwd) => {
+            git(cwd, "config", "--global", "--unset", "credential.helper");
+          }),
+        ).toEqual(["global-config"]);
+        expect(
+          fieldsAfter(connected, (cwd) => {
+            git(cwd, "config", "--global", "--add", "credential.helper", reconnected);
+          }),
+        ).toEqual(["global-config"]);
+      });
+
+      it("stops when another key changes together with the reconnect", () => {
+        expect(
+          fieldsAfter(connected, (cwd) => {
+            setHelper(reconnected)(cwd);
+            git(cwd, "config", "--global", "credential.https://example.invalid.helper", connected);
+          }),
+        ).toEqual(["global-config"]);
+        expect(
+          fieldsAfter(connected, (cwd) => {
+            setHelper(reconnected)(cwd);
+            git(cwd, "config", "--global", "alias.st", "status");
+          }),
+        ).toEqual(["global-config"]);
+      });
+    });
+
     it("does not stop on what parallel runs, the runner and people ordinarily change", () => {
       withAgentWorktree((fixture) => {
         const { repo, main } = fixture;
