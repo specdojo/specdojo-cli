@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 6bacaaa7c76c06af12f8450face9ab74cbddaf732566137d95292b5d7a53ae36
-    date: "2026-12-26"
+    source_hash: 104a3a3d4decae757f395cdac186728ce91659f9947fd4b3200825b5b71cbdae
+    date: "2026-12-27"
 ---
 
 # Register Operation Guide
