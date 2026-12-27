@@ -22,7 +22,8 @@ import {
 } from "../pipeline-state.js";
 import { buildInPlaceStem } from "../plans.js";
 import { resolveProductBranches } from "../product-branches.js";
-import { productCommitSubjectRequests } from "../product-commit-subject.js";
+import { execOutputLocale } from "../messages/index.js";
+import { productCommitRequests } from "../product-commit-language.js";
 import { findResumableRegisterRun, type RegisterResumeArtifacts } from "../register-resume.js";
 import {
   generateRegisterPlan,
@@ -39,7 +40,6 @@ import { qualifyTaskId } from "../shared.js";
 import {
   configuredProductRepos,
   integrationBranchOverrideRecord,
-  productCommitBodyRequests,
   reserveProductBranches,
   withProductRepoPrompt,
 } from "../task-repos.js";
@@ -532,22 +532,15 @@ export async function runSingleRegisterItemWorktree(
       productTargetHints: registerProductTargetHints(item),
       providerConcurrencyGate: context.providerConcurrencyGate,
       productWorktrees: worktree.repos,
-      productCommitBodies:
-        (worktree.repos?.length ?? 0) > 0
-          ? productCommitBodyRequests(
-              worktree.repos,
-              loadConfig(repoRoot).config?.projects[projectId]?.repos,
-            )
-          : undefined,
-      productCommitSubjects:
-        (worktree.repos?.length ?? 0) > 0
-          ? productCommitSubjectRequests({
-              products: worktree.repos,
-              repos: loadConfig(repoRoot).config?.projects[projectId]?.repos,
-              projectId,
-              itemId: item.id,
-            })
-          : undefined,
+      ...((worktree.repos?.length ?? 0) > 0
+        ? productCommitRequests({
+            products: worktree.repos,
+            repos: loadConfig(repoRoot).config?.projects[projectId]?.repos,
+            projectId,
+            itemId: item.id,
+            outputLocale: execOutputLocale(repoRoot),
+          })
+        : {}),
       ...(integrationBranchOverrides ? { integrationBranchOverrides } : {}),
       runId: pipelineRunId,
       preparationStage: preparationState?.stages.prepare,

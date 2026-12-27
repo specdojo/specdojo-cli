@@ -379,7 +379,8 @@ $defs:
       commit_body_instructions:
         description: >-
           Extra rules for writing the product commit body (language, style), shown to the
-          executor. Cannot be combined with commit_body: false.
+          executor. A language named here also applies to the commit subject. Cannot be combined
+          with commit_body: false.
         type: string
         maxLength: 4000
         allOf:
