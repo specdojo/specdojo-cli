@@ -236,6 +236,101 @@ describe("agent protected configuration paths", () => {
     );
   });
 
+  // PJR-9ZYH: 本体の作業ツリーでは、起動の前から ignore 済みの最上位のディレクトリをたどらない。
+  describe("directories ignored before the agent starts", () => {
+    function fixture(gitignore: string): string {
+      const root = mkdtempSync(join(tmpdir(), "specdojo-protected-config-"));
+      roots.push(root);
+      initRepository(root);
+      write(join(root, ".gitignore"), gitignore);
+      return root;
+    }
+
+    it("does not stop for tool configuration that other work writes there", () => {
+      const root = fixture("/tmp/\n");
+      write(join(root, "tmp", "old", ".prettierrc"), "{}\n");
+
+      const before = captureAgentProtectedConfigSnapshot(root);
+      write(join(root, "tmp", "old", ".prettierrc"), '{"semi":false}\n');
+      write(join(root, "tmp", "clone", ".gitattributes"), "* -diff\n");
+      expect(changedAgentProtectedConfigPaths(root, before)).toEqual([]);
+    });
+
+    it("ignores rules that the agent adds after the start", () => {
+      const root = fixture("/tmp/\n");
+      write(join(root, "tmp", "a.txt"), "a\n");
+      write(join(root, "work", "a.md"), "# a\n");
+
+      const before = captureAgentProtectedConfigSnapshot(root);
+      write(join(root, ".gitignore"), "/tmp/\n/work/\n/fresh/\n");
+      write(join(root, "work", ".remarkrc.mjs"), "export default {};\n");
+      write(join(root, "fresh", ".prettierrc.cjs"), "module.exports = {};\n");
+      expect(changedAgentProtectedConfigPaths(root, before)).toEqual([
+        "fresh/.prettierrc.cjs",
+        "work/.remarkrc.mjs",
+      ]);
+    });
+
+    it("still searches ignored directories that checks or Git can read", () => {
+      const root = fixture("/docs/\n/site/generated/\n/kept/\n");
+      write(join(root, "docs", "a.md"), "# a\n");
+      write(join(root, "site", "generated", "a.md"), "# a\n");
+      write(join(root, "kept", "a.md"), "# a\n");
+      runGit(root, "add", "-f", "kept/a.md");
+
+      const before = captureAgentProtectedConfigSnapshot(root);
+      write(join(root, "docs", ".remarkrc.mjs"), "export default {};\n");
+      write(join(root, "site", "generated", ".prettierrc"), "{}\n");
+      write(join(root, "kept", ".gitattributes"), "* -diff\n");
+      expect(changedAgentProtectedConfigPaths(root, before)).toEqual([
+        "docs/.remarkrc.mjs",
+        "kept/.gitattributes",
+        "site/generated/.prettierrc",
+      ]);
+    });
+
+    it("keeps protecting configuration directories that are ignored", () => {
+      const root = fixture("/.husky/\n/.config/\n/tools/\n");
+      write(join(root, ".husky", "pre-commit"), "true\n");
+      write(join(root, ".config", "lefthook.yml"), "pre-commit: {}\n");
+      write(join(root, "tools", "install-lefthook.mjs"), "// before\n");
+
+      const before = captureAgentProtectedConfigSnapshot(root);
+      write(join(root, ".husky", "pre-commit"), "false\n");
+      write(join(root, ".config", "lefthook.yml"), "pre-push: {}\n");
+      write(join(root, "tools", "install-lefthook.mjs"), "// after\n");
+      expect(changedAgentProtectedConfigPaths(root, before)).toEqual([
+        ".config/lefthook.yml",
+        ".husky/pre-commit",
+        "tools/install-lefthook.mjs",
+      ]);
+    });
+
+    it("searches every directory in a linked worktree", () => {
+      const root = fixture("/tmp/\n");
+      runGit(root, "add", ".gitignore");
+      runGit(root, "commit", "--no-verify", "-m", "init");
+      const worktree = join(root, "tmp", "worktree");
+      runGit(root, "worktree", "add", "--detach", worktree);
+      write(join(worktree, "tmp", "a.txt"), "a\n");
+
+      const before = captureAgentProtectedConfigSnapshot(worktree);
+      write(join(worktree, "tmp", ".markdownlint-cli2.cjs"), "module.exports = {};\n");
+      expect(changedAgentProtectedConfigPaths(worktree, before)).toEqual([
+        "tmp/.markdownlint-cli2.cjs",
+      ]);
+    });
+
+    // 時間は機械の負荷で揺れるため測らず、走査の対象から外れたことを確かめる。
+    it("leaves the ignored directory out of the search", () => {
+      const root = fixture("/tmp/\n");
+      write(join(root, "tmp", "deep", ".prettierrc"), "{}\n");
+      const snapshot = captureAgentProtectedConfigSnapshot(root);
+      expect([...snapshot.unsearchedDirectories]).toEqual(["tmp"]);
+      expect([...snapshot.files.keys()]).toEqual([]);
+    });
+  });
+
   // PJR-CVE5: 主の設定を変えずに hook のコマンドを足せる設定。
   describe("lefthook configuration", () => {
     function fixture(): string {
@@ -371,7 +466,7 @@ describe("agent protected configuration paths", () => {
     write(join(root, membersPath), "members: []\n");
 
     const before = captureAgentProtectedConfigSnapshot(root);
-    expect(before.has(membersPath)).toBe(false);
+    expect(before.files.has(membersPath)).toBe(false);
 
     write(join(root, membersPath), "members:\n  - nickname: rogue\n");
     write(join(root, ".specdojo", "agent-members.yaml"), "version: 1\nmembers: []\n");

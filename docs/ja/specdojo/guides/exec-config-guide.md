@@ -1043,6 +1043,8 @@ runner は agent の各試行前後でファイル内容を比較し、差分が
 
 任意の ignore 対象を除外すると、agent が `.gitignore` と新規設定を同時に作って回避できるため、除外は固定の一覧に限定します。`.specdojo/specdojo.local.config.json` は ignore 済みでも設定なので保護します。判定には `git check-ignore --no-index` を使い、過去に追跡されていた worktree でも生成物として扱います。Git による判定が失敗した場合は、設定として働かない `.specdojo/doc-index.json` だけを除外し、ほかは保護側へ倒します。実際に block する対象は `agentProtectedConfigPaths()` で確定し、agent 前後の snapshot と commit 前の再検査はこの判定を共有します。`pm-members.yaml` は schema により人間だけを受け付ける通常成果物なので、この保護対象には含めません。
 
+どの階層でも守る設定（`.prettierrc*`・`.gitattributes` など）の起動前後の比較では、本体の作業ツリーで動かすときに限り、起動の前から ignore 済みの最上位のディレクトリ（`tmp/` など）の中を探しません。大きいディレクトリで確認が遅くなることと、ほかの作業の書き込みで止まることを防ぐためです。どこを探さないかは agent の起動の前に決めるため、agent が `.gitignore` を変えても増えません。`docs/`、追跡するファイルを含むディレクトリ、`docs/**/generated/` のように下の階層で ignore したもの、起動の後にできたディレクトリは探します。run の作業ツリー（linked worktree）ではすべて探します。本体の作業ツリーで動かすリポジトリでは、検査の対象の指定（`**/*.md` など）に ignore 済みの最上位のディレクトリを含めないでください。含めると、そこに置かれた設定を検査の道具が読み込みます。
+
 agentと親検証の子プロセスを起動する際は、`gitEnvironment()`で`GIT_DIR`、`GIT_WORK_TREE`、`GIT_COMMON_DIR`、index・object・replace関連のrepository固有環境変数を除去します。除去対象は`src/shared/git-environment.ts`の`GIT_LOCAL_ENV_VARS`を正本とします。Vitestの全3設定も共通setupを使ってtest module読込前に同じ変数をworkerから除去するため、Git hook経由で`npm test`が起動されても、テストfixtureはcwdの一時repositoryを参照し、linked worktreeのgitdirや共有configを参照しません。
 
 Vitestの共通setupは、シェルから継承した`SPECDOJO_PROJECT`も除去します。これにより、オーケストレーターの対象projectがテストfixtureの設定に存在しなくても、unit・integrationのworkerとその子プロセスはfixture側の設定からprojectを解決できます。project選択を検証するテスト自身がsetupの後に設定する`SPECDOJO_PROJECT`は有効です。
