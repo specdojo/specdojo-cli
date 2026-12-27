@@ -470,6 +470,18 @@ specdojo git -- status --short
 
 exec と trial の executor・reporter の環境（`SPECDOJO_AGENT_ROLE` がある環境）では、`status`・`log`・`diff`・`show`・`grep`・`blame` などの読み取りだけを通します。commit・add・reset・config・branch などの書き込みができるコマンド、別の設定や Git ディレクトリを指す `-c`・`--config-env`・`--git-dir`・`--work-tree`・`--namespace`・`--bare`、ファイルへ書き出す `--output`、任意のコマンドを起動する `grep -O` は、Git を起動する前に拒否します。`--output` と `grep -O` は、省略形や `-nO` のようにつなげた形も、`--` の後ろに書いた場合も拒否します。`-` で始まるパスは `./` を付けて書いてください。commit は agent の終了後に runner が行います。ほかのコマンドの扱いは「executor・reporter の環境で通すコマンド」を参照してください。
 
+この環境では、作業ツリーの外のファイルを読める次の指定も拒否します。オプションは、作業ツリーの中のファイルを指していても、省略形やつなげた形でも、`--` の後ろに書いた場合も拒否します。中から外を指すシンボリックリンクも読めるためです。
+
+| コマンド                                                     | 拒否する指定                                             | 代わりの読み方                                               |
+| ------------------------------------------------------------ | -------------------------------------------------------- | ------------------------------------------------------------ |
+| `diff`                                                       | `--no-index`、作業ツリーの外を指すパス                   | 作業ツリーの中のパスか、commit を指定する                    |
+| `diff`・`log`・`show`・`range-diff` など、差分を扱うコマンド | `-O<file>`                                               | パスを `--` の後ろに指定して、順に読む                       |
+| `blame`・`annotate`                                          | `--contents`、`--ignore-revs-file`、`-S <file>`          | `--ignore-revs-file` の代わりに `--ignore-rev <rev>` を使う  |
+| `grep`                                                       | `-f <file>`、`--no-index`                                | パターンは `-e`、未追跡のファイルは `--untracked` で指定する |
+| `ls-files`                                                   | `-X <file>`、`--exclude-from`、`--exclude-per-directory` | `-x <pattern>` か `--exclude-standard` を使う                |
+| `rev-parse`                                                  | `--resolve-git-dir`                                      | `--git-dir` を使う                                           |
+| `help`・`--help`                                             | `/` を含む名前                                           | コマンドやガイドの名前を指定する                             |
+
 この環境の `-C <path>` は、次の範囲の作業ツリーを読むときだけ通します。
 
 - 読める場所は、プロジェクトリポジトリと、対象 project の `repos`（`specdojo.local.config.json` で足した、または `path` を差し替えたものを含む）のすべての作業ツリーです。task 用の worktree のほか、本体の checkout とほかの worktree も含みます。

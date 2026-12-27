@@ -222,6 +222,41 @@ describe("output and pager options of a read command", () => {
   });
 });
 
+describe("files outside the work tree", () => {
+  it.each([
+    ["diff --no-index", () => ["diff", "--no-index", at("secret"), "/dev/null"]],
+    ["diff <outside path>", () => ["diff", at("secret"), "/dev/null"]],
+    ["blame --contents", () => ["blame", "--contents", at("secret"), "--", "file.txt"]],
+  ] as const)("refuses %s for an agent and leaves it to a person", (_label, args) => {
+    writeFileSync(at("secret"), "content outside\n");
+    for (const location of [[], ["-C", "../app"]]) {
+      const refused = runGit("task/project", [...location, ...args()]);
+      expect(refused.status, refused.output).toBe(1);
+      expect(refused.output).toContain("outside the work tree");
+      expect(refused.output).not.toContain("content outside");
+    }
+    expect(runGit("task/project", args(), "").stdout).toContain("content outside");
+  });
+
+  it("keeps diff with paths inside the work tree that -C selects", () => {
+    // `-C` の先の作業ツリーで判定する。打った場所から見ると外を指す。
+    const diff = runGit("task/project", [
+      ...["-C", "../../app", "diff", "--stat", "HEAD", "--"],
+      at("app/file.txt"),
+    ]);
+    expect(diff.status, diff.output).toBe(0);
+    const outside = runGit("task/project", [
+      "-C",
+      "../../app",
+      "diff",
+      "HEAD",
+      at("main/file.txt"),
+    ]);
+    expect(outside.status, outside.output).toBe(1);
+    expect(outside.output).toContain("which is outside the work tree it runs in");
+  });
+});
+
 describe("specdojo git -C for an agent", () => {
   it("reads history across repositories, including commands a person runs under the lock", () => {
     const log = runGit("task/project", ["-C", "../../app", "log", "-1", "--format=%s"]);
