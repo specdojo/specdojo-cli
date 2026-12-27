@@ -9,7 +9,7 @@ specdojo:
 
 Environment Setup Guide
 
-SpecDojo を動かす前に要る道具を、環境ごとに上から順に導入します。使う環境の章だけを最後まで進めると、`npx specdojo init` を流せる状態になります。
+SpecDojo を動かす前に要る道具を、環境ごとに上から順に導入します。使う環境の章と「共通の設定と確かめ」を済ませると、`npx specdojo init` を流せる状態になります。
 
 **対象読者**
 
@@ -36,10 +36,10 @@ SpecDojo を動かす前に要る道具を、環境ごとに上から順に導�
 
 Windows で迷ったら WSL を選びます。Git Bash では tmux を使えず、Claude Code の sandbox は WSL 2 だけで使えます（Windows のネイティブと WSL 1 では使えません）。WSL と Git Bash は別の環境なので、片方に入れた Node.js・Git の設定・agent のログインは、もう片方では使えません。
 
-Dev Container は必須ではありません。使う場合も、最初の `init` をホストで流すため、ホストの準備から始めます。
+Dev Container は必須ではありません。使う場合も、最初の `init` をホストで流すため、ホストの準備から始めます。ホストの OS の章、「共通の設定と確かめ」の Git と agent の CLI の節、「Dev Container」の章の順に進めます。
 
 > [!NOTE]
-> 導入のコマンドは、公式の手順を 2026-12-25 に確かめて書きました（Claude Code・WSL・Dev Container CLI。Codex と OpenCode は 2026-12-04）。実機で確かめたのは、Linux（arm64）での Dev Container CLI の npm での導入と、Linux のコンテナの中での `npx specdojo doctor` だけです。macOS・WSL・Windows（Git Bash）の手順と、Linux のほかの手順は、本書の順に実機で通して確かめていません。
+> 導入のコマンドは、公式の手順を 2026-12-25 に確かめて書きました（Claude Code・WSL・Dev Container CLI。Codex と OpenCode は 2026-12-04、Copilot と Antigravity は 2026-12-28）。実機で確かめたのは、Linux（arm64）での Dev Container CLI の npm での導入と、Linux のコンテナの中での `npx specdojo doctor` だけです。macOS・WSL・Windows（Git Bash）の手順と、Linux のほかの手順は、本書の順に実機で通して確かめていません。
 
 ## 2. macOS
 
@@ -275,7 +275,7 @@ Git Bash で打ちます。
 - レジストリ `HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\FileSystem` の `LongPathsEnabled`（DWORD）を `1` にします。
 - グループポリシーの「コンピューターの構成 → 管理用テンプレート → システム → ファイルシステム → Win32 の長いパスを有効にする」を有効にします。
 
-アプリも長いパスに対応している必要があるため、Git で取得できても、エディターなどが開けない場合があります（[Microsoft のパス長の説明](https://learn.microsoft.com/en-us/windows/win32/fileio/maximum-file-path-limitation)）。管理者の権限がない場合は、浅い配置と ID の短縮で避けます。
+アプリも長いパスに対応している必要があるため、Git で取得できても、エディターなどが開けない場合があります（[Microsoft のパス長の説明](https://learn.microsoft.com/en-us/windows/win32/fileio/maximum-file-path-limitation)）。管理者の権限がない場合は、浅い配置と短い track 名で避けます。track 名は schedule のタスク ID に入り、実行記録のパスに含まれます。28 文字を超える新しいタスク ID は自動で短縮されます（[[specdojo:schedule-design-guide|Schedule設計ガイド]] の「タスクID」）。
 
 ## 6. Dev Container
 
@@ -283,8 +283,8 @@ Git Bash で打ちます。
 
 ### 6.1. 前提
 
-- ホストの OS の章（macOS・Linux・WSL・Windows）と「共通の設定と確かめ」を済ませていること。`doctor` は、ホストの Node.js・Git・agent の CLI も確かめます。
-- Windows では、ホストに WSL を選びます。端末からコンテナの tmux に入るスクリプトは、macOS・Linux・WSL 2 だけに対応します。
+- ホストの OS の章（macOS・Linux・WSL・Windows）と、「共通の設定と確かめ」の Git と agent の CLI の節を済ませていること。`doctor` は、ホストの Node.js・Git・agent の CLI も確かめます。
+- Windows のホストには WSL を勧めますが、必須ではありません。端末からコンテナの tmux に入るスクリプトを使う場合だけ、WSL 2 が要ります（対応は macOS・Linux・WSL 2）。VS Code で開くだけなら、Git Bash のホストも選べます。
 
 ### 6.2. ホストに道具を入れる
 
@@ -311,14 +311,14 @@ Git Bash で打ちます。
 
 SpecDojo を入れた後は、`npx specdojo doctor --devcontainer` でまとめて確かめます。Dev Container CLI が無いと警告（`[!!]`）になりますが、VS Code だけで開くならそのまま進めます。
 
-これでホストから `npx specdojo init` を流せます。`.devcontainer/` を作るオプションとコンテナの開き方は、[[specdojo:quick-start-guide|Quick Start ガイド]] の「使う環境のパターン」を参照してください。
+「doctor で確かめる」をホストで済ませると、ホストから `npx specdojo init` を流せます。`.devcontainer/` を作るオプションとコンテナの開き方は、[[specdojo:quick-start-guide|Quick Start ガイド]] の「使う環境のパターン」を参照してください。
 
 ### 6.4. コンテナの中で確かめる
 
-`init` が作るコンテナには、Node.js・Git と、選んだ provider の CLI が入ります。agent のログインはホストと別なので、コンテナを開いたら、**コンテナの中の端末**で次を行います。
+`init` が作るコンテナには、Node.js・Git と、選んだ provider の CLI（Claude Code・Codex・OpenCode・Antigravity）が入ります。Copilot の CLI は自動では入らないため、コンテナの中で `sudo npm install -g @github/copilot` を打って入れます。agent のログインはホストと別なので、コンテナを開いたら、**コンテナの中の端末**で次を行います。
 
 1. 「共通の設定と確かめ」の Git の名前とメールを確かめ、無ければ設定します。
-2. agent の CLI を起動してログインします。ログインは名前付き volume に残り、コンテナを作り直しても使えます。
+2. agent の CLI を起動してログインします。ログインは名前付き volume に残り、コンテナを作り直しても使えます。Copilot には volume が無いため、作り直した後は CLI の導入とログインをやり直します。
 3. `npx specdojo doctor` を流します。
 
 ### 6.5. コンテナを作った後の扱い
@@ -381,9 +381,13 @@ git config --global user.email "you@example.com"
 | Claude Code | `npm install -g @anthropic-ai/claude-code@latest` | `claude` を起動し、案内に従ってブラウザーでログインする。再ログインはセッション内の `/login`     | <https://code.claude.com/docs/en/setup>、<https://code.claude.com/docs/en/quickstart>                          |
 | Codex       | `npm install -g @openai/codex`                    | `codex` を起動して「Sign in with ChatGPT」を選び、案内に従ってログインする                       | <https://github.com/openai/codex#installing-and-running-codex-cli>、<https://developers.openai.com/codex/cli/> |
 | OpenCode    | `npm install -g opencode-ai`                      | `opencode` を起動し、`/connect` で provider を選んで、その認証の手順（API キーの入力など）に従う | <https://opencode.ai/docs/>                                                                                    |
+| Copilot     | `npm install -g @github/copilot`                  | `copilot` を起動し、`/login` の案内に従う                                                        | <https://docs.github.com/en/copilot/how-tos/set-up/install-copilot-cli>                                        |
+| Antigravity | なし（公式の手順の導入スクリプトを使う）          | `agy` を起動し、案内に従ってブラウザーでログインする                                             | <https://antigravity.google/docs/getting-started>、<https://antigravity.google/docs/cli/install>               |
 
-- npm の導入に `sudo` は使いません。
+- npm の導入に `sudo` は使いません（Dev Container のコンテナの中を除く）。
 - npm 12 で Claude Code を入れて `claude` が動かない場合は、各章の導入スクリプトに切り替えるか、[公式の直し方](https://code.claude.com/docs/en/troubleshoot-install#fix-an-npm-12-install) に従います。
+
+Dev Container のホストを準備している場合は、ここで「Dev Container」の章へ進み、「ホストで確かめる」まで済ませてから、次の `doctor` へ戻ります。
 
 ### 7.3. doctor で確かめる
 
