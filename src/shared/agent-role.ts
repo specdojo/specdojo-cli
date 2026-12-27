@@ -27,7 +27,9 @@ export type AgentCommandRule = { forbid?: readonly string[] };
  * 既定で拒む形にしたのは、新しいコマンドを足した人がこの表を忘れても、agent が commit・
  * 状態遷移・push をできる穴にはならないため（PJR-0ETK）。通すのは、読み取り・検査と、plan の
  * 共通規約が executor に流させる生成物の作り直し（`catalog build`・`register build`・
- * `exec refresh`・`index build`）、runner が agent を起動する経路（`agent launch`）だけにする。
+ * `exec refresh`・`index build`）、計画の todo（`catalog-planning`・`strategy-planning`）の plan が
+ * 流させる 5 つのコマンド（PJR-CR0D）、runner が agent を起動する経路（`agent launch`）だけにする。
+ * 5 つのコマンドに `--commit` は今は無いが、後から足されても agent には通さない。
  * `git` は入口では通し、引数の検査を `src/git/git.ts` が行う。
  */
 export const agentAllowedCommands: Readonly<Record<string, AgentCommandRule>> = {
@@ -43,6 +45,11 @@ export const agentAllowedCommands: Readonly<Record<string, AgentCommandRule>> = 
   "catalog validate": {},
   "catalog build": {},
   "catalog plan validate": {},
+  "catalog plan prompt": { forbid: ["commit"] },
+  "catalog plan scaffold": { forbid: ["commit"] },
+  "catalog scaffold": { forbid: ["commit"] },
+  "schedule strategy generate": { forbid: ["commit"] },
+  "schedule build": { forbid: ["commit"] },
   "index build": {},
   "index kata-column": {},
   "index lookup": {},

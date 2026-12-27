@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { Command } from "commander";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createProgram } from "../../../src/commands/cli-program.js";
@@ -8,6 +10,9 @@ import {
   installAgentRoleGuard,
 } from "../../../src/shared/agent-role.js";
 import { commandPath } from "../../../src/shared/command-stability.js";
+import { gradeRecheckCommand } from "../../../src/shared/grade-result.js";
+import { en } from "../../../src/shared/messages/en.js";
+import { ja } from "../../../src/shared/messages/ja.js";
 
 const agent = { [AGENT_ROLE_ENV]: "executor" };
 
@@ -22,6 +27,52 @@ function actionCommandPaths(program: Command): string[] {
   };
   visit(program);
   return paths;
+}
+
+/** 計画の todo（catalog-planning・strategy-planning）の plan が executor に流させるコマンド。 */
+const planningCommands = [
+  "catalog plan prompt",
+  "catalog plan scaffold",
+  "catalog scaffold",
+  "schedule strategy generate",
+  "schedule build",
+];
+
+/**
+ * plan の文に出るが、agent ではなく人かオーケストレーターが流すコマンド。流す人は文の側に書く。
+ * ここに無いコマンドは、すべて agent の環境で通らなければならない。
+ */
+const commandsForPeople: Readonly<Record<string, readonly string[]>> = {
+  "plan.strategy.contextOwner": ["deliverable scaffold", "exec claim", "exec complete"],
+  "plan.grade.recheckCommand": ["grade run"],
+};
+
+/** agent に渡る plan の文（plan の雛形と、差し込む文）。キーはファイル名か文の ID。 */
+function planTexts(locale: "ja" | "en"): [string, string][] {
+  const dir = join(process.cwd(), "docs", locale, "specdojo/exec-templates");
+  const templates = readdirSync(dir)
+    .filter((name) => /^(xp|xep|xrp)-.*\.md$/.test(name))
+    .map((name): [string, string] => [name, readFileSync(join(dir, name), "utf8")]);
+  const recheck = gradeRecheckCommand({ target: "deliverable", path: "docs/a.md" });
+  const messages = Object.entries({ ja, en }[locale])
+    .filter(([key]) => key.startsWith("plan."))
+    .map(([key, message]): [string, string] => [
+      key,
+      (typeof message === "string" ? message : Object.values(message).join("\n")).replaceAll(
+        "{command}",
+        recheck,
+      ),
+    ]);
+  return [...templates, ...messages];
+}
+
+/** インラインコードの `specdojo <command>` から経路を取り出す。CLI に無いものはそのまま返す。 */
+function commandsInText(text: string, paths: readonly string[]): string[] {
+  const found = [...text.matchAll(/`(?:npx )?specdojo ([^`<]+)[^`]*`/g)].map(([, words]) => {
+    const matched = paths.filter((path) => `${words} `.startsWith(`${path} `));
+    return matched.sort((a, b) => b.length - a.length)[0] ?? words!;
+  });
+  return [...new Set(found)].sort();
 }
 
 afterEach(() => {
@@ -86,6 +137,7 @@ describe("agent role guard (PJR-0ETK)", () => {
     "git",
     // runner が agent の環境を付けて provider を起動する経路（command_template）。
     "agent launch",
+    ...planningCommands,
   ])("lets an agent run %s", (path) => {
     expect(agentRoleRefusal(path, {}, agent)).toBeUndefined();
   });
@@ -98,6 +150,50 @@ describe("agent role guard (PJR-0ETK)", () => {
       undefined,
     );
     expect(agentRoleRefusal("test-docs generate", { commit: true }, agent)).toBeDefined();
+  });
+
+  it.each(planningCommands)("refuses %s --commit (PJR-CR0D)", (path) => {
+    expect(agentRoleRefusal(path, { commit: true }, agent)).toContain(
+      `specdojo ${path} --commit is refused`,
+    );
+    expect(agentRoleRefusal(path, { force: true }, agent)).toBeUndefined();
+  });
+
+  it.each(["ja", "en"] as const)(
+    "lets an agent run every command that a plan in %s tells it to run (PJR-CR0D)",
+    (locale) => {
+      const paths = actionCommandPaths(createProgram());
+      const mentioned = new Set<string>();
+      const refused: Record<string, string[]> = {};
+      for (const [source, text] of planTexts(locale)) {
+        const commands = commandsInText(text, paths);
+        for (const command of commands) mentioned.add(command);
+        const stopped = commands.filter((path) => agentRoleRefusal(path, {}, agent) !== undefined);
+        if (stopped.length > 0) refused[source] = stopped;
+      }
+
+      expect(refused).toEqual(commandsForPeople);
+      // 抽出が空振りしていないことを確かめる。
+      expect([...mentioned]).toEqual(expect.arrayContaining(planningCommands));
+    },
+  );
+
+  it.each([
+    ["ja", "・"],
+    ["en", ", "],
+  ])("lists the same commands in the %s reference (PJR-CR0D)", (locale, separator) => {
+    const reference = `docs/${locale}/specdojo/references/command-reference-orchestrator.md`;
+    const text = readFileSync(join(process.cwd(), reference), "utf8");
+    const section = text.split(/^### 3\.3\. .*$/m)[1]!.split(/^## /m)[0]!;
+    const listed = [...section.matchAll(/^- (?:`([^`]+)`|[^`:]+): (.+)$/gm)].flatMap(
+      ([, group, items]) =>
+        items!
+          .replace(/（[^）]*）|\([^)]*\)/g, "")
+          .split(separator)
+          .map((item) => [group, item.trim().replaceAll("`", "")].filter(Boolean).join(" ")),
+    );
+
+    expect(listed.sort()).toEqual(Object.keys(agentAllowedCommands).sort());
   });
 
   it("refuses a command that the table does not list", () => {
