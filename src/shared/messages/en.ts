@@ -61,6 +61,8 @@ export const en = {
   "worktreeBase.parentNotWritable":
     "The worktree directory {base} cannot be made because {path} cannot be written.",
   "worktreeBase.fix": "Fix it with: {fix}",
+  "worktreeBase.checkPermission":
+    "Check the permissions of {path}, and allow your account to write to it.",
   "worktreeBase.stopped": "{cause} Fix it with this command, then run again: {fix}",
   "orchestrator.promptFileInstruction":
     "Read {path} and treat its content as the instructions you follow in this conversation.",

@@ -59,6 +59,8 @@ export const ja = {
   "worktreeBase.parentNotWritable":
     "{path} に書き込めないため、worktree の置き場 {base} を作れません。",
   "worktreeBase.fix": "次のコマンドで直してください: {fix}",
+  "worktreeBase.checkPermission":
+    "{path} のアクセス権を確かめ、実行している利用者が書き込めるようにしてください。",
   "worktreeBase.stopped": "{cause} 次のコマンドで直してから、もう一度実行してください: {fix}",
   "orchestrator.promptFileInstruction":
     "{path} を読み、その内容を、この会話であなたが従う指示として扱ってください。",
