@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: e0a56f8fb9f964801545f6fcfbbd3925d33b01fcf496b5b226fcab0665ed2196
+    source_hash: f89de1e0a27b3525ac0e58d96c446a8800a1d1e3d55dd30e9703341971f2d2ca
     date: "2026-12-28"
 ---
 
@@ -337,7 +337,7 @@ Configuration diff in `.specdojo/specdojo.config.json`:
 Matching commands for manual checks and workspace generation:
 
 ```bash
-# Check project settings and repos
+# Check the project ID and the schedule and execution paths (check repos in the settings file)
 npx specdojo project list
 
 # Generate the VS Code multi-root workspace
@@ -631,7 +631,7 @@ To protect your local working tree, SpecDojo runs tasks **in isolation** using G
 
 ### Prerequisites
 
-- The FAQ todo filed in 3.1 (`PJR-FA01`) has done criteria in its item.
+- The FAQ todo filed in 3.1 (`PJR-FA01`) has done criteria in its item, and they are committed.
 - The agent member list (`.specdojo/agent-members.yaml`) and the agent routing (`.specdojo/exec-defaults.yaml`) exist, and the required agent CLIs and providers are available. The interactive `init` does not create these two files. If they are missing, create them with `npx specdojo init --exec --provider claude --project prj-0001` (replace the provider with the one you use), check their contents, and commit the files it created. An isolated run creates its working tree from committed content, so provider settings that are not committed do not reach the agent.
 - The `develop` branch of the product repository `../landing-page` is ready for work.
 
@@ -674,6 +674,7 @@ Orchestrator: Closed PJR-FA01 as done. Nice work!
 ### Results and where to check them
 
 - On success, the changes are integrated into the configured integration branch. The commit subject's scope is empty unless specified; to get `feat(add-faq-section): ...`, pass `--commit-scope add-faq-section` when filing.
+- If the run stops with a failure or in `waiting`, see "Interruption, correction, and re-execution" in the [[specdojo:exec-operation-guide|exec Operation Guide]] for how to find the cause and resume. For a register item, the steps in "Resuming a register execution" continue from the stage where it stopped.
 - `result.md` is written to `docs/ja/projects/prj-0001/execution/runs/register/PJR-FA01/<run ID>/`, with the list of changed files and the check records.
 - Item `PJR-FA01` moves from `review` to `done`. `register close` stops when the item's work items table has a row where `_TODO_` remains, or a row that is not `done` and has no reason in the notes column, and shows those rows. Fill them in, commit, and run the command again. A `_TODO_` left in any other section only gives a warning, and the close goes ahead; in that case `status` in the item's frontmatter stays `draft`.
 
@@ -685,6 +686,10 @@ Orchestrator: Closed PJR-FA01 as done. Nice work!
 Commands to run it by hand:
 
 ```bash
+# Commit the done criteria you wrote in the item (an isolated run uses committed content)
+git add docs/ja/projects/prj-0001/controls/project-register/pjr-fa01-add-faq-section.md
+git commit -m "docs: define done criteria for the FAQ section"
+
 # Run one task in isolation in a worktree
 npx specdojo exec run \
   --project prj-0001 \
@@ -713,7 +718,7 @@ The flow is:
 1. In 5.1, file an epic with a track and a scope.
 2. In 5.2, the child todo `catalog-planning` creates the deliverables catalog.
 3. In 5.3, the child todo `strategy-planning` creates the strategy (including `approach_rules`).
-4. In 5.4, generate the track with `schedule build` and check the Ready tasks.
+4. In 5.4, generate the track with `build --only schedule` and check the Ready tasks.
 5. In 5.5, run the Ready tasks with `exec run --auto --track`.
 
 ### 5.1. Filing an epic
@@ -770,7 +775,7 @@ npx specdojo kata show specdojo:dct-glossary-template | grep '^domain:'
 
 # File an epic with a track and a scope (domain)
 npx specdojo register add --type epic --title "Prepare the glossary" --topic launch-glossary \
-  --track launch --domain glossary --due 2026-12-31
+  --track launch --domain glossary --due 2026-12-31 --commit
 
 # Update and check the overall plan
 npx specdojo build --only register
@@ -814,13 +819,13 @@ Orchestrator: Ran child todo PJR-AB13. Please review dct-glossary.yaml and the d
 # File the catalog planning as a child todo of the epic
 npx specdojo register add --type todo --title "Create the glossary catalog" \
   --topic glossary-catalog --from PJR-AB12 \
-  --approach catalog-planning --target domain:glossary
+  --approach catalog-planning --target domain:glossary --commit
 
-# Run it with an agent (the item's done criteria are the baseline)
+# Run it with an agent (the item's done criteria are the baseline; if you add to the item, commit it first)
 npx specdojo exec run --register PJR-AB13
 
 # Close it after checking
-npx specdojo register close --id PJR-AB13 --conclusion "Created and validated the catalog"
+npx specdojo register close --id PJR-AB13 --conclusion "Created and validated the catalog" --commit
 ```
 
 </details>
@@ -863,20 +868,24 @@ Orchestrator: I'll file it with "pass --default-owner BA" written in the item's 
 npx specdojo register add --type todo --title "Create the launch strategy" \
   --topic launch-strategy --from PJR-AB12 --depends-on PJR-AB13 \
   --approach strategy-planning --target track:launch \
-  --input "The main owner is the ROLE code BA. Pass --default-owner BA --gate-owner BA --milestone-owner BA to schedule strategy generate"
+  --input "The main owner is the ROLE code BA. Pass --default-owner BA --gate-owner BA --milestone-owner BA to schedule strategy generate" \
+  --commit
 
-# Run it with an agent
+# Run it with an agent (if you add to the item, commit it first)
 npx specdojo exec run --register PJR-AB14
 
-# Strategy generation run inside the child todo
-# The strategy already has scope and approach_rules, so check the diff with --dry-run, then write with --force
+# Close it after checking
+npx specdojo register close --id PJR-AB14 --conclusion "Created and validated the strategy" --commit
+```
+
+The agent runs the following generation inside the child todo. If you run it again after the agent, `--force` may overwrite the strategy the agent created. Run it yourself only if you wrote `scope` and `approach_rules` without delegating to an agent.
+
+```bash
+# Check the diff with --dry-run, then write with --force
 npx specdojo schedule strategy generate --project prj-0001 --track launch \
   --default-owner BA --gate-owner BA --milestone-owner BA --dry-run
 npx specdojo schedule strategy generate --project prj-0001 --track launch \
   --default-owner BA --gate-owner BA --milestone-owner BA --force
-
-# Close it after checking
-npx specdojo register close --id PJR-AB14 --conclusion "Created and validated the strategy"
 ```
 
 </details>
@@ -892,7 +901,7 @@ npx specdojo register close --id PJR-AB14 --conclusion "Created and validated th
 ```chat
 You: I want to generate the schedule and see which tasks I can start now.
 
-Orchestrator: I've checked the strategy for track launch. May I run `schedule build` and `exec refresh`?
+Orchestrator: I've checked the strategy for track launch. May I run `build --only schedule` and `exec refresh`?
 
 You: Yes, please run them.
 
@@ -912,7 +921,7 @@ Orchestrator: Generated the schedule (sch-track-launch.yaml) and ran exec refres
 
 ```bash
 # Generate the track
-npx specdojo schedule build --project prj-0001 --track launch --force
+npx specdojo build --only schedule --project prj-0001 --track launch --force
 
 # Update Ready tasks and the critical path
 npx specdojo exec refresh --project prj-0001
@@ -1005,8 +1014,8 @@ Orchestrator: routine validate passed, and I checked the command it will run wit
 
 You: Please show me a cron example.
 
-Orchestrator: Here is a cron example that runs due routines at 9 a.m. on weekdays:
-  0 9 * * 1-5 cd /path/to/landing-page-specdojo && npx specdojo routine run --project prj-0001 --due
+Orchestrator: Here is a cron example that runs due routines at 9 a.m. every day:
+  0 9 * * * cd /path/to/landing-page-specdojo && npx specdojo routine run --project prj-0001 --due
 ```
 
 ### Results and where to check them
