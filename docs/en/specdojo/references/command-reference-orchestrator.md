@@ -7,17 +7,17 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: db9b0a6297f8ef9b558bf61e57d259c54071915f644c77ba13e1d41b446f87d6
+    source_hash: 6e6d3c9450fefe166a332ad702b5a50211758ab465b0b2288c348e7f21f61938
     date: "2026-12-27"
 ---
 
 # CLI Command Reference (Orchestrator)
 
-This document describes the uses, typical examples, and main options of `orchestrator`, `coordinator`, `git`, and `guarded-push`.
+This document describes the uses, typical examples, and main options of `orchestrator`, `coordinator`, `git`, `guarded-push`, and `push-range`.
 
 **Scope**
 
-- The commands `orchestrator`, `coordinator`, `git`, and `guarded-push`
+- The commands `orchestrator`, `coordinator`, `git`, `guarded-push`, and `push-range`
 
 **What you can look up here**
 
@@ -479,13 +479,13 @@ In the environment of the executor and reporter of exec and trial (an environmen
 ### 3.2. guarded-push (push within a guarded range)
 
 ```bash
-specdojo guarded-push --project prj-0001 --dry-run
+specdojo push-range --project prj-0001
 # Note the SHA of Tip: in approved_tip, and run this after the displayed range is approved
 specdojo guarded-push --project prj-0001 --expect "$approved_tip"
-# Send develop of the declared product repository core
-specdojo guarded-push --project prj-0001 --repo core --branch develop --dry-run
+# Send develop of the declared product repository core (first show the range with push-range and the same arguments)
+specdojo guarded-push --project prj-0001 --repo core --branch develop --expect "$approved_tip"
 # Send the tip of develop, the integration branch of core, to the declared branch for publication, site/next
-specdojo guarded-push --project prj-0001 --repo core --branch site/next --dry-run
+specdojo guarded-push --project prj-0001 --repo core --branch site/next --expect "$approved_tip"
 ```
 
 `--project <id>` is required. The default of `--branch` is the current branch, and the default of `--remote` is `origin`. The local branch and the destination branch have the same name, and only the integration branch of the project (`projects.<id>.integration_branch`, or `project/<id>/develop` when omitted) or `feature/<id>/*` passes. The name of the integration branch is limited to `develop` or `project/<id>/develop`; if the settings have another name, nothing is sent. main, `release/*`, `exec/*`, other projects, branches dedicated to synchronization, tags, and arbitrary refspecs are refused.
@@ -496,17 +496,30 @@ When you specify `repos[].preview_branch` of that repository (e.g. `site/next`) 
 
 Before sending, the branch, the remote name, the range of commits, and their number are displayed (with `--repo`, the repository name is also displayed). The destination is the push URL of the specified remote, and multiple push URLs are refused. The actual tip of the destination is obtained to check that it is a fast-forward, without depending on the tracking branch or the upstream setting. When the destination is new, all the commits reachable from the branch are displayed as the number. For an existing branch, it is the difference from the tip. The display is not the number of objects transferred in the actual pack.
 
-`--dry-run` performs only the same checks and display, and does not start the push. The checks involve reading from the remote and fetching the objects of the tip, but the local branches, the tracking refs, and `FETCH_HEAD` are not updated. In a normal execution, the checked commit ID is sent to the single ref with the same name (for a send to the branch for publication, to that single ref). It does not depend on the mirror and push refspec settings of the remote, and disables sending tags along and pushing submodules. When the remote receives a conflicting update after the checks, the normal fast-forward check of Git also stops the push.
+`--dry-run` performs only the same checks and display, and does not start the push (the result is the same as that of `push-range`). The checks involve reading from the remote and fetching the objects of the tip, but the local branches, the tracking refs, and `FETCH_HEAD` are not updated. In a normal execution, the checked commit ID is sent to the single ref with the same name (for a send to the branch for publication, to that single ref). It does not depend on the mirror and push refspec settings of the remote, and disables sending tags along and pushing submodules. When the remote receives a conflicting update after the checks, the normal fast-forward check of Git also stops the push.
 
-`--expect <sha>` is optional; it fixes the local tip that may be sent. Pass the complete lowercase SHA shown in `Tip: <sha>` of `--dry-run` (40 digits; 64 digits in a SHA-256 repository) as it is. A shortened SHA, a branch name, and `HEAD` are not accepted. After the lock is acquired, it is compared with the tip of the branch to be sent. If they do not match, the command stops with exit code 1 without starting the push, and displays the specified value, the current tip, and the number of commits in the symmetric difference of the two (the commits reachable from only one of them). If the specified commit does not exist locally, or it is an object other than a commit, the number is displayed as impossible to calculate. The comparison is also performed when it is used together with `--dry-run`. When omitted, the tip at execution is sent as before.
+`--expect <sha>` is optional; it fixes the local tip that may be sent. Pass the complete lowercase SHA shown in `Tip: <sha>` of `push-range` or `--dry-run` (40 digits; 64 digits in a SHA-256 repository) as it is. A shortened SHA, a branch name, and `HEAD` are not accepted. After the lock is acquired, it is compared with the tip of the branch to be sent. If they do not match, the command stops with exit code 1 without starting the push, and displays the specified value, the current tip, and the number of commits in the symmetric difference of the two (the commits reachable from only one of them). If the specified commit does not exist locally, or it is an object other than a commit, the number is displayed as impossible to calculate. The comparison is also performed when it is used together with `--dry-run`. When omitted, the tip at execution is sent as before.
 
-In the execution after approval, add `--expect` to the same project, branch, and remote as in the dry-run. If it stops because of a mismatch, display the range again with a dry-run and obtain approval again. The compared SHA is passed to the push, so even if the local branch moves after the comparison, subsequent commits are not sent.
+In the execution after approval, add `--expect` to the same project, repo, branch, and remote as when you displayed the range. If it stops because of a mismatch, display the range again and obtain approval again. The compared SHA is passed to the push, so even if the local branch moves after the comparison, subsequent commits are not sent.
 
 From the checks until Git and the hooks end, the `exec-lifecycle` lock of the project, the same lock as `specdojo git` and the runner use, is held. `SPECDOJO_AGENT_ROLE` is passed at startup to the executor and reporter of exec and trial, and a call in which this variable exists is refused before Git is started. This is not a mechanism that isolates operations that remove the environment variable or a modified CLI, so this entry point must also be refused in the permission settings of the executor. Configured programs such as hooks and communication helpers are inside the trust boundary.
 
 The CLI does not give approval on behalf of a person. For an orchestrator, as described in the [[specdojo:orchestrator-operation-guide|Orchestrator Operation Guide]], make only the entry point subject to approval every time, and keep the deny of `git push`. Until the updates to the existing settings and instructions are approved and applied, keep the previous prohibition of push.
 
-### 3.3. Commands that pass in the environment of the executor and reporter
+### 3.3. push-range (display of the range to send)
+
+```bash
+specdojo push-range --project prj-0001
+specdojo push-range --project prj-0001 --repo core --branch site/next
+```
+
+This command only displays the range that `guarded-push` would send. It uses the same processing as `guarded-push --dry-run`, so the display, the errors when the range cannot be sent, the exit codes, and how it waits for the lock are the same. It accepts `--project`, `--repo`, `--branch`, `--from`, `--remote`, and `--expect` with the same meanings. It has no option that proceeds to a push, and refuses other arguments such as `--force`.
+
+Its name is separate from `guarded-push` so that permission settings that always ask for `guarded-push` can stay as they are while only the display of the range is allowed. Claude Code matches rules in the order of deny, ask, and allow, and an ask rule for `guarded-push` also matches `--dry-run`. To allow the display, add only `push-range` to allow, and change neither the ask for `guarded-push` nor the deny of `git push`.
+
+It reads from the remote and fetches objects, using the Git authentication of the user. It is refused in the environment of the executor and reporter, as `guarded-push` is.
+
+### 3.4. Commands that pass in the environment of the executor and reporter
 
 The runner passes `SPECDOJO_AGENT_ROLE` when it starts the executor and reporter of exec and trial. In an environment that has this variable, the CLI lets only the commands in the following list pass, and refuses the other commands with exit code 1 before starting any processing. The refusal message states that the call comes from the environment of an agent, and that the runner performs commits, state transitions, and pushes after the agent exits. The operations of a person and an orchestrator, which do not have the variable, do not change.
 

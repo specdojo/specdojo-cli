@@ -1,17 +1,18 @@
 import type { Command } from "commander";
-import { runGuardedPush, type GuardedPushOptions } from "../git/guarded-push.js";
+import {
+  runGuardedPush,
+  runPushRange,
+  type GuardedPushOptions,
+  type PushRangeOptions,
+} from "../git/guarded-push.js";
 
-export function registerGuardedPushCommand(program: Command): void {
-  program
-    .command("guarded-push")
-    .allowExcessArguments(false)
-    .description(
-      "Push one develop/feature/hotfix branch, or a product integration branch to its declared preview branch, without rewriting remote history",
-    )
+/** The options that select what is pushed; both commands take the same ones. */
+function addPushTargetOptions(command: Command): Command {
+  return command
     .requiredOption("--project <id>", "Project whose branch scope and lifecycle lock are used")
     .option(
       "--repo <name>",
-      "Push a product repository declared in the project's repos (also allows feature/<topic> and hotfix/<topic>)",
+      "Product repository declared in the project's repos (also allows feature/<topic> and hotfix/<topic>)",
     )
     .option(
       "--branch <branch>",
@@ -21,15 +22,45 @@ export function registerGuardedPushCommand(program: Command): void {
       "--from <branch>",
       "Source of a preview push; must be the repository's integration branch (default)",
     )
-    .option("--remote <name>", "Configured remote with exactly one push URL", "origin")
+    .option("--remote <name>", "Configured remote with exactly one push URL", "origin");
+}
+
+async function reportExitCode(run: () => Promise<number>): Promise<void> {
+  try {
+    process.exitCode = await run();
+  } catch (error) {
+    process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+    process.exitCode = 1;
+  }
+}
+
+export function registerGuardedPushCommand(program: Command): void {
+  addPushTargetOptions(
+    program
+      .command("guarded-push")
+      .allowExcessArguments(false)
+      .description(
+        "Push one develop/feature/hotfix branch, or a product integration branch to its declared preview branch, without rewriting remote history",
+      ),
+  )
     .option("--expect <sha>", "Refuse to push unless the local tip equals this full commit SHA")
-    .option("--dry-run", "Check and display the range without pushing")
-    .action(async (options: GuardedPushOptions) => {
-      try {
-        process.exitCode = await runGuardedPush(options);
-      } catch (error) {
-        process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
-        process.exitCode = 1;
-      }
-    });
+    .option("--dry-run", "Check and display the range without pushing (same as push-range)")
+    .action((options: GuardedPushOptions) => reportExitCode(() => runGuardedPush(options)));
+}
+
+/**
+ * Read-only counterpart of `guarded-push --dry-run` (PJR-VDET). It has its own top-level name so
+ * that a permission rule asking for every `guarded-push` does not match it.
+ */
+export function registerPushRangeCommand(program: Command): void {
+  addPushTargetOptions(
+    program
+      .command("push-range")
+      .allowExcessArguments(false)
+      .description(
+        "Show the branch, remote, range and tip that guarded-push would send; never pushes",
+      ),
+  )
+    .option("--expect <sha>", "Fail unless the local tip equals this full commit SHA")
+    .action((options: PushRangeOptions) => reportExitCode(() => runPushRange(options)));
 }

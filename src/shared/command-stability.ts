@@ -45,6 +45,7 @@ export const commandStability: Readonly<Record<string, CommandStability>> = {
   agent: "experimental",
   git: "experimental",
   "guarded-push": "experimental",
+  "push-range": "experimental",
   notice: "experimental",
   "yaml-pages": "experimental",
   dashboard: "experimental",

@@ -15,7 +15,7 @@ CLI Command Reference
 
 **対象範囲**
 
-- `specdojo` CLI の主要コマンド（init / config / project / doctor / kata / playbook / catalog / deliverable / schedule / register / exec / job / agent / orchestrator / coordinator / grade / index / watch / build / where / routine / devcontainer / git / guarded-push / update / notice / test-docs / trace）
+- `specdojo` CLI の主要コマンド（init / config / project / doctor / kata / playbook / catalog / deliverable / schedule / register / exec / job / agent / orchestrator / coordinator / grade / index / watch / build / where / routine / devcontainer / git / guarded-push / push-range / update / notice / test-docs / trace）
 
 **ここで引けるもの**
 
@@ -133,6 +133,7 @@ stable のコマンドが互換を約束する範囲は、コマンドの経路�
 | `orchestrator attach` | experimental |
 | `playbook`            | experimental |
 | `project`             | experimental |
+| `push-range`          | experimental |
 | `register changes`    | experimental |
 | `routine`             | experimental |
 | `schedule`            | experimental |
@@ -157,7 +158,7 @@ stable のコマンドが互換を約束する範囲は、コマンドの経路�
 | 記録と作業場所の保守     | `exec worktree`・`exec archive`・`exec shorten-run-dirs`・`exec move-events`                                                 | [[specdojo:command-reference-exec#_4-記録と作業場所の保守\|CLIコマンドリファレンス（exec）: 記録と作業場所の保守]]         |
 | 非推奨・内部             | `exec scaffold`・`agent`                                                                                                     | [[specdojo:command-reference-exec#_5-非推奨・内部\|CLIコマンドリファレンス（exec）: 非推奨・内部]]                         |
 | grade                    | `grade`                                                                                                                      | [[specdojo:command-reference-grade\|CLIコマンドリファレンス（grade）]]                                                     |
-| オーケストレーター       | `orchestrator`・`coordinator`・`git`・`guarded-push`                                                                         | [[specdojo:command-reference-orchestrator\|CLIコマンドリファレンス（オーケストレーター）]]                                 |
+| オーケストレーター       | `orchestrator`・`coordinator`・`git`・`guarded-push`・`push-range`                                                           | [[specdojo:command-reference-orchestrator\|CLIコマンドリファレンス（オーケストレーター）]]                                 |
 
 ## 3. 関連ガイド
 
