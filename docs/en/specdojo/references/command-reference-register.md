@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: adcf844fc0e4b340330f21d6d2b14a4425152a0b1cfa0bbd3b4ccaa80c957819
+    source_hash: f4eb6f740cd3e289ac1f0f4ead3d7e2c85ad3a90d8d7fe623339e75b2ec138ff
     date: "2026-12-27"
 ---
 
@@ -241,6 +241,8 @@ How a problem with the referenced item is handled differs by command.
 When an alias declared in `external_projects` is passed as in `register add --project <alias> --commit`, `node_modules/.bin/specdojo` of the other repository is started, and the item is filed under the declared real project ID. The format of the other register, its rosters, `integration_branch`, and the commit are left to the CLI of the other side, and the caller does not directly change files of the other side. `--from <alias>:PJR-XXXX` is passed to the other side as `<real project ID>:PJR-XXXX`, so the CLI of the other side validates its existence, and the real project ID also remains in `derived_from`. When `--source` is used in filing to another project, SpecDojo of the other side must be 0.4.5 or later.
 
 When `--section` and `--section-file` are used in `register add` to an external project, SpecDojo of the other side must be 0.10.0 or later. A relative path in `--section-file` is resolved from the cwd of the caller. The caller checks the pairing, the files, and the version of the other side, and the CLI of the other side checks the section names against its template. If any of them has a problem, it stops with an error and nothing is written to the other register.
+
+In `register add` to an external project, SpecDojo of the other side must be 0.4.7 or later to use `--target-path` and `--target-rulebook`, and 0.6.0 or later to use `--commit-type` and `--commit-scope`. For an older one, it stops before filing and shows the required version. The CLI of the other side checks the values, and `--target-path` is treated as a path relative to the other repository.
 
 `register add --batch` to an external project needs `--commit` and SpecDojo 0.12.0 or later on the other side. The caller validates the YAML, replaces the aliases in the targets of `from` and `depends_on` of each item with the real project IDs, and delegates them all at once. The other side combines them into one commit, and replaces `{id}` in `-m` with the IDs of all items.
 
