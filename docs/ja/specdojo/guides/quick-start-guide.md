@@ -161,6 +161,12 @@ SpecDojo の版を上げるときは、まず `npx @specdojo/update --dry-run` �
 
 版を上げずに配ったファイルだけを確かめるときは `npx specdojo update --files-only` を使います。`--apply-unmodified` を付けると、配ったまま手を加えていない写しを聞かずに更新し、新しい版で新しく配るファイルを聞かずに足します。更新後は案内に従って動いているオーケストレーターなどを再起動し、`npx specdojo doctor` で残る移行を確かめてください。お知らせは `npx specdojo notice apply --project <project-id> --dry-run` で起票内容を確認してから、`--dry-run` を外して todo にできます。詳細は [[specdojo:command-reference-setup|CLIコマンドリファレンス（導入と設定）]] の `update` を参照してください。
 
+同じリポジトリを複数の環境（別の端末、コンテナ、CI など）で使う場合は、SpecDojo の版をそろえてください。新しい版が作った記録や commit の形を、古い版が読めないことがあります。版ごとの影響は [CHANGELOG](https://github.com/specdojo/specdojo-cli/blob/main/CHANGELOG.md) の「移行の注意」で確かめます。そろえる手順は次のとおりです。
+
+1. 走行中の run を終えます。
+2. 1 つの環境で上の手順により版を上げ、`package.json`・lockfile・配ったファイルの変更を commit して共有します。
+3. ほかの環境は変更を取り込んで `npm ci` を実行し、`npx specdojo --version` で版が同じことを確かめます。
+
 #### 折りたたんだコマンドと設定差分
 
 <details>

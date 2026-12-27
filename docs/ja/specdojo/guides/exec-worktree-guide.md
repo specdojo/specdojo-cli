@@ -305,6 +305,17 @@ register 項目（`exec run --register`）は、プロジェクトリポジト�
   - exec branch が、統合先にまだ無い commit を merge で取り込んでいる場合（祖先関係を残すため）。
   - Git が `git merge-tree --write-tree`（Git 2.38 以降）を使えない場合。
 
+1 件の commit で統合した後は、途中の commit の実体が消えうることに注意してください。exec branch を消すと、途中の commit はほかのブランチや tag から辿れなければ、後の `git gc` で削除されます。統合先には、取り込んだ内容、途中の commit の subject（`Folded-Exec-Commits:`）、先端の ID（`Integrated-Exec-Commit:`）が残りますが、途中の commit ごとの差分は残りません。
+
+途中の commit を残す場合は、削除される前に、統合の commit の `Integrated-Exec-Commit:` の ID へ tag かブランチを付けます。
+
+```bash
+git log -1 --format=%B <統合の commit>
+git tag exec-keep/<ID> <Integrated-Exec-Commit の ID>
+```
+
+tag は手元にだけ作られます。ほかの clone でも残すには、tag を push してください。
+
 プロダクトリポジトリの commit と merge の形は変わりません（`repos[].integration_strategy` に従います）。
 
 `sync.enabled: true` の場合、個票・イベントと exec のイベントは専用ブランチへ書き、exec の commit から除きます。統合先には、exec の統合の commit のほかに専用ブランチの取り込みの merge commit が増えます（commit の内訳は [[specdojo:command-reference-exec|CLIコマンドリファレンス（exec）]] の `exec run` を参照）。転送と復旧は [[specdojo:register-operation-guide|登録簿運用ガイド]] に従います。以下の個票・イベントの競合解決は専用ブランチを使わない場合の処理です。
