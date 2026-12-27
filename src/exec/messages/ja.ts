@@ -97,9 +97,11 @@ export const ja = {
   "result.approachCheck": DOCUMENT_HEADINGS.approachCheck.ja,
 
   // 雛形の `_TODO_: ` に続く記入の案内。`result.todo.*` は雛形の文の先頭と同じ語にし、未記入の
-  // 検査と runner の書き換えが目印に使う（results.ts・review-result-decision.ts）。
+  // 検査と runner の書き換えが目印に使う（results.ts・review-result-decision.ts・protection-handoff.ts）。
   "result.todo.work": "実施した内容",
   "result.todo.changedFiles": "変更したファイル",
+  "result.todo.handoff": "後続タスクへの申し送り事項を記入する",
+  "result.todo.handoffCondense": "後続への申し送りを書く",
   "result.todo.gradeCheck": "評価結果サイドカー",
   "result.todo.rationale": "変更内容",
   "result.todo.improvements": "未充足事項",
@@ -208,6 +210,8 @@ export const ja = {
   "protection.diff.diffFailed": "差分を取得できませんでした（git diff: {detail}）",
   "protection.diff.untracked": "新規ファイル（未追跡）の内容",
   "protection.diff.untrackedUnreadable": "未追跡ファイルの内容を読み取れませんでした",
+  "protection.diff.redacted":
+    "認証情報を含みうる値を [REDACTED] に置き換えました。この差分はそのまま適用できません。値は作業ツリーのファイルで確かめてください",
   "protection.diff.empty":
     "git diff の出力が空でした（HEAD に反映済み、削除、またはバイナリの可能性があります）",
   "protection.localConfig": "local-config（値は資格情報を含みうるため出力しない。キー名のみ）:",

@@ -54,6 +54,10 @@ const TRUNCATED_EVIDENCE_RE = new RegExp(
   `^\\.\\.\\. (?:${execMessagePattern("protection.omittedLines")}|${execMessagePattern("protection.truncated")})$`,
   "m",
 );
+const REDACTED_EVIDENCE_RE = new RegExp(
+  `^# .+: ${execMessagePattern("protection.diff.redacted")}$`,
+  "m",
+);
 const TARGET_PATHS_RE = new RegExp(
   `^- ${execMessagePattern("protection.targetPaths")}:\\s*(.+)$`,
   "m",
@@ -94,6 +98,11 @@ export function extractProtectedConfigHandoff(content: string): ProtectedConfigH
   if (!patch) throw new Error("The protection handoff has an empty proposed patch.");
   if (TRUNCATED_EVIDENCE_RE.test(patch)) {
     throw new Error("The proposed patch was truncated and cannot be applied safely.");
+  }
+  if (REDACTED_EVIDENCE_RE.test(patch)) {
+    throw new Error(
+      "The proposed patch has redacted values and cannot be applied automatically. Check the file in the blocked worktree and apply the change by hand.",
+    );
   }
   return { subjects, patch: `${patch}\n` };
 }

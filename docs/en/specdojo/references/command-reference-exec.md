@@ -7,8 +7,8 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 344743c8a43099b43441e07181ac067a4d546d3756ad64f7bc51a01bfefb34d2
-    date: "2026-12-27"
+    source_hash: 62461825f7f3f91b6556adfc2de0a1645c487f3197e8a9b6a0290d4f7d0c1066
+    date: "2026-12-28"
 ---
 
 # CLI Command Reference (exec)
@@ -630,7 +630,7 @@ Checks the proposed diff of a worktree execution that stopped because of protect
 
 #### 2.5.3. Detailed behavior
 
-`exec handoff apply --register <PJR-ID>` reads the proposed diff from the latest result of an item whose worktree execution became waiting because of `agent-config-write`, applies it to the integration destination, and commits it. The command always shows the diff, and changes nothing without explicit confirmation: `y` / `yes` in interactive use, or `--yes` in non-interactive execution. It stops before the commit when there is no proposed diff, when the diff is truncated, when it does not match the target paths in the handoff, when it contains a path that is not protected, when it cannot be applied to the integration destination, or when a target path already has changes. With multiple repositories, it commits the diffs separated by `# repo: <name>` to each declared integration destination, limited to those changes. When `package.json` was applied, check whether the dependency definitions were changed, regenerate and commit the corresponding lock file, and then run the `exec run --register ... --worktree --resume` that is shown.
+`exec handoff apply --register <PJR-ID>` reads the proposed diff from the latest result of an item whose worktree execution became waiting because of `agent-config-write`, applies it to the integration destination, and commits it. The command always shows the diff, and changes nothing without explicit confirmation: `y` / `yes` in interactive use, or `--yes` in non-interactive execution. It stops before the commit when there is no proposed diff, when the diff is truncated, when its values are redacted with `[REDACTED]`, when it does not match the target paths in the handoff, when it contains a path that is not protected, when it cannot be applied to the integration destination, or when a target path already has changes. With multiple repositories, it commits the diffs separated by `# repo: <name>` to each declared integration destination, limited to those changes. When `package.json` was applied, check whether the dependency definitions were changed, regenerate and commit the corresponding lock file, and then run the `exec run --register ... --worktree --resume` that is shown.
 
 ### 2.6. exec unblock
 
