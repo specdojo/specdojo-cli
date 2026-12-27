@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 2330102f95aea72e8e33874b773606e9da9edbc3ba31a4facff8765f0dc4a7f2
-    date: "2026-12-27"
+    source_hash: 8f09626a7ef717793df8f6005c671871644432b97af30aea5497acb65613444a
+    date: "2026-12-28"
 ---
 
 # SpecDojo Configuration Reference
@@ -229,6 +229,7 @@ The epics in `project_register_path` are the authoritative source for the overal
 | `run`                | `{}`                           | The settings per project for agent execution, worktrees, and the display of the registration date.                                                                                                     |
 | `repos`              | None                           | The declaration of the product repositories that the tasks of the project change. See “Keys of `repos`” for details.                                                                                   |
 | `evidence`           | None                           | The locations left out of the hash of the basis of deliverables (`evidence_refs`). See “Keys of `evidence`” for details.                                                                               |
+| `finalize`           | None                           | Chooses whether the completion of a human finalize task stops unless an approval is read. See “Keys of `finalize`” for details.                                                                        |
 | `coordinator`        | None                           | Makes this project a coordinator project, and declares the projects it manages. See “Keys of `coordinator` and `coordinated_by`” for details.                                                          |
 | `coordinated_by`     | None                           | Declares the coordinator project that manages this project. See “Keys of `coordinator` and `coordinated_by`” for details.                                                                              |
 
@@ -325,6 +326,30 @@ Loading the settings raises an error, with the reason, for the following: in eit
 - When the basis points directly to an excluded location itself, or to a file or directory in it, it is not excluded.
 - When you add or change this setting, the hash changes for each directory basis whose excluded range changed, and its document appears in the list of `trace stale` even if the implementation is the same. See “trace stale / trace confirm” in the [[specdojo:command-reference-deliverables|CLI Command Reference (Deliverables and Planning)]] for how to record the baseline again.
 - Loading the settings raises an error for an unknown key, a value that is not an array, a path that is empty, absolute, or goes outside the repository, the root of a repository, the name of an undeclared repository, a glob (`*` or `?`), and a duplicate of the same path. The setting cannot be written in the local settings, so that the hash does not differ between environments.
+
+### 4.5. Keys of `finalize`
+
+`projects.<project-id>.finalize.require_approval` chooses whether the completion of a human finalize task (`execution: human` with `approach` `finalize` or `bootstrap-finalize`) is recorded only when the finalization decision in its finalize result is read as an approval.
+
+```json
+{
+  "finalize": { "require_approval": true }
+}
+```
+
+| State of the finalize result                       | Default (`false`)                     | `true`   |
+| -------------------------------------------------- | ------------------------------------- | -------- |
+| The decision is an approval                        | Completion is recorded                | The same |
+| The decision is a send back                        | Stops                                 | The same |
+| The decision is a word that is not read            | Completion is recorded with a warning | Stops    |
+| The decision is not filled in (still the template) | Completion is recorded with a warning | Stops    |
+| There is no result                                 | Completion is recorded with a warning | Stops    |
+
+- When it stops, `exec complete` does not record completion, shows the reason and how to correct it, and ends with exit code 1. It does not record completion with `--force` either.
+- The words read as an approval or a send back follow “Body” in the [[specdojo:exec-human-finalize-standard|Human Finalize Execution Standard]].
+- This setting does not change the completion of tasks that are not a human finalize.
+- The default is `false` so that the flow does not change for projects that have recorded completion without writing a finalize result. Set `true` in a project that must not complete without a record of approval, such as one with important deliverables of a company or a public body.
+- Loading the settings raises an error for a value other than `true` or `false` and for an unknown key. The setting cannot be written in the local settings, so that the decision does not differ between environments.
 
 ## 5. Keys of `run`
 

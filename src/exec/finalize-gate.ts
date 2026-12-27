@@ -1,6 +1,8 @@
 // 人の確定（human finalize）と完了の記録の関係（PJR-7TJR、決定 PJR-715Z の案 B）。
 // - review の verdict が incomplete のとき、同じ対象の後ろに人の確定のタスクが無ければ完了を止める。
 // - 確定用の result の確定判断が差し戻しのとき、確定のタスクの完了を記録させない。
+// - project の設定 `finalize.require_approval` が true のときは、承認と読み取れなければ記録させない。
+//   既定では止めず、読み取れない語・未記入・result なしに警告を出す。
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { readYaml } from "../shared/fs.js";
@@ -214,46 +216,93 @@ export function finalizeJudgement(content: string): FinalizeJudgement | undefine
   return REVERSING_REASON.test(reasoned[3] ?? "") ? undefined : "sent-back";
 }
 
+/** What the finalize result at a path says about the judgement. */
+type RecordedJudgement =
+  | { state: FinalizeJudgement | "missing-result" | "unfilled" }
+  | { state: "unreadable"; value: string };
+
+function recordedJudgement(resultPath: string): RecordedJudgement {
+  if (!existsSync(resultPath)) return { state: "missing-result" };
+  const content = readFileSync(resultPath, "utf8");
+  const value = judgementValue(content);
+  if (!value || value.startsWith("_TODO_")) return { state: "unfilled" };
+  const judgement = finalizeJudgement(content);
+  return judgement ? { state: judgement } : { state: "unreadable", value };
+}
+
 /**
- * Reason why a human finalize task may not be completed, or undefined when it may. Only a
- * result that says the subject was sent back stops the completion; a missing result or an
- * unfilled judgement is left to the existing flow.
+ * Reason why a human finalize task may not be completed, or undefined when it may. A result that
+ * says the subject was sent back always stops the completion. With `requireApproval`
+ * (`finalize.require_approval` of the project), everything but an approval stops it: a judgement
+ * that is not read, an unfilled judgement and a missing result. Without it, those three complete
+ * with `finalizeJudgementNotice`.
  */
 export function finalizeCompletionBlockReason(params: {
   taskId: string;
   kind: FinalizeTaskKind;
   resultPath: string;
+  requireApproval?: boolean | undefined;
 }): string | undefined {
   if (!isHumanFinalize(params.kind)) return undefined;
-  if (!existsSync(params.resultPath)) return undefined;
-  if (finalizeJudgement(readFileSync(params.resultPath, "utf8")) !== "sent-back") return undefined;
+  const recorded = recordedJudgement(params.resultPath);
+  if (recorded.state === "approved") return undefined;
+  if (recorded.state === "sent-back") {
+    return (
+      `finalize result records the judgement as sent back: ${params.resultPath}` +
+      `; fix=the reasons and next actions written in the notes of that result` +
+      `; need=record the stop with \`specdojo exec block --task ${params.taskId}\`, fix the unmet items, ` +
+      `then claim the task again and change the judgement to approved before completing` +
+      `; when the fix does not fit this task, register it yourself with \`specdojo register add\` ` +
+      `(no register item is created automatically)`
+    );
+  }
+  if (!params.requireApproval) return undefined;
+  const required = "this project completes a finalize task only when the judgement is approved";
+  // i18n-exempt: 直し方に、確定用の result へ人が書く承認の語を両方の言語で示す。
+  const approvedWords = "`承認` or `approve`";
+  if (recorded.state === "missing-result") {
+    return (
+      `finalize result is missing, and ${required} (finalize.require_approval): ${params.resultPath}` +
+      `; fix=create the finalize result by releasing the task with ` +
+      `\`specdojo exec release --task ${params.taskId}\` and claiming it again, then confirm the ` +
+      `subject and write only ${approvedWords} after \`- judgement:\`` +
+      `; need=run \`specdojo exec complete --task ${params.taskId}\` again after that`
+    );
+  }
+  const found =
+    recorded.state === "unreadable"
+      ? `finalize result has the judgement "${recorded.value}", which is not read as approved`
+      : "finalize result has no judgement";
   return (
-    `finalize result records the judgement as sent back: ${params.resultPath}` +
-    `; fix=the reasons and next actions written in the notes of that result` +
-    `; need=record the stop with \`specdojo exec block --task ${params.taskId}\`, fix the unmet items, ` +
-    `then claim the task again and change the judgement to approved before completing` +
-    `; when the fix does not fit this task, register it yourself with \`specdojo register add\` ` +
-    `(no register item is created automatically)`
+    `${found}, and ${required} (finalize.require_approval): ${params.resultPath}` +
+    `; fix=write only ${approvedWords} after \`- judgement:\` of that result, and put the reasons ` +
+    `in the notes` +
+    `; need=run \`specdojo exec complete --task ${params.taskId}\` again after that; when you send ` +
+    `the subject back, write the send back and record the stop with ` +
+    `\`specdojo exec block --task ${params.taskId}\``
   );
 }
 
 /**
- * Notice for a human finalize task whose judgement is filled in but is not one of the scaffold
- * words. The completion goes on as before; the person learns that the judgement was not read.
+ * Notice for a human finalize task that completes without a judgement that was read: the
+ * judgement is not one of the scaffold words, it is not filled in, or the result is missing.
+ * The completion goes on as before; the person learns that nothing was checked.
  */
-export function unreadableJudgementNotice(params: {
+export function finalizeJudgementNotice(params: {
   kind: FinalizeTaskKind;
   resultPath: string;
   locale?: OutputLocale;
 }): string | undefined {
-  if (!isHumanFinalize(params.kind) || !existsSync(params.resultPath)) return undefined;
-  const content = readFileSync(params.resultPath, "utf8");
-  const value = judgementValue(content);
-  if (!value || value.startsWith("_TODO_") || finalizeJudgement(content)) return undefined;
-  return execTranslator(params.locale)("finalize.unreadableJudgement", {
-    value,
-    path: params.resultPath,
-  });
+  if (!isHumanFinalize(params.kind)) return undefined;
+  const recorded = recordedJudgement(params.resultPath);
+  const t = execTranslator(params.locale);
+  const path = params.resultPath;
+  if (recorded.state === "unreadable") {
+    return t("finalize.unreadableJudgement", { value: recorded.value, path });
+  }
+  if (recorded.state === "unfilled") return t("finalize.unfilledJudgement", { path });
+  if (recorded.state === "missing-result") return t("finalize.missingResult", { path });
+  return undefined;
 }
 
 type ScheduledFinalizeParams = {
@@ -277,16 +326,18 @@ function scheduledFinalize(
 
 /** `finalizeCompletionBlockReason` for a scheduled task, resolving its kind and result path. */
 export function scheduledFinalizeCompletionBlockReason(
-  params: ScheduledFinalizeParams,
+  params: ScheduledFinalizeParams & { requireApproval?: boolean | undefined },
 ): string | undefined {
   const target = scheduledFinalize(params);
-  return target && finalizeCompletionBlockReason(target);
+  return (
+    target && finalizeCompletionBlockReason({ ...target, requireApproval: params.requireApproval })
+  );
 }
 
-/** `unreadableJudgementNotice` for a scheduled task, resolving its kind and result path. */
-export function scheduledUnreadableJudgementNotice(
+/** `finalizeJudgementNotice` for a scheduled task, resolving its kind and result path. */
+export function scheduledFinalizeJudgementNotice(
   params: ScheduledFinalizeParams & { locale: OutputLocale },
 ): string | undefined {
   const target = scheduledFinalize(params);
-  return target && unreadableJudgementNotice({ ...target, locale: params.locale });
+  return target && finalizeJudgementNotice({ ...target, locale: params.locale });
 }

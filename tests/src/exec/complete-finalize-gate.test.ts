@@ -9,6 +9,7 @@ import { readEventFilesFromDirectory } from "../../../src/exec/events.js";
 import { scaffoldResultPath } from "../../../src/exec/results.js";
 
 // 確定用の result が差し戻しのとき、`exec complete` が確定のタスクの完了を記録しない（PJR-7TJR）。
+// project の設定 `finalize.require_approval` が true のときは、承認と読み取れなければ記録しない。
 
 const originalCwd = process.cwd();
 const ENV_KEYS = ["SPECDOJO_PROJECT", "SPECDOJO_SCHEDULE_PATH", "SPECDOJO_EXECUTION_PATH"];
@@ -40,8 +41,9 @@ function writeEvent(repo: string, type: string, taskId: string, by: string, seco
   );
 }
 
-// review（090）が完了し、人が確定の段（140）に着手した状態の repository。
-function setupRepository(judgement: string | undefined): string {
+// review（090）が完了し、人が確定の段（140）に着手した状態の repository。`finalize` は project の設定
+// `finalize` に書く値。
+function setupRepository(judgement: string | undefined, finalize?: unknown): string {
   const repo = mkdtempSync(join(tmpdir(), "specdojo-complete-finalize-"));
   mkdirSync(join(repo, ".specdojo"), { recursive: true });
   mkdirSync(join(repo, "schedule"), { recursive: true });
@@ -56,6 +58,7 @@ function setupRepository(judgement: string | undefined): string {
           schedule_path: "schedule",
           execution_path: "execution",
           members_path: "members.yaml",
+          ...(finalize === undefined ? {} : { finalize }),
         },
       },
     })}\n`,
@@ -169,6 +172,13 @@ function captureStdout(): string[] {
   return stdout;
 }
 
+function stderrText(): string {
+  return vi
+    .mocked(process.stderr.write)
+    .mock.calls.map(([chunk]) => String(chunk))
+    .join("");
+}
+
 function completeEvents(repo: string): string[] {
   return readEventFilesFromDirectory(join(repo, EVENTS_REL))
     .filter((item) => item.event.type === "complete")
@@ -235,15 +245,12 @@ describe("exec complete of a human finalize task", () => {
   it("records the completion with a notice when the judgement cannot be read", async () => {
     const repo = setupRepository("差し戻し不要、承認");
     captureStdout();
-    const stderr = vi.mocked(process.stderr.write);
     try {
       await completeFinalize(repo);
 
       expect(process.exitCode).toBe(0);
       expect(completeEvents(repo).sort()).toEqual([REVIEW_ID, FINALIZE_ID]);
-      expect(stderr.mock.calls.map(([chunk]) => String(chunk)).join("")).toMatch(
-        /^WARN: .*差し戻し不要、承認/mu,
-      );
+      expect(stderrText()).toMatch(/^WARN: .*差し戻し不要、承認/mu);
     } finally {
       process.chdir(originalCwd);
       rmSync(repo, { recursive: true, force: true });
@@ -251,17 +258,100 @@ describe("exec complete of a human finalize task", () => {
   });
 
   it.each([
-    ["approved", "承認"],
-    ["still the scaffold placeholder", "_TODO_（承認 / 差し戻し）"],
-    ["missing", undefined],
-  ])("records the completion when the result is %s", async (_, judgement) => {
-    const repo = setupRepository(judgement);
+    ["承認", undefined],
+    ["approve", undefined],
+    ["承認", { require_approval: false }],
+    ["承認", { require_approval: true }],
+    ["approved (with a reservation)", { require_approval: true }],
+  ])(
+    "records the completion without a notice for the approval %s (finalize: %j)",
+    async (judgement, finalize) => {
+      const repo = setupRepository(judgement, finalize);
+      captureStdout();
+      try {
+        await completeFinalize(repo);
+
+        expect(process.exitCode).toBe(0);
+        expect(completeEvents(repo).sort()).toEqual([REVIEW_ID, FINALIZE_ID]);
+        expect(stderrText()).not.toContain("WARN:");
+      } finally {
+        process.chdir(originalCwd);
+        rmSync(repo, { recursive: true, force: true });
+      }
+    },
+  );
+
+  it.each([
+    ["_TODO_（承認 / 差し戻し）", undefined, "確定判断が未記入のため"],
+    ["_TODO_ (approve / send back)", { require_approval: false }, "確定判断が未記入のため"],
+    ["send back is not needed", {}, "確定判断「send back is not needed」は"],
+    [undefined, undefined, "確定用の result が無いため"],
+  ])(
+    "records the completion with a notice when approval is not required (judgement: %j, finalize: %j)",
+    async (judgement, finalize, notice) => {
+      const repo = setupRepository(judgement, finalize);
+      captureStdout();
+      try {
+        await completeFinalize(repo);
+
+        expect(process.exitCode).toBe(0);
+        expect(completeEvents(repo).sort()).toEqual([REVIEW_ID, FINALIZE_ID]);
+        expect(stderrText()).toContain(`WARN: ${notice}`);
+      } finally {
+        process.chdir(originalCwd);
+        rmSync(repo, { recursive: true, force: true });
+      }
+    },
+  );
+
+  it.each([
+    ["差し戻し", [], "finalize result records the judgement as sent back"],
+    ["send back", ["--force"], "finalize result records the judgement as sent back"],
+    ["差し戻し不要、承認", [], 'finalize result has the judgement "差し戻し不要、承認"'],
+    ["approve after the fix", ["--force"], 'has the judgement "approve after the fix"'],
+    ["_TODO_（承認 / 差し戻し）", [], "finalize result has no judgement"],
+    ["_TODO_ (approve / send back)", ["--force"], "finalize result has no judgement"],
+    [undefined, [], "finalize result is missing"],
+    [undefined, ["--force"], "finalize result is missing"],
+  ] as Array<[string | undefined, string[], string]>)(
+    "refuses a task that is not approved when approval is required (judgement: %j, extra options: %j)",
+    async (judgement, extra, reason) => {
+      const repo = setupRepository(judgement, { require_approval: true });
+      const stdout = captureStdout();
+      try {
+        await completeFinalize(repo, extra);
+
+        const output = stdout.join("");
+        expect(output).toContain(`Cannot complete ${FINALIZE_ID}: `);
+        expect(output).toContain(reason);
+        expect(output).toContain("; fix=");
+        expect(output).toContain("; need=");
+        expect(process.exitCode).toBe(1);
+        expect(completeEvents(repo)).toEqual([REVIEW_ID]);
+      } finally {
+        process.chdir(originalCwd);
+        rmSync(repo, { recursive: true, force: true });
+      }
+    },
+  );
+
+  // 人の確定でないタスク（review の段）は、設定があっても result を読まずに完了する。
+  it("completes a task that is not a human finalize as before when approval is required", async () => {
+    const repo = setupRepository(undefined, { require_approval: true });
     captureStdout();
+    writeEvent(repo, "release", FINALIZE_ID, "indie", 4);
+    writeEvent(repo, "reopen", REVIEW_ID, "indie", 5);
+    writeEvent(repo, "claim", REVIEW_ID, "indie", 6);
     try {
-      await completeFinalize(repo);
+      process.chdir(repo);
+      await runExec([
+        "complete",
+        ...["--project", "test", "--task", REVIEW_ID, "--by", "indie", "--msg", "review"],
+      ]);
 
       expect(process.exitCode).toBe(0);
-      expect(completeEvents(repo).sort()).toEqual([REVIEW_ID, FINALIZE_ID]);
+      expect(completeEvents(repo)).toEqual([REVIEW_ID, REVIEW_ID]);
+      expect(stderrText()).not.toContain("WARN:");
     } finally {
       process.chdir(originalCwd);
       rmSync(repo, { recursive: true, force: true });

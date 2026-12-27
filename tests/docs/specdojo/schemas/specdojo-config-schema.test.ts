@@ -270,6 +270,15 @@ describe("specdojo-config.schema.yaml", () => {
     expect(validate({ version: 1, projects: { "prj-0001": project } })).toBe(false);
   });
 
+  it("accepts finalize.require_approval as a boolean only", () => {
+    for (const finalize of [{}, { require_approval: true }, { require_approval: false }]) {
+      expect(validate({ version: 1, projects: { "prj-0001": { finalize } } })).toBe(true);
+    }
+    for (const finalize of [true, { require_approval: "true" }, { strict: true }]) {
+      expect(validate({ version: 1, projects: { "prj-0001": { finalize } } })).toBe(false);
+    }
+  });
+
   it("accepts project-specific parent validations with product repository assignments", () => {
     const valid = validate({
       version: 1,

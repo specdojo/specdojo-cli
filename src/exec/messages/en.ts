@@ -428,6 +428,10 @@ export const en = {
     "Could not delete stash {stash} used for the sync. Its changes are back in the working tree. Find its number with `git stash list --format='%gd %H'`, then delete it with `git stash drop`.",
   "finalize.unreadableJudgement":
     'The judgement "{value}" could not be read as an approval or a send back, so it was not checked: {path}. Write only `approve` or `send back` after `- judgement:`, and put the reasons in the notes. If you meant to send the subject back, correct the line and return the task with `specdojo exec reopen`.',
+  "finalize.unfilledJudgement":
+    "The judgement is not filled in, so it was not checked: {path}. Write `approve` or `send back` after `- judgement:`. If you meant to send the subject back, write it and return the task with `specdojo exec reopen`.",
+  "finalize.missingResult":
+    "The finalize result is missing, so the judgement was not checked: {path}. To leave a record of the finalization, return the task with `specdojo exec reopen`, claim it again, and write the judgement in the result that the claim creates.",
   "trial.mergeInProgress":
     "A merge is in progress in {repo}, so the trial was not adopted. Commit or abort that merge, then run the command again.",
 } as const satisfies TranslatedMessages<typeof ja>;
