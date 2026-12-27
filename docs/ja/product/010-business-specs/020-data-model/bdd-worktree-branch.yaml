@@ -61,7 +61,7 @@ entities:
         physical_name: branch_kind
         type: enum
         description: >-
-          ブランチの役割。人の承認を得て push してよいのは、project リポジトリでは統合ブランチと機能ブランチ、product リポジトリではこれに `hotfix/<topic>` と、設定で宣言した公開用のブランチ（`preview_branch`）を加えた範囲である。
+          ブランチの役割。人の承認を得て push してよいのは、project リポジトリでは統合ブランチと機能ブランチ、product リポジトリではこれに `release/<topic>`・`hotfix/<topic>` と、設定で宣言した公開用のブランチ（`preview_branch`）を加えた範囲である。
           公開用のブランチへは統合ブランチの先端だけを送る。同期ブランチは SpecDojo のコマンドが push する。
         constraints:
           required: true
@@ -70,6 +70,8 @@ entities:
             label: 統合ブランチ（project リポジトリの既定 `project/<id>/develop`、product リポジトリの既定 `develop`）。task の成果を集約し、project リポジトリでは登録簿の直接の記録も集約する
           - value: feature
             label: 機能ブランチ（`feature/<id>/<topic>`。product リポジトリでは `feature/<topic>` も使う）。まとまった変更を統合ブランチへ取り込む前に育てる
+          - value: release
+            label: 公開の準備のブランチ（`release/<版>`）。product リポジトリだけで使い、公開の準備を始めるときに統合ブランチから切って、公開の後に片付ける
           - value: hotfix
             label: 急ぎの修正のブランチ（`hotfix/<topic>`）。product リポジトリだけで使う
           - value: preview
@@ -85,7 +87,7 @@ entities:
         type: string
         description: >-
           ブランチが属する project。project リポジトリでは既定のブランチ名に埋め込まれ、複数の project が同じリポジトリに同居しても区別できるようにする。
-          product リポジトリの `develop`・`feature/<topic>`・`hotfix/<topic>` と公開用のブランチの名前には入らないため、そのリポジトリを宣言した project から判断する。
+          product リポジトリの `develop`・`feature/<topic>`・`release/<版>`・`hotfix/<topic>` と公開用のブランチの名前には入らないため、そのリポジトリを宣言した project から判断する。
         constraints:
           required: true
         example: prj-0001

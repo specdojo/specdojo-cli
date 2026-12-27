@@ -96,7 +96,9 @@ describe("guarded-push input boundary", () => {
     "+feature/p/topic",
     "feature/p/topic:main",
     "feature/p/*",
+    // release/* belongs to a declared product repository only (PJR-VKDS).
     "release/1.0",
+    "release/",
     "exec/p-T1",
     "hotfix/urgent",
     "hotfix/",
@@ -114,7 +116,7 @@ describe("guarded-push input boundary", () => {
 
   it.each([
     "main",
-    "release/1.0",
+    "release/",
     "exec/p-T1",
     "feature/q/topic",
     "feature/",
@@ -141,6 +143,10 @@ describe("guarded-push input boundary", () => {
     "feature/to*",
     "+feature/topic",
     "feature/a b",
+    "release/1.0:main",
+    "+release/1.0",
+    "release/1.*",
+    "release/1.0 rc",
     "site/next:main",
     "+site/next",
     "site/ne?t",
@@ -155,6 +161,7 @@ describe("guarded-push input boundary", () => {
     "feature/topic",
     "feature/worktree-inherit-npm-link",
     "feature/p/topic",
+    "release/0.23.0",
     "hotfix/urgent",
     // A candidate preview branch; the declared repos[].preview_branch is checked after the config.
     "site/next",

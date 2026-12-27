@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: e074f63aaa50039aed4551f2773bb9cd9953819925fe778516f9a91619e77ed9
+    source_hash: 1cdac14670d84d78496217af6a1ec778abaff139fa92e1b61bd66f24f8f48e00
     date: "2026-12-27"
 ---
 
@@ -37,12 +37,13 @@ This standard defines the branch structure, naming, direction of integration, an
 | feature             | `feature/<project-id>/<topic>`              | Yes                           | `develop` of the target project      | `develop` of the target project                                                                    | People                   |
 | exec                | `exec/<project-id>-<task-id>`               | Yes                           | Integration destination at execution | `develop` of the target project in solo operation. A feature cut from it in multi-person operation | SpecDojo CLI             |
 | sync                | `project/<project-id>/sync/<kind>`          | Yes in multi-person operation | `develop`                            | `develop` (one way; leases are not integrated)                                                     | SpecDojo CLI             |
+| release             | `release/<version>`                         | Optional                      | `develop`                            | `main`. After publication, merge `main` into `develop`                                             | Product administrator    |
 | hotfix              | `hotfix/<topic>`                            | Optional                      | `main`                               | `main` and `develop`                                                                               | Product administrator    |
 
 - `<project-id>` must match the ID of the target project.
 - Decide the name of the project integration branch in `projects.<project-id>.integration_branch` (`project/<project-id>/develop` when omitted). Follow `Branches in a separate-repository setup` for how to choose the name.
-- Do not use `release/*`. Bring `develop` into `main`, and assign the version on `main`.
-- For `<topic>`, use lowercase letters, digits, and hyphens, and choose a name that identifies the purpose of the change. Only a `hotfix` branch for a patch release uses the version to release as it is (for example, `hotfix/0.22.1`).
+- Use `release/<version>` only while you prepare the publication of a minor release in a product repository. Do not make it a permanent branch. When you do not cut it, bring `develop` into `main`. In both cases, assign the version on `main`.
+- For `<topic>`, use lowercase letters, digits, and hyphens, and choose a name that identifies the purpose of the change. Only a `release` branch and a `hotfix` branch for a patch release use the version to release as it is (for example, `release/0.23.0` and `hotfix/0.22.1`).
 - `<task-id>` is derived mechanically from the ID of the target schedule task.
 - Sync branches are dedicated branches for sharing records in multi-person operation. `<kind>` is `register`, `exec-events`, `routine`, or `routine-reports`, which publishes the reports of routines; when something else is shared in the future, add it under `sync/`. The single `project/<project-id>/register` that the former setting `register_sync` used was abolished in 0.19.0. Follow the [[specdojo:register-operation-guide|Register Operation Guide]] for moving from it. Follow `Three layers of change paths into develop` and `Required conditions by scale of operation` for what to place there, who writes, and whether the branch is integrated.
 - Include the project ID in a newly created feature. An existing `feature/<topic>` may be used until the work in progress is completed. However, in a product repository in a separate-repository setup, `feature/<topic>` may also be used for new features.
@@ -68,32 +69,48 @@ When runs of several projects are executed side by side in the same repository, 
 
 In a setup in which the project repository and the product repository are separate (“Separate-repository setup” in the [[specdojo:docs-structure-guide|Documentation Structure Guide]]), start the project repository on `main`, and keep only the shared foundation on `main` (the installation of SpecDojo and the initial settings made before a project is created). The integration branch of a project is the default `project/<project-id>/develop`, branched from `main`. A single `develop` is recommended for the product repository. When the product side has its own branch rules (such as GitHub flow), those rules take priority over the recommendation; declare an integration destination that fits them in `repos[].integration_branch`.
 
-| Repository                             | Integration branch                                                                                               | Working branches                                                                                                                                               |
-| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Project repository                     | `project/<project-id>/develop` for each project (the default; not written in the settings). Branched from `main` | `feature/<project-id>/<topic>`, `exec/<project-id>-<task-id>`, and `project/<project-id>/sync/<kind>`                                                          |
-| Product repository (recommended setup) | `develop`. Declared with `repos[].integration_branch: "develop"`                                                 | `feature/<project-id>/<topic>`, `feature/<topic>` (the default work branch of exec has the same form), and `hotfix/<topic>` for urgent fixes after publication |
+| Repository                             | Integration branch                                                                                               | Working branches                                                                                                                                                                                                |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Project repository                     | `project/<project-id>/develop` for each project (the default; not written in the settings). Branched from `main` | `feature/<project-id>/<topic>`, `exec/<project-id>-<task-id>`, and `project/<project-id>/sync/<kind>`                                                                                                           |
+| Product repository (recommended setup) | `develop`. Declared with `repos[].integration_branch: "develop"`                                                 | `feature/<project-id>/<topic>`, `feature/<topic>` (the default work branch of exec has the same form), `release/<version>` for preparing a publication, and `hotfix/<topic>` for urgent fixes after publication |
 
 - The user makes the first commit to `main` (the foundation). The interactive orchestrator does not commit to `main`; with the approval of the user, it creates the integration branch, switches to it, and commits the project settings there.
 - Branch the second and later projects from `main` as well. Create the integration branch with `git switch -c project/<project-id>/develop main`, then run `specdojo config init --project <project-id>` on it and commit. To execute runs side by side, separate the working trees according to `Permanent working tree for each project`. Do not branch from the integration branch of another project, because the unfinished records of that project would be included.
 - A repository operated with a single `develop` (one started with `git init -b develop`) can be used as it is. `init` and `config init` write `"integration_branch": "develop"` in the settings of a project created on `develop`. When you add a project, write the same value in the settings of the added project to share the branch. In this setup, an added project includes the records of the earlier projects, and runs cannot be executed side by side for each project, because the same branch cannot be checked out in two working trees. Migration to a branch for each project is not required.
-- Except for `feature/<topic>` and `hotfix/<topic>` in a product repository, keep the project ID in the names of working branches and sync branches. This is to keep which project a change belongs to and where its records are written separate for each project. In a product repository, SpecDojo exec also uses `feature/<topic>` (the topic is taken from the file name of the ticket) as its work branch by default. When a branch of the same name created by hand exists, exec stops before it starts, so change the topic or change the form of the name with `repos[].branch_template` (“Keys of `repos`” in the [[specdojo:specdojo-config-reference|SpecDojo Configuration Reference]]).
-- Cut `hotfix/<topic>` from the `main` of the published version, bring it into `main` as a review unit, assign a version, and then merge it into `develop` as well. Do not cut it in the project repository.
+- Except for `feature/<topic>`, `release/<version>`, and `hotfix/<topic>` in a product repository, keep the project ID in the names of working branches and sync branches. This is to keep which project a change belongs to and where its records are written separate for each project. In a product repository, SpecDojo exec also uses `feature/<topic>` (the topic is taken from the file name of the ticket) as its work branch by default. When a branch of the same name created by hand exists, exec stops before it starts, so change the topic or change the form of the name with `repos[].branch_template` (“Keys of `repos`” in the [[specdojo:specdojo-config-reference|SpecDojo Configuration Reference]]).
+- Cut `hotfix/<topic>` from the `main` of the published version, bring it into `main` as a review unit, assign a version, and then merge it into `develop` as well. Do not cut `release/<version>` or `hotfix/<topic>` in the project repository. Follow `Branches for minor and patch releases` for which of the two to use.
 - A setup that places the product and projects in the same repository (single-repository setup) also uses `project/<project-id>/develop` for each project.
 
 ### 3.4. Branches for minor and patch releases
 
-When you separate the versions of a product into minor releases, which are published together, and patch releases, which contain only bug fixes, use the following two branches. Keep `develop` as the only permanent integration branch.
+When you separate the versions of a product into minor releases, which are published together, and patch releases, which contain mainly bug fixes, use the following two branches. Keep `develop` as the only permanent integration branch.
 
-| Release | Branch                                            | Changes to include                                                                     |
-| ------- | ------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| Minor   | `develop`                                         | New features, changes in behavior, and changes that require migration work from users  |
-| Patch   | `hotfix/<version>` (for example, `hotfix/0.22.1`) | Only fixes for bugs in the published version that require no migration work from users |
+| Item                 | `release/<version>` (for example, `release/0.23.0`)                               | `hotfix/<version>` (for example, `hotfix/0.22.1`)                                                                                                                                                  |
+| -------------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Release              | Minor                                                                             | Patch                                                                                                                                                                                              |
+| When to cut          | When you start preparing the publication                                          | When you decide to publish the patch                                                                                                                                                               |
+| Branches from        | `develop`                                                                         | `main` of the published version                                                                                                                                                                    |
+| Changes allowed      | Fixes for bugs found before publication, the version number, and the changelog    | Fixes for bugs in the published version and small additions and changes to experimental features (both only when they require no migration work from users), the version number, and the changelog |
+| Changes not allowed  | New features and changes in behavior. Put them into the next version on `develop` | Unpublished changes. Do not merge `develop`                                                                                                                                                        |
+| Bringing into `main` | Promote it as a review unit, and assign the version on `main`                     | Same                                                                                                                                                                                               |
+| After publication    | Merge `main` into `develop`, and then delete the branch                           | Same                                                                                                                                                                                               |
+
+Use the branch for a minor release (`release/<version>`) as follows.
+
+- Gather the changes for a minor release (new features, changes in behavior, and changes that require migration work from users) on `develop`. When you cut `release/<version>` from `develop` at the start of preparing the publication, changes that enter `develop` after that go into the next version. You can continue the changes for the next version on `develop` while the release candidate is being finalized.
+- When you can stop changes to `develop` while preparing the publication, you can promote from `develop` without cutting `release/<version>`.
+- Fix a bug found before publication on `release/<version>`. To include a fix that was made on `develop` first, copy only that commit with `git cherry-pick -x`. Do not merge `develop` into `release/<version>`, because changes for the next version would be mixed in.
+- After publication, merge `main` into `develop`. The fixes, the version number, and the changelog on `release/<version>` enter `develop` through this merge. Then delete `release/<version>`. For the next minor release, cut the branch from `develop` again.
+- When the publication takes a long time and you want to use the fixes on `release/<version>` on `develop` earlier, you can merge `release/<version>` into `develop` on the way. This is the only direction allowed. When the version number and the changelog conflict, keep the unpublished section for the next version on the `develop` side. Even when you merged it on the way, do not omit the merge from `main` into `develop` after publication, so that the promotion merge commit becomes an ancestor of `develop`.
+
+Use the branch for a patch release (`hotfix/<version>`) as follows.
 
 - Cut the patch branch from `main` when you decide to publish the patch. One version can contain several fixes. Do not cut it from `develop`, because unpublished changes would be mixed in.
+- Besides bug fixes, a patch may contain only small additions and changes to experimental features that require no migration work from users. Write them in the changelog. For the stability categories and for which version carries which change, follow "Stability categories (stable / experimental)" in the [[specdojo:command-reference|CLI Command Reference]]. Publishing a patch only for such changes is not recommended.
 - Fix a bug that also exists in the published version on the patch branch first. After it is brought into `main` and published, merge `main` into `develop`. This avoids writing the same fix twice.
 - To include in a patch a fix that was made on `develop` first, copy only that commit to the patch branch with `git cherry-pick -x`. Do not merge `develop`.
 - Delete the patch branch after the changes are brought into `develop`. Cut the next patch branch from the new `main`.
-- Fix a bug that does not exist in the published version (one introduced on `develop`) on `develop`.
+- Fix a bug that does not exist in the published version (one introduced on `develop`) on `develop`. Fix one found in a minor release whose publication is being prepared on `release/<version>`.
 - Do not create a permanent branch for patches, because it easily drifts from `develop` when a merge is forgotten. When the maintenance of the previous major version and the development of the next one run side by side, decide whether to add a permanent branch.
 
 ## 4. Norms for branching and integration
@@ -113,17 +130,19 @@ project/<project-id>/sync/routine-reports ──(one-way merge)──> project/<
 project/<project-id>/sync/routine         (location of leases; not integrated)
 ```
 
-| Operation                                 | Assessment criteria                                                                                                                                              |
-| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Creating project `develop`                | It branches from a confirmed commit of `main`                                                                                                                    |
-| Creating and integrating a feature        | It branches from a commit of `develop` of the target project and is integrated into that `develop`. It is not integrated directly into another project or `main` |
-| Creating and integrating exec             | It branches from `develop` of the target project, or from a feature cut from it in multi-person operation, and is integrated into the same branch                |
-| Integrating project `develop` into `main` | The necessary validation and review have succeeded, and the scope of changes and the unresolved matters have been checked                                        |
-| Bringing `main` into project `develop`    | It is brought in with a merge, without rewriting the history of the shared `develop`                                                                             |
+| Operation                                    | Assessment criteria                                                                                                                                              |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Creating project `develop`                   | It branches from a confirmed commit of `main`                                                                                                                    |
+| Creating and integrating a feature           | It branches from a commit of `develop` of the target project and is integrated into that `develop`. It is not integrated directly into another project or `main` |
+| Creating and integrating exec                | It branches from `develop` of the target project, or from a feature cut from it in multi-person operation, and is integrated into the same branch                |
+| Integrating project `develop` into `main`    | The necessary validation and review have succeeded, and the scope of changes and the unresolved matters have been checked                                        |
+| Bringing `main` into project `develop`       | It is brought in with a merge, without rewriting the history of the shared `develop`                                                                             |
+| Creating and integrating `release/<version>` | It branches from `develop` of the product repository and is integrated into `main`. After publication, `main` is merged into `develop`                           |
+| Creating and integrating `hotfix/<topic>`    | It branches from `main` of the published version of the product repository and is integrated into `main`. After that, `main` is merged into `develop`            |
 
 - `exec run --worktree` and `exec worktree merge` use the current branch in which they are executed as the integration destination. Before executing, confirm that it is `develop` of the target project in solo operation, or a feature cut from it in multi-person operation.
 - Even after a feature or exec is integrated, keep `develop` until the project is judged complete.
-- Integrate project `develop` into `main` as a review unit.
+- Integrate project `develop`, `release/<version>`, and `hotfix/<topic>` into `main` as a review unit. Follow `Branches for minor and patch releases` for the changes allowed on `release/<version>` and `hotfix/<topic>`.
 
 ### 4.1. Three layers of change paths into develop
 
@@ -192,7 +211,7 @@ During a grace period in which these cannot be prepared, do not apply the condit
 
 ### 4.3. Method of promotion from develop to main
 
-A promotion from project `develop` to `main` must always create a merge commit whose second parent is the tip of `develop`. Use `git merge --no-ff` to reproduce it locally, and choose the method that creates a merge commit to integrate on a hosting service. Do not use squash merge, rebase merge, rebase / cherry-pick on a temporary branch, or exclusion of specific commits, because they do not record the ancestor relationship with the original `develop`.
+A promotion from project `develop` to `main` must always create a merge commit whose second parent is the tip of `develop`. Use `git merge --no-ff` to reproduce it locally, and choose the method that creates a merge commit to integrate on a hosting service. Do not use squash merge, rebase merge, rebase / cherry-pick on a temporary branch, or exclusion of specific commits, because they do not record the ancestor relationship with the original `develop`. When you promote from `release/<version>` or `hotfix/<topic>`, use the same method with the tip of that branch as the second parent, and merge `main` into `develop` after publication.
 
 What this method “consolidates” is not the physical number of commits but the first-parent history of `main`. The detailed commits of `develop` are kept in the DAG for audits and for `register history`, and the following display is the official history for following product changes.
 
@@ -246,31 +265,32 @@ In the repository of SpecDojo itself, the entry point is `tools/protect-main-pus
 
 ### 5.2. Push range of the interactive orchestrator
 
-An interactive orchestrator does not use `git push`; it sends only the following branches with `specdojo guarded-push`. It does not send `main`, `release/*`, `exec/*`, sync branches, tags, or the working branches of other projects. SpecDojo commands such as `register branch-push` send the sync branches.
+An interactive orchestrator does not use `git push`; it sends only the following branches with `specdojo guarded-push`. It does not send `main`, `exec/*`, sync branches, tags, the working branches of other projects, or `release/*` and `hotfix/*` of the project repository. SpecDojo commands such as `register branch-push` send the sync branches.
 
 Before sending, show the branch, the remote, and the range and number of commits with `specdojo push-range`, and obtain the approval of the user each time you send. See the [[specdojo:orchestrator-operation-guide|Orchestrator Operation Guide]] for the steps.
 
-| Destination                                   | Branches that can be sent                                                                                                      |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| Project repository                            | The configured integration branch (`develop` or `project/<project-id>/develop`), and `feature/<project-id>/<topic>`            |
-| Declared product repository (`--repo <name>`) | `repos[].integration_branch` (`develop` when omitted), `feature/<project-id>/<topic>`, `feature/<topic>`, and `hotfix/<topic>` |
+| Destination                                   | Branches that can be sent                                                                                                                         |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Project repository                            | The configured integration branch (`develop` or `project/<project-id>/develop`), and `feature/<project-id>/<topic>`                               |
+| Declared product repository (`--repo <name>`) | `repos[].integration_branch` (`develop` when omitted), `feature/<project-id>/<topic>`, `feature/<topic>`, `release/<topic>`, and `hotfix/<topic>` |
 
 Send the integration branch directly only in solo operation. In multi-person or multi-actor operation, send only features, and put changes into the integration branch as review units.
 
 With settings in which the name of the integration branch is neither `develop` nor `project/<project-id>/develop`, nothing is sent. `<topic>` of `feature/<topic>` in a product repository is limited to a single-level name that does not contain `/`, and the same name as a project ID is excluded. This is so that `feature/<other-project-id>/<topic>` is not sent, as it is a working branch of another project.
 
-Only when a product repository declares `repos[].preview_branch` (e.g. `site/next`, which publishes the version of the documentation site under development), the tip of the integration branch of that repository may also be sent to the branch for publication. Only a fast-forward, in which the remote branch for publication is an ancestor of the integration branch, is permitted, and nothing based on anything other than the integration branch is sent. The user continues to publish stable (tags and `main`).
+Only when a product repository declares `repos[].preview_branch` (e.g. `site/next`, which publishes the version of the documentation site under development), the tip of the integration branch of that repository may also be sent to the branch for publication. `release/*` cannot be declared as the branch for publication. Only a fast-forward, in which the remote branch for publication is an ancestor of the integration branch, is permitted, and nothing based on anything other than the integration branch is sent. The user continues to publish stable (tags and `main`).
 
 ## 6. Completing and deleting branches
 
-| Branch            | Condition for deletion                                                                                                                                | Condition for keeping                                                                  |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| feature           | The changes have been integrated into project `develop`, and no work remains that has not been saved elsewhere                                        | It is under review, conflicts are being resolved, or there are unintegrated commits    |
-| exec              | The results of SpecDojo have been integrated into the integration destination at execution, and the records of the task have been completed           | It is blocked, is scheduled to be executed again, or has uncommitted changes remaining |
-| project `develop` | The changes of the project have been integrated into `main`, and there is no further work and no reason to keep it for audits                         | The project is in progress, or work after the release remains                          |
-| hotfix            | The changes have been integrated into both `main` and `develop`                                                                                       | There are commits not integrated into one of them                                      |
-| sync              | The use of `sync` has ended, the records other than leases have been integrated into `develop`, and the other users have also switched their settings | While `sync` is enabled (permanent)                                                    |
-| `worktree/<name>` | The permanent worktree of the agent has been abolished, and there are no uncommitted changes and no unintegrated commits that exist only there        | While the agent is started in the permanent worktree (permanent)                       |
+| Branch            | Condition for deletion                                                                                                                                | Condition for keeping                                                                   |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| feature           | The changes have been integrated into project `develop`, and no work remains that has not been saved elsewhere                                        | It is under review, conflicts are being resolved, or there are unintegrated commits     |
+| exec              | The results of SpecDojo have been integrated into the integration destination at execution, and the records of the task have been completed           | It is blocked, is scheduled to be executed again, or has uncommitted changes remaining  |
+| project `develop` | The changes of the project have been integrated into `main`, and there is no further work and no reason to keep it for audits                         | The project is in progress, or work after the release remains                           |
+| release           | The changes have been integrated into `main`, and `main` after publication has been merged into `develop`                                             | The publication is being prepared, or there are commits not integrated into one of them |
+| hotfix            | The changes have been integrated into both `main` and `develop`                                                                                       | There are commits not integrated into one of them                                       |
+| sync              | The use of `sync` has ended, the records other than leases have been integrated into `develop`, and the other users have also switched their settings | While `sync` is enabled (permanent)                                                     |
+| `worktree/<name>` | The permanent worktree of the agent has been abolished, and there are no uncommitted changes and no unintegrated commits that exist only there        | While the agent is started in the permanent worktree (permanent)                        |
 
 - For a branch associated with a worktree, check the state of the worktree and the uncommitted changes first, and then delete the branch.
 - For exec branches, as a rule, use the deletion with safety checks of the SpecDojo CLI.
@@ -318,7 +338,8 @@ By default, leave the approval of a change in commits (the status transition in 
 | Running `exec worktree merge` without checking the integration destination                                                                                           | The current branch becomes the integration destination as is                      |
 | Deleting a worktree or branch without checking uncommitted changes                                                                                                   | Deliverables and results may be lost                                              |
 | Creating a terminal branch named `feature/<project-id>`                                                                                                              | A feature hierarchy that has the same name as its parent can no longer be created |
-| Cutting `release/*`                                                                                                                                                  | It adds a point of integration between `develop` and `main`                       |
+| Keeping `release/*` permanently, or leaving it after publication                                                                                                     | It adds a point of integration between `develop` and `main`                       |
+| Merging `develop` into `release/<version>` or `hotfix/<version>`                                                                                                     | Changes for the next version are mixed into the version to publish                |
 | Imposing an approval gate on the automatic integration of exec by the runner (a review unit used for integration in multi-person operation does not fall under this) | It stops automatic execution and extends the approval boundary excessively inward |
 | The author self-approving an approval in the 3 cases that enforce a PR                                                                                               | Segregation of duties breaks down, and the approval loses its effectiveness       |
 

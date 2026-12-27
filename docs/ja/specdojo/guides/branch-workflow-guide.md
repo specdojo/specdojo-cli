@@ -66,7 +66,7 @@ main
 以降の `git push` は、人が手で push する手順です。対話型オーケストレーターは `git push` を使わず、次のコマンドで送ります。
 
 - project のブランチ: `specdojo guarded-push --project <project-id>`。送れるのは project の統合ブランチと `feature/<project-id>/*` だけです。
-- プロダクトリポジトリのブランチ: 上記に `--repo <name>` を足します。`feature/<topic>` と `hotfix/*` も送れます。`repos[].preview_branch` を宣言していれば、統合ブランチの先端をその公開用のブランチへ送れます。
+- プロダクトリポジトリのブランチ: 上記に `--repo <name>` を足します。`feature/<topic>`・`release/*`・`hotfix/*` も送れます。`repos[].preview_branch` を宣言していれば、統合ブランチの先端をその公開用のブランチへ送れます。
 - 登録簿などの同期専用ブランチ: `specdojo register branch-push`。
 
 先に、同じ引数の `specdojo push-range` で送るブランチ・remote・commit の範囲と件数を示し、送るたびに利用者の承認を得ます。詳細は [[specdojo:orchestrator-operation-guide|オーケストレーター運用ガイド]] と [[specdojo:command-reference-orchestrator|CLIコマンドリファレンス（オーケストレーター）]] の guarded-push 節と push-range 節を参照してください。
@@ -545,6 +545,18 @@ git -C ../app1 switch -c hotfix/fix-crash main
 # 修正を commit した後、オーケストレーターは範囲を示し、承認を得て送る（approved_tip は表示された Tip の SHA）
 specdojo push-range --project prj-0001 --repo core --branch hotfix/fix-crash
 specdojo guarded-push --project prj-0001 --repo core --branch hotfix/fix-crash --expect "$approved_tip"
+```
+
+マイナーの公開の準備の間も `develop` で次の版の変更を続けるときは、公開の準備を始めるときにプロダクトリポジトリの `develop` から `release/<版>` を切ります。公開の前の不具合の直し、版の番号、変更履歴だけを入れ、`main` への Pull Request で取り込んで版を付けます。公開した後に `main` を `develop` へ merge し、`release/<版>` を消します。入れてよい変更と `hotfix/<版>` との使い分けは、[[specdojo:git-branching-standard|Git ブランチ運用標準]] の「マイナーとパッチのリリースのブランチ」に従います。
+
+```bash
+git -C ../app1 switch -c release/0.23.0 develop
+# 直しと版の番号を commit した後、オーケストレーターは範囲を示し、承認を得て送る
+specdojo push-range --project prj-0001 --repo core --branch release/0.23.0
+specdojo guarded-push --project prj-0001 --repo core --branch release/0.23.0 --expect "$approved_tip"
+# 公開した後、main を develop へ取り込む。release/0.23.0 の削除は人が行う
+git -C ../app1 switch develop
+git -C ../app1 merge origin/main
 ```
 
 ## 11. 作業前後のチェックリスト

@@ -1,8 +1,8 @@
 /**
  * Branch families that `repos[].preview_branch` may never name (PJR-J0WP). They are either
- * stable/release history the user publishes (`main`, `master`, `release/*`, tags), exec work
- * branches (`exec/*`), or branches guarded-push already pushes under their own name
- * (`develop`, `project/<id>/develop`, `feature/*`, `hotfix/*`). Keeping the preview branch outside
+ * stable history the user publishes (`main`, `master`, tags), exec work branches (`exec/*`), or
+ * branches guarded-push already pushes under their own name (`develop`, `project/<id>/develop`,
+ * `feature/*`, `release/*`, `hotfix/*`). Keeping the preview branch outside
  * them lets guarded-push tell a preview push apart from an ordinary one before reading the config.
  */
 const RESERVED_EXACT = new Set(["HEAD", "main", "master", "develop"]);

@@ -51,12 +51,16 @@ function isProductFeatureTopic(project: string, branch: string): boolean {
   return hasTopic(branch, "feature/") && !topic.includes("/") && topic !== project;
 }
 
-/** Branches pushed under their own name: integration, project feature, product feature/hotfix. */
+/**
+ * Branches pushed under their own name: integration, project feature, and for a product
+ * repository feature, release (cut from `develop` to prepare a release, PJR-VKDS) and hotfix.
+ */
 function isOrdinaryBranch(project: string, branch: string, isProductRepo: boolean): boolean {
   return (
     integrationBranchShapes(project).includes(branch) ||
     hasTopic(branch, `feature/${project}/`) ||
     (isProductRepo && isProductFeatureTopic(project, branch)) ||
+    (isProductRepo && hasTopic(branch, "release/")) ||
     (isProductRepo && hasTopic(branch, "hotfix/"))
   );
 }
@@ -69,8 +73,9 @@ function assertNoRefspecSyntax(branch: string): void {
 /**
  * Shape check that runs before Git and the config: the integration branch (`develop` or
  * `project/<project-id>/develop`), `feature/<project-id>/<topic>`, and for a product repository
- * `feature/<topic>` and `hotfix/<topic>`. `main`, `release/*`, `exec/*` and other projects'
- * `feature/<project-id>/<topic>` branches never match. A product repository may also name a
+ * `feature/<topic>`, `release/<topic>` and `hotfix/<topic>`. `main`, `exec/*`, `release/*` of the
+ * project repository and other projects' `feature/<project-id>/<topic>` branches never match. A
+ * product repository may also name a
  * candidate preview branch outside the reserved families; it is checked against
  * `repos[].preview_branch` once the config is read (PJR-J0WP).
  */
