@@ -10,6 +10,7 @@ import {
   changedAgentProtectedConfigPaths,
 } from "./agent-protected-config.js";
 import {
+  agentGitPointerChanged,
   agentGitStateViolation,
   captureAgentGitStateSnapshot,
   changedAgentGitStateFields,
@@ -443,7 +444,10 @@ export function spawnAgent(
       if (settled) return;
       settled = true;
       stopTracking();
-      const protectedChanges = changedAgentProtectedConfigPaths(cwd, protectedConfigBefore);
+      // `.git` の向け直しは、ほかの検査が git を流す前に、ファイルだけを読んで確かめる。
+      const protectedChanges = agentGitPointerChanged(cwd, gitStateBefore)
+        ? []
+        : changedAgentProtectedConfigPaths(cwd, protectedConfigBefore);
       if (protectedChanges.length > 0) {
         outcome.stderr += `${agentProtectedConfigViolation(protectedChanges)}\n`;
         outcome.exitCode = 1;

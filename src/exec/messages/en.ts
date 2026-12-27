@@ -256,6 +256,8 @@ export const en = {
   "protection.hooks": "hooks (file names only, no content; + added, - removed, ~ changed):",
   "protection.globalConfig":
     "global-config: changed (values are neither kept nor printed; only the change is detected)",
+  "protection.gitDir":
+    "git-dir (`.git` or what it points to changed, so Git was not run in this working tree):",
 
   "applicability.indexBuild":
     "the runner regenerates the index while preparing the worktree and before integration",

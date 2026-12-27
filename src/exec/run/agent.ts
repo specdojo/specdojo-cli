@@ -84,8 +84,10 @@ import {
 import {
   agentGitStateViolation,
   captureAgentGitStateAcrossRepos,
+  changedAgentGitPointerAcrossRepos,
   changedAgentGitStateAcrossRepos,
   qualifiedGitStateFields,
+  type AgentRepoGitStateChanges,
 } from "../agent-git-state.js";
 import {
   recordGitStateBlockAcrossRepos,
@@ -801,6 +803,32 @@ export async function runWithRetry(
         stageRole,
         resolveAgentTimeout(execDefaults, candidate.provider),
       );
+      const gitStateBlock = (gitStateChanges: AgentRepoGitStateChanges[]) => {
+        // 利用上限で止まった場合も保護の検査は飛ばさない。止まった理由として利用上限を先に記録する。
+        const reason =
+          rateLimitPrefix(attempt.result) +
+          agentGitStateViolation(qualifiedGitStateFields(gitStateChanges));
+        process.stderr.write(`blocked: ${reason}\n`);
+        reportProtectionHandoffRecord(
+          recordGitStateBlockAcrossRepos({
+            resultPath,
+            changes: gitStateChanges,
+            reason,
+          }),
+          resultPath,
+        );
+        return {
+          result: "failure" as const,
+          exitCode: 1,
+          stdout: attempt.stdout,
+          stderr: `${attempt.stderr}${attempt.stderr.endsWith("\n") || !attempt.stderr ? "" : "\n"}${reason}\n`,
+          protectionBlock: true as const,
+          actor: candidate.actor,
+        };
+      };
+      // `.git` の向け直しは、ほかの検査が git を流す前に、ファイルだけを読んで確かめる。
+      const gitPointerChanges = changedAgentGitPointerAcrossRepos(gitStateBefore);
+      if (gitPointerChanges.length > 0) return gitStateBlock(gitPointerChanges);
       const protectedConfigChanges = changedAgentProtectedConfigAcrossRepos(protectedConfigBefore);
       if (protectedConfigChanges.length > 0) {
         // 利用上限で止まった場合も保護の検査は飛ばさない。止まった理由として利用上限を先に記録する。
@@ -844,29 +872,7 @@ export async function runWithRetry(
         };
       }
       const gitStateChanges = changedAgentGitStateAcrossRepos(gitStateBefore);
-      if (gitStateChanges.length > 0) {
-        // 利用上限で止まった場合も保護の検査は飛ばさない。止まった理由として利用上限を先に記録する。
-        const reason =
-          rateLimitPrefix(attempt.result) +
-          agentGitStateViolation(qualifiedGitStateFields(gitStateChanges));
-        process.stderr.write(`blocked: ${reason}\n`);
-        reportProtectionHandoffRecord(
-          recordGitStateBlockAcrossRepos({
-            resultPath,
-            changes: gitStateChanges,
-            reason,
-          }),
-          resultPath,
-        );
-        return {
-          result: "failure",
-          exitCode: 1,
-          stdout: attempt.stdout,
-          stderr: `${attempt.stderr}${attempt.stderr.endsWith("\n") || !attempt.stderr ? "" : "\n"}${reason}\n`,
-          protectionBlock: true,
-          actor: candidate.actor,
-        };
-      }
+      if (gitStateChanges.length > 0) return gitStateBlock(gitStateChanges);
       lastStderr = attempt.stderr;
       lastStdout = attempt.stdout;
       lastExitCode = attempt.exitCode;
