@@ -5,6 +5,7 @@ import { pathToFileURL } from "node:url";
 import { parse, printParseErrorCode, type ParseError } from "jsonc-parser";
 import {
   devcontainerWorktreeBase,
+  PROVIDER_VSCODE_EXTENSIONS,
   renderDevcontainerFiles,
   SLIDEV_VSCODE_EXTENSION,
   type DevcontainerFiles,
@@ -66,6 +67,13 @@ const WORKFLOW_PATH = ".github/workflows/specdojo-checks.yml";
 const DEVCONTAINER_JSON_PATH = ".devcontainer/devcontainer.json";
 /** `config scaffold --github-actions` が workflow と一緒に配る、`tools/` のファイル。 */
 const WORKFLOW_TOOL_FILES = ["specdojo-evidence-scan.mjs"] as const;
+/** provider を見分ける mount の target。 */
+const PROVIDER_MOUNT_TARGETS: Readonly<Record<string, string>> = {
+  claude: "/home/node/.claude",
+  codex: "/home/node/.codex",
+  opencode: "/home/node/.config/opencode",
+  antigravity: "/home/node/.config/antigravity",
+};
 /** 作業フォルダに依らない描画に使う、実在しない固定の置き場と名前。 */
 const STABLE_WORKSPACE_NAME = "specdojo-stable-workspace";
 const STABLE_REPO_ROOT = path.resolve("/", STABLE_WORKSPACE_NAME, "specdojo-stable-repository");
@@ -111,6 +119,29 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+/**
+ * copilot は専用の mount が無いため、VS Code の拡張で見分ける。scaffold は 2 つを一緒に足すので、
+ * 両方あるときだけ選んだとみなし、片方だけを手で足した写しの判定は変えない。拡張の並びは選んだ順
+ * なので、ほかの provider も mount の順に並べ直し、copilot を同じ位置に入れる。
+ */
+function withCopilot(
+  providers: readonly string[],
+  mounts: readonly string[],
+  extensions: readonly unknown[],
+): string[] {
+  const copilot = PROVIDER_VSCODE_EXTENSIONS.copilot;
+  if (!copilot.every((id) => extensions.includes(id))) return [...providers];
+  const mountIndex = (provider: string) =>
+    mounts.findIndex((mount) => mount.includes(`target=${PROVIDER_MOUNT_TARGETS[provider]},`));
+  const ordered = [...providers].sort((a, b) => mountIndex(a) - mountIndex(b));
+  const position = extensions.indexOf(copilot[0]);
+  const next = ordered.findIndex((provider) =>
+    PROVIDER_VSCODE_EXTENSIONS[provider]?.some((id) => extensions.indexOf(id) > position),
+  );
+  ordered.splice(next < 0 ? ordered.length : next, 0, "copilot");
+  return ordered;
+}
+
 /** 既存の devcontainer.json などから、scaffold の条件（preset・provider など）を推し量る。 */
 async function inferDevcontainerOptions(
   repoRoot: string,
@@ -132,12 +163,9 @@ async function inferDevcontainerOptions(
   const hasMount = (target: string) => mounts.some((mount) => mount.includes(`target=${target},`));
   const workspaceMount = typeof parsed.workspaceMount === "string" ? parsed.workspaceMount : "";
   const workspaceName = /target=\/workspaces\/([^,]+),/u.exec(workspaceMount)?.[1];
-  const providers = [
-    hasMount("/home/node/.claude") ? "claude" : "",
-    hasMount("/home/node/.codex") ? "codex" : "",
-    hasMount("/home/node/.config/opencode") ? "opencode" : "",
-    hasMount("/home/node/.config/antigravity") ? "antigravity" : "",
-  ].filter((name) => name !== "");
+  const mountedProviders = Object.entries(PROVIDER_MOUNT_TARGETS)
+    .filter(([, target]) => hasMount(target))
+    .map(([name]) => name);
   const features = isRecord(parsed.features) ? parsed.features : {};
   const apt = features["ghcr.io/rocker-org/devcontainer-features/apt-packages:1"];
   const aptPackages =
@@ -151,9 +179,9 @@ async function inferDevcontainerOptions(
     (typeof parsed.postAttachCommand === "string" && parsed.postAttachCommand.includes("cron"));
   const customizations = isRecord(parsed.customizations) ? parsed.customizations : {};
   const vscode = isRecord(customizations.vscode) ? customizations.vscode : {};
+  const extensions: unknown[] = Array.isArray(vscode.extensions) ? vscode.extensions : [];
   // 前の版の full か利用者が足した Slidev の拡張。preset の判定には使わず、外す差分も出さない。
-  const keepSlidevExtension =
-    Array.isArray(vscode.extensions) && vscode.extensions.includes(SLIDEV_VSCODE_EXTENSION);
+  const keepSlidevExtension = extensions.includes(SLIDEV_VSCODE_EXTENSION);
   // full は recommended に Ollama と cron を足した構成。片方だけの recommended とは区別する。
   const preset = !hasMount("/home/node/.config/gh")
     ? undefined
@@ -164,7 +192,7 @@ async function inferDevcontainerOptions(
     repoRoot,
     workspaceName,
     preset,
-    providers,
+    providers: withCopilot(mountedProviders, mounts, extensions),
     editors: [
       existsSync(path.join(devcontainerDir, "emacs")) ? "emacs" : "",
       existsSync(path.join(devcontainerDir, "vim")) ? "vim" : "",

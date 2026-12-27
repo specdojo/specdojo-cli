@@ -117,7 +117,7 @@ export function registerLockActor(opts: { by?: string; project?: string }): stri
   return registerEventActor(opts, null);
 }
 
-export function atomicWriteFile(path: string, content: string): void {
+export function atomicWriteFile(path: string, content: string | Buffer): void {
   mkdirSync(dirname(path), { recursive: true });
   const temporary = join(dirname(path), `.${basename(path)}.${randomUUID()}.tmp`);
   try {

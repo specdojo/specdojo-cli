@@ -655,9 +655,21 @@ async function runRegisterMutationLocally(
       rebuildRegisterViews(paths);
     } catch (error) {
       // One failed item writes none of them: the batch shares one commit (PJR-8AT2).
-      rollback.restoreFiles();
-      if (list.length === 1) throw error;
       const cause = error instanceof Error ? error.message : String(error);
+      try {
+        rollback.restoreFiles();
+      } catch (restoreError) {
+        // Keep the first failure: it names the files the command itself could not put back.
+        const detail = restoreError instanceof Error ? restoreError.message : String(restoreError);
+        const files = rollback.paths.map((path) => `  ${path}`).join("\n");
+        throw new Error(
+          `${cause}\nThe register changes could not be rolled back (${detail}). ` +
+            `Check these files in ${repoRoot} and put them back before running the command again:\n` +
+            files,
+          { cause: error },
+        );
+      }
+      if (list.length === 1) throw error;
       throw new Error(`Register ${command} wrote none of the ${list.length} items: ${cause}`, {
         cause: error,
       });

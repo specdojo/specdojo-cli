@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: e481f3a0644eff3a48c0c2e257e3711420f67c8fad8a8acfb96cd7daa0092c51
+    source_hash: 5eb1f17996ee2e52e4888a95a023eb649b241840fd2d1abda470ffc3ecfe9eff
     date: "2026-12-28"
 ---
 
@@ -212,6 +212,7 @@ specdojo config scaffold --workspace --force
 | `config`                                               | Shown only when `.specdojo/specdojo.config.json` cannot be loaded or fails its checks                                                   | Missing requirement                                                     |
 | `agent settings`                                       | Shown only when settings remain where they are no longer read (`.specdojo/exec-agent.yaml`, or `rate_limit_policy` in an exec strategy) | Missing requirement (shows where to move them)                          |
 | `git for repos`                                        | Shown only when a project declares `repos` and Git is older than 2.38                                                                   | Missing requirement (shows the required and current versions)           |
+| `worktree base`                                        | Shown only when `worktree_base` of a project cannot be written (for example, made as root when a Dev Container was created)             | Warning (shows the command that fixes it)                               |
 | `Git Bash`                                             | Windows. Looks for `bash.exe` of Git for Windows, which runs the agent commands                                                         | Missing requirement                                                     |
 | Docker                                                 | `--devcontainer` (skipped inside a Dev Container)                                                                                       | Missing requirement                                                     |
 | Dev Container CLI                                      | `--devcontainer` (skipped inside a Dev Container)                                                                                       | Warning. Missing requirement when `--tmux` is also given                |

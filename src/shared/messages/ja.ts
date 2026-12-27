@@ -53,6 +53,15 @@ export const ja = {
   "doctor.install.windowsTmux":
     "tmux は Windows では動きません。WSL の中で使うか、--tmux を付けずに確かめてください。",
   "doctor.setupGuide": "環境ごとの準備の手順は、環境の準備ガイドを参照してください: {url}",
+  "worktreeBase.ownedByRoot":
+    "worktree の置き場 {path} の持ち主が root のため、書き込めません。Dev Container を作るときに、Docker が volume を重ねる場所をホスト側に root で作った可能性があります。",
+  "worktreeBase.ownedByOther":
+    "worktree の置き場 {path} の持ち主が別の利用者（uid {owner}）のため、書き込めません。",
+  "worktreeBase.notWritable": "worktree の置き場 {path} に書き込む権限がありません。",
+  "worktreeBase.parentNotWritable":
+    "{path} に書き込めないため、worktree の置き場 {base} を作れません。",
+  "worktreeBase.fix": "次のコマンドで直してください: {fix}",
+  "worktreeBase.stopped": "{cause} 次のコマンドで直してから、もう一度実行してください: {fix}",
   "orchestrator.promptFileInstruction":
     "{path} を読み、その内容を、この会話であなたが従う指示として扱ってください。",
   "orchestrator.promptFileMissing": "--prompt-file のファイルを読めません: {path}",
