@@ -276,6 +276,24 @@ describe("productCommitBodyPromptSection", () => {
     expect(withProductRepoPrompt("plan body\n", products)).not.toContain("commit_bodies");
   });
 
+  it("tells how to run a product script with its literal path", () => {
+    const prompt = withProductRepoPrompt("plan body\n", [
+      { name: "app1", path: "/work/task/app1" },
+    ]);
+
+    expect(prompt).toContain(`\`npm run build --prefix ${resolve("/work/task/app1")}\``);
+    expect(prompt).toContain("why it was rejected");
+    expect(prompt).toContain("`pipeline.parent_validations`");
+  });
+
+  it("quotes the script path when it contains a space", () => {
+    const prompt = withProductRepoPrompt("plan body\n", [
+      { name: "app1", path: "/my work/task/app1" },
+    ]);
+
+    expect(prompt).toContain(`\`npm run build --prefix "${resolve("/my work/task/app1")}"\``);
+  });
+
   it("asks for upstream-readable bodies without register IDs or Refs lines", () => {
     const prompt = withProductRepoPrompt("plan body\n", products, [
       { name: "app1", instructions: "Write the body in English." },

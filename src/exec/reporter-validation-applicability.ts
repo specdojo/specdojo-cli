@@ -2,8 +2,10 @@
 // package.json scripts and dependencies, product repositories, and SpecDojo configuration
 // require, and how delegated or composite commands are satisfied by passed ones.
 import { existsSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import {
+  isMultiRepoProjectWorktree,
+  PROJECT_REPO_WORKTREE_DIRNAME,
   resolveRepoRoot,
   specdojoRootDir,
   type SpecDojoConfig,
@@ -513,7 +515,7 @@ type CommandManifest = PackageManifestFacts & {
   repoName?: string;
 };
 
-const PREFIX_OPTION_PATTERN = /(?:^|\s)--prefix(?:=|\s+)(\S+)(?=\s|$)/u;
+const PREFIX_OPTION_PATTERN = /(?:^|\s)--prefix(?:=|\s+)("[^"]*"|'[^']*'|\S+)(?=\s|$)/u;
 
 function normalizeRepoPathText(path: string): string {
   return path.replaceAll("\\", "/").replace(/^\.\//u, "").replace(/\/+$/u, "");
@@ -552,10 +554,21 @@ function referencesShellVariable(command: string, variable: string): boolean {
   return false;
 }
 
+// task のプロダクトの worktree を指すパス。agent の作業ディレクトリ（`<task>/project/`）からの
+// `../<name>` か、隣に exec の project worktree がある `<task>/<name>/` の絶対パス。
+function isTaskProductWorktreePath(path: string, repoName: string): boolean {
+  if (path === `../${repoName}`) return true;
+  return (
+    isAbsolute(path) &&
+    basename(path) === repoName &&
+    isMultiRepoProjectWorktree(join(dirname(path), PROJECT_REPO_WORKTREE_DIRNAME))
+  );
+}
+
 /**
  * Identifies a command that targets a declared product repository through `--prefix <repo>` (the
- * repository name or its configured path), `$SPECDOJO_REPO_<NAME>` / its braced form, or a
- * `<repo>:<path>` argument.
+ * repository name, its configured path, or the path of its task worktree),
+ * `$SPECDOJO_REPO_<NAME>` / its braced form, or a `<repo>:<path>` argument.
  */
 function productRepoCommand(
   command: string,
@@ -571,10 +584,11 @@ function productRepoCommand(
   }
   const prefix = PREFIX_OPTION_PATTERN.exec(command)?.[1];
   if (prefix !== undefined) {
-    const value = normalizeRepoPathText(prefix);
-    const repo = repos.find(
-      (candidate) => candidate.name === value || normalizeRepoPathText(candidate.path) === value,
-    );
+    const value = normalizeRepoPathText(prefix.replace(/^(["'])(.*)\1$/u, "$2"));
+    const repo =
+      repos.find(
+        (candidate) => candidate.name === value || normalizeRepoPathText(candidate.path) === value,
+      ) ?? repos.find((candidate) => isTaskProductWorktreePath(value, candidate.name));
     if (!repo) return undefined;
     return {
       repo,

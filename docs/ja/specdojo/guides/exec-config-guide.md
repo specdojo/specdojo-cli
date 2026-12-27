@@ -388,7 +388,7 @@ pipeline:
 
 - 親 runner は、割り当てたリポジトリの task worktree（`<worktree_base>/<task-id>/<repo>/`）を `cwd` にして検証を実行します。そのリポジトリに変更が無くても省略しません。統合先の破損を検出するためです。
 - evidence の親検証の結果には `repo` を記録します。記録するのは、task がプロダクトリポジトリを持つ場合か、要素が `{ id, repo }` の場合です。`repos` を持たない project で ID だけを書いた場合、evidence と実行場所は従来と同じです。
-- executor がプロダクトリポジトリの検証を `not_run` または `not_applicable` として報告するときは、`npm --prefix <repo> run <script>`、`<repo>:<path>`、または `$SPECDOJO_REPO_<NAME>` / `${SPECDOJO_REPO_<NAME>}` のように対象リポジトリをコマンドへ含めます。runner はコマンドとリポジトリの組で照合し、別のリポジトリでの成功は代用しません（[[specdojo:exec-outcome-guide|exec結果の判定・再開ガイド]] の「検証結果の判定」を参照）。
+- executor がプロダクトリポジトリの検証を `not_run` または `not_applicable` として報告するときは、`npm run <script> --prefix <path>`（`<path>` はプロダクトの task worktree のパス）、`<repo>:<path>`、または `$SPECDOJO_REPO_<NAME>` / `${SPECDOJO_REPO_<NAME>}` のように対象リポジトリをコマンドへ含めます。executor がプロダクトの script を流すときも `npm run <script> --prefix <path>` の形にします。`npm --prefix <path> run <script>`、丸括弧で囲んだコマンド、環境変数を含むコマンドは、agent の権限で拒まれることがあります。runner はコマンドとリポジトリの組で照合し、別のリポジトリでの成功は代用しません（[[specdojo:exec-outcome-guide|exec結果の判定・再開ガイド]] の「検証結果の判定」を参照）。
 - ログと block 理由では、プロダクトリポジトリの検証を `<repo>:<id>`（例: `app2:test-unit`）と表示します。
 - task の worktree が無いリポジトリへ割り当てた検証は、コマンドを起動せずに `failed` になります。`repos` に無い名前を書いた場合も同じです。
 - 同じ `id` と `repo` の組の重複、`id`・`repo`・`paths`・`parallel`・`related` 以外のキー、`id` だけのオブジェクトは、agent 起動前の設定エラーになります。`paths`・`parallel`・`related` は「変更に応じた検証の選び方」で説明します。

@@ -811,6 +811,11 @@ export function productRepoPromptSection(
   products: readonly Pick<ProductWorktree, "name" | "path">[] | undefined,
 ): string {
   if (!products || products.length === 0) return "";
+  const examplePath = resolve(products[0].path);
+  // 空白や `\` を含むパスは、引用しないとシェルが分割・解釈する。
+  const scriptPathArgument = /^[A-Za-z0-9_./:@+-]+$/u.test(examplePath)
+    ? examplePath
+    : `"${examplePath}"`;
   const rows = products.map(
     (product) =>
       `- \`${product.name}\`: ${resolve(product.path)} (environment variable ` +
@@ -831,6 +836,16 @@ export function productRepoPromptSection(
       "that repository root, e.g. `" +
       `${products[0].name}:src/index.ts` +
       "`. Do not commit or change Git configuration in any repository.",
+    "",
+    "To run a package.json script of a product repository, write it as " +
+      "`npm run <script> --prefix <path>` with the literal path, e.g. " +
+      `\`npm run build --prefix ${scriptPathArgument}\`. Your command permissions may reject ` +
+      "other forms, such as `npm --prefix <path> run <script>`, `npm -C <path> run <script>`, " +
+      "a parenthesized `(cd <path> && npm run <script>)`, or a command that contains an " +
+      "environment variable. Report the validation with the same `--prefix` form so that the " +
+      "runner can tell which repository it belongs to. If you still cannot run a script, write " +
+      "the command you tried and why it was rejected in your report, and propose adding that " +
+      "script of that repository to the parent validations (`pipeline.parent_validations`).",
     "",
     "To read the history or diff of another repository, run a read-only Git command from the " +
       "working directory with `npx specdojo git -- -C <path> <command>`, e.g. " +
