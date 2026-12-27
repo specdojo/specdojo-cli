@@ -200,6 +200,21 @@ describe("Git agent role guard (PJR-0ETK)", () => {
     ["-C", ".", "diff", "--output=patch.diff"],
     ["-C", ".", "diff", "-S", "--", "--output=patch.diff"],
     ["-C", ".", "grep", "-e", "--", "-Osh"],
+    // `--` の後ろの指定も、`--` がオプションの値かパスの区切りかによらず拒む。
+    ["diff", "--no-index", "-S", "--", "--output=patch.diff", "a", "b"],
+    ["range-diff", "a..b", "b..c", "-S", "--", "--output=patch.diff"],
+    ["shortlog", "--author", "--", "--output", "log.txt", "HEAD"],
+    ["blame", "--", "README.md", "--output=blame.txt"],
+    ["diff", "HEAD", "--", "--output=name-of-a-file"],
+    ["grep", "-e", "--", "--open-files-in-pager=sh", "README.md"],
+    ["grep", "-f", "--", "-Osh"],
+    // 省略形と、つなげた短いオプション。
+    ["diff", "--outpu=patch.diff"],
+    ["range-diff", "a..b", "b..c", "--ou", "patch.diff"],
+    ["grep", "--op=sh", "pattern"],
+    ["grep", "-nOsh", "pattern"],
+    ["grep", "-5Osh", "pattern"],
+    ["grep", "-1i2O", "pattern"],
   ];
 
   it.each(refusedArguments.map((args) => [args.join(" "), args] as const))(
@@ -228,7 +243,16 @@ describe("Git agent role guard (PJR-0ETK)", () => {
   it.each([
     ["status", "--short"],
     ["log", "--oneline", "-5"],
-    ["diff", "HEAD", "--", "--output=name-of-a-file"],
+    ["log", "--", "README.md"],
+    ["log", "-S", "output", "--oneline", "--", "OUTPUT.md"],
+    ["diff", "HEAD", "--", "./--output=name-of-a-file"],
+    ["diff", "--output-indicator-new=>", "HEAD"],
+    ["log", "-Oorder.txt", "--", "docs"],
+    ["grep", "pattern", "--", "docs"],
+    ["grep", "-n", "-e", "TODO", "--", "OUTPUT.md"],
+    // `-e` の後ろは値なので、`O` を含んでも pager の指定ではない。
+    ["grep", "-neTODO", "--", "docs"],
+    ["ls-files", "--others"],
     ["show", "HEAD:README.md"],
     ["--no-pager", "blame", "README.md"],
     ["rev-parse", "HEAD"],
@@ -237,7 +261,7 @@ describe("Git agent role guard (PJR-0ETK)", () => {
     ["--version"],
     // `-C` の先を読めるかは、続けて場所の判定が決める。
     ["-C", "../product", "log", "-1"],
-    ["--no-pager", "-C", "-C", "diff", "HEAD", "--", "--output=name-of-a-file"],
+    ["--no-pager", "-C", "-C", "diff", "HEAD", "--", "README.md"],
   ])("lets an agent read with %s", (...args) => {
     expect(agentGitRefusal(args)).toBeUndefined();
   });
