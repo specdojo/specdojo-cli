@@ -254,6 +254,10 @@ export const en = {
     "local-config (key names only; values are not printed because they may hold credentials):",
   "protection.localConfigValues": "The keys are the same and only values changed.",
   "protection.hooks": "hooks (file names only, no content; + added, - removed, ~ changed):",
+  "protection.info":
+    "info (paths in the Git directory only, no content; + added, - removed, ~ changed):",
+  "protection.index":
+    "index (paths whose assume-unchanged or skip-worktree flag changed; + added, - removed, ~ changed):",
   "protection.globalConfig":
     "global-config: changed (values are neither kept nor printed; only the change is detected)",
   "protection.gitDir":
