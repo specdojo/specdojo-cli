@@ -149,9 +149,13 @@ describe("specdojoPackageRootDir", () => {
     const runnerOnly = new Set(
       LEFTHOOK_CONFIG_FILES.filter((name) => !["lefthook.yml", ".lefthook.yml"].includes(name)),
     );
+    // PJR-QMYP: husky と action のディレクトリも、雛形に足すまでは runner だけが止める。
+    const runnerOnlyDirectories: readonly string[] = [".husky/", ".github/actions/"];
     expect(settings.permissions?.allow).toContain("Edit(**)");
     expect(settings.permissions?.deny).toEqual([
-      ...PROTECTED_DIRECTORY_PREFIXES.map((prefix) => `Edit(${prefix}**)`),
+      ...PROTECTED_DIRECTORY_PREFIXES.filter(
+        (prefix) => !runnerOnlyDirectories.includes(prefix),
+      ).map((prefix) => `Edit(${prefix}**)`),
       ...[...PROTECTED_EXACT_PATHS]
         .filter((protectedPath) => !runnerOnly.has(protectedPath))
         .map((protectedPath) => `Edit(./${protectedPath})`),

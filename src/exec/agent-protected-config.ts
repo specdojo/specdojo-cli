@@ -1,11 +1,19 @@
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, lstatSync, readdirSync, readFileSync, readlinkSync } from "node:fs";
+import {
+  existsSync,
+  lstatSync,
+  readdirSync,
+  readFileSync,
+  readlinkSync,
+  type Dirent,
+} from "node:fs";
 import { join, relative, sep } from "node:path";
 import { LEFTHOOK_CONFIG_FILES } from "../shared/lefthook-config-files.js";
 import type { OutputLocale } from "../shared/output-locale.js";
 import { execTranslator } from "./messages/index.js";
 import { refusedGitReason } from "../shared/git-pointer.js";
+import { redactProtectedDiff } from "./protected-diff-redaction.js";
 import { gitEnvironment, gitResult } from "./worktree.js";
 
 // PJR-3S8Q で agent の書き込み対象外とした、親 runner / hook / CI の実行内容を
@@ -27,6 +35,9 @@ export const PROTECTED_DIRECTORY_PREFIXES = [
   // PJR-94X6: agent の規則の正本と、開発環境の起動時に sandbox の外で実行されるスクリプト。
   ".github/instructions/",
   ".devcontainer/",
+  // PJR-QMYP: Git の hook（husky）と、workflow が呼ぶリポジトリ内の action。
+  ".husky/",
+  ".github/actions/",
 ] as const;
 
 export const PROTECTED_EXACT_PATHS: ReadonlySet<string> = new Set([
@@ -65,6 +76,20 @@ const PROTECTED_PATH_GLOB_PATTERNS = PROTECTED_PATH_GLOBS.map(
     ),
 );
 
+// PJR-QMYP: 文書の検査と整形の道具が、対象のファイルの場所から上へたどって読む設定。JavaScript の設定は
+// そのまま実行され、データの設定（YAML など）も plugin として手元の JavaScript を読み込めるため、
+// 形式によらず、どの階層でも保護する。`.markdownlint.yaml` のように規則の値しか書けない設定は、
+// コードを実行できず変更も差分に出るため含めない。`.gitattributes` は `-diff` で確認の差分を隠せる。
+const PROTECTED_NAMES_AT_ANY_DEPTH =
+  /^(?:\.remarkrc(?:\.[^/]+)?|\.prettierrc(?:\.[^/]+)?|prettier\.config\.[^/]+|\.markdownlint-cli2\.[^/]+|\.markdownlint\.[cm]?js|\.gitattributes)$/;
+
+function isProtectedNameAtAnyDepth(normalized: string): boolean {
+  const segments = normalized.split("/");
+  // 入れ子の `node_modules` の package が自分用に持つ設定は、リポジトリの文書には効かない。
+  if (segments.includes("node_modules")) return false;
+  return PROTECTED_NAMES_AT_ANY_DEPTH.test(segments[segments.length - 1]);
+}
+
 // 配下の全体は保護しないが、直下に保護対象のファイルを持つディレクトリ。起動前後の比較では
 // 直下のファイルだけを見る。
 const SNAPSHOT_SHALLOW_DIRECTORIES = ["tools", ".github"] as const;
@@ -90,6 +115,8 @@ const SNAPSHOT_DIRECTORY_ROOTS = [
   ".jenkins",
   ".github/instructions",
   ".devcontainer",
+  ".husky",
+  ".github/actions",
 ] as const;
 
 // 保護対象ディレクトリの配下にあるが、設定ではなく再生成可能な既知の生成物。
@@ -178,11 +205,12 @@ export function isAgentProtectedConfigPath(path: string): boolean {
   if (PROTECTED_EXACT_PATHS.has(normalized)) return true;
   // Git はディレクトリを単独のパスとして出さない。`.config` が出るのはリンクかファイルのときで、
   // リンクなら、保護の対象外の場所に置いた lefthook の設定を `.config/` から読ませられる。
-  if (normalized === ".config") return true;
+  // `.husky` をリンクに替えた場合も同じ。
+  if (normalized === ".config" || normalized === ".husky") return true;
   if (PROTECTED_DIRECTORY_PREFIXES.some((prefix) => normalized.startsWith(prefix))) return true;
   if (/^(?:commitlint\.config\.[^/]+|\.commitlintrc(?:\.[^/]+)?)$/.test(normalized)) return true;
   if (PROTECTED_PATH_GLOB_PATTERNS.some((pattern) => pattern.test(normalized))) return true;
-  return false;
+  return isProtectedNameAtAnyDepth(normalized);
 }
 
 // snapshot と統合直前の再検査で同じ保護境界を使う。isAgentProtectedConfigPath は
@@ -238,6 +266,39 @@ function addTreeFiles(repoRoot: string, rootPath: string, out: Map<string, strin
   }
 }
 
+function errorCode(error: unknown): string | undefined {
+  return (error as NodeJS.ErrnoException | undefined)?.code;
+}
+
+// どの階層でも保護する名前を探す。ignore の規則は agent が変えられるため、走査を省く根拠にしない。
+// 作業ツリー全体をたどるため、並行の作業が途中で消したファイルとディレクトリは無いものとして扱う。
+function addNestedToolConfigs(repoRoot: string, relDir: string, out: Map<string, string>): void {
+  let entries: Dirent[];
+  try {
+    entries = readdirSync(join(repoRoot, relDir), { withFileTypes: true });
+  } catch (error) {
+    // 権限が無く読めない場所の設定は、同じ利用者で動く検査の道具も読めない。
+    if (["ENOENT", "ENOTDIR", "EACCES", "EPERM"].includes(errorCode(error) ?? "")) return;
+    throw error;
+  }
+  for (const entry of entries) {
+    const relPath = relDir === "" ? entry.name : `${relDir}/${entry.name}`;
+    if (entry.isDirectory()) {
+      if (entry.name === ".git" || entry.name === "node_modules") continue;
+      // 全体を保護するディレクトリは SNAPSHOT_DIRECTORY_ROOTS が見る。
+      if (PROTECTED_DIRECTORY_PREFIXES.some((prefix) => `${relPath}/`.startsWith(prefix))) continue;
+      addNestedToolConfigs(repoRoot, relPath, out);
+      continue;
+    }
+    if (!isProtectedNameAtAnyDepth(relPath)) continue;
+    try {
+      out.set(relPath, fingerprint(join(repoRoot, relPath)));
+    } catch (error) {
+      if (errorCode(error) !== "ENOENT") throw error;
+    }
+  }
+}
+
 // in-place 実行では人間が先に行った未 commit 変更を妨げないよう、agent 起動直前の
 // ファイル内容を保存し、終了後に内容が変わった保護対象だけを agent 由来と判定する。
 export function captureAgentProtectedConfigSnapshot(
@@ -270,6 +331,7 @@ export function captureAgentProtectedConfigSnapshot(
       snapshot.set(relPath, fingerprint(filePath));
     }
   }
+  addNestedToolConfigs(repoRoot, "", snapshot);
   const protectedPaths = new Set(agentProtectedConfigPaths(repoRoot, [...snapshot.keys()]));
   for (const path of snapshot.keys()) {
     if (!protectedPaths.has(path)) snapshot.delete(path);
@@ -333,6 +395,9 @@ export function qualifiedRepoPaths(changes: readonly AgentRepoPathChanges[]): st
   );
 }
 
+// 利用者の設定の色や外部の diff で形が変わると、伏せる行を見分けられず、適用もできない。
+const DIFF_ARGS = ["diff", "--no-color", "--no-ext-diff", "--no-textconv", "--unified=3"] as const;
+
 // block した変更を人が判断できるよう、対象パスごとの差分を git から取得する。
 // diff は差分ありで status 1 を返すため、0 と 1 のみ結果として採用する。
 type GitTextResult = { text: string; failure?: string };
@@ -356,7 +421,14 @@ function untrackedProtectedPaths(
   repoRoot: string,
   paths: readonly string[],
 ): { paths: ReadonlySet<string>; failure?: string } {
-  const result = gitResult(repoRoot, ["status", "--porcelain", "-z", "--", ...paths]);
+  const result = gitResult(repoRoot, [
+    "status",
+    "--porcelain",
+    "--untracked-files=all",
+    "-z",
+    "--",
+    ...paths,
+  ]);
   if (result.error || result.status !== 0) {
     return { paths: new Set(), failure: gitFailure(result) };
   }
@@ -389,7 +461,8 @@ function addedFileDiff(repoRoot: string, path: string, note: string): string {
 }
 
 // 対象パスごとの提案差分を1つのテキストにまとめる。差分を取得できないパスは、
-// 取得できなかったことが分かる注記を残し、他パスの差分は落とさない。
+// 取得できなかったことが分かる注記を残し、他パスの差分は落とさない。result は commit されるため、
+// 認証情報を含みうる値は伏せ、伏せたことを差分の前の行に書く（`exec handoff apply` もこの行を見る）。
 export function describeAgentProtectedConfigChanges(
   repoRoot: string,
   paths: readonly string[],
@@ -399,6 +472,10 @@ export function describeAgentProtectedConfigChanges(
   const t = execTranslator(locale);
   const untracked = untrackedProtectedPaths(repoRoot, paths);
   const sections: string[] = [];
+  const addDiff = (path: string, diff: string): void => {
+    const { text, redacted } = redactProtectedDiff(path, diff.trimEnd());
+    sections.push(redacted ? `# ${path}: ${t("protection.diff.redacted")}\n${text}` : text);
+  };
   for (const path of paths) {
     if (untracked.failure) {
       sections.push(
@@ -408,22 +485,22 @@ export function describeAgentProtectedConfigChanges(
     }
     if (untracked.paths.has(path)) {
       const added = addedFileDiff(repoRoot, path, t("protection.diff.untracked"));
-      sections.push(
-        added.trim() === ""
-          ? `# ${path}: ${t("protection.diff.untrackedUnreadable")}`
-          : added.trimEnd(),
-      );
+      if (added.trim() === "") {
+        sections.push(`# ${path}: ${t("protection.diff.untrackedUnreadable")}`);
+      } else {
+        addDiff(path, added);
+      }
       continue;
     }
 
-    const againstHead = gitDiffText(repoRoot, ["diff", "HEAD", "--unified=3", "--", path]);
+    const againstHead = gitDiffText(repoRoot, [...DIFF_ARGS, "HEAD", "--", path]);
     if (againstHead.text.trim() !== "") {
-      sections.push(againstHead.text.trimEnd());
+      addDiff(path, againstHead.text);
       continue;
     }
-    const workingTree = gitDiffText(repoRoot, ["diff", "--unified=3", "--", path]);
+    const workingTree = gitDiffText(repoRoot, [...DIFF_ARGS, "--", path]);
     if (workingTree.text.trim() !== "") {
-      sections.push(workingTree.text.trimEnd());
+      addDiff(path, workingTree.text);
       continue;
     }
 

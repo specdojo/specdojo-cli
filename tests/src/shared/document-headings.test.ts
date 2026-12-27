@@ -63,7 +63,8 @@ describe("headings of the exec templates", () => {
 
 describe("result guidance the runner reads back", () => {
   const todos = {
-    "xer-template.md": ["result.todo.work", "result.todo.changedFiles"],
+    "xer-template.md": ["result.todo.work", "result.todo.changedFiles", "result.todo.handoff"],
+    "xer-condense-template.md": ["result.todo.handoffCondense"],
     "xrr-template.md": [
       "result.todo.gradeCheck",
       "result.todo.rationale",

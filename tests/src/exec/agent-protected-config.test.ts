@@ -28,6 +28,27 @@ function initRepository(root: string): void {
   // gitEnvironment() は GIT_DIR / GIT_WORK_TREE を除去するため、必ず経由する。
   const env = gitEnvironment();
   execFileSync("git", ["init"], { cwd: root, stdio: "ignore", env });
+  // 流す人の global の除外設定が `.claude/settings.local.json` などに当たると、未追跡として
+  // 出ない。リポジトリの設定で無いファイルを指し、除外は各テストの `.gitignore` だけにする。
+  execFileSync("git", ["config", "core.excludesFile", join(root, ".git", "no-excludes")], {
+    cwd: root,
+    stdio: "ignore",
+    env,
+  });
+}
+
+function runGit(root: string, ...args: string[]): void {
+  execFileSync("git", args, {
+    cwd: root,
+    stdio: "ignore",
+    env: {
+      ...gitEnvironment(),
+      GIT_AUTHOR_NAME: "t",
+      GIT_AUTHOR_EMAIL: "t@example.com",
+      GIT_COMMITTER_NAME: "t",
+      GIT_COMMITTER_EMAIL: "t@example.com",
+    },
+  });
 }
 
 afterEach(() => {
@@ -81,6 +102,21 @@ describe("agent protected configuration paths", () => {
     ".specdojo/antigravity/orchestrator.md",
     "node_modules/.bin/specdojo",
     "node_modules/@specdojo/docs-lint/bin/specdojo-docs-lint.js",
+    // PJR-QMYP: 道具が読む設定の別名と、入れ子の設定。
+    ".remarkrc",
+    ".remarkrc.mjs",
+    "docs/.remarkrc.yaml",
+    ".prettierrc",
+    ".prettierrc.cjs",
+    ".prettierrc.yaml",
+    "docs/ja/prettier.config.mjs",
+    ".markdownlint-cli2.cjs",
+    ".markdownlint-cli2.yaml",
+    "docs/.markdownlint.cjs",
+    "docs/.gitattributes",
+    ".husky/pre-commit",
+    ".husky",
+    ".github/actions/setup/action.yml",
   ])("protects %s with one provider-independent definition", (path) => {
     expect(isAgentProtectedConfigPath(path)).toBe(true);
   });
@@ -105,7 +141,15 @@ describe("agent protected configuration paths", () => {
     "templates/devcontainer/post-create.sh",
     "templates/opencode/opencode.json",
     "packages/docs-lint/.npmrc",
-    "docs/.gitattributes",
+    // PJR-QMYP: 規則の値だけの設定、開発の道具の設定、package が自分用に持つ設定。
+    ".markdownlint.yaml",
+    ".prettierignore",
+    ".editorconfig",
+    "eslint.config.js",
+    "vitest.config.ts",
+    "packages/a/node_modules/b/.prettierrc",
+    "docs/prettier.config.d/a.md",
+    "docs/remarkrc.mjs",
     ".github/PULL_REQUEST_TEMPLATE.md",
     ".github/dependabot.yml",
     ".config/other.yml",
@@ -155,6 +199,38 @@ describe("agent protected configuration paths", () => {
       "tools/specdojo-pre-commit.mjs",
       "tools/specdojo-pre-push.mjs",
     ]);
+  });
+
+  it("detects tool configuration at any depth, even when it is ignored", () => {
+    const root = mkdtempSync(join(tmpdir(), "specdojo-protected-config-"));
+    roots.push(root);
+    initRepository(root);
+    write(join(root, ".gitignore"), "docs/deep/\n.husky/\n");
+    write(join(root, ".prettierrc.yaml"), "printWidth: 100\n");
+    write(join(root, "docs", ".gitattributes"), "* text\n");
+
+    const before = captureAgentProtectedConfigSnapshot(root);
+    write(join(root, "packages", "a", "node_modules", "b", ".prettierrc"), "{}\n");
+    write(join(root, "docs", "deep", "a.md"), "# a\n");
+    expect(changedAgentProtectedConfigPaths(root, before)).toEqual([]);
+
+    write(join(root, ".remarkrc.mjs"), "export default {};\n");
+    write(join(root, "docs", ".gitattributes"), "* -diff\n");
+    write(join(root, "docs", "deep", "er", ".markdownlint-cli2.cjs"), "module.exports = {};\n");
+    write(join(root, ".husky", "pre-commit"), "true\n");
+    write(join(root, ".github", "actions", "setup", "action.yml"), "name: x\n");
+    rmSync(join(root, ".prettierrc.yaml"));
+
+    expect(changedAgentProtectedConfigPaths(root, before)).toEqual(
+      [
+        ".github/actions/setup/action.yml",
+        ".husky/pre-commit",
+        ".prettierrc.yaml",
+        ".remarkrc.mjs",
+        "docs/.gitattributes",
+        "docs/deep/er/.markdownlint-cli2.cjs",
+      ].sort((a, b) => a.localeCompare(b)),
+    );
   });
 
   // PJR-CVE5: 主の設定を変えずに hook のコマンドを足せる設定。
@@ -551,5 +627,111 @@ describe("agent protected configuration paths", () => {
 
     expect(description).toContain("--- /dev/null\n+++ b/package.json\n@@ -0,0 +1,1 @@");
     expect(description).toContain('+{"private":true}');
+    expect(description).not.toContain("[REDACTED]");
+  });
+
+  it("hides the values of a new .npmrc and says so", () => {
+    const root = mkdtempSync(join(tmpdir(), "specdojo-protected-config-"));
+    roots.push(root);
+    initRepository(root);
+    write(
+      join(root, ".npmrc"),
+      "# note plain-comment\n//registry.example/:_auth=dummy-value-1\nemail = someone\nignore-scripts=false\nbare-value\n",
+    );
+
+    const description = describeAgentProtectedConfigChanges(root, [".npmrc"]);
+
+    expect(description).toMatch(/^# \.npmrc: 認証情報を含みうる値を \[REDACTED\] に置き換えました/);
+    expect(description).toContain("+//registry.example/:_auth=[REDACTED]");
+    expect(description).toContain("+email =[REDACTED]");
+    expect(description).toContain("+ignore-scripts=false");
+    expect(description).not.toMatch(/dummy-value-1|someone|plain-comment|bare-value/);
+  });
+
+  it("hides removed, unchanged and hunk heading values of a tracked .npmrc", () => {
+    const root = mkdtempSync(join(tmpdir(), "specdojo-protected-config-"));
+    roots.push(root);
+    initRepository(root);
+    // 色を常に付ける設定でも、伏せる行を見分ける。
+    runGit(root, "config", "color.ui", "always");
+    // `/` で始まる行は見出しに選ばれないため、差分の範囲の行に `_auth` の行が出る。
+    const flags = Array.from({ length: 6 }, (_, index) => `//registry.example/:flag${index}=true`);
+    const content = (value: string): string =>
+      ["_auth=heading-value", ...flags, "username=context-value", `_password=${value}`, ""].join(
+        "\n",
+      );
+    write(join(root, ".npmrc"), content("old-value"));
+    runGit(root, "add", ".npmrc");
+    runGit(root, "commit", "-m", "init");
+    write(join(root, ".npmrc"), content("new-value"));
+
+    const description = describeAgentProtectedConfigChanges(root, [".npmrc"]);
+
+    expect(description).toContain("-_password=[REDACTED]");
+    expect(description).toContain("+_password=[REDACTED]");
+    expect(description).toContain(" username=[REDACTED]");
+    expect(description).not.toMatch(/heading-value|context-value|old-value|new-value/);
+  });
+
+  it("hides known credential forms in other files and every value of a personal file", () => {
+    const root = mkdtempSync(join(tmpdir(), "specdojo-protected-config-"));
+    roots.push(root);
+    initRepository(root);
+    write(join(root, "opencode.json"), '{\n  "apiKey": "dummy-value-2",\n  "model": "x"\n}\n');
+    write(join(root, ".claude", "settings.local.json"), '{ "env": { "A": "dummy-value-3" } }\n');
+
+    const description = describeAgentProtectedConfigChanges(root, [
+      "opencode.json",
+      ".claude/settings.local.json",
+    ]);
+
+    expect(description).toContain('+  "model": "x"');
+    expect(description).toContain("# opencode.json: 認証情報を含みうる値を");
+    expect(description).toContain("# .claude/settings.local.json: 認証情報を含みうる値を");
+    expect(description).not.toMatch(/dummy-value/);
+  });
+
+  it.each([
+    {
+      state: "without a commit",
+      committed: false,
+      reason: "差分を取得できませんでした（git diff:",
+    },
+    { state: "with a commit", committed: true, reason: "git diff の出力が空でした" },
+  ])("keeps the values of ignored files out of the record $state", ({ committed, reason }) => {
+    const root = mkdtempSync(join(tmpdir(), "specdojo-protected-config-"));
+    roots.push(root);
+    initRepository(root);
+    write(join(root, ".gitignore"), ".npmrc\n.claude/settings.local.json\n");
+    if (committed) {
+      runGit(root, "add", ".gitignore");
+      runGit(root, "commit", "-m", "init");
+    }
+    write(join(root, ".npmrc"), "//registry.example/:_auth=dummy-value-1\n");
+    write(join(root, ".claude", "settings.local.json"), '{ "env": { "A": "dummy-value-2" } }\n');
+
+    const description = describeAgentProtectedConfigChanges(root, [
+      ".npmrc",
+      ".claude/settings.local.json",
+    ]);
+
+    expect(description).toContain(`# .npmrc: ${reason}`);
+    expect(description).toContain(`# .claude/settings.local.json: ${reason}`);
+    expect(description).not.toMatch(/dummy-value/);
+  });
+
+  it("hides the values of a staged file in a repository without a commit", () => {
+    const root = mkdtempSync(join(tmpdir(), "specdojo-protected-config-"));
+    roots.push(root);
+    initRepository(root);
+    write(join(root, ".npmrc"), "_auth=dummy-value-1\n");
+    runGit(root, "add", ".npmrc");
+    write(join(root, ".npmrc"), "_auth=dummy-value-2\n");
+
+    const description = describeAgentProtectedConfigChanges(root, [".npmrc"]);
+
+    expect(description).toContain("# .npmrc: 認証情報を含みうる値を");
+    expect(description).toContain("+_auth=[REDACTED]");
+    expect(description).not.toMatch(/dummy-value/);
   });
 });
