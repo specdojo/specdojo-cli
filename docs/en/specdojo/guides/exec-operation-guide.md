@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 08f655d9cfa8910f11ebde1bfc41752e87e82db58d27d73b8a40a9365770893a
-    date: "2026-12-27"
+    source_hash: 21d55a3b3de5a13608e84cadeae65f853df5d0dacd627945d66963e6c8e3f4de
+    date: "2026-12-28"
 ---
 
 # exec Operation Guide
@@ -366,6 +366,8 @@ How to investigate the cause of a stop and the handling of usage limits are comm
 ### 2.1. Recovering when a Git state change is detected
 
 When `agent-git-state-write:` appears, or when it is suspected that a test in a hook changed the real repository, keep the worktree without integrating it and check the cause. First, identify the repository shared by all worktrees with `git rev-parse --git-common-dir`, and record any contamination of `core.bare` and the fixture identity with `git config --local --list --show-origin`. When `git status` gives `fatal: this operation must be run in a work tree`, the administrator of the repository checks the range of impact and then runs `git config --local core.bare false` on the shared repository. For `user.name` / `user.email`, check the values with `git config --local --get-all <key>`, and remove only the values added by accident with `git config --local --unset-all <key> '<value-regex>'`. Legitimate local settings must not be deleted all at once. Finally, confirm that the repository has recovered with `git status` and `git fsck`.
+
+When `fields` contains `git-dir`, or when a later command stops with `worktree-git-pointer:`, do not run Git inside that worktree (including `git status` and `git rev-parse`), because the commands in the settings of the location `.git` points to would be executed. Check the content of `.git` and what it points to from the state before and after in the handoff, copy the files of the work that is needed to another place, delete the directory of the worktree, run `git worktree prune` in the main working tree, and start again in a new worktree. To write `.git` back to its original content and resume instead, first also check `commondir` and `config.worktree` in the Git directory it points to.
 
 For `fields=HEAD`, identify the contaminating commit and the HEAD before the change with `git reflog`, `git log --oneline --decorate <HEAD before start>..HEAD`, and `git show --stat <commit>`. After `git fetch origin`, check `git branch -r --contains <commit>` and `git tag --contains <commit>`, and discard it only after establishing that it has not reached a remote branch or tag. If the work is not needed, discard the exec / trial worktree concerned and delete the unintegrated branch. If necessary work is included, do not merge the contaminated branch directly; apply only the diff of the permitted files to a new worktree, and take it in as a commit managed by the runner. If it has already reached the remote, do not rewrite the history; the administrator performs a revert and notifies the people concerned. Do not reset or force push shared history.
 

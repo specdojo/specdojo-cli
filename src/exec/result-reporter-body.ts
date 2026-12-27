@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, resolve, sep } from "node:path";
 import { gitEnvironment } from "../shared/git-environment.js";
+import { refusedGitReason } from "../shared/git-pointer.js";
 import type { ExecEvidence } from "./evidence.js";
 import {
   deriveReporterFacts,
@@ -169,6 +170,7 @@ function collectGitLineStats(
 ): Map<string, { additions: number; deletions: number }> {
   const stats = new Map<string, { additions: number; deletions: number }>();
   try {
+    if (refusedGitReason(worktreeDir)) throw new Error("git is refused in this working tree");
     const raw = execFileSync("git", ["diff", "--numstat", "-z", "HEAD", "--"], {
       cwd: worktreeDir,
       env: gitEnvironment(),

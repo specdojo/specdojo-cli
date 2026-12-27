@@ -1,6 +1,14 @@
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
+import {
+  describeGitPointerChange,
+  gitPointerChanged,
+  gitPointerRepairHint,
+  readGitPointer,
+  refuseGitIn,
+  type GitPointerSnapshot,
+} from "../shared/git-pointer.js";
 import type { OutputLocale } from "../shared/output-locale.js";
 import { execTranslator } from "./messages/index.js";
 import { gitResult } from "./worktree.js";
@@ -8,7 +16,12 @@ import { gitResult } from "./worktree.js";
 /** Tips of `refs/heads` and `refs/tags` by full ref name; null when they could not be read. */
 type RefTips = Readonly<Record<string, string>> | null;
 
+/** Field reported when `.git` or the Git directory it names changed; Git is not run after it. */
+export const GIT_DIR_FIELD = "git-dir";
+
 export type AgentGitStateSnapshot = Readonly<{
+  /** Where `.git` points, read from files before any Git command of the snapshot. */
+  pointer: GitPointerSnapshot;
   head: string;
   localConfig: string;
   refs: RefTips;
@@ -311,6 +324,7 @@ function sharedStateFindings(
 // runner・人が普通に変えるものは、各 `*Findings` の基準で除く。
 export function captureAgentGitStateSnapshot(repoRoot: string): AgentGitStateSnapshot {
   return {
+    pointer: readGitPointer(repoRoot),
     head: [
       commandSnapshot(repoRoot, ["rev-parse", "--verify", "HEAD"]),
       commandSnapshot(repoRoot, ["symbolic-ref", "-q", "HEAD"]),
@@ -324,10 +338,26 @@ export function captureAgentGitStateSnapshot(repoRoot: string): AgentGitStateSna
   };
 }
 
+/**
+ * Whether `.git` of `repoRoot`, or the `commondir`, `gitdir` or `config.worktree` of the Git
+ * directory it names, differs from the snapshot. Reads files only. A changed root is refused to
+ * every later Git command of this process, so recording the block cannot run the agent's config.
+ */
+export function agentGitPointerChanged(repoRoot: string, before: AgentGitStateSnapshot): boolean {
+  if (!gitPointerChanged(before.pointer, readGitPointer(repoRoot))) return false;
+  refuseGitIn(
+    repoRoot,
+    "the agent changed .git or the Git directory it names " +
+      `(agent-git-state-write, ${GIT_DIR_FIELD}). ${gitPointerRepairHint(repoRoot)}`,
+  );
+  return true;
+}
+
 export function changedAgentGitStateFields(
   repoRoot: string,
   before: AgentGitStateSnapshot,
 ): string[] {
+  if (agentGitPointerChanged(repoRoot, before)) return [GIT_DIR_FIELD];
   const after = captureAgentGitStateSnapshot(repoRoot);
   const changed: string[] = [];
   if (before.head !== after.head) changed.push("HEAD");
@@ -358,6 +388,18 @@ export function captureAgentGitStateAcrossRepos(
   repos: readonly AgentGitStateRepo[],
 ): AgentRepoGitStateSnapshot {
   return repos.map((repo) => ({ repo, snapshot: captureAgentGitStateSnapshot(repo.root) }));
+}
+
+/**
+ * Repositories whose `.git` pointer changed. Call it first after an agent exits, before any other
+ * check: the other checks run Git, and Git in such a repository reads what the agent wrote.
+ */
+export function changedAgentGitPointerAcrossRepos(
+  before: AgentRepoGitStateSnapshot,
+): AgentRepoGitStateChanges[] {
+  return before
+    .filter(({ repo, snapshot }) => agentGitPointerChanged(repo.root, snapshot))
+    .map(({ repo, snapshot }) => ({ repo, before: snapshot, fields: [GIT_DIR_FIELD] }));
 }
 
 /** Changed Git state fields per repository; unchanged repositories are omitted. */
@@ -438,6 +480,14 @@ export function describeAgentGitStateChanges(
   locale?: OutputLocale,
 ): string {
   const t = execTranslator(locale);
+  // 向け直された置き場では git を流さない。ファイルから読んだ前後だけを記録する。
+  if (fields.includes(GIT_DIR_FIELD)) {
+    return [
+      t("protection.gitDir"),
+      describeGitPointerChange(before.pointer, readGitPointer(repoRoot)),
+      gitPointerRepairHint(repoRoot),
+    ].join("\n");
+  }
   const after = captureAgentGitStateSnapshot(repoRoot);
   const sections: string[] = [];
   if (fields.includes("HEAD")) {
