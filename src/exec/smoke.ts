@@ -121,6 +121,8 @@ const MERGE_MESSAGES = {
   merged: "Merged sync branch",
   absent: "Sync branch does not exist yet; nothing to merge",
   deferred: "Sync branch waits for unpublished routine records",
+  unchanged: "Sync branch brings no file change; no merge commit made",
+  postponed: "Bookkeeping left for a later intake",
 } as const;
 
 /**

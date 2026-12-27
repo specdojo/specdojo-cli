@@ -1,7 +1,7 @@
 import { registerGradeResultPaths } from "./register-grade-scope.js";
 import { unescapeMarkdownCell } from "../../shared/text.js";
 import { readPlanFile } from "../../shared/plan-conventions.js";
-import { mergeSyncBranchesWithReport } from "./sync-intake.js";
+import { mergeSyncBranchesWithReport, registerItemIntakeNeeds } from "./sync-intake.js";
 import { executorStageResumeHint } from "../evidence.js";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
@@ -199,8 +199,10 @@ export async function runSingleRegisterItemWorktree(
     // PJR-1JF6・PJR-VKY2: sync の project では、develop の作業の前に専用の
     // ブランチ（register → exec-events の順）を一方向に取り込む。未設定なら何もしない。
     // 取り込めないときは worktree を作らずに止める。
+    // PJR-CRMQ: run の開始時に全体を取り込み済みなので、ここで取り込むのは、この項目か依存先の
+    // 記帳が増えたときだけにする。並行する他の項目の着手などは、統合の後の取り込みでまとめて入る。
     try {
-      mergeSyncBranchesWithReport(projectId, "run");
+      mergeSyncBranchesWithReport(projectId, "run", { needs: registerItemIntakeNeeds(item) });
     } catch (error) {
       const message = `register branch merge failed: ${error instanceof Error ? error.message : String(error)}`;
       process.stderr.write(`${message}\n`);

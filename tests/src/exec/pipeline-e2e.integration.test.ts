@@ -525,7 +525,8 @@ describe(
       );
 
       const branch = git(repo, "branch", "--show-current");
-      const intake = `chore(register): merge project/test/sync/exec-events into ${branch}`;
+      // PJR-CRMQ: 取り込みの題名は、取り込んだイベントのタスクを挙げる。
+      const intake = `chore(register): merge project/test/sync/exec-events into ${branch} (T-TEST-doc-010)`;
       const eventLog = ["--full-history", "--pretty=%s", "HEAD", "--", EVENTS_DIR];
       expect(lines(git(repo, "log", "--first-parent", ...eventLog))).toEqual([intake]);
 

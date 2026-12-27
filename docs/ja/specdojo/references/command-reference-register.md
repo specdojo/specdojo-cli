@@ -365,17 +365,21 @@ project 間の受信箱: `register add --project <別の project>` は、起票�
 
 `register branch-merge` は、`sync` のリモートブランチを register、exec-events、routine の報告ブランチ（`<branches.routine.branch>-reports`）の順に fetch し、現在のブランチへ `--no-ff` で取り込みます。lease のブランチは取り込まないため、lease commit は統合履歴と統合ブランチの push 範囲に入りません。報告ブランチは無ければ飛ばし、公開済みと同じ作業ツリーの写しを片づけてから merge します。未公開の写しと衝突するときは報告の取り込みだけを見送り（`deferred`、終了コード 0）、日次公開後に再実行します。
 
-取り込み済みのブランチ、専用ブランチ上、同期が無効な場合は何もしません。staged の変更・進行中の merge・同期範囲の未 commit 変更、detached HEAD、ブランチの範囲外の変更は終了コード 1 で止め、後の取り込みへ進みません。衝突は中止しますが、報告の衝突（add/add を含む）だけは同期側の版で解き、`Resolved conflicts with the <sync-branch> version ...` に示します。統合済みの旧 `routines/leases/`・`watch/`・`runs/job/` の記録は保持し、履歴を書き換えません。lease、日次公開、導入時の未統合報告の移し方は [[specdojo:command-reference-exec|CLIコマンドリファレンス（exec）]] の `routine` を参照してください。
+取り込みの merge commit の題名は `chore(register): merge <sync-branch> into <branch> (<対象>)` です。`<対象>` には、取り込んだ記帳の項目（register は `PJR-XXXX`、exec-events はタスク ID、報告はファイル名）を 3 件まで挙げ、残りは `+<件数>` と書きます。
+
+取り込み済みのブランチ、専用ブランチ上、同期が無効な場合は何もしません。専用ブランチが進んでいても、merge でファイルが変わらないとき（`register branch-refresh` が統合ブランチを取り込んだだけのときなど）は、merge commit を作りません。staged の変更・進行中の merge・同期範囲の未 commit 変更、detached HEAD、ブランチの範囲外の変更は終了コード 1 で止め、後の取り込みへ進みません。衝突は中止しますが、報告の衝突（add/add を含む）だけは同期側の版で解き、`Resolved conflicts with the <sync-branch> version ...` に示します。統合済みの旧 `routines/leases/`・`watch/`・`runs/job/` の記録は保持し、履歴を書き換えません。lease、日次公開、導入時の未統合報告の移し方は [[specdojo:command-reference-exec|CLIコマンドリファレンス（exec）]] の `routine` を参照してください。
 
 同期が有効な project では、次のコマンドがタスクや個票を読む前に、同じ取り込みを自動で行います。
 
-| コマンド                                                    | 取り込む時点                                                             |
-| ----------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `exec run --register`（in-place）                           | 実行の開始時                                                             |
-| `exec run --register --worktree`（`--resume` を含む）       | 実行の開始時、項目ごとの worktree の作成前（再開の前）、成功した統合の後 |
-| `exec run --task`・`exec run --auto`（`--parallel` を含む） | 実行の開始時。`--loop` ではさらに次の回を始めるたび                      |
-| `exec resume`・`exec cycle`・`exec plan`                    | 開始時                                                                   |
+| コマンド                                                    | 取り込む時点                                                                                                     |
+| ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `exec run --register`（in-place）                           | 実行の開始時                                                                                                     |
+| `exec run --register --worktree`（`--resume` を含む）       | 実行の開始時、項目ごとの worktree の作成前（その項目か依存先の記帳が増えたときだけ）、再開の前、成功した統合の後 |
+| `exec run --task`・`exec run --auto`（`--parallel` を含む） | 実行の開始時。`--loop` ではさらに次の回を始めるたび                                                              |
+| `exec resume`・`exec cycle`・`exec plan`                    | 開始時                                                                                                           |
 
+- 項目ごとの worktree の作成前は、その項目と `depends_on` の項目の個票・イベント、または項目を特定できないファイルが増えたときだけ取り込みます。並行するほかの項目の記帳、exec のイベント、routine の報告は見送り（`left ... for a later intake`）、成功した統合の後か次の取り込みでまとめて入ります。項目自身の個票は、常に公開済みの最新の内容で worktree に入ります。
+- 統合ブランチに取り込んでいない記帳が手元の専用ブランチ（ローカルとリモート追跡の ref）にあると、登録簿のビューの作り直し（`build --only register`）と、統合ブランチの `guarded-push`（`--dry-run` を含む）が `Warning: ... holds bookkeeping that is not taken in yet` を標準エラー出力に出します。処理は止めません。fetch はしないため、ほかの利用者が公開したばかりの記帳は対象外です。統合ブランチを `main` へ昇格する前にも `register branch-merge` を実行してください。
 - 失敗したときは、agent の起動も claim もせずに終了コード 1 で止まり、原因と直し方を示します。リモートへ届かないときも同じです。`--loop` の 2 回目以降で失敗したときは、新しいタスクを始めず、実行中のタスクの終了を待って止まります。
 - 取り込みに関係しない未 commit の変更は、そのまま残します。
 - `--dry-run` は取り込まず、取り込む予定のブランチだけを示します（`exec plan` を除く）。`exec run --register <ID> --dry-run` は、手元にない項目を登録簿の専用ブランチから探し（fetch だけを行います）、あれば取り込めば見つかることを示します。その項目の agent と plan は表示しません。どちらにもない項目は `Register item not found` で止まります。

@@ -282,7 +282,8 @@ describe("exec run --register executor/reporter pipeline (E2E)", () => {
           // 止まった実行の再開では、止まったときの wait の 1 件と、再開の前の登録簿の取り込みの
           // merge commit 1 件（PJR-XQHG）が加わる。
           const remoteHead = git(remote, "rev-parse", branch);
-          const intake = `chore(register): merge ${branch} into ${git(root, "branch", "--show-current")}`;
+          // PJR-CRMQ: 取り込みの題名は、取り込んだ記帳の項目を挙げる。
+          const intake = `chore(register): merge ${branch} into ${git(root, "branch", "--show-current")} (PJR-AB12)`;
           const waited = "exec(register PJR-AB12): 実行が停止: pipeline test item";
           expect(
             git(root, "log", "--format=%s", `${base}..HEAD`, "--not", remoteHead).split("\n"),

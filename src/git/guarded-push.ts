@@ -7,6 +7,7 @@ import { registerLifecyclePoolPath } from "../register/lifecycle-lock.js";
 import { resolveProjectIntegrationBranch } from "../register/cross-project.js";
 import { getProjectRepos, loadConfig, requireRepoRoot } from "../shared/specdojo-config.js";
 import { hasRefspecSyntax, isReservedPreviewBranch } from "../shared/preview-branch.js";
+import { pendingSyncIntakeWarnings } from "../shared/register-merge.js";
 import { gitExecutionPath, runGitChild } from "./git.js";
 
 export type GuardedPushOptions = {
@@ -396,6 +397,20 @@ async function withCheckedRange(
     process.stdout.write(
       `${isProductRepo ? `Repository: ${options.repo}\n` : ""}${isPreview ? `Source: ${source} ${tip}\n` : ""}Branch: ${branch}\nRemote: ${remote}\nRange: ${range}\nCommits: ${count}\n`,
     );
+    // PJR-CRMQ: the integration branch is sent without bookkeeping the sync branches already
+    // hold; tell it so that the intake is not forgotten. It never stops the push.
+    if (!isProductRepo) {
+      try {
+        const pending = pendingSyncIntakeWarnings(options.project, {
+          repoRoot: root,
+          commit: tip,
+          branch,
+        });
+        for (const warning of pending) process.stderr.write(`Warning: ${warning}\n`);
+      } catch {
+        // The sync branches cannot be read here: nothing to tell.
+      }
+    }
     return next({ root, endpoint, ref, tip });
   });
 }
