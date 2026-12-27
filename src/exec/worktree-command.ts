@@ -19,6 +19,7 @@ import {
 import {
   agentGitStateViolation,
   captureAgentGitStateAcrossRepos,
+  changedAgentGitPointerAcrossRepos,
   changedAgentGitStateAcrossRepos,
   qualifiedGitStateFields,
 } from "./agent-git-state.js";
@@ -474,7 +475,12 @@ async function agent(opts: AgentOpts): Promise<void> {
     worktree.path,
     taskPaths(context, opts.task, worktree.path).resultRel,
   );
-  const protectedConfigChanges = changedAgentProtectedConfigAcrossRepos(protectedConfigBefore);
+  // `.git` の向け直しは、ほかの検査が git を流す前に、ファイルだけを読んで確かめる。
+  const gitPointerChanges = changedAgentGitPointerAcrossRepos(gitStateBefore);
+  const protectedConfigChanges =
+    gitPointerChanges.length > 0
+      ? []
+      : changedAgentProtectedConfigAcrossRepos(protectedConfigBefore);
   if (protectedConfigChanges.length > 0) {
     const reason = agentProtectedConfigViolation(qualifiedRepoPaths(protectedConfigChanges));
     process.stderr.write(`blocked: ${reason}\n`);
@@ -486,7 +492,10 @@ async function agent(opts: AgentOpts): Promise<void> {
     process.exitCode = 1;
     return;
   }
-  const gitStateChanges = changedAgentGitStateAcrossRepos(gitStateBefore);
+  const gitStateChanges =
+    gitPointerChanges.length > 0
+      ? gitPointerChanges
+      : changedAgentGitStateAcrossRepos(gitStateBefore);
   if (gitStateChanges.length > 0) {
     const reason = agentGitStateViolation(qualifiedGitStateFields(gitStateChanges));
     process.stderr.write(`blocked: ${reason}\n`);

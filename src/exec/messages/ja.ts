@@ -215,6 +215,8 @@ export const ja = {
   "protection.hooks": "hooks（内容は出力しない。ファイル名のみ。+ 追加、- 削除、~ 変更）:",
   "protection.globalConfig":
     "global-config: 変化しました（値は記録・出力しない。変化の有無だけを比べる）",
+  "protection.gitDir":
+    "git-dir（`.git` か、その指す先が変わったため、この作業ツリーでは git を流していない）:",
 
   "applicability.indexBuild": "index は runner が worktree の準備と統合の前に再生成する",
   "applicability.noChange": "変更に {files} がない",

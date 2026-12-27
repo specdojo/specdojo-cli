@@ -2,6 +2,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { appendFileSync, lstatSync, mkdirSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { gitEnvironment } from "./git-environment.js";
+import { refusedGitReason } from "./git-pointer.js";
 import { stripTerminalControlSequences } from "./text.js";
 import { redactRecordText } from "./record-paths.js";
 
@@ -368,6 +369,13 @@ export const GIT_OUTPUT_MAX_BUFFER = 256 * 1024 * 1024;
 // 一時的な失敗の判定は git の英語の文を見るため、gitResult と gitResultAsync は LANGUAGE=C で
 // 表示の翻訳だけを止める。LC_ALL=C は文字の扱い（LC_CTYPE）と、git が起動する hook の環境まで
 // 変えるため使わない（PJR-3WFM）。
+// A root whose `.git` an agent pointed elsewhere: fail like Git does, without starting it and
+// without the retry that "not a git repository" would otherwise get.
+function refusedGitResult(reason: string): ReturnType<typeof spawnSync> {
+  const stderr = `fatal: ${reason}\n`;
+  return { pid: 0, output: [null, "", stderr], stdout: "", stderr, status: 128, signal: null };
+}
+
 export function gitResult(
   repoRoot: string,
   args: string[],
@@ -376,6 +384,8 @@ export function gitResult(
   extraEnv?: Readonly<Record<string, string>>,
 ): ReturnType<typeof spawnSync> {
   const cwd = resolve(repoRoot);
+  const refused = refusedGitReason(cwd);
+  if (refused) return refusedGitResult(refused);
   const run = (): ReturnType<typeof spawnSync> =>
     spawnSync("git", ["-C", cwd, ...args], {
       // `-C` だけに依存せず、子プロセス自体も対象 repository から起動する。linked worktree の
@@ -406,6 +416,7 @@ export function gitProbe(
   args: string[],
 ): { status: number | null; stdout: string } {
   const cwd = resolve(repoRoot);
+  if (refusedGitReason(cwd)) return { status: 128, stdout: "" };
   const { status, stdout } = spawnSync("git", args, {
     cwd,
     encoding: "utf8",
@@ -453,6 +464,8 @@ export async function gitResultAsync(
   extraEnv?: Readonly<Record<string, string>>,
 ): Promise<GitAsyncResult> {
   const cwd = resolve(repoRoot);
+  const refused = refusedGitReason(cwd);
+  if (refused) return { status: 128, signal: null, stdout: "", stderr: `fatal: ${refused}\n` };
   const run = (): Promise<GitAsyncResult> =>
     new Promise((resolveRun) => {
       const stdout: Buffer[] = [];
