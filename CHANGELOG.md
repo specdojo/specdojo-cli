@@ -33,6 +33,10 @@ SpecDojo の利用者に影響する変更を記録します。
 
   更新の前に始めた run は、再開しても同じ作業ブランチを使い続けます。新しい既定の `feature/<topic>` が手で作ったブランチと同じ名前になると、run は作業を始める前に止まります。個票の topic を変えるか、`exec run --branch <repo>=<name>` か `branch_template` で名前を変えてください。CI・ブランチ保護・片付けのスクリプトが `exec/*` を対象にしている場合は、対象を見直してください。
 
+### 追加
+
+- 別のリポジトリの project（`external_projects`）への `register add` でも `--section` / `--section-file` を使えるようにしました。起票と章の記入が 1 件の commit で済みます。相手のリポジトリには SpecDojo 0.10.0 以上が必要です（PJR-EN3C）
+
 ### 変更
 
 - 帳票仕様の完成例（`bds-sample`）で、期間内に販売も欠品も無い取扱商品も明細に載せるようにしました。店主代表が、仕入れを見送る商品を報告から判断できます（PJR-V3KD）。
