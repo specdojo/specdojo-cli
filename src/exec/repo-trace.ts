@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { productMergeState, type ProductMergeState } from "./repo-integration.js";
 import type { OutputLocale } from "../shared/output-locale.js";
 import { escapeMarkdownTableCell } from "../shared/text.js";
+import { formatCommitSummary } from "../register/commit-message.js";
 import { execMessagePattern, execOutputLocale, execTranslator } from "./messages/index.js";
 import { productIntegrationTarget } from "./task-repos.js";
 import { gitOutput, gitResult, type ProductWorktree } from "./worktree.js";
@@ -42,8 +43,9 @@ export function withCommitTrailers(message: string, trailers: readonly string[])
 }
 
 /**
- * Message of the project-side merge commit of a register item: the subject, then the transition,
- * the agents, and the project-qualified `Refs:` trailer.
+ * Message of the project-side integration commit of a register item: the subject, an optional
+ * summary of what changed (PJR-797D), then the transition, the agents, and the project-qualified
+ * `Refs:` trailer.
  */
 export function registerProjectMergeMessage(params: {
   subject: string;
@@ -51,9 +53,12 @@ export function registerProjectMergeMessage(params: {
   reporter: string;
   projectId: string;
   itemId: string;
+  summary?: string;
 }): string {
+  const summary = formatCommitSummary(params.summary);
   return (
     `${params.subject}\n\n` +
+    (summary ? `${summary}\n\n` : "") +
     `Transition: start → review\nExecutor: ${params.executor}\nReporter: ${params.reporter}\n` +
     refsTrailer(params.projectId, params.itemId)
   );

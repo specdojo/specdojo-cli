@@ -51,6 +51,17 @@ export const en = {
   "push.shapeFixDetail":
     "When an event is missing or does not match, align events/pjr-XXXX.yaml of that PJR-ID with item_status in the ticket.",
 
+  "commit.start": "started: {title}",
+  "commit.review": "ready for review: {title}",
+  "commit.wait": "on hold: {title}",
+  "commit.close": "closed: {title}",
+  "commit.decide": "decided: {title}",
+  "commit.reject": "rejected: {title}",
+  "commit.defer": "deferred: {title}",
+  "commit.reopen": "reopened: {title}",
+  "commit.runReview": "ran, ready for review: {title}",
+  "commit.runWait": "run stopped: {title}",
+
   "option.section":
     "Name of the ticket section to replace (without heading numbers, e.g., 'Done criteria'; repeatable, paired in order)",
   "option.workRow": "Update the row with this No in the Work items table",

@@ -75,6 +75,7 @@ import { buildTaskView } from "./task-view.js";
 import {
   checkpointAndEnsureWorktree,
   commitWorktreeChanges,
+  isExecBranchContainedIn,
   mergeWorktreeIntoCurrent,
   pruneOrphanedExecBranches,
   removeWorktree,
@@ -391,8 +392,7 @@ function status(opts: CommonOpts): void {
 
   const { planRel, resultRel } = taskPaths(context, opts.task, worktree.path);
   const compareBase = gitOutput(context.repoRoot, ["merge-base", "HEAD", branch]).trim();
-  const merged =
-    gitResult(context.repoRoot, ["merge-base", "--is-ancestor", branch, "HEAD"]).status === 0;
+  const merged = isExecBranchContainedIn(context.repoRoot, branch);
   const resultChanged =
     gitResult(worktree.path, ["diff", "--quiet", compareBase, "--", resultRel]).status === 1;
   let agentCommand = "unavailable";
