@@ -12,6 +12,7 @@ import {
   type SpecDojoProjectConfig,
   type SpecDojoRepoConfig,
 } from "../shared/specdojo-config.js";
+import { repositoryIdentityRoot } from "../shared/local-config.js";
 import { parseYamlSchemaModeline } from "../kata/yaml-schema-modeline.js";
 import type { OutputLocale } from "../shared/output-locale.js";
 import {
@@ -431,6 +432,9 @@ export function mechanicallyNotApplicableReason(
   if (specdojo.recognized) {
     return specdojo.applicable === false ? specdojo.reason : undefined;
   }
+  // プロジェクトにない script・package を、この run が変えたプロダクトが持つなら、対象を示さない
+  // コマンドはそのプロダクトのものかもしれない。適用外とは確定しない。
+  if (possibleProductTargets(normalized, options, config).length > 0) return undefined;
 
   const changeScoped = changeScopedValidationApplicability(
     t,
@@ -565,10 +569,24 @@ function isTaskProductWorktreePath(path: string, repoName: string): boolean {
   );
 }
 
+// 本体の checkout を指す絶対パス（設定の `path` を解決した先）。worktree を使わない run の agent が書く。
+function isMainCheckoutPath(path: string, repo: SpecDojoRepoConfig): boolean {
+  return (
+    isAbsolute(path) &&
+    resolve(path) === resolve(repositoryIdentityRoot(specdojoRootDir()), repo.path)
+  );
+}
+
+function isRepoVariableReference(value: string, repoName: string): boolean {
+  const variable = repoEnvironmentVariableName(repoName);
+  return value === `$${variable}` || value === "${" + variable + "}";
+}
+
 /**
  * Identifies a command that targets a declared product repository through `--prefix <repo>` (the
- * repository name, its configured path, or the path of its task worktree),
- * `$SPECDOJO_REPO_<NAME>` / its braced form, or a `<repo>:<path>` argument.
+ * repository name, its configured path or the absolute path it resolves to, the path of its task
+ * worktree, or `$SPECDOJO_REPO_<NAME>`), `$SPECDOJO_REPO_<NAME>` / its braced form elsewhere in
+ * the command, or a `<repo>:<path>` argument.
  */
 function productRepoCommand(
   command: string,
@@ -588,7 +606,13 @@ function productRepoCommand(
     const repo =
       repos.find(
         (candidate) => candidate.name === value || normalizeRepoPathText(candidate.path) === value,
-      ) ?? repos.find((candidate) => isTaskProductWorktreePath(value, candidate.name));
+      ) ??
+      repos.find(
+        (candidate) =>
+          isTaskProductWorktreePath(value, candidate.name) ||
+          isMainCheckoutPath(value, candidate) ||
+          isRepoVariableReference(value, candidate.name),
+      );
     if (!repo) return undefined;
     return {
       repo,
@@ -644,6 +668,37 @@ export function commandManifest(
     dependencies: options.packageDependencies ?? defaultPackageDependencies(),
     command,
   };
+}
+
+function providesCommand(manifest: PackageManifestFacts, command: string): boolean {
+  const scriptName = invokedScriptNameOf(command);
+  if (scriptName !== undefined) return hasApplicableScript(manifest.scripts, scriptName);
+  const packageName = npxPackageNameOf(command);
+  return packageName !== undefined && manifest.dependencies.has(packageName);
+}
+
+/**
+ * Product repositories a command that names no repository may have run in (for example
+ * `npm run build` after the agent changed its working directory). Empty when the command names a
+ * product, or when the project repository provides the script or package: the agent starts there, so
+ * the command is read as the project's. Otherwise every product that this run changed and that
+ * provides the script or package is a candidate (every product when the changes are unknown).
+ */
+export function possibleProductTargets(
+  command: string,
+  options: ReporterFactOptions,
+  config: SpecDojoConfig | null,
+): CommandManifest[] {
+  const target = commandManifest(command, options, config);
+  if (target.repoName !== undefined || providesCommand(target, command)) return [];
+  const changedSides = options.changedPaths?.flatMap(changedPathSides);
+  return declaredRepos(config, options.projectId)
+    .filter(
+      (repo) =>
+        changedSides === undefined || changedSides.some((path) => path.startsWith(`${repo.name}:`)),
+    )
+    .map((repo) => ({ ...productPackageManifest(repo, options), command, repoName: repo.name }))
+    .filter((manifest) => providesCommand(manifest, command));
 }
 
 // package.json の script が npm script の呼び出しを `&&` でつないだだけの合成なら、直下の構成
