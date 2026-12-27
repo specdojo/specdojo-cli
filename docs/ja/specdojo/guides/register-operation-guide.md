@@ -104,7 +104,7 @@ specdojo register add --project customer --type todo \
   --from customer:PJR-AB12 --commit
 ```
 
-相手のリポジトリには SpecDojo 0.4.2 以上を入れておきます。SpecDojo 自身のリポジトリへ起票する場合は、相手で先に `npm install` と `npm run build` を実行します。起票の前に止まる条件と相手の CLI の選び方は、[[specdojo:command-reference-register|CLIコマンドリファレンス（register）]] の「register add」を参照してください。
+相手のリポジトリには SpecDojo 0.4.2 以上を入れておきます。`--section` と `--section-file` で個票の章も同時に埋める場合は、0.10.0 以上が必要です。SpecDojo 自身のリポジトリへ起票する場合は、相手で先に `npm install` と `npm run build` を実行します。起票の前に止まる条件と相手の CLI の選び方は、[[specdojo:command-reference-register|CLIコマンドリファレンス（register）]] の「register add」を参照してください。
 
 相手のリポジトリに呼び出し元と同じ ID の project がある場合（たとえば両方に `prj-0001` がある場合）は、`--from`・`--depends-on` を次のように書き分けます。
 
