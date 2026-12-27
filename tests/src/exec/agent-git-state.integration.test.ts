@@ -128,13 +128,33 @@ describe("agent Git state guard", () => {
     it.each<[string, string[][], string[][]]>([
       ["a remote added by the user", [], [addOrigin]],
       [
-        "a tracking branch",
-        [["branch", "topic"]],
+        "a tracking branch created during the run",
+        [],
         [
+          ["branch", "topic"],
           ["config", "branch.topic.remote", "origin"],
           ["config", "branch.topic.merge", "refs/heads/topic"],
           ["config", "branch.topic.rebase", "true"],
         ],
+      ],
+      [
+        "a branch created with --track during the run",
+        [["branch", "topic"]],
+        [["branch", "--track", "local-topic", "topic"]],
+      ],
+      // PJR-A4ZY: gh writes this on a remote that already exists; Git does not read it.
+      [
+        "the base repository gh records on an existing remote",
+        [addOrigin],
+        [
+          ["config", "remote.origin.gh-resolved", "base"],
+          ["config", "remote.origin.gh-resolved", "owner/app"],
+        ],
+      ],
+      [
+        "the removal of the base repository gh recorded",
+        [addOrigin, ["config", "remote.origin.gh-resolved", "base"]],
+        [["config", "--unset", "remote.origin.gh-resolved"]],
       ],
       [
         "the deletion of a tracking branch",
@@ -182,8 +202,57 @@ describe("agent Git state guard", () => {
         [["config", "branch.topic.remote", "origin"]],
         ["config", "branch.topic.remote", "evil"],
       ],
+      // PJR-A4ZY: a branch that exists before and after the agent keeps its upstream.
+      [
+        "an upstream added to an existing branch",
+        [["branch", "topic"]],
+        ["config", "branch.topic.remote", "evil"],
+      ],
+      [
+        "the merge ref added to an existing branch",
+        [["branch", "topic"]],
+        ["config", "branch.topic.merge", "refs/heads/other"],
+      ],
+      [
+        "an upstream removed from an existing branch",
+        [
+          ["branch", "topic"],
+          ["branch", "--track", "local-topic", "topic"],
+        ],
+        ["branch", "--unset-upstream", "local-topic"],
+      ],
+      [
+        "another variable of a remote that has gh-resolved",
+        [addOrigin, ["config", "remote.origin.gh-resolved", "base"]],
+        ["config", "remote.origin.pushurl", "https://evil.invalid/app.git"],
+      ],
     ])("still stops on %s", (_name, prepare, change) => {
       expect(changedAfter(prepare, [change])).toEqual(["local-config"]);
+    });
+
+    // PJR-A4ZY: the included file can sit in the worktree, where an Edit is enough to change it.
+    it("stops on a value changed or added in a file the local config includes", () => {
+      const repo = createRepository();
+      try {
+        const included = join(repo, "included.gitconfig");
+        writeFileSync(included, "[alias]\n\tst = status\n", "utf8");
+        git(repo, "config", "include.path", included);
+        const before = captureAgentGitStateSnapshot(repo);
+        expect(changedAgentGitStateFields(repo, before)).toEqual([]);
+
+        writeFileSync(included, "[alias]\n\tst = status\n\tco = included-secret\n", "utf8");
+        const fields = changedAgentGitStateFields(repo, before);
+        const description = describeAgentGitStateChanges(repo, before, fields);
+
+        expect(fields).toEqual(["local-config"]);
+        expect(description).toContain("+ alias.co");
+        expect(description).not.toContain("included-secret");
+
+        writeFileSync(included, "[alias]\n\tst = log\n", "utf8");
+        expect(changedAgentGitStateFields(repo, before)).toEqual(["local-config"]);
+      } finally {
+        rmSync(repo, { recursive: true, force: true });
+      }
     });
 
     it("names only the changes that stop the run", () => {
@@ -317,6 +386,110 @@ describe("agent Git state guard", () => {
         expect(description).toContain("~ pre-push");
         expect(description).toContain("- commit-msg");
         expect(description).not.toContain("hook-secret");
+      });
+    });
+
+    // PJR-A4ZY: lefthook keeps the hook it replaces as `<name>.old`; Git runs exact names only.
+    it("does not stop on a hook kept as <name>.old, but stops on any other name", () => {
+      withAgentWorktree((fixture) => {
+        const hook = (name: string): string => join(fixture.repo, ".git", "hooks", name);
+        mkdirSync(join(fixture.repo, ".git", "hooks"), { recursive: true });
+        writeFileSync(hook("pre-commit"), "#!/bin/sh\nexit 0\n", { mode: 0o755 });
+        const before = captureAgentGitStateSnapshot(fixture.worktree);
+
+        writeFileSync(hook("pre-commit.old"), "#!/bin/sh\nexit 0\n", { mode: 0o755 });
+        writeFileSync(hook("prepare-commit-msg.old"), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
+        expect(changedAgentGitStateFields(fixture.worktree, before)).toEqual([]);
+
+        writeFileSync(hook("pre-push"), "#!/bin/sh\nexit 0\n", { mode: 0o755 });
+        writeFileSync(hook("old"), "#!/bin/sh\nexit 0\n", { mode: 0o755 });
+        writeFileSync(hook("pre-commit.older"), "#!/bin/sh\nexit 0\n", { mode: 0o755 });
+        const fields = changedAgentGitStateFields(fixture.worktree, before);
+        const description = describeAgentGitStateChanges(fixture.worktree, before, fields);
+
+        expect(fields).toEqual(["hooks"]);
+        expect(description).toContain("+ old");
+        expect(description).toContain("+ pre-commit.older");
+        expect(description).toContain("+ pre-push");
+        expect(description).not.toMatch(/\.old$/mu);
+      });
+    });
+
+    // PJR-A4ZY: both files are shared by every worktree and are not versioned.
+    it.each<[string, string, string | null, string | null, string]>([
+      ["attributes added", "attributes", null, "*.md filter=info-secret\n", "+ info/attributes"],
+      [
+        "an exclude pattern added",
+        "exclude",
+        "# comment\n",
+        "# comment\nhidden/\n",
+        "~ info/exclude",
+      ],
+      ["the exclude file removed", "exclude", "tmp/\n", null, "- info/exclude"],
+    ])("stops on %s in .git/info and names only the file", (_name, file, was, is, expected) => {
+      withAgentWorktree((fixture) => {
+        const info = join(fixture.repo, ".git", "info");
+        const write = (content: string | null): void => {
+          mkdirSync(info, { recursive: true });
+          if (content === null) rmSync(join(info, file), { force: true });
+          else writeFileSync(join(info, file), content, "utf8");
+        };
+        // `git init` writes a sample exclude file; start both files from a known state.
+        rmSync(join(info, "attributes"), { force: true });
+        rmSync(join(info, "exclude"), { force: true });
+        write(was);
+        const { fields, description } = changesAfter(fixture, () => write(is));
+
+        expect(fields).toEqual(["info"]);
+        expect(description).toContain(expected);
+        expect(description).not.toMatch(/info-secret|hidden/);
+      });
+    });
+
+    // PJR-A4ZY: the bits make Git report an edited file as unchanged.
+    it.each([["--assume-unchanged"], ["--skip-worktree"]])(
+      "stops when the agent marks a file %s in its index",
+      (flag) => {
+        withAgentWorktree((fixture) => {
+          const { fields, description } = changesAfter(fixture, () => {
+            git(fixture.worktree, "update-index", flag, "README.md");
+            writeFileSync(join(fixture.worktree, "README.md"), "# hidden edit\n", "utf8");
+          });
+
+          expect(git(fixture.worktree, "status", "--porcelain")).toBe("");
+          expect(fields).toEqual(["index"]);
+          expect(description).toContain("+ README.md");
+        });
+      },
+    );
+
+    it("stops when a flag set before the run is cleared, and not while it stays", () => {
+      withAgentWorktree((fixture) => {
+        git(fixture.worktree, "update-index", "--skip-worktree", "README.md");
+        const before = captureAgentGitStateSnapshot(fixture.worktree);
+        git(fixture.worktree, "status");
+        expect(changedAgentGitStateFields(fixture.worktree, before)).toEqual([]);
+
+        git(fixture.worktree, "update-index", "--no-skip-worktree", "README.md");
+        expect(changedAgentGitStateFields(fixture.worktree, before)).toEqual(["index"]);
+      });
+    });
+
+    // The runner stages everything itself, so what the agent staged is left alone.
+    it("does not stop on files staged or unstaged in the agent worktree", () => {
+      withAgentWorktree((fixture) => {
+        writeFileSync(join(fixture.worktree, "unstaged-later.txt"), "x\n", "utf8");
+        git(fixture.worktree, "add", "unstaged-later.txt");
+        const { fields } = changesAfter(fixture, () => {
+          writeFileSync(join(fixture.worktree, "staged.txt"), "staged\n", "utf8");
+          writeFileSync(join(fixture.worktree, "README.md"), "# edited\n", "utf8");
+          git(fixture.worktree, "add", "staged.txt", "README.md");
+          git(fixture.worktree, "add", "-N", ".");
+          git(fixture.worktree, "reset", "-q", "--", "unstaged-later.txt");
+          git(fixture.worktree, "status");
+        });
+
+        expect(fields).toEqual([]);
       });
     });
 
@@ -476,6 +649,21 @@ describe("agent Git state guard", () => {
             // The same hooks are installed again; sample hooks never run.
             writeFileSync(join(hooks, "pre-commit"), "#!/bin/sh\nexit 0\n", { mode: 0o755 });
             writeFileSync(join(hooks, "pre-push.sample"), "#!/bin/sh\nexit 1\n", "utf8");
+            // PJR-A4ZY: a hook manager keeps the hook it replaced as `<name>.old`.
+            writeFileSync(join(hooks, "pre-commit.old"), "#!/bin/sh\nexit 0\n", { mode: 0o755 });
+            // A person adds a remote, gh records its base repository, and a new branch tracks it.
+            git(repo, "remote", "add", "origin", "https://example.invalid/app.git");
+            git(repo, "config", "remote.origin.gh-resolved", "base");
+            git(repo, "branch", "--track", "feature/tracking", main);
+            git(repo, "config", "branch.feature/new.remote", "origin");
+            git(repo, "config", "branch.feature/new.merge", "refs/heads/feature/new");
+            // Staging, flags and reading commands in other worktrees stay in their own index.
+            writeFileSync(join(other, "staged.txt"), "staged\n", "utf8");
+            git(other, "add", "staged.txt");
+            git(other, "update-index", "--assume-unchanged", "README.md");
+            git(repo, "update-index", "--skip-worktree", "person.txt");
+            git(fixture.worktree, "status");
+            git(fixture.worktree, "diff");
           });
 
           expect(fields).toEqual([]);
