@@ -12,6 +12,7 @@ import {
   type RegisterBranchTarget,
 } from "./register-branch.js";
 import { isRunRecordPath } from "./run-records.js";
+import { loadConfig, specdojoRootDir } from "./specdojo-config.js";
 
 /** Outcome per sync branch; `source` is the sync branch, `branch` the current branch. */
 export type RegisterBranchMergeOutcome =
@@ -23,12 +24,67 @@ export type RegisterBranchMergeOutcome =
   | { status: "absent"; source: string; branch: string }
   // Routine records in the working tree differ from what the branch would bring in; the intake
   // waits until the next routine run publishes them.
-  | { status: "deferred"; source: string; branch: string; paths: string[] };
+  | { status: "deferred"; source: string; branch: string; paths: string[] }
+  // The branch moved on (for example `register branch-refresh` took the integration branch in),
+  // but a merge would not change any file here; no merge commit is made (PJR-CRMQ).
+  | { status: "unchanged"; source: string; branch: string }
+  // The caller does not need the incoming bookkeeping now; a later intake takes it in (PJR-CRMQ).
+  | { status: "postponed"; source: string; branch: string; paths: string[] };
 
 export type RegisterMergeOutcome =
   { status: "disabled" } | { status: "checked"; branches: RegisterBranchMergeOutcome[] };
 
+export type RegisterMergeOptions = {
+  /**
+   * Whether the bookkeeping a sync branch would bring in (`incoming`, repo-relative paths inside
+   * its scope) is needed now. When it answers false the branch is left for a later intake
+   * (`postponed`). Without it every difference is taken in.
+   */
+  needs?: (target: RegisterBranchTarget, incoming: readonly string[]) => boolean;
+};
+
 const EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
+
+/** Labels named in an intake subject before the rest is counted. */
+const INTAKE_SUBJECT_LABELS = 3;
+
+/**
+ * What a bookkeeping file belongs to: the register item (`PJR-XXXX`) of a ticket or its event
+ * file, otherwise the first path segment below the branch's scope (the task of an exec event, the
+ * file of a routine report).
+ */
+export function intakeLabel(target: RegisterBranchTarget, path: string): string {
+  const name = path.slice(path.lastIndexOf("/") + 1);
+  if (target.kind === "register") {
+    const item = /^pjr-([0-9a-z]{4})[-.]/u.exec(name);
+    return item ? `PJR-${item[1]!.toUpperCase()}` : name;
+  }
+  const prefix = target.scope.find((scope) => path.startsWith(`${scope}/`));
+  return prefix ? path.slice(prefix.length + 1).split("/")[0]! : name;
+}
+
+/** The distinct labels of `paths`, sorted. */
+export function intakeLabels(target: RegisterBranchTarget, paths: readonly string[]): string[] {
+  return [...new Set(paths.map((path) => intakeLabel(target, path)))].sort();
+}
+
+/** `PJR-AB12, PJR-CD34, PJR-EF56 +2`: the first labels and the number of the others. */
+export function summarizeIntake(target: RegisterBranchTarget, paths: readonly string[]): string {
+  const labels = intakeLabels(target, paths);
+  const shown = labels.slice(0, INTAKE_SUBJECT_LABELS).join(", ");
+  const rest = labels.length - INTAKE_SUBJECT_LABELS;
+  return rest > 0 ? `${shown} +${rest}` : shown;
+}
+
+/** Subject of the intake merge: the branches, then what the bookkeeping is about. */
+export function intakeSubject(
+  target: RegisterBranchTarget,
+  branch: string,
+  paths: readonly string[],
+): string {
+  const summary = summarizeIntake(target, paths);
+  return `chore(register): merge ${target.branch} into ${branch}${summary ? ` (${summary})` : ""}`;
+}
 
 function splitPaths(output: string): string[] {
   return output.split("\0").filter(Boolean);
@@ -53,9 +109,14 @@ function isAncestor(worktree: string, ancestor: string, descendant: string): boo
  * order register, exec-events, then routine. A sync branch only adds bookkeeping on top of develop,
  * so a merge never conflicts unless develop edited a synced file directly; that case is aborted
  * and reported, and the later sync branches are not merged. The routine branch is skipped while it
- * does not exist yet or while unpublished routine records would be overwritten.
+ * does not exist yet or while unpublished routine records would be overwritten. A branch whose
+ * merge would change no file is left as it is, and so is one the caller does not need now
+ * (`options.needs`).
  */
-export function mergeRegisterBranch(projectId: string): RegisterMergeOutcome {
+export function mergeRegisterBranch(
+  projectId: string,
+  options: RegisterMergeOptions = {},
+): RegisterMergeOutcome {
   const targets = resolveSyncBranchTargets(projectId);
   if (!targets.length) return { status: "disabled" };
   const branch = currentBranch(targets[0]!.repoRoot);
@@ -74,7 +135,125 @@ export function mergeRegisterBranch(projectId: string): RegisterMergeOutcome {
       })),
     };
   }
-  return { status: "checked", branches: targets.map((target) => mergeOneBranch(target, branch)) };
+  return {
+    status: "checked",
+    branches: targets.map((target) => mergeOneBranch(target, branch, options)),
+  };
+}
+
+/** Paths the sync branch changed since it last shared history with HEAD. */
+function incomingPaths(worktree: string, remoteHead: string): string[] {
+  return splitPaths(
+    gitOutput(worktree, ["diff", "--name-only", "-z", "--no-renames", `HEAD...${remoteHead}`]),
+  );
+}
+
+/** True when merging `remoteHead` into HEAD would give HEAD's own tree. */
+function mergeChangesNothing(worktree: string, remoteHead: string): boolean {
+  const merged = gitResult(worktree, [
+    "merge-tree",
+    "--write-tree",
+    "--no-messages",
+    "HEAD",
+    remoteHead,
+  ]);
+  if (merged.status !== 0) return false;
+  const tree = String(merged.stdout).split("\n")[0]!.trim();
+  return tree !== "" && tree === gitOutput(worktree, ["rev-parse", "HEAD^{tree}"]).trim();
+}
+
+/**
+ * The outcome when no merge commit is made although the branch is not contained in HEAD, or
+ * undefined when the merge goes on. Paths outside the scope are left to the merge, which refuses
+ * them.
+ */
+function intakeWithoutMerge(
+  target: RegisterBranchTarget,
+  branch: string,
+  remoteHead: string,
+  options: RegisterMergeOptions,
+): RegisterBranchMergeOutcome | undefined {
+  const worktree = target.repoRoot;
+  if (mergeChangesNothing(worktree, remoteHead)) {
+    return { status: "unchanged", source: target.branch, branch };
+  }
+  if (!options.needs) return undefined;
+  const incoming = incomingPaths(worktree, remoteHead);
+  if (!incoming.length || incoming.some((path) => !isInBranchScope(target, path))) return undefined;
+  if (options.needs(target, incoming)) return undefined;
+  return { status: "postponed", source: target.branch, branch, paths: incoming };
+}
+
+export type PendingSyncIntake = {
+  source: string;
+  /** Bookkeeping files of the sync branch that HEAD does not have yet. */
+  paths: string[];
+  /** What they are about, as in the intake subject. */
+  summary: string;
+};
+
+/**
+ * Bookkeeping the sync branches hold and `commit` (default HEAD) has not taken in, judged from
+ * the refs already here (the local sync branch and its remote-tracking ref); nothing is fetched or
+ * changed. Used where the integration branch should carry the latest bookkeeping (a push, a
+ * rebuild of the register views) to tell a forgotten intake (PJR-CRMQ).
+ */
+export function pendingSyncIntake(
+  projectId: string,
+  repoRoot?: string,
+  commit = "HEAD",
+): PendingSyncIntake[] {
+  const targets = resolveSyncBranchTargets(projectId, repoRoot);
+  if (!targets.length) return [];
+  const worktree = targets[0]!.repoRoot;
+  const head = revision(worktree, commit);
+  if (!head) return [];
+  return targets.flatMap((target) => {
+    const paths = new Set<string>();
+    for (const ref of [
+      `refs/remotes/${target.remote}/${target.branch}`,
+      `refs/heads/${target.branch}`,
+    ]) {
+      const tip = revision(worktree, ref);
+      if (!tip || isAncestor(worktree, tip, head)) continue;
+      const diff = gitResult(worktree, [
+        "diff",
+        "--name-only",
+        "-z",
+        "--no-renames",
+        `${head}...${tip}`,
+      ]);
+      if (diff.status !== 0) continue;
+      for (const path of splitPaths(String(diff.stdout))) {
+        if (isInBranchScope(target, path)) paths.add(path);
+      }
+    }
+    if (!paths.size) return [];
+    const list = [...paths].sort();
+    return [{ source: target.branch, paths: list, summary: summarizeIntake(target, list) }];
+  });
+}
+
+/**
+ * One warning line per sync branch with bookkeeping that is not taken in yet. Only the project's
+ * integration branch is expected to carry the latest bookkeeping, so any other `branch` (default:
+ * the current one), such as an exec or feature branch, gets no warning.
+ */
+export function pendingSyncIntakeWarnings(
+  projectId: string,
+  options: { repoRoot?: string; commit?: string; branch?: string } = {},
+): string[] {
+  const { repoRoot, commit = "HEAD" } = options;
+  const root = repoRoot ?? specdojoRootDir();
+  const project = loadConfig(root).config?.projects[projectId];
+  if (!project?.sync?.enabled) return [];
+  const integration = project.integration_branch?.trim() || `project/${projectId}/develop`;
+  if ((options.branch ?? currentBranch(root)) !== integration) return [];
+  return pendingSyncIntake(projectId, root, commit).map(
+    (entry) =>
+      `${entry.source} holds bookkeeping that is not taken in yet (${entry.paths.length} file(s): ` +
+      `${entry.summary}); take it in with "specdojo register branch-merge --project ${projectId}"`,
+  );
 }
 
 /**
@@ -200,14 +379,18 @@ function prepareRoutineIntake(
   return { deferred: [] };
 }
 
-function mergeOneBranch(target: RegisterBranchTarget, branch: string): RegisterBranchMergeOutcome {
+function mergeOneBranch(
+  target: RegisterBranchTarget,
+  branch: string,
+  options: RegisterMergeOptions,
+): RegisterBranchMergeOutcome {
   const worktree = target.repoRoot;
   const isRegisterPath = (path: string): boolean => isInBranchScope(target, path);
   if (revision(worktree, "MERGE_HEAD")) {
     throw new Error("Register merge cannot start while another merge is in progress.");
   }
   clearRunRecordIndexDrift(worktree);
-  if (target.kind === "routine") return mergeRoutineBranch(target, branch);
+  if (target.kind === "routine") return mergeRoutineBranch(target, branch, options);
   const dirty = splitPaths(
     gitOutput(worktree, [
       "status",
@@ -230,7 +413,10 @@ function mergeOneBranch(target: RegisterBranchTarget, branch: string): RegisterB
   if (isAncestor(worktree, remoteHead, "HEAD")) {
     return { status: "up-to-date", source: target.branch, branch };
   }
-  return mergeFetched(target, branch, remoteHead);
+  return (
+    intakeWithoutMerge(target, branch, remoteHead, options) ??
+    mergeFetched(target, branch, remoteHead)
+  );
 }
 
 /** Fetches the published head of a sync branch; no branch or file changes. */
@@ -242,12 +428,15 @@ export function fetchSyncBranch(target: RegisterBranchTarget): string {
 function mergeRoutineBranch(
   target: RegisterBranchTarget,
   branch: string,
+  options: RegisterMergeOptions,
 ): RegisterBranchMergeOutcome {
   if (!hasRemoteBranch(target)) return { status: "absent", source: target.branch, branch };
   const remoteHead = fetchSyncBranch(target);
   if (isAncestor(target.repoRoot, remoteHead, "HEAD")) {
     return { status: "up-to-date", source: target.branch, branch };
   }
+  const skipped = intakeWithoutMerge(target, branch, remoteHead, options);
+  if (skipped) return skipped;
   const { deferred } = prepareRoutineIntake(target, remoteHead);
   if (deferred.length)
     return { status: "deferred", source: target.branch, branch, paths: deferred };
@@ -261,9 +450,8 @@ function mergeFetched(
 ): RegisterBranchMergeOutcome {
   const worktree = target.repoRoot;
   const isRegisterPath = (path: string): boolean => isInBranchScope(target, path);
-  const outside = splitPaths(
-    gitOutput(worktree, ["diff", "--name-only", "-z", "--no-renames", `HEAD...${remoteHead}`]),
-  ).filter((path) => !isRegisterPath(path));
+  const incoming = incomingPaths(worktree, remoteHead);
+  const outside = incoming.filter((path) => !isRegisterPath(path));
   if (outside.length) {
     throw new Error(
       `Register branch ${target.branch} changes paths outside bookkeeping; refusing to merge: ` +
@@ -271,7 +459,7 @@ function mergeFetched(
     );
   }
 
-  const message = `chore(register): merge ${target.branch} into ${branch}`;
+  const message = intakeSubject(target, branch, incoming);
   const merge = gitResult(worktree, ["merge", "--no-ff", "--no-edit", "-m", message, remoteHead]);
   let resolved: string[] = [];
   if (merge.status !== 0) {

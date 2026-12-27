@@ -273,7 +273,9 @@ describe("exec run --register executor/reporter pipeline (E2E)", () => {
           expect(Number(git(root, "rev-list", "--first-parent", "--count", "HEAD"))).toBe(
             firstParentBefore + 1,
           );
-          expect(git(root, "log", "-1", "--pretty=%s")).toBe("exec(register PJR-AB12): wait");
+          expect(git(root, "log", "-1", "--pretty=%s")).toBe(
+            "exec(register PJR-AB12): 実行が停止: pipeline test item",
+          );
 
           const worktreePath = execWorktreePath(root);
           expect(worktreePath).not.toBeNull();

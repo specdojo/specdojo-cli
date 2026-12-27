@@ -1,12 +1,10 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import {
-  applyRegisterItemFields,
-  CELL_NONE,
-  readRegisterItemContent,
-  registerItemFieldsFromItem,
-} from "../../register/item.js";
+  mergeRegisterTicketResponse,
+  readRegisterTicketResponse,
+  writeRegisterTicketResponse,
+} from "../../register/ticket-response.js";
 import {
   assertRegisterBranchPaths,
   inRegisterBranch,
@@ -15,7 +13,7 @@ import {
   resolveRegisterBranchTarget,
   resolveSyncBranchTargets,
 } from "../../shared/register-branch.js";
-import { gitOutput, gitResult, repoRelative, worktreeStatusPaths } from "../../shared/git.js";
+import { gitOutput, repoRelative, worktreeStatusPaths } from "../../shared/git.js";
 import {
   CommitRollback,
   gitOutputWithHookFailure,
@@ -24,14 +22,68 @@ import {
 import { ensureSyncWorktreeRegisterIndexes } from "../../register/sync-worktree-index.js";
 import { stabilizeCommitTargets } from "../worktree-ops.js";
 
-/** Keep lifecycle fields authoritative while merging the executor's edits against its HEAD. */
-function withLifecycle(content: string, lifecycle: string, path: string): string {
-  const parsed = readRegisterItemContent(lifecycle, basename(path));
-  if (!parsed) throw new Error(`Could not parse register ticket: ${path}`);
-  return applyRegisterItemFields(content, {
-    ...registerItemFieldsFromItem(parsed.item),
-    block_reason: parsed.blockReason === CELL_NONE ? null : parsed.blockReason,
-  });
+const PENDING_RESPONSE_FILE = "specdojo-ticket-response.json";
+
+// 退避先は task worktree の git の管理領域に置く。作業ツリーの外なので exec の commit と
+// commit 範囲の検査に入らず、worktree を保持している間は残り、撤去とともに消える。
+function pendingResponsePath(sourceRoot: string): string {
+  return join(
+    gitOutput(sourceRoot, ["rev-parse", "--absolute-git-dir"]).trim(),
+    PENDING_RESPONSE_FILE,
+  );
+}
+
+/**
+ * PJR-797D: set the executor's ticket edit aside before the exec commit, so that it is published
+ * in the same register-branch commit as the review transition (`register review
+ * --response-file`). The worktree ticket is put back to HEAD, as the exec commit must not carry
+ * it. Returns the pending file when a response waits to be published, including one left by an
+ * attempt that stopped before the review transition.
+ */
+export function stageRegisterTicketResponse(
+  projectId: string,
+  sourceRoot: string,
+  ticketPath: string | null,
+): string | undefined {
+  const target = resolveRegisterBranchTarget(projectId);
+  if (!target || !ticketPath) return undefined;
+  const path = repoRelative(sourceRoot, ticketPath);
+  assertRegisterBranchPaths(target, [path]);
+  const source = resolve(sourceRoot, path);
+  if (!existsSync(source)) throw new Error(`Executor deleted register ticket: ${path}`);
+  const base = gitOutput(sourceRoot, ["show", `HEAD:${path}`]);
+  const edited = readFileSync(source, "utf8");
+  const pending = pendingResponsePath(sourceRoot);
+  if (edited !== base) {
+    // 前の試行の退避が残っていれば、今回の編集と合わせて失わない。
+    const earlier = readRegisterTicketResponse(pending);
+    const combined =
+      earlier && earlier.path === path && earlier.base === base
+        ? mergeRegisterTicketResponse(sourceRoot, earlier.edited, { path, base, edited })
+        : edited;
+    writeRegisterTicketResponse(pending, { path, base, edited: combined });
+    gitOutput(sourceRoot, ["restore", "--source=HEAD", "--staged", "--worktree", "--", path]);
+  }
+  assertNoSyncedRegisterChanges(projectId, sourceRoot);
+  return existsSync(pending) ? pending : undefined;
+}
+
+/**
+ * Put a response that was set aside back into the worktree ticket (the integration stopped before
+ * the review transition published it). The waiting state then keeps it as an uncommitted ticket
+ * edit, the same as a run that stopped before the integration stage.
+ */
+export function restoreStagedRegisterTicketResponse(sourceRoot: string): void {
+  const pending = pendingResponsePath(sourceRoot);
+  const response = readRegisterTicketResponse(pending);
+  if (!response) return;
+  writeFileSync(resolve(sourceRoot, response.path), response.edited, "utf8");
+  rmSync(pending, { force: true });
+}
+
+/** Drop the pending response after the register branch has taken it. */
+export function clearStagedRegisterTicketResponse(sourceRoot: string): void {
+  rmSync(pendingResponsePath(sourceRoot), { force: true });
 }
 
 /** Publish validated ticket edits before the exec commit; retain the source on any failure. */
@@ -56,21 +108,7 @@ export async function publishRegisterTicket(
   await inRegisterBranch(target, async (worktree) => {
     const destination = resolve(worktree, path);
     const current = readFileSync(destination, "utf8");
-    const scratch = mkdtempSync(join(tmpdir(), "specdojo-ticket-merge-"));
-    let merged: string;
-    try {
-      const files = ["current", "base", "edited"].map((name) => join(scratch, name));
-      [current, base, edited].forEach((content, index) =>
-        writeFileSync(files[index]!, withLifecycle(content, current, path), "utf8"),
-      );
-      const result = gitResult(worktree, ["merge-file", "-p", ...files]);
-      if (result.status !== 0) {
-        throw new Error(`Concurrent register ticket edits conflict: ${path}; resolve and resume`);
-      }
-      merged = String(result.stdout);
-    } finally {
-      rmSync(scratch, { recursive: true, force: true });
-    }
+    const merged = mergeRegisterTicketResponse(worktree, current, { path, base, edited });
     if (merged !== current) {
       // The edit stays in the source worktree, so a failed commit is undone here; otherwise it
       // would stop every later register write and run (PJR-HPF7).

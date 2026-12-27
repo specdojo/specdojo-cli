@@ -117,7 +117,7 @@ CLI Command Reference: Register
 
 `--registered` / `--completed` にはタイムゾーン付きの RFC 3339 値（`2026-08-09T14:08:51Z` または `2026-08-09T23:08:51+09:00`）を指定し、保存時に UTC へ正規化します。タイムゾーンを含まない値は解釈が実行環境に依存するため受け付けません。期限（`--due`）は瞬間ではなく暦日のため `YYYY-MM-DD` のままです。
 
-記帳系コマンドの `--commit` は、register の worktree 実行と同じ project の `register lifecycle` 枠を取得してから、記帳、`register build` 相当の検証・派生ビュー再生成、pathspec を限定した commit を行います。commit 対象はコマンドが新たに変更した個票・event・参照文書だけで、開始前からあるほかの変更を含めません。対象個票・event・参照文書に開始前の未 commit 変更がある場合は、既存差分との混在を避けるため記帳前に停止します。既定件名は `docs(register PJR-XXXX): <command> <title>` で、`-m` / `--message` により上書きできます。`git commit -m` と同じく `-m` は繰り返せ、各値を空行で区切った段落にします（1 つ目が件名、2 つ目以降が本文）。commit が hook などで失敗・中断した場合は、そのコマンドが変えたファイルと途中の commit だけを始める前へ戻し、git と hook の指摘（ファイル・行・規則など、最大 20 行）と戻したファイルを標準エラー出力へ書いて、終了コード 1 で終わります。戻せなかった場合は、確かめるファイルと直し方を示します。commit の hook が整形して stage したファイルは、commit の後に index から HEAD へ戻し、staged のまま残しません。schedule の task の統合も同じ枠を取るため、記帳の commit の途中に始まった統合は、記帳の staged のファイルで失敗せずに commit の終わりを待ちます。`--dry-run --commit` は変更予定だけを表示し、枠の取得と commit は行いません。`--commit` では、項目ごとの書き込みのたびに派生ビューを作り直さず、commit の前の 1 回の再生成にまとめます。この再生成の検証と派生ビューは、個票の読み込みを 1 回で共有します。
+記帳系コマンドの `--commit` は、register の worktree 実行と同じ project の `register lifecycle` 枠を取得してから、記帳、`register build` 相当の検証・派生ビュー再生成、pathspec を限定した commit を行います。commit 対象はコマンドが新たに変更した個票・event・参照文書だけで、開始前からあるほかの変更を含めません。対象個票・event・参照文書に開始前の未 commit 変更がある場合は、既存差分との混在を避けるため記帳前に停止します。既定件名は `docs(register PJR-XXXX): <command> <title>` です。状態遷移（`start`・`review`・`wait`・`close`・`reject`・`defer`・`reopen`）の既定件名は、起きたことを先頭に置く形（例: `docs(register PJR-XXXX): 確認待ち: <title>`）で、本文に `Status:`・`Reason:`・`Register-Event:`・`Refs:` の行が入ります（一覧は [[specdojo:register-operation-guide|登録簿運用ガイド]] の「記帳の commit の題名と本文」）。どちらも `-m` / `--message` により上書きできます。`git commit -m` と同じく `-m` は繰り返せ、各値を空行で区切った段落にします（1 つ目が件名、2 つ目以降が本文）。commit が hook などで失敗・中断した場合は、そのコマンドが変えたファイルと途中の commit だけを始める前へ戻し、git と hook の指摘（ファイル・行・規則など、最大 20 行）と戻したファイルを標準エラー出力へ書いて、終了コード 1 で終わります。戻せなかった場合は、確かめるファイルと直し方を示します。commit の hook が整形して stage したファイルは、commit の後に index から HEAD へ戻し、staged のまま残しません。schedule の task の統合も同じ枠を取るため、記帳の commit の途中に始まった統合は、記帳の staged のファイルで失敗せずに commit の終わりを待ちます。`--dry-run --commit` は変更予定だけを表示し、枠の取得と commit は行いません。`--commit` では、項目ごとの書き込みのたびに派生ビューを作り直さず、commit の前の 1 回の再生成にまとめます。この再生成の検証と派生ビューは、個票の読み込みを 1 回で共有します。
 
 一覧・派生ビューの「登録日」「完了日」は、保存した日時を config の `run.register_date_timezone`（IANA タイムゾーン名、既定 `UTC`）へ変換して導出する表示値です。
 
@@ -324,7 +324,7 @@ specdojo register update --project prj-0001 --id PJR-AB12 \
 
 `item_type: note` の `open` は継続して更新できる記録を表します。使い終わった note は `register close --id <id> --conclusion <text>` で `done` にします。`--conclusion` は必須で、移した先または古くなった理由を書きます。`--status` を省いた場合も `done` になり、`decided` など他の状態や結論の省略は終了コード 1 で拒否します。`register reject` / `register defer` も終了コード 1 で拒否し、使い終わった note は close で done にするよう案内します。`register build` の状態別一覧では done の note は open の一覧から外れ、必要になれば `register reopen` で `open` に戻せます。対応・回答・判断が必要な場合は `todo` / `question` / `decision` など目的に合う別の `item_type` で起票します。本文の追記や修正には `register update` を使用できます。
 
-状態遷移の `close`・`reject`・`defer`・`reopen`・`start`・`wait`・`review` は、`--id` の繰り返しまたはカンマ区切り（`--id PJR-AAAA,PJR-BBBB`）で複数の項目を受け取ります。ほかのオプションは全項目に同じ値を使い、同じ ID を 2 回指定すると書き込まずに終了コード 1 で止まります。`--commit` では全項目を 1 回の commit（同期を有効にした project では 1 回の push）に入れ、既定の件名は `docs(register): <command> PJR-AAAA, PJR-BBBB`、本文は 1 行ずつ `- <ID>: <title>` です。`-m` の `{id}` はカンマで区切った ID の並びに置き換えます。どれかの項目の検証・書き込み・再生成が失敗した場合は、書き込んだ個票と event を HEAD へ戻し、どの項目も commit せずに終了コード 1 で止まります。`--commit` が無い場合は指定の順に書き、最初の失敗で止まります。`wait` の旧 `--conclusion` は `--reason` の非推奨の別名です。この版では受け付け、標準エラーに `--reason` への置き換え例を出します。`close` などの終端コマンドの `--conclusion` は正規の指定です。
+状態遷移の `close`・`reject`・`defer`・`reopen`・`start`・`wait`・`review` は、`--id` の繰り返しまたはカンマ区切り（`--id PJR-AAAA,PJR-BBBB`）で複数の項目を受け取ります。ほかのオプションは全項目に同じ値を使い、同じ ID を 2 回指定すると書き込まずに終了コード 1 で止まります。`--commit` では全項目を 1 回の commit（同期を有効にした project では 1 回の push）に入れ、既定の件名は `docs(register): <command> PJR-AAAA, PJR-BBBB`、本文は 1 行ずつ `- <ID>: <title>` で、末尾に `Register-Event:` と `Refs:` の行が入ります。`-m` の `{id}` はカンマで区切った ID の並びに置き換えます。どれかの項目の検証・書き込み・再生成が失敗した場合は、書き込んだ個票と event を HEAD へ戻し、どの項目も commit せずに終了コード 1 で止まります。`--commit` が無い場合は指定の順に書き、最初の失敗で止まります。`wait` の旧 `--conclusion` は `--reason` の非推奨の別名です。この版では受け付け、標準エラーに `--reason` への置き換え例を出します。`close` などの終端コマンドの `--conclusion` は正規の指定です。
 
 ### 1.4. register triage
 
@@ -366,17 +366,21 @@ project 間の受信箱: `register add --project <別の project>` は、起票�
 
 `register branch-merge` は、`sync` のリモートブランチを register、exec-events、routine の報告ブランチ（`<branches.routine.branch>-reports`）の順に fetch し、現在のブランチへ `--no-ff` で取り込みます。lease のブランチは取り込まないため、lease commit は統合履歴と統合ブランチの push 範囲に入りません。報告ブランチは無ければ飛ばし、公開済みと同じ作業ツリーの写しを片づけてから merge します。未公開の写しと衝突するときは報告の取り込みだけを見送り（`deferred`、終了コード 0）、日次公開後に再実行します。
 
-取り込み済みのブランチ、専用ブランチ上、同期が無効な場合は何もしません。staged の変更・進行中の merge・同期範囲の未 commit 変更、detached HEAD、ブランチの範囲外の変更は終了コード 1 で止め、後の取り込みへ進みません。衝突は中止しますが、報告の衝突（add/add を含む）だけは同期側の版で解き、`Resolved conflicts with the <sync-branch> version ...` に示します。統合済みの旧 `routines/leases/`・`watch/`・`runs/job/` の記録は保持し、履歴を書き換えません。lease、日次公開、導入時の未統合報告の移し方は [[specdojo:command-reference-exec|CLIコマンドリファレンス（exec）]] の `routine` を参照してください。
+取り込みの merge commit の題名は `chore(register): merge <sync-branch> into <branch> (<対象>)` です。`<対象>` には、取り込んだ記帳の項目（register は `PJR-XXXX`、exec-events はタスク ID、報告はファイル名）を 3 件まで挙げ、残りは `+<件数>` と書きます。
+
+取り込み済みのブランチ、専用ブランチ上、同期が無効な場合は何もしません。専用ブランチが進んでいても、merge でファイルが変わらないとき（`register branch-refresh` が統合ブランチを取り込んだだけのときなど）は、merge commit を作りません。staged の変更・進行中の merge・同期範囲の未 commit 変更、detached HEAD、ブランチの範囲外の変更は終了コード 1 で止め、後の取り込みへ進みません。衝突は中止しますが、報告の衝突（add/add を含む）だけは同期側の版で解き、`Resolved conflicts with the <sync-branch> version ...` に示します。統合済みの旧 `routines/leases/`・`watch/`・`runs/job/` の記録は保持し、履歴を書き換えません。lease、日次公開、導入時の未統合報告の移し方は [[specdojo:command-reference-exec|CLIコマンドリファレンス（exec）]] の `routine` を参照してください。
 
 同期が有効な project では、次のコマンドがタスクや個票を読む前に、同じ取り込みを自動で行います。
 
-| コマンド                                                    | 取り込む時点                                                             |
-| ----------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `exec run --register`（in-place）                           | 実行の開始時                                                             |
-| `exec run --register --worktree`（`--resume` を含む）       | 実行の開始時、項目ごとの worktree の作成前（再開の前）、成功した統合の後 |
-| `exec run --task`・`exec run --auto`（`--parallel` を含む） | 実行の開始時。`--loop` ではさらに次の回を始めるたび                      |
-| `exec resume`・`exec cycle`・`exec plan`                    | 開始時                                                                   |
+| コマンド                                                    | 取り込む時点                                                                                                     |
+| ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `exec run --register`（in-place）                           | 実行の開始時                                                                                                     |
+| `exec run --register --worktree`（`--resume` を含む）       | 実行の開始時、項目ごとの worktree の作成前（その項目か依存先の記帳が増えたときだけ）、再開の前、成功した統合の後 |
+| `exec run --task`・`exec run --auto`（`--parallel` を含む） | 実行の開始時。`--loop` ではさらに次の回を始めるたび                                                              |
+| `exec resume`・`exec cycle`・`exec plan`                    | 開始時                                                                                                           |
 
+- 項目ごとの worktree の作成前は、その項目と `depends_on` の項目の個票・イベント、または項目を特定できないファイルが増えたときだけ取り込みます。並行するほかの項目の記帳、exec のイベント、routine の報告は見送り（`left ... for a later intake`）、成功した統合の後か次の取り込みでまとめて入ります。項目自身の個票は、常に公開済みの最新の内容で worktree に入ります。
+- 統合ブランチに取り込んでいない記帳が手元の専用ブランチ（ローカルとリモート追跡の ref）にあると、登録簿のビューの作り直し（`build --only register`）と、統合ブランチの `guarded-push`（`--dry-run` を含む）が `Warning: ... holds bookkeeping that is not taken in yet` を標準エラー出力に出します。処理は止めません。fetch はしないため、ほかの利用者が公開したばかりの記帳は対象外です。統合ブランチを `main` へ昇格する前にも `register branch-merge` を実行してください。
 - 失敗したときは、agent の起動も claim もせずに終了コード 1 で止まり、原因と直し方を示します。リモートへ届かないときも同じです。`--loop` の 2 回目以降で失敗したときは、新しいタスクを始めず、実行中のタスクの終了を待って止まります。
 - 取り込みに関係しない未 commit の変更は、そのまま残します。
 - `--dry-run` は取り込まず、取り込む予定のブランチだけを示します（`exec plan` を除く）。`exec run --register <ID> --dry-run` は、手元にない項目を登録簿の専用ブランチから探し（fetch だけを行います）、あれば取り込めば見つかることを示します。その項目の agent と plan は表示しません。どちらにもない項目は `Register item not found` で止まります。

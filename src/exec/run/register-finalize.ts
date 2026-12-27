@@ -1,5 +1,11 @@
 import { mergeRegisterBranch } from "../../shared/register-merge.js";
-import { publishRegisterTicket } from "./register-sync.js";
+import {
+  clearStagedRegisterTicketResponse,
+  restoreStagedRegisterTicketResponse,
+  stageRegisterTicketResponse,
+} from "./register-sync.js";
+import { registerEventMessage } from "../../register/commit-message.js";
+import { resolveRegisterBranchTarget } from "../../shared/register-branch.js";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { type PjrItem, type RegisterPaths } from "../../register/register.js";
@@ -9,6 +15,7 @@ import {
   readPipelineState,
   recordedRunCommitBodies,
   recordedRunCommitSubjects,
+  recordedRunFinalMessage,
 } from "../pipeline-state.js";
 import { integratedCommitRange, runPostIntegration } from "../post-integration.js";
 import { appendGitFailureLog } from "../../shared/git.js";
@@ -395,6 +402,9 @@ async function integrateRegisterWorktreeRun(
       completed_at: null,
     }));
     let outputCommit: string;
+    let pendingResponse: string | undefined;
+    // 記帳の commit の本文に入れる、executor の報告の要約。
+    const runSummary = recordedRunFinalMessage(worktree.path, params.pipelineStatePath);
     try {
       const productNames = (worktree.repos ?? []).map((product) => product.name);
       try {
@@ -420,7 +430,8 @@ async function integrateRegisterWorktreeRun(
         const productRootNewFiles = productOutcomes.flatMap((outcome) =>
           outcome.rootNewFiles.map((path) => `${outcome.repo}:${path}`),
         );
-        await publishRegisterTicket(projectId, worktree.path, worktreeTicketPath);
+        // PJR-797D: 個票の対応結果は退避し、review への遷移と同じ commit で専用ブランチへ載せる。
+        pendingResponse = stageRegisterTicketResponse(projectId, worktree.path, worktreeTicketPath);
         await commitWorktreeChangesAsync({
           context: wtContext,
           worktree,
@@ -469,7 +480,29 @@ async function integrateRegisterWorktreeRun(
         reporter,
         projectId,
         itemId: item.id,
+        summary: runSummary,
       });
+      // 専用ブランチでは、対応結果の転記と review への遷移を 1 件の commit にする（PJR-797D）。
+      // 遷移の後で止まった run の再開では、同じ遷移を二重に記録しない。
+      const syncReviewArgs = resolveRegisterBranchTarget(projectId)
+        ? [
+            "--skip-if-review",
+            ...(pendingResponse ? ["--response-file", pendingResponse] : []),
+            ...registerEventMessage({
+              projectId,
+              id: item.id,
+              title: item.title,
+              event: "run-review",
+              locale: registerPaths.locale,
+              from: "in-progress",
+              to: "review",
+              reason: params.transitionReason,
+              summary: runSummary,
+            })
+              .split("\n\n")
+              .flatMap((paragraph) => ["-m", paragraph]),
+          ]
+        : [];
       // PJR-P8SX: 統合の commit を非同期にしたため、統合と直後の HEAD の取得を、同じ process の
       // 他のタスクの統合と排他にする。
       outputCommit = await withTaskIntegrationLock(async () => {
@@ -498,12 +531,15 @@ async function integrateRegisterWorktreeRun(
                   "--by",
                   actor,
                   ...(params.transitionReason ? ["--reason", params.transitionReason] : []),
+                  ...syncReviewArgs,
                 ],
                 worktree.path,
               )
             ) {
               throw new Error(`register review transition failed: ${item.id}`);
             }
+            // 専用ブランチが対応結果を受け取ったので、退避を消す。
+            clearStagedRegisterTicketResponse(worktree.path);
             // プロダクトの統合後・プロジェクトの統合前に、統合先の commit snapshot を result の
             // trace 表へ記録し、プロジェクト側の merge commit に同梱する。宣言の無い project では
             // 記録せず、result は従来どおりになる。
@@ -537,8 +573,10 @@ async function integrateRegisterWorktreeRun(
               worktree,
               taskId: stem,
               message: mergeMessage,
-              // start の checkpoint・成果物・review の commit を 1 件に畳み、統合先に入る commit を
-              // 畳んだ 1 件と merge commit の 2 件にする（PJR-SX7G）。
+              // start の checkpoint・成果物・review の commit を、統合先の先端に載せた 1 件の commit に
+              // して fast-forward で入れる（PJR-797D）。1 件にできないとき（記帳ファイルの衝突など）は、
+              // 畳んだ 1 件と merge commit の 2 件で統合する（PJR-SX7G）。
+              linear: true,
               foldMessage: subject,
               releaseRootPaths: [...bookkeepingPaths],
               // waiting を複数回経た項目では、wait 時の同期後も統合先と exec branch の双方で
@@ -561,6 +599,16 @@ async function integrateRegisterWorktreeRun(
         await params.opts.onScopeIntegrated?.();
         rebuildRootRegisterViews(projectId, item.id);
         return blockedInReview(error, "integrate failed");
+      }
+      // 遷移の前に止まった場合は、退避した対応結果を worktree の個票へ戻す。waiting の間は未 commit の
+      // 個票の編集として残り、再開で改めて転記される。
+      try {
+        restoreStagedRegisterTicketResponse(worktree.path);
+      } catch (restoreError) {
+        process.stderr.write(
+          `warning: could not put the pending ticket response of ${item.id} back into the worktree: ` +
+            `${restoreError instanceof Error ? restoreError.message : String(restoreError)}\n`,
+        );
       }
       const message = error instanceof Error ? error.message : String(error);
       const stagedBackup = namesStagedBackup(message);

@@ -15,6 +15,7 @@ import {
   readRegisterItemContent,
   registerItemFieldsFromItem,
 } from "../../register/item.js";
+import { registerEventMessage } from "../../register/commit-message.js";
 import { type PjrItem, type RegisterPaths } from "../../register/register.js";
 import { gradeCheckpointPaths } from "../grade-checkpoint.js";
 import {
@@ -405,7 +406,8 @@ export function rebuildRootRegisterViews(projectId: string, itemId: string): voi
 
 // register worktree 実行の失敗確定。worktree 側の plan / blocked result / state / evidence を root へ写し、
 // 個票・event は root に残る検証済み checkpoint 版を基準に waiting へ遷移する。統合ブランチには
-// `exec(register X): wait` commit 1件だけを作り、未検証の個票本文は exec branch に保持する。
+// wait の commit（`exec(register X): 実行が停止: <題名>`）1件だけを作り、未検証の
+// 個票本文は exec branch に保持する。
 // worktree が無い（checkpoint 前の失敗）場合は root の実行管理ファイルをそのまま commit する。
 export function registerWaitSummary(params: {
   repoRoot: string;
@@ -452,7 +454,16 @@ export function registerWaitSummary(params: {
     process.stderr.write(`register wait transition failed: ${item.id}\n`);
     transition = "none";
   } else {
-    const message = `exec(register ${item.id}): wait`;
+    // PJR-797D: 題名に起きたこと、本文に止まった理由と `Refs:` を書く。
+    const message = registerEventMessage({
+      type: "exec",
+      projectId,
+      id: item.id,
+      title: item.title,
+      event: "run-wait",
+      locale: registerPaths.locale,
+      reason: blockReason,
+    });
     const committedPaths = commitRegisterWaitState({
       repoRoot,
       registerPaths,

@@ -6,6 +6,10 @@ SpecDojo の利用者に影響する変更を記録します。
 
 ### 移行の注意
 
+- プロダクトのリポジトリ（`repos`）では、更新の後の run から、commit の題名が項目の題名でなく、その回の変更の要約になります。今までの題名を使うには、`repos` の要素に `"commit_subject_source": "item"` を足してください。`commit_subject_template` などで以前の形に戻しているリポジトリにも要ります（PJR-5VSS）。
+- プロジェクトリポジトリの記帳の commit の題名が変わります。`git log --grep` などで `docs(register <ID>): start …`・`exec(register <ID>): wait` を探している手順は、本文の `Register-Event:` の行で探すように直してください。以前の commit は変わりません（PJR-797D）。
+- `exec run --register --worktree` の統合が、merge commit でない 1 件の commit になります。`HEAD^2` を exec ブランチとみなす手順は、本文の `Integrated-Exec-Commit:` の行を読むように直してください。この commit には `commit-msg` hook が流れません（`pre-merge-commit` hook は流れます）。Git が 2.38 より前の環境では、今までの 2 件の形になります（PJR-797D）。
+- 同期用のブランチの取り込みの題名を完全一致で見分けている手順は、先頭一致に直してください。`register branch-merge` は、ファイルが変わらないときに `Sync branch brings no file change; no merge commit made.` を出し、merge commit を作りません（PJR-CRMQ）。
 - 送る範囲の表示で許可を聞かれないようにするには、`npx specdojo update --files-only` で差分を確かめ、オーケストレーター用の設定（claude・codex・antigravity・opencode）と指示文を一緒に更新してください。指示文は新しいコマンド `push-range` を使うため、同じリポジトリを使う環境の SpecDojo を先に更新します（PJR-VDET）
 - `rtn-*.yaml` を使っている場合は、更新の後に `npx specdojo routine validate` を流し、スキーマに無いキーのエラーが出たら直してください。直すまで、その routine は実行されません（PJR-GCW9）。
 - claude を使っている場合は、`npx specdojo update --files-only` で `.specdojo/claude/settings.edit.json` を更新し、増えた保護の場所を agent の編集の禁止に加えてください。更新しなくても、runner が統合の前に止めます（PJR-94X6）。
@@ -27,6 +31,7 @@ SpecDojo の利用者に影響する変更を記録します。
   {
     "branch_template": "exec/{project}-{id}",
     "commit_subject_template": "exec(register {id}): {title}",
+    "commit_subject_source": "item",
     "merge_message_template": "exec(register {id}): {title}",
     "commit_body": false
   }
@@ -36,11 +41,18 @@ SpecDojo の利用者に影響する変更を記録します。
 
 ### 追加
 
+- `specdojo register log` を足しました。記帳の commit を除き、登録項目ごとに 1 行で、日付・状態・結論と、変えたリポジトリの commit を表示します。項目の無い commit は別の一覧になります。期間・状態・件数で絞れ、`--json` でも出せます（experimental、PJR-TWKF）。
+- `repos[].commit_subject_source` で、プロダクトの commit の題名の元を選べるようにしました。`change`（既定）は変更の要約、`item` は項目の題名です（PJR-5VSS）。
+- 統合ブランチに取り込んでいない記帳が手元の同期用のブランチにあるとき、登録簿のビューの作り直しと、統合ブランチの `guarded-push`・`push-range` が警告するようにしました（PJR-CRMQ）。
 - `specdojo push-range` を足しました。`guarded-push` が送るブランチ・remote・commit の範囲・件数・先端を、送信せずに表示します。`guarded-push --dry-run` と同じ結果で、`guarded-push` を必ず聞く権限の設定のまま、範囲の表示だけを許可できます（PJR-VDET）
 - 別のリポジトリの project（`external_projects`）への `register add` でも `--section` / `--section-file` を使えるようにしました。起票と章の記入が 1 件の commit で済みます。相手のリポジトリには SpecDojo 0.10.0 以上が必要です（PJR-EN3C）
 
 ### 変更
 
+- プロダクトのリポジトリの commit の題名に、executor が書いたその回の変更の要約を使うようにしました。同じ項目を流し直しても、同じ題名が並びません。`(run N)` は、題名が前の commit と重なるときと、使える要約が無く項目の題名に戻したときだけ付きます。題名と本文は、そのリポジトリの直近の commit と同じ言語（日本語か英語）で書くよう指示します（PJR-5VSS）。
+- `exec run --register --worktree` がプロジェクトリポジトリへ積む commit を減らしました。実行の結果は、同じ題名の merge commit を作らず 1 件で入り、同期を使う project では、対応結果の転記と確認待ちへの遷移も 1 件になります。競合の解決が要るときなどは、今までどおり merge commit になります（PJR-797D）。
+- 記帳の commit の題名を `docs(register PJR-XXXX): 確認待ち: <題名>` のように、起きたことを先頭に置く形にしました。本文に状態の変化・理由・`Register-Event:`・`Refs:` が入ります（PJR-797D）。
+- 同期用のブランチの取り込みを減らしました。項目ごとの worktree を作る前は、その項目か依存先の記帳が増えたときだけ取り込み、ファイルが変わらない取り込みでは merge commit を作りません。題名には、取り込んだ項目が載ります（PJR-CRMQ）。
 - Git ブランチ運用標準に、マイナーは `develop`、不具合の修正だけのパッチは `main` から切る `hotfix/<版>` から出す使い分けを足しました（PJR-VKB5）
 - 帳票仕様の完成例（`bds-sample`）で、期間内に販売も欠品も無い取扱商品も明細に載せるようにしました。店主代表が、仕入れを見送る商品を報告から判断できます（PJR-V3KD）。
 - 概念データストア定義の完成例（`cdsd-sample`）の商品台帳に、ほかの完成例が使う販売状態（販売中・販売停止・終売）を足しました（PJR-80X9）。

@@ -285,6 +285,30 @@ specdojo register close \
 
 過去の event は監査記録として書き換えません。今の名簿に無い旧名を読むときは、名簿（`pm-members.yaml`・`.specdojo/agent-members.yaml`）の Git 履歴で改名をたどります。`manual` や Role code のように実体を一意に決められない名前は、event の reason と個票の Git 履歴を併せて確認します。
 
+#### 2.1.2. 記帳の commit の題名と本文
+
+状態遷移の `--commit` と `exec run --register` が作る記帳の commit は、題名の先頭に記録の操作でなく起きたことを置き、項目のタイトルを続けます。題名の言語は、設定の `output_locale`（既定は日本語）に合わせます。次の表は日本語の題名です。英語の題名は英語版のこのガイドに載せています。`<ID>` は項目 ID、`<title>` は項目のタイトルです。
+
+| 起きたこと                             | 題名                                             |
+| -------------------------------------- | ------------------------------------------------ |
+| 着手（`start`）                        | `docs(register <ID>): 着手: <title>`             |
+| 確認待ち（`review`）                   | `docs(register <ID>): 確認待ち: <title>`         |
+| 待ち（`wait`）                         | `docs(register <ID>): 待ち: <title>`             |
+| 完了（`close`）                        | `docs(register <ID>): 完了: <title>`             |
+| 決定（decision の `close`）            | `docs(register <ID>): 決定: <title>`             |
+| 却下（`reject`）                       | `docs(register <ID>): 却下: <title>`             |
+| 見送り（`defer`）                      | `docs(register <ID>): 見送り: <title>`           |
+| 再開（`reopen`）                       | `docs(register <ID>): 再開: <title>`             |
+| `exec run --register` の成功           | `docs(register <ID>): 実行して確認待ち: <title>` |
+| `exec run --register` の失敗（`wait`） | `exec(register <ID>): 実行が停止: <title>`       |
+
+- 題名が 100 文字を超える場合は、タイトルの末尾を `…` に置き換えます。起きたことは先頭にあるため、必ず題名に残ります。
+- 本文には、状態の変化（`Status: <前> → <後>`）、理由（`Reason:`、指定した場合）、記帳の種類（`Register-Event: <event>`）、追跡キー（`Refs: <project-id>:<ID>`）を 1 行ずつ入れます。`exec run --register` の成功の commit は、その前に実行の要点（executor の最終メッセージ）を入れます。
+- 複数の項目を 1 回で遷移させる場合の題名は `docs(register): <command> <ID の並び>` のままで、本文の末尾に `Register-Event:` と `Refs:` の行が加わります。
+- `add`・`update` などの遷移でないコマンドの題名は `docs(register <ID>): <command> <title>` のままです。`-m` / `--message` で指定した場合は、指定したメッセージを使います。
+- `sync` を有効にした project の worktree モードの `exec run --register` は、対応結果の転記と `review` への遷移を、専用ブランチの 1 件の commit（上の表の「`exec run --register` の成功」）にまとめます。in-place モードは、対応結果の転記（`exec(register): publish response for <file>`）と `review` を別の commit にします。`start` は、ほかの利用者の二重の着手を防ぐため、実行の前に単独の commit として専用ブランチへ送ります。
+- 以前の題名（`docs(register <ID>): start <title>`、`exec(register <ID>): wait`、`exec(register): publish response for <file>` など）の commit は履歴に残ります。文書の履歴から記帳の commit を除く処理は、以前の題名と `Register-Event:` の行のどちらでも記帳と判定します。
+
 ### 2.2. 個票の作成
 
 すべての登録項目は、type 別のテンプレート（`pjr-todo-template.md` など `pjr-<type>-template.md`）から作る個票です。`register add` は個票の Frontmatter に構造化フィールドを書き込み、H1 と本文にタイトル・説明を置きます。
@@ -533,9 +557,10 @@ specdojo exec run --project <project-id> --register PJR-0012 PJR-0013 --worktree
 - `--register-commit` を付けると成功IDごとに、その実行で生じた変更だけをcommitします（実行前から作業ツリーにある利用者の変更は含めません）。commit subject は `exec(register <PJR-ID>): <title>` とし、commitlint の100文字上限を超える場合は末尾を `…` に置き換えて100文字へ切り詰めます。`--on-failure`（`stop` 既定 / `continue`）で途中失敗時に停止するか継続するかを選びます。`stop` では失敗以降のIDが skipped として記録されます。
 - 実行場所は `run.register_execution` か CLI の `--worktree` / `--in-place` で選びます。既定と優先順位は [[specdojo:exec-config-guide|exec設定ガイド]] の「register の難易度別振り分け」にある `run.register_execution` の説明を正本とします。
 - worktree モードでは、成果物の変更を task worktree に隔離して実行します。依存の準備は [[specdojo:exec-worktree-guide|exec worktree運用ガイド]] を参照してください。常に commit するため `--register-commit` は無視されます（指定すると注記を表示します）。
-  - 成功時: 統合ブランチへ merge back します。`start → review`、plan、result、成果物は `exec(register <PJR-ID>): <title>` の merge commit に同梱され、統合ブランチの first-parent には 1 項目 1 commit だけが増えます。
-  - 失敗時: `start → waiting` と plan / result を `exec(register <PJR-ID>): wait` の commit 1 件にまとめ、worktree を保持します。
-  - `--resume` での再開時: `start` 遷移も exec branch 側に記録します。成功すれば merge commit 1 件、再び失敗すれば `wait` commit 1 件になります。
+  - 成功時: 統合ブランチへ統合します。`start → review`、plan、result、成果物は `exec(register <PJR-ID>): <title>` の commit 1 件に入り、統合ブランチには 1 項目 1 commit だけが増えます。同じ題名の merge commit は作りません（統合の仕方と、merge commit になる場合は [[specdojo:exec-worktree-guide|exec worktree運用ガイド]] の「自動実行の merge」を参照）。
+  - 失敗時: `start → waiting` と plan / result を `exec(register <PJR-ID>): 実行が停止: <title>` の commit 1 件にまとめ、worktree を保持します。
+  - `--resume` での再開時: `start` 遷移も exec branch 側に記録します。成功すれば統合の commit 1 件、再び失敗すれば待ちの commit 1 件になります。
+- 記帳の commit の題名と本文の形は「記帳の commit の題名と本文」を参照してください。
 - worktree の準備時間が見合わない小さな作業で、失敗差分を現在の作業ツリーで直ちに整理できる場合だけ `--in-place` を明示します。in-place は直列実行で、変更を作業ツリーへ残します。`--register-commit` を付けると成功IDごとに commit しますが、`--resume` / `--force-restart` / `--join` と `--parallel` は使えません。
 - worktree モードに限り `--parallel <n>` で複数項目を並列実行できます。状態遷移は直列化され、成果物は項目ごとの worktree に隔離されます。親 runner の検証（`pipeline.parent_validations`）も既定では 1 項目ずつ直列に実行され、executor と reporter だけが並列に動きます（同時数は `pipeline.parent_validation_concurrency` で変更できます）。in-place モードで `--parallel` を指定するとエラーになります。失敗時は当該項目の worktree を保持します（調査・再実行のため）。
 - `--worktree` の実行中に別の項目を後から並行させる場合は、後から起動する run に `--join` を付けます（例: `exec run --register <PJR-ID> --worktree --join`）。状態遷移・統合・生成物の再生成、provider の `max_concurrency`、親検証の枠は、合流した run を跨いで統制されます。同時に動かせる run の数は `run.max_concurrent_runs`（既定 4）で、使用中の枠は `exec slots` で確認できます。詳細は [[specdojo:exec-operation-guide|exec運用ガイド]] の「実行中の register worktree 実行へ後から合流する」を参照してください。
@@ -734,7 +759,8 @@ specdojo register branch-push --project prj-0001
 専用ブランチは develop へ一方向に取り込みます。develop（や feature）の作業の前に `specdojo register branch-merge --project <project-id>` を実行してください。取り込みの merge の commit は、通常の PR で develop へ入ります。文書サイトも取り込んだ個票を読みます。
 
 - `exec run --register`、`exec run --task`・`--auto`、`exec resume`、`exec cycle`、`exec plan` は、個票やタスクを読む前に自動で取り込みます。`--auto --loop` は次の回を始めるたびにも取り込みます。起票した直後の項目も、先に `register branch-merge` を流さずに実行できます。
-- worktree 実行（`exec run --register --worktree`）は、さらに項目ごとの worktree を作る前（再開の前）と成功後（post-review の前）にも取り込みます。
+- worktree 実行（`exec run --register --worktree`）は、さらに再開の前と成功後（post-review の前）にも取り込みます。項目ごとの worktree を作る前は、その項目か依存先の記帳が増えたときだけ取り込み、ほかの項目の記帳は成功後の取り込みでまとめて入れます。
+- 取り込みの merge commit の題名は、取り込んだ記帳の項目を挙げます。取り込み忘れは、登録簿のビューの作り直しと統合ブランチの `guarded-push` が警告します。
 - 自動の取り込みに失敗したとき（衝突、staged の変更、オフラインなど）は、何も始めずに終了コード 1 で止まります。表示された原因を直し、`register branch-merge` で確かめてから、同じコマンドをもう一度実行します。
 - ほかのコマンドの範囲と、取り込みを飛ばす場合は [[specdojo:command-reference-register|CLIコマンドリファレンス（register）]] の「register branch-merge」を参照してください。
 - develop では個票・イベントと exec のイベントを直接変えないでください。`register branch-guard` を pre-commit・pre-push の hook や CI に置くと、直接の変更を止められます。`init --lefthook`・`config scaffold --lefthook` は、この検査を pre-commit の `register-branch-guard` として配ります。

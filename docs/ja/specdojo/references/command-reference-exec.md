@@ -270,8 +270,8 @@ agent の指定は repository 共通 roster nickname（`.specdojo/agent-members.
   - `--worktree` / `--in-place` は設定を上書きします。同時に指定するとエラーになります。
 - merge と commit（worktree モード）
   - 成果物の変更を隔離し、状態遷移（`start` / `review` / `waiting`）を直列化したうえで、成功時に merge back します。
-  - merge back の直前に、exec branch の途中の commit（`start` の checkpoint・成果物・`review` など）を 1 件の commit へ畳みます。そのため、成功した 1 回の実行で統合先に入る commit は、畳んだ 1 件と merge commit の 2 件です。
-  - schedule のタスクの worktree 実行（`--auto`・`--track`・`--task`）も同じく畳みます（[[specdojo:exec-worktree-guide|exec worktree運用ガイド]] の `merge` を参照）。
+  - 統合では、exec branch の途中の commit（`start` の checkpoint・成果物・`review` など）を、統合先の先端を親にした 1 件の commit にまとめ、統合先を fast-forward で進めます。成功した 1 回の実行で統合先に入る commit は 1 件です。競合の解決が要る場合などは、従来どおり畳んだ 1 件と merge commit の 2 件になります（[[specdojo:exec-worktree-guide|exec worktree運用ガイド]] の「自動実行の merge」を参照）。
+  - schedule のタスクの worktree 実行（`--auto`・`--track`・`--task`）は、途中の commit を 1 件へ畳んで merge commit を作ります（統合先に入る commit は 2 件。[[specdojo:exec-worktree-guide|exec worktree運用ガイド]] の `merge` を参照）。
 - 統合後の review
   - `--post-review` または `run.register_post_review: true` を指定すると、merge back の後に完了判定を行い、todo / issue を自動 close できます。
 - 並列の指定
@@ -279,7 +279,7 @@ agent の指定は repository 共通 roster nickname（`.specdojo/agent-members.
 
 `--branch <repo>=<name>` は、register の worktree モードでプロダクトの作業ブランチ名を上書きします。たとえば `specdojo exec run --project prj-0001 --register PJR-0012 --worktree --branch app1=feature/login` と指定します。複数のリポジトリにはオプションを繰り返します。宣言にないリポジトリ、同じリポジトリの重複、空の値、不正な Git ブランチ名は拒否します。別項目のブランチや、手で作った同じ名前のブランチと重なると start 前に停止するため、topic を変えるか、この指定か、`repos[].branch_template` で解消します。自動の連番は付けません。SpecDojo の記帳用のブランチには適用しません。`--resume` では記録済みの名前を使うため指定の繰り返しは不要で、別名への変更は拒否します。
 
-`sync.enabled: true` の場合、`exec run --register` の start・review・waiting と post-review の close は register のブランチへ commit・push します。executor の個票編集は検証後・exec の commit 前に転送し、exec の commit には個票・イベントを含めません。専用ブランチの commit は統合の後の取り込みの merge commit 1 件で統合先へ入るため、統合先で作る commit は成功した 1 回の実行で 3 件です。同期の失敗では編集を保持して停止します。設定・復旧は [[specdojo:register-operation-guide|登録簿運用ガイド]] を参照してください。未設定の場合は従来動作です。
+`sync.enabled: true` の場合、`exec run --register` の start・review・waiting と post-review の close は register のブランチへ commit・push します。executor の個票編集は検証後に取り置き、exec の commit には個票・イベントを含めません。worktree モードでは、取り置いた編集を `review` への遷移と同じ 1 件の commit で専用ブランチへ送るため、専用ブランチに積む commit は成功した 1 回の実行で start と review の 2 件です（in-place モードは転記と review を別の commit にします）。専用ブランチの commit は統合の後の取り込みの merge commit 1 件で統合先へ入るため、統合先で作る commit は成功した 1 回の実行で 2 件です。題名と本文の形は [[specdojo:register-operation-guide|登録簿運用ガイド]] の「記帳の commit の題名と本文」を参照してください。同期の失敗では編集を保持して停止します。設定・復旧は [[specdojo:register-operation-guide|登録簿運用ガイド]] を参照してください。未設定の場合は従来動作です。
 
 プロダクトの作業ブランチ名の既定値は `feature/{topic}` です。`repos[].branch_template` に GitHub flow の `{type}/{topic}`、以前の既定の `exec/{project}-{id}` などを設定できます。commit と merge commit の形の既定と、以前の形へ戻す設定は [[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]] の「`repos`のキー」を参照してください。統合の形は `repos[].integration_strategy` の `merge`（既定）・`ff`・`branch-only` で選びます。`ff` は早送りできるときだけ統合し、分岐していれば停止します。自動の rebase や同期 merge は行いません。
 

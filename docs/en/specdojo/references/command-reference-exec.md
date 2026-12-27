@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: f4be829963d13763e01e1a41a55f048ba01bf2a62380c3026c03870794b25625
+    source_hash: 344743c8a43099b43441e07181ac067a4d546d3756ad64f7bc51a01bfefb34d2
     date: "2026-12-27"
 ---
 
@@ -272,8 +272,8 @@ Execution of register items (`--register` and `--register-filter`) works as foll
   - `--worktree` / `--in-place` override the setting. Specifying both is an error.
 - Merge and commits (worktree mode)
   - It isolates the changes to deliverables, serializes the status transitions (`start` / `review` / `waiting`), and merges back on success.
-  - Just before the merge back, the intermediate commits of the exec branch (such as the checkpoint of `start`, the deliverables, and `review`) are folded into one commit. Therefore, one successful execution puts two commits into the integration destination: the folded commit and the merge commit.
-  - Worktree executions of schedule tasks (`--auto`, `--track`, and `--task`) are folded in the same way (see `merge` in the [[specdojo:exec-worktree-guide|exec worktree Operation Guide]]).
+  - At integration, the intermediate commits of the exec branch (such as the checkpoint of `start`, the deliverables, and `review`) are combined into one commit whose parent is the tip of the integration destination, and the integration destination moves forward by fast-forward. One successful execution puts one commit into the integration destination. In cases such as when a conflict has to be resolved, there are two commits as before: the folded commit and the merge commit (see “Merge in automatic execution” in the [[specdojo:exec-worktree-guide|exec worktree Operation Guide]]).
+  - Worktree executions of schedule tasks (`--auto`, `--track`, and `--task`) fold the intermediate commits into one and create a merge commit (two commits go into the integration destination; see `merge` in the [[specdojo:exec-worktree-guide|exec worktree Operation Guide]]).
 - Review after the integration
   - When `--post-review` or `run.register_post_review: true` is specified, completion is judged after the merge back, and a todo / issue can be closed automatically.
 - Specifying parallel execution
@@ -281,7 +281,7 @@ Execution of register items (`--register` and `--register-filter`) works as foll
 
 `--branch <repo>=<name>` overrides the name of the product work branch in the worktree mode of register. For example, specify `specdojo exec run --project prj-0001 --register PJR-0012 --worktree --branch app1=feature/login`. Repeat the option for multiple repositories. A repository that is not declared, a duplicate of the same repository, an empty value, and an invalid Git branch name are refused. When the name overlaps the branch of another item or a branch of the same name created by hand, it stops before start, so resolve it by changing the topic, with this specification, or with `repos[].branch_template`. No sequence number is added automatically. It does not apply to the branches SpecDojo uses for recording. `--resume` uses the recorded name, so the specification does not need to be repeated, and changing to another name is refused.
 
-When `sync.enabled: true`, start, review, and waiting of `exec run --register` and the close of post-review are committed and pushed to the register branch. The edits to the ticket by the executor are transferred after validation and before the commit of exec, and the commit of exec does not include the ticket and events. The commits of the dedicated branch enter the integration destination as one merge commit, made by the merge after the integration, so one successful execution creates three commits at the integration destination. When synchronization fails, it stops while keeping the edits. See the [[specdojo:register-operation-guide|Register Operation Guide]] for setup and recovery. When it is not set, the behavior is as before.
+When `sync.enabled: true`, start, review, and waiting of `exec run --register` and the close of post-review are committed and pushed to the register branch. The edits to the ticket by the executor are set aside after validation, and the commit of exec does not include the ticket and events. In worktree mode, the edits set aside are sent to the dedicated branch in the same single commit as the transition to `review`, so one successful execution puts two commits on the dedicated branch: start and review (in-place mode puts the transfer and review in separate commits). The commits of the dedicated branch enter the integration destination as one merge commit, made by the merge after the integration, so one successful execution creates two commits at the integration destination. See “Subject and body of recording commits” in the [[specdojo:register-operation-guide|Register Operation Guide]] for the form of the subject and body. When synchronization fails, it stops while keeping the edits. See the [[specdojo:register-operation-guide|Register Operation Guide]] for setup and recovery. When it is not set, the behavior is as before.
 
 The default name of a product work branch is `feature/{topic}`. In `repos[].branch_template`, you can set, for example, `{type}/{topic}` for GitHub flow or the earlier default `exec/{project}-{id}`. See “Keys of `repos`” in the [[specdojo:specdojo-config-reference|SpecDojo Configuration Reference]] for the default forms of commits and merge commits and for the settings that restore the earlier forms. Choose the form of integration with `repos[].integration_strategy`: `merge` (default), `ff`, or `branch-only`. `ff` integrates only when a fast-forward is possible, and stops if the branches have diverged. Neither an automatic rebase nor a synchronizing merge is performed.
 

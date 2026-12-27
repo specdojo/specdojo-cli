@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { collectRegisterHistoryEvents, formatRegisterHistoryEvents } from "./history.js";
 import { registerEventFilePath, validateRegisterEventDocs } from "./events.js";
 import { validateRegisterItemDocs } from "./item.js";
+import { pendingSyncIntakeWarnings } from "../shared/register-merge.js";
 import { specdojoRootDir } from "../shared/specdojo-config.js";
 import type { BuildScope, RegisterCommandDependencies } from "./command-types.js";
 import { validateRegisterDependencyDocs } from "./dependency.js";
@@ -89,6 +90,15 @@ export function registerMaintenanceCommands(
 
       for (const view of writeDerivedViews(paths, scope)) {
         process.stdout.write(`Generated: ${view.path}\n`);
+      }
+      // PJR-CRMQ: the views are built from the tickets of this branch; tell when the sync
+      // branches hold newer bookkeeping. A failure to tell never fails the build.
+      try {
+        for (const warning of pendingSyncIntakeWarnings(paths.projectId)) {
+          process.stderr.write(`Warning: the views do not show it yet: ${warning}\n`);
+        }
+      } catch {
+        // Not a Git repository, or the sync remote is not configured: nothing to tell.
       }
     } catch (error) {
       printCommandError(error);

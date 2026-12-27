@@ -1,7 +1,16 @@
 import { runWorktreeProcess, timeWorktreeOperation } from "./worktree-process.js";
 import { gitResultAsync } from "../shared/git.js";
-import { existsSync, lstatSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { basename, dirname, resolve } from "node:path";
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { basename, dirname, join, resolve } from "node:path";
 import {
   acquireSchedulerLockAsync,
   integrationLockTiming,
@@ -325,6 +334,148 @@ function restoreFoldedExecBranch(
   }
 }
 
+/** Trailer of a linear integration commit; its value is the exec branch tip that was integrated. */
+export const INTEGRATED_EXEC_COMMIT_TRAILER = "Integrated-Exec-Commit";
+
+// 追加の trailer を、末尾の `Refs:` 行の前（無ければ末尾）へ入れる。
+function withTrailersBeforeRefs(message: string, trailers: readonly string[]): string {
+  const lines = message.trimEnd().split("\n");
+  const last = lines.at(-1) ?? "";
+  if (/^Refs:\s/u.test(last)) return [...lines.slice(0, -1), ...trailers, last].join("\n");
+  // 本文が trailer の段落で終わっていなければ、段落を分ける。
+  const separator = /^[A-Za-z][A-Za-z0-9-]*: /u.test(last) && lines.length > 1 ? [] : [""];
+  return [...lines, ...separator, ...trailers].join("\n");
+}
+
+// 自動の merge が動かす hook（pre-merge-commit）を、統合する木を入れた一時の index で流す。
+// hook が無ければ何もしない。拒まれたら出力を返す。
+function runPreMergeCommitHook(repoRoot: string, tree: string): string | null {
+  const scratch = mkdtempSync(join(tmpdir(), "specdojo-linear-index-"));
+  try {
+    const env = { GIT_INDEX_FILE: join(scratch, "index") };
+    const read = gitResult(repoRoot, ["read-tree", tree], undefined, env);
+    if (read.status !== 0) return String(read.stderr ?? "").trim() || "git read-tree failed";
+    const hook = gitResult(
+      repoRoot,
+      ["hook", "run", "--ignore-missing", "pre-merge-commit"],
+      undefined,
+      env,
+    );
+    if (hook.status === 0) return null;
+    return [hook.stdout, hook.stderr]
+      .filter((part): part is string => typeof part === "string" && part.length > 0)
+      .join("\n");
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+}
+
+// PJR-797D: exec ブランチの成果を、統合先の先端を親にした 1 件の commit にする。木は統合先と
+// exec ブランチの 3 方向 merge の結果で、作業ツリーと exec ブランチには触れない。呼び出し側が
+// fast-forward で統合先を進めるため、統合先に入る commit はこの 1 件になる。次の場合は null を
+// 返し、呼び出し側は畳んだ 1 件と merge commit の形（PJR-SX7G）で統合する。
+// - 3 方向 merge が衝突する（記帳ファイルの衝突は merge の中で解決する）。
+// - exec ブランチが統合先に無い commit を merge で取り込んでいる（祖先関係を merge commit で残す）。
+// - 統合しても木が変わらない。
+function prepareLinearIntegration(params: {
+  repoRoot: string;
+  branch: string;
+  message: string;
+  failureLogPath?: string;
+}): string | null {
+  const { repoRoot, branch } = params;
+  const head = gitOutput(repoRoot, ["rev-parse", "--verify", "HEAD^{commit}"]).trim();
+  const tip = gitOutput(repoRoot, ["rev-parse", "--verify", `${branch}^{commit}`]).trim();
+  const revisions = (args: string[]): string[] =>
+    gitOutput(repoRoot, ["rev-list", ...args, `${head}..${tip}`])
+      .split("\n")
+      .map((line) => line.trim())
+      .filter(Boolean);
+  if (revisions([]).length !== revisions(["--first-parent"]).length) {
+    process.stdout.write(
+      `  [integrate] ${branch} merged commits that the integration target lacks; using a merge commit\n`,
+    );
+    return null;
+  }
+  const merged = gitResult(repoRoot, ["merge-tree", "--write-tree", "--no-messages", head, tip]);
+  const tree = String(merged.stdout ?? "")
+    .split("\n")[0]
+    ?.trim();
+  if (merged.status !== 0 || !tree) return null;
+  if (tree === gitOutput(repoRoot, ["rev-parse", "--verify", `${head}^{tree}`]).trim()) return null;
+  const rejected = runPreMergeCommitHook(repoRoot, tree);
+  if (rejected !== null) {
+    appendGitFailureLog(params.failureLogPath, [
+      `=== ${new Date().toISOString()} git hook run pre-merge-commit ===`,
+      "exit: 1",
+      "--- output ---",
+      rejected,
+      "--- merge --abort ---",
+      "not required",
+      "",
+    ]);
+    throw new Error(`git merge failed: ${summarizeGitHookFailure(rejected)}`);
+  }
+  const subjects = gitOutput(repoRoot, ["log", "--reverse", "--format=%s", `${head}..${tip}`])
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
+  const message = withTrailersBeforeRefs(params.message, [
+    ...subjects.map((subject) => foldedCommitLine(subject)),
+    `${INTEGRATED_EXEC_COMMIT_TRAILER}: ${tip}`,
+  ]);
+  const commit = gitOutput(repoRoot, ["commit-tree", tree, "-p", head, "-m", message]).trim();
+  process.stdout.write(
+    `  [integrate] integrating ${branch} as one commit ${commit.slice(0, 12)}\n`,
+  );
+  return commit;
+}
+
+/**
+ * The commit on the first-parent chain of `target` that integrated `branch` as one linear commit
+ * (PJR-797D), or null. The exec branch tip is not an ancestor of that commit, so the trailer is
+ * what proves the integration.
+ */
+export function linearIntegrationCommit(
+  repoRoot: string,
+  branch: string,
+  target = "HEAD",
+): string | null {
+  const tip = gitResult(repoRoot, ["rev-parse", "--verify", "--quiet", `${branch}^{commit}`]);
+  if (tip.status !== 0) return null;
+  const tipSha = String(tip.stdout).trim();
+  const base = gitResult(repoRoot, ["merge-base", target, tipSha]);
+  if (base.status !== 0) return null;
+  const found = gitResult(repoRoot, [
+    "log",
+    "--first-parent",
+    "--format=%H",
+    "--fixed-strings",
+    `--grep=${INTEGRATED_EXEC_COMMIT_TRAILER}: ${tipSha}`,
+    `${String(base.stdout).trim()}..${target}`,
+  ]);
+  if (found.status !== 0) return null;
+  return (
+    String(found.stdout)
+      .split("\n")
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .at(-1) ?? null
+  );
+}
+
+/** True when `branch` is contained in `target`, by ancestry or as a linear integration commit. */
+export function isExecBranchContainedIn(
+  repoRoot: string,
+  branch: string,
+  target = "HEAD",
+): boolean {
+  return (
+    gitResult(repoRoot, ["merge-base", "--is-ancestor", branch, target]).status === 0 ||
+    linearIntegrationCommit(repoRoot, branch, target) !== null
+  );
+}
+
 // Merge the task exec branch into the branch currently checked out at repoRoot.
 // Serializes with the scheduler lock so parallel merges do not race on root HEAD.
 // `releaseRootPaths` are root-side working copies of bookkeeping files that the exec branch also
@@ -344,6 +495,9 @@ export async function mergeWorktreeIntoCurrent(params: {
   failureLogPath?: string;
   // 指定すると、merge の直前に exec ブランチの commit をこの subject の 1 件へ畳む（PJR-SX7G）。
   foldMessage?: string;
+  // true なら、統合先の先端を親にした 1 件の commit を fast-forward で入れる（PJR-797D）。
+  // `message` がその commit の文になる。1 件にできないときは `foldMessage` の形で統合する。
+  linear?: boolean;
 }): Promise<void> {
   const { context, worktree, taskId } = params;
   assertCommitScope(context, worktree, taskId, { dryRun: params.dryRun });
@@ -459,15 +613,26 @@ export async function mergeWorktreeIntoCurrent(params: {
       );
       return;
     }
-    if (params.foldMessage && !params.ffOnly) {
+    const linearCommit =
+      params.linear && params.message && !params.ffOnly
+        ? prepareLinearIntegration({
+            repoRoot: context.repoRoot,
+            branch: worktree.branch,
+            message: params.message,
+            failureLogPath: params.failureLogPath,
+          })
+        : null;
+    if (!linearCommit && params.foldMessage && !params.ffOnly) {
       fold = foldBeforeMerge(context.repoRoot, worktree.branch, compareBase, params.foldMessage);
     }
     restoreStaged = suspendStagedChanges(context.repoRoot);
-    const mergeArgs = params.ffOnly
-      ? ["merge", "--ff-only", worktree.branch]
-      : params.message
-        ? ["merge", "--no-ff", "-m", params.message, worktree.branch]
-        : ["merge", "--no-ff", "--no-edit", worktree.branch];
+    const mergeArgs = linearCommit
+      ? ["merge", "--ff-only", linearCommit]
+      : params.ffOnly
+        ? ["merge", "--ff-only", worktree.branch]
+        : params.message
+          ? ["merge", "--no-ff", "-m", params.message, worktree.branch]
+          : ["merge", "--no-ff", "--no-edit", worktree.branch];
     const mergeResult = await timeWorktreeOperation("root-merge", () =>
       gitResultAsync(context.repoRoot, mergeArgs),
     );
@@ -481,7 +646,7 @@ export async function mergeWorktreeIntoCurrent(params: {
         gitResult(context.repoRoot, ["rev-parse", "--verify", "--quiet", "MERGE_HEAD"]).status ===
         0;
       const resolved =
-        mergeInProgress && !params.ffOnly
+        mergeInProgress && !params.ffOnly && !linearCommit
           ? await resolveBranchOwnedConflicts({
               repoRoot: context.repoRoot,
               branchOwnedPaths: (params.resolveConflictsWithBranchPaths ?? []).map((path) =>
@@ -559,6 +724,8 @@ export function isExecBranchMergedIntoCurrent(params: {
   worktree: ExecWorktree;
 }): boolean {
   const repoRoot = params.context.repoRoot;
+  // PJR-797D: 1 件の commit で統合した exec ブランチは祖先にならず、trailer で見分ける。
+  if (linearIntegrationCommit(repoRoot, params.worktree.branch) !== null) return true;
   const isAncestor =
     gitResult(repoRoot, ["merge-base", "--is-ancestor", params.worktree.branch, "HEAD"]).status ===
     0;
