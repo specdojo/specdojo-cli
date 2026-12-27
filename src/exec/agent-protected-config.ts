@@ -4,6 +4,7 @@ import { existsSync, lstatSync, readdirSync, readFileSync, readlinkSync } from "
 import { join, relative, sep } from "node:path";
 import type { OutputLocale } from "../shared/output-locale.js";
 import { execTranslator } from "./messages/index.js";
+import { refusedGitReason } from "../shared/git-pointer.js";
 import { gitEnvironment, gitResult } from "./worktree.js";
 
 // PJR-3S8Q で agent の書き込み対象外とした、親 runner / hook / CI の実行内容を
@@ -144,6 +145,9 @@ function ignoredGeneratedPaths(
     .map((path) => normalizeRepoPath(path))
     .filter(isGeneratedCandidate);
   if (generatedCandidates.length === 0) return new Set();
+  // `.git` を向け直された置き場では git を流さず、判定不能として扱う。
+  if (refusedGitReason(repoRoot))
+    return new Set(generatedCandidates.filter((path) => SAFE_WHEN_IGNORE_UNKNOWN.has(path)));
   const result = spawnSync("git", ["check-ignore", "--no-index", "-z", "--stdin"], {
     cwd: repoRoot,
     env: gitEnvironment(),

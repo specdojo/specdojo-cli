@@ -13,6 +13,7 @@ import { gitOutput, gitResult } from "./worktree.js";
 
 import { isCondenseRecords, type CondenseRecord } from "../shared/condense-records.js";
 import type { LocalConfigOverride } from "../shared/local-config.js";
+import { refusedGitReason } from "../shared/git-pointer.js";
 import { loadConfig } from "../shared/specdojo-config.js";
 import { recordJson, redactRecordText, registerTaskRecordPaths } from "../shared/record-paths.js";
 
@@ -634,6 +635,7 @@ function repoStatusChanges(
 function productDiffStat(productWorktrees: readonly EvidenceProductWorktree[]): string {
   return productWorktrees
     .map((product) => {
+      if (refusedGitReason(product.path)) return "";
       const stat = gitOutput(product.path, ["diff", "--stat", "HEAD", "--"]).trim();
       return stat ? `[${product.name}]\n${stat}` : "";
     })
@@ -712,6 +714,8 @@ export function validateResumedTargetCoverage(
 }
 
 function parseStatusPaths(worktreePath: string): Array<{ path: string; status: string }> {
+  // A working tree whose `.git` the agent pointed elsewhere: the block is recorded without Git.
+  if (refusedGitReason(worktreePath)) return [];
   const output = gitOutput(worktreePath, [
     "status",
     "--porcelain=v1",
@@ -847,7 +851,9 @@ export function recordExecutorEvidence(input: RecordExecutorEvidenceInput): {
         .map(({ path, status }) => ({ path, status }))
     : undefined;
   const diffStat = [
-    gitOutput(input.worktreePath, ["diff", "--stat", "HEAD", "--"]).trimEnd(),
+    refusedGitReason(input.worktreePath)
+      ? ""
+      : gitOutput(input.worktreePath, ["diff", "--stat", "HEAD", "--"]).trimEnd(),
     productDiffStat(productWorktrees),
   ]
     .filter(Boolean)
