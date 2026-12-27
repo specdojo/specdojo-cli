@@ -95,6 +95,8 @@ describe("withProductCommitSubjectPrompt", () => {
     ]);
     expect(prompt).toContain('`{"repo":"<name>","subject":"<text>"}`');
     expect(prompt).toContain("what this run actually changed");
+    // PJR-SQKP: 題名の書き出しは、そのリポジトリの直近の題名に合わせる。
+    expect(prompt).toContain("recent commit subjects start, including upper or lower case");
     expect(prompt).toContain("already has commits in `app1`");
     expect(prompt).toContain('```json\n[\n  "fix: second",\n  "feat: first"\n]\n```');
     expect(prompt).not.toContain("already has commits in `app2`");

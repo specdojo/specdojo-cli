@@ -1,7 +1,7 @@
 import { gitResultAsync, literalPathspecs } from "../shared/git.js";
 import { timeWorktreeOperation } from "./worktree-process.js";
 import { productBranchRecord } from "./product-branch-records.js";
-import { appendFileSync, existsSync, mkdirSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import {
   acquireSchedulerLockAsync,
@@ -9,6 +9,7 @@ import {
   releaseSchedulerLock,
   type SchedulerLock,
 } from "./events.js";
+import { createIntegrationCommit } from "./integration-commit.js";
 import { execOutputLocale, execTranslator } from "./messages/index.js";
 import type { PipelineRepoIntegrationState } from "./pipeline-state.js";
 import { productIntegrationTarget } from "./task-repos.js";
@@ -148,12 +149,38 @@ export type ProductCommitOutcome = {
   rootNewFiles: string[];
 };
 
+// commit-msg hook だけを流し、文が拒まれれば出力を、通れば null を返す（PJR-SQKP）。git は失敗した
+// hook の名前を出さないため、題名が原因の失敗を pre-commit などの失敗と分けるのに使う。文は、git が
+// commit のときに置くのと同じファイルで渡す。`git hook run` の無い Git（2.36 より前）ではどの文も
+// 拒まれた扱いになり、呼び出し側は commit をやり直さない。
+function commitMessageRejection(
+  repoPath: string,
+  message: string,
+  environment: Readonly<Record<string, string>> | undefined,
+): string | null {
+  const file = resolve(
+    repoPath,
+    gitOutput(repoPath, ["rev-parse", "--git-path", "COMMIT_EDITMSG"]).trim(),
+  );
+  writeFileSync(file, `${message}\n`, "utf8");
+  const result = gitResult(
+    repoPath,
+    ["hook", "run", "--ignore-missing", "commit-msg", "--", file],
+    undefined,
+    environment,
+  );
+  if (result.status === 0) return null;
+  return [gitText(result.stdout), gitText(result.stderr)].filter(Boolean).join("\n");
+}
+
 /** Commit the commit targets of one product worktree onto its exec branch. */
 export function commitProductWorktree(
   product: ProductWorktree,
   params: {
     // 履歴を読んで組み立てる場合があるため、実際に commit するときだけ評価する関数でも受ける。
     message: string | (() => string);
+    // commit-msg hook が message を拒み、この文なら通すときに 1 度だけ使う（PJR-SQKP）。
+    fallbackMessage?: () => string;
     targetPaths?: readonly string[];
     failureLogPath?: string;
     // 流し直さない hook（PJR-C7XK）。commit の直前の内容で判断するため関数で受ける。
@@ -211,25 +238,51 @@ export function commitProductWorktree(
     );
   }
   const message = typeof params.message === "function" ? params.message() : params.message;
-  const commit = gitResult(
-    product.path,
-    ["commit", "-m", message, "--", ...pathspecs],
-    undefined,
-    lefthookExcludeEnvironment(hooks?.skipped ?? []),
-  );
+  const hookEnvironment = lefthookExcludeEnvironment(hooks?.skipped ?? []);
+  const commitWith = (text: string): ReturnType<typeof gitResult> => {
+    const result = gitResult(
+      product.path,
+      ["commit", "-m", text, "--", ...pathspecs],
+      undefined,
+      hookEnvironment,
+    );
+    if (result.status !== 0) {
+      appendGitFailureLog(params.failureLogPath, [
+        `=== ${new Date().toISOString()} ${product.name}: git commit ===`,
+        `exit: ${result.status ?? "unknown"}`,
+        "--- stdout ---",
+        gitText(result.stdout),
+        "--- stderr ---",
+        gitText(result.stderr),
+        "",
+      ]);
+    }
+    return result;
+  };
+  let commit = commitWith(message);
+  const fallback = commit.status === 0 ? undefined : params.fallbackMessage?.();
+  if (fallback !== undefined && fallback !== message) {
+    const rejection = commitMessageRejection(product.path, message, hookEnvironment);
+    if (
+      rejection !== null &&
+      commitMessageRejection(product.path, fallback, hookEnvironment) === null
+    ) {
+      const note =
+        `${product.name}: commit subject fallback: the commit-msg hook rejected the reported ` +
+        `subject (${summarizeGitHookFailure(rejection)}); used the item title instead`;
+      process.stdout.write(`  [integrate] ${note}\n`);
+      appendGitFailureLog(params.failureLogPath, [
+        `=== ${new Date().toISOString()} product commit message ===`,
+        note,
+        "",
+      ]);
+      commit = commitWith(fallback);
+    }
+  }
   if (commit.status !== 0) {
     // hook が失敗すると stage が残る。範囲を限った reset で後続の検査を誤らせない。
     gitResult(product.path, ["reset", "--quiet", "--", ...pathspecs]);
     const output = [gitText(commit.stdout), gitText(commit.stderr)].filter(Boolean).join("\n");
-    appendGitFailureLog(params.failureLogPath, [
-      `=== ${new Date().toISOString()} ${product.name}: git commit ===`,
-      `exit: ${commit.status ?? "unknown"}`,
-      "--- stdout ---",
-      gitText(commit.stdout),
-      "--- stderr ---",
-      gitText(commit.stderr),
-      "",
-    ]);
     throw new Error(`${product.name}: commit failed: ${summarizeGitHookFailure(output)}`);
   }
   stabilizeCommitTargets(
@@ -254,13 +307,15 @@ export function commitProductWorktree(
 export function commitProductWorktrees(params: {
   worktree: ExecWorktree;
   message: string | ((product: ProductWorktree) => string);
+  /** Used once when the commit-msg hook rejects `message` but accepts this one (PJR-SQKP). */
+  fallbackMessage?: (product: ProductWorktree) => string;
   targets?: readonly string[];
   scopeLogPath?: string;
   failureLogPath?: string;
   resultPath?: string;
   resolveHooks?: (product: ProductWorktree) => ProductCommitHooks;
 }): ProductCommitOutcome[] {
-  const { message, resolveHooks } = params;
+  const { message, fallbackMessage, resolveHooks } = params;
   const products = params.worktree.repos ?? [];
   if (products.length === 0) return [];
   const targetPaths = productTargetPaths(params.targets ?? [], products);
@@ -269,6 +324,7 @@ export function commitProductWorktrees(params: {
     if (!existsSync(product.path)) continue;
     const outcome = commitProductWorktree(product, {
       message: typeof message === "function" ? () => message(product) : message,
+      ...(fallbackMessage ? { fallbackMessage: () => fallbackMessage(product) } : {}),
       targetPaths: targetPaths.get(product.name),
       failureLogPath: params.failureLogPath,
       ...(resolveHooks ? { resolveHooks: () => resolveHooks(product) } : {}),
@@ -677,16 +733,11 @@ async function mergeProductIntoTargetUnlocked(params: {
   }
   const parent = gitOutput(product.repoRoot, ["rev-parse", `refs/heads/${target}`]).trim();
   const tip = gitOutput(product.repoRoot, ["rev-parse", `${product.branch}^{commit}`]).trim();
-  const commit = gitOutput(product.repoRoot, [
-    "commit-tree",
-    merged.tree,
-    "-p",
-    parent,
-    "-p",
-    tip,
-    "-m",
+  const commit = createIntegrationCommit(product.repoRoot, {
+    tree: merged.tree,
+    parents: [parent, tip],
     message,
-  ]).trim();
+  });
   const update = gitResult(product.repoRoot, [
     "update-ref",
     "-m",

@@ -94,49 +94,111 @@ export function registerEventSubject(params: {
   return `${prefix}${translate(key, { title })}`;
 }
 
+// runner が本文に書く行。機械が読む行は、自由な文にあれば落とす。人が読むための見出しは普通の文でも
+// 使うため、内容は残し、行頭を箇条書きにして runner の行の形にならないようにする。
+const MACHINE_LINE_KEYS = [
+  "Refs",
+  REGISTER_EVENT_TRAILER,
+  "Integrated-Exec-Commit",
+  "Folded-Exec-Commits",
+] as const;
+const LABEL_LINE_KEYS = ["Transition", "Status", "Reason", "Executor", "Reporter"] as const;
+
+function lineStartingWith(keys: readonly string[]): RegExp {
+  return new RegExp(`^\\s*(?:${keys.join("|")})\\s*:`, "iu");
+}
+
+const MACHINE_LINE = lineStartingWith(MACHINE_LINE_KEYS);
+const LABEL_LINE = lineStartingWith(LABEL_LINE_KEYS);
+const RUNNER_LINE = lineStartingWith([...MACHINE_LINE_KEYS, ...LABEL_LINE_KEYS]);
+
+// A list item keeps its marker on the first line and aligns wrapped lines under its text.
+const LIST_MARKER = /^(\s*(?:[-*+]|\d+[.)])\s+)/u;
+
+// 折り返す位置。空白を優先し、続きの行が runner の行の形で始まる位置は選ばない。
+function breakPosition(text: string, limit: number, minimum: number): number {
+  const allowed = (at: number): boolean => !RUNNER_LINE.test(text.slice(at));
+  for (
+    let space = text.lastIndexOf(" ", limit);
+    space > minimum;
+    space = text.lastIndexOf(" ", space - 1)
+  ) {
+    if (allowed(space)) return space;
+  }
+  for (let at = limit; at > minimum; at -= 1) {
+    const code = text.charCodeAt(at);
+    const splitsSurrogatePair = code >= 0xdc00 && code <= 0xdfff;
+    if (!splitsSurrogatePair && allowed(at)) return at;
+  }
+  return limit;
+}
+
+/** Split one line into pieces of at most 100 UTF-16 units, preferring spaces as breaks. */
 function wrapLine(line: string): string[] {
+  const limit = REGISTER_COMMIT_LINE_MAX;
+  if (line.length <= limit) return [line];
+  const marker = LIST_MARKER.exec(line)?.[1] ?? "";
+  const indent = marker.length > 0 && marker.length < limit / 2 ? " ".repeat(marker.length) : "";
   const lines: string[] = [];
   let rest = line;
-  while (rest.length > REGISTER_COMMIT_LINE_MAX) {
+  let prefix = "";
+  while (prefix.length + rest.length > limit) {
+    const room = limit - prefix.length;
+    // Never split a surrogate pair; count in UTF-16 units as commitlint does.
     let cut = 0;
     for (const char of rest) {
-      if (cut + char.length > REGISTER_COMMIT_LINE_MAX) break;
+      if (cut + char.length > room) break;
       cut += char.length;
     }
-    const space = rest.lastIndexOf(" ", cut);
-    const at = space > 0 ? space : cut;
-    lines.push(rest.slice(0, at).trimEnd());
+    const at = breakPosition(rest, cut, prefix === "" ? marker.length : 0);
+    lines.push(`${prefix}${rest.slice(0, at)}`.trimEnd());
     rest = rest.slice(at).trimStart();
+    prefix = indent;
+    if (rest === "") break;
   }
-  if (rest !== "") lines.push(rest);
+  if (rest !== "") lines.push(`${prefix}${rest}`);
   return lines;
 }
 
-const SUMMARY_MAX_LENGTH = 1200;
-
 /**
- * Free text (an executor's final message, a waiting reason) as commit body paragraphs: control
- * characters and `Refs:` / `Register-Event:` lines are dropped, long lines are wrapped, and the
- * whole is capped so the body stays a summary. Returns "" when nothing remains.
+ * Free text written by an agent or a person, as lines of a commit body. This is the only place
+ * that keeps such text from passing for a line the runner writes: machine-read lines (`Refs:` and
+ * so on) are dropped, labels (`Reason:` and so on) become list items, and wrapping never starts a
+ * line with either. The same words in the middle of a sentence stay as they are. Control
+ * characters and repeated blank lines are removed, and lines are wrapped for commitlint's
+ * `body-max-line-length`.
  */
-export function formatCommitSummary(
-  text: string | undefined,
-  maxLength = SUMMARY_MAX_LENGTH,
-): string {
-  if (!text) return "";
+export function freeTextBodyLines(text: string): string[] {
   const lines = text
     .replace(/\r\n?/gu, "\n")
     .replace(/\t/gu, "  ")
+    // Control characters other than the newline.
     .replace(/[^\n\P{Cc}]/gu, "")
     .split("\n")
     .map((line) => line.trimEnd())
-    .filter((line) => !/^\s*(?:Refs|Register-Event):/iu.test(line));
+    .filter((line) => !MACHINE_LINE.test(line))
+    .map((line) => (LABEL_LINE.test(line) ? `- ${line.trimStart()}` : line));
   const out: string[] = [];
   for (const line of lines) {
     if (line === "" && (out.length === 0 || out.at(-1) === "")) continue;
     out.push(...(line === "" ? [""] : wrapLine(line)));
   }
   while (out.at(-1) === "") out.pop();
+  return out;
+}
+
+const SUMMARY_MAX_LENGTH = 1200;
+
+/**
+ * Free text (an executor's final message, a waiting reason) as commit body paragraphs, capped so
+ * the body stays a summary. Returns "" when nothing remains.
+ */
+export function formatCommitSummary(
+  text: string | undefined,
+  maxLength = SUMMARY_MAX_LENGTH,
+): string {
+  if (!text) return "";
+  const out = freeTextBodyLines(text);
   const joined = out.join("\n");
   if (joined.length <= maxLength) return joined;
   const kept: string[] = [];

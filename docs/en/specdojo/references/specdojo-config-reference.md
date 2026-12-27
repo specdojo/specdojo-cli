@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 3f65f2b56e6ed45a7f3b2d650505e5db7d39169c2122ea38487a2003d622bc2d
+    source_hash: 2330102f95aea72e8e33874b773606e9da9edbc3ba31a4facff8765f0dc4a7f2
     date: "2026-12-27"
 ---
 
@@ -459,6 +459,7 @@ The subject is handled as follows.
 
 - The runner removes a repeated type prefix, prefixes such as `fixup!`, a register ID in brackets or at the start, `(run N)`, and a final period.
 - The title of the item is used when there is no report, when it is empty or has several lines, when a register ID or a SpecDojo internal term remains, or when the first line would exceed 100 characters. The reason is recorded in `integrate.log` of the run and in the standard output, and the run does not stop. The check for internal terms covers only obvious ones such as `SpecDojo` and `plan.md`, and allows a term that the title of the item, or the first line of an existing commit (other than a merge) of the repository, has too. A register ID is not allowed even if the history has it.
+- The instructions to the executor require the subject to start in the same way as the recent subjects of the repository, including upper or lower case. When the `commit-msg` hook still rejects the subject, the commit is retried once with the title of the item, and the reason is recorded in `integrate.log` and in the standard output. When the title of the item is rejected too, or another hook fails, the run stops without a retry.
 - When the history of the work worktree has a commit (other than a merge) with the `Refs:` of the same item and the same first line, a space and `(run N)` (N is the sequence number from the second time on) are appended. When the title of the item is used, they are always appended if the item already has a commit. When the first line would exceed 100 characters, the subject side is cut and the number is kept.
 - Commits on an earlier work branch that has not been put into the integration destination are not counted. The history that the commit joins does not have the same first line, and the number must not depend on which branches remain locally.
 - For a repository that an executor resumed with `--resume` did not report, the report of an earlier attempt of the same run is used.
@@ -501,7 +502,8 @@ Refs: prj-0001:PJR-AB12
 ```
 
 - The instructions to the executor pass the same rules as the skill `specdojo-commit-message` gives for product repositories. Add the language and writing style of a repository with `commit_body_instructions`, which take precedence (e.g. `"Write the body in English."`).
-- The runner removes the lines in the body that start with `Refs:`, tidies trailing whitespace and consecutive blank lines, and wraps lines to at most 100 characters (`body-max-line-length` of commitlint). With any setting, exactly one `Refs: <project-id>:<item-id>` line remains, at the end.
+- The runner removes the runner's record lines from the body (lines that start with `Refs:`, `Register-Event:`, `Integrated-Exec-Commit:`, or `Folded-Exec-Commits:`). Lines that start with `Transition:`, `Status:`, `Reason:`, `Executor:`, or `Reporter:` keep their content and become list items. These words in the middle of a sentence are not changed, and wrapping never puts them at the start of a line.
+- The runner tidies trailing whitespace and consecutive blank lines, and wraps lines to at most 100 characters (`body-max-line-length` of commitlint). With any setting, exactly one `Refs: <project-id>:<item-id>` line remains, at the end.
 - The commits of a repository for which the executor did not write a body, of a repository where `commit_body` is `false`, and of a run that does not use the executor/reporter pipeline have only the first line and the `Refs:` line.
 
 In a repository where `rerun_commit` is `fixup`, the first line of the commit when the same item is run again is `fixup! <first line of the first commit of the same item>`. Before the PR, you can squash it into the first commit with `git rebase -i --autosquash`. The runner does not rewrite the history of the integration destination. A form that squashes into the previous commit (amends it) is not provided. A subject reported in the re-run is not used.

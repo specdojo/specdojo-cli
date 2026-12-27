@@ -71,6 +71,7 @@ import {
   registerBookkeepingPaths,
   registerTransitionPaths,
 } from "./register-state.js";
+import { restoreStagedRegisterTicketResponse } from "./register-sync.js";
 import { finalizeRegisterWorktreeRun, runSingleRegisterItemWorktree } from "./register-worktree.js";
 import { appendResumeNotesToPlan, nextResumeNotes } from "./resume-notes.js";
 import {
@@ -791,6 +792,14 @@ export async function resumeSingleRegisterItemWorktree(
       target.state.stages.reporter.actor,
     );
     if (reporter.kind === "error") return refuse(reporter.message);
+
+    // PJR-SQKP: 対応結果を退避した直後に runner が落ちた run では、個票が HEAD に戻ったままになる。
+    // executor が前の対応結果の続きを書けるよう、登録簿の状態を変える前に個票へ戻す。
+    try {
+      restoreStagedRegisterTicketResponse(worktree.path);
+    } catch (error) {
+      return refuse(error instanceof Error ? error.message : String(error));
+    }
 
     process.stdout.write(
       `Register item: ${item.id} — ${unescapeMarkdownCell(item.title)}  [${item.type}]\n`,
