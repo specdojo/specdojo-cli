@@ -139,7 +139,7 @@ const RECOMMENDED_VSCODE_EXTENSIONS = [
 /** The full preset of earlier versions added it. Now the user adds it (see the Kata Guide). */
 export const SLIDEV_VSCODE_EXTENSION = "antfu.slidev";
 
-const PROVIDER_VSCODE_EXTENSIONS: Readonly<Record<string, readonly string[]>> = {
+export const PROVIDER_VSCODE_EXTENSIONS: Readonly<Record<string, readonly string[]>> = {
   claude: ["anthropic.claude-code"],
   codex: ["openai.chatgpt"],
   copilot: ["github.copilot", "github.copilot-chat"],
@@ -567,7 +567,8 @@ fi`);
   }
 
   // providers の処理
-  const knownProviders = new Set(["claude", "codex", "opencode", "antigravity"]);
+  // copilot は拡張だけを持ち、mount も post-create の手順も無い。
+  const knownProviders = new Set(["claude", "codex", "opencode", "copilot", "antigravity"]);
   for (const provider of providers) {
     if (!knownProviders.has(provider)) {
       process.stdout.write(
