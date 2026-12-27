@@ -468,7 +468,7 @@ specdojo git -- status --short
 
 この拒否はコマンドの入口に対する制限です。許可した commit などから起動する hook、pager、外部 diff、通信 helper などの設定されたプログラムは隔離しません。それらの設定・実行権限は別途管理してください。
 
-exec と trial の executor・reporter の環境（`SPECDOJO_AGENT_ROLE` がある環境）では、`status`・`log`・`diff`・`show`・`grep`・`blame` などの読み取りだけを通します。commit・add・reset・config・branch などの書き込みができるコマンド、別の設定や Git ディレクトリを指す `-c`・`--config-env`・`--git-dir`・`--work-tree`・`--namespace`・`--bare`、ファイルへ書き出す `--output`、任意のコマンドを起動する `grep -O` は、Git を起動する前に拒否します。commit は agent の終了後に runner が行います。ほかのコマンドの扱いは「executor・reporter の環境で通すコマンド」を参照してください。
+exec と trial の executor・reporter の環境（`SPECDOJO_AGENT_ROLE` がある環境）では、`status`・`log`・`diff`・`show`・`grep`・`blame` などの読み取りだけを通します。commit・add・reset・config・branch などの書き込みができるコマンド、別の設定や Git ディレクトリを指す `-c`・`--config-env`・`--git-dir`・`--work-tree`・`--namespace`・`--bare`、ファイルへ書き出す `--output`、任意のコマンドを起動する `grep -O` は、Git を起動する前に拒否します。`--output` と `grep -O` は、省略形や `-nO` のようにつなげた形も、`--` の後ろに書いた場合も拒否します。`-` で始まるパスは `./` を付けて書いてください。commit は agent の終了後に runner が行います。ほかのコマンドの扱いは「executor・reporter の環境で通すコマンド」を参照してください。
 
 この環境の `-C <path>` は、次の範囲の作業ツリーを読むときだけ通します。
 

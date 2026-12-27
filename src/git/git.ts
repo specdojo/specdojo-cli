@@ -143,6 +143,13 @@ const AGENT_READ_COMMANDS = new Set([
 // 別の設定や Git ディレクトリを指す指定。`-C` だけは、登録したリポジトリの作業ツリーに限って通す。
 const AGENT_REFUSED_GLOBALS = [...VALUE_OPTIONS.filter((option) => option !== "-C"), "--bare"];
 
+// ファイルへの出力（`--output`）と pager の起動（`--open-files-in-pager`）。Git は長いオプションの
+// 省略形も受け付ける。`--output-indicator-new` などの別のオプションは含めない。
+const OUTPUT_OPTION = /^--(?:ou(?:t(?:p(?:ut?)?)?)?(?:=|$)|op)/u;
+// `git grep` の `-O[<pager>]`。`-nO` や `-5O` のように、値を取らない短いオプションの後ろにもつなげられる。
+// 値を取るオプション（`-e` など）の後ろの `O` は値の一部なので含めない。
+const GREP_PAGER_OPTION = /^-[^-efmABC]*O/u;
+
 function refused(what: string): string {
   return (
     `specdojo git refuses ${what} during executor/reporter execution (${AGENT_ROLE_ENV} is set): ` +
@@ -182,22 +189,17 @@ export function agentGitRefusal(args: readonly string[]): string | undefined {
     return refused(`${command}, which is not a read-only command`);
   }
   // 読み取りのコマンドでも、ファイルへの出力と、pager として任意のコマンドを起動する指定は拒む。
-  const rest = args.slice(globals.length + 1);
-  // `-S --` や `-e --` では `--` がオプションの値になり、後ろの `--output` などが効く。`-C` の先では、
-  // オプションの直後の `--` を区切りとみなさない。`-C` の無い呼び出しの判定は変えない。
-  const separator = rest.findIndex(
-    (arg, index) =>
-      arg === "--" && (locations.length === 0 || !(rest[index - 1] ?? "").startsWith("-")),
-  );
-  const writing = (separator === -1 ? rest : rest.slice(0, separator)).find(
-    (arg) =>
-      arg === "--output" ||
-      arg.startsWith("--output=") ||
-      arg.startsWith("--open-files-in-pager") ||
-      // Git は `--open-files-in-pager` を `--op` までの省略形でも受け付ける。
-      (command === "grep" && /^(?:-[A-Za-z]*O|--op)/u.test(arg)),
-  );
-  return writing ? refused(`${command} ${writing}`) : undefined;
+  // `--` の後ろも調べる。`-S --` や `-e --` では `--` がオプションの値になり、`blame -- <file> <rev>`
+  // では Git が後ろの引数を `--` の前へ移すため、`--` の位置からは後ろが効かないと言い切れない。
+  const writing = args
+    .slice(globals.length + 1)
+    .find((arg) => OUTPUT_OPTION.test(arg) || (command === "grep" && GREP_PAGER_OPTION.test(arg)));
+  return writing
+    ? refused(
+        `${command} ${writing} (even after --; write a path that starts with - as ./<path>, ` +
+          "and a grep pattern with [-])",
+      )
+    : undefined;
 }
 
 export function inspectGitArguments(args: readonly string[]): {

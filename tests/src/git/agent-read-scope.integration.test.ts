@@ -61,6 +61,7 @@ beforeAll(() => {
       },
     }),
     "plain/file.txt": "not a repository\n",
+    "dashes.txt": "--\n",
   });
   for (const name of ["app", "moved", "added", "lib", "external", "undeclared"]) repository(name);
   writeFileSync(
@@ -181,6 +182,45 @@ function runGit(cwd: string, args: string[], role: string | undefined = "executo
   });
   return { status: result.status, stdout: result.stdout, output: result.stdout + result.stderr };
 }
+
+describe("output and pager options of a read command", () => {
+  const output = (): string => `--output=${at("written")}`;
+  const empty = "HEAD..HEAD";
+
+  // それぞれ `--` を、オプションの値か、Git が並べ替える位置に置いた形と、つなげた短いオプション。
+  it.each([
+    ["grep -e --", () => ["grep", "-e", "--", `--open-files-in-pager=${at("pager.sh")}`]],
+    ["grep -5O", () => ["grep", `-5O${at("pager.sh")}`, "main"]],
+    [
+      "diff --no-index -S --",
+      () => ["diff", "--no-index", "-S", "--", output(), "file.txt", at("app/file.txt")],
+    ],
+    ["range-diff -S --", () => ["range-diff", empty, empty, "-S", "--", output()]],
+    ["blame -- <file>", () => ["blame", "--", "file.txt", output()]],
+  ] as const)("refuses %s for an agent and leaves it to a person", (_label, args) => {
+    const marks = [at("written"), at("pager-ran")];
+    writeFileSync(at("pager.sh"), `#!/bin/sh\ntouch '${at("pager-ran")}'\n`, { mode: 0o755 });
+    for (const location of [[], ["-C", "."]]) {
+      const refused = runGit("task/project", [...location, ...args()]);
+      expect(refused.status, refused.output).toBe(1);
+      expect(refused.output).toContain(`specdojo git refuses ${args()[0]} -`);
+      expect(marks.filter((mark) => existsSync(mark))).toEqual([]);
+    }
+    // 人の環境では Git に渡り、実際に効く（拒まなければ起きることの対照でもある）。
+    runGit("task/project", args(), "");
+    expect(marks.filter((mark) => existsSync(mark))).toHaveLength(1);
+    for (const mark of marks) rmSync(mark, { force: true });
+  });
+
+  it("keeps ordinary reads that use --", () => {
+    const log = runGit("task/app", ["log", "--format=%s", "--", "file.txt"]);
+    expect(log.status, log.output).toBe(0);
+    expect(log.stdout).toBe("commit of app\n");
+    const grep = runGit("task/app", ["grep", "-e", "app", "--", "file.txt"]);
+    expect(grep.status, grep.output).toBe(0);
+    expect(grep.stdout).toBe("file.txt:app\n");
+  });
+});
 
 describe("specdojo git -C for an agent", () => {
   it("reads history across repositories, including commands a person runs under the lock", () => {
