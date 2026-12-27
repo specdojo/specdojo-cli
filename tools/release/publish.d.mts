@@ -192,6 +192,7 @@ export function resolveDevelopBranch(input: {
   currentBranch: string;
   requested?: string | null;
   projectIds?: readonly string[];
+  version?: string | null;
 }): string;
 export function formatCommand(command: string, args?: string[]): string;
 export function parseRemoteTags(lsRemoteOutput: string): Map<string, string>;

@@ -181,7 +181,8 @@ export function formatUsage(phase = null) {
     "  --body <ファイル> PR の本文を読み込む Markdown ファイル（PR 新規作成時に必須）",
     "  --develop-branch <ブランチ>",
     "                    PR の head にする統合ブランチ。省略時は現在のブランチが develop か",
-    "                    project/<id>/develop（<id> は .specdojo/specdojo.config.json の projects）なら受け付ける",
+    "                    project/<id>/develop（<id> は .specdojo/specdojo.config.json の projects）か",
+    "                    hotfix/<版>（<版> は --version と同じ。パッチのリリース用）なら受け付ける",
     "  --yes, -y         各段の実行前確認を省略する（npm の 2FA は省略しない）",
     "  --dry-run         GitHub・npm 等の状態を読み取り、実行予定を表示する（変更しない）",
     "  --help, -h        このヘルプを表示する",
@@ -288,8 +289,15 @@ export function parseArgs(argv) {
  * 指定があれば現在のブランチと一致することだけを確かめる。指定がなければ、分けた後の
  * リポジトリの `develop` と、project ごとに統合ブランチを持つリポジトリの
  * `project/<id>/develop`（`<id>` は設定の projects にある ID）を受け付ける。
+ * パッチは `main` から切った `hotfix/<版>` から出す。版の取り違えを防ぐため、リリースする版と
+ * 一致する名前だけを受け付ける（PJR-VKB5）。
  */
-export function resolveDevelopBranch({ currentBranch, requested = null, projectIds = [] }) {
+export function resolveDevelopBranch({
+  currentBranch,
+  requested = null,
+  projectIds = [],
+  version = null,
+}) {
   if (requested) {
     if (currentBranch !== requested) {
       throw new Error(
@@ -301,6 +309,7 @@ export function resolveDevelopBranch({ currentBranch, requested = null, projectI
   const accepted = [
     DEVELOP_BRANCH,
     ...[...projectIds].sort().map((id) => `project/${id}/${DEVELOP_BRANCH}`),
+    ...(version ? [`hotfix/${version}`] : []),
   ];
   if (accepted.includes(currentBranch)) {
     return currentBranch;
@@ -912,6 +921,7 @@ export async function runPublish(options, deps = {}) {
     currentBranch,
     requested: options.developBranch ?? deps.developBranch ?? null,
     projectIds: Object.keys(config?.projects ?? {}),
+    version,
   });
   log(`[1/9] 事前確認（version=${version}, branch=${developBranch}）`);
   const packageVersions = readPackageVersions(cwd, readFile);

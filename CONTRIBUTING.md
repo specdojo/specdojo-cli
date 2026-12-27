@@ -217,7 +217,7 @@ plan と result に差し込む文も、同じように表へ置きます。plan
 
 version は `develop` 上で上げます。`npm version` が作るタグは `develop` の commit を指すため、`--no-git-tag-version` を付けてタグを作らせません。`main` への直接 push は `protect-main` hook が禁止するため、Pull Request で昇格します。
 
-次のコマンドは、このリポジトリの統合ブランチ `develop` で書いています。リリースの道具 `tools/release/publish.mjs` は、現在のブランチが `develop` か `project/<id>/develop`（`<id>` は `.specdojo/specdojo.config.json` の `projects` にある ID）なら統合ブランチとして受け付けます。ほかの名前のブランチから出す場合は `--develop-branch <ブランチ>` で指定します。
+次のコマンドは、このリポジトリの統合ブランチ `develop` で書いています。リリースの道具 `tools/release/publish.mjs` は、現在のブランチが `develop` か `project/<id>/develop`（`<id>` は `.specdojo/specdojo.config.json` の `projects` にある ID）なら統合ブランチとして受け付けます。パッチは `hotfix/<version>` から出します（「パッチを出す」を参照）。ほかの名前のブランチから出す場合は `--develop-branch <ブランチ>` で指定します。
 
 版を上げる前に `npm run check:release` を流します。静的な検査と全件のテストに加えて、原文より古い翻訳（`specdojo index stale-translations --strict`）が 1 件でもあると失敗します。
 
@@ -266,7 +266,33 @@ git push origin v<version>
 
 1 回の push に載せるタグは 3 つまでにします。4 つ以上をまとめて push すると GitHub が push のイベントを作らず、公開の workflow が起動しません（`publish.mjs` は分けて push します）。
 
-### 7.2. 承認して公開する
+### 7.2. パッチを出す
+
+マイナーは `develop` にまとめ、公開した版の不具合の修正だけをパッチで出します。ブランチの使い分けは、Git ブランチ運用標準の「マイナーとパッチのリリースのブランチ」に従います。
+
+```sh
+git fetch origin
+git switch -c hotfix/<version> origin/main     # 例: hotfix/0.22.1
+# 修正を commit する。develop で先に直したものは git cherry-pick -x <commit> で写す
+npm version patch --no-git-tag-version
+# CHANGELOG.md に、この版の節（不具合修正だけ）を足す
+npm run check:release
+git commit -am "chore(release): <version> に上げる"
+git push -u origin hotfix/<version>
+node tools/release/publish.mjs --version <version> --body <PR本文ファイル>
+```
+
+- `publish.mjs` は、`--version` と同じ版の `hotfix/<version>` を `develop` と同じように扱います。先頭の commit の `ci` と `Onboarding` の成功を確かめることも同じです。
+- 公開した後、`main` を `develop` へ取り込み、`hotfix/<version>` を消します。取り込みを忘れると、次のマイナーで不具合が戻ります。
+
+```sh
+git switch develop
+git merge origin/main                          # CHANGELOG.md は、未公開の節の下にパッチの節を残す
+git push origin develop
+git push origin --delete hotfix/<version>
+```
+
+### 7.3. 承認して公開する
 
 workflow が成功すると、その版は staged 状態で登録されます。**利用者にはまだ届きません。** 承認は 2FA が要るため、人が行います。
 
@@ -288,7 +314,7 @@ npm stage reject <stage-id>     # 取りやめる
 
 `@specdojo/docs-lint`、`@specdojo/docs-site`、`@specdojo/update` も同じ手順です。それぞれ `docs-lint-v<version>`、`docs-site-v<version>`、`update-v<version>` のタグで起動します。
 
-### 7.3. 注意
+### 7.4. 注意
 
 - **workflow の success は公開を意味しません。** 承認するまで `npm view <package> version` は前の版を返します。
 - サイト（`deploy.yml`）は `v<version>` のタグで更新されます。新しい版の CLI が案内するページが先に開けるように、サイトの公開が成功してから npm を承認します（`publish.mjs` はこの順で進めます。手で進める場合は `gh run list --workflow deploy.yml` で成功を確かめてから承認します）。サイトが公開された後は、承認までの間を空けないでください。

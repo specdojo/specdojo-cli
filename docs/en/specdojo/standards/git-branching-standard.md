@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: d8bdb199f1e82b0fc05a132bf8894f73b5f08824a4ad64923aa7fde5dad9421c
+    source_hash: ed2cb60a36aab5710873ea204f7c71e084d24f6f1b860568e8874bbe9b124d5d
     date: "2026-12-27"
 ---
 
@@ -42,7 +42,7 @@ This standard defines the branch structure, naming, direction of integration, an
 - `<project-id>` must match the ID of the target project.
 - Decide the name of the project integration branch in `projects.<project-id>.integration_branch` (`project/<project-id>/develop` when omitted). Follow `Branches in a separate-repository setup` for how to choose the name.
 - Do not use `release/*`. Bring `develop` into `main`, and assign the version on `main`.
-- For `<topic>`, use lowercase letters, digits, and hyphens, and choose a name that identifies the purpose of the change.
+- For `<topic>`, use lowercase letters, digits, and hyphens, and choose a name that identifies the purpose of the change. Only a `hotfix` branch for a patch release uses the version to release as it is (for example, `hotfix/0.22.1`).
 - `<task-id>` is derived mechanically from the ID of the target schedule task.
 - Sync branches are dedicated branches for sharing records in multi-person operation. `<kind>` is `register`, `exec-events`, `routine`, or `routine-reports`, which publishes the reports of routines; when something else is shared in the future, add it under `sync/`. The single `project/<project-id>/register` that the former setting `register_sync` used was abolished in 0.19.0. Follow the [[specdojo:register-operation-guide|Register Operation Guide]] for moving from it. Follow `Three layers of change paths into develop` and `Required conditions by scale of operation` for what to place there, who writes, and whether the branch is integrated.
 - Include the project ID in a newly created feature. An existing `feature/<topic>` may be used until the work in progress is completed. However, in a product repository in a separate-repository setup, `feature/<topic>` may also be used for new features.
@@ -79,6 +79,22 @@ In a setup in which the project repository and the product repository are separa
 - Except for `feature/<topic>` and `hotfix/<topic>` in a product repository, keep the project ID in the names of working branches and sync branches. This is to keep which project a change belongs to and where its records are written separate for each project. In a product repository, SpecDojo exec also uses `feature/<topic>` (the topic is taken from the file name of the ticket) as its work branch by default. When a branch of the same name created by hand exists, exec stops before it starts, so change the topic or change the form of the name with `repos[].branch_template` (“Keys of `repos`” in the [[specdojo:specdojo-config-reference|SpecDojo Configuration Reference]]).
 - Cut `hotfix/<topic>` from the `main` of the published version, bring it into `main` as a review unit, assign a version, and then merge it into `develop` as well. Do not cut it in the project repository.
 - A setup that places the product and projects in the same repository (single-repository setup) also uses `project/<project-id>/develop` for each project.
+
+### 3.4. Branches for minor and patch releases
+
+When you separate the versions of a product into minor releases, which are published together, and patch releases, which contain only bug fixes, use the following two branches. Keep `develop` as the only permanent integration branch.
+
+| Release | Branch                                            | Changes to include                                                                     |
+| ------- | ------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Minor   | `develop`                                         | New features, changes in behavior, and changes that require migration work from users  |
+| Patch   | `hotfix/<version>` (for example, `hotfix/0.22.1`) | Only fixes for bugs in the published version that require no migration work from users |
+
+- Cut the patch branch from `main` when you decide to publish the patch. One version can contain several fixes. Do not cut it from `develop`, because unpublished changes would be mixed in.
+- Fix a bug that also exists in the published version on the patch branch first. After it is brought into `main` and published, merge `main` into `develop`. This avoids writing the same fix twice.
+- To include in a patch a fix that was made on `develop` first, copy only that commit to the patch branch with `git cherry-pick -x`. Do not merge `develop`.
+- Delete the patch branch after the changes are brought into `develop`. Cut the next patch branch from the new `main`.
+- Fix a bug that does not exist in the published version (one introduced on `develop`) on `develop`.
+- Do not create a permanent branch for patches, because it easily drifts from `develop` when a merge is forgotten. When the maintenance of the previous major version and the development of the next one run side by side, decide whether to add a permanent branch.
 
 ## 4. Norms for branching and integration
 
