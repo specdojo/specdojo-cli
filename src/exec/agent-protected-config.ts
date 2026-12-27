@@ -38,6 +38,9 @@ export const PROTECTED_DIRECTORY_PREFIXES = [
   // PJR-QMYP: Git の hook（husky）と、workflow が呼ぶリポジトリ内の action。
   ".husky/",
   ".github/actions/",
+  // Copilot CLI の repository と手元の設定（`settings.json`・`settings.local.json`）。`hooks` を
+  // 書け、次の起動でコマンドが動く。
+  ".github/copilot/",
 ] as const;
 
 export const PROTECTED_EXACT_PATHS: ReadonlySet<string> = new Set([
@@ -117,6 +120,7 @@ const SNAPSHOT_DIRECTORY_ROOTS = [
   ".devcontainer",
   ".husky",
   ".github/actions",
+  ".github/copilot",
 ] as const;
 
 // 保護対象ディレクトリの配下にあるが、設定ではなく再生成可能な既知の生成物。
@@ -127,14 +131,61 @@ const SNAPSHOT_DIRECTORY_ROOTS = [
 // `.opencode/` の 4 件は opencode が起動時に作る実行時生成物で、親 runner / hook / CI の
 // 実行内容を変えない。指示ファイル（`.opencode/AGENTS.md`、`.opencode/agents/**`）は
 // ここに含めず、保護対象のままにする。
+// 手元の設定（`.claude/settings.local.json`、`.github/copilot/settings.local.json`）は、ignore
+// 済みでも hook と許可を書ける設定で、provider が無人の実行で書くこともないため、含めない。
 const GENERATED_PATHS = new Set([
   ".specdojo/doc-index.json",
   ".opencode/.gitignore",
   ".opencode/package.json",
   ".opencode/package-lock.json",
   ".opencode/bun.lock",
-  ".claude/settings.local.json",
 ]);
+
+// opencode は起動のたびに `.opencode/package.json` へ自分の plugin の依存を書き、そこから導入する。
+// このファイルは `scripts`・`trustedDependencies`・ほかの依存を書けば次の起動でコードが動く設定
+// でもあるため、ignore 済みでも、opencode が書く分を除いた残りを比べる。
+const OPENCODE_PACKAGE_JSON = ".opencode/package.json";
+const OPENCODE_OWN_PACKAGE = /^@opencode-ai\/[a-z0-9._-]+$/;
+// registry の版だけ。URL・git・`file:`・`npm:` の別名は、導入元を差し替えられる。
+const REGISTRY_VERSION = /^(?:latest|[\^~]?\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$/;
+const INERT_PACKAGE_KEYS = new Set(["name", "version", "private", "description", "license"]);
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+// 設定として働く部分の fingerprint。opencode が書く分しか無ければ undefined（ファイルが無いのと同じ）。
+function opencodePackageSettings(path: string): string | undefined {
+  const whole = fingerprint(path);
+  if (!whole.startsWith("file:")) return whole;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(readFileSync(path, "utf8"));
+  } catch {
+    return whole;
+  }
+  if (!isRecord(parsed)) return whole;
+  const settings: [string, unknown][] = [];
+  for (const [key, value] of Object.entries(parsed)) {
+    if (INERT_PACKAGE_KEYS.has(key)) continue;
+    if ((key === "dependencies" || key === "devDependencies") && isRecord(value)) {
+      const others = Object.entries(value).filter(
+        ([name, spec]) =>
+          !(
+            OPENCODE_OWN_PACKAGE.test(name) &&
+            typeof spec === "string" &&
+            REGISTRY_VERSION.test(spec)
+          ),
+      );
+      if (others.length > 0) settings.push([key, others.sort(([a], [b]) => (a < b ? -1 : 1))]);
+      continue;
+    }
+    settings.push([key, value]);
+  }
+  if (settings.length === 0) return undefined;
+  settings.sort(([a], [b]) => (a < b ? -1 : 1));
+  return `settings:${createHash("sha256").update(JSON.stringify(settings)).digest("hex")}`;
+}
 
 // git の ignore 判定が行えない場合でも除外してよい生成物。内容が設定として働かず、
 // 親 runner / hook / CI の実行内容や agent の権限を変えないものだけを列挙する。
@@ -184,7 +235,7 @@ function ignoredGeneratedPaths(
   });
   // 0: 1件以上が ignore 対象、1: 該当なし。それ以外は git が使えないなどの異常系。
   // 判定不能時は、内容が設定として働かない生成物（SAFE_WHEN_IGNORE_UNKNOWN）だけを除外し、
-  // それ以外は保護対象に残す。`.claude/settings.local.json` のように権限規則を書ける
+  // それ以外は保護対象に残す。`.opencode/package.json` のように次の起動で動くコードを書ける
   // ファイルを判定不能のまま除外すると、保護をすり抜けられるため。
   if (result.error || (result.status !== 0 && result.status !== 1))
     return new Set(generatedCandidates.filter((path) => SAFE_WHEN_IGNORE_UNKNOWN.has(path)));
@@ -333,8 +384,12 @@ export function captureAgentProtectedConfigSnapshot(
   }
   addNestedToolConfigs(repoRoot, "", snapshot);
   const protectedPaths = new Set(agentProtectedConfigPaths(repoRoot, [...snapshot.keys()]));
-  for (const path of snapshot.keys()) {
-    if (!protectedPaths.has(path)) snapshot.delete(path);
+  for (const path of [...snapshot.keys()]) {
+    if (protectedPaths.has(path)) continue;
+    const settings =
+      path === OPENCODE_PACKAGE_JSON ? opencodePackageSettings(join(repoRoot, path)) : undefined;
+    if (settings === undefined) snapshot.delete(path);
+    else snapshot.set(path, settings);
   }
   return snapshot;
 }
