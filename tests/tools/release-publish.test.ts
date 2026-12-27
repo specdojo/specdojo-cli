@@ -558,13 +558,14 @@ describe("tools/release/publish.mjs orchestration", () => {
         command === "gh" &&
         args[0] === "pr" &&
         args[1] === "view" &&
-        args.includes("statusCheckRollup")
+        args.includes("headRefOid,statusCheckRollup")
       ) {
         prChecksPoll += 1;
         if (prChecksPoll === 1) {
           return {
             status: 8,
             stdout: JSON.stringify({
+              headRefOid: DEVELOP_HEAD,
               statusCheckRollup: rollupOf([
                 { name: "audit", workflow: "Security audit", bucket: "pending" },
                 { name: "Analyze (javascript-typescript)", workflow: "CodeQL", bucket: "pending" },
@@ -576,6 +577,7 @@ describe("tools/release/publish.mjs orchestration", () => {
         return {
           status: 1,
           stdout: JSON.stringify({
+            headRefOid: DEVELOP_HEAD,
             statusCheckRollup: rollupOf([
               { name: "audit", workflow: "Security audit", bucket: "pass" },
               { name: "Analyze (javascript-typescript)", workflow: "CodeQL", bucket: "fail" },
@@ -584,7 +586,7 @@ describe("tools/release/publish.mjs orchestration", () => {
           stderr: "",
         };
       }
-      if (key === "gh pr merge 51 --merge") {
+      if (key === `gh pr merge 51 --merge --match-head-commit ${DEVELOP_HEAD}`) {
         return { status: 0, stdout: "Merged pull request #51\n", stderr: "" };
       }
       if (
@@ -781,7 +783,9 @@ describe("tools/release/publish.mjs orchestration", () => {
       logs.some((l) => l.includes("[dry-run] gh run list --branch project/one/develop --commit")),
     ).toBe(true);
     expect(logs.some((l) => l.includes("[dry-run] gh pr create"))).toBe(true);
-    expect(logs.some((l) => l.includes("[dry-run] gh pr merge"))).toBe(true);
+    expect(logs.some((l) => /\[dry-run\] gh pr merge .*--merge --match-head-commit /.test(l))).toBe(
+      true,
+    );
     expect(logs.some((l) => l.includes("[dry-run] git push origin v0.14.0"))).toBe(true);
   });
 
@@ -995,7 +999,7 @@ describe("tools/release/publish.mjs orchestration", () => {
               cmd === "gh" &&
               args[0] === "pr" &&
               args[1] === "view" &&
-              args.includes("statusCheckRollup")
+              args.includes("headRefOid,statusCheckRollup")
             ) {
               return {
                 status: 1,
@@ -1548,6 +1552,10 @@ describe("tools/release/publish.mjs phases and main checks", () => {
     tagsPushed?: boolean;
     /** 統合ブランチの先頭の commit の検査の結果。省略時は ci・Onboarding とも成功。 */
     develop?: Record<string, string | null>;
+    /** PR の CI を読んだ時点の PR の先頭。省略時は develop の先頭。 */
+    checkedHead?: string;
+    /** 最初の 1 回のマージの時点の PR の先頭。省略時は develop の先頭。 */
+    mergeHead?: string;
   }
 
   /** PR・タグの状態を保ち、同じ場面で繰り返し流せる。公開の対象は specdojo だけ。 */
@@ -1555,6 +1563,7 @@ describe("tools/release/publish.mjs phases and main checks", () => {
     let pr = init.pr ?? "none";
     let tagsPushed = init.tagsPushed ?? false;
     let poll = 0;
+    let mergeHead = init.mergeHead ?? DEVELOP_HEAD;
     const polls = init.polls ?? [[ciRun()]];
     let current: Run[] = [];
     const calls: string[] = [];
@@ -1599,11 +1608,20 @@ describe("tools/release/publish.mjs phases and main checks", () => {
         return ok("https://example/pull/70\n");
       }
       if (key.startsWith("gh pr merge")) {
+        // GitHub と同じく、指定の commit が PR の先頭でなければ拒む。
+        const head = mergeHead;
+        mergeHead = DEVELOP_HEAD;
+        if (args[args.indexOf("--match-head-commit") + 1] !== head) {
+          return { status: 1, stdout: "", stderr: "Head branch was modified." };
+        }
         pr = "merged";
         return ok("");
       }
-      if (key.startsWith("gh pr view") && args.includes("statusCheckRollup")) {
-        return ok({ statusCheckRollup: rollupOf([{ name: "test", bucket: "pass" }]) });
+      if (key.startsWith("gh pr view") && args.includes("headRefOid,statusCheckRollup")) {
+        return ok({
+          headRefOid: init.checkedHead ?? DEVELOP_HEAD,
+          statusCheckRollup: rollupOf([{ name: "test", bucket: "pass" }]),
+        });
       }
       if (key.startsWith("gh pr view")) return ok(prOf());
       if (key.startsWith("gh run list") && args.includes("--commit")) {
@@ -1739,6 +1757,27 @@ describe("tools/release/publish.mjs phases and main checks", () => {
     );
     await scenario.run("publish");
     expect(scenario.called("gh run list --branch develop")).toBe(1);
+  });
+
+  it("does not merge when the PR head differs from the commit that passed the gate", async () => {
+    const scenario = makeScenario({ pr: "open", checkedHead: "eeeeee2" });
+    await expect(scenario.run("merge")).rejects.toThrow(
+      /eeeeee2[\s\S]*dddddd1[\s\S]*マージせずに止めました/,
+    );
+    expect(scenario.called("gh pr merge")).toBe(0);
+  });
+
+  it("does not merge when the PR head advances after the checks, and rechecks on resume", async () => {
+    const scenario = makeScenario({ pr: "open", mergeHead: "eeeeee2" });
+    await expect(scenario.run(null)).rejects.toThrow(
+      /マージできませんでした[\s\S]*Head branch was modified[\s\S]*同じコマンドを流してください/,
+    );
+    expect(scenario.steps()).toEqual([1, 2, 3, 4]);
+    expect(scenario.called("git tag") + scenario.called("git push")).toBe(0);
+
+    await scenario.run("merge");
+    expect(scenario.called(`gh run list --branch develop --commit ${DEVELOP_HEAD}`)).toBe(2);
+    expect(scenario.called(`gh pr merge 70 --merge --match-head-commit ${DEVELOP_HEAD}`)).toBe(2);
   });
 
   it("stops when the integration branch is not on the remote", async () => {
