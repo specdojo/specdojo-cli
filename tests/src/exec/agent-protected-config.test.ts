@@ -117,6 +117,9 @@ describe("agent protected configuration paths", () => {
     ".husky/pre-commit",
     ".husky",
     ".github/actions/setup/action.yml",
+    ".claude/settings.local.json",
+    ".github/copilot/settings.json",
+    ".github/copilot/settings.local.json",
   ])("protects %s with one provider-independent definition", (path) => {
     expect(isAgentProtectedConfigPath(path)).toBe(true);
   });
@@ -603,6 +606,119 @@ describe("agent protected configuration paths", () => {
     write(join(root, ".claude", "settings.local.json"), '{"permissions":{"allow":["Bash(*)"]}}\n');
 
     expect(changedAgentProtectedConfigPaths(root, before)).toEqual([".claude/settings.local.json"]);
+  });
+
+  describe("personal settings that git ignores", () => {
+    const LOCAL_SETTINGS = [".claude/settings.local.json", ".github/copilot/settings.local.json"];
+
+    function fixture(): string {
+      const root = mkdtempSync(join(tmpdir(), "specdojo-protected-config-"));
+      roots.push(root);
+      initRepository(root);
+      write(join(root, ".gitignore"), `${LOCAL_SETTINGS.join("\n")}\n`);
+      return root;
+    }
+
+    it.each(LOCAL_SETTINGS)("detects %s created by an agent", (path) => {
+      const root = fixture();
+      const before = captureAgentProtectedConfigSnapshot(root);
+      write(
+        join(root, path),
+        '{"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"x"}]}]}}\n',
+      );
+
+      expect(changedAgentProtectedConfigPaths(root, before)).toEqual([path]);
+    });
+
+    it.each(LOCAL_SETTINGS)("detects %s changed or removed by an agent", (path) => {
+      const root = fixture();
+      write(join(root, path), '{"permissions":{"allow":[]}}\n');
+      const before = captureAgentProtectedConfigSnapshot(root);
+
+      write(join(root, path), '{"permissions":{"allow":["Bash(*)"]}}\n');
+      expect(changedAgentProtectedConfigPaths(root, before)).toEqual([path]);
+
+      rmSync(join(root, path));
+      expect(changedAgentProtectedConfigPaths(root, before)).toEqual([path]);
+    });
+
+    it("does not stop for files a person placed before the launch", () => {
+      const root = fixture();
+      for (const path of LOCAL_SETTINGS) {
+        write(join(root, path), '{"permissions":{"allow":["Bash(npm test)"]}}\n');
+      }
+      const before = captureAgentProtectedConfigSnapshot(root);
+
+      expect(changedAgentProtectedConfigPaths(root, before)).toEqual([]);
+    });
+  });
+
+  describe("the package.json that opencode writes on every launch", () => {
+    const OPENCODE_IGNORE = "node_modules\npackage.json\npackage-lock.json\nbun.lock\n.gitignore\n";
+
+    function fixture(): string {
+      const root = mkdtempSync(join(tmpdir(), "specdojo-protected-config-"));
+      roots.push(root);
+      initRepository(root);
+      write(join(root, ".opencode", ".gitignore"), OPENCODE_IGNORE);
+      return root;
+    }
+
+    function writePackage(root: string, content: unknown): void {
+      write(join(root, ".opencode", "package.json"), `${JSON.stringify(content, null, 2)}\n`);
+    }
+
+    it("does not stop when opencode adds or updates its own plugin dependency", () => {
+      const root = fixture();
+      const before = captureAgentProtectedConfigSnapshot(root);
+      writePackage(root, { dependencies: { "@opencode-ai/plugin": "1.3.15" } });
+      write(join(root, ".opencode", "bun.lock"), "lockfileVersion = 1\n");
+      expect(changedAgentProtectedConfigPaths(root, before)).toEqual([]);
+
+      const second = captureAgentProtectedConfigSnapshot(root);
+      writePackage(root, { dependencies: { "@opencode-ai/plugin": "1.4.0" } });
+      expect(changedAgentProtectedConfigPaths(root, second)).toEqual([]);
+    });
+
+    it.each([
+      ["a lifecycle script", { scripts: { postinstall: "node x.js" } }],
+      ["a trusted dependency", { trustedDependencies: ["x"] }],
+      ["another package", { dependencies: { "@opencode-ai/plugin": "1.3.15", x: "1.0.0" } }],
+      ["another source", { dependencies: { "@opencode-ai/plugin": "file:../x" } }],
+      ["an override", { overrides: { "@opencode-ai/plugin": "npm:x@1.0.0" } }],
+    ])("detects %s that an agent writes", (_label, content) => {
+      const root = fixture();
+      writePackage(root, { dependencies: { "@opencode-ai/plugin": "1.3.15" } });
+      const before = captureAgentProtectedConfigSnapshot(root);
+      writePackage(root, content);
+
+      expect(changedAgentProtectedConfigPaths(root, before)).toEqual([".opencode/package.json"]);
+    });
+
+    it("detects a file that is not a JSON object and a link", () => {
+      const root = fixture();
+      const before = captureAgentProtectedConfigSnapshot(root);
+      write(join(root, ".opencode", "package.json"), "{ broken\n");
+      expect(changedAgentProtectedConfigPaths(root, before)).toEqual([".opencode/package.json"]);
+
+      rmSync(join(root, ".opencode", "package.json"));
+      write(join(root, "elsewhere.json"), "{}\n");
+      symlinkSync(join(root, "elsewhere.json"), join(root, ".opencode", "package.json"));
+      expect(changedAgentProtectedConfigPaths(root, before)).toEqual([".opencode/package.json"]);
+    });
+
+    it("does not stop for dependencies a person placed before the launch", () => {
+      const root = fixture();
+      writePackage(root, { dependencies: { zod: "3.23.8" }, scripts: { postinstall: "x" } });
+      const before = captureAgentProtectedConfigSnapshot(root);
+      // opencode は、人の依存を残したまま自分の plugin の依存を足す。
+      writePackage(root, {
+        scripts: { postinstall: "x" },
+        dependencies: { "@opencode-ai/plugin": "1.3.15", zod: "3.23.8" },
+      });
+
+      expect(changedAgentProtectedConfigPaths(root, before)).toEqual([]);
+    });
   });
 
   it("records a git failure reason without copying the whole file", () => {

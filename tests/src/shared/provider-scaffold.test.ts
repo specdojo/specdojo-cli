@@ -150,7 +150,12 @@ describe("specdojoPackageRootDir", () => {
       LEFTHOOK_CONFIG_FILES.filter((name) => !["lefthook.yml", ".lefthook.yml"].includes(name)),
     );
     // PJR-QMYP: husky と action のディレクトリも、雛形に足すまでは runner だけが止める。
-    const runnerOnlyDirectories: readonly string[] = [".husky/", ".github/actions/"];
+    // Copilot CLI の設定のディレクトリも同じ。
+    const runnerOnlyDirectories: readonly string[] = [
+      ".husky/",
+      ".github/actions/",
+      ".github/copilot/",
+    ];
     expect(settings.permissions?.allow).toContain("Edit(**)");
     expect(settings.permissions?.deny).toEqual([
       ...PROTECTED_DIRECTORY_PREFIXES.filter(
