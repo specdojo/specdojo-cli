@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, lstatSync, readdirSync, readFileSync, readlinkSync } from "node:fs";
 import { join, relative, sep } from "node:path";
+import { LEFTHOOK_CONFIG_FILES } from "../shared/lefthook-config-files.js";
 import type { OutputLocale } from "../shared/output-locale.js";
 import { execTranslator } from "./messages/index.js";
 import { refusedGitReason } from "../shared/git-pointer.js";
@@ -33,8 +34,8 @@ export const PROTECTED_EXACT_PATHS: ReadonlySet<string> = new Set([
   "AGENTS.md",
   "CLAUDE.md",
   "GEMINI.md",
-  "lefthook.yml",
-  ".lefthook.yml",
+  // PJR-CVE5: `lefthook-local.yml` などは、主の設定を変えずに hook のコマンドを足せる。
+  ...LEFTHOOK_CONFIG_FILES,
   ".gitlab-ci.yml",
   ".gitlab-ci.yaml",
   "azure-pipelines.yml",
@@ -175,6 +176,9 @@ function normalizeRepoPath(path: string): string {
 export function isAgentProtectedConfigPath(path: string): boolean {
   const normalized = normalizeRepoPath(path);
   if (PROTECTED_EXACT_PATHS.has(normalized)) return true;
+  // Git はディレクトリを単独のパスとして出さない。`.config` が出るのはリンクかファイルのときで、
+  // リンクなら、保護の対象外の場所に置いた lefthook の設定を `.config/` から読ませられる。
+  if (normalized === ".config") return true;
   if (PROTECTED_DIRECTORY_PREFIXES.some((prefix) => normalized.startsWith(prefix))) return true;
   if (/^(?:commitlint\.config\.[^/]+|\.commitlintrc(?:\.[^/]+)?)$/.test(normalized)) return true;
   if (PROTECTED_PATH_GLOB_PATTERNS.some((pattern) => pattern.test(normalized))) return true;
@@ -257,6 +261,13 @@ export function captureAgentProtectedConfigSnapshot(
       if (isAgentProtectedConfigPath(relPath)) {
         snapshot.set(relPath, fingerprint(join(dirPath, entry.name)));
       }
+    }
+  }
+  // `.config` がリンクでも、lefthook と同じくリンク先の設定を見る。
+  for (const relPath of LEFTHOOK_CONFIG_FILES) {
+    const filePath = join(repoRoot, relPath);
+    if (lstatSync(filePath, { throwIfNoEntry: false })) {
+      snapshot.set(relPath, fingerprint(filePath));
     }
   }
   const protectedPaths = new Set(agentProtectedConfigPaths(repoRoot, [...snapshot.keys()]));

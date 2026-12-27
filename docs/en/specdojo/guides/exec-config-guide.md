@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: c4c3ea12a39c5bc518a9110ee9086551fcefa461263a01ed9dc71012fa1fb21b
+    source_hash: 426c65ef901960a748458fe046b146209eed2598c851dbabe7ae69ef7575c8ab
     date: "2026-12-28"
 ---
 
@@ -802,7 +802,7 @@ In `providers.claude.command_template` of `.specdojo/exec-defaults.yaml`, specif
 
 `mode` of a Claude member is also used to expand this `{mode}` into the permission profile name. Specify `edit` for an edit executor, `review` for a review executor, and `report` for a reporter. The eligibility of a reporter is determined not by the task mode but by `stage_role: reporter`, and `settings.report.json` denies Edit/Write and `git add` / `git commit`.
 
-By default, `settings.edit.json` permits Edit on the whole repository so that it can also handle setups specific to the user's repository (such as deliverables directly under the root, and `app/` and `lib/`). On the other hand, it denies `.specdojo/`, agent settings, CI settings, `package.json` directly under the root, and so on, with which the permissions of agents or what the parent runner, hooks, and CI execute could be changed. For the range of deny, unit tests check it against the same protected targets as the agent-config-write check of the runner, layering the advance refusal of Claude Code and the check afterward by the runner.
+By default, `settings.edit.json` permits Edit on the whole repository so that it can also handle setups specific to the user's repository (such as deliverables directly under the root, and `app/` and `lib/`). On the other hand, it denies `.specdojo/`, agent settings, CI settings, `package.json` directly under the root, and so on, with which the permissions of agents or what the parent runner, hooks, and CI execute could be changed. For the range of deny, unit tests check it against the same protected targets as the agent-config-write check of the runner, layering the advance refusal of Claude Code and the check afterward by the runner. Among the lefthook settings, however, deny contains only `lefthook.yml` and `.lefthook.yml`. Other names such as `lefthook-local.yml` are stopped by the check afterward by the runner.
 
 `settings.orchestrator.json` is only for `orch:opus` and `orch:sonnet`, which `init` and `config scaffold` add. An interactive orchestrator also changes protected settings with the approval of the user, so it does not inherit the path deny of `settings.edit.json`. Instead, it denies `git push` and write operations of the GitHub CLI, and allows only read commands for PRs, workflow runs, releases, and so on.
 
@@ -1015,7 +1015,8 @@ providers:
 
 The commit allowlist alone cannot protect the exclusion list method derived from register, or the path by which the parent runner starts validation before the commit. Therefore, with the fixed definitions in `src/exec/agent-protected-config.ts` (`PROTECTED_DIRECTORY_PREFIXES` and so on are the authoritative source), the following paths are prohibited from being written, in common for all providers.
 
-- `package.json`, `lefthook.yml` / `.lefthook.yml`
+- `package.json`
+- The settings that lefthook reads by itself: `lefthook`, `.lefthook`, and `.config/lefthook`, and each of them with `-local`, with the extensions `.yml`, `.yaml`, `.json`, `.jsonc`, and `.toml`. Replacing `.config` with a link is also included. A local `lefthook-local.yml` placed by a person does not stop the run if it existed before the start and has not changed. Files that `extends` or `scripts` in `lefthook.yml` point to are out of scope
 - `tools/specdojo-*.mjs`, `tools/install-lefthook.mjs` (the scripts that the distributed `lefthook.yml` calls, and the hook installer. Other files in `tools/` are out of scope)
 - `node_modules/**`. What is compared before and after the start is `node_modules/specdojo`, `node_modules/@specdojo`, and `node_modules/.bin`, which parent validation and hooks start
 - `.specdojo/**`. `agent-members.yaml` in it includes the identity, startup overrides, and selection attributes of agents, so this keeps an agent from rewriting the definition of itself or other agents
