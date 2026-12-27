@@ -16,7 +16,7 @@ import {
   type RegisterEventV1,
 } from "./events.js";
 import { displayIdFromTicketFilename, isPlaceholderCell, type PjrItem } from "./item.js";
-import { listRegisterItemIds, readRegisterSnapshotFromRefs } from "./ref-snapshot.js";
+import { openRegisterRefs } from "./ref-snapshot.js";
 
 /** `repos[].name` では使えない予約名（specdojo-config.ts）なので、宣言したリポジトリと重ならない。 */
 export const PROJECT_REPO_NAME = "project";
@@ -395,14 +395,13 @@ export function collectRegisterLog(query: RegisterLogQuery): RegisterLogResult {
     return date >= query.since && (query.until === undefined || date <= query.until);
   };
 
-  const knownIds = listRegisterItemIds(query.repoRoot, query.registerRefs, registerPath);
-  const readItems = (ids: ReadonlySet<string>) =>
-    readRegisterSnapshotFromRefs(query.repoRoot, query.registerRefs, registerPath, ids).items;
+  const register = openRegisterRefs(query.repoRoot, query.registerRefs, registerPath);
   const items = new Map(
-    readItems(new Set(recentlyRecordedIds(query))).map((entry) => [entry.id, entry]),
+    register.read(new Set(recentlyRecordedIds(query))).map((entry) => [entry.id, entry]),
   );
   const aliases = renumberedIds([...items.values()]);
-  const resolveId = (id: string): string | undefined => (knownIds.has(id) ? id : aliases.get(id));
+  const resolveId = (id: string): string | undefined =>
+    register.ids.has(id) ? id : aliases.get(id);
 
   const repositories: RegisterLogRepository[] = [];
   const load = (source: RegisterLogRepoSource): AttributedRepo => {
@@ -475,7 +474,7 @@ export function collectRegisterLog(query: RegisterLogQuery): RegisterLogResult {
     if (entries.some(({ commit }) => inRange(commit.date))) active.add(id);
   }
   const unread = new Set([...active].filter((id) => !items.has(id)));
-  if (unread.size > 0) for (const entry of readItems(unread)) items.set(entry.id, entry);
+  if (unread.size > 0) for (const entry of register.read(unread)) items.set(entry.id, entry);
 
   const stateTimes = new Map<string, string[]>();
   for (const [id, entry] of items) {
