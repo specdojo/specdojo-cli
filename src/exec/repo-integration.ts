@@ -152,7 +152,8 @@ export type ProductCommitOutcome = {
 export function commitProductWorktree(
   product: ProductWorktree,
   params: {
-    message: string;
+    // 履歴を読んで組み立てる場合があるため、実際に commit するときだけ評価する関数でも受ける。
+    message: string | (() => string);
     targetPaths?: readonly string[];
     failureLogPath?: string;
     // 流し直さない hook（PJR-C7XK）。commit の直前の内容で判断するため関数で受ける。
@@ -209,9 +210,10 @@ export function commitProductWorktree(
         `checked): ${hooks.kept.join(", ")}\n`,
     );
   }
+  const message = typeof params.message === "function" ? params.message() : params.message;
   const commit = gitResult(
     product.path,
-    ["commit", "-m", params.message, "--", ...pathspecs],
+    ["commit", "-m", message, "--", ...pathspecs],
     undefined,
     lefthookExcludeEnvironment(hooks?.skipped ?? []),
   );
@@ -258,7 +260,7 @@ export function commitProductWorktrees(params: {
   resultPath?: string;
   resolveHooks?: (product: ProductWorktree) => ProductCommitHooks;
 }): ProductCommitOutcome[] {
-  const { resolveHooks } = params;
+  const { message, resolveHooks } = params;
   const products = params.worktree.repos ?? [];
   if (products.length === 0) return [];
   const targetPaths = productTargetPaths(params.targets ?? [], products);
@@ -266,7 +268,7 @@ export function commitProductWorktrees(params: {
   for (const product of products) {
     if (!existsSync(product.path)) continue;
     const outcome = commitProductWorktree(product, {
-      message: typeof params.message === "function" ? params.message(product) : params.message,
+      message: typeof message === "function" ? () => message(product) : message,
       targetPaths: targetPaths.get(product.name),
       failureLogPath: params.failureLogPath,
       ...(resolveHooks ? { resolveHooks: () => resolveHooks(product) } : {}),

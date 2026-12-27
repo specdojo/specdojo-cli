@@ -22,6 +22,7 @@ import {
   resolveRegisterResumeArtifacts,
   type RegisterResumeTarget,
 } from "../register-resume.js";
+import { productCommitSubjectRequests } from "../product-commit-subject.js";
 import {
   requireRunnableRegisterItem,
   resolveRegisterRunTarget,
@@ -841,6 +842,15 @@ export async function resumeSingleRegisterItemWorktree(
               worktree.repos,
               loadConfig(repoRoot).config?.projects[projectId]?.repos,
             )
+          : undefined,
+      productCommitSubjects:
+        (worktree.repos?.length ?? 0) > 0
+          ? productCommitSubjectRequests({
+              products: worktree.repos,
+              repos: loadConfig(repoRoot).config?.projects[projectId]?.repos,
+              projectId,
+              itemId: item.id,
+            })
           : undefined,
       ...(integrationBranchOverrides ? { integrationBranchOverrides } : {}),
       ...(recordedResumeNotes.length > 0 ? { resumeNotes: recordedResumeNotes } : {}),

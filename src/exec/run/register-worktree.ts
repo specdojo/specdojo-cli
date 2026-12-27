@@ -22,6 +22,7 @@ import {
 } from "../pipeline-state.js";
 import { buildInPlaceStem } from "../plans.js";
 import { resolveProductBranches } from "../product-branches.js";
+import { productCommitSubjectRequests } from "../product-commit-subject.js";
 import { findResumableRegisterRun, type RegisterResumeArtifacts } from "../register-resume.js";
 import {
   generateRegisterPlan,
@@ -537,6 +538,15 @@ export async function runSingleRegisterItemWorktree(
               worktree.repos,
               loadConfig(repoRoot).config?.projects[projectId]?.repos,
             )
+          : undefined,
+      productCommitSubjects:
+        (worktree.repos?.length ?? 0) > 0
+          ? productCommitSubjectRequests({
+              products: worktree.repos,
+              repos: loadConfig(repoRoot).config?.projects[projectId]?.repos,
+              projectId,
+              itemId: item.id,
+            })
           : undefined,
       ...(integrationBranchOverrides ? { integrationBranchOverrides } : {}),
       runId: pipelineRunId,

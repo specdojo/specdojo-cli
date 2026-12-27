@@ -4,7 +4,12 @@ import type { PjrItem } from "../register/register.js";
 import { expandCommitMessageTemplate } from "../shared/commit-message-template.js";
 import type { SpecDojoProjectConfig, SpecDojoRepoConfig } from "../shared/specdojo-config.js";
 import { gitResult } from "../shared/git.js";
-import { commitSubject } from "./run/mode-shared.js";
+import { COMMIT_SUBJECT_MAX_LENGTH, commitSubject } from "./run/mode-shared.js";
+import {
+  checkReportedCommitSubject,
+  itemCommitSubjects,
+  usesReportedCommitSubject,
+} from "./product-commit-subject.js";
 import { refsTrailer } from "./repo-trace.js";
 import { productIntegrationTarget } from "./task-repos.js";
 import type { ProductWorktree } from "./worktree.js";
@@ -93,7 +98,7 @@ export function planRerunCommit(params: {
       priorCommitCount,
       fallbackReason:
         "rerun_commit is fixup, but no first commit of the item (a non-fixup commit with its " +
-        "Refs: trailer) is reachable from HEAD; committed with the (run N) subject instead",
+        "Refs: trailer) is reachable from HEAD; committed in the numbered shape instead",
     };
   }
   return { shape: "fixup", priorCommitCount, fixupOf: params.firstSubject };
@@ -168,8 +173,7 @@ export function formatProductCommitBody(body: string): string {
   return paragraphs.join("\n");
 }
 
-/** Build only product messages; project bookkeeping keeps its existing subjects. */
-export function registerProductMessage(params: {
+type ProductMessageParams = {
   projectId: string;
   item: Pick<PjrItem, "id" | "title" | "type" | "commitType" | "commitScope">;
   ticketPath?: string | null;
@@ -177,6 +181,8 @@ export function registerProductMessage(params: {
   repoConfig?: SpecDojoRepoConfig;
   product: ProductWorktree;
   kind: "commit" | "merge";
+  /** Value of `{title}` in a commit subject (PJR-5VSS). Defaults to the item title. */
+  title?: string;
   /** Earlier product commits of this item; a commit subject gets a run number when above 0. */
   priorCommitCount?: number;
   /**
@@ -190,7 +196,9 @@ export function registerProductMessage(params: {
    * unless `repoConfig.commit_body` is false; then the message is the subject and the trailer.
    */
   body?: string;
-}): string {
+};
+
+function expandProductTemplate(params: ProductMessageParams): string {
   const { item, projectId, repoConfig, product } = params;
   const template =
     params.kind === "commit"
@@ -205,17 +213,24 @@ export function registerProductMessage(params: {
         .replace(/^pjr-[a-z0-9]{4}-/, "")
         .replace(/\.md$/, "")
     : item.id.toLowerCase();
-  const expanded = expandCommitMessageTemplate(template, {
+  const itemTitle = item.title.replace(/\s+/g, " ").trim() || item.id;
+  return expandCommitMessageTemplate(template, {
     id: item.id,
     project: projectId,
     topic,
     type,
     scope: scope ?? "",
     // An item without a title still gets a subject that names it.
-    title: item.title.replace(/\s+/g, " ").trim() || item.id,
+    title: params.kind === "commit" ? (params.title ?? itemTitle) : itemTitle,
     branch: product.branch,
     target: productIntegrationTarget(product),
   });
+}
+
+/** Build only product messages; project bookkeeping keeps its existing subjects. */
+export function registerProductMessage(params: ProductMessageParams): string {
+  const { item, projectId, repoConfig, product } = params;
+  const expanded = expandProductTemplate(params);
   // Commit templates are subjects; merge templates may also provide a body.
   const [first = "", ...body] = expanded.replace(/\r\n?/g, "\n").trim().split("\n");
   const commitBody =
@@ -244,4 +259,56 @@ export function registerProductMessage(params: {
     );
   }
   return `${withoutTrailer}\n\n${trailer}`;
+}
+
+/**
+ * Message of the next product commit of an item (PJR-5VSS), read against the history the commit
+ * joins. The `{title}` is the executor-reported subject; `(run N)` is added only when an earlier
+ * commit of the item already has that subject. Without a usable report, the item title is used
+ * and every rerun is numbered, as with `commit_subject_source: "item"`. `notes` explains each
+ * fallback for the run record; none of them stops the run.
+ */
+export function registerProductCommitMessage(
+  params: Omit<ProductMessageParams, "kind" | "title" | "priorCommitCount" | "fixupOf"> & {
+    /** Subject the executor reported for this repository. */
+    reportedSubject?: string;
+  },
+): { message: string; notes: string[] } {
+  const { reportedSubject, ...rest } = params;
+  const base = { ...rest, kind: "commit" as const };
+  const { projectId, item, repoConfig } = params;
+  const repoPath = params.product.path;
+  const notes: string[] = [];
+  const rerun = resolveRerunCommitPlan({ repoPath, projectId, itemId: item.id, repoConfig });
+  if (rerun.shape === "fixup") {
+    return { message: registerProductMessage({ ...base, fixupOf: rerun.fixupOf }), notes };
+  }
+  if (rerun.shape === "numbered" && rerun.fallbackReason) {
+    notes.push(`rerun_commit fallback: ${rerun.fallbackReason}`);
+  }
+  const priorCommitCount = rerun.shape === "first" ? 0 : rerun.priorCommitCount;
+  const itemTitleMessage = (): string => registerProductMessage({ ...base, priorCommitCount });
+  if (!usesReportedCommitSubject(repoConfig)) return { message: itemTitleMessage(), notes };
+
+  const fallBack = (reason: string): { message: string; notes: string[] } => ({
+    message: itemTitleMessage(),
+    notes: [...notes, `commit subject fallback: ${reason}; used the item title instead`],
+  });
+  const checked = checkReportedCommitSubject(reportedSubject, item.title);
+  if ("reason" in checked) return fallBack(checked.reason);
+  const titled = { ...base, title: checked.title };
+  const subject = expandProductTemplate(titled).replace(/\s+/g, " ").trim();
+  if (subject.length > COMMIT_SUBJECT_MAX_LENGTH) {
+    return fallBack(
+      `the subject would be ${subject.length} characters (at most ${COMMIT_SUBJECT_MAX_LENGTH})`,
+    );
+  }
+  const earlier = new Set(itemCommitSubjects(repoPath, projectId, item.id));
+  const unnumbered = new Set([...earlier].map((line) => line.replace(/ \(run \d+\)$/u, "")));
+  if (!unnumbered.has(subject)) return { message: registerProductMessage(titled), notes };
+  // A squash can lower the count below a number already in the history, so skip the used ones.
+  for (let count = Math.max(priorCommitCount, 1); ; count++) {
+    const message = registerProductMessage({ ...titled, priorCommitCount: count });
+    if (!earlier.has(message.split("\n")[0] ?? "")) return { message, notes };
+  }
 }
