@@ -11,11 +11,11 @@ specdojo:
 
 CLI Command Reference: Orchestrator
 
-`orchestrator`・`coordinator`・`git`・`guarded-push` の用途、代表例、主要オプションを説明します。
+`orchestrator`・`coordinator`・`git`・`guarded-push`・`push-range` の用途、代表例、主要オプションを説明します。
 
 **対象範囲**
 
-- `orchestrator`・`coordinator`・`git`・`guarded-push` の各コマンド
+- `orchestrator`・`coordinator`・`git`・`guarded-push`・`push-range` の各コマンド
 
 **ここで引けるもの**
 
@@ -477,13 +477,13 @@ exec と trial の executor・reporter の環境（`SPECDOJO_AGENT_ROLE` があ�
 ### 3.2. guarded-push（範囲を守る push）
 
 ```bash
-specdojo guarded-push --project prj-0001 --dry-run
+specdojo push-range --project prj-0001
 # Tip: の SHA を approved_tip に控え、表示した範囲の承認後に実行
 specdojo guarded-push --project prj-0001 --expect "$approved_tip"
-# 宣言したプロダクトリポジトリ core の develop を送る
-specdojo guarded-push --project prj-0001 --repo core --branch develop --dry-run
+# 宣言したプロダクトリポジトリ core の develop を送る（先に同じ引数の push-range で範囲を示す）
+specdojo guarded-push --project prj-0001 --repo core --branch develop --expect "$approved_tip"
 # core の統合ブランチ develop の先端を、宣言した公開用のブランチ site/next へ送る
-specdojo guarded-push --project prj-0001 --repo core --branch site/next --dry-run
+specdojo guarded-push --project prj-0001 --repo core --branch site/next --expect "$approved_tip"
 ```
 
 `--project <id>` は必須です。`--branch` の既定は現在のブランチ、`--remote` の既定は `origin` です。ローカルと送信先のブランチ名は同じで、project の統合ブランチ（`projects.<id>.integration_branch`、省略時は `project/<id>/develop`）または `feature/<id>/*` のみを通します。統合ブランチの名前は `develop` か `project/<id>/develop` に限り、設定がほかの名前なら送りません。main、`release/*`、`exec/*`、他 project、同期専用ブランチ、タグ、任意の refspec は拒否します。
@@ -494,17 +494,30 @@ specdojo guarded-push --project prj-0001 --repo core --branch site/next --dry-ru
 
 送信前にブランチ・remote 名・commit の範囲・件数を表示します（`--repo` ではリポジトリ名も表示します）。送信先は指定 remote の push URL で、複数の push URL は拒否します。送信先の実際の先端を取得して fast-forward を検査し、追跡ブランチや upstream の設定には依存しません。送信先が新規なら、そのブランチからたどれる全 commit を件数として表示します。既存ブランチなら先端からの差分です。表示は実際の pack の転送件数ではありません。
 
-`--dry-run` は同じ検査と表示だけを行い、push は起動しません。検査には remote への読み取りと先端の object の fetch を伴いますが、ローカルのブランチ・追跡 ref・`FETCH_HEAD` は更新しません。通常実行では、検査した commit ID を同名の ref 一つ（公開用のブランチへの送信では、その ref 一つ）へ送ります。remote の mirror・push refspec 設定に依存せず、タグの追随送信と submodule の push を無効にします。検査後に remote が競合する更新を受けた場合も、通常の Git の fast-forward 検査で止まります。
+`--dry-run` は同じ検査と表示だけを行い、push は起動しません（`push-range` と同じ結果です）。検査には remote への読み取りと先端の object の fetch を伴いますが、ローカルのブランチ・追跡 ref・`FETCH_HEAD` は更新しません。通常実行では、検査した commit ID を同名の ref 一つ（公開用のブランチへの送信では、その ref 一つ）へ送ります。remote の mirror・push refspec 設定に依存せず、タグの追随送信と submodule の push を無効にします。検査後に remote が競合する更新を受けた場合も、通常の Git の fast-forward 検査で止まります。
 
-`--expect <sha>` は、送ってよいローカルの先端を固定する任意のオプションです。`--dry-run` の `Tip: <sha>` に出る完全な小文字の SHA（40 桁、SHA-256 リポジトリでは 64 桁）をそのまま渡します。短縮 SHA・ブランチ名・`HEAD` は受け付けません。ロック取得後に送信対象ブランチの先端と照合し、不一致なら push を起動せず終了コード 1 で止まり、指定値・現在の先端・両者の commit の対称差の件数（片方だけから到達できる commit 数）を表示します。指定 commit がローカルにない、または commit 以外の object なら、件数は算出不能と表示します。`--dry-run` と併用した場合も照合します。省略時は従来どおり実行時の先端を送ります。
+`--expect <sha>` は、送ってよいローカルの先端を固定する任意のオプションです。`push-range` か `--dry-run` の `Tip: <sha>` に出る完全な小文字の SHA（40 桁、SHA-256 リポジトリでは 64 桁）をそのまま渡します。短縮 SHA・ブランチ名・`HEAD` は受け付けません。ロック取得後に送信対象ブランチの先端と照合し、不一致なら push を起動せず終了コード 1 で止まり、指定値・現在の先端・両者の commit の対称差の件数（片方だけから到達できる commit 数）を表示します。指定 commit がローカルにない、または commit 以外の object なら、件数は算出不能と表示します。`--dry-run` と併用した場合も照合します。省略時は従来どおり実行時の先端を送ります。
 
-承認後の実行では dry-run と同じ project・branch・remote に `--expect` を付けます。不一致で止まったら dry-run で範囲を再表示し、承認を得直します。照合した SHA を push に渡すため、照合後にローカルのブランチが動いても後続 commit は送りません。
+承認後の実行では、範囲を表示したときと同じ project・repo・branch・remote に `--expect` を付けます。不一致で止まったら範囲を再表示し、承認を得直します。照合した SHA を push に渡すため、照合後にローカルのブランチが動いても後続 commit は送りません。
 
 検査から Git と hook の終了まで、`specdojo git`・runner と同じ project の `exec-lifecycle` ロックを保持します。exec と trial の executor・reporter には起動時に `SPECDOJO_AGENT_ROLE` を渡し、この変数が存在する呼び出しは Git 起動前に拒否します。環境変数を消す操作や改変した CLI まで隔離する仕組みではないため、executor の権限設定でもこの入口を拒否する必要があります。hook・通信 helper などの設定されたプログラムは信頼する境界に含まれます。
 
 CLI は人の承認を代行しません。オーケストレーターでは、[[specdojo:orchestrator-operation-guide|オーケストレーター運用ガイド]] のとおり入口だけを毎回の承認対象にし、`git push` の deny を維持します。既存設定と指示の更新が承認・反映されるまでは、従来の push 禁止を維持してください。
 
-### 3.3. executor・reporter の環境で通すコマンド
+### 3.3. push-range（送る範囲の表示）
+
+```bash
+specdojo push-range --project prj-0001
+specdojo push-range --project prj-0001 --repo core --branch site/next
+```
+
+`guarded-push` が送る範囲を表示するだけのコマンドです。`guarded-push --dry-run` と同じ処理を使うため、表示、送れないときのエラー、終了コード、ロックの待ち方は同じです。`--project`・`--repo`・`--branch`・`--from`・`--remote`・`--expect` を同じ意味で受け付けます。push に進むオプションは無く、`--force` などのほかの引数は拒否します。
+
+`guarded-push` と名前を分けてあるのは、`guarded-push` を必ず聞く権限の設定のまま、範囲の表示だけを許可できるようにするためです。Claude Code は deny・ask・allow の順に照合し、`guarded-push` への ask は `--dry-run` にも当たります。許可するときは `push-range` だけを allow に足し、`guarded-push` の ask と `git push` の deny は変えません。
+
+remote への読み取りと object の fetch を伴い、利用者の Git の認証を使います。executor・reporter の環境では、`guarded-push` と同じく拒否します。
+
+### 3.4. executor・reporter の環境で通すコマンド
 
 runner は exec と trial の executor・reporter を起動するときに `SPECDOJO_AGENT_ROLE` を渡します。この変数がある環境では、CLI は次の一覧にあるコマンドだけを通し、ほかのコマンドは処理を始める前に終了コード 1 で拒否します。拒否する文には、agent の環境であることと、commit・状態遷移・push は agent の終了後に runner が行うことを書きます。変数が無い人とオーケストレーターの操作は変わりません。
 

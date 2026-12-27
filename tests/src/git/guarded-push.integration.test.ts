@@ -1,15 +1,24 @@
+import * as childProcess from "node:child_process";
 import { execFileSync, spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { runGuardedPush } from "../../../src/git/guarded-push.js";
+import {
+  runGuardedPush,
+  runPushRange,
+  type PushRangeOptions,
+} from "../../../src/git/guarded-push.js";
 import { executeAgent } from "../../../src/exec/run/agent.js";
 import { spawnAgent } from "../../../src/exec/trial-core.js";
 import { registerLifecyclePoolPath } from "../../../src/register/lifecycle-lock.js";
 import { AGENT_ROLE_ENV } from "../../../src/shared/agent-role.js";
 import { acquirePoolSlot, releaseLock } from "../../../src/shared/cross-process-lock.js";
 import { gitEnvironment } from "../../../src/shared/git-environment.js";
+
+vi.mock("node:child_process", async (importOriginal) => ({
+  ...(await importOriginal<typeof childProcess>()),
+}));
 
 const entry = resolve("src/specdojo.ts");
 const loader = import.meta.resolve("tsx");
@@ -622,6 +631,99 @@ describe("guarded-push to a declared preview branch (PJR-J0WP)", () => {
         { preview_branch: declared },
       );
     }
+  });
+});
+
+describe("push-range shows the range and never pushes (PJR-VDET)", () => {
+  /** What a command printed with its exit code, or the error message it stopped with. */
+  async function outcome(run: () => Promise<number>): Promise<string> {
+    const output = vi.spyOn(process.stdout, "write").mockImplementation(() => true);
+    try {
+      const code = await run();
+      return `${output.mock.calls.map(([line]) => String(line)).join("")}exit ${code}`;
+    } catch (error) {
+      return `Error: ${(error as Error).message}`;
+    } finally {
+      output.mockRestore();
+    }
+  }
+
+  /** Same result as `guarded-push --dry-run`, no `git push`, and an unchanged remote. */
+  async function shownWithoutPush(options: PushRangeOptions, remote: string): Promise<string> {
+    const refs = git(remote, "for-each-ref");
+    const spawned = vi.spyOn(childProcess, "spawn");
+    const spawnedSync = vi.spyOn(childProcess, "spawnSync");
+    try {
+      const shown = await outcome(() => runPushRange(options));
+      expect(spawned).not.toHaveBeenCalled();
+      const subcommands = spawnedSync.mock.calls.map(([, args]) => args?.[1]);
+      expect(subcommands).toContain("rev-parse");
+      expect(subcommands).not.toContain("push");
+      expect(git(remote, "for-each-ref")).toBe(refs);
+      expect(shown).toBe(await outcome(() => runGuardedPush({ ...options, dryRun: true })));
+      return shown;
+    } finally {
+      spawned.mockRestore();
+      spawnedSync.mockRestore();
+    }
+  }
+
+  it("shows new and existing branches of the project repository", async () => {
+    await fixture(async (root, remote) => {
+      const options = { project: "p", cwd: root };
+      const base = git(root, "rev-parse", "HEAD");
+      expect(await shownWithoutPush(options, remote)).toContain(
+        `Branch: project/p/develop\nRemote: origin\nRange: (new branch) ${base};`,
+      );
+      expect(await outcome(() => runGuardedPush(options))).toContain("exit 0");
+      const tip = commit(root, "next");
+      const shown = `Branch: project/p/develop\nRemote: origin\nRange: ${base}..${tip}\nCommits: 1\nTip: ${tip}\nDry run: nothing pushed\nexit 0`;
+      expect(await shownWithoutPush(options, remote)).toBe(shown);
+      const every = { ...options, branch: "project/p/develop", remote: "origin", expect: tip };
+      expect(await shownWithoutPush(every, remote)).toBe(shown);
+      // A caller that slips in the guarded-push option still gets the display only.
+      const forced = { ...options, dryRun: false } as PushRangeOptions;
+      expect(await outcome(() => runPushRange(forced))).toBe(shown);
+      expect(git(remote, "rev-parse", "refs/heads/project/p/develop")).toBe(base);
+    });
+  });
+
+  it("stops on the same scope, tip and fast-forward errors", async () => {
+    await fixture(async (root, remote) => {
+      const options = { project: "p", cwd: root };
+      const base = git(root, "rev-parse", "HEAD");
+      commit(root, "published");
+      expect(await outcome(() => runGuardedPush(options))).toContain("exit 0");
+      expect(await shownWithoutPush({ ...options, expect: base }, remote)).toContain(
+        `Error: guarded-push tip mismatch\nExpected: ${base}`,
+      );
+      git(root, "reset", "--hard", base);
+      commit(root, "divergent");
+      expect(await shownWithoutPush(options, remote)).toContain("non-fast-forward");
+      git(root, "switch", "-c", "feature/q/topic");
+      expect(await shownWithoutPush(options, remote)).toContain("outside guarded-push scope");
+    });
+  });
+
+  it("shows a product repository and its declared preview branch", async () => {
+    await twoRepoFixture(
+      undefined,
+      async ({ project, product, productRemote }) => {
+        const options = { project: "p", repo: "core", cwd: project };
+        const tip = git(product, "rev-parse", "develop");
+        expect(await shownWithoutPush(options, productRemote)).toContain(
+          "Repository: core\nBranch: develop\n",
+        );
+        const preview = { ...options, branch: "site/next", from: "develop" };
+        expect(await shownWithoutPush(preview, productRemote)).toContain(
+          `Repository: core\nSource: develop ${tip}\nBranch: site/next\n`,
+        );
+        expect(await shownWithoutPush({ ...preview, from: "main" }, productRemote)).toContain(
+          "sends only the integration branch develop",
+        );
+      },
+      { preview_branch: "site/next" },
+    );
   });
 });
 

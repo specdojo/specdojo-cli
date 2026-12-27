@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 03fc0db14f7ced4d7642d52dc936bff401d52c35defb470e02e50ef2e4d67e26
-    date: "2026-12-24"
+    source_hash: 1c4c980ad763470fac1cff9a1d474ec6460e074006f2e0bbbb57f328e969caf5
+    date: "2026-12-27"
 ---
 
 # Orchestrator Operation Guide
@@ -243,9 +243,9 @@ The approval of operations that change state or files follows `How to proceed wi
 - It does not fill in on its own project facts not established in the conversation (such as the owner, due date, and conclusion).
 - Codex asks for approval when changing state, according to `approval_policy`. OpenCode permits only read-type `specdojo` commands, and confirms other `specdojo` executions each time.
 
-The entry point for pushes is `npx specdojo guarded-push --project <id> [--repo <name>] [--branch <branch>] [--remote <name>]`. First add `--dry-run` to the same arguments to present the branch, the remote, and the range and number of commits, obtain approval for each push, and then execute it normally. If the tip of the branch, the destination, or the range changed after the approval, redo the display and the approval. Direct `git push` remains denied, and executors and reporters remain prohibited from pushing.
+The entry point for pushes is `npx specdojo guarded-push --project <id> [--repo <name>] [--branch <branch>] [--remote <name>]`. First run `npx specdojo push-range` with the same arguments to present the branch, the remote, and the range and number of commits, obtain approval for each push, and then run `guarded-push` with the SHA displayed in `Tip` given to `--expect`. `push-range` only displays the range and never pushes, so it runs without confirmation once the permission settings allow it. `guarded-push` is subject to confirmation even with `--dry-run`. If the tip of the branch, the destination, or the range changed after the approval, redo the display and the approval. Direct `git push` remains denied, and executors and reporters remain prohibited from pushing.
 
-See `Push range of the interactive orchestrator` in the [[specdojo:git-branching-standard|Git Branching Standard]] for the range of branches that can be sent, and `guarded-push (push that keeps within the range)` in the [[specdojo:command-reference-orchestrator|CLI Command Reference (Orchestrator)]] for the arguments and the details of the checks.
+See `Push range of the interactive orchestrator` in the [[specdojo:git-branching-standard|Git Branching Standard]] for the range of branches that can be sent, and `guarded-push (push within a guarded range)` and `push-range (display of the range to send)` in the [[specdojo:command-reference-orchestrator|CLI Command Reference (Orchestrator)]] for the arguments and the details of the checks.
 
 The current instruction body and the distributed settings of Claude Code, Codex, OpenCode, and Antigravity already support this entry point for both pushes of the project repository and pushes of a product repository with `--repo`. Only in an existing repository that continues to use settings from before this support, hand pushes over to the user until the instruction body and permission settings are updated with the approval of the user.
 
