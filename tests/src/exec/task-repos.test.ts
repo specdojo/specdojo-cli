@@ -280,6 +280,7 @@ describe("productCommitBodyPromptSection", () => {
     expect(prompt).toContain("Do not mention register IDs");
     expect(prompt).toContain("do not write a `Refs:` line");
     expect(prompt).toContain("lines up to 100 characters");
+    expect(prompt).toContain("If you rejected an alternative");
     expect(prompt).toContain("Additional rules for `app1`:\n\nWrite the body in English.");
     expect(prompt).not.toContain("Additional rules for `admin-ui`");
   });
