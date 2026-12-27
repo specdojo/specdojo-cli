@@ -6,6 +6,7 @@ SpecDojo の利用者に影響する変更を記録します。
 
 ### 移行の注意
 
+- 送る範囲の表示で許可を聞かれないようにするには、`npx specdojo update --files-only` で差分を確かめ、オーケストレーター用の設定（claude・codex・antigravity・opencode）と指示文を一緒に更新してください。指示文は新しいコマンド `push-range` を使うため、同じリポジトリを使う環境の SpecDojo を先に更新します（PJR-VDET）
 - `rtn-*.yaml` を使っている場合は、更新の後に `npx specdojo routine validate` を流し、スキーマに無いキーのエラーが出たら直してください。直すまで、その routine は実行されません（PJR-GCW9）。
 - claude を使っている場合は、`npx specdojo update --files-only` で `.specdojo/claude/settings.edit.json` を更新し、増えた保護の場所を agent の編集の禁止に加えてください。更新しなくても、runner が統合の前に止めます（PJR-94X6）。
 - 増えた保護の場所（`.github/instructions/`・`.devcontainer/`・`opencode.json`・`.npmrc` など。全体は下の「変更」の PJR-94X6 の項）を agent に直させている task は、人が行う形に変えてください。agent が直すと、run が `agent-config-write` で止まります（PJR-94X6）。
@@ -69,6 +70,7 @@ SpecDojo の利用者に影響する変更を記録します。
 
 ### 不具合修正
 
+- 別のリポジトリの project（`external_projects`）への `register add` で、`--commit-type`・`--commit-scope`・`--target-path`・`--target-rulebook` が黙って捨てられる不具合を直しました。相手の個票に入ります。相手のリポジトリには、`--target-path`・`--target-rulebook` は SpecDojo 0.4.7 以上、`--commit-type`・`--commit-scope` は 0.6.0 以上が必要で、古い場合は起票の前に止まります。明示した `--origin-repository` が渡らない場合があったのも直しました（PJR-9212）
 - Windows で、specdojo が先に終わると、同期の通信の Git が時間の上限まで残ることがあったのを直しました（PJR-ACZD）
 - `update --files-only` で「残す」と記録した `.devcontainer/` のファイルが、フォルダ名の違う clone や worktree で「source changed」と扱われ、見直しの注意が出る問題を直しました（PJR-B8M4）。
 - Windows で、リポジトリや一時ディレクトリを短い名前（8.3 形式、`RUNNER~1` など）のパスで開いたときに、Git が返す長い名前のパスと別の場所とみなす誤りを直しました。task worktree の取り違えを防ぐ検査（`exec worktree remove`・やり直しの前の片付け・`exec handoff apply`）、参照ディレクトリの重なりの検査、採点の記録の置き場、テストの収集（CBT）の場所、端末ごとの状態の置き場、一時ディレクトリの根での `init` の拒否が対象です（PJR-3XEB）。

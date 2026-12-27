@@ -128,7 +128,7 @@ CI で API key を使う場合は、実行環境の secret から環境変数へ
 
 member は全員 `stage_role`（`executor` / `reporter`）を持つ pipeline 構成とし、単体で edit/review を完結する legacy 構成は使わない。`stage_role: executor` は成果物の編集・検証だけを行い result を更新せず、`stage_role: reporter` は executor の evidence から構造化 result を作るだけでファイルへは一切書き込まない（Edit/Write ツールを持たない）。executor の edit/review と reporter の report は、起動時の `--settings` プロファイルで権限を分離する。
 
-対話型 orchestrator は pipeline member ではないため、`.specdojo/claude/settings.orchestrator.json` を使う。executor 用の `settings.edit.json` は親 runner・hook・CI・agent 設定などの保護対象を編集できないため、利用者の承認後に設定を変更する orchestrator へ流用しない。orchestrator 用設定は編集対象を制限せず、`git push` と GitHub CLI の書き込み操作を deny し、`specdojo guarded-push` は都度の確認（ask）、`gh pr view` などの読み取りは allow とする。
+対話型 orchestrator は pipeline member ではないため、`.specdojo/claude/settings.orchestrator.json` を使う。executor 用の `settings.edit.json` は親 runner・hook・CI・agent 設定などの保護対象を編集できないため、利用者の承認後に設定を変更する orchestrator へ流用しない。orchestrator 用設定は編集対象を制限せず、`git push` と GitHub CLI の書き込み操作を deny し、`specdojo guarded-push` は都度の確認（ask）、`gh pr view` などの読み取りと、送る範囲を表示するだけの `specdojo push-range` は allow とする。
 
 ### 8.2. `claude-executor.md`
 

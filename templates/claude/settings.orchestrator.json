@@ -21,7 +21,9 @@
       "Bash(gh search:*)",
       "Bash(gh status:*)",
       "Bash(gh workflow list:*)",
-      "Bash(gh workflow view:*)"
+      "Bash(gh workflow view:*)",
+      "Bash(specdojo push-range:*)",
+      "Bash(npx specdojo push-range:*)"
     ],
     "ask": ["Bash(specdojo guarded-push:*)", "Bash(npx specdojo guarded-push:*)"],
     "deny": [
