@@ -28,7 +28,8 @@ import { initProductRepository, rejectMergeCommit } from "./register-pipeline-e2
 usePipelineE2eHooks();
 
 const TASK_ID = "T-TEST-doc-010";
-const EXEC_BRANCH = `exec/test-${TASK_ID}`;
+// PJR-7VTQ: 設定が無いときのプロダクトの作業ブランチ（`feature/{topic}`、topic は task ID の小文字）。
+const EXEC_BRANCH = `feature/${TASK_ID.toLowerCase()}`;
 
 describe(
   "exec resume --resume-from executor with a product repository",

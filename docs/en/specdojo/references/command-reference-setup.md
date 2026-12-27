@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 790a9ebba5e8be35cbebe724494f3af5844f96594f6441c6f6c97202155c8755
+    source_hash: a5e139466722868fd4f0c5e1c5a2c069d2a4eba3f0b5e01b26fba52d38eadd60
     date: "2026-12-27"
 ---
 
@@ -238,16 +238,16 @@ The warning lines show the following.
 
 `project move <project-id> --check` lists what must be cleaned up before moving a project to another repository, and what is copied or rewritten when moving it. It does not rewrite files, Git refs, or the register. The move itself is not automated yet, so `--check` is required. Without it, it is an error. With `--json`, the same results are output as JSON.
 
-| Inspection             | What is examined                                                                                                                                               |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `register-items`       | Register items whose status is `in-progress` or `waiting`                                                                                                      |
-| `schedule-tasks`       | schedule tasks whose state is `doing` or `blocked`                                                                                                             |
-| `exec-worktrees`       | The exec branches of the project repository and of each of `repos` (`exec/<project-id>-*`, or `branch_template`), and their worktrees                          |
-| `integration-branches` | Whether `integration_branch` of the project and of `repos` exists                                                                                              |
-| `routines`             | The enabled routines in `routines_path`                                                                                                                        |
-| `cross-project-links`  | Wikilinks between the project to move and the other projects, and references in the frontmatter with `<project-id>:`                                           |
-| `config`               | The settings to copy (the entry of the project in `specdojo.config.json`, the relative paths of `repos`, the rosters, `exec-defaults`, and the local settings) |
-| `kata`                 | The number of kata referred to, and where the kata come from (`docs/ja/specdojo` of this repository, or the version of `specdojo` in `package.json`)           |
+| Inspection             | What is examined                                                                                                                                                                                                            |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `register-items`       | Register items whose status is `in-progress` or `waiting`                                                                                                                                                                   |
+| `schedule-tasks`       | schedule tasks whose state is `doing` or `blocked`                                                                                                                                                                          |
+| `exec-worktrees`       | The exec branches of the project repository (`exec/<project-id>-*`); for each of `repos`, the work branches the runner recorded and the branches that match `exec/<project-id>-*` or `branch_template`; and their worktrees |
+| `integration-branches` | Whether `integration_branch` of the project and of `repos` exists                                                                                                                                                           |
+| `routines`             | The enabled routines in `routines_path`                                                                                                                                                                                     |
+| `cross-project-links`  | Wikilinks between the project to move and the other projects, and references in the frontmatter with `<project-id>:`                                                                                                        |
+| `config`               | The settings to copy (the entry of the project in `specdojo.config.json`, the relative paths of `repos`, the rosters, `exec-defaults`, and the local settings)                                                              |
+| `kata`                 | The number of kata referred to, and where the kata come from (`docs/ja/specdojo` of this repository, or the version of `specdojo` in `package.json`)                                                                        |
 
 For each inspection, one of `ok` (no problem), `needs-cleanup` (cleanup is needed before moving), and `check-manually` (check by hand) is output. If there is even one `needs-cleanup`, it ends with exit code 1.
 

@@ -7,8 +7,8 @@ specdojo:
     - specdojo:git-branching-standard
   translated_from:
     locale: ja
-    source_hash: a4ff5c6c1cec1ce616dd588c3d6f0eddae3bd3b896e1933a2f31b645ff42536a
-    date: "2026-12-26"
+    source_hash: 010b7bca0de4a9e6232e7fb91a57dc8652e56ffd793b9e209278feaeeed4df47
+    date: "2026-12-27"
 ---
 
 # Branch Workflow Guide
@@ -518,7 +518,7 @@ If the topic differs for each register execution in a worktree, you can specify 
 
 Commits on product-side exec branches and their merge commits carry the trace key `Refs: <project-id>:<item-id>`, and tracing relies on this key, not on SHAs. “Traceability through results” in the [[specdojo:multi-repository-guide|Multi-Repository Operation Guide]] is the authoritative source for how `Refs:` and recorded SHAs survive under each merge method, for the setting that keeps `Refs:` in a squash merge, and for checking with `git log --grep`.
 
-For a repository that sends PRs upstream, you can use `repos[].commit_body`, which puts the reason for the change in the body of the commit, and `repos[].rerun_commit`, which puts commits from re-runs in a form that can be squashed before the PR. See “Keys of `repos`” in the [[specdojo:specdojo-config-reference|SpecDojo Configuration Reference]] for their behavior and settings.
+On the product side, the work branch is `feature/<topic>` by default, the first line of a commit has the Conventional Commits form, such as `feat: <title>`, and a merge commit is `Merge branch '<work branch>' into <integration destination>`. The reason for the change that the executor wrote is also put in the body of the commit by default (`repos[].commit_body`). For a repository that sends PRs upstream, you can also use `repos[].rerun_commit`, which puts commits from re-runs in a form that can be squashed before the PR. See “Keys of `repos`” in the [[specdojo:specdojo-config-reference|SpecDojo Configuration Reference]] for their behavior and settings, and for the settings that restore the earlier forms.
 
 ### 10.3. Operating both repositories with a single develop
 
@@ -537,7 +537,7 @@ In a project repository started with `git init -b develop`, you can set the inte
 }
 ```
 
-In this setup, read `project/prj-0001/develop` in the examples of this guide as `develop`. The names of feature, exec, and sync branches keep their existing form, which includes the project ID. A run that contains no changes to the product repository leaves neither a commit nor a branch in the product repository.
+In this setup, read `project/prj-0001/develop` in the examples of this guide as `develop`. The names of feature, exec, and sync branches of the project repository keep their existing form, which includes the project ID. A run that contains no changes to the product repository leaves neither a commit nor a branch in the product repository.
 
 For an urgent fix to a published version, cut `hotfix/<topic>` from `main` of the product repository, bring it into `main` with a Pull Request, assign a version, and then merge it into `develop` as well.
 

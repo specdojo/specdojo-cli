@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { formatProductCommitBody } from "../../../src/exec/register-product-message.js";
 import {
   COMMIT_BODY_PROMPT_RECORD,
-  EXEC_BRANCH,
+  PRODUCT_BRANCH,
   REPORTED_COMMIT_BODIES,
   TRACE_KEY,
   enableProductRepositories,
@@ -15,12 +15,11 @@ import {
   withRepo,
 } from "./register-pipeline-e2e-fixture.js";
 
-// PJR-3KWM: `repos[].commit_body` のリポジトリでは、executor の報告の本文が 1 行目と Refs の間に入る。
-// 本文を書く・書かない・executor が書かなかった、の 3 つの場合と、統合の 3 つの形を確かめる。
+// PJR-3KWM: `repos[].commit_body` を false にしていないリポジトリでは、executor の報告の本文が
+// 1 行目と Refs の間に入る（PJR-7VTQ で既定が true）。本文を書く・書かない（false）・executor が
+// 書かなかった、の 3 つの場合と、統合の 3 つの形を確かめる。
 
 useRegisterPipelineE2eHooks();
-
-const legacyMessage = `exec(register PJR-AB12): pipeline test item\n\nRefs: ${TRACE_KEY}`;
 
 describe("exec run --register product commit body (E2E)", () => {
   it.each([
@@ -40,8 +39,8 @@ describe("exec run --register product commit body (E2E)", () => {
           commit_subject_template: "{type}: {title}",
           commit_types: { todo: "fix" },
           ...(enabled
-            ? { commit_body: true, commit_body_instructions: "Write the body in English." }
-            : {}),
+            ? { commit_body_instructions: "Write the body in English." }
+            : { commit_body: false }),
         });
 
         try {
@@ -62,15 +61,15 @@ describe("exec run --register product commit body (E2E)", () => {
           expect(process.exitCode ?? 0).toBe(0);
 
           if (executor === "exec-commit-body") {
-            // 指示は commit_body のリポジトリにだけ出る。
+            // 本文の指示は既定で出る（app2 は設定なし）。足した決まりは、設定したリポジトリにだけ出る。
             expect(JSON.parse(readFileSync(join(root, COMMIT_BODY_PROMPT_RECORD), "utf8"))).toEqual(
-              { section: enabled, instructions: enabled, app2: false },
+              { section: true, instructions: enabled, app2: false },
             );
           }
 
           const app1Tip =
             strategy === "branch-only"
-              ? EXEC_BRANCH
+              ? PRODUCT_BRANCH
               : strategy === "ff"
                 ? git(products.app1, "rev-parse", products.targets.app1)
                 : `${expectIntegratedProduct(products.app1, products.targets.app1, "app1")}^2`;
@@ -86,15 +85,19 @@ describe("exec run --register product commit body (E2E)", () => {
           for (const line of message.split("\n")) expect(line.length).toBeLessThanOrEqual(100);
           if (expectBody) expect(body).not.toContain("Refs:");
 
-          // app2 は commit_body を設定していないため、報告に本文があっても従来の形のまま。
+          // app2 は何も設定していない。既定の題になり、報告に本文があれば既定で入る。
           const app2Merge = expectIntegratedProduct(products.app2, products.targets.app2, "app2");
           expect(git(products.app2, "log", "-1", "--format=%B", `${app2Merge}^2`)).toBe(
-            legacyMessage,
+            executor === "exec-commit-body"
+              ? `feat: pipeline test item\n\n${REPORTED_COMMIT_BODIES.app2}\n\nRefs: ${TRACE_KEY}`
+              : `feat: pipeline test item\n\nRefs: ${TRACE_KEY}`,
           );
           // merge commit には本文を入れない。
           if (strategy === "merge") {
             const app1Merge = git(products.app1, "rev-parse", products.targets.app1);
-            expect(git(products.app1, "log", "-1", "--format=%B", app1Merge)).toBe(legacyMessage);
+            expect(git(products.app1, "log", "-1", "--format=%B", app1Merge)).toBe(
+              `Merge branch '${PRODUCT_BRANCH}' into ${products.targets.app1}\n\nRefs: ${TRACE_KEY}`,
+            );
           }
         } finally {
           rmSync(products.app1, { recursive: true, force: true });

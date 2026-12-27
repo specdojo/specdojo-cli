@@ -1,7 +1,11 @@
 import { basename } from "node:path";
 import { resolveItemCommitTypeAndScope } from "../register/item.js";
 import type { PjrItem } from "../register/register.js";
-import { DEFAULT_BRANCH_TEMPLATE, expandBranchTemplate } from "../shared/branch-template.js";
+import {
+  DEFAULT_PRODUCT_BRANCH_TEMPLATE,
+  defaultBranchTopic,
+  expandBranchTemplate,
+} from "../shared/branch-template.js";
 import type { SpecDojoProjectConfig } from "../shared/specdojo-config.js";
 import { worktreeNameFromTaskId } from "./worktree.js";
 import { assertProductBranchAvailable, recordedProductBranch } from "./product-branch-records.js";
@@ -59,16 +63,20 @@ export function resolveProductBranches(
           .replace(/^pjr-[a-z0-9]{4}-/, "")
           .replace(/\.md$/, "")
       : params.item.id.toLowerCase();
+    // PJR-7VTQ: 再開では記録済み（無ければ版上げ前の `exec/...`）の名前を使い続ける。設定が
+    // 無いときの `feature/{topic}` は、topic を必ず有効なブランチ名の部品にする。
     const branch =
       (params.resume ? resumedBranch : undefined) ??
       override ??
-      expandBranchTemplate(product.branchTemplate ?? DEFAULT_BRANCH_TEMPLATE, {
+      expandBranchTemplate(product.branchTemplate ?? DEFAULT_PRODUCT_BRANCH_TEMPLATE, {
         project: params.projectId,
         id: params.item.id,
-        topic,
+        topic: product.branchTemplate
+          ? topic
+          : defaultBranchTopic(topic, params.item.id.toLowerCase()),
         type,
         scope: scope ?? "",
-        title: params.item.title.replace(/\s+/g, " ").trim(),
+        title: params.item.title.replace(/\s+/g, " ").trim() || params.item.id,
       });
     assertProductBranchAvailable(product.repoRoot, params.taskId, branch);
     return { ...product, branch };

@@ -101,7 +101,7 @@ describe("exec run --register executor/reporter pipeline (E2E)", () => {
             for (const repo of ["app1", "app2"] as const) {
               const merged = isAncestor(
                 productRoots[repo],
-                repo === "app1" ? "feature/pipeline-test" : EXEC_BRANCH,
+                "feature/pipeline-test",
                 products.targets[repo],
               );
               expect(merged).toBe(position.integratedBefore.includes(repo));

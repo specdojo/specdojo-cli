@@ -7,8 +7,8 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 9c1d9cb3d4ec784f6a15b22aa7b4f5bfbc33b436520807f85023a253dba3337a
-    date: "2026-12-26"
+    source_hash: f4be829963d13763e01e1a41a55f048ba01bf2a62380c3026c03870794b25625
+    date: "2026-12-27"
 ---
 
 # CLI Command Reference (exec)
@@ -279,11 +279,11 @@ Execution of register items (`--register` and `--register-filter`) works as foll
 - Specifying parallel execution
   - `--parallel <n>` can be specified only in worktree mode.
 
-`--branch <repo>=<name>` overrides the name of the product work branch in the worktree mode of register. For example, specify `specdojo exec run --project prj-0001 --register PJR-0012 --worktree --branch app1=feature/login`. Repeat the option for multiple repositories. A repository that is not declared, a duplicate of the same repository, an empty value, and an invalid Git branch name are refused. When the name overlaps the branch of another item, it stops before start, so resolve it by changing the topic or with this specification. No sequence number is added automatically. It does not apply to the branches SpecDojo uses for recording. `--resume` uses the recorded name, so the specification does not need to be repeated, and changing to another name is refused.
+`--branch <repo>=<name>` overrides the name of the product work branch in the worktree mode of register. For example, specify `specdojo exec run --project prj-0001 --register PJR-0012 --worktree --branch app1=feature/login`. Repeat the option for multiple repositories. A repository that is not declared, a duplicate of the same repository, an empty value, and an invalid Git branch name are refused. When the name overlaps the branch of another item or a branch of the same name created by hand, it stops before start, so resolve it by changing the topic, with this specification, or with `repos[].branch_template`. No sequence number is added automatically. It does not apply to the branches SpecDojo uses for recording. `--resume` uses the recorded name, so the specification does not need to be repeated, and changing to another name is refused.
 
 When `sync.enabled: true`, start, review, and waiting of `exec run --register` and the close of post-review are committed and pushed to the register branch. The edits to the ticket by the executor are transferred after validation and before the commit of exec, and the commit of exec does not include the ticket and events. The commits of the dedicated branch enter the integration destination as one merge commit, made by the merge after the integration, so one successful execution creates three commits at the integration destination. When synchronization fails, it stops while keeping the edits. See the [[specdojo:register-operation-guide|Register Operation Guide]] for setup and recovery. When it is not set, the behavior is as before.
 
-The default name of a work branch is `exec/{project}-{id}`. In `repos[].branch_template`, you can set, for example, `feature/{topic}` for git-flow or `{type}/{topic}` for GitHub flow. Choose the form of integration with `repos[].integration_strategy`: `merge` (default), `ff`, or `branch-only`. `ff` integrates only when a fast-forward is possible, and stops if the branches have diverged. Neither an automatic rebase nor a synchronizing merge is performed.
+The default name of a product work branch is `feature/{topic}`. In `repos[].branch_template`, you can set, for example, `{type}/{topic}` for GitHub flow or the earlier default `exec/{project}-{id}`. See “Keys of `repos`” in the [[specdojo:specdojo-config-reference|SpecDojo Configuration Reference]] for the default forms of commits and merge commits and for the settings that restore the earlier forms. Choose the form of integration with `repos[].integration_strategy`: `merge` (default), `ff`, or `branch-only`. `ff` integrates only when a fast-forward is possible, and stops if the branches have diverged. Neither an automatic rebase nor a synchronizing merge is performed.
 
 `--integration-branch <repo>=<branch>` overrides the integration destination of the product repository `<repo>` for that run only, in the worktree mode of register. Repeat the option for multiple repositories. `<repo>` must be declared in `repos[].name`, and `<branch>` must be a valid local branch that exists in that repository; remote branches are not fetched and local branches are not created. A duplicate of the same `<repo>`, a repository that is not declared, and an empty value are refused before the status of register is changed. The order of priority for the integration destination is “specification of the run → `repos[].integration_branch` → current branch of that repository”. The integration destination is decided and recorded at the start of the run. Even if the settings or the current branch change midway or before resumption, the changes are integrated into the recorded integration destination.
 
