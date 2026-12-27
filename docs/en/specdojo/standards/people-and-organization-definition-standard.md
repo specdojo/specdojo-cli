@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: fd583d0ed921bda810ae473871a0f83d961c41a773cc5da304ecb45cf2779ea0
-    date: "2026-12-23"
+    source_hash: d1f4a99acf7ebfee65f367ed31cef540c3eb69b09005ac262f81264561776ba7
+    date: "2026-12-28"
 ---
 
 # People and Organization Definition Standard
@@ -107,34 +107,23 @@ The guidelines for adding a role are as follows.
 
 The recommended role structures by scale are as follows. Follow “Standard roles” for the responsibilities of each Role and the handling of holding multiple roles.
 
-| Role code          | Small scale       | Medium scale   | Large scale    |
-| ------------------ | ----------------- | -------------- | -------------- |
-| `PO`               | Required          | Required       | Required       |
-| `PM`               | Omitted as a rule | Recommended    | Required       |
-| `BA`, `ARC`, `QE`  | Optional          | Recommended    | Required       |
-| `DEV`, `UX`, `OPS` | Omitted as a rule | When necessary | When necessary |
+| Role code               | Small scale | Medium scale   | Large scale    |
+| ----------------------- | ----------- | -------------- | -------------- |
+| `PO`                    | Required    | Required       | Required       |
+| `PM`, `BA`, `ARC`, `QE` | Optional    | Recommended    | Required       |
+| `DEV`, `UX`, `OPS`      | Optional    | When necessary | When necessary |
 
-Add a role marked “Optional”, “When necessary”, or “Omitted as a rule” when you want to separate its responsibilities.
+At small scale, start with the “Optional” roles adopted when you introduce SpecDojo, and you may remove the ones you do not use. Adopt a role marked “When necessary” when you want to separate its responsibilities.
 
 ### 4.1. Small-scale projects
 
-In an individual project, an initial verification, or a small-scale project centered on AI support, keep roles to a minimum.
+In an individual project, an initial verification, or a small-scale project centered on AI support, start by adopting all eight standard roles, with the first person holding all of them. `init` creates `pm-roles.yaml` and `pm-members.yaml` in this form.
 
-For example, you may start with the following structure (an excerpt of `roles` in `pm-roles.yaml`).
+- You may later remove a role that turns out not to be used. When you remove it, decide which role takes on its responsibilities by referring to “Standard roles”, and delete it from both `pm-roles.yaml` and `roles` in the rosters.
+- While `pm-organization.md` does not exist yet, treat the eight roles in `pm-roles.yaml` as the adopted set. Decide which roles to adopt when you create `pm-organization.md`, and match `pm-roles.yaml` to it.
+- When a person joins, assign to the new person only the roles that person takes on. Choose at that time whether to remove those roles from the first person or let both hold them.
 
-```yaml
-roles:
-  - code: PO
-    name: Project Owner
-  - code: BA
-    name: Business Analyst
-  - code: ARC
-    name: Architect
-  - code: QE
-    name: Quality Engineer
-```
-
-In this case, `PO` also takes on the responsibilities of `PM`. Even when one person holds multiple roles, write in `owner` of the schedule the Role code closest to the nature of the work.
+Even when one person holds multiple roles, write in `owner` of the schedule the Role code closest to the nature of the work.
 
 Example:
 
@@ -289,9 +278,31 @@ Follow the rulebooks listed in “Responsibilities by file” for the check proc
 
 ## 10. Minimal configuration example
 
-In a small-scale project, you may first operate with only the following configuration.
+In a small-scale project, you may first operate with only the following configuration. When you introduce SpecDojo, one person holds all eight roles.
 
-In `pm-organization.md`, write the adopted roles and the roles not adopted as project-specific decisions. Refer to this standard for the common Role definitions and the explanation of `owner` / `roles` / `--by`. Copy the adopted Role codes (`PO`, `PM`, `BA`, and `OPS` in this example) to `pm-roles.yaml`.
+`pm-roles.yaml` (an excerpt of `roles`):
+
+```yaml
+roles:
+  - code: PO
+    name: Project Owner
+  - code: PM
+    name: Project Manager
+  - code: BA
+    name: Business Analyst
+  - code: ARC
+    name: Architect
+  - code: DEV
+    name: Developer
+  - code: QE
+    name: Quality Engineer
+  - code: UX
+    name: UX / Documentation Designer
+  - code: OPS
+    name: Operations / Release Manager
+```
+
+Create `pm-organization.md` when you decide which roles to adopt, for example when you remove the roles you do not use, and write the adopted roles and the roles not adopted as project-specific decisions.
 
 `pm-members.yaml`:
 
@@ -306,7 +317,7 @@ project_id: prj-0001
 members:
   - nickname: po
     display_name: Project Owner
-    roles: [PO, PM, OPS]
+    roles: [PO, PM, BA, ARC, DEV, QE, UX, OPS]
     type: human
 ```
 

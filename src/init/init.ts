@@ -70,7 +70,10 @@ import {
   parseOutputLocaleOption,
   type OutputLocale,
 } from "../shared/output-locale.js";
-import { artifactNameFromCatalogTitle } from "../schedule/strategy-generate-scope.js";
+import {
+  artifactNameFromCatalogTitle,
+  loadKnownRoles,
+} from "../schedule/strategy-generate-scope.js";
 import { syncLockfile, type LockfileNpmRunner, type LockfileSyncOutcome } from "./lockfile-sync.js";
 import { initTranslator, type InitTranslator } from "./messages/index.js";
 import { runDevcontainerHostScript } from "../devcontainer/host-script.js";
@@ -82,7 +85,9 @@ import {
   getProjectExecutionPath,
   getProjectMembersPath,
   getProjectRegisterPath,
+  getProjectRolesPath,
 } from "../shared/specdojo-project-paths.js";
+import { STANDARD_ROLES } from "../shared/standard-roles.js";
 import {
   detectHostOs,
   detectTerminalLanguage,
@@ -569,6 +574,7 @@ function buildConfig(answers: InitAnswers, repoRoot: string): SpecDojoConfig {
     ...initialIntegrationBranch(repoRoot),
     ...(answers.catalog ? { catalog_path: "010-deliverables-catalog" } : {}),
     members_path: "030-project-management/pm-members.yaml",
+    roles_path: "030-project-management/pm-roles.yaml",
     ...(answers.register ? { project_register_path: "controls/project-register" } : {}),
     project_context: ["prj-overview"],
     run: {
@@ -622,7 +628,36 @@ function writeNewFile(
   return true;
 }
 
-function humanRoster(answers: InitAnswers, t: InitTranslator): string {
+/**
+ * 導入の直後のロール定義。組織定義がまだ無いため、標準のロールをすべて採用した形で始め、`based_on` と
+ * `project_note` は書かない。
+ */
+function roleDefinitions(answers: InitAnswers, t: InitTranslator): string {
+  return dump(
+    {
+      id: `${answers.projectId}:pm-roles`,
+      type: "project",
+      status: "draft",
+      title: t("roles.title", { project: answers.projectName }),
+      rulebook: "specdojo:pm-roles-rulebook",
+      version: 1,
+      project_id: answers.projectId,
+      roles: STANDARD_ROLES,
+    },
+    { lineWidth: 120, noRefs: true },
+  );
+}
+
+/**
+ * 最初の人に割り当てるロール。1 人で始めるときは全部の責務をその人が担うため、すべて割り当てる。
+ * 前からあるロール定義は上書きしないので、そこに無いロールは割り当てない。
+ */
+function firstMemberRoles(repoRoot: string, rolesPath: string | undefined): string[] {
+  const known = loadKnownRoles(repoRoot, rolesPath);
+  return known.size > 0 ? [...known] : STANDARD_ROLES.map(({ code }) => code);
+}
+
+function humanRoster(answers: InitAnswers, roles: string[], t: InitTranslator): string {
   return dump(
     {
       id: `${answers.projectId}:pm-members`,
@@ -637,7 +672,7 @@ function humanRoster(answers: InitAnswers, t: InitTranslator): string {
           nickname: answers.nickname,
           display_name: answers.displayName,
           email: null,
-          roles: [],
+          roles,
           type: "human",
           persona: "final-decision-maker",
           scheduler_strategy: "critical-first",
@@ -904,13 +939,21 @@ function scaffoldRoster(
   locale: OutputLocale,
   dryRun: boolean,
 ): void {
-  const membersPath = getProjectMembersPath(config.projects[answers.projectId]);
+  const project = config.projects[answers.projectId];
+  const t = initTranslator(locale);
+  const rolesPath = getProjectRolesPath(project);
+  if (rolesPath) {
+    writeNewFile(repoRoot, rolesPath, roleDefinitions(answers, t), dryRun, locale);
+  } else {
+    reportMissingPath(answers.projectId, "roles_path", locale);
+  }
+  const membersPath = getProjectMembersPath(project);
   if (!membersPath) {
     reportMissingPath(answers.projectId, "members_path", locale);
     return;
   }
-  const t = initTranslator(locale);
-  writeNewFile(repoRoot, membersPath, humanRoster(answers, t), dryRun, locale);
+  const roles = firstMemberRoles(repoRoot, rolesPath);
+  writeNewFile(repoRoot, membersPath, humanRoster(answers, roles, t), dryRun, locale);
   if (givenNickname) saveGivenNickname(repoRoot, givenNickname, locale, dryRun);
   // 名簿に無い名前が保存されていると、以後のコマンドは設定の読み込みで止まる。
   const nickname = readLocalUserNickname(repoRoot);

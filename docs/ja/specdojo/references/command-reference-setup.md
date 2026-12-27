@@ -51,10 +51,12 @@ CLI Command Reference: Setup and Configuration
 
 project を作るとき、今のブランチが `develop` なら、設定に `"integration_branch": "develop"` を書きます（最初の commit の前でも同じ）。ほかのブランチや Git のリポジトリでない場所では書かず、既定の `project/<project-id>/develop` を使います。このブランチがまだ無いとき、最後の「次の手順」は、commit の後に `git switch -c project/<project-id>/develop` で作って切り替えることを案内します。`--nickname` を渡すと、その名前をローカル設定の `user.nickname` にも保存し、ほかの値は残します。渡さずに既定の `owner` を使ったときは保存しません。
 
-既に project がある設定で `init` か `config init --project` を流し直すと、設定は書き換えず、設定にある project と配置（`base_path`・`members_path`・`project_register_path`・`catalog_path` など）で足りないファイルを作ります。対象は `--project`、`current_project`、`projects` の先頭の順で決めます。
+人の名簿と同じ場所にロール定義（`pm-roles.yaml`）も作り、設定に `roles_path` を書きます。ロール定義には標準の 8 ロールを書き、最初の人にすべて割り当てます。`pm-roles.yaml` がすでにあれば上書きせず、そこにあるロールだけを割り当てます。
+
+既に project がある設定で `init` か `config init --project` を流し直すと、設定は書き換えず、設定にある project と配置（`base_path`・`members_path`・`roles_path`・`project_register_path`・`catalog_path` など）で足りないファイルを作ります。対象は `--project`、`current_project`、`projects` の先頭の順で決めます。
 
 - `--project` の値が設定に無い場合は、何も書く前に止まり、設定にある project と直し方を表示します。project を増やすときは、先に設定の `projects` に足します。
-- `members_path` か `project_register_path` が設定に無ければ、名簿か登録簿は作らず、足りないキーを表示します。`--catalog` を付けて `catalog_path` が無ければ、何も書く前に止まります。
+- `members_path`・`roles_path`・`project_register_path` のうち設定に無いものは、対応する名簿・ロール定義・登録簿を作らず、足りないキーを表示します。`--catalog` を付けて `catalog_path` が無ければ、何も書く前に止まります。
 - 設定ファイルを JSON として読めないか `projects` が無い場合も、何も書く前に止まります。
 - 保存済みの `user.nickname` が人の名簿に無ければ、`config set-user --nickname <name>` で選び直すか名簿に足すように案内します。`--nickname` の名前が人の名簿に無ければ、保存せずに警告を出して続けます。
 
@@ -112,10 +114,10 @@ ID だけを `pipeline.parent_validations` へ設定し、該当する script �
 provider 設定、登録簿作成の順に次のコマンドを案内します。`run.worktree_base` は実行した
 リポジトリのディレクトリ名から `../<リポジトリ名>-worktrees` として設定します。あわせて、依存の
 `node_modules/`、生成物（`generated/` 配下、`.specdojo/doc-index.json`、exec の実行ロック）、ローカル設定（`.specdojo/specdojo.local.config.json`）を除外する行を
-`.gitignore` へ追記します。既存の行は変更せず、足りない行だけを追記するため、何度実行しても結果は
+`.gitignore` へ追記します。秘密情報と手元の設定の行（`.env`、`.env.*`、`!.env.example`、`.claude/settings.local.json`、`.github/copilot/settings.local.json`）も足します。この行は、利用者の行（`!.env` や `.env*` など）の働きを変えないように、前からある行より前に置きます。`.gitignore` の除外は、すでに commit したファイルには効きません。追跡から外しても履歴には残るため、commit や push をした秘密情報は無効にして作り直してください。既存の行は変更せず、足りない行だけを足すため、何度実行しても結果は
 変わりません。`node_modules`、`/node_modules`、`**/node_modules` など同じ意味の行が既にある場合、
 `node_modules/` は追記しません。設定ファイルが既にある場合も `.gitignore` の確認だけは行います。改行をそろえる `.gitattributes` の行も同じように足りない分だけ足します。`*` の行は前からある行より前に置き、個別の指定（`*.sln text eol=crlf` など）の働きを変えません。
-追記した行と飛ばした行を表示し、追記があった場合は管理済みの `node_modules/` や生成物を
+追記した行と飛ばした行を表示し、追記があった場合は管理済みの `node_modules/`・生成物・`.env` などを
 追跡から外す手順を案内します。先に `git ls-files -ci --exclude-standard` で外す対象の一覧を確かめ、自分で管理しているファイル（`generated/` に置いた API クライアントなど）があれば `.gitignore` の末尾に `!<path>` の行を足して除外を外し、残りを `git rm -r --cached` で外します。`config init --dry-run` は設定と `.gitignore` を
 書き込まず、予定の内容だけを表示します。`specdojo.config.json` が JSON として読めないときは、`config init` と `project list` はファイルのパスと理由を 1 行で示して終了コード 1 で終わります。`config scaffold` の `--provider` には
 `claude`、`codex`、`copilot`、`opencode`、`antigravity` を指定でき、`--dry-run` と `--force` も利用できます。どの provider でも、配る skill（`specdojo-exec-in-session`・`specdojo-exec-recover`・`specdojo-close-check`・`specdojo-onboarding`・`specdojo-joining`・`specdojo-criteria-writing`・`specdojo-commit-message`）の正本を `.agents/skills/<name>/SKILL.md` へ置きます。`.agents/skills` を読まない Claude Code には、正本を読ませるラッパーを `.claude/skills/<name>/SKILL.md` へ置きます。既にあるファイルは `--force` なしでは上書きしません。生成先はリポジトリ内で、利用者の設定（user-level）の生成には対応していません。
@@ -265,6 +267,7 @@ specdojo config scaffold --workspace --force
 | `config`                                              | `.specdojo/specdojo.config.json` を読み込めないか、検査で止まるときだけ行を出す                                       | 必須の不足                                         |
 | `agent settings`                                      | 読まなくなった置き場（`.specdojo/exec-agent.yaml`、exec strategy の `rate_limit_policy`）に設定が残るときだけ行を出す | 必須の不足（移す先を示す）                         |
 | `git for repos`                                       | `repos` を宣言した project があり、Git が 2.38 より古いときだけ行を出す                                               | 必須の不足（必要な版と今の版を示す）               |
+| `worktree base`                                       | project の `worktree_base` に書き込めないときだけ行を出す（Dev Container を作ったときに root で作られたなど）         | 警告（直すコマンドを示す）                         |
 | `Git Bash`                                            | Windows。agent のコマンドを動かす Git for Windows の `bash.exe` を探す                                                | 必須の不足                                         |
 | Docker                                                | `--devcontainer`（Dev Container の中では省く）                                                                        | 必須の不足                                         |
 | Dev Container CLI                                     | `--devcontainer`（Dev Container の中では省く）                                                                        | 警告。`--tmux` も付けたときは必須の不足            |

@@ -10,6 +10,7 @@ import {
   truncateProtectionEvidence,
   type AgentProtectionHandoff,
 } from "../../../src/exec/protection-handoff.js";
+import { applyRootNewFilesHandoff } from "../../../src/exec/worktree-ops.js";
 
 const roots: string[] = [];
 
@@ -135,6 +136,33 @@ describe("applyProtectionHandoff", () => {
     const section = handoffSectionOf(actual);
     expect(section.indexOf(agentText)).toBeLessThan(section.indexOf(PROTECTION_HANDOFF_MARKER));
     expect(section).toContain("- 変更理由: この節の上に agent が記入した申し送りを参照する。");
+  });
+
+  it.each([
+    "_TODO_: 移行の時期を決める。\n\n設定変更が必要: `package.json`",
+    "- `_TODO_` を 1 件残した。",
+    "_TODO_: decide the owner.",
+  ])("keeps an agent handoff that mentions _TODO_: %s", (agentText) => {
+    const once = applyProtectionHandoff(editResult(agentText), CONFIG_HANDOFF);
+    const twice = applyProtectionHandoff(once, CONFIG_HANDOFF);
+
+    expect(handoffSectionOf(twice)).toContain(agentText);
+    expect(handoffSectionOf(twice)).toContain("agent が記入した申し送りを参照する");
+    expect(applyRootNewFilesHandoff(twice, ["a.txt"])).toContain(agentText);
+  });
+
+  it("drops only the template guidance when the agent wrote below it", () => {
+    const section = handoffSectionOf(
+      applyProtectionHandoff(
+        editResult(
+          "_TODO_: 後続タスクへの申し送り事項を記入する（なければ削除）。\n\n- _TODO_: 期限を決める。",
+        ),
+        CONFIG_HANDOFF,
+      ),
+    );
+
+    expect(section).not.toContain("後続タスクへの申し送り事項");
+    expect(section).toContain("- _TODO_: 期限を決める。");
   });
 
   it("keeps the mandatory placeholders and the frontmatter untouched", () => {

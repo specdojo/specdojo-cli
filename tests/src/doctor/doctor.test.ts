@@ -15,9 +15,45 @@ import {
   nodePtyDoctorCheck,
   orchestratorScriptProviders,
   runDoctorChecks,
+  worktreeBaseDoctorChecks,
   type CommandRunner,
   type DoctorContext,
 } from "../../../src/doctor/doctor.js";
+
+describe("worktreeBaseDoctorChecks", () => {
+  const base = path.resolve("/srv/repo-worktrees");
+  const config = {
+    version: 1,
+    output_locale: "en",
+    projects: { a: { run: { worktree_base: base } }, b: { run: { worktree_base: base } } },
+  } as unknown as SpecDojoConfig;
+  const probe = (writable: boolean) => ({
+    exists: () => true,
+    writable: () => writable,
+    ownerId: () => 0,
+    userId: 1000,
+  });
+
+  it("warns once per directory with the cause and the chown command", () => {
+    const checks = worktreeBaseDoctorChecks(tmpdir(), config, probe(false));
+    expect(checks).toHaveLength(1);
+    expect(checks[0]).toMatchObject({ name: "worktree base", status: "warn" });
+    expect(checks[0]?.detail).toContain("owned by root");
+    expect(checks[0]?.hint).toContain(`sudo chown "$(id -u):$(id -g)" '${base}'`);
+  });
+
+  it("shows how to fix it without sudo where the user has no uid, as on Windows", () => {
+    const windows = { ...probe(false), userId: undefined };
+    const [check] = worktreeBaseDoctorChecks(tmpdir(), config, windows);
+    expect(check?.hint).toContain("allow your account to write");
+    expect(`${check?.detail} ${check?.hint}`).not.toMatch(/root|sudo|chown/u);
+  });
+
+  it("shows nothing for a writable directory or without projects", () => {
+    expect(worktreeBaseDoctorChecks(tmpdir(), config, probe(true))).toEqual([]);
+    expect(worktreeBaseDoctorChecks(tmpdir(), null, probe(false))).toEqual([]);
+  });
+});
 
 function context(installed: Record<string, string>, overrides: Partial<DoctorContext> = {}) {
   const run: CommandRunner = (command, args) => {

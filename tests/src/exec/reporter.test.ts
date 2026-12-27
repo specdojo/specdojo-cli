@@ -1,10 +1,13 @@
-import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { load } from "js-yaml";
 import Ajv2020Module from "ajv/dist/2020.js";
 import { describe, expect, it } from "vitest";
 import type { ExecEvidence } from "../../../src/exec/evidence.js";
+import { repositoryIdentityRoot } from "../../../src/shared/local-config.js";
+import { specdojoRootDir } from "../../../src/shared/specdojo-config.js";
 import {
   formatRepoSuffixedCommand,
   parseRepoSuffixedCommand,
@@ -1565,6 +1568,97 @@ describe("reporter structured output", () => {
       });
     });
 
+    // productRepoPromptSection が agent に案内する `--prefix` の書き方。
+    it("reads the guided --prefix forms as validations of the product repository", () => {
+      const taskDir = join(mkdtempSync(join(tmpdir(), "specdojo-prefix-")), "task-1");
+      const gitdir = join(taskDir, "gitdir");
+      mkdirSync(join(taskDir, "project"), { recursive: true });
+      mkdirSync(gitdir);
+      writeFileSync(join(taskDir, "project", ".git"), `gitdir: ${gitdir}\n`);
+      writeFileSync(join(gitdir, "HEAD"), "ref: refs/heads/exec/task-1\n");
+      const worktree = join(taskDir, "specdojo-lp");
+      const options = {
+        packageScripts: {},
+        projectId: "prj-0002",
+        specdojoConfig: productConfig,
+        productPackageManifests: {
+          "specdojo-lp": { scripts: { build: "astro build" }, dependencies: new Set<string>() },
+        },
+      };
+
+      try {
+        for (const command of [
+          `npm run build --prefix ${worktree}`,
+          `npm run build --prefix "${worktree}"`,
+          "npm run build --prefix ../specdojo-lp",
+        ]) {
+          const input = evidence();
+          input.validations = [
+            { source: "executor", command, status: "not_run", summary: "未実行" },
+          ];
+          // プロダクトの script があるので、「script がない」とは判定しない。
+          expect(mechanicallyNotApplicableReason(command, options)).toBeUndefined();
+          // 親 runner が同じリポジトリで通した検証は、満たしたものになる。
+          input.validations.push({
+            source: "runner",
+            repo: "specdojo-lp",
+            command: "npm run build",
+            status: "passed",
+            summary: "ok",
+          });
+          expect(deriveReporterFacts(input, options)).toMatchObject({ outcome: "complete" });
+        }
+      } finally {
+        rmSync(dirname(taskDir), { recursive: true, force: true });
+      }
+    });
+
+    it.each([
+      ["main checkout path", resolve(repositoryIdentityRoot(specdojoRootDir()), "../specdojo-lp")],
+      ["quoted variable", '"$SPECDOJO_REPO_SPECDOJO_LP"'],
+      ["braced variable", '"${SPECDOJO_REPO_SPECDOJO_LP}/"'],
+      ["bare variable", "$SPECDOJO_REPO_SPECDOJO_LP"],
+    ])("reads --prefix with the %s as a validation of the product repository", (_name, prefix) => {
+      const command = `npm run build --prefix ${prefix}`;
+      // プロジェクトにも build があり、対象の候補の推定には頼れない条件で確かめる。
+      const options = {
+        packageScripts: { build: "tsc -b" },
+        projectId: "prj-0002",
+        specdojoConfig: productConfig,
+        productPackageManifests: {
+          "specdojo-lp": { scripts: { build: "astro build" }, dependencies: new Set<string>() },
+        },
+      };
+      const input = evidence();
+      input.validations = [{ source: "executor", command, status: "not_run", summary: "未実行" }];
+
+      expect(deriveReporterFacts(input, options).outcome).toBe("blocked");
+      input.validations.push({
+        source: "runner",
+        repo: "specdojo-lp",
+        command: "npm run build",
+        status: "passed",
+        summary: "ok",
+      });
+      expect(deriveReporterFacts(input, options).outcome).toBe("complete");
+      input.validations[0].status = "failed";
+      expect(deriveReporterFacts(input, options).outcome).toBe("blocked");
+    });
+
+    it.each(["$SPECDOJO_REPO_SPECDOJO_LP_OLD", "$SPECDOJO_REPO_SPECDOJO_LP/packages/a"])(
+      "does not read --prefix %s as the root of the product repository",
+      (prefix) => {
+        expect(
+          mechanicallyNotApplicableReason(`npm run build --prefix ${prefix}`, {
+            packageScripts: { build: "tsc -b" },
+            projectId: "prj-0002",
+            specdojoConfig: productConfig,
+            productPackageManifests: { "specdojo-lp": { scripts: {}, dependencies: new Set() } },
+          }),
+        ).toBeUndefined();
+      },
+    );
+
     it("names the product repository in the mechanical not_run reason", () => {
       const input = evidence();
       input.validations = [
@@ -2058,6 +2152,145 @@ describe("reporter structured output", () => {
         outcome: "blocked",
         block_reason: "parent validation failed: app1:test-unit",
       });
+    });
+  });
+
+  describe("commands that name no repository", () => {
+    type Manifest = { scripts: Record<string, string>; dependencies: Set<string> };
+    const build: Manifest = {
+      scripts: { build: "astro build" },
+      dependencies: new Set(["prettier"]),
+    };
+    const none: Manifest = { scripts: {}, dependencies: new Set() };
+    const optionsWith = (app1: Manifest, app2: Manifest) => ({
+      projectId: "prj-0002",
+      packageScripts: {},
+      packageDependencies: new Set<string>(),
+      specdojoConfig: {
+        version: 1 as const,
+        current_project: "prj-0002",
+        projects: {
+          "prj-0002": {
+            repos: [
+              { name: "app1", path: "../app1" },
+              { name: "app2", path: "../app2" },
+            ],
+          },
+        },
+      },
+      productPackageManifests: { app1, app2 },
+    });
+    const inputWith = (
+      status: "not_run" | "failed" | "not_applicable" | "passed",
+      changed: string[],
+      passedRepos: string[] = [],
+      command = "npm run build",
+    ): ExecEvidence => {
+      const input = evidence();
+      input.changes = changed.map((path) => ({ path, status: "M" }));
+      input.validations = [
+        {
+          source: "executor",
+          command,
+          status,
+          summary: "s",
+          ...(status === "not_applicable" ? { reason: "script がない" } : {}),
+        },
+        ...passedRepos.map((repo) => ({
+          id: "build",
+          source: "runner" as const,
+          repo,
+          command: "npm run build",
+          status: "passed" as const,
+          summary: "exit 0",
+        })),
+      ];
+      return input;
+    };
+
+    it.each(["npm run build", "npx prettier --check src/a.ts"])(
+      "does not establish %s as not applicable when a changed product provides it",
+      (command) => {
+        const options = optionsWith(build, none);
+        const changedPaths = ["app1:src/a.ts"];
+
+        expect(
+          mechanicallyNotApplicableReason(command, { ...options, changedPaths }),
+        ).toBeUndefined();
+        expect(
+          deriveReporterFacts(inputWith("not_run", changedPaths, [], command), options),
+        ).toMatchObject({
+          outcome: "blocked",
+          block_reason: `executor validation failed or not run: ${command}`,
+        });
+      },
+    );
+
+    it("accepts not_run only when the runner passed it in every candidate product", () => {
+      const options = optionsWith(build, build);
+      const both = ["app1:a.ts", "app2:a.ts"];
+      const outcome = (changed: string[], passed: string[]) =>
+        deriveReporterFacts(inputWith("not_run", changed, passed), options).outcome;
+
+      expect(outcome(["app1:a.ts"], ["app1"])).toBe("complete");
+      expect(outcome(["app1:a.ts"], ["app2"])).toBe("blocked");
+      expect(outcome(both, ["app1"])).toBe("blocked");
+      expect(outcome(both, ["app1", "app2"])).toBe("complete");
+    });
+
+    it("never reads a failed command as satisfied", () => {
+      const input = inputWith("failed", ["app1:a.ts"], ["app1", "app2", "project"]);
+
+      expect(deriveReporterFacts(input, optionsWith(build, build)).outcome).toBe("blocked");
+    });
+
+    it("does not use a pass with an unknown target to satisfy a composite command", () => {
+      const app1: Manifest = {
+        scripts: { build: "astro build", types: "astro check" },
+        dependencies: new Set(),
+      };
+      const options = {
+        ...optionsWith(app1, none),
+        packageScripts: { all: "npm run types && npm run build" },
+      };
+      const input = inputWith("passed", ["app1:a.ts"]);
+      input.validations.push(
+        { source: "executor", command: "npm run types", status: "passed", summary: "ok" },
+        { source: "executor", command: "npm run all", status: "not_run", summary: "未実行" },
+      );
+
+      expect(deriveReporterFacts(input, options).outcome).toBe("blocked");
+    });
+
+    it("keeps reading the command as the project's when no changed product can be its target", () => {
+      const reason = "package.json に npm script 'build' がない";
+
+      expect(
+        mechanicallyNotApplicableReason("npm run build", {
+          ...optionsWith(build, none),
+          changedPaths: ["docs/a.md"],
+        }),
+      ).toBe(reason);
+      expect(
+        mechanicallyNotApplicableReason("npm run build", {
+          ...optionsWith(none, build),
+          changedPaths: ["app1:a.ts"],
+        }),
+      ).toBe(reason);
+      expect(
+        deriveReporterFacts(inputWith("not_applicable", ["app1:a.ts"]), optionsWith(build, none))
+          .outcome,
+      ).toBe("complete");
+    });
+
+    it("keeps reading a command the project provides as the project's", () => {
+      const options = { ...optionsWith(build, none), packageScripts: { build: "tsc -b" } };
+      const outcome = (status: "not_run" | "not_applicable", passed: string[]) =>
+        deriveReporterFacts(inputWith(status, ["app1:a.ts"], passed), options).outcome;
+
+      expect(outcome("not_run", ["project"])).toBe("complete");
+      expect(outcome("not_run", ["app1"])).toBe("blocked");
+      expect(outcome("not_applicable", [])).toBe("blocked");
     });
   });
 

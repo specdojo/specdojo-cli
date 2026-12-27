@@ -10,4 +10,13 @@ export const TEST_GIT_ENVIRONMENT = {
   GIT_CONFIG_VALUE_0: "false",
 } satisfies NodeJS.ProcessEnv;
 
+/**
+ * `gitEnvironment()` が末尾に足す設定（`core.fsmonitor=false`）だけを外す値。
+ * `{ ...gitEnvironment(), ...withoutGitConfigOverrides() }` の形で使う。守りの外の Git なら仕込んだ
+ * コマンドが動くことを、対照として確かめるためのもの。Git は件数を超えた並びを読まない。
+ */
+export function withoutGitConfigOverrides(): NodeJS.ProcessEnv {
+  return { GIT_CONFIG_COUNT: process.env.GIT_CONFIG_COUNT };
+}
+
 export const TEST_GIT_SETUP_FILE = "./tests/setup/git-environment.ts";

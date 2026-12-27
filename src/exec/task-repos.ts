@@ -811,6 +811,11 @@ export function productRepoPromptSection(
   products: readonly Pick<ProductWorktree, "name" | "path">[] | undefined,
 ): string {
   if (!products || products.length === 0) return "";
+  const examplePath = resolve(products[0].path);
+  // 空白や `\` を含むパスは、引用しないとシェルが分割・解釈する。
+  const pathArgument = /^[A-Za-z0-9_./:@+-]+$/u.test(examplePath)
+    ? examplePath
+    : `"${examplePath}"`;
   const rows = products.map(
     (product) =>
       `- \`${product.name}\`: ${resolve(product.path)} (environment variable ` +
@@ -825,12 +830,35 @@ export function productRepoPromptSection(
     "",
     ...rows,
     "",
-    "Edit product files under those absolute paths (or via the environment variables); paths " +
-      "relative to the working directory refer to the project repository only. When reporting " +
-      "a product file (for example in target_coverage), write it as `<repo>:<path>` relative to " +
-      "that repository root, e.g. `" +
+    "Edit product files under those absolute paths; paths relative to the working directory " +
+      "refer to the project repository only. When reporting a product file (for example in " +
+      "target_coverage), write it as `<repo>:<path>` relative to that repository root, e.g. `" +
       `${products[0].name}:src/index.ts` +
       "`. Do not commit or change Git configuration in any repository.",
+    "",
+    "In a command you run, write the literal path (in double quotes if it contains spaces or " +
+      "backslashes), not an environment variable: your command permissions may reject a command " +
+      "that contains one. The environment variables only name a repository in text: a path in " +
+      "the plan may start with one, and a validation command you report without `--prefix` can " +
+      "use one to show which repository it belongs to, e.g. " +
+      `\`npx prettier --check "$${repoEnvironmentVariableName(products[0].name)}/src/index.ts"\`.`,
+    "",
+    "To run a package.json script of a product repository, write it as " +
+      "`npm run <script> --prefix <path>`, e.g. " +
+      `\`npm run build --prefix ${pathArgument}\`. Your command permissions may reject ` +
+      "other forms, such as `npm --prefix <path> run <script>`, `npm -C <path> run <script>`, " +
+      "or a parenthesized `(cd <path> && npm run <script>)`. Report the validation with the " +
+      "same `--prefix` form so that the runner can tell which repository it belongs to. If you " +
+      "still cannot run a script, write the command you tried and why it was rejected in your " +
+      "report, and propose adding that script of that repository to the parent validations " +
+      "(`pipeline.parent_validations`).",
+    "",
+    "To read the history or diff of another repository, run a read-only Git command from the " +
+      "working directory with `npx specdojo git -- -C <path> <command>`, e.g. " +
+      `\`npx specdojo git -- -C ${pathArgument} log --oneline -5\`. ` +
+      "`<path>` can be any work tree of the project repository or of the declared product " +
+      "repositories, including the main checkouts. Work trees other than the ones listed above " +
+      "belong to other people or tasks: do not rely on their uncommitted changes, only on commits.",
     "",
   ].join("\n");
 }

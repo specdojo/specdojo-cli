@@ -5,6 +5,7 @@ import { pathToFileURL } from "node:url";
 import { parse, printParseErrorCode, type ParseError } from "jsonc-parser";
 import {
   devcontainerWorktreeBase,
+  PROVIDER_VSCODE_EXTENSIONS,
   renderDevcontainerFiles,
   SLIDEV_VSCODE_EXTENSION,
   type DevcontainerFiles,
@@ -66,6 +67,13 @@ const WORKFLOW_PATH = ".github/workflows/specdojo-checks.yml";
 const DEVCONTAINER_JSON_PATH = ".devcontainer/devcontainer.json";
 /** `config scaffold --github-actions` が workflow と一緒に配る、`tools/` のファイル。 */
 const WORKFLOW_TOOL_FILES = ["specdojo-evidence-scan.mjs"] as const;
+/** provider を見分ける mount の target。 */
+const PROVIDER_MOUNT_TARGETS: Readonly<Record<string, string>> = {
+  claude: "/home/node/.claude",
+  codex: "/home/node/.codex",
+  opencode: "/home/node/.config/opencode",
+  antigravity: "/home/node/.config/antigravity",
+};
 /** 作業フォルダに依らない描画に使う、実在しない固定の置き場と名前。 */
 const STABLE_WORKSPACE_NAME = "specdojo-stable-workspace";
 const STABLE_REPO_ROOT = path.resolve("/", STABLE_WORKSPACE_NAME, "specdojo-stable-repository");
@@ -111,10 +119,39 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+/** mount から provider を見分け、選んだ順に返す。scaffold は選んだ順に mount を足す。 */
+function mountedProviders(mounts: readonly string[]): string[] {
+  return Object.entries(PROVIDER_MOUNT_TARGETS)
+    .map(([name, target]) => ({
+      name,
+      index: mounts.findIndex((mount) => mount.includes(`target=${target},`)),
+    }))
+    .filter(({ index }) => index >= 0)
+    .sort((a, b) => a.index - b.index)
+    .map(({ name }) => name);
+}
+
+/**
+ * copilot は専用の mount が無いため、VS Code の拡張で見分ける。scaffold は 2 つを一緒に足すので、
+ * 両方あるときだけ選んだとみなし、片方だけを手で足した写しの判定は変えない。拡張の並びは選んだ順
+ * なので、選んだ順に並ぶほかの provider の間の、同じ位置に入れる。
+ */
+function withCopilot(providers: readonly string[], extensions: readonly unknown[]): string[] {
+  const ordered = [...providers];
+  const copilot = PROVIDER_VSCODE_EXTENSIONS.copilot;
+  if (!copilot.every((id) => extensions.includes(id))) return ordered;
+  const position = extensions.indexOf(copilot[0]);
+  const next = ordered.findIndex((provider) =>
+    PROVIDER_VSCODE_EXTENSIONS[provider]?.some((id) => extensions.indexOf(id) > position),
+  );
+  ordered.splice(next < 0 ? ordered.length : next, 0, "copilot");
+  return ordered;
+}
+
+type InferredDevcontainerOptions = Omit<RenderDevcontainerOptions, "packageRoot">;
+
 /** 既存の devcontainer.json などから、scaffold の条件（preset・provider など）を推し量る。 */
-async function inferDevcontainerOptions(
-  repoRoot: string,
-): Promise<Omit<RenderDevcontainerOptions, "packageRoot">> {
+async function inferDevcontainerOptions(repoRoot: string): Promise<InferredDevcontainerOptions> {
   const content = await readFile(path.join(repoRoot, ...DEVCONTAINER_JSON_PATH.split("/")), "utf8");
   const errors: ParseError[] = [];
   const parsed: unknown = parse(content, errors, { allowTrailingComma: true });
@@ -132,12 +169,6 @@ async function inferDevcontainerOptions(
   const hasMount = (target: string) => mounts.some((mount) => mount.includes(`target=${target},`));
   const workspaceMount = typeof parsed.workspaceMount === "string" ? parsed.workspaceMount : "";
   const workspaceName = /target=\/workspaces\/([^,]+),/u.exec(workspaceMount)?.[1];
-  const providers = [
-    hasMount("/home/node/.claude") ? "claude" : "",
-    hasMount("/home/node/.codex") ? "codex" : "",
-    hasMount("/home/node/.config/opencode") ? "opencode" : "",
-    hasMount("/home/node/.config/antigravity") ? "antigravity" : "",
-  ].filter((name) => name !== "");
   const features = isRecord(parsed.features) ? parsed.features : {};
   const apt = features["ghcr.io/rocker-org/devcontainer-features/apt-packages:1"];
   const aptPackages =
@@ -151,9 +182,9 @@ async function inferDevcontainerOptions(
     (typeof parsed.postAttachCommand === "string" && parsed.postAttachCommand.includes("cron"));
   const customizations = isRecord(parsed.customizations) ? parsed.customizations : {};
   const vscode = isRecord(customizations.vscode) ? customizations.vscode : {};
+  const extensions: unknown[] = Array.isArray(vscode.extensions) ? vscode.extensions : [];
   // 前の版の full か利用者が足した Slidev の拡張。preset の判定には使わず、外す差分も出さない。
-  const keepSlidevExtension =
-    Array.isArray(vscode.extensions) && vscode.extensions.includes(SLIDEV_VSCODE_EXTENSION);
+  const keepSlidevExtension = extensions.includes(SLIDEV_VSCODE_EXTENSION);
   // full は recommended に Ollama と cron を足した構成。片方だけの recommended とは区別する。
   const preset = !hasMount("/home/node/.config/gh")
     ? undefined
@@ -164,7 +195,7 @@ async function inferDevcontainerOptions(
     repoRoot,
     workspaceName,
     preset,
-    providers,
+    providers: withCopilot(mountedProviders(mounts), extensions),
     editors: [
       existsSync(path.join(devcontainerDir, "emacs")) ? "emacs" : "",
       existsSync(path.join(devcontainerDir, "vim")) ? "vim" : "",
@@ -265,10 +296,20 @@ async function renderStableGroup(
   repoRoot: string,
 ): Promise<RenderedFiles | undefined> {
   if (group !== "devcontainer") return undefined;
+  const options = await inferDevcontainerOptions(repoRoot);
+  return renderStableDevcontainer(options, renderers, packageRoot, repoRoot);
+}
+
+async function renderStableDevcontainer(
+  options: InferredDevcontainerOptions,
+  renderers: Renderers,
+  packageRoot: string,
+  repoRoot: string,
+): Promise<RenderedFiles> {
   const config = readConfigUnvalidated(repoRoot);
   return devcontainerFileMap(
     await renderers.devcontainer({
-      ...(await inferDevcontainerOptions(repoRoot)),
+      ...options,
       packageRoot,
       repoRoot: STABLE_REPO_ROOT,
       workspaceName: STABLE_WORKSPACE_NAME,
@@ -277,6 +318,38 @@ async function renderStableGroup(
       suppressWorktreeWarning: true,
     }),
   );
+}
+
+/**
+ * 前の版は、選んだ順に依らず PROVIDER_MOUNT_TARGETS の順で描画して比べていた。その描画に合わせて
+ * 更新した写しと「残す」と記録した写しに新しい注意を出さないよう、同じ順の描画も用意する。
+ * 選んだ順と同じになるとき、または前の版も選んだ順で描画していた copilot を含むときは undefined。
+ */
+async function renderFixedOrderGroup(
+  group: GeneratedGroup,
+  renderers: Renderers,
+  packageRoot: string,
+  repoRoot: string,
+): Promise<{ next: RenderedFiles; stable: RenderedFiles } | undefined> {
+  if (group !== "devcontainer") return undefined;
+  const selected = await inferDevcontainerOptions(repoRoot);
+  if (selected.providers.includes("copilot")) return undefined;
+  const providers = Object.keys(PROVIDER_MOUNT_TARGETS).filter((name) =>
+    selected.providers.includes(name),
+  );
+  if (providers.every((name, index) => name === selected.providers[index])) return undefined;
+  const options = { ...selected, providers };
+  const locale = getOutputLocale(readConfigUnvalidated(repoRoot));
+  const next = await renderers.devcontainer({
+    ...options,
+    packageRoot,
+    locale,
+    suppressWorktreeWarning: true,
+  });
+  return {
+    next: devcontainerFileMap(next),
+    stable: await renderStableDevcontainer(options, renderers, packageRoot, repoRoot),
+  };
 }
 
 /** グループの目印のファイル。どれかがあれば、その配布物を使っているとみなす。 */
@@ -324,10 +397,12 @@ export async function collectGeneratedDriftCandidates(opts: {
     if (marker === undefined) continue;
     let next: RenderedFiles;
     let stable: RenderedFiles | undefined;
+    let fixedOrder: Awaited<ReturnType<typeof renderFixedOrderGroup>>;
     try {
       const renderers = await loadRenderers(opts.nextRoot);
       next = await renderGroup(group, renderers, opts.nextRoot, context);
       stable = await renderStableGroup(group, renderers, opts.nextRoot, opts.repoRoot);
+      fixedOrder = await renderFixedOrderGroup(group, renderers, opts.nextRoot, opts.repoRoot);
     } catch (error) {
       skipped.push({
         group,
@@ -358,6 +433,23 @@ export async function collectGeneratedDriftCandidates(opts: {
       const retainedCurrent = existsSync(destinationPath)
         ? await readFile(destinationPath, "utf8")
         : undefined;
+      const fixedContent = fixedOrder?.next.get(relPath);
+      if (fixedContent !== undefined) {
+        const fixedStable = fixedOrder?.stable.get(relPath);
+        const review = retainedReview(
+          opts.record,
+          relPath,
+          retainedCurrent,
+          fixedContent,
+          fixedStable,
+        );
+        if (review === "") continue;
+        if (review === undefined && retainedCurrent === fixedContent) {
+          // 終わりに配った写しとして記録できるよう、手元と同じ順の中身を渡す。
+          opts.distributed?.set(relPath, fixedContent);
+          continue;
+        }
+      }
       const stableContent = stable?.get(relPath);
       const reviewReason = retainedReview(
         opts.record,

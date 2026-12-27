@@ -48,6 +48,8 @@ import {
   specdojoRootDir,
   type SpecDojoConfig,
 } from "../shared/specdojo-config.js";
+import { resolveWorktreeBase } from "../shared/worktree-base.js";
+import { worktreeBaseProblem, type WorktreeBaseProbe } from "../shared/worktree-base-access.js";
 
 export type CheckStatus = "ok" | "missing" | "warn" | "info";
 
@@ -386,6 +388,27 @@ export function gitForReposDoctorChecks(
 }
 
 /**
+ * worktree の置き場（各 project の `worktree_base`）に書けないときに、原因と直し方を示す
+ * （PJR-T7VV）。worktree を使わない実行は動くため警告にとどめ、終了コードは変えない。
+ */
+export function worktreeBaseDoctorChecks(
+  repoRoot: string,
+  config: SpecDojoConfig | null,
+  probe?: WorktreeBaseProbe,
+): DoctorCheck[] {
+  const locale = getOutputLocale(config);
+  const bases = Object.values(config?.projects ?? {}).map((project) =>
+    resolveWorktreeBase(repoRoot, undefined, project.run?.worktree_base),
+  );
+  return [...new Set(bases)].flatMap((base): DoctorCheck[] => {
+    const problem = worktreeBaseProblem(base, { locale, probe });
+    if (!problem) return [];
+    const { cause, hint } = problem;
+    return [{ name: "worktree base", status: "warn", detail: cause, hint }];
+  });
+}
+
+/**
  * Windows で agent のコマンドを動かす Git Bash があるかを示す（PJR-GPHK）。exec run は同じ判定で
  * 始める前に止まる。Windows 以外では行を出さない。
  */
@@ -407,6 +430,7 @@ function collectConfigChecks(run: CommandRunner): DoctorCheck[] {
       ...configDoctorChecks(configError),
       ...legacyExecConfigDoctorChecks(repoRoot, config),
       ...gitForReposDoctorChecks(config, run("git", ["--version"])),
+      ...worktreeBaseDoctorChecks(repoRoot, config),
     ];
   } catch (error) {
     return configDoctorChecks(error instanceof Error ? error : new Error(String(error)));

@@ -81,7 +81,8 @@ runner が適用外と確定する条件は次のとおりです。`typecheck` �
 判定に使う範囲は次のとおりに決めます。
 
 - 変更の範囲: runner が生成・更新する `exec/` 配下などの管理記録を除きます。rename は変更前後の両方を見ます。プロダクトリポジトリのコマンドは、そのリポジトリの変更だけで判定します。
-- 対象リポジトリ: `<repo>:<path>` の引数、`--prefix <repo>`（リポジトリ名か設定の `path`）、`$SPECDOJO_REPO_<NAME>` / `${SPECDOJO_REPO_<NAME>}` のどれかを含むコマンドは、対象 project の `repos` で宣言したそのリポジトリの `package.json` で判定します。
+- 対象リポジトリ: `<repo>:<path>` の引数、`--prefix <value>`（リポジトリ名、設定の `path` かそれを解決した絶対パス、task worktree の絶対パスか `../<repo>`、`$SPECDOJO_REPO_<NAME>`）、`$SPECDOJO_REPO_<NAME>` / `${SPECDOJO_REPO_<NAME>}` のどれかを含むコマンドは、対象 project の `repos` で宣言したそのリポジトリの `package.json` で判定します。
+- 対象を示さないコマンド: プロジェクトリポジトリに script や package があれば、プロジェクトのものとして判定します。プロジェクトになく、run が変更したプロダクトリポジトリにあるときは、対象を確定しません。このときの `not_run` は、該当するプロダクトのすべてで親検証が満たした場合だけ満たし、それ以外は blocked になります。
 - 対象 project: コマンドの `--project <id>`、run の対象 project、`current_project` の順に決めます。
 - SpecDojo のサブコマンド: `specdojo`、`npx specdojo`、ソースまたは配布済み CLI の直接起動を同じものとして扱います。package の有無では判定しません。
 - 確定できない場合: 設定が読めない、対象 project を特定できない、または適用条件が未定義のサブコマンドは、適用の有無を確定しません。`not_run` は blocked になり、理由付きの `not_applicable` は executor の申告に従います。

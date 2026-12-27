@@ -65,8 +65,9 @@ import { noProductChangeWarnings } from "./executor-outcome-checks.js";
 import { proxyCompletionBlockReason } from "./completion-owner.js";
 import {
   scheduledFinalizeCompletionBlockReason,
-  scheduledUnreadableJudgementNotice,
+  scheduledFinalizeJudgementNotice,
 } from "./finalize-gate.js";
+import { finalizeRequiresApproval } from "../shared/finalize-config.js";
 import { registerExecHandoffCommands } from "./handoff.js";
 import {
   archivePlan,
@@ -200,12 +201,15 @@ export function registerExecCommands(program: Command): void {
         );
         if (!allowed.ok) return allowed;
         // 確定用の result が差し戻しなら、確定のタスクを完了にしない（PJR-7TJR）。--force でも外さない。
+        // `finalize.require_approval` の project では、承認と読み取れないときも同じく完了にしない。
         const { schedulePath, executionPath } = resolveProjectContext(opts);
+        const { config } = loadConfig();
         const reason = scheduledFinalizeCompletionBlockReason({
           schedulePath,
           executionPath,
           schedule,
           taskId,
+          requireApproval: finalizeRequiresApproval(config?.projects[resolveProjectId(opts)]),
         });
         if (reason) return { ok: false, reason };
         // 人が行うタスクの agent による代行は、理由が無ければ記録しない（PJR-NM1Q）。
@@ -219,12 +223,12 @@ export function registerExecCommands(program: Command): void {
           recordedByRunner: !!opts.recordedByRunner,
         });
         if (proxyReason) return { ok: false, reason: proxyReason };
-        const notice = scheduledUnreadableJudgementNotice({
+        const notice = scheduledFinalizeJudgementNotice({
           schedulePath,
           executionPath,
           schedule,
           taskId,
-          locale: getOutputLocale(loadConfig().config),
+          locale: getOutputLocale(config),
         });
         if (notice) process.stderr.write(`WARN: ${notice}\n`);
         return allowed;

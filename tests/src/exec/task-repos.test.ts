@@ -34,6 +34,9 @@ const products = [
   { name: "admin-ui", path: resolve("/work/task/admin-ui") },
 ];
 
+// The resolved path contains `\` on Windows, so the prompt quotes it there.
+const plainPathArgument = process.platform === "win32" ? `"${products[0].path}"` : products[0].path;
+
 describe("repoEnvironmentVariableName", () => {
   it("upper-cases the name and maps hyphens to underscores", () => {
     expect(repoEnvironmentVariableName("admin-ui")).toBe("SPECDOJO_REPO_ADMIN_UI");
@@ -239,6 +242,13 @@ describe("productRepoPromptSection", () => {
     expect(section).toContain("`SPECDOJO_REPO_ADMIN_UI`");
     expect(section).toContain("`app1:src/index.ts`");
   });
+
+  it("tells how to read another repository and not to rely on uncommitted work elsewhere", () => {
+    const section = productRepoPromptSection(products);
+
+    expect(section).toContain(`\`npx specdojo git -- -C ${plainPathArgument} log --oneline -5\``);
+    expect(section).toContain("do not rely on their uncommitted changes");
+  });
 });
 
 // PJR-3KWM・PJR-7VTQ: commit_body を false にしていないリポジトリに、本文の欄と書き方を指示する。
@@ -265,6 +275,35 @@ describe("productCommitBodyPromptSection", () => {
       withProductRepoPrompt("plan body\n", products),
     );
     expect(withProductRepoPrompt("plan body\n", products)).not.toContain("commit_bodies");
+  });
+
+  it("tells how to run a product script with its literal path", () => {
+    const prompt = withProductRepoPrompt("plan body\n", [
+      { name: "app1", path: "/work/task/app1" },
+    ]);
+
+    expect(prompt).toContain(`\`npm run build --prefix ${plainPathArgument}\``);
+    expect(prompt).toContain("why it was rejected");
+    expect(prompt).toContain("`pipeline.parent_validations`");
+  });
+
+  it.each(["/my work/task/app1", "/work\\task/app1"])(
+    "quotes the path %s the same way in the npm and git examples",
+    (path) => {
+      const prompt = withProductRepoPrompt("plan body\n", [{ name: "app1", path }]);
+      const quoted = `"${resolve(path)}"`;
+
+      expect(prompt).toContain(`\`npm run build --prefix ${quoted}\``);
+      expect(prompt).toContain(`\`npx specdojo git -- -C ${quoted} log --oneline -5\``);
+    },
+  );
+
+  it("keeps environment variables for reports and literal paths for commands", () => {
+    const prompt = withProductRepoPrompt("plan body\n", products);
+
+    expect(prompt).not.toContain("via the environment variables");
+    expect(prompt).toContain("In a command you run, write the literal path");
+    expect(prompt).toContain('`npx prettier --check "$SPECDOJO_REPO_APP1/src/index.ts"`');
   });
 
   it("asks for upstream-readable bodies without register IDs or Refs lines", () => {

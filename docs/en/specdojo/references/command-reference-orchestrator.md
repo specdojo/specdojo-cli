@@ -7,8 +7,8 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: d2e680e0ba55a5425bdabfe5193848613060de2b411bb8d8815235e93af43d69
-    date: "2026-12-27"
+    source_hash: 962b7f0c46b97ec84a8d35d512f95e6b4bea05e9b23d3d4e33bbc08b4096a68f
+    date: "2026-12-28"
 ---
 
 # CLI Command Reference (Orchestrator)
@@ -470,7 +470,33 @@ Writes need `.specdojo/specdojo.config.json`. The project is selected in the ord
 
 This refusal is a restriction on the entry point of the command. It does not isolate configured programs, such as hooks, pagers, external diffs, and communication helpers, that are started from a permitted commit and so on. Manage their settings and execution permissions separately.
 
-In the environment of the executor and reporter of exec and trial (an environment that has `SPECDOJO_AGENT_ROLE`), only reads such as `status`, `log`, `diff`, `show`, `grep`, and `blame` pass. Commands that can write, such as commit, add, reset, config, and branch; `-C`, `-c`, `--config-env`, `--git-dir`, `--work-tree`, `--namespace`, and `--bare`, which point to another location or other settings; `--output`, which writes to a file; and `grep -O`, which starts an arbitrary command, are refused before Git is started. The runner makes the commit after the agent exits. See “Commands that pass in the environment of the executor and reporter” for how the other commands are handled.
+In the environment of the executor and reporter of exec and trial (an environment that has `SPECDOJO_AGENT_ROLE`), only reads such as `status`, `log`, `diff`, `show`, `grep`, and `blame` pass. Commands that can write, such as commit, add, reset, config, and branch; `-c`, `--config-env`, `--git-dir`, `--work-tree`, `--namespace`, and `--bare`, which point to other settings or another Git directory; `--output`, which writes to a file; and `grep -O`, which starts an arbitrary command, are refused before Git is started. `--output` and `grep -O` are refused also in an abbreviated form, in a combined form such as `-nO`, and after `--`. Write a path that starts with `-` with a leading `./`. The runner makes the commit after the agent exits. See “Commands that pass in the environment of the executor and reporter” for how the other commands are handled.
+
+In this environment, the following ways of reading a file outside the working tree are also refused. The options are refused even when they point to a file inside the working tree, in an abbreviated or combined form, and after `--`, because a symbolic link inside the working tree can point outside it.
+
+| Command                                                                     | What is refused                                          | What to use instead                                          |
+| --------------------------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------ |
+| `diff`                                                                      | `--no-index`, and a path outside the working tree        | Specify paths inside the working tree, or commits            |
+| Commands that handle diffs, such as `diff`, `log`, `show`, and `range-diff` | `-O<file>`                                               | Specify the paths after `--` and read them in turn           |
+| `blame` and `annotate`                                                      | `--contents`, `--ignore-revs-file`, and `-S <file>`      | Use `--ignore-rev <rev>` instead of `--ignore-revs-file`     |
+| `grep`                                                                      | `-f <file>` and `--no-index`                             | Use `-e` for patterns, and `--untracked` for untracked files |
+| `ls-files`                                                                  | `-X <file>`, `--exclude-from`, `--exclude-per-directory` | Use `-x <pattern>` or `--exclude-standard`                   |
+| `rev-parse`                                                                 | `--resolve-git-dir`                                      | Use `--git-dir`                                              |
+| `help` and `--help`                                                         | A name that contains `/`                                 | Specify the name of a command or guide                       |
+
+In this environment, `-C <path>` passes only for reading a working tree in the following range.
+
+- The readable locations are all working trees of the project repository and of `repos` of the target project (including those added, or whose `path` is replaced, in `specdojo.local.config.json`). They include the main checkout and other worktrees, not only the worktrees for the task.
+- The target project is determined from the settings at the location of `SPECDOJO_EXECUTION_PATH`, which the runner passes. The project repository can also be read from the working tree of a product. A `--project` that differs from the running project is refused.
+- A working tree declared in `external_projects` is refused even if it is a worktree of the project repository. An undeclared repository, a location that is not a Git working tree, and more than one `-C` are also refused.
+- The location is judged by the real path, after following symbolic links and `..`, and by the repository it belongs to. Git is not started for this judgment, so no command runs from the settings of a repository outside the range.
+- No lock is taken, including for `blame` and similar commands.
+
+```bash
+specdojo git -- -C ../cli log --oneline -5
+```
+
+Uncommitted content in other working trees is the unfinished state of another person or task. Use commits as the basis.
 
 `specdojo git --all-projects --warn-unlocked` checks the running runs of all `projects` in the settings. `external_projects` and narrowing by `SPECDOJO_PROJECT` are not applied, and it cannot be used together with `--project`. `--all-projects` is only for the warning check.
 

@@ -12,8 +12,8 @@ specdojo:
     - specdojo:people-and-organization-definition-standard
   translated_from:
     locale: ja
-    source_hash: f2a19179bdf09b012415c2f64bbf1a77046729c8e7aa930d9ddb8a2ea0e0359e
-    date: "2026-12-23"
+    source_hash: dfabeada0c96aa8dab054fddf93c7dfe949bb1ca4814b4e0ad2c742cd3cc283f
+    date: "2026-12-28"
 ---
 
 # Role Definition Rulebook
@@ -82,7 +82,7 @@ When a catalog is used, limit `based_on` to the transitive closure of the depend
 
 ### 6.2. Adoption range of `roles`
 
-Do not confuse the adopted set with its subset of usable `owner` values. For the listing order, the definition order of the higher-level standard is recommended.
+Do not confuse the adopted set with its subset of usable `owner` values. For the listing order, the definition order of the higher-level standard is recommended. Right after introduction, while there is no organization definition yet, the adopted set is all eight standard roles; when you create the organization definition, match the set to its adoption decisions.
 
 | Decision point                              | Good example                                                            | Bad example                                                       |
 | ------------------------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------- |

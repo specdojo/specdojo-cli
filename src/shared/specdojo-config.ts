@@ -3,7 +3,7 @@ import { validateReferences } from "./reference-directories.js";
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, resolve } from "node:path";
-import dotenv from "dotenv";
+import { loadEnvFile } from "./env-file.js";
 import { isValidBranchName, validateBranchTemplate } from "./branch-template.js";
 import { expandShortPathNames } from "./comparable-path.js";
 import { hasRefspecSyntax, isReservedPreviewBranch } from "./preview-branch.js";
@@ -35,6 +35,7 @@ import {
 } from "./local-config.js";
 import { getProjectMembersPath, getProjectRepos } from "./specdojo-project-paths.js";
 import { validateEvidenceConfig, type SpecDojoEvidenceConfig } from "./evidence-exclude.js";
+import { validateFinalizeConfig, type SpecDojoFinalizeConfig } from "./finalize-config.js";
 import { removedRegisterSyncMessage } from "./register-sync-removal.js";
 import {
   assertProtectedAgentMembersPath,
@@ -173,6 +174,8 @@ export type SpecDojoProjectConfig = {
   repos?: SpecDojoRepoConfig[];
   /** How the evidence of deliverables (`evidence_refs`) is hashed (PJR-10A1). */
   evidence?: SpecDojoEvidenceConfig;
+  /** How strictly the completion of a human finalize task reads the judgement of its result. */
+  finalize?: SpecDojoFinalizeConfig;
   run?: SpecDojoRunConfig;
   /** Projects this coordinator project manages (PJR-QYGZ). Read by `coordinator collect`. */
   coordinator?: SpecDojoCoordinatorConfig;
@@ -486,9 +489,9 @@ export function defaultWorktreeBase(rootDir: string = specdojoRootDir()): string
 }
 
 export function loadEnv(rootDir: string = specdojoRootDir()): void {
-  // Load .env from the repository root if present.
-  // Safe if missing.
-  dotenv.config({ path: resolve(rootDir, ".env"), quiet: true });
+  // Load .env from the repository root if present. Safe if missing. Names that choose the
+  // programs Git, Node, npm or the shell start are not taken from the file (see env-file.ts).
+  loadEnvFile(resolve(rootDir, ".env"));
 }
 
 export function defaultConfigPath(rootDir: string = specdojoRootDir()): string {
@@ -1078,6 +1081,9 @@ export function loadConfig(configRootDir: string = specdojoRootDir()): ConfigLoa
     const repoNames = Array.isArray(repos) ? repos.map((repo) => repo?.name) : [];
     return validateEvidenceConfig(projectId, evidence, repoNames);
   });
+  const finalizeErrors = projectIds.flatMap((projectId) =>
+    validateFinalizeConfig(projectId, effective.projects[projectId].finalize),
+  );
   const externalProjectErrors = validateExternalProjects(
     effective.external_projects,
     projectIds,
@@ -1104,6 +1110,7 @@ export function loadConfig(configRootDir: string = specdojoRootDir()): ConfigLoa
   const configErrors = [
     ...repoErrors,
     ...evidenceErrors,
+    ...finalizeErrors,
     ...externalProjectErrors,
     ...coordinatorErrors,
     ...validateReferences(rootDir, effective),
@@ -1159,6 +1166,15 @@ export function readConfigUnvalidated(
   } catch {
     return null;
   }
+}
+
+/**
+ * The shared config with the local overrides applied, without loading `.env` or warning about
+ * missing repositories. For `specdojo git`, which must not alter the caller's environment.
+ */
+export function readConfigWithLocal(rootDir: string): SpecDojoConfig | null {
+  const shared = readConfigUnvalidated(rootDir);
+  return shared ? applyLocalConfigs(shared, readLocalConfigs(rootDir), REPO_KEYS).config : null;
 }
 
 export function writeConfig(config: SpecDojoConfig): void {

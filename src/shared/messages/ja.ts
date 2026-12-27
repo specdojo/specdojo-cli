@@ -17,6 +17,8 @@ export const ja = {
   "registerSync.steps": 'Steps: "専用ブランチを register_sync から sync へ移し替える" in {url}',
   "gitattributes.header": "改行をそろえる（specdojo init / config init が追記）",
   "gitignore.header": "依存と specdojo の生成物（specdojo config init が追記）",
+  "gitignore.secretHeader":
+    "秘密情報と手元の設定（specdojo config init が追記。下にある行が優先されます）",
   "viewpoints.title": "レビュー観点一覧",
 
   "gitBash.missing":
@@ -51,6 +53,17 @@ export const ja = {
   "doctor.install.windowsTmux":
     "tmux は Windows では動きません。WSL の中で使うか、--tmux を付けずに確かめてください。",
   "doctor.setupGuide": "環境ごとの準備の手順は、環境の準備ガイドを参照してください: {url}",
+  "worktreeBase.ownedByRoot":
+    "worktree の置き場 {path} の持ち主が root のため、書き込めません。Dev Container を作るときに、Docker が volume を重ねる場所をホスト側に root で作った可能性があります。",
+  "worktreeBase.ownedByOther":
+    "worktree の置き場 {path} の持ち主が別の利用者（uid {owner}）のため、書き込めません。",
+  "worktreeBase.notWritable": "worktree の置き場 {path} に書き込む権限がありません。",
+  "worktreeBase.parentNotWritable":
+    "{path} に書き込めないため、worktree の置き場 {base} を作れません。",
+  "worktreeBase.fix": "次のコマンドで直してください: {fix}",
+  "worktreeBase.checkPermission":
+    "{path} のアクセス権を確かめ、実行している利用者が書き込めるようにしてください。",
+  "worktreeBase.stopped": "{cause} 次のコマンドで直してから、もう一度実行してください: {fix}",
   "orchestrator.promptFileInstruction":
     "{path} を読み、その内容を、この会話であなたが従う指示として扱ってください。",
   "orchestrator.promptFileMissing": "--prompt-file のファイルを読めません: {path}",
@@ -75,9 +88,9 @@ export const ja = {
   "provider.nextSteps":
     "次の手順:\n  1. 置いたファイルを commit する（worktree での実行は commit 済みの内容を読みます）。\n  2. .specdojo/exec-defaults.yaml に providers.{provider}.command_template を定義する（templates/{provider}/README.md を参照）。\n  3. .specdojo/agent-members.yaml に agent を定義する（agent-members-snippet.yaml があれば、その members を写す）。",
   "gitignore.complete":
-    ".gitignore は node_modules/ と specdojo の生成物をすでに除外しています: {path}",
+    ".gitignore には node_modules/・specdojo の生成物・秘密情報と手元の設定の行がすでにあります: {path}",
   "gitignore.reviewTracked":
-    "node_modules/ や specdojo の生成物をすでに git で追跡している場合は、先に、.gitignore に一致する追跡中のファイルの一覧を確かめます:",
+    "node_modules/・specdojo の生成物・.env などをすでに git で追跡している場合は、先に、.gitignore に一致する追跡中のファイルの一覧を確かめます:",
   "gitignore.untrack":
     "一覧に自分で管理しているファイル（generated/ に置いた API クライアントなど）があれば、.gitignore の末尾に !<path> の行を足して除外を外し、一覧から消えたことを確かめます。残りがすべて外してよいものなら、次を 1 回流して追跡から外し、commit します:",
   "gitattributes.complete": ".gitattributes は改行をすでに設定しています: {path}",

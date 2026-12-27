@@ -1,13 +1,14 @@
 import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   failedParentValidationReason,
   invokeParentValidation,
   runParentValidationBatch,
   type ParentValidationDefinition,
 } from "../../../src/exec/parent-validation.js";
+import { EXEC_QUEUE_ID_ENV } from "../../../src/exec/stop-request.js";
 import { withValidationMetrics } from "../../../src/exec/validation-metrics.js";
 import { gitResult, gitResultAsync } from "../../../src/shared/git.js";
 
@@ -30,9 +31,14 @@ process.stdout.write("> specdojo@0.0.0 validate:schema:glossary\\n");
 setInterval(() => {}, 1000);
 `;
 
+const ENV_SCRIPT = `
+process.stdout.write(String(process.env.${EXEC_QUEUE_ID_ENV}));
+`;
+
 const directories: string[] = [];
 
 afterEach(async () => {
+  vi.unstubAllEnvs();
   for (const directory of directories.splice(0)) {
     await rm(directory, { recursive: true, force: true });
   }
@@ -160,6 +166,16 @@ describe.skipIf(process.platform === "win32")("parent validation output", () => 
     expect(Number(timing?.duration_ms)).toBeLessThan(2_500);
     expect(Number(timing?.detection_lag_ms)).toBeLessThan(1_000);
     expect(Number(timing?.event_loop_delay_max_ms)).toBeLessThan(1_000);
+  });
+
+  it("does not pass the exec queue id of the runner to the validation", async () => {
+    const { definition } = await scriptDefinition(ENV_SCRIPT, () => [], 60_000);
+    vi.stubEnv(EXEC_QUEUE_ID_ENV, "nightly");
+
+    const result = await invokeParentValidation(definition, process.cwd());
+
+    expect(result).toMatchObject({ exitCode: 0, stdout: "undefined" });
+    expect(process.env[EXEC_QUEUE_ID_ENV]).toBe("nightly");
   });
 
   it("names the stalled npm script stage and the elapsed time in the block reason on timeout", async () => {

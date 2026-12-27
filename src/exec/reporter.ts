@@ -28,6 +28,7 @@ import {
   isValidNotApplicableValidation,
   mechanicallyNotApplicableReason,
   normalizeValidationCommand,
+  possibleProductTargets,
   runnerOwnedValidationReason,
 } from "./reporter-validation-applicability.js";
 import { runnerRecordPrefixes } from "./run-records.js";
@@ -352,11 +353,10 @@ export function deriveReporterFacts(
       addPassedCommand(passedCommandsByRepo, repo, command);
       continue;
     }
-    const manifest = commandManifest(
-      normalizeValidationCommand(validation.command),
-      applicabilityOptions,
-      specdojoConfig,
-    );
+    const command = normalizeValidationCommand(validation.command);
+    // どのリポジトリで通したかを確定できない成功は、ほかの検証を満たす根拠に使わない。
+    if (possibleProductTargets(command, applicabilityOptions, specdojoConfig).length > 0) continue;
+    const manifest = commandManifest(command, applicabilityOptions, specdojoConfig);
     addPassedCommand(
       passedCommandsByRepo,
       manifest.repoName ?? PARENT_VALIDATION_PROJECT_REPO,
@@ -366,9 +366,12 @@ export function deriveReporterFacts(
   // `npm run check` のような合成コマンドを executor が not_run（親 runner へ委譲）とした場合は、
   // 対象リポジトリの package.json の script を展開し、構成する各コマンドが同じリポジトリの
   // 親検証か executor 自身の検証で通っていれば満たされたものとして扱う（PJR-SDWF）。
-  const validationCommandAndRepo = (
-    command: string,
-  ): { command: string; repo: string; scripts: Readonly<Record<string, string>> } => {
+  type ValidationTarget = {
+    command: string;
+    repo: string;
+    scripts: Readonly<Record<string, string>>;
+  };
+  const validationCommandAndRepo = (command: string): ValidationTarget => {
     const manifest = commandManifest(
       normalizeValidationCommand(command),
       applicabilityOptions,
@@ -384,8 +387,7 @@ export function deriveReporterFacts(
     const target = validationCommandAndRepo(command);
     return (runnerPassedCommandsByRepo.get(target.repo) ?? new Set<string>()).has(target.command);
   };
-  const isDelegatedValidationSatisfied = (command: string): boolean => {
-    const target = validationCommandAndRepo(command);
+  const isDelegatedTargetSatisfied = (target: ValidationTarget): boolean => {
     if ((runnerPassedCommandsByRepo.get(target.repo) ?? new Set<string>()).has(target.command)) {
       return true;
     }
@@ -395,6 +397,26 @@ export function deriveReporterFacts(
       components !== undefined &&
       components.every((component) =>
         isComponentSatisfied(component, passedCommands, target.scripts),
+      )
+    );
+  };
+  // 対象を示さないコマンドがプロダクトのものでありうるときは、候補のすべてで満たされた場合だけ
+  // 満たしたものとする。1 つでも通っていなければ、流していない検証を見逃さないよう block する。
+  const isDelegatedValidationSatisfied = (command: string): boolean => {
+    if (isDelegatedTargetSatisfied(validationCommandAndRepo(command))) return true;
+    const candidates = possibleProductTargets(
+      normalizeValidationCommand(command),
+      applicabilityOptions,
+      specdojoConfig,
+    );
+    return (
+      candidates.length > 0 &&
+      candidates.every((candidate) =>
+        isDelegatedTargetSatisfied({
+          command: candidate.command,
+          repo: candidate.repoName ?? PARENT_VALIDATION_PROJECT_REPO,
+          scripts: candidate.scripts,
+        }),
       )
     );
   };

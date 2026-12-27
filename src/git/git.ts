@@ -22,6 +22,7 @@ import {
   specdojoRootDir,
   type SpecDojoConfig,
 } from "../shared/specdojo-config.js";
+import { isInAgentWorkTree, resolveAgentReadLocation } from "./agent-read-scope.js";
 
 const READ_COMMANDS = new Set([
   "status",
@@ -139,17 +140,90 @@ const AGENT_READ_COMMANDS = new Set([
   "show-branch",
   "show-ref",
 ]);
-// 別の場所・設定を指す指定。agent は作業の場所のリポジトリを、その設定のまま読むだけにする。
-const AGENT_REFUSED_GLOBALS = [...VALUE_OPTIONS, "--bare"];
+// 別の設定や Git ディレクトリを指す指定。`-C` だけは、登録したリポジトリの作業ツリーに限って通す。
+const AGENT_REFUSED_GLOBALS = [...VALUE_OPTIONS.filter((option) => option !== "-C"), "--bare"];
+
+// ファイルへの出力（`--output`）と pager の起動（`--open-files-in-pager`）。Git は長いオプションの
+// 省略形も受け付ける。`--output-indicator-new` などの別のオプションは含めない。
+const OUTPUT_OPTION = /^--(?:ou(?:t(?:p(?:ut?)?)?)?(?:=|$)|op)/u;
+// `git grep` の `-O[<pager>]`。`-nO` や `-5O` のように、値を取らない短いオプションの後ろにもつなげられる。
+// 値を取るオプション（`-e` など）の後ろの `O` は値の一部なので含めない。
+const GREP_PAGER_OPTION = /^-[^-efmABC]*O/u;
+
+// オプションの値に取ったファイルを読む指定と、リポジトリに無いファイルを読む指定。作業ツリーの中から
+// 外を指すシンボリックリンクも読めるため、値の指す場所によらず拒む。
+type FileOptions = {
+  /** 長いオプションと、拒む最も短い省略形。`--exclude` や `--ignore-rev` などの別のオプションは含めない。 */
+  long?: readonly (readonly [option: string, shortest: string])[];
+  /** 短いオプション。つなげた形も含める。値を取るオプションの後ろの文字は値の一部なので含めない。 */
+  short?: readonly RegExp[];
+};
+const ORDER_FILE_OPTION = /^-[^-SGIL]*O/u;
+const NO_INDEX_OPTION = ["--no-index", "--no-ind"] as const;
+const LOG_FILE_OPTIONS: FileOptions = { short: [ORDER_FILE_OPTION] };
+const DIFF_FILE_OPTIONS: FileOptions = { long: [NO_INDEX_OPTION], short: [ORDER_FILE_OPTION] };
+const BLAME_FILE_OPTIONS: FileOptions = {
+  long: [
+    ["--contents", "--con"],
+    ["--ignore-revs-file", "--ignore-revs"],
+  ],
+  short: [/^-[^-L]*S/u, ORDER_FILE_OPTION],
+};
+const AGENT_FILE_OPTIONS = new Map<string, FileOptions>([
+  ["log", LOG_FILE_OPTIONS],
+  ["show", LOG_FILE_OPTIONS],
+  ["shortlog", LOG_FILE_OPTIONS],
+  ["rev-list", LOG_FILE_OPTIONS],
+  ["range-diff", LOG_FILE_OPTIONS],
+  ["diff", DIFF_FILE_OPTIONS],
+  ["diff-files", DIFF_FILE_OPTIONS],
+  ["diff-index", DIFF_FILE_OPTIONS],
+  ["diff-tree", DIFF_FILE_OPTIONS],
+  ["blame", BLAME_FILE_OPTIONS],
+  ["annotate", BLAME_FILE_OPTIONS],
+  ["grep", { long: [["--file", "--fi"], NO_INDEX_OPTION], short: [/^-[^-efmABC]*f/u] }],
+  [
+    "ls-files",
+    {
+      long: [
+        ["--exclude-from", "--exclude-"],
+        ["--exclude-per-directory", "--exclude-"],
+      ],
+      short: [/^-[^-x]*X/u],
+    },
+  ],
+  ["rev-parse", { long: [["--resolve-git-dir", "--resolve-git-dir"]] }],
+]);
+
+function readsNamedFile(command: string, arg: string): boolean {
+  const { long = [], short = [] } = AGENT_FILE_OPTIONS.get(command) ?? {};
+  const name = arg.split("=", 1)[0];
+  return (
+    long.some(([option, shortest]) => name.startsWith(shortest) && option.startsWith(name)) ||
+    short.some((pattern) => pattern.test(arg))
+  );
+}
+
+function refused(what: string): string {
+  return (
+    `specdojo git refuses ${what} during executor/reporter execution (${AGENT_ROLE_ENV} is set): ` +
+    "an agent may only read the repository it works in or, with one -C <path>, any work tree of " +
+    `the project repository and of the repositories declared in its repos. ${AGENT_ROLE_GUIDANCE}`
+  );
+}
+
+/** `-C <path>` の path。`-C<path>` と続けた形は Git が受け付けないため含めない。 */
+function gitLocations(globals: readonly string[]): string[] {
+  return globals.filter((_, index) => globals[index - 1] === "-C");
+}
 
 /**
  * executor・reporter の環境で `specdojo git` を拒む理由。通すときは undefined。
- * 読み取りのコマンドだけを通し、書き込みと、別のリポジトリ・設定の指定を拒む（PJR-0ETK）。
+ * 読み取りのコマンドだけを通し、書き込みと、別の設定の指定と、作業ツリーの外のファイルを読める指定を
+ * 拒む（PJR-0ETK・PJR-VMSF）。`-C` の先を読めるかどうかは `resolveAgentReadLocation`（PJR-B2PE）、
+ * `diff` のパスは `agentDiffPathRefusal` が、続けて決める。
  */
 export function agentGitRefusal(args: readonly string[]): string | undefined {
-  const refused = (what: string): string =>
-    `specdojo git refuses ${what} during executor/reporter execution (${AGENT_ROLE_ENV} is set): ` +
-    `an agent may only read the repository it works in. ${AGENT_ROLE_GUIDANCE}`;
   const { globals } = inspectGitArguments(args);
   const global = globals.find((arg) =>
     AGENT_REFUSED_GLOBALS.some((option) =>
@@ -159,23 +233,53 @@ export function agentGitRefusal(args: readonly string[]): string | undefined {
     ),
   );
   if (global) return refused(`the global option ${global}`);
+  const attached = globals.find((arg, index) => /^-C./u.test(arg) && globals[index - 1] !== "-C");
+  if (attached) return refused(`${attached} (write it as -C <path>)`);
+  const locations = gitLocations(globals);
+  if (locations.length > 1) return refused("more than one -C");
   const command = args[globals.length];
+  const rest = args.slice(globals.length + 1);
   // `--version` / `--help` は Git のコマンドを起動しない。
-  if (command === undefined || command.startsWith("-")) return undefined;
+  const isFlag = command === undefined || command.startsWith("-");
+  if (isFlag || command === "help") {
+    // `/` を含む名前は、man がファイルのパスとして開く。
+    const page = rest.find((arg) => /[\\/]/u.test(arg));
+    if (page) return refused(`${command} ${page}, which can read a file outside the work tree`);
+  }
+  if (isFlag) return undefined;
   if (!AGENT_READ_COMMANDS.has(command)) {
     return refused(`${command}, which is not a read-only command`);
   }
   // 読み取りのコマンドでも、ファイルへの出力と、pager として任意のコマンドを起動する指定は拒む。
-  const rest = args.slice(globals.length + 1);
-  const separator = rest.indexOf("--");
-  const writing = (separator === -1 ? rest : rest.slice(0, separator)).find(
-    (arg) =>
-      arg === "--output" ||
-      arg.startsWith("--output=") ||
-      arg.startsWith("--open-files-in-pager") ||
-      (command === "grep" && /^-[A-Za-z]*O/u.test(arg)),
+  // `--` の後ろも調べる。`-S --` や `-e --` では `--` がオプションの値になり、`blame -- <file> <rev>`
+  // では Git が後ろの引数を `--` の前へ移すため、`--` の位置からは後ろが効かないと言い切れない。
+  const hint =
+    "(even after --; write a path that starts with - as ./<path>, and a grep pattern with [-])";
+  const writing = rest.find(
+    (arg) => OUTPUT_OPTION.test(arg) || (command === "grep" && GREP_PAGER_OPTION.test(arg)),
   );
-  return writing ? refused(`${command} ${writing}`) : undefined;
+  if (writing) return refused(`${command} ${writing} ${hint}`);
+  const reading = rest.find((arg) => readsNamedFile(command, arg));
+  return reading
+    ? refused(`${command} ${reading}, which can read a file outside the work tree ${hint}`)
+    : undefined;
+}
+
+/**
+ * agent の `diff` が作業ツリーの外のファイルを読む理由。通すときは undefined。`git diff <path> <path>` は、
+ * 最後の 2 つの引数のどちらかが外を指すと、`--no-index` が無くても 2 つのファイルをそのまま比べる。
+ * `cwd` は Git を起動する場所。
+ */
+export function agentDiffPathRefusal(args: readonly string[], cwd: string): string | undefined {
+  const { globals } = inspectGitArguments(args);
+  if (args[globals.length] !== "diff") return undefined;
+  const outside = args
+    .slice(globals.length + 1)
+    .slice(-2)
+    .find((arg) => !arg.startsWith("-") && !isInAgentWorkTree(arg, cwd));
+  return outside === undefined
+    ? undefined
+    : refused(`diff ${outside}, which is outside the work tree it runs in`);
 }
 
 export function inspectGitArguments(args: readonly string[]): {
@@ -352,6 +456,21 @@ export async function runSerializedGit(
   if (isAgentRoleEnvironment()) {
     const refusal = agentGitRefusal(args);
     if (refusal) throw new Error(refusal);
+    const { globals } = inspectGitArguments(args);
+    const [target] = gitLocations(globals);
+    const location =
+      target === undefined
+        ? undefined
+        : resolveAgentReadLocation(target, { cwd, project: options.project });
+    if (location && "refused" in location) throw new Error(refused(location.refused));
+    const outside = agentDiffPathRefusal(args, location?.path ?? cwd);
+    if (outside) throw new Error(outside);
+    if (location) {
+      // 確かめた実体のパスで起動する。ここまで来るのは読み取りだけなので、ロックは取らない。
+      const checked = [...args];
+      checked[globals.indexOf("-C") + 1] = location.path;
+      return runGitChild(checked, cwd, false);
+    }
   }
   const { globals, needsLock } = inspectGitArguments(args);
   if (!needsLock) return runGitChild(args, cwd, false);

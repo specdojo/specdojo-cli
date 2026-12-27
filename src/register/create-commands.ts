@@ -38,6 +38,8 @@ import {
   warnLegacyAuthoringSources,
   type RegisterMutation,
 } from "./command-options.js";
+import { specdojoRootDir } from "../shared/specdojo-config.js";
+import { assertReadableTopic, readableDerivedTopic } from "./topic-readability.js";
 
 export { registerUpdateCommand } from "./update-command.js";
 
@@ -227,14 +229,24 @@ export function registerCreateCommands(
     (opts: OptionValues, callerDirectory: string): RegisterMutation =>
     ({ paths, assertCommitTargetsClean }) => {
       const explicitTopic = opts.topic?.trim();
-      const topic = explicitTopic || slugify(opts.title);
-      const warnAboutDerivedTopic =
-        explicitTopic === undefined && derivedTopicNeedsWarning(opts.title, topic);
+      let topic = explicitTopic || slugify(opts.title);
       if (!registerTopicPattern.test(topic)) {
         throw new Error(
           `Invalid topic: "${topic}". Must use lowercase letters, numbers, and single hyphens`,
         );
       }
+      // agent が読めない名前は、明示された topic なら止め、導いた topic なら原因の語を除く。
+      const ticketName = {
+        settingsRoot: specdojoRootDir(callerDirectory),
+        ticketRoot: specdojoRootDir(),
+        registerPath: paths.projectRegisterPath,
+        id: opts.id?.trim() || "PJR-0000",
+      };
+      if (explicitTopic) assertReadableTopic(ticketName, topic);
+      else topic = readableDerivedTopic(ticketName, topic);
+      const warnAboutDerivedTopic =
+        !explicitTopic &&
+        (topic !== slugify(opts.title) || derivedTopicNeedsWarning(opts.title, topic));
 
       const registeredAt = parseRegisterTimestampOption(opts.registered, "registered", CELL_TODO);
       const completedAt = parseRegisterTimestampOption(opts.completed, "completed", CELL_NONE);

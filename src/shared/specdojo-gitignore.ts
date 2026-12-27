@@ -32,7 +32,18 @@ export type EnsureGitignoreResult = GitignoreMergeResult & {
 
 export const NODE_MODULES_PATTERN = "node_modules/";
 
-// このリポジトリの .gitignore と同じ既定の除外。docs/ 配下の配置はすべてこれで覆える。
+// 秘密情報と、agent の手元だけの設定。OS・エディタのファイルは利用者ごとに違うため含めず、`*.log` は
+// 実行の記録の executor.log を外すため含めない。agent の手元の設定は、公式の文書が commit しないと
+// しているもの（Claude Code・GitHub Copilot CLI）だけにする。
+export const LOCAL_SECRET_GITIGNORE_PATTERNS = [
+  ".env",
+  ".env.*",
+  "!.env.example",
+  ".claude/settings.local.json",
+  ".github/copilot/settings.local.json",
+] as const;
+
+// 既定の除外。生成物の行は docs/ 配下の配置をすべて覆う。
 // README の導入手順は npm install の直後に config init を実行するため、依存の node_modules/ も含める。
 export const DEFAULT_GITIGNORE_PATTERNS = [
   NODE_MODULES_PATTERN,
@@ -53,6 +64,7 @@ export const DEFAULT_GITIGNORE_PATTERNS = [
   "/.vitepress/mermaid/",
   "/.vitepress/d2/",
   "/.vitepress/kata-staging/",
+  ...LOCAL_SECRET_GITIGNORE_PATTERNS,
 ] as const;
 
 // repo-root 相対の posix パスへ正規化する。リポジトリ外（絶対パス・`..`）や root 自身は
@@ -112,25 +124,32 @@ export function gitignorePatternsForLayouts(layouts: ProjectGitignoreLayout[]): 
   return patterns;
 }
 
-// 既存の .gitignore で node_modules/ と同じ意味（root の node_modules を除外する）になる行。
-const NODE_MODULES_EQUIVALENTS = [
-  "node_modules",
-  "node_modules/",
-  "/node_modules",
-  "/node_modules/",
-  "**/node_modules",
-  "**/node_modules/",
-] as const;
+// 既存の .gitignore にあれば、その pattern を足さなくてよい同じ意味の行。
+const EQUIVALENT_LINES: Record<string, readonly string[]> = {
+  [NODE_MODULES_PATTERN]: [
+    "node_modules",
+    "/node_modules",
+    "/node_modules/",
+    "**/node_modules",
+    "**/node_modules/",
+  ],
+  ".env": ["**/.env"],
+  ".env.*": ["**/.env.*"],
+  "!.env.example": ["!**/.env.example"],
+  ".claude/settings.local.json": ["/.claude/settings.local.json"],
+  ".github/copilot/settings.local.json": ["/.github/copilot/settings.local.json"],
+};
 
 function isAlreadyPresent(present: Set<string>, pattern: string): boolean {
   if (present.has(pattern)) return true;
-  if (pattern !== NODE_MODULES_PATTERN) return false;
-  return NODE_MODULES_EQUIVALENTS.some((line) => present.has(line));
+  return (EQUIVALENT_LINES[pattern] ?? []).some((line) => present.has(line));
 }
 
 /**
- * Append the missing patterns to existing .gitignore content. Existing lines are never removed
- * or reordered, and the file's line ending (LF / CRLF) is preserved.
+ * Add the missing patterns to existing .gitignore content. Existing lines are never removed or
+ * reordered, and the file's line ending (LF / CRLF) is preserved. Secret and local-setting
+ * patterns go before the existing lines and the others after them: git lets the later line win,
+ * so the user's rules (such as `!.env` or `.env*`) keep their effect.
  */
 export function mergeGitignore(
   existing: string,
@@ -150,14 +169,30 @@ export function mergeGitignore(
   if (added.length === 0) return { content: existing, added, skipped };
 
   const eol = existing.includes("\r\n") ? "\r\n" : "\n";
-  let content = existing;
-  if (content.length > 0 && !content.endsWith("\n")) content += eol;
-  if (content.length > 0) content += eol;
-  content += [`# ${sharedTranslator(locale)("gitignore.header")}`, ...added].join(eol) + eol;
-  return { content, added, skipped };
+  const t = sharedTranslator(locale);
+  const block = (header: string, lines: string[]): string =>
+    [`# ${header}`, ...lines].join(eol) + eol;
+  const isSecret = (line: string): boolean =>
+    (LOCAL_SECRET_GITIGNORE_PATTERNS as readonly string[]).includes(line);
+  const leading = added.filter(isSecret);
+  const trailing = added.filter((line) => !isSecret(line));
+
+  // BOM は先頭に無いと最初の行の一部になるため、前に足すときも先頭に残す。
+  const bom = existing.startsWith("\uFEFF") ? "\uFEFF" : "";
+  let content = existing.slice(bom.length);
+  if (leading.length > 0) {
+    const head = block(t("gitignore.secretHeader"), leading);
+    content = content.length > 0 ? head + eol + content : head;
+  }
+  if (trailing.length > 0) {
+    if (content.length > 0 && !content.endsWith("\n")) content += eol;
+    if (content.length > 0) content += eol;
+    content += block(t("gitignore.header"), trailing);
+  }
+  return { content: bom + content, added, skipped };
 }
 
-/** Read `<repoRoot>/.gitignore`, append the missing patterns and write it back unless dryRun. */
+/** Read `<repoRoot>/.gitignore`, add the missing patterns and write it back unless dryRun. */
 export function ensureGitignore(
   repoRoot: string,
   patterns: string[],

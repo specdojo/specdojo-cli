@@ -192,6 +192,21 @@ describe("Antigravity session permissions", () => {
     expect(settings.permissions.deny).not.toContain(`write_file(${root}tools/lint-local.mjs)`);
   });
 
+  it("denies a linked configuration directory but keeps the rest of a real one writable", () => {
+    const cwd = mkdtempSync(join(tmpdir(), "specdojo-agy-session-"));
+    fixtures.push(cwd);
+    mkdirSync(join(cwd, ".github"));
+    mkdirSync(join(cwd, "docs"));
+    symlinkSync(join(cwd, "docs"), join(cwd, ".agents"), "dir");
+
+    const { settings, roots } = buildAntigravitySession({ role: "edit", cwd, repoRoots: [] });
+    const root = `${antigravityPermissionPath(roots[0]!)}/`;
+
+    expect(settings.permissions.deny).toContain(`write_file(${root}.agents)`);
+    expect(settings.permissions.deny).toContain(`write_file(${root}.github/hooks/)`);
+    expect(settings.permissions.deny).not.toContain(`write_file(${root}.github)`);
+  });
+
   it.each(["review", "report"] as const)(
     "denies file, shell, and MCP writes for %s despite local broad allows",
     (role) => {

@@ -6,8 +6,8 @@ specdojo:
   rulebook: none
   translated_from:
     locale: ja
-    source_hash: 7fb9f83e2dc6ea5390a840f37cfbb297a7b748203035c085d4702b16e8a85a7f
-    date: "2026-12-26"
+    source_hash: f01655668ccc0db5ecd60f77e41bec1a4f4bfc2478ceb8da9b36ac083c3ccfc3
+    date: "2026-12-28"
 ---
 
 # Human Finalize Execution Recipe
@@ -41,7 +41,7 @@ This recipe shows the procedure for checking, correcting, and finalizing a final
 5. For `approach: bootstrap-finalize`, also perform “Kata check”, and delete the rows of types that do not exist.
 6. Perform the formatting, static checks, and schema validation that the target documents need, and update `status` of the documents that can be finalized to `ready`.
 7. Fill in the checklists, the finalization decision, and the notes in the result with the actual results.
-8. When you approve, record completion with `specdojo exec complete --project <project-id> --task <task-id> --by <actor> --msg "<message>"`, and update the next Ready tasks with `specdojo exec refresh --project <project-id>`.
+8. When you approve, record completion with `specdojo exec complete --project <project-id> --task <task-id> --by <actor> --msg "<message>"`, and update the next Ready tasks with `specdojo exec refresh --project <project-id>`. When the project setting `finalize.require_approval` is `true`, `exec complete` is refused unless the finalization decision is read as an approval. Follow the correction shown in the reason for the refusal, and rewrite the finalization decision before you record completion.
 9. When you send back, record the reason and the next action in the result, and stop the task with `specdojo exec block --project <project-id> --task <task-id> --by <actor> --msg "<reason>"`. While the finalization decision remains send back, `exec complete` is refused. After the corrections, claim the task again, recheck with the same result, and rewrite the finalization decision to approve before you record completion. When the correction does not fit this task, register it with `specdojo register add`.
 
 ## 4. Performing each check

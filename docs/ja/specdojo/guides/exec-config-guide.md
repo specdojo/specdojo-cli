@@ -388,7 +388,7 @@ pipeline:
 
 - 親 runner は、割り当てたリポジトリの task worktree（`<worktree_base>/<task-id>/<repo>/`）を `cwd` にして検証を実行します。そのリポジトリに変更が無くても省略しません。統合先の破損を検出するためです。
 - evidence の親検証の結果には `repo` を記録します。記録するのは、task がプロダクトリポジトリを持つ場合か、要素が `{ id, repo }` の場合です。`repos` を持たない project で ID だけを書いた場合、evidence と実行場所は従来と同じです。
-- executor がプロダクトリポジトリの検証を `not_run` または `not_applicable` として報告するときは、`npm --prefix <repo> run <script>`、`<repo>:<path>`、または `$SPECDOJO_REPO_<NAME>` / `${SPECDOJO_REPO_<NAME>}` のように対象リポジトリをコマンドへ含めます。runner はコマンドとリポジトリの組で照合し、別のリポジトリでの成功は代用しません（[[specdojo:exec-outcome-guide|exec結果の判定・再開ガイド]] の「検証結果の判定」を参照）。
+- executor がプロダクトリポジトリの検証を `not_run` または `not_applicable` として報告するときは、`npm run <script> --prefix <path>`（`<path>` はプロダクトの task worktree のパス）、`<repo>:<path>`、または `$SPECDOJO_REPO_<NAME>` / `${SPECDOJO_REPO_<NAME>}` のように対象リポジトリをコマンドへ含めます。executor がプロダクトの script を流すときも `npm run <script> --prefix <path>` の形にします。`npm --prefix <path> run <script>`、丸括弧で囲んだコマンド、環境変数を含むコマンドは、agent の権限で拒まれることがあります。runner はコマンドとリポジトリの組で照合し、別のリポジトリでの成功は代用しません（[[specdojo:exec-outcome-guide|exec結果の判定・再開ガイド]] の「検証結果の判定」を参照）。
 - ログと block 理由では、プロダクトリポジトリの検証を `<repo>:<id>`（例: `app2:test-unit`）と表示します。
 - task の worktree が無いリポジトリへ割り当てた検証は、コマンドを起動せずに `failed` になります。`repos` に無い名前を書いた場合も同じです。
 - 同じ `id` と `repo` の組の重複、`id`・`repo`・`paths`・`parallel`・`related` 以外のキー、`id` だけのオブジェクトは、agent 起動前の設定エラーになります。`paths`・`parallel`・`related` は「変更に応じた検証の選び方」で説明します。
@@ -800,7 +800,7 @@ agent が exec 実行時に読み込む provider 固有の設定（agent 定義�
 
 Claude member の `mode` はこの `{mode}` を権限プロファイル名へ展開するためにも使います。edit executor は `edit`、review executor は `review`、reporter は `report` を指定します。reporter の適格性は task mode ではなく `stage_role: reporter` で決まり、`settings.report.json` は Edit/Write と `git add` / `git commit` を deny します。
 
-`settings.edit.json` は、利用者のリポジトリ固有の構成（ルート直下の成果物や `app/`・`lib/` など）にも対応できるよう、既定でリポジトリ全体への Edit を許可します。一方、agent の権限や親 runner・hook・CI の実行内容を変更できる `.specdojo/`、agent 設定、CI 設定、ルート直下の `package.json` などは deny します。deny の範囲は runner の agent-config-write 検査と同じ保護対象を unit test で照合し、Claude Code の事前拒否と runner の事後検査を重ねます。
+`settings.edit.json` は、利用者のリポジトリ固有の構成（ルート直下の成果物や `app/`・`lib/` など）にも対応できるよう、既定でリポジトリ全体への Edit を許可します。一方、agent の権限や親 runner・hook・CI の実行内容を変更できる `.specdojo/`、agent 設定、CI 設定、ルート直下の `package.json` などは deny します。deny の範囲は runner の agent-config-write 検査と同じ保護対象を unit test で照合し、Claude Code の事前拒否と runner の事後検査を重ねます。ただし、lefthook の設定のうち deny に入っているのは `lefthook.yml` と `.lefthook.yml` だけです。`lefthook-local.yml` などほかの名前は、runner の事後検査で止めます。`.husky/`、`.github/actions/` と、`.remarkrc.yaml`・ルート直下の `.gitattributes` を除く検査の道具の設定も同じです。
 
 `settings.orchestrator.json` は `init` と `config scaffold` が追加する `orch:opus`・`orch:sonnet` 専用です。対話型オーケストレーターは利用者の承認を得て保護設定も変更するため、`settings.edit.json` のパス deny を引き継ぎません。代わりに `git push` と GitHub CLI の書き込み操作を deny し、PR・workflow run・release などの読み取りコマンドだけを allow します。
 
@@ -1013,28 +1013,41 @@ providers:
 
 commit 許可リストだけでは、register 由来の除外リスト方式や、commit より前に親 runner が検証を起動する経路を守れません。そのため `src/exec/agent-protected-config.ts` の固定定義（`PROTECTED_DIRECTORY_PREFIXES` などが正本）で、次のパスを全 provider 共通の書き込み禁止対象にします。
 
-- `package.json`、`lefthook.yml` / `.lefthook.yml`
+- `package.json`
+- lefthook が自分で読む設定。`lefthook`・`.lefthook`・`.config/lefthook` と、それぞれに `-local` を付けた名前の、`.yml`・`.yaml`・`.json`・`.jsonc`・`.toml`。`.config` をリンクに替えることも含みます。人が置いた手元の `lefthook-local.yml` は、起動の前からあって変わらなければ止めません。`lefthook.yml` の `extends` や `scripts` が指すファイルは対象外です
 - `tools/specdojo-*.mjs`、`tools/install-lefthook.mjs`（配布する `lefthook.yml` が呼ぶスクリプトと hook の導入。`tools/` のほかのファイルは対象外）
 - `node_modules/**`。起動前後で内容を比較するのは、親検証と hook が起動する `node_modules/specdojo`・`node_modules/@specdojo`・`node_modules/.bin` です
 - `.specdojo/**`。この中の `agent-members.yaml` は agent の identity・起動上書き・選択属性を含むため、agent が自身や他の agent の定義を書き換えられないようにする
-- `.agents/rules/**`、`.agents/skills/**`
-- `.claude/**`、`.codex/**`、`.opencode/**`、`.github/agents/**`
+- `.agents/` の `rules/**`・`skills/**`・`plugins/**`・`agents/**`・`sidecars/**` と、`hooks.json`・`mcp_config.json`・`plugins.json`・`agents.json`・`skills.json`・`rules.json`・`workflows.json`。`.agents/` のほかのファイルは対象外です
+- `.agent/**`、`_agents/**`、`_agent/**`（Antigravity が `.agents/` と同じに読む別名）、`.gemini/**`
+- どの階層に置いても、`.claude/skills/**`（入れ子の `node_modules` の中は対象外）。Claude Code は下の階層の skill も読み、skill には hook と許可を書けます
+- `.claude/**`、`.codex/**`、`.opencode/**`、`.github/agents/**`、`.github/copilot/**`、`.github/hooks/**`、`.github/extensions/**`、`.github/skills/**`。手元の設定（`.claude/settings.local.json`、`.github/copilot/settings.local.json`）は hook と許可を書けるため、ignore 済みでも対象です。人が置いたファイルは、起動の前からあって変わらなければ止めません
 - `AGENTS.md`、`CLAUDE.md`、`GEMINI.md`
 - `.github/instructions/**`、`.github/copilot-instructions.md`（agent の規則の正本）
-- `opencode.json`、`.npmrc`、`.remarkrc.yaml`、`.gitattributes`（provider・npm・検査・Git が読み込む設定）
+- `opencode.json`、`opencode.jsonc`、`.mcp.json`、`.github/mcp.json`、`.github/lsp.json`、`.npmrc`（provider と npm が読み込む設定）
+- どの階層に置いても、`.remarkrc*`、`.prettierrc*`、`prettier.config.*`、`.markdownlint-cli2.*`、`.markdownlint.js`・`.cjs`・`.mjs`、`.gitattributes`（入れ子の `node_modules` の中は対象外）。検査と整形の道具は、文書の場所から上へたどって設定を読み、設定に書かれたコードや plugin を実行します。`.gitattributes` は確認の差分を隠せます。規則の値だけを書く `.markdownlint.yaml` などは対象外です
 - `.devcontainer/**`
 - `commitlint.config.*`、`.commitlintrc*`
-- `.github/workflows/**`、`.gitlab-ci.*`、`.gitlab/ci/**`、`.circleci/**`、Azure Pipelines / Jenkins の設定
+- `.husky/**`
+- `.github/workflows/**`、`.github/actions/**`、`.gitlab-ci.*`、`.gitlab/ci/**`、`.circleci/**`、Azure Pipelines / Jenkins の設定
+
+`node_modules` を除き、保護するディレクトリと、その親の `.github`・`.agents`・`.gitlab` を、リンクかファイルに替えた場合も止めます。前からリンクだったディレクトリは、リンク先のファイルの変化を検知しないことがあります。
 
 runner は agent の各試行前後でファイル内容を比較し、差分があれば親検証と reporter を起動せず block します。worktree の commit 前には Git status と exec branch の commit 済み差分を再検査するため、register の除外リスト方式や agent 自身による commit があっても merge されません。違反時は `agent-config-write:` と対象パスを標準エラーへ出力します。この定義は `exec-defaults.yaml` や member 設定から解除・拡張できません。
+
+この保護は、親検証がコードやテストを実行するリポジトリでは、agent の書いたコードの実行を防げません。テスト・`src/`・`eslint.config.*`・`vitest.config.*`・入れ子の `package.json` は agent が変えるのが仕事の範囲で、親検証はそれを sandbox の外で実行します。防ぎたいときは、親検証を隔離した環境で動かすか、コードを実行する検査を `pipeline.parent_validations` から外します。
 
 上の禁止対象のうち次の既知の生成物は、リポジトリの ignore 規則にも一致する場合だけ除外します。一覧の正本は `src/exec/agent-protected-config.ts` の `GENERATED_PATHS` と `GENERATED_DIRECTORY_PREFIXES` です。
 
 - `.specdojo/doc-index.json`（`index build` が再生成する）
-- `.claude/settings.local.json`、`.claude/worktrees/**`
+- `.claude/worktrees/**`
 - `.opencode/` の `.gitignore`・`package.json`・`package-lock.json`・`bun.lock`・`node_modules/**`（opencode が起動時に作る）
 
+`.opencode/package.json` は、opencode が次の起動で導入に使う設定でもあります。除外するのは opencode が自分で書く分（`@opencode-ai/` の package の registry の版と、`name` などの説明の項目）だけで、`scripts`・`trustedDependencies`・ほかの依存などの残りは ignore 済みでも前後を比べます。`.opencode/` の lock ファイルと `node_modules/**` の中身は比べないため、人が置いた plugin や tool が読み込む package の差し替えは検知しません。
+
 任意の ignore 対象を除外すると、agent が `.gitignore` と新規設定を同時に作って回避できるため、除外は固定の一覧に限定します。`.specdojo/specdojo.local.config.json` は ignore 済みでも設定なので保護します。判定には `git check-ignore --no-index` を使い、過去に追跡されていた worktree でも生成物として扱います。Git による判定が失敗した場合は、設定として働かない `.specdojo/doc-index.json` だけを除外し、ほかは保護側へ倒します。実際に block する対象は `agentProtectedConfigPaths()` で確定し、agent 前後の snapshot と commit 前の再検査はこの判定を共有します。`pm-members.yaml` は schema により人間だけを受け付ける通常成果物なので、この保護対象には含めません。
+
+どの階層でも守る設定（`.prettierrc*`・`.gitattributes` など）の起動前後の比較では、本体の作業ツリーで動かすときに限り、起動の前から ignore 済みの最上位のディレクトリ（`tmp/` など）の中を探しません。大きいディレクトリで確認が遅くなることと、ほかの作業の書き込みで止まることを防ぐためです。どこを探さないかは agent の起動の前に決めるため、agent が `.gitignore` を変えても増えません。`docs/`、追跡するファイルを含むディレクトリ、`docs/**/generated/` のように下の階層で ignore したもの、起動の後にできたディレクトリは探します。run の作業ツリー（linked worktree）ではすべて探します。本体の作業ツリーで動かすリポジトリでは、検査の対象の指定（`**/*.md` など）に ignore 済みの最上位のディレクトリを含めないでください。含めると、そこに置かれた設定を検査の道具が読み込みます。
 
 agentと親検証の子プロセスを起動する際は、`gitEnvironment()`で`GIT_DIR`、`GIT_WORK_TREE`、`GIT_COMMON_DIR`、index・object・replace関連のrepository固有環境変数を除去します。除去対象は`src/shared/git-environment.ts`の`GIT_LOCAL_ENV_VARS`を正本とします。Vitestの全3設定も共通setupを使ってtest module読込前に同じ変数をworkerから除去するため、Git hook経由で`npm test`が起動されても、テストfixtureはcwdの一時repositoryを参照し、linked worktreeのgitdirや共有configを参照しません。
 
@@ -1044,32 +1057,45 @@ TypeScriptのテスト・tool・本体コードが`spawnSync`、`spawn`、`execF
 
 executor / reporter pipelineのexecutor promptは、commitとrepository設定を親runnerが所有することを明記し、`git commit`およびlocal / global / system configの変更（`user.name` / `user.email`を含む）を禁止します。fixture commitに使うテスト用identityはVitest workerと子プロセスの環境変数だけへ注入し、fixtureを含むrepositoryのlocal configへは書き込みません。
 
-さらに`src/exec/agent-git-state.ts`が各agent試行の直前にagentのcwdから解決したGit状態を記録し、終了直後に比較します。branch・tag・stash・hook・local configは全worktreeで共有し、global configは利用者ごとに1つのため、並行の作業（ほかのrun・runner・登録簿の同期・人の操作）が普通に変えるものは止めません。
+さらに`src/exec/agent-git-state.ts`が各agent試行の直前にagentのcwdから解決したGit状態を記録し、終了直後に比較します。branch・tag・stash・hook・local config・`.git/info`は全worktreeで共有し、global configは利用者ごとに1つのため、並行の作業（ほかのrun・runner・登録簿の同期・人の操作）が普通に変えるものは止めません。
 
-| フィールド      | 止める変化                                                                                                                                                              | 止めない変化                                                                                                                                                                                                     |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `HEAD`          | agent worktreeのcommitとsymbolic refの変化                                                                                                                              | 別worktreeのcommit                                                                                                                                                                                               |
-| `local-config`  | 順序と重複を保って比べた差分（`core.bare`などrepository動作に関わる変更）                                                                                               | VS Codeが付ける表示用の`branch.*.vscode-merge-base`、追跡branchの作成・削除、remoteの追加                                                                                                                        |
-| `branches`      | 起動前からあるbranchの移動のうち、reflogの記録が右の形でないもの（`git branch -f`、ローカルへのpush、`git fetch <src>:<branch>`、メッセージのない`git update-ref`など） | branchの作成・削除。branchをcheckoutしたworktreeの中のGitコマンド（commit・merge・pull・rebase・cherry-pick・revert・am・reset）による移動。runnerが`exec:`・`specdojo:`で始まるreflogを付けて行う統合と畳み込み |
-| `tags`          | 起動前からあるtagの移動と削除                                                                                                                                           | tagの作成（リリースやfetch）                                                                                                                                                                                     |
-| `stash`         | agent worktreeのbranchから積まれたstash（reflogが`WIP on <branch>:`または`On <branch>:`で始まるもの）                                                                   | ほかのbranchから積まれたstash、stashの取り出しと削除                                                                                                                                                             |
-| `hooks`         | hookの置き場（`git rev-parse --git-path hooks`で解決する共有の`.git/hooks`または`core.hooksPath`）の直下のファイルの追加・削除と、内容・実行権限の変化                  | `*.sample`の変化、同じ内容での入れ直し（`lefthook install`など）                                                                                                                                                 |
-| `global-config` | `git config --global --includes --list`の出力の変化                                                                                                                     | VS CodeがDev Containerへつなぎ直すときの`credential.helper`の書き直し（次の段落の形どうしの変化）                                                                                                                |
+| フィールド      | 止める変化                                                                                                                                                                                                           | 止めない変化                                                                                                                                                                                                     |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `git-dir`       | `.git`の種類と中身、その指す先のGitディレクトリと共有ディレクトリの実体のパス、Gitディレクトリの`commondir`・`gitdir`・`config.worktree`の変化                                                                       | なし                                                                                                                                                                                                             |
+| `HEAD`          | agent worktreeのcommitとsymbolic refの変化                                                                                                                                                                           | 別worktreeのcommit                                                                                                                                                                                               |
+| `local-config`  | `git config --local --includes --list`の出力を、順序と重複を保って比べた差分（`core.bare`などrepository動作に関わる変更、includeするファイルの中の値、起動前からあり終了後も残るbranchのupstreamの追加・変更・削除） | VS Codeが付ける表示用の`branch.*.vscode-merge-base`、runの間に作られた追跡branchの設定とbranchの削除に伴う設定の削除、remoteの追加、`gh`が既存のremoteに書く`remote.<name>.gh-resolved`                          |
+| `branches`      | 起動前からあるbranchの移動のうち、reflogの記録が右の形でないもの（`git branch -f`、ローカルへのpush、`git fetch <src>:<branch>`、メッセージのない`git update-ref`など）                                              | branchの作成・削除。branchをcheckoutしたworktreeの中のGitコマンド（commit・merge・pull・rebase・cherry-pick・revert・am・reset）による移動。runnerが`exec:`・`specdojo:`で始まるreflogを付けて行う統合と畳み込み |
+| `tags`          | 起動前からあるtagの移動と削除                                                                                                                                                                                        | tagの作成（リリースやfetch）                                                                                                                                                                                     |
+| `stash`         | agent worktreeのbranchから積まれたstash（reflogが`WIP on <branch>:`または`On <branch>:`で始まるもの）                                                                                                                | ほかのbranchから積まれたstash、stashの取り出しと削除                                                                                                                                                             |
+| `hooks`         | hookの置き場（`git rev-parse --git-path hooks`で解決する共有の`.git/hooks`または`core.hooksPath`）の直下のファイルの追加・削除と、内容・実行権限の変化                                                               | `*.sample`と、hookの管理ツールが前のhookを退避した`*.old`の変化（Gitは名前が一致するファイルだけを起動する）、同じ内容での入れ直し（`lefthook install`など）                                                     |
+| `info`          | 共有の`.git/info/attributes`と`.git/info/exclude`の追加・削除と内容の変化                                                                                                                                            | なし                                                                                                                                                                                                             |
+| `index`         | agent worktreeのindexで、assume-unchangedまたはskip-worktreeの印が付いた・外れたパス                                                                                                                                 | stageの内容（`git add`・`git reset`）、読み取りのコマンドによるindexの更新、ほかのworktreeのindex                                                                                                                |
+| `global-config` | `git config --global --includes --list`の出力の変化                                                                                                                                                                  | VS CodeがDev Containerへつなぎ直すときの`credential.helper`の書き直し（次の段落の形どうしの変化）                                                                                                                |
+
+`git-dir`は、ほかのフィールドと保護対象の設定の比較より先に、Gitを起動せずファイルだけを読んで確かめます。`.git`を別の置き場へ向け直すと、その後に流すGitが、その置き場の設定（`core.fsmonitor`など）のコマンドを実行するためです。プロダクトのworktreeも同じに確かめます。変化があれば、同じプロセスはそのworktreeでGitを流さず、申し送りにはファイルから読んだ前後だけを記録します（`config.worktree`の中身は出しません）。再開・commit・merge・cleanupなど後のコマンドも、task worktreeを探す時点で、`.git`が元のrepositoryの`worktrees/`の直下を指し、共有ディレクトリが同じであることを確かめ、違えばGitを流す前に`worktree-git-pointer:`で止まります。in-placeの実行には、後のコマンドでのこの確かめがありません。
+
+比較より前に効く守りが2つあります。SpecDojoが起動するGitは、環境変数からの設定で`core.fsmonitor`を`false`にします。agentが共有のlocal configへこのキーを書いても、止めた理由を記録するための`git status`や`git diff`はそのコマンドを起動しません。file system monitorによる高速化は、人が使う`specdojo git`も含め、SpecDojoが起動するGitでは効きません。`diff.external`やfilterなど、コマンドを指すほかのキーは対象外で、`local-config`の比較で止めます。
+
+もう1つは`.env`です。repositoryの直下の`.env`はignore済みで、変更の一覧にも保護対象にも出ません。SpecDojoは`.env`から、Git・Node・npm・シェル・lefthookが起動するプログラムや読む設定ファイルを決める名前を取り込みません。対象は、`GIT_`・`npm_config_`・`LD_`・`DYLD_`・`BASH_FUNC_`・`LEFTHOOK`で始まる名前と、`NODE_OPTIONS`・`NODE_PATH`・`PATH`・`PATHEXT`・`HOME`・`USERPROFILE`・`XDG_CONFIG_HOME`・`BASH_ENV`・`ENV`・`SHELL`・`COMSPEC`・`SHELLOPTS`・`BASHOPTS`・`PS4`・`IFS`・`EDITOR`・`VISUAL`・`PAGER`・`SSH_ASKPASS`・`npm_execpath`・`npm_node_execpath`です（大文字と小文字は区別しません）。該当する行があると、取り込まなかった件数だけを標準エラーへ警告し、名前も値も出力しません。これらの値が要るときは、`specdojo`を起動する側の環境変数に設定します。認証情報や`SPECDOJO_`で始まる設定など、ほかの名前は従来どおり取り込みます。
 
 global configは出力のハッシュだけを保持し、キーも値も記録・表示しません。VS CodeはDev Containerへつなぎ直すたびに`credential.helper`を`!f() { <home>/.vscode-server/bin/<commit>/node /tmp/vscode-remote-containers-<UUID>.js git-credential-helper $*; }; f`の形で書き直すため、この形の値は`<commit>`（40桁）と`<UUID>`を伏せてからハッシュを取ります。`<home>`を含むほかの部分の変化、ほかの形への変化、値の追加・削除、ほかのキーの変化は止めます。差分があれば`agent-git-state-write:`と変更フィールドを標準エラーへ出力し、親検証・reporter・commit・mergeへ進まずblockします。通常のworktree実行だけでなく、in-place、`exec trial`、`exec worktree agent`にも同じ境界を適用します。
 
+indexは、印だけを比べます。assume-unchangedとskip-worktreeは、編集したファイルをGitに「変更なし」と報告させ、runnerが`git status`で行う確かめから変更を隠すためです。stageの内容は比べません。runnerはcommitの前に自分でstageし直すため結果に影響せず、`git status`などの読み取りもindexのファイルを書き換えるためです。
+
 この比較は前後の状態とreflogの記録で見分けるため、次の範囲が残ります。
 
-- 検知できない変更: agentがほかのworktreeの中で行ったcommitやreset、reflogのメッセージを右の列の形に装った移動、branch・tagの作成、branchの削除、ほかのbranchから積まれたstashの取り出しと削除、reflogを残さないrepository（bare repositoryなど）でのbranchの移動、detached HEADのagent worktreeから積んだstash、`credential.helper`の上の形どうしの書き換え（`/tmp`の別のUUIDのスクリプトへの向け直しを含む）。remote追跡の参照・`refs/replace`・notes・system config・worktreeごとの設定は比べません。
-- agentの変更でなくても止まる操作: runの間に人が行う`git branch -f`や`git fetch origin <branch>:<branch>`でのbranchの移動、既存のtagの付け替えと削除、内容の違うhookの入れ直し（依存の更新でhook管理ツールの版が変わった場合など）、global configの変更。in-placeの実行では、同じ作業ツリーで人が積んだstashも止まります。原因を確かめたうえで`--resume`で再開します。
+- 検知できない変更: agentがほかのworktreeの中で行ったcommitやreset、reflogのメッセージを右の列の形に装った移動、branch・tagの作成、branchの削除、ほかのbranchから積まれたstashの取り出しと削除、reflogを残さないrepository（bare repositoryなど）でのbranchの移動、detached HEADのagent worktreeから積んだstash、`credential.helper`の上の形どうしの書き換え（`/tmp`の別のUUIDのスクリプトへの向け直しを含む）。agentがstageした内容、`gh-resolved`の書き換え、`core.attributesFile`・`core.excludesFile`が指すファイルの中身も検知しません。remote追跡の参照・`refs/replace`・notes・system configは比べません。
+- agentの変更でなくても止まる操作: runの間に人が行う`git branch -f`や`git fetch origin <branch>:<branch>`でのbranchの移動、既存のtagの付け替えと削除、内容の違うhookの入れ直し（依存の更新でhook管理ツールの版が変わった場合など）、global configの変更、起動前からあるbranchへのupstreamの設定（`git push -u`・`git branch --set-upstream-to`・`--unset-upstream`）、`.git/info/attributes`・`.git/info/exclude`の編集。in-placeの実行では、同じ作業ツリーで人が積んだstashと、人が付け外ししたindexの印も止まります。原因を確かめたうえで`--resume`で再開します。
 
-設定変更が必要なタスクでは、agent は対象パス、変更理由、提案差分、変更後に必要な検証を result の申し送りへ記載して block します。人間または対話型オーケストレーターは agent 実行外で `specdojo exec handoff apply --project <project-id> --register <PJR-ID>` を実行し、表示された提案差分を確認して統合先へ適用・commit します。対話入力では `y` / `yes`、非対話実行では `--yes` が必要で、確認がなければ変更しません。`package.json` の依存定義を変更した場合は、コマンドの案内に従って対応する lock ファイルを再生成・commit してから `exec run --register ... --worktree --resume` で再開します。提案差分がない、切り詰められている、対象パスと一致しない、または統合先へ安全に適用できない場合は自動適用せずエラーにします。agent 用の解除フラグはありません。
+設定変更が必要なタスクでは、agent は対象パス、変更理由、提案差分、変更後に必要な検証を result の申し送りへ記載して block します。人間または対話型オーケストレーターは agent 実行外で `specdojo exec handoff apply --project <project-id> --register <PJR-ID>` を実行し、表示された提案差分を確認して統合先へ適用・commit します。対話入力では `y` / `yes`、非対話実行では `--yes` が必要で、確認がなければ変更しません。`package.json` の依存定義を変更した場合は、コマンドの案内に従って対応する lock ファイルを再生成・commit してから `exec run --register ... --worktree --resume` で再開します。提案差分がない、切り詰められている、対象パスと一致しない、値が伏せられている、または統合先へ安全に適用できない場合は自動適用せずエラーにします。agent 用の解除フラグはありません。
+
+result は commit されるため、runner が書く提案差分では、認証情報を含みうる値を `[REDACTED]` に置き換え、差分の前の行にそのことを書きます。`.npmrc` は `true`・`false` 以外の値を、手元用のファイル（`.claude/settings.local.json`、`lefthook-local.*` など）は中身のすべてを伏せます。ほかのファイルは、token や password など既知の形の値だけを伏せます。伏せた差分は `exec handoff apply` で適用できないため、残っている作業ツリーのファイルを確かめて手で反映します。
 
 ただし block は agent の記入を待たずに成立するため、記入を agent の遵守だけに委ねると申し送りが `_TODO_` のまま残ります。そのため `src/exec/protection-handoff.ts` が、block した時点で機構側から result の申し送り節へ次を自動記録します（`agent-config-write` / `agent-git-state-write` の双方が対象です）。
 
 - 保護機構名と、標準エラーへ出力するものと同じ block メッセージ。
 - 対象パス（`agent-config-write`）または対象フィールド（`agent-git-state-write`）。
-- 提案差分。`agent-config-write` は対象パスの `git diff` を、未追跡と確認できた新規ファイルは現在の内容を追加行として記録します。Git status や diff の取得に失敗した場合はファイル全文へフォールバックせず、取得できなかった事実と Git の失敗理由だけを記録します。`agent-git-state-write` は HEAD の before / after と local config の増減キーを記録します。local config は値に資格情報を含みうるためキー名だけを出力します。branch と tag は参照名と前後の commit（branch は判定に使った reflog のメッセージも）、stash は積まれた entry、hook はファイル名だけ、global config は変化した事実だけを記録します。
+- 提案差分。`agent-config-write` は対象パスの `git diff` を、未追跡と確認できた新規ファイルは現在の内容を追加行として記録します。Git status や diff の取得に失敗した場合はファイル全文へフォールバックせず、取得できなかった事実と Git の失敗理由だけを記録します。`agent-git-state-write` は HEAD の before / after と local config の増減キーを記録します。local config は値に資格情報を含みうるためキー名だけを出力します。branch と tag は参照名と前後の commit（branch は判定に使った reflog のメッセージも）、stash は積まれた entry、hook はファイル名だけ、global config は変化した事実だけを記録します。`git-dir` は Git を流さずに読んだ `.git` と指す先の前後だけを記録します。
 - 変更理由と変更後に必要な検証。これらは機構では復元できないため、agent が申し送りを書いていれば「agent 記入を参照」と示し、未記入なら「agent の記入なし」と明示します。
 
 自動記録は edit result の申し送り節（無い場合は末尾に専用節）へ書き込み、agent が書いた申し送りは残したまま自動記録を後ろへ追加します。同じ result へ再度 block した場合は前回の自動記録を置き換えます。frontmatter と他節（`実施内容` / `変更ファイル` のプレースホルダを含む）は変更しないため、未記入 result を block として扱う判定と終了コードの契約はそのままです。記録先の result が無い run では自動記録を行わず、その旨を実行ログへ出力します。`exec trial` は exec result を持たないため、違反は trial の evidence と標準エラーにのみ残ります。

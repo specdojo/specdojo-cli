@@ -292,6 +292,7 @@ describe("runDevcontainerScaffold", () => {
         false,
       );
       expect(String(findWriteCall("post-create.sh")[1])).toBe('WORKTREE_DIR=""\n');
+      expect(json).not.toHaveProperty("initializeCommand");
       expect(stdoutWrite).toHaveBeenCalledWith(
         expect.stringContaining(`Warning: worktree_base ${worktreeBase} is not under`),
       );

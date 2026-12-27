@@ -123,13 +123,23 @@ function normalizeDocument(content: string): string {
     .replace(/\n+$/, "")}\n`;
 }
 
-// 申し送り節のうち、agent が書いた部分だけを取り出す。テンプレートのプレースホルダのままなら
-// 未記入として扱い、過去の自動記録（マーカー以降）は毎回置き換える。
+// 雛形の案内の行だけを一致させる。agent の申し送りも未決の点を `_TODO_` で書くため、
+// `_TODO_` の有無では未記入と判断しない（PJR-QMYP）。
+const HANDOFF_PLACEHOLDER_LINE = new RegExp(
+  `^_TODO_(?:: (?:${execMessagePattern("result.todo.handoff")}|${execMessagePattern("result.todo.handoffCondense")}).*)?$`,
+  "gm",
+);
+
+/** The handoff text without the guidance line of the template; empty when nothing was written. */
+export function writtenHandoffText(text: string): string {
+  return text.replace(HANDOFF_PLACEHOLDER_LINE, "").trim();
+}
+
+// 申し送り節のうち、agent が書いた部分だけを取り出す。過去の自動記録（マーカー以降）は毎回
+// 置き換える。
 function agentHandoffText(section: string): string {
   const markerIndex = section.indexOf(PROTECTION_HANDOFF_MARKER);
-  const text = (markerIndex === -1 ? section : section.slice(0, markerIndex)).trim();
-  if (text === "" || text.includes("_TODO_")) return "";
-  return text;
+  return writtenHandoffText(markerIndex === -1 ? section : section.slice(0, markerIndex));
 }
 
 function sectionRange(content: string, heading: RegExpExecArray): { start: number; end: number } {

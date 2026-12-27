@@ -10,10 +10,22 @@ import {
   gitOutput,
   gitResult,
 } from "../shared/git.js";
+import {
+  gitPointerRepairHint,
+  linkedWorktreeGitPointerProblem,
+  refuseGitIn,
+} from "../shared/git-pointer.js";
 import { taskWorktreeLocalConfigEnvironment } from "../shared/local-config.js";
 import { binShimName, npmExecutable, tsxCliPath } from "../shared/platform-spawn.js";
 import { SYNC_WORKTREE_DIRNAME } from "../shared/worktree-base.js";
-import { loadConfig, type SpecDojoConfig, specdojoRootDir } from "../shared/specdojo-config.js";
+import { assertWorktreeBaseWritable } from "../shared/worktree-base-access.js";
+import {
+  getOutputLocale,
+  loadConfig,
+  readConfigUnvalidated,
+  type SpecDojoConfig,
+  specdojoRootDir,
+} from "../shared/specdojo-config.js";
 import { registerTaskRecordPaths } from "../shared/record-paths.js";
 import {
   inheritLinkedDependencies,
@@ -127,6 +139,18 @@ export function listRegisteredWorktrees(repoRoot: string): RegisteredWorktree[] 
   return result;
 }
 
+/**
+ * Stops before any Git command runs in an existing task worktree whose `.git` no longer names its
+ * own directory under the repository. A run that was blocked for it, and every later command on
+ * the same worktree (resume, commit, merge, cleanup), reaches the worktree through here.
+ */
+export function assertWorktreeGitPointer(repoRoot: string, worktreePath: string): void {
+  const problem = linkedWorktreeGitPointerProblem(repoRoot, worktreePath);
+  if (!problem) return;
+  refuseGitIn(worktreePath, problem);
+  throw new Error(`worktree-git-pointer: ${problem}. ${gitPointerRepairHint(worktreePath)}`);
+}
+
 export function findExecWorktree(
   repoRoot: string,
   taskId: string,
@@ -136,6 +160,7 @@ export function findExecWorktree(
   const branch = branchOverride ?? `exec/${name}`;
   const registered = listRegisteredWorktrees(repoRoot).find((item) => item.branch === branch);
   if (!registered) return null;
+  assertWorktreeGitPointer(repoRoot, registered.path);
   if (!branchOverride) registerTaskRecordPaths({ repoRoot, worktree: registered.path });
   return { path: registered.path, branch, name, created: false };
 }
@@ -538,6 +563,7 @@ export async function ensureExecWorktree(opts: {
     if (!existsSync(worktreePath)) {
       throw new Error(`Registered worktree path does not exist: ${worktreePath}`);
     }
+    assertWorktreeGitPointer(repoRoot, worktreePath);
     if (registeredAtPath.branch !== branch) {
       throw new Error(
         `Worktree ${worktreePath} uses branch ${registeredAtPath.branch ?? "(detached)"}; expected ${branch}`,
@@ -554,6 +580,10 @@ export async function ensureExecWorktree(opts: {
     throw new Error(`Worktree path already exists but is not registered: ${worktreePath}`);
   }
 
+  assertWorktreeBaseWritable(opts.worktreeBase, {
+    target: dirname(worktreePath),
+    locale: getOutputLocale(readConfigUnvalidated(repoRoot)),
+  });
   mkdirSync(dirname(worktreePath), { recursive: true });
   const expectedCommit = gitOutput(repoRoot, [
     "rev-parse",

@@ -211,6 +211,20 @@ $defs:
               type: string
               pattern: '^(?!\s*/)(?=.*\S)[^*?]+$'
             default: []
+      finalize:
+        description: How exec complete reads the judgement of a human finalize task.
+        type: object
+        additionalProperties: false
+        properties:
+          require_approval:
+            description: >-
+              Stop exec complete of a human finalize task (execution human with approach finalize or
+              bootstrap-finalize) unless the judgement in its finalize result is read as an
+              approval. A send back, a judgement that is not read, an unfilled judgement and a
+              missing result all stop it, with --force as well. Defaults to false: only a send back
+              stops the completion, and the other three complete with a warning.
+            type: boolean
+            default: false
       run:
         $ref: "#/$defs/Run"
       coordinator:

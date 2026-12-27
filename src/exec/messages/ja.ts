@@ -97,9 +97,11 @@ export const ja = {
   "result.approachCheck": DOCUMENT_HEADINGS.approachCheck.ja,
 
   // 雛形の `_TODO_: ` に続く記入の案内。`result.todo.*` は雛形の文の先頭と同じ語にし、未記入の
-  // 検査と runner の書き換えが目印に使う（results.ts・review-result-decision.ts）。
+  // 検査と runner の書き換えが目印に使う（results.ts・review-result-decision.ts・protection-handoff.ts）。
   "result.todo.work": "実施した内容",
   "result.todo.changedFiles": "変更したファイル",
+  "result.todo.handoff": "後続タスクへの申し送り事項を記入する",
+  "result.todo.handoffCondense": "後続への申し送りを書く",
   "result.todo.gradeCheck": "評価結果サイドカー",
   "result.todo.rationale": "変更内容",
   "result.todo.improvements": "未充足事項",
@@ -208,13 +210,21 @@ export const ja = {
   "protection.diff.diffFailed": "差分を取得できませんでした（git diff: {detail}）",
   "protection.diff.untracked": "新規ファイル（未追跡）の内容",
   "protection.diff.untrackedUnreadable": "未追跡ファイルの内容を読み取れませんでした",
+  "protection.diff.redacted":
+    "認証情報を含みうる値を [REDACTED] に置き換えました。この差分はそのまま適用できません。値は作業ツリーのファイルで確かめてください",
   "protection.diff.empty":
     "git diff の出力が空でした（HEAD に反映済み、削除、またはバイナリの可能性があります）",
   "protection.localConfig": "local-config（値は資格情報を含みうるため出力しない。キー名のみ）:",
   "protection.localConfigValues": "キー構成は同じで値だけが変わりました。",
   "protection.hooks": "hooks（内容は出力しない。ファイル名のみ。+ 追加、- 削除、~ 変更）:",
+  "protection.info":
+    "info（内容は出力しない。Git ディレクトリからのパスのみ。+ 追加、- 削除、~ 変更）:",
+  "protection.index":
+    "index（assume-unchanged・skip-worktree の印が変わったパス。+ 追加、- 削除、~ 変更）:",
   "protection.globalConfig":
     "global-config: 変化しました（値は記録・出力しない。変化の有無だけを比べる）",
+  "protection.gitDir":
+    "git-dir（`.git` か、その指す先が変わったため、この作業ツリーでは git を流していない）:",
 
   "applicability.indexBuild": "index は runner が worktree の準備と統合の前に再生成する",
   "applicability.noChange": "変更に {files} がない",
@@ -370,6 +380,10 @@ export const ja = {
     "同期で使った stash {stash} を消せませんでした。変更は作業ツリーへ戻してあります。`git stash list --format='%gd %H'` で番号を確かめ、`git stash drop` で消してください。",
   "finalize.unreadableJudgement":
     "確定判断「{value}」は承認とも差し戻しとも読み取れなかったため、判定せずに進めます: {path}。`- judgement:` には `承認` か `差し戻し` だけを書き、理由は備考に書いてください。差し戻すつもりだった場合は、書き直してから `specdojo exec reopen` でタスクを戻してください。",
+  "finalize.unfilledJudgement":
+    "確定判断が未記入のため、判定せずに進めます: {path}。`- judgement:` に `承認` か `差し戻し` を書いてください。差し戻すつもりだった場合は、書いてから `specdojo exec reopen` でタスクを戻してください。",
+  "finalize.missingResult":
+    "確定用の result が無いため、確定判断を判定せずに進めます: {path}。確定の記録を残す場合は、`specdojo exec reopen` でタスクを戻し、claim し直して作られる result に確定判断を書いてください。",
   "trial.mergeInProgress":
     "{repo} で merge が進行中のため、trial を採用せずに止めました。その merge を commit するか取り消してから実行し直してください。",
 } as const satisfies SourceMessages;

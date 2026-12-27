@@ -21,6 +21,8 @@ export const en = {
     "For the steps, see the section on moving from register_sync to sync in {url}",
   "gitattributes.header": "Normalize line endings (added by specdojo init / config init)",
   "gitignore.header": "Dependencies and specdojo outputs (added by specdojo config init)",
+  "gitignore.secretHeader":
+    "Secrets and local settings (added by specdojo config init; lines below take precedence)",
   "viewpoints.title": "Review Viewpoints",
 
   "gitBash.missing":
@@ -53,6 +55,17 @@ export const en = {
   "doctor.install.windowsTmux":
     "tmux does not run on Windows. Use it inside WSL, or run doctor without --tmux.",
   "doctor.setupGuide": "For setup steps by environment, see the Environment Setup Guide: {url}",
+  "worktreeBase.ownedByRoot":
+    "The worktree directory {path} is owned by root and cannot be written. Docker may have made it as root on the host, as the mount point of a volume, when a Dev Container was created.",
+  "worktreeBase.ownedByOther":
+    "The worktree directory {path} is owned by another user (uid {owner}) and cannot be written.",
+  "worktreeBase.notWritable": "You have no permission to write to the worktree directory {path}.",
+  "worktreeBase.parentNotWritable":
+    "The worktree directory {base} cannot be made because {path} cannot be written.",
+  "worktreeBase.fix": "Fix it with: {fix}",
+  "worktreeBase.checkPermission":
+    "Check the permissions of {path}, and allow your account to write to it.",
+  "worktreeBase.stopped": "{cause} Fix it with this command, then run again: {fix}",
   "orchestrator.promptFileInstruction":
     "Read {path} and treat its content as the instructions you follow in this conversation.",
   "orchestrator.promptFileMissing": "Cannot read the file given with --prompt-file: {path}",
@@ -76,9 +89,10 @@ export const en = {
   "scaffold.packageFailed": "Failed to update package.json ({path}): {error}",
   "provider.nextSteps":
     "Next steps:\n  1. Commit the scaffolded files (worktree runs read committed content).\n  2. Define providers.{provider}.command_template in .specdojo/exec-defaults.yaml (see templates/{provider}/README.md).\n  3. Define agent members in .specdojo/agent-members.yaml (merge any agent-members-snippet.yaml members).",
-  "gitignore.complete": ".gitignore already excludes node_modules/ and specdojo outputs: {path}",
+  "gitignore.complete":
+    ".gitignore already has the lines for node_modules/, specdojo outputs, secrets, and local settings: {path}",
   "gitignore.reviewTracked":
-    "If node_modules/ or specdojo outputs are already tracked by git, first review the tracked files that match .gitignore:",
+    "If node_modules/, specdojo outputs, or files such as .env are already tracked by git, first review the tracked files that match .gitignore:",
   "gitignore.untrack":
     "If the list has files you manage yourself (such as an API client in generated/), add a !<path> line for them at the end of .gitignore and check that they are gone from the list. When everything left can be untracked, run this once and commit:",
   "gitattributes.complete": ".gitattributes already sets the line endings: {path}",

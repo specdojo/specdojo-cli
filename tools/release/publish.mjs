@@ -130,7 +130,10 @@ const RELEASE_STEPS = [
   },
   {
     phases: ["merge"],
-    lines: ["  4. merge commit での PR マージ（gh pr merge --merge）"],
+    lines: [
+      "  4. merge commit での PR マージ（gh pr merge --merge --match-head-commit <確かめた commit>）",
+      "     ci・Onboarding と PR の CI を確かめた commit が食い違うとき、その後に PR の先頭が進んだときは、マージせずに止まる",
+    ],
   },
   {
     phases: ["merge", "publish"],
@@ -1004,6 +1007,7 @@ export async function runPublish(options, deps = {}) {
 
   // 検査が落ちた統合ブランチに公開の候補を重ねないよう、PR へ進む前に先頭の commit の検査を確かめる。
   // 待たずに止める。検査の完了を待つ間に統合ブランチが進むと、確かめた commit と PR の中身がずれるためである。
+  let gateSha = null;
   if (!isMerged) {
     const headArgs = ["ls-remote", remote, `refs/heads/${developBranch}`];
     const gateRunsArgs = (sha) => [
@@ -1051,6 +1055,7 @@ export async function runPublish(options, deps = {}) {
             )}\n未完了なら終わるのを待ち、失敗・取り消しなら直すか GitHub で流し直して成功させてから、同じコマンドで再開できます。`,
         );
       }
+      gateSha = headSha;
       log(`  ${developBranch} の先頭の commit（${headSha}）の ${required} は成功しています。`);
     }
   }
@@ -1103,11 +1108,13 @@ export async function runPublish(options, deps = {}) {
 
     // --- 段 3: statusCheckRollup で CI を待機 ---
     log("[3/9] PR の CI 確認");
+    /** PR の CI の通過を確かめた時点の、PR の先頭の commit。 */
+    let checkedSha = null;
     if (isMerged) {
       log("  PR はマージ済みのため CI 確認をスキップします。");
     } else {
       const prRef = prNumber ? String(prNumber) : "<PR番号>";
-      const checksArgs = ["pr", "view", prRef, "--json", "statusCheckRollup"];
+      const checksArgs = ["pr", "view", prRef, "--json", "headRefOid,statusCheckRollup"];
       if (dryRun) {
         log(
           `  [dry-run] ${formatCommand("gh", checksArgs)}（CodeQL 等の止めない扱いの確認を除いて完了まで待機）`,
@@ -1124,18 +1131,13 @@ export async function runPublish(options, deps = {}) {
               await sleep(pollIntervalMs);
               continue;
             }
-            if (res.status !== 0) {
-              throw new Error(
-                `PR の CI の結果（gh pr view --json statusCheckRollup）の取得に失敗しました: ${res.stderr.trim()}`,
-              );
-            }
-            log("  対象チェックがありません。続行します。");
-            checksDone = true;
-            break;
+            // 出力が無いと確かめた commit が分からないため、検査が無いとはみなさない。
+            throw new Error(
+              `PR の CI の結果（gh pr view --json headRefOid,statusCheckRollup）の取得に失敗しました: ${res.stderr.trim() || "出力がありません"}`,
+            );
           }
-          const checks = checksFromStatusRollup(
-            parseJsonOrThrow(raw, "gh pr view --json statusCheckRollup").statusCheckRollup,
-          );
+          const viewed = parseJsonOrThrow(raw, "gh pr view --json headRefOid,statusCheckRollup");
+          const checks = checksFromStatusRollup(viewed.statusCheckRollup);
           if (checks.length === 0 && attempt <= checksGraceAttempts) {
             log(`  CI の開始を待機中... (${attempt}/${checksGraceAttempts})`);
             await sleep(pollIntervalMs);
@@ -1155,6 +1157,7 @@ export async function runPublish(options, deps = {}) {
             );
           }
           log(`  必須チェックがすべて通過しました（${evaluation.blockingPassed.length} 件）。`);
+          checkedSha = viewed.headRefOid ?? null;
           checksDone = true;
           break;
         }
@@ -1172,12 +1175,31 @@ export async function runPublish(options, deps = {}) {
       log(`  マージ済みのためスキップします（mergeCommit: ${mergeCommit}）。`);
     } else {
       const prRef = prNumber ? String(prNumber) : "<PR番号>";
-      const mergeArgs = ["pr", "merge", prRef, "--merge"];
+      const mergeArgs = [
+        "pr",
+        "merge",
+        prRef,
+        "--merge",
+        "--match-head-commit",
+        gateSha ?? "<確かめた commit>",
+      ];
+      const retryHint = `${developBranch} を push 済みの状態にし、先頭の commit の ${DEVELOP_REQUIRED_WORKFLOWS.join("・")} の成功を待ってから、同じコマンドを流してください。`;
       if (dryRun) {
         log(`  [dry-run] ${formatCommand("gh", mergeArgs)}`);
       } else {
+        if (checkedSha !== gateSha) {
+          throw new Error(
+            `PR #${prNumber} の CI を確かめた commit（${checkedSha ?? "不明"}）が、${DEVELOP_REQUIRED_WORKFLOWS.join("・")} の成功を確かめた commit（${gateSha}）と一致しないため、マージせずに止めました。\n${retryHint}`,
+          );
+        }
         await askProceed(`PR #${prNumber} を merge commit で ${baseBranch} にマージしますか？`);
-        execCommand("gh", mergeArgs, { cwd });
+        // 確かめた後に PR の先頭が進んだ場合は、--match-head-commit により GitHub がマージを拒む。
+        const mergeRes = execCommand("gh", mergeArgs, { cwd, allowFailure: true });
+        if (mergeRes.status !== 0) {
+          throw new Error(
+            `PR #${prNumber} をマージできませんでした（指定した commit: ${gateSha}）:\n${mergeRes.stderr.trim() || mergeRes.stdout.trim()}\n確かめた後に PR の先頭が進んだ場合は、${retryHint}`,
+          );
+        }
         const viewed = parseJsonOrThrow(
           execCommand("gh", ["pr", "view", String(prNumber), "--json", "state,mergeCommit"], {
             cwd,

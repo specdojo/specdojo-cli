@@ -7,12 +7,36 @@ SpecDojo の利用者に影響する変更を記録します。
 ### 追加
 
 - `specdojo guarded-push --repo <name>` と `push-range --repo <name>` が、プロダクトリポジトリの `release/<topic>` を送れるようにしました。マイナーの公開の準備を始めるときに `develop` から `release/<版>` を切ると、公開の候補を固めている間も、`develop` で次の版の変更を続けられます。プロジェクトリポジトリの `release/*` は、今までどおり送りません（PJR-VKDS）。
+- project の設定 `finalize.require_approval` を足しました。`true` にすると、人が確定するタスクは、確定用の result の確定判断が承認と読み取れるときだけ `exec complete` で完了を記録できます。差し戻し・未記入・読み取れない語・result なしは、`--force` でも記録せず、理由と直し方を示します。既定は `false` で、今までどおり差し戻しだけで止まります（PJR-67HY）。
+- agent の許可の設定が読み取りを拒むファイル名（`secret` を含む topic など）の個票を、起票と実行の前に見つけるようにしました。`register add` と `register update --topic` は、指定した topic を拒みます。題名から導く topic は、原因の語を除きます。`exec run --register` は agent を起動する前に、改名の方法を示して止まります（PJR-7F1M）。
 
 ### 変更
 
 - Git ブランチ運用標準で、`release/<版>` を使えるようにしました。今までは `release/*` を切ることを禁止していました。入れてよい変更と `hotfix/<版>` との使い分けを書き、常設することと、公開の後も残すことは引き続き禁止します。パッチには、experimental への小さな追加と変更（利用者の移行の作業が要らないもの）も入れてよいことを書きました（PJR-VKDS）。
+- `init` と `config init --project` が、標準の 8 ロールを書いた `pm-roles.yaml` を作り、設定に `roles_path` を書いて、最初の人に 8 ロールをすべて割り当てるようにしました。今までは最初の人の `roles` が空でした。使わないロールは後で外せます。すでにある project の設定と名簿は変わりません。前の版で作った project では、設定に `roles_path` を足して `npx specdojo init --project <project-id>` を流すと `pm-roles.yaml` が作られます。名簿の `roles` は手で書き足してください（PJR-CVYM）。
+- `config init` と `init` が、`.gitignore` に秘密情報と手元の設定の除外（`.env`・`.env.*`・`!.env.example`・`.claude/settings.local.json`・`.github/copilot/settings.local.json`）も足すようにしました。前からある行より前に置くため、利用者が書いた行の働きは変わりません。導入済みのリポジトリでは、`config init` を流し直すと足されます。`.env.production` のようなファイルを commit して共有する場合は、`.gitignore` の末尾に `!<path>` の行を足してください。すでに commit したファイルには効きません（PJR-T9D1）。
+- 人が確定するタスクを `exec complete` で完了にするとき、確定判断が未記入か、確定用の result が無いと警告を出すようにしました。完了は今までどおり記録します（PJR-67HY）。
+- 起動の前からあるブランチの upstream が run の間に変わると、run を `local-config` で止めるようにしました。人が既存のブランチへ `git push -u` を流した場合も止まるため、原因を確かめて `--resume` で再開してください（PJR-A4ZY）。
+- executor・reporter の環境の `specdojo git` で、作業ツリーの外のファイルを読める指定を拒むようにしました。対象は、`diff --no-index` と外を指すパスの `diff`、差分の `-O<file>`、`blame` の `--contents`・`--ignore-revs-file`・`-S`、`grep` の `-f`・`--no-index`、`ls-files` の `-X`・`--exclude-from`・`--exclude-per-directory`、`rev-parse --resolve-git-dir`、`/` を含む `help` の名前です。オプションは、作業ツリーの中のファイルを指していても拒みます。代わりの読み方はコマンドリファレンスにあります。人とオーケストレーターの環境の動きは変わりません（PJR-VMSF）。
+- `.env` から、Git・Node・npm・シェル・lefthook が起動するプログラムや読む設定を決める名前（`GIT_`・`npm_config_`・`LD_`・`DYLD_`・`LEFTHOOK` で始まる名前、`NODE_OPTIONS`・`PATH`・`HOME` など）を取り込まないようにしました。該当する行があると、件数を警告します。必要な値は、`specdojo` を起動する側の環境変数に設定してください（PJR-TCDM）。
+- オーケストレーターの skill 活用ガイドの会話の例を、各 skill がすることと、利用者に返る結果が分かる内容にしました（PJR-RA2X）。
 
-## [0.22.0] - 2026-12-28
+### 不具合修正
+
+- agent が作業ツリーの `.git` を別の置き場へ向け直すと、その後に runner が流す Git が、置き場の設定のコマンドを実行する問題を直しました。Git を流す前に `.git` とその指す先を起動の前と比べ、違えば `agent-git-state-write`（`git-dir`）で止めます。止めた後の再開・commit・merge・片付けでも、その作業ツリーでは Git を流しません（PJR-4XW9）。
+- agent が `lefthook-local.yml` など、lefthook が読むほかの設定ファイルを作る・変えると、統合の前に止まるようにしました。今までは `lefthook.yml` と `.lefthook.yml` だけを見ていたため、runner の commit の hook が、agent の書いたコマンドを実行するおそれがありました。人が置いた手元の設定は、起動の前からあって変わらなければ止めません（PJR-CVE5）。
+- agent の起動前後の Git の状態の比較が、設定が include するファイルの値、`.git/info/attributes`・`.git/info/exclude`、index の assume-unchanged・skip-worktree の印の変化を見落としていたのを直しました。`gh` が既存の remote に書く記録と、hook の管理ツールが退避する `<name>.old` では止まらなくなります（PJR-A4ZY）。
+- `exec queue run` の段として流した `exec run` で、列の ID の環境変数が親の検証へ伝わり、正しい変更でもテストが失敗することがある問題を直しました（PJR-CBX6）。
+- executor が報告したプロダクトの検証を、プロジェクトの検証と読み違えることがある問題を直しました。`npm run <script> --prefix <path>` の `<path>` に、本体の checkout の絶対パスと `$SPECDOJO_REPO_<NAME>` を書いた形も、そのプロダクトの検証として判定します。対象を示さないコマンドは、変更したプロダクトにその script があるとき、該当するプロダクトの検証がすべて通らない限り run を止めます（PJR-Z2FK）。
+- 複数のリポジトリを扱うタスクで agent に渡す案内を直しました。`git` の例も、空白や `\` を含むパスを引用符で囲み、環境変数 `SPECDOJO_REPO_<NAME>` の使い所を分けて伝えます。worktree の置き場に書き込めないとき、Windows では `sudo chown` の代わりに、アクセス権を確かめる案内を出します（PJR-3D06）。
+- `init --devcontainer` で provider を `codex,claude` のような順で選ぶと、導入の直後から `.devcontainer/` のファイルに差分の注意が出る問題を直しました（PJR-YMWR）。
+- agent が、検査の道具の設定（`.remarkrc*`・`.prettierrc*`・`.markdownlint-cli2.*` など）と `.gitattributes`（どちらも下の階層を含む）、`.husky/`、`.github/actions/` を変えると、統合の前に止まるようにしました。今までは最上位の決まった名前だけを見ていました。これらを変える作業は、保護された設定の変更として人が反映してください（PJR-QMYP）。
+- agent が、次に起動する agent の hook・許可・起動するコマンドを書ける場所を変えると、`agent-config-write:` で止めるようにしました。足したのは、`.github/` の `hooks/`・`extensions/`・`skills/`・`copilot/`・`mcp.json`・`lsp.json`、`.mcp.json`、`opencode.jsonc`、`.agents/` の `plugins/`・`agents/`・`hooks.json`・`mcp_config.json` など、`.agent/`・`.gemini/`、下の階層の `.claude/skills/` です。`.gitignore` の対象の `.claude/settings.local.json` と、opencode が起動時に使う `.opencode/package.json` の依存や `scripts` も見ます。人が前から置いたファイルが変わらなければ止まりません（PJR-H0DQ・PJR-29PN）。
+- 作業ツリーに agent が書いた `.env` と、共有の Git の設定の `core.fsmonitor` から、SpecDojo が流す Git や Node が外部のコマンドを実行しうる問題を直しました。SpecDojo が起動する Git では `core.fsmonitor` を使いません（PJR-TCDM）。
+- 保護された設定の変更で止めたとき、result に書く差分の、認証情報を含みうる値を `[REDACTED]` に伏せるようにしました。伏せた差分は `exec handoff apply` で適用できないため、残っている作業ツリーで確かめて手で反映します。申し送りに `_TODO_` の文字があると、止めたときの記録で申し送りが消えていた問題も直しました（PJR-QMYP）。
+- 本体の作業ツリーで agent を動かすとき、起動前後の保護の確認は、起動の前から `.gitignore` の対象の最上位のフォルダの中で、下の階層の設定を探しません。`tmp/` などの大きいフォルダで遅くなることと、そこへのほかの作業の書き込みで止まることを防ぎます（PJR-9ZYH）。
+
+## [0.22.0] - 2026-12-27
 
 commit の履歴を読みやすくし、agent の実行の守りと、評価・review の判定を強めた版です。`register log` で、記帳を除いた変更を 1 項目 1 行で追えます。プロダクトの commit の題名は、項目の題名でなく、その回に変えた中身になります。
 
