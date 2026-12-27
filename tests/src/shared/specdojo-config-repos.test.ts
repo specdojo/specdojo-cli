@@ -497,6 +497,24 @@ describe("loadConfig with repos", () => {
     ).toContain(message);
   });
 
+  // PJR-5VSS: commit の題名の元。
+  it.each(["change", "item"])("loads commit_subject_source %s", (value) => {
+    const repo = { name: "app1", path: "../app1", commit_subject_source: value };
+    writeConfig({ "prj-0001": withRepos([repo]) });
+    expect(loadConfig(root).config?.projects["prj-0001"].repos).toEqual([repo]);
+  });
+
+  it.each(["title", "", true])("rejects commit_subject_source %j", (value) => {
+    expect(
+      validateProjectRepos(
+        "prj-0001",
+        withRepos([{ name: "app1", path: "../app1", commit_subject_source: value }]),
+        ["prj-0001"],
+        root,
+      ).join("\n"),
+    ).toContain("commit_subject_source must be one of: change, item");
+  });
+
   // PJR-AHZK: 流し直しの commit の形。
   it.each(["numbered", "fixup"])("loads rerun_commit %s", (value) => {
     const repo = { name: "app1", path: "../app1", rerun_commit: value };

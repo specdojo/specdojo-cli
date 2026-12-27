@@ -45,6 +45,10 @@ import {
   targetedProductRepos,
 } from "../executor-outcome-checks.js";
 import {
+  withProductCommitSubjectPrompt,
+  type ProductCommitSubjectRequest,
+} from "../product-commit-subject.js";
+import {
   productHasPendingWork,
   withProductRepoPrompt,
   type ProductCommitBodyRequest,
@@ -483,6 +487,8 @@ export async function runAgentPipeline(params: {
   productTargetHints?: readonly string[];
   /** Product repositories whose commits take an executor-written body (PJR-3KWM). */
   productCommitBodies?: readonly ProductCommitBodyRequest[];
+  /** Product repositories whose commits take an executor-written subject (PJR-5VSS). */
+  productCommitSubjects?: readonly ProductCommitSubjectRequest[];
 }): Promise<{
   exitCode: 0 | 1;
   runResult: RunResult;
@@ -562,7 +568,7 @@ export async function runAgentPipeline(params: {
         productWorktrees: params.productWorktrees,
       })
     : { targets: [...(params.initialChangeTargets ?? [])], excluded: [] };
-  const executorPrompt = withProductRepoPrompt(
+  const repoPrompt = withProductRepoPrompt(
     buildExecutorPrompt(planPrompt, execDefaults.pipeline?.parent_validations, {
       mode: params.mode ?? "edit",
       resumed: params.resumedExecutor,
@@ -573,6 +579,7 @@ export async function runAgentPipeline(params: {
     params.productWorktrees,
     params.productCommitBodies,
   );
+  const executorPrompt = withProductCommitSubjectPrompt(repoPrompt, params.productCommitSubjects);
   const changesBeforeAttempt = snapshotWorktreeChanges(cwd, params.productWorktrees);
   const runExecutor = () =>
     runWithRetry(

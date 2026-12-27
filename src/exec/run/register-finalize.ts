@@ -5,11 +5,18 @@ import { resolve } from "node:path";
 import { type PjrItem, type RegisterPaths } from "../../register/register.js";
 import { loadConfig } from "../../shared/specdojo-config.js";
 import { integrationCommitSkipHooks, productCommitHooks } from "../commit-hook-skips.js";
-import { readPipelineState, recordedRunCommitBodies } from "../pipeline-state.js";
+import {
+  readPipelineState,
+  recordedRunCommitBodies,
+  recordedRunCommitSubjects,
+} from "../pipeline-state.js";
 import { integratedCommitRange, runPostIntegration } from "../post-integration.js";
 import { appendGitFailureLog } from "../../shared/git.js";
 import { namesStagedBackup } from "../merge-staged-changes.js";
-import { registerProductMessage, resolveRerunCommitPlan } from "../register-product-message.js";
+import {
+  registerProductCommitMessage,
+  registerProductMessage,
+} from "../register-product-message.js";
 import { sanitizeRegisterConclusion, type RegisterItemSummary } from "../register.js";
 import {
   commitProductWorktrees,
@@ -353,39 +360,31 @@ async function integrateRegisterWorktreeRun(
       (worktree.repos?.length ?? 0) > 0
         ? recordedRunCommitBodies(worktree.path, params.pipelineStatePath)
         : new Map<string, string>();
+    // PJR-5VSS: 題名の案も同じ報告から取る。
+    const commitSubjects =
+      (worktree.repos?.length ?? 0) > 0
+        ? recordedRunCommitSubjects(worktree.path, params.pipelineStatePath)
+        : new Map<string, string>();
     const productMessage = (product: ProductWorktree, kind: "commit" | "merge"): string => {
       const repoConfig = projectConfig?.repos?.find((repo) => repo.name === product.name);
-      // PJR-AHZK: 流し直しの commit は `repos[].rerun_commit` で「(run N)」か `fixup!` にする。
-      const rerun =
-        kind === "commit"
-          ? resolveRerunCommitPlan({
-              repoPath: product.path,
-              projectId,
-              itemId: item.id,
-              repoConfig,
-            })
-          : undefined;
-      if (rerun?.shape === "numbered" && rerun.fallbackReason) {
-        const note = `${product.name}: ${rerun.fallbackReason}`;
+      const base = { projectId, item, ticketPath, projectConfig, product, repoConfig };
+      if (kind === "merge") return registerProductMessage({ ...base, kind });
+      // PJR-AHZK・PJR-5VSS: 流し直しの形と題名の案の使い方は、作業ブランチの履歴を見て決める。
+      const { message, notes } = registerProductCommitMessage({
+        ...base,
+        body: commitBodies.get(product.name),
+        reportedSubject: commitSubjects.get(product.name),
+      });
+      for (const text of notes) {
+        const note = `${product.name}: ${text}`;
         process.stdout.write(`  [integrate] ${note}\n`);
         appendGitFailureLog(scopeLogPath, [
-          `=== ${new Date().toISOString()} rerun_commit fallback ===`,
+          `=== ${new Date().toISOString()} product commit message ===`,
           note,
           "",
         ]);
       }
-      return registerProductMessage({
-        body: kind === "commit" ? commitBodies.get(product.name) : undefined,
-        projectId,
-        item,
-        ticketPath,
-        projectConfig,
-        product,
-        kind,
-        priorCommitCount: rerun && rerun.shape !== "first" ? rerun.priorCommitCount : 0,
-        fixupOf: rerun?.shape === "fixup" ? rerun.fixupOf : undefined,
-        repoConfig,
-      });
+      return message;
     };
     const integrateStartedAt = new Date().toISOString();
     recordIntegrateStage(params.pipelineStatePath, integrateStartedAt, (current) => ({

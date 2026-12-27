@@ -516,7 +516,7 @@ register の worktree 実行ごとにトピックを変える場合は、`exec r
 
 プロダクト側の exec branch 上の commit と merge commit には trace key `Refs: <project-id>:<item-id>` が付き、追跡は SHA ではなくこの trace key で行います。merge の方式ごとの `Refs:` と記録した SHA の残り方、squash merge で `Refs:` を残す設定、`git log --grep` による確認は [[specdojo:multi-repository-guide|複数リポジトリの運用ガイド]] の「result によるトレーサビリティ」を正本とします。
 
-プロダクト側の作業ブランチは既定で `feature/<topic>`、commit の 1 行目は `feat: <タイトル>` のような Conventional Commits の形、merge commit は `Merge branch '<作業ブランチ>' into <統合先>` です。executor が書いた変更の理由も、既定で commit の本文に入ります（`repos[].commit_body`）。上流へ PR を出すリポジトリでは、流し直しの commit を PR の前に畳める形にする `repos[].rerun_commit` も使えます。動作と設定、以前の形へ戻す設定は [[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]] の「`repos`のキー」を参照してください。
+プロダクト側の作業ブランチは既定で `feature/<topic>`、commit の 1 行目は `feat: <その回の変更の要約>` のような Conventional Commits の形（要約は executor が書く。`repos[].commit_subject_source`）、merge commit は `Merge branch '<作業ブランチ>' into <統合先>` です。executor が書いた変更の理由も、既定で commit の本文に入ります（`repos[].commit_body`）。上流へ PR を出すリポジトリでは、流し直しの commit を PR の前に畳める形にする `repos[].rerun_commit` も使えます。動作と設定、以前の形へ戻す設定は [[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]] の「`repos`のキー」を参照してください。
 
 ### 10.3. 両方のリポジトリを develop 1 本で運用する
 
