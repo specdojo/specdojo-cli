@@ -142,7 +142,8 @@ export function assertProductBranchAvailable(
   if ((owner && owner !== taskId) || (!owner && !legacy && productBranchExists(repoRoot, branch))) {
     throw new Error(
       `Product branch ${branch} already exists or is reserved for ${owner ?? "another item"}; ` +
-        `change topic or use exec run --branch <repo>=<name> (no automatic suffix is added)`,
+        `change topic, use exec run --branch <repo>=<name>, or set repos[].branch_template ` +
+        `(for example "exec/{project}-{id}") (no automatic suffix is added)`,
     );
   }
 }

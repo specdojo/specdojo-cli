@@ -200,18 +200,21 @@ export type SpecDojoRepoConfig = {
   preview_branch?: string;
   /** Local merge commit (default), fast-forward only, or retain the branch for PR review. */
   integration_strategy?: "merge" | "branch-only" | "ff";
-  /** Product work branch name. Defaults to exec/{project}-{id}. */
+  /** Product work branch name. Defaults to feature/{topic}. */
   branch_template?: string;
   setup?: SpecDojoRepoSetup;
   /** Mapping from register item types to Conventional Commits types for this repository. */
   commit_types?: Record<string, string>;
-  /** Subject of product commits. Omit to retain the exec(register ...) subject. */
+  /** Subject of product commits. Defaults to {type}({scope}): {title}. */
   commit_subject_template?: string;
-  /** Product merge message, with an automatic Refs trailer. */
+  /**
+   * Product merge message, with an automatic Refs trailer. Defaults to
+   * Merge branch '{branch}' into {target}.
+   */
   merge_message_template?: string;
   /**
    * Put the executor-reported reason and summary of the change into the body of product commits
-   * (PJR-3KWM). Omit or false to keep the body as the `Refs:` trailer only.
+   * (PJR-3KWM). Defaults to true; false keeps the body as the `Refs:` trailer only.
    */
   commit_body?: boolean;
   /** Extra rules for writing that body (language, style), shown to the executor. */
@@ -660,8 +663,9 @@ function validateCommitBody(repo: Record<string, unknown>, at: string): string[]
       `${at}.commit_body_instructions must be at most ${COMMIT_BODY_INSTRUCTIONS_MAX_LENGTH} characters`,
     );
   }
-  if (repo.commit_body !== true) {
-    errors.push(`${at}.commit_body_instructions requires ${at}.commit_body: true`);
+  // PJR-7VTQ: commit_body defaults to true, so only an explicit false contradicts the rules.
+  if (repo.commit_body === false) {
+    errors.push(`${at}.commit_body_instructions cannot be used with ${at}.commit_body: false`);
   }
   return errors;
 }

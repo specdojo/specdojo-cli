@@ -516,7 +516,7 @@ register の worktree 実行ごとにトピックを変える場合は、`exec r
 
 プロダクト側の exec branch 上の commit と merge commit には trace key `Refs: <project-id>:<item-id>` が付き、追跡は SHA ではなくこの trace key で行います。merge の方式ごとの `Refs:` と記録した SHA の残り方、squash merge で `Refs:` を残す設定、`git log --grep` による確認は [[specdojo:multi-repository-guide|複数リポジトリの運用ガイド]] の「result によるトレーサビリティ」を正本とします。
 
-上流へ PR を出すリポジトリでは、変更の理由を commit の本文に入れる `repos[].commit_body` と、流し直しの commit を PR の前に畳める形にする `repos[].rerun_commit` を使えます。動作と設定は [[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]] の「`repos`のキー」を参照してください。
+プロダクト側の作業ブランチは既定で `feature/<topic>`、commit の 1 行目は `feat: <タイトル>` のような Conventional Commits の形、merge commit は `Merge branch '<作業ブランチ>' into <統合先>` です。executor が書いた変更の理由も、既定で commit の本文に入ります（`repos[].commit_body`）。上流へ PR を出すリポジトリでは、流し直しの commit を PR の前に畳める形にする `repos[].rerun_commit` も使えます。動作と設定、以前の形へ戻す設定は [[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]] の「`repos`のキー」を参照してください。
 
 ### 10.3. 両方のリポジトリを develop 1 本で運用する
 
@@ -535,7 +535,7 @@ register の worktree 実行ごとにトピックを変える場合は、`exec r
 }
 ```
 
-この構成では、本書の例の `project/prj-0001/develop` を `develop` に読み替えます。feature・exec・sync の名前は project ID を含む従来の形のままです。プロダクトリポジトリの変更を含まない run は、プロダクトリポジトリに commit も branch も残しません。
+この構成では、本書の例の `project/prj-0001/develop` を `develop` に読み替えます。プロジェクトリポジトリの feature・exec・sync の名前は project ID を含む従来の形のままです。プロダクトリポジトリの変更を含まない run は、プロダクトリポジトリに commit も branch も残しません。
 
 公開した版への急ぎの修正は、プロダクトリポジトリの `main` から `hotfix/<topic>` を切り、`main` への Pull Request で取り込んで版を付けた後、`develop` へも merge します。
 

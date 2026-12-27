@@ -347,7 +347,8 @@ async function integrateRegisterWorktreeRun(
       (worktree.repos?.length ?? 0) > 0
         ? loadConfig(repoRoot).config?.projects[projectId]
         : undefined;
-    // PJR-3KWM: executor の報告にある本文は、`repos[].commit_body` のリポジトリの commit にだけ入る。
+    // PJR-3KWM: executor の報告にある本文は、`repos[].commit_body` を false にしていない
+    // リポジトリの commit に入る（PJR-7VTQ で既定が true）。
     const commitBodies =
       (worktree.repos?.length ?? 0) > 0
         ? recordedRunCommitBodies(worktree.path, params.pipelineStatePath)

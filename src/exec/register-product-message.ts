@@ -9,6 +9,13 @@ import { refsTrailer } from "./repo-trace.js";
 import { productIntegrationTarget } from "./task-repos.js";
 import type { ProductWorktree } from "./worktree.js";
 
+/**
+ * Product messages without `repos[]` templates (PJR-7VTQ): a Conventional Commits subject and
+ * Git's own merge subject. `exec(register {id}): {title}` restores the earlier shape of both.
+ */
+export const DEFAULT_COMMIT_SUBJECT_TEMPLATE = "{type}({scope}): {title}";
+export const DEFAULT_MERGE_MESSAGE_TEMPLATE = "Merge branch '{branch}' into {target}";
+
 /** commitlint `body-max-line-length` of conventional projects (and of SpecDojo itself). */
 export const COMMIT_BODY_MAX_LINE_LENGTH = 100;
 
@@ -180,15 +187,15 @@ export function registerProductMessage(params: {
   fixupOf?: string;
   /**
    * Executor-reported body of this repository's commit (PJR-3KWM). Used only for `kind: "commit"`
-   * when `repoConfig.commit_body` is true; otherwise the message keeps the legacy shape.
+   * unless `repoConfig.commit_body` is false; then the message is the subject and the trailer.
    */
   body?: string;
 }): string {
   const { item, projectId, repoConfig, product } = params;
   const template =
     params.kind === "commit"
-      ? repoConfig?.commit_subject_template
-      : repoConfig?.merge_message_template;
+      ? (repoConfig?.commit_subject_template ?? DEFAULT_COMMIT_SUBJECT_TEMPLATE)
+      : (repoConfig?.merge_message_template ?? DEFAULT_MERGE_MESSAGE_TEMPLATE);
   const { type, scope } = resolveItemCommitTypeAndScope(item, {
     projectConfig: params.projectConfig,
     repoConfig,
@@ -198,23 +205,21 @@ export function registerProductMessage(params: {
         .replace(/^pjr-[a-z0-9]{4}-/, "")
         .replace(/\.md$/, "")
     : item.id.toLowerCase();
-  const expanded =
-    template === undefined
-      ? commitSubject(`exec(register ${item.id}): `, item.title)
-      : expandCommitMessageTemplate(template, {
-          id: item.id,
-          project: projectId,
-          topic,
-          type,
-          scope: scope ?? "",
-          title: item.title.replace(/\s+/g, " ").trim(),
-          branch: product.branch,
-          target: productIntegrationTarget(product),
-        });
+  const expanded = expandCommitMessageTemplate(template, {
+    id: item.id,
+    project: projectId,
+    topic,
+    type,
+    scope: scope ?? "",
+    // An item without a title still gets a subject that names it.
+    title: item.title.replace(/\s+/g, " ").trim() || item.id,
+    branch: product.branch,
+    target: productIntegrationTarget(product),
+  });
   // Commit templates are subjects; merge templates may also provide a body.
   const [first = "", ...body] = expanded.replace(/\r\n?/g, "\n").trim().split("\n");
   const commitBody =
-    params.kind === "commit" && repoConfig?.commit_body === true && params.body
+    params.kind === "commit" && repoConfig?.commit_body !== false && params.body
       ? formatProductCommitBody(params.body)
       : "";
   const message =

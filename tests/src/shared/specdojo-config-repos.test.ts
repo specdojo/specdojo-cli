@@ -464,16 +464,27 @@ describe("loadConfig with repos", () => {
     expect(loadConfig(root).config?.projects["prj-0001"].repos).toEqual([repo]);
   });
 
+  // PJR-7VTQ: commit_body の既定が true のため、指示だけでも設定できる。
+  it("accepts commit_body_instructions without commit_body", () => {
+    expect(
+      validateProjectRepos(
+        "prj-0001",
+        withRepos([{ name: "app1", path: "../app1", commit_body_instructions: "English." }]),
+        ["prj-0001"],
+        root,
+      ),
+    ).toEqual([]);
+  });
+
   it.each([
     [{ commit_body: "yes" }, "commit_body must be a boolean"],
     [{ commit_body: true, commit_body_instructions: " " }, "must be a non-empty string"],
     [{ commit_body: true, commit_body_instructions: 1 }, "must be a non-empty string"],
     [{ commit_body: true, commit_body_instructions: "a\0b" }, "must not contain NUL"],
     [{ commit_body: true, commit_body_instructions: "x".repeat(4_001) }, "at most 4000"],
-    [{ commit_body_instructions: "English." }, "requires projects.prj-0001.repos[0].commit_body"],
     [
       { commit_body: false, commit_body_instructions: "English." },
-      "requires projects.prj-0001.repos[0].commit_body",
+      "cannot be used with projects.prj-0001.repos[0].commit_body: false",
     ],
   ])("rejects invalid commit body settings %j", (settings, message) => {
     expect(
