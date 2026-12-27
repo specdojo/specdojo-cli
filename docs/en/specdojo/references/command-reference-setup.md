@@ -7,8 +7,8 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 9807b221a6c320f6204c67840787c4694c3f40d1f44a699812dc6756e990e051
-    date: "2026-12-27"
+    source_hash: f286bad7c65d6cb36298d98093c0b80c12284797d944a4b91822e2893e079d2b
+    date: "2026-12-28"
 ---
 
 # CLI Command Reference (Setup and Settings)
@@ -53,10 +53,12 @@ After launching, you can create the first project, register, and human member ro
 
 When it creates a project and the current branch is `develop`, it writes `"integration_branch": "develop"` in the settings (also before the first commit). On any other branch, or outside a Git repository, it does not write the key, and the default `project/<project-id>/develop` is used. When that branch does not exist yet, the "Next steps" at the end tell you to create it and switch to it with `git switch -c project/<project-id>/develop` after the commit. When you pass `--nickname`, the name is also saved in `user.nickname` of the local settings, and the other values are kept. When you do not pass it and the default `owner` is used, the name is not saved.
 
-When you run `init` or `config init --project` again with settings that already have a project, the settings are not rewritten, and the missing files are created for the project and layout in the settings (such as `base_path`, `members_path`, `project_register_path`, and `catalog_path`). The target is decided in the order of `--project`, `current_project`, and the first entry in `projects`.
+It also creates the role definitions (`pm-roles.yaml`) in the same location as the human member roster, and writes `roles_path` in the settings. The role definitions list the eight standard roles, and all of them are assigned to the first person. If `pm-roles.yaml` already exists, it is not overwritten, and only the roles in it are assigned.
+
+When you run `init` or `config init --project` again with settings that already have a project, the settings are not rewritten, and the missing files are created for the project and layout in the settings (such as `base_path`, `members_path`, `roles_path`, `project_register_path`, and `catalog_path`). The target is decided in the order of `--project`, `current_project`, and the first entry in `projects`.
 
 - If the value of `--project` is not in the settings, the command stops before writing anything, and displays the projects in the settings and how to fix the problem. To add another project, first add it to `projects` in the settings.
-- If `members_path` or `project_register_path` is not in the settings, the roster or register is not created, and the missing key is displayed. If you add `--catalog` and there is no `catalog_path`, the command stops before writing anything.
+- If `members_path`, `roles_path`, or `project_register_path` is not in the settings, the corresponding roster, role definitions, or register is not created, and the missing key is displayed. If you add `--catalog` and there is no `catalog_path`, the command stops before writing anything.
 - If the settings file cannot be read as JSON, or has no `projects`, the command also stops before writing anything.
 - If the saved `user.nickname` is not in the human member roster, the command tells you to choose another one with `config set-user --nickname <name>` or to add it to the roster. If the name passed with `--nickname` is not in the human member roster, it is not saved, and the command outputs a warning and continues.
 

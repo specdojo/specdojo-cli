@@ -88,6 +88,7 @@ async function init(
   return {
     screen: maskRoot(shown.join(""), repo),
     members: read("030-project-management/pm-members.yaml"),
+    roles: read("030-project-management/pm-roles.yaml"),
     catalog: read("010-deliverables-catalog/dct-index.yaml"),
     register: readdirSync(join(repo, BASE, "controls"), { recursive: true, encoding: "utf8" })
       .filter((path) => path.endsWith(".md"))
@@ -107,9 +108,10 @@ function prompterWith(answers: string[]): InitPrompter {
 // ja-*.snap は、文を表へ移す前の実装で作った。日本語の文面を意図して変えるとき以外は作り直さない。
 describe("init language", () => {
   it("keeps the Japanese documents", async () => {
-    const { members, catalog } = await init(false);
+    const { members, roles, catalog } = await init(false);
 
     await expect(members).toMatchFileSnapshot(`${GOLDEN}/ja-pm-members.snap`);
+    await expect(roles).toMatchFileSnapshot(`${GOLDEN}/ja-pm-roles.snap`);
     await expect(catalog).toMatchFileSnapshot(`${GOLDEN}/ja-dct-index.snap`);
   });
 
@@ -123,7 +125,7 @@ describe("init language", () => {
     expect(japaneseLines(members)).toEqual([]);
     expect(register).not.toBe("");
     expect(japaneseLines(register)).toEqual([]);
-    expect(members).toContain("title: Example Human Member Roster");
+    expect(members).toContain("title: 'Member Definition: Example'");
     // 領域の表示名は、kata_locale（ここでは既定の ja）の dct-*-template.yaml の題名（データ）から取る。
     const { groups } = load(catalog) as {
       groups: { domains: { name: string }[] }[];
@@ -152,10 +154,10 @@ describe("init language", () => {
   });
 
   it("writes both languages and English documents when English is chosen", async () => {
-    const { screen, members, register, git } = await init(false, "en");
+    const { screen, members, roles, register, git } = await init(false, "en");
 
     expect(readConfig()).toMatchObject({ kata_locale: "en", output_locale: "en" });
-    expect(japaneseLines([screen, members, register, git].join("\n"))).toEqual([]);
+    expect(japaneseLines([screen, members, roles, register, git].join("\n"))).toEqual([]);
   });
 
   it("does not add output_locale when Japanese is chosen", async () => {
@@ -178,7 +180,7 @@ describe("init language", () => {
     const { members } = await init(true);
 
     expect(readConfig()).toMatchObject({ kata_locale: "en", output_locale: "en" });
-    expect(members).toContain("title: Example Human Member Roster");
+    expect(members).toContain("title: 'Member Definition: Example'");
   });
 
   it("keeps the first config minimal when Japanese is chosen", async () => {
@@ -197,7 +199,7 @@ describe("init language", () => {
       const { members } = await init(completeBootstrap, "en");
 
       expect(readConfig()).toMatchObject({ output_locale: "ja" });
-      expect(members).toContain("title: Example メンバー名簿");
+      expect(members).toContain("title: 'メンバー定義: Example'");
     },
   );
 
@@ -219,7 +221,7 @@ describe("init language", () => {
 
     const { members } = await init(false);
 
-    expect(members).toContain("title: Example メンバー名簿");
+    expect(members).toContain("title: 'メンバー定義: Example'");
   });
 
   it.each([
