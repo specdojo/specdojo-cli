@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: d41c6fd1aa96c76640981e62b69042525dc597c5e367744c8bf6679b4aa68453
+    source_hash: c910292f5b7c05645abcf0ae293cedfa2bb0b10c5a33dcceab9114cde931c46d
     date: "2026-12-27"
 ---
 
@@ -727,7 +727,8 @@ You do not need to run `npm ci` in the dedicated worktree. The pre-commit entry 
 Merge the dedicated branches into develop in one direction. Before working on develop (or a feature), run `specdojo register branch-merge --project <project-id>`. The merge commit goes into develop through a normal PR. The documentation site also reads the merged tickets.
 
 - `exec run --register`, `exec run --task` / `--auto`, `exec resume`, `exec cycle`, and `exec plan` merge automatically before reading tickets or tasks. `--auto --loop` also merges each time it starts the next round. You can also execute an item just filed without running `register branch-merge` first.
-- Worktree execution (`exec run --register --worktree`) also merges before creating the worktree of each item (before resuming) and after success (before post-review).
+- Worktree execution (`exec run --register --worktree`) also merges before resuming and after success (before post-review). Before creating the worktree of each item, it merges only when the records of that item or of an item it depends on have increased, and the records of other items go in together with the merge after success.
+- The subject of the merge commit names the items of the merged records. A forgotten merge is warned about when the register views are rebuilt and by `guarded-push` of the integration branch.
 - When the automatic merge fails (because of a conflict, staged changes, being offline, and so on), it stops with exit code 1 without starting anything. Fix the cause shown, confirm with `register branch-merge`, and then run the same command again.
 - See “register branch-merge” in the [[specdojo:command-reference-register|CLI Command Reference (register)]] for the range of other commands and for skipping the merge.
 - On develop, do not directly change tickets and events or the events of exec. If you place `register branch-guard` in a pre-commit or pre-push hook or in CI, you can stop direct changes. `init --lefthook` and `config scaffold --lefthook` distribute this check as `register-branch-guard` of pre-commit.

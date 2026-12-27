@@ -277,7 +277,7 @@ describe.each(ENTRIES)("sync branch intake before exec $name", TIMEOUT, ({ name,
     expect(text()).toContain(`[${label}] merged sync branch ${REGISTER_BRANCH}`);
     expect(existsSync(join(repo, NEW_TICKET))).toBe(true);
     expect(git(repo, "log", "-1", "--format=%s")).toBe(
-      `chore(register): merge ${REGISTER_BRANCH} into ${DEVELOP}`,
+      `chore(register): merge ${REGISTER_BRANCH} into ${DEVELOP} (PJR-AB12)`,
     );
   });
 

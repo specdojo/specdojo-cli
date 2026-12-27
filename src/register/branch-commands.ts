@@ -42,12 +42,14 @@ export function registerBranchCommands(
         absent: "Sync branch does not exist yet; nothing to merge.",
         deferred:
           "Routine records in the working tree are not published yet; run routine run first or retry later.",
+        unchanged: "Sync branch brings no file change; no merge commit made.",
+        postponed: "Bookkeeping left for a later intake.",
       };
       for (const entry of outcome.branches) {
         const suffix =
           entry.status === "merged"
             ? ` (${entry.branch} ${entry.commit.slice(0, 12)})`
-            : entry.status === "deferred"
+            : entry.status === "deferred" || entry.status === "postponed"
               ? `: ${entry.paths.join(", ")}`
               : "";
         process.stdout.write(`${messages[entry.status]} [${entry.source}]${suffix}\n`);
