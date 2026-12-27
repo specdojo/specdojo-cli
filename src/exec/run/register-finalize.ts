@@ -3,6 +3,7 @@ import {
   clearStagedRegisterTicketResponse,
   restoreStagedRegisterTicketResponse,
   stageRegisterTicketResponse,
+  TicketResponseConflictError,
 } from "./register-sync.js";
 import { registerEventMessage } from "../../register/commit-message.js";
 import { resolveRegisterBranchTarget } from "../../shared/register-branch.js";
@@ -372,9 +373,18 @@ async function integrateRegisterWorktreeRun(
       (worktree.repos?.length ?? 0) > 0
         ? recordedRunCommitSubjects(worktree.path, params.pipelineStatePath)
         : new Map<string, string>();
-    const productMessage = (product: ProductWorktree, kind: "commit" | "merge"): string => {
+    const productMessageBase = (product: ProductWorktree) => {
       const repoConfig = projectConfig?.repos?.find((repo) => repo.name === product.name);
-      const base = { projectId, item, ticketPath, projectConfig, product, repoConfig };
+      return { projectId, item, ticketPath, projectConfig, product, repoConfig };
+    };
+    // 題名の案を使わない文。commit-msg hook が案を拒んだときに使う（PJR-SQKP）。
+    const productFallbackMessage = (product: ProductWorktree): string =>
+      registerProductCommitMessage({
+        ...productMessageBase(product),
+        body: commitBodies.get(product.name),
+      }).message;
+    const productMessage = (product: ProductWorktree, kind: "commit" | "merge"): string => {
+      const base = productMessageBase(product);
       if (kind === "merge") return registerProductMessage({ ...base, kind });
       // PJR-AHZK・PJR-5VSS: 流し直しの形と題名の案の使い方は、作業ブランチの履歴を見て決める。
       const { message, notes } = registerProductCommitMessage({
@@ -415,6 +425,7 @@ async function integrateRegisterWorktreeRun(
         const productOutcomes = commitProductWorktrees({
           worktree,
           message: (product) => productMessage(product, "commit"),
+          fallbackMessage: productFallbackMessage,
           targets: taskTargetsAtHead(wtContext, worktree, stem),
           scopeLogPath,
           failureLogPath: integrateLogPath(params.pipelineStatePath),
@@ -616,6 +627,7 @@ async function integrateRegisterWorktreeRun(
       if (stagedBackup) process.stderr.write(`${message}\n`);
       const keepsWhole =
         stagedBackup ||
+        error instanceof TicketResponseConflictError ||
         error instanceof UncommittedChangesError ||
         error instanceof CommitTargetsMissingError;
       const reason = sanitizeRegisterConclusion(

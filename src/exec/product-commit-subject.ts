@@ -105,6 +105,8 @@ export function withProductCommitSubjectPrompt(
       "earlier attempt of this run left in the worktree.",
     "- Write only the description. The runner adds the type and scope (such as `feat: `), so do " +
       "not write them. Keep it within 70 characters and do not end it with a period.",
+    "- Start it the way the descriptions in the repository's recent commit subjects start, " +
+      "including upper or lower case; a commit hook may reject another form.",
     "- Write for readers who do not know this project's task tracking. Do not mention register " +
       "IDs (such as `PJR-XXXX`), tickets, plans, results, or SpecDojo internal terms. Names that " +
       "the repository's own commit subjects already use, such as its product name, are fine.",

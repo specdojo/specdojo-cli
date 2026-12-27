@@ -457,6 +457,7 @@ commit の `{title}` には、executor が報告の `commit_subjects` 欄（`{"r
 
 - runner は、重ねて書いた type の接頭辞、`fixup!` などの接頭辞、括弧や行頭の登録簿の ID、`(run N)`、文末の句点を取り除きます。
 - 報告がない、空、複数行である、登録簿の ID や SpecDojo の内部の用語が残る、1 行目が 100 文字を超える、のどれかに当たるときは、項目のタイトルを使います。理由は run の `integrate.log` と標準出力に記録し、run は止めません。内部の用語の検査は `SpecDojo` や `plan.md` のような明らかなものに限り、項目のタイトルか、そのリポジトリの既存の commit（merge を除く）の 1 行目にもある用語は通します。登録簿の ID は、履歴にあっても通しません。
+- executor への指示では、題名の書き出し（大文字・小文字を含む）を、そのリポジトリの直近の題名に合わせるよう求めます。それでも `commit-msg` hook が題名を拒んだときは、項目のタイトルで 1 度だけ commit をやり直し、理由を `integrate.log` と標準出力に記録します。項目のタイトルも拒まれるか、ほかの hook が失敗したときは、やり直さずに止まります。
 - 作業 worktree の履歴に、同じ項目の `Refs:` を持ち 1 行目が同じ commit（merge を除く）があるときは、末尾に空白と `(run N)`（N は 2 回目以降の通番）を付けます。項目のタイトルを使うときは、同じ項目の commit があれば必ず付けます。1 行目が 100 文字を超える場合は、番号を残して題名の側を切り詰めます。
 - 前の作業ブランチを統合先へ入れていないときは、その commit を数えません。積む先の履歴に同じ 1 行目がなく、手元に残るブランチによって番号が変わるのを避けるためです。
 - `--resume` で再開した executor が報告しなかったリポジトリには、同じ run の前の試行の報告を使います。
@@ -499,7 +500,8 @@ Refs: prj-0001:PJR-AB12
 ```
 
 - executor への指示は、skill `specdojo-commit-message` のプロダクトリポジトリ向けの書き方と同じ決まりを渡します。リポジトリ固有の言語や書き方は `commit_body_instructions` で足し、そちらを優先します（例: `"Write the body in English."`）。
-- runner は本文の `Refs:` で始まる行を取り除き、行末の空白と連続する空行を整え、1 行を 100 文字以内に折り返します（commitlint の `body-max-line-length`）。`Refs: <project-id>:<item-id>` の行は、どの設定でも最後に 1 行だけ残ります。
+- runner は、本文にある runner の記録用の行（`Refs:`・`Register-Event:`・`Integrated-Exec-Commit:`・`Folded-Exec-Commits:` で始まる行）を取り除きます。`Transition:`・`Status:`・`Reason:`・`Executor:`・`Reporter:` で始まる行は、内容を残して箇条書きにします。文の途中にあるこれらの語は変えず、折り返しで行頭に来ることもありません。
+- runner は行末の空白と連続する空行を整え、1 行を 100 文字以内に折り返します（commitlint の `body-max-line-length`）。`Refs: <project-id>:<item-id>` の行は、どの設定でも最後に 1 行だけ残ります。
 - executor が本文を書かなかったリポジトリ、`commit_body` を `false` にしたリポジトリ、executor/reporter の pipeline を使わない run の commit は、1 行目と `Refs:` の行だけです。
 
 `rerun_commit` を `fixup` にしたリポジトリでは、同じ項目を流し直したときの commit の 1 行目を `fixup! <同じ項目の最初の commit の 1 行目>` にします。PR の前に `git rebase -i --autosquash` で最初の commit に畳めます。runner は統合先の履歴を書き換えません。前の commit に畳む（amend する）形は用意していません。流し直しで報告された題名は使いません。
