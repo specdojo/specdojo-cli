@@ -205,7 +205,38 @@ function isGeneratedDirectoryRoot(path: string): boolean {
   return GENERATED_DIRECTORY_PREFIXES.some((prefix) => prefix === normalized);
 }
 
-export type AgentProtectedConfigSnapshot = ReadonlyMap<string, string>;
+export type AgentProtectedConfigSnapshot = Readonly<{
+  /** Protected path to the fingerprint of its content. */
+  files: ReadonlyMap<string, string>;
+  /**
+   * Top-level directories left out of the search for nested tool configuration. Decided before the
+   * agent starts and reused after it exits, so that ignore rules the agent writes have no effect.
+   */
+  unsearchedDirectories: ReadonlySet<string>;
+}>;
+
+// `git check-ignore` の結果。git が使えない、または想定外の終了コードなら undefined を返す。
+function gitIgnoredPaths(
+  repoRoot: string,
+  paths: readonly string[],
+): ReadonlySet<string> | undefined {
+  // `.git` を向け直された置き場では git を流さず、判定不能として扱う。
+  if (refusedGitReason(repoRoot)) return undefined;
+  const result = spawnSync("git", ["check-ignore", "--no-index", "-z", "--stdin"], {
+    cwd: repoRoot,
+    env: gitEnvironment(),
+    input: `${paths.join("\0")}\0`,
+    encoding: "utf8",
+  });
+  // 0: 1件以上が ignore 対象、1: 該当なし。それ以外は git が使えないなどの異常系。
+  if (result.error || (result.status !== 0 && result.status !== 1)) return undefined;
+  return new Set(
+    (result.stdout ?? "")
+      .split("\0")
+      .filter((path) => path !== "")
+      .map((path) => normalizeRepoPath(path)),
+  );
+}
 
 // `.specdojo/doc-index.json` のように、保護対象ディレクトリの下にある gitignore 済みの生成物を
 // 除外する。agent は共通規約に従って `index build` などの再生成コマンドを実行するため、生成物まで
@@ -224,26 +255,12 @@ function ignoredGeneratedPaths(
     .map((path) => normalizeRepoPath(path))
     .filter(isGeneratedCandidate);
   if (generatedCandidates.length === 0) return new Set();
-  // `.git` を向け直された置き場では git を流さず、判定不能として扱う。
-  if (refusedGitReason(repoRoot))
-    return new Set(generatedCandidates.filter((path) => SAFE_WHEN_IGNORE_UNKNOWN.has(path)));
-  const result = spawnSync("git", ["check-ignore", "--no-index", "-z", "--stdin"], {
-    cwd: repoRoot,
-    env: gitEnvironment(),
-    input: `${generatedCandidates.join("\0")}\0`,
-    encoding: "utf8",
-  });
-  // 0: 1件以上が ignore 対象、1: 該当なし。それ以外は git が使えないなどの異常系。
   // 判定不能時は、内容が設定として働かない生成物（SAFE_WHEN_IGNORE_UNKNOWN）だけを除外し、
   // それ以外は保護対象に残す。`.opencode/package.json` のように次の起動で動くコードを書ける
   // ファイルを判定不能のまま除外すると、保護をすり抜けられるため。
-  if (result.error || (result.status !== 0 && result.status !== 1))
-    return new Set(generatedCandidates.filter((path) => SAFE_WHEN_IGNORE_UNKNOWN.has(path)));
-  return new Set(
-    (result.stdout ?? "")
-      .split("\0")
-      .filter((path) => path !== "")
-      .map((path) => normalizeRepoPath(path)),
+  return (
+    gitIgnoredPaths(repoRoot, generatedCandidates) ??
+    new Set(generatedCandidates.filter((path) => SAFE_WHEN_IGNORE_UNKNOWN.has(path)))
   );
 }
 
@@ -321,9 +338,45 @@ function errorCode(error: unknown): string | undefined {
   return (error as NodeJS.ErrnoException | undefined)?.code;
 }
 
-// どの階層でも保護する名前を探す。ignore の規則は agent が変えられるため、走査を省く根拠にしない。
+// PJR-9ZYH: 本体の作業ツリーの `tmp/` のように、ignore 済みで大きく、ほかの作業も書き込む最上位の
+// ディレクトリ。入れ子の設定の走査から外す。次のものは外さず、今までどおり走査する。
+// - linked worktree（run の作業ツリー）: ほかの作業と共有せず小さいため、範囲を狭める理由が無い。
+// - 最上位より下の ignore 済みディレクトリ: `docs/**/generated/` のように検査の道具が読むものがある。
+// - `docs`: 利用者が ignore していても、配布する検査のコマンドが `docs/**` を読む。
+// - 追跡するファイルを含むディレクトリと、git で判定できないとき。
+function ignoredTopLevelDirectories(repoRoot: string): ReadonlySet<string> {
+  const none: ReadonlySet<string> = new Set();
+  if (!lstatSync(join(repoRoot, ".git"), { throwIfNoEntry: false })?.isDirectory()) return none;
+  const directories = readdirSync(repoRoot, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .filter((name) => name !== ".git" && name !== "node_modules" && name.toLowerCase() !== "docs");
+  if (directories.length === 0) return none;
+  const ignoredPaths = gitIgnoredPaths(
+    repoRoot,
+    directories.map((name) => `${name}/`),
+  );
+  const ignored = directories.filter((name) => ignoredPaths?.has(`${name}/`));
+  if (ignored.length === 0) return none;
+  const tracked = spawnSync("git", ["--literal-pathspecs", "ls-files", "-z", "--", ...ignored], {
+    cwd: repoRoot,
+    env: gitEnvironment(),
+    encoding: "utf8",
+  });
+  if (tracked.error || tracked.status !== 0) return none;
+  const withTrackedFiles = new Set(tracked.stdout.split("\0").map((path) => path.split("/")[0]));
+  return new Set(ignored.filter((name) => !withTrackedFiles.has(name)));
+}
+
+// どの階層でも保護する名前を探す。今の ignore の規則は agent が変えられるため、走査を省く根拠に
+// しない。省くのは、起動の前に決めた最上位のディレクトリ（unsearched）だけにする。
 // 作業ツリー全体をたどるため、並行の作業が途中で消したファイルとディレクトリは無いものとして扱う。
-function addNestedToolConfigs(repoRoot: string, relDir: string, out: Map<string, string>): void {
+function addNestedToolConfigs(
+  repoRoot: string,
+  relDir: string,
+  unsearched: ReadonlySet<string>,
+  out: Map<string, string>,
+): void {
   let entries: Dirent[];
   try {
     entries = readdirSync(join(repoRoot, relDir), { withFileTypes: true });
@@ -336,9 +389,10 @@ function addNestedToolConfigs(repoRoot: string, relDir: string, out: Map<string,
     const relPath = relDir === "" ? entry.name : `${relDir}/${entry.name}`;
     if (entry.isDirectory()) {
       if (entry.name === ".git" || entry.name === "node_modules") continue;
+      if (unsearched.has(relPath)) continue;
       // 全体を保護するディレクトリは SNAPSHOT_DIRECTORY_ROOTS が見る。
       if (PROTECTED_DIRECTORY_PREFIXES.some((prefix) => `${relPath}/`.startsWith(prefix))) continue;
-      addNestedToolConfigs(repoRoot, relPath, out);
+      addNestedToolConfigs(repoRoot, relPath, unsearched, out);
       continue;
     }
     if (!isProtectedNameAtAnyDepth(relPath)) continue;
@@ -355,6 +409,14 @@ function addNestedToolConfigs(repoRoot: string, relDir: string, out: Map<string,
 export function captureAgentProtectedConfigSnapshot(
   repoRoot: string,
 ): AgentProtectedConfigSnapshot {
+  const unsearchedDirectories = ignoredTopLevelDirectories(repoRoot);
+  return { files: protectedConfigFiles(repoRoot, unsearchedDirectories), unsearchedDirectories };
+}
+
+function protectedConfigFiles(
+  repoRoot: string,
+  unsearchedDirectories: ReadonlySet<string>,
+): ReadonlyMap<string, string> {
   const snapshot = new Map<string, string>();
   for (const entry of readdirSync(repoRoot, { withFileTypes: true })) {
     if (entry.isDirectory()) continue;
@@ -382,7 +444,7 @@ export function captureAgentProtectedConfigSnapshot(
       snapshot.set(relPath, fingerprint(filePath));
     }
   }
-  addNestedToolConfigs(repoRoot, "", snapshot);
+  addNestedToolConfigs(repoRoot, "", unsearchedDirectories, snapshot);
   const protectedPaths = new Set(agentProtectedConfigPaths(repoRoot, [...snapshot.keys()]));
   for (const path of [...snapshot.keys()]) {
     if (protectedPaths.has(path)) continue;
@@ -398,10 +460,10 @@ export function changedAgentProtectedConfigPaths(
   repoRoot: string,
   before: AgentProtectedConfigSnapshot,
 ): string[] {
-  const after = captureAgentProtectedConfigSnapshot(repoRoot);
-  const allPaths = new Set([...before.keys(), ...after.keys()]);
+  const after = protectedConfigFiles(repoRoot, before.unsearchedDirectories);
+  const allPaths = new Set([...before.files.keys(), ...after.keys()]);
   return [...allPaths]
-    .filter((path) => before.get(path) !== after.get(path))
+    .filter((path) => before.files.get(path) !== after.get(path))
     .sort((a, b) => a.localeCompare(b));
 }
 
