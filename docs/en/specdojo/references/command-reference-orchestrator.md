@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 3e85f57d01ba8d9169797c158e9c5b3b5fb0664554bb0a328d7e701d3cb61e07
+    source_hash: d2e680e0ba55a5425bdabfe5193848613060de2b411bb8d8815235e93af43d69
     date: "2026-12-27"
 ---
 
@@ -490,7 +490,7 @@ specdojo guarded-push --project prj-0001 --repo core --branch site/next --expect
 
 `--project <id>` is required. The default of `--branch` is the current branch, and the default of `--remote` is `origin`. The local branch and the destination branch have the same name, and only the integration branch of the project (`projects.<id>.integration_branch`, or `project/<id>/develop` when omitted) or `feature/<id>/*` passes. The name of the integration branch is limited to `develop` or `project/<id>/develop`; if the settings have another name, nothing is sent. main, `release/*`, `exec/*`, other projects, branches dedicated to synchronization, tags, and arbitrary refspecs are refused.
 
-`--repo <name>` sends a branch of a product repository declared in `projects.<id>.repos`. `repos[].integration_branch` of that repository (`develop` when omitted), `feature/<id>/*`, `feature/<topic>`, and `hotfix/*` pass, and the default of `--branch` is the current branch of that repository. A name that is not declared is refused. The lock used is that of the project in `--project`. See “Push range of the interactive orchestrator” in the [[specdojo:git-branching-standard|Git Branching Standard]] for the norm on the range of branches. Arbitrary Git arguments, including `--force`, `--force-with-lease`, `--all`, `--mirror`, and `--delete`, are not accepted. With a detached HEAD, `--branch` is required.
+`--repo <name>` sends a branch of a product repository declared in `projects.<id>.repos`. `repos[].integration_branch` of that repository (`develop` when omitted), `feature/<id>/*`, `feature/<topic>`, `release/*`, and `hotfix/*` pass, and the default of `--branch` is the current branch of that repository. A name that is not declared is refused. The lock used is that of the project in `--project`. See “Push range of the interactive orchestrator” in the [[specdojo:git-branching-standard|Git Branching Standard]] for the norm on the range of branches. Arbitrary Git arguments, including `--force`, `--force-with-lease`, `--all`, `--mirror`, and `--delete`, are not accepted. With a detached HEAD, `--branch` is required.
 
 When you specify `repos[].preview_branch` of that repository (e.g. `site/next`) in `--branch` with `--repo <name>`, it becomes a send to the branch for publication. The source is the tip of the local integration branch, and the destination is the branch for publication on the same remote. Only a fast-forward, in which the branch for publication on the remote is an ancestor of the tip of the integration branch (or a new creation if it does not exist yet), is sent; a rewind or a divergence is not sent. You can state the source explicitly with `--from <branch>`, but specifying anything other than the integration branch stops the command. `--from` can be used only for a send to the branch for publication, and is refused for other sends and without `--repo`. For a repository that does not declare `preview_branch`, for a name different from the declaration, and for the project repository (without `--repo`), a branch for publication is outside the range. A line for the source (`Source: <integration branch> <commit>`) is added to the display, and `--expect` is compared with the tip of the source.
 

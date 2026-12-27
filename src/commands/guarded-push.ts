@@ -12,7 +12,7 @@ function addPushTargetOptions(command: Command): Command {
     .requiredOption("--project <id>", "Project whose branch scope and lifecycle lock are used")
     .option(
       "--repo <name>",
-      "Product repository declared in the project's repos (also allows feature/<topic> and hotfix/<topic>)",
+      "Product repository declared in the project's repos (also allows feature/<topic>, release/<topic> and hotfix/<topic>)",
     )
     .option(
       "--branch <branch>",
@@ -40,7 +40,7 @@ export function registerGuardedPushCommand(program: Command): void {
       .command("guarded-push")
       .allowExcessArguments(false)
       .description(
-        "Push one develop/feature/hotfix branch, or a product integration branch to its declared preview branch, without rewriting remote history",
+        "Push one develop/feature/release/hotfix branch, or a product integration branch to its declared preview branch, without rewriting remote history",
       ),
   )
     .option("--expect <sha>", "Refuse to push unless the local tip equals this full commit SHA")

@@ -418,6 +418,13 @@ describe("guarded-push branch scope from the project config", () => {
       await expect(
         runGuardedPush({ project: "p", cwd: project, branch: "hotfix/urgent" }),
       ).rejects.toThrow("outside guarded-push scope");
+      git(project, "branch", "release/0.23.0");
+      await expect(
+        runGuardedPush({ project: "p", cwd: project, branch: "release/0.23.0" }),
+      ).rejects.toThrow("outside guarded-push scope");
+      await expect(
+        runPushRange({ project: "p", cwd: project, branch: "release/0.23.0" }),
+      ).rejects.toThrow("outside guarded-push scope");
       git(project, "branch", "feature/topic");
       await expect(
         runGuardedPush({ project: "p", cwd: project, branch: "feature/topic" }),
@@ -457,6 +464,51 @@ describe("guarded-push branch scope from the project config", () => {
         await expect(runGuardedPush({ project: "p", repo: "other", cwd: project })).rejects.toThrow(
           "declared in projects.p.repos: other",
         );
+      } finally {
+        output.mockRestore();
+      }
+    });
+  });
+
+  it("pushes release/<topic> of a declared product repository, fast-forward only (PJR-VKDS)", async () => {
+    await twoRepoFixture(undefined, async ({ project, projectRemote, product, productRemote }) => {
+      const output = vi.spyOn(process.stdout, "write").mockImplementation(() => true);
+      try {
+        const options = { project: "p", repo: "core", cwd: project, branch: "release/0.23.0" };
+        const develop = git(product, "rev-parse", "HEAD");
+        git(product, "switch", "-c", "release/0.23.0");
+        const first = commit(product, "release fix");
+        expect(await runPushRange(options)).toBe(0);
+        expect(output.mock.calls.map(([line]) => String(line)).join("")).toContain(
+          `Repository: core\nBranch: release/0.23.0\nRemote: origin\n`,
+        );
+        expect(git(productRemote, "for-each-ref")).toBe("");
+        expect(await runGuardedPush({ ...options, expect: first })).toBe(0);
+        const second = commit(product, "version bump");
+        expect(await runGuardedPush(options)).toBe(0);
+        expect(git(productRemote, "for-each-ref", "--format=%(refname) %(objectname)")).toBe(
+          `refs/heads/release/0.23.0 ${second}`,
+        );
+        // A rewritten release branch is refused like any other branch.
+        git(product, "reset", "--hard", develop);
+        commit(product, "rewritten");
+        await expect(runGuardedPush(options)).rejects.toThrow("non-fast-forward");
+        // Names Git does not accept as a branch are refused after the shape check.
+        await expect(runGuardedPush({ ...options, branch: "release/a..b" })).rejects.toThrow(
+          "git check-ref-format failed",
+        );
+        await expect(runGuardedPush({ ...options, branch: "release/x.lock" })).rejects.toThrow(
+          "git check-ref-format failed",
+        );
+        // main and the project repository stay out of scope.
+        git(product, "branch", "main", develop);
+        await expect(runGuardedPush({ ...options, branch: "main" })).rejects.toThrow(
+          "outside guarded-push scope",
+        );
+        expect(git(productRemote, "for-each-ref", "--format=%(refname) %(objectname)")).toBe(
+          `refs/heads/release/0.23.0 ${second}`,
+        );
+        expect(git(projectRemote, "for-each-ref")).toBe("");
       } finally {
         output.mockRestore();
       }
