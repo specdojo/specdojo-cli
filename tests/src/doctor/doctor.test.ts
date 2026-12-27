@@ -42,6 +42,13 @@ describe("worktreeBaseDoctorChecks", () => {
     expect(checks[0]?.hint).toContain(`sudo chown "$(id -u):$(id -g)" '${base}'`);
   });
 
+  it("shows how to fix it without sudo where the user has no uid, as on Windows", () => {
+    const windows = { ...probe(false), userId: undefined };
+    const [check] = worktreeBaseDoctorChecks(tmpdir(), config, windows);
+    expect(check?.hint).toContain("allow your account to write");
+    expect(`${check?.detail} ${check?.hint}`).not.toMatch(/root|sudo|chown/u);
+  });
+
   it("shows nothing for a writable directory or without projects", () => {
     expect(worktreeBaseDoctorChecks(tmpdir(), config, probe(true))).toEqual([]);
     expect(worktreeBaseDoctorChecks(tmpdir(), null, probe(false))).toEqual([]);

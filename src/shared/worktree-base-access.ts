@@ -35,7 +35,13 @@ function isInside(base: string, path: string): boolean {
   return !/^\.\.(?:[/\\]|$)/u.test(fromBase) && !isAbsolute(fromBase);
 }
 
-export type WorktreeBaseProblem = { cause: string; fix: string };
+export type WorktreeBaseProblem = {
+  cause: string;
+  /** Command that fixes it. Undefined where the user has no uid (Windows). */
+  fix?: string;
+  /** Sentence that tells what to do, with the command when there is one. */
+  hint: string;
+};
 
 export type WorktreeBaseCheckOptions = {
   /** Directory to be made under the base. Omitted means the base itself. */
@@ -45,7 +51,7 @@ export type WorktreeBaseCheckOptions = {
 };
 
 /**
- * Why no worktree can be made under `base`, and the command that fixes it (PJR-T7VV). Docker makes
+ * Why no worktree can be made under `base`, and how to fix it (PJR-T7VV). Docker makes
  * the mount point of the worktree volume as root on the host, so a run on the host after a Dev
  * Container meets a directory it cannot write. Undefined when the nearest existing directory is
  * writable.
@@ -63,33 +69,46 @@ export function worktreeBaseProblem(
   if (probe.writable(directory)) return undefined;
 
   const t = sharedTranslator(options.locale);
+  const aboveBase = !isInside(root, directory);
+  const notWritable = aboveBase
+    ? t("worktreeBase.parentNotWritable", { path: directory, base: root })
+    : t("worktreeBase.notWritable", { path: directory });
+  // Windows reports uid 0 for every file, and the POSIX commands below do not apply there.
+  if (probe.userId === undefined) {
+    return { cause: notWritable, hint: t("worktreeBase.checkPermission", { path: directory }) };
+  }
+  const withFix = (cause: string, fix: string): WorktreeBaseProblem => ({
+    cause,
+    fix,
+    hint: t("worktreeBase.fix", { fix }),
+  });
   const chown = (path: string): string => `sudo chown "$(id -u):$(id -g)" ${shellQuote(path)}`;
   // Never suggest taking over a directory above the worktree base, such as /srv.
-  if (!isInside(root, directory)) {
-    return {
-      cause: t("worktreeBase.parentNotWritable", { path: directory, base: root }),
-      fix: `sudo mkdir -p ${shellQuote(root)} && ${chown(root)}`,
-    };
+  if (aboveBase) {
+    return withFix(notWritable, `sudo mkdir -p ${shellQuote(root)} && ${chown(root)}`);
   }
   const owner = probe.ownerId(directory);
   if (owner === probe.userId) {
-    return {
-      cause: t("worktreeBase.notWritable", { path: directory }),
-      fix: `chmod u+rwx ${shellQuote(directory)}`,
-    };
+    return withFix(notWritable, `chmod u+rwx ${shellQuote(directory)}`);
   }
   const cause =
     owner === 0
       ? t("worktreeBase.ownedByRoot", { path: directory })
       : t("worktreeBase.ownedByOther", { path: directory, owner: String(owner) });
-  return { cause, fix: chown(directory) };
+  return withFix(cause, chown(directory));
 }
 
-/** Stops with the cause and the fixing command before a worktree is made in an unwritable place. */
+/** Stops with the cause and how to fix it before a worktree is made in an unwritable place. */
 export function assertWorktreeBaseWritable(
   base: string,
   options: WorktreeBaseCheckOptions = {},
 ): void {
   const problem = worktreeBaseProblem(base, options);
-  if (problem) throw new Error(sharedTranslator(options.locale)("worktreeBase.stopped", problem));
+  if (!problem) return;
+  const { cause, fix, hint } = problem;
+  throw new Error(
+    fix === undefined
+      ? `${cause} ${hint}`
+      : sharedTranslator(options.locale)("worktreeBase.stopped", { cause, fix }),
+  );
 }
