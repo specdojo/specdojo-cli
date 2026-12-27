@@ -119,6 +119,7 @@ commit の履歴を読みやすくし、agent の実行の守りと、評価・r
 
 ### 不具合修正
 
+- hook が commit を拒んだときに表示する理由に、Git の改行の警告（`LF will be replaced by CRLF` など）が出て、本当の理由が隠れることがあったのを直しました。Windows の既定の設定（`core.autocrlf=true`）で起きていました（PJR-1H73）。
 - project を作る前に `init --devcontainer` や `devcontainer scaffold` を流すと、`exec run` の worktree の volume の置き場が、後で作る project の `worktree_base` と食い違い、導入の直後から差分の注意が出る不具合を直しました。project が無いときは、project と同じ `../<リポジトリ名>-worktrees` を使います（PJR-8WGR）。
 - 新しい版で新しく配るファイルが、`update --files-only --apply-unmodified` で入らず、`orchestrator brief` の注意と `doctor` の件数にも出ない不具合を直しました（PJR-932S）。
 - 別のリポジトリの project（`external_projects`）への `register add` で、`--commit-type`・`--commit-scope`・`--target-path`・`--target-rulebook` が黙って捨てられる不具合を直しました。相手の個票に入ります。相手のリポジトリには、`--target-path`・`--target-rulebook` は SpecDojo 0.4.7 以上、`--commit-type`・`--commit-scope` は 0.6.0 以上が必要で、古い場合は起票の前に止まります。明示した `--origin-repository` が渡らない場合があったのも直しました（PJR-9212）。
