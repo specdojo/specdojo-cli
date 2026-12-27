@@ -69,3 +69,21 @@ prefix_rule(
     match = ["npx specdojo guarded-push --project prj-0001"],
     not_match = ["npx specdojo exec status --project prj-0001"],
 )
+
+# push-range (PJR-VDET) only shows the range that guarded-push would send. It cannot push, and it
+# refuses itself when SPECDOJO_AGENT_ROLE is set.
+prefix_rule(
+    pattern = [["specdojo", "./node_modules/.bin/specdojo"], "push-range"],
+    decision = "allow",
+    justification = "push-range only shows the range that guarded-push would send.",
+    match = ["specdojo push-range --project prj-0001"],
+    not_match = ["specdojo guarded-push --project prj-0001"],
+)
+
+prefix_rule(
+    pattern = ["npx", "specdojo", "push-range"],
+    decision = "allow",
+    justification = "push-range only shows the range that guarded-push would send.",
+    match = ["npx specdojo push-range --project prj-0001"],
+    not_match = ["npx specdojo guarded-push --project prj-0001"],
+)

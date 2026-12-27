@@ -88,7 +88,7 @@ specdojo サブコマンドと引数へマッピング（必要なら --help で
 
 - **Claude Code / GitHub Copilot**: 状態変更コマンドはハーネスの承認フローを通す。破壊的操作と `git push` は本文で禁止する。
 - **Codex**: `approval_policy = "on-request"` とし、状態変更コマンドの実行時に承認を求める。`sandbox_mode = "workspace-write"` でリポジトリ外への書き込みを避ける。
-- **OpenCode**: `permission.bash` を許可リスト方式とし、読み取り系 `specdojo`（`--help` / `project list` / `exec status` / `where exec` / `exec validate` / `* --help` / `* --dry-run`）は `allow`、その他の `specdojo *` は `ask` とする。`.env` / `secrets/` の読み取りは `deny` する。規則はコマンドの文字列で照合するため、SSOT が提示する `npx specdojo` の形は `guarded-push` を除いてどの規則にも合わず、既定の `deny` で止まる（未充足の制約）。定義に `npx specdojo` の規則を足すまでは、`npm run orch:opencode` など `node_modules/.bin` が `PATH` に入る起動で `specdojo` の形を使う。また OpenCode は最後に合った規則を使うため、今の並び（`specdojo *` の `ask` が読み取り系の `allow` より後）では、読み取り系にも確認が出うる。
+- **OpenCode**: `permission.bash` を許可リスト方式とし、読み取り系 `specdojo`（`--help` / `project list` / `exec status` / `where exec` / `exec validate` / `* --help` / `* --dry-run`）は `allow`、その他の `specdojo *` は `ask` とする。`guarded-push` は `ask`、送信できない `push-range` は `npx specdojo` の形も `allow` とする。`.env` / `secrets/` の読み取りは `deny` する。規則はコマンドの文字列で照合するため、SSOT が提示する `npx specdojo` の形は `guarded-push` と `push-range` を除いてどの規則にも合わず、既定の `deny` で止まる（未充足の制約）。定義に `npx specdojo` の規則を足すまでは、`npm run orch:opencode` など `node_modules/.bin` が `PATH` に入る起動で `specdojo` の形を使う。また OpenCode は最後に合った規則を使うため、今の並び（`specdojo *` の `ask` が読み取り系の `allow` より後）では、読み取り系にも確認が出うる。
 - **Antigravity（agy）**: `agentMode: ""`・`toolPermission: "request-review"` と編集の `ask` を指定し、`git push`・主要な秘密パスを `deny` にする。セッション別権限と起動の手順は [[specdojo:orchestrator-operation-guide|オーケストレーター運用ガイド]] に従う。
 
 共通の禁止事項は次のとおりとする。

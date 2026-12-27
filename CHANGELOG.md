@@ -6,6 +6,7 @@ SpecDojo の利用者に影響する変更を記録します。
 
 ### 移行の注意
 
+- 送る範囲の表示で許可を聞かれないようにするには、`npx specdojo update --files-only` で差分を確かめ、オーケストレーター用の設定（claude・codex・antigravity・opencode）と指示文を一緒に更新してください。指示文は新しいコマンド `push-range` を使うため、同じリポジトリを使う環境の SpecDojo を先に更新します（PJR-VDET）
 - `rtn-*.yaml` を使っている場合は、更新の後に `npx specdojo routine validate` を流し、スキーマに無いキーのエラーが出たら直してください。直すまで、その routine は実行されません（PJR-GCW9）。
 - claude を使っている場合は、`npx specdojo update --files-only` で `.specdojo/claude/settings.edit.json` を更新し、増えた保護の場所を agent の編集の禁止に加えてください。更新しなくても、runner が統合の前に止めます（PJR-94X6）。
 - 増えた保護の場所（`.github/instructions/`・`.devcontainer/`・`opencode.json`・`.npmrc` など。全体は下の「変更」の PJR-94X6 の項）を agent に直させている task は、人が行う形に変えてください。agent が直すと、run が `agent-config-write` で止まります（PJR-94X6）。
