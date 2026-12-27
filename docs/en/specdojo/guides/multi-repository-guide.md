@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 6e91728f8809ccf30b7203ad87e8d55eae6ebfdf7377f8d98e11c5f47f0b465c
-    date: "2026-12-26"
+    source_hash: 0701cda90678829aaccde10cf12da9a2730dede6bd1c00111c0802da4cdd5a40
+    date: "2026-12-27"
 ---
 
 # Multi-Repository Operation Guide
@@ -103,10 +103,10 @@ point in time and is not used as the main reference. If Pull Requests are not us
 `not applicable` and add the reason. In the rows that the runner integrated locally, the `PR` column becomes `not applicable`.
 
 ```markdown
-| trace key           | repository | integration branch | exec branch              | state     | PR             | commit snapshot                            | recorded at              |
-| ------------------- | ---------- | ------------------ | ------------------------ | --------- | -------------- | ------------------------------------------ | ------------------------ |
-| `prj-0001:PJR-XXXX` | `app1`     | `main`             | `exec/prj-0001-PJR-XXXX` | merged    | #123           | `0123456789abcdef0123456789abcdef01234567` | 2026-10-01T00:00:00.000Z |
-| `prj-0001:PJR-XXXX` | `app2`     | `release`          | `exec/prj-0001-PJR-XXXX` | unchanged | not applicable | not applicable (no changes)                | 2026-10-01T00:00:00.000Z |
+| trace key           | repository | integration branch | exec branch     | state     | PR             | commit snapshot                            | recorded at              |
+| ------------------- | ---------- | ------------------ | --------------- | --------- | -------------- | ------------------------------------------ | ------------------------ |
+| `prj-0001:PJR-XXXX` | `app1`     | `main`             | `feature/login` | merged    | #123           | `0123456789abcdef0123456789abcdef01234567` | 2026-10-01T00:00:00.000Z |
+| `prj-0001:PJR-XXXX` | `app2`     | `release`          | `feature/login` | unchanged | not applicable | not applicable (no changes)                | 2026-10-01T00:00:00.000Z |
 ```
 
 Operate with the following rules.
@@ -206,7 +206,7 @@ app1-specdojo-worktrees/
     └── app2/      # worktree of app2 (if declared)
 ```
 
-Each exec branch is created on the project side from the current integration destination, and on the product side from the tip of `integration_branch` (if omitted, the current branch of that repository). The integration destination of each product is recorded at the start of the run. Even if the branch of the main checkout or the settings change midway or before resumption, the changes are integrated into the recorded integration destination. The agent uses the project worktree as its working directory, and receives the absolute path of each product worktree in the environment variable `SPECDOJO_REPO_<NAME>`. The runner adds the write permission for each provider to the startup arguments.
+Each exec branch is created on the project side from the current integration destination, and on the product side from the tip of `integration_branch` (if omitted, the current branch of that repository). The name is `exec/<project-id>-<task-id>` on the project side, and `feature/<topic>` by default on the product side (it can be changed with `repos[].branch_template`). The integration destination of each product is recorded at the start of the run. Even if the branch of the main checkout or the settings change midway or before resumption, the changes are integrated into the recorded integration destination. The agent uses the project worktree as its working directory, and receives the absolute path of each product worktree in the environment variable `SPECDOJO_REPO_<NAME>`. The runner adds the write permission for each provider to the startup arguments.
 
 Integration is done in the following order.
 

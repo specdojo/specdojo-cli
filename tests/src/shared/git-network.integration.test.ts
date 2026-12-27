@@ -360,35 +360,48 @@ echo "Permission denied (publickey)." >&2\nexit 255`);
   const macos = process.platform === "darwin";
   const hasPseudoTerminal =
     macos || (process.platform === "linux" && spawnSync("script", ["--version"]).status === 0);
-  function typeSecretInto(command: string): void {
-    if (macos) {
-      // Node が渡す標準入力はソケットで、macOS の `script` は扱えないため、シェルのパイプで渡す。
-      const typed = 'echo secret | script -q /dev/null sh -c "$1"';
-      spawnSync("sh", ["-c", typed, "sh", command], { timeout: 25_000 });
-    } else {
-      spawnSync("script", ["-qec", command, "/dev/null"], { input: "secret\n", timeout: 25_000 });
-    }
+  /**
+   * `command` を疑似端末で動かし、`ready` ができてから `secret` を打ち、`done` ができるまで入力を
+   * 閉じない。先に打つと端末の用意の前に届いて捨てられることがあり、先に閉じると `script` が端末へ
+   * 入力の終わりを送るため、どちらも待ち時間ではなくファイルの有無で合わせる（PJR-ACZD）。
+   * Node が渡す標準入力はソケットで、macOS の `script` は扱えないため、シェルのパイプで渡す。
+   */
+  function typeSecretInto(command: string, ready: string, done: string): void {
+    const waitFor = (file: string): string =>
+      `n=0; until [ -e "${file}" ] || [ $n -ge 200 ]; do sleep 0.1; n=$((n + 1)); done`;
+    const terminal = macos ? 'script -q /dev/null sh -c "$1"' : 'script -qec "$1" /dev/null';
+    const typed = `{ ${waitFor(ready)}; echo secret; ${waitFor(done)}; } | ${terminal}`;
+    spawnSync("sh", ["-c", typed, "sh", command], { timeout: 50_000 });
   }
   it.skipIf(!hasPseudoTerminal).each([
     { place: "foreground", expected: "typed=secret batch=no" },
     { place: "background", expected: "typed= batch=yes" },
-  ])("reads the terminal only in the foreground ($place)", ({ place, expected }) => {
-    const log = join(repo, "log");
-    useSsh(`case "$*" in *BatchMode*) batch=yes;; *) batch=no;; esac
+  ])(
+    "reads the terminal only in the foreground ($place)",
+    ({ place, expected }) => {
+      const log = join(repo, "log");
+      const ready = join(repo, "ready");
+      const done = join(repo, "done");
+      // 読む直前に `ready` を作る。結果は書き終えてから `done` で知らせる。
+      useSsh(`case "$*" in *BatchMode*) batch=yes;; *) batch=no;; esac
+: > "${ready}"
 read typed 2>/dev/null < /dev/tty
-echo "typed=$typed batch=$batch" > "${log}"\nexit 255`);
-    const entry = join(repo, "entry.ts");
-    writeFileSync(
-      entry,
-      `import { syncRemoteGitOutput } from ${JSON.stringify(MODULE)};\n` +
-        `try { syncRemoteGitOutput(${JSON.stringify(remote(20))}, ["ls-remote", "origin"]); } catch {}\n`,
-    );
-    const run = `"${process.execPath}" --import tsx "${entry}"`;
-    const command = place === "foreground" ? run : `bash -c 'set -m; ${run} & wait'`;
-    vi.stubEnv("CI", undefined);
-    typeSecretInto(command);
-    expect(readFileSync(log, "utf8").trim()).toBe(expected);
-  });
+echo "typed=$typed batch=$batch" > "${log}"
+: > "${done}"\nexit 255`);
+      const entry = join(repo, "entry.ts");
+      writeFileSync(
+        entry,
+        `import { syncRemoteGitOutput } from ${JSON.stringify(MODULE)};\n` +
+          `try { syncRemoteGitOutput(${JSON.stringify(remote(20))}, ["ls-remote", "origin"]); } catch {}\n`,
+      );
+      const run = `"${process.execPath}" --import tsx "${entry}"`;
+      const command = place === "foreground" ? run : `bash -c 'set -m; ${run} & wait'`;
+      vi.stubEnv("CI", undefined);
+      typeSecretInto(command, ready, done);
+      expect(readFileSync(log, "utf8").trim()).toBe(expected);
+    },
+    60_000,
+  );
 
   it.each([true, false])("stops every descendant at the limit (terminal: %s)", (interactive) => {
     const pids = join(repo, "pids");

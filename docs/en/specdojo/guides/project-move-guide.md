@@ -10,8 +10,8 @@ specdojo:
     - specdojo:id-and-file-naming-standard
   translated_from:
     locale: ja
-    source_hash: 234648cdd18c1ee94471b6f3960bd9222905810d875195dd2a2e93df7e3b6a80
-    date: "2026-12-24"
+    source_hash: 1557ac050fb0bda0fee61e1df1b7d8e314b2395df88568fc0659313e62c94af1
+    date: "2026-12-27"
 ---
 
 # Project Move Guide
@@ -75,7 +75,7 @@ Extract only the commit history of the target project's `base_path` (for example
 
 - The working tree of the original repository is clean (`git status --short` is empty).
 - All commits to be moved have been merged into the branch to be moved (for example, `main`).
-- You have checked the running and waiting register items, doing schedule tasks, and exec worktrees and branches of the target project, stopped execution and periodic starts, and brought in the unintegrated changes. Check for leftovers with `git worktree list` and `git branch --list 'exec/prj-0002-*'`.
+- You have checked the running and waiting register items, doing schedule tasks, and exec worktrees and branches of the target project, stopped execution and periodic starts, and brought in the unintegrated changes. Check for leftovers with `git worktree list` and `git branch --list 'exec/prj-0002-*'`. The work branches of a product repository are `feature/<topic>` by default, so check them with `exec-worktrees` of `--check`, described below.
 - The shell examples below are run in Bash, with a layout in which `../specdojo` points to the original repository. The directory of the new repository and the `split-prj-0002` branch do not exist yet.
 - `npx specdojo project move prj-0002 --check` has been run in the original repository and no `needs-cleanup` remains (if there is a `needs-cleanup`, the exit code is 1). Check the `check-manually` items by hand. See `project move` in the [[specdojo:command-reference-setup|CLI Command Reference (Setup and Settings)]] for what is inspected.
 - If `sync.enabled` is on for the target project, the dedicated branches (`project/prj-0002/sync/register`, `project/prj-0002/sync/exec-events`, and `project/prj-0002/sync/routine-reports` for the routine's daily reports) have been brought in. `--check` does not inspect these branches, so do this by hand. See “Bringing in the dedicated branches” for details.

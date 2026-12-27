@@ -133,7 +133,7 @@ export const ja = {
   "plan.grade.recheck":
     "要再確認の観点（前回の指摘がすべて根拠を失って外れた。直ったことは確かめられていない）:",
   "plan.grade.recheckItem": "`{viewpoint}`: 外す前の level {level}（{findings}）",
-  "plan.grade.recheckCommand": "採点し直すコマンド: `{command}`",
+  "plan.grade.recheckCommand": "採点し直すコマンド（人かオーケストレーターが流す）: `{command}`",
   "plan.listSeparator": "、",
   "plan.withNote": "{text}（{note}）",
   "plan.notCreated": "未作成",

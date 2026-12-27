@@ -101,6 +101,8 @@ export const AGY_NO_OUTPUT_STDERR =
 export const TRACE_KEY = "test:PJR-AB12";
 export const TASK_DIR_NAME = "test-PJR-AB12";
 export const EXEC_BRANCH = `exec/${TASK_DIR_NAME}`;
+// PJR-7VTQ: 設定が無いときのプロダクトの作業ブランチは `feature/{topic}`（個票は pjr-ab12-pipeline-test.md）。
+export const PRODUCT_BRANCH = "feature/pipeline-test";
 
 export const CONFIG = {
   version: 1,
@@ -538,7 +540,7 @@ export function expectIntegratedProduct(repoRoot: string, target: string, repo: 
   expect(git(repoRoot, "show", `${target}:src/feature.ts`)).toBe(
     `export const repo = ${JSON.stringify(repo)};`,
   );
-  expect(git(repoRoot, "branch", "--list", EXEC_BRANCH)).toBe("");
+  expect(git(repoRoot, "branch", "--list", EXEC_BRANCH, PRODUCT_BRANCH)).toBe("");
   return mergeCommit;
 }
 

@@ -510,7 +510,8 @@ runner は exec と trial の executor・reporter を起動するときに `SPEC
 
 - `exec`: `validate`（`--commit` を除く）・`status`・`slots`・`refresh`・`queue status`・`worktree status`・`trial status`
 - `register`: `build`・`history`・`branch-guard`・`branch-check`
-- `catalog`: `validate`・`build`・`plan validate`
+- `catalog`: `validate`・`build`・`plan validate`・`plan prompt`・`plan scaffold`・`scaffold`
+- `schedule`: `strategy generate`・`build`
 - `index`: `build`・`kata-column`・`lookup`・`replace`・`history`・`stale-translations`
 - `trace`: `specs`・`stale`・`touched`
 - `test-docs`: `generate`（`--commit` を除く）・`collect`・`stamp`
@@ -522,7 +523,7 @@ runner は exec と trial の executor・reporter を起動するときに `SPEC
 - `coordinator`: `collect`・`dashboard`
 - そのほか: `build`・`yaml-pages build`・`dashboard build`・`where`・`doctor`・`config show`・`project list`・`notice list`・`agent launch`・`git`（読み取りだけ。「git」を参照）
 
-通すのは、読み取りと検査、plan の共通規約が executor に流させる生成物の作り直し（`catalog build`・`register build`・`exec refresh`・`index build`）、runner が agent を起動する経路（`agent launch`）です。登録簿の起票と状態遷移、exec の実行と記帳、設定の書き出し、push などは、`--dry-run` を付けても拒否します。一覧に無いコマンドは拒否するため、新しいコマンドは一覧（`src/shared/agent-role.ts`）へ足すまで agent からは使えません。
+通すのは、読み取りと検査、plan の共通規約が executor に流させる生成物の作り直し（`catalog build`・`register build`・`exec refresh`・`index build`）、計画の todo（`catalog-planning`・`strategy-planning`）の plan が流させる、カタログの `plan prompt`・`plan scaffold`・`scaffold` と schedule の `strategy generate`・`build`、runner が agent を起動する経路（`agent launch`）です。登録簿の起票と状態遷移、exec の実行と記帳、設定の書き出し、push などは、`--dry-run` を付けても拒否します。一覧に無いコマンドは拒否するため、新しいコマンドは一覧（`src/shared/agent-role.ts`）へ足すまで agent からは使えません。
 
 これは誤った呼び出しを止める入口の制限で、認証ではありません。環境変数を消す操作、改変した CLI、`specdojo` を通さない Git までは隔離しないため、agent の権限設定と、runner による Git の状態と保護された設定の検査を併せて使います。
 

@@ -19,6 +19,7 @@ import {
   TRACE_KEY,
   TASK_DIR_NAME,
   EXEC_BRANCH,
+  PRODUCT_BRANCH,
   enableProductRepositories,
   integrateRepoStatuses,
   readRootResult,
@@ -72,7 +73,7 @@ describe("exec run --register executor/reporter pipeline (E2E)", () => {
         const app1Branch =
           branchOverride ??
           branchTemplate?.replace("{topic}", "pipeline-test").replace("{type}", "fix") ??
-          EXEC_BRANCH;
+          PRODUCT_BRANCH;
         const app1Before = git(products.app1, "rev-parse", products.targets.app1);
 
         try {
@@ -129,21 +130,24 @@ describe("exec run --register executor/reporter pipeline (E2E)", () => {
               ? app1Merge
               : `${app1Merge}^2`
             : app1Branch;
-          const legacyMessage = `exec(register PJR-AB12): pipeline test item\n\nRefs: ${TRACE_KEY}`;
+          // PJR-7VTQ: 設定が無いときは Conventional Commits の題と、git の標準の merge の題になる。
+          const defaultCommit = `feat: pipeline test item\n\nRefs: ${TRACE_KEY}`;
           expect(git(products.app1, "log", "-1", "--format=%B", app1Tip)).toBe(
-            templates ? `fix: pipeline test item\n\nRefs: ${TRACE_KEY}` : legacyMessage,
+            templates ? `fix: pipeline test item\n\nRefs: ${TRACE_KEY}` : defaultCommit,
           );
           if (app1Merge && strategy !== "ff") {
             expect(git(products.app1, "log", "-1", "--format=%B", app1Merge)).toBe(
               templates
                 ? `Merge branch '${app1Branch}' into ${products.targets.app1}\n\nTopic: pipeline-test\n\nRefs: ${TRACE_KEY}`
-                : legacyMessage,
+                : `Merge branch '${app1Branch}' into ${products.targets.app1}\n\nRefs: ${TRACE_KEY}`,
             );
           }
           // Per-repository settings must not affect app2 or project bookkeeping.
-          expect(git(products.app2, "log", "-1", "--format=%B", app2Merge)).toBe(legacyMessage);
+          expect(git(products.app2, "log", "-1", "--format=%B", app2Merge)).toBe(
+            `Merge branch '${PRODUCT_BRANCH}' into ${products.targets.app2}\n\nRefs: ${TRACE_KEY}`,
+          );
           expect(git(products.app2, "log", "-1", "--format=%B", `${app2Merge}^2`)).toBe(
-            legacyMessage,
+            defaultCommit,
           );
 
           // プロジェクト側は merge commit 1 件で、修飾した Refs を持つ（PJR-30SW）。
@@ -180,7 +184,7 @@ describe("exec run --register executor/reporter pipeline (E2E)", () => {
           expect(existsSync(join(worktreeBase, TASK_DIR_NAME))).toBe(false);
           expect(execWorktreePath(root)).toBeNull();
           expect(git(root, "branch", "--list", EXEC_BRANCH)).toBe("");
-          expect(git(products.app2, "branch", "--list", EXEC_BRANCH)).toBe("");
+          expect(git(products.app2, "branch", "--list", PRODUCT_BRANCH)).toBe("");
           if (strategy !== "branch-only")
             expect(git(products.app1, "branch", "--list", app1Branch)).toBe("");
         } finally {

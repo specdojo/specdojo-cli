@@ -2,7 +2,10 @@ import {
   resolveProductBranches,
   parseProductBranchOverrides,
 } from "../../../src/exec/product-branches.js";
-import { recordedProductBranch } from "../../../src/exec/product-branch-records.js";
+import {
+  recordedProductBranch,
+  reserveProductBranch,
+} from "../../../src/exec/product-branch-records.js";
 import {
   chmodSync,
   existsSync,
@@ -30,6 +33,8 @@ import { recordExecutorEvidence, snapshotWorktreeChanges } from "../../../src/ex
 import {
   listOrphanedProductExecBranches,
   ensureProductWorktrees,
+  preflightProductBranches,
+  productBranchForTask,
   productIntegrationTarget,
   productRepoEnvironment,
   pruneOrphanedProductExecBranches,
@@ -71,6 +76,8 @@ const originalEnv = Object.fromEntries(ENV_KEYS.map((key) => [key, process.env[k
 const TASK_ID = "T-T-doc-010";
 const WORKTREE_TASK_ID = `prj-0001:${TASK_ID}`;
 const TASK_DIR_NAME = "prj-0001-T-T-doc-010";
+// PJR-7VTQ: 設定が無いときのプロダクトの作業ブランチ（`feature/{topic}`、topic は task ID の小文字）。
+const DEFAULT_PRODUCT_BRANCH = "feature/t-t-doc-010";
 
 function git(cwd: string, ...args: string[]): string {
   return gitOutput(cwd, args).trim();
@@ -321,8 +328,8 @@ describe("multi-repository task worktrees", () => {
     expect(worktree.path).toBe(join(taskDir, "project"));
     expect(worktree.branch).toBe(`exec/${TASK_DIR_NAME}`);
     expect(worktree.repos?.map((product) => [product.name, product.path, product.branch])).toEqual([
-      ["app1", join(taskDir, "app1"), `exec/${TASK_DIR_NAME}`],
-      ["app2", join(taskDir, "app2"), `exec/${TASK_DIR_NAME}`],
+      ["app1", join(taskDir, "app1"), DEFAULT_PRODUCT_BRANCH],
+      ["app2", join(taskDir, "app2"), DEFAULT_PRODUCT_BRANCH],
     ]);
     expect(git(worktree.path, "log", "-1", "--pretty=%s")).toBe(
       `exec(${TASK_ID}): prepare execution`,
@@ -515,7 +522,7 @@ describe("multi-repository task worktrees", () => {
     });
 
     expect(discarded).toBe(
-      `exec/${TASK_DIR_NAME}, app1:exec/${TASK_DIR_NAME}, app2:exec/${TASK_DIR_NAME}`,
+      `exec/${TASK_DIR_NAME}, app1:${DEFAULT_PRODUCT_BRANCH}, app2:${DEFAULT_PRODUCT_BRANCH}`,
     );
     expect(existsSync(join(fixture.worktreeBase, TASK_DIR_NAME))).toBe(false);
     for (const repoRoot of [fixture.repo, ...fixture.products.map((product) => product.repoRoot)]) {
@@ -882,7 +889,7 @@ describe("multi-repository task worktrees", () => {
       ),
     );
     expect(result).toMatch(
-      /\| `app2` +\| `release` +\| `exec\/[^`]+` +\| unchanged +\| not applicable \| not applicable \(no changes\)/,
+      /\| `app2` +\| `release` +\| `feature\/[^`]+` +\| unchanged +\| not applicable \| not applicable \(no changes\)/,
     );
   });
 
@@ -1108,6 +1115,81 @@ describe("multi-repository task worktrees", () => {
       expect(branchExists(product.repoRoot, product.branch)).toBe(false);
       expect(recordedProductBranch(product.repoRoot, WORKTREE_TASK_ID)).toBeUndefined();
     }
+  });
+
+  // PJR-7VTQ: 版を上げる前に始まった run は、記録の有無によらず `exec/...` のブランチを使い続ける。
+  it.each(["recorded", "unrecorded"])(
+    "keeps the %s exec branch of a run started before the default changed",
+    (kind) => {
+      const fixture = setup();
+      const product = fixture.products[0]!;
+      const legacy = `exec/${TASK_DIR_NAME}`;
+      if (kind === "recorded") reserveProductBranch(product.repoRoot, WORKTREE_TASK_ID, legacy);
+      git(product.repoRoot, "branch", legacy);
+      const params = {
+        projectId: "prj-0001",
+        taskId: WORKTREE_TASK_ID,
+        item: { id: TASK_ID, type: "todo" as const, title: "login" },
+        ticketPath: "pjr-ab12-login.md",
+      };
+
+      expect(resolveProductBranches([product], { ...params, resume: true })[0]!.branch).toBe(
+        legacy,
+      );
+      expect(productBranchForTask(product, WORKTREE_TASK_ID)).toBe(legacy);
+      // A fresh run of the same item takes the new default.
+      expect(productBranchForTask(product, WORKTREE_TASK_ID, false)).toBe(DEFAULT_PRODUCT_BRANCH);
+    },
+  );
+
+  it("names the default branch from the topic and never yields an empty or invalid name", () => {
+    const fixture = setup();
+    const product = fixture.products[0]!;
+    const resolve = (id: string, title: string, ticketPath: string | null): string =>
+      resolveProductBranches([product], {
+        projectId: "prj-0001",
+        taskId: `prj-0001:${id}`,
+        item: { id, type: "unknown-type", title },
+        ticketPath,
+      })[0]!.branch!;
+
+    expect(resolve("PJR-AB12", "login", "tickets/pjr-ab12-login.md")).toBe("feature/login");
+    expect(resolve("PJR-AB12", "", null)).toBe("feature/pjr-ab12");
+    expect(resolve("PJR-AB12", "x", "tickets/pjr-ab12-a b..c~d.lock.md")).toBe("feature/a-b.c-d");
+    expect(resolve("PJR-AB12", "x", "tickets/pjr-ab12-...md")).toBe("feature/pjr-ab12");
+    // schedule のタスクと Job は task ID から名前を作る。
+    expect(productBranchForTask(product, "prj-0001:T:doc 010/a")).toBe("feature/t-doc-010-a");
+    expect(productBranchForTask(product, "prj-0001: ")).toBe("feature/task");
+  });
+
+  it("stops before any work when the default name is a hand-made branch, and says how to fix it", () => {
+    const fixture = setup();
+    const product = fixture.products[0]!;
+    git(product.repoRoot, "branch", "feature/login");
+    const tip = git(product.repoRoot, "rev-parse", "feature/login");
+    const params = {
+      projectId: "prj-0001",
+      taskId: "prj-0001:PJR-AB12",
+      item: { id: "PJR-AB12", type: "todo" as const, title: "login" },
+      ticketPath: "pjr-ab12-login.md",
+    };
+
+    expect(() => resolveProductBranches([product], params)).toThrow(
+      /feature\/login already exists.*change topic.*--branch <repo>=<name>.*repos\[\]\.branch_template/,
+    );
+    expect(() => preflightProductBranches([product], "prj-0001:login")).toThrow(
+      /feature\/login already exists/,
+    );
+    expect(git(product.repoRoot, "rev-parse", "feature/login")).toBe(tip);
+    expect(recordedProductBranch(product.repoRoot, params.taskId)).toBeUndefined();
+    expect(
+      git(product.repoRoot, "worktree", "list", "--porcelain").match(/^worktree /gm),
+    ).toHaveLength(1);
+    // 設定で元の形へ戻すと、重ならない。
+    expect(
+      resolveProductBranches([{ ...product, branchTemplate: "exec/{project}-{id}" }], params)[0]!
+        .branch,
+    ).toBe("exec/prj-0001-PJR-AB12");
   });
 
   it("rejects collisions owned by another item and unmanaged branches without changing their tips", async () => {

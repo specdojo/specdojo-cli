@@ -101,10 +101,10 @@ Refs: prj-0001:PJR-XXXX
 `not applicable` とし、理由を添えます。runner がローカルで統合した行は、`PR` の列が `not applicable` になります。
 
 ```markdown
-| trace key           | repository | integration branch | exec branch              | state     | PR             | commit snapshot                            | recorded at              |
-| ------------------- | ---------- | ------------------ | ------------------------ | --------- | -------------- | ------------------------------------------ | ------------------------ |
-| `prj-0001:PJR-XXXX` | `app1`     | `main`             | `exec/prj-0001-PJR-XXXX` | merged    | #123           | `0123456789abcdef0123456789abcdef01234567` | 2026-10-01T00:00:00.000Z |
-| `prj-0001:PJR-XXXX` | `app2`     | `release`          | `exec/prj-0001-PJR-XXXX` | unchanged | not applicable | not applicable (no changes)                | 2026-10-01T00:00:00.000Z |
+| trace key           | repository | integration branch | exec branch     | state     | PR             | commit snapshot                            | recorded at              |
+| ------------------- | ---------- | ------------------ | --------------- | --------- | -------------- | ------------------------------------------ | ------------------------ |
+| `prj-0001:PJR-XXXX` | `app1`     | `main`             | `feature/login` | merged    | #123           | `0123456789abcdef0123456789abcdef01234567` | 2026-10-01T00:00:00.000Z |
+| `prj-0001:PJR-XXXX` | `app2`     | `release`          | `feature/login` | unchanged | not applicable | not applicable (no changes)                | 2026-10-01T00:00:00.000Z |
 ```
 
 次の規則で運用します。
@@ -205,7 +205,7 @@ app1-specdojo-worktrees/
     └── app2/      # app2 の worktree（宣言した場合）
 ```
 
-各 exec branch は、プロジェクト側が現在の統合先から、プロダクト側が `integration_branch`（省略時はそのリポジトリの現在のブランチ）の先端から作ります。プロダクトの統合先は run の開始時に記録し、途中や再開までに主 checkout のブランチや設定が変わっても、記録した統合先へ統合します。agent はプロジェクト worktree を作業ディレクトリとし、プロダクト worktree の絶対パスを環境変数 `SPECDOJO_REPO_<NAME>` で受け取ります。provider ごとの書き込み許可は runner が起動引数へ付け足します。
+各 exec branch は、プロジェクト側が現在の統合先から、プロダクト側が `integration_branch`（省略時はそのリポジトリの現在のブランチ）の先端から作ります。名前は、プロジェクト側が `exec/<project-id>-<task-id>`、プロダクト側が既定で `feature/<topic>` です（`repos[].branch_template` で変えられます）。プロダクトの統合先は run の開始時に記録し、途中や再開までに主 checkout のブランチや設定が変わっても、記録した統合先へ統合します。agent はプロジェクト worktree を作業ディレクトリとし、プロダクト worktree の絶対パスを環境変数 `SPECDOJO_REPO_<NAME>` で受け取ります。provider ごとの書き込み許可は runner が起動引数へ付け足します。
 
 統合は次の順序で行います。
 

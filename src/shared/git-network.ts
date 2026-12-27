@@ -1,6 +1,10 @@
 // 同期用のブランチの取り込みと記帳で、リモートと通信する Git を動かす（PJR-APTB・PJR-9S0T）。
 // 端末の無い実行では認証の入力を求めず、どの実行でも時間の上限で止める。
-import { spawnSync, type SpawnSyncReturns } from "node:child_process";
+import {
+  spawnSync,
+  type SpawnSyncOptionsWithStringEncoding,
+  type SpawnSyncReturns,
+} from "node:child_process";
 import { closeSync, openSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import {
@@ -93,6 +97,9 @@ export function canPromptOnTerminal(env: NodeJS.ProcessEnv = process.env): boole
  * 呼び出し元が先に終わったかは `parentIsGone` で確かめる。Windows では親が終わっても ppid が
  * 変わらないため、親のプロセスがあるかも見る（PJR-ACZD）。権限が無くて確かめられないときは、
  * あるものとして扱う。
+ * Windows では、呼び出し元が監視役を `detached` で起動する（`runSyncRemoteGit`）。libuv は `detached` で
+ * ない子を、親が終わると子も止める job に入れる。job は孫に及ばないため、監視役と git だけが止まり、
+ * git が起動したプロセスが残る。監視役を job の外に置き、呼び出し元の終了に気づいて片づけさせる。
  */
 const SUPERVISOR_SCRIPT = String.raw`
 const { spawn, spawnSync } = require("node:child_process");
@@ -238,19 +245,24 @@ function runSyncRemoteGit(
   const env = interactive ? gitEnvironment() : nonInteractiveGitEnvironment(cwd);
   const mode = interactive ? "terminal" : "group";
   const limits = [seconds * 1000, KILL_GRACE_MS, TIMED_OUT_STATUS].map(String);
+  // `detached` は `@types/node` の `spawnSync` のオプションの型と公式の文書の一覧に無い。実行時は
+  // Node の `spawn_sync.cc` が読み、`spawn` と同じく `UV_PROCESS_DETACHED` を立てる（PJR-ACZD）。
+  const options: SpawnSyncOptionsWithStringEncoding & { detached: boolean } = {
+    cwd,
+    // Windows だけ。ほかの OS では、監視役は呼び出し元のグループに残す（PJR-ACZD）。
+    detached: process.platform === "win32",
+    encoding: "utf8",
+    env: { ...env, LANGUAGE: "C" },
+    maxBuffer: GIT_OUTPUT_MAX_BUFFER,
+    stdio: ["ignore", "pipe", "pipe"],
+    windowsHide: true,
+  };
   const result = runGitWithTransientRetry(
     () =>
       spawnSync(
         process.execPath,
         ["-e", SUPERVISOR_SCRIPT, "--", mode, ...limits, "-C", cwd, ...args],
-        {
-          cwd,
-          encoding: "utf8",
-          env: { ...env, LANGUAGE: "C" },
-          maxBuffer: GIT_OUTPUT_MAX_BUFFER,
-          stdio: ["ignore", "pipe", "pipe"],
-          windowsHide: true,
-        },
+        options,
       ),
     gitRetryNotice(cwd, args),
     undefined,

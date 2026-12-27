@@ -23,16 +23,52 @@ const base = {
 };
 const trailer = "Refs: prj-0001:PJR-Z7GX";
 const repo = { name: "app", path: "../app" };
+const defaultMerge = `Merge branch 'exec/prj-0001-PJR-Z7GX' into develop\n\n${trailer}`;
 
 describe("registerProductMessage", () => {
+  // PJR-7VTQ: 設定が無いときは Conventional Commits の題と、git の標準の merge の題になる。
+  it("uses the conventional subject and Git's merge subject without configuration", () => {
+    expect(registerProductMessage({ ...base })).toBe(`feat: Add feature\n\n${trailer}`);
+    expect(registerProductMessage({ ...base, repoConfig: repo })).toBe(
+      `feat: Add feature\n\n${trailer}`,
+    );
+    expect(registerProductMessage({ ...base, kind: "merge" })).toBe(defaultMerge);
+  });
+
+  it("keeps the scope of the item in the default subject", () => {
+    expect(registerProductMessage({ ...base, item: { ...base.item, commitScope: "api" } })).toBe(
+      `feat(api): Add feature\n\n${trailer}`,
+    );
+  });
+
   it.each(["commit", "merge"] as const)(
-    "retains the legacy %s message without configuration",
+    "restores the earlier %s message with the documented settings",
     (kind) => {
-      expect(registerProductMessage({ ...base, kind })).toBe(
-        `exec(register PJR-Z7GX): Add feature\n\n${trailer}`,
-      );
+      const legacy = "exec(register {id}): {title}";
+      expect(
+        registerProductMessage({
+          ...base,
+          kind,
+          repoConfig: {
+            ...repo,
+            commit_subject_template: legacy,
+            merge_message_template: legacy,
+            commit_body: false,
+          },
+          body: "Reason.",
+        }),
+      ).toBe(`exec(register PJR-Z7GX): Add feature\n\n${trailer}`);
     },
   );
+
+  it.each([
+    ["", "todo", "feat: PJR-Z7GX"],
+    ["  \n ", "unknown-type", "chore: PJR-Z7GX"],
+  ])("never renders an empty title or type (%j, %s)", (title, type, subject) => {
+    expect(registerProductMessage({ ...base, item: { ...base.item, title, type } })).toBe(
+      `${subject}\n\n${trailer}`,
+    );
+  });
 
   it("keeps the subject unchanged for the first run", () => {
     expect(
@@ -48,7 +84,7 @@ describe("registerProductMessage", () => {
     const first = registerProductMessage({ ...base, priorCommitCount: 0 });
     const second = registerProductMessage({ ...base, priorCommitCount: 1 });
 
-    expect(second).toBe(`exec(register PJR-Z7GX): Add feature (run 2)\n\n${trailer}`);
+    expect(second).toBe(`feat: Add feature (run 2)\n\n${trailer}`);
     expect(second).not.toBe(first);
   });
 
@@ -65,7 +101,7 @@ describe("registerProductMessage", () => {
 
   it("does not add a run number to merge messages", () => {
     expect(registerProductMessage({ ...base, kind: "merge", priorCommitCount: 3 })).toBe(
-      `exec(register PJR-Z7GX): Add feature\n\n${trailer}`,
+      defaultMerge,
     );
   });
 
@@ -118,7 +154,7 @@ describe("registerProductMessage", () => {
         kind: "merge",
         repoConfig: { ...repo, commit_subject_template: "{type}: {title}" },
       }),
-    ).toBe(`exec(register PJR-Z7GX): Add feature\n\n${trailer}`);
+    ).toBe(defaultMerge);
   });
 
   it("keeps a merge body and moves a supplied Refs trailer to the end exactly once", () => {
@@ -207,13 +243,15 @@ describe("registerProductMessage commit body", () => {
     );
   });
 
-  it("keeps the legacy shape when the repository does not enable commit_body", () => {
+  it("puts the body in by default (PJR-7VTQ) and leaves it out with commit_body: false", () => {
+    expect(registerProductMessage({ ...base, body })).toBe(
+      `feat: Add feature\n\n${body}\n\n${trailer}`,
+    );
+    expect(registerProductMessage({ ...base, repoConfig: repo, body })).toBe(
+      `feat: Add feature\n\n${body}\n\n${trailer}`,
+    );
     expect(
-      registerProductMessage({
-        ...base,
-        repoConfig: { ...repo, commit_subject_template: "{type}: {title}" },
-        body,
-      }),
+      registerProductMessage({ ...base, repoConfig: { ...repo, commit_body: false }, body }),
     ).toBe(`feat: Add feature\n\n${trailer}`);
   });
 
@@ -228,7 +266,7 @@ describe("registerProductMessage commit body", () => {
 
   it("does not put the body into merge messages", () => {
     expect(registerProductMessage({ ...base, kind: "merge", repoConfig: bodyRepo, body })).toBe(
-      `exec(register PJR-Z7GX): Add feature\n\n${trailer}`,
+      defaultMerge,
     );
   });
 
@@ -243,9 +281,13 @@ describe("registerProductMessage commit body", () => {
     expect(message.match(/^Refs:/gmu)).toHaveLength(1);
   });
 
-  it("keeps the body with the legacy subject when no subject template is set", () => {
+  it("keeps the body with the earlier subject template", () => {
     expect(
-      registerProductMessage({ ...base, repoConfig: { ...repo, commit_body: true }, body }),
+      registerProductMessage({
+        ...base,
+        repoConfig: { ...repo, commit_subject_template: "exec(register {id}): {title}" },
+        body,
+      }),
     ).toBe(`exec(register PJR-Z7GX): Add feature\n\n${body}\n\n${trailer}`);
   });
 });
@@ -272,7 +314,7 @@ describe("rerun_commit", () => {
 
   it("does not use fixupOf for merge messages", () => {
     expect(registerProductMessage({ ...base, kind: "merge", fixupOf: "feat: Add feature" })).toBe(
-      `exec(register PJR-Z7GX): Add feature\n\n${trailer}`,
+      defaultMerge,
     );
   });
 

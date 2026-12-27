@@ -115,6 +115,8 @@ describe("specdojo-config.schema.yaml", () => {
       { commit_body: true },
       { commit_body: false },
       { commit_body: true, commit_body_instructions: "Write the body in English." },
+      // PJR-7VTQ: commit_body の既定が true のため、指示だけでも書ける。
+      { commit_body_instructions: "English." },
     ]) {
       expect(validate(configWithRepos([{ name: "app1", path: "../app1", ...settings }]))).toBe(
         true,
@@ -128,7 +130,6 @@ describe("specdojo-config.schema.yaml", () => {
       { commit_body: true, commit_body_instructions: " " },
       { commit_body: true, commit_body_instructions: "a\0b" },
       { commit_body: true, commit_body_instructions: "x".repeat(4_001) },
-      { commit_body_instructions: "English." },
       { commit_body: false, commit_body_instructions: "English." },
     ]) {
       expect(validate(configWithRepos([{ name: "app1", path: "../app1", ...settings }]))).toBe(
