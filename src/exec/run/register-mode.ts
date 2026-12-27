@@ -1,8 +1,13 @@
 import { registerDependencyBlockReason } from "../../register/dependency.js";
 import { existsSync, readFileSync } from "node:fs";
 import { loadRegisterItems, resolveRegisterPaths } from "../../register/register.js";
-import { specdojoRootDir } from "../../shared/specdojo-config.js";
+import {
+  getOutputLocale,
+  readConfigUnvalidated,
+  specdojoRootDir,
+} from "../../shared/specdojo-config.js";
 import { unescapeMarkdownCell } from "../../shared/text.js";
+import { assertWorktreeBaseWritable } from "../../shared/worktree-base-access.js";
 import { loadExecDefaultsConfig, ProviderConcurrencyGate } from "../agent-config.js";
 import { buildInPlaceStem } from "../plans.js";
 import { activateResolvedProjectPaths, resolveProjectPaths } from "../project.js";
@@ -291,6 +296,14 @@ export async function runRegisterMode(opts: RunOpts): Promise<void> {
       `[dry-run] transitions: start (in-progress) → review on success / waiting on failure${postReviewAgents ? "; after integration, post-review closes eligible todo/issue items or returns incomplete items to waiting" : ""}\n`,
     );
     return;
+  }
+
+  // Stop before any item starts, so the items keep their state. A resume may use an existing
+  // worktree, so it is checked only when a worktree is made (ensureExecWorktree).
+  if (useWorktree && !opts.resume) {
+    assertWorktreeBaseWritable(worktreeBase, {
+      locale: getOutputLocale(readConfigUnvalidated(repoRoot)),
+    });
   }
 
   const context: RegisterRunContext = {
