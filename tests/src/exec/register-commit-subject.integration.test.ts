@@ -156,6 +156,21 @@ describe("registerProductCommitMessage", () => {
     expect(run(product, "Add parser").subject).toBe("feat: Add parser");
   });
 
+  it("allows an internal term only when a commit subject of the repository has it", () => {
+    const product = initRepo();
+    const commit = (message: string) =>
+      git(product.path, "commit", "-q", "--allow-empty", "-m", message);
+    commit("feat: add search\n\nMade with SpecDojo.");
+    expect(run(product, "Speed up specdojo search").notes.join()).toMatch(/internal term/);
+    commit("docs: describe SpecDojo commands");
+    expect(run(product, "Speed up specdojo search")).toEqual({
+      subject: "feat: Speed up specdojo search",
+      notes: [],
+    });
+    commit("chore: mention PJR-Z7GX");
+    expect(run(product, "Finish PJR-Z7GX").notes.join()).toMatch(/register ID/);
+  });
+
   it("decides each of two repositories against its own history", () => {
     const [app1, app2] = [initRepo("app1"), initRepo("app2")];
     run(app1, "Add parser");

@@ -405,7 +405,7 @@ Windows では、`exec_defaults` の `command_template` などの agent のコ�
 | `commit_subject_source`    | 任意 | `change`                                | commit の 1 行目の `{title}` に入れる文です。`change` は executor が報告したその回の変更の要約、`item` は項目のタイトルを使います。                                |
 | `merge_message_template`   | 任意 | `Merge branch '{branch}' into {target}` | register の exec がプロダクトへ積む merge commit のメッセージを指定します。改行で本文も指定できます。                                                              |
 | `commit_body`              | 任意 | `true`                                  | executor が報告した変更の理由と要点を、register の exec がプロダクトへ積む commit の本文に入れます。`false` にすると入れません。                                   |
-| `commit_body_instructions` | 任意 | なし                                    | 本文の言語や書き方の決まりです。executor への指示に足します。`commit_body` が `false` のときは指定できません。                                                     |
+| `commit_body_instructions` | 任意 | なし                                    | 本文の言語や書き方の決まりです。言語の指定は題名にも使います。executor への指示に足します。`commit_body` が `false` のときは指定できません。                       |
 | `rerun_commit`             | 任意 | `numbered`                              | 同じ項目を流し直したときの commit の形です。`numbered` は新しい commit を積み、1 行目が重なるときに `(run N)` を付けます。`fixup` は `fixup!` の commit にします。 |
 
 register の worktree 実行では、`exec run --integration-branch <repo>=<branch>` により `integration_branch` を run ごとに上書きできます。統合先の優先順位は「run の指定 → `repos[].integration_branch` → そのリポジトリの現在のブランチ」です。統合先は run の開始時に記録するため、実行中に `integration_branch` や現在のブランチを変えても、その run の統合先は変わりません。指定方法、ローカルブランチの検査、並列実行と再開時の扱いは [[specdojo:command-reference-exec]] を参照してください。
@@ -447,8 +447,16 @@ commit／merge の scope が空のときは、テンプレートに書いた `({
 
 commit の `{title}` には、executor が報告の `commit_subjects` 欄（`{"repo":"<name>","subject":"<題名>"}` の配列）に、変えたリポジトリごとに書いた、その回の変更の要約を使います。type と scope は runner が付けます。同じ項目を流し直すときは、executor への指示に前回までの 1 行目を渡し、前回との違いを書くよう求めます。
 
+題名と本文の言語は、リポジトリごとに次の順で決まります。runner は、使う言語を executor への指示に書きます。
+
+1. `commit_body_instructions` に言語の指定があれば、題名にもその言語を使います。
+2. 作業 worktree の履歴にある直近の commit の 1 行目（最大 10 件）の過半数が日本語か英語なら、その言語を使います。この 1 行目は、書き方の例としても executor に渡します。merge、SpecDojo の記帳、bot の commit、同じ項目の commit と、`Initial commit` やバージョン番号だけのものは除きます。
+3. 履歴がないか、どちらとも決まらないときは `output_locale` を使います。日本語と英語以外で書くリポジトリでは、`commit_body_instructions` に言語を書いてください。
+
+題名の扱いは次のとおりです。
+
 - runner は、重ねて書いた type の接頭辞、`fixup!` などの接頭辞、括弧や行頭の登録簿の ID、`(run N)`、文末の句点を取り除きます。
-- 報告がない、空、複数行である、登録簿の ID や SpecDojo の内部の用語が残る、1 行目が 100 文字を超える、のどれかに当たるときは、項目のタイトルを使います。理由は run の `integrate.log` と標準出力に記録し、run は止めません。内部の用語の検査は `SpecDojo` や `plan.md` のような明らかなものに限り、項目のタイトルにもある用語は通します。
+- 報告がない、空、複数行である、登録簿の ID や SpecDojo の内部の用語が残る、1 行目が 100 文字を超える、のどれかに当たるときは、項目のタイトルを使います。理由は run の `integrate.log` と標準出力に記録し、run は止めません。内部の用語の検査は `SpecDojo` や `plan.md` のような明らかなものに限り、項目のタイトルか、そのリポジトリの既存の commit（merge を除く）の 1 行目にもある用語は通します。登録簿の ID は、履歴にあっても通しません。
 - 作業 worktree の履歴に、同じ項目の `Refs:` を持ち 1 行目が同じ commit（merge を除く）があるときは、末尾に空白と `(run N)`（N は 2 回目以降の通番）を付けます。項目のタイトルを使うときは、同じ項目の commit があれば必ず付けます。1 行目が 100 文字を超える場合は、番号を残して題名の側を切り詰めます。
 - 前の作業ブランチを統合先へ入れていないときは、その commit を数えません。積む先の履歴に同じ 1 行目がなく、手元に残るブランチによって番号が変わるのを避けるためです。
 - `--resume` で再開した executor が報告しなかったリポジトリには、同じ run の前の試行の報告を使います。

@@ -45,6 +45,10 @@ import {
   targetedProductRepos,
 } from "../executor-outcome-checks.js";
 import {
+  withProductCommitLanguagePrompt,
+  type ProductCommitLanguageRequest,
+} from "../product-commit-language.js";
+import {
   withProductCommitSubjectPrompt,
   type ProductCommitSubjectRequest,
 } from "../product-commit-subject.js";
@@ -489,6 +493,8 @@ export async function runAgentPipeline(params: {
   productCommitBodies?: readonly ProductCommitBodyRequest[];
   /** Product repositories whose commits take an executor-written subject (PJR-5VSS). */
   productCommitSubjects?: readonly ProductCommitSubjectRequest[];
+  /** Language of those bodies and subjects per product repository (PJR-5VSS). */
+  productCommitLanguages?: readonly ProductCommitLanguageRequest[];
 }): Promise<{
   exitCode: 0 | 1;
   runResult: RunResult;
@@ -579,7 +585,10 @@ export async function runAgentPipeline(params: {
     params.productWorktrees,
     params.productCommitBodies,
   );
-  const executorPrompt = withProductCommitSubjectPrompt(repoPrompt, params.productCommitSubjects);
+  const executorPrompt = withProductCommitLanguagePrompt(
+    withProductCommitSubjectPrompt(repoPrompt, params.productCommitSubjects),
+    params.productCommitLanguages,
+  );
   const changesBeforeAttempt = snapshotWorktreeChanges(cwd, params.productWorktrees);
   const runExecutor = () =>
     runWithRetry(
