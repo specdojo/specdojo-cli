@@ -28,6 +28,10 @@ export const MINIMUM_EXTERNAL_REGISTER_SYNC_VERSION = "0.10.0";
 export const MINIMUM_EXTERNAL_BATCH_VERSION = "0.12.0";
 // register add に --section / --section-file が入った版（PJR-5N1Q）。
 export const MINIMUM_EXTERNAL_SECTION_VERSION = "0.10.0";
+// register add に --target-path / --target-rulebook が入った版（PJR-6WQY）。
+export const MINIMUM_EXTERNAL_TARGET_PATH_VERSION = "0.4.7";
+// register add に --commit-type / --commit-scope が入った版（PJR-TC62）。
+export const MINIMUM_EXTERNAL_COMMIT_TYPE_VERSION = "0.6.0";
 // 相手の add event に起票元（origin_project）を残せる版。受信箱（PJR-H9JD）を入れる版に合わせる。
 export const MINIMUM_EXTERNAL_ORIGIN_VERSION = "0.17.0";
 
@@ -50,12 +54,16 @@ export type ExternalRegisterAddOptions = {
   completed: string;
   conclusion: string;
   approach?: string;
+  targetPath?: string;
+  targetRulebook?: string;
   target?: string[];
   source?: string[];
   section?: string[];
   sectionFile?: string[];
   from?: string[];
   dependsOn?: string[];
+  commitType?: string;
+  commitScope?: string;
   id?: string;
   topic?: string;
   by?: string;
@@ -161,6 +169,8 @@ export function buildExternalRegisterAddArgs(
     addValue(args, "--registered", opts.registered);
     addValue(args, "--start-on", opts.startOn);
     addValue(args, "--approach", opts.approach);
+    addValue(args, "--target-path", opts.targetPath);
+    addValue(args, "--target-rulebook", opts.targetRulebook);
     for (const input of opts.input ?? []) addValue(args, "--input", input);
     for (const target of opts.target ?? []) addValue(args, "--target", target);
     for (const source of opts.source ?? []) addValue(args, "--source", source);
@@ -168,6 +178,8 @@ export function buildExternalRegisterAddArgs(
     for (const predecessor of opts.dependsOn ?? []) {
       addValue(args, "--depends-on", rewriteRef(predecessor));
     }
+    addValue(args, "--commit-type", opts.commitType);
+    addValue(args, "--commit-scope", opts.commitScope);
     addValue(args, "--id", opts.id);
     addValue(args, "--topic", opts.topic);
     for (const { name, file } of pairSectionOptions(opts.section, opts.sectionFile)) {
@@ -217,6 +229,19 @@ function versionAtLeast(version: string, required: string): boolean {
     if (actual[index] !== minimum[index]) return actual[index] > minimum[index];
   }
   return true;
+}
+
+/** 付けられた指定のうち、相手の版が対応していないものを、必要な版とともに返す（PJR-9212）。 */
+function unsupportedAddOptions(opts: ExternalRegisterAddOptions, version: string): string[] {
+  const requirements: [flag: string, value: string | undefined, minimum: string][] = [
+    ["--target-path", opts.targetPath, MINIMUM_EXTERNAL_TARGET_PATH_VERSION],
+    ["--target-rulebook", opts.targetRulebook, MINIMUM_EXTERNAL_TARGET_PATH_VERSION],
+    ["--commit-type", opts.commitType, MINIMUM_EXTERNAL_COMMIT_TYPE_VERSION],
+    ["--commit-scope", opts.commitScope, MINIMUM_EXTERNAL_COMMIT_TYPE_VERSION],
+  ];
+  return requirements
+    .filter(([, value, minimum]) => value !== undefined && !versionAtLeast(version, minimum))
+    .map(([flag, , minimum]) => `${minimum} or newer is required for ${flag}`);
 }
 
 function targetSpecdojoExecutable(repoRoot: string): { command: string; args: string[] } {
@@ -488,6 +513,10 @@ export function delegateExternalRegisterAdd(
   if (!opts.batch && (!opts.type || !opts.title)) {
     throw new Error("External register add requires --type and --title (or --batch).");
   }
+  const explicitOriginRepository = opts.batch ? undefined : opts.originRepository?.trim();
+  if (explicitOriginRepository && !opts.originProject?.trim()) {
+    throw new Error("--origin-repository requires --origin-project");
+  }
   // 相手の CLI は相手のリポジトリを cwd にして動くため、章のファイルは呼び出し元の cwd から解決した
   // 絶対パスで渡す。章名が相手の template にあるかは、相手の CLI が書き込みの前に検査する。
   const callerDirectory = process.cwd();
@@ -538,6 +567,12 @@ export function delegateExternalRegisterAdd(
         `${MINIMUM_EXTERNAL_SECTION_VERSION} or newer is required for --section.`,
     );
   }
+  const unsupported = opts.batch ? [] : unsupportedAddOptions(opts, version);
+  if (unsupported.length > 0) {
+    throw new Error(
+      `External project ${alias} uses SpecDojo ${version}; ${unsupported.join("; ")}.`,
+    );
+  }
   const targetConfig = loadConfig(repoRoot).config;
   const targetProject = targetConfig?.projects[externalProject.project_id];
   if (
@@ -558,7 +593,8 @@ export function delegateExternalRegisterAdd(
 
   // 相手が別のリポジトリなら、起票元のリポジトリを渡し、相手にも同じ ID がある呼び出し元の
   // project への参照を相手の別名へ書き換える（PJR-ERGC）。同じリポジトリ（path: "."）なら、
-  // 同じ project への起票を起票元として残さない。
+  // 同じ project への起票を起票元として残さない。ただし明示した --origin-repository は、委譲しない
+  // 起票と同じく --origin-project と組で渡す（PJR-9212）。
   const otherRepository = !sameRepository(rootDir, repoRoot);
   const shadowed = otherRepository
     ? shadowedCallerProjects(rootDir, config, repoRoot, targetConfig)
@@ -569,7 +605,7 @@ export function delegateExternalRegisterAdd(
     sectionFile: sections.map(({ file }) => file),
   };
   delete originForwarded.originRepository;
-  if (opts.originProject && otherRepository) {
+  if (opts.originProject && (otherRepository || explicitOriginRepository)) {
     originForwarded.originRepository = opts.originRepository?.trim() || repositoryName(rootDir);
   } else if (opts.originProject === externalProject.project_id) {
     delete originForwarded.originProject;

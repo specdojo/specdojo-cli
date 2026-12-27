@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 104a3a3d4decae757f395cdac186728ce91659f9947fd4b3200825b5b71cbdae
+    source_hash: d168fc6d62e41f521ec7f69f40b0bc5ee0f8577317cc95ccd5450a461ccf41ea
     date: "2026-12-27"
 ---
 
@@ -106,7 +106,7 @@ specdojo register add --project customer --type todo \
   --from customer:PJR-AB12 --commit
 ```
 
-Install SpecDojo 0.4.2 or later in the other repository. To also fill in ticket sections at the same time with `--section` and `--section-file`, 0.10.0 or later is required. To file in the repository of SpecDojo itself, first run `npm install` and `npm run build` there. See “register add” in the [[specdojo:command-reference-register|CLI Command Reference (register)]] for the conditions under which it stops before filing and how the CLI of the other side is chosen.
+Install SpecDojo 0.4.2 or later in the other repository. To also fill in ticket sections at the same time with `--section` and `--section-file`, 0.10.0 or later is required. Some other options, such as `--commit-type` and `--target-path`, also need a newer version. To file in the repository of SpecDojo itself, first run `npm install` and `npm run build` there. See “register add” in the [[specdojo:command-reference-register|CLI Command Reference (register)]] for the conditions under which it stops before filing and how the CLI of the other side is chosen.
 
 When the other repository has a project with the same ID as the caller (for example, when both have `prj-0001`), distinguish the two in `--from` and `--depends-on` as follows.
 

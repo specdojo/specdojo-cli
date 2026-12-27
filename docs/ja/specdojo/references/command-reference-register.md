@@ -240,6 +240,8 @@ specdojo register add --project prj-0001 --batch tmp/items.yaml --commit \
 
 外部 project への `register add` で `--section` と `--section-file` を使う場合、相手側の SpecDojo は 0.10.0 以上である必要があります。`--section-file` の相対パスは、呼び出し元の cwd から解決します。組の数・ファイル・相手の版は呼び出し元が、章名は相手の CLI が相手の template に照らして確かめます。どれかに不備があれば、相手の登録簿に何も書かずにエラーで止まります。
 
+外部 project への `register add` で `--target-path`・`--target-rulebook` を使う場合は 0.4.7 以上、`--commit-type`・`--commit-scope` を使う場合は 0.6.0 以上が相手側に必要です。古い相手には、必要な版を示して起票の前に止まります。値の検査は相手の CLI が行い、`--target-path` は相手のリポジトリからの相対パスとして扱います。
+
 外部 project への `register add --batch` は `--commit` と相手側の SpecDojo 0.12.0 以上が必要です。呼び出し元で YAML を検証し、各項目の `from` と `depends_on` の対象の別名を実 project ID に直して一括委譲します。相手側で 1 件の commit にまとめ、`-m` の `{id}` を全項目の ID に置き換えます。
 
 カタログ・strategy を作る register 専用の approach は、文書 ID の代わりに作業単位を指定します。実行時の project を対象範囲とするため、未作成の文書や物理分割された domain も一つの todo で扱えます。`--source`・`--target-path`・`--target-rulebook` は使用しません。
