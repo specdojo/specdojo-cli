@@ -97,6 +97,24 @@ function isWithin(root: string, path: string): boolean {
 }
 
 /**
+ * `cwd` で起動した Git が、`path` をその作業ツリーの中とみなすか。Git と同じく `..` は文字列のまま畳み、
+ * 絶対パスは、途中のどこかの実体が作業ツリーの最上位なら中とする。作業ツリーが無ければ false。
+ */
+export function isInAgentWorkTree(path: string, cwd: string): boolean {
+  const dir = realDirectory(cwd);
+  const root = dir ? workTreeAt(dir)?.root : undefined;
+  if (!dir || !root) return false;
+  if (!isAbsolute(path)) return isWithin(root, resolve(dir, path));
+  let current = resolve(path);
+  while (realDirectory(current) !== root) {
+    const parent = dirname(current);
+    if (parent === current) return false;
+    current = parent;
+  }
+  return true;
+}
+
+/**
  * 対象 project。runner は agent の起動時に `SPECDOJO_EXECUTION_PATH` を必ず絶対パスで渡すため、
  * 作業の場所がプロダクトの作業ツリーでも、その置き場から project の設定までさかのぼれる。
  */
