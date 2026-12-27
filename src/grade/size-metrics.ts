@@ -49,14 +49,17 @@ function sizeLines(body: string): SizeLine[] {
 // いずれかを含む行を、文書の運用・検証の章として数える。親の章名に「検証」を含んでも、
 // 隣接仕様との対応のように別の主題の小節は数えない。H1（文書のタイトル）の直下は対象にしない。
 // bodyHeadings に一致する本体の節を除外する。コードフェンス内の `#` は見出しとみなさない。
+// isSubjectAware では、文書そのものを扱う章と、その下で語を含む小節だけを数える。
 export function measureOperationsCharacters(
   body: string,
   headings: readonly string[],
   bodyHeadings: readonly string[] = [],
+  isSubjectAware = false,
 ): number {
   if (headings.length === 0) return 0;
   let total = 0;
   let isOperations = false;
+  let ownChapterLevel: number | undefined;
   let fence: string | undefined;
   for (const line of sizeLines(body)) {
     const fenceMatch = line.text.match(FENCE_RE);
@@ -67,10 +70,16 @@ export function measureOperationsCharacters(
     }
     const heading = fence === undefined && !fenceMatch ? line.text.match(HEADING_RE) : null;
     if (heading) {
+      const level = heading[1].length;
+      if (ownChapterLevel !== undefined && level <= ownChapterLevel) ownChapterLevel = undefined;
+      if (level >= 2 && ownChapterLevel === undefined && isOwnChapter(heading[2], headings)) {
+        ownChapterLevel = level;
+      }
       isOperations =
-        heading[1].length >= 2 &&
+        level >= 2 &&
         headings.some((keyword) => heading[2].includes(keyword)) &&
-        !bodyHeadings.includes(normalizeHeading(heading[2]));
+        !bodyHeadings.includes(normalizeHeading(heading[2])) &&
+        (!isSubjectAware || ownChapterLevel !== undefined);
     }
     if (isOperations) total += line.characters;
   }
@@ -81,6 +90,33 @@ export function measureOperationsCharacters(
 // i18n-exempt: 文書の見出しを読み取る形で、画面にも文書にも出さない。
 function normalizeHeading(heading: string): string {
   return heading.replace(/^\d+(?:\.\d+)*[.．]?\s*/, "").replace(/\s+/gu, "");
+}
+
+// 手順や規則を主題として説明する型。章立てを決める rulebook を持たないため、本体の章を型から
+// 引けず、見出しの文言で文書そのものの章と見分ける。
+const SUBJECT_AWARE_TYPES: readonly unknown[] = ["guide", "reference", "standard"];
+
+// i18n-exempt: 文書の見出しを読み取る語で、変えると採点の計算が変わる。
+const OWN_DOCUMENT_RE =
+  /^(?:(?:この|本|当該?)(?:文書|書|ガイド|標準|リファレンス)|文書)(?:自体|全体|そのもの)?(?:の|を|品質)/;
+
+// 対象を示さない語と助詞。運用の語とこれらを除いて何も残らない見出しは、対象が書かれていない。
+// i18n-exempt: 文書の見出しを読み取る語で、変えると採点の計算が変わる。
+const GENERIC_HEADING_RE =
+  /条件|基準|方針|方法|手順|規則|ルール|時期|頻度|契機|担当|責任|記録|履歴|計画|観点|結果|管理|運用|更新|変更|改善|確認|検査|レビュー|品質|および|及び|する|[者のとやを・、,/／\s]/gu;
+
+// 「見直し条件」のように対象を書かない見出しと、「この文書の検証」のように文書を名指しする見出しを、
+// 文書そのものの章とみなす。「検証結果の判定」「業務受入条件」のように別の対象が残る見出しは主題である。
+// i18n-exempt: 見出しの全角の括弧を読み取る形で、画面にも文書にも出さない。
+function isOwnChapter(heading: string, keywords: readonly string[]): boolean {
+  const text = normalizeHeading(heading);
+  if (OWN_DOCUMENT_RE.test(text)) return true;
+  if (!keywords.some((keyword) => text.includes(keyword))) return false;
+  const rest = keywords.reduce(
+    (value, keyword) => value.replaceAll(keyword, " "),
+    text.replace(/（[^）]*）|\([^)]*\)/gu, ""),
+  );
+  return rest.replace(GENERIC_HEADING_RE, "") === "";
 }
 
 // template にあっても、文書のライフサイクルや文書品質を扱う節は引き続き数える。
@@ -238,12 +274,14 @@ export function measureSizeMetrics(opts: {
   sample?: { id: string; characters: number };
   previousCharacters?: number;
   bodyHeadings?: readonly string[];
+  isSubjectAware?: boolean;
 }): GradeSizeMetrics {
   const characters = countSizeCharacters(opts.body);
   const operationsCharacters = measureOperationsCharacters(
     opts.body,
     opts.limits?.operations_headings ?? [],
     opts.bodyHeadings,
+    opts.isSubjectAware,
   );
   return {
     characters,
@@ -403,6 +441,7 @@ export function documentSizeMetrics(opts: {
   const metrics = measureSizeMetrics({
     body: opts.document.body,
     bodyHeadings: resolveBodyHeadings(metadata),
+    isSubjectAware: SUBJECT_AWARE_TYPES.includes(metadata.type),
     limits: opts.limits,
     sample: sampleId && characters !== undefined ? { id: sampleId, characters } : undefined,
     previousCharacters: opts.previous?.size_metrics?.characters,
