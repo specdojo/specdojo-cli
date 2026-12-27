@@ -41,7 +41,8 @@ commit の履歴を読みやすくし、agent の実行の守りと、評価・r
 #### commit の履歴を読む手順やスクリプトがある場合
 
 - プロジェクトリポジトリの記帳の commit の題名が変わります。`git log --grep` などで `docs(register <ID>): start …`・`exec(register <ID>): wait` を探している手順は、本文の `Register-Event:` の行で探すように直してください。以前の commit は変わりません（PJR-797D）。
-- `exec run --register --worktree` の統合が、merge commit でない 1 件の commit になります。統合した exec ブランチは統合ブランチの祖先になりません。`HEAD^2` を exec ブランチとみなす手順は、本文の `Integrated-Exec-Commit:` の行を読むように直し、`git branch --merged` や `git branch -d` で片付ける手順は `exec worktree prune` に替えてください。この commit には `commit-msg` hook が流れません（`pre-merge-commit` hook は流れます）。Git が 2.38 より前の環境では、今までの 2 件の形になります（PJR-797D）。
+- `exec run --register --worktree` の統合が、merge commit でない 1 件の commit になります。統合した exec ブランチは統合ブランチの祖先になりません。`HEAD^2` を exec ブランチとみなす手順は、本文の最後の段落にある `Integrated-Exec-Commit:` の行を読むように直し、`git branch --merged` や `git branch -d` で片付ける手順は `exec worktree prune` に替えてください。この commit には `commit-msg` hook が流れません。中身のある `pre-merge-commit` hook があるリポジトリと、Git が 2.38 より前の環境では、今までの 2 件の形になります（PJR-797D、PJR-SQKP）。
+- `commit.gpgSign` を有効にしている環境では、1 件の統合の commit にも署名します。署名できないと、統合先を変えずに止まります。端末の無い実行では、署名の道具を入力なしで使えるようにしてください（PJR-SQKP）。
 - 同期用のブランチの取り込みの題名を完全一致で見分けている手順は、先頭一致に直してください。`register branch-merge` は、ファイルが変わらないときに `Sync branch brings no file change; no merge commit made.` を出し、merge commit を作りません（PJR-CRMQ）。
 
 #### agent の設定と実行
@@ -77,6 +78,9 @@ commit の履歴を読みやすくし、agent の実行の守りと、評価・r
 
 ### 変更
 
+- executor が書いた commit の題名を `commit-msg` hook が拒んだときは、項目の題名で 1 度だけやり直し、理由を `integrate.log` に残すようにしました（PJR-SQKP）。
+- 統合の直前に統合先が進んだときは、止まらずに、新しい先端の上で commit を作り直すようにしました（PJR-SQKP）。
+- 対応結果を退避した直後に実行が落ちても、executor からの再開で、前の対応結果を個票へ戻すようにしました。今の個票と合わせられないときは、両方を残して場所を示します（PJR-SQKP）。
 - `update --files-only` が、消したファイルと「置かない」と記録したファイルを、理由と戻し方とともに別の一覧で示すようにしました。配布の記録が無い古いリポジトリでは、無いファイルを新しく配るファイルとして扱います（PJR-932S）。
 - executor がプロダクトの commit の本文を書くとき、読み手が疑問に思う別の案を採らなかった場合は、その理由も書くよう指示するようにしました（PJR-68P7）。
 - プロダクトのリポジトリの commit の題名に、executor が書いたその回の変更の要約を使うようにしました。同じ項目を流し直しても、同じ題名が並びません。`(run N)` は、題名が前の commit と重なるときと、使える要約が無く項目の題名に戻したときだけ付きます。題名と本文は、そのリポジトリの直近の commit と同じ言語（日本語か英語）で書くよう指示します。`rerun_commit: "fixup"` の流し直しは、今までどおり `fixup! <最初の題名>` です。要約を使えない条件は、設定リファレンスの「`repos` のキー」にあります（PJR-5VSS）。
