@@ -86,7 +86,7 @@ npx specdojo git --project <project-id> -- -C <worktree> add <files>
 npx specdojo git --project <project-id> -- -C <worktree> commit -m "<subject>" -m "<body>"
 ```
 
-- subject と本文は記録の言語で書き、conventional commit の type と scope を保つ。本文に「なぜ」と `Refs: <project-id>:<PJR-XXXX>` を書く。
+- subject と本文は、skill `specdojo-commit-message`（`.agents/skills/specdojo-commit-message/SKILL.md`）に従って書く。
 - commit の hook が止めたら、出力を読んで直し、もう一度 commit する。index に載ったファイルを残さない。
 
 ### 7. 承認を得て merge する

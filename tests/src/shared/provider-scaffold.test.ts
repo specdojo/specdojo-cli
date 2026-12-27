@@ -100,6 +100,7 @@ afterEach(() => {
 // 配る skill（templates/agent-skills/ の下の specdojo- で始まるディレクトリ）。パスの順に並ぶ。
 const DISTRIBUTED_SKILLS = [
   "specdojo-close-check",
+  "specdojo-commit-message",
   "specdojo-criteria-writing",
   "specdojo-exec-in-session",
   "specdojo-exec-recover",

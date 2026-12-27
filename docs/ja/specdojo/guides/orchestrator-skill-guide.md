@@ -69,6 +69,8 @@ run が待機・失敗で止まったり claim が残ったりしたら `specdoj
 オーケストレーター: run の状態と原因を確認し、再開方法を提案します。
 ```
 
+commit するときは `specdojo-commit-message` に従い、変えたことを題名に、なぜ変えたかを本文に書きます。
+
 close の前には `specdojo-close-check` で完了条件、差分、個票、result と統合後の状態を照合します。
 
 ```chat

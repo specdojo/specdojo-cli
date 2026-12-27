@@ -299,22 +299,11 @@ SpecDojo 本体のリポジトリでは、入口が `tools/protect-main-push.mjs
 
 ## 9. commit メッセージ規約
 
-- 要約と body は、設定の `output_locale` の言語（既定は日本語）で書きます。言語の決め方は [[specdojo:document-metadata-standard|文書の言語と読み替え]] に従います。
-- subject は `<type>(<scope>): <要約>` とします。`type` は `commitlint.config.cjs` の `type-enum` に定義された値だけを使います。
-- subject は 100 文字以内に収めます（`subject-max-length`）。収まらない詳細は body へ回します。
-- body には「何を変えたか」ではなく「なぜそうしたか」を書きます。判断の根拠、採らなかった選択肢、制約が該当します。1 行は 100 文字以内にします（`body-max-line-length`）。
-- 関連する登録簿項目がある場合は、body の末尾に `Refs: <project-id>:<item-id>` を記載します。個票が判断の SSOT であり、別の project の同じ ID と取り違えずに commit から追跡できるようにするためです。
+- 人・オーケストレーターが書く commit の題名と本文は、skill `specdojo-commit-message`（`.agents/skills/specdojo-commit-message/SKILL.md`。未配布のリポジトリでは package の `templates/agent-skills/` にある同名の skill）に従います。言語、長さ、`Refs:` の書き方も skill を正本とします。
+- `type` は、`commitlint.config.cjs` があるリポジトリでは、その `type-enum` に定義された値だけを使います。
+- runner がプロダクトへ積む commit の動きと設定は、[[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]] を正本とします。
 - `exec` 実行に伴う runner の自動 commit（register 状態遷移、worktree の統合など）は、既存の生成規則をそのまま用います。人が書く commit と形式を揃えるために書き換えません。
 - register の状態遷移の commit は、subject の先頭に記録の操作でなく起きたこと（例: `docs(register PJR-XXXX): 確認待ち: <title>`）を置き、body に状態の変化、`Register-Event:`、`Refs:` を入れます。形の一覧は [[specdojo:register-operation-guide|登録簿運用ガイド]] の「記帳の commit の題名と本文」を参照してください。
-
-```text
-fix(exec): 保護対象の判定を gitignore 済みファイルの除外へ変更
-
-未追跡をすべて除外すると、agent が名簿へ mode を追加して settings ファイルを新規作成し、
-権限プロファイルを自作できるため、ignore 済みだけを除外対象とした。
-
-Refs: prj-0001:PJR-T1JW
-```
 
 ## 10. 禁止事項
 

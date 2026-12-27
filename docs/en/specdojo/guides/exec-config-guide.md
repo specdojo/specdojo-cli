@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: ace616490dec395dde7d6b13b15ce92947ac8f1890a5f78734803edf993175ee
+    source_hash: 0152ae144253f9c437cc7a15961c66eb4e23282392163c87fe82f3aca0ed1f44
     date: "2026-12-27"
 ---
 
@@ -794,7 +794,7 @@ The placement rules are determined mechanically from the provider name (under `a
 | copilot     | Reference snippets `agent-members-snippet.yaml` (agent definitions) and `exec-defaults-snippet.yaml` (command template and rate limit detection of `providers.copilot`), `specdojo-orchestrator.md` (definition of the orchestrator) | `.specdojo/copilot/`, `.github/agents/`               |
 | antigravity | `settings.edit.json` / `settings.orchestrator.json` / `settings.review.json` / `settings.report.json`, `orchestrator.md`, `agent-members-snippet.yaml` and `exec-defaults-snippet.yaml`                                              | `.specdojo/antigravity/`                              |
 
-For the five providers above, skills that the orchestrator reads according to the situation are also distributed. There are six: `specdojo-exec-in-session` (implement a register item in the conversation), `specdojo-exec-recover` (resume a stopped run), `specdojo-close-check` (check before close), `specdojo-onboarding` (arrange the settings right after introduction), `specdojo-joining` (guide a person who joins a project already in operation), and `specdojo-criteria-writing` (write done criteria). The authoritative `templates/agent-skills/<name>/SKILL.md` is placed in `.agents/skills/<name>/SKILL.md`. For providers other than Claude Code, only the authoritative version is placed. Claude Code reads only `.claude/skills`, so the wrapper `templates/claude/skills/<name>/SKILL.md`, which makes it read the authoritative version, is also placed in `.claude/skills/<name>/SKILL.md`. In both cases, existing files are not overwritten without `--force`.
+For the five providers above, skills that the orchestrator reads according to the situation are also distributed. There are seven: `specdojo-exec-in-session` (implement a register item in the conversation), `specdojo-exec-recover` (resume a stopped run), `specdojo-close-check` (check before close), `specdojo-onboarding` (arrange the settings right after introduction), `specdojo-joining` (guide a person who joins a project already in operation), `specdojo-criteria-writing` (write done criteria), and `specdojo-commit-message` (write commit messages). The authoritative `templates/agent-skills/<name>/SKILL.md` is placed in `.agents/skills/<name>/SKILL.md`. For providers other than Claude Code, only the authoritative version is placed. Claude Code reads only `.claude/skills`, so the wrapper `templates/claude/skills/<name>/SKILL.md`, which makes it read the authoritative version, is also placed in `.claude/skills/<name>/SKILL.md`. In both cases, existing files are not overwritten without `--force`.
 
 See `templates/<provider>/README.md` of each provider for the introduction steps and manual settings (such as adjusting `.codex/config.toml` and the connection URL, and creating local derived tags with a Modelfile).
 
