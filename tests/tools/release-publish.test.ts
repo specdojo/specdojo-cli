@@ -262,6 +262,20 @@ describe("tools/release/publish.mjs pure helpers", () => {
     ).toThrow(/--develop-branch で指定/);
   });
 
+  it("accepts only the hotfix branch named after the version being released", () => {
+    expect(
+      resolveDevelopBranch({ currentBranch: "hotfix/0.22.1", projectIds: [], version: "0.22.1" }),
+    ).toBe("hotfix/0.22.1");
+    for (const currentBranch of ["hotfix/0.22.2", "hotfix/fix-crash"]) {
+      expect(() =>
+        resolveDevelopBranch({ currentBranch, projectIds: [], version: "0.22.1" }),
+      ).toThrow(/develop、hotfix\/0\.22\.1 のいずれか/);
+    }
+    expect(() => resolveDevelopBranch({ currentBranch: "hotfix/0.22.1", projectIds: [] })).toThrow(
+      /統合ブランチではありません/,
+    );
+  });
+
   it("requires the current branch to match an explicitly requested branch", () => {
     expect(
       resolveDevelopBranch({ currentBranch: "release/x", requested: "release/x", projectIds: [] }),
