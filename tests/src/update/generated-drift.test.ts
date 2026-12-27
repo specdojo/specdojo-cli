@@ -304,6 +304,65 @@ describe("collectGeneratedDriftCandidates", () => {
     });
   });
 
+  describe("devcontainer provider detection (PJR-HRN6)", () => {
+    const JSON_PATH = ".devcontainer/devcontainer.json";
+    const packageRoot = process.cwd();
+    const collect = () => collectGeneratedDriftCandidates({ repoRoot, nextRoot: packageRoot });
+    const render = (providers: string[]) =>
+      writeDevcontainer(packageRoot, undefined, { preset: "recommended", providers });
+
+    it.each([
+      "copilot",
+      "claude,copilot",
+      "copilot,claude",
+      "codex,copilot,claude",
+      "claude,codex,opencode,copilot,antigravity",
+      "claude",
+      "codex",
+      "opencode",
+      "antigravity",
+      "claude,codex",
+    ])("reports nothing right after choosing %s", async (chosen) => {
+      const write = vi.spyOn(process.stdout, "write").mockReturnValue(true);
+      try {
+        await render(chosen.split(","));
+
+        expect(await collect()).toEqual({ candidates: [], skipped: [] });
+        expect(write).not.toHaveBeenCalled();
+      } finally {
+        write.mockRestore();
+      }
+    });
+
+    it("keeps the Copilot extensions when another part of the file is updated", async () => {
+      await render(["claude", "copilot"]);
+      const file = path.join(repoRoot, JSON_PATH);
+      const original = await readFile(file, "utf8");
+      await writeFile(file, original.replace("shellcheck,", ""));
+
+      const { candidates } = await collect();
+
+      expect(candidates.map((c) => c.nextContent)).toEqual([original]);
+    });
+
+    it("still suggests removing a single hand-added Copilot extension", async () => {
+      await render(["claude"]);
+      const file = path.join(repoRoot, JSON_PATH);
+      const original = await readFile(file, "utf8");
+      await writeFile(
+        file,
+        original.replace(
+          '"anthropic.claude-code"',
+          '"anthropic.claude-code",\n        "github.copilot"',
+        ),
+      );
+
+      const { candidates } = await collect();
+
+      expect(candidates.map((c) => c.nextContent)).toEqual([original]);
+    });
+  });
+
   describe("retained devcontainer decisions (PJR-B8M4)", () => {
     const JSON_PATH = ".devcontainer/devcontainer.json";
 

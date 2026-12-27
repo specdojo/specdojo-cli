@@ -22,6 +22,7 @@ import {
   specdojoRootDir,
   type SpecDojoConfig,
 } from "../shared/specdojo-config.js";
+import { resolveAgentReadLocation } from "./agent-read-scope.js";
 
 const READ_COMMANDS = new Set([
   "status",
@@ -139,17 +140,35 @@ const AGENT_READ_COMMANDS = new Set([
   "show-branch",
   "show-ref",
 ]);
-// 別の場所・設定を指す指定。agent は作業の場所のリポジトリを、その設定のまま読むだけにする。
-const AGENT_REFUSED_GLOBALS = [...VALUE_OPTIONS, "--bare"];
+// 別の設定や Git ディレクトリを指す指定。`-C` だけは、登録したリポジトリの作業ツリーに限って通す。
+const AGENT_REFUSED_GLOBALS = [...VALUE_OPTIONS.filter((option) => option !== "-C"), "--bare"];
+
+// ファイルへの出力（`--output`）と pager の起動（`--open-files-in-pager`）。Git は長いオプションの
+// 省略形も受け付ける。`--output-indicator-new` などの別のオプションは含めない。
+const OUTPUT_OPTION = /^--(?:ou(?:t(?:p(?:ut?)?)?)?(?:=|$)|op)/u;
+// `git grep` の `-O[<pager>]`。`-nO` や `-5O` のように、値を取らない短いオプションの後ろにもつなげられる。
+// 値を取るオプション（`-e` など）の後ろの `O` は値の一部なので含めない。
+const GREP_PAGER_OPTION = /^-[^-efmABC]*O/u;
+
+function refused(what: string): string {
+  return (
+    `specdojo git refuses ${what} during executor/reporter execution (${AGENT_ROLE_ENV} is set): ` +
+    "an agent may only read the repository it works in or, with one -C <path>, any work tree of " +
+    `the project repository and of the repositories declared in its repos. ${AGENT_ROLE_GUIDANCE}`
+  );
+}
+
+/** `-C <path>` の path。`-C<path>` と続けた形は Git が受け付けないため含めない。 */
+function gitLocations(globals: readonly string[]): string[] {
+  return globals.filter((_, index) => globals[index - 1] === "-C");
+}
 
 /**
  * executor・reporter の環境で `specdojo git` を拒む理由。通すときは undefined。
- * 読み取りのコマンドだけを通し、書き込みと、別のリポジトリ・設定の指定を拒む（PJR-0ETK）。
+ * 読み取りのコマンドだけを通し、書き込みと、別の設定の指定を拒む（PJR-0ETK）。`-C` の先を読めるか
+ * どうかは、続けて `resolveAgentReadLocation` が決める（PJR-B2PE）。
  */
 export function agentGitRefusal(args: readonly string[]): string | undefined {
-  const refused = (what: string): string =>
-    `specdojo git refuses ${what} during executor/reporter execution (${AGENT_ROLE_ENV} is set): ` +
-    `an agent may only read the repository it works in. ${AGENT_ROLE_GUIDANCE}`;
   const { globals } = inspectGitArguments(args);
   const global = globals.find((arg) =>
     AGENT_REFUSED_GLOBALS.some((option) =>
@@ -159,6 +178,10 @@ export function agentGitRefusal(args: readonly string[]): string | undefined {
     ),
   );
   if (global) return refused(`the global option ${global}`);
+  const attached = globals.find((arg, index) => /^-C./u.test(arg) && globals[index - 1] !== "-C");
+  if (attached) return refused(`${attached} (write it as -C <path>)`);
+  const locations = gitLocations(globals);
+  if (locations.length > 1) return refused("more than one -C");
   const command = args[globals.length];
   // `--version` / `--help` は Git のコマンドを起動しない。
   if (command === undefined || command.startsWith("-")) return undefined;
@@ -166,16 +189,17 @@ export function agentGitRefusal(args: readonly string[]): string | undefined {
     return refused(`${command}, which is not a read-only command`);
   }
   // 読み取りのコマンドでも、ファイルへの出力と、pager として任意のコマンドを起動する指定は拒む。
-  const rest = args.slice(globals.length + 1);
-  const separator = rest.indexOf("--");
-  const writing = (separator === -1 ? rest : rest.slice(0, separator)).find(
-    (arg) =>
-      arg === "--output" ||
-      arg.startsWith("--output=") ||
-      arg.startsWith("--open-files-in-pager") ||
-      (command === "grep" && /^-[A-Za-z]*O/u.test(arg)),
-  );
-  return writing ? refused(`${command} ${writing}`) : undefined;
+  // `--` の後ろも調べる。`-S --` や `-e --` では `--` がオプションの値になり、`blame -- <file> <rev>`
+  // では Git が後ろの引数を `--` の前へ移すため、`--` の位置からは後ろが効かないと言い切れない。
+  const writing = args
+    .slice(globals.length + 1)
+    .find((arg) => OUTPUT_OPTION.test(arg) || (command === "grep" && GREP_PAGER_OPTION.test(arg)));
+  return writing
+    ? refused(
+        `${command} ${writing} (even after --; write a path that starts with - as ./<path>, ` +
+          "and a grep pattern with [-])",
+      )
+    : undefined;
 }
 
 export function inspectGitArguments(args: readonly string[]): {
@@ -352,6 +376,16 @@ export async function runSerializedGit(
   if (isAgentRoleEnvironment()) {
     const refusal = agentGitRefusal(args);
     if (refusal) throw new Error(refusal);
+    const { globals } = inspectGitArguments(args);
+    const [target] = gitLocations(globals);
+    if (target !== undefined) {
+      const location = resolveAgentReadLocation(target, { cwd, project: options.project });
+      if ("refused" in location) throw new Error(refused(location.refused));
+      // 確かめた実体のパスで起動する。ここまで来るのは読み取りだけなので、ロックは取らない。
+      const checked = [...args];
+      checked[globals.indexOf("-C") + 1] = location.path;
+      return runGitChild(checked, cwd, false);
+    }
   }
   const { globals, needsLock } = inspectGitArguments(args);
   if (!needsLock) return runGitChild(args, cwd, false);

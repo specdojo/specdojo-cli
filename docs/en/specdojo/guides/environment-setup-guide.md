@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 53ea8ec6d1816fdeb8dcbbe1ba1405139a348a55ac80a39a2ce568ca15bb935b
-    date: "2026-12-26"
+    source_hash: bedf186712c672d449c317d31654255815339711f8667ab8eb357716490ef9bd
+    date: "2026-12-28"
 ---
 
 # Environment Setup Guide
@@ -323,7 +323,35 @@ The container that `init` creates includes Node.js, Git, and the CLI of the prov
 2. Start the agent CLI and sign in. The login is kept in a named volume and survives rebuilding the container.
 3. Run `npx specdojo doctor`.
 
-### 6.5. Where people get stuck
+### 6.5. After creating the container
+
+#### 6.5.1. Commit devcontainer-lock.json
+
+`.devcontainer/devcontainer-lock.json` is a [lockfile](https://github.com/devcontainers/spec/blob/main/docs/specs/devcontainer-lockfile.md) that records, for each Feature in `devcontainer.json`, the resolved version, download location, and checksum. Since version 0.87.0, the Dev Container CLI creates it by default on `build` and `up`. Commit it together with `devcontainer.json` so that a rebuilt container uses the same Feature versions.
+
+#### 6.5.2. View the product's development server in a browser outside the container
+
+The `devcontainer.json` that `init` creates publishes only port 5173. A port such as 4321, the Astro default, may not open in the host browser as is. Use one of the following. In both cases, start the server with `--host`.
+
+- Use the published port 5173 (example for Astro or Vite). The SpecDojo docs site also uses 5173, so you cannot run both at the same time.
+
+  ```bash
+  npm run dev -- --host --port 5173
+  ```
+
+- Add the port to `appPort` in `.devcontainer/devcontainer.json` and recreate the container ("Dev Containers: Rebuild Container" in VS Code, or `devcontainer up --workspace-folder . --remove-existing-container` with the CLI).
+
+  ```json
+  "appPort": [5173, 4321]
+  ```
+
+After you add a port, `update` and `doctor` report `devcontainer.json` as a difference in a modified copy. To keep it, record the reason as described in "Differences kept on purpose" in the [[specdojo:command-reference-setup|CLI Command Reference (Setup and Settings)]].
+
+#### 6.5.3. Prepare package.json first for a new site
+
+`package.json` is a protected file that the executor of `exec run` can neither create nor change. Scaffolding a new site therefore cannot be completed with `exec run` alone. Have the orchestrator (or yourself) prepare and commit `package.json` first, then leave the rest to `exec run`. The same applies without Dev Container. For the scope of the protection, see "Guard against changes to settings used by the parent runner and to the Git state" in the [[specdojo:exec-config-guide|exec Configuration Guide]].
+
+### 6.6. Where people get stuck
 
 - If `docker --version` works but `docker info` fails, Docker is not running or your user has no permission. Start Docker Desktop. On Linux, sign in again after adding your user to the `docker` group.
 - If `docker` is not found in WSL, check the WSL integration in Docker Desktop.

@@ -321,7 +321,35 @@ SpecDojo を入れた後は、`npx specdojo doctor --devcontainer` でまとめ�
 2. agent の CLI を起動してログインします。ログインは名前付き volume に残り、コンテナを作り直しても使えます。
 3. `npx specdojo doctor` を流します。
 
-### 6.5. つまずきやすい所
+### 6.5. コンテナを作った後の扱い
+
+#### 6.5.1. devcontainer-lock.json は commit する
+
+`.devcontainer/devcontainer-lock.json` は、`devcontainer.json` の Features ごとに、解決した版・取得先・チェックサムを記録する [lock ファイル](https://github.com/devcontainers/spec/blob/main/docs/specs/devcontainer-lockfile.md) です。Dev Container CLI は 0.87.0 から、`build` と `up` で既定で作ります。コンテナを作り直しても同じ版の Features を使えるように、`devcontainer.json` と一緒に commit します。
+
+#### 6.5.2. プロダクトの開発サーバーをコンテナの外のブラウザで見る
+
+`init` が作る `devcontainer.json` が公開するポートは 5173 だけです。Astro の既定の 4321 などは、そのままではホストのブラウザで開けないことがあります。次のどちらかを使います。どちらも、サーバーは `--host` で起動します。
+
+- 公開済みの 5173 を使う（Astro や Vite の例）。SpecDojo の文書サイトも 5173 を使うため、同時には起動できません。
+
+  ```bash
+  npm run dev -- --host --port 5173
+  ```
+
+- `.devcontainer/devcontainer.json` の `appPort` にポートを足し、コンテナを作り直します（VS Code は「Dev Containers: Rebuild Container」、CLI は `devcontainer up --workspace-folder . --remove-existing-container`）。
+
+  ```json
+  "appPort": [5173, 4321]
+  ```
+
+ポートを足した `devcontainer.json` は、`update` と `doctor` が「手を加えた写し」の差分として示します。残す場合は、[[specdojo:command-reference-setup|CLIコマンドリファレンス（導入と設定）]] の「意図して残す差分」の手順で理由を記録します。
+
+#### 6.5.3. 新しいサイトの package.json は先に用意する
+
+`package.json` は、`exec run` の executor が作成も変更もできない保護されたファイルです。そのため、新しいサイトの土台作りは `exec run` だけでは終わりません。先にオーケストレーター（または自分）が `package.json` を用意して commit し、残りを `exec run` に任せます。Dev Container を使わない場合も同じです。保護の範囲は、[[specdojo:exec-config-guide|exec設定ガイド]] の「親 runner が実行する設定と Git 状態の変更ガード」を参照してください。
+
+### 6.6. つまずきやすい所
 
 - `docker --version` が動いても `docker info` が失敗する場合は、Docker が起動していないか、利用者に権限がありません。Docker Desktop を起動します。Linux では `docker` グループに加えた後、ログインし直します。
 - WSL で `docker` が見つからない場合は、Docker Desktop の WSL integration を確かめます。

@@ -1,8 +1,7 @@
 import { setRegisterInput } from "./input.js";
-import { existsSync, readFileSync, unlinkSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import {
-  atomicWriteFile,
   findMarkdownReferenceFiles,
   formatTableRow,
   isTableSeparator,
@@ -14,6 +13,7 @@ import {
 } from "./core.js";
 import type { RegisterPaths } from "./command-types.js";
 import { appendRegisterEvent, buildRegisterEvent, registerEventFilePath } from "./events.js";
+import { applyRegisterFileChanges, type RegisterFileChanges } from "./file-changes.js";
 import { parseSpecdojoDocument } from "../docs/frontmatter-namespace.js";
 import {
   applyRegisterItemFields,
@@ -233,6 +233,34 @@ export function planRetopic(paths: RegisterPaths, id: string, topic: string): Re
   };
 }
 
+// 書き込み・削除・派生ビューの再生成のどこで失敗しても、始める前の状態へ戻してから例外を投げる。
+// 派生ビューは戻したファイルから作り直す。作り直せなくても正本は戻っているので警告に留める。
+function applyIdentityChange(
+  paths: RegisterPaths,
+  subject: string,
+  changes: RegisterFileChanges,
+): ReturnType<typeof writeDerivedViews> {
+  let viewsStarted = false;
+  try {
+    return applyRegisterFileChanges(subject, changes, () => {
+      viewsStarted = true;
+      return writeDerivedViews(paths, "all");
+    });
+  } catch (error) {
+    if (viewsStarted) {
+      try {
+        writeDerivedViews(paths, "all");
+      } catch (viewError) {
+        process.stderr.write(
+          `warning: could not rebuild register views after the rollback; run specdojo register build: ` +
+            `${viewError instanceof Error ? viewError.message : String(viewError)}\n`,
+        );
+      }
+    }
+    throw error;
+  }
+}
+
 export function retopicPjrItem(opts: {
   paths: RegisterPaths;
   id: string;
@@ -295,21 +323,20 @@ export function retopicPjrItem(opts: {
   });
   if (!event) throw new Error(`Failed to build topic update event for ${opts.id}`);
   const eventWrite = prepareRegisterEventFile(opts.paths.projectRegisterPath, opts.id, event);
-  for (const write of plan.writes) {
-    atomicWriteFile(write.path, write.content);
-    process.stdout.write(`Updated: ${write.path}\n`);
-  }
-  unlinkSync(plan.ticketRename.from);
+  const views = applyIdentityChange(opts.paths, `Topic change failed for ${opts.id}`, {
+    writes: [...plan.writes, eventWrite],
+    removals: [plan.ticketRename.from],
+  });
+  for (const write of plan.writes) process.stdout.write(`Updated: ${write.path}\n`);
   process.stdout.write(`Renamed: ${plan.ticketRename.from} → ${plan.ticketRename.to}\n`);
-  atomicWriteFile(eventWrite.path, eventWrite.content);
   process.stdout.write(`Updated: ${eventWrite.path}\n`);
-  for (const view of writeDerivedViews(opts.paths, "all")) {
+  for (const view of views) {
     process.stdout.write(`Generated: ${view.path}\n`);
   }
 }
 
 // 再採番で書き換える全ファイルを事前に算出する。
-// 途中で衝突・不整合を検出したら例外を投げ、部分適用が起きないようにする。
+// 衝突・不整合は書き込みの前に例外で止める。書き込みの途中の失敗は applyIdentityChange が戻す。
 export function planRenumber(paths: RegisterPaths, fromId: string, toId: string): RenumberPlan {
   const views = loadRegisterItems(paths);
 
@@ -475,20 +502,19 @@ export function renumberPjrItem(opts: {
     return;
   }
 
-  for (const write of plan.writes) {
-    atomicWriteFile(write.path, write.content);
-    process.stdout.write(`Updated: ${write.path}\n`);
-  }
+  const oldEventPath = registerEventFilePath(paths.projectRegisterPath, fromId);
+  const views = applyIdentityChange(paths, `Renumber failed for ${fromId} → ${toId}`, {
+    writes: plan.writes,
+    removals: plan.ticketRename ? [plan.ticketRename.from, oldEventPath] : [],
+  });
+  for (const write of plan.writes) process.stdout.write(`Updated: ${write.path}\n`);
   if (plan.ticketRename) {
-    unlinkSync(plan.ticketRename.from);
     process.stdout.write(`Renamed: ${plan.ticketRename.from} → ${plan.ticketRename.to}\n`);
-    const oldEventPath = registerEventFilePath(paths.projectRegisterPath, fromId);
-    unlinkSync(oldEventPath);
     process.stdout.write(
       `Renamed: ${oldEventPath} → ${registerEventFilePath(paths.projectRegisterPath, toId)}\n`,
     );
   }
-  for (const view of writeDerivedViews(paths, "all")) {
+  for (const view of views) {
     process.stdout.write(`Generated: ${view.path}\n`);
   }
 }

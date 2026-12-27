@@ -468,7 +468,21 @@ specdojo git -- status --short
 
 この拒否はコマンドの入口に対する制限です。許可した commit などから起動する hook、pager、外部 diff、通信 helper などの設定されたプログラムは隔離しません。それらの設定・実行権限は別途管理してください。
 
-exec と trial の executor・reporter の環境（`SPECDOJO_AGENT_ROLE` がある環境）では、`status`・`log`・`diff`・`show`・`grep`・`blame` などの読み取りだけを通します。commit・add・reset・config・branch などの書き込みができるコマンド、別の場所や設定を指す `-C`・`-c`・`--config-env`・`--git-dir`・`--work-tree`・`--namespace`・`--bare`、ファイルへ書き出す `--output`、任意のコマンドを起動する `grep -O` は、Git を起動する前に拒否します。commit は agent の終了後に runner が行います。ほかのコマンドの扱いは「executor・reporter の環境で通すコマンド」を参照してください。
+exec と trial の executor・reporter の環境（`SPECDOJO_AGENT_ROLE` がある環境）では、`status`・`log`・`diff`・`show`・`grep`・`blame` などの読み取りだけを通します。commit・add・reset・config・branch などの書き込みができるコマンド、別の設定や Git ディレクトリを指す `-c`・`--config-env`・`--git-dir`・`--work-tree`・`--namespace`・`--bare`、ファイルへ書き出す `--output`、任意のコマンドを起動する `grep -O` は、Git を起動する前に拒否します。`--output` と `grep -O` は、省略形や `-nO` のようにつなげた形も、`--` の後ろに書いた場合も拒否します。`-` で始まるパスは `./` を付けて書いてください。commit は agent の終了後に runner が行います。ほかのコマンドの扱いは「executor・reporter の環境で通すコマンド」を参照してください。
+
+この環境の `-C <path>` は、次の範囲の作業ツリーを読むときだけ通します。
+
+- 読める場所は、プロジェクトリポジトリと、対象 project の `repos`（`specdojo.local.config.json` で足した、または `path` を差し替えたものを含む）のすべての作業ツリーです。task 用の worktree のほか、本体の checkout とほかの worktree も含みます。
+- 対象 project は、runner が渡す `SPECDOJO_EXECUTION_PATH` の置き場の設定で決めます。プロダクトの作業ツリーからでもプロジェクトリポジトリを読めます。実行中の project と違う `--project` は拒否します。
+- `external_projects` に宣言した作業ツリーは、プロジェクトリポジトリの worktree であっても拒否します。宣言していないリポジトリ、Git の作業ツリーでない場所、`-C` の重ね書きも拒否します。
+- 場所は、シンボリックリンクと `..` をたどった実体のパスと、それが属するリポジトリで判定します。判定では Git を起動しないため、範囲の外のリポジトリの設定からコマンドが動くことはありません。
+- `blame` なども含めて、ロックは取りません。
+
+```bash
+specdojo git -- -C ../cli log --oneline -5
+```
+
+ほかの作業ツリーの commit していない内容は、別の人や task の途中の状態です。根拠には commit を使ってください。
 
 `specdojo git --all-projects --warn-unlocked` は、設定の `projects` 全件の実行中の run を調べます。`external_projects` と `SPECDOJO_PROJECT` による絞り込みは適用せず、`--project` との併用はできません。`--all-projects` は警告チェック専用です。
 
