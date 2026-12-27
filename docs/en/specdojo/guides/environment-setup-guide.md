@@ -5,13 +5,13 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: bedf186712c672d449c317d31654255815339711f8667ab8eb357716490ef9bd
+    source_hash: 8a29ca2dd640cd8d5affb9ecd58a76feadc79bc650113dd03f9c821088c338b5
     date: "2026-12-28"
 ---
 
 # Environment Setup Guide
 
-This guide installs the tools you need before running SpecDojo, step by step for each environment. Follow only the chapter for your environment to the end, and you will be ready to run `npx specdojo init`.
+This guide installs the tools you need before running SpecDojo, step by step for each environment. Finish the chapter for your environment and "Common settings and checks", and you will be ready to run `npx specdojo init`.
 
 **Audience**
 
@@ -38,10 +38,10 @@ This guide installs the tools you need before running SpecDojo, step by step for
 
 If you are unsure on Windows, choose WSL. Git Bash has no tmux, and the Claude Code sandbox works only on WSL 2 (not on native Windows or WSL 1). WSL and Git Bash are separate environments, so Node.js, Git settings, and agent logins set up in one are not available in the other.
 
-A Dev Container is optional. Even if you use one, you run the first `init` on the host, so start by preparing the host.
+A Dev Container is optional. Even if you use one, you run the first `init` on the host, so start by preparing the host. Go through the chapter for your host OS, the Git and agent CLI sections of "Common settings and checks", and then the "Dev Container" chapter.
 
 > [!NOTE]
-> The installation commands were checked against the official instructions on 2026-12-25 (Claude Code, WSL, and the Dev Container CLI; Codex and OpenCode on 2026-12-04). Only two things were checked on a real machine: installing the Dev Container CLI with npm on Linux (arm64), and `npx specdojo doctor` inside a Linux container. The steps for macOS, WSL, and Windows (Git Bash), and the other steps for Linux, have not been run through on a real machine in the order given here.
+> The installation commands were checked against the official instructions on 2026-12-25 (Claude Code, WSL, and the Dev Container CLI; Codex and OpenCode on 2026-12-04; Copilot and Antigravity on 2026-12-28). Only two things were checked on a real machine: installing the Dev Container CLI with npm on Linux (arm64), and `npx specdojo doctor` inside a Linux container. The steps for macOS, WSL, and Windows (Git Bash), and the other steps for Linux, have not been run through on a real machine in the order given here.
 
 ## 2. macOS
 
@@ -277,7 +277,7 @@ Then go on to "Common settings and checks".
 - Set `LongPathsEnabled` (DWORD) under the registry key `HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\FileSystem` to `1`.
 - Enable the group policy "Computer Configuration → Administrative Templates → System → Filesystem → Enable Win32 long paths".
 
-Applications also need to support long paths, so an editor or another tool may fail to open files even when Git can fetch them ([Microsoft's explanation of path length](https://learn.microsoft.com/en-us/windows/win32/fileio/maximum-file-path-limitation)). If you do not have administrator permissions, avoid the problem with a shallow layout and shorter IDs.
+Applications also need to support long paths, so an editor or another tool may fail to open files even when Git can fetch them ([Microsoft's explanation of path length](https://learn.microsoft.com/en-us/windows/win32/fileio/maximum-file-path-limitation)). If you do not have administrator permissions, avoid the problem with a shallow layout and short track names. The track name becomes part of the schedule task IDs, which appear in the paths of run records. New task IDs longer than 28 characters are shortened automatically (see "Task ID" in the [[specdojo:schedule-design-guide|Schedule Design Guide]]).
 
 ## 6. Dev Container
 
@@ -285,8 +285,8 @@ You run `init` on the host to create `.devcontainer/`, and do the rest of the wo
 
 ### 6.1. Prerequisites
 
-- You have finished the chapter for your host OS (macOS, Linux, WSL, or Windows) and "Common settings and checks". `doctor` also checks Node.js, Git, and an agent CLI on the host.
-- On Windows, choose WSL as the host. The script that enters tmux in the container from a terminal supports only macOS, Linux, and WSL 2.
+- You have finished the chapter for your host OS (macOS, Linux, WSL, or Windows) and the Git and agent CLI sections of "Common settings and checks". `doctor` also checks Node.js, Git, and an agent CLI on the host.
+- On Windows, WSL is recommended as the host, but not required. You need WSL 2 only to use the script that enters tmux in the container from a terminal (it supports macOS, Linux, and WSL 2). If you only open the container in VS Code, you can also choose Git Bash as the host.
 
 ### 6.2. Install the tools on the host
 
@@ -313,14 +313,14 @@ Run these in a host terminal.
 
 After installing SpecDojo, check everything at once with `npx specdojo doctor --devcontainer`. A missing Dev Container CLI is a warning (`[!!]`); you can go on if you open the container only in VS Code.
 
-You can now run `npx specdojo init` on the host. For the options that create `.devcontainer/` and how to open the container, see "Environment patterns" in the [[specdojo:quick-start-guide|Quick Start Guide]].
+Once you finish "Check with doctor" on the host, you can run `npx specdojo init` there. For the options that create `.devcontainer/` and how to open the container, see "Environment patterns" in the [[specdojo:quick-start-guide|Quick Start Guide]].
 
 ### 6.4. Check inside the container
 
-The container that `init` creates includes Node.js, Git, and the CLI of the provider you chose. The agent login is separate from the host, so after opening the container, do the following in **a terminal inside the container**.
+The container that `init` creates includes Node.js, Git, and the CLI of the provider you chose (Claude Code, Codex, OpenCode, or Antigravity). The Copilot CLI is not installed automatically, so install it inside the container with `sudo npm install -g @github/copilot`. The agent login is separate from the host, so after opening the container, do the following in **a terminal inside the container**.
 
 1. Check the Git name and email in "Common settings and checks", and set them if they are missing.
-2. Start the agent CLI and sign in. The login is kept in a named volume and survives rebuilding the container.
+2. Start the agent CLI and sign in. The login is kept in a named volume and survives rebuilding the container. Copilot has no volume, so install the CLI and sign in again after a rebuild.
 3. Run `npx specdojo doctor`.
 
 ### 6.5. After creating the container
@@ -378,14 +378,18 @@ You are done if `git config --get user.name` and `git config --get user.email` p
 
 Install at least one CLI of the providers you use for the orchestrator and the executor. If you installed Claude Code with the steps in your chapter, you only need to sign in.
 
-| CLI         | Installation with npm                             | Sign in                                                                                                               | Official instructions                                                                                          |
-| ----------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Claude Code | `npm install -g @anthropic-ai/claude-code@latest` | Start `claude` and follow the browser sign-in prompts. To sign in again, use `/login` inside the session              | <https://code.claude.com/docs/en/setup>, <https://code.claude.com/docs/en/quickstart>                          |
-| Codex       | `npm install -g @openai/codex`                    | Start `codex`, select "Sign in with ChatGPT", and follow the prompts                                                  | <https://github.com/openai/codex#installing-and-running-codex-cli>, <https://developers.openai.com/codex/cli/> |
-| OpenCode    | `npm install -g opencode-ai`                      | Start `opencode`, select a provider with `/connect`, and follow its authentication steps, such as entering an API key | <https://opencode.ai/docs/>                                                                                    |
+| CLI         | Installation with npm                                      | Sign in                                                                                                               | Official instructions                                                                                          |
+| ----------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Claude Code | `npm install -g @anthropic-ai/claude-code@latest`          | Start `claude` and follow the browser sign-in prompts. To sign in again, use `/login` inside the session              | <https://code.claude.com/docs/en/setup>, <https://code.claude.com/docs/en/quickstart>                          |
+| Codex       | `npm install -g @openai/codex`                             | Start `codex`, select "Sign in with ChatGPT", and follow the prompts                                                  | <https://github.com/openai/codex#installing-and-running-codex-cli>, <https://developers.openai.com/codex/cli/> |
+| OpenCode    | `npm install -g opencode-ai`                               | Start `opencode`, select a provider with `/connect`, and follow its authentication steps, such as entering an API key | <https://opencode.ai/docs/>                                                                                    |
+| Copilot     | `npm install -g @github/copilot`                           | Start `copilot` and follow the `/login` prompts                                                                       | <https://docs.github.com/en/copilot/how-tos/set-up/install-copilot-cli>                                        |
+| Antigravity | None (use the install script in the official instructions) | Start `agy` and follow the browser sign-in prompts                                                                    | <https://antigravity.google/docs/getting-started>, <https://antigravity.google/docs/cli/install>               |
 
-- Do not use `sudo` for npm installations.
+- Do not use `sudo` for npm installations (except inside the Dev Container).
 - If you installed Claude Code with npm 12 and `claude` does not run, switch to the install script in your chapter, or follow the [official fix](https://code.claude.com/docs/en/troubleshoot-install#fix-an-npm-12-install).
+
+If you are preparing the host of a Dev Container, go to the "Dev Container" chapter now, finish it through "Check on the host", and then come back to `doctor` below.
 
 ### 7.3. Check with doctor
 
