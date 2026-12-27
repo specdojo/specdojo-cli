@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 14a346d14a3b59be8a50bbd7df658576dc28b66941c1fb47975a79af87e7309c
+    source_hash: db9b0a6297f8ef9b558bf61e57d259c54071915f644c77ba13e1d41b446f87d6
     date: "2026-12-27"
 ---
 
@@ -512,7 +512,8 @@ The runner passes `SPECDOJO_AGENT_ROLE` when it starts the executor and reporter
 
 - `exec`: `validate` (except `--commit`), `status`, `slots`, `refresh`, `queue status`, `worktree status`, `trial status`
 - `register`: `build`, `history`, `branch-guard`, `branch-check`
-- `catalog`: `validate`, `build`, `plan validate`
+- `catalog`: `validate`, `build`, `plan validate`, `plan prompt`, `plan scaffold`, `scaffold`
+- `schedule`: `strategy generate`, `build`
 - `index`: `build`, `kata-column`, `lookup`, `replace`, `history`, `stale-translations`
 - `trace`: `specs`, `stale`, `touched`
 - `test-docs`: `generate` (except `--commit`), `collect`, `stamp`
@@ -524,7 +525,7 @@ The runner passes `SPECDOJO_AGENT_ROLE` when it starts the executor and reporter
 - `coordinator`: `collect`, `dashboard`
 - Others: `build`, `yaml-pages build`, `dashboard build`, `where`, `doctor`, `config show`, `project list`, `notice list`, `agent launch`, `git` (reads only; see “git”)
 
-What passes is reads and checks, the rebuilding of generated files that the common conventions of the plan have the executor run (`catalog build`, `register build`, `exec refresh`, `index build`), and the route by which the runner starts an agent (`agent launch`). Filing and state transitions of the register, execution and bookkeeping of exec, writing out settings, pushes, and so on are refused even with `--dry-run`. A command that is not in the list is refused, so a new command cannot be used from an agent until it is added to the list (`src/shared/agent-role.ts`).
+What passes is reads and checks, the rebuilding of generated files that the common conventions of the plan have the executor run (`catalog build`, `register build`, `exec refresh`, `index build`), `plan prompt`, `plan scaffold`, and `scaffold` of `catalog` and `strategy generate` and `build` of `schedule`, which the plan of a planning todo (`catalog-planning`, `strategy-planning`) has the executor run, and the route by which the runner starts an agent (`agent launch`). Filing and state transitions of the register, execution and bookkeeping of exec, writing out settings, pushes, and so on are refused even with `--dry-run`. A command that is not in the list is refused, so a new command cannot be used from an agent until it is added to the list (`src/shared/agent-role.ts`).
 
 This is a restriction on the entry point that stops mistaken calls, not authentication. It does not isolate operations that remove the environment variable, a modified CLI, or Git that does not go through `specdojo`, so use it together with the permission settings of the agent and the checks of the Git state and the protected settings by the runner.
 

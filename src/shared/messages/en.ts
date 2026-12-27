@@ -134,7 +134,8 @@ export const en = {
     "Viewpoints to recheck (every previous finding was dropped because its basis was lost; whether the problems are fixed has not been checked):",
   "plan.grade.recheckItem":
     "`{viewpoint}`: level {level} before the findings were dropped ({findings})",
-  "plan.grade.recheckCommand": "Command to grade again: `{command}`",
+  "plan.grade.recheckCommand":
+    "Command to grade again (run by a person or an orchestrator): `{command}`",
   "plan.listSeparator": ", ",
   "plan.withNote": "{text} ({note})",
   "plan.notCreated": "not created yet",
