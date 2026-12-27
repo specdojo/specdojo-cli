@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=https://docs.specdojo.org/schemas/v1/pm-roles.schema.yaml
+id: prj-1234:pm-roles
+type: project
+status: draft
+title: 'ロール定義: Example'
+rulebook: specdojo:pm-roles-rulebook
+version: 1
+project_id: prj-1234
+roles:
+  - code: PO
+    name: Project Owner
+  - code: PM
+    name: Project Manager
+  - code: BA
+    name: Business Analyst
+  - code: ARC
+    name: Architect
+  - code: DEV
+    name: Developer
+  - code: QE
+    name: Quality Engineer
+  - code: UX
+    name: UX / Documentation Designer
+  - code: OPS
+    name: Operations / Release Manager

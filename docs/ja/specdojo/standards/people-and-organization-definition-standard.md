@@ -105,34 +105,23 @@ SpecDojo では、プロジェクト規模にかかわらず、次の標準ロ�
 
 規模別の推奨ロール構成は次のとおりである。各 Role の責務と兼務の扱いは「標準ロール」に従う。
 
-| Role code          | 小規模   | 中規模 | 大規模 |
-| ------------------ | -------- | ------ | ------ |
-| `PO`               | 必須     | 必須   | 必須   |
-| `PM`               | 原則省略 | 推奨   | 必須   |
-| `BA`, `ARC`, `QE`  | 任意     | 推奨   | 必須   |
-| `DEV`, `UX`, `OPS` | 原則省略 | 必要時 | 必要時 |
+| Role code               | 小規模 | 中規模 | 大規模 |
+| ----------------------- | ------ | ------ | ------ |
+| `PO`                    | 必須   | 必須   | 必須   |
+| `PM`, `BA`, `ARC`, `QE` | 任意   | 推奨   | 必須   |
+| `DEV`, `UX`, `OPS`      | 任意   | 必要時 | 必要時 |
 
-「任意」「必要時」「原則省略」のロールは、その責務を分けたい場合に追加する。
+小規模の「任意」のロールは、導入のときは採用して始め、使わなければ外してよい。「必要時」のロールは、その責務を分けたい場合に採用する。
 
 ### 4.1. 小規模プロジェクト
 
-個人プロジェクト、初期検証、AI 支援中心の小規模プロジェクトでは、ロールを最小限にする。
+個人プロジェクト、初期検証、AI 支援中心の小規模プロジェクトでは、標準の 8 ロールをすべて採用し、最初の 1 人が全部を兼務して始める。`init` はこの形で `pm-roles.yaml` と `pm-members.yaml` を作る。
 
-たとえば、次のような構成で開始してよい（`pm-roles.yaml` の `roles` の抜粋）。
+- 使わないと分かったロールは、後で外してよい。外すときは「標準ロール」を参照してその責務を担うロールを決め、`pm-roles.yaml` と名簿の `roles` の両方から消す。
+- `pm-organization.md` がまだ無い間は、`pm-roles.yaml` の 8 ロールを採用集合として扱う。`pm-organization.md` を作るときに採否を決め、`pm-roles.yaml` をそれに合わせる。
+- 人が増えたときは、新しい人に、その人が担うロールだけを割り当てる。同じロールを最初の人から外すか、2 人で持つかは、そのときに選ぶ。
 
-```yaml
-roles:
-  - code: PO
-    name: Project Owner
-  - code: BA
-    name: Business Analyst
-  - code: ARC
-    name: Architect
-  - code: QE
-    name: Quality Engineer
-```
-
-この場合、`PM` 責務は `PO` が兼務する。兼務していても、Schedule の `owner` には作業の性質に近い Role code を書く。
+兼務していても、Schedule の `owner` には作業の性質に近い Role code を書く。
 
 例:
 
@@ -287,9 +276,31 @@ Agent は実行支援者であり、人間の判断や説明責任を代替し�
 
 ## 10. 最小構成例
 
-小規模プロジェクトでは、まず次の構成だけで運用してよい。
+小規模プロジェクトでは、まず次の構成だけで運用してよい。導入のときは 8 ロールを 1 人が兼務する。
 
-`pm-organization.md` では、採用ロールと未採用ロールをプロジェクト固有の判断として記載する。共通の Role 定義や `owner` / `roles` / `--by` の説明は本標準を参照する。採用した Role code（この例では `PO`, `PM`, `BA`, `OPS`）は `pm-roles.yaml` に転記する。
+`pm-roles.yaml`（`roles` の抜粋）:
+
+```yaml
+roles:
+  - code: PO
+    name: Project Owner
+  - code: PM
+    name: Project Manager
+  - code: BA
+    name: Business Analyst
+  - code: ARC
+    name: Architect
+  - code: DEV
+    name: Developer
+  - code: QE
+    name: Quality Engineer
+  - code: UX
+    name: UX / Documentation Designer
+  - code: OPS
+    name: Operations / Release Manager
+```
+
+使わないロールを外すなど採否を決めるときに `pm-organization.md` を作り、採用ロールと未採用ロールをプロジェクト固有の判断として記載する。
 
 `pm-members.yaml`:
 
@@ -304,7 +315,7 @@ project_id: prj-0001
 members:
   - nickname: po
     display_name: Project Owner
-    roles: [PO, PM, OPS]
+    roles: [PO, PM, BA, ARC, DEV, QE, UX, OPS]
     type: human
 ```
 

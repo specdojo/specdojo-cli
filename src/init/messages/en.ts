@@ -86,7 +86,8 @@ export const en = {
     "Start or attach the tmux session on {os}: bash {script} (detach with Ctrl-b d).",
   "environment.thisMachine": "this machine",
 
-  "members.title": "{project} Human Member Roster",
+  "members.title": "Member Definition: {project}",
+  "roles.title": "Role Definition: {project}",
 
   "catalog.title": "{project} Deliverables Catalog",
   "catalog.group": "Deliverables",

@@ -51,10 +51,12 @@ CLI Command Reference: Setup and Configuration
 
 project を作るとき、今のブランチが `develop` なら、設定に `"integration_branch": "develop"` を書きます（最初の commit の前でも同じ）。ほかのブランチや Git のリポジトリでない場所では書かず、既定の `project/<project-id>/develop` を使います。このブランチがまだ無いとき、最後の「次の手順」は、commit の後に `git switch -c project/<project-id>/develop` で作って切り替えることを案内します。`--nickname` を渡すと、その名前をローカル設定の `user.nickname` にも保存し、ほかの値は残します。渡さずに既定の `owner` を使ったときは保存しません。
 
-既に project がある設定で `init` か `config init --project` を流し直すと、設定は書き換えず、設定にある project と配置（`base_path`・`members_path`・`project_register_path`・`catalog_path` など）で足りないファイルを作ります。対象は `--project`、`current_project`、`projects` の先頭の順で決めます。
+人の名簿と同じ場所にロール定義（`pm-roles.yaml`）も作り、設定に `roles_path` を書きます。ロール定義には標準の 8 ロールを書き、最初の人にすべて割り当てます。`pm-roles.yaml` がすでにあれば上書きせず、そこにあるロールだけを割り当てます。
+
+既に project がある設定で `init` か `config init --project` を流し直すと、設定は書き換えず、設定にある project と配置（`base_path`・`members_path`・`roles_path`・`project_register_path`・`catalog_path` など）で足りないファイルを作ります。対象は `--project`、`current_project`、`projects` の先頭の順で決めます。
 
 - `--project` の値が設定に無い場合は、何も書く前に止まり、設定にある project と直し方を表示します。project を増やすときは、先に設定の `projects` に足します。
-- `members_path` か `project_register_path` が設定に無ければ、名簿か登録簿は作らず、足りないキーを表示します。`--catalog` を付けて `catalog_path` が無ければ、何も書く前に止まります。
+- `members_path`・`roles_path`・`project_register_path` のうち設定に無いものは、対応する名簿・ロール定義・登録簿を作らず、足りないキーを表示します。`--catalog` を付けて `catalog_path` が無ければ、何も書く前に止まります。
 - 設定ファイルを JSON として読めないか `projects` が無い場合も、何も書く前に止まります。
 - 保存済みの `user.nickname` が人の名簿に無ければ、`config set-user --nickname <name>` で選び直すか名簿に足すように案内します。`--nickname` の名前が人の名簿に無ければ、保存せずに警告を出して続けます。
 
