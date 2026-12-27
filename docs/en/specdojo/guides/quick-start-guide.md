@@ -133,7 +133,7 @@ After it starts, a session with the orchestrator begins in the terminal.
 ```chat
 You: I've installed SpecDojo. I'd like to get this project going.
 
-Orchestrator: This repository has no project settings yet. A project ID is `prj-` followed by a number of four or more digits; I suggest `prj-0001`. The name can be any name that is easy to understand. The ID goes into the records, so it is not changed later; you can change the name in the settings at any time. Is `prj-0001` fine for the ID?
+Orchestrator: This repository has no project settings yet. A project ID is `prj-` followed by a number of four or more digits; I suggest `prj-0001`. The name can be any name that is easy to understand. The ID goes into the records, so it is not changed later; you can change the name at any time by editing the title of the member roster. Is `prj-0001` fine for the ID?
 
 You: Yes.
 
@@ -150,7 +150,7 @@ You: Yes.
 Orchestrator: I've switched to the integration branch and committed. Next, we'll set up the product repository and its branches.
 ```
 
-To change the project name, edit `name` of the project in `.specdojo/specdojo.config.json`. There is no command for changing the name, and no way to change the ID.
+The project name goes into the `title` of the human member roster, so edit it there to change the name. The roster is the file set by `members_path` in the settings (in this example, `docs/ja/projects/prj-0001/030-project-management/pm-members.yaml`). There is no command for changing the name, and no way to change the ID.
 
 #### Results and where to check them
 
