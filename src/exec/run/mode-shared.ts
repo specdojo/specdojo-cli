@@ -142,7 +142,7 @@ export function repoRelativePath(repoRoot: string, path: string): string {
 
 // commitlint (config-conventional) rejects headers longer than 100 characters. Task names and
 // register titles are free text, so clip the subject instead of failing the commit or merge.
-const COMMIT_SUBJECT_MAX_LENGTH = 100;
+export const COMMIT_SUBJECT_MAX_LENGTH = 100;
 
 export function commitSubject(prefix: string, title: string, suffix = ""): string {
   const flat = title.replace(/\s+/g, " ").trim();

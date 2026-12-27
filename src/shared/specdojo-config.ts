@@ -208,6 +208,11 @@ export type SpecDojoRepoConfig = {
   /** Subject of product commits. Defaults to {type}({scope}): {title}. */
   commit_subject_template?: string;
   /**
+   * Source of `{title}` in product commit subjects (PJR-5VSS). `change` (default) uses the
+   * executor-reported summary of the run's change; `item` always uses the register item title.
+   */
+  commit_subject_source?: SpecDojoCommitSubjectSource;
+  /**
    * Product merge message, with an automatic Refs trailer. Defaults to
    * Merge branch '{branch}' into {target}.
    */
@@ -226,6 +231,10 @@ export type SpecDojoRepoConfig = {
    */
   rerun_commit?: SpecDojoRerunCommit;
 };
+
+/** Values of `repos[].commit_subject_source`. */
+export const COMMIT_SUBJECT_SOURCE_VALUES = ["change", "item"] as const;
+export type SpecDojoCommitSubjectSource = (typeof COMMIT_SUBJECT_SOURCE_VALUES)[number];
 
 /** Values of `repos[].rerun_commit`. History-rewriting shapes (amend) are deliberately absent. */
 export const RERUN_COMMIT_VALUES = ["numbered", "fixup"] as const;
@@ -500,6 +509,7 @@ const REPO_KEYS = new Set([
   "setup",
   "commit_types",
   "commit_subject_template",
+  "commit_subject_source",
   "merge_message_template",
   "commit_body",
   "commit_body_instructions",
@@ -737,6 +747,14 @@ export function validateProjectRepos(
       errors.push(...validateCommitMessageTemplate(repo[key], `${at}.${key}`));
     }
     errors.push(...validateCommitBody(repo, at));
+    if (
+      repo.commit_subject_source !== undefined &&
+      !(COMMIT_SUBJECT_SOURCE_VALUES as readonly unknown[]).includes(repo.commit_subject_source)
+    ) {
+      errors.push(
+        `${at}.commit_subject_source must be one of: ${COMMIT_SUBJECT_SOURCE_VALUES.join(", ")} when present`,
+      );
+    }
     if (
       repo.rerun_commit !== undefined &&
       !(RERUN_COMMIT_VALUES as readonly unknown[]).includes(repo.rerun_commit)

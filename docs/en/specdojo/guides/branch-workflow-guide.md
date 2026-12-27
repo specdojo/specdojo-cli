@@ -7,7 +7,7 @@ specdojo:
     - specdojo:git-branching-standard
   translated_from:
     locale: ja
-    source_hash: ed1df9f5268fe1ed59913c6623c974571c4ccedd73f1d923a7f2fc32aa371f3d
+    source_hash: 65b580e033e0de939929c0bcc976b38edb54324e2ea1d6c8060af5ecebd4ddd1
     date: "2026-12-27"
 ---
 
@@ -518,7 +518,7 @@ If the topic differs for each register execution in a worktree, you can specify 
 
 Commits on product-side exec branches and their merge commits carry the trace key `Refs: <project-id>:<item-id>`, and tracing relies on this key, not on SHAs. “Traceability through results” in the [[specdojo:multi-repository-guide|Multi-Repository Operation Guide]] is the authoritative source for how `Refs:` and recorded SHAs survive under each merge method, for the setting that keeps `Refs:` in a squash merge, and for checking with `git log --grep`.
 
-On the product side, the work branch is `feature/<topic>` by default, the first line of a commit has the Conventional Commits form, such as `feat: <title>`, and a merge commit is `Merge branch '<work branch>' into <integration destination>`. The reason for the change that the executor wrote is also put in the body of the commit by default (`repos[].commit_body`). For a repository that sends PRs upstream, you can also use `repos[].rerun_commit`, which puts commits from re-runs in a form that can be squashed before the PR. See “Keys of `repos`” in the [[specdojo:specdojo-config-reference|SpecDojo Configuration Reference]] for their behavior and settings, and for the settings that restore the earlier forms.
+On the product side, the work branch is `feature/<topic>` by default, the first line of a commit has the Conventional Commits form, such as `feat: <summary of the run's change>` (the executor writes the summary; see `repos[].commit_subject_source`), and a merge commit is `Merge branch '<work branch>' into <integration destination>`. The reason for the change that the executor wrote is also put in the body of the commit by default (`repos[].commit_body`). For a repository that sends PRs upstream, you can also use `repos[].rerun_commit`, which puts commits from re-runs in a form that can be squashed before the PR. See “Keys of `repos`” in the [[specdojo:specdojo-config-reference|SpecDojo Configuration Reference]] for their behavior and settings, and for the settings that restore the earlier forms.
 
 ### 10.3. Operating both repositories with a single develop
 

@@ -316,6 +316,30 @@ if (role === "executor") {
     if (!prompt.includes("残りの処理とテストを実装する")) throw new Error("resume handoff missing");
     writeFileSync("docs/incomplete-artifact.md", "# completed implementation\\n", "utf8");
   }
+  // PJR-5VSS: exec-commit-subject は最初の試行で題名の案を報告して未完了で止まり、再開した試行
+  // では題名を報告しない。app2 の案は登録簿の ID を含み、使えない。
+  if (nickname === "exec-commit-subject") {
+    if (!prompt.includes("# Product commit subjects")) throw new Error("subject rules missing");
+    const resumed = existsSync("docs/commit-subject-artifact.md");
+    mkdirSync("docs", { recursive: true });
+    writeFileSync("docs/commit-subject-artifact.md", resumed ? "# done\\n" : "# partial\\n", "utf8");
+    process.stdout.write("<specdojo_executor_evidence>" + JSON.stringify(resumed ? {
+      completion_status: "complete",
+      final_message: "完了した。",
+      target_coverage: ["docs/commit-subject-artifact.md", "app1:src/feature.ts", "app2:src/feature.ts"].map(
+        (target) => ({ target, status: "changed", path: target, reason: "" }),
+      ),
+    } : {
+      completion_status: "incomplete",
+      final_message: "未完了。",
+      handoff: ["残りを直す"],
+      commit_subjects: [
+        { repo: "app1", subject: "feat: Export the repository name." },
+        { repo: "app2", subject: "Finish PJR-AB12" },
+      ],
+    }) + "</specdojo_executor_evidence>\\n");
+    process.exit(0);
+  }
   if (nickname === "exec-parent-validation-fail") {
     const ticket = "${REGISTER_REL}/pjr-ab12-pipeline-test.md";
     writeFileSync(
@@ -676,21 +700,25 @@ export function populateFixture(root: string): void {
       "    capabilities: []",
       "    proficiency: normal",
       "    priority: 1",
-      ...["exec-no-product", "exec-denied", "exec-silent", "exec-commit-body"].flatMap(
-        (nickname) => [
-          `  - nickname: ${nickname}`,
-          `    display_name: ${nickname}`,
-          "    email: null",
-          "    roles: []",
-          "    type: agent",
-          "    provider: opencode",
-          "    mode: edit",
-          "    stage_role: executor",
-          "    capabilities: []",
-          "    proficiency: normal",
-          "    priority: 5",
-        ],
-      ),
+      ...[
+        "exec-no-product",
+        "exec-denied",
+        "exec-silent",
+        "exec-commit-body",
+        "exec-commit-subject",
+      ].flatMap((nickname) => [
+        `  - nickname: ${nickname}`,
+        `    display_name: ${nickname}`,
+        "    email: null",
+        "    roles: []",
+        "    type: agent",
+        "    provider: opencode",
+        "    mode: edit",
+        "    stage_role: executor",
+        "    capabilities: []",
+        "    proficiency: normal",
+        "    priority: 5",
+      ]),
       "  - nickname: exec-advance-root",
       "    display_name: exec-advance-root",
       "    email: null",
