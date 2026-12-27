@@ -13,6 +13,7 @@ import {
   specdojoPackageRootDir,
 } from "../../../src/shared/provider-scaffold.js";
 import { hashContent, readDistributedFiles } from "../../../src/shared/distributed-files.js";
+import { LEFTHOOK_CONFIG_FILES } from "../../../src/shared/lefthook-config-files.js";
 import {
   PROTECTED_DIRECTORY_PREFIXES,
   PROTECTED_EXACT_PATHS,
@@ -143,10 +144,17 @@ describe("specdojoPackageRootDir", () => {
       ),
     ) as { permissions?: { allow?: string[]; deny?: string[] } };
 
+    // PJR-CVE5: lefthook のほかの設定は雛形の拒否にまだ無く、runner の前後の比較だけで止める。
+    // 雛形に足すときは、この除外を消す。
+    const runnerOnly = new Set(
+      LEFTHOOK_CONFIG_FILES.filter((name) => !["lefthook.yml", ".lefthook.yml"].includes(name)),
+    );
     expect(settings.permissions?.allow).toContain("Edit(**)");
     expect(settings.permissions?.deny).toEqual([
       ...PROTECTED_DIRECTORY_PREFIXES.map((prefix) => `Edit(${prefix}**)`),
-      ...[...PROTECTED_EXACT_PATHS].map((protectedPath) => `Edit(./${protectedPath})`),
+      ...[...PROTECTED_EXACT_PATHS]
+        .filter((protectedPath) => !runnerOnly.has(protectedPath))
+        .map((protectedPath) => `Edit(./${protectedPath})`),
       ...PROTECTED_PATH_GLOBS.map((glob) => `Edit(./${glob})`),
       ...CLAUDE_EDIT_GIT_REMOVE_DENIES,
       ...CLAUDE_REMOTE_WRITE_DENIES,
