@@ -37,6 +37,7 @@ import { ackCommittedRegisterEvents } from "./changes-cursor.js";
 import { registerChangesCommand } from "./changes-command.js";
 import { registerCreateCommands, registerUpdateCommand } from "./create-commands.js";
 import type { RegisterCommandDependencies } from "./command-types.js";
+import { registerLogCommand } from "./log-command.js";
 import { normalizeRegisterTimestamp } from "./date.js";
 import { validateRegisterDependencyDocs } from "./dependency.js";
 import { validateDerivedFromDocs } from "./derivation.js";
@@ -825,4 +826,5 @@ export function registerRegisterCommands(program: Command): void {
   registerBranchCommands(reg, REGISTER_COMMAND_DEPENDENCIES);
   registerTriageCommand(reg, REGISTER_COMMAND_DEPENDENCIES);
   registerChangesCommand(reg);
+  registerLogCommand(reg, REGISTER_COMMAND_DEPENDENCIES);
 }

@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: d168fc6d62e41f521ec7f69f40b0bc5ee0f8577317cc95ccd5450a461ccf41ea
+    source_hash: 2a42f87f6e579a08823facaabce3483dfa08a41912be926d9dc5c7f20ddf1cf7
     date: "2026-12-27"
 ---
 
@@ -409,6 +409,40 @@ Because the ticket frontmatter has become the authoritative source, changes to t
 | What happened in a certain period (audit) | `register history`                                 | `specdojo register history --project <project-id> --since <date>`               |
 | Review the validity of changes            | Diff of the ticket frontmatter in the pull request | Check the frontmatter of `project-register/pjr-*.md` in Files changed of the PR |
 | Follow the history of one item            | `register history` with an ID                      | `specdojo register history --project <project-id> --id <PJR-ID>`                |
+| Look over what changed and how            | `register log`                                     | `specdojo register log --project <project-id> --since <date>`                   |
+
+`register log` leaves out the bookkeeping commits, puts each item in one line, and shows its conclusion and the commits of the repositories that changed. Changes committed directly without a register item are listed apart, under “Commits without a register item”. See “register log” in the [[specdojo:command-reference-register|CLI Command Reference (register)]] for how items are selected and how commits are matched to them.
+
+```bash
+# See the changes in a period, one line per item (the last 30 days when --since is omitted)
+specdojo register log --project <project-id> --since 2026-08-01
+
+# Narrow to finished items
+specdojo register log --project <project-id> --since 2026-08-01 --status done decided
+```
+
+```text
+Items changed in prj-0001 (2026-08-01..): 2
+
+date        id        type   status  commits                          title => conclusion
+2026-08-09  PJR-0012  todo   done    project:3fa1c02d9,cli:9b0e4d771  Register the initial inventory data => Registered 120 initial records
+2026-08-08  PJR-0013  issue  open    -                                The stock count sometimes becomes negative
+
+Commits without a register item: 1
+
+date        commit             subject
+2026-08-07  project:51c7e8a40  docs: unify the notation of terms
+
+Left out: 14 bookkeeping commits, 3 merges, 0 commits of other projects
+```
+
+To look with `git log` without SpecDojo, leave out the directories of the register and the run records. In a repository with several projects, add the lines to leave out for each project.
+
+```bash
+git log --no-merges --oneline -- . \
+  ':(exclude)<base_path>/<project_register_path>' \
+  ':(exclude)<base_path>/<execution_path>'
+```
 
 `register history` reconstructs the changes of each item in chronological order from the append-only events in `events/pjr-XXXX.yaml`. Only for tickets from before events were introduced, or whose events have not been migrated, it falls back to the Git history. See “register history” in the [[specdojo:command-reference-register|CLI Command Reference (register)]] for the fields compared. The registered and completed dates are compared as display values obtained by converting the saved date and time to the calendar day in `run.register_date_timezone`.
 

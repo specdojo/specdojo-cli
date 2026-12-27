@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: f4eb6f740cd3e289ac1f0f4ead3d7e2c85ad3a90d8d7fe623339e75b2ec138ff
+    source_hash: d6e9a14165edfef6758e66b7aa6218b1c2ff6a0496721de5e1fc6e3050ca7f36
     date: "2026-12-27"
 ---
 
@@ -49,6 +49,7 @@ This document describes the uses, typical examples, and main options of `registe
 | `register changes`        | Counts and lists the changes in the register since it was last read          | `specdojo register changes --project prj-0001`                                      |
 | `register renumber`       | Moves a duplicate or colliding PJR-ID to an unused ID                        | `specdojo register renumber --project prj-0001 --id PJR-0137 --to PJR-0140`         |
 | `register history`        | Reconstructs the changes from the append-only events and the old Git history | `specdojo register history --project prj-0001 --since 2026-08-01`                   |
+| `register log`            | Lists the changes in one line per item, without the bookkeeping              | `specdojo register log --project prj-0001 --since 2026-08-01`                       |
 | `register branch-merge`   | Merges the dedicated branches into the current branch in one direction       | `specdojo register branch-merge --project prj-0001`                                 |
 | `register branch-guard`   | Detects direct changes to the files to be synchronized                       | `specdojo register branch-guard --project prj-0001 --staged`                        |
 | `register branch-check`   | Checks the commits to push to a dedicated branch                             | `specdojo register branch-check --project prj-0001 --commit <sha>`                  |
@@ -449,6 +450,24 @@ See the [Register Operation Guide](../guides/register-operation-guide.md) for op
 ```sh
 specdojo register renumber --project prj-0001 --id PJR-0137 --to PJR-0140
 ```
+
+### 1.11. register log
+
+`register log [--project <id>] [--since <date>] [--until <date>] [--status <status...>] [--limit <count>] [--json]` outputs the register items that changed in the period, one line per item and newest first, without the bookkeeping commits. One line lists the date, ID, type, current status, commits (`<repository>:<short hash>`, up to 3), title, and conclusion. After that, it outputs a list of the commits without a register item, and the numbers of commits left out. It is read-only, and does not run `git fetch` either. See “Following changes to the register” in the [[specdojo:register-operation-guide|Register Operation Guide]] for when to use it.
+
+| Option                 | Purpose                                                                                                                                                                              |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `--since` / `--until`  | The period (`YYYY-MM-DD`, both ends included, calendar days in `run.register_date_timezone`). The default of `--since` is 30 days before `--until` or today                          |
+| `--status <status...>` | Narrows the items by their current status (separated by spaces or commas). The commits without a register item are not narrowed                                                      |
+| `--limit <count>`      | The maximum number shown for the items and for the commits without a register item, each (default 50). The totals are in the headings and in `counts` of the JSON                    |
+| `--json`               | Outputs JSON: `items` (`commits` has all of them), `unregistered`, `counts`, and `repositories` (the ref and commit that were read, or the reason why a repository was not readable) |
+
+- The items listed are those that were filed or changed status in the period, and those that had a commit of a deliverable in the period. Items whose fields were only rewritten are not listed. The date is the last day in the period on which the status or a deliverable changed. For the items selected, commits before the period are also shown.
+- The values and events of the items are read from the same Git refs as `register changes` (the integration branch and, for a project with `sync` enabled, the register branch). When none of them exists, the current `HEAD` is read. Bookkeeping that is not committed does not appear.
+- Commits are read from the integration branches of the project repository (shown as `project`) and of the product repositories in `repos`. When the branch does not exist, `HEAD` is read. Commits before integration do not appear.
+- Whether a commit is bookkeeping is determined by the paths it changed, not by its subject. A commit that changed only `project_register_path` and `execution_path` of the projects in the same repository is bookkeeping. The commit column of an item that has only bookkeeping is `-`. A merge is shown only when the merge itself changed a deliverable.
+- The item of a commit is determined in the order of `Refs:`, the range brought in by a merge that has `Refs:`, the paths of tickets, events, and run records, and the ID in the subject. An ID from before a renumbering is read as the current ID. Commits whose `Refs:` points to another project are only counted.
+- The exit code is 0 when everything could be read, 2 when there is a product repository that could not be read (the rest of the result is output), and 1 for an error in the arguments or settings.
 
 ## 2. Related guides
 

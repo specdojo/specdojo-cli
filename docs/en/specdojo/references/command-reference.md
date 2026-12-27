@@ -7,7 +7,7 @@ specdojo:
     - command-reference-guide
   translated_from:
     locale: ja
-    source_hash: 3b5e55dc326fa914cc8aa9dd4031b1f9d6e4ae367d44dc096520aaac76612562
+    source_hash: d4a41d9f8732871f7998c8772097b08054a953710e78d00ac82889058d8306ec
     date: "2026-12-27"
 ---
 
@@ -137,6 +137,7 @@ Tests confirm that this table matches `commandStability` in `src/shared/command-
 | `project`             | experimental |
 | `push-range`          | experimental |
 | `register changes`    | experimental |
+| `register log`        | experimental |
 | `routine`             | experimental |
 | `schedule`            | experimental |
 | `test-docs`           | experimental |

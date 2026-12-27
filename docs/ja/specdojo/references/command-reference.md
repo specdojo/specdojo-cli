@@ -135,6 +135,7 @@ stable のコマンドが互換を約束する範囲は、コマンドの経路�
 | `project`             | experimental |
 | `push-range`          | experimental |
 | `register changes`    | experimental |
+| `register log`        | experimental |
 | `routine`             | experimental |
 | `schedule`            | experimental |
 | `test-docs`           | experimental |
