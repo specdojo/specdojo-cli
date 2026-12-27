@@ -4,6 +4,7 @@ import { StringDecoder } from "node:string_decoder";
 import { productContentFingerprint } from "./repo-integration-git.js";
 import { validationMetric, ValidationTestFiles } from "./validation-metrics.js";
 import { gitEnvironment } from "./worktree.js";
+import { EXEC_QUEUE_ID_ENV } from "./stop-request.js";
 import { NpmScriptStageTracker, ValidationOutputFiles } from "./parent-validation-output.js";
 import { EventLoopStallTracker, validationExitTiming } from "./validation-exit-timing.js";
 export { validationExitTiming, type ValidationExitTiming } from "./validation-exit-timing.js";
@@ -646,10 +647,16 @@ export async function invokeParentValidation(
     let child: ChildProcess;
     try {
       const invocation = platformSpawn(definition.command, definition.args);
+      const env: NodeJS.ProcessEnv = {
+        ...gitEnvironment(),
+        SPECDOJO_PARENT_VALIDATION_METRICS: "1",
+      };
+      // 検証は列の段ではない。列の ID が伝わると、検証の中の CLI やテストが段として振る舞う。
+      delete env[EXEC_QUEUE_ID_ENV];
       child = spawn(invocation.command, invocation.args, {
         cwd,
         ...platformSpawnOptions(invocation),
-        env: { ...gitEnvironment(), SPECDOJO_PARENT_VALIDATION_METRICS: "1" },
+        env,
         shell: false,
         // PJR-6690: pipe ではなくファイルへ書かせる。runner の event loop が他のタスクの
         // spawnSync で止まっても、検証の子は出力の書き込みで止まらない。

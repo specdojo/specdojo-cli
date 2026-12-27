@@ -17,6 +17,9 @@ delete process.env.SPECDOJO_AGENT_ROLE;
 // The runner hands its main tree's local config to worktree children. Fixture worktrees must
 // resolve their own (or none) instead of the runner's repository settings.
 delete process.env.SPECDOJO_LOCAL_CONFIG;
+// A test run started from an exec queue step carries the queue id. Fixture CLI calls must not act as
+// that queue step unless the test sets the id itself.
+delete process.env.SPECDOJO_EXEC_QUEUE_ID;
 // The exec agent environment carries SPECDOJO_REPO_* for the task's product worktrees. Fixture
 // runners and provider-argument checks must see only the repositories they set up (PJR-4FZY SPL-07).
 for (const key of Object.keys(process.env)) {
