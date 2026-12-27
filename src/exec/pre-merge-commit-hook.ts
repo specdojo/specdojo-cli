@@ -1,6 +1,7 @@
 import { accessSync, constants, existsSync, readFileSync, statSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { gitResult } from "../shared/git.js";
+import { LEFTHOOK_CONFIG_FILES } from "../shared/lefthook-config-files.js";
 
 const HOOK = "pre-merge-commit";
 
@@ -9,17 +10,11 @@ const HOOK = "pre-merge-commit";
 const LEFTHOOK_ENTRY = /^\s*call_lefthook\s+run\s+["']?pre-merge-commit\b/mu;
 const HUSKY_ENTRY = /^\s*(?:\.|source)\s+"\$\(dirname (?:-- )?"\$0"\)\/h"\s*$/mu;
 
-const LEFTHOOK_CONFIGS = ["lefthook", ".lefthook", ".config/lefthook"].flatMap((name) =>
-  [name, `${name}-local`].flatMap((stem) =>
-    ["yml", "yaml", "json", "jsonc", "toml"].map((extension) => `${stem}.${extension}`),
-  ),
-);
-
 // lefthook の設定を文字列で調べる。別のファイルを取り込む設定（extends・remotes）と、設定が
 // 見つからない場合は中身を確かめられないため、hook があるものとして扱う。
 function lefthookMayRunHook(repoRoot: string): boolean {
   if (process.env.LEFTHOOK_CONFIG) return true;
-  const configs = LEFTHOOK_CONFIGS.map((name) => join(repoRoot, name)).filter((path) =>
+  const configs = LEFTHOOK_CONFIG_FILES.map((name) => join(repoRoot, name)).filter((path) =>
     existsSync(path),
   );
   if (configs.length === 0) return true;

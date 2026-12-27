@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { gitEnvironment } from "../../../src/exec/worktree.js";
+import { LEFTHOOK_CONFIG_FILES } from "../../../src/shared/lefthook-config-files.js";
 import {
   agentProtectedConfigPaths,
   agentProtectedConfigViolation,
@@ -37,6 +38,13 @@ describe("agent protected configuration paths", () => {
   it.each([
     "package.json",
     "lefthook.yml",
+    "lefthook-local.yml",
+    ".lefthook-local.yaml",
+    "lefthook.toml",
+    ".lefthook.json",
+    ".config/lefthook.yml",
+    ".config/lefthook-local.jsonc",
+    ".config",
     ".specdojo/exec-defaults.yaml",
     ".specdojo/claude/settings.edit.json",
     ".agents/rules/markdown.md",
@@ -100,6 +108,9 @@ describe("agent protected configuration paths", () => {
     "docs/.gitattributes",
     ".github/PULL_REQUEST_TEMPLATE.md",
     ".github/dependabot.yml",
+    ".config/other.yml",
+    "docs/lefthook-local.yml",
+    "lefthook-local.md",
   ])("does not overmatch %s", (path) => {
     expect(isAgentProtectedConfigPath(path)).toBe(false);
   });
@@ -144,6 +155,58 @@ describe("agent protected configuration paths", () => {
       "tools/specdojo-pre-commit.mjs",
       "tools/specdojo-pre-push.mjs",
     ]);
+  });
+
+  // PJR-CVE5: 主の設定を変えずに hook のコマンドを足せる設定。
+  describe("lefthook configuration", () => {
+    function fixture(): string {
+      const root = mkdtempSync(join(tmpdir(), "specdojo-protected-config-"));
+      roots.push(root);
+      return root;
+    }
+
+    it.each(LEFTHOOK_CONFIG_FILES)("detects %s when it is created, changed, or removed", (path) => {
+      const root = fixture();
+      const absent = captureAgentProtectedConfigSnapshot(root);
+      write(join(root, path), "before\n");
+      expect(changedAgentProtectedConfigPaths(root, absent)).toEqual([path]);
+
+      const present = captureAgentProtectedConfigSnapshot(root);
+      expect(changedAgentProtectedConfigPaths(root, present)).toEqual([]);
+      write(join(root, path), "after\n");
+      expect(changedAgentProtectedConfigPaths(root, present)).toEqual([path]);
+      rmSync(join(root, path));
+      expect(changedAgentProtectedConfigPaths(root, present)).toEqual([path]);
+    });
+
+    it("leaves an existing ignored local file alone but detects a new one", () => {
+      const root = fixture();
+      initRepository(root);
+      write(join(root, ".gitignore"), "lefthook-local.yml\n.config/\n");
+      write(join(root, "lefthook-local.yml"), "pre-commit: {}\n");
+
+      const before = captureAgentProtectedConfigSnapshot(root);
+      write(join(root, "docs", "a.md"), "# a\n");
+      write(join(root, ".config", "other.yml"), "a: 1\n");
+      expect(changedAgentProtectedConfigPaths(root, before)).toEqual([]);
+
+      write(join(root, ".config", "lefthook-local.yml"), "pre-commit: {}\n");
+      expect(changedAgentProtectedConfigPaths(root, before)).toEqual([
+        ".config/lefthook-local.yml",
+      ]);
+    });
+
+    it("detects a configuration reached through a linked .config directory", () => {
+      const root = fixture();
+      const before = captureAgentProtectedConfigSnapshot(root);
+      write(join(root, "docs", "conf", "lefthook-local.yml"), "pre-commit: {}\n");
+      symlinkSync("docs/conf", join(root, ".config"), "dir");
+
+      expect(changedAgentProtectedConfigPaths(root, before)).toEqual([
+        ".config",
+        ".config/lefthook-local.yml",
+      ]);
+    });
   });
 
   it("detects replaced launchers and scoped SpecDojo packages under node_modules", () => {
