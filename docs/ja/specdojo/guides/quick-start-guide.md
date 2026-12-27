@@ -334,7 +334,7 @@ npx specdojo init --yes --no-tmux   # tmux は Git Bash に無いため使わな
 対応する手動確認・ワークスペース生成コマンド:
 
 ```bash
-# プロジェクト設定と repos の確認
+# project ID と schedule・execution のパスの確認（repos は設定ファイルで確かめる）
 npx specdojo project list
 
 # VS Code マルチルートワークスペースの生成
@@ -628,7 +628,7 @@ register には上記のほか、以下の種別があります。目的に応�
 
 ### 前提
 
-- 3.1 で起票した FAQ 追加の todo（`PJR-FA01`）の個票に完了条件が書かれていること。
+- 3.1 で起票した FAQ 追加の todo（`PJR-FA01`）の個票に完了条件が書かれ、commit されていること。
 - agent の名簿（`.specdojo/agent-members.yaml`）と agent ルーティング（`.specdojo/exec-defaults.yaml`）があり、必要な agent CLI / provider が利用可能であること。対話式の `init` はこの 2 つを作りません。無ければ `npx specdojo init --exec --provider claude --project prj-0001` で作り（provider は使うものに替えます）、内容を確かめて、作られたファイルを commit します。隔離実行は commit 済みの内容から作業ツリーを作るため、commit しないと provider の設定が agent に届きません。
 - プロダクトリポジトリ `../landing-page` の `develop` ブランチが作業可能な状態であること。
 
@@ -671,6 +671,7 @@ register には上記のほか、以下の種別があります。目的に応�
 ### 得られる結果と確認先
 
 - 成功時は設定された統合先に変更が統合されます。コミット件名の scope は未指定なら空です。`feat(add-faq-section): ...` を使う場合は登録時に `--commit-scope add-faq-section` を指定します。
+- 失敗や待機（`waiting`）で止まったときは、[[specdojo:exec-operation-guide|exec運用ガイド]] の「中断・訂正・再実行」で原因の調べ方と再開の方法を確かめます。登録簿の項目は「register実行の再開」の手順で、止まった段から続けられます。
 - `docs/ja/projects/prj-0001/execution/runs/register/PJR-FA01/<run ID>/` に `result.md` が生成され、変更ファイル一覧や検証記録が保存されます。
 - 個票 `PJR-FA01` のステータスが `review` から `done` に遷移します。`register close` は、個票の「作業内容」の表に、`_TODO_` が残る行か、`done` でなく理由が「メモ」にない行があると止まり、その行を示します。書いて commit してから流し直します。ほかの章に残る `_TODO_` は警告だけで、close は進みます。このとき個票の frontmatter の `status` は `draft` のままです。
 
@@ -682,6 +683,10 @@ register には上記のほか、以下の種別があります。目的に応�
 手動で実行する場合のコマンド:
 
 ```bash
+# 個票に書いた完了条件を commit する（隔離実行は commit 済みの内容を使う）
+git add docs/ja/projects/prj-0001/controls/project-register/pjr-fa01-add-faq-section.md
+git commit -m "docs: define done criteria for the FAQ section"
+
 # 1 タスクを worktree で隔離実行
 npx specdojo exec run \
   --project prj-0001 \
@@ -710,7 +715,7 @@ npx specdojo register close \
 1. 5.1 で track と範囲を持つ epic を起票する。
 2. 5.2 で子 todo の `catalog-planning` が成果物カタログを作る。
 3. 5.3 で子 todo の `strategy-planning` が strategy（`approach_rules` を含む）を作る。
-4. 5.4 で `schedule build` により track を生成し、Ready タスクを確かめる。
+4. 5.4 で `build --only schedule` により track を生成し、Ready タスクを確かめる。
 5. 5.5 で `exec run --auto --track` により Ready タスクを実行する。
 
 ### 5.1. epic を起票する
@@ -775,7 +780,7 @@ npx specdojo deliverable scaffold --project prj-0001 --target prj-0001:pm-roles 
 
 # track と範囲（domain）を持つ epic を起票する
 npx specdojo register add --type epic --title "用語集の整備" --topic launch-glossary \
-  --track launch --domain glossary --due 2026-12-31
+  --track launch --domain glossary --due 2026-12-31 --commit
 
 # 全体計画を更新して確認する
 npx specdojo build --only register
@@ -819,13 +824,13 @@ npx specdojo build --only dashboard
 # epic の子 todo としてカタログ計画を起票する
 npx specdojo register add --type todo --title "用語集のカタログを作成する" \
   --topic glossary-catalog --from PJR-AB12 \
-  --approach catalog-planning --target domain:glossary
+  --approach catalog-planning --target domain:glossary --commit
 
-# agent で実行する（個票の完了条件が基準になる）
+# agent で実行する（個票の完了条件が基準になる。個票に書き足したら、先に commit する）
 npx specdojo exec run --register PJR-AB13
 
 # 確認後に close する
-npx specdojo register close --id PJR-AB13 --conclusion "カタログを作成し検証済み"
+npx specdojo register close --id PJR-AB13 --conclusion "カタログを作成し検証済み" --commit
 ```
 
 </details>
@@ -868,20 +873,24 @@ npx specdojo register close --id PJR-AB13 --conclusion "カタログを作成し
 npx specdojo register add --type todo --title "launch の strategy を作成する" \
   --topic launch-strategy --from PJR-AB12 --depends-on PJR-AB13 \
   --approach strategy-planning --target track:launch \
-  --input "主担当は ROLE code BA。schedule strategy generate に --default-owner BA --gate-owner BA --milestone-owner BA を渡す"
+  --input "主担当は ROLE code BA。schedule strategy generate に --default-owner BA --gate-owner BA --milestone-owner BA を渡す" \
+  --commit
 
-# agent で実行する
+# agent で実行する（個票に書き足したら、先に commit する）
 npx specdojo exec run --register PJR-AB14
 
-# 子 todo の中で流す strategy の生成
-# scope と approach_rules を先に書いた strategy があるため、--dry-run で差分を確かめてから --force で書く
+# 確認後に close する
+npx specdojo register close --id PJR-AB14 --conclusion "strategy を作成し検証済み" --commit
+```
+
+次の生成は、子 todo の中で agent が流します。agent で実行した後に続けて流すと、`--force` が agent の作った strategy を上書きすることがあります。自分で流すのは、agent に任せずに `scope` と `approach_rules` を書いた場合だけです。
+
+```bash
+# --dry-run で差分を確かめてから --force で書く
 npx specdojo schedule strategy generate --project prj-0001 --track launch \
   --default-owner BA --gate-owner BA --milestone-owner BA --dry-run
 npx specdojo schedule strategy generate --project prj-0001 --track launch \
   --default-owner BA --gate-owner BA --milestone-owner BA --force
-
-# 確認後に close する
-npx specdojo register close --id PJR-AB14 --conclusion "strategy を作成し検証済み"
 ```
 
 </details>
@@ -897,7 +906,7 @@ npx specdojo register close --id PJR-AB14 --conclusion "strategy を作成し検
 ```chat
 あなた: スケジュールを生成して、今すぐ着手できるタスクを確認したいです。
 
-オーケストレーター: track launch の strategy を確認しました。`schedule build` と `exec refresh` を実行してよろしいですか？
+オーケストレーター: track launch の strategy を確認しました。`build --only schedule` と `exec refresh` を実行してよろしいですか？
 
 あなた: はい、実行してください。
 
@@ -917,7 +926,7 @@ npx specdojo register close --id PJR-AB14 --conclusion "strategy を作成し検
 
 ```bash
 # track の生成
-npx specdojo schedule build --project prj-0001 --track launch --force
+npx specdojo build --only schedule --project prj-0001 --track launch --force
 
 # Ready タスクと CPM の更新
 npx specdojo exec refresh --project prj-0001
@@ -1010,8 +1019,8 @@ npx specdojo exec complete --project prj-0001 --task <task-id> --by owner
 
 あなた: cron の設定例を教えてください。
 
-オーケストレーター: cron の設定例を提示します。平日の朝 9 時に due なルーチンを実行する例です:
-  0 9 * * 1-5 cd /path/to/landing-page-specdojo && npx specdojo routine run --project prj-0001 --due
+オーケストレーター: cron の設定例を提示します。毎日の朝 9 時に due なルーチンを実行する例です:
+  0 9 * * * cd /path/to/landing-page-specdojo && npx specdojo routine run --project prj-0001 --due
 ```
 
 ### 得られる結果と確認先
