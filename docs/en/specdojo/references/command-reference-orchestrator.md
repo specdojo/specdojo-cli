@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 925b754a3921a4748b6ca7582bc9eefa2255abcf45994e8ea914225345c0061d
+    source_hash: d3fa4beef84f5daa8c85b6e01b654acd08f33eaae47996e3f582195abf65df7f
     date: "2026-12-28"
 ---
 
@@ -471,6 +471,18 @@ Writes need `.specdojo/specdojo.config.json`. The project is selected in the ord
 This refusal is a restriction on the entry point of the command. It does not isolate configured programs, such as hooks, pagers, external diffs, and communication helpers, that are started from a permitted commit and so on. Manage their settings and execution permissions separately.
 
 In the environment of the executor and reporter of exec and trial (an environment that has `SPECDOJO_AGENT_ROLE`), only reads such as `status`, `log`, `diff`, `show`, `grep`, and `blame` pass. Commands that can write, such as commit, add, reset, config, and branch; `-c`, `--config-env`, `--git-dir`, `--work-tree`, `--namespace`, and `--bare`, which point to other settings or another Git directory; `--output`, which writes to a file; and `grep -O`, which starts an arbitrary command, are refused before Git is started. `--output` and `grep -O` are refused also in an abbreviated form, in a combined form such as `-nO`, and after `--`. Write a path that starts with `-` with a leading `./`. The runner makes the commit after the agent exits. See “Commands that pass in the environment of the executor and reporter” for how the other commands are handled.
+
+In this environment, the following ways of reading a file outside the working tree are also refused. The options are refused even when they point to a file inside the working tree, in an abbreviated or combined form, and after `--`, because a symbolic link inside the working tree can point outside it.
+
+| Command                                                                     | What is refused                                          | What to use instead                                          |
+| --------------------------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------ |
+| `diff`                                                                      | `--no-index`, and a path outside the working tree        | Specify paths inside the working tree, or commits            |
+| Commands that handle diffs, such as `diff`, `log`, `show`, and `range-diff` | `-O<file>`                                               | Specify the paths after `--` and read them in turn           |
+| `blame` and `annotate`                                                      | `--contents`, `--ignore-revs-file`, and `-S <file>`      | Use `--ignore-rev <rev>` instead of `--ignore-revs-file`     |
+| `grep`                                                                      | `-f <file>` and `--no-index`                             | Use `-e` for patterns, and `--untracked` for untracked files |
+| `ls-files`                                                                  | `-X <file>`, `--exclude-from`, `--exclude-per-directory` | Use `-x <pattern>` or `--exclude-standard`                   |
+| `rev-parse`                                                                 | `--resolve-git-dir`                                      | Use `--git-dir`                                              |
+| `help` and `--help`                                                         | A name that contains `/`                                 | Specify the name of a command or guide                       |
 
 In this environment, `-C <path>` passes only for reading a working tree in the following range.
 
