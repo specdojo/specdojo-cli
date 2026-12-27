@@ -1,4 +1,5 @@
 import { basename } from "node:path";
+import { freeTextBodyLines, REGISTER_COMMIT_LINE_MAX } from "../register/commit-message.js";
 import { resolveItemCommitTypeAndScope } from "../register/item.js";
 import type { PjrItem } from "../register/register.js";
 import { expandCommitMessageTemplate } from "../shared/commit-message-template.js";
@@ -23,7 +24,7 @@ export const DEFAULT_COMMIT_SUBJECT_TEMPLATE = "{type}({scope}): {title}";
 export const DEFAULT_MERGE_MESSAGE_TEMPLATE = "Merge branch '{branch}' into {target}";
 
 /** commitlint `body-max-line-length` of conventional projects (and of SpecDojo itself). */
-export const COMMIT_BODY_MAX_LINE_LENGTH = 100;
+export const COMMIT_BODY_MAX_LINE_LENGTH = REGISTER_COMMIT_LINE_MAX;
 
 function runSuffix(priorCommitCount: number | undefined): string {
   return priorCommitCount !== undefined && priorCommitCount > 0
@@ -120,58 +121,12 @@ export function resolveRerunCommitPlan(params: {
   return planRerunCommit({ repoConfig: params.repoConfig, priorCommitCount, firstSubject });
 }
 
-// A list item keeps its marker on the first line and aligns wrapped lines under its text.
-const LIST_MARKER = /^(\s*(?:[-*+]|\d+[.)])\s+)/u;
-
-/** Split one line into pieces of at most `limit` UTF-16 units, preferring spaces as breaks. */
-function wrapLine(line: string, limit: number): string[] {
-  if (line.length <= limit) return [line];
-  const marker = LIST_MARKER.exec(line)?.[1] ?? "";
-  const indent = marker.length > 0 && marker.length < limit / 2 ? " ".repeat(marker.length) : "";
-  const lines: string[] = [];
-  let rest = line;
-  let prefix = "";
-  while (prefix.length + rest.length > limit) {
-    const room = limit - prefix.length;
-    // Never split a surrogate pair; count in UTF-16 units as commitlint does.
-    let cut = 0;
-    for (const char of rest) {
-      if (cut + char.length > room) break;
-      cut += char.length;
-    }
-    const space = rest.lastIndexOf(" ", cut);
-    const minimum = prefix === "" ? marker.length : 0;
-    const at = space > minimum ? space : cut;
-    lines.push(`${prefix}${rest.slice(0, at)}`.trimEnd());
-    rest = rest.slice(at).trimStart();
-    prefix = indent;
-    if (rest === "") break;
-  }
-  if (rest !== "") lines.push(`${prefix}${rest}`);
-  return lines;
-}
-
 /**
- * Normalize an executor-written product commit body (PJR-3KWM): drop `Refs:` lines (the runner
- * owns the single trailer), trim trailing spaces, collapse blank runs, and wrap long lines so the
- * commit passes commitlint's `body-max-line-length`. Returns "" when nothing remains.
+ * Normalize an executor-written product commit body (PJR-3KWM). Lines that the runner owns, such
+ * as the single `Refs:` trailer, are kept out. Returns "" when nothing remains.
  */
 export function formatProductCommitBody(body: string): string {
-  const lines = body
-    .replace(/\r\n?/gu, "\n")
-    .replace(/\t/gu, "  ")
-    // Control characters other than the newline.
-    .replace(/[^\n\P{Cc}]/gu, "")
-    .split("\n")
-    .map((line) => line.trimEnd())
-    .filter((line) => !/^\s*Refs:/iu.test(line));
-  const paragraphs: string[] = [];
-  for (const line of lines) {
-    if (line === "" && (paragraphs.length === 0 || paragraphs.at(-1) === "")) continue;
-    paragraphs.push(...(line === "" ? [""] : wrapLine(line, COMMIT_BODY_MAX_LINE_LENGTH)));
-  }
-  while (paragraphs.at(-1) === "") paragraphs.pop();
-  return paragraphs.join("\n");
+  return freeTextBodyLines(body).join("\n");
 }
 
 type ProductMessageParams = {

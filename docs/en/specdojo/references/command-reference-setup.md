@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 788fedd4e356bfa67a2b127c1490c340d52e637e15e3df1df54bb046af9f6715
+    source_hash: 9807b221a6c320f6204c67840787c4694c3f40d1f44a699812dc6756e990e051
     date: "2026-12-27"
 ---
 
@@ -217,7 +217,7 @@ specdojo config scaffold --workspace --force
 | `WSL path`                                             | Shown only when the working tree is under `/mnt/` in WSL                                                                                | Warning                                                                 |
 | `node-pty`                                             | Always                                                                                                                                  | Warning (`orchestrator attach` cannot notify of changes)                |
 | `notice <project-id>`                                  | Shown only when a migration notice applies                                                                                              | Warning                                                                 |
-| `distributed files`                                    | Shown only when distributed files differ from the originals of the installed version                                                    | Warning                                                                 |
+| `distributed files`                                    | Shown only when distributed files differ from the originals of the installed version, or newly distributed files are missing            | Warning                                                                 |
 | `inbox <project-id>`                                   | Shown only when the register inbox has untriaged items                                                                                  | Warning                                                                 |
 
 For the order in which `Git Bash` is searched for, see “Startup on Windows” in the [[specdojo:exec-config-guide|exec Configuration Guide]].
@@ -231,7 +231,7 @@ The agent CLIs are judged as follows. The CLIs it requires are those that the sc
 The warning lines show the following.
 
 - `notice <project-id>`: the migration notices that apply to each project in the settings (“Migration notices (notice)” in this document).
-- `distributed files`: the number of distributed files (such as skills, agent definitions, and `lefthook.yml`) that differ from the originals, the breakdown by origin (not modified since distribution, modified, and of unknown origin; “Record of distributed copies” in this document), and `npx specdojo update --files-only` (and also `--apply-unmodified` if there are copies that have not been modified). Files that do not exist are normally not counted, but those whose original or local file changed after the decision to keep the difference are reported with the reason and how to revisit the decision (“Differences kept on purpose” in this document).
+- `distributed files`: the number of distributed files (such as skills, agent definitions, and `lefthook.yml`) that differ from the originals and the number of newly distributed files that are missing, the breakdown by origin (not modified since distribution, modified, newly distributed but not yet present, and of unknown origin; “Record of distributed copies” in this document), and `npx specdojo update --files-only` (and also `--apply-unmodified` if there are copies that have not been modified or newly distributed files). Among the files that do not exist, those the user removed and those recorded as left absent are not counted. Those whose original or local file changed after the decision to keep the difference are reported with the reason and how to revisit the decision (“Differences kept on purpose” in this document).
 - `inbox <project-id>`: the number of untriaged items in the register inbox of each project (judged in the same way as `generated/pjr-inbox.md`) and how to read them. A project with 0 items is not output.
 
 ### 1.7. project move
@@ -332,7 +332,8 @@ This processing does not query npm; it compares the originals of the installed v
 
 - The targets are the agent definitions, skills, and rules of the providers in use, and the existing `lefthook.yml`, workflow, `.devcontainer/`, scripts in `.specdojo/host/`, and entry points of the hooks. `tools/specdojo-evidence-scan.mjs`, which the workflow uses, is also compared in an environment that has no `lefthook.yml` and uses only the workflow. For the distributed files that are generated, the settings of the adopting repository are used; when the conditions cannot be read, the reason is shown and the comparison is skipped. `.vscode/extensions.json`, which is mixed with the content of the user, is not compared.
 - In the dialogue, it shows the difference and asks for `y` (apply), `n` (skip), `a` (apply all the rest), or `k` (keep the local file / do not add). For `k`, enter a reason that is not empty. `n` skips only this time, and does not record a decision. The default is to skip. When it is not a TTY, and with `--no-interactive`, a list is shown.
-- `--apply-unmodified` does not automatically overwrite the files for which a decision to keep needs to be revisited; it updates, without asking, only the copies that are unmodified since distribution according to the record. Modified copies and copies of unknown origin are left to the dialogue or the list. `--dry-run` rewrites nothing, including the record.
+- `--apply-unmodified` does not automatically overwrite the files for which a decision to keep needs to be revisited; it updates, without asking, the copies that are unmodified since distribution according to the record, and adds, without asking, the newly distributed files (files that are neither in the repository nor in the record). Modified copies and copies of unknown origin are left to the dialogue or the list. `--dry-run` rewrites nothing, including the record.
+- Files that do not exist are shown separately by origin. A newly distributed file is shown in the list of differences as `new distributed file`, and is added with `y` in the dialogue or with `--apply-unmodified`. A file that is in the record but does not exist (removed by the user) and a file recorded as left absent are not added, and are shown in a separate list with the reason. To bring them back, use `npx specdojo config scaffold --provider <name>`. It adds all the missing files of that provider without overwriting existing files.
 - Finally, it shows the changed files, the remaining distributed files with the breakdown by origin, what to compare by hand, and the migration notices that apply.
 
 ### 2.2. Record of distributed copies
@@ -354,6 +355,7 @@ This processing does not query npm; it compares the originals of the installed v
 - Only the distributed files, and existing files with the same content as what is distributed, are recorded. An existing file whose content differs from what is distributed is not recorded, because it is unknown whether it was modified. `.vscode/extensions.json` is not recorded, because it is written mixed with the content of the user.
 - `update` and `doctor` regard a file as “a copy that has not been modified since distribution” if its current content has the same hash as in the record, and as “a modified copy” if it differs. The record takes priority over the comparison with the original of the previous version. For this reason, the two can be distinguished even within the same version (`--files-only`).
 - The record of the copies before an upgrade is handled by the update tool, and the final `update --files-only` records the copies that have the same content as the new version. When comparing with `--files-only` alone, a difference without a record is treated as a copy of unknown origin (`unknown`).
+- A file that does not exist is regarded as a newly distributed file if it is not in the record either, and as a file removed by the user if it is in the record. In an old repository that has no record at all, the two cannot be distinguished, so every file that does not exist is treated as a newly distributed file. This is because adding a file does not overwrite existing files, and the same run creates the record, after which the files are treated the same way. Record the files you do not want with `k` in the dialogue.
 - Even when a file is rewritten with the same content, the version in the record stays the version that first distributed it.
 
 #### 2.2.1. Differences kept on purpose

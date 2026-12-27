@@ -269,6 +269,18 @@ describe("briefCautions", () => {
     });
   });
 
+  it("counts new distributed files and points at --apply-unmodified, which adds them", () => {
+    const [caution] = briefCautions(
+      operating({ distributedFiles: { count: 2, unchanged: 0, edited: 0, added: 2, unknown: 0 } }),
+    );
+    expect(caution).toMatchObject({
+      kind: "distributed-files",
+      command: "npx specdojo update --files-only --apply-unmodified",
+      count: 2,
+    });
+    expect(caution.message).toContain("2 new and not yet added");
+  });
+
   it("points review cautions at generated/pjr-index.md instead of register build", () => {
     const [withPath] = briefCautions(
       operating({

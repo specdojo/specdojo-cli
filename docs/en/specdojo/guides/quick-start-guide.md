@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 47e41fe2b27335f1ddc3829acf03b6ca8238a578789038f6f9827e46ea0a3df5
-    date: "2026-12-26"
+    source_hash: 9082324b27e96ba7754c3fe51ddd4ad9cd9c62f441fe9b499158d91779c974af
+    date: "2026-12-27"
 ---
 
 # Quick Start Guide
@@ -161,7 +161,7 @@ To change the project name, edit `name` of the project in `.specdojo/specdojo.co
 
 To upgrade SpecDojo, first check the plan with `npx @specdojo/update --dry-run`, then run `npx @specdojo/update`. The tool reads the migration notices and goes through the steps in order: those run with the old version, the changes to the settings, the installation, those run with the new version, and the check of the distributed copies. It stops and guides you where a person has to do the work. Use this form for the first upgrade from 0.18.x or earlier. From 0.19.0 on, `npx specdojo update` passes its arguments to the latest version of the same tool.
 
-To check only the distributed files without upgrading, use `npx specdojo update --files-only`. Copies you have not modified can be updated without questions with `--apply-unmodified`. After an update, follow the guidance to restart running orchestrators and other processes, and check for remaining migrations with `npx specdojo doctor`. You can turn the notices into todos: check what would be filed with `npx specdojo notice apply --project <project-id> --dry-run`, then run it without `--dry-run`. For details, see `update` in the [[specdojo:command-reference-setup|CLI Command Reference (Setup and Settings)]].
+To check only the distributed files without upgrading, use `npx specdojo update --files-only`. With `--apply-unmodified`, copies you have not modified are updated, and files newly distributed by the new version are added, without questions. After an update, follow the guidance to restart running orchestrators and other processes, and check for remaining migrations with `npx specdojo doctor`. You can turn the notices into todos: check what would be filed with `npx specdojo notice apply --project <project-id> --dry-run`, then run it without `--dry-run`. For details, see `update` in the [[specdojo:command-reference-setup|CLI Command Reference (Setup and Settings)]].
 
 #### Collapsed commands and configuration diffs
 

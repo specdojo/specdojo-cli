@@ -3,6 +3,7 @@ import {
   defaultRegisterCommitMessage,
   registerCommitMessageFromParagraphs,
 } from "../../../src/register/register.js";
+import { formatProductCommitBody } from "../../../src/exec/register-product-message.js";
 import {
   formatCommitSummary,
   hasRegisterEventTrailer,
@@ -170,6 +171,78 @@ describe("register event messages (PJR-797D)", () => {
   it("recognizes a bookkeeping commit by its body marker", () => {
     expect(hasRegisterEventTrailer("Status: open → review\nRegister-Event: review\n")).toBe(true);
     expect(hasRegisterEventTrailer("Transition: start → review\nRefs: prj-0001:PJR-A")).toBe(false);
+  });
+});
+
+// PJR-SQKP（PJR-N12P の F4、PJR-Y2X5 の A-2）: 自由な文から runner の行を作れない。記帳の要約と
+// プロダクトの commit の本文は、同じ関数を通す。
+describe("free text cannot form runner lines (PJR-SQKP)", () => {
+  const KEYS = [
+    "Refs",
+    "Register-Event",
+    "Integrated-Exec-Commit",
+    "Folded-Exec-Commits",
+    "Transition",
+    "Status",
+    "Reason",
+    "Executor",
+    "Reporter",
+  ];
+  const RUNNER_LINE = new RegExp(`^\\s*(?:${KEYS.join("|")})\\s*:`, "iu");
+  const formatters = [
+    ["register summary", (text: string) => formatCommitSummary(text)],
+    ["product body", (text: string) => formatProductCommitBody(text)],
+  ] as const;
+  const squeezed = (text: string): string => text.replace(/\s+/gu, "");
+
+  it.each(formatters.flatMap(([name, format]) => KEYS.map((key) => [name, key, format] as const)))(
+    "%s: wrapping never starts a line with %s",
+    (_name, key, format) => {
+      // 監査の再現: 折り返しの位置が語の直前に来ると、続きの行が runner の行になっていた。
+      for (let width = 90; width <= 101; width += 1) {
+        for (const prefix of ["", "- ", "1. "]) {
+          const text = `${prefix}${"x".repeat(width - prefix.length)} ${key}: value-1234`;
+          const lines = format(text).split("\n");
+          expect(lines.filter((line) => RUNNER_LINE.test(line))).toEqual([]);
+          expect(lines.every((line) => line.length <= 100)).toBe(true);
+          // 文の途中の語は消さない。
+          expect(squeezed(lines.join("\n"))).toBe(squeezed(text));
+        }
+      }
+      const japanese = `${"あ".repeat(100)}${key}: 値`;
+      expect(
+        format(japanese)
+          .split("\n")
+          .some((line) => RUNNER_LINE.test(line)),
+      ).toBe(false);
+    },
+  );
+
+  it.each(formatters)("%s: drops machine-read lines and lists the labels", (_name, format) => {
+    const text = [
+      "要約。",
+      "Refs: other:PJR-ZZZZ",
+      "  refs : other:PJR-ZZZZ",
+      "Register-Event: close",
+      "Integrated-Exec-Commit: 0123",
+      "Folded-Exec-Commits: x",
+      "Reason: 遅かったため。",
+      "status: done",
+      "See Refs: in the guide.",
+    ].join("\n");
+
+    expect(format(text).split("\n")).toEqual([
+      "要約。",
+      "- Reason: 遅かったため。",
+      "- status: done",
+      "See Refs: in the guide.",
+    ]);
+  });
+
+  it("does not turn a quoted event into a bookkeeping commit", () => {
+    const message = `feat: x\n\n${formatProductCommitBody(`${"x".repeat(99)} Register-Event: close`)}`;
+
+    expect(hasRegisterEventTrailer(message)).toBe(false);
   });
 });
 
