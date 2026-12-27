@@ -120,6 +120,13 @@ describe("agent protected configuration paths", () => {
     ".claude/settings.local.json",
     ".github/copilot/settings.json",
     ".github/copilot/settings.local.json",
+    // リンクに替えたディレクトリと、その親。
+    ".github",
+    ".github/hooks",
+    ".agents",
+    ".claude",
+    "packages/a/.claude",
+    "packages/a/.claude/skills",
   ])("protects %s with one provider-independent definition", (path) => {
     expect(isAgentProtectedConfigPath(path)).toBe(true);
   });
@@ -158,6 +165,15 @@ describe("agent protected configuration paths", () => {
     ".config/other.yml",
     "docs/lefthook-local.yml",
     "lefthook-local.md",
+    ".vscode/mcp.json",
+    "docs/.mcp.json",
+    ".agents/README.md",
+    ".github/hooks.md",
+    ".github/ISSUE_TEMPLATE/bug.md",
+    "node_modules",
+    "packages/a/.claude/notes.md",
+    "packages/a/node_modules/b/.claude/skills/x/SKILL.md",
+    "templates/claude/skills/x/SKILL.md",
   ])("does not overmatch %s", (path) => {
     expect(isAgentProtectedConfigPath(path)).toBe(false);
   });
@@ -380,6 +396,123 @@ describe("agent protected configuration paths", () => {
         ".config",
         ".config/lefthook-local.yml",
       ]);
+    });
+  });
+
+  describe("places where agents read hooks, permissions, and commands to start", () => {
+    const PROVIDER_FILES = [
+      ".github/hooks/format.json",
+      ".github/extensions/x/extension.mjs",
+      ".github/skills/x/SKILL.md",
+      ".github/mcp.json",
+      ".github/lsp.json",
+      ".mcp.json",
+      "opencode.jsonc",
+      ".agents/hooks.json",
+      ".agents/mcp_config.json",
+      ".agents/plugins.json",
+      ".agents/agents.json",
+      ".agents/skills.json",
+      ".agents/rules.json",
+      ".agents/workflows.json",
+      ".agents/plugins/x/hooks.json",
+      ".agents/agents/x.md",
+      ".agents/sidecars/x/sidecar.json",
+      ".agent/hooks.json",
+      "_agents/hooks.json",
+      "_agent/hooks.json",
+      ".gemini/config.json",
+      "packages/a/.claude/skills/x/SKILL.md",
+    ];
+    const LINKED_DIRECTORIES = [
+      ".github",
+      ".github/hooks",
+      ".github/extensions",
+      ".github/skills",
+      ".agents",
+      ".agents/plugins",
+      ".agent",
+      ".gemini",
+      ".claude",
+      ".codex",
+      ".opencode",
+      "packages/a/.claude",
+      "packages/a/.claude/skills",
+    ];
+
+    function fixture(): string {
+      const root = mkdtempSync(join(tmpdir(), "specdojo-protected-config-"));
+      roots.push(root);
+      initRepository(root);
+      return root;
+    }
+
+    it.each(PROVIDER_FILES)("detects %s created, changed, or removed even when ignored", (path) => {
+      const root = fixture();
+      write(join(root, ".gitignore"), `${path}\n`);
+      const absent = captureAgentProtectedConfigSnapshot(root);
+      write(join(root, path), "before\n");
+      expect(changedAgentProtectedConfigPaths(root, absent)).toEqual([path]);
+
+      // 人が前から置いたファイルは、変わらなければ止めない。
+      const present = captureAgentProtectedConfigSnapshot(root);
+      expect(changedAgentProtectedConfigPaths(root, present)).toEqual([]);
+      write(join(root, path), "after\n");
+      expect(changedAgentProtectedConfigPaths(root, present)).toEqual([path]);
+      rmSync(join(root, path));
+      expect(changedAgentProtectedConfigPaths(root, present)).toEqual([path]);
+
+      // 統合の直前の再検査も同じ境界を使う。
+      expect(agentProtectedConfigPaths(root, [path, "docs/a.md"])).toEqual([path]);
+    });
+
+    it.each(LINKED_DIRECTORIES)("detects %s replaced with a link", (path) => {
+      const root = fixture();
+      const before = captureAgentProtectedConfigSnapshot(root);
+      mkdirSync(join(root, "elsewhere"));
+      mkdirSync(dirname(join(root, path)), { recursive: true });
+      symlinkSync(join(root, "elsewhere"), join(root, path), "dir");
+
+      expect(changedAgentProtectedConfigPaths(root, before)).toEqual([path]);
+      const linked = captureAgentProtectedConfigSnapshot(root);
+      expect(changedAgentProtectedConfigPaths(root, linked)).toEqual([]);
+      expect(agentProtectedConfigPaths(root, [path])).toEqual([path]);
+    });
+
+    it("detects a hook directory replaced with a link to a missing or copied directory", () => {
+      const root = fixture();
+      const hooks = join(root, ".github", "hooks");
+      write(join(hooks, "format.json"), "{}\n");
+      const before = captureAgentProtectedConfigSnapshot(root);
+
+      rmSync(hooks, { recursive: true });
+      symlinkSync(join(root, "elsewhere"), hooks, "dir");
+      const changed = [".github/hooks", ".github/hooks/format.json"];
+      expect(changedAgentProtectedConfigPaths(root, before)).toEqual(changed);
+
+      write(join(root, "elsewhere", "format.json"), "{}\n");
+      expect(changedAgentProtectedConfigPaths(root, before)).toEqual(changed);
+    });
+
+    it("detects a setting written through a directory that was already a link", () => {
+      const root = fixture();
+      mkdirSync(join(root, "shared"));
+      symlinkSync(join(root, "shared"), join(root, ".agents"), "dir");
+      const before = captureAgentProtectedConfigSnapshot(root);
+      write(join(root, "shared", "hooks.json"), "{}\n");
+
+      expect(changedAgentProtectedConfigPaths(root, before)).toEqual([".agents/hooks.json"]);
+    });
+
+    it("does not stop for other files next to the protected ones", () => {
+      const root = fixture();
+      const before = captureAgentProtectedConfigSnapshot(root);
+      write(join(root, ".github", "ISSUE_TEMPLATE", "bug.md"), "# bug\n");
+      write(join(root, ".agents", "README.md"), "# agents\n");
+      write(join(root, "packages", "a", ".claude", "notes.md"), "# notes\n");
+      write(join(root, ".vscode", "mcp.json"), "{}\n");
+
+      expect(changedAgentProtectedConfigPaths(root, before)).toEqual([]);
     });
   });
 

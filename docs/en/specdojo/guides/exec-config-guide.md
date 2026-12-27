@@ -1020,16 +1020,20 @@ The commit allowlist alone cannot protect the exclusion list method derived from
 - `tools/specdojo-*.mjs`, `tools/install-lefthook.mjs` (the scripts that the distributed `lefthook.yml` calls, and the hook installer. Other files in `tools/` are out of scope)
 - `node_modules/**`. What is compared before and after the start is `node_modules/specdojo`, `node_modules/@specdojo`, and `node_modules/.bin`, which parent validation and hooks start
 - `.specdojo/**`. `agent-members.yaml` in it includes the identity, startup overrides, and selection attributes of agents, so this keeps an agent from rewriting the definition of itself or other agents
-- `.agents/rules/**`, `.agents/skills/**`
-- `.claude/**`, `.codex/**`, `.opencode/**`, `.github/agents/**`, `.github/copilot/**`. The local settings (`.claude/settings.local.json` and `.github/copilot/settings.local.json`) can hold hooks and permissions, so they are in scope even when they are ignored. A file placed by a person does not stop the run if it existed before the start and has not changed
+- In `.agents/`: `rules/**`, `skills/**`, `plugins/**`, `agents/**`, and `sidecars/**`, and `hooks.json`, `mcp_config.json`, `plugins.json`, `agents.json`, `skills.json`, `rules.json`, and `workflows.json`. Other files in `.agents/` are out of scope
+- `.agent/**`, `_agents/**`, `_agent/**` (other names that Antigravity reads in the same way as `.agents/`), and `.gemini/**`
+- At any depth, `.claude/skills/**` (except inside a nested `node_modules`). Claude Code also reads skills in lower directories, and a skill can hold hooks and permissions
+- `.claude/**`, `.codex/**`, `.opencode/**`, `.github/agents/**`, `.github/copilot/**`, `.github/hooks/**`, `.github/extensions/**`, `.github/skills/**`. The local settings (`.claude/settings.local.json` and `.github/copilot/settings.local.json`) can hold hooks and permissions, so they are in scope even when they are ignored. A file placed by a person does not stop the run if it existed before the start and has not changed
 - `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`
 - `.github/instructions/**`, `.github/copilot-instructions.md` (the authoritative source of the rules for agents)
-- `opencode.json`, `.npmrc` (settings read by the provider and npm)
+- `opencode.json`, `opencode.jsonc`, `.mcp.json`, `.github/mcp.json`, `.github/lsp.json`, `.npmrc` (settings read by the providers and npm)
 - At any depth, `.remarkrc*`, `.prettierrc*`, `prettier.config.*`, `.markdownlint-cli2.*`, `.markdownlint.js`, `.cjs`, and `.mjs`, and `.gitattributes` (except inside a nested `node_modules`). The checking and formatting tools look for settings upward from the location of the document, and execute the code and plugins written in them. `.gitattributes` can hide the diff that people check. Settings that hold only rule values, such as `.markdownlint.yaml`, are out of scope
 - `.devcontainer/**`
 - `commitlint.config.*`, `.commitlintrc*`
-- `.husky/**` (including replacing `.husky` with a link)
+- `.husky/**`
 - `.github/workflows/**`, `.github/actions/**`, `.gitlab-ci.*`, `.gitlab/ci/**`, `.circleci/**`, and the settings of Azure Pipelines / Jenkins
+
+Except for `node_modules`, replacing a protected directory, or its parent `.github`, `.agents`, or `.gitlab`, with a link or a file also stops the run. For a directory that was already a link, changes to the files behind the link may not be detected.
 
 The runner compares file contents before and after each attempt of an agent, and if there is a diff, blocks without starting parent validation and the reporter. Before the commit of the worktree, it checks the Git status and the committed diff of the exec branch again, so it is not merged even with the exclusion list method of register or a commit by the agent itself. On a violation, it outputs `agent-config-write:` and the paths concerned to standard error. This definition cannot be lifted or extended from `exec-defaults.yaml` or the member settings.
 
