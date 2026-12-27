@@ -10,6 +10,12 @@ import {
   type GitPointerSnapshot,
 } from "../shared/git-pointer.js";
 import type { OutputLocale } from "../shared/output-locale.js";
+import {
+  isTrustedLefthookPathChange,
+  mainLefthookDigests,
+  parseLefthookHook,
+  type LefthookHook,
+} from "./lefthook-hook-path.js";
 import { execTranslator } from "./messages/index.js";
 import { gitResult } from "./worktree.js";
 
@@ -29,6 +35,12 @@ export type AgentGitStateSnapshot = Readonly<{
   stash: ReadonlyArray<readonly [string, string]>;
   /** Digest per file of the hooks directory; null when the directory could not be resolved. */
   hooks: Readonly<Record<string, string>> | null;
+  /** Hooks (same names as `hooks`) that hold the path of a lefthook binary, with that path. */
+  lefthookHooks: Readonly<Record<string, LefthookHook>>;
+  /** Digest per platform package of the lefthook binaries in the main working tree. */
+  lefthookBinaries: Readonly<Record<string, string>>;
+  /** Worktrees the agent works in: a lefthook binary in them is never trusted. */
+  agentRoots: readonly string[];
   /** Digest of `info/attributes` and `info/exclude`; null when the paths could not be resolved. */
   info: Readonly<Record<string, string>> | null;
   /** Index flag (`git ls-files -v`) per path that is assume-unchanged or skip-worktree. */
@@ -177,19 +189,23 @@ function stashEntries(repoRoot: string): Array<readonly [string, string]> {
 // `.git/hooks`, or `core.hooksPath`). Git runs a hook by its exact name, so `*.sample` files and
 // the `<name>.old` copies a hook manager leaves when it replaces a hook (lefthook) never run.
 // Content and the executable bit are compared, not timestamps, so reinstalling the same hooks
-// (`lefthook install`) is no change.
+// (`lefthook install`) is no change. The path of the lefthook binary inside a hook may change under
+// the conditions of `isTrustedLefthookPathChange`.
 const NEVER_RUN_HOOK_FILE = /\.(?:sample|old)$/u;
 
-function hookDigests(repoRoot: string): Record<string, string> | null {
+type HookState = Pick<AgentGitStateSnapshot, "hooks" | "lefthookHooks">;
+
+function hookState(repoRoot: string): HookState {
   const path = gitStdout(repoRoot, ["rev-parse", "--git-path", "hooks"])?.trim();
-  if (!path) return null;
+  if (!path) return { hooks: null, lefthookHooks: {} };
   const directory = resolve(repoRoot, path);
   const digests: Record<string, string> = {};
+  const lefthookHooks: Record<string, LefthookHook> = {};
   let names: string[];
   try {
     names = readdirSync(directory).sort();
   } catch {
-    return digests;
+    return { hooks: digests, lefthookHooks };
   }
   for (const name of names) {
     if (NEVER_RUN_HOOK_FILE.test(name)) continue;
@@ -198,12 +214,15 @@ function hookDigests(repoRoot: string): Record<string, string> | null {
       const stats = statSync(file);
       if (!stats.isFile()) continue;
       const executable = (stats.mode & 0o111) !== 0 ? "x" : "-";
-      digests[name] = `${executable}:${digest(readFileSync(file))}`;
+      const content = readFileSync(file);
+      digests[name] = `${executable}:${digest(content)}`;
+      const lefthook = parseLefthookHook(content);
+      if (lefthook) lefthookHooks[name] = lefthook;
     } catch {
       digests[name] = "unreadable";
     }
   }
-  return digests;
+  return { hooks: digests, lefthookHooks };
 }
 
 // PJR-A4ZY: `info/attributes` and `info/exclude` are shared by every worktree and are not versioned.
@@ -376,7 +395,24 @@ function namedValueFindings(before: NamedValues, after: NamedValues, unreadable:
 }
 
 function hookFindings(before: AgentGitStateSnapshot, after: AgentGitStateSnapshot): string[] {
-  return namedValueFindings(before.hooks, after.hooks, "git rev-parse --git-path hooks failed");
+  const unreadable = "git rev-parse --git-path hooks failed";
+  if (before.hooks === null || after.hooks === null) {
+    return namedValueFindings(before.hooks, after.hooks, unreadable);
+  }
+  const later: Record<string, string> = { ...after.hooks };
+  for (const [name, was] of Object.entries(before.hooks)) {
+    const is = later[name];
+    // The first character is the executable bit, which must not change along with the path.
+    if (is === undefined || is === was || is[0] !== was[0]) continue;
+    const pathOnly = isTrustedLefthookPathChange(
+      before.lefthookHooks[name],
+      after.lefthookHooks[name],
+      before.lefthookBinaries,
+      before.agentRoots,
+    );
+    if (pathOnly) later[name] = was;
+  }
+  return namedValueFindings(before.hooks, later, unreadable);
 }
 
 function infoFindings(before: AgentGitStateSnapshot, after: AgentGitStateSnapshot): string[] {
@@ -411,9 +447,17 @@ function sharedStateFindings(
 // runner・人が普通に変えるものは、各 `*Findings` の基準で除く。
 // PJR-A4ZY: local config が include するファイルの値、`info/attributes`・`info/exclude`、index の
 // assume-unchanged・skip-worktree も比べる。
-export function captureAgentGitStateSnapshot(repoRoot: string): AgentGitStateSnapshot {
+// PJR-V4KJ: 複数のリポジトリの run では、agentRoots に agent が使う全 worktree を渡す。
+export function captureAgentGitStateSnapshot(
+  repoRoot: string,
+  agentRoots: readonly string[] = [repoRoot],
+): AgentGitStateSnapshot {
+  // `.git` の指す先は、Git を流す前に読む。
+  const pointer = readGitPointer(repoRoot);
+  const hooks = hookState(repoRoot);
+  const lefthookPackages = Object.values(hooks.lefthookHooks).map((hook) => hook.packageName);
   return {
-    pointer: readGitPointer(repoRoot),
+    pointer,
     head: [
       commandSnapshot(repoRoot, ["rev-parse", "--verify", "HEAD"]),
       commandSnapshot(repoRoot, ["symbolic-ref", "-q", "HEAD"]),
@@ -421,7 +465,9 @@ export function captureAgentGitStateSnapshot(repoRoot: string): AgentGitStateSna
     localConfig: localConfigSnapshot(repoRoot),
     refs: refTips(repoRoot),
     stash: stashEntries(repoRoot),
-    hooks: hookDigests(repoRoot),
+    ...hooks,
+    lefthookBinaries: mainLefthookDigests(repoRoot, lefthookPackages),
+    agentRoots,
     info: infoDigests(repoRoot),
     indexFlags: indexFlags(repoRoot),
     globalConfig: globalConfigDigest(repoRoot),
@@ -478,7 +524,8 @@ export type AgentRepoGitStateChanges = {
 export function captureAgentGitStateAcrossRepos(
   repos: readonly AgentGitStateRepo[],
 ): AgentRepoGitStateSnapshot {
-  return repos.map((repo) => ({ repo, snapshot: captureAgentGitStateSnapshot(repo.root) }));
+  const roots = repos.map((repo) => repo.root);
+  return repos.map((repo) => ({ repo, snapshot: captureAgentGitStateSnapshot(repo.root, roots) }));
 }
 
 /**
