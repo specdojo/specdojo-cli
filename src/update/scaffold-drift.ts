@@ -22,7 +22,7 @@ export type DriftKind = "changed" | "missing";
  * 利用リポジトリの写しの由来。
  * - `stale`: 今の版の原本のまま（手で直していない）。
  * - `modified`: 今の版の原本とも違う（手で直した可能性がある）。
- * - `new-file`: 今の版の原本には無かった、新しく配るファイル。
+ * - `new-file`: 手元にも配った写しの記録にも無い、新しく配るファイル。
  * - `unknown`: 今の版の原本が分からない（同じ版の確かめなど）。
  */
 export type DriftOrigin = "stale" | "modified" | "new-file" | "unknown";
@@ -39,6 +39,28 @@ export interface DriftCandidate {
   nextContent: string;
   /** 「残す」判断のハッシュに使う、作業フォルダに依らない中身。省略時は nextContent と同じ。 */
   stableContent?: string;
+}
+
+/**
+ * 手元に無く、足さないファイル（PJR-932S）。
+ * - `removed`: 配った記録があるのに無い（利用者が消した）。
+ * - `declined`: 「置かない」と記録した判断が有効。
+ */
+export interface AbsentFile {
+  provider: string;
+  destinationRelPath: string;
+  cause: "removed" | "declined";
+  /** `declined` のときの、記録した理由。 */
+  reason?: string;
+}
+
+/** `--apply-unmodified` が聞かずに足す、新しく配るファイルか。 */
+export function isNewDistributedFile(candidate: DriftCandidate): boolean {
+  return (
+    candidate.kind === "missing" &&
+    candidate.origin === "new-file" &&
+    candidate.reviewReason === undefined
+  );
 }
 
 /** provider 固有の写し（共有 skill 以外）、または残す判断があれば比較対象とする。 */
@@ -98,9 +120,13 @@ export function classifyCopy(
 
 /**
  * provider ごとの原本と利用リポジトリの写しを比べ、違うファイルと無いファイルを返す。
- * previousSources は今の版の原本。渡したときは、今の版にもあったのに無いファイルを利用者が
- * 消したものとみなして候補にしない。record に記録のあるファイルが無いときも同じく候補にしない。
+ * 手元に無いファイルは、配った記録（record）にも無ければ新しく配るファイル（`new-file`）として
+ * 候補にする。記録があるのに無いファイルと、previousSources（今の版の原本）を渡したときに今の版にも
+ * あったファイルは、利用者が消したものとみなして候補にしない。記録そのものが無い古いリポジトリでは
+ * 消したものと見分けられないが、足しても既存のファイルを上書きせず、同じ実行で記録ができて次からは
+ * 新しく配るファイルとして扱うことになるため、初めから新しく配るファイルとして扱う（PJR-932S）。
  * distributed を渡すと、比べたすべてのファイルの新しい版の中身を入れる（記録の更新に使う）。
+ * absent を渡すと、候補にしなかった無いファイル（消したもの・「置かない」と記録したもの）を入れる。
  */
 export async function collectDriftCandidates(opts: {
   packageRoot: string;
@@ -109,6 +135,7 @@ export async function collectDriftCandidates(opts: {
   previousSources?: ReadonlyMap<string, string>;
   record?: DistributedFiles;
   distributed?: Map<string, string>;
+  absent?: AbsentFile[];
 }): Promise<DriftCandidate[]> {
   const candidates: DriftCandidate[] = [];
   const seen = new Set<string>();
@@ -136,7 +163,17 @@ export async function collectDriftCandidates(opts: {
         retainedCurrent,
         nextContent,
       );
-      if (reviewReason === "") continue;
+      if (reviewReason === "") {
+        if (retainedCurrent === undefined) {
+          opts.absent?.push({
+            provider,
+            destinationRelPath: entry.destinationRelPath,
+            cause: "declined",
+            reason: opts.record?.retained?.[entry.destinationRelPath]?.reason,
+          });
+        }
+        continue;
+      }
       if (reviewReason) {
         candidates.push({
           provider,
@@ -150,13 +187,18 @@ export async function collectDriftCandidates(opts: {
         continue;
       }
       if (retainedCurrent === undefined) {
-        if (opts.previousSources && previous !== undefined) continue;
-        if (opts.record?.files[entry.destinationRelPath]) continue;
-        const origin: DriftOrigin = opts.previousSources ? "new-file" : "unknown";
+        if (previous !== undefined || opts.record?.files[entry.destinationRelPath]) {
+          opts.absent?.push({
+            provider,
+            destinationRelPath: entry.destinationRelPath,
+            cause: "removed",
+          });
+          continue;
+        }
         candidates.push({
           provider,
           kind: "missing",
-          origin,
+          origin: "new-file",
           entry,
           currentContent: undefined,
           nextContent,

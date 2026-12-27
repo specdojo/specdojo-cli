@@ -114,7 +114,14 @@ export type BriefFacts = {
   openHandoffs: BriefItemRef[];
   inboxCount: number;
   notices: Array<{ id: string; title: string }>;
-  distributedFiles?: { count: number; unchanged: number; edited: number; unknown: number };
+  distributedFiles?: {
+    count: number;
+    unchanged: number;
+    edited: number;
+    /** 足りない、新しく配るファイル。省いたときは 0。 */
+    added?: number;
+    unknown: number;
+  };
   review: BriefItemRef[];
   waiting: BriefItemRef[];
   missingRepos: Array<{ name: string; path: string }>;
@@ -236,9 +243,9 @@ export function briefCautions(facts: BriefFacts): BriefCaution[] {
   if (files && files.count > 0) {
     cautions.push({
       kind: "distributed-files",
-      message: `${files.count} distributed file(s) differ from the installed specdojo (${files.unchanged} unchanged since distributed, ${files.edited} edited locally, ${files.unknown} of unknown origin)`,
+      message: `${files.count} distributed file(s) differ from the installed specdojo or are missing (${files.unchanged} unchanged since distributed, ${files.edited} edited locally, ${files.added ?? 0} new and not yet added, ${files.unknown} of unknown origin)`,
       command:
-        files.unchanged > 0
+        files.unchanged > 0 || (files.added ?? 0) > 0
           ? "npx specdojo update --files-only --apply-unmodified"
           : "npx specdojo update --files-only",
       count: files.count,
@@ -476,6 +483,7 @@ export async function collectBriefFacts(
       count: status.candidates.length,
       unchanged: status.unchanged,
       edited: status.edited,
+      added: status.added,
       unknown: status.unknown,
     };
   } catch {

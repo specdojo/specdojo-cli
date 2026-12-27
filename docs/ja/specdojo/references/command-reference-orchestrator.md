@@ -253,18 +253,18 @@ specdojo orchestrator brief --project prj-0001 --format json
 
 注意は段階とは別に、次の順で並べ、それぞれに勧めるコマンドを 1 つ付けます。
 
-| `kind`                  | 当たる条件                                                                                                 | 勧めるコマンド                                                             |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `config-error`          | 設定（ローカル設定を含む）が検査で止まる                                                                   | `doctor`                                                                   |
-| `missing-nickname`      | 手元の設定に `user.nickname` が無い                                                                        | `config set-user --nickname <nickname>`                                    |
-| `open-handoff`          | `open` の handoff がある                                                                                   | 先頭の handoff の `register close`（読んだ後に受け取った主体で閉じる）     |
-| `inbox`                 | 受信箱（`generated/pjr-inbox.md` と同じ判定）に未仕分けの項目がある                                        | `register build`                                                           |
-| `notice`                | 対象 project に当てはまる移行のお知らせがある（お知らせごとに 1 件）                                       | `notice apply --dry-run`                                                   |
-| `review`                | `review` の項目がある                                                                                      | 一覧のファイル（`<project_register_path>/generated/pjr-index.md`）         |
-| `waiting`               | `waiting` の項目がある                                                                                     | `register build`                                                           |
-| `distributed-files`     | 配った写しが入っている版の原本と違う（`doctor` の `distributed files` と同じ判定）                         | `update --files-only`（手を加えていない写しがあれば `--apply-unmodified`） |
-| `missing-repo`          | `repos` に宣言したプロダクトのリポジトリの `path` が無い（リポジトリごとに 1 件）                          | `config show`                                                              |
-| `missing-exec-settings` | agent の実行の設定（`run.exec_defaults`、既定 `.specdojo/exec-defaults.yaml`・`agent_members_path`）が無い | `init --exec --provider <name>`                                            |
+| `kind`                  | 当たる条件                                                                                                                                                                   | 勧めるコマンド                                                                                 |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `config-error`          | 設定（ローカル設定を含む）が検査で止まる                                                                                                                                     | `doctor`                                                                                       |
+| `missing-nickname`      | 手元の設定に `user.nickname` が無い                                                                                                                                          | `config set-user --nickname <nickname>`                                                        |
+| `open-handoff`          | `open` の handoff がある                                                                                                                                                     | 先頭の handoff の `register close`（読んだ後に受け取った主体で閉じる）                         |
+| `inbox`                 | 受信箱（`generated/pjr-inbox.md` と同じ判定）に未仕分けの項目がある                                                                                                          | `register build`                                                                               |
+| `notice`                | 対象 project に当てはまる移行のお知らせがある（お知らせごとに 1 件）                                                                                                         | `notice apply --dry-run`                                                                       |
+| `review`                | `review` の項目がある                                                                                                                                                        | 一覧のファイル（`<project_register_path>/generated/pjr-index.md`）                             |
+| `waiting`               | `waiting` の項目がある                                                                                                                                                       | `register build`                                                                               |
+| `distributed-files`     | 配った写しが入っている版の原本と違うか、新しく配るファイルが足りない（`doctor` の `distributed files` と同じ判定。消したファイルと「置かない」と記録したファイルは数えない） | `update --files-only`（手を加えていない写しか新しく配るファイルがあれば `--apply-unmodified`） |
+| `missing-repo`          | `repos` に宣言したプロダクトのリポジトリの `path` が無い（リポジトリごとに 1 件）                                                                                            | `config show`                                                                                  |
+| `missing-exec-settings` | agent の実行の設定（`run.exec_defaults`、既定 `.specdojo/exec-defaults.yaml`・`agent_members_path`）が無い                                                                   | `init --exec --provider <name>`                                                                |
 
 `user.nickname` は、人の名簿（`members_path`）がまだ無い間は保存済みの値を使い、`missing-nickname` にしません。名簿が存在する場合は、人の nickname・別名と照合します。
 
