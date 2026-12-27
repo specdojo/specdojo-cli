@@ -62,6 +62,7 @@ commit の履歴を読みやすくし、agent の実行の守りと、評価・r
 
 #### Dev Container・hook を使う場合
 
+- project を作る前に `init --devcontainer` か `devcontainer scaffold` で Dev Container を作った場合は、`.devcontainer/devcontainer.json` と `.devcontainer/post-create.sh` に差分の注意が出ます。`../worktrees` と `../<リポジトリ名>-worktrees` にある作業中の worktree を統合・撤去してから、`npx specdojo update --files-only` で取り込み、コンテナを作り直してください（PJR-8WGR）。
 - Dev Container の `recommended` を使っている場合は、`npx specdojo update --files-only` で `.devcontainer/devcontainer.json` と `.devcontainer/post-create.sh` に差分が出ます。取り込むときは両方を更新し、コンテナを作り直してください。約 50 MB 増えます。要らない場合は、残す理由を記録できます（PJR-26KJ）。
 - `full` を選んで Slidev を使っている場合、導入済みの環境ですることはありません。新しく `full` で作る環境と、`devcontainer scaffold --preset full --force` で作り直した環境には Slidev が入らないため、型の活用ガイドの「Slidev を自分で入れる」で足してください。`full` で入った Slidev を外したい場合の手順も、同じガイドにあります（PJR-DRY5）。
 - 前の版で `.devcontainer/` のファイルを「残す」と記録し、フォルダ名の違う clone や worktree でも使う場合は、`npx specdojo update --files-only` で記録し直してください。記録したときと同じ名前のフォルダでは、することはありません（PJR-B8M4）。
@@ -118,6 +119,8 @@ commit の履歴を読みやすくし、agent の実行の守りと、評価・r
 
 ### 不具合修正
 
+- hook が commit を拒んだときに表示する理由に、Git の改行の警告（`LF will be replaced by CRLF` など）が出て、本当の理由が隠れることがあったのを直しました。Windows の既定の設定（`core.autocrlf=true`）で起きていました（PJR-1H73）。
+- project を作る前に `init --devcontainer` や `devcontainer scaffold` を流すと、`exec run` の worktree の volume の置き場が、後で作る project の `worktree_base` と食い違い、導入の直後から差分の注意が出る不具合を直しました。project が無いときは、project と同じ `../<リポジトリ名>-worktrees` を使います（PJR-8WGR）。
 - 新しい版で新しく配るファイルが、`update --files-only --apply-unmodified` で入らず、`orchestrator brief` の注意と `doctor` の件数にも出ない不具合を直しました（PJR-932S）。
 - 別のリポジトリの project（`external_projects`）への `register add` で、`--commit-type`・`--commit-scope`・`--target-path`・`--target-rulebook` が黙って捨てられる不具合を直しました。相手の個票に入ります。相手のリポジトリには、`--target-path`・`--target-rulebook` は SpecDojo 0.4.7 以上、`--commit-type`・`--commit-scope` は 0.6.0 以上が必要で、古い場合は起票の前に止まります。明示した `--origin-repository` が渡らない場合があったのも直しました（PJR-9212）。
 - Windows で、specdojo が先に終わると、同期の通信の Git が時間の上限まで残ることがあったのを直しました（PJR-ACZD）。

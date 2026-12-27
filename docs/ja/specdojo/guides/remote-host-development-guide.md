@@ -77,7 +77,7 @@ npx specdojo devcontainer scaffold --provider claude --preset recommended
 
 生成する `devcontainer.json` は、利用リポジトリ単体ではなく、その親ディレクトリをホスト側と同じ名前の `/workspaces/<親名>` へマウントします。例えば `app1-workspace/app1-specdojo` の作業ディレクトリは `/workspaces/app1-workspace/app1-specdojo` です。別リポジトリ構成では `repos` の参照先（例: `../app1`）と `worktree_base`（例: `../app1-specdojo-worktrees`）が利用リポジトリの外にあるためです。これらの Git リポジトリと worktree は `safe.directory` の対象になります。一方、同じ親ディレクトリに置いたその他のファイルもコンテナから見えるため、秘密情報などコンテナへ公開しないファイルは別の場所へ置いてください。
 
-親ディレクトリの bind mount はファイルの読み書きが遅いため、exec の worktree の置き場（設定の `worktree_base`。登録簿の同期ブランチの専用 worktree も既定でその下の `.sync/` に置きます）と利用リポジトリの `node_modules` は、リポジトリ名を接頭辞にした名前付き volume（`<リポジトリ名>-specdojo-worktrees`・`<リポジトリ名>-specdojo-node-modules`）に置きます。`worktree_base` は生成時の `.specdojo/specdojo.config.json`（`init` では書き込む値）から読み、無ければ `../worktrees` とします。絶対パスなど親ディレクトリの外を指す場合は、警告を出して volume に置きません。
+親ディレクトリの bind mount はファイルの読み書きが遅いため、exec の worktree の置き場（設定の `worktree_base`。登録簿の同期ブランチの専用 worktree も既定でその下の `.sync/` に置きます）と利用リポジトリの `node_modules` は、リポジトリ名を接頭辞にした名前付き volume（`<リポジトリ名>-specdojo-worktrees`・`<リポジトリ名>-specdojo-node-modules`）に置きます。`worktree_base` は生成時の `.specdojo/specdojo.config.json`（`init` では書き込む値）から読みます。project がまだ無ければ、後で `init` や `config init` が最初の project に書く値と同じ `../<リポジトリ名>-worktrees` を使います。project があって `worktree_base` が無ければ、`exec run` の既定と同じ `../worktrees` を使います。絶対パスなど親ディレクトリの外を指す場合は、警告を出して volume に置きません。
 
 - `post-create.sh` は、volume の置き場（中身は辿らない）の持ち主をコンテナの利用者にそろえ、`package-lock.json` があって `node_modules` の volume が空のときに `npm ci` を流します。作り直しでは volume が残るため、依存を更新するときは手で `npm ci` を流します。
 - volume の中の worktree はホストから見えません。ホストの `git gc` が worktree の記録を消さないよう、`post-create.sh` はリポジトリの `gc.worktreePruneExpire` を `never` にします。
