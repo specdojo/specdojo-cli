@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { listRunRecords } from "../../../src/exec/run-records.js";
@@ -171,6 +171,34 @@ describe("exec smoke integration", () => {
 });
 
 describe("exec run --register executor/reporter pipeline (E2E)", () => {
+  it.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
+    "keeps the item open when the worktree base cannot be written",
+    async () => {
+      await withRepo(async ({ root, worktreeBase }) => {
+        chmodSync(worktreeBase, 0o555);
+        try {
+          const run = [
+            ...["run", "--project", "test", "--register", "PJR-AB12", "--worktree"],
+            ...["--executor-by", "exec-1", "--reporter-by", "report-1"],
+            ...["--worktree-base", worktreeBase],
+          ];
+          const stdout = vi.spyOn(process.stdout, "write").mockReturnValue(true);
+          await runExec(run);
+          expect(process.exitCode).toBe(1);
+          expect(stdout.mock.calls.join("")).toContain(`chmod u+rwx '${worktreeBase}'`);
+          const ticket = readFileSync(
+            join(root, REGISTER_REL, "pjr-ab12-pipeline-test.md"),
+            "utf8",
+          );
+          expect(readSpecdojoFields(ticket).item_status).toBe("open");
+          expect(git(root, "status", "--porcelain")).toBe("");
+        } finally {
+          chmodSync(worktreeBase, 0o755);
+        }
+      });
+    },
+  );
+
   it.each([
     ["--worktree", false],
     ["--in-place", false],

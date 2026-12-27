@@ -13,7 +13,14 @@ import {
 import { taskWorktreeLocalConfigEnvironment } from "../shared/local-config.js";
 import { binShimName, npmExecutable, tsxCliPath } from "../shared/platform-spawn.js";
 import { SYNC_WORKTREE_DIRNAME } from "../shared/worktree-base.js";
-import { loadConfig, type SpecDojoConfig, specdojoRootDir } from "../shared/specdojo-config.js";
+import { assertWorktreeBaseWritable } from "../shared/worktree-base-access.js";
+import {
+  getOutputLocale,
+  loadConfig,
+  readConfigUnvalidated,
+  type SpecDojoConfig,
+  specdojoRootDir,
+} from "../shared/specdojo-config.js";
 import { registerTaskRecordPaths } from "../shared/record-paths.js";
 import {
   inheritLinkedDependencies,
@@ -554,6 +561,10 @@ export async function ensureExecWorktree(opts: {
     throw new Error(`Worktree path already exists but is not registered: ${worktreePath}`);
   }
 
+  assertWorktreeBaseWritable(opts.worktreeBase, {
+    target: dirname(worktreePath),
+    locale: getOutputLocale(readConfigUnvalidated(repoRoot)),
+  });
   mkdirSync(dirname(worktreePath), { recursive: true });
   const expectedCommit = gitOutput(repoRoot, [
     "rev-parse",

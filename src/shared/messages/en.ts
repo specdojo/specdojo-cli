@@ -53,6 +53,15 @@ export const en = {
   "doctor.install.windowsTmux":
     "tmux does not run on Windows. Use it inside WSL, or run doctor without --tmux.",
   "doctor.setupGuide": "For setup steps by environment, see the Environment Setup Guide: {url}",
+  "worktreeBase.ownedByRoot":
+    "The worktree directory {path} is owned by root and cannot be written. Docker may have made it as root on the host, as the mount point of a volume, when a Dev Container was created.",
+  "worktreeBase.ownedByOther":
+    "The worktree directory {path} is owned by another user (uid {owner}) and cannot be written.",
+  "worktreeBase.notWritable": "You have no permission to write to the worktree directory {path}.",
+  "worktreeBase.parentNotWritable":
+    "The worktree directory {base} cannot be made because {path} cannot be written.",
+  "worktreeBase.fix": "Fix it with: {fix}",
+  "worktreeBase.stopped": "{cause} Fix it with this command, then run again: {fix}",
   "orchestrator.promptFileInstruction":
     "Read {path} and treat its content as the instructions you follow in this conversation.",
   "orchestrator.promptFileMissing": "Cannot read the file given with --prompt-file: {path}",

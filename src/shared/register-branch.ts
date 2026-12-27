@@ -39,6 +39,7 @@ import {
   type SyncBranchKind,
 } from "./specdojo-config.js";
 import { resolveWorktreeBase, SYNC_WORKTREE_DIRNAME } from "./worktree-base.js";
+import { assertWorktreeBaseWritable } from "./worktree-base-access.js";
 
 /**
  * A dedicated branch that publishes bookkeeping. `scope` lists the repo-relative directories the
@@ -245,6 +246,7 @@ function branchStoragePaths(target: RegisterBranchTarget): {
   storage: string;
   pool: string;
   metadataPool: string;
+  worktreeRoot: string;
   worktree: string;
 } {
   const commonDir = resolve(
@@ -255,6 +257,7 @@ function branchStoragePaths(target: RegisterBranchTarget): {
   // Sync branches live under specdojo/sync/<kind>.
   const branchPath = join("sync", target.kind, key);
   const storage = join(commonDir, "specdojo", branchPath);
+  const place = syncWorktreePlace(target, commonDir, branchPath);
   // Each branch has its own lock, so a register write no longer waits for the exec-events writes
   // of a run's integration (PJR-8AT2). The repository-wide lock is kept only for the short steps
   // that share the main worktree's metadata across branches and projects: the fetch into
@@ -265,7 +268,8 @@ function branchStoragePaths(target: RegisterBranchTarget): {
     storage,
     pool: join(storage, "lock"),
     metadataPool: join(commonDir, "specdojo", "register", "lock"),
-    worktree: join(syncWorktreeBase(target, commonDir, branchPath), "worktree"),
+    worktreeRoot: place.root,
+    worktree: join(place.root, place.directory, "worktree"),
   };
 }
 
@@ -274,11 +278,11 @@ function branchStoragePaths(target: RegisterBranchTarget): {
  * set, otherwise under `<worktree_base>/.sync/` of the project (PJR-37YQ). One root may serve
  * several repositories, so each gets its own directory.
  */
-function syncWorktreeBase(
+function syncWorktreePlace(
   target: RegisterBranchTarget,
   commonDir: string,
   branchPath: string,
-): string {
+): { root: string; directory: string } {
   const { config, syncWorktreeRoot: root } = loadConfig(target.repoRoot);
   const repository = createHash("sha256").update(commonDir).digest("hex").slice(0, 16);
   if (!root) {
@@ -287,7 +291,10 @@ function syncWorktreeBase(
       undefined,
       config?.projects[target.projectId]?.run?.worktree_base,
     );
-    return join(worktreeBase, SYNC_WORKTREE_DIRNAME, repository, branchPath);
+    return {
+      root: worktreeBase,
+      directory: join(SYNC_WORKTREE_DIRNAME, repository, branchPath),
+    };
   }
   const mainRoot = dirname(commonDir);
   const fromMain = relative(mainRoot, root);
@@ -297,15 +304,25 @@ function syncWorktreeBase(
         `fix .specdojo/specdojo.local.config.json.`,
     );
   }
-  return join(root, repository, branchPath);
+  return { root, directory: join(repository, branchPath) };
 }
 
-type BranchStorage = { pool: string; metadataPool: string; worktree: string };
+type BranchStorage = {
+  pool: string;
+  metadataPool: string;
+  worktreeRoot: string;
+  worktree: string;
+};
 
 function branchStorage(target: RegisterBranchTarget): BranchStorage {
   const paths = branchStoragePaths(target);
   mkdirSync(paths.storage, { recursive: true });
-  return { pool: paths.pool, metadataPool: paths.metadataPool, worktree: paths.worktree };
+  return {
+    pool: paths.pool,
+    metadataPool: paths.metadataPool,
+    worktreeRoot: paths.worktreeRoot,
+    worktree: paths.worktree,
+  };
 }
 
 const BRANCH_LOCK_OWNER = { actor: "SpecDojo", label: "register sync" } as const;
@@ -587,7 +604,7 @@ export function pullSyncWorktree(target: RegisterBranchTarget, worktree: string)
  */
 function prepareRepositoryMetadata(
   target: RegisterBranchTarget,
-  fallback: string,
+  storage: BranchStorage,
 ): { worktree: string; remoteHead: string } {
   const remoteHead = fetchRemoteBranch(target, target.branch);
   if (
@@ -598,8 +615,12 @@ function prepareRepositoryMetadata(
   }
   let worktree = worktreeForBranch(target);
   if (!worktree) {
-    gitOutput(target.repoRoot, ["worktree", "add", "--", fallback, target.branch]);
-    worktree = fallback;
+    worktree = storage.worktree;
+    assertWorktreeBaseWritable(storage.worktreeRoot, {
+      target: dirname(worktree),
+      locale: target.locale,
+    });
+    gitOutput(target.repoRoot, ["worktree", "add", "--", worktree, target.branch]);
   }
   return { worktree, remoteHead };
 }
@@ -713,7 +734,7 @@ export async function inRegisterBranch<T>(
     let worktree = worktreeForBranch(target) ?? storage.worktree;
     try {
       const prepared = await metadataMutex(storage.metadataPool).runExclusive(() =>
-        prepareRepositoryMetadata(target, storage.worktree),
+        prepareRepositoryMetadata(target, storage),
       );
       worktree = prepareWorktree(target, prepared.worktree, prepared.remoteHead);
       return await operation(worktree);
@@ -766,7 +787,7 @@ export function inRegisterBranchSync<T>(
     const metadata = acquire(storage.metadataPool);
     let prepared: { worktree: string; remoteHead: string };
     try {
-      prepared = prepareRepositoryMetadata(target, storage.worktree);
+      prepared = prepareRepositoryMetadata(target, storage);
     } finally {
       releaseLock(metadata);
     }

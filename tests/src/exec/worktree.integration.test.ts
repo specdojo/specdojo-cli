@@ -191,6 +191,32 @@ describe("exec worktree", () => {
     }
   });
 
+  it.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
+    "shows how to fix a base it cannot write, and leaves no branch",
+    async () => {
+      const repo = createGitRepository();
+      const base = mkdtempSync(join(tmpdir(), "specdojo-worktree-base-"));
+      chmodSync(base, 0o555);
+      try {
+        for (const repoDirName of [undefined, "project"]) {
+          await expect(
+            ensureExecWorktree({
+              repoRoot: repo,
+              worktreeBase: base,
+              taskId: "prj-0001:T-010",
+              repoDirName,
+            }),
+          ).rejects.toThrow(`chmod u+rwx '${base}'`);
+        }
+        expect(execBranchExists(repo, "prj-0001:T-010")).toBe(false);
+      } finally {
+        chmodSync(base, 0o755);
+        rmSync(repo, { recursive: true, force: true });
+        rmSync(base, { recursive: true, force: true });
+      }
+    },
+  );
+
   it("creates a new worktree from an explicit start point", async () => {
     const repo = createGitRepository();
     const base = mkdtempSync(join(tmpdir(), "specdojo-worktree-base-"));

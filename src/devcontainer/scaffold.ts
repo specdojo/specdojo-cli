@@ -120,6 +120,20 @@ function workspaceVolumeMounts(
   ];
 }
 
+/**
+ * Command that makes the worktree directory on the host before the container is created. Otherwise
+ * Docker makes the mount point of the volume there as root, and `exec run` on the host cannot write
+ * to it (PJR-T7VV). VS Code and `devcontainer up` both run `initializeCommand` on the host, in the
+ * repository, with sh or cmd.exe. So it uses only what both shells accept (no `mkdir -p`, no
+ * redirect), and lists each parent because mkdir of sh does not make parents. A failure must not
+ * keep the container from being created.
+ */
+function hostWorktreeDirCommand(workspaceRoot: string, worktreeDir: string): string {
+  const segments = path.posix.relative(workspaceRoot, worktreeDir).split("/");
+  const dirs = segments.map((_, index) => `"../${segments.slice(0, index + 1).join("/")}"`);
+  return `cd ${dirs[dirs.length - 1]} || mkdir ${dirs.join(" ")} || exit 0`;
+}
+
 export const DEVCONTAINER_PRESETS = ["minimal", "recommended", "full"] as const;
 export type DevcontainerPreset = (typeof DEVCONTAINER_PRESETS)[number];
 
@@ -414,6 +428,10 @@ export async function renderDevcontainerFiles(
       !opts.suppressWorktreeWarning,
     ),
   );
+
+  if (worktreeDir) {
+    devcontainer.initializeCommand = hostWorktreeDirCommand(workspaceRoot, worktreeDir);
+  }
 
   const postCreateScriptPath = path.join(templateDir, "post-create.sh");
   let postCreateScript = (await readFile(postCreateScriptPath, "utf8")).replace(

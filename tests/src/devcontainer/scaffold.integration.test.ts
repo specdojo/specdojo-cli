@@ -6,6 +6,7 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -460,6 +461,46 @@ exit 0`,
     expect(calls).toContain("npm\tci\t--no-audit\t--no-fund");
     expect(calls).not.toContain("npm\tinstall\t--no-audit\t--no-fund");
   });
+
+  it.each([
+    [undefined, "repo-worktrees"],
+    ["../shared/nested/worktrees", "shared/nested/worktrees"],
+  ])(
+    "makes the host directory of worktree_base %s before the container is created",
+    async (worktreeBase, expected) => {
+      const root = mkdtempSync(join(tmpdir(), "specdojo-devcontainer-initialize-"));
+      tempDirs.push(root);
+      const repo = join(root, "workspace", "repo");
+      mkdirSync(repo, { recursive: true });
+      await runDevcontainerScaffold({
+        packageRoot: PACKAGE_ROOT,
+        repoRoot: repo,
+        worktreeBase,
+        providers: [],
+        editors: [],
+        ollama: false,
+        cron: false,
+        tmux: false,
+        force: false,
+        dryRun: false,
+      });
+      const { initializeCommand } = JSON.parse(
+        readFileSync(join(repo, ".devcontainer", "devcontainer.json"), "utf8"),
+      ) as { initializeCommand: string };
+      const initialize = () =>
+        spawnSync("/bin/sh", ["-c", initializeCommand], { cwd: repo, encoding: "utf8" });
+
+      expect(initialize().status).toBe(0);
+      const directory = join(root, "workspace", expected);
+      expect(statSync(directory).uid).toBe(process.getuid?.());
+
+      // It runs again at every start, and keeps the content without a message.
+      writeFileSync(join(directory, "kept"), "");
+      const again = initialize();
+      expect([again.status, again.stdout, again.stderr]).toEqual([0, "", ""]);
+      expect(existsSync(join(directory, "kept"))).toBe(true);
+    },
+  );
 
   it("passes bash syntax checks for generated lifecycle scripts and helpers", async () => {
     const fixture = await createScaffoldFixture(["claude", "codex", "opencode"], "full");
