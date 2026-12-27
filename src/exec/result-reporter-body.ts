@@ -8,6 +8,7 @@ import {
   deriveReporterFacts,
   mechanicallyNotApplicableReason,
   runnerOwnedValidationReason,
+  type ReporterEvidence,
   type ReporterOutput,
   type ReviewReporterOutput,
 } from "./reporter.js";
@@ -294,7 +295,7 @@ function getFileDirectory(filePath: string): string {
 
 export function renderEditReporterBody(
   output: Extract<ReporterOutput, { mode: "edit" }>,
-  evidence: ExecEvidence,
+  evidence: ReporterEvidence,
   options?: RenderEditReporterOptions,
 ): string {
   const locale = options?.locale;
@@ -461,6 +462,7 @@ export function renderEditReporterBody(
     .flatMap((validation) => {
       const reason = mechanicallyNotApplicableReason(validation.command, {
         changedPaths,
+        ...(evidence.runner_scope ? { projectId: evidence.runner_scope.project_id } : {}),
         ...(locale ? { locale } : {}),
       });
       if (reason === undefined) return [];
