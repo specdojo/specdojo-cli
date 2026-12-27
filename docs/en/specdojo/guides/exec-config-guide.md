@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 0152ae144253f9c437cc7a15961c66eb4e23282392163c87fe82f3aca0ed1f44
-    date: "2026-12-27"
+    source_hash: caacb57e6b10464b86129cdee62b82c0f61a9ae4b131585d245ab85345fe5dea
+    date: "2026-12-28"
 ---
 
 # exec Configuration Guide
@@ -390,7 +390,7 @@ pipeline:
 
 - The parent runner runs the validation with the task worktree of the assigned repository (`<worktree_base>/<task-id>/<repo>/`) as `cwd`. It is not omitted even when that repository has no changes. This is to detect breakage of the integration destination.
 - `repo` is recorded in the results of parent validation in the evidence. It is recorded when the task has a product repository, or when the element is `{ id, repo }`. When only an ID is written in a project without `repos`, the evidence and the execution location are the same as before.
-- When the executor reports a validation of a product repository as `not_run` or `not_applicable`, it includes the target repository in the command, as in `npm --prefix <repo> run <script>`, `<repo>:<path>`, or `$SPECDOJO_REPO_<NAME>` / `${SPECDOJO_REPO_<NAME>}`. The runner matches by the pair of command and repository, and a success in another repository does not substitute for it (see “Judging validation results” in the [[specdojo:exec-outcome-guide|exec Outcome Guide]]).
+- When the executor reports a validation of a product repository as `not_run` or `not_applicable`, it includes the target repository in the command, as in `npm run <script> --prefix <path>` (`<path>` is the path of the task worktree of the product), `<repo>:<path>`, or `$SPECDOJO_REPO_<NAME>` / `${SPECDOJO_REPO_<NAME>}`. The executor also uses the form `npm run <script> --prefix <path>` when it runs a script of a product. The permissions of the agent may reject `npm --prefix <path> run <script>`, a command in parentheses, and a command that contains an environment variable. The runner matches by the pair of command and repository, and a success in another repository does not substitute for it (see “Judging validation results” in the [[specdojo:exec-outcome-guide|exec Outcome Guide]]).
 - In logs and block reasons, a validation of a product repository is shown as `<repo>:<id>` (e.g. `app2:test-unit`).
 - A validation assigned to a repository that has no worktree for the task becomes `failed` without starting the command. The same applies when a name not in `repos` is written.
 - A duplicate pair of `id` and `repo`, a key other than `id`, `repo`, `paths`, `parallel`, and `related`, and an object with only `id` are configuration errors before the agent starts. `paths`, `parallel`, and `related` are explained in “Choosing validations according to the change”.
