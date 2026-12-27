@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 5f167c28baaad3216a573c9219d2b772ea42dc45cff3f370ac04711082bc79c6
-    date: "2026-12-27"
+    source_hash: fe6d28d6cd49cd5972d286b2db4eaa58a7cece80af18c76d45ea325f26aad9ac
+    date: "2026-12-28"
 ---
 
 # exec worktree Operation Guide
@@ -306,6 +306,17 @@ For a register item (`exec run --register`), one commit goes into the integratio
   - When there is a conflict with the integration destination and the resolution of recording files described below is needed.
   - When the exec branch has merged commits that the integration destination does not have yet (to keep the ancestry).
   - When Git cannot use `git merge-tree --write-tree` (Git 2.38 or later).
+
+Note that after an integration as one commit, the intermediate commit objects can disappear. Once the exec branch is deleted, intermediate commits that no other branch or tag reaches are removed by a later `git gc`. The integration destination keeps the integrated content, the subjects of the intermediate commits (`Folded-Exec-Commits:`), and the ID of the tip (`Integrated-Exec-Commit:`), but not the diff of each intermediate commit.
+
+To keep the intermediate commits, put a tag or a branch on the `Integrated-Exec-Commit:` ID of the integration commit before they are removed.
+
+```bash
+git log -1 --format=%B <integration-commit>
+git tag exec-keep/<ID> <Integrated-Exec-Commit-ID>
+```
+
+The tag is created only locally. To keep the commits in other clones as well, push the tag.
 
 The form of commits and merges in product repositories does not change (it follows `repos[].integration_strategy`).
 
