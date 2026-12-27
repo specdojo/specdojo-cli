@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 55bcd4b3c4b248eba9c5f32bf92110ef4b723fa7c21e28fc832cf3e3dd87bbd3
+    source_hash: 1cdac14670d84d78496217af6a1ec778abaff139fa92e1b61bd66f24f8f48e00
     date: "2026-12-27"
 ---
 
@@ -83,17 +83,17 @@ In a setup in which the project repository and the product repository are separa
 
 ### 3.4. Branches for minor and patch releases
 
-When you separate the versions of a product into minor releases, which are published together, and patch releases, which contain only bug fixes, use the following two branches. Keep `develop` as the only permanent integration branch.
+When you separate the versions of a product into minor releases, which are published together, and patch releases, which contain mainly bug fixes, use the following two branches. Keep `develop` as the only permanent integration branch.
 
-| Item                 | `release/<version>` (for example, `release/0.23.0`)                               | `hotfix/<version>` (for example, `hotfix/0.22.1`)                                                                                      |
-| -------------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Release              | Minor                                                                             | Patch                                                                                                                                  |
-| When to cut          | When you start preparing the publication                                          | When you decide to publish the patch                                                                                                   |
-| Branches from        | `develop`                                                                         | `main` of the published version                                                                                                        |
-| Changes allowed      | Fixes for bugs found before publication, the version number, and the changelog    | Fixes for bugs in the published version, the version number, and the changelog. Only changes that require no migration work from users |
-| Changes not allowed  | New features and changes in behavior. Put them into the next version on `develop` | Unpublished changes. Do not merge `develop`                                                                                            |
-| Bringing into `main` | Promote it as a review unit, and assign the version on `main`                     | Same                                                                                                                                   |
-| After publication    | Merge `main` into `develop`, and then delete the branch                           | Same                                                                                                                                   |
+| Item                 | `release/<version>` (for example, `release/0.23.0`)                               | `hotfix/<version>` (for example, `hotfix/0.22.1`)                                                                                                                                                  |
+| -------------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Release              | Minor                                                                             | Patch                                                                                                                                                                                              |
+| When to cut          | When you start preparing the publication                                          | When you decide to publish the patch                                                                                                                                                               |
+| Branches from        | `develop`                                                                         | `main` of the published version                                                                                                                                                                    |
+| Changes allowed      | Fixes for bugs found before publication, the version number, and the changelog    | Fixes for bugs in the published version and small additions and changes to experimental features (both only when they require no migration work from users), the version number, and the changelog |
+| Changes not allowed  | New features and changes in behavior. Put them into the next version on `develop` | Unpublished changes. Do not merge `develop`                                                                                                                                                        |
+| Bringing into `main` | Promote it as a review unit, and assign the version on `main`                     | Same                                                                                                                                                                                               |
+| After publication    | Merge `main` into `develop`, and then delete the branch                           | Same                                                                                                                                                                                               |
 
 Use the branch for a minor release (`release/<version>`) as follows.
 
@@ -106,6 +106,7 @@ Use the branch for a minor release (`release/<version>`) as follows.
 Use the branch for a patch release (`hotfix/<version>`) as follows.
 
 - Cut the patch branch from `main` when you decide to publish the patch. One version can contain several fixes. Do not cut it from `develop`, because unpublished changes would be mixed in.
+- Besides bug fixes, a patch may contain only small additions and changes to experimental features that require no migration work from users. Write them in the changelog. For the stability categories and for which version carries which change, follow "Stability categories (stable / experimental)" in the [[specdojo:command-reference|CLI Command Reference]]. Publishing a patch only for such changes is not recommended.
 - Fix a bug that also exists in the published version on the patch branch first. After it is brought into `main` and published, merge `main` into `develop`. This avoids writing the same fix twice.
 - To include in a patch a fix that was made on `develop` first, copy only that commit to the patch branch with `git cherry-pick -x`. Do not merge `develop`.
 - Delete the patch branch after the changes are brought into `develop`. Cut the next patch branch from the new `main`.

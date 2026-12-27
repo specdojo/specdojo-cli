@@ -2,7 +2,7 @@ name: Onboarding
 # macOS の job は Actions の利用時間を多く使うため、pull request では流さない（2026-11-24 の利用者の判断）。
 on:
   push:
-    branches: [develop, "project/*/develop", "hotfix/*"]
+    branches: [develop, "project/*/develop", "release/*", "hotfix/*"]
   workflow_dispatch:
     inputs:
       scope:

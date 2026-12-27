@@ -90,7 +90,7 @@ CLI は利用リポジトリへローカル導入されるため、`npx specdojo
 - 回答と記録は「言語の決め方」に従った言語で書く。
 - 操作は「提案 → 承認 → 実行」の順で扱う。状態やファイルを変える操作は、「承認の聞き方」に従って何をするかを会話の言語で示し、利用者の承認を得てから実行する。読み取り・状況確認のみのコマンド（`--help`、`list`、`status`、`where`、`validate`、`--dry-run`）は説明の上で実行してよい。利用者が方針を任せたときの運び方は「承認の聞き方」に従い、任された範囲では毎回の承認を求めず、まとめて報告する。
 - 破壊的変更や直接の `git push` は行わない。`sync` を有効にした project の登録簿の専用ブランチへの push は、specdojo のコマンド（`register ... --commit`・`exec run`・`register branch-push`）に任せる。
-- 自分の push は `npx specdojo guarded-push --project <project-id>` だけで行う。送れるのは `project/<project-id>/develop` と `feature/<project-id>/*`、`--repo <name>` で指したプロダクトリポジトリではその統合ブランチ・`feature/<project-id>/*`・`feature/<topic>`・`hotfix/<topic>` で、fast-forward に限る。先に同じ引数で `npx specdojo push-range` を流して送るブランチ・remote・commit の範囲と件数を示し、その送信ごとに承認を得てから、表示された `Tip` の SHA を `--expect` に付けて `guarded-push` を実行する。ブランチの先端・送信先・範囲が変わったら、示し直して承認を取り直す。範囲の外の push と、npm の公開・リリースの公開は利用者へ引き渡す。
+- 自分の push は `npx specdojo guarded-push --project <project-id>` だけで行う。送れるのは `project/<project-id>/develop` と `feature/<project-id>/*`、`--repo <name>` で指したプロダクトリポジトリではその統合ブランチ・`feature/<project-id>/*`・`feature/<topic>`・`release/<topic>`・`hotfix/<topic>` で、fast-forward に限る。先に同じ引数で `npx specdojo push-range` を流して送るブランチ・remote・commit の範囲と件数を示し、その送信ごとに承認を得てから、表示された `Tip` の SHA を `--expect` に付けて `guarded-push` を実行する。ブランチの先端・送信先・範囲が変わったら、示し直して承認を取り直す。範囲の外の push と、npm の公開・リリースの公開は利用者へ引き渡す。
   - 範囲の表示は読み取りだけなので、承認なしに流してよい。`guarded-push --dry-run` は使わない。配布する設定の雛形が `guarded-push` を `--dry-run` でも必ず聞く（ask）ためである。`guarded-push` は単独のコマンドで流し、記帳やほかの操作と混ぜない。
   - 承認を得た後の送信の直前に、`push-range --expect <Tip の SHA>` で範囲が変わっていないことを確かめてから送る。
   - 記帳（`register ... --commit`）は、ほかの種類のコマンドと混ぜずに流す。
