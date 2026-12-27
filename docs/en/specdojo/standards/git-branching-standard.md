@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: b80125d646253977c12d8ab3b0dd560b0472cbfeabf2fd21e187280fdea59c30
+    source_hash: e074f63aaa50039aed4551f2773bb9cd9953819925fe778516f9a91619e77ed9
     date: "2026-12-27"
 ---
 
@@ -301,22 +301,11 @@ By default, leave the approval of a change in commits (the status transition in 
 
 ## 9. Commit message conventions
 
-- Write the summary and the body in the language of the `output_locale` setting (Japanese by default). Follow [[specdojo:document-metadata-standard|Document language and substitutions]] for how the language is determined.
-- Make the subject `<type>(<scope>): <summary>`. For `type`, use only the values defined in `type-enum` of `commitlint.config.cjs`.
-- Keep the subject within 100 characters (`subject-max-length`). Move the details that do not fit to the body.
-- In the body, write not “what was changed” but “why it was done that way”. This covers the basis for the decision, the options not taken, and the constraints. Keep each line within 100 characters (`body-max-line-length`).
-- When there is a related register item, write `Refs: <project-id>:<item-id>` at the end of the body. This is because the ticket is the SSOT for the decision, and so that the item can be traced from the commit without being confused with the same ID in another project.
+- Write the subject and body of commits made by people and the orchestrator according to the skill `specdojo-commit-message` (`.agents/skills/specdojo-commit-message/SKILL.md`; in a repository where it is not distributed, the skill of the same name under `templates/agent-skills/` of the package). The skill is also the source of truth for the language, the length, and how to write `Refs:`.
+- In a repository that has `commitlint.config.cjs`, use only the values defined in its `type-enum` for `type`.
+- For the behavior and settings of the commits that the runner adds to products, the [[specdojo:specdojo-config-reference|SpecDojo Configuration Reference]] is the source of truth.
 - For the automatic commits by the runner that accompany `exec` execution (such as status transitions in the register and the integration of worktrees), use the existing generation rules as they are. Do not rewrite them to align their form with commits written by people.
 - A commit of a status transition in the register puts what happened, not the recording operation, at the start of the subject (for example, `docs(register PJR-XXXX): ready for review: <title>`), and holds the change of status, `Register-Event:`, and `Refs:` in the body. See “Subject and body of recording commits” in the [[specdojo:register-operation-guide|Register Operation Guide]] for the list of forms.
-
-```text
-fix(exec): change the protection check to exclude gitignored files
-
-If all untracked files were excluded, an agent could add a mode to the roster, create a new settings file,
-and make its own permission profile, so only ignored files are excluded.
-
-Refs: prj-0001:PJR-T1JW
-```
 
 ## 10. Prohibited content
 

@@ -117,7 +117,7 @@ CLI は利用リポジトリへローカル導入されるため、`npx specdojo
 
 会話と記録の言語は、`.specdojo/specdojo.config.json` の最上位の `output_locale`（`ja` か `en`。設定やキーが無ければ `ja`）で決める。最初の返事の前に設定を読んで確かめる。
 
-- 記録の言語: `output_locale` の言語。commit の subject と本文、起票する項目の題・説明・個票の本文、結論・理由に使う。
+- 記録の言語: `output_locale` の言語。プロジェクトリポジトリの commit の subject と本文、起票する項目の題・説明・個票の本文、結論・理由に使う。
 - 会話の言語: 既定は記録の言語と同じ。回答、承認の聞き方、差分の要約に使う。利用者が別の言語で話しかけたら、会話だけをその言語に合わせ、記録の言語は変えない。
 - 型（kata）の言語は、別の設定 `kata_locale` で決まる。片方の値からもう片方を推測しない。
 
@@ -161,7 +161,7 @@ CLI は利用リポジトリへローカル導入されるため、`npx specdojo
   - 複数人の運用（`develop` を保護した project）では、`develop` へ直接 commit・統合しない。`exec run` は `develop` から切った feature ブランチで流し、Pull Request で統合する。登録簿の記帳は `sync` を有効にして専用ブランチへ載せる。手順はブランチワークフローガイドの「複数人の運用で exec の成果を Pull Request で統合する」に従う。
   - `exec run` は現在ブランチを統合先にするため、実行前に対象 project の `develop` にいることを確認する。
   - exec に流す予定の `todo` は、実行前に対象 project の `develop` へ入れておく。worktree は commit から作られるため、feature ブランチにしかない個票は実行できない。
-- commit メッセージは subject と本文を記録の言語で書き、conventional commit の type と scope を保つ。本文には「なぜ」を書き、関連する登録簿項目があれば `Refs: <project-id>:<PJR-XXXX>`（例: `Refs: prj-0001:PJR-36QG`）を記載する。項目ごとに 1 行とし、過去の commit の書式は書き換えない。
+- commit メッセージを書くときは、skill `specdojo-commit-message`（`.agents/skills/specdojo-commit-message/SKILL.md`）に従う。要点は、題名に変えたことを、本文になぜ変えたかを書き、関連する登録簿項目ごとに `Refs: <project-id>:<PJR-XXXX>`（例: `Refs: prj-0001:PJR-36QG`）を 1 行書くこと。過去の commit の書式は書き換えない。
 - 登録簿項目の実行は既定で `exec run --register` を使う。自分で実装するのは、利用者が実装者として自分を指定した場合に限る。「着手してください」は実行経路の指示であり、自分が実装してよい根拠として扱わない。実装者が読み取れない場合は確認する。
 - 自分で、または subagent で項目を実装するときは、skill `specdojo-exec-in-session`（`.agents/skills/specdojo-exec-in-session/SKILL.md`）があればその手順に従う。
 - 状態遷移の `--by` には、実際にその判断や作業をした主体を書く。利用者が決定・承認した記録は、役割の名前（`PO` など）ではなく人の名簿の nickname で残す。自分が確かめて close する記録や、自分で行った起票・記帳は `specdojo-orchestrator` で残す。`--by` は人と agent の名簿の nickname・alias と予約名（`SpecDojo`・`specdojo-orchestrator`・`night-orchestrator`）だけを受け付け、それ以外は記帳の前にエラーで止まる。
@@ -289,7 +289,7 @@ npx specdojo register close --project <project-id> --id <PJR-XXXX> \
   --commit -m "docs(register <PJR-XXXX>): <subject>"
 ```
 
-`-m` の本文には、commit メッセージの方針（「なぜ」と `Refs: <project-id>:<PJR-XXXX>`）を守って書く。`register add` / `update` / `reject` / `defer` / `reopen` も同じく `--commit` を使う。
+`-m` の subject と本文は、skill `specdojo-commit-message`（`.agents/skills/specdojo-commit-message/SKILL.md`）に従って書く。`register add` / `update` / `reject` / `defer` / `reopen` も同じく `--commit` を使う。
 
 `register add --dry-run` が出す ID は仮で、実際の起票では振り直される。dry-run の ID を `-m` に書き写さず、subject と `Refs:` には `{id}` と書く（例: `-m "Refs: <project-id>:{id}"`）。`{id}` は実際に起票・更新した項目の ID に置き換わる。起票後の ID は出力の `Created: ... (added PJR-XXXX)` から読む。
 

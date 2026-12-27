@@ -498,7 +498,7 @@ fix: 日付の境界を正しく扱う
 Refs: prj-0001:PJR-AB12
 ```
 
-- executor への指示は、本文を上流の読み手に通じる言葉で書き、登録簿の ID・個票・plan・result・SpecDojo の内部の用語と `Refs:` の行を書かないことを求めます。言語や書き方の決まりは `commit_body_instructions` で足します（例: `"Write the body in English."`）。
+- executor への指示は、skill `specdojo-commit-message` のプロダクトリポジトリ向けの書き方と同じ決まりを渡します。リポジトリ固有の言語や書き方は `commit_body_instructions` で足し、そちらを優先します（例: `"Write the body in English."`）。
 - runner は本文の `Refs:` で始まる行を取り除き、行末の空白と連続する空行を整え、1 行を 100 文字以内に折り返します（commitlint の `body-max-line-length`）。`Refs: <project-id>:<item-id>` の行は、どの設定でも最後に 1 行だけ残ります。
 - executor が本文を書かなかったリポジトリ、`commit_body` を `false` にしたリポジトリ、executor/reporter の pipeline を使わない run の commit は、1 行目と `Refs:` の行だけです。
 

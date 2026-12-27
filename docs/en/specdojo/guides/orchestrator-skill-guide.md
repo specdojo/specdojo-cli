@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 2cee19bdb3b2e1464f4f37d5cdbab857bf66e2a950ef019549bed2ba98dd3288
-    date: "2026-12-23"
+    source_hash: 92291d424cd185acf625a063087774bedc8e0155caa32ae112a72ebfdb18a0be
+    date: "2026-12-27"
 ---
 
 # Orchestrator Skill Guide
@@ -70,6 +70,8 @@ You: The run has stopped. Can it be resumed?
 
 Orchestrator: I'll check the run's state and cause, and propose how to resume.
 ```
+
+When committing, follow `specdojo-commit-message`: state what changed in the subject, and why in the body.
 
 Before close, use `specdojo-close-check` to compare the done criteria, the diff, the ticket, the result, and the state after integration.
 

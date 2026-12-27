@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 25b7ffb5971ae699030421c7dbc8aeb074534a6c614029d31d601789d077a2dd
+    source_hash: 3f65f2b56e6ed45a7f3b2d650505e5db7d39169c2122ea38487a2003d622bc2d
     date: "2026-12-27"
 ---
 
@@ -500,7 +500,7 @@ so the comparison at the end point was changed to “less than or equal to”.
 Refs: prj-0001:PJR-AB12
 ```
 
-- The instructions to the executor require it to write the body in words that upstream readers understand, and not to write register IDs, tickets, plans, results, SpecDojo's internal terms, or a `Refs:` line. Add rules for the language and writing style with `commit_body_instructions` (e.g. `"Write the body in English."`).
+- The instructions to the executor pass the same rules as the skill `specdojo-commit-message` gives for product repositories. Add the language and writing style of a repository with `commit_body_instructions`, which take precedence (e.g. `"Write the body in English."`).
 - The runner removes the lines in the body that start with `Refs:`, tidies trailing whitespace and consecutive blank lines, and wraps lines to at most 100 characters (`body-max-line-length` of commitlint). With any setting, exactly one `Refs: <project-id>:<item-id>` line remains, at the end.
 - The commits of a repository for which the executor did not write a body, of a repository where `commit_body` is `false`, and of a run that does not use the executor/reporter pipeline have only the first line and the `Refs:` line.
 

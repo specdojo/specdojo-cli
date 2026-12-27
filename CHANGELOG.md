@@ -6,6 +6,7 @@ SpecDojo の利用者に影響する変更を記録します。
 
 ### 移行の注意
 
+- commit メッセージの書き方の skill `specdojo-commit-message` を使うには、`npx specdojo update --files-only` で skill を追加し、オーケストレーターの指示文と `specdojo-exec-in-session` も一緒に更新してください（PJR-68P7）。
 - プロダクトのリポジトリ（`repos`）では、更新の後の run から、commit の題名が項目の題名でなく、その回の変更の要約になります。今までの題名を使うには、`repos` の要素に `"commit_subject_source": "item"` を足してください。`commit_subject_template` などで以前の形に戻しているリポジトリにも要ります（PJR-5VSS）。
 - プロジェクトリポジトリの記帳の commit の題名が変わります。`git log --grep` などで `docs(register <ID>): start …`・`exec(register <ID>): wait` を探している手順は、本文の `Register-Event:` の行で探すように直してください。以前の commit は変わりません（PJR-797D）。
 - `exec run --register --worktree` の統合が、merge commit でない 1 件の commit になります。`HEAD^2` を exec ブランチとみなす手順は、本文の `Integrated-Exec-Commit:` の行を読むように直してください。この commit には `commit-msg` hook が流れません（`pre-merge-commit` hook は流れます）。Git が 2.38 より前の環境では、今までの 2 件の形になります（PJR-797D）。
@@ -41,6 +42,7 @@ SpecDojo の利用者に影響する変更を記録します。
 
 ### 追加
 
+- commit メッセージの書き方の skill `specdojo-commit-message` を配るようにしました。題名・本文・流し直しの書き分け・リポジトリごとの違いを扱い、リポジトリに独自の決まりがあればそちらを優先します。Git ブランチ運用標準とオーケストレーターの指示文は、この skill を参照します（PJR-68P7）。
 - `specdojo register log` を足しました。記帳の commit を除き、登録項目ごとに 1 行で、日付・状態・結論と、変えたリポジトリの commit を表示します。項目の無い commit は別の一覧になります。期間・状態・件数で絞れ、`--json` でも出せます（experimental、PJR-TWKF）。
 - `repos[].commit_subject_source` で、プロダクトの commit の題名の元を選べるようにしました。`change`（既定）は変更の要約、`item` は項目の題名です（PJR-5VSS）。
 - 統合ブランチに取り込んでいない記帳が手元の同期用のブランチにあるとき、登録簿のビューの作り直しと、統合ブランチの `guarded-push`・`push-range` が警告するようにしました（PJR-CRMQ）。
