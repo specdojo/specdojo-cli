@@ -89,6 +89,64 @@ describe("measureOperationsCharacters", () => {
   });
 });
 
+describe("chapters whose subject is verification or operation", () => {
+  const measure = (type: string, body: string) =>
+    documentSizeMetrics({
+      document: parseMarkdown(`---\nspecdojo:\n  type: ${type}\n---\n# 文書\n${body}`, "doc.md"),
+      target: "deliverable",
+      limits: defaultLimits,
+    })!;
+  const chapter = (heading: string) => `${heading}\n${"説明".repeat(300)}`;
+
+  it.each([
+    ["guide", "## 3. 検証結果の判定"],
+    ["guide", "## 6. reporter の再開と親検証"],
+    ["guide", "### 2.7. 承認フローと承認者"],
+    ["guide", "#### 6.2.3. 文書サイトを検証する"],
+    ["guide", "### 7.3. 公開しない旧文書の保管"],
+    ["reference", "### 2.6. 業務受入条件"],
+    ["reference", "### 4.2. `register_sync` の廃止"],
+    ["standard", "## 8. 承認ゲートと PR 強制条件"],
+  ])("does not count the subject chapter of a %s: %s", (type, heading) => {
+    const { metrics, findings } = measure(type, chapter(heading));
+
+    expect(metrics.operations_characters).toBe(0);
+    expect(findings).toEqual([]);
+  });
+
+  it.each([
+    ["guide", "## 9. 見直し条件"],
+    ["guide", "## 9. 検証"],
+    ["guide", "## 9. この文書の公開前の検証"],
+    ["guide", "## 9. 文書品質の検証"],
+    ["reference", "## 9. 更新の承認と記録（四半期ごと）"],
+    ["standard", "## 9. 運用・見直しルール"],
+    ["standard", "## 9. 文書の改訂・廃止とライフサイクル変更管理"],
+  ])("counts the chapter of a %s about the document itself: %s", (type, heading) => {
+    const { metrics, findings } = measure(type, chapter(heading));
+
+    expect(metrics.operations_characters).toBe(countSizeCharacters(chapter(heading)));
+    expect(findings.map((finding) => finding.severity)).toEqual(["major"]);
+  });
+
+  it("counts matching subsections only while inside a chapter about the document itself", () => {
+    const { metrics } = measure(
+      "guide",
+      ["## 1. この文書の運用", "### 1.1. リンクの検証", "確認", "## 2. リンクの検証", "主題"].join(
+        "\n",
+      ),
+    );
+
+    expect(metrics.operations_characters).toBe(countSizeCharacters("### 1.1. リンクの検証\n確認"));
+  });
+
+  it("keeps counting by heading words in other document types", () => {
+    const body = chapter("## 3. 検証結果の判定");
+
+    expect(measure("project", body).metrics.operations_characters).toBe(countSizeCharacters(body));
+  });
+});
+
 describe("rulebook body chapters", () => {
   const originalCwd = process.cwd();
   let directory: string;
