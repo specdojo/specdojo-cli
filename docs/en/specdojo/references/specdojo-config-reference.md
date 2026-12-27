@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 8f09626a7ef717793df8f6005c671871644432b97af30aea5497acb65613444a
+    source_hash: e2f876409cc139ae4008c52f8bfa75303cad5e895628493ffea6faa80be6f4e2
     date: "2026-12-28"
 ---
 
@@ -412,7 +412,7 @@ Specifying only an ID in the exclusion is the same as `{ "id": "<id>", "repo": "
 
 `config init` writes explicitly in `worktree_base` not the general default `../worktrees` but `../<repository-name>-worktrees`, made from the directory name of the repository in which it was run. For example, when run in `app1-specdojo/`, it is `../app1-specdojo-worktrees`.
 
-`config init` also derives, from the configured locations, the lines of `.gitignore` that exclude generated files. The default lines are `node_modules/`, `.specdojo/doc-index.json`, `docs/**/generated/*`, `!docs/**/generated/.gitkeep`, and `docs/**/execution/exec/.locks/`. When `base_path` is outside `docs/`, lines such as `<base_path>/**/generated/*` are added; when there is no `base_path`, the lines derived from each path setting are added. Paths that point outside the repository are not targets. When you run `config init` again after changing the locations, only the missing lines are appended.
+`config init` also derives, from the configured locations, the lines of `.gitignore` that exclude generated files. The default lines are `node_modules/`, `.specdojo/doc-index.json`, `docs/**/generated/*`, `!docs/**/generated/.gitkeep`, `docs/**/execution/exec/.locks/`, and others. The lines for secrets and local settings are also added (see [[specdojo:command-reference-setup|CLI Command Reference (setup and settings)]]). When `base_path` is outside `docs/`, lines such as `<base_path>/**/generated/*` are added; when there is no `base_path`, the lines derived from each path setting are added. Paths that point outside the repository are not targets. When you run `config init` again after changing the locations, only the missing lines are appended.
 
 ## 6. Keys of `repos`
 

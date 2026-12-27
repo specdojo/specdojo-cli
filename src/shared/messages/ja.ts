@@ -17,6 +17,8 @@ export const ja = {
   "registerSync.steps": 'Steps: "専用ブランチを register_sync から sync へ移し替える" in {url}',
   "gitattributes.header": "改行をそろえる（specdojo init / config init が追記）",
   "gitignore.header": "依存と specdojo の生成物（specdojo config init が追記）",
+  "gitignore.secretHeader":
+    "秘密情報と手元の設定（specdojo config init が追記。下にある行が優先されます）",
   "viewpoints.title": "レビュー観点一覧",
 
   "gitBash.missing":
@@ -75,9 +77,9 @@ export const ja = {
   "provider.nextSteps":
     "次の手順:\n  1. 置いたファイルを commit する（worktree での実行は commit 済みの内容を読みます）。\n  2. .specdojo/exec-defaults.yaml に providers.{provider}.command_template を定義する（templates/{provider}/README.md を参照）。\n  3. .specdojo/agent-members.yaml に agent を定義する（agent-members-snippet.yaml があれば、その members を写す）。",
   "gitignore.complete":
-    ".gitignore は node_modules/ と specdojo の生成物をすでに除外しています: {path}",
+    ".gitignore には node_modules/・specdojo の生成物・秘密情報と手元の設定の行がすでにあります: {path}",
   "gitignore.reviewTracked":
-    "node_modules/ や specdojo の生成物をすでに git で追跡している場合は、先に、.gitignore に一致する追跡中のファイルの一覧を確かめます:",
+    "node_modules/・specdojo の生成物・.env などをすでに git で追跡している場合は、先に、.gitignore に一致する追跡中のファイルの一覧を確かめます:",
   "gitignore.untrack":
     "一覧に自分で管理しているファイル（generated/ に置いた API クライアントなど）があれば、.gitignore の末尾に !<path> の行を足して除外を外し、一覧から消えたことを確かめます。残りがすべて外してよいものなら、次を 1 回流して追跡から外し、commit します:",
   "gitattributes.complete": ".gitattributes は改行をすでに設定しています: {path}",

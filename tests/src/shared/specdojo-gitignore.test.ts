@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   DEFAULT_GITIGNORE_PATTERNS,
+  ensureGitignore,
   gitignorePatternsForLayouts,
+  LOCAL_SECRET_GITIGNORE_PATTERNS,
   mergeGitignore,
   NODE_MODULES_PATTERN,
 } from "../../../src/shared/specdojo-gitignore.js";
@@ -13,6 +15,8 @@ import { projectGitignoreLayout } from "../../../src/shared/specdojo-config.js";
 import { gitEnvironment } from "../../../src/shared/git-environment.js";
 
 const GITIGNORE_HEADER = "# 依存と specdojo の生成物（specdojo config init が追記）";
+const SECRET_HEADER =
+  "# 秘密情報と手元の設定（specdojo config init が追記。下にある行が優先されます）";
 
 describe("gitignorePatternsForLayouts", () => {
   it("returns only the defaults when the project lives under docs/", () => {
@@ -107,6 +111,61 @@ describe("post-integration.log の除外", () => {
   });
 });
 
+describe("秘密情報と手元の設定の除外", () => {
+  /** `.gitignore` を足した後のリポジトリで、`paths` のうち git が除外するものを返す。 */
+  function ignoredPaths(existing: string | undefined, paths: string[]): string[] {
+    const root = mkdtempSync(join(tmpdir(), "specdojo-gitignore-"));
+    // 利用者の global の除外が結果へ混ざらないようにする。
+    const git = (args: string[], input?: string) =>
+      spawnSync("git", ["-c", "core.excludesFile=/dev/null", ...args], {
+        cwd: root,
+        env: gitEnvironment(),
+        input,
+        encoding: "utf8",
+      }).stdout;
+    try {
+      git(["init", "--quiet"]);
+      if (existing !== undefined) writeFileSync(join(root, ".gitignore"), existing);
+      ensureGitignore(root, [...DEFAULT_GITIGNORE_PATTERNS], { dryRun: false });
+      return git(["check-ignore", "--no-index", "--stdin"], `${paths.join("\n")}\n`)
+        .split("\n")
+        .filter((line) => line !== "");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  }
+
+  const secrets = [
+    ".env",
+    ".env.local",
+    "apps/web/.env.production",
+    ".claude/settings.local.json",
+    ".github/copilot/settings.local.json",
+  ];
+  const kept = [
+    ".env.example",
+    "apps/web/.env.example",
+    ".claude/settings.json",
+    "docs/ja/projects/prj-0001/execution/runs/register/PJR-X/run-1/executor.log",
+  ];
+
+  it.each([
+    ["空のリポジトリ", undefined],
+    ["既存の .gitignore があるリポジトリ", "dist/\n*.tmp\n"],
+  ])("%sで秘密情報と手元の設定だけを除外する", (_label, existing) => {
+    expect(ignoredPaths(existing, [...secrets, ...kept])).toEqual(secrets);
+  });
+
+  it.each([
+    ["!.env\n", ".env", false],
+    ["!.env.test\n", ".env.test", false],
+    ["!.claude/settings.local.json\n", ".claude/settings.local.json", false],
+    [".env*\n", ".env.example", true],
+  ])("利用者の行 %j の効き方を変えない", (existing, path, ignored) => {
+    expect(ignoredPaths(existing, [path])).toEqual(ignored ? [path] : []);
+  });
+});
+
 describe("mergeGitignore", () => {
   it("生成ディレクトリだけを除外し .vitepress の利用者設定を追跡対象に保つ", () => {
     const root = mkdtempSync(join(tmpdir(), "specdojo-gitignore-"));
@@ -117,7 +176,7 @@ describe("mergeGitignore", () => {
       writeFileSync(join(root, ".gitignore"), merged.content);
       mkdirSync(join(root, ".vitepress"));
       writeFileSync(join(root, ".vitepress/config.mts"), "export default {};");
-      expect(merged.content.startsWith(existing)).toBe(true);
+      expect(merged.content).toContain(existing);
       const paths = [
         "dist/index.html",
         "cache/data.json",
@@ -151,14 +210,31 @@ describe("mergeGitignore", () => {
     });
   });
 
-  it("adds node_modules/ with the defaults to a .gitignore lacking it", () => {
+  it("adds the secret lines before the existing lines and the others after them", () => {
     const actual = mergeGitignore("dist\n", [...DEFAULT_GITIGNORE_PATTERNS]);
+    const outputs = DEFAULT_GITIGNORE_PATTERNS.filter(
+      (line) => !(LOCAL_SECRET_GITIGNORE_PATTERNS as readonly string[]).includes(line),
+    );
 
     expect(actual.added).toEqual([...DEFAULT_GITIGNORE_PATTERNS]);
     expect(actual.added[0]).toBe(NODE_MODULES_PATTERN);
     expect(actual.content).toBe(
-      `dist\n\n${GITIGNORE_HEADER}\n${DEFAULT_GITIGNORE_PATTERNS.join("\n")}\n`,
+      `${SECRET_HEADER}\n${LOCAL_SECRET_GITIGNORE_PATTERNS.join("\n")}\n\n` +
+        `dist\n\n${GITIGNORE_HEADER}\n${outputs.join("\n")}\n`,
     );
+  });
+
+  it("keeps a BOM at the head and CRLF when adding lines before the existing ones", () => {
+    const actual = mergeGitignore("\uFEFFdist\r\n", [".env"]);
+
+    expect(actual.content).toBe(`\uFEFF${SECRET_HEADER}\r\n.env\r\n\r\ndist\r\n`);
+  });
+
+  it.each([
+    [".env", "**/.env"],
+    [".claude/settings.local.json", "/.claude/settings.local.json"],
+  ])("skips %s when an equivalent line %s already exists", (pattern, line) => {
+    expect(mergeGitignore(`${line}\n`, [pattern]).added).toEqual([]);
   });
 
   it.each([

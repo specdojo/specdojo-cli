@@ -21,6 +21,8 @@ export const en = {
     "For the steps, see the section on moving from register_sync to sync in {url}",
   "gitattributes.header": "Normalize line endings (added by specdojo init / config init)",
   "gitignore.header": "Dependencies and specdojo outputs (added by specdojo config init)",
+  "gitignore.secretHeader":
+    "Secrets and local settings (added by specdojo config init; lines below take precedence)",
   "viewpoints.title": "Review Viewpoints",
 
   "gitBash.missing":
@@ -76,9 +78,10 @@ export const en = {
   "scaffold.packageFailed": "Failed to update package.json ({path}): {error}",
   "provider.nextSteps":
     "Next steps:\n  1. Commit the scaffolded files (worktree runs read committed content).\n  2. Define providers.{provider}.command_template in .specdojo/exec-defaults.yaml (see templates/{provider}/README.md).\n  3. Define agent members in .specdojo/agent-members.yaml (merge any agent-members-snippet.yaml members).",
-  "gitignore.complete": ".gitignore already excludes node_modules/ and specdojo outputs: {path}",
+  "gitignore.complete":
+    ".gitignore already has the lines for node_modules/, specdojo outputs, secrets, and local settings: {path}",
   "gitignore.reviewTracked":
-    "If node_modules/ or specdojo outputs are already tracked by git, first review the tracked files that match .gitignore:",
+    "If node_modules/, specdojo outputs, or files such as .env are already tracked by git, first review the tracked files that match .gitignore:",
   "gitignore.untrack":
     "If the list has files you manage yourself (such as an API client in generated/), add a !<path> line for them at the end of .gitignore and check that they are gone from the list. When everything left can be untracked, run this once and commit:",
   "gitattributes.complete": ".gitattributes already sets the line endings: {path}",
