@@ -125,6 +125,8 @@ export const en = {
 
   "result.todo.work": "Write a summary of the work done",
   "result.todo.changedFiles": "Write the paths of the changed files",
+  "result.todo.handoff": "Write what to hand over to the tasks that follow",
+  "result.todo.handoffCondense": "Write what to hand over to the work that follows",
   "result.todo.gradeCheck": "Write the path of the grade result sidecar",
   "result.todo.rationale": "Write how you compared the changes",
   "result.todo.improvements": "Write the unmet items",
@@ -248,6 +250,8 @@ export const en = {
   "protection.diff.diffFailed": "the diff could not be obtained (git diff: {detail})",
   "protection.diff.untracked": "content of a new (untracked) file",
   "protection.diff.untrackedUnreadable": "the content of the untracked file could not be read",
+  "protection.diff.redacted":
+    "values that may hold credentials were replaced with [REDACTED], so this diff cannot be applied as it is; check the values in the file in the working tree",
   "protection.diff.empty":
     "git diff printed nothing (the change may already be in HEAD, a deletion, or binary)",
   "protection.localConfig":

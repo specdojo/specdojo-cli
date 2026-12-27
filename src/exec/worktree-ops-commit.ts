@@ -36,6 +36,7 @@ import {
   PROTECTION_HANDOFF_MARKER,
   recordProtectedConfigBlockAcrossRepos,
   recordProtectionHandoff,
+  writtenHandoffText,
 } from "./protection-handoff.js";
 import type { OutputLocale } from "../shared/output-locale.js";
 import { parseResultTaskIdentity } from "./results.js";
@@ -1052,13 +1053,9 @@ export function applyRootNewFilesHandoff(
     const beforeMarker = markerIndex === -1 ? sectionBody : sectionBody.slice(0, markerIndex);
     const afterMarker = markerIndex === -1 ? "" : sectionBody.slice(markerIndex);
 
-    const trimmedBefore = beforeMarker.trim();
+    const trimmedBefore = writtenHandoffText(beforeMarker);
     let updatedBefore: string;
-    if (
-      trimmedBefore === "" ||
-      EMPTY_HANDOFF.test(trimmedBefore) ||
-      trimmedBefore.includes("_TODO_")
-    ) {
+    if (trimmedBefore === "" || EMPTY_HANDOFF.test(trimmedBefore)) {
       updatedBefore = newLine;
     } else {
       updatedBefore = `${trimmedBefore}\n${newLine}`;
