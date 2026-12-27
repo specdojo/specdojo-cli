@@ -228,7 +228,7 @@ SpecDojo 本体のリポジトリでは、入口が `tools/protect-main-push.mjs
 
 対話型オーケストレーターは `git push` を使わず、`specdojo guarded-push` で次のブランチだけを送ります。`main`・`release/*`・`exec/*`・sync ブランチ・タグ・他 project の作業ブランチは送りません。sync ブランチは `register branch-push` などの SpecDojo のコマンドが送ります。
 
-送る前に `--dry-run` でブランチ・remote・commit の範囲と件数を示し、送るたびに利用者の承認を得ます。手順は [[specdojo:orchestrator-operation-guide|オーケストレーター運用ガイド]] を参照してください。
+送る前に `specdojo push-range` でブランチ・remote・commit の範囲と件数を示し、送るたびに利用者の承認を得ます。手順は [[specdojo:orchestrator-operation-guide|オーケストレーター運用ガイド]] を参照してください。
 
 | 送り先                                          | 送れるブランチ                                                                                                          |
 | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |

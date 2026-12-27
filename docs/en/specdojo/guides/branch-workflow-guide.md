@@ -7,7 +7,7 @@ specdojo:
     - specdojo:git-branching-standard
   translated_from:
     locale: ja
-    source_hash: 010b7bca0de4a9e6232e7fb91a57dc8652e56ffd793b9e209278feaeeed4df47
+    source_hash: ed1df9f5268fe1ed59913c6623c974571c4ccedd73f1d923a7f2fc32aa371f3d
     date: "2026-12-27"
 ---
 
@@ -71,7 +71,7 @@ The `git push` commands below are steps that a person runs by hand. An interacti
 - Branches of a product repository: add `--repo <name>` to the command above. It can also send `feature/<topic>` and `hotfix/*`. If `repos[].preview_branch` is declared, it can send the tip of the integration branch to that branch for publication.
 - Branches used only for synchronization, such as those of the register: `specdojo register branch-push`.
 
-First use `--dry-run` to show the branch to send, the remote, and the range and number of commits, and obtain the user's approval for every push. See the [[specdojo:orchestrator-operation-guide|Orchestrator Operation Guide]] and the guarded-push section of the [[specdojo:command-reference-orchestrator|CLI Command Reference (Orchestrator)]] for details.
+First use `specdojo push-range` with the same arguments to show the branch to send, the remote, and the range and number of commits, and obtain the user's approval for every push. See the [[specdojo:orchestrator-operation-guide|Orchestrator Operation Guide]] and the guarded-push and push-range sections of the [[specdojo:command-reference-orchestrator|CLI Command Reference (Orchestrator)]] for details.
 
 ## 2. Preparing project develop
 
@@ -543,8 +543,9 @@ For an urgent fix to a published version, cut `hotfix/<topic>` from `main` of th
 
 ```bash
 git -C ../app1 switch -c hotfix/fix-crash main
-# After committing the fix, the orchestrator obtains approval and sends it
-specdojo guarded-push --project prj-0001 --repo core --branch hotfix/fix-crash --dry-run
+# After committing the fix, the orchestrator shows the range, obtains approval, and sends it (approved_tip is the SHA displayed in Tip)
+specdojo push-range --project prj-0001 --repo core --branch hotfix/fix-crash
+specdojo guarded-push --project prj-0001 --repo core --branch hotfix/fix-crash --expect "$approved_tip"
 ```
 
 ## 11. Checklist before and after work

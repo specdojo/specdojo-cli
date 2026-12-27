@@ -35,6 +35,7 @@ SpecDojo の利用者に影響する変更を記録します。
 
 ### 追加
 
+- `specdojo push-range` を足しました。`guarded-push` が送るブランチ・remote・commit の範囲・件数・先端を、送信せずに表示します。`guarded-push --dry-run` と同じ結果で、`guarded-push` を必ず聞く権限の設定のまま、範囲の表示だけを許可できます（PJR-VDET）
 - 別のリポジトリの project（`external_projects`）への `register add` でも `--section` / `--section-file` を使えるようにしました。起票と章の記入が 1 件の commit で済みます。相手のリポジトリには SpecDojo 0.10.0 以上が必要です（PJR-EN3C）
 
 ### 変更
@@ -68,6 +69,7 @@ SpecDojo の利用者に影響する変更を記録します。
 
 ### 不具合修正
 
+- Windows で、specdojo が先に終わると、同期の通信の Git が時間の上限まで残ることがあったのを直しました（PJR-ACZD）
 - `update --files-only` で「残す」と記録した `.devcontainer/` のファイルが、フォルダ名の違う clone や worktree で「source changed」と扱われ、見直しの注意が出る問題を直しました（PJR-B8M4）。
 - Windows で、リポジトリや一時ディレクトリを短い名前（8.3 形式、`RUNNER~1` など）のパスで開いたときに、Git が返す長い名前のパスと別の場所とみなす誤りを直しました。task worktree の取り違えを防ぐ検査（`exec worktree remove`・やり直しの前の片付け・`exec handoff apply`）、参照ディレクトリの重なりの検査、採点の記録の置き場、テストの収集（CBT）の場所、端末ごとの状態の置き場、一時ディレクトリの根での `init` の拒否が対象です（PJR-3XEB）。
 - 登録簿などの同期を使う project で、ほかの実行と重なって飛ばした routine の回に完了の印が付き、流し直されない不具合を直しました。印を外し、次の `routine run --due` が流します（PJR-GCW9）。

@@ -69,7 +69,7 @@ main
 - プロダクトリポジトリのブランチ: 上記に `--repo <name>` を足します。`feature/<topic>` と `hotfix/*` も送れます。`repos[].preview_branch` を宣言していれば、統合ブランチの先端をその公開用のブランチへ送れます。
 - 登録簿などの同期専用ブランチ: `specdojo register branch-push`。
 
-先に `--dry-run` で送るブランチ・remote・commit の範囲と件数を示し、送るたびに利用者の承認を得ます。詳細は [[specdojo:orchestrator-operation-guide|オーケストレーター運用ガイド]] と [[specdojo:command-reference-orchestrator|CLIコマンドリファレンス（オーケストレーター）]] の guarded-push 節を参照してください。
+先に、同じ引数の `specdojo push-range` で送るブランチ・remote・commit の範囲と件数を示し、送るたびに利用者の承認を得ます。詳細は [[specdojo:orchestrator-operation-guide|オーケストレーター運用ガイド]] と [[specdojo:command-reference-orchestrator|CLIコマンドリファレンス（オーケストレーター）]] の guarded-push 節と push-range 節を参照してください。
 
 ## 2. project developを準備する
 
@@ -541,8 +541,9 @@ register の worktree 実行ごとにトピックを変える場合は、`exec r
 
 ```bash
 git -C ../app1 switch -c hotfix/fix-crash main
-# 修正を commit した後、オーケストレーターは承認を得て送る
-specdojo guarded-push --project prj-0001 --repo core --branch hotfix/fix-crash --dry-run
+# 修正を commit した後、オーケストレーターは範囲を示し、承認を得て送る（approved_tip は表示された Tip の SHA）
+specdojo push-range --project prj-0001 --repo core --branch hotfix/fix-crash
+specdojo guarded-push --project prj-0001 --repo core --branch hotfix/fix-crash --expect "$approved_tip"
 ```
 
 ## 11. 作業前後のチェックリスト
