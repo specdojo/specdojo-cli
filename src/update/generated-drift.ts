@@ -4,10 +4,9 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { parse, printParseErrorCode, type ParseError } from "jsonc-parser";
 import {
-  DEFAULT_WORKTREE_BASE,
+  devcontainerWorktreeBase,
   renderDevcontainerFiles,
   SLIDEV_VSCODE_EXTENSION,
-  worktreeBaseFromConfig,
   type DevcontainerFiles,
   type RenderDevcontainerOptions,
 } from "../devcontainer/scaffold.js";
@@ -273,7 +272,7 @@ async function renderStableGroup(
       packageRoot,
       repoRoot: STABLE_REPO_ROOT,
       workspaceName: STABLE_WORKSPACE_NAME,
-      worktreeBase: worktreeBaseFromConfig(config) ?? DEFAULT_WORKTREE_BASE,
+      worktreeBase: devcontainerWorktreeBase(config, STABLE_REPO_ROOT),
       locale: getOutputLocale(config),
       suppressWorktreeWarning: true,
     }),

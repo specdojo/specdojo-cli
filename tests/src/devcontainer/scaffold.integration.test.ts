@@ -445,8 +445,8 @@ exit 0`,
 
     expect(result.status, result.stderr).toBe(0);
     const calls = readFileSync(commandLog, "utf8").trim().split("\n");
-    // The container path of the default worktree_base ../worktrees under /workspaces/<parent>.
-    const worktrees = "/workspaces/workspace/worktrees";
+    // The container path of ../<repository>-worktrees, used without a project config.
+    const worktrees = "/workspaces/workspace/repo-worktrees";
     const nodeModules = join(fixture.repo, "node_modules");
     for (const dir of [worktrees, nodeModules]) {
       expect(calls).toContain(`sudo\tmkdir\t-p\t${dir}`);
