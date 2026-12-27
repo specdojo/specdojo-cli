@@ -882,7 +882,8 @@ export function productCommitBodyPromptSection(
       "commit subject and the `Refs:` trailer that it adds itself.",
     "",
     "- Explain why the change was needed and summarize what changed, for upstream reviewers " +
-      "who read the commit or a pull request built from it.",
+      "who read the commit or a pull request built from it. If you rejected an alternative they " +
+      "would ask about, say why.",
     "- Write for readers who do not know this project's task tracking. Do not mention register " +
       "IDs (such as `PJR-XXXX`), tickets, plans, results, or SpecDojo internal terms, and do not " +
       "write a `Refs:` line. Names that the repository's own commit subjects already use, such as " +
