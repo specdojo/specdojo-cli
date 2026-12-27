@@ -14,6 +14,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { resolveAgentReadLocation } from "../../../src/git/agent-read-scope.js";
 import { AGENT_ROLE_ENV } from "../../../src/shared/agent-role.js";
 import { gitEnvironment } from "../../../src/shared/git-environment.js";
+import { withoutGitConfigOverrides } from "../../helpers/git-environment.js";
 
 const entry = resolve("src/specdojo.ts");
 const tsxLoader = import.meta.resolve("tsx");
@@ -280,10 +281,17 @@ describe("specdojo git -C for an agent", () => {
     expect(add.output).toContain("not a read-only command");
   });
 
-  it("does not restrict -C for a person", () => {
+  it("does not restrict -C for a person, and keeps core.fsmonitor off", () => {
     const status = runGit("task/project", ["-C", "../../undeclared", "status"], "");
     expect(status.status, status.output).toBe(0);
-    // 上のテストの印が、Git が読めば実際にできることの対照。
+    // 人の環境でも、`specdojo git` が起動する Git は `core.fsmonitor` のコマンドを動かさない。
+    expect(existsSync(at("external-command-ran"))).toBe(false);
+    // 上の印が、その上書きを外した Git が読めば実際にできることの対照。
+    execFileSync("git", ["status"], {
+      cwd: at("undeclared"),
+      env: { ...gitEnvironment(), ...withoutGitConfigOverrides() },
+      stdio: "ignore",
+    });
     expect(existsSync(at("external-command-ran"))).toBe(true);
   });
 });

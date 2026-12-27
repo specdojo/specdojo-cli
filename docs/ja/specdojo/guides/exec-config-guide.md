@@ -1066,6 +1066,10 @@ executor / reporter pipelineのexecutor promptは、commitとrepository設定を
 
 `git-dir`は、ほかのフィールドと保護対象の設定の比較より先に、Gitを起動せずファイルだけを読んで確かめます。`.git`を別の置き場へ向け直すと、その後に流すGitが、その置き場の設定（`core.fsmonitor`など）のコマンドを実行するためです。プロダクトのworktreeも同じに確かめます。変化があれば、同じプロセスはそのworktreeでGitを流さず、申し送りにはファイルから読んだ前後だけを記録します（`config.worktree`の中身は出しません）。再開・commit・merge・cleanupなど後のコマンドも、task worktreeを探す時点で、`.git`が元のrepositoryの`worktrees/`の直下を指し、共有ディレクトリが同じであることを確かめ、違えばGitを流す前に`worktree-git-pointer:`で止まります。in-placeの実行には、後のコマンドでのこの確かめがありません。
 
+比較より前に効く守りが2つあります。SpecDojoが起動するGitは、環境変数からの設定で`core.fsmonitor`を`false`にします。agentが共有のlocal configへこのキーを書いても、止めた理由を記録するための`git status`や`git diff`はそのコマンドを起動しません。file system monitorによる高速化は、人が使う`specdojo git`も含め、SpecDojoが起動するGitでは効きません。`diff.external`やfilterなど、コマンドを指すほかのキーは対象外で、`local-config`の比較で止めます。
+
+もう1つは`.env`です。repositoryの直下の`.env`はignore済みで、変更の一覧にも保護対象にも出ません。SpecDojoは`.env`から、Git・Node・npm・シェル・lefthookが起動するプログラムや読む設定ファイルを決める名前を取り込みません。対象は、`GIT_`・`npm_config_`・`LD_`・`DYLD_`・`BASH_FUNC_`・`LEFTHOOK`で始まる名前と、`NODE_OPTIONS`・`NODE_PATH`・`PATH`・`PATHEXT`・`HOME`・`USERPROFILE`・`XDG_CONFIG_HOME`・`BASH_ENV`・`ENV`・`SHELL`・`COMSPEC`・`SHELLOPTS`・`BASHOPTS`・`PS4`・`IFS`・`EDITOR`・`VISUAL`・`PAGER`・`SSH_ASKPASS`・`npm_execpath`・`npm_node_execpath`です（大文字と小文字は区別しません）。該当する行があると、取り込まなかった件数だけを標準エラーへ警告し、名前も値も出力しません。これらの値が要るときは、`specdojo`を起動する側の環境変数に設定します。認証情報や`SPECDOJO_`で始まる設定など、ほかの名前は従来どおり取り込みます。
+
 global configは出力のハッシュだけを保持し、キーも値も記録・表示しません。VS CodeはDev Containerへつなぎ直すたびに`credential.helper`を`!f() { <home>/.vscode-server/bin/<commit>/node /tmp/vscode-remote-containers-<UUID>.js git-credential-helper $*; }; f`の形で書き直すため、この形の値は`<commit>`（40桁）と`<UUID>`を伏せてからハッシュを取ります。`<home>`を含むほかの部分の変化、ほかの形への変化、値の追加・削除、ほかのキーの変化は止めます。差分があれば`agent-git-state-write:`と変更フィールドを標準エラーへ出力し、親検証・reporter・commit・mergeへ進まずblockします。通常のworktree実行だけでなく、in-place、`exec trial`、`exec worktree agent`にも同じ境界を適用します。
 
 indexは、印だけを比べます。assume-unchangedとskip-worktreeは、編集したファイルをGitに「変更なし」と報告させ、runnerが`git status`で行う確かめから変更を隠すためです。stageの内容は比べません。runnerはcommitの前に自分でstageし直すため結果に影響せず、`git status`などの読み取りもindexのファイルを書き換えるためです。

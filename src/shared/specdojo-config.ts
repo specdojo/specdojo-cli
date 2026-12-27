@@ -3,7 +3,7 @@ import { validateReferences } from "./reference-directories.js";
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, resolve } from "node:path";
-import dotenv from "dotenv";
+import { loadEnvFile } from "./env-file.js";
 import { isValidBranchName, validateBranchTemplate } from "./branch-template.js";
 import { expandShortPathNames } from "./comparable-path.js";
 import { hasRefspecSyntax, isReservedPreviewBranch } from "./preview-branch.js";
@@ -489,9 +489,9 @@ export function defaultWorktreeBase(rootDir: string = specdojoRootDir()): string
 }
 
 export function loadEnv(rootDir: string = specdojoRootDir()): void {
-  // Load .env from the repository root if present.
-  // Safe if missing.
-  dotenv.config({ path: resolve(rootDir, ".env"), quiet: true });
+  // Load .env from the repository root if present. Safe if missing. Names that choose the
+  // programs Git, Node, npm or the shell start are not taken from the file (see env-file.ts).
+  loadEnvFile(resolve(rootDir, ".env"));
 }
 
 export function defaultConfigPath(rootDir: string = specdojoRootDir()): string {
