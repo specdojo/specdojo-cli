@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { cp, mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -209,6 +210,143 @@ describe("runUpdate", () => {
         "unknown",
       ]);
       expect(outcome.applied).toEqual([]);
+    });
+
+    describe("new distributed files (PJR-932S)", () => {
+      const sharedSkill = ".agents/skills/specdojo-commit-message/SKILL.md";
+      const claudeSkill = ".claude/skills/specdojo-commit-message/SKILL.md";
+      const removed = ".agents/skills/specdojo-register/SKILL.md";
+      const declined = ".claude/rules/optional.md";
+      let packageRoot: string;
+
+      beforeEach(async () => {
+        packageRoot = path.join(repoRoot, "node_modules/specdojo");
+        await writeFiles(packageRoot, {
+          // 新しく配るファイル。手元にも記録にも無い。
+          "templates/agent-skills/specdojo-commit-message/SKILL.md": "commit message skill\n",
+          "templates/claude/skills/specdojo-commit-message/SKILL.md": "claude wrapper\n",
+          // 配った記録があるのに手元に無い（利用者が消した）。
+          "templates/agent-skills/specdojo-register/SKILL.md": "register skill\n",
+          // 「置かない」と記録した。
+          "templates/claude/rules/optional.md": "optional\n",
+          // 使っていない provider のファイル。
+          "templates/codex/orchestrator.md": "codex\n",
+        });
+        const record = readDistributedFiles(repoRoot);
+        record.files[removed] = {
+          sha256: hashContent("register skill\n"),
+          specdojo_version: "0.9.0",
+        };
+        await writeFiles(repoRoot, {
+          ".specdojo/distributed-files.json": `${JSON.stringify(record)}\n`,
+        });
+        await retainDistributedFile(repoRoot, declined, undefined, "optional\n", "0.9.1", "unused");
+      });
+
+      it("adds them with --apply-unmodified and leaves removed and declined files absent", async () => {
+        const before = await distributedFilesStatus(repoRoot, packageRoot);
+        expect([before.candidates.length, before.unchanged, before.edited, before.added]).toEqual([
+          4, 1, 1, 2,
+        ]);
+        const deps = fakeDeps([], { isInteractiveTerminal: false });
+
+        const outcome = await runUpdate(
+          { repoRoot, dryRun: false, interactive: true, filesOnly: true, applyUnmodified: true },
+          deps,
+        );
+
+        expect(outcome.applied).toEqual([
+          sharedSkill,
+          ".claude/agents/specdojo-orchestrator.md",
+          claudeSkill,
+        ]);
+        expect(await repoFile(sharedSkill)).toBe("commit message skill\n");
+        expect(await repoFile(claudeSkill)).toBe("claude wrapper\n");
+        for (const relPath of [removed, declined, ".specdojo/codex/orchestrator.md"]) {
+          expect(existsSync(path.join(repoRoot, relPath))).toBe(false);
+        }
+        expect(outcome.absent.map((file) => [file.destinationRelPath, file.cause])).toEqual([
+          [removed, "removed"],
+          [declined, "declined"],
+        ]);
+        const output = deps.output.join("");
+        expect(output).toContain(`Added (new distributed file): ${sharedSkill}`);
+        expect(output).toContain(
+          `${removed} (claude; removed from this repository after it was distributed)`,
+        );
+        expect(output).toContain(
+          `${declined} (claude; left absent by your recorded decision: unused)`,
+        );
+        expect(output).toContain("npx specdojo config scaffold --provider claude");
+        const record = readDistributedFiles(repoRoot);
+        expect(record.files[sharedSkill]).toEqual({
+          sha256: hashContent("commit message skill\n"),
+          specdojo_version: "0.9.1",
+        });
+        expect(record.retained?.[declined]?.reason).toBe("unused");
+
+        // 残るのは手を加えた写しだけ。新しく配るファイルの不足は数えなくなる。
+        const after = await distributedFilesStatus(repoRoot, packageRoot);
+        expect([after.candidates.length, after.edited, after.added]).toEqual([1, 1, 0]);
+        const again = await runUpdate(
+          { repoRoot, dryRun: false, interactive: true, filesOnly: true, applyUnmodified: true },
+          fakeDeps([], { isInteractiveTerminal: false }),
+        );
+        expect(again.applied).toEqual([]);
+      });
+
+      it("lists them apart from removed files with how to add each, without writing", async () => {
+        const deps = fakeDeps([], { isInteractiveTerminal: false });
+        const previousRecord = readDistributedFiles(repoRoot);
+
+        const outcome = await runUpdate(
+          { repoRoot, dryRun: false, interactive: true, filesOnly: true },
+          deps,
+        );
+
+        expect(outcome.applied).toEqual([]);
+        expect(outcome.changedFiles).toEqual([]);
+        expect(existsSync(path.join(repoRoot, sharedSkill))).toBe(false);
+        expect(readDistributedFiles(repoRoot)).toEqual(previousRecord);
+        const output = deps.output.join("");
+        expect(output).toContain(
+          `${sharedSkill} (claude; new distributed file; not yet in this repository)`,
+        );
+        expect(output).toContain(
+          "Or update only the unchanged copies and add the new distributed files without asking: npx specdojo update --files-only --apply-unmodified",
+        );
+        expect(output).toContain("removed from this repository after it was distributed");
+        expect(output).toContain("2 new and not yet added");
+      });
+
+      it("only shows what it would add in a dry run", async () => {
+        const deps = fakeDeps([], { isInteractiveTerminal: false });
+
+        const outcome = await runUpdate(
+          { repoRoot, dryRun: true, interactive: true, filesOnly: true, applyUnmodified: true },
+          deps,
+        );
+
+        expect(outcome.applied).toEqual([]);
+        expect(outcome.recorded).toBe(false);
+        expect(existsSync(path.join(repoRoot, sharedSkill))).toBe(false);
+        expect(deps.output.join("")).toContain(
+          `[dry-run] would add (new distributed file): ${sharedSkill}`,
+        );
+      });
+
+      it("adds a missing file without any record, since nothing is overwritten", async () => {
+        await rm(path.join(repoRoot, ".specdojo/distributed-files.json"));
+
+        const outcome = await runUpdate(
+          { repoRoot, dryRun: false, interactive: true, filesOnly: true, applyUnmodified: true },
+          fakeDeps([], { isInteractiveTerminal: false }),
+        );
+
+        // 記録が無いと消したものと見分けられないため、無いファイルはすべて足す。違う写しは上書きしない。
+        expect(outcome.applied).toEqual([sharedSkill, removed, declined, claudeSkill]);
+        expect(await repoFile(".claude/agents/specdojo-orchestrator.md")).toBe("agent v0\n");
+      });
     });
 
     it("asks before overwriting edited files and records accepted copies", async () => {

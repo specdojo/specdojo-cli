@@ -15,10 +15,12 @@ import {
 } from "./package-manager.js";
 import { collectGeneratedDriftCandidates, type SkippedGenerated } from "./generated-drift.js";
 import {
+  type AbsentFile,
   applyDriftCandidate,
   collectDriftCandidates,
   detectProvidersInUse,
   type DriftCandidate,
+  isNewDistributedFile,
   unifiedDiff,
 } from "./scaffold-drift.js";
 // 配った写しの比較・適用・記録だけを本体に残す。版の更新は @specdojo/update が担う。
@@ -44,6 +46,8 @@ export interface UpdateOutcome {
   updated: boolean;
   commands: InstallCommand[];
   candidates: DriftCandidate[];
+  /** 手元に無く、足さなかったファイル（利用者が消したもの・「置かない」と記録したもの）。 */
+  absent: AbsentFile[];
   skipped: SkippedGenerated[];
   applied: string[];
   changedFiles: string[];
@@ -83,7 +87,9 @@ function installedRoot(repoRoot: string, name: string): string {
 function originLabel(candidate: DriftCandidate): string {
   if (candidate.reviewReason) return candidate.reviewReason;
   if (candidate.kind === "missing") {
-    return candidate.origin === "new-file" ? "new in this version" : "not in this repository";
+    return candidate.origin === "new-file"
+      ? "new distributed file; not yet in this repository"
+      : "not in this repository";
   }
   switch (candidate.origin) {
     case "stale":
@@ -125,9 +131,17 @@ function writeCandidateList(deps: UpdateDeps, candidates: readonly DriftCandidat
   deps.write(
     "  - Run specdojo update --files-only in a terminal to review each file and choose.\n",
   );
-  if (candidates.some((candidate) => candidate.origin === "stale")) {
+  const stale = candidates.some((candidate) => candidate.origin === "stale");
+  const added = candidates.some(isNewDistributedFile);
+  if (stale || added) {
+    const what = [
+      stale ? "update only the unchanged copies" : "",
+      added ? "add the new distributed files" : "",
+    ]
+      .filter(Boolean)
+      .join(" and ");
     deps.write(
-      "  - Or update only the unchanged copies without asking: npx specdojo update --files-only --apply-unmodified\n",
+      `  - Or ${what} without asking: npx specdojo update --files-only --apply-unmodified\n`,
     );
   }
   for (const group of groups) {
@@ -136,6 +150,26 @@ function writeCandidateList(deps: UpdateDeps, candidates: readonly DriftCandidat
     const command = GENERATED_COMMANDS[group] ?? `config scaffold --provider ${group} --force`;
     deps.write(
       `  - Or overwrite all files of ${group}: npx specdojo ${command} (this also overwrites local edits)\n`,
+    );
+  }
+}
+
+/** 足さなかった無いファイルを、理由と足し方とともに示す（PJR-932S）。 */
+function writeAbsentList(deps: UpdateDeps, absent: readonly AbsentFile[]): void {
+  if (absent.length === 0) return;
+  deps.write("Distributed files that are absent and were not added:\n");
+  for (const file of absent) {
+    const label =
+      file.cause === "removed"
+        ? "removed from this repository after it was distributed"
+        : `left absent by your recorded decision${file.reason ? `: ${file.reason}` : ""}`;
+    deps.write(`  - ${file.destinationRelPath} (${file.provider}; ${label})\n`);
+  }
+  deps.write("To add them back:\n");
+  const providers = [...new Set(absent.map((file) => file.provider))].sort();
+  for (const provider of providers) {
+    deps.write(
+      `  - Add every absent file of ${provider} without overwriting existing files: npx specdojo config scaffold --provider ${provider}\n`,
     );
   }
 }
@@ -191,16 +225,25 @@ async function applyUnmodifiedCandidates(
 ): Promise<string[]> {
   const applied: string[] = [];
   for (const candidate of candidates) {
-    if (candidate.origin !== "stale") continue;
+    // 新しく配るファイルは、上書きする中身が無いため、手を加えていない写しと同じく聞かずに足す。
+    const added = isNewDistributedFile(candidate);
+    if (candidate.origin !== "stale" && !added) continue;
+    const relPath = candidate.entry.destinationRelPath;
     if (dryRun) {
       deps.write(
-        `[dry-run] would apply (unchanged since distributed): ${candidate.entry.destinationRelPath}\n`,
+        added
+          ? `[dry-run] would add (new distributed file): ${relPath}\n`
+          : `[dry-run] would apply (unchanged since distributed): ${relPath}\n`,
       );
       continue;
     }
     await applyDriftCandidate(candidate);
-    applied.push(candidate.entry.destinationRelPath);
-    deps.write(`Applied (unchanged since distributed): ${candidate.entry.destinationRelPath}\n`);
+    applied.push(relPath);
+    deps.write(
+      added
+        ? `Added (new distributed file): ${relPath}\n`
+        : `Applied (unchanged since distributed): ${relPath}\n`,
+    );
   }
   return applied;
 }
@@ -295,9 +338,10 @@ function writeNextSteps(deps: UpdateDeps, facts: NextStepFacts): void {
   } else {
     const unchanged = remaining.filter((candidate) => candidate.origin === "stale").length;
     const edited = remaining.filter((candidate) => candidate.origin === "modified").length;
-    const unknown = remaining.length - unchanged - edited;
+    const added = remaining.filter(isNewDistributedFile).length;
+    const unknown = remaining.length - unchanged - edited - added;
     steps.push(
-      `Distributed files: ${applied.size} updated, ${facts.retained.length} retained, ${remaining.length} left as they are (${unchanged} unchanged since distributed, ${edited} edited locally, ${unknown} new or of unknown origin). Review them later with: npx specdojo update --files-only`,
+      `Distributed files: ${applied.size} updated or added, ${facts.retained.length} retained, ${remaining.length} left as they are (${unchanged} unchanged since distributed, ${edited} edited locally, ${added} new and not yet added, ${unknown} of unknown origin). Review them later with: npx specdojo update --files-only`,
     );
   }
   if (facts.skipped.length > 0) {
@@ -353,12 +397,14 @@ export async function runUpdate(options: UpdateOptions, deps: UpdateDeps): Promi
   deps.write(
     `\nChecking distributed files for: ${providers.length > 0 ? providers.join(", ") : "(no provider files found)"}\n`,
   );
+  const absent: AbsentFile[] = [];
   const providerCandidates = await collectDriftCandidates({
     packageRoot: nextRoot,
     repoRoot: options.repoRoot,
     providers,
     record,
     distributed,
+    absent,
   });
   const candidates = [...providerCandidates, ...generated.candidates];
   const skipped = generated.skipped;
@@ -389,6 +435,7 @@ export async function runUpdate(options: UpdateOptions, deps: UpdateDeps): Promi
     }
   }
 
+  writeAbsentList(deps, absent);
   writeSkipped(deps, skipped);
   const noticesShown = writeNotices(deps, nextRoot, currentVersion);
 
@@ -420,6 +467,7 @@ export async function runUpdate(options: UpdateOptions, deps: UpdateDeps): Promi
     updated: false,
     commands: [],
     candidates,
+    absent,
     skipped,
     applied,
     changedFiles,

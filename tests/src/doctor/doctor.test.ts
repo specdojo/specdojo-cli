@@ -345,6 +345,10 @@ describe("distributedFilesDoctorChecks", () => {
       "claude/agents/specdojo-orchestrator.md": "agent v2\n",
       "claude/rules/markdown.md": "rules v2\n",
       "agent-skills/specdojo-onboarding/SKILL.md": "onboarding v2\n",
+      // 手元にも記録にも無い、新しく配るファイル（数える）。
+      "agent-skills/specdojo-commit-message/SKILL.md": "commit message\n",
+      // 記録があるのに手元に無い、利用者が消したファイル（数えない）。
+      "agent-skills/specdojo-register/SKILL.md": "register\n",
     });
     const repoRoot = path.join(dir, "repo");
     await writeFiles(repoRoot, {
@@ -362,20 +366,25 @@ describe("distributedFilesDoctorChecks", () => {
             sha256: hashContent("rules v1\n"),
             specdojo_version: "0.18.0",
           },
+          ".agents/skills/specdojo-register/SKILL.md": {
+            sha256: hashContent("register\n"),
+            specdojo_version: "0.18.0",
+          },
         },
       })}\n`,
     });
 
     const status = await distributedFilesStatus(repoRoot, packageRoot);
     const checks = distributedFilesDoctorChecks(status, "0.19.0");
+    expect(status.added).toBe(1);
 
     expect(checks).toEqual([
       {
         name: "distributed files",
         status: "warn",
         detail:
-          "3 file(s) differ from specdojo 0.19.0 (1 unchanged since distributed, 1 edited locally, 1 of unknown origin)",
-        hint: "npx specdojo update --files-only --apply-unmodified updates the unchanged copies; npx specdojo update --files-only reviews each file",
+          "4 file(s) differ from specdojo 0.19.0 or are missing (1 unchanged since distributed, 1 edited locally, 1 new and not yet added, 1 of unknown origin)",
+        hint: "npx specdojo update --files-only --apply-unmodified updates the unchanged copies and adds the new files; npx specdojo update --files-only reviews each file",
       },
     ]);
     expect(formatDoctorReport(checks)).toContain("All required prerequisites are in place.");
