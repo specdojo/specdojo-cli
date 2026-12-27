@@ -355,6 +355,124 @@ describe("delegateExternalRegisterAdd preconditions", () => {
     expect(run).toHaveBeenCalledTimes(1);
   });
 
+  describe("--section (PJR-EN3C)", () => {
+    const lastArgs = (run: ReturnType<typeof successfulRun>): string[] =>
+      spawnedArguments((run.mock.calls.at(-1) as unknown as [string, string[]])[1]);
+
+    it("forwards the pairs in order with absolute paths and leaves the other arguments unchanged", () => {
+      const source = createFixture();
+      writeFileSync(join(source, "criteria.md"), "- done\n");
+      writeFileSync(join(source, "work.md"), "### Notes\n\ntext\n");
+      const options = {
+        ...baseOptions,
+        dependsOn: ["customer:PJR-AB12"],
+        message: ["Refs: {id}"],
+      };
+      const plainRun = successfulRun("0.10.0");
+      expect(delegateExternalRegisterAdd(options, plainRun)).toBe(true);
+      const run = successfulRun("0.10.0");
+      expect(
+        delegateExternalRegisterAdd(
+          {
+            ...options,
+            section: ["完了条件", "作業内容"],
+            sectionFile: ["criteria.md", join(source, "work.md")],
+          },
+          run,
+        ),
+      ).toBe(true);
+
+      const args = lastArgs(run);
+      const start = args.indexOf("--section");
+      // process.cwd() may be the real path of a symlinked temporary directory.
+      expect(args.slice(start, start + 8)).toEqual([
+        "--section",
+        "完了条件",
+        "--section-file",
+        join(process.cwd(), "criteria.md"),
+        "--section",
+        "作業内容",
+        "--section-file",
+        join(source, "work.md"),
+      ]);
+      expect([...args.slice(0, start), ...args.slice(start + 8)]).toEqual(lastArgs(plainRun));
+      expect(args).toContain("target:PJR-AB12");
+      expect(args).toContain("Refs: {id}");
+    });
+
+    it.each([
+      {
+        label: "unpaired options",
+        section: ["完了条件", "作業内容"],
+        sectionFile: ["criteria.md"],
+        message: "specified together in pairs",
+      },
+      {
+        label: "an unreadable file",
+        section: ["完了条件"],
+        sectionFile: ["missing.md"],
+        message: "Cannot read section file: missing.md",
+      },
+      {
+        label: "a file with a section heading",
+        section: ["完了条件"],
+        sectionFile: ["heading.md"],
+        message: "must not contain",
+      },
+    ])("rejects $label before launching the target", ({ section, sectionFile, message }) => {
+      const source = createFixture();
+      writeFileSync(join(source, "criteria.md"), "- done\n");
+      writeFileSync(join(source, "heading.md"), "## Other\n");
+      const run = successfulRun("0.10.0");
+      expect(() =>
+        delegateExternalRegisterAdd({ ...baseOptions, section, sectionFile }, run),
+      ).toThrow(message);
+      expect(run).not.toHaveBeenCalled();
+    });
+
+    it("stops after version inspection when the target is older than 0.10.0", () => {
+      const source = createFixture();
+      writeFileSync(join(source, "criteria.md"), "- done\n");
+      const run = successfulRun("0.9.2");
+      expect(() =>
+        delegateExternalRegisterAdd(
+          { ...baseOptions, section: ["完了条件"], sectionFile: ["criteria.md"] },
+          run,
+        ),
+      ).toThrow("0.10.0 or newer is required for --section");
+      expect(run).toHaveBeenCalledTimes(1);
+    });
+
+    it("propagates the target's failure when its template has no such section", () => {
+      const source = createFixture();
+      writeFileSync(join(source, "criteria.md"), "- done\n");
+      const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
+      const reply = (status: number, stdout: string, stderrText: string) => ({
+        status,
+        signal: null,
+        output: [null, stdout, stderrText],
+        pid: 1,
+        stdout,
+        stderr: stderrText,
+      });
+      const run = vi
+        .fn()
+        .mockReturnValueOnce(reply(0, "0.10.0\n", ""))
+        .mockReturnValueOnce(
+          reply(1, "", 'Section "無い章" not found in ticket\n'),
+        ) as unknown as Parameters<typeof delegateExternalRegisterAdd>[1];
+      expect(
+        delegateExternalRegisterAdd(
+          { ...baseOptions, section: ["無い章"], sectionFile: ["criteria.md"] },
+          run,
+        ),
+      ).toBe(true);
+      expect(process.exitCode).toBe(1);
+      expect(stderr.mock.calls.flat().join("")).toContain('Section "無い章" not found');
+      stderr.mockRestore();
+    });
+  });
+
   it("passes --allow-owner-mismatch only to a target that knows it (PJR-S3ZM)", () => {
     createFixture();
     const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
