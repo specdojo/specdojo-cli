@@ -41,6 +41,21 @@ export const PROTECTED_DIRECTORY_PREFIXES = [
   // Copilot CLI の repository と手元の設定（`settings.json`・`settings.local.json`）。`hooks` を
   // 書け、次の起動でコマンドが動く。
   ".github/copilot/",
+  // Copilot CLI が読む hook、起動時に動かす拡張、許可（`allowed-tools`）を書ける skill。
+  ".github/hooks/",
+  ".github/extensions/",
+  ".github/skills/",
+  // Antigravity の plugin（hook と MCP サーバーを同梱できる）・custom agent・常駐のスクリプト。
+  // `.agents/plugins/` には Codex の marketplace も置く。`.agents/` の全体は、リポジトリが自分の
+  // 文書も置く場所のため対象にしない。
+  ".agents/plugins/",
+  ".agents/agents/",
+  ".agents/sidecars/",
+  // Antigravity が `.agents/` と同じに読む別名と、`.agents/` を別の場所へ向けられる設定。
+  ".agent/",
+  "_agents/",
+  "_agent/",
+  ".gemini/",
 ] as const;
 
 export const PROTECTED_EXACT_PATHS: ReadonlySet<string> = new Set([
@@ -62,6 +77,33 @@ export const PROTECTED_EXACT_PATHS: ReadonlySet<string> = new Set([
   ".remarkrc.yaml",
   ".gitattributes",
   "tools/install-lefthook.mjs",
+  // 起動するコマンド（MCP・言語サーバー）と hook を書ける provider の設定。`claude -p` は
+  // `.mcp.json` のサーバーを確認なしで起動する。
+  ".mcp.json",
+  ".github/mcp.json",
+  ".github/lsp.json",
+  "opencode.jsonc",
+  ".agents/hooks.json",
+  ".agents/mcp_config.json",
+  // Antigravity が読む置き場を `.agents/` の外へ足せる一覧。
+  ".agents/plugins.json",
+  ".agents/agents.json",
+  ".agents/skills.json",
+  ".agents/rules.json",
+  ".agents/workflows.json",
+]);
+
+// 保護するディレクトリとその親。Git はディレクトリを単独のパスとして出さないため、この名前の
+// パスが出るのはリンクかファイルに替えたときで、リンクなら保護の対象外の場所の設定を読ませられる。
+// `node_modules` は、依存を共有するために人がリンクにするため含めない。
+const PROTECTED_LINK_PATHS: ReadonlySet<string> = new Set([
+  ".config",
+  ...PROTECTED_DIRECTORY_PREFIXES.filter((prefix) => prefix !== "node_modules/").flatMap(
+    (prefix) => {
+      const segments = prefix.slice(0, -1).split("/");
+      return segments.map((_, index) => segments.slice(0, index + 1).join("/"));
+    },
+  ),
 ]);
 
 // PJR-94X6: 配布する `lefthook.yml` が呼ぶ hook のスクリプト。`tools/` の全体を保護すると、
@@ -86,10 +128,16 @@ const PROTECTED_PATH_GLOB_PATTERNS = PROTECTED_PATH_GLOBS.map(
 const PROTECTED_NAMES_AT_ANY_DEPTH =
   /^(?:\.remarkrc(?:\.[^/]+)?|\.prettierrc(?:\.[^/]+)?|prettier\.config\.[^/]+|\.markdownlint-cli2\.[^/]+|\.markdownlint\.[cm]?js|\.gitattributes)$/;
 
+// Claude Code は、下の階層の `.claude/skills/` も、その階層のファイルを扱った時点で読む。skill は
+// hook と許可（`allowed-tools`）を書ける。末尾が `.claude` か `.claude/skills` のパスは、リンクか
+// ファイルに替えたもの。
+const NESTED_CLAUDE_SKILLS = /(?:^|\/)\.claude(?:\/skills(?:\/.+)?)?$/;
+
 function isProtectedNameAtAnyDepth(normalized: string): boolean {
   const segments = normalized.split("/");
   // 入れ子の `node_modules` の package が自分用に持つ設定は、リポジトリの文書には効かない。
   if (segments.includes("node_modules")) return false;
+  if (NESTED_CLAUDE_SKILLS.test(normalized)) return true;
   return PROTECTED_NAMES_AT_ANY_DEPTH.test(segments[segments.length - 1]);
 }
 
@@ -121,6 +169,16 @@ const SNAPSHOT_DIRECTORY_ROOTS = [
   ".husky",
   ".github/actions",
   ".github/copilot",
+  ".github/hooks",
+  ".github/extensions",
+  ".github/skills",
+  ".agents/plugins",
+  ".agents/agents",
+  ".agents/sidecars",
+  ".agent",
+  "_agents",
+  "_agent",
+  ".gemini",
 ] as const;
 
 // 保護対象ディレクトリの配下にあるが、設定ではなく再生成可能な既知の生成物。
@@ -271,10 +329,7 @@ function normalizeRepoPath(path: string): string {
 export function isAgentProtectedConfigPath(path: string): boolean {
   const normalized = normalizeRepoPath(path);
   if (PROTECTED_EXACT_PATHS.has(normalized)) return true;
-  // Git はディレクトリを単独のパスとして出さない。`.config` が出るのはリンクかファイルのときで、
-  // リンクなら、保護の対象外の場所に置いた lefthook の設定を `.config/` から読ませられる。
-  // `.husky` をリンクに替えた場合も同じ。
-  if (normalized === ".config" || normalized === ".husky") return true;
+  if (PROTECTED_LINK_PATHS.has(normalized)) return true;
   if (PROTECTED_DIRECTORY_PREFIXES.some((prefix) => normalized.startsWith(prefix))) return true;
   if (/^(?:commitlint\.config\.[^/]+|\.commitlintrc(?:\.[^/]+)?)$/.test(normalized)) return true;
   if (PROTECTED_PATH_GLOB_PATTERNS.some((pattern) => pattern.test(normalized))) return true;
@@ -307,8 +362,9 @@ function fingerprint(path: string): string {
 }
 
 function addTreeFiles(repoRoot: string, rootPath: string, out: Map<string, string>): void {
-  if (!existsSync(rootPath)) return;
-  const stat = lstatSync(rootPath);
+  // リンク先の無いリンクも、置き換えとして記録する。
+  const stat = lstatSync(rootPath, { throwIfNoEntry: false });
+  if (!stat) return;
   if (!stat.isDirectory()) {
     const relPath = normalizeRepoPath(relative(repoRoot, rootPath).split(sep).join("/"));
     if (isAgentProtectedConfigPath(relPath)) out.set(relPath, fingerprint(rootPath));
@@ -437,12 +493,11 @@ function protectedConfigFiles(
       }
     }
   }
-  // `.config` がリンクでも、lefthook と同じくリンク先の設定を見る。
-  for (const relPath of LEFTHOOK_CONFIG_FILES) {
+  // 親のディレクトリ（`.config`・`.agents` など）がリンクでも、道具と同じくリンク先の設定を見る。
+  for (const relPath of PROTECTED_EXACT_PATHS) {
     const filePath = join(repoRoot, relPath);
-    if (lstatSync(filePath, { throwIfNoEntry: false })) {
-      snapshot.set(relPath, fingerprint(filePath));
-    }
+    const stat = lstatSync(filePath, { throwIfNoEntry: false });
+    if (stat && !stat.isDirectory()) snapshot.set(relPath, fingerprint(filePath));
   }
   addNestedToolConfigs(repoRoot, "", unsearchedDirectories, snapshot);
   const protectedPaths = new Set(agentProtectedConfigPaths(repoRoot, [...snapshot.keys()]));
