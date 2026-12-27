@@ -22,7 +22,7 @@ Ryu Guide
 **次に読む文書**
 
 - `approach` の値ごとの参照方針と対応テンプレートは [[specdojo:approach-reference|approach リファレンス]] を参照してください。
-- 型・技・流の語の定義は [[specdojo:specdojo-overview-guide|全体概要ガイド]] の `型の役割`、型の使い分けと作る・直す条件は [[specdojo:kata-guide|型の活用ガイド]] を参照してください。
+- 型・技・流の語の定義は [[specdojo:specdojo-philosophy|SpecDojo の考え方]] の `三つの概念と役割`、型の使い分けと作る・直す条件は [[specdojo:kata-guide|型の活用ガイド]] を参照してください。
 - `approach` をタスクに設定し schedule で実行する方法は [[specdojo:schedule-design-guide|Schedule設計ガイド]] を参照してください。
 
 ## 1. 型の活用との参照分担

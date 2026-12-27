@@ -7,6 +7,7 @@ import {
 } from "../shared/specdojo-config.js";
 import { registerConfigCommands } from "./config.js";
 import { applyStabilityLabels } from "../shared/command-stability.js";
+import { installAgentRoleGuard } from "../shared/agent-role.js";
 import { registerExecCommands } from "../exec/exec.js";
 import { registerCatalogCommands } from "../catalog/catalog.js";
 import { registerDeliverableCommands } from "../deliverable/deliverable.js";
@@ -29,6 +30,7 @@ import { runGradeAgent } from "../exec/grade-agent.js";
 import {
   createGradeWorktreeRuntime,
   resolveGradeExecutionSetting,
+  resolveGradeSameAgentSetting,
 } from "../exec/grade-worktree.js";
 import { watchGradeStop } from "../exec/grade-stop.js";
 import { registerKataCommands } from "../kata/command.js";
@@ -37,7 +39,7 @@ import { registerInitCommand } from "./init.js";
 import { registerOrchestratorCommands } from "./orchestrator.js";
 import { registerCoordinatorCommands } from "./coordinator.js";
 import { registerGitCommand } from "./git.js";
-import { registerGuardedPushCommand } from "./guarded-push.js";
+import { registerGuardedPushCommand, registerPushRangeCommand } from "./guarded-push.js";
 import { registerUpdateCommand } from "./update.js";
 import { registerNoticeCommands } from "../notice/command.js";
 import { registerProjectMoveCommand } from "../project/command.js";
@@ -77,6 +79,7 @@ export function createProgram(): Command {
     resolveActor: resolveGradingPlanActor,
     executePlan: runGradeAgent,
     resolveExecution: resolveGradeExecutionSetting,
+    resolveSameAgentPolicy: resolveGradeSameAgentSetting,
     worktree: createGradeWorktreeRuntime(),
     watchStop: watchGradeStop,
   });
@@ -87,9 +90,11 @@ export function createProgram(): Command {
   registerCoordinatorCommands(program);
   registerGitCommand(program);
   registerGuardedPushCommand(program);
+  registerPushRangeCommand(program);
   registerUpdateCommand(program);
   registerNoticeCommands(program);
 
   applyStabilityLabels(program);
+  installAgentRoleGuard(program);
   return program;
 }

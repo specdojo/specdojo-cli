@@ -1692,6 +1692,15 @@
           "default": false
         },
         {
+          "flags": "--allow-owner-mismatch",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--allow-owner-mismatch",
+          "default": false
+        },
+        {
           "flags": "--by <actor>",
           "value": "required",
           "variadic": false,
@@ -1766,6 +1775,15 @@
           "negate": false,
           "long": "--project",
           "valueName": "projectId"
+        },
+        {
+          "flags": "--recorded-by-runner",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--recorded-by-runner",
+          "default": false
         },
         {
           "flags": "--ref <k=v...>",
@@ -7460,6 +7478,69 @@
       ],
       "stability": "experimental"
     },
+    {
+      "path": "push-range",
+      "aliases": [],
+      "arguments": [],
+      "options": [
+        {
+          "flags": "--branch <branch>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--branch",
+          "valueName": "branch"
+        },
+        {
+          "flags": "--expect <sha>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--expect",
+          "valueName": "sha"
+        },
+        {
+          "flags": "--from <branch>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--from",
+          "valueName": "branch"
+        },
+        {
+          "flags": "--project <id>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": true,
+          "negate": false,
+          "long": "--project",
+          "valueName": "id"
+        },
+        {
+          "flags": "--remote <name>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--remote",
+          "valueName": "name",
+          "default": "origin"
+        },
+        {
+          "flags": "--repo <name>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--repo",
+          "valueName": "name"
+        }
+      ],
+      "stability": "experimental"
+    },
     { "path": "register", "aliases": [], "arguments": [], "options": [], "stability": "stable" },
     {
       "path": "register add",
@@ -8343,6 +8424,68 @@
       "stability": "stable"
     },
     {
+      "path": "register log",
+      "aliases": [],
+      "arguments": [],
+      "options": [
+        {
+          "flags": "--json",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--json",
+          "default": false
+        },
+        {
+          "flags": "--limit <count>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--limit",
+          "valueName": "count"
+        },
+        {
+          "flags": "--project <projectId>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--project",
+          "valueName": "projectId"
+        },
+        {
+          "flags": "--since <date>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--since",
+          "valueName": "date"
+        },
+        {
+          "flags": "--status <status...>",
+          "value": "required",
+          "variadic": true,
+          "mandatory": false,
+          "negate": false,
+          "long": "--status",
+          "valueName": "status..."
+        },
+        {
+          "flags": "--until <date>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--until",
+          "valueName": "date"
+        }
+      ],
+      "stability": "experimental"
+    },
+    {
       "path": "register reject",
       "aliases": [],
       "arguments": [],
@@ -8663,6 +8806,24 @@
           "negate": false,
           "long": "--reason",
           "valueName": "text"
+        },
+        {
+          "flags": "--response-file <path>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--response-file",
+          "valueName": "path"
+        },
+        {
+          "flags": "--skip-if-review",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--skip-if-review",
+          "default": false
         }
       ],
       "stability": "stable"

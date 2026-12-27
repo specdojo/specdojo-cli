@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: e7aee432db9217a3b5714d4f79ff804410c0607d7464a0bbc08e2fbf695819bf
-    date: "2026-12-25"
+    source_hash: 9ceeaf4b21cf19d45d668dca47dd886e9924d822cc1e00555a1df92c23bf842b
+    date: "2026-12-27"
 ---
 
 # Always-On Host Operation Guide
@@ -79,7 +79,7 @@ In the setup of this guide, choose by the following criteria. See `devcontainer`
 
 The generated `devcontainer.json` mounts not the adopting repository alone but its parent directory, at `/workspaces/<parent-name>`, which has the same name as on the host. For example, the working directory for `app1-workspace/app1-specdojo` is `/workspaces/app1-workspace/app1-specdojo`. This is because, in a separate-repository setup, the locations that `repos` refers to (e.g. `../app1`) and `worktree_base` (e.g. `../app1-specdojo-worktrees`) are outside the adopting repository. These Git repositories and worktrees are included in `safe.directory`. On the other hand, other files placed in the same parent directory are also visible from the container, so put files that you do not expose to the container, such as secrets, in another place.
 
-The bind mount of the parent directory is slow at reading and writing files, so the location of exec worktrees (`worktree_base` in the settings; the dedicated worktrees of the synchronization branches of the register are also placed under its `.sync/` by default) and `node_modules` of the adopting repository are placed in named volumes prefixed with the repository name (`<repository-name>-specdojo-worktrees` and `<repository-name>-specdojo-node-modules`). `worktree_base` is read from `.specdojo/specdojo.config.json` at generation (for `init`, from the value it is going to write), and is `../worktrees` if there is none. When it points outside the parent directory, for example with an absolute path, a warning is output and it is not placed in a volume.
+The bind mount of the parent directory is slow at reading and writing files, so the location of exec worktrees (`worktree_base` in the settings; the dedicated worktrees of the synchronization branches of the register are also placed under its `.sync/` by default) and `node_modules` of the adopting repository are placed in named volumes prefixed with the repository name (`<repository-name>-specdojo-worktrees` and `<repository-name>-specdojo-node-modules`). `worktree_base` is read from `.specdojo/specdojo.config.json` at generation (for `init`, from the value it is going to write). When there is no project yet, `../<repository-name>-worktrees` is used, the same value that `init` or `config init` later writes for the first project. When there is a project without `worktree_base`, `../worktrees` is used, the same as the default of `exec run`. When it points outside the parent directory, for example with an absolute path, a warning is output and it is not placed in a volume.
 
 - `post-create.sh` sets the owner of the volume locations (without descending into their content) to the user of the container, and runs `npm ci` when there is a `package-lock.json` and the volume for `node_modules` is empty. The volumes remain when the container is recreated, so run `npm ci` by hand when you update the dependencies.
 - The worktrees in the volume are not visible from the host. So that `git gc` on the host does not delete the records of the worktrees, `post-create.sh` sets `gc.worktreePruneExpire` of the repository to `never`.
@@ -92,7 +92,7 @@ Git worktrees created inside the container record absolute paths. When you chang
 
 `recommended` / `full` add the following VS Code extensions and settings. Existing settings are not overwritten.
 
-- Extensions: Git Graph, markdownlint, YAML, Prettier, remark, Markdown All in One, Code Spell Checker, EditorConfig, Error Lens, Even Better TOML, and the extensions of the selected providers. `full` also adds Slidev. The same extensions are also added to the recommendations in `.vscode/extensions.json`.
+- Extensions: Git Graph, markdownlint, YAML, Prettier, remark, Markdown All in One, Code Spell Checker, EditorConfig, Error Lens, Even Better TOML, and the extensions of the selected providers. The same extensions are also added to the recommendations in `.vscode/extensions.json`.
 - Settings: Markdown and YAML are formatted with Prettier on save, and the main SpecDojo YAML files are associated with the schemas in `docs/specdojo/schemas/v1/`.
 
 `.devcontainer/emacs/init.el`, which is generated in setups that include Emacs (`--editor emacs`, or `recommended` and above), is copied only when none of `~/.emacs`, `~/.emacs.el`, `~/.emacs.d/init.el`, and `~/.config/emacs/init.el` exists. If there is `~/.emacs.d`, it is placed at `init.el` in it; otherwise it is placed at `~/.config/emacs/init.el`. The destination is output. You can change the default values in the generated template before the first creation, and after creation you edit the copy at the destination that was output.

@@ -1,5 +1,6 @@
-import { existsSync, realpathSync } from "node:fs";
+import { existsSync } from "node:fs";
 import path from "node:path";
+import { comparableRealPath } from "../../shared/comparable-path.js";
 import { cbtFail } from "./errors.js";
 import type { InventoryTest, TestInventory } from "./types.js";
 
@@ -9,15 +10,19 @@ export interface CollectedTests {
   tests: InventoryTest[];
 }
 
+// Git の根は実体のパス（Windows では長い名前）で返るため、根と比べる場所も同じ形に直す。
+export function comparableDirectory(directory: string): string {
+  return existsSync(directory) ? comparableRealPath(directory) : directory;
+}
+
 // 道具が示すファイル（directory からの相対パス）を、リポジトリの根からの相対パスにする。
-// Git の根は実体のパスで返るため、directory も symlink を解いてから比べる。
 export function collectedFilePath(
   repositoryRoot: string,
   directory: string,
   file: string,
   context: string,
 ): string {
-  const realDirectory = existsSync(directory) ? realpathSync(directory) : directory;
+  const realDirectory = comparableDirectory(directory);
   const relative = path.relative(repositoryRoot, path.join(realDirectory, file));
   if (relative === "" || relative.split(path.sep)[0] === ".." || path.isAbsolute(relative)) {
     cbtFail(

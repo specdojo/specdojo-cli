@@ -1,5 +1,7 @@
-import type { Command } from "commander";
-import { readFileSync } from "node:fs";
+import { Option, type Command } from "commander";
+import { readFileSync, writeFileSync } from "node:fs";
+import { basename, dirname } from "node:path";
+import { mergeRegisterTicketResponse, readRegisterTicketResponse } from "./ticket-response.js";
 import { warnDeprecated } from "../shared/deprecation.js";
 import { inlineCodeAnglePlaceholders } from "../shared/text.js";
 import { nowUtcTimestamp } from "./date.js";
@@ -155,7 +157,15 @@ export function registerTransitionCommands(
         eventReason,
       });
       updateTicketStatusForItem({ paths, item, targetStatus: "ready", dryRun: opts.dryRun });
-      return { id: item.id, title: item.title };
+      return {
+        id: item.id,
+        title: item.title,
+        transition: {
+          from: item.status,
+          to: targetStatus,
+          reason: opts.conclusion?.trim() || opts.reason?.trim(),
+        },
+      };
     });
   });
 
@@ -204,7 +214,15 @@ export function registerTransitionCommands(
         eventReason: opts.reason?.trim() || opts.conclusion?.trim() || "item rejected",
       });
       updateTicketStatusForItem({ paths, item, targetStatus: "deprecated", dryRun: opts.dryRun });
-      return { id: item.id, title: item.title };
+      return {
+        id: item.id,
+        title: item.title,
+        transition: {
+          from: item.status,
+          to: "rejected",
+          reason: opts.conclusion?.trim() || opts.reason?.trim(),
+        },
+      };
     });
   });
 
@@ -239,7 +257,15 @@ export function registerTransitionCommands(
         eventActor: registerEventActor(opts),
         eventReason: opts.reason?.trim() || opts.conclusion?.trim() || "item deferred",
       });
-      return { id: item.id, title: item.title };
+      return {
+        id: item.id,
+        title: item.title,
+        transition: {
+          from: item.status,
+          to: "deferred",
+          reason: opts.conclusion?.trim() || opts.reason?.trim(),
+        },
+      };
     });
   });
 
@@ -278,7 +304,11 @@ export function registerTransitionCommands(
         eventActor: registerEventActor(opts),
         eventReason: opts.reason?.trim() || `reopened as ${opts.status}`,
       });
-      return { id: item.id, title: item.title };
+      return {
+        id: item.id,
+        title: item.title,
+        transition: { from: item.status, to: opts.status, reason: opts.reason?.trim() },
+      };
     });
   });
 
@@ -306,7 +336,11 @@ export function registerTransitionCommands(
         eventActor: registerEventActor(opts),
         eventReason: opts.reason?.trim() || "work started",
       });
-      return { id: item.id, title: item.title };
+      return {
+        id: item.id,
+        title: item.title,
+        transition: { from: item.status, to: "in-progress", reason: opts.reason?.trim() },
+      };
     });
   });
 
@@ -351,7 +385,11 @@ export function registerTransitionCommands(
         eventActor: registerEventActor(opts),
         eventReason: reason || "item waiting",
       });
-      return { id: item.id, title: item.title };
+      return {
+        id: item.id,
+        title: item.title,
+        transition: { from: item.status, to: "waiting", reason },
+      };
     });
   });
 
@@ -362,6 +400,19 @@ export function registerTransitionCommands(
   reviewCmd.option("--by <actor>", "Actor recorded in the append-only register event");
   reviewCmd.option("--reason <text>", "Reason recorded in the append-only register event");
   reviewCmd.option("--dry-run", "Print change without writing", false);
+  // PJR-797D: `exec run --register` が、executor の対応結果の転記と review への遷移を 1 件の commit に
+  // まとめるための受け口。利用者向けの操作ではないため help には出さない。
+  reviewCmd.addOption(
+    new Option(
+      "--response-file <path>",
+      "Merge an executor's pending ticket edit into the ticket in the same commit",
+    ).hideHelp(),
+  );
+  reviewCmd.addOption(
+    new Option("--skip-if-review", "Record no transition when the item is already in review")
+      .default(false)
+      .hideHelp(),
+  );
   addRegisterCommitOptions(reviewCmd);
   reviewCmd.action(async (opts) => {
     await runForIds("review", opts, (id) => (context) => {
@@ -369,6 +420,28 @@ export function registerTransitionCommands(
       const view = loadItemForUpdate(paths, id, "require-active");
       const item = view.item;
       assertRegisterItemCommitTargetsClean(context, view);
+      const response =
+        opts.responseFile && !opts.dryRun
+          ? readRegisterTicketResponse(opts.responseFile)
+          : undefined;
+      if (response && view.ticketPath) {
+        if (basename(response.path) !== basename(view.ticketPath)) {
+          throw new Error(
+            `--response-file holds a response for ${response.path}, not for ${item.id}`,
+          );
+        }
+        const current = readFileSync(view.ticketPath, "utf8");
+        const merged = mergeRegisterTicketResponse(dirname(view.ticketPath), current, response);
+        if (merged !== current) {
+          writeFileSync(view.ticketPath, merged, "utf8");
+          process.stdout.write(`Updated: ${view.ticketPath} (${item.id} response)\n`);
+        }
+      }
+      // 遷移の commit の後で止まった run の再開では、同じ遷移を二重に記録しない。
+      if (opts.skipIfReview && item.status === "review") {
+        process.stdout.write(`Unchanged: ${item.id} is already in review\n`);
+        return { id: item.id, title: item.title };
+      }
       const updated: PjrItem = { ...item, status: "review" };
       applyItemUpdate({
         paths,
@@ -379,7 +452,11 @@ export function registerTransitionCommands(
         eventActor: registerEventActor(opts),
         eventReason: opts.reason?.trim() || "ready for review",
       });
-      return { id: item.id, title: item.title };
+      return {
+        id: item.id,
+        title: item.title,
+        transition: { from: item.status, to: "review", reason: opts.reason?.trim() },
+      };
     });
   });
 }

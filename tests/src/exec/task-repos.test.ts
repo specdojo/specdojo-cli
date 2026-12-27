@@ -241,20 +241,25 @@ describe("productRepoPromptSection", () => {
   });
 });
 
-// PJR-3KWM: commit_body のリポジトリにだけ、本文の欄と書き方を指示する。
+// PJR-3KWM・PJR-7VTQ: commit_body を false にしていないリポジトリに、本文の欄と書き方を指示する。
 describe("productCommitBodyPromptSection", () => {
-  it("selects only repositories that enable commit_body, with their instructions", () => {
+  it("selects repositories that do not disable commit_body, with their instructions", () => {
     expect(
       productCommitBodyRequests(products, [
         { name: "app1", path: "../app1", commit_body: true, commit_body_instructions: " English " },
         { name: "admin-ui", path: "../admin-ui", commit_body: false },
       ]),
     ).toEqual([{ name: "app1", instructions: "English" }]);
-    expect(productCommitBodyRequests(products, undefined)).toEqual([]);
+    expect(
+      productCommitBodyRequests(products, [
+        { name: "app1", path: "../app1" },
+        { name: "admin-ui", path: "../admin-ui", commit_body_instructions: "日本語で書く" },
+      ]),
+    ).toEqual([{ name: "app1" }, { name: "admin-ui", instructions: "日本語で書く" }]);
     expect(productCommitBodyRequests(undefined, [{ name: "app1", path: "../app1" }])).toEqual([]);
   });
 
-  it("leaves the prompt unchanged when no repository enables commit_body", () => {
+  it("leaves the prompt unchanged when every repository disables commit_body", () => {
     expect(productCommitBodyPromptSection([])).toBe("");
     expect(withProductRepoPrompt("plan body\n", products, [])).toBe(
       withProductRepoPrompt("plan body\n", products),
@@ -275,6 +280,7 @@ describe("productCommitBodyPromptSection", () => {
     expect(prompt).toContain("Do not mention register IDs");
     expect(prompt).toContain("do not write a `Refs:` line");
     expect(prompt).toContain("lines up to 100 characters");
+    expect(prompt).toContain("If you rejected an alternative");
     expect(prompt).toContain("Additional rules for `app1`:\n\nWrite the body in English.");
     expect(prompt).not.toContain("Additional rules for `admin-ui`");
   });

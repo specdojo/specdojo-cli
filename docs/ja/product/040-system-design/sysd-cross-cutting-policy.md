@@ -202,7 +202,7 @@ SpecDojo の実装・運用に共通する制約と受入条件の正本であ�
 - **Rule（MUST）**:
   - agent・子プロセス・親検証・テストへ repository 固有の Git 環境を継承しない。
   - commit と Git 設定変更は親 runner が担う。
-  - agent 起動前後の HEAD・共有 local config に検知された差分があれば後続段階へ進めない。runner 自身の表示用 metadata だけは除外する。
+  - agent 起動前後の HEAD・共有 local config・branch・tag・stash・hook・global config に検知された差分があれば後続段階へ進めない。runner 自身の表示用 metadata と、並行の作業が普通に変えるものは除外する。除外の基準と残る範囲は [[specdojo:exec-config-guide|exec設定ガイド]] の「親 runner が実行する設定と Git 状態の変更ガード」を正本とする。global config は値を記録・表示しない。
   - fixture の identity はプロセス環境に限定し、local config へ書かない。
 - **Rationale（意図）**: 別 repository を操作するつもりの Git 呼出しが実 repository を変更する事故を防ぐ。
 - **Scope（適用範囲）**: 全 agent 起動経路、親検証、Vitest worker。shell / npm script の直接 Git 起動は TypeScript 静的検査の範囲外であり、呼出し境界で隔離する。
@@ -221,10 +221,10 @@ SpecDojo の実装・運用に共通する制約と受入条件の正本であ�
 
 ### 3.16. scp-SEC-002: 親実行設定の agent 書き込み禁止
 
-- **Rule（MUST NOT）**: agent 実行中に `package.json`、`node_modules/**`、lefthook・commitlint・CI の設定、`.specdojo/**`、agent の指示・設定ディレクトリ（`.agents/rules/`・`.claude/` 等）、root の指示ファイル（`AGENTS.md` 等）を変更し、その変更後の内容で親検証、commit、merge を行わない。
+- **Rule（MUST NOT）**: agent 実行中に `package.json`、`node_modules/**`、lefthook・commitlint・CI の設定、hook が呼ぶ配布スクリプト（`tools/specdojo-*.mjs`・`tools/install-lefthook.mjs`）、`.specdojo/**`、agent の指示・設定ディレクトリ（`.agents/rules/`・`.claude/`・`.github/instructions/` 等）、root の指示・設定ファイル（`AGENTS.md`・`opencode.json`・`.npmrc`・`.remarkrc.yaml`・`.gitattributes` 等）、`.devcontainer/**` を変更し、その変更後の内容で親検証、commit、merge を行わない。
 - **Rationale（意図）**: sandbox 外の親 runner や Git hook が実行するコマンドを agent に差し替えさせず、固定 argv と許可 ID の安全境界を維持する。
 - **Scope（適用範囲）**: provider を問わない agent executor / reporter の in-place・worktree・register 実行。
-- **Enforcement（検証）**: 保護パスの全件と除外は下記の実装の固定定義を正とし、agent 起動前後の差分を親検証前に検査する。worktree 統合時は未 commit 差分と exec branch 上の commit 済み差分を再検査し、違反パスを標準エラーへ出力して block する。
+- **Enforcement（検証）**: 保護パスの全件と除外は下記の実装の固定定義を正とし、agent 起動前後の差分を親検証前に検査する。`node_modules/**` のうち起動前後で比較するのは、親検証と hook が起動する `specdojo`・`@specdojo/*`・`.bin` とする。worktree 統合時は未 commit 差分と exec branch 上の commit 済み差分を再検査し、違反パスを標準エラーへ出力して block する。
 - **Exception（例外）**: agent 向け解除設定は設けない。必要な変更は result の申し送りへ記録し、人間または対話型 orchestrator が agent 実行外で内容を確認して適用する。
 - **References（参照）**: [[sysd-index|設計索引]] の保護設定・変更の入口、`src/exec/agent-protected-config.ts`、`src/exec/worktree-ops.ts`。
 

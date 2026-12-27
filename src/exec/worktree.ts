@@ -1,6 +1,7 @@
 import { runWorktreeProcess } from "./worktree-process.js";
 import { existsSync, lstatSync, mkdirSync, rmSync, unlinkSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
+import { expandShortPathNames, isSamePlace } from "../shared/comparable-path.js";
 import {
   describeGitProcessFailure,
   formatGitCommandFailure,
@@ -454,7 +455,7 @@ function recoverWorktreeAddAfterTransientFailure(params: {
 }): boolean {
   const { repoRoot, worktreePath, branch, expectedCommit, branchWasCreatedByAdd } = params;
   let registered = listRegisteredWorktrees(repoRoot);
-  const registeredAtPath = registered.find((item) => item.path === worktreePath);
+  const registeredAtPath = registered.find((item) => isSamePlace(item.path, worktreePath));
 
   if (registeredAtPath) {
     if (registeredAtPath.branch !== branch) {
@@ -470,7 +471,7 @@ function recoverWorktreeAddAfterTransientFailure(params: {
     // missing registration; a live worktree at another path is never removed by this recovery.
     gitOutput(repoRoot, ["worktree", "prune", "--expire=now"]);
     registered = listRegisteredWorktrees(repoRoot);
-    if (registered.some((item) => item.path === worktreePath)) {
+    if (registered.some((item) => isSamePlace(item.path, worktreePath))) {
       throw new Error(`Failed to prune incomplete worktree registration: ${worktreePath}`);
     }
   }
@@ -516,7 +517,11 @@ export async function ensureExecWorktree(opts: {
           undefined,
           worktreeDependencyOptions(repoRoot, opts.taskId),
         );
-  const baseRelative = relative(repoRoot, resolve(opts.worktreeBase));
+  // 置き場は主の作業ツリー（Git の返す長い名前）から決まることがあるため、同じ形に直して比べる。
+  const baseRelative = relative(
+    expandShortPathNames(repoRoot),
+    expandShortPathNames(resolve(opts.worktreeBase)),
+  );
   if (baseRelative === "" || (!baseRelative.startsWith(`..${sep}`) && baseRelative !== "..")) {
     throw new Error(`Worktree base must be outside the repository: ${opts.worktreeBase}`);
   }
@@ -526,7 +531,8 @@ export async function ensureExecWorktree(opts: {
   // project の worktree（branch の明示なし）だけを `<worktree>` にする。repos は toProductWorktree で登録する。
   if (!opts.branch) registerTaskRecordPaths({ repoRoot, worktree: worktreePath });
   const registered = listRegisteredWorktrees(repoRoot);
-  const registeredAtPath = registered.find((item) => item.path === worktreePath);
+  // Git は登録した場所を長い名前で返すため、手元の綴りと同じ形に直して比べる。
+  const registeredAtPath = registered.find((item) => isSamePlace(item.path, worktreePath));
 
   if (registeredAtPath) {
     if (!existsSync(worktreePath)) {

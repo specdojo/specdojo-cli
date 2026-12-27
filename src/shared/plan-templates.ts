@@ -21,7 +21,9 @@ import {
 export const MISSING = "_MISSING_";
 
 const COMMON_CONVENTIONS_TEMPLATE = "xp-common-conventions-template.md";
-const COMMON_CONVENTIONS_PLACEHOLDER = "_COMMON_CONVENTIONS_";
+// 単独の行に置かれたものだけを差し込み位置とみなす。登録簿の自由記述に同じ文字列があっても、
+// そこへ章を差し込まない（PJR-1085）。
+const COMMON_CONVENTIONS_LINE = /^_COMMON_CONVENTIONS_[ \t]*$/m;
 const PLAN_ESSENTIALS_START = "<!-- plan-essentials:start -->";
 const PLAN_ESSENTIALS_END = "<!-- plan-essentials:end -->";
 const SCHEMA_REF_PLACEHOLDER = "_SCHEMA_REF_";
@@ -263,8 +265,15 @@ export function injectCommonConventions(
   conventions = storage
     ? storePlanConventions(conventions, storage.executionPath, storage.planPath, locale)
     : renderSpecdojoPackageRefs(conventions, specdojoRootDir());
-  if (body.includes(COMMON_CONVENTIONS_PLACEHOLDER)) {
-    return body.split(COMMON_CONVENTIONS_PLACEHOLDER).join(conventions);
+  if (COMMON_CONVENTIONS_LINE.test(body)) {
+    return body.replace(COMMON_CONVENTIONS_LINE, () => conventions);
   }
   return `${body.trimEnd()}\n\n${conventions}\n`;
+}
+
+/** Insert a section before the common conventions, or at the end when the template has none. */
+export function insertBeforeCommonConventions(body: string, section: string): string {
+  return COMMON_CONVENTIONS_LINE.test(body)
+    ? body.replace(COMMON_CONVENTIONS_LINE, (line) => `${section}\n${line}`)
+    : `${body.trimEnd()}\n\n${section}`;
 }

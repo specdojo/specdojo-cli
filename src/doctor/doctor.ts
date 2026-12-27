@@ -466,21 +466,23 @@ function collectInboxChecks(): DoctorCheck[] {
  * （PJR-YZEV）。前提の不足ではないため、終了コードは変えない。違いが無ければ出さない。
  */
 export function distributedFilesDoctorChecks(
-  status: Pick<DistributedFilesStatus, "candidates" | "unchanged" | "edited" | "unknown">,
+  status: Pick<DistributedFilesStatus, "candidates" | "unchanged" | "edited" | "unknown"> &
+    Partial<Pick<DistributedFilesStatus, "added">>,
   version: string,
 ): DoctorCheck[] {
   if (status.candidates.length === 0) return [];
+  const added = status.added ?? 0;
   return [
     {
       name: "distributed files",
       status: "warn",
-      detail: `${status.candidates.length} file(s) differ from specdojo ${version} (${status.unchanged} unchanged since distributed, ${status.edited} edited locally, ${status.unknown} of unknown origin)${status.candidates
+      detail: `${status.candidates.length} file(s) differ from specdojo ${version} or are missing (${status.unchanged} unchanged since distributed, ${status.edited} edited locally, ${added} new and not yet added, ${status.unknown} of unknown origin)${status.candidates
         .filter((candidate) => candidate.reviewReason)
         .map((candidate) => `; ${candidate.entry.destinationRelPath}: ${candidate.reviewReason}`)
         .join("")}`,
       hint:
-        status.unchanged > 0
-          ? "npx specdojo update --files-only --apply-unmodified updates the unchanged copies; npx specdojo update --files-only reviews each file"
+        status.unchanged > 0 || added > 0
+          ? "npx specdojo update --files-only --apply-unmodified updates the unchanged copies and adds the new files; npx specdojo update --files-only reviews each file"
           : "npx specdojo update --files-only reviews each file",
     },
   ];

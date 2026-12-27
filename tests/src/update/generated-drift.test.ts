@@ -1,8 +1,15 @@
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { renderDevcontainerFiles } from "../../../src/devcontainer/scaffold.js";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  renderDevcontainerFiles,
+  type RenderDevcontainerOptions,
+} from "../../../src/devcontainer/scaffold.js";
+import {
+  readDistributedFiles,
+  retainDistributedFile,
+} from "../../../src/shared/distributed-files.js";
 import { renderGithubActionsWorkflow } from "../../../src/shared/github-actions-scaffold.js";
 import {
   LEFTHOOK_TOOL_FILES,
@@ -21,7 +28,11 @@ let oldRoot: string;
 let newRoot: string;
 let repoRoot: string;
 
-async function writeDevcontainer(packageRoot: string, edit?: (text: string) => string) {
+async function writeDevcontainer(
+  packageRoot: string,
+  edit?: (text: string) => string,
+  options: Partial<RenderDevcontainerOptions> = {},
+) {
   const files = await renderDevcontainerFiles({
     packageRoot,
     repoRoot,
@@ -31,6 +42,7 @@ async function writeDevcontainer(packageRoot: string, edit?: (text: string) => s
     ollama: false,
     cron: false,
     tmux: false,
+    ...options,
   });
   await writeFiles(repoRoot, {
     ".devcontainer/devcontainer.json": `${JSON.stringify(files.devcontainer, null, 2)}\n`,
@@ -43,6 +55,9 @@ async function writeDevcontainer(packageRoot: string, edit?: (text: string) => s
     [POST_CREATE]: edit ? edit(files.postCreateScript) : files.postCreateScript,
     ".devcontainer/remote-host/specdojo-tmux.sh.sample": files.specdojoTmuxScript,
     ".devcontainer/remote-host/ssh-config.sample": files.sshConfigScript,
+    ...(files.tmuxConfTemplate ? { ".devcontainer/tmux.conf": files.tmuxConfTemplate } : {}),
+    ...(files.emacsInitTemplate ? { ".devcontainer/emacs/init.el": files.emacsInitTemplate } : {}),
+    ...(files.vimrcTemplate ? { ".devcontainer/vim/vimrc": files.vimrcTemplate } : {}),
   });
 }
 
@@ -171,6 +186,232 @@ describe("collectGeneratedDriftCandidates", () => {
     expect(actual.candidates).toEqual([]);
   });
 
+  describe("devcontainer preset detection (PJR-26KJ, PJR-DRY5)", () => {
+    const JSON_PATH = ".devcontainer/devcontainer.json";
+    const APT = "ghcr.io/rocker-org/devcontainer-features/apt-packages:1";
+    const packageRoot = process.cwd();
+
+    interface ContainerJson {
+      features: Record<string, { packages: string }>;
+      customizations: { vscode: { extensions: string[] } };
+      postAttachCommand: string;
+    }
+
+    async function editJson(edit: (json: ContainerJson) => void): Promise<void> {
+      const file = path.join(repoRoot, JSON_PATH);
+      const json = JSON.parse(await readFile(file, "utf8")) as ContainerJson;
+      edit(json);
+      await writeFile(file, `${JSON.stringify(json, null, 2)}\n`);
+    }
+
+    const collect = () => collectGeneratedDriftCandidates({ repoRoot, nextRoot: packageRoot });
+
+    /** 0.21.0 までの recommended の写し。検索と shell の道具と、fd のリンクが無い。 */
+    async function writeOldRecommended(options: Partial<RenderDevcontainerOptions>) {
+      await writeDevcontainer(
+        packageRoot,
+        (text) => text.replace(/# Debian installs fd as fdfind\.[\s\S]*?\nfi\n\n/u, ""),
+        { ...options, preset: "recommended" },
+      );
+      await editJson((json) => {
+        json.features[APT].packages = [
+          "gh,tmux",
+          ...(options.cron ? ["cron"] : []),
+          "emacs-nox,ripgrep,vim-nox",
+        ].join(",");
+      });
+    }
+
+    /** 0.21.0 までの full の写し。拡張の一覧の最後に Slidev がある。ほかの中身は今の full と同じ。 */
+    async function writeOldFull(): Promise<void> {
+      await writeDevcontainer(packageRoot, undefined, { preset: "full", providers: ["claude"] });
+      await editJson((json) => json.customizations.vscode.extensions.push("antfu.slidev"));
+    }
+
+    // minimal の中身は 0.21.0 と同じため、新しい版の描画が前の版の写しを兼ねる。
+    it.each<[string, Partial<RenderDevcontainerOptions>]>([
+      ["minimal", { preset: "minimal" }],
+      ["minimal with every option", { preset: "minimal", ollama: true, cron: true, tmux: true }],
+      ["recommended", { preset: "recommended" }],
+      ["recommended with Ollama and cron", { preset: "recommended", ollama: true, cron: true }],
+      ["full", { preset: "full" }],
+    ])("reports nothing for an unedited %s copy", async (_name, options) => {
+      await writeDevcontainer(packageRoot, undefined, options);
+
+      expect(await collect()).toEqual({ candidates: [], skipped: [] });
+    });
+
+    it.each<[string, Partial<RenderDevcontainerOptions>]>([
+      ["without options", {}],
+      ["with Ollama and cron", { ollama: true, cron: true }],
+    ])("keeps an earlier recommended copy %s as recommended", async (_name, options) => {
+      await writeOldRecommended(options);
+
+      const { candidates } = await collect();
+
+      expect(candidates.map((c) => c.entry.destinationRelPath)).toEqual([JSON_PATH, POST_CREATE]);
+      for (const candidate of candidates) await applyDriftCandidate(candidate);
+      const updated = await readFile(path.join(repoRoot, JSON_PATH), "utf8");
+      expect(updated).toContain("gh,ripgrep,fd-find,fzf,yq,shellcheck,shfmt,tmux");
+      expect(updated).not.toContain("antfu.slidev");
+      expect(updated.includes("OLLAMA_BASE_URL")).toBe(options.ollama === true);
+      expect((await collect()).candidates).toEqual([]);
+    });
+
+    it.each(["minimal", "recommended"])(
+      "reports nothing for a %s copy with a hand-added Slidev extension",
+      async (preset) => {
+        await writeDevcontainer(packageRoot, undefined, { preset });
+        await editJson((json) => json.customizations.vscode.extensions.push("antfu.slidev"));
+
+        expect(await collect()).toEqual({ candidates: [], skipped: [] });
+      },
+    );
+
+    it("does not suggest removing Slidev from a full copy of an earlier version", async () => {
+      await writeOldFull();
+      expect(await collect()).toEqual({ candidates: [], skipped: [] });
+
+      // 利用者が外した後は、足し直す差分も出さない。
+      await editJson((json) => json.customizations.vscode.extensions.pop());
+      expect(await collect()).toEqual({ candidates: [], skipped: [] });
+    });
+
+    it("keeps Slidev in an earlier full copy when another part of the file is updated", async () => {
+      await writeOldFull();
+      await editJson((json) => (json.features[APT].packages = "gh,tmux,cron"));
+
+      const { candidates } = await collect();
+
+      expect(candidates.map((c) => c.entry.destinationRelPath)).toEqual([JSON_PATH]);
+      expect(candidates[0].nextContent).toContain("antfu.slidev");
+      expect(candidates[0].nextContent).toContain("OLLAMA_BASE_URL");
+      expect(candidates[0].nextContent).toContain("shellcheck");
+    });
+
+    it("detects full in a copy from a version that did not check cron when attaching", async () => {
+      await writeDevcontainer(packageRoot, undefined, { preset: "full" });
+      await editJson((json) => {
+        json.postAttachCommand = "bash .devcontainer/kill-stale-vscode.sh";
+      });
+
+      const { candidates } = await collect();
+
+      expect(candidates.map((c) => c.entry.destinationRelPath)).toEqual([JSON_PATH]);
+      expect(candidates[0].nextContent).not.toContain("antfu.slidev");
+      expect(candidates[0].nextContent).toContain("OLLAMA_BASE_URL");
+      expect(candidates[0].nextContent).toContain("ensure-cron.sh");
+    });
+  });
+
+  describe("retained devcontainer decisions (PJR-B8M4)", () => {
+    const JSON_PATH = ".devcontainer/devcontainer.json";
+
+    const collect = (root: string) =>
+      collectGeneratedDriftCandidates({
+        repoRoot: root,
+        nextRoot: newRoot,
+        record: readDistributedFiles(root),
+      });
+
+    const configWithBase = (base: string) =>
+      JSON.stringify({
+        version: 1,
+        current_project: "p",
+        projects: { p: { run: { worktree_base: base } } },
+      });
+
+    /** 独自の構成の写しを置き、出た候補をすべて「残す」と記録する。legacy は前の版の計算。 */
+    async function retainAll(hash: "stable" | "legacy", configText?: string): Promise<void> {
+      await writeFiles(repoRoot, {
+        [JSON_PATH]: '{ "name": "my own container" }\n',
+        [POST_CREATE]: "# my own setup\n",
+        ...(configText ? { ".specdojo/specdojo.config.json": configText } : {}),
+      });
+      for (const candidate of (await collect(repoRoot)).candidates) {
+        await retainDistributedFile(
+          repoRoot,
+          candidate.entry.destinationRelPath,
+          candidate.currentContent,
+          hash === "stable"
+            ? (candidate.stableContent ?? candidate.nextContent)
+            : candidate.nextContent,
+          "1.0.0",
+          "own setup",
+        );
+      }
+      expect(Object.keys(readDistributedFiles(repoRoot).retained ?? {})).toEqual(
+        expect.arrayContaining([JSON_PATH, POST_CREATE]),
+      );
+    }
+
+    async function cloneTo(relPath: string): Promise<string> {
+      const clone = path.join(dir, relPath);
+      await cp(repoRoot, clone, { recursive: true });
+      return clone;
+    }
+
+    // 3 つ目からは、フォルダの名前が雛形のほかの語（パスの一部・volume の名前など）と重なる場合。
+    it.each([
+      "renamed",
+      "other-parent/Repo_2",
+      "workspaces/specdojo",
+      "node/worktrees",
+      "type/source",
+    ])("stays valid in a clone at %s", async (relPath) => {
+      await retainAll("stable");
+
+      const actual = await collect(await cloneTo(relPath));
+
+      expect(actual).toEqual({ candidates: [], skipped: [] });
+    });
+
+    it("still asks for a review in every folder when the template changes", async () => {
+      await retainAll("stable");
+      const clone = await cloneTo("node/worktrees");
+      const template = path.join(newRoot, "templates/devcontainer/devcontainer.json");
+      const json = JSON.parse(await readFile(template, "utf8")) as Record<string, unknown>;
+      await writeFile(template, JSON.stringify({ ...json, name: "changed name" }));
+
+      for (const root of [repoRoot, clone]) {
+        const actual = await collect(root);
+        expect(actual.candidates.map((c) => [c.entry.destinationRelPath, c.reviewReason])).toEqual([
+          [JSON_PATH, expect.stringContaining("(source changed)")],
+        ]);
+      }
+    });
+
+    it("keeps a record hashed by an earlier version valid in the folder that made it", async () => {
+      await retainAll("legacy");
+      expect((await collect(repoRoot)).candidates).toEqual([]);
+
+      const template = path.join(newRoot, "templates/devcontainer/post-create.sh");
+      await writeFile(template, `${await readFile(template, "utf8")}# changed\n`);
+      expect((await collect(repoRoot)).candidates.map((c) => c.reviewReason)).toEqual([
+        expect.stringContaining("(source changed)"),
+      ]);
+    });
+
+    it("follows worktree_base of the config and warns about it only once", async () => {
+      await retainAll("stable", configWithBase("../wt"));
+      const clone = await cloneTo("elsewhere/wt-clone");
+      expect((await collect(clone)).candidates).toEqual([]);
+
+      await writeFiles(clone, { ".specdojo/specdojo.config.json": configWithBase("/abs/wt") });
+      const write = vi.spyOn(process.stdout, "write").mockReturnValue(true);
+      let changed: string[];
+      let warnings: number;
+      try {
+        changed = (await collect(clone)).candidates.map((c) => c.entry.destinationRelPath);
+        warnings = write.mock.calls.filter(([text]) => String(text).includes("/abs/wt")).length;
+      } finally {
+        write.mockRestore();
+      }
+      expect(changed).toContain(JSON_PATH);
+      expect(warnings).toBe(1);
+    });
+  });
+
   describe("lefthook hook entry files", () => {
     const TOOL = "tools/specdojo-pre-commit.mjs";
     const toolTemplate = (root: string) =>
@@ -215,6 +456,70 @@ describe("collectGeneratedDriftCandidates", () => {
       expect(actual.candidates.map((c) => [c.entry.destinationRelPath, c.origin])).toEqual([
         [TOOL, "modified"],
       ]);
+    });
+  });
+
+  // PJR-TNS0: workflow が呼ぶ検査のスクリプトは、hook を使わない環境でも比べる。
+  describe("the evidence scan script of the workflow", () => {
+    const SCAN = "tools/specdojo-evidence-scan.mjs";
+    const WORKFLOW = ".github/workflows/specdojo-checks.yml";
+    const scanTemplate = (root: string) =>
+      path.join(root, "templates", "lefthook", "tools", "specdojo-evidence-scan.mjs");
+
+    async function useOldScan(extra: Record<string, string> = {}): Promise<string> {
+      const old = await readFile(scanTemplate(oldRoot), "utf8");
+      await writeFiles(repoRoot, {
+        [WORKFLOW]: renderGithubActionsWorkflow(config),
+        [SCAN]: old,
+        ...extra,
+      });
+      await writeFile(scanTemplate(newRoot), `${old}// new in this version\n`, "utf8");
+      return `${old}// new in this version\n`;
+    }
+
+    const collect = () =>
+      collectGeneratedDriftCandidates({ repoRoot, nextRoot: newRoot, previousRoot: oldRoot });
+
+    it("reports and applies the script without lefthook.yml", async () => {
+      const next = await useOldScan();
+
+      const actual = await collect();
+
+      expect(actual.skipped).toEqual([]);
+      expect(
+        actual.candidates.map((c) => [c.provider, c.entry.destinationRelPath, c.origin]),
+      ).toEqual([["github-actions", SCAN, "stale"]]);
+      // `--apply-unmodified` は、由来が stale の候補をこの関数で書き込む。
+      await applyDriftCandidate(actual.candidates[0]);
+      expect(await readFile(path.join(repoRoot, SCAN), "utf8")).toBe(next);
+      expect((await collect()).candidates).toEqual([]);
+    });
+
+    it("reports the script once when lefthook.yml is also used", async () => {
+      await useOldScan({ "lefthook.yml": renderLefthookConfig(config) });
+
+      const actual = await collect();
+
+      expect(
+        actual.candidates
+          .filter((c) => c.entry.destinationRelPath === SCAN)
+          .map((c) => [c.provider, c.origin]),
+      ).toEqual([["lefthook", "stale"]]);
+    });
+
+    it("honors a decision to keep the script without lefthook.yml", async () => {
+      const next = await useOldScan();
+      const current = await readFile(path.join(repoRoot, SCAN), "utf8");
+      await retainDistributedFile(repoRoot, SCAN, current, next, "1.0.0", "keep the old scan");
+
+      const actual = await collectGeneratedDriftCandidates({
+        repoRoot,
+        nextRoot: newRoot,
+        previousRoot: oldRoot,
+        record: readDistributedFiles(repoRoot),
+      });
+
+      expect(actual.candidates).toEqual([]);
     });
   });
 

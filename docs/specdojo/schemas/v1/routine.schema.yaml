@@ -41,6 +41,7 @@ properties:
       missed_run:
         enum: [skip, latest, all]
       overlap:
+        description: Reserved; has no effect. The routine run lock always prevents overlapping runs.
         const: skip
       lease:
         type: boolean

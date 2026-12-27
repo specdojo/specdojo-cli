@@ -1,6 +1,6 @@
 // Lease coordination is isolated from the daily reports merged into develop (PJR-EKTN).
 import { randomBytes } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { hostname } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { pushRegisterBranchForProject } from "../register/branch-push.js";
@@ -279,6 +279,31 @@ export function publishRoutineRecords(
       if (pushSnapshot(target, worktree, base)) return { published: [path] };
     }
     throw new Error("routine completion kept racing; retry the routine sync");
+  });
+}
+
+/**
+ * Gives back an occurrence this machine took but did not run (a busy skip that is retried), by
+ * removing its running mark. The occurrence is free again at once, for this machine's next
+ * `routine run --due` and for the other clones. A mark that another host has taken over meanwhile
+ * is left alone. Returns false when there was no mark of this run to remove.
+ */
+export function releaseRoutineLease(sync: RoutineSync, lease: RoutineLease): boolean {
+  const { target } = sync;
+  const path = leaseRelativePath(sync, lease.routine_id, lease.slot);
+  return inRegisterBranchSync(target, (worktree) => {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      if (readLease(worktree, path)?.token !== lease.token) return false;
+      const base = gitOutput(worktree, ["rev-parse", "HEAD"]).trim();
+      rmSync(join(worktree, path), { force: true });
+      commitPaths(
+        worktree,
+        [path],
+        `chore(routine): release ${lease.routine_id} ${lease.slot} (busy)`,
+      );
+      if (pushSnapshot(target, worktree, base)) return true;
+    }
+    throw new Error("routine lease release kept racing; the mark expires with its time limit");
   });
 }
 

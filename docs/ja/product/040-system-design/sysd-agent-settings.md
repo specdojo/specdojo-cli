@@ -95,10 +95,10 @@ reporter なしで作る result の項目は次のとおりで、要約や判断
 
 制約ごとの検証先は次のとおりとし、`npm run test:unit` / `npm run test:integration` で該当ケースが成功することを合格とする。パスは `tests/src/exec/` からの相対で示す。
 
-| 制約              | 検証先                                                                                                    | 期待結果                                                         |
-| ----------------- | --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| member 選択・起動 | `agent-config.test.ts`、`agent-config-command.test.ts`、`frontier.test.ts`、`run/resolve-command.test.ts` | 適合する候補だけを選び、未解決の変数と段の取り違えを起動前に拒む |
-| 保護              | `agent-protected-config.test.ts`、`agent-git-state.integration.test.ts`                                   | 保護設定・HEAD・local config の変更を検知する                    |
-| worktree・統合    | `worktree-ops.integration.test.ts`                                                                        | 競合・違反では統合しない                                         |
-| 利用制限・再開    | `limit.test.ts`、`run/pinned-rate-limit.test.ts`、`run/resume.test.ts`                                    | 通常の失敗と区別し、根拠のある時刻で再開する                     |
-| 段の処理の省略    | `commit-hook-skips.test.ts`、`parent-validation.test.ts`、`mechanical-result.test.ts`                     | 条件を満たさなければ省かない                                     |
+| 制約              | 検証先                                                                                                    | 期待結果                                                                               |
+| ----------------- | --------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| member 選択・起動 | `agent-config.test.ts`、`agent-config-command.test.ts`、`frontier.test.ts`、`run/resolve-command.test.ts` | 適合する候補だけを選び、未解決の変数と段の取り違えを起動前に拒む                       |
+| 保護              | `agent-protected-config.test.ts`、`agent-git-state.integration.test.ts`                                   | 保護設定・HEAD・local config・branch・tag・stash・hook・global config の変更を検知する |
+| worktree・統合    | `worktree-ops.integration.test.ts`                                                                        | 競合・違反では統合しない                                                               |
+| 利用制限・再開    | `limit.test.ts`、`run/pinned-rate-limit.test.ts`、`run/resume.test.ts`                                    | 通常の失敗と区別し、根拠のある時刻で再開する                                           |
+| 段の処理の省略    | `commit-hook-skips.test.ts`、`parent-validation.test.ts`、`mechanical-result.test.ts`                     | 条件を満たさなければ省かない                                                           |

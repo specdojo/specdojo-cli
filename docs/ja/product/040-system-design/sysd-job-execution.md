@@ -269,6 +269,8 @@ Job が最上位の `repo` で `repos` のリポジトリを宣言すると、re
 - 根拠: Schedule/execの完了実績、registerの状態変化、前回週報
 - 出力: project の `base_path` を起点とする `reporting/progress-reports/` 配下の、期間で一意な成果物。保存先ディレクトリは報告を作成する agent が初回保存時に作る
 - 冪等性キー: `job-weekly-report:<period>`
+- 統合前 review: `task.review` で宣言し、書く agent と review の agent を nickname で指名する。週報は grade の対象にしないため、共通の判断手順のままでは verdict が `grade-stale` になる。`task.description` は review plan の「Job 固有の確認事項」にも入るので、そこで評価結果の代わりに元の記録と照合するよう指示する
+- 記録が読めない場合: executor が未完了（`incomplete`）として報告し、Run を `failed` にする。表示項目と失敗後の扱いは [[bds-progress-report|週次進捗報告の帳票仕様]] を正本とする
 
 同じ週の再実行は同じRunのretryとして扱い、別名の週報を増やさない。対象期間の計算はroutineのtimezoneを基準とし、CLI実行時のローカルtimezoneへ依存させない。
 
@@ -380,12 +382,13 @@ Runの状態変更とattemptは上書きだけで失われない履歴として�
 
 Job DefinitionとRunは`job validate`とschemaで検証する。設計制約ごとの検証先は次のとおりとし、該当ケースの成功を合格とする。
 
-| 制約                             | 検証先                                                                              | 期待結果                                                  |
-| -------------------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| 定義・冪等性・checkpoint         | `tests/src/job/job.test.ts`、`tests/src/job/job-repository.integration.test.ts`     | 同じキーの Run を増やさず、失敗時は checkpoint を進めない |
-| `noop`の判定                     | `tests/src/job/noop.test.ts`                                                        | 記録以外の差分がない成功 Run だけを`noop`にする           |
-| 順次実行                         | `tests/src/job/sequence.test.ts`、`tests/src/exec/job-sequence.integration.test.ts` | 段の停止・続行・延期を定義どおりに分類する                |
-| 統合前 review                    | `tests/src/exec/job-worktree.integration.test.ts`                                   | 合格した Run だけを統合し、それ以外は worktree を保持する |
-| due 判定・取りこぼし・状態の保存 | `tests/src/routine/routine.test.ts`、`tests/src/routine/storage.test.ts`            | 同じ予定時刻を二重に起動せず、失敗を残す                  |
+| 制約                             | 検証先                                                                              | 期待結果                                                                            |
+| -------------------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| 定義・冪等性・checkpoint         | `tests/src/job/job.test.ts`、`tests/src/job/job-repository.integration.test.ts`     | 同じキーの Run を増やさず、失敗時は checkpoint を進めない                           |
+| `noop`の判定                     | `tests/src/job/noop.test.ts`                                                        | 記録以外の差分がない成功 Run だけを`noop`にする                                     |
+| 入力が読めない edit の停止       | `tests/src/exec/job-unreadable-records.integration.test.ts`                         | 異常終了・result 未記入・未完了の報告は`failed`で再実行でき、正常終了は`noop`になる |
+| 順次実行                         | `tests/src/job/sequence.test.ts`、`tests/src/exec/job-sequence.integration.test.ts` | 段の停止・続行・延期を定義どおりに分類する                                          |
+| 統合前 review                    | `tests/src/exec/job-worktree.integration.test.ts`                                   | 合格した Run だけを統合し、それ以外は worktree を保持する                           |
+| due 判定・取りこぼし・状態の保存 | `tests/src/routine/routine.test.ts`、`tests/src/routine/storage.test.ts`            | 同じ予定時刻を二重に起動せず、失敗を残す                                            |
 
 全体の所在は [[sysd-index|システム設計索引]]、共通の制約は [[sysd-cross-cutting-policy|システム設計横断ルール]]、実行の順序と失敗時の保持は [[sysd-critical-flows|システム設計重要フロー]]、定義の規約は [[specdojo:job-definition-standard|Job 定義標準]] を参照する。

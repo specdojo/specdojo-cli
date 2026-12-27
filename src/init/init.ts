@@ -2,8 +2,14 @@ import { rewriteSchemaModeline, schemaModelineRef } from "../shared/schema-model
 import { createInterface } from "node:readline/promises";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, relative, resolve } from "node:path";
-import { LOCAL_CONFIG_RELATIVE_PATH, readLocalUserNickname } from "../shared/local-config.js";
+import { dirname, join, relative } from "node:path";
+import { isSamePlace } from "../shared/comparable-path.js";
+import { gitProbe } from "../shared/git.js";
+import {
+  LOCAL_CONFIG_RELATIVE_PATH,
+  readLocalUserNickname,
+  repositoryIdentityRoot,
+} from "../shared/local-config.js";
 import { setLocalUserNickname } from "../shared/local-user-config.js";
 import { warnDeprecated } from "../shared/deprecation.js";
 import { dump, load } from "../shared/yaml.js";
@@ -22,10 +28,15 @@ import {
 import { runDevcontainerScaffold, type DevcontainerPreset } from "../devcontainer/scaffold.js";
 import { ORCHESTRATOR_NPM_SCRIPTS, runProviderScaffold } from "../shared/provider-scaffold.js";
 import { runGithubActionsScaffold } from "../shared/github-actions-scaffold.js";
-import { runLefthookScaffold } from "../shared/lefthook-scaffold.js";
+import { REQUIRED_DEV_DEPENDENCIES, runLefthookScaffold } from "../shared/lefthook-scaffold.js";
 import { ensureMarkdownlintConfig } from "../shared/markdownlint-config.js";
-import { runSlidevScaffold, SLIDEV_KATA_PATTERNS } from "../shared/slidev-scaffold.js";
+import {
+  runSlidevScaffold,
+  SLIDEV_DEPENDENCY_NAMES,
+  SLIDEV_KATA_PATTERNS,
+} from "../shared/slidev-scaffold.js";
 import { generateDerivedViewFiles, type RegisterPaths } from "../register/register.js";
+import { resolveProjectIntegrationBranch } from "../register/cross-project.js";
 import {
   configRosterNicknames,
   defaultWorktreeBase,
@@ -60,6 +71,7 @@ import {
   type OutputLocale,
 } from "../shared/output-locale.js";
 import { artifactNameFromCatalogTitle } from "../schedule/strategy-generate-scope.js";
+import { syncLockfile, type LockfileNpmRunner, type LockfileSyncOutcome } from "./lockfile-sync.js";
 import { initTranslator, type InitTranslator } from "./messages/index.js";
 import { runDevcontainerHostScript } from "../devcontainer/host-script.js";
 import { resolveRegisterDateTimeZone } from "../register/date.js";
@@ -396,7 +408,7 @@ export async function collectInitAnswers(
         catalog: parseCatalog(options.catalog),
         devcontainer,
         lefthook: !!options.lefthook,
-        slidev: options.slidev ?? (devcontainer && devcontainerPreset === "full"),
+        slidev: !!options.slidev,
         ...(devcontainerPreset ? { devcontainerPreset } : {}),
         tmux: options.tmux ?? (devcontainer && presetIncludesTmux(devcontainerPreset)),
       },
@@ -404,18 +416,18 @@ export async function collectInitAnswers(
     );
     const t = initTranslator(locale ?? answers.outputLocale ?? DEFAULT_OUTPUT_LOCALE);
     for (const [label, used] of [
-      ["project", !options.project && configuredProject === undefined],
-      ["name", !options.name],
+      [`project=${answers.projectId}`, !options.project && configuredProject === undefined],
+      [`name=${answers.projectName}`, !options.name],
       [`kata-locale=${DEFAULT_KATA_LOCALE}`, !options.kataLocale],
-      ["nickname", !options.nickname],
-      ["display-name", !options.displayName],
-      ["provider", !options.provider],
+      [`nickname=${answers.nickname}`, !options.nickname],
+      [`display-name=${answers.displayName}`, !options.displayName],
+      [`provider=${answers.providers.join(",")}`, !options.provider],
       ["register=yes", options.register !== false],
       ["exec=no", !options.exec],
       ["catalog=none", !options.catalog],
       ["devcontainer=no", !options.devcontainer],
       ["lefthook=no", !options.lefthook],
-      [`slidev=${answers.slidev ? "yes" : "no"}`, options.slidev === undefined],
+      ["slidev=no", options.slidev === undefined],
       ["devcontainer-preset=recommended", devcontainer && options.devcontainerPreset === undefined],
       [`tmux=${answers.tmux ? "yes" : "no"}`, options.tmux === undefined],
     ] as const) {
@@ -509,8 +521,7 @@ export async function collectInitAnswers(
       (answer) => parseBoolean(answer, tmuxDefault, t),
     );
     const lefthook = await askYesNo("prompt.lefthook", lefthookDefault);
-    const slidevDefault = options.slidev ?? (devcontainer && devcontainerPreset === "full");
-    const slidev = await askYesNo("prompt.slidev", slidevDefault);
+    const slidev = await askYesNo("prompt.slidev", !!options.slidev);
     return validateAnswers(
       {
         projectId,
@@ -536,9 +547,26 @@ export async function collectInitAnswers(
   }
 }
 
+const SHARED_INTEGRATION_BRANCH = "develop";
+const STABLE_BRANCH = "main";
+
+/**
+ * 新しい project の設定に書く統合ブランチ。`develop` で始めたリポジトリでは、そのまま使えるように
+ * 書く。ほかのブランチ（README と Quick Start の手順の `main` を含む）では書かず、既定の
+ * `project/<id>/develop` に任せる（`guarded-push` が送る統合ブランチの名前は、この 2 つだけのため）。
+ */
+function initialIntegrationBranch(repoRoot: string): { integration_branch?: string } {
+  // 最初の commit の前でも読めるよう、commit ではなく HEAD の指す名前を読む。
+  const head = gitProbe(repoRoot, ["symbolic-ref", "--quiet", "--short", "HEAD"]);
+  return head.stdout === SHARED_INTEGRATION_BRANCH
+    ? { integration_branch: SHARED_INTEGRATION_BRANCH }
+    : {};
+}
+
 function buildConfig(answers: InitAnswers, repoRoot: string): SpecDojoConfig {
   const project: SpecDojoProjectConfig = {
     base_path: `docs/ja/projects/${answers.projectId}`,
+    ...initialIntegrationBranch(repoRoot),
     ...(answers.catalog ? { catalog_path: "010-deliverables-catalog" } : {}),
     members_path: "030-project-management/pm-members.yaml",
     ...(answers.register ? { project_register_path: "controls/project-register" } : {}),
@@ -839,10 +867,40 @@ function reportMissingPath(project: string, key: string, locale: OutputLocale): 
   process.stdout.write(`${initTranslator(locale)("config.pathMissing", { project, key })}\n`);
 }
 
+/**
+ * `--nickname` で渡された名前を、このチェックアウトを使う人として手元の設定に保存する。既定の名前は
+ * 本人が選んだものではないため保存しない。名簿に無いなどで保存できないときは、雛形の作成を続ける。
+ */
+function saveGivenNickname(
+  repoRoot: string,
+  nickname: string,
+  locale: OutputLocale,
+  dryRun: boolean,
+): void {
+  if (readLocalUserNickname(repoRoot) === nickname) return;
+  const t = sharedTranslator(locale);
+  const path = LOCAL_CONFIG_RELATIVE_PATH;
+  if (dryRun) {
+    const exists = existsSync(join(repositoryIdentityRoot(repoRoot), path));
+    process.stdout.write(
+      `${t(exists ? "scaffold.wouldUpdate" : "scaffold.wouldWrite", { path })}\n`,
+    );
+    return;
+  }
+  try {
+    const { created } = setLocalUserNickname(repoRoot, nickname);
+    process.stdout.write(`${t(created ? "scaffold.created" : "scaffold.updated", { path })}\n`);
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    process.stderr.write(`${initTranslator(locale)("nickname.notSaved", { nickname, reason })}\n`);
+  }
+}
+
 function scaffoldRoster(
   repoRoot: string,
   config: SpecDojoConfig,
   answers: InitAnswers,
+  givenNickname: string | undefined,
   locale: OutputLocale,
   dryRun: boolean,
 ): void {
@@ -853,6 +911,7 @@ function scaffoldRoster(
   }
   const t = initTranslator(locale);
   writeNewFile(repoRoot, membersPath, humanRoster(answers, t), dryRun, locale);
+  if (givenNickname) saveGivenNickname(repoRoot, givenNickname, locale, dryRun);
   // 名簿に無い名前が保存されていると、以後のコマンドは設定の読み込みで止まる。
   const nickname = readLocalUserNickname(repoRoot);
   if (dryRun || nickname === undefined) return;
@@ -1086,11 +1145,42 @@ function orchestratorCommand(provider: InitProvider): string {
     : `npx ${ORCHESTRATOR_NPM_SCRIPTS[provider]![script]}`;
 }
 
+/**
+ * まだ無い統合ブランチの名前と、それを作るコマンド。`main` で始めたリポジトリでは、commit の後にこのブランチを
+ * 作ってから起票する（PJR-CCCY）。今のブランチが統合ブランチのとき（`develop` で始めた場合）と、
+ * Git のリポジトリでない場所では undefined を返し、手順を足さない。
+ *
+ * 起点は `orchestrator brief` の段階 1 と同じ判断にする（PJR-TNS0）。手順の 1 番目の commit の後に
+ * 今の commit が `main` に含まれるのは、今のブランチが `main` のときだけのため、そのときだけ `main`
+ * を起点に書き、ほかのブランチでは今の commit から分ける。
+ */
+function missingIntegrationBranch(
+  repoRoot: string,
+  projectId: string,
+  project: SpecDojoProjectConfig | undefined,
+): { branch: string; command: string } | undefined {
+  if (!project) return undefined;
+  const branch = resolveProjectIntegrationBranch(projectId, project);
+  const head = gitProbe(repoRoot, ["symbolic-ref", "--quiet", "--short", "HEAD"]);
+  if (head.status !== 0 || head.stdout === branch) return undefined;
+  const refs = gitProbe(repoRoot, [
+    "for-each-ref",
+    "--format=%(refname)",
+    `refs/heads/${branch}`,
+    `refs/remotes/*/${branch}`,
+  ]);
+  if (refs.status !== 0 || refs.stdout !== "") return undefined;
+  const start = head.stdout === STABLE_BRANCH ? ` ${STABLE_BRANCH}` : "";
+  return { branch, command: `git switch -c ${branch}${start}` };
+}
+
 function printNextSteps(
   answers: InitAnswers,
   execAgents: ExecAgentNames | undefined,
   hasCatalogPath: boolean,
+  lockfile: LockfileSyncOutcome,
   locale: OutputLocale,
+  integrationBranch: { branch: string; command: string } | undefined,
 ): void {
   const t = initTranslator(locale);
   const firstProvider = answers.providers[0];
@@ -1100,9 +1190,11 @@ function printNextSteps(
     return;
   }
   const steps = [
+    ...(lockfile === "manual" ? [t("next.lockfile")] : []),
+    t("next.commit"),
+    ...(integrationBranch ? [t("next.branch", integrationBranch)] : []),
     command ? t("next.orchestrator", { command }) : t("next.firstItem"),
     ...(execAgents ? [t("next.exec", execAgents)] : []),
-    t("next.commit"),
   ];
   const environment = environmentNextSteps(
     { devcontainer: answers.devcontainer, tmux: answers.tmux },
@@ -1123,10 +1215,14 @@ function printNextSteps(
 
 export async function runInit(
   options: InitOptions,
-  deps?: { prompter?: InitPrompter; completeBootstrap?: boolean },
+  deps?: {
+    prompter?: InitPrompter;
+    completeBootstrap?: boolean;
+    runLockfileNpm?: LockfileNpmRunner;
+  },
 ): Promise<void> {
   const repoRoot = specdojoRootDir();
-  if (resolve(repoRoot) === resolve(tmpdir())) {
+  if (isSamePlace(repoRoot, tmpdir())) {
     throw new Error("Refusing to initialize specdojo directly under temporary directory root.");
   }
   const packageRoot = specdojoPackageRootDir();
@@ -1190,7 +1286,7 @@ export async function runInit(
     formatGitattributesReport(ensureGitattributes(repoRoot, { dryRun, locale }), dryRun, locale),
   );
   if (!answers.orchestratorOnly) {
-    scaffoldRoster(repoRoot, config, answers, locale, dryRun);
+    scaffoldRoster(repoRoot, config, answers, options.nickname?.trim(), locale, dryRun);
     scaffoldRegister(repoRoot, config, answers, locale, dryRun);
   } else if (wroteConfig) {
     if (dryRun) {
@@ -1223,7 +1319,8 @@ export async function runInit(
       repoRoot,
       workspaceName: options.workspaceName,
       // The value written above, so --dry-run (which does not write the config) agrees. An
-      // existing config is kept, and the scaffold reads worktree_base from it.
+      // existing config is kept, and the scaffold reads worktree_base from it. Without a project,
+      // the scaffold uses the value that a later init writes for the first one.
       ...(wroteConfig
         ? { worktreeBase: config.projects[answers.projectId]?.run?.worktree_base }
         : {}),
@@ -1268,7 +1365,22 @@ export async function runInit(
     await runSlidevScaffold({ repoRoot, dryRun, locale });
   }
   if (!answers.lefthook && !answers.slidev) ensureMarkdownlintConfig(repoRoot, dryRun, locale);
+  const lockfile = syncLockfile({
+    repoRoot,
+    names: [
+      ...(answers.lefthook ? REQUIRED_DEV_DEPENDENCIES : []),
+      ...(answers.slidev ? SLIDEV_DEPENDENCY_NAMES : []),
+    ],
+    dryRun,
+    locale,
+    runNpm: deps?.runLockfileNpm,
+  });
 
   const hasCatalogPath = !!config.projects[answers.projectId]?.catalog_path;
-  printNextSteps(answers, execAgents, hasCatalogPath, locale);
+  const integrationBranch = missingIntegrationBranch(
+    repoRoot,
+    answers.projectId,
+    config.projects[answers.projectId],
+  );
+  printNextSteps(answers, execAgents, hasCatalogPath, lockfile, locale, integrationBranch);
 }

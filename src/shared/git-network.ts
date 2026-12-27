@@ -1,6 +1,10 @@
 // 同期用のブランチの取り込みと記帳で、リモートと通信する Git を動かす（PJR-APTB・PJR-9S0T）。
 // 端末の無い実行では認証の入力を求めず、どの実行でも時間の上限で止める。
-import { spawnSync, type SpawnSyncReturns } from "node:child_process";
+import {
+  spawnSync,
+  type SpawnSyncOptionsWithStringEncoding,
+  type SpawnSyncReturns,
+} from "node:child_process";
 import { closeSync, openSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import {
@@ -11,6 +15,8 @@ import {
   gitRetryNotice,
   runGitWithTransientRetry,
 } from "./git.js";
+import { sharedTranslator } from "./messages/index.js";
+import type { OutputLocale } from "./output-locale.js";
 
 /** 時間切れの SIGTERM で終わらないときに SIGKILL を送るまでの間。 */
 const KILL_GRACE_MS = 2_000;
@@ -18,19 +24,25 @@ const KILL_GRACE_MS = 2_000;
 const TIMED_OUT_STATUS = 124;
 
 /**
- * 認証の入力を端末に求めない環境。SSH のコマンドが `ssh` でないとき（`GIT_SSH`・plink など）は、
- * 渡せるオプションが違うため変えない。
+ * 認証の入力を、端末にも入力の画面（askpass）にも求めない環境。credential helper は変えない。
+ * SSH のコマンドが `ssh` でないとき（`GIT_SSH`・plink など）は、渡せるオプションが違うため変えない。
  */
 export function nonInteractiveGitEnvironment(
   repoRoot: string,
   base = gitEnvironment(),
 ): NodeJS.ProcessEnv {
-  const env: NodeJS.ProcessEnv = {
-    ...base,
+  const env: NodeJS.ProcessEnv = { ...base };
+  // Windows の環境変数は、大文字と小文字を区別しない。
+  const askpass = new RegExp("^(?:GIT|SSH)_ASKPASS$", process.platform === "win32" ? "iu" : "u");
+  for (const name of Object.keys(env)) if (askpass.test(name)) delete env[name];
+  Object.assign(env, {
     GIT_TERMINAL_PROMPT: "0",
+    // Git は `GIT_ASKPASS`、`core.askPass`、`SSH_ASKPASS` の順に、最初に設定のあるものを使う。
+    // 空の `GIT_ASKPASS` は「設定があり、起動するものが無い」となり、後ろの 2 つも読まれない（PJR-ACZD）。
+    GIT_ASKPASS: "",
     GCM_INTERACTIVE: "never",
     SSH_ASKPASS_REQUIRE: "never",
-  };
+  });
   let ssh = env.GIT_SSH_COMMAND?.trim();
   if (!ssh) {
     const configured = gitResult(repoRoot, ["config", "--get", "core.sshCommand"]);
@@ -82,6 +94,12 @@ export function canPromptOnTerminal(env: NodeJS.ProcessEnv = process.env): boole
  * 残すため、別のプロセスから子孫ごと止める。`group` では git を新しいセッションで動かし、グループごと
  * 止める。`terminal` では端末から入力できるよう同じグループのまま動かし、止めるときに子孫を数える。
  * 呼び出し元が先に終わったときと、止めるシグナルを受けたときも、同じように後を片づける。
+ * 呼び出し元が先に終わったかは `parentIsGone` で確かめる。Windows では親が終わっても ppid が
+ * 変わらないため、親のプロセスがあるかも見る（PJR-ACZD）。権限が無くて確かめられないときは、
+ * あるものとして扱う。
+ * Windows では、呼び出し元が監視役を `detached` で起動する（`runSyncRemoteGit`）。libuv は `detached` で
+ * ない子を、親が終わると子も止める job に入れる。job は孫に及ばないため、監視役と git だけが止まり、
+ * git が起動したプロセスが残る。監視役を job の外に置き、呼び出し元の終了に気づいて片づけさせる。
  */
 const SUPERVISOR_SCRIPT = String.raw`
 const { spawn, spawnSync } = require("node:child_process");
@@ -154,8 +172,17 @@ git.on("exit", (status, signal) => {
   if (!stopping) process.exit(status === null ? 128 + (constants.signals[signal] || 0) : status);
 });
 setTimeout(() => stop(Number(timedOutText)), Number(limitText));
+function parentIsGone() {
+  if (process.ppid !== parent) return true;
+  try {
+    process.kill(parent, 0);
+    return false;
+  } catch (error) {
+    return error.code === "ESRCH";
+  }
+}
 setInterval(() => {
-  if (process.ppid !== parent) stop(129);
+  if (parentIsGone()) stop(129);
 }, 1000);
 for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) {
   process.on(signal, () => stop(128 + constants.signals[signal]));
@@ -172,6 +199,8 @@ export type SyncRemote = {
   projectId: string;
   remote: string;
   fetchTimeoutSeconds: number;
+  /** 案内の言語（`output_locale`）。Git 自身の出力は訳さない。 */
+  locale: OutputLocale;
 };
 
 export type SyncRemoteGitResult = { status: number | null; stdout: string; stderr: string };
@@ -216,19 +245,24 @@ function runSyncRemoteGit(
   const env = interactive ? gitEnvironment() : nonInteractiveGitEnvironment(cwd);
   const mode = interactive ? "terminal" : "group";
   const limits = [seconds * 1000, KILL_GRACE_MS, TIMED_OUT_STATUS].map(String);
+  // `detached` は `@types/node` の `spawnSync` のオプションの型と公式の文書の一覧に無い。実行時は
+  // Node の `spawn_sync.cc` が読み、`spawn` と同じく `UV_PROCESS_DETACHED` を立てる（PJR-ACZD）。
+  const options: SpawnSyncOptionsWithStringEncoding & { detached: boolean } = {
+    cwd,
+    // Windows だけ。ほかの OS では、監視役は呼び出し元のグループに残す（PJR-ACZD）。
+    detached: process.platform === "win32",
+    encoding: "utf8",
+    env: { ...env, LANGUAGE: "C" },
+    maxBuffer: GIT_OUTPUT_MAX_BUFFER,
+    stdio: ["ignore", "pipe", "pipe"],
+    windowsHide: true,
+  };
   const result = runGitWithTransientRetry(
     () =>
       spawnSync(
         process.execPath,
         ["-e", SUPERVISOR_SCRIPT, "--", mode, ...limits, "-C", cwd, ...args],
-        {
-          cwd,
-          encoding: "utf8",
-          env: { ...env, LANGUAGE: "C" },
-          maxBuffer: GIT_OUTPUT_MAX_BUFFER,
-          stdio: ["ignore", "pipe", "pipe"],
-          windowsHide: true,
-        },
+        options,
       ),
     gitRetryNotice(cwd, args),
     undefined,
@@ -237,27 +271,21 @@ function runSyncRemoteGit(
     { args },
   );
   if (result.status === 0) return { result };
+  const t = sharedTranslator(target.locale);
   if (result.status === TIMED_OUT_STATUS) {
-    const setting = `projects.${target.projectId}.sync.fetch_timeout_seconds`;
+    const stopped = t("sync.timedOut", {
+      command: args[0] ?? "",
+      remote: target.remote,
+      seconds,
+      setting: `projects.${target.projectId}.sync.fetch_timeout_seconds`,
+    });
     return {
       result,
-      notice:
-        `git ${args[0]} with ${target.remote} was stopped after ${seconds}s, the limit set by ` +
-        `${setting} in .specdojo/specdojo.config.json. Check the connection to the remote; ` +
-        `raise the limit if the connection is only slow.` +
-        (args[0] === "push"
-          ? ` The push may or may not have reached the remote; the next sync checks it.`
-          : ""),
+      notice: args[0] === "push" ? `${stopped}${t("sync.timedOutPush")}` : stopped,
     };
   }
   if (!interactive && AUTHENTICATION_FAILURE.test(result.stderr)) {
-    return {
-      result,
-      notice:
-        `The remote ${target.remote} needs authentication, and this process has no terminal to ask ` +
-        `for it. Set up a Git credential helper, or an SSH key usable without a passphrase prompt ` +
-        `(ssh-agent) and a known host key; or run specdojo in the foreground of a terminal.`,
-    };
+    return { result, notice: t("sync.authentication", { remote: target.remote }) };
   }
   return { result };
 }

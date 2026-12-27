@@ -25,6 +25,7 @@ import { resolveBasePath, resolveDeliverablePath } from "../catalog/paths.js";
 import { isDctPlanFileName } from "../catalog/plan.js";
 import type { CriteriaItem, DctDeliverableItem, DctDoc, DctSection } from "../catalog/types.js";
 import { buildSpecdojoFrontmatter, readSpecdojoNamespace } from "../docs/frontmatter-namespace.js";
+import { changedGradeSources } from "../grade/changed-sources.js";
 import type { KataRefs } from "../kata/kata.js";
 import { kataDirsForKinds, resolveIncludedRulebooks, resolveKataRefs } from "../kata/kata.js";
 import type { ReviewGradeOutcome, ReviewGradeTarget } from "../review/grade.js";
@@ -441,6 +442,7 @@ export function reviewGradeSummaryText(
       projectId,
       rootDir: specdojoRootDir(),
       locale,
+      checkSources: changedGradeSources,
     }),
     outcome,
     locale,

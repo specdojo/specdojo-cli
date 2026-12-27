@@ -57,6 +57,13 @@ CLI Command Reference: Exec
 
 `exec claim`・`release`・`block`・`unblock`・`complete`・`reopen`・`cancel` などの記帳コマンドの `--by` は、名簿の人と agent に加え、`register` と同じ予約 actor（`SpecDojo`・`specdojo-orchestrator`・`night-orchestrator`）を受け付けます。`coordinator-orchestrator` は実行の主体にならないため、`exec` の `--by` では拒否します。予約 actor で記帳した event も `exec refresh`・`exec status` はそのまま読みます。名簿にも予約 actor にもない名前は、記帳の前にエラーで止まります。`reopen` と `--take-over` は人の actor に限ります。
 
+`exec complete` は、`--by` の主体をタスクの担当と照合します。`--dry-run` でも同じ照合をします。
+
+- 担当のロールとの不一致: タスクの `owner` のロールを `--by` の主体が名簿で持たないとき、標準エラー出力に `WARN:` を出します。記録は止めず、終了コードも変えません。意図した記録では `--allow-owner-mismatch` を付けると、警告を出さず、event の `msg` の末尾に `(--allow-owner-mismatch: owner PO)` の形で残します。予約 actor の扱いと照合しない担当は `register close` と同じです（[[specdojo:command-reference-register|CLIコマンドリファレンス（register）]]）。名簿の agent が `execution: agent` のタスクを完了にするときは照合しません。
+- 人が行うタスクの代行: `execution: human` のタスクを agent または予約 actor の名前で完了にするときは、`--msg "<理由>"` が必須です。省略したとき、空のとき、省略時の固定メッセージ `complete task` を書いたときは、記録せずに終了コード 1 で止まります。理由は event の `msg` に残ります。担当のロールとの不一致の警告は、理由を付けても出ます。
+
+`exec run` などの runner が自動で記録する完了は、どちらの照合も受けません。
+
 `exec refresh` と `exec claim` が作るガントチャートの題・表の列・進捗サマリーと、`exec run` が result に書く見出し・注記・引き継ぎは、設定の `output_locale` で選んだ言語で書きます。`exec plan` と `exec run` が作る plan・result・review の文書も、選んだ言語の雛形から作ります。その言語の雛形が無ければ日本語の雛形で作り、標準エラー出力で知らせます。どちらの言語で書いた plan・result・個票も読むため、設定を切り替えた後も続きから再開できます（[[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]]）。
 
 次のコマンドは runner・job・orchestrator が部品として呼ぶ内部用のコマンドです。help の一覧には表示しませんが、呼び出しは従来どおり動きます。
@@ -73,6 +80,7 @@ CLI Command Reference: Exec
 | ----------------------------------------- | ------- | ----------------------------------------------- |
 | `claim` / `complete` / `release`          | 省略可  | `claim task` / `complete task` / `release task` |
 | `block` / `unblock` / `reopen` / `cancel` | 必須    | -（理由・再開根拠をメッセージ自体が表すため）   |
+| `complete`（人が行うタスクの代行）        | 必須    | -（代行の理由をメッセージ自体が表すため）       |
 
 ### 1.1. exec plan
 
@@ -262,18 +270,18 @@ agent の指定は repository 共通 roster nickname（`.specdojo/agent-members.
   - `--worktree` / `--in-place` は設定を上書きします。同時に指定するとエラーになります。
 - merge と commit（worktree モード）
   - 成果物の変更を隔離し、状態遷移（`start` / `review` / `waiting`）を直列化したうえで、成功時に merge back します。
-  - merge back の直前に、exec branch の途中の commit（`start` の checkpoint・成果物・`review` など）を 1 件の commit へ畳みます。そのため、成功した 1 回の実行で統合先に入る commit は、畳んだ 1 件と merge commit の 2 件です。
-  - schedule のタスクの worktree 実行（`--auto`・`--track`・`--task`）も同じく畳みます（[[specdojo:exec-worktree-guide|exec worktree運用ガイド]] の `merge` を参照）。
+  - 統合では、exec branch の途中の commit（`start` の checkpoint・成果物・`review` など）を、統合先の先端を親にした 1 件の commit にまとめ、統合先を fast-forward で進めます。成功した 1 回の実行で統合先に入る commit は 1 件です。競合の解決が要る場合などは、従来どおり畳んだ 1 件と merge commit の 2 件になります（[[specdojo:exec-worktree-guide|exec worktree運用ガイド]] の「自動実行の merge」を参照）。
+  - schedule のタスクの worktree 実行（`--auto`・`--track`・`--task`）は、途中の commit を 1 件へ畳んで merge commit を作ります（統合先に入る commit は 2 件。[[specdojo:exec-worktree-guide|exec worktree運用ガイド]] の `merge` を参照）。
 - 統合後の review
   - `--post-review` または `run.register_post_review: true` を指定すると、merge back の後に完了判定を行い、todo / issue を自動 close できます。
 - 並列の指定
   - `--parallel <n>` は worktree モードでのみ指定できます。
 
-`--branch <repo>=<name>` は、register の worktree モードでプロダクトの作業ブランチ名を上書きします。たとえば `specdojo exec run --project prj-0001 --register PJR-0012 --worktree --branch app1=feature/login` と指定します。複数のリポジトリにはオプションを繰り返します。宣言にないリポジトリ、同じリポジトリの重複、空の値、不正な Git ブランチ名は拒否します。別項目のブランチと重なると start 前に停止するため、topic を変えるかこの指定で解消します。自動の連番は付けません。SpecDojo の記帳用のブランチには適用しません。`--resume` では記録済みの名前を使うため指定の繰り返しは不要で、別名への変更は拒否します。
+`--branch <repo>=<name>` は、register の worktree モードでプロダクトの作業ブランチ名を上書きします。たとえば `specdojo exec run --project prj-0001 --register PJR-0012 --worktree --branch app1=feature/login` と指定します。複数のリポジトリにはオプションを繰り返します。宣言にないリポジトリ、同じリポジトリの重複、空の値、不正な Git ブランチ名は拒否します。別項目のブランチや、手で作った同じ名前のブランチと重なると start 前に停止するため、topic を変えるか、この指定か、`repos[].branch_template` で解消します。自動の連番は付けません。SpecDojo の記帳用のブランチには適用しません。`--resume` では記録済みの名前を使うため指定の繰り返しは不要で、別名への変更は拒否します。
 
-`sync.enabled: true` の場合、`exec run --register` の start・review・waiting と post-review の close は register のブランチへ commit・push します。executor の個票編集は検証後・exec の commit 前に転送し、exec の commit には個票・イベントを含めません。専用ブランチの commit は統合の後の取り込みの merge commit 1 件で統合先へ入るため、統合先で作る commit は成功した 1 回の実行で 3 件です。同期の失敗では編集を保持して停止します。設定・復旧は [[specdojo:register-operation-guide|登録簿運用ガイド]] を参照してください。未設定の場合は従来動作です。
+`sync.enabled: true` の場合、`exec run --register` の start・review・waiting と post-review の close は register のブランチへ commit・push します。executor の個票編集は検証後に取り置き、exec の commit には個票・イベントを含めません。worktree モードでは、取り置いた編集を `review` への遷移と同じ 1 件の commit で専用ブランチへ送るため、専用ブランチに積む commit は成功した 1 回の実行で start と review の 2 件です（in-place モードは転記と review を別の commit にします）。専用ブランチの commit は統合の後の取り込みの merge commit 1 件で統合先へ入るため、統合先で作る commit は成功した 1 回の実行で 2 件です。題名と本文の形は [[specdojo:register-operation-guide|登録簿運用ガイド]] の「記帳の commit の題名と本文」を参照してください。同期の失敗では編集を保持して停止します。設定・復旧は [[specdojo:register-operation-guide|登録簿運用ガイド]] を参照してください。未設定の場合は従来動作です。
 
-作業ブランチ名の既定値は `exec/{project}-{id}` です。`repos[].branch_template` に git-flow の `feature/{topic}`、GitHub flow の `{type}/{topic}` などを設定できます。統合の形は `repos[].integration_strategy` の `merge`（既定）・`ff`・`branch-only` で選びます。`ff` は早送りできるときだけ統合し、分岐していれば停止します。自動の rebase や同期 merge は行いません。
+プロダクトの作業ブランチ名の既定値は `feature/{topic}` です。`repos[].branch_template` に GitHub flow の `{type}/{topic}`、以前の既定の `exec/{project}-{id}` などを設定できます。commit と merge commit の形の既定と、以前の形へ戻す設定は [[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]] の「`repos`のキー」を参照してください。統合の形は `repos[].integration_strategy` の `merge`（既定）・`ff`・`branch-only` で選びます。`ff` は早送りできるときだけ統合し、分岐していれば停止します。自動の rebase や同期 merge は行いません。
 
 `--integration-branch <repo>=<branch>` は、register の worktree モードで、その run に限ってプロダクトリポジトリ `<repo>` の統合先を上書きします。複数リポジトリにはオプションを繰り返します。`<repo>` は `repos[].name` に宣言済みで、`<branch>` はそのリポジトリに存在する有効なローカルブランチでなければならず、リモートブランチの取得やローカルブランチの作成は行いません。同じ `<repo>` の重複、宣言にないリポジトリ、空の値は register の状態を変える前に拒否します。統合先の優先順位は「run の指定 → `repos[].integration_branch` → そのリポジトリの現在のブランチ」です。統合先は run の開始時に決めて記録し、途中や再開までに設定や現在のブランチが変わっても、記録した統合先へ統合します。
 
@@ -466,8 +474,8 @@ specdojo routine run --project prj-0001 --due --dry-run
 
 - lease の置き場: `sync.branches.routine.branch`（既定 `project/<project-id>/sync/routine`）です。最初の lease 付き実行がリモートの統合ブランチから作ります。ここへ新たに送る commit は `<execution_path>/routines/leases/<routine-id>/<回>.json` の取得と完了の印だけです。`register branch-merge`・`branch-refresh` の対象には入りません。
 - 取り合い: 印を fetch し、実行中の印を commit して force なしの push が通った clone だけが実行します。競合した clone は読み直し、取得済みなら skip します。回は cron の予定時刻、interval の区切りの始まり（Unix 時刻 0 起点）です。手動の `--id` も直近の回を取ります。
-- 期限: 実行中の印は `policy.lease_ttl`（既定 `6h`）を過ぎると取り直せます。完了の印は期限で削除せず、古い回も二重実行を防ぎます。取得を失った clone は別の clone の完了を上書きできません。
-- 通信失敗: 取得できない回は `warning:` と端末側履歴の `skip_reason: lease`・`retry_pending: true` を残し、終了コード 0 で次の確認へ回します。完了の push が失敗した場合は警告を残し、lease の期限後に取り直せます。`--force` は取得を飛ばし、完了の印と履歴に `forced: true` を残します（`policy.lease: false` なら印は作りません）。
+- 期限: 実行中の印は `policy.lease_ttl`（既定 `6h`）を過ぎると取り直せます。完了の印は期限で削除せず、古い回も二重実行を防ぎます。取得を失った clone は別の clone の完了を上書きできません。busy で skip して流し直しを待つ回は、完了の印を付けずに実行中の印を外し、次の `routine run --due` やほかの clone が取り直せます。
+- 通信失敗: 取得できない回は `warning:` と端末側履歴の `skip_reason: lease`・`retry_pending: true` を残し、終了コード 0 で次の確認へ回します。完了の push、または busy の skip で印を外す push が失敗した場合は警告を残し、lease の期限後に取り直せます。`--force` は取得を飛ばし、完了の印と履歴に `forced: true` を残します（`policy.lease: false` なら印は作りません）。
 
 Job の実行・review 記録（`runs/job/`）、見張りの events・diagnoses・制御記録（`watch/`）、routine の失敗記録は作業ツリーへ保存し、Git に入れません。読み返し・`exec watch`・Job の idempotency と checkpoint はこの手元の記録を読みます。review 付き Job は成果物だけを commit・review し、受理した実行の記録を呼び出し元へ写してから worktree を撤去します。新しい clone へは記録を共有しないため、clone 間の二重実行防止には routine の lease を使います。
 
@@ -667,6 +675,7 @@ Schedule・event・実行記録の配置と lock の Git 除外を検証しま�
 - 止まった run: plan・result・state がそろって evidence がなく、state のいずれかの段が `blocked` か `failed` で、`running` の段がない（state が読めない場合と形が違う場合は除外しない）
 - 試行を別の run に分けていた旧い Job の run: plan・result・state・evidence がなく、`job-run.json` が同じ Job の別 run にある plan か result を指す
 - 人が行った作業の run（result が `execution: human`）: result だけがある
+- まだ実行していない run: `exec plan` で作った、`run_state: not_started` の plan だけがある
 - 旧 `exec/plans/`・`results/`・`evidence/` の記録
 - `execution/grade/generated/` と、空の lock のディレクトリ
 

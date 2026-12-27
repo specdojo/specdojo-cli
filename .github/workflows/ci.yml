@@ -2,7 +2,8 @@ name: ci
 
 on:
   push:
-    branches: [develop, main]
+    # hotfix は main から切るパッチのリリース用のブランチ（PJR-VKB5）。
+    branches: [develop, main, "hotfix/*"]
   pull_request:
     branches: [develop, main]
 

@@ -5,13 +5,13 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: c6fb8e23bde5bf2eb7bb524630c7a0a4a450d9a85027c984fb2e881af5ec7000
-    date: "2026-12-24"
+    source_hash: 8c361bbfce46a134b1079df452079120f0a2169b2e5173c4ef5e804c0b30ec2d
+    date: "2026-12-26"
 ---
 
 # Waza Guide
 
-This guide shows the overall picture of the `specdojo` CLI and the entry points to the operation guides for each Waza (technique: how to run the work). See `Roles of kata` in the [[specdojo:specdojo-overview-guide|Overview Guide]] for the definitions of the terms, and the [[specdojo:command-reference|CLI Command Reference]] for the details of commands and options.
+This guide shows the overall picture of the `specdojo` CLI and the entry points to the operation guides for each Waza (technique: how to run the work). See `The three concepts and their roles` in the [[specdojo:specdojo-philosophy|SpecDojo Philosophy]] for the definitions of the terms, and the [[specdojo:command-reference|CLI Command Reference]] for the details of commands and options.
 
 **Audience**
 
@@ -47,7 +47,7 @@ Use `specdojo where <kind> --project <id>` to check a storage path. See `Checkin
 
 ### 1.1. Names of Waza
 
-The main CLI features are given the names of techniques used in the dojo of Spec-do (the way of specifications).
+The main CLI features are given the names of techniques used in the dojo of Spec-Dō (the way of specification).
 
 | Name of Waza  | CLI feature                                                  | Role                                                                                                                           |
 | ------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |

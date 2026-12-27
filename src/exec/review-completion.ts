@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import type { ReviewGradeOutcome } from "../review/grade.js";
 import { isReviewVerdict, type ReviewVerdict } from "../review/types.js";
+import { reviewImprovementsText } from "./review-result-decision.js";
 
 // review の verdict のうち、タスクの完了可否を判断していない（保留を表す）値。review result を
 // 記録できても、runner はこの verdict のタスクを done にせず blocked にする（PJR-M18B）。
@@ -19,6 +20,31 @@ const PENDING_VERDICT_NEXT_ACTION: Readonly<Record<string, string>> = {
     "re-run the review task against the current content of the review subject",
 };
 
+/** What the runner knows about the review task when it records that the subject is ungradable. */
+export type ReviewHoldContext = {
+  taskId?: string | undefined;
+  /** Owner of the review task in the schedule (the role assigned when the schedule was built). */
+  owner?: string | undefined;
+};
+
+/**
+ * Stop scope and supplementing owner of an ungradable subject, as `; scope=...; owner=...`
+ * appended to the block reason (PJR-VJP2). The block reason stays free text, so reasons recorded
+ * before these fields were added are read as before. Only the completion of the review task is
+ * held; the runner does not stop the deliverable or other tasks itself.
+ */
+export function reviewHoldScopeAndOwner(context: ReviewHoldContext = {}): string {
+  const taskId = context.taskId?.trim();
+  const owner = context.owner?.trim();
+  const scope = taskId
+    ? `completion of review task ${taskId} and the tasks that depend on it`
+    : "completion of this review task and the tasks that depend on it";
+  return (
+    `; scope=${scope}` +
+    `; owner=${owner || "undetermined (the task has no owner; decide who supplies the missing grade)"}`
+  );
+}
+
 /** Read the review verdict recorded in a review result. */
 export function reviewResultVerdict(resultPath: string): ReviewVerdict | undefined {
   if (!existsSync(resultPath)) return undefined;
@@ -26,25 +52,59 @@ export function reviewResultVerdict(resultPath: string): ReviewVerdict | undefin
   return isReviewVerdict(value) ? value : undefined;
 }
 
+const UNMET_ITEMS_LIMIT = 400;
+
+/**
+ * Block reason of an `incomplete` review that no person confirms afterwards (PJR-7TJR). It names
+ * what to fix and how to register the fix; the runner creates no register item itself.
+ */
+function unconfirmedIncompleteReason(unmetItems: string | undefined): string {
+  const unmet = (unmetItems ?? "").replace(/\s+/gu, " ").trim();
+  const fix = unmet.length > UNMET_ITEMS_LIMIT ? `${unmet.slice(0, UNMET_ITEMS_LIMIT)}...` : unmet;
+  return (
+    `review verdict is incomplete and no human finalize task follows this review for the same subject` +
+    `; fix=${fix || "the unmet items recorded in the review result"}` +
+    `; need=fix the unmet items, then release the claim of the review task and run the review again` +
+    `; when the fix does not fit this task, register it yourself with \`specdojo register add\` ` +
+    `(no register item is created automatically)`
+  );
+}
+
 /**
  * Decide whether a review task must be blocked instead of completed. A grade that still failed
- * after its retries, or a pending verdict, leaves the subject without a usable grade.
+ * after its retries, or a pending verdict, leaves the subject without a usable grade. An
+ * `incomplete` verdict is left to the person who confirms the subject afterwards; when no such
+ * task follows, the review is blocked so that the unmet subject is not recorded as done.
  * Returns the block reason with the next action, or undefined when completion may proceed.
  */
 export function reviewCompletionBlockReason(params: {
   verdict: ReviewVerdict | undefined;
   gradeOutcome?: ReviewGradeOutcome;
+  hold?: ReviewHoldContext;
+  /**
+   * Human finalize tasks that follow this review for the same subject. Omit it when the caller
+   * has no schedule to look at; an `incomplete` verdict then completes as before.
+   */
+  laterFinalizeTaskIds?: readonly string[];
+  /** Unmet items recorded in the review result, for the block reason. */
+  unmetItems?: string;
 }): string | undefined {
   const { verdict, gradeOutcome } = params;
   if (gradeOutcome?.action === "failed") {
     return (
       `review grade failed after ${gradeOutcome.attempts} attempt(s): ${gradeOutcome.detail}` +
       `; need=fix the grade failure (for example the grade output format) and re-run the review task` +
-      `; ref=grade run ${gradeOutcome.runId}`
+      `; ref=grade run ${gradeOutcome.runId}` +
+      reviewHoldScopeAndOwner(params.hold)
     );
   }
   if (verdict && PENDING_REVIEW_VERDICTS.has(verdict)) {
-    return `review verdict is ${verdict}; need=${PENDING_VERDICT_NEXT_ACTION[verdict]}`;
+    // 鮮度不足と review 中の変更は評価し直せば進むため、停止範囲と補完担当は評価不能にだけ残す。
+    const hold = verdict === "grade-unavailable" ? reviewHoldScopeAndOwner(params.hold) : "";
+    return `review verdict is ${verdict}; need=${PENDING_VERDICT_NEXT_ACTION[verdict]}${hold}`;
+  }
+  if (verdict === "incomplete" && params.laterFinalizeTaskIds?.length === 0) {
+    return unconfirmedIncompleteReason(params.unmetItems);
   }
   return undefined;
 }
@@ -54,10 +114,27 @@ export function reviewTaskBlockReason(params: {
   mode: string | undefined;
   resultPath: string;
   gradeOutcome?: ReviewGradeOutcome;
+  hold?: ReviewHoldContext;
+  /**
+   * Looks up the human finalize tasks that follow this review for the same subject. It is
+   * called only for an `incomplete` verdict. Omit it, or return undefined, for a task outside a
+   * schedule: no finalize task can follow it, so its absence is no reason to block (PJR-4C46).
+   */
+  laterFinalizeTaskIds?: () => readonly string[] | undefined;
 }): string | undefined {
   if (params.mode !== "review") return undefined;
+  const verdict = reviewResultVerdict(params.resultPath);
+  const laterFinalizeTaskIds =
+    verdict === "incomplete" ? params.laterFinalizeTaskIds?.() : undefined;
   return reviewCompletionBlockReason({
-    verdict: reviewResultVerdict(params.resultPath),
+    verdict,
     ...(params.gradeOutcome ? { gradeOutcome: params.gradeOutcome } : {}),
+    ...(params.hold ? { hold: params.hold } : {}),
+    ...(laterFinalizeTaskIds
+      ? {
+          laterFinalizeTaskIds,
+          unmetItems: reviewImprovementsText(readFileSync(params.resultPath, "utf8")),
+        }
+      : {}),
   });
 }

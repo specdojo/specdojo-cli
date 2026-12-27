@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 21cef21dc88709dca7c5e1e91f8d3e49f54fcba4693d0d2b68fb58cad2a63999
-    date: "2026-12-23"
+    source_hash: 1df58bbaa718b232eb1ff1cdb2f6a90cbe6fb6f18412a931c1a7fe9c0ffef59c
+    date: "2026-12-27"
 ---
 
 # Human Finalize Execution Standard
@@ -44,7 +44,7 @@ This standard defines the requirements for records, scope, and status updates wh
 - Expand all `done_criteria` of the catalog into the “Confirmation checklist” without duplication.
 - Include a check in the “Confirmation checklist” that no `_CONTEXT_:` instructions remain unincorporated in the body of the targets to finalize. If any remain, follow “Context markers” in the [[specdojo:document-metadata-standard|Document Metadata Standard]].
 - List in “Targets to finalize” the existing documents resolved from `targets`, and check each one off after confirming it and promoting it to `ready`.
-- Record in “Finalization decision” either approval or sending back as an actual value.
+- Record in “Finalization decision” either approval or sending back as an actual value. Write only the word from the template in `judgement`, and put supplements in parentheses after the word or in the notes. A send back is also read when a separator (such as a period, comma, colon, or dash) and the reason follow it, as in “send back: missing evidence”. A send back followed by a negation or an approval, as in “send back is not needed” or “send back: not needed, approve”, and an approval followed by text outside parentheses are not read; `exec complete` then shows a warning and records completion without checking the decision.
 - For `bootstrap-finalize`, add the checks for each type of kata, and delete the rows of types that do not exist among the targets.
 
 ## 4. Scope and assessment criteria for finalization
@@ -61,7 +61,8 @@ This standard defines the requirements for records, scope, and status updates wh
 
 - When approving, update `status` in the frontmatter of the targets to finalize to `ready`.
 - When sending back, do not promote unfinalized targets to `ready`, and record the reason and the next action in the result.
-- Even when the finalization decision is to send back, recording `exec complete` completes the task and satisfies the dependencies of the subsequent tasks.
+- A task whose result records the finalization decision as send back cannot be completed with `exec complete`, not even with `--force`. The reason for the refusal shows where the items to correct are (the notes of the result) and the next operation. Correct the unmet items and rewrite the finalization decision to approve before you record completion.
+- When the correction does not fit the task, register it in the project register with `specdojo register add`. No register item is created automatically.
 - When you claim again after sending back, the same result is reused. The body and `targets` remain as they were the previous time, and are not expanded again from the catalog.
 - Write references to existing documents that you add to the result as `[[id|title]]`, and as `[[id\|title]]` in table cells. The notation of the paths that claim generates in “Targets to finalize” is out of scope.
 - Do not make a document that does not exist a wikilink; put its ID or file name in backquotes as a placeholder.
@@ -70,7 +71,7 @@ This standard defines the requirements for records, scope, and status updates wh
 
 - Do not infer the targets to finalize from the task ID or past plans. This is because you may finalize documents that differ from `targets` in the result.
 - Do not add documents that are not included in `targets` to what is committed or promoted to `ready` without a basis.
-- Do not substitute agent execution for finalization by a human. This is because promotion to `ready` is a decision gate for humans.
+- Do not substitute agent execution for finalization by a human. This is because promotion to `ready` is a decision gate for humans. When completion is recorded in the name of an agent as an exception approved by a decision, write the decision it is based on and the reason in `--msg` of `exec complete`. Completion cannot be recorded without a reason.
 
 ## 7. Maintenance and revision rules
 

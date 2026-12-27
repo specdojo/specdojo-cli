@@ -69,7 +69,7 @@ main
 - プロダクトリポジトリのブランチ: 上記に `--repo <name>` を足します。`feature/<topic>` と `hotfix/*` も送れます。`repos[].preview_branch` を宣言していれば、統合ブランチの先端をその公開用のブランチへ送れます。
 - 登録簿などの同期専用ブランチ: `specdojo register branch-push`。
 
-先に `--dry-run` で送るブランチ・remote・commit の範囲と件数を示し、送るたびに利用者の承認を得ます。詳細は [[specdojo:orchestrator-operation-guide|オーケストレーター運用ガイド]] と [[specdojo:command-reference-orchestrator|CLIコマンドリファレンス（オーケストレーター）]] の guarded-push 節を参照してください。
+先に、同じ引数の `specdojo push-range` で送るブランチ・remote・commit の範囲と件数を示し、送るたびに利用者の承認を得ます。詳細は [[specdojo:orchestrator-operation-guide|オーケストレーター運用ガイド]] と [[specdojo:command-reference-orchestrator|CLIコマンドリファレンス（オーケストレーター）]] の guarded-push 節と push-range 節を参照してください。
 
 ## 2. project developを準備する
 
@@ -210,12 +210,13 @@ runner は worktree の準備、agent 実行、commit、統合、状態更新を
 
 | 場合                                           | 増える commit                                                                    |
 | ---------------------------------------------- | -------------------------------------------------------------------------------- |
-| 成功（再開後の成功を含む）                     | task ごとに `--no-ff` の merge commit 1 件                                       |
+| Schedule タスクの成功（再開後の成功を含む）    | task ごとに `--no-ff` の merge commit 1 件                                       |
+| register 項目の成功（再開後の成功を含む）      | 項目ごとに、親が 1 つの統合の commit 1 件（fast-forward で進む）                 |
 | register 項目の失敗                            | `waiting` への遷移と記録をまとめた `wait` commit 1 件。worktree は再開のため残る |
 | Schedule の run の終わり                       | runner が書いた記録をまとめた記帳の commit。記録がなければ増えない               |
 | `sync` を有効にした project の register の実行 | 上記に加えて、sync ブランチの取り込みの merge commit                             |
 
-runner は統合の直前に exec ブランチの途中の commit を 1 件へ畳みます。subject の形、畳み方、失敗時の扱いは [[specdojo:exec-worktree-guide|exec worktree運用ガイド]] の「merge」、記帳の commit は [[specdojo:schedule-operation-guide|Schedule実行運用ガイド]] の「実行記録の記帳」を参照してください。
+runner は統合の直前に exec ブランチの途中の commit を 1 件へ畳みます。register 項目は、畳んだ内容を統合先の先端に載せた 1 件の commit として入れ、merge commit を作りません（競合の解決が要る場合などは merge commit になります）。統合先の既存の commit は書き換えず、rebase と squash merge は使いません。subject の形、畳み方、失敗時の扱いは [[specdojo:exec-worktree-guide|exec worktree運用ガイド]] の「merge」、記帳の commit は [[specdojo:schedule-operation-guide|Schedule実行運用ガイド]] の「実行記録の記帳」を参照してください。
 
 段階ごとに確認する場合は [[specdojo:exec-worktree-guide|exec worktree運用ガイド]] の分割手順を使います。`worktree merge` も現在ブランチを統合先にするため、直前に統合先を再確認します。
 
@@ -498,7 +499,7 @@ git push origin --delete feature/branch-policy
 
 ## 10. プロダクトリポジトリの統合先を指定する
 
-別リポジトリ構成では、プロダクトリポジトリも `develop` 1 本を推奨します。プロダクト側にブランチの決まり（GitHub flow・git flow など）がある場合は、その決まりに従い、統合先を `repos[].integration_branch` に指定します。その場合、ブランチ名に project ID を入れる必要はなく、`main` への取り込み方と merge の方式もプロダクト側の決まりに従います。
+別リポジトリ構成では、プロダクトリポジトリは `develop` 1 本を推奨します。プロダクト側にブランチの決まり（GitHub flow・git flow など）がある場合は、その決まりに従い、統合先を `repos[].integration_branch` に指定します。その場合、ブランチ名に project ID を入れる必要はなく、`main` への取り込み方と merge の方式もプロダクト側の決まりに従います。
 
 ### 10.1. GitHub flow と git flow での `integration_branch` の選び方
 
@@ -516,11 +517,11 @@ register の worktree 実行ごとにトピックを変える場合は、`exec r
 
 プロダクト側の exec branch 上の commit と merge commit には trace key `Refs: <project-id>:<item-id>` が付き、追跡は SHA ではなくこの trace key で行います。merge の方式ごとの `Refs:` と記録した SHA の残り方、squash merge で `Refs:` を残す設定、`git log --grep` による確認は [[specdojo:multi-repository-guide|複数リポジトリの運用ガイド]] の「result によるトレーサビリティ」を正本とします。
 
-上流へ PR を出すリポジトリでは、変更の理由を commit の本文に入れる `repos[].commit_body` と、流し直しの commit を PR の前に畳める形にする `repos[].rerun_commit` を使えます。動作と設定は [[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]] の「`repos`のキー」を参照してください。
+プロダクト側の作業ブランチは既定で `feature/<topic>`、commit の 1 行目は `feat: <その回の変更の要約>` のような Conventional Commits の形（要約は executor が書く。`repos[].commit_subject_source`）、merge commit は `Merge branch '<作業ブランチ>' into <統合先>` です。executor が書いた変更の理由も、既定で commit の本文に入ります（`repos[].commit_body`）。上流へ PR を出すリポジトリでは、流し直しの commit を PR の前に畳める形にする `repos[].rerun_commit` も使えます。動作と設定、以前の形へ戻す設定は [[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]] の「`repos`のキー」を参照してください。
 
 ### 10.3. 両方のリポジトリを develop 1 本で運用する
 
-[[specdojo:git-branching-standard|Git ブランチ運用標準]] の「別リポジトリ構成のブランチ」に沿って、プロジェクトリポジトリの全 project とプロダクトリポジトリの統合先を `develop` にします。
+`git init -b develop` で始めたプロジェクトリポジトリでは、全 project とプロダクトリポジトリの統合先を `develop` にして運用できます。新しく始めるプロジェクトリポジトリは、[[specdojo:git-branching-standard|Git ブランチ運用標準]] の「別リポジトリ構成のブランチ」に沿って `main` で始め、project ごとの `project/<project-id>/develop` を使います。
 
 ```json
 {
@@ -535,14 +536,15 @@ register の worktree 実行ごとにトピックを変える場合は、`exec r
 }
 ```
 
-この構成では、本書の例の `project/prj-0001/develop` を `develop` に読み替えます。feature・exec・sync の名前は project ID を含む従来の形のままです。プロダクトリポジトリの変更を含まない run は、プロダクトリポジトリに commit も branch も残しません。
+この構成では、本書の例の `project/prj-0001/develop` を `develop` に読み替えます。プロジェクトリポジトリの feature・exec・sync の名前は project ID を含む従来の形のままです。プロダクトリポジトリの変更を含まない run は、プロダクトリポジトリに commit も branch も残しません。
 
 公開した版への急ぎの修正は、プロダクトリポジトリの `main` から `hotfix/<topic>` を切り、`main` への Pull Request で取り込んで版を付けた後、`develop` へも merge します。
 
 ```bash
 git -C ../app1 switch -c hotfix/fix-crash main
-# 修正を commit した後、オーケストレーターは承認を得て送る
-specdojo guarded-push --project prj-0001 --repo core --branch hotfix/fix-crash --dry-run
+# 修正を commit した後、オーケストレーターは範囲を示し、承認を得て送る（approved_tip は表示された Tip の SHA）
+specdojo push-range --project prj-0001 --repo core --branch hotfix/fix-crash
+specdojo guarded-push --project prj-0001 --repo core --branch hotfix/fix-crash --expect "$approved_tip"
 ```
 
 ## 11. 作業前後のチェックリスト

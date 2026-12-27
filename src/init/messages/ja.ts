@@ -13,7 +13,7 @@ export const ja = {
     "Dev Container の preset (minimal, recommended, full) [recommended]: ",
   "prompt.tmux": "agent のセッションを tmux で保ちますか（{place}）？ [{default}]: ",
   "prompt.lefthook": "lefthook で Git の hook を作りますか？ [{default}]: ",
-  "prompt.slidev": "kata 用に Slidev を設定しますか？ [{default}]: ",
+  "prompt.slidev": "kata 用に Slidev を設定しますか（非推奨）？ [{default}]: ",
   "prompt.yesNo": "yes/no で答えてください: {answer}",
 
   "error.unknownProvider": "知らない provider です: {names}。使えるもの: {available}",
@@ -36,6 +36,8 @@ export const ja = {
   "config.pathMissing": "変更していません（設定にありません）: projects.{project} の {key}",
   "nickname.notInRoster":
     '警告: 保存済みのニックネーム "{nickname}" が人の名簿にありません（名簿: {known}）。このままでは以後のコマンドが止まります。`npx specdojo config set-user --nickname <name>` で名簿の名前を選ぶか、{path} に "{nickname}" を足してください。',
+  "nickname.notSaved":
+    '警告: ニックネーム "{nickname}" を手元の設定に保存できませんでした: {reason}。`npx specdojo config set-user --nickname <name>` で名簿の名前を保存してください。',
 
   "screen.default": "既定値を使います: {label}",
   "validation.included": "親の検証に含めました: {id}（npm run {script}）",
@@ -45,14 +47,26 @@ export const ja = {
   "validation.omitted":
     "pipeline.parent_validations を省きました: package.json に使える npm script がありません。",
 
+  "lockfile.updating": "package.json に足した依存を {path} にも足します（{command}）...",
+  "lockfile.updated": "更新しました: {path}（{count} 件を追加。既存の項目の版は変えていません）",
+  "lockfile.kept":
+    "警告: {path} は元のまま残しました: {reason}。package.json と合わないため、このままでは npm ci が失敗します。Dev Container を作る前に、ホストで npm install を実行してください。",
+  "lockfile.oldFormat": "旧形式（lockfileVersion 1）のため、更新すると全体が書き直されます",
+  "lockfile.wouldChange": "更新すると既存の {count} 件が変わります（{entries}）",
+  "lockfile.notAdded": "npm が次の依存を足しませんでした: {names}",
+
+  "next.lockfile":
+    "ホストで npm install を実行し、package-lock.json を package.json に合わせる（Dev Container を作る前に行う。合わないままでは、コンテナの中の npm ci が失敗する）。",
   "next.bootstrap":
-    "次の手順:\n  1. {command} を実行する。\n  2. オーケストレーターが orchestrator brief の段階 0 から設定を始める（project の ID と名前。ほかの設定は必要になったとき）。",
+    "次の手順:\n  1. specdojo init が作ったファイルを確かめて commit する。\n  2. {command} を実行する。\n  3. オーケストレーターが orchestrator brief の段階 0 から設定を始める（project の ID と名前。ほかの設定は必要になったとき）。",
   "next.title": "次の手順:",
   "next.orchestrator": "{command} を実行し、最初の項目を起票する。",
   "next.firstItem": "最初の項目を起票する。",
   "next.exec":
     "オーケストレーターを使わずに項目を実行するとき: npx specdojo exec run --register <id> --executor-by {executor} --reporter-by {reporter}",
   "next.commit": "specdojo init が作ったファイルを確かめて commit する。",
+  "next.branch":
+    "統合ブランチ {branch} を作って切り替える: {command}（オーケストレーターとの対話でも作れる）。",
   "next.catalog":
     "成果物を作る段になったら、.specdojo/specdojo.config.json に catalog_path を設定し、npx specdojo catalog scaffold を実行する（{url} を参照）。",
   "next.environment": "環境:",

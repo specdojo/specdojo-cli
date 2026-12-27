@@ -4,7 +4,9 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { parse, printParseErrorCode, type ParseError } from "jsonc-parser";
 import {
+  devcontainerWorktreeBase,
   renderDevcontainerFiles,
+  SLIDEV_VSCODE_EXTENSION,
   type DevcontainerFiles,
   type RenderDevcontainerOptions,
 } from "../devcontainer/scaffold.js";
@@ -62,6 +64,11 @@ const IN_PROCESS_RENDERERS: Renderers = {
 const LEFTHOOK_PATH = "lefthook.yml";
 const WORKFLOW_PATH = ".github/workflows/specdojo-checks.yml";
 const DEVCONTAINER_JSON_PATH = ".devcontainer/devcontainer.json";
+/** `config scaffold --github-actions` が workflow と一緒に配る、`tools/` のファイル。 */
+const WORKFLOW_TOOL_FILES = ["specdojo-evidence-scan.mjs"] as const;
+/** 作業フォルダに依らない描画に使う、実在しない固定の置き場と名前。 */
+const STABLE_WORKSPACE_NAME = "specdojo-stable-workspace";
+const STABLE_REPO_ROOT = path.resolve("/", STABLE_WORKSPACE_NAME, "specdojo-stable-repository");
 
 async function importFunction(root: string, relDist: string, name: string): Promise<unknown> {
   const file = path.join(root, "dist", ...relDist.split("/"));
@@ -133,14 +140,26 @@ async function inferDevcontainerOptions(
   ].filter((name) => name !== "");
   const features = isRecord(parsed.features) ? parsed.features : {};
   const apt = features["ghcr.io/rocker-org/devcontainer-features/apt-packages:1"];
-  const aptPackages = isRecord(apt) && typeof apt.packages === "string" ? apt.packages : "";
+  const aptPackages =
+    isRecord(apt) && typeof apt.packages === "string" ? apt.packages.split(",") : [];
   const containerEnv = isRecord(parsed.containerEnv) ? parsed.containerEnv : {};
   const devcontainerDir = path.join(repoRoot, ".devcontainer");
-  const preset = aptPackages.split(",").includes("shellcheck")
-    ? "full"
-    : hasMount("/home/node/.config/gh")
-      ? "recommended"
-      : undefined;
+  const ollama = typeof containerEnv.OLLAMA_BASE_URL === "string";
+  // 接続時に cron を確かめる処理が無い版の写しもあるため、package の一覧も見る。
+  const cron =
+    aptPackages.includes("cron") ||
+    (typeof parsed.postAttachCommand === "string" && parsed.postAttachCommand.includes("cron"));
+  const customizations = isRecord(parsed.customizations) ? parsed.customizations : {};
+  const vscode = isRecord(customizations.vscode) ? customizations.vscode : {};
+  // 前の版の full か利用者が足した Slidev の拡張。preset の判定には使わず、外す差分も出さない。
+  const keepSlidevExtension =
+    Array.isArray(vscode.extensions) && vscode.extensions.includes(SLIDEV_VSCODE_EXTENSION);
+  // full は recommended に Ollama と cron を足した構成。片方だけの recommended とは区別する。
+  const preset = !hasMount("/home/node/.config/gh")
+    ? undefined
+    : ollama && cron
+      ? "full"
+      : "recommended";
   return {
     repoRoot,
     workspaceName,
@@ -150,9 +169,10 @@ async function inferDevcontainerOptions(
       existsSync(path.join(devcontainerDir, "emacs")) ? "emacs" : "",
       existsSync(path.join(devcontainerDir, "vim")) ? "vim" : "",
     ].filter((name) => name !== ""),
-    ollama: typeof containerEnv.OLLAMA_BASE_URL === "string",
-    cron: typeof parsed.postAttachCommand === "string" && parsed.postAttachCommand.includes("cron"),
+    ollama,
+    cron,
     tmux: existsSync(path.join(devcontainerDir, "tmux.conf")),
+    keepSlidevExtension,
   };
 }
 
@@ -210,20 +230,53 @@ async function renderGroup(
   if (!context.config) {
     throw new Error("`.specdojo/specdojo.config.json` is missing; the file is generated from it");
   }
+  // hook と workflow の入口のファイルは、パッケージの templates/lefthook/tools をそのまま配る。
+  const addTools = async (files: RenderedFiles, filenames: readonly string[]) => {
+    for (const filename of filenames) {
+      const source = path.join(packageRoot, "templates", "lefthook", "tools", filename);
+      if (existsSync(source)) files.set(`tools/${filename}`, await readFile(source, "utf8"));
+    }
+    return files;
+  };
   if (group === "github-actions") {
-    return new Map([[WORKFLOW_PATH, renderers.workflow(context.config)]]);
+    // workflow が呼ぶ検査のスクリプトは、hook を使わない環境でも比べる（PJR-TNS0）。
+    return addTools(
+      new Map([[WORKFLOW_PATH, renderers.workflow(context.config)]]),
+      WORKFLOW_TOOL_FILES,
+    );
   }
   const current = await readFile(path.join(context.repoRoot, LEFTHOOK_PATH), "utf8");
   const protectMain = current.includes("--protect-main");
-  const files: RenderedFiles = new Map([
-    [LEFTHOOK_PATH, renderers.lefthook(context.config, { protectMain })],
-  ]);
-  // hook の入口のファイルは、パッケージの templates/lefthook/tools をそのまま配る。
-  for (const filename of LEFTHOOK_TOOL_FILES) {
-    const source = path.join(packageRoot, "templates", "lefthook", "tools", filename);
-    if (existsSync(source)) files.set(`tools/${filename}`, await readFile(source, "utf8"));
-  }
-  return files;
+  return addTools(
+    new Map([[LEFTHOOK_PATH, renderers.lefthook(context.config, { protectMain })]]),
+    LEFTHOOK_TOOL_FILES,
+  );
+}
+
+/**
+ * 「残す」判断のハッシュに使う描画（PJR-B8M4）。devcontainer は作業フォルダとその親の名前を中身に
+ * 入れるため、固定の名前で描画し直す。描画した後の文字の置き換えは、フォルダの名前が雛形のほかの
+ * 語と重なると雛形の部分まで変えるため使わない。ほかのグループはフォルダに依らないため undefined。
+ */
+async function renderStableGroup(
+  group: GeneratedGroup,
+  renderers: Renderers,
+  packageRoot: string,
+  repoRoot: string,
+): Promise<RenderedFiles | undefined> {
+  if (group !== "devcontainer") return undefined;
+  const config = readConfigUnvalidated(repoRoot);
+  return devcontainerFileMap(
+    await renderers.devcontainer({
+      ...(await inferDevcontainerOptions(repoRoot)),
+      packageRoot,
+      repoRoot: STABLE_REPO_ROOT,
+      workspaceName: STABLE_WORKSPACE_NAME,
+      worktreeBase: devcontainerWorktreeBase(config, STABLE_REPO_ROOT),
+      locale: getOutputLocale(config),
+      suppressWorktreeWarning: true,
+    }),
+  );
 }
 
 /** グループの目印のファイル。どれかがあれば、その配布物を使っているとみなす。 */
@@ -261,6 +314,8 @@ export async function collectGeneratedDriftCandidates(opts: {
     configError = errorText(error);
   }
   const context: RenderContext = { repoRoot: opts.repoRoot, config };
+  // hook と workflow の両方が配るファイルは、先のグループで 1 度だけ比べる。
+  const compared = new Set<string>();
 
   for (const group of GENERATED_GROUPS) {
     const marker = GROUP_MARKER_PATHS[group].find((relPath) =>
@@ -268,8 +323,11 @@ export async function collectGeneratedDriftCandidates(opts: {
     );
     if (marker === undefined) continue;
     let next: RenderedFiles;
+    let stable: RenderedFiles | undefined;
     try {
-      next = await renderGroup(group, await loadRenderers(opts.nextRoot), opts.nextRoot, context);
+      const renderers = await loadRenderers(opts.nextRoot);
+      next = await renderGroup(group, renderers, opts.nextRoot, context);
+      stable = await renderStableGroup(group, renderers, opts.nextRoot, opts.repoRoot);
     } catch (error) {
       skipped.push({
         group,
@@ -292,13 +350,22 @@ export async function collectGeneratedDriftCandidates(opts: {
       }
     }
     for (const [relPath, nextContent] of [...next].sort(([a], [b]) => a.localeCompare(b))) {
+      if (compared.has(relPath)) continue;
+      compared.add(relPath);
       const destinationPath = path.join(opts.repoRoot, ...relPath.split("/"));
       const entry = { sourcePath: "", destinationPath, destinationRelPath: relPath };
       opts.distributed?.set(relPath, nextContent);
       const retainedCurrent = existsSync(destinationPath)
         ? await readFile(destinationPath, "utf8")
         : undefined;
-      const reviewReason = retainedReview(opts.record, relPath, retainedCurrent, nextContent);
+      const stableContent = stable?.get(relPath);
+      const reviewReason = retainedReview(
+        opts.record,
+        relPath,
+        retainedCurrent,
+        nextContent,
+        stableContent,
+      );
       if (reviewReason === "") continue;
       if (reviewReason) {
         candidates.push({
@@ -308,6 +375,7 @@ export async function collectGeneratedDriftCandidates(opts: {
           entry,
           currentContent: retainedCurrent,
           nextContent,
+          stableContent,
           reviewReason,
         });
         continue;
@@ -322,6 +390,7 @@ export async function collectGeneratedDriftCandidates(opts: {
           entry,
           currentContent: undefined,
           nextContent,
+          stableContent,
         });
         continue;
       }
@@ -334,6 +403,7 @@ export async function collectGeneratedDriftCandidates(opts: {
         entry,
         currentContent,
         nextContent,
+        stableContent,
       });
     }
   }

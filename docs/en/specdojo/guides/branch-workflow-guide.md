@@ -7,8 +7,8 @@ specdojo:
     - specdojo:git-branching-standard
   translated_from:
     locale: ja
-    source_hash: 090edcc99fdb16b1b61e34759dbacbb24d1e62a979f4336abfe259dba67061fc
-    date: "2026-12-23"
+    source_hash: e589c5ab00e6a79ce88d58443680174a39a62f408f87ff9dac63603e3bfd7343
+    date: "2026-12-27"
 ---
 
 # Branch Workflow Guide
@@ -71,7 +71,7 @@ The `git push` commands below are steps that a person runs by hand. An interacti
 - Branches of a product repository: add `--repo <name>` to the command above. It can also send `feature/<topic>` and `hotfix/*`. If `repos[].preview_branch` is declared, it can send the tip of the integration branch to that branch for publication.
 - Branches used only for synchronization, such as those of the register: `specdojo register branch-push`.
 
-First use `--dry-run` to show the branch to send, the remote, and the range and number of commits, and obtain the user's approval for every push. See the [[specdojo:orchestrator-operation-guide|Orchestrator Operation Guide]] and the guarded-push section of the [[specdojo:command-reference-orchestrator|CLI Command Reference (Orchestrator)]] for details.
+First use `specdojo push-range` with the same arguments to show the branch to send, the remote, and the range and number of commits, and obtain the user's approval for every push. See the [[specdojo:orchestrator-operation-guide|Orchestrator Operation Guide]] and the guarded-push and push-range sections of the [[specdojo:command-reference-orchestrator|CLI Command Reference (Orchestrator)]] for details.
 
 ## 2. Preparing project develop
 
@@ -212,12 +212,13 @@ The runner prepares the worktree, runs the agent, commits, integrates, and updat
 
 | Case                                                    | Commits added                                                                                                            |
 | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Success (including success after resuming)              | One `--no-ff` merge commit per task                                                                                      |
+| Success of a Schedule task (including after resuming)   | One `--no-ff` merge commit per task                                                                                      |
+| Success of a register item (including after resuming)   | One integration commit with a single parent per item (it moves forward by fast-forward)                                  |
 | Failure of a register item                              | One `wait` commit that contains the transition to `waiting` and the records. The worktree remains so that you can resume |
 | End of a Schedule run                                   | A recording commit that contains the records the runner wrote. Nothing is added if there are no records                  |
 | Register execution in a project where `sync` is enabled | In addition to the above, the merge commits that merge the sync branches                                                 |
 
-Just before integration, the runner squashes the intermediate commits of the exec branch into one. For the form of the subject, how commits are squashed, and how failures are handled, see “merge” in the [[specdojo:exec-worktree-guide|exec worktree Operation Guide]]. For recording commits, see “Recording execution records” in the [[specdojo:schedule-operation-guide|Schedule Execution Operation Guide]].
+Just before integration, the runner squashes the intermediate commits of the exec branch into one. For a register item, it puts the squashed content on the tip of the integration destination as one commit and does not create a merge commit (it becomes a merge commit in cases such as when a conflict has to be resolved). Existing commits of the integration destination are not rewritten, and rebase and squash merge are not used. For the form of the subject, how commits are squashed, and how failures are handled, see “merge” in the [[specdojo:exec-worktree-guide|exec worktree Operation Guide]]. For recording commits, see “Recording execution records” in the [[specdojo:schedule-operation-guide|Schedule Execution Operation Guide]].
 
 To check each step as you go, use the step-by-step procedure in the [[specdojo:exec-worktree-guide|exec worktree Operation Guide]]. `worktree merge` also uses the current branch as the integration destination, so recheck the integration destination just before running it.
 
@@ -500,7 +501,7 @@ For a branch that is under review or that several people are working on, it is s
 
 ## 10. Specifying the integration destination of a product repository
 
-In a separate-repository setup, a single `develop` is recommended for the product repository as well. If the product side has its own branch rules (such as GitHub flow or git flow), follow them and specify the integration destination in `repos[].integration_branch`. In that case, branch names do not need to include the project ID, and how changes are brought into `main` and the merge method also follow the rules of the product side.
+In a separate-repository setup, a single `develop` is recommended for the product repository. If the product side has its own branch rules (such as GitHub flow or git flow), follow them and specify the integration destination in `repos[].integration_branch`. In that case, branch names do not need to include the project ID, and how changes are brought into `main` and the merge method also follow the rules of the product side.
 
 ### 10.1. Choosing `integration_branch` with GitHub flow and git flow
 
@@ -518,11 +519,11 @@ If the topic differs for each register execution in a worktree, you can specify 
 
 Commits on product-side exec branches and their merge commits carry the trace key `Refs: <project-id>:<item-id>`, and tracing relies on this key, not on SHAs. “Traceability through results” in the [[specdojo:multi-repository-guide|Multi-Repository Operation Guide]] is the authoritative source for how `Refs:` and recorded SHAs survive under each merge method, for the setting that keeps `Refs:` in a squash merge, and for checking with `git log --grep`.
 
-For a repository that sends PRs upstream, you can use `repos[].commit_body`, which puts the reason for the change in the body of the commit, and `repos[].rerun_commit`, which puts commits from re-runs in a form that can be squashed before the PR. See “Keys of `repos`” in the [[specdojo:specdojo-config-reference|SpecDojo Configuration Reference]] for their behavior and settings.
+On the product side, the work branch is `feature/<topic>` by default, the first line of a commit has the Conventional Commits form, such as `feat: <summary of the run's change>` (the executor writes the summary; see `repos[].commit_subject_source`), and a merge commit is `Merge branch '<work branch>' into <integration destination>`. The reason for the change that the executor wrote is also put in the body of the commit by default (`repos[].commit_body`). For a repository that sends PRs upstream, you can also use `repos[].rerun_commit`, which puts commits from re-runs in a form that can be squashed before the PR. See “Keys of `repos`” in the [[specdojo:specdojo-config-reference|SpecDojo Configuration Reference]] for their behavior and settings, and for the settings that restore the earlier forms.
 
 ### 10.3. Operating both repositories with a single develop
 
-In line with “Branches in a separate-repository setup” in the [[specdojo:git-branching-standard|Git Branching Standard]], set the integration destination of every project in the project repository, and of the product repository, to `develop`.
+In a project repository started with `git init -b develop`, you can set the integration destination of every project, and of the product repository, to `develop`. Start a new project repository on `main` in line with “Branches in a separate-repository setup” in the [[specdojo:git-branching-standard|Git Branching Standard]], and use `project/<project-id>/develop` for each project.
 
 ```json
 {
@@ -537,14 +538,15 @@ In line with “Branches in a separate-repository setup” in the [[specdojo:git
 }
 ```
 
-In this setup, read `project/prj-0001/develop` in the examples of this guide as `develop`. The names of feature, exec, and sync branches keep their existing form, which includes the project ID. A run that contains no changes to the product repository leaves neither a commit nor a branch in the product repository.
+In this setup, read `project/prj-0001/develop` in the examples of this guide as `develop`. The names of feature, exec, and sync branches of the project repository keep their existing form, which includes the project ID. A run that contains no changes to the product repository leaves neither a commit nor a branch in the product repository.
 
 For an urgent fix to a published version, cut `hotfix/<topic>` from `main` of the product repository, bring it into `main` with a Pull Request, assign a version, and then merge it into `develop` as well.
 
 ```bash
 git -C ../app1 switch -c hotfix/fix-crash main
-# After committing the fix, the orchestrator obtains approval and sends it
-specdojo guarded-push --project prj-0001 --repo core --branch hotfix/fix-crash --dry-run
+# After committing the fix, the orchestrator shows the range, obtains approval, and sends it (approved_tip is the SHA displayed in Tip)
+specdojo push-range --project prj-0001 --repo core --branch hotfix/fix-crash
+specdojo guarded-push --project prj-0001 --repo core --branch hotfix/fix-crash --expect "$approved_tip"
 ```
 
 ## 11. Checklist before and after work

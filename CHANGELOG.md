@@ -4,6 +4,145 @@ SpecDojo の利用者に影響する変更を記録します。
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-28
+
+commit の履歴を読みやすくし、agent の実行の守りと、評価・review の判定を強めた版です。`register log` で、記帳を除いた変更を 1 項目 1 行で追えます。プロダクトの commit の題名は、項目の題名でなく、その回に変えた中身になります。
+
+更新した後の最初の `exec run` の前に、プロダクトのリポジトリ（`repos`）の commit とブランチの形が変わることを確かめてください。プロジェクトのデータの移行は要りません。
+
+`npx specdojo update --files-only` は、最初に 1 回流して差分を確かめれば足ります。下の各項目にある `update` の案内は、その差分の読み方です。何もしなくても動きが変わるのは、「プロダクトのリポジトリ」「commit の履歴を読む手順」「agent の設定と実行」「schedule・評価・定期実行」の項目です。
+
+### 移行の注意
+
+#### すべてのリポジトリ
+
+- 同じリポジトリを使う環境は、SpecDojo の版をそろえてください。0.21.0 は新しい統合の形を読めないため、0.22.0 が統合した run を未統合とみなします。0.22.0 で統合した run の再開と `exec worktree prune` は、0.22.0 で行ってください（PJR-797D）。新しい版で `.devcontainer/` のファイルを「残す」と記録すると、0.21.0 以前の版では見直しの注意が出ます（PJR-B8M4）。新しい `recommended` を取り込んだ Dev Container は、0.21.0 の `update --files-only` が `full` と見誤り、Ollama などを足す差分を出します（PJR-26KJ）。
+- 送る範囲の表示で許可を聞かれないようにするには、`npx specdojo update --files-only` で差分を確かめ、オーケストレーター用の設定（claude・codex・antigravity・opencode）と指示文を一緒に更新してください。指示文は新しいコマンド `push-range` を使うため、同じリポジトリを使う環境の SpecDojo を先に更新します（PJR-VDET）。
+- オーケストレーターの指示文は、新しい skill `specdojo-commit-message` を参照します。指示文を更新するときは、skill も一緒に足してください。`npx specdojo update --files-only --apply-unmodified` は、手を加えていない写しの更新と一緒に、新しく配るファイルも足します。消したファイルと「置かない」と記録したファイルは戻しません（PJR-68P7、PJR-932S）。
+
+#### プロダクトのリポジトリ（`repos`）を使う場合
+
+- `repos` に `branch_template`・`commit_subject_template`・`merge_message_template`・`commit_body` を書いていないプロダクトのリポジトリでは、更新の後の run から、作業ブランチ・commit・merge commit の形が変わります。以前の形（`exec/<project-id>-<ID>` と `exec(register <ID>): <タイトル>`、本文なし）を保つ場合は、`repos` の要素に次の 5 つを足してください（PJR-7VTQ）。
+
+  ```json
+  {
+    "branch_template": "exec/{project}-{id}",
+    "commit_subject_template": "exec(register {id}): {title}",
+    "commit_subject_source": "item",
+    "merge_message_template": "exec(register {id}): {title}",
+    "commit_body": false
+  }
+  ```
+
+  更新の前に始めた run は、再開しても同じ作業ブランチを使い続けます。新しい既定の `feature/<topic>` が手で作ったブランチと同じ名前になると、run は作業を始める前に止まります。個票の topic を変えるか、`exec run --branch <repo>=<name>` か `branch_template` で名前を変えてください。CI・ブランチ保護・片付けのスクリプトが `exec/*` を対象にしている場合は、対象を見直してください。
+
+- 上の設定とは別に、更新の後の run から、プロダクトの commit の題名が項目の題名でなく、その回の変更の要約になります。今までの題名を使うには、`repos` の要素に `"commit_subject_source": "item"` を足してください。`commit_subject_template` などで以前の形に戻しているリポジトリにも要ります（PJR-5VSS）。
+
+#### commit の履歴を読む手順やスクリプトがある場合
+
+- プロジェクトリポジトリの記帳の commit の題名が変わります。`git log --grep` などで `docs(register <ID>): start …`・`exec(register <ID>): wait` を探している手順は、本文の `Register-Event:` の行で探すように直してください。以前の commit は変わりません（PJR-797D）。
+- `exec run --register --worktree` の統合が、merge commit でない 1 件の commit になります。統合した exec ブランチは統合ブランチの祖先になりません。`HEAD^2` を exec ブランチとみなす手順は、本文の最後の段落にある `Integrated-Exec-Commit:` の行を読むように直し、`git branch --merged` や `git branch -d` で片付ける手順は `exec worktree prune` に替えてください。この commit には `commit-msg` hook が流れません。中身のある `pre-merge-commit` hook があるリポジトリと、Git が 2.38 より前の環境では、今までの 2 件の形になります（PJR-797D、PJR-SQKP）。
+- `commit.gpgSign` を有効にしている環境では、1 件の統合の commit にも署名します。署名できないと、統合先を変えずに止まります。端末の無い実行では、署名の道具を入力なしで使えるようにしてください（PJR-SQKP）。
+- 同期用のブランチの取り込みの題名を完全一致で見分けている手順は、先頭一致に直してください。`register branch-merge` は、ファイルが変わらないときに `Sync branch brings no file change; no merge commit made.` を出し、merge commit を作りません（PJR-CRMQ）。
+
+#### agent の設定と実行
+
+- claude を使っている場合は、`npx specdojo update --files-only` で `.specdojo/claude/settings.edit.json` を更新し、増えた保護の場所を agent の編集の禁止に加えてください。更新しなくても、runner が統合の前に止めます（PJR-94X6）。
+- 増えた保護の場所（`.github/instructions/`・`.devcontainer/`・`opencode.json`・`.npmrc` など。全体は下の「変更」の PJR-94X6 の項）を agent に直させている task は、人が行う形に変えてください。agent が直すと、run が `agent-config-write` で止まります（PJR-94X6）。
+- 自作の Job・skill・個票の指示などで、executor・reporter に SpecDojo の書き込みのコマンドを流させている場合は、指示から外してください。agent の環境では、一覧に無いコマンドを終了コード 1 で拒みます。`register add`・`register close`・`exec run`・`exec complete`・`deliverable scaffold`・`grade run`・`config scaffold` などが当たり、`--dry-run` を付けても拒みます。起票・実行・設定の書き出しなどは人かオーケストレーターが流し、run の commit と状態遷移は runner に任せます。通すコマンドの一覧は、オーケストレーターのコマンドリファレンスの「executor・reporter の環境で通すコマンド」にあります（PJR-0ETK）。
+- run の間に `git branch -f`・`git fetch origin <branch>:<branch>`・既存の tag の付け替え・global の Git 設定の変更を行うと、走行中の run が統合の前に止まります。止まったときは、原因を確かめて `--resume` で再開してください。VS Code がつなぎ直しで `credential.helper` を書き直す変化では止まりません（PJR-JTFM、PJR-XAPV）。
+- cron・CI・裏での実行など端末の無い実行で、画面を出さない askpass（`GIT_ASKPASS` など）に Git の認証を任せていた環境では、credential helper を設定してください。たとえば、VS Code の端末が設定する askpass に頼り、その端末から裏で実行している環境が当たります。`orchestrator attach` の fetch も、端末の有無によらず askpass を使いません（PJR-ACZD）。
+
+#### schedule・評価・定期実行を使う場合
+
+- 人が行うタスク（`execution: human`）を agent の名前や `specdojo-orchestrator` で `exec complete` している手順やスクリプトには、`--msg` で理由を付けてください。理由が無いと記録せずに止まります（PJR-NM1Q）。
+- review の後ろに人の確定のタスクが無い schedule では、verdict が `incomplete` の review が完了にならず blocked になります。指摘を直して review をやり直すか、確定の段を足してください（PJR-7TJR）。
+- 依存先や rulebook などの記録が無い古い評価結果は、次の review の前に一度だけ採点し直します。その分、agent の実行が増えます（PJR-S7X7）。
+- `rtn-*.yaml` を使っている場合は、更新の後に `npx specdojo routine validate` を流し、スキーマに無いキーのエラーが出たら直してください。直すまで、その routine は実行されません（PJR-GCW9）。
+
+#### Dev Container・hook を使う場合
+
+- project を作る前に `init --devcontainer` か `devcontainer scaffold` で Dev Container を作った場合は、`.devcontainer/devcontainer.json` と `.devcontainer/post-create.sh` に差分の注意が出ます。`../worktrees` と `../<リポジトリ名>-worktrees` にある作業中の worktree を統合・撤去してから、`npx specdojo update --files-only` で取り込み、コンテナを作り直してください（PJR-8WGR）。
+- Dev Container の `recommended` を使っている場合は、`npx specdojo update --files-only` で `.devcontainer/devcontainer.json` と `.devcontainer/post-create.sh` に差分が出ます。取り込むときは両方を更新し、コンテナを作り直してください。約 50 MB 増えます。要らない場合は、残す理由を記録できます（PJR-26KJ）。
+- `full` を選んで Slidev を使っている場合、導入済みの環境ですることはありません。新しく `full` で作る環境と、`devcontainer scaffold --preset full --force` で作り直した環境には Slidev が入らないため、型の活用ガイドの「Slidev を自分で入れる」で足してください。`full` で入った Slidev を外したい場合の手順も、同じガイドにあります（PJR-DRY5）。
+- 前の版で `.devcontainer/` のファイルを「残す」と記録し、フォルダ名の違う clone や worktree でも使う場合は、`npx specdojo update --files-only` で記録し直してください。記録したときと同じ名前のフォルダでは、することはありません（PJR-B8M4）。
+- 実行記録の検査を hook か GitHub Actions で使っている場合は、`npx specdojo update --files-only` で差分を確かめ、`tools/specdojo-evidence-scan.mjs` を更新してください。`npx specdojo config scaffold --lefthook --force` でも更新できますが、`lefthook.yml` と `tools/` の配布ファイルの手直しを上書きします。`main` への push を拒む設定を使っている場合は、`--protect-main` も付け直さないと外れます（PJR-7FAS）。
+
+### 追加
+
+- commit メッセージの書き方の skill `specdojo-commit-message` を配るようにしました。題名・本文・流し直しの書き分け・リポジトリごとの違いを扱い、リポジトリに独自の決まりがあればそちらを優先します。Git ブランチ運用標準とオーケストレーターの指示文は、この skill を参照します（PJR-68P7）。
+- `specdojo register log` を足しました。記帳の commit を除き、登録項目ごとに 1 行で、日付・状態・結論と、変えたリポジトリの commit を表示します。項目の無い commit は別の一覧になります。期間・状態・件数で絞れ、`--json` でも出せます（experimental、PJR-TWKF）。
+- `repos[].commit_subject_source` で、プロダクトの commit の題名の元を選べるようにしました。`change`（既定）は変更の要約、`item` は項目の題名です（PJR-5VSS）。
+- 統合ブランチに取り込んでいない記帳が手元の同期用のブランチにあるとき、登録簿のビューの作り直しと、統合ブランチの `guarded-push`・`push-range` が警告するようにしました（PJR-CRMQ）。
+- `specdojo push-range` を足しました。`guarded-push` が送るブランチ・remote・commit の範囲・件数・先端を、送信せずに表示します。remote への接続と認証は要ります。`guarded-push --dry-run` と同じ結果で、`guarded-push` を必ず聞く権限の設定のまま、範囲の表示だけを許可できます（PJR-VDET）。
+- 別のリポジトリの project（`external_projects`）への `register add` でも `--section` / `--section-file` を使えるようにしました。起票と章の記入が 1 件の commit で済みます。相手のリポジトリには SpecDojo 0.10.0 以上が必要です（PJR-EN3C）。
+
+### 変更
+
+- executor が書いた commit の題名を `commit-msg` hook が拒んだときは、項目の題名で 1 度だけやり直し、理由を `integrate.log` に残すようにしました（PJR-SQKP）。
+- 統合の直前に統合先が進んだときは、止まらずに、新しい先端の上で commit を作り直すようにしました（PJR-SQKP）。
+- 対応結果を退避した直後に実行が落ちても、executor からの再開で、前の対応結果を個票へ戻すようにしました。今の個票と合わせられないときは、両方を残して場所を示します（PJR-SQKP）。
+- `update --files-only` が、消したファイルと「置かない」と記録したファイルを、理由と戻し方とともに別の一覧で示すようにしました。配布の記録が無い古いリポジトリでは、無いファイルを新しく配るファイルとして扱います（PJR-932S）。
+- executor がプロダクトの commit の本文を書くとき、読み手が疑問に思う別の案を採らなかった場合は、その理由も書くよう指示するようにしました（PJR-68P7）。
+- プロダクトのリポジトリの commit の題名に、executor が書いたその回の変更の要約を使うようにしました。同じ項目を流し直しても、同じ題名が並びません。`(run N)` は、題名が前の commit と重なるときと、使える要約が無く項目の題名に戻したときだけ付きます。題名と本文は、そのリポジトリの直近の commit と同じ言語（日本語か英語）で書くよう指示します。`rerun_commit: "fixup"` の流し直しは、今までどおり `fixup! <最初の題名>` です。要約を使えない条件は、設定リファレンスの「`repos` のキー」にあります（PJR-5VSS）。
+- `exec run --register --worktree` がプロジェクトリポジトリへ積む commit を減らしました。実行の結果は、同じ題名の merge commit を作らず 1 件で入り、同期を使う project では、対応結果の転記と確認待ちへの遷移も 1 件になります。競合の解決が要るときなどは、今までどおり merge commit になります（PJR-797D）。
+- 記帳の commit の題名を `docs(register PJR-XXXX): 確認待ち: <題名>` のように、起きたことを先頭に置く形にしました。語は `output_locale` の言語で書きます。本文に状態の変化・理由・`Register-Event:`・`Refs:` が入ります（PJR-797D）。
+- 同期用のブランチの取り込みを減らしました。項目ごとの worktree を作る前は、その項目か依存先の記帳が増えたときだけ取り込み、ファイルが変わらない取り込みでは merge commit を作りません。題名には、取り込んだ項目が載ります（PJR-CRMQ）。
+- Git ブランチ運用標準に、マイナーは `develop`、不具合の修正だけのパッチは `main` から切る `hotfix/<版>` から出す使い分けを足しました（PJR-VKB5）。
+- 帳票仕様の完成例（`bds-sample`）で、期間内に販売も欠品も無い取扱商品も明細に載せるようにしました。店主代表が、仕入れを見送る商品を報告から判断できます（PJR-V3KD）。
+- 概念データストア定義の完成例（`cdsd-sample`）の商品台帳に、ほかの完成例が使う販売状態（販売中・販売停止・終売）を足しました（PJR-80X9）。
+- exec の設定と運用のガイドの、繰り返しの説明と詰まった段落を整理しました。統合の段だけを再開する扱いは「統合段だけの再開」にまとめ、配布していない設計書への参照は、配布している文書への参照と説明に替えました。動作は変わりません（PJR-A3VV）。
+- 「SpecDojo の考え方」の継続的仕様工学（CSpE）の定義に、対象として要求と要件を加えました。技（Waza）のガイドの英語版で、Spec道の訳を Spec-Dō (the way of specification) にそろえました（PJR-PE0W）。
+- agent の実行環境（`SPECDOJO_AGENT_ROLE` がある環境）では、CLI が、読み取り・検査・生成物の作り直しと、計画の todo が使う `catalog plan prompt`・`catalog plan scaffold`・`catalog scaffold`・`schedule strategy generate`・`schedule build` だけを通すようにしました。登録簿の起票と状態遷移、exec の実行と記帳、設定の書き出し、push などは入口で拒みます。`specdojo git` も読み取りだけを通し、`-C`・`-c`・`--git-dir`・`--work-tree` などの指定を拒みます。人とオーケストレーターの操作は変わりません（PJR-0ETK）。
+- agent が書き換えると hook や後の agent の動きが変わるファイルを、保護された設定に加えました。対象は `tools/specdojo-*.mjs`・`tools/install-lefthook.mjs`・`.github/instructions/`・`.github/copilot-instructions.md`・`opencode.json`・`.npmrc`・`.remarkrc.yaml`・`.gitattributes`・`.devcontainer/` です。agent がこれらを変えた run は `agent-config-write` で止まり、統合されません。起動の前後の比較は `node_modules/.bin` と `node_modules/@specdojo` も見ます（PJR-94X6）。
+- `routine validate` と routine の読み込みで、`rtn-*.yaml` の最上位・`trigger`・`policy` にスキーマに無いキーがあると、検証エラーにするようにしました。該当する routine は、直すまで実行されません（PJR-GCW9）。
+- `develop` の上で `init` か `config init --project` が新しい project を作ると、設定に `"integration_branch": "develop"` を書くようにしました。すでにある project の設定と既定値は変わりません（PJR-6JDC）。
+- `init` の「次の手順」は commit を先に案内し、既定値の表示に使った値を出すようにしました（PJR-6JDC）。
+- 評価不能（review の前の採点が再試行の後も失敗した場合と、verdict が `grade-unavailable` の場合）で review のタスクを止めるとき、止めた範囲（`scope=`）と補完の担当（`owner=`）を理由に残すようにしました。担当は schedule のタスクの `owner` で、無いときは未定と書きます（PJR-VJP2）。
+- 「記録のイベントの版と移行ガイド」に、実行証跡（`evidence.json`）と段の状態（`pipeline-state.json`）の版を上げるときの決まりを足しました。動作は変わりません（PJR-CKCH）。
+- schedule の review で verdict が `incomplete` のとき、同じ成果物の後ろに人の確定（`execution: human` の finalize）のタスクが無ければ、完了を記録せず blocked にするようにしました。理由に、直す点と起票の案内を残します。確定用の result が差し戻しのタスクは、`exec complete` で完了を記録できません（`--force` でも同じです）。確定判断を承認とも差し戻しとも読み取れないときは、警告を出して完了を記録します（PJR-7TJR）。
+- `exec complete` が、担当のロールを持たない主体の完了に警告を出すようにしました。記録は止めません。意図した記録では `--allow-owner-mismatch` を付けると、警告の代わりに event に残します（PJR-NM1Q）。
+- `grade run` が、評価役と、文書を最後に書いた agent（exec の実行記録の executor）を評価の前に照合するようにしました。名簿の同じ agent なら警告し、評価結果の `editor_match` に残します。`.specdojo/exec-defaults.yaml` の `run.grade_same_agent: stop` で、評価を始めずに終わらせることもできます（PJR-K609）。
+- 登録簿の項目から作る plan で、個票の入力を引用で区切り、指示ではなく前提として読むことを明記しました。入力に見出しや閉じないコードの囲みがあっても、plan の章は崩れません（PJR-1085）。
+- agent の起動前後の Git の状態の比較に、ほかの branch と tag の移動、agent の worktree から積まれた stash、hook のファイル、global の設定の変化を加えました。変化があると統合の前に止まります。VS Code が Dev Container へつなぎ直すときの `credential.helper` の書き直しでは止まりません。global の設定の値は記録も表示もしません（PJR-JTFM）。
+- Dev Container の `recommended` の preset に ripgrep・fd・fzf・yq・shellcheck・shfmt を足しました。`minimal` の生成物は変わりません（PJR-26KJ）。
+- README・Quick Start・Git ブランチ運用標準の案内を、プロジェクトリポジトリを `main` で始め、project ごとの統合ブランチ `project/<project-id>/develop` をオーケストレーターとの対話で作る形に変えました。`develop` で始めたリポジトリは、そのまま使えます（PJR-CCCY）。
+- `orchestrator brief` の段階 1 の案内を、作って切り替える `git switch -c <統合ブランチ>`（今の commit がローカルの `main` に含まれるときは `main` から）に変えました。`init` の「次の手順」も、統合ブランチがまだ無いとき、commit の後にこの手順を示します（PJR-CCCY）。
+- Dev Container の `full` の preset から Slidev を外しました。`full` は `recommended` に Ollama 接続と cron を足す構成になります。`update` は、導入済みの Slidev の拡張を外す差分を出しません（PJR-DRY5）。
+- `init` と `config scaffold` の `--slidev` を非推奨にしました。この版では今までどおり動き、代わりの手順の場所を表示します。その後の版で廃止します（PJR-DRY5）。
+- `grade run` の `--path` で指定した文書について、前回の評価と `--target` が違うときと、ガイド・思想・標準・リファレンスを `--target kata` で評価しようとしたときに、評価の前に警告するようにしました。評価は止めません（PJR-QW66）。
+- exec 運用ガイドと exec 設定ガイドから章を分け、「成果物・型の作成ガイド」と「exec 結果の判定・再開ガイド」を日英で追加しました（PJR-MFVM）。
+- 型・型の適用・技・流の語の定義の正本を、全体概要ガイドから「SpecDojo の考え方」へ移しました。計画と結果のガイドは、「deliverable指定の解決」と「既存記録の移行」を独立した章にしました（PJR-GAHE）。
+- プロダクトのリポジトリ（`repos`）に書式の設定が無いときの既定を、一般的な形に変えました。作業ブランチは `feature/{topic}`、commit の 1 行目は `{type}({scope}): {title}`（scope が無ければ括弧ごと省く）、merge commit は `Merge branch '{branch}' into {target}` になり、executor が報告した変更の理由が commit の本文に入ります。末尾の `Refs:` はこれまでどおり付きます。設定に書いた値、SpecDojo の記帳の commit、プロジェクトリポジトリの作業ブランチは変わりません（PJR-7VTQ、決定は PJR-QFTZ）。
+- `commit_body_instructions` は、`commit_body` を書かなくても指定できます。`commit_body: false` とは一緒に指定できません（PJR-7VTQ）。
+- `@specdojo/docs-site` を 0.13.2 にし、文書サイトのメニューに「成果物・型の作成ガイド」と「exec 結果の判定・再開ガイド」を足しました。`@specdojo/docs-lint` は 0.10.0、`@specdojo/update` は 0.1.2 のままです。
+
+### 不具合修正
+
+- hook が commit を拒んだときに表示する理由に、Git の改行の警告（`LF will be replaced by CRLF` など）が出て、本当の理由が隠れることがあったのを直しました。Windows の既定の設定（`core.autocrlf=true`）で起きていました（PJR-1H73）。
+- project を作る前に `init --devcontainer` や `devcontainer scaffold` を流すと、`exec run` の worktree の volume の置き場が、後で作る project の `worktree_base` と食い違い、導入の直後から差分の注意が出る不具合を直しました。project が無いときは、project と同じ `../<リポジトリ名>-worktrees` を使います（PJR-8WGR）。
+- 新しい版で新しく配るファイルが、`update --files-only --apply-unmodified` で入らず、`orchestrator brief` の注意と `doctor` の件数にも出ない不具合を直しました（PJR-932S）。
+- 別のリポジトリの project（`external_projects`）への `register add` で、`--commit-type`・`--commit-scope`・`--target-path`・`--target-rulebook` が黙って捨てられる不具合を直しました。相手の個票に入ります。相手のリポジトリには、`--target-path`・`--target-rulebook` は SpecDojo 0.4.7 以上、`--commit-type`・`--commit-scope` は 0.6.0 以上が必要で、古い場合は起票の前に止まります。明示した `--origin-repository` が渡らない場合があったのも直しました（PJR-9212）。
+- Windows で、specdojo が先に終わると、同期の通信の Git が時間の上限まで残ることがあったのを直しました（PJR-ACZD）。
+- `update --files-only` で「残す」と記録した `.devcontainer/` のファイルが、フォルダ名の違う clone や worktree で「source changed」と扱われ、見直しの注意が出る問題を直しました（PJR-B8M4）。
+- Windows で、リポジトリや一時ディレクトリを短い名前（8.3 形式、`RUNNER~1` など）のパスで開いたときに、Git が返す長い名前のパスと別の場所とみなす誤りを直しました。task worktree の取り違えを防ぐ検査（`exec worktree remove`・やり直しの前の片付け・`exec handoff apply`）、参照ディレクトリの重なりの検査、採点の記録の置き場、テストの収集（CBT）の場所、端末ごとの状態の置き場、一時ディレクトリの根での `init` の拒否が対象です（PJR-3XEB）。
+- 登録簿などの同期を使う project で、ほかの実行と重なって飛ばした routine の回に完了の印が付き、流し直されない不具合を直しました。印を外し、次の `routine run --due` が流します（PJR-GCW9）。
+- 1 時間を超える `routine run` のロックが奪われ、routine が並行に流れて状態の記録が消える不具合を直しました。ロックは実行中のプロセスが更新し続け、落ちたプロセスのロックは 30 秒後に回収します（PJR-GCW9）。
+- `repos` を宣言した project で、変更の無いプロダクトや `branch-only` のプロダクトがあると、何も統合していない run でも `--resume-from executor` が断られる不具合を直しました。プロダクトの merge の直後に止まった run は、Git の状態で確かめて断ります（PJR-AC7B）。
+- schedule の review の間に対象の文書が変わったとき、runner が内容の変化を見つけ、完了を記録せず `changed-during-review` として止めるようにしました。続けるには、`exec release` の後に review を最初から実行します（PJR-XFPZ）。
+- 依存先の文書・rulebook・書き方の標準・観点の内容が採点の後に変わったとき、review の前に採点し直すようにしました。これまでは、対象の文書の内容が同じなら古い採点のまま review に進んでいました（PJR-S7X7）。
+- 一括の `init` と `config init --project` に渡した `--nickname` が手元の設定に保存されず、`orchestrator brief` が `missing-nickname` を出していたのを直しました（PJR-6JDC）。
+- commit が 1 つも無いリポジトリで、`orchestrator brief` が失敗するブランチの作成を案内していたのを、最初の commit の案内に直しました（PJR-6JDC）。
+- 再採点の指示に、今の文書に適用しない観点の前回の指摘が混ざり、採点が確定しないことがあったのを直しました。除いた指摘は警告し、観点ごとの件数を評価結果の `previous_findings.not_applicable` に残します（PJR-FCG1）。
+- 専用ブランチの同期が時間の上限や認証の失敗で止まったときの案内と、記帳の同期に失敗したときの復旧の案内を、`output_locale` の言語で出すようにしました。これまでは設定によらず英語でした（PJR-F74R）。
+- `exec plan` で計画だけを作り、まだ実行していない run に、`exec validate` が result と evidence の欠けを報告しないようにしました。前の版で作った計画だけの run は、`exec plan` をやり直すと対象になります（PJR-V67A）。
+- `orchestrator attach` で claude を使うとき、裏で shell や agent が動いている間も、待ち受けなら通知が入るようにしました。`--restart-on-update` の再起動は、裏の処理が終わるまで待ちます（PJR-A7JR）。
+- `init` で Slidev（`--slidev`）や Git hook（`--lefthook`）の依存を足したとき、`package-lock.json` にも足すようにしました。直後に Dev Container を作っても `npm ci` が失敗しません。lock を直せないときは元のまま残し、最後の「次の手順」でホストの `npm install` を案内します（PJR-KYX0）。
+- 実行記録の伏せ字と commit のときの検査が、`DB_PASSWORD`・`client_secret` のように接頭辞の付いた名前と、`token` への代入を見つけるようにしました。`${NAME}` などの参照と仮の値は対象にしません（PJR-7FAS）。
+- 端末の無い実行と `orchestrator attach` の fetch で、`GIT_ASKPASS`・`core.askPass`・`SSH_ASKPASS` が設定されていると認証の入力の画面が出て止まることがあったのを直しました。入力を求めず、認証が要ることを示して失敗します（PJR-ACZD）。
+- 完成例 `sld-sample` に、廃棄済みを含む商品の状態と置き場所の対応を足しました。非推奨の試験の完成例で、隣の完成例と合わない受入条件・期限・前提を直しました（PJR-X74G）。
+- `update --files-only` が、`lefthook.yml` が無く GitHub Actions の workflow だけを使う環境でも、`tools/specdojo-evidence-scan.mjs` の差分を示すようにしました（PJR-TNS0）。
+
 ## [0.21.0] - 2026-12-25
 
 0.20.0 の監査と採点で見つかった不具合と、説明の食い違いを直した版です。端末の無い実行（cron など）が認証の入力を待って止まる問題、統合の途中で落ちたときの控えの扱い、`docs/ja/projects/` の外に置いた project の扱いを直しました。あわせて、環境の準備ガイドと、文書サイトで動く HTML の警告を足しました。

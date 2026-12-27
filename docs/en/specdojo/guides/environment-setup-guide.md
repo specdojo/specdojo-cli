@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: d72db9dcb6a65648626aa7b53480d931920e32a3f87bacdfc4c5faf669597146
-    date: "2026-12-25"
+    source_hash: 53ea8ec6d1816fdeb8dcbbe1ba1405139a348a55ac80a39a2ce568ca15bb935b
+    date: "2026-12-26"
 ---
 
 # Environment Setup Guide
@@ -376,6 +376,6 @@ If the last line is as follows, you can go on to `init`.
 All required prerequisites are in place.
 ```
 
-An `[NG]` line is a missing requirement. Follow the `->` hint below it, and run the command again. `[!!]` is a warning; you can still run `init`.
+An `[NG]` line is a missing requirement. Follow the `->` hint below it, and run the command again. `[!!]` is a warning; you can still run `init`. `[--]` is for reference, such as the environment you are using; you do not need to do anything.
 
 `doctor` does not check agent logins or API access. Before `init`, start the CLI you chose and finish signing in.

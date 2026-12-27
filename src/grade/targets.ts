@@ -34,6 +34,7 @@ import {
   type GradeTarget,
   type MarkdownDocument,
 } from "./core.js";
+import { VIEWPOINTS_SOURCE_KEY, stableJson, viewpointsSourceHash } from "./viewpoints-source.js";
 import { commonViewpointsPath, resolveViewpointsDoc } from "../review/plan.js";
 import type { GradeRubric, ReviewViewpointsDoc } from "../review/types.js";
 import {
@@ -682,18 +683,6 @@ export function resolveDeliverableDoneCriteria(
   return result;
 }
 
-// キー順に依存しない直列化。カタログ項目の hash が YAML 上のキー順の入れ替えで変わらないようにする。
-function stableJson(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map((item) => stableJson(item)).join(",")}]`;
-  if (isRecord(value)) {
-    const keys = Object.keys(value)
-      .filter((key) => value[key] !== undefined)
-      .sort();
-    return `{${keys.map((key) => `${JSON.stringify(key)}:${stableJson(value[key])}`).join(",")}}`;
-  }
-  return JSON.stringify(value) ?? "null";
-}
-
 // 突き合わせ先の変更検出（PJR-Z47X）。観点が comparison_sources で宣言した突き合わせ先と、
 // 成果物の depends_on 先の hash を grade result の source_hashes へ記録し、
 // --changed-only と --dependency-changed が現在の hash と比較する。
@@ -900,7 +889,7 @@ export function rulebookSourceHash(rulebookPath: string): string {
 // grade result へ記録する突き合わせ先の hash。宣言された突き合わせ先に加え、成果物では
 // --dependency-changed が使う depends_on 先を、guide などでは --standard-changed が使う書き方の
 // 標準を、rulebook を宣言した文書では --rulebook-changed が使う rulebook を、観点の宣言に関係なく
-// 記録する。
+// 記録する。適用される観点とルーブリックは、review の前の鮮度の判定が使う（PJR-S7X7）。
 export function gradeSourceHashes(
   documentPath: string,
   document: MarkdownDocument,
@@ -923,11 +912,13 @@ export function gradeSourceHashes(
       ? authoringStandardSourceHash(documentPath, metadata, context)
       : undefined;
   const rulebook = declaredRulebookPath(documentPath, metadata, context);
-  if (standard === undefined && rulebook === undefined) return hashes;
   const merged: Record<string, string> = {
     ...hashes,
     ...(standard !== undefined ? { [AUTHORING_STANDARD_SOURCE_KEY]: standard } : {}),
     ...(rulebook !== undefined ? { [RULEBOOK_SOURCE_KEY]: rulebookSourceHash(rulebook) } : {}),
+    ...(viewpoints
+      ? { [VIEWPOINTS_SOURCE_KEY]: viewpointsSourceHash(viewpoints, target, metadata) }
+      : {}),
   };
   return Object.fromEntries(
     Object.keys(merged)

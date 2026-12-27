@@ -9,7 +9,7 @@ import { type PjrItem, type RegisterPaths } from "../../register/register.js";
 import { loadConfig, type MemberRoster } from "../../shared/specdojo-config.js";
 import { type ExecDefaultsConfig } from "../agent-config.js";
 import { failedParentValidationReason } from "../parent-validation.js";
-import { integratedRepoNames } from "../pipeline-state.js";
+import { integratedRepoNames, mergedRepoNames } from "../pipeline-state.js";
 import { resolveProductBranches } from "../product-branches.js";
 import {
   adoptForeignWaitRecords,
@@ -22,6 +22,8 @@ import {
   resolveRegisterResumeArtifacts,
   type RegisterResumeTarget,
 } from "../register-resume.js";
+import { execOutputLocale } from "../messages/index.js";
+import { productCommitRequests } from "../product-commit-language.js";
 import {
   requireRunnableRegisterItem,
   resolveRegisterRunTarget,
@@ -41,7 +43,6 @@ import { qualifyTaskId } from "../shared.js";
 import {
   configuredProductRepos,
   missingProductWorktrees,
-  productCommitBodyRequests,
   resumeIntegrationBranches,
   withProductWorktrees,
   type ProductRepo,
@@ -70,6 +71,7 @@ import {
   registerBookkeepingPaths,
   registerTransitionPaths,
 } from "./register-state.js";
+import { restoreStagedRegisterTicketResponse } from "./register-sync.js";
 import { finalizeRegisterWorktreeRun, runSingleRegisterItemWorktree } from "./register-worktree.js";
 import { appendResumeNotesToPlan, nextResumeNotes } from "./resume-notes.js";
 import {
@@ -673,6 +675,7 @@ export async function resumeSingleRegisterItemWorktree(
   // 変えずに再開を拒否する。merge 済みで撤去だけが残る統合再開は取り込まない。
   // PJR-6RN3: 前回の統合段で統合済み（merged / unchanged）と記録されたプロダクトも取り込まない。
   // 取り込むと exec branch に新しい merge commit ができ、統合段がそのプロダクトを再び統合する。
+  // PJR-AC7B: executor へ戻す場合は unchanged のプロダクトも変更し得るため、取り込んでから始める。
   let syncedIntegrationTargets = false;
   if (
     !isExecBranchMergedIntoCurrent({
@@ -696,7 +699,10 @@ export async function resumeSingleRegisterItemWorktree(
           ticketPath ? repoRelativePath(repoRoot, ticketPath) : null,
           runRecordRelPaths(target.stateRef, artifacts.planRef, artifacts.resultRef),
         ),
-        integratedProducts: integratedRepoNames(target.state),
+        integratedProducts:
+          target.stage === "executor"
+            ? mergedRepoNames(target.state)
+            : integratedRepoNames(target.state),
       });
     } catch (error) {
       return refuse(
@@ -787,6 +793,14 @@ export async function resumeSingleRegisterItemWorktree(
     );
     if (reporter.kind === "error") return refuse(reporter.message);
 
+    // PJR-SQKP: 対応結果を退避した直後に runner が落ちた run では、個票が HEAD に戻ったままになる。
+    // executor が前の対応結果の続きを書けるよう、登録簿の状態を変える前に個票へ戻す。
+    try {
+      restoreStagedRegisterTicketResponse(worktree.path);
+    } catch (error) {
+      return refuse(error instanceof Error ? error.message : String(error));
+    }
+
     process.stdout.write(
       `Register item: ${item.id} — ${unescapeMarkdownCell(item.title)}  [${item.type}]\n`,
     );
@@ -831,13 +845,15 @@ export async function resumeSingleRegisterItemWorktree(
       resumeHandoff: target.handoff,
       providerConcurrencyGate: context.providerConcurrencyGate,
       productWorktrees: worktree.repos,
-      productCommitBodies:
-        (worktree.repos?.length ?? 0) > 0
-          ? productCommitBodyRequests(
-              worktree.repos,
-              loadConfig(repoRoot).config?.projects[projectId]?.repos,
-            )
-          : undefined,
+      ...((worktree.repos?.length ?? 0) > 0
+        ? productCommitRequests({
+            products: worktree.repos,
+            repos: loadConfig(repoRoot).config?.projects[projectId]?.repos,
+            projectId,
+            itemId: item.id,
+            outputLocale: execOutputLocale(repoRoot),
+          })
+        : {}),
       ...(integrationBranchOverrides ? { integrationBranchOverrides } : {}),
       ...(recordedResumeNotes.length > 0 ? { resumeNotes: recordedResumeNotes } : {}),
       executorRateLimitOptions: resolvePinnedRateLimitRunOptions(

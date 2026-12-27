@@ -40,7 +40,7 @@ Git Branching Standard
 - `<project-id>` は対象プロジェクトの ID と一致させます。
 - プロジェクト統合ブランチの名前は `projects.<project-id>.integration_branch` で決めます（省略時は `project/<project-id>/develop`）。名前の選び方は `別リポジトリ構成のブランチ` に従います。
 - `release/*` は使いません。`develop` を `main` へ取り込み、`main` の上で版を付けます。
-- `<topic>` は英小文字、数字、ハイフンを使い、変更の目的を識別できる名前にします。
+- `<topic>` は英小文字、数字、ハイフンを使い、変更の目的を識別できる名前にします。パッチのリリース用の `hotfix` だけは、出す版をそのまま使います（例: `hotfix/0.22.1`）。
 - `<task-id>` は対象 schedule task の ID から機械的に導出します。
 - sync ブランチは、複数人運用で記帳を共有するための専用ブランチです。`<kind>` は `register`・`exec-events`・`routine` と、routine の報告を公開する `routine-reports` で、将来ほかのものを共有するときは `sync/` の下に足します。以前の設定 `register_sync` が使った 1 本の `project/<project-id>/register` は 0.19.0 で廃止しました。移し替えは [[specdojo:register-operation-guide|登録簿運用ガイド]] に従います。置くもの、書き手、統合の有無は `developへ入る3層の変更経路` と `運用規模ごとの必須条件` に従います。
 - 新規作成する feature には project ID を含めます。既存の `feature/<topic>` は進行中の作業が完了するまで使用できます。ただし、別リポジトリ構成のプロダクトリポジトリでは `feature/<topic>` を新規にも使えます。
@@ -64,16 +64,35 @@ Git Branching Standard
 
 ### 3.3. 別リポジトリ構成のブランチ
 
-プロジェクトリポジトリとプロダクトリポジトリを分けた構成（[[specdojo:docs-structure-guide|ドキュメント構成ガイド]] の「別リポジトリ構成」）では、プロジェクトリポジトリの統合ブランチを `develop` 1 本にします。プロダクトリポジトリも `develop` 1 本を推奨します。プロダクト側にブランチの決まり（GitHub flow など）がある場合は、推奨よりその決まりを優先し、決まりに合う統合先を `repos[].integration_branch` で宣言します。
+プロジェクトリポジトリとプロダクトリポジトリを分けた構成（[[specdojo:docs-structure-guide|ドキュメント構成ガイド]] の「別リポジトリ構成」）では、プロジェクトリポジトリを `main` で始め、`main` には共通の土台（SpecDojo の導入と、project を作る前の初期設定）だけを置きます。project の統合ブランチは既定の `project/<project-id>/develop` とし、`main` から分けます。プロダクトリポジトリは `develop` 1 本を推奨します。プロダクト側にブランチの決まり（GitHub flow など）がある場合は、推奨よりその決まりを優先し、決まりに合う統合先を `repos[].integration_branch` で宣言します。
 
-| リポジトリ                         | 統合ブランチ                                                                                          | 作業ブランチ                                                                                                            |
-| ---------------------------------- | ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| プロジェクトリポジトリ             | `develop`。置いたすべての project が `projects.<project-id>.integration_branch: "develop"` で共有する | `feature/<project-id>/<topic>`・`exec/<project-id>-<task-id>`・`project/<project-id>/sync/<kind>`                       |
-| プロダクトリポジトリ（推奨の構成） | `develop`。`repos[].integration_branch: "develop"` で宣言する                                         | `feature/<project-id>/<topic>`・`feature/<topic>`・`exec/<project-id>-<task-id>`・公開後の急ぎの修正の `hotfix/<topic>` |
+| リポジトリ                         | 統合ブランチ                                                                             | 作業ブランチ                                                                                                                  |
+| ---------------------------------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| プロジェクトリポジトリ             | project ごとの `project/<project-id>/develop`（既定。設定に書かない）。`main` から分ける | `feature/<project-id>/<topic>`・`exec/<project-id>-<task-id>`・`project/<project-id>/sync/<kind>`                             |
+| プロダクトリポジトリ（推奨の構成） | `develop`。`repos[].integration_branch: "develop"` で宣言する                            | `feature/<project-id>/<topic>`・`feature/<topic>`（exec の既定の作業ブランチも同じ形）・公開後の急ぎの修正の `hotfix/<topic>` |
 
-- プロダクトリポジトリの `feature/<topic>` と `hotfix/<topic>` を除き、作業ブランチと sync ブランチの名前には project ID を残します。統合ブランチを共有しても、変更の所属と記帳の書き先が project ごとに分かれるためです。
+- `main` への最初の commit（土台）は利用者が行います。対話型オーケストレーターは `main` に commit せず、利用者の承認を得て統合ブランチを作って切り替え、project の設定をそこへ commit します。
+- 2 つ目以降の project も `main` から分けます。`git switch -c project/<project-id>/develop main` で統合ブランチを作り、その上で `specdojo config init --project <project-id>` を実行して commit します。run を並べて実行するときは、`project ごとの常設の作業ツリー` に従って作業ツリーを分けます。ほかの project の統合ブランチからは分けません。その project の途中の記録が入るためです。
+- `develop` 1 本で運用しているリポジトリ（`git init -b develop` で始めたもの）は、そのまま使えます。`init` と `config init` は、`develop` の上で作った project の設定に `"integration_branch": "develop"` を書きます。project を足すときは、足す側の設定にも同じ値を書いて共有します。この構成では、足した project が前の project の記録を含み、同じブランチを 2 つの作業ツリーで開けないため、project ごとに run を並べて実行できません。project ごとのブランチへの移行は必須としません。
+- プロダクトリポジトリの `feature/<topic>` と `hotfix/<topic>` を除き、作業ブランチと sync ブランチの名前には project ID を残します。変更の所属と記帳の書き先を project ごとに分けるためです。プロダクトリポジトリでは、SpecDojo exec も既定で `feature/<topic>`（topic は個票のファイル名から取る）を作業ブランチにします。手で作った同じ名前のブランチがあると exec は開始前に止まるため、topic を変えるか `repos[].branch_template` で名前の形を変えます（[[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]] の「`repos`のキー」）。
 - `hotfix/<topic>` は公開した版の `main` から切り、`main` へレビュー単位で取り込んで版を付けた後、`develop` へも merge します。プロジェクトリポジトリでは切りません。
-- 同じリポジトリにプロダクトと project を置く構成（同一リポジトリ構成）では、project ごとの `project/<project-id>/develop` を使えます。
+- 同じリポジトリにプロダクトと project を置く構成（同一リポジトリ構成）でも、project ごとの `project/<project-id>/develop` を使います。
+
+### 3.4. マイナーとパッチのリリースのブランチ
+
+プロダクトの版を、まとめて出すマイナーと、不具合の修正だけを出すパッチに分けるときは、次の 2 つを使い分けます。常設の統合ブランチは `develop` の 1 本のままにします。
+
+| 出すもの | ブランチ                             | 入れる変更                                                   |
+| -------- | ------------------------------------ | ------------------------------------------------------------ |
+| マイナー | `develop`                            | 新機能、動きの変更、利用者の移行の作業が要る変更             |
+| パッチ   | `hotfix/<版>`（例: `hotfix/0.22.1`） | 公開した版の不具合の修正だけ。利用者の移行の作業が要らない物 |
+
+- パッチのブランチは、出すと決めた時点で `main` から切ります。1 つの版に複数の修正をまとめられます。`develop` からは切りません。未公開の変更が混ざるためです。
+- 公開した版にもある不具合は、先にパッチのブランチで直します。`main` へ取り込んで公開した後、`main` を `develop` へ merge します。同じ直しを 2 回書かないためです。
+- 先に `develop` で直した修正をパッチにも入れるときは、その commit だけを `git cherry-pick -x` でパッチのブランチへ写します。`develop` を merge しません。
+- `develop` への取り込みを終えたら、パッチのブランチを消します。次のパッチは、新しい `main` から切り直します。
+- 公開した版に無い不具合（`develop` で入れたもの）は、`develop` で直します。
+- パッチ用の常設のブランチは作りません。取り込み忘れで `develop` とずれやすいためです。前のメジャーの保守と次のメジャーの開発を並べる時期になったら、常設のブランチを足すかを決めます。
 
 ## 4. 分岐・統合の規範
 
@@ -113,6 +132,8 @@ project `develop` へ入る変更は、変更の作成主体と事前レビュ�
 | 1   | SpecDojo exec が task 単位で自動実行する変更                  | `exec/<project-id>-<task-id>`                                                 | 単独運用は runner が `--no-ff` で merge する。複数人運用は runner が feature へ `--no-ff` で merge し、その feature をレビュー単位で統合する  |
 | 2   | 人または対話型 agent が内容を書いた実装、設定、規範・設計文書 | `feature/<project-id>/<topic>`                                                | 差分のレビューを経て merge する（方法は `運用規模ごとの必須条件` を参照）                                                                     |
 | 3   | register の起票・close・状態遷移と、schedule の実行のイベント | 単独運用は project `develop`、複数人運用は `project/<project-id>/sync/<kind>` | 単独運用は直接 commit する。複数人運用は sync ブランチへ push し、手元で一方向に merge する。リモートへは層1・層2のレビュー単位と一緒に入れる |
+
+層1のうち register 項目の実行（`exec run --register`）は、runner が merge 後の内容を統合先の先端に載せた 1 件の commit を作り、統合先を fast-forward で進めます。統合先の既存の commit は書き換えず、rebase と squash merge は使いません。競合の解決が要る場合などは `--no-ff` の merge commit になります（[[specdojo:exec-worktree-guide|exec worktree運用ガイド]] の「自動実行の merge」）。
 
 層2と層3の境界は、変更内容に事前レビューの価値があるかで判断します。実装、設定、本文、判断内容のようにレビューで誤りを発見できる変更は、コマンドで生成・記録した場合でも層2です。層3は、既に決まった実行事実を register へ記帳するだけで、内容の判断を伴わない変更に限定します。記帳と内容変更が同じ作業に含まれる場合は、全体を層2として扱います。
 
@@ -225,7 +246,7 @@ SpecDojo 本体のリポジトリでは、入口が `tools/protect-main-push.mjs
 
 対話型オーケストレーターは `git push` を使わず、`specdojo guarded-push` で次のブランチだけを送ります。`main`・`release/*`・`exec/*`・sync ブランチ・タグ・他 project の作業ブランチは送りません。sync ブランチは `register branch-push` などの SpecDojo のコマンドが送ります。
 
-送る前に `--dry-run` でブランチ・remote・commit の範囲と件数を示し、送るたびに利用者の承認を得ます。手順は [[specdojo:orchestrator-operation-guide|オーケストレーター運用ガイド]] を参照してください。
+送る前に `specdojo push-range` でブランチ・remote・commit の範囲と件数を示し、送るたびに利用者の承認を得ます。手順は [[specdojo:orchestrator-operation-guide|オーケストレーター運用ガイド]] を参照してください。
 
 | 送り先                                          | 送れるブランチ                                                                                                          |
 | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
@@ -278,21 +299,11 @@ SpecDojo 本体のリポジトリでは、入口が `tools/protect-main-push.mjs
 
 ## 9. commit メッセージ規約
 
-- 要約と body は、設定の `output_locale` の言語（既定は日本語）で書きます。言語の決め方は [[specdojo:document-metadata-standard|文書の言語と読み替え]] に従います。
-- subject は `<type>(<scope>): <要約>` とします。`type` は `commitlint.config.cjs` の `type-enum` に定義された値だけを使います。
-- subject は 100 文字以内に収めます（`subject-max-length`）。収まらない詳細は body へ回します。
-- body には「何を変えたか」ではなく「なぜそうしたか」を書きます。判断の根拠、採らなかった選択肢、制約が該当します。1 行は 100 文字以内にします（`body-max-line-length`）。
-- 関連する登録簿項目がある場合は、body の末尾に `Refs: <project-id>:<item-id>` を記載します。個票が判断の SSOT であり、別の project の同じ ID と取り違えずに commit から追跡できるようにするためです。
+- 人・オーケストレーターが書く commit の題名と本文は、skill `specdojo-commit-message`（`.agents/skills/specdojo-commit-message/SKILL.md`。未配布のリポジトリでは package の `templates/agent-skills/` にある同名の skill）に従います。言語、長さ、`Refs:` の書き方も skill を正本とします。
+- `type` は、`commitlint.config.cjs` があるリポジトリでは、その `type-enum` に定義された値だけを使います。
+- runner がプロダクトへ積む commit の動きと設定は、[[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]] を正本とします。
 - `exec` 実行に伴う runner の自動 commit（register 状態遷移、worktree の統合など）は、既存の生成規則をそのまま用います。人が書く commit と形式を揃えるために書き換えません。
-
-```text
-fix(exec): 保護対象の判定を gitignore 済みファイルの除外へ変更
-
-未追跡をすべて除外すると、agent が名簿へ mode を追加して settings ファイルを新規作成し、
-権限プロファイルを自作できるため、ignore 済みだけを除外対象とした。
-
-Refs: prj-0001:PJR-T1JW
-```
+- register の状態遷移の commit は、subject の先頭に記録の操作でなく起きたこと（例: `docs(register PJR-XXXX): 確認待ち: <title>`）を置き、body に状態の変化、`Register-Event:`、`Refs:` を入れます。形の一覧は [[specdojo:register-operation-guide|登録簿運用ガイド]] の「記帳の commit の題名と本文」を参照してください。
 
 ## 10. 禁止事項
 

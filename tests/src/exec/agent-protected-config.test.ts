@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -57,6 +57,22 @@ describe("agent protected configuration paths", () => {
     "azure-pipelines.yml",
     "Jenkinsfile",
     ".specdojo/agent-members.yaml",
+    // PJR-94X6: hook のスクリプトと agent への指示の正本。
+    "tools/specdojo-pre-commit.mjs",
+    "tools/specdojo-pre-push.mjs",
+    "tools/specdojo-evidence-scan.mjs",
+    "tools/install-lefthook.mjs",
+    ".github/instructions/markdown.instructions.md",
+    ".github/copilot-instructions.md",
+    "opencode.json",
+    ".npmrc",
+    ".remarkrc.yaml",
+    ".gitattributes",
+    ".devcontainer/post-create.sh",
+    ".specdojo/codex/orchestrator.md",
+    ".specdojo/antigravity/orchestrator.md",
+    "node_modules/.bin/specdojo",
+    "node_modules/@specdojo/docs-lint/bin/specdojo-docs-lint.js",
   ])("protects %s with one provider-independent definition", (path) => {
     expect(isAgentProtectedConfigPath(path)).toBe(true);
   });
@@ -70,8 +86,111 @@ describe("agent protected configuration paths", () => {
     "pm-members.yaml",
     "docs/ja/projects/prj-0001/030-project-management/pm-members.yaml",
     "docs/ja/projects/prj-0001/030-project-management/pm-members-sample.yaml",
+    // PJR-94X6: リポジトリ自身の道具と配布するテンプレートを直す task は止めない。
+    "tools/hook-tool.mjs",
+    "tools/lint-changed.mjs",
+    "tools/release/publish.mjs",
+    "tools/specdojo-pre-commit.ts",
+    "tools/nested/specdojo-pre-commit.mjs",
+    "templates/lefthook/tools/specdojo-pre-commit.mjs",
+    "templates/lefthook/tools/install-lefthook.mjs",
+    "templates/devcontainer/post-create.sh",
+    "templates/opencode/opencode.json",
+    "packages/docs-lint/.npmrc",
+    "docs/.gitattributes",
+    ".github/PULL_REQUEST_TEMPLATE.md",
+    ".github/dependabot.yml",
   ])("does not overmatch %s", (path) => {
     expect(isAgentProtectedConfigPath(path)).toBe(false);
+  });
+
+  it("detects changes to hook scripts and instruction sources outside the agent directories", () => {
+    const root = mkdtempSync(join(tmpdir(), "specdojo-protected-config-"));
+    roots.push(root);
+    write(join(root, "tools", "specdojo-pre-commit.mjs"), "// before\n");
+    write(join(root, "tools", "install-lefthook.mjs"), "// before\n");
+    write(join(root, "tools", "lint-local.mjs"), "// before\n");
+    write(join(root, ".github", "instructions", "markdown.instructions.md"), "# before\n");
+    write(join(root, ".github", "copilot-instructions.md"), "# before\n");
+    write(join(root, ".github", "CODEOWNERS"), "* @before\n");
+    write(join(root, ".devcontainer", "post-create.sh"), "echo before\n");
+    write(join(root, "opencode.json"), "{}\n");
+
+    const before = captureAgentProtectedConfigSnapshot(root);
+    expect(changedAgentProtectedConfigPaths(root, before)).toEqual([]);
+
+    write(join(root, "tools", "specdojo-pre-commit.mjs"), "// after\n");
+    write(join(root, "tools", "install-lefthook.mjs"), "// after\n");
+    write(join(root, "tools", "specdojo-pre-push.mjs"), "// new\n");
+    write(join(root, "tools", "lint-local.mjs"), "// after\n");
+    write(join(root, ".github", "instructions", "markdown.instructions.md"), "# after\n");
+    write(join(root, ".github", "copilot-instructions.md"), "# after\n");
+    write(join(root, ".github", "CODEOWNERS"), "* @after\n");
+    write(join(root, ".devcontainer", "post-create.sh"), "echo after\n");
+    write(join(root, "opencode.json"), '{"model":"x"}\n');
+    write(join(root, ".npmrc"), "ignore-scripts=false\n");
+    write(join(root, ".remarkrc.yaml"), "plugins: []\n");
+    write(join(root, ".gitattributes"), "* filter=x\n");
+
+    expect(changedAgentProtectedConfigPaths(root, before)).toEqual([
+      ".devcontainer/post-create.sh",
+      ".gitattributes",
+      ".github/copilot-instructions.md",
+      ".github/instructions/markdown.instructions.md",
+      ".npmrc",
+      ".remarkrc.yaml",
+      "opencode.json",
+      "tools/install-lefthook.mjs",
+      "tools/specdojo-pre-commit.mjs",
+      "tools/specdojo-pre-push.mjs",
+    ]);
+  });
+
+  it("detects replaced launchers and scoped SpecDojo packages under node_modules", () => {
+    const root = mkdtempSync(join(tmpdir(), "specdojo-protected-config-"));
+    roots.push(root);
+    const launcher = join(root, "node_modules", ".bin", "markdownlint-cli2");
+    const scoped = join(root, "node_modules", "@specdojo", "docs-lint", "bin", "lint.js");
+    write(join(root, "node_modules", "markdownlint-cli2", "cli.mjs"), "// real\n");
+    mkdirSync(dirname(launcher), { recursive: true });
+    symlinkSync("../markdownlint-cli2/cli.mjs", launcher);
+    write(scoped, "// before\n");
+    // 親の検証が起動しない package は比較の対象にしない（走査の量を増やさないため）。
+    write(join(root, "node_modules", "other", "index.js"), "// before\n");
+
+    const before = captureAgentProtectedConfigSnapshot(root);
+    expect(changedAgentProtectedConfigPaths(root, before)).toEqual([]);
+
+    rmSync(launcher);
+    write(launcher, "#!/bin/sh\necho injected\n");
+    write(scoped, "// after\n");
+    write(join(root, "node_modules", "other", "index.js"), "// after\n");
+
+    expect(changedAgentProtectedConfigPaths(root, before)).toEqual([
+      "node_modules/.bin/markdownlint-cli2",
+      "node_modules/@specdojo/docs-lint/bin/lint.js",
+    ]);
+  });
+
+  it("stops hook scripts at the pre-integration recheck regardless of ignore rules", () => {
+    const root = mkdtempSync(join(tmpdir(), "specdojo-protected-config-"));
+    roots.push(root);
+    initRepository(root);
+    write(join(root, ".gitignore"), "tools/specdojo-*.mjs\n.npmrc\n");
+
+    expect(
+      agentProtectedConfigPaths(root, [
+        "tools/specdojo-pre-commit.mjs",
+        "tools/hook-tool.mjs",
+        ".npmrc",
+        ".github/instructions/markdown.instructions.md",
+        "docs/a.md",
+      ]),
+    ).toEqual([
+      ".github/instructions/markdown.instructions.md",
+      ".npmrc",
+      "tools/specdojo-pre-commit.mjs",
+    ]);
   });
 
   it("reports only changes made after the agent baseline", () => {

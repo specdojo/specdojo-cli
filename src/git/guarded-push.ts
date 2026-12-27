@@ -7,6 +7,7 @@ import { registerLifecyclePoolPath } from "../register/lifecycle-lock.js";
 import { resolveProjectIntegrationBranch } from "../register/cross-project.js";
 import { getProjectRepos, loadConfig, requireRepoRoot } from "../shared/specdojo-config.js";
 import { hasRefspecSyntax, isReservedPreviewBranch } from "../shared/preview-branch.js";
+import { pendingSyncIntakeWarnings } from "../shared/register-merge.js";
 import { gitExecutionPath, runGitChild } from "./git.js";
 
 export type GuardedPushOptions = {
@@ -24,6 +25,12 @@ export type GuardedPushOptions = {
   dryRun?: boolean;
   cwd?: string;
 };
+
+/** Options of the read-only range display; there is no option that turns it into a push. */
+export type PushRangeOptions = Omit<GuardedPushOptions, "dryRun">;
+
+/** What the shared checks settled: the commit, the destination ref and the resolved push URL. */
+type CheckedPush = { root: string; endpoint: string; ref: string; tip: string };
 
 /** The two integration branch names the branching standard allows (PJR-DK3Q, PJR-WW5X). */
 function integrationBranchShapes(project: string): string[] {
@@ -274,7 +281,15 @@ function newBranchRange(
   };
 }
 
-export async function runGuardedPush(options: GuardedPushOptions): Promise<number> {
+/**
+ * Check the branch scope, the expected tip and the fast-forward, print the range, then run `next`
+ * under the same lifecycle lock. `push-range`, `guarded-push --dry-run` and `guarded-push` all go
+ * through here, so that the range a person approves is the range that is pushed (PJR-VDET).
+ */
+async function withCheckedRange(
+  options: PushRangeOptions,
+  next: (checked: CheckedPush) => Promise<number>,
+): Promise<number> {
   // Check before even resolving cwd/config/locks, and before the first Git process.
   if (Object.hasOwn(process.env, AGENT_ROLE_ENV)) {
     throw new Error("guarded-push is forbidden during executor/reporter execution");
@@ -382,14 +397,42 @@ export async function runGuardedPush(options: GuardedPushOptions): Promise<numbe
     process.stdout.write(
       `${isProductRepo ? `Repository: ${options.repo}\n` : ""}${isPreview ? `Source: ${source} ${tip}\n` : ""}Branch: ${branch}\nRemote: ${remote}\nRange: ${range}\nCommits: ${count}\n`,
     );
-    if (options.dryRun) {
-      process.stdout.write(`Tip: ${tip}\nDry run: nothing pushed\n`);
-      return 0;
+    // PJR-CRMQ: the integration branch is sent without bookkeeping the sync branches already
+    // hold; tell it so that the intake is not forgotten. It never stops the push.
+    if (!isProductRepo) {
+      try {
+        const pending = pendingSyncIntakeWarnings(options.project, {
+          repoRoot: root,
+          commit: tip,
+          branch,
+        });
+        for (const warning of pending) process.stderr.write(`Warning: ${warning}\n`);
+      } catch {
+        // The sync branches cannot be read here: nothing to tell.
+      }
     }
-    // Pin the checked commit and destination. Using the resolved URL avoids remote.*.push /
-    // mirror / receivepack; explicit flags suppress configured tag/submodule side pushes.
-    // Ordinary Git/server fast-forward checks reject concurrent incompatible remote updates.
-    return runGitChild(
+    return next({ root, endpoint, ref, tip });
+  });
+}
+
+/**
+ * `push-range` and `guarded-push --dry-run`: show the range without pushing. It never reaches
+ * `git push`, whatever options are given; keep the push itself in `runGuardedPush` only.
+ */
+export async function runPushRange(options: PushRangeOptions): Promise<number> {
+  return withCheckedRange(options, async ({ tip }) => {
+    process.stdout.write(`Tip: ${tip}\nDry run: nothing pushed\n`);
+    return 0;
+  });
+}
+
+export async function runGuardedPush(options: GuardedPushOptions): Promise<number> {
+  if (options.dryRun) return runPushRange(options);
+  // Pin the checked commit and destination. Using the resolved URL avoids remote.*.push /
+  // mirror / receivepack; explicit flags suppress configured tag/submodule side pushes.
+  // Ordinary Git/server fast-forward checks reject concurrent incompatible remote updates.
+  return withCheckedRange(options, async ({ root, endpoint, ref, tip }) =>
+    runGitChild(
       [
         "--no-replace-objects",
         "push",
@@ -402,6 +445,6 @@ export async function runGuardedPush(options: GuardedPushOptions): Promise<numbe
       ],
       root,
       true,
-    );
-  });
+    ),
+  );
 }

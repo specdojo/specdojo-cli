@@ -29,8 +29,8 @@ import {
   resolveParentValidationConcurrency,
 } from "../parent-validation.js";
 import {
-  integratedRepoNames,
   loadPipelineResumeCheckpoint,
+  mergedRepoNames,
   type PipelineState,
 } from "../pipeline-state.js";
 import { activateResolvedProjectPaths, resolveProjectPaths } from "../project.js";
@@ -498,7 +498,7 @@ export function prepareExecutorResumeFromIntegration(params: {
         branches: [worktree.branch, projectTarget],
         taskId,
       }),
-      integratedProducts: integratedRepoNames(params.state),
+      integratedProducts: mergedRepoNames(params.state),
     });
   } catch (error) {
     throw new Error(

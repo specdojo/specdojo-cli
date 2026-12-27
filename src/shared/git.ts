@@ -397,6 +397,24 @@ export function gitResult(
   );
 }
 
+/**
+ * 再試行せずに Git の状態を 1 回だけ読む。gitResult は「リポジトリでない」も一時的な失敗とみなして
+ * 待つため、`git init` の前でも流れるコマンド（`init` など）の確かめにはこちらを使う。
+ */
+export function gitProbe(
+  repoRoot: string,
+  args: string[],
+): { status: number | null; stdout: string } {
+  const cwd = resolve(repoRoot);
+  const { status, stdout } = spawnSync("git", args, {
+    cwd,
+    encoding: "utf8",
+    env: gitEnvironment(),
+    stdio: ["ignore", "pipe", "ignore"],
+  });
+  return { status, stdout: (stdout ?? "").trim() };
+}
+
 export function gitRetryNotice(
   repoRoot: string,
   args: readonly string[],
@@ -609,11 +627,23 @@ export function formatGitResultFailure(args: readonly string[], result: GitComma
   return formatGitCommandFailure(args, stderr, processFailure, result.status);
 }
 
+// core.autocrlf=true（Windows の既定）などで git が出す改行の警告と、古い git が続けて出す説明の
+// 行。commit を止めた原因ではない。
+const GIT_LINE_ENDING_NOTICE =
+  /^(?:warning: (?:in the working copy of '.*', )?(?:LF will be replaced by CRLF|CRLF will be replaced by LF)\b|The file will have its original line endings in your working directory\.?$)/u;
+
+function isHookDecoration(line: string): boolean {
+  return (
+    /^(?:hook output|summary:|exit status\b|failed steps?:|skip(?:ped)?\b)/i.test(line) ||
+    /^[✓✔✗✘✕❯▶]+$/u.test(line)
+  );
+}
+
 // lefthook などの hook 出力から、block reason に載せる失敗ステップ名と最初のエラー行を
 // 取り出し、Vitest の失敗テスト名・集計があれば末尾から補う。罫線や ANSI 制御は監査ログには
 // 残す一方、短い理由には混ぜない。
 export function summarizeGitHookFailure(output: string): string {
-  const lines = stripTerminalControlSequences(output)
+  const allLines = stripTerminalControlSequences(output)
     .split(/\r?\n/)
     .map((line) =>
       line
@@ -623,7 +653,12 @@ export function summarizeGitHookFailure(output: string): string {
         .trim(),
     )
     .filter(Boolean);
-  if (lines.length === 0) return "unknown hook failure";
+  if (allLines.length === 0) return "unknown hook failure";
+  // 改行の警告は除いて選ぶ。ほかに理由になる行が無いときだけ、警告を残して理由に使う。
+  const withoutNotices = allLines.filter((line) => !GIT_LINE_ENDING_NOTICE.test(line));
+  const lines = withoutNotices.some((line) => !isHookDecoration(line) && !/[❯▶]\s*$/u.test(line))
+    ? withoutNotices
+    : allLines;
 
   const stepHeaders: Array<{ step: string; index: number }> = [];
   for (const [index, line] of lines.entries()) {
@@ -645,11 +680,8 @@ export function summarizeGitHookFailure(output: string): string {
       ? lines.length
       : (stepHeaders.find((header) => header.index > selected.index)?.index ?? lines.length);
 
-  const isDecoration = (line: string): boolean =>
-    /^(?:hook output|summary:|exit status\b|failed steps?:|skip(?:ped)?\b)/i.test(line) ||
-    /^[✓✔✗✘✕❯▶]+$/u.test(line);
   const isCandidate = (line: string): boolean =>
-    line !== step && !isDecoration(line) && !/[❯▶]\s*$/u.test(line);
+    line !== step && !isHookDecoration(line) && !/[❯▶]\s*$/u.test(line);
   const sectionLines = lines.slice(stepIndex + 1, sectionEnd).filter(isCandidate);
   // 整形ツールが出す "(unchanged)" などの進捗行より、error を含む行を最初のエラーとして選ぶ。
   // テストの失敗（FAIL の行）があるときは、それが原因なので error を含む行より優先する。
@@ -667,7 +699,7 @@ export function summarizeGitHookFailure(output: string): string {
       ? `${step}: ${errorLine}`
       : step ||
         (lines.find((line) => /(?:\bCONFLICT\b|\bfatal:|\berror:|\bfailed\b)/i.test(line)) ??
-          lines.find((line) => !isDecoration(line)) ??
+          lines.find((line) => !isHookDecoration(line)) ??
           lines[0]!);
   const tail = lines
     .filter((line) => /^(?:FAIL\b|Test Files\b|Tests\b)/iu.test(line))

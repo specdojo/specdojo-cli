@@ -2,7 +2,14 @@
   "agentMode": "",
   "toolPermission": "request-review",
   "permissions": {
-    "allow": ["command(git status)", "command(git diff)", "command(git log)", "command(git show)"],
+    "allow": [
+      "command(git status)",
+      "command(git diff)",
+      "command(git log)",
+      "command(git show)",
+      "command(specdojo push-range)",
+      "command(npx specdojo push-range)"
+    ],
     "ask": [
       "write_file(*)",
       "command(specdojo guarded-push)",

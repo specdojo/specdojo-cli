@@ -176,6 +176,22 @@ describe("Antigravity session permissions", () => {
     expect(settings.toolPermission).toBe("request-review");
   });
 
+  // PJR-94X6: glob で保護する hook のスクリプトは、今あるファイルを列挙して拒否する。
+  it("denies writes to the distributed hook scripts found under tools/", () => {
+    const cwd = mkdtempSync(join(tmpdir(), "specdojo-agy-session-"));
+    fixtures.push(cwd);
+    mkdirSync(join(cwd, "tools"), { recursive: true });
+    writeFileSync(join(cwd, "tools", "specdojo-pre-commit.mjs"), "// hook\n");
+    writeFileSync(join(cwd, "tools", "lint-local.mjs"), "// repository tool\n");
+
+    const { settings, roots } = buildAntigravitySession({ role: "edit", cwd, repoRoots: [] });
+    const root = `${antigravityPermissionPath(roots[0]!)}/`;
+
+    expect(settings.permissions.deny).toContain(`write_file(${root}tools/specdojo-pre-commit.mjs)`);
+    expect(settings.permissions.deny).toContain(`write_file(${root}tools/install-lefthook.mjs)`);
+    expect(settings.permissions.deny).not.toContain(`write_file(${root}tools/lint-local.mjs)`);
+  });
+
   it.each(["review", "report"] as const)(
     "denies file, shell, and MCP writes for %s despite local broad allows",
     (role) => {

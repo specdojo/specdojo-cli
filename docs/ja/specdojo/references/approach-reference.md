@@ -145,4 +145,4 @@ flowchart LR
 | `catalog-planning`  | カタログ（`catalog_path` が必要）                             | [edit](../exec-templates/xep-catalog-planning-template.md)  |
 | `strategy-planning` | track の strategy（`catalog_path` と `schedule_path` が必要） | [edit](../exec-templates/xep-strategy-planning-template.md) |
 
-指定方法と plan に展開される完了条件は [[specdojo:command-reference-register|CLIコマンドリファレンス（register）]]、register での進め方は [[specdojo:exec-operation-guide|exec運用ガイド]]、strategy の生成は [[specdojo:schedule-design-guide|Schedule設計ガイド]] を参照してください。
+指定方法と plan に展開される完了条件は [[specdojo:command-reference-register|CLIコマンドリファレンス（register）]]、register での進め方は [[specdojo:deliverable-authoring-guide|成果物・型の作成ガイド]]、strategy の生成は [[specdojo:schedule-design-guide|Schedule設計ガイド]] を参照してください。

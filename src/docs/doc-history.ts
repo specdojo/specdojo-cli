@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { hasRegisterEventTrailer } from "../register/commit-message.js";
 import { gitEnvironment } from "../shared/git-environment.js";
 
 export interface DocHistoryEntry {
@@ -30,6 +31,14 @@ const REGISTER_BOOKKEEPING_SUBJECT =
 
 export function isRegisterBookkeepingSubject(subject: string): boolean {
   return REGISTER_BOOKKEEPING_SUBJECT.test(subject);
+}
+
+/**
+ * 記帳の commit かを、題名（以前の形）か本文の `Register-Event:` の行（PJR-797D 以降の形）で見分ける。
+ * 以降の形の題名は起きたことを書く文で、題名だけでは見分けられない。
+ */
+export function isRegisterBookkeepingCommit(subject: string, body: string): boolean {
+  return isRegisterBookkeepingSubject(subject) || hasRegisterEventTrailer(body);
 }
 
 /** commit の文の `Refs:` 行から登録簿の項目 ID を重複なく拾う。 */
@@ -69,16 +78,21 @@ export function parseDocHistory(raw: string, currentPath: string): DocHistoryEnt
     const [commit, date, subject, body, tail] = record.replace(/^\n+/, "").split(FIELD_SEPARATOR);
     if (!commit || !date || subject === undefined) continue;
     const location = parseNameStatus(tail ?? "", currentPath);
-    entries.push({
+    const entry: DocHistoryEntry = {
       commit,
       date,
       subject,
       refs: extractRefs(body ?? ""),
       ...location,
-    });
+    };
+    if (isRegisterBookkeepingCommit(subject, body ?? "")) BOOKKEEPING_ENTRIES.add(entry);
+    entries.push(entry);
   }
   return entries;
 }
+
+// 記帳の commit と分かった履歴の行。出力の形（DocHistoryEntry）を変えずに、絞り込みにだけ使う。
+const BOOKKEEPING_ENTRIES = new WeakSet<DocHistoryEntry>();
 
 export function collectDocHistory(
   repoRoot: string,
@@ -105,7 +119,7 @@ export function collectDocHistory(
   );
   let entries = parseDocHistory(raw, docPath);
   if (!options.includeRegister) {
-    entries = entries.filter((entry) => !isRegisterBookkeepingSubject(entry.subject));
+    entries = entries.filter((entry) => !BOOKKEEPING_ENTRIES.has(entry));
   }
   if (options.limit !== undefined) entries = entries.slice(0, options.limit);
   return entries;

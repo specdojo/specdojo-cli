@@ -15,7 +15,7 @@ export const en = {
   "prompt.devcontainerPreset": "Dev Container preset (minimal, recommended, full) [recommended]: ",
   "prompt.tmux": "Keep agent sessions running with tmux ({place})? [{default}]: ",
   "prompt.lefthook": "Create Git hooks with lefthook? [{default}]: ",
-  "prompt.slidev": "Set up Slidev for kata? [{default}]: ",
+  "prompt.slidev": "Set up Slidev for kata (deprecated)? [{default}]: ",
   "prompt.yesNo": "Answer yes or no: {answer}",
 
   "error.unknownProvider": "Unknown provider: {names}. Available: {available}",
@@ -38,6 +38,8 @@ export const en = {
   "config.pathMissing": "Skipped (not configured): {key} of projects.{project}",
   "nickname.notInRoster":
     'Warning: the saved nickname "{nickname}" is not in the human member roster (members: {known}), so later commands will stop. Choose a name in the roster with `npx specdojo config set-user --nickname <name>`, or add "{nickname}" to {path}.',
+  "nickname.notSaved":
+    'Warning: could not save the nickname "{nickname}" in the local config: {reason}. Save a name in the roster with `npx specdojo config set-user --nickname <name>`.',
 
   "screen.default": "Using default: {label}",
   "validation.included": "Included parent validation: {id} (npm run {script})",
@@ -48,16 +50,29 @@ export const en = {
   "validation.omitted":
     "Omitted pipeline.parent_validations: no supported npm scripts were found in package.json.",
 
+  "lockfile.updating": "Adding the new package.json dependencies to {path} ({command})...",
+  "lockfile.updated": "Updated: {path} (added {count} entries; existing versions are unchanged)",
+  "lockfile.kept":
+    "Warning: left {path} unchanged: {reason}. It does not match package.json, so npm ci will fail. Run npm install on the host before you create the Dev Container.",
+  "lockfile.oldFormat":
+    "it uses the old format (lockfileVersion 1), and an update rewrites all of it",
+  "lockfile.wouldChange": "an update would change {count} existing entries ({entries})",
+  "lockfile.notAdded": "npm did not add these dependencies: {names}",
+
+  "next.lockfile":
+    "Run npm install on the host so that package-lock.json matches package.json (before you create the Dev Container; otherwise npm ci in the container fails).",
   "next.bootstrap":
-    "Next steps:\n  1. Run {command}\n  2. The orchestrator starts configuration from stage 0 of orchestrator brief (project ID and name, then other settings as needed).",
+    "Next steps:\n  1. Review and commit the files created by specdojo init.\n  2. Run {command}\n  3. The orchestrator starts configuration from stage 0 of orchestrator brief (project ID and name, then other settings as needed).",
   "next.title": "Next steps:",
   "next.orchestrator": "Run {command} and create the first register item.",
   "next.firstItem": "Create the first register item.",
   "next.exec":
     "To run an item without the orchestrator: npx specdojo exec run --register <id> --executor-by {executor} --reporter-by {reporter}",
   "next.commit": "Review and commit the files created by specdojo init.",
+  "next.branch":
+    "Create the integration branch {branch} and switch to it: {command} (the orchestrator can also create it in the conversation).",
   "next.catalog":
-    "When deliverables are ready, configure catalog_path in .specdojo/specdojo.config.json and run npx specdojo catalog scaffold (see {url}).",
+    "When you start creating deliverables, configure catalog_path in .specdojo/specdojo.config.json and run npx specdojo catalog scaffold (see {url}).",
   "next.environment": "Environment:",
 
   "environment.doctor": "Check prerequisites: npx specdojo doctor{flags}",

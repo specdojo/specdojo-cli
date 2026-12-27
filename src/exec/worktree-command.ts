@@ -1,6 +1,7 @@
 import { type Command } from "commander";
 import { spawn } from "node:child_process";
 import { AGENT_ROLE_ENV } from "../shared/agent-role.js";
+import { isSamePlace } from "../shared/comparable-path.js";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import {
@@ -74,6 +75,7 @@ import { buildTaskView } from "./task-view.js";
 import {
   checkpointAndEnsureWorktree,
   commitWorktreeChanges,
+  isExecBranchContainedIn,
   mergeWorktreeIntoCurrent,
   pruneOrphanedExecBranches,
   removeWorktree,
@@ -206,8 +208,11 @@ function requireWorktree(context: ProjectContext, worktreeTaskId: string): ExecW
   return worktree;
 }
 
-function requireInsideWorktree(repoRoot: string, worktree: ExecWorktree): void {
-  if (resolve(repoRoot) !== resolve(worktree.path)) {
+export function requireInsideWorktree(
+  repoRoot: string,
+  worktree: Pick<ExecWorktree, "path">,
+): void {
+  if (!isSamePlace(repoRoot, worktree.path)) {
     throw new Error(`Run this command inside the task worktree: ${worktree.path}`);
   }
 }
@@ -387,8 +392,7 @@ function status(opts: CommonOpts): void {
 
   const { planRel, resultRel } = taskPaths(context, opts.task, worktree.path);
   const compareBase = gitOutput(context.repoRoot, ["merge-base", "HEAD", branch]).trim();
-  const merged =
-    gitResult(context.repoRoot, ["merge-base", "--is-ancestor", branch, "HEAD"]).status === 0;
+  const merged = isExecBranchContainedIn(context.repoRoot, branch);
   const resultChanged =
     gitResult(worktree.path, ["diff", "--quiet", compareBase, "--", resultRel]).status === 1;
   let agentCommand = "unavailable";

@@ -374,7 +374,7 @@ terms:
     notes: register / schedule / routine + Job と CLI が担う。訳文では、文書の初出で意味を補う。
     category: tm-kata-writing-concept
     relatedTerms: [tm-kata-ryu]
-    source: "[[specdojo:specdojo-overview-guide|SpecDojo概要ガイド]] の「型の役割」"
+    source: "[[specdojo:specdojo-philosophy|SpecDojo の考え方]] の「三つの概念と役割」"
   - id: tm-kata-shu-ha-ri
     term: 守破離
     englishName: Shu-Ha-Ri

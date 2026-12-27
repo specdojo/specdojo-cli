@@ -28,18 +28,18 @@ docs.specdojo.org（製品の文書）と projects.specdojo.org（project の文
 対象外:
 
 - workflow の中身と組み立ての段（[[opr-docs-site-publishing|運用手順: 文書のサイトの公開]]）
-- 閲覧の認証（PJR-PST5 で扱う）
+- 閲覧の認証（付けないと決めた。[[prj-0001:pjr-pst5-docs-site-auth-and-delivery|PJR-PST5]]。private の文書や、社外の人・取引先の情報を載せることになったときに、リポジトリの公開範囲も合わせて見直す）
 - Cloudflare・onamae.com・GitHub のアカウント、API トークン、認証情報の値
 
 ## 2. 対象環境と前提条件
 
-| 呼び名             | 役割                                     | 操作の場所                                   | 担い手             |
-| ------------------ | ---------------------------------------- | -------------------------------------------- | ------------------ |
-| onamae.com         | `specdojo.org` の登録（registrar）       | お名前.com Navi（ブラウザ）                  | 利用者             |
-| Cloudflare         | ネームサーバー・DNS                      | Cloudflare の dashboard（ブラウザ）          | 利用者             |
-| GitHub Pages       | 配信。workflow が成果物を配置する        | specdojo organization と各リポジトリの画面   | 利用者             |
-| GitHub Actions     | 組み立てと `actions/deploy-pages` の配置 | 各リポジトリの workflow                      | オーケストレーター |
-| 作業端末（確かめ） | 反映の確かめ                             | devcontainer の shell（`dig`・`curl`・`gh`） | オーケストレーター |
+| 呼び名             | 役割                                     | 操作の場所                                   | 担い手                                   |
+| ------------------ | ---------------------------------------- | -------------------------------------------- | ---------------------------------------- |
+| onamae.com         | `specdojo.org` の登録（registrar）       | お名前.com Navi（ブラウザ）                  | 利用者                                   |
+| Cloudflare         | ネームサーバー・DNS                      | Cloudflare の dashboard（ブラウザ）          | 利用者                                   |
+| GitHub Pages       | 配信。workflow が成果物を配置する        | specdojo organization と各リポジトリの画面   | 利用者                                   |
+| GitHub Actions     | 組み立てと `actions/deploy-pages` の配置 | 各リポジトリの workflow                      | オーケストレーター（手動の実行は利用者） |
+| 作業端末（確かめ） | 反映の確かめ                             | devcontainer の shell（`dig`・`curl`・`gh`） | オーケストレーター                       |
 
 - 権限: onamae.com の `specdojo.org` の契約者、Cloudflare の `specdojo.org` のゾーンの編集、GitHub の specdojo organization の owner（verified domain・Pages・environment の設定）。
 - 2 つのリポジトリ（specdojo-cli・specdojo-specdojo）は public である。GitHub Pages の独自ドメインには、リポジトリが Pages を使える plan であることが要る。
@@ -128,7 +128,7 @@ Proxy status は DNS only にする。将来 proxied に替える場合も、Git
 
 1. Settings → Pages → Build and deployment の Source を「GitHub Actions」にする。
 2. Settings → Environments → `github-pages` → Deployment branches and tags を「Selected branches and tags」にし、「採用設定」の配置してよい ref を足す。
-3. オーケストレーターが workflow を手動で 1 回流し、配置が通るのを待つ（projects.specdojo.org の workflow の反映は [[opr-docs-site-publishing|運用手順: 文書のサイトの公開]] の「projects.specdojo.org を始める」）。
+3. 利用者が workflow を手動で 1 回流し、オーケストレーターが配置の通ったことを確かめる（projects.specdojo.org の workflow の反映は [[opr-docs-site-publishing|運用手順: 文書のサイトの公開]] の「projects.specdojo.org を始める」）。
 4. Settings → Pages の Custom domain にサイトの名前を入れて Save する。DNS check successful と出るのを待つ。
 5. 証明書が発行された後に「Enforce HTTPS」を有効にする。
 
@@ -176,7 +176,7 @@ done
 ## 8. 変更と撤去
 
 - サイトを足す・ドメインを替える流れ（承認と順序）は [[opr-docs-site-publishing|運用手順: 文書のサイトの公開]] の「運用変更作業」を正とする。基盤の側では、Cloudflare の CNAME・Pages の Custom domain・`github-pages` の environment をそろえて変える。
-- サイトを止める: リポジトリの Settings → Pages で「Unpublish site」を押す。Custom domain と CNAME は残す。
+- サイトを止める: [[opr-docs-site-publishing|運用手順: 文書のサイトの公開]] の「公開を止める」に従う。「Unpublish site」だけでは、次の push や定期の実行で再び配備される。Custom domain と CNAME は残す。
 - サイトを撤去する: Custom domain を空にした後に、Cloudflare の CNAME を消す。`specdojo.github.io` を指す CNAME だけを残すと、ほかのアカウントがその名前を取りうるため、verified domain は外さない。
 - ネームサーバーを Cloudflare から戻すときは、先に Cloudflare のゾーンのレコードを移す先へ写し、onamae.com のネームサーバーの設定を替える。
 

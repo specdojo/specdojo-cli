@@ -212,6 +212,9 @@ export const ja = {
     "git diff の出力が空でした（HEAD に反映済み、削除、またはバイナリの可能性があります）",
   "protection.localConfig": "local-config（値は資格情報を含みうるため出力しない。キー名のみ）:",
   "protection.localConfigValues": "キー構成は同じで値だけが変わりました。",
+  "protection.hooks": "hooks（内容は出力しない。ファイル名のみ。+ 追加、- 削除、~ 変更）:",
+  "protection.globalConfig":
+    "global-config: 変化しました（値は記録・出力しない。変化の有無だけを比べる）",
 
   "applicability.indexBuild": "index は runner が worktree の準備と統合の前に再生成する",
   "applicability.noChange": "変更に {files} がない",
@@ -365,6 +368,8 @@ export const ja = {
     "{repo}: 統合先との同期の前に、commit していない変更を stash へ退避できませんでした。作業ツリーと、ほかの stash には触れていません。変更: {files}。commit するか元に戻してから（submodule の中の変更は、その submodule で）再開してください。",
   "sync.stashNotDropped":
     "同期で使った stash {stash} を消せませんでした。変更は作業ツリーへ戻してあります。`git stash list --format='%gd %H'` で番号を確かめ、`git stash drop` で消してください。",
+  "finalize.unreadableJudgement":
+    "確定判断「{value}」は承認とも差し戻しとも読み取れなかったため、判定せずに進めます: {path}。`- judgement:` には `承認` か `差し戻し` だけを書き、理由は備考に書いてください。差し戻すつもりだった場合は、書き直してから `specdojo exec reopen` でタスクを戻してください。",
   "trial.mergeInProgress":
     "{repo} で merge が進行中のため、trial を採用せずに止めました。その merge を commit するか取り消してから実行し直してください。",
 } as const satisfies SourceMessages;

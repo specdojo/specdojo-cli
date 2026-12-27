@@ -283,8 +283,8 @@ properties:
   commit_bodies:
     description: >
       Executor-written bodies of product commits (reason and summary of the change), one per
-      product repository. The runner inserts a body between the subject and the Refs trailer only
-      for repositories that set repos[].commit_body to true. Optional; absent means no body.
+      product repository. The runner inserts a body between the subject and the Refs trailer
+      unless the repository sets repos[].commit_body to false. Optional; absent means no body.
     type: array
     maxItems: 50
     items:
@@ -299,6 +299,25 @@ properties:
           type: string
           minLength: 1
           maxLength: 8000
+  commit_subjects:
+    description: >
+      Executor-written subjects of product commits (what the run changed), one per product
+      repository, without the type and scope. The runner uses a subject as {title} unless the
+      repository sets repos[].commit_subject_source to item. Optional; absent means the item title.
+    type: array
+    maxItems: 50
+    items:
+      type: object
+      additionalProperties: false
+      required: [repo, subject]
+      properties:
+        repo:
+          type: string
+          pattern: "^[a-z0-9-]+$"
+        subject:
+          type: string
+          minLength: 1
+          maxLength: 500
   block_reason:
     description: >
       Runner-derived failure, protection, or incomplete-work reason. Reporter prose never supplies this field.

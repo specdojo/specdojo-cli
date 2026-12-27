@@ -1,8 +1,9 @@
 import { spawnSync, type SpawnSyncReturns } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, relative, resolve } from "node:path";
+import { basename, join, relative, resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { reserveProductBranch } from "../../../src/exec/product-branch-records.js";
 import { listFilesRecursive } from "../../../src/shared/fs.js";
 import { gitEnvironment } from "../../../src/shared/git.js";
 
@@ -141,6 +142,43 @@ describe("specdojo project move --check", () => {
       expect(result.stdout).toContain("out prj-0001:pjr-0aaa-sample (1 files)");
       expect(result.stdout).toContain("in prj-0002:pjr-0abc-sample (1 files)");
       expect(snapshot(root)).toEqual(before);
+    },
+  );
+
+  // PJR-7VTQ: プロダクトの作業ブランチの既定（`feature/{topic}`）は project 名を含まないため、
+  // runner の記録から、その project のブランチだけを拾う。
+  it(
+    "lists the recorded product work branches of the project, not hand-made ones",
+    { timeout: 120_000 },
+    () => {
+      const root = createFixture("done");
+      const app = `${root}-app`;
+      tempDirs.push(app);
+      mkdirSync(app);
+      git(app, ["init", "--quiet", "--initial-branch=main"]);
+      git(app, ["commit", "--quiet", "--allow-empty", "-m", "base"]);
+      // 予約は、同じ名前のブランチが無いうちに行う（runner と同じ順序）。
+      reserveProductBranch(app, "prj-0002:PJR-0ABC", "feature/sample");
+      reserveProductBranch(app, "prj-0001:PJR-0AAA", "feature/other-project");
+      for (const branch of ["feature/sample", "feature/other-project", "feature/manual"]) {
+        git(app, ["branch", branch]);
+      }
+      const configPath = join(root, ".specdojo", "specdojo.config.json");
+      const config = JSON.parse(readFileSync(configPath, "utf8")) as {
+        projects: Record<string, Record<string, unknown>>;
+      };
+      config.projects["prj-0002"]!.repos = [{ name: "app", path: `../${basename(app)}` }];
+      writeText(configPath, `${JSON.stringify(config)}\n`);
+      git(root, ["commit", "--quiet", "-am", "declare product repository"]);
+
+      const result = runMoveCheck(root);
+
+      expect(result.status, result.stderr).toBe(1);
+      expect(result.stdout).toContain("[needs-cleanup] exec-worktrees");
+      expect(result.stdout).toContain("app: feature/sample");
+      expect(result.stdout).not.toContain("feature/other-project");
+      expect(result.stdout).not.toContain("feature/manual");
+      expect(result.stdout).not.toContain("does not name the project");
     },
   );
 

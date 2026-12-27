@@ -10,6 +10,11 @@ import {
   isLiveLock,
   livePoolHolders,
 } from "../shared/cross-process-lock.js";
+import {
+  AGENT_ROLE_ENV,
+  AGENT_ROLE_GUIDANCE,
+  isAgentRoleEnvironment,
+} from "../shared/agent-role.js";
 import { gitEnvironment } from "../shared/git-environment.js";
 import { restoreIndexAfterPathspecCommit } from "../shared/git.js";
 import {
@@ -115,6 +120,63 @@ const FLAG_OPTIONS = new Set([
   "--no-lazy-fetch",
   "--no-advice",
 ]);
+
+// agent の環境で通す読み取りのコマンド。`branch`・`tag`・`remote`・`config`・`stash`・`worktree`・
+// `reflog` は同じ名前で書き込みもできるため入れない（一覧に無いものは拒む）。
+const AGENT_READ_COMMANDS = new Set([
+  ...READ_COMMANDS,
+  "blame",
+  "annotate",
+  "check-attr",
+  "check-ignore",
+  "cherry",
+  "count-objects",
+  "diff-files",
+  "diff-index",
+  "diff-tree",
+  "for-each-ref",
+  "range-diff",
+  "show-branch",
+  "show-ref",
+]);
+// 別の場所・設定を指す指定。agent は作業の場所のリポジトリを、その設定のまま読むだけにする。
+const AGENT_REFUSED_GLOBALS = [...VALUE_OPTIONS, "--bare"];
+
+/**
+ * executor・reporter の環境で `specdojo git` を拒む理由。通すときは undefined。
+ * 読み取りのコマンドだけを通し、書き込みと、別のリポジトリ・設定の指定を拒む（PJR-0ETK）。
+ */
+export function agentGitRefusal(args: readonly string[]): string | undefined {
+  const refused = (what: string): string =>
+    `specdojo git refuses ${what} during executor/reporter execution (${AGENT_ROLE_ENV} is set): ` +
+    `an agent may only read the repository it works in. ${AGENT_ROLE_GUIDANCE}`;
+  const { globals } = inspectGitArguments(args);
+  const global = globals.find((arg) =>
+    AGENT_REFUSED_GLOBALS.some((option) =>
+      option.startsWith("--")
+        ? arg === option || arg.startsWith(`${option}=`)
+        : arg.startsWith(option),
+    ),
+  );
+  if (global) return refused(`the global option ${global}`);
+  const command = args[globals.length];
+  // `--version` / `--help` は Git のコマンドを起動しない。
+  if (command === undefined || command.startsWith("-")) return undefined;
+  if (!AGENT_READ_COMMANDS.has(command)) {
+    return refused(`${command}, which is not a read-only command`);
+  }
+  // 読み取りのコマンドでも、ファイルへの出力と、pager として任意のコマンドを起動する指定は拒む。
+  const rest = args.slice(globals.length + 1);
+  const separator = rest.indexOf("--");
+  const writing = (separator === -1 ? rest : rest.slice(0, separator)).find(
+    (arg) =>
+      arg === "--output" ||
+      arg.startsWith("--output=") ||
+      arg.startsWith("--open-files-in-pager") ||
+      (command === "grep" && /^-[A-Za-z]*O/u.test(arg)),
+  );
+  return writing ? refused(`${command} ${writing}`) : undefined;
+}
 
 export function inspectGitArguments(args: readonly string[]): {
   globals: string[];
@@ -286,6 +348,11 @@ export async function runSerializedGit(
 ): Promise<number> {
   if (args.length === 0) throw new Error("Usage: specdojo git [--project <id>] -- <git arguments>");
   const cwd = options.cwd ?? process.cwd();
+  // Check before resolving config/locks, and before the first Git process.
+  if (isAgentRoleEnvironment()) {
+    const refusal = agentGitRefusal(args);
+    if (refusal) throw new Error(refusal);
+  }
   const { globals, needsLock } = inspectGitArguments(args);
   if (!needsLock) return runGitChild(args, cwd, false);
   const executionPath = resolveGitExecutionPath(globals, cwd, options.project);

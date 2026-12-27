@@ -8,7 +8,9 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
+  statSync,
   symlinkSync,
+  utimesSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -17,7 +19,8 @@ import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import { writeWatchEvents } from "../../../src/exec/watch-events.js";
 import { readWatchEvents } from "../../../src/exec/watch-scan.js";
-import { EXEC_RUN_LOCK_TOKEN_ENV } from "../../../src/exec/run/lock.js";
+import { EXEC_RUN_LOCK_TOKEN_ENV, execRunLockPath } from "../../../src/exec/run/lock.js";
+import { releaseLock, tryCreateLock } from "../../../src/shared/cross-process-lock.js";
 import { gitEnvironment } from "../../../src/shared/git.js";
 import { gitignorePatternsForLayouts } from "../../../src/shared/specdojo-gitignore.js";
 import { dump } from "../../../src/shared/yaml.js";
@@ -68,7 +71,17 @@ function config(sync: boolean): string {
  * A bare remote and the first clone. The routine runs a command job that marks the clone it ran
  * in (`ran`, outside the routine records) and writes a report under `execution/reports/`.
  */
-function fixture(options: { sync?: boolean; leaseTtl?: string; lease?: boolean } = {}) {
+function fixture(
+  options: {
+    sync?: boolean;
+    leaseTtl?: string;
+    lease?: boolean;
+    sleepSeconds?: number;
+    // `task.command` instead of `task.steps`: a busy project skips the Job instead of waiting.
+    singleCommand?: boolean;
+  } = {},
+) {
+  const command = `${options.sleepSeconds ? `sleep ${options.sleepSeconds}; ` : ""}echo ran > ran; mkdir -p execution/reports/fixture; echo "report of $SPECDOJO_ROUTINE_HOST" > ${REPORT}`;
   const sync = options.sync ?? true;
   const parent = mkdtempSync(join(tmpdir(), "specdojo-routine-sync-"));
   dirs.push(parent);
@@ -88,12 +101,7 @@ function fixture(options: { sync?: boolean; leaseTtl?: string; lease?: boolean }
       name: "Fixture",
       task: {
         mode: "command",
-        steps: [
-          {
-            id: "mark",
-            command: `echo ran > ran; mkdir -p execution/reports/fixture; echo "report of $SPECDOJO_ROUTINE_HOST" > ${REPORT}`,
-          },
-        ],
+        ...(options.singleCommand ? { command } : { steps: [{ id: "mark", command }] }),
       },
       run: { idempotency_key: "{{job_id}}:{{scheduled_at}}" },
     }),
@@ -445,5 +453,94 @@ describe("routine sync branch (PJR-XZZM)", () => {
       git(remote, "ls-tree", "-r", "--name-only", ROUTINE_BRANCH, "--", "execution/watch"),
     ).toBe("");
     expect(git(first, "ls-files", "execution/watch", "execution/runs/job")).toBe("");
+  }, 240_000);
+});
+
+/** The file `name` in the local state of `host` (the directory is keyed by hashes). */
+function stateFile(parent: string, host: string, name: string): string | undefined {
+  const base = join(parent, `state-${host}`);
+  if (!existsSync(base)) return undefined;
+  const found = readdirSync(base, { recursive: true }).find(
+    (entry) => String(entry).split(/[\\/]/).at(-1) === name,
+  );
+  return found ? join(base, String(found)) : undefined;
+}
+
+async function waitFor(check: () => boolean, timeoutMs: number): Promise<boolean> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (check()) return true;
+    await new Promise((resolveWait) => setTimeout(resolveWait, 100));
+  }
+  return check();
+}
+
+describe("routine busy skip and run lock (PJR-GCW9)", () => {
+  it("leaves no completion mark for a busy skip, so the next run --due runs the occurrence", async () => {
+    const { first, remote } = fixture({ singleCommand: true });
+    // Another exec run of the same project holds the run lock.
+    const lockDir = execRunLockPath(join(first, "execution"));
+    mkdirSync(dirname(lockDir), { recursive: true });
+    const busy = tryCreateLock(lockDir, { actor: "test" });
+    expect(busy).not.toBeNull();
+    let skipped: { code: number | null; output: string };
+    try {
+      skipped = await runCli(first, "host-a", ["routine", "run", "--due"]);
+    } finally {
+      releaseLock(busy!);
+    }
+    expect(skipped.code, skipped.output).toBe(0);
+    expect(skipped.output).toContain("busy skip 1/24");
+    expect(existsSync(join(first, "ran"))).toBe(false);
+    // The occurrence is neither completed nor still taken on the remote.
+    expect(remoteLeases(remote)).toEqual([]);
+
+    const retried = await runCli(first, "host-a", ["routine", "run", "--due"]);
+    expect(retried.code, retried.output).toBe(0);
+    expect(retried.output).not.toMatch(/completed by/);
+    expect(existsSync(join(first, "ran"))).toBe(true);
+    expect(remoteLeases(remote)).toMatchObject([{ state: "done", result: "success" }]);
+  }, 240_000);
+
+  it("keeps the lock of a long run and the records another run wrote meanwhile", async () => {
+    const { parent, first } = fixture({ sync: false, sleepSeconds: 20 });
+    const long = routineRun(first, "host-a");
+    const running = await waitFor(() => {
+      const path = stateFile(parent, "host-a", "routine-state.json");
+      return path !== undefined && readFileSync(path, "utf8").includes('"running"');
+    }, 120_000);
+    expect(running).toBe(true);
+    const statePath = stateFile(parent, "host-a", "routine-state.json")!;
+    const lockDir = join(dirname(statePath), ".locks", "routine-run.lock");
+    expect(existsSync(lockDir)).toBe(true);
+
+    // A record of another run, written while the long run works.
+    const other = { last_run: "2026-12-26T00:00:00Z", last_result: "success" };
+    const state = JSON.parse(readFileSync(statePath, "utf8")) as {
+      routines: Record<string, unknown>;
+    };
+    writeFileSync(
+      statePath,
+      JSON.stringify({ routines: { ...state.routines, "rtn-other": other } }),
+    );
+    // The lock was created more than an hour ago, and its owner is still alive.
+    const old = new Date(Date.now() - 2 * 60 * 60 * 1000);
+    utimesSync(lockDir, old, old);
+    await waitFor(() => Date.now() - statSync(lockDir).mtimeMs < 30_000, 10_000);
+
+    const second = await routineRun(first, "host-a");
+    expect(second.output).toContain("Another routine run is in progress");
+    expect(second.code, second.output).toBe(1);
+    expect(existsSync(join(first, "ran"))).toBe(false);
+
+    const finished = await long;
+    expect(finished.code, finished.output).toBe(0);
+    expect(existsSync(join(first, "ran"))).toBe(true);
+    expect(existsSync(lockDir)).toBe(false);
+    const after = JSON.parse(readFileSync(statePath, "utf8")) as {
+      routines: Record<string, Record<string, unknown>>;
+    };
+    expect(after.routines["rtn-other"]).toEqual(other);
+    expect(after.routines["rtn-fixture"]).toMatchObject({ last_result: "success" });
   }, 240_000);
 });

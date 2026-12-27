@@ -130,6 +130,29 @@ describe("executor evidence", () => {
     expect(bounded?.[0]?.body).toHaveLength(8_000);
   });
 
+  // PJR-5VSS: 題名の案の欄も本文と同じ扱い。改行は検査で断るため、ここでは残す。
+  it("parses bounded product commit subjects and drops malformed entries", () => {
+    const report = (commit_subjects: unknown) =>
+      parseExecutorReport(
+        `<specdojo_executor_evidence>${JSON.stringify({ commit_subjects })}</specdojo_executor_evidence>`,
+      ).commitSubjects;
+    expect(
+      report([
+        { repo: "app1", subject: "First" },
+        { repo: "app2", subject: " One\nTwo " },
+        { repo: "app1", subject: "Second" },
+        { repo: "app3", subject: "" },
+        { repo: "app4", body: "No subject" },
+        "app5",
+      ]),
+    ).toEqual([
+      { repo: "app2", subject: "One\nTwo" },
+      { repo: "app1", subject: "Second" },
+    ]);
+    expect(report(undefined)).toBeUndefined();
+    expect(report([{ repo: "app1", subject: "x".repeat(501) }])?.[0]?.subject).toHaveLength(500);
+  });
+
   it("accepts a requires_human validation in executor evidence", () => {
     const stdout = [
       "<specdojo_executor_evidence>",
@@ -414,6 +437,17 @@ describe("executor evidence", () => {
       "Reason.",
     ]) {
       expect(validate({ ...evidence, commit_bodies })).toBe(false);
+    }
+    expect(
+      validate({ ...evidence, commit_subjects: [{ repo: "app1", subject: "Add parser" }] }),
+      JSON.stringify(validate.errors),
+    ).toBe(true);
+    for (const commit_subjects of [
+      [{ repo: "app1", subject: "" }],
+      [{ repo: "app1", subject: "x".repeat(501) }],
+      [{ repo: "app1" }],
+    ]) {
+      expect(validate({ ...evidence, commit_subjects })).toBe(false);
     }
     expect(
       validate({

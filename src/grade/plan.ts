@@ -356,6 +356,7 @@ function gradePlanEmbedding(opts: {
 function renderGradePlanWithEmbedding(options: RenderGradePlanOptions): {
   content: string;
   embedding: GradePlanEmbedding;
+  notApplicable: StoredGradeFinding[];
 } {
   const t = gradeTranslator(options.locale);
   // 判定に使う値は変えず、見せる文だけを出力の言語にする。
@@ -383,9 +384,12 @@ function renderGradePlanWithEmbedding(options: RenderGradePlanOptions): {
       resultsDirectory: opts.resultsDirectory,
     }),
   );
-  const priorFindings = opts.withoutPreviousFindings
-    ? []
-    : previousAgentFindings(previousResult, opts.target);
+  const { agent: priorFindings, notApplicable } = previousAgentFindings({
+    previous: opts.withoutPreviousFindings ? undefined : previousResult,
+    target: opts.target,
+    viewpoints: opts.viewpoints,
+    metadata,
+  });
   const sizeLines = viewpoints.some((viewpoint) => viewpoint.id === SIZE_METRICS_VIEWPOINT)
     ? sizeMetricsPlanLines(
         documentSizeMetrics({
@@ -620,7 +624,7 @@ function renderGradePlanWithEmbedding(options: RenderGradePlanOptions): {
     t("plan.abort.declare"),
     ...(doneCriteria.length > 0 ? [t("plan.abort.criteria")] : []),
   ];
-  return { content: `${lines.join("\n")}\n`, embedding };
+  return { content: `${lines.join("\n")}\n`, embedding, notApplicable };
 }
 
 export function renderGradePlan(opts: RenderGradePlanOptions): string {
@@ -777,6 +781,8 @@ export function writeGradePlans(opts: {
   documentsEmbedded: boolean;
   embeddingCharacterCount: number;
   embeddingCharacterLimit: number;
+  /** 観点が適用外のため plan に載せなかった前回の指摘。 */
+  notApplicableFindings: StoredGradeFinding[];
 }[] {
   const outputDirectory = resolveSafeRepositoryPath(opts.outputDirectory, "--out");
   if (opts.paths.length === 0) return [];
@@ -836,6 +842,7 @@ export function writeGradePlans(opts: {
       documentsEmbedded: rendered.embedding.embedded,
       embeddingCharacterCount: rendered.embedding.characterCount,
       embeddingCharacterLimit: rendered.embedding.limit,
+      notApplicableFindings: rendered.notApplicable,
     };
   });
 }

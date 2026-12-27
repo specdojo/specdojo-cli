@@ -12,7 +12,7 @@ import { pendingNotices } from "../notice/notice.js";
 import { resolveProjectIntegrationBranch } from "../register/cross-project.js";
 import { collectRegisterInboxEntries } from "../register/inbox.js";
 import { loadRegisterItems, resolveRegisterPaths } from "../register/register.js";
-import { gitResult } from "../shared/git.js";
+import { gitProbe, gitResult } from "../shared/git.js";
 import { readLocalUserNickname } from "../shared/local-config.js";
 import { specdojoPackageRootDir } from "../shared/package-paths.js";
 import {
@@ -95,6 +95,14 @@ export type BriefFacts = {
   unknownProject?: string;
   integrationBranch?: string;
   branchExists?: boolean;
+  /** 今のブランチに commit が 1 つも無いか（`git init` の直後）。ブランチはまだ作れない。 */
+  noCommit?: boolean;
+  /**
+   * 統合ブランチを分ける起点。今の commit がローカルの `main` に含まれるときだけ `main`。
+   * `main` が無いときと、今の commit が `main` に無いときは undefined で、今の commit から分ける
+   * （`main` に無い設定を置いていかないため）。
+   */
+  branchStartPoint?: string;
   /** `project_register_path` を設定しているか。 */
   registerConfigured?: boolean;
   /** 登録簿の一覧ファイル（`generated/pjr-index.md`）のリポジトリ相対パス。 */
@@ -106,7 +114,14 @@ export type BriefFacts = {
   openHandoffs: BriefItemRef[];
   inboxCount: number;
   notices: Array<{ id: string; title: string }>;
-  distributedFiles?: { count: number; unchanged: number; edited: number; unknown: number };
+  distributedFiles?: {
+    count: number;
+    unchanged: number;
+    edited: number;
+    /** 足りない、新しく配るファイル。省いたときは 0。 */
+    added?: number;
+    unknown: number;
+  };
   review: BriefItemRef[];
   waiting: BriefItemRef[];
   missingRepos: Array<{ name: string; path: string }>;
@@ -228,9 +243,9 @@ export function briefCautions(facts: BriefFacts): BriefCaution[] {
   if (files && files.count > 0) {
     cautions.push({
       kind: "distributed-files",
-      message: `${files.count} distributed file(s) differ from the installed specdojo (${files.unchanged} unchanged since distributed, ${files.edited} edited locally, ${files.unknown} of unknown origin)`,
+      message: `${files.count} distributed file(s) differ from the installed specdojo or are missing (${files.unchanged} unchanged since distributed, ${files.edited} edited locally, ${files.added ?? 0} new and not yet added, ${files.unknown} of unknown origin)`,
       command:
-        files.unchanged > 0
+        files.unchanged > 0 || (files.added ?? 0) > 0
           ? "npx specdojo update --files-only --apply-unmodified"
           : "npx specdojo update --files-only",
       count: files.count,
@@ -285,12 +300,23 @@ function stageNext(stage: BriefStageKey, facts: BriefFacts): BriefNext | undefin
           "the config has no project; ask for the project ID and name, then create the first project",
         command: "npx specdojo config init --project <project-id> --name <name>",
       };
-    case "no-branch":
+    case "no-branch": {
+      const branch = facts.integrationBranch ?? `project/${project}/develop`;
+      if (facts.noCommit) {
+        return {
+          source: "stage",
+          message: `the current branch has no commit yet; have the user review the files and make the first commit (the orchestrator does not commit on main), because the integration branch ${branch} needs a commit to start from`,
+          command: 'git add . && git commit -m "chore: initialize SpecDojo project"',
+        };
+      }
+      // 作るだけでは今のブランチ（`main` など）に記帳が入るため、切り替えまで案内する。
+      const start = facts.branchStartPoint;
       return {
         source: "stage",
-        message: `create the integration branch ${facts.integrationBranch ?? `project/${project}/develop`} from the commit to start from`,
-        command: `git branch ${facts.integrationBranch ?? `project/${project}/develop`}`,
+        message: `create the integration branch ${branch} from ${start ?? "the current commit"} and switch to it`,
+        command: `git switch -c ${branch}${start ? ` ${start}` : ""}`,
       };
+    }
     case "empty-register":
       if (!facts.registerConfigured) {
         return {
@@ -387,6 +413,25 @@ function branchExists(rootDir: string, branch: string): boolean {
     .some((ref) => ref === `refs/heads/${branch}` || /^refs\/remotes\/[^/]+\//u.test(ref));
 }
 
+function hasNoCommit(rootDir: string): boolean {
+  // Git のリポジトリでない場所（128）は区別し、HEAD が commit を指さないとき（1）だけを当てる。
+  return gitProbe(rootDir, ["rev-parse", "--verify", "--quiet", "HEAD"]).status === 1;
+}
+
+const STABLE_BRANCH = "main";
+
+/**
+ * 今の commit が手元の `branch` に含まれるか。含まれないとき（`develop` で `init` の結果を commit
+ * した場合など）に `branch` から分けると、今の commit にある設定が無いブランチへ切り替わる（PJR-TNS0）。
+ */
+function headIsInLocalBranch(rootDir: string, branch: string): boolean {
+  const ref = `refs/heads/${branch}`;
+  return (
+    gitProbe(rootDir, ["show-ref", "--verify", "--quiet", ref]).status === 0 &&
+    gitProbe(rootDir, ["merge-base", "--is-ancestor", "HEAD", ref]).status === 0
+  );
+}
+
 function toItemRef(view: { id: string; item: { title: string } }): BriefItemRef {
   return { id: view.id, title: view.item.title };
 }
@@ -438,6 +483,7 @@ export async function collectBriefFacts(
       count: status.candidates.length,
       unchanged: status.unchanged,
       edited: status.edited,
+      added: status.added,
       unknown: status.unknown,
     };
   } catch {
@@ -450,6 +496,12 @@ export async function collectBriefFacts(
 
   facts.integrationBranch = resolveProjectIntegrationBranch(projectId, project);
   facts.branchExists = branchExists(rootDir, facts.integrationBranch);
+  if (!facts.branchExists) {
+    facts.noCommit = hasNoCommit(rootDir);
+    if (!facts.noCommit && headIsInLocalBranch(rootDir, STABLE_BRANCH)) {
+      facts.branchStartPoint = STABLE_BRANCH;
+    }
+  }
 
   for (const repo of project.repos ?? []) {
     if (!existsSync(resolve(rootDir, repo.path))) {

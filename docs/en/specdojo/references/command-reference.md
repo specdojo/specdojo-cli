@@ -7,8 +7,8 @@ specdojo:
     - command-reference-guide
   translated_from:
     locale: ja
-    source_hash: 62ccf2ad2c91c1202ddf2cdbf4fb076ab418a5df4d3f6ab398bc3b81c6d20e6e
-    date: "2026-12-25"
+    source_hash: d4a41d9f8732871f7998c8772097b08054a953710e78d00ac82889058d8306ec
+    date: "2026-12-27"
 ---
 
 # CLI Command Reference
@@ -17,7 +17,7 @@ This document describes the main commands of the `specdojo` CLI, limited to thei
 
 **Scope**
 
-- The main commands of the `specdojo` CLI (init / config / project / doctor / kata / playbook / catalog / deliverable / schedule / register / exec / job / agent / orchestrator / coordinator / grade / index / watch / build / where / routine / devcontainer / git / guarded-push / update / notice / test-docs / trace)
+- The main commands of the `specdojo` CLI (init / config / project / doctor / kata / playbook / catalog / deliverable / schedule / register / exec / job / agent / orchestrator / coordinator / grade / index / watch / build / where / routine / devcontainer / git / guarded-push / push-range / update / notice / test-docs / trace)
 
 **What you can look up here**
 
@@ -89,7 +89,7 @@ A key or field whose category is not stated individually follows the category of
 | Section headings in the body of register tickets                                                                                                                                 | experimental | None                                                                                                                                                        | None                                                                                                                  | Same as above                                                                                        |
 | exec events and register events (`v: 1`)                                                                                                                                         | stable       | `exec-event.schema.yaml`, `register-events.schema.yaml`, `exec validate --records-only`, `register branch-check`                                            | Rules for raising the version, stages of `migrate-records.js`, notices                                                | [[specdojo:record-event-versioning-guide\|Record Event Versioning and Migration Guide]]              |
 | Location of execution records (plan, result, evidence, and `pipeline-state.json` in `execution/runs/<origin>/<item>/<run>/`)                                                     | stable       | `exec validate --records-only`                                                                                                                              | `migrate-records.js`, notice `records-migration-0-15`                                                                 | [[specdojo:directory-layout-reference\|Directory Layout Reference]]                                  |
-| Contents of execution records (keys of evidence and `pipeline-state.json`)                                                                                                       | experimental | `exec-evidence.schema.yaml`, `pipeline-state.schema.yaml`                                                                                                   | None                                                                                                                  | `docs/specdojo/schemas/v1/`                                                                          |
+| Contents of execution records (keys of evidence and `pipeline-state.json`)                                                                                                       | experimental | `exec-evidence.schema.yaml`, `pipeline-state.schema.yaml`                                                                                                   | Rules for raising the version (old records are not converted)                                                         | [[specdojo:record-event-versioning-guide\|Record Event Versioning and Migration Guide]]              |
 | CLI commands and options                                                                                                                                                         | Per command  | Snapshot tests of options, positional arguments, and aliases (`tests/src/shared/command-shape.test.ts`), tests of the category table and the `--help` marks | Notice, `update`                                                                                                      | “Command categories”                                                                                 |
 | `.specdojo/distributed-files.json` (`version: 1`, `files` as distributed and the optional `retained`)                                                                            | experimental | Validation of hashes, versions, and reasons at load time, unit tests                                                                                        | Old versions ignore added keys. When rewriting would lose a decision, record it again with a version that supports it | “Record of distributed copies” in [[specdojo:command-reference-setup\|Setup and Settings]]           |
 | `.specdojo/doc-index.json`                                                                                                                                                       | stable       | `doc-index.schema.yaml` (`build --only index` checks it before writing)                                                                                     | Raise `version` and rebuild with `build --only index`                                                                 | “Contract of doc-index.json” in the [[specdojo:docs-structure-guide\|Documentation Structure Guide]] |
@@ -135,7 +135,9 @@ Tests confirm that this table matches `commandStability` in `src/shared/command-
 | `orchestrator attach` | experimental |
 | `playbook`            | experimental |
 | `project`             | experimental |
+| `push-range`          | experimental |
 | `register changes`    | experimental |
+| `register log`        | experimental |
 | `routine`             | experimental |
 | `schedule`            | experimental |
 | `test-docs`           | experimental |
@@ -159,7 +161,7 @@ The use, execution examples, and main options of each command are written in one
 | Maintenance of records and workspaces | `exec worktree`, `exec archive`, `exec shorten-run-dirs`, `exec move-events`                                                 | [[specdojo:command-reference-exec#_4-maintenance-of-records-and-workspaces\|CLI Command Reference (exec): Maintenance of records and workspaces]] |
 | Deprecated and internal               | `exec scaffold`, `agent`                                                                                                     | [[specdojo:command-reference-exec#_5-deprecated-and-internal\|CLI Command Reference (exec): Deprecated and internal]]                             |
 | grade                                 | `grade`                                                                                                                      | [[specdojo:command-reference-grade\|CLI Command Reference (grade)]]                                                                               |
-| Orchestrator                          | `orchestrator`, `coordinator`, `git`, `guarded-push`                                                                         | [[specdojo:command-reference-orchestrator\|CLI Command Reference (Orchestrator)]]                                                                 |
+| Orchestrator                          | `orchestrator`, `coordinator`, `git`, `guarded-push`, `push-range`                                                           | [[specdojo:command-reference-orchestrator\|CLI Command Reference (Orchestrator)]]                                                                 |
 
 ## 3. Related guides
 

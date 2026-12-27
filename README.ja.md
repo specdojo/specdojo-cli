@@ -32,24 +32,30 @@ Node.js 22.17 以上、npm、Git、使う AI agent の CLI を用意します。
    cd landing-page-workspace   # landing-page/ が入っているディレクトリ
    mkdir landing-page-specdojo
    cd landing-page-specdojo
-   git init -b develop
+   git init -b main
    npm init -y
    npm install --save-dev specdojo
    ```
 
-2. **初期設定する。** 言語（`ja` か `en`）を選び、provider に `claude`、ニックネームに任意の名前を答えます。続けて project を作って exec を有効にし、初期設定を commit します。
+2. **初期設定する。** 言語（`ja` か `en`）を選び、provider に `claude`、ニックネームに任意の名前を答えます。作られた土台を、自分で `main` に commit します。
 
    ```sh
    npx specdojo init
-   npx specdojo init --exec --provider claude --project prj-0001
    git add .
-   git commit -m "chore: initialize SpecDojo project"
+   git commit -m "chore: initialize SpecDojo"
    ```
 
-3. **オーケストレーターを起動する。** ここから先は「FAQ を加える todo を起票して」のように話して進められます。以下のコマンドは、同じことを手で行う場合のものです。
+3. **オーケストレーターを起動する。** ここから先は「project を作って、FAQ を加える todo を起票して」のように話して進められます。オーケストレーターは project を作り、統合ブランチ `project/prj-0001/develop` を `main` から作って切り替えます。`main` には commit しません。以下のコマンドは、同じことを手で行う場合のものです。
 
    ```sh
    npm run orch:opus
+   ```
+
+   ```sh
+   git switch -c project/prj-0001/develop main
+   npx specdojo init --exec --provider claude --project prj-0001
+   git add .
+   git commit -m "chore: add project prj-0001"
    ```
 
 4. **起票する。** コマンドが項目の ID を表示します。以下の `PJR-XXXX` をその ID に置き換えます。
@@ -73,7 +79,7 @@ Node.js 22.17 以上、npm、Git、使う AI agent の CLI を用意します。
    npx specdojo exec run --project prj-0001 --register PJR-XXXX --worktree
    ```
 
-7. **確かめて close する。** commit と画面を自分で確かめてから、項目を完了にします。個票に `_TODO_` が残っていると close は止まるので、作業内容の表などの残りを埋めて commit してから完了にします。気づいたことは次の項目として起票します。
+7. **確かめて close する。** commit と画面を自分で確かめてから、項目を完了にします。個票の「作業内容」の表に、`_TODO_` が残る行か、`done` でなく理由が「メモ」にない行があると close は止まるので、埋めて commit してから完了にします。ほかの章に残る `_TODO_` は警告だけで、close は進みます。気づいたことは次の項目として起票します。
 
    ```sh
    git -C ../landing-page log -1 --stat

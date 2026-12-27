@@ -11,6 +11,8 @@ score: 63
 graded_at: <time>
 graded_by: actual-grader
 content_hash: 3cdeb8bf47092c16712699b567acb6369ee6e0ab73c5eac19ad601ad6941295d
+source_hashes:
+  viewpoints: 7a709b8e10665dfdaf66fd78d29acf3580572a02e825bdedb7f088be5f9e0cb8
 categories:
   quality:
     score: 63

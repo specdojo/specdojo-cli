@@ -11,7 +11,8 @@ import { type RecordLayoutIssue, validateRunRecordLayout } from "./validate-reco
 // 未 commit の run（中断中の plan 単独や空のディレクトリ）も拾うため、push の前の検査には使えない。
 // tree を一時ディレクトリへ書き出し、同じ検査を流す。中身を読むのは `execution: human` を判定する
 // result.md と、止まった run を判定する pipeline-state.json（PJR-FWBW）と、試行の記録が別のディレクトリに
-// ある昔の Job の run を判定する job-run.json（PJR-NKM7）だけで、ほかのファイルは空で置く。
+// ある昔の Job の run を判定する job-run.json（PJR-NKM7）と、まだ実行していない run を判定する、
+// ディレクトリに単独である plan.md（PJR-V67A）だけで、ほかのファイルは空で置く。
 
 const GIT_MAX_BUFFER = 256 * 1024 * 1024;
 
@@ -145,11 +146,15 @@ export function validateRunRecordLayoutAtCommit(options: {
     commit,
     routineLocks ? [executionPath, routineLocks] : [executionPath],
   );
+  const filesInDirectory = new Map<string, number>();
+  for (const { path } of entries)
+    filesInDirectory.set(dirname(path), (filesInDirectory.get(dirname(path)) ?? 0) + 1);
   const readEntries = entries.filter(
     (entry) =>
       entry.type === "blob" &&
       entry.mode !== "120000" &&
-      ["result.md", "pipeline-state.json", JOB_RUN_STATE_FILE].includes(basename(entry.path)),
+      (["result.md", "pipeline-state.json", JOB_RUN_STATE_FILE].includes(basename(entry.path)) ||
+        (basename(entry.path) === "plan.md" && filesInDirectory.get(dirname(entry.path)) === 1)),
   );
   const blobs = readBlobs(
     repoRoot,

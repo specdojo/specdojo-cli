@@ -1,5 +1,6 @@
 import { existsSync, realpathSync, statSync } from "node:fs";
 import { isAbsolute, relative, resolve, sep } from "node:path";
+import { comparableRealPath } from "./comparable-path.js";
 import { repositoryIdentityRoot } from "./local-config.js";
 import type { SpecDojoConfig } from "./specdojo-config.js";
 
@@ -51,7 +52,7 @@ export function validateReferences(
   }
   const canonicalWritable = writableRoots
     .filter((path) => existsSync(path))
-    .map((path) => realpathSync(path));
+    .map((path) => comparableRealPath(path));
   const errors: string[] = [];
   for (const [alias, entry] of Object.entries(references)) {
     const at = `references.${alias}`;
@@ -78,7 +79,7 @@ export function validateReferences(
     } else if (!statSync(absolute).isDirectory()) {
       errors.push(`${at}.path "${path}" is not a directory (resolved to ${absolute})`);
     } else {
-      const canonical = realpathSync(absolute);
+      const canonical = comparableRealPath(absolute);
       const overlap = canonicalWritable.find(
         (writable) => contains(writable, canonical) || contains(canonical, writable),
       );

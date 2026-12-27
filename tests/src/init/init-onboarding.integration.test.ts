@@ -57,7 +57,9 @@ it.each(["interactive", "yes", "project"])(
       // package.json が無いので、npm の script ではなく同じ起動のコマンドを案内する。
       expect(output.join("")).toContain("Run npx specdojo orchestrator launch");
       expect(output.join("")).not.toContain("npm run orch:");
-      expect(output.join("")).toContain("stage 0 of orchestrator brief");
+      expect(output.join("")).toContain(
+        "\n  3. The orchestrator starts configuration from stage 0",
+      );
       const brief = JSON.parse(await runOrchestratorBrief({ format: "json" }));
       expect(brief.stage.number).toBe(0);
       expect(brief.cautions).not.toContainEqual(

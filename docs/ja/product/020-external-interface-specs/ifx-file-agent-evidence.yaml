@@ -29,9 +29,10 @@ files:
       タスク実行における agent の変更内容、検証結果、最終メッセージ、および
       runner による親検証結果・差分サマリー・ログ参照を記録する構造化エビデンスファイル。
       agent は evidence.json を直接書かず、最終応答の末尾に <specdojo_executor_evidence> タグで囲んだ JSON 報告
-      （final_message, completion_status, handoff, validations, target_coverage, condense_records, commit_bodies）を出力する。
-      commit_bodies はプロダクトのリポジトリごとの commit の本文で、runner は repos[].commit_body が true の
-      リポジトリの commit にだけ使う。
+      （final_message, completion_status, handoff, validations, target_coverage, condense_records, commit_bodies, commit_subjects）を出力する。
+      commit_bodies はプロダクトのリポジトリごとの commit の本文で、runner は repos[].commit_body を false に
+      していないリポジトリの commit に使う。commit_subjects は同じくリポジトリごとの、その回の変更を表す題名で、
+      runner は repos[].commit_subject_source を item にしていないリポジトリの commit の 1 行目に使う。
       複数のタグがある場合は最後のものを採用する。
       成果物カタログの overview の「agent が書き」は報告内容の書き手を指し、ファイルとしての書き手は runner である。
     writer: SpecDojo runner（agent の stdout に出力された <specdojo_executor_evidence> タグから抽出・正規化し、差分情報・親検証結果を結合して書き込む）
@@ -211,7 +212,7 @@ verification:
       expected: TC-06 と同じく evidence を含まない checkpoint として扱われる（現在の実装は検知しないため OD-03 の照合対象）
 
 open_decisions:
-  # 追跡先は PJR-TN43（利用者の判断待ち）。期限は T-KATA-WAVE-2-ifx-file-agent-evidence-140 の判断時。
+  # OD-01〜OD-04 はいずれも未決で、進める登録簿の項目はまだない。期限も決まっていない。
   - id: OD-01
     topic: evidence 読込・整合検証の失敗で再開不可となったときの通知（標準エラー出力にパス・失敗理由・回復コマンド）が現在の CLI の出力と一致するか
     impact: 一致しなければ、利用者が停止理由と回復手順を把握できず、TC-06 の期待結果が実装と食い違う

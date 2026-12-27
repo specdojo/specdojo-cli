@@ -7,17 +7,17 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: d7f09189e246f0ce30f86352dddd5f0518be7537d6bfae7921b65c50f37e16d4
-    date: "2026-12-25"
+    source_hash: 3e85f57d01ba8d9169797c158e9c5b3b5fb0664554bb0a328d7e701d3cb61e07
+    date: "2026-12-27"
 ---
 
 # CLI Command Reference (Orchestrator)
 
-This document describes the uses, typical examples, and main options of `orchestrator`, `coordinator`, `git`, and `guarded-push`.
+This document describes the uses, typical examples, and main options of `orchestrator`, `coordinator`, `git`, `guarded-push`, and `push-range`.
 
 **Scope**
 
-- The commands `orchestrator`, `coordinator`, `git`, and `guarded-push`
+- The commands `orchestrator`, `coordinator`, `git`, `guarded-push`, and `push-range`
 
 **What you can look up here**
 
@@ -79,7 +79,7 @@ With `requests`, nothing is injected when there are only changes that are not re
 So that filings by other people are noticed, the dedicated branch that carries the register (`sync`, or `register_sync` for compatibility) is fetched from the remote at startup and every `--fetch-interval` (default `5m`; `0` means do not fetch). For a coordinator project, the dedicated branch of each managed project is fetched. For a project in which `sync` is disabled, nothing is fetched.
 
 - Only the remote-tracking refs are updated. The working tree, the local branches, and `FETCH_HEAD` are not changed. When this overlaps with recording or merging, the refs are advanced after waiting for that to end.
-- It does not prompt for authentication input on the terminal. The limit for one fetch is 60 seconds. For a remote that needs authentication, prepare a method that needs no input, such as a credential helper or ssh-agent.
+- It prompts for authentication input neither on the terminal nor in an input window (the program of `GIT_ASKPASS`, `core.askPass`, or `SSH_ASKPASS`). The limit for one fetch is 60 seconds. For a remote that needs authentication, prepare a method that needs no input, such as a credential helper or ssh-agent.
 - Even when a fetch fails, the TUI and the notifications are not stopped, and checking continues with what is available locally. The guidance is output to stderr only once during consecutive failures.
 
 Every `--interval`, the child process of the watch compares the version in `package.json` at the same path of the package from which attach itself was loaded, and the build time, with those at the previous detection (at startup for the first time). It does not look for another install in `node_modules` of the working tree or in `PATH`. It also detects that `dist` was rebuilt with the same version number, and restarts the watch with the new version. The relay and the conversation continue, and the read cursor and the record of what was already notified are kept. When a file cannot be read in the middle of an installation or a build, it is checked again at the next interval. An update of the same build is not notified twice, and when updates continue before the TUI waits for input, they are combined into one notification like the following, which covers from the first version to the latest.
@@ -88,7 +88,7 @@ Every `--interval`, the child process of the watch compares the version in `pack
 [specdojo] specdojo 0.18.0 → 0.19.0 (a new build if the version is the same). The watch has been updated. The agent instructions stay old until you start a new conversation.
 ```
 
-By default, the agent is not restarted. Only when `--restart-on-update` is specified, the agent is ended after it has been confirmed twice in a row that it is waiting for input, and is started again with the same arguments plus `--continue`. The notification is delivered when the restarted agent is waiting for input. This option supports Claude and OpenCode; with other providers, the command stops with exit code 1 before starting. The agent is not restarted while it is processing, while the user is typing, or during an approval confirmation. With `--no-notify`, on an unsupported screen, and in an environment where a PTY cannot be used, neither the watch for updates nor the restart is performed.
+By default, the agent is not restarted. Only when `--restart-on-update` is specified, the agent is ended after it has been confirmed twice in a row that it is waiting for input, and is started again with the same arguments plus `--continue`. The notification is delivered when the restarted agent is waiting for input. This option supports Claude and OpenCode; with other providers, the command stops with exit code 1 before starting. The agent is not restarted while it is processing, while the user is typing, or during an approval confirmation. While `↓ to manage` is shown on the bottom line of Claude (while shells or agents are running in the background), the restart and the update notification also wait so as not to stop them, and only the notifications of the register are injected. With `--no-notify`, on an unsupported screen, and in an environment where a PTY cannot be used, neither the watch for updates nor the restart is performed.
 
 For `claude`, the display of the usage limit and the time of the reset are read from the screen, and notifications are stopped during the limit. Only when the TUI is still stopped waiting for input 2 minutes after the reset, the following line is injected once. The changes that accumulated during the limit are then conveyed in one notification.
 
@@ -131,6 +131,7 @@ While notifications are enabled, the state of the watch and the reason for waiti
 | `confirm`       | The screen matches the pattern for an approval confirmation                                                                                          |
 | `unknown`       | The screen does not match the pattern for waiting for input. Compare `waiting.screen` with the pattern to check whether the pattern fits the version |
 | `limit`         | The usage limit is in effect, and notifications are stopped                                                                                          |
+| `background`    | The restart of `--restart-on-update` is waiting for the shells or agents in the background to end                                                    |
 
 When the resume signal was not injected, read `usage_limit` and `unread_limit_screens` before ending attach.
 
@@ -245,27 +246,27 @@ specdojo orchestrator brief --project prj-0001 --format json
 
 There are the following four stages, and the first one that applies, from the top, is returned.
 
-| Number | `key`            | Condition                                                                                                                                                  | Next step                                                                                                                 |
-| ------ | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| 0      | `unconfigured`   | There is no settings file, `projects` is empty, the settings cannot be read, or the specified project is not in the settings                               | Such as `init` (asks for the ID and name of the project), `doctor` (when the settings cannot be read), and `project list` |
-| 1      | `no-branch`      | The integration branch of the target project (`integration_branch`, default `project/<id>/develop`) exists neither locally nor as a remote-tracking branch | `git branch <integration branch>`                                                                                         |
-| 2      | `empty-register` | The register has no items (including when there is no `project_register_path` or no register directory)                                                    | `register scaffold`, or `register add` for the first item if the register has already been created                        |
-| 3      | `operating`      | None of the above applies                                                                                                                                  | The command of the first caution. If there are no cautions, `register changes`                                            |
+| Number | `key`            | Condition                                                                                                                                                  | Next step                                                                                                                                                                                                                            |
+| ------ | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 0      | `unconfigured`   | There is no settings file, `projects` is empty, the settings cannot be read, or the specified project is not in the settings                               | Such as `init` (asks for the ID and name of the project), `doctor` (when the settings cannot be read), and `project list`                                                                                                            |
+| 1      | `no-branch`      | The integration branch of the target project (`integration_branch`, default `project/<id>/develop`) exists neither locally nor as a remote-tracking branch | `git switch -c <integration branch>` (branched from `main` when the local `main` contains the current commit, otherwise from the current commit). If there is no commit yet, the first commit, which the user makes, comes before it |
+| 2      | `empty-register` | The register has no items (including when there is no `project_register_path` or no register directory)                                                    | `register scaffold`, or `register add` for the first item if the register has already been created                                                                                                                                   |
+| 3      | `operating`      | None of the above applies                                                                                                                                  | The command of the first caution. If there are no cautions, `register changes`                                                                                                                                                       |
 
 Separately from the stage, the cautions are listed in the following order, each with one recommended command.
 
-| `kind`                  | Condition                                                                                                                             | Recommended command                                                                              |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `config-error`          | The settings (including the local settings) are stopped by validation                                                                 | `doctor`                                                                                         |
-| `missing-nickname`      | There is no `user.nickname` in the local settings                                                                                     | `config set-user --nickname <nickname>`                                                          |
-| `open-handoff`          | There is an `open` handoff                                                                                                            | `register close` of the first handoff (after reading it, close it as the actor that received it) |
-| `inbox`                 | There are untriaged items in the register inbox (judged in the same way as `generated/pjr-inbox.md`)                                  | `register build`                                                                                 |
-| `notice`                | There are migration notices that apply to the target project (one caution per notice)                                                 | `notice apply --dry-run`                                                                         |
-| `review`                | There are `review` items                                                                                                              | The list file (`<project_register_path>/generated/pjr-index.md`)                                 |
-| `waiting`               | There are `waiting` items                                                                                                             | `register build`                                                                                 |
-| `distributed-files`     | The distributed copies differ from the originals of the installed version (judged in the same way as `distributed files` of `doctor`) | `update --files-only` (`--apply-unmodified` if there are copies that have not been modified)     |
-| `missing-repo`          | The `path` of a product repository declared in `repos` does not exist (one caution per repository)                                    | `config show`                                                                                    |
-| `missing-exec-settings` | The settings for running agents (`run.exec_defaults`, default `.specdojo/exec-defaults.yaml`, and `agent_members_path`) do not exist  | `init --exec --provider <name>`                                                                  |
+| `kind`                  | Condition                                                                                                                                                                                                                                      | Recommended command                                                                                                     |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `config-error`          | The settings (including the local settings) are stopped by validation                                                                                                                                                                          | `doctor`                                                                                                                |
+| `missing-nickname`      | There is no `user.nickname` in the local settings                                                                                                                                                                                              | `config set-user --nickname <nickname>`                                                                                 |
+| `open-handoff`          | There is an `open` handoff                                                                                                                                                                                                                     | `register close` of the first handoff (after reading it, close it as the actor that received it)                        |
+| `inbox`                 | There are untriaged items in the register inbox (judged in the same way as `generated/pjr-inbox.md`)                                                                                                                                           | `register build`                                                                                                        |
+| `notice`                | There are migration notices that apply to the target project (one caution per notice)                                                                                                                                                          | `notice apply --dry-run`                                                                                                |
+| `review`                | There are `review` items                                                                                                                                                                                                                       | The list file (`<project_register_path>/generated/pjr-index.md`)                                                        |
+| `waiting`               | There are `waiting` items                                                                                                                                                                                                                      | `register build`                                                                                                        |
+| `distributed-files`     | The distributed copies differ from the originals of the installed version, or newly distributed files are missing (judged in the same way as `distributed files` of `doctor`; removed files and files recorded as left absent are not counted) | `update --files-only` (`--apply-unmodified` if there are copies that have not been modified or newly distributed files) |
+| `missing-repo`          | The `path` of a product repository declared in `repos` does not exist (one caution per repository)                                                                                                                                             | `config show`                                                                                                           |
+| `missing-exec-settings` | The settings for running agents (`run.exec_defaults`, default `.specdojo/exec-defaults.yaml`, and `agent_members_path`) do not exist                                                                                                           | `init --exec --provider <name>`                                                                                         |
 
 While the human member roster (`members_path`) does not exist yet, the saved value of `user.nickname` is used and `missing-nickname` is not raised. When the roster exists, the value is checked against the nicknames and aliases of the people.
 
@@ -469,6 +470,8 @@ Writes need `.specdojo/specdojo.config.json`. The project is selected in the ord
 
 This refusal is a restriction on the entry point of the command. It does not isolate configured programs, such as hooks, pagers, external diffs, and communication helpers, that are started from a permitted commit and so on. Manage their settings and execution permissions separately.
 
+In the environment of the executor and reporter of exec and trial (an environment that has `SPECDOJO_AGENT_ROLE`), only reads such as `status`, `log`, `diff`, `show`, `grep`, and `blame` pass. Commands that can write, such as commit, add, reset, config, and branch; `-C`, `-c`, `--config-env`, `--git-dir`, `--work-tree`, `--namespace`, and `--bare`, which point to another location or other settings; `--output`, which writes to a file; and `grep -O`, which starts an arbitrary command, are refused before Git is started. The runner makes the commit after the agent exits. See “Commands that pass in the environment of the executor and reporter” for how the other commands are handled.
+
 `specdojo git --all-projects --warn-unlocked` checks the running runs of all `projects` in the settings. `external_projects` and narrowing by `SPECDOJO_PROJECT` are not applied, and it cannot be used together with `--project`. `--all-projects` is only for the warning check.
 
 `specdojo git --project <id> --warn-unlocked` is a warning check for pre-commit. It warns when a primary / join run of the selected project is running and the token passed to Git does not match the valid lifecycle lock. It does not stop the commit. The runner and `specdojo git` pass the token they hold to the Git child process, so they are not targets of the warning. A new lefthook scaffold includes this check. In an existing repository, it must be added to pre-commit. It is not serialized with raw Git commands or with the locks of other projects.
@@ -476,13 +479,13 @@ This refusal is a restriction on the entry point of the command. It does not iso
 ### 3.2. guarded-push (push within a guarded range)
 
 ```bash
-specdojo guarded-push --project prj-0001 --dry-run
+specdojo push-range --project prj-0001
 # Note the SHA of Tip: in approved_tip, and run this after the displayed range is approved
 specdojo guarded-push --project prj-0001 --expect "$approved_tip"
-# Send develop of the declared product repository core
-specdojo guarded-push --project prj-0001 --repo core --branch develop --dry-run
+# Send develop of the declared product repository core (first show the range with push-range and the same arguments)
+specdojo guarded-push --project prj-0001 --repo core --branch develop --expect "$approved_tip"
 # Send the tip of develop, the integration branch of core, to the declared branch for publication, site/next
-specdojo guarded-push --project prj-0001 --repo core --branch site/next --dry-run
+specdojo guarded-push --project prj-0001 --repo core --branch site/next --expect "$approved_tip"
 ```
 
 `--project <id>` is required. The default of `--branch` is the current branch, and the default of `--remote` is `origin`. The local branch and the destination branch have the same name, and only the integration branch of the project (`projects.<id>.integration_branch`, or `project/<id>/develop` when omitted) or `feature/<id>/*` passes. The name of the integration branch is limited to `develop` or `project/<id>/develop`; if the settings have another name, nothing is sent. main, `release/*`, `exec/*`, other projects, branches dedicated to synchronization, tags, and arbitrary refspecs are refused.
@@ -493,15 +496,51 @@ When you specify `repos[].preview_branch` of that repository (e.g. `site/next`) 
 
 Before sending, the branch, the remote name, the range of commits, and their number are displayed (with `--repo`, the repository name is also displayed). The destination is the push URL of the specified remote, and multiple push URLs are refused. The actual tip of the destination is obtained to check that it is a fast-forward, without depending on the tracking branch or the upstream setting. When the destination is new, all the commits reachable from the branch are displayed as the number. For an existing branch, it is the difference from the tip. The display is not the number of objects transferred in the actual pack.
 
-`--dry-run` performs only the same checks and display, and does not start the push. The checks involve reading from the remote and fetching the objects of the tip, but the local branches, the tracking refs, and `FETCH_HEAD` are not updated. In a normal execution, the checked commit ID is sent to the single ref with the same name (for a send to the branch for publication, to that single ref). It does not depend on the mirror and push refspec settings of the remote, and disables sending tags along and pushing submodules. When the remote receives a conflicting update after the checks, the normal fast-forward check of Git also stops the push.
+`--dry-run` performs only the same checks and display, and does not start the push (the result is the same as that of `push-range`). The checks involve reading from the remote and fetching the objects of the tip, but the local branches, the tracking refs, and `FETCH_HEAD` are not updated. In a normal execution, the checked commit ID is sent to the single ref with the same name (for a send to the branch for publication, to that single ref). It does not depend on the mirror and push refspec settings of the remote, and disables sending tags along and pushing submodules. When the remote receives a conflicting update after the checks, the normal fast-forward check of Git also stops the push.
 
-`--expect <sha>` is optional; it fixes the local tip that may be sent. Pass the complete lowercase SHA shown in `Tip: <sha>` of `--dry-run` (40 digits; 64 digits in a SHA-256 repository) as it is. A shortened SHA, a branch name, and `HEAD` are not accepted. After the lock is acquired, it is compared with the tip of the branch to be sent. If they do not match, the command stops with exit code 1 without starting the push, and displays the specified value, the current tip, and the number of commits in the symmetric difference of the two (the commits reachable from only one of them). If the specified commit does not exist locally, or it is an object other than a commit, the number is displayed as impossible to calculate. The comparison is also performed when it is used together with `--dry-run`. When omitted, the tip at execution is sent as before.
+`--expect <sha>` is optional; it fixes the local tip that may be sent. Pass the complete lowercase SHA shown in `Tip: <sha>` of `push-range` or `--dry-run` (40 digits; 64 digits in a SHA-256 repository) as it is. A shortened SHA, a branch name, and `HEAD` are not accepted. After the lock is acquired, it is compared with the tip of the branch to be sent. If they do not match, the command stops with exit code 1 without starting the push, and displays the specified value, the current tip, and the number of commits in the symmetric difference of the two (the commits reachable from only one of them). If the specified commit does not exist locally, or it is an object other than a commit, the number is displayed as impossible to calculate. The comparison is also performed when it is used together with `--dry-run`. When omitted, the tip at execution is sent as before.
 
-In the execution after approval, add `--expect` to the same project, branch, and remote as in the dry-run. If it stops because of a mismatch, display the range again with a dry-run and obtain approval again. The compared SHA is passed to the push, so even if the local branch moves after the comparison, subsequent commits are not sent.
+In the execution after approval, add `--expect` to the same project, repo, branch, and remote as when you displayed the range. If it stops because of a mismatch, display the range again and obtain approval again. The compared SHA is passed to the push, so even if the local branch moves after the comparison, subsequent commits are not sent.
 
 From the checks until Git and the hooks end, the `exec-lifecycle` lock of the project, the same lock as `specdojo git` and the runner use, is held. `SPECDOJO_AGENT_ROLE` is passed at startup to the executor and reporter of exec and trial, and a call in which this variable exists is refused before Git is started. This is not a mechanism that isolates operations that remove the environment variable or a modified CLI, so this entry point must also be refused in the permission settings of the executor. Configured programs such as hooks and communication helpers are inside the trust boundary.
 
 The CLI does not give approval on behalf of a person. For an orchestrator, as described in the [[specdojo:orchestrator-operation-guide|Orchestrator Operation Guide]], make only the entry point subject to approval every time, and keep the deny of `git push`. Until the updates to the existing settings and instructions are approved and applied, keep the previous prohibition of push.
+
+### 3.3. push-range (display of the range to send)
+
+```bash
+specdojo push-range --project prj-0001
+specdojo push-range --project prj-0001 --repo core --branch site/next
+```
+
+This command only displays the range that `guarded-push` would send. It uses the same processing as `guarded-push --dry-run`, so the display, the errors when the range cannot be sent, the exit codes, and how it waits for the lock are the same. It accepts `--project`, `--repo`, `--branch`, `--from`, `--remote`, and `--expect` with the same meanings. It has no option that proceeds to a push, and refuses other arguments such as `--force`.
+
+Its name is separate from `guarded-push` so that permission settings that always ask for `guarded-push` can stay as they are while only the display of the range is allowed. Claude Code matches rules in the order of deny, ask, and allow, and an ask rule for `guarded-push` also matches `--dry-run`. To allow the display, add only `push-range` to allow, and change neither the ask for `guarded-push` nor the deny of `git push`.
+
+It reads from the remote and fetches objects, using the Git authentication of the user. It is refused in the environment of the executor and reporter, as `guarded-push` is.
+
+### 3.4. Commands that pass in the environment of the executor and reporter
+
+The runner passes `SPECDOJO_AGENT_ROLE` when it starts the executor and reporter of exec and trial. In an environment that has this variable, the CLI lets only the commands in the following list pass, and refuses the other commands with exit code 1 before starting any processing. The refusal message states that the call comes from the environment of an agent, and that the runner performs commits, state transitions, and pushes after the agent exits. The operations of a person and an orchestrator, which do not have the variable, do not change.
+
+- `exec`: `validate` (except `--commit`), `status`, `slots`, `refresh`, `queue status`, `worktree status`, `trial status`
+- `register`: `build`, `history`, `log`, `branch-guard`, `branch-check`
+- `catalog`: `validate`, `build`, `plan validate`, `plan prompt`, `plan scaffold`, `scaffold`
+- `schedule`: `strategy generate`, `build`
+- `index`: `build`, `kata-column`, `lookup`, `replace`, `history`, `stale-translations`
+- `trace`: `specs`, `stale`, `touched`
+- `test-docs`: `generate` (except `--commit`), `collect`, `stamp`
+- `grade`: `list`, `validate`, `result`
+- `kata`: `list`, `show`, `status`
+- `routine`: `validate`, `list`, `status`
+- `job`: `validate`, `list`, `checkpoint show`
+- `orchestrator`: `brief`, `watch-status`
+- `coordinator`: `collect`, `dashboard`
+- Others: `build`, `yaml-pages build`, `dashboard build`, `where`, `doctor`, `config show`, `project list`, `notice list`, `agent launch`, `git` (reads only; see “git”)
+
+What passes is reads and checks, the rebuilding of generated files that the common conventions of the plan have the executor run (`catalog build`, `register build`, `exec refresh`, `index build`), `plan prompt`, `plan scaffold`, and `scaffold` of `catalog` and `strategy generate` and `build` of `schedule`, which the plan of a planning todo (`catalog-planning`, `strategy-planning`) has the executor run, and the route by which the runner starts an agent (`agent launch`). Filing and state transitions of the register, execution and bookkeeping of exec, writing out settings, pushes, and so on are refused even with `--dry-run`. A command that is not in the list is refused, so a new command cannot be used from an agent until it is added to the list (`src/shared/agent-role.ts`).
+
+This is a restriction on the entry point that stops mistaken calls, not authentication. It does not isolate operations that remove the environment variable, a modified CLI, or Git that does not go through `specdojo`, so use it together with the permission settings of the agent and the checks of the Git state and the protected settings by the runner.
 
 ## 4. Related guides
 

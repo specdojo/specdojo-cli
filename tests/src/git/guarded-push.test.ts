@@ -1,8 +1,11 @@
 import * as childProcess from "node:child_process";
 import { Command } from "commander";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { registerGuardedPushCommand } from "../../../src/commands/guarded-push.js";
-import { runGuardedPush } from "../../../src/git/guarded-push.js";
+import {
+  registerGuardedPushCommand,
+  registerPushRangeCommand,
+} from "../../../src/commands/guarded-push.js";
+import { runGuardedPush, runPushRange } from "../../../src/git/guarded-push.js";
 import { AGENT_ROLE_ENV } from "../../../src/shared/agent-role.js";
 
 vi.mock("node:child_process", async (importOriginal) => ({
@@ -12,6 +15,59 @@ vi.mock("node:child_process", async (importOriginal) => ({
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllEnvs();
+});
+
+describe("push-range input boundary (PJR-VDET)", () => {
+  it.each(["executor", "reporter", "", "unknown"])(
+    "refuses the agent role %j before any Git process",
+    async (role) => {
+      vi.stubEnv(AGENT_ROLE_ENV, role);
+      const sync = vi.spyOn(childProcess, "spawnSync");
+      await expect(runPushRange({ project: "p", cwd: "missing" })).rejects.toThrow(
+        "forbidden during executor/reporter",
+      );
+      expect(sync).not.toHaveBeenCalled();
+    },
+  );
+
+  it("is a top-level command outside guarded-push, with only the options shown not to push", () => {
+    const program = new Command();
+    registerPushRangeCommand(program);
+    expect(program.commands.map((command) => command.name())).toEqual(["push-range"]);
+    // Cover an option added here in guarded-push.integration.test.ts as well.
+    expect(program.commands[0]!.options.map((option) => option.long).sort()).toEqual([
+      "--branch",
+      "--expect",
+      "--from",
+      "--project",
+      "--remote",
+      "--repo",
+    ]);
+  });
+
+  it.each([
+    ["--push"],
+    ["--no-dry-run"],
+    ["--dry-run=false"],
+    ["--force"],
+    ["--force-with-lease"],
+    ["--tags"],
+    ["--all"],
+    ["--mirror"],
+    ["--delete"],
+    ["--receive-pack", "program"],
+    ["--", "+HEAD:refs/heads/main"],
+    ["origin", "HEAD"],
+  ])("does not accept arguments that ask for a push %j", async (...args) => {
+    const program = new Command();
+    program.exitOverride().configureOutput({ writeErr: () => undefined });
+    registerPushRangeCommand(program);
+    const sync = vi.spyOn(childProcess, "spawnSync");
+    await expect(
+      program.parseAsync(["push-range", "--project", "p", ...args], { from: "user" }),
+    ).rejects.toThrow();
+    expect(sync).not.toHaveBeenCalled();
+  });
 });
 
 describe("guarded-push input boundary", () => {

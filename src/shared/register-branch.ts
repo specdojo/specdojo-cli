@@ -24,8 +24,11 @@ import {
   syncRemoteGitResult,
   type SyncRemoteGitResult,
 } from "./git-network.js";
+import { sharedTranslator } from "./messages/index.js";
+import type { OutputLocale } from "./output-locale.js";
 import {
   DEFAULT_SYNC_FETCH_TIMEOUT_SECONDS,
+  getOutputLocale,
   getProjectExecutionPath,
   getProjectRegisterPath,
   getProjectSchedulePath,
@@ -52,6 +55,8 @@ export type RegisterBranchTarget = {
   scope: string[];
   /** Limit of one Git command that communicates with the remote (PJR-APTB, PJR-9S0T). */
   fetchTimeoutSeconds: number;
+  /** Language of the guidance: `output_locale` of the config that enabled `sync`. */
+  locale: OutputLocale;
 };
 
 /**
@@ -105,7 +110,15 @@ export function resolveSyncBranchTargets(
     resolve(repoRoot, getProjectExecutionPath(project), "exec", "events"),
   );
   const fetchTimeoutSeconds = sync.fetch_timeout_seconds ?? DEFAULT_SYNC_FETCH_TIMEOUT_SECONDS;
-  const base = { repoRoot, projectId, remote, registerPath, eventsPath, fetchTimeoutSeconds };
+  const base = {
+    repoRoot,
+    projectId,
+    remote,
+    registerPath,
+    eventsPath,
+    fetchTimeoutSeconds,
+    locale: getOutputLocale(config),
+  };
   const routineScope = routineRecordScope(repoRoot, getProjectExecutionPath(project));
   const targets = SYNC_BRANCH_KINDS.map((kind): RegisterBranchTarget => {
     const configured = validatedBranch(
@@ -668,25 +681,20 @@ function recoveryError(target: RegisterBranchTarget, worktree: string, error: un
       );
     }
   }
+  const t = sharedTranslator(target.locale);
+  const { branch, remote } = target;
   const command = branchPushCommand(target);
   if (!hasLocalBookkeeping) {
-    return new Error(
-      `${cause}\nNo register bookkeeping was left in worktree ${worktree} or branch ${target.branch}; ` +
-        `nothing was committed or pushed. If the remote branch is missing, create it from the project ` +
-        `develop branch with ${command}. Otherwise fix the cause above and run the command again.`,
-      { cause: error },
-    );
+    return new Error(`${cause}\n${t("sync.nothingLeft", { worktree, branch, command })}`, {
+      cause: error,
+    });
   }
   const unlisted = dirty.filter((path) => !cause.includes(path));
+  const uncommitted = unlisted.length
+    ? `${t("sync.uncommitted", { paths: unlisted.join(", ") })}\n`
+    : "";
   return new Error(
-    `${cause}\n${unlisted.length ? `Uncommitted files: ${unlisted.join(", ")}\n` : ""}` +
-      `Register bookkeeping is preserved locally; inspect worktree ${worktree} ` +
-      `and branch ${target.branch}. If the remote branch is missing, create it from the project ` +
-      `develop branch with ${command}. Fix ` +
-      `connectivity/permissions, resolve conflicts (git add the resolved files) and commit any ` +
-      `remaining bookkeeping in that worktree (or discard an unwanted change), then run ${command}; it finishes git rebase --continue, rebases onto ` +
-      `${target.remote}/${target.branch} and pushes (git rebase --abort returns to the local commits). ` +
-      `Do not repeat add to retry a push.`,
+    `${cause}\n${uncommitted}${t("sync.preserved", { worktree, branch, remote, command })}`,
     { cause: error },
   );
 }

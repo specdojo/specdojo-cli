@@ -35,9 +35,34 @@ function npmArguments(script) {
   return CUSTOM_NPM_ARGS[script] ?? ["run", "--silent", script];
 }
 
-const USAGE = `Usage: node tools/run-checks-parallel.mjs [--test] [--max-workers <n>] [--concurrency <n>]
+/**
+ * リリースの前だけ流す検査（PJR-0SQJ）。原文より古い翻訳が 1 件でもあると失敗する。
+ * 日々の `check:fast` では流さない。原文を直した run と翻訳の run が分かれ、途中の commit では古い翻訳が残るためである。
+ */
+export const RELEASE_CHECKS = ["stale-translations"];
+
+/** npm script を持たない検査のコマンド。`tsx src/specdojo.ts` と同じ起動を、npm を挟まずに行う。 */
+const CUSTOM_COMMANDS = {
+  "stale-translations": [
+    process.execPath,
+    ["--import", "tsx", "src/specdojo.ts", "index", "stale-translations", "--strict"],
+  ],
+};
+
+/** `package.json` の script 名。この script から起動したときは、`--release` が無くてもリリースの検査を流す。 */
+const RELEASE_SCRIPT = "check:release";
+
+/** 流す静的な検査の一覧を返す。 */
+export function selectChecks(options, env = process.env) {
+  const release = options.release || env.npm_lifecycle_event === RELEASE_SCRIPT;
+  return release ? [...STATIC_CHECKS, ...RELEASE_CHECKS] : STATIC_CHECKS;
+}
+
+const USAGE = `Usage: node tools/run-checks-parallel.mjs [--test] [--release] [--max-workers <n>] [--concurrency <n>]
 
   --test             Run "npm test" after all static checks pass
+  --release          Also run the release-only checks (stale translations).
+                     Implied when started from "npm run check:release"
   --max-workers <n>  With --test: set VITEST_MAX_WORKERS for "npm test" (positive integer)
   --concurrency <n>  Run at most <n> static checks at a time (default: all)`;
 
@@ -50,11 +75,18 @@ function parsePositiveInteger(value, name) {
 
 /** 引数を解釈する。不正な指定は理由を添えて例外にする。 */
 export function parseArguments(argv) {
-  const options = { test: false, maxWorkers: undefined, concurrency: STATIC_CHECKS.length };
+  const options = {
+    test: false,
+    release: false,
+    maxWorkers: undefined,
+    concurrency: STATIC_CHECKS.length + RELEASE_CHECKS.length,
+  };
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
     if (arg === "--test") {
       options.test = true;
+    } else if (arg === "--release") {
+      options.release = true;
     } else if (arg === "--max-workers") {
       options.maxWorkers = parsePositiveInteger(argv[index + 1], "--max-workers");
       index += 1;
@@ -77,13 +109,15 @@ function npmCommand() {
   return process.platform === "win32" ? "npm.cmd" : "npm";
 }
 
-/** `npm run <script>` を流し、出力をまとめて結果を返す。 */
+/** `npm run <script>`（または検査ごとのコマンド）を流し、出力をまとめて結果を返す。 */
 function runNpmScript(script, env) {
   const startedAt = Date.now();
+  const custom = CUSTOM_COMMANDS[script];
   return new Promise((resolve) => {
-    const child = spawn(npmCommand(), npmArguments(script), {
+    const child = spawn(custom?.[0] ?? npmCommand(), custom?.[1] ?? npmArguments(script), {
       env,
-      shell: process.platform === "win32",
+      // node の実行ファイルは、パスに空白があっても渡せるように shell を挟まずに起動する。
+      shell: !custom && process.platform === "win32",
       stdio: ["ignore", "pipe", "pipe"],
     });
     const chunks = [];
@@ -150,10 +184,11 @@ export async function main(argv = process.argv.slice(2)) {
   }
   const startedAt = Date.now();
   const concurrency = Math.min(options.concurrency, Math.max(1, availableParallelism()));
+  const checks = selectChecks(options);
   process.stdout.write(
-    `[check] running ${STATIC_CHECKS.length} static checks (concurrency ${concurrency})\n`,
+    `[check] running ${checks.length} static checks (concurrency ${concurrency})\n`,
   );
-  const results = await runStaticChecks(STATIC_CHECKS, { concurrency, report: reportResult });
+  const results = await runStaticChecks(checks, { concurrency, report: reportResult });
   const failed = results.filter((result) => result.status !== 0).map((result) => result.script);
   process.stdout.write(
     `[check] static checks: ${results.length - failed.length} passed, ${failed.length} failed (${formatSeconds((Date.now() - startedAt) / 1000)})\n`,

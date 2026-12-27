@@ -11,6 +11,9 @@ delete process.env.SPECDOJO_PROJECT;
 // calls inherit them and write bookkeeping into the runner's real repository.
 delete process.env.SPECDOJO_SCHEDULE_PATH;
 delete process.env.SPECDOJO_EXECUTION_PATH;
+// An executor that runs the tests carries SPECDOJO_AGENT_ROLE. Fixture CLI calls act as a person or
+// the runner unless the test sets the role itself, so the entry guard does not refuse them (PJR-0ETK).
+delete process.env.SPECDOJO_AGENT_ROLE;
 // The runner hands its main tree's local config to worktree children. Fixture worktrees must
 // resolve their own (or none) instead of the runner's repository settings.
 delete process.env.SPECDOJO_LOCAL_CONFIG;

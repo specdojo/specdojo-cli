@@ -280,7 +280,12 @@ describe("sync branches split into register and exec-events", () => {
 
     expect(process.exitCode).toBeUndefined();
     expect(process.stdout.write).toHaveBeenCalledWith("Register push checks passed.\n");
-    expect(stderr).toHaveBeenCalledTimes(1);
-    expect(stderr.mock.calls[0]?.[0]).toContain("external_projects.customer.path");
+    // 負荷の下では、git の一時的な失敗のやり直しの告知（gitRetryNotice）も stderr に出る。
+    // 告知は製品の正しい動きなので除き、残りが外部 project の警告 1 件だけであることを確かめる（PJR-CQJM）。
+    const lines = stderr.mock.calls.map(([chunk]) => String(chunk));
+    const retryNotice = /^warning: (?:git command failed with |waiting for index\.lock )/u;
+    const warnings = lines.filter((line) => !retryNotice.test(line));
+    // 件数だけでなく中身を比べ、落ちたときに余分な出力の文が残るようにする。
+    expect(warnings).toEqual([expect.stringContaining("external_projects.customer.path")]);
   });
 });

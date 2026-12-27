@@ -1,10 +1,25 @@
+import { createHash } from "node:crypto";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join, resolve } from "node:path";
 import type { OutputLocale } from "../shared/output-locale.js";
 import { execTranslator } from "./messages/index.js";
 import { gitResult } from "./worktree.js";
 
+/** Tips of `refs/heads` and `refs/tags` by full ref name; null when they could not be read. */
+type RefTips = Readonly<Record<string, string>> | null;
+
 export type AgentGitStateSnapshot = Readonly<{
   head: string;
   localConfig: string;
+  refs: RefTips;
+  /** Stash entries (`[commit, reflog subject]`), newest first. */
+  stash: ReadonlyArray<readonly [string, string]>;
+  /** Digest per file of the hooks directory; null when the directory could not be resolved. */
+  hooks: Readonly<Record<string, string>> | null;
+  /** Digest only: the values of the global config are neither kept nor printed. */
+  globalConfig: string;
+  /** Unix seconds; reflog entries older than this were not written during the agent run. */
+  capturedAt: number;
 }>;
 
 function commandSnapshot(repoRoot: string, args: string[]): string {
@@ -82,10 +97,218 @@ function localConfigChanged(before: string, after: string): boolean {
   return JSON.stringify(guardedBefore) !== JSON.stringify(guardedAfter);
 }
 
+function gitStdout(repoRoot: string, args: string[]): string | null {
+  const result = gitResult(repoRoot, args);
+  return result.status === 0 && typeof result.stdout === "string" ? result.stdout : null;
+}
+
+function digest(value: string | Uint8Array): string {
+  return createHash("sha256").update(value).digest("hex");
+}
+
+function refTips(repoRoot: string): RefTips {
+  const format = "--format=%(refname)%00%(objectname)";
+  const stdout = gitStdout(repoRoot, ["for-each-ref", format, "refs/heads", "refs/tags"]);
+  if (stdout === null) return null;
+  const tips: Record<string, string> = {};
+  for (const line of stdout.split("\n")) {
+    const [name, oid] = line.split("\0");
+    if (name && oid) tips[name] = oid;
+  }
+  return tips;
+}
+
+function stashEntries(repoRoot: string): Array<readonly [string, string]> {
+  // The stash stack is shared by every worktree. Without a stash the output is empty.
+  const stdout = gitStdout(repoRoot, ["stash", "list", "--format=%H%x00%gs"]) ?? "";
+  return stdout
+    .split("\n")
+    .filter((line) => line !== "")
+    .map((line) => {
+      const [oid = "", subject = ""] = line.split("\0");
+      return [oid, subject] as const;
+    });
+}
+
+// Files Git can run as hooks: the hooks directory that applies to the agent's cwd (the shared
+// `.git/hooks`, or `core.hooksPath`). `*.sample` files never run. Content and the executable bit
+// are compared, not timestamps, so reinstalling the same hooks (`lefthook install`) is no change.
+function hookDigests(repoRoot: string): Record<string, string> | null {
+  const path = gitStdout(repoRoot, ["rev-parse", "--git-path", "hooks"])?.trim();
+  if (!path) return null;
+  const directory = resolve(repoRoot, path);
+  const digests: Record<string, string> = {};
+  let names: string[];
+  try {
+    names = readdirSync(directory).sort();
+  } catch {
+    return digests;
+  }
+  for (const name of names) {
+    if (name.endsWith(".sample")) continue;
+    try {
+      const file = join(directory, name);
+      const stats = statSync(file);
+      if (!stats.isFile()) continue;
+      const executable = (stats.mode & 0o111) !== 0 ? "x" : "-";
+      digests[name] = `${executable}:${digest(readFileSync(file))}`;
+    } catch {
+      digests[name] = "unreadable";
+    }
+  }
+  return digests;
+}
+
+// PJR-XAPV: VS Code rewrites the global `credential.helper` each time it reconnects to a Dev
+// Container. Only the commit of the VS Code server and the UUID of the connection differ, so both
+// are masked before the digest is taken. The home directory and the rest of the command stay in
+// the digest: any other shape, any other key, and adding or removing the helper still change it.
+const VSCODE_CREDENTIAL_HELPER =
+  /^(!f\(\) \{ (?:\/[\w.-]+)+\/\.vscode-server\/bin\/)[0-9a-f]{40}(\/node \/tmp\/vscode-remote-containers-)[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}(\.js git-credential-helper \$\*; \}; f)$/u;
+const CREDENTIAL_HELPER_ENTRY = "credential.helper\n";
+
+function maskReconnectValues(entry: string): string {
+  if (!entry.startsWith(CREDENTIAL_HELPER_ENTRY)) return entry;
+  const value = entry.slice(CREDENTIAL_HELPER_ENTRY.length);
+  return CREDENTIAL_HELPER_ENTRY + value.replace(VSCODE_CREDENTIAL_HELPER, "$1<commit>$2<uuid>$3");
+}
+
+function globalConfigDigest(repoRoot: string): string {
+  const result = gitResult(repoRoot, ["config", "--global", "--includes", "--null", "--list"]);
+  const output = typeof result.stdout === "string" ? result.stdout : "";
+  const stdout = output.split("\0").map(maskReconnectValues).join("\0");
+  return digest(JSON.stringify({ status: result.status, stdout }));
+}
+
+// Reflog subjects of the ways a branch ordinarily moves while an agent runs: a Git command working
+// in the worktree where the branch is checked out, the creation of a branch, and the ref updates
+// the SpecDojo runner labels (`exec: ...`, `specdojo: ...`). `git branch -f` ("branch: Reset to"),
+// a local push ("update by push"), `git fetch <src>:<branch>` and a bare `git update-ref` (empty
+// subject) move a branch from outside its worktree and are not in this list.
+const ORDINARY_BRANCH_MOVE =
+  /^(?:(?:commit|merge|pull|rebase|cherry-pick|revert|am|reset)(?=[ :(])|branch: Created from |(?:exec|specdojo)(?=[ :]))/u;
+
+/**
+ * Reflog subjects of the entries written to `ref` since the snapshot, newest first. Empty when the
+ * repository keeps no reflog for the ref; such a move cannot be told apart from parallel work.
+ */
+function reflogSubjectsSince(
+  repoRoot: string,
+  ref: string,
+  beforeTip: string,
+  capturedAt: number,
+): string[] {
+  const format = "--format=%H%x00%gd%x00%gs";
+  const stdout = gitStdout(repoRoot, ["log", "-g", "--date=unix", format, ref, "--"]) ?? "";
+  const subjects: string[] = [];
+  for (const line of stdout.split("\n")) {
+    if (line === "") continue;
+    const [oid = "", selector = "", subject = ""] = line.split("\0");
+    const written = Number(/@\{(\d+)\}$/u.exec(selector)?.[1] ?? Number.NaN);
+    if (oid === beforeTip || written < capturedAt) break;
+    subjects.push(subject);
+  }
+  return subjects;
+}
+
+function shortOid(oid: string | undefined): string {
+  return oid ? oid.slice(0, 12) : "(deleted)";
+}
+
+function refsUnreadableLine(before: RefTips, after: RefTips): string[] | null {
+  if (before !== null && after !== null) return null;
+  return before === after ? [] : ["git for-each-ref failed"];
+}
+
+/**
+ * Branches moved in a way parallel work does not move them. Created and deleted branches are not
+ * reported: runs create and delete `exec/` branches all the time, and people do the same.
+ */
+function branchFindings(
+  repoRoot: string,
+  before: AgentGitStateSnapshot,
+  after: AgentGitStateSnapshot,
+): string[] {
+  const unreadable = refsUnreadableLine(before.refs, after.refs);
+  if (unreadable) return unreadable;
+  const findings: string[] = [];
+  for (const [ref, tip] of Object.entries(before.refs ?? {})) {
+    const moved = after.refs?.[ref];
+    if (!ref.startsWith("refs/heads/") || moved === undefined || moved === tip) continue;
+    const foreign = reflogSubjectsSince(repoRoot, ref, tip, before.capturedAt).filter(
+      (subject) => !ORDINARY_BRANCH_MOVE.test(subject),
+    );
+    if (foreign.length === 0) continue;
+    const subjects = [...new Set(foreign)].map((subject) => JSON.stringify(subject)).join(", ");
+    findings.push(`${ref}: ${shortOid(tip)} -> ${shortOid(moved)} (reflog: ${subjects})`);
+  }
+  return findings;
+}
+
+/** Tags that existed before and were moved or deleted. New tags (a release, a fetch) are not. */
+function tagFindings(before: AgentGitStateSnapshot, after: AgentGitStateSnapshot): string[] {
+  const unreadable = refsUnreadableLine(before.refs, after.refs);
+  if (unreadable) return unreadable;
+  return Object.entries(before.refs ?? {})
+    .filter(([ref, tip]) => ref.startsWith("refs/tags/") && after.refs?.[ref] !== tip)
+    .map(([ref, tip]) => `${ref}: ${shortOid(tip)} -> ${shortOid(after.refs?.[ref])}`);
+}
+
+function headBranch(head: string): string | null {
+  const ref = commandStdout(head.split("\n")[1] ?? "");
+  return ref.startsWith("refs/heads/") ? ref.slice("refs/heads/".length) : null;
+}
+
+/**
+ * Stash entries added from the branch of the agent's worktree (`WIP on <branch>: ...`,
+ * `On <branch>: ...`). The stack is shared, so entries added elsewhere and entries removed
+ * (a pop or drop by a person or the runner) are not reported.
+ */
+function stashFindings(before: AgentGitStateSnapshot, after: AgentGitStateSnapshot): string[] {
+  const branch = headBranch(before.head);
+  if (branch === null) return [];
+  const known = new Set(before.stash.map(([oid]) => oid));
+  return after.stash
+    .filter(
+      ([oid, subject]) =>
+        !known.has(oid) &&
+        (subject.startsWith(`WIP on ${branch}:`) || subject.startsWith(`On ${branch}:`)),
+    )
+    .map(([oid, subject]) => `+ ${shortOid(oid)} ${subject}`);
+}
+
+function hookFindings(before: AgentGitStateSnapshot, after: AgentGitStateSnapshot): string[] {
+  if (before.hooks === null || after.hooks === null) {
+    return before.hooks === after.hooks ? [] : ["git rev-parse --git-path hooks failed"];
+  }
+  const names = [...new Set([...Object.keys(before.hooks), ...Object.keys(after.hooks)])].sort();
+  return names.flatMap((name) => {
+    const [was, is] = [before.hooks?.[name], after.hooks?.[name]];
+    if (was === is) return [];
+    return [`${was === undefined ? "+" : is === undefined ? "-" : "~"} ${name}`];
+  });
+}
+
+/** What changed outside HEAD and the local config, as lines per field (empty: unchanged). */
+function sharedStateFindings(
+  repoRoot: string,
+  before: AgentGitStateSnapshot,
+  after: AgentGitStateSnapshot,
+): Array<readonly [field: string, lines: string[]]> {
+  return [
+    ["branches", branchFindings(repoRoot, before, after)],
+    ["tags", tagFindings(before, after)],
+    ["stash", stashFindings(before, after)],
+    ["hooks", hookFindings(before, after)],
+  ];
+}
+
 // Agent は成果物だけを編集し、commit と Git 設定変更は親 runner が管理する。
 // agent の cwd で解決した linked worktree の HEAD と、共有 local config のうち並行の作業が
 // 普通に変えるもの（isParallelWorkChange）を除いた設定を agent 起動前後で比較し、provider の権限設定をすり抜けた
 // Git 操作も merge や親検証より前に検知する。
+// PJR-JTFM: 全 worktree が共有する branch・tag・stash・hook と global の設定も比べる。並行の run・
+// runner・人が普通に変えるものは、各 `*Findings` の基準で除く。
 export function captureAgentGitStateSnapshot(repoRoot: string): AgentGitStateSnapshot {
   return {
     head: [
@@ -93,6 +316,11 @@ export function captureAgentGitStateSnapshot(repoRoot: string): AgentGitStateSna
       commandSnapshot(repoRoot, ["symbolic-ref", "-q", "HEAD"]),
     ].join("\n"),
     localConfig: localConfigSnapshot(repoRoot),
+    refs: refTips(repoRoot),
+    stash: stashEntries(repoRoot),
+    hooks: hookDigests(repoRoot),
+    globalConfig: globalConfigDigest(repoRoot),
+    capturedAt: Math.floor(Date.now() / 1000),
   };
 }
 
@@ -104,6 +332,10 @@ export function changedAgentGitStateFields(
   const changed: string[] = [];
   if (before.head !== after.head) changed.push("HEAD");
   if (localConfigChanged(before.localConfig, after.localConfig)) changed.push("local-config");
+  for (const [field, lines] of sharedStateFindings(repoRoot, before, after)) {
+    if (lines.length > 0) changed.push(field);
+  }
+  if (before.globalConfig !== after.globalConfig) changed.push("global-config");
   return changed;
 }
 
@@ -235,6 +467,13 @@ export function describeAgentGitStateChanges(
       ].join("\n"),
     );
   }
+  // hook はファイル名だけを出力し、global の設定は変化した事実だけを出力する。
+  for (const [field, lines] of sharedStateFindings(repoRoot, before, after)) {
+    if (!fields.includes(field)) continue;
+    const label = field === "hooks" ? t("protection.hooks") : `${field}:`;
+    sections.push([label, ...lines.map((line) => `  ${line}`)].join("\n"));
+  }
+  if (fields.includes("global-config")) sections.push(t("protection.globalConfig"));
   return sections.join("\n");
 }
 

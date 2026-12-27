@@ -11,11 +11,11 @@ specdojo:
 
 CLI Command Reference: Orchestrator
 
-`orchestrator`・`coordinator`・`git`・`guarded-push` の用途、代表例、主要オプションを説明します。
+`orchestrator`・`coordinator`・`git`・`guarded-push`・`push-range` の用途、代表例、主要オプションを説明します。
 
 **対象範囲**
 
-- `orchestrator`・`coordinator`・`git`・`guarded-push` の各コマンド
+- `orchestrator`・`coordinator`・`git`・`guarded-push`・`push-range` の各コマンド
 
 **ここで引けるもの**
 
@@ -77,7 +77,7 @@ specdojo orchestrator attach --provider claude --project prj-0001 -- \
 ほかの人の起票に気づけるよう、起動のときと `--fetch-interval`（既定 `5m`、`0` で取らない）ごとに、登録簿を載せる専用ブランチ（`sync`、互換の `register_sync`）をリモートから取ります。統括の project では、管理する各 project の専用ブランチを取ります。`sync` が無効な project では取りません。
 
 - 更新するのはリモート追跡の ref だけです。作業ツリー・手元のブランチ・`FETCH_HEAD` は変えません。記帳や取り込みと重なったときは、その終わりを待ってから ref を進めます。
-- 認証の入力は端末に求めません。1 回の上限は 60 秒です。認証が要るリモートでは、credential helper や ssh-agent など、入力の要らない方法を用意してください。
+- 認証の入力は、端末にも入力の画面（`GIT_ASKPASS`・`core.askPass`・`SSH_ASKPASS` のプログラム）にも求めません。1 回の上限は 60 秒です。認証が要るリモートでは、credential helper や ssh-agent など、入力の要らない方法を用意してください。
 - 失敗しても TUI と通知は止めず、手元にある分で確かめ続けます。案内は、続けて失敗する間に stderr へ 1 回だけ出します。
 
 `--interval` ごとに、監視の子プロセスで、attach 自身が読み込まれたパッケージの同じパスにある `package.json` の版とビルド時刻を前回の検知時（初回は起動時）と比較します。作業ツリーの `node_modules` や `PATH` にある別の install は探しません。同じ版番号で `dist` を作り直した場合も検出し、新しい版の監視を起動し直します。中継と会話は続け、既読カーソルと通知済みの記録を保持します。インストールやビルドの途中でファイルを読めない場合は次の間隔で再確認します。同じビルドの更新は重ねず、待ち受けまでに続けて更新された場合は、最初の版から最新の版までをまとめて次のような通知を 1 回入れます。
@@ -86,7 +86,7 @@ specdojo orchestrator attach --provider claude --project prj-0001 -- \
 [specdojo] specdojo 0.18.0 → 0.19.0（同じ版番号ならビルド更新）。監視を更新しました。本文（agent の指示）は会話を始め直すまで古いままです。
 ```
 
-既定では agent を起動し直しません。`--restart-on-update` を付けたときだけ、待ち受けを続けて 2 回確認してから agent を終了し、同じ引数に `--continue` を加えて起動し直します。通知は再起動後の待ち受けに届けます。このオプションは Claude・OpenCode に対応し、ほかの provider では起動前に終了コード 1 で止まります。処理中・入力中・承認確認中は起動し直しません。`--no-notify`、未対応の画面、PTY を使えない環境では更新の監視と再起動も行いません。
+既定では agent を起動し直しません。`--restart-on-update` を付けたときだけ、待ち受けを続けて 2 回確認してから agent を終了し、同じ引数に `--continue` を加えて起動し直します。通知は再起動後の待ち受けに届けます。このオプションは Claude・OpenCode に対応し、ほかの provider では起動前に終了コード 1 で止まります。処理中・入力中・承認確認中は起動し直しません。Claude の最下行に `↓ to manage` が出ている間（裏で shell や agent が動いている間）も、それらを止めないよう再起動と更新の通知を待ち、register の通知だけを入れます。`--no-notify`、未対応の画面、PTY を使えない環境では更新の監視と再起動も行いません。
 
 `claude` では、利用上限の表示とリセットの時刻を画面から読み、上限の間は通知を止めます。リセットから 2 分たっても待ち受けのまま止まっているときだけ、次の 1 行を 1 回入れます。上限の間にたまった変化は、その後に 1 回の通知で知らせます。
 
@@ -129,6 +129,7 @@ Claude Code には、リセットの後に自分で続ける標準の自動継�
 | `confirm`       | 画面が承認の確認の型に当たる                                                                |
 | `unknown`       | 画面が待ち受けの型に当たらない。`waiting.screen` と型を比べ、型が版に合っているかを確かめる |
 | `limit`         | 利用上限の間で、通知を止めている                                                            |
+| `background`    | `--restart-on-update` の再起動を、裏の shell や agent が終わるまで待っている                |
 
 再開の合図が入らなかったときは、attach を終える前に `usage_limit` と `unread_limit_screens` を読みます。
 
@@ -243,27 +244,27 @@ specdojo orchestrator brief --project prj-0001 --format json
 
 段階は次の 4 つで、上から順に最初に当たるものを返します。
 
-| 番号 | `key`            | 当たる条件                                                                                                         | 次の一手                                                                            |
-| ---- | ---------------- | ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
-| 0    | `unconfigured`   | 設定ファイルが無い、`projects` が空、設定が読めない、指定した project が設定に無い                                 | `init`（project の ID と名前を聞く）、`doctor`（読めないとき）、`project list` など |
-| 1    | `no-branch`      | 対象 project の統合ブランチ（`integration_branch`、既定 `project/<id>/develop`）がローカルにもリモート追跡にも無い | `git branch <統合ブランチ>`                                                         |
-| 2    | `empty-register` | 登録簿に項目が 1 件も無い（`project_register_path` が無い・登録簿のディレクトリが無い場合を含む）                  | `register scaffold`、作ってあれば最初の項目の `register add`                        |
-| 3    | `operating`      | 上のどれでもない                                                                                                   | 注意の先頭のコマンド。注意が無ければ `register changes`                             |
+| 番号 | `key`            | 当たる条件                                                                                                         | 次の一手                                                                                                                                                                               |
+| ---- | ---------------- | ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0    | `unconfigured`   | 設定ファイルが無い、`projects` が空、設定が読めない、指定した project が設定に無い                                 | `init`（project の ID と名前を聞く）、`doctor`（読めないとき）、`project list` など                                                                                                    |
+| 1    | `no-branch`      | 対象 project の統合ブランチ（`integration_branch`、既定 `project/<id>/develop`）がローカルにもリモート追跡にも無い | `git switch -c <統合ブランチ>`（今の commit がローカルの `main` に含まれれば `main` から、含まれなければ今の commit から分ける）。commit がまだ無ければ、先に利用者が行う最初の commit |
+| 2    | `empty-register` | 登録簿に項目が 1 件も無い（`project_register_path` が無い・登録簿のディレクトリが無い場合を含む）                  | `register scaffold`、作ってあれば最初の項目の `register add`                                                                                                                           |
+| 3    | `operating`      | 上のどれでもない                                                                                                   | 注意の先頭のコマンド。注意が無ければ `register changes`                                                                                                                                |
 
 注意は段階とは別に、次の順で並べ、それぞれに勧めるコマンドを 1 つ付けます。
 
-| `kind`                  | 当たる条件                                                                                                 | 勧めるコマンド                                                             |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `config-error`          | 設定（ローカル設定を含む）が検査で止まる                                                                   | `doctor`                                                                   |
-| `missing-nickname`      | 手元の設定に `user.nickname` が無い                                                                        | `config set-user --nickname <nickname>`                                    |
-| `open-handoff`          | `open` の handoff がある                                                                                   | 先頭の handoff の `register close`（読んだ後に受け取った主体で閉じる）     |
-| `inbox`                 | 受信箱（`generated/pjr-inbox.md` と同じ判定）に未仕分けの項目がある                                        | `register build`                                                           |
-| `notice`                | 対象 project に当てはまる移行のお知らせがある（お知らせごとに 1 件）                                       | `notice apply --dry-run`                                                   |
-| `review`                | `review` の項目がある                                                                                      | 一覧のファイル（`<project_register_path>/generated/pjr-index.md`）         |
-| `waiting`               | `waiting` の項目がある                                                                                     | `register build`                                                           |
-| `distributed-files`     | 配った写しが入っている版の原本と違う（`doctor` の `distributed files` と同じ判定）                         | `update --files-only`（手を加えていない写しがあれば `--apply-unmodified`） |
-| `missing-repo`          | `repos` に宣言したプロダクトのリポジトリの `path` が無い（リポジトリごとに 1 件）                          | `config show`                                                              |
-| `missing-exec-settings` | agent の実行の設定（`run.exec_defaults`、既定 `.specdojo/exec-defaults.yaml`・`agent_members_path`）が無い | `init --exec --provider <name>`                                            |
+| `kind`                  | 当たる条件                                                                                                                                                                   | 勧めるコマンド                                                                                 |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `config-error`          | 設定（ローカル設定を含む）が検査で止まる                                                                                                                                     | `doctor`                                                                                       |
+| `missing-nickname`      | 手元の設定に `user.nickname` が無い                                                                                                                                          | `config set-user --nickname <nickname>`                                                        |
+| `open-handoff`          | `open` の handoff がある                                                                                                                                                     | 先頭の handoff の `register close`（読んだ後に受け取った主体で閉じる）                         |
+| `inbox`                 | 受信箱（`generated/pjr-inbox.md` と同じ判定）に未仕分けの項目がある                                                                                                          | `register build`                                                                               |
+| `notice`                | 対象 project に当てはまる移行のお知らせがある（お知らせごとに 1 件）                                                                                                         | `notice apply --dry-run`                                                                       |
+| `review`                | `review` の項目がある                                                                                                                                                        | 一覧のファイル（`<project_register_path>/generated/pjr-index.md`）                             |
+| `waiting`               | `waiting` の項目がある                                                                                                                                                       | `register build`                                                                               |
+| `distributed-files`     | 配った写しが入っている版の原本と違うか、新しく配るファイルが足りない（`doctor` の `distributed files` と同じ判定。消したファイルと「置かない」と記録したファイルは数えない） | `update --files-only`（手を加えていない写しか新しく配るファイルがあれば `--apply-unmodified`） |
+| `missing-repo`          | `repos` に宣言したプロダクトのリポジトリの `path` が無い（リポジトリごとに 1 件）                                                                                            | `config show`                                                                                  |
+| `missing-exec-settings` | agent の実行の設定（`run.exec_defaults`、既定 `.specdojo/exec-defaults.yaml`・`agent_members_path`）が無い                                                                   | `init --exec --provider <name>`                                                                |
 
 `user.nickname` は、人の名簿（`members_path`）がまだ無い間は保存済みの値を使い、`missing-nickname` にしません。名簿が存在する場合は、人の nickname・別名と照合します。
 
@@ -467,6 +468,8 @@ specdojo git -- status --short
 
 この拒否はコマンドの入口に対する制限です。許可した commit などから起動する hook、pager、外部 diff、通信 helper などの設定されたプログラムは隔離しません。それらの設定・実行権限は別途管理してください。
 
+exec と trial の executor・reporter の環境（`SPECDOJO_AGENT_ROLE` がある環境）では、`status`・`log`・`diff`・`show`・`grep`・`blame` などの読み取りだけを通します。commit・add・reset・config・branch などの書き込みができるコマンド、別の場所や設定を指す `-C`・`-c`・`--config-env`・`--git-dir`・`--work-tree`・`--namespace`・`--bare`、ファイルへ書き出す `--output`、任意のコマンドを起動する `grep -O` は、Git を起動する前に拒否します。commit は agent の終了後に runner が行います。ほかのコマンドの扱いは「executor・reporter の環境で通すコマンド」を参照してください。
+
 `specdojo git --all-projects --warn-unlocked` は、設定の `projects` 全件の実行中の run を調べます。`external_projects` と `SPECDOJO_PROJECT` による絞り込みは適用せず、`--project` との併用はできません。`--all-projects` は警告チェック専用です。
 
 `specdojo git --project <id> --warn-unlocked` は pre-commit 用の警告チェックです。選択 project の primary / join run が実行中で、Git に渡された token が有効な lifecycle ロックと一致しない場合に警告します。commit は止めません。runner と `specdojo git` は保持中の token を Git 子プロセスへ渡すため警告対象になりません。新規の lefthook scaffold はこのチェックを含みます。既存リポジトリでは pre-commit への追加が必要です。生の Git コマンドや別 project のロックとは直列化されません。
@@ -474,13 +477,13 @@ specdojo git -- status --short
 ### 3.2. guarded-push（範囲を守る push）
 
 ```bash
-specdojo guarded-push --project prj-0001 --dry-run
+specdojo push-range --project prj-0001
 # Tip: の SHA を approved_tip に控え、表示した範囲の承認後に実行
 specdojo guarded-push --project prj-0001 --expect "$approved_tip"
-# 宣言したプロダクトリポジトリ core の develop を送る
-specdojo guarded-push --project prj-0001 --repo core --branch develop --dry-run
+# 宣言したプロダクトリポジトリ core の develop を送る（先に同じ引数の push-range で範囲を示す）
+specdojo guarded-push --project prj-0001 --repo core --branch develop --expect "$approved_tip"
 # core の統合ブランチ develop の先端を、宣言した公開用のブランチ site/next へ送る
-specdojo guarded-push --project prj-0001 --repo core --branch site/next --dry-run
+specdojo guarded-push --project prj-0001 --repo core --branch site/next --expect "$approved_tip"
 ```
 
 `--project <id>` は必須です。`--branch` の既定は現在のブランチ、`--remote` の既定は `origin` です。ローカルと送信先のブランチ名は同じで、project の統合ブランチ（`projects.<id>.integration_branch`、省略時は `project/<id>/develop`）または `feature/<id>/*` のみを通します。統合ブランチの名前は `develop` か `project/<id>/develop` に限り、設定がほかの名前なら送りません。main、`release/*`、`exec/*`、他 project、同期専用ブランチ、タグ、任意の refspec は拒否します。
@@ -491,15 +494,51 @@ specdojo guarded-push --project prj-0001 --repo core --branch site/next --dry-ru
 
 送信前にブランチ・remote 名・commit の範囲・件数を表示します（`--repo` ではリポジトリ名も表示します）。送信先は指定 remote の push URL で、複数の push URL は拒否します。送信先の実際の先端を取得して fast-forward を検査し、追跡ブランチや upstream の設定には依存しません。送信先が新規なら、そのブランチからたどれる全 commit を件数として表示します。既存ブランチなら先端からの差分です。表示は実際の pack の転送件数ではありません。
 
-`--dry-run` は同じ検査と表示だけを行い、push は起動しません。検査には remote への読み取りと先端の object の fetch を伴いますが、ローカルのブランチ・追跡 ref・`FETCH_HEAD` は更新しません。通常実行では、検査した commit ID を同名の ref 一つ（公開用のブランチへの送信では、その ref 一つ）へ送ります。remote の mirror・push refspec 設定に依存せず、タグの追随送信と submodule の push を無効にします。検査後に remote が競合する更新を受けた場合も、通常の Git の fast-forward 検査で止まります。
+`--dry-run` は同じ検査と表示だけを行い、push は起動しません（`push-range` と同じ結果です）。検査には remote への読み取りと先端の object の fetch を伴いますが、ローカルのブランチ・追跡 ref・`FETCH_HEAD` は更新しません。通常実行では、検査した commit ID を同名の ref 一つ（公開用のブランチへの送信では、その ref 一つ）へ送ります。remote の mirror・push refspec 設定に依存せず、タグの追随送信と submodule の push を無効にします。検査後に remote が競合する更新を受けた場合も、通常の Git の fast-forward 検査で止まります。
 
-`--expect <sha>` は、送ってよいローカルの先端を固定する任意のオプションです。`--dry-run` の `Tip: <sha>` に出る完全な小文字の SHA（40 桁、SHA-256 リポジトリでは 64 桁）をそのまま渡します。短縮 SHA・ブランチ名・`HEAD` は受け付けません。ロック取得後に送信対象ブランチの先端と照合し、不一致なら push を起動せず終了コード 1 で止まり、指定値・現在の先端・両者の commit の対称差の件数（片方だけから到達できる commit 数）を表示します。指定 commit がローカルにない、または commit 以外の object なら、件数は算出不能と表示します。`--dry-run` と併用した場合も照合します。省略時は従来どおり実行時の先端を送ります。
+`--expect <sha>` は、送ってよいローカルの先端を固定する任意のオプションです。`push-range` か `--dry-run` の `Tip: <sha>` に出る完全な小文字の SHA（40 桁、SHA-256 リポジトリでは 64 桁）をそのまま渡します。短縮 SHA・ブランチ名・`HEAD` は受け付けません。ロック取得後に送信対象ブランチの先端と照合し、不一致なら push を起動せず終了コード 1 で止まり、指定値・現在の先端・両者の commit の対称差の件数（片方だけから到達できる commit 数）を表示します。指定 commit がローカルにない、または commit 以外の object なら、件数は算出不能と表示します。`--dry-run` と併用した場合も照合します。省略時は従来どおり実行時の先端を送ります。
 
-承認後の実行では dry-run と同じ project・branch・remote に `--expect` を付けます。不一致で止まったら dry-run で範囲を再表示し、承認を得直します。照合した SHA を push に渡すため、照合後にローカルのブランチが動いても後続 commit は送りません。
+承認後の実行では、範囲を表示したときと同じ project・repo・branch・remote に `--expect` を付けます。不一致で止まったら範囲を再表示し、承認を得直します。照合した SHA を push に渡すため、照合後にローカルのブランチが動いても後続 commit は送りません。
 
 検査から Git と hook の終了まで、`specdojo git`・runner と同じ project の `exec-lifecycle` ロックを保持します。exec と trial の executor・reporter には起動時に `SPECDOJO_AGENT_ROLE` を渡し、この変数が存在する呼び出しは Git 起動前に拒否します。環境変数を消す操作や改変した CLI まで隔離する仕組みではないため、executor の権限設定でもこの入口を拒否する必要があります。hook・通信 helper などの設定されたプログラムは信頼する境界に含まれます。
 
 CLI は人の承認を代行しません。オーケストレーターでは、[[specdojo:orchestrator-operation-guide|オーケストレーター運用ガイド]] のとおり入口だけを毎回の承認対象にし、`git push` の deny を維持します。既存設定と指示の更新が承認・反映されるまでは、従来の push 禁止を維持してください。
+
+### 3.3. push-range（送る範囲の表示）
+
+```bash
+specdojo push-range --project prj-0001
+specdojo push-range --project prj-0001 --repo core --branch site/next
+```
+
+`guarded-push` が送る範囲を表示するだけのコマンドです。`guarded-push --dry-run` と同じ処理を使うため、表示、送れないときのエラー、終了コード、ロックの待ち方は同じです。`--project`・`--repo`・`--branch`・`--from`・`--remote`・`--expect` を同じ意味で受け付けます。push に進むオプションは無く、`--force` などのほかの引数は拒否します。
+
+`guarded-push` と名前を分けてあるのは、`guarded-push` を必ず聞く権限の設定のまま、範囲の表示だけを許可できるようにするためです。Claude Code は deny・ask・allow の順に照合し、`guarded-push` への ask は `--dry-run` にも当たります。許可するときは `push-range` だけを allow に足し、`guarded-push` の ask と `git push` の deny は変えません。
+
+remote への読み取りと object の fetch を伴い、利用者の Git の認証を使います。executor・reporter の環境では、`guarded-push` と同じく拒否します。
+
+### 3.4. executor・reporter の環境で通すコマンド
+
+runner は exec と trial の executor・reporter を起動するときに `SPECDOJO_AGENT_ROLE` を渡します。この変数がある環境では、CLI は次の一覧にあるコマンドだけを通し、ほかのコマンドは処理を始める前に終了コード 1 で拒否します。拒否する文には、agent の環境であることと、commit・状態遷移・push は agent の終了後に runner が行うことを書きます。変数が無い人とオーケストレーターの操作は変わりません。
+
+- `exec`: `validate`（`--commit` を除く）・`status`・`slots`・`refresh`・`queue status`・`worktree status`・`trial status`
+- `register`: `build`・`history`・`log`・`branch-guard`・`branch-check`
+- `catalog`: `validate`・`build`・`plan validate`・`plan prompt`・`plan scaffold`・`scaffold`
+- `schedule`: `strategy generate`・`build`
+- `index`: `build`・`kata-column`・`lookup`・`replace`・`history`・`stale-translations`
+- `trace`: `specs`・`stale`・`touched`
+- `test-docs`: `generate`（`--commit` を除く）・`collect`・`stamp`
+- `grade`: `list`・`validate`・`result`
+- `kata`: `list`・`show`・`status`
+- `routine`: `validate`・`list`・`status`
+- `job`: `validate`・`list`・`checkpoint show`
+- `orchestrator`: `brief`・`watch-status`
+- `coordinator`: `collect`・`dashboard`
+- そのほか: `build`・`yaml-pages build`・`dashboard build`・`where`・`doctor`・`config show`・`project list`・`notice list`・`agent launch`・`git`（読み取りだけ。「git」を参照）
+
+通すのは、読み取りと検査、plan の共通規約が executor に流させる生成物の作り直し（`catalog build`・`register build`・`exec refresh`・`index build`）、計画の todo（`catalog-planning`・`strategy-planning`）の plan が流させる、カタログの `plan prompt`・`plan scaffold`・`scaffold` と schedule の `strategy generate`・`build`、runner が agent を起動する経路（`agent launch`）です。登録簿の起票と状態遷移、exec の実行と記帳、設定の書き出し、push などは、`--dry-run` を付けても拒否します。一覧に無いコマンドは拒否するため、新しいコマンドは一覧（`src/shared/agent-role.ts`）へ足すまで agent からは使えません。
+
+これは誤った呼び出しを止める入口の制限で、認証ではありません。環境変数を消す操作、改変した CLI、`specdojo` を通さない Git までは隔離しないため、agent の権限設定と、runner による Git の状態と保護された設定の検査を併せて使います。
 
 ## 4. 関連ガイド
 

@@ -7,13 +7,13 @@ specdojo:
     - documentation-philosophy
   translated_from:
     locale: ja
-    source_hash: 594e020e748fe57e5748c56546174e41e649b7bac1cb0370293f9a4c52f82035
-    date: "2026-12-24"
+    source_hash: 991149da66c8af6e0ebd32f52d0db56fbda462331095630aadcf7a8e2d4ff149
+    date: "2026-12-26"
 ---
 
 # SpecDojo Philosophy
 
-This document presents comprehension debt, which is the central problem that SpecDojo solves, and the answer to it, together with the definition of Continuous Specification Engineering (CSpE), the field that SpecDojo practices. It is the authoritative source for the definitions of comprehension debt and CSpE. It also presents the basic policies (Docs as Code / Kata, Waza, and Ryu / Human & AI Readability), the relationship of the three concepts in the dojo metaphor, and the principles of design and operation for applying them to structured documentation. This document is not normative (must); it covers the design reasons behind the conventions and the principles for decisions. Each guide is the authoritative source for policies specific to execution and agents, and each standard is the authoritative source for conventions that can be judged as met or not met.
+This document presents comprehension debt, which is the central problem that SpecDojo solves, and the answer to it, together with the definition of Continuous Specification Engineering (CSpE), the field that SpecDojo practices. It is the authoritative source for the definitions of comprehension debt and CSpE, and of the terms kata, application of kata, Waza, and Ryu. It also presents the basic policies (Docs as Code / Kata, Waza, and Ryu / Human & AI Readability), the relationship of the three concepts in the dojo metaphor, and the principles of design and operation for applying them to structured documentation. This document is not normative (must); it covers the design reasons behind the conventions and the principles for decisions. Each guide is the authoritative source for policies specific to execution and agents, and each standard is the authoritative source for conventions that can be judged as met or not met.
 
 **Audience**
 
@@ -23,6 +23,7 @@ This document presents comprehension debt, which is the central problem that Spe
 
 - The definition and symptoms of comprehension debt, SpecDojo's answer, and how it relates to CSpE, Kata, Waza, Ryu, and Sustainable Participation
 - The defining statement of CSpE, its relationship to similar concepts, and how to write its name and abbreviation
+- The definitions of the terms kata, application of kata, Waza, and Ryu
 - The basic policies, the reasons for separating Kata, Waza, and Ryu and connecting them, and the design reasons and decision criteria for authoritative sources, structure, metadata, conventions and settings, and traceability
 
 **What to read next**
@@ -118,8 +119,8 @@ The field that SpecDojo advocates and practices is Continuous Specification Engi
 
 ### 2.1. Definition
 
-- Japanese: `継続的仕様工学（Continuous Specification Engineering; CSpE）は、プロダクトの構築と運用に必要な仕様と設計を、相互に参照できる成果物の体系として整え、判断とその理由を記録し、型に沿って作成して評定で品質を確かめ、運用の間も変更に合わせて保ち続ける分野である。`
-- English: Continuous Specification Engineering is the field of building the specifications and designs a product needs as a system of interlinked deliverables, recording decisions and their rationale, authoring them with shared kata and verifying their quality through grading, and keeping them current throughout operation.
+- Japanese: `継続的仕様工学（Continuous Specification Engineering; CSpE）は、プロダクトの構築と運用に必要な要求・要件・仕様・設計を、相互に参照できる成果物の体系として整え、判断とその理由を記録し、型に沿って作成して評定で品質を確かめ、運用の間も変更に合わせて保ち続ける分野である。`
+- English: Continuous Specification Engineering is the field of organizing the needs, requirements, specifications, and designs that a product requires as a system of interlinked deliverables, recording decisions and their rationale, authoring them with shared kata and verifying their quality through grading, and keeping them current throughout operation.
 
 “Specification” in the name may sound as if it refers only to specification documents, but the scope is the four elements given in the defining statement (the system of deliverables, the recording of decisions, kata and grading, and maintenance during operation). “Continuous” expresses not finishing after writing once, but continuing to sharpen during operation as well.
 
@@ -155,6 +156,17 @@ SpecDojo likens the way deliverables are made to the structure in which skills a
 What is distinctive about SpecDojo is that it maintains these three as separate authoritative sources while connecting them mechanically. By not mixing the basis for content (Kata), the means of carrying out the work (Waza), and the decision on how closely to follow the basis (Ryu), work does not stop even when the kata are not yet in place, and as the kata mature, the quality of the work rises with the same mechanism.
 
 ### 4.1. The three concepts and their roles
+
+This section is the authoritative source for the definitions of the terms kata, application of kata, Waza, and Ryu.
+
+| Term                | Definition                                                                                                                                                                 |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kata                | All of the documents that support how deliverables are made. They consist of the 8 types philosophy / standard / rulebook / recipe / template / sample / guide / reference |
+| Application of kata | An exec plan creating a deliverable on the basis of the 4 types rulebook / recipe / sample / template. Do not create another name for these 4 types                        |
+| Waza (technique)    | The way of running the planning, execution, state management, and validation of deliverables. register / schedule / routine + Job and the CLI handle it                    |
+| Ryu (approach)      | The way of working (`approach`) chosen according to the purpose of the task and the readiness of the kata                                                                  |
+
+The three concepts each answer a different question.
 
 | Concept | Meaning   | Question it answers                                                                                 | What it is in SpecDojo                                                                                                       | Authoritative source                                                                                          |
 | ------- | --------- | --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
@@ -207,7 +219,7 @@ When you are unsure about a decision, base it on the following.
 | Mistake                                                                               | What happens                                                                                                                                           | Decision criterion                                                                                                                             |
 | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | Mistaking Kata for norms (must)                                                       | Errors in the kata spread to the deliverables as they are. Deliverables that have no kata can no longer be created                                     | `grade` judges how trustworthy the kata are, and the Ryu decides how closely to follow them. The norms are the standards and rulebooks         |
-| Thinking that only the template is the Kata                                           | People only fill in the template, and the basis for the section structure (rulebook), the steps (recipe), and the finished form (sample) are missing   | Kata are a set of 4 types. Each answers a different question                                                                                   |
+| Thinking that only the template is the Kata                                           | People only fill in the template, and the basis for the section structure (rulebook), the steps (recipe), and the finished form (sample) are missing   | The 4 types used in the application of kata are one set. Each answers a different question                                                     |
 | Treating `approach` as a fixed value                                                  | Specifying fully-guided for a deliverable that has no kata makes the execution break down. The approach stays freeform even when the kata have matured | Derive `approach` from the purpose and the readiness. Follow what is generated from the strategy                                               |
 | Choosing bootstrap because even one kata is missing                                   | Even unnecessary kata are created all at once, and the number of things to maintain swells                                                             | Decide the necessary kata against the creation conditions, and declare unnecessary kata as `not-needed`                                        |
 | Editing files generated by Waza (generated, plan, result) as the authoritative source | The edits disappear at regeneration. The relationship between the authoritative source and what is derived from it breaks down                         | The authoritative sources are the deliverables and the Kata. Waza recreate the generated files                                                 |

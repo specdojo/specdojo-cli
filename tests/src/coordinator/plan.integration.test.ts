@@ -26,9 +26,13 @@ import {
 } from "../../../src/register/events.js";
 import { registerRegisterCommands } from "../../../src/register/register.js";
 import { gitEnvironment } from "../../../src/shared/git.js";
+import { middayTimeZone } from "../../helpers/midday-time-zone.js";
 
 // PJR-QP49: 統括 prj-0000 が同じリポジトリの prj-0001 を管理する。計画の起票（plan draft）と
 // 承認（plan approve）を、実際の登録簿の個票と event で確かめる。
+
+// 計画は題の日付の終わりまで有効。暦日の境目をまたいで落ちないタイムゾーンで「今日」を決める（PJR-CQJM）。
+const MIDDAY = middayTimeZone();
 
 function git(cwd: string, ...args: string[]): void {
   const result = spawnSync("git", args, { cwd, encoding: "utf8", env: gitEnvironment() });
@@ -42,7 +46,7 @@ function projectFields(id: string): Record<string, unknown> {
     project_register_path: "project-register",
     execution_path: "execution",
     members_path: "pm-members.yaml",
-    run: { register_date_timezone: "UTC" },
+    run: { register_date_timezone: MIDDAY.timeZone },
   };
 }
 
@@ -123,8 +127,8 @@ async function coordinator(args: string[]): Promise<number | undefined> {
   return typeof process.exitCode === "number" ? process.exitCode : undefined;
 }
 
-function todayUtc(): string {
-  return new Date().toISOString().slice(0, 10);
+function today(): string {
+  return MIDDAY.today();
 }
 
 function planInput(repo: string, items: { ref: string; reason: string }[]): string {
@@ -243,7 +247,7 @@ describe("coordinator plan draft and approve (PJR-QP49)", () => {
 
   it("files the decision with the table, input and epic, then approves with the digest", async () => {
     const repo = await setup();
-    const date = todayUtc();
+    const date = today();
     const input = planInput(repo, [
       { ref: "prj-0001:PJR-AAA2", reason: "期限が近い" },
       { ref: "prj-0001:PJR-AAA1", reason: "他の前提" },
@@ -317,7 +321,7 @@ describe("coordinator plan draft and approve (PJR-QP49)", () => {
     const repo = await setup();
     const input = planInput(repo, [{ ref: "prj-0001:PJR-AAA1", reason: "先に要る" }]);
     await coordinator([
-      ...["plan", "draft", "--project", "prj-0000", "--date", todayUtc()],
+      ...["plan", "draft", "--project", "prj-0000", "--date", today()],
       ...["--input", input, "--commit"],
     ]);
     const { id, path: ticketPath } = findPlan(repo)!;
@@ -344,7 +348,7 @@ describe("coordinator plan draft and approve (PJR-QP49)", () => {
 
   it("files, finds and approves a plan across output_locale settings (PJR-G8NX)", async () => {
     const repo = await setup();
-    const date = todayUtc();
+    const date = today();
     const configPath = join(repo, ".specdojo/specdojo.config.json");
     const original = readFileSync(configPath, "utf8");
     const setLocale = (locale: "ja" | "en"): void =>
@@ -407,7 +411,7 @@ describe("coordinator plan draft and approve (PJR-QP49)", () => {
 
   it("refuses drafts that collect cannot support, and writes nothing", async () => {
     const repo = await setup();
-    const date = todayUtc();
+    const date = today();
     for (const [ref, message] of [
       ["prj-0001:PJR-NONE", /not in the coordinator collect result/],
       ["prj-0001:PJR-DEP1", /blocked by dependency/],
@@ -457,7 +461,7 @@ describe("coordinator plan draft and approve (PJR-QP49)", () => {
         "--project",
         "prj-0000",
         "--date",
-        todayUtc(),
+        today(),
         "--input",
         input,
         "--dry-run",
@@ -476,7 +480,7 @@ describe("coordinator plan draft and approve (PJR-QP49)", () => {
       "--project",
       "prj-0000",
       "--date",
-      todayUtc(),
+      today(),
       "--input",
       input,
       "--commit",

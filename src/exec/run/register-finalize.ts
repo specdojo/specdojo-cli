@@ -1,15 +1,30 @@
 import { mergeRegisterBranch } from "../../shared/register-merge.js";
-import { publishRegisterTicket } from "./register-sync.js";
+import {
+  clearStagedRegisterTicketResponse,
+  restoreStagedRegisterTicketResponse,
+  stageRegisterTicketResponse,
+  TicketResponseConflictError,
+} from "./register-sync.js";
+import { registerEventMessage } from "../../register/commit-message.js";
+import { resolveRegisterBranchTarget } from "../../shared/register-branch.js";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { type PjrItem, type RegisterPaths } from "../../register/register.js";
 import { loadConfig } from "../../shared/specdojo-config.js";
 import { integrationCommitSkipHooks, productCommitHooks } from "../commit-hook-skips.js";
-import { readPipelineState, recordedRunCommitBodies } from "../pipeline-state.js";
+import {
+  readPipelineState,
+  recordedRunCommitBodies,
+  recordedRunCommitSubjects,
+  recordedRunFinalMessage,
+} from "../pipeline-state.js";
 import { integratedCommitRange, runPostIntegration } from "../post-integration.js";
 import { appendGitFailureLog } from "../../shared/git.js";
 import { namesStagedBackup } from "../merge-staged-changes.js";
-import { registerProductMessage, resolveRerunCommitPlan } from "../register-product-message.js";
+import {
+  registerProductCommitMessage,
+  registerProductMessage,
+} from "../register-product-message.js";
 import { sanitizeRegisterConclusion, type RegisterItemSummary } from "../register.js";
 import {
   commitProductWorktrees,
@@ -347,44 +362,46 @@ async function integrateRegisterWorktreeRun(
       (worktree.repos?.length ?? 0) > 0
         ? loadConfig(repoRoot).config?.projects[projectId]
         : undefined;
-    // PJR-3KWM: executor の報告にある本文は、`repos[].commit_body` のリポジトリの commit にだけ入る。
+    // PJR-3KWM: executor の報告にある本文は、`repos[].commit_body` を false にしていない
+    // リポジトリの commit に入る（PJR-7VTQ で既定が true）。
     const commitBodies =
       (worktree.repos?.length ?? 0) > 0
         ? recordedRunCommitBodies(worktree.path, params.pipelineStatePath)
         : new Map<string, string>();
-    const productMessage = (product: ProductWorktree, kind: "commit" | "merge"): string => {
+    // PJR-5VSS: 題名の案も同じ報告から取る。
+    const commitSubjects =
+      (worktree.repos?.length ?? 0) > 0
+        ? recordedRunCommitSubjects(worktree.path, params.pipelineStatePath)
+        : new Map<string, string>();
+    const productMessageBase = (product: ProductWorktree) => {
       const repoConfig = projectConfig?.repos?.find((repo) => repo.name === product.name);
-      // PJR-AHZK: 流し直しの commit は `repos[].rerun_commit` で「(run N)」か `fixup!` にする。
-      const rerun =
-        kind === "commit"
-          ? resolveRerunCommitPlan({
-              repoPath: product.path,
-              projectId,
-              itemId: item.id,
-              repoConfig,
-            })
-          : undefined;
-      if (rerun?.shape === "numbered" && rerun.fallbackReason) {
-        const note = `${product.name}: ${rerun.fallbackReason}`;
+      return { projectId, item, ticketPath, projectConfig, product, repoConfig };
+    };
+    // 題名の案を使わない文。commit-msg hook が案を拒んだときに使う（PJR-SQKP）。
+    const productFallbackMessage = (product: ProductWorktree): string =>
+      registerProductCommitMessage({
+        ...productMessageBase(product),
+        body: commitBodies.get(product.name),
+      }).message;
+    const productMessage = (product: ProductWorktree, kind: "commit" | "merge"): string => {
+      const base = productMessageBase(product);
+      if (kind === "merge") return registerProductMessage({ ...base, kind });
+      // PJR-AHZK・PJR-5VSS: 流し直しの形と題名の案の使い方は、作業ブランチの履歴を見て決める。
+      const { message, notes } = registerProductCommitMessage({
+        ...base,
+        body: commitBodies.get(product.name),
+        reportedSubject: commitSubjects.get(product.name),
+      });
+      for (const text of notes) {
+        const note = `${product.name}: ${text}`;
         process.stdout.write(`  [integrate] ${note}\n`);
         appendGitFailureLog(scopeLogPath, [
-          `=== ${new Date().toISOString()} rerun_commit fallback ===`,
+          `=== ${new Date().toISOString()} product commit message ===`,
           note,
           "",
         ]);
       }
-      return registerProductMessage({
-        body: kind === "commit" ? commitBodies.get(product.name) : undefined,
-        projectId,
-        item,
-        ticketPath,
-        projectConfig,
-        product,
-        kind,
-        priorCommitCount: rerun && rerun.shape !== "first" ? rerun.priorCommitCount : 0,
-        fixupOf: rerun?.shape === "fixup" ? rerun.fixupOf : undefined,
-        repoConfig,
-      });
+      return message;
     };
     const integrateStartedAt = new Date().toISOString();
     recordIntegrateStage(params.pipelineStatePath, integrateStartedAt, (current) => ({
@@ -395,6 +412,9 @@ async function integrateRegisterWorktreeRun(
       completed_at: null,
     }));
     let outputCommit: string;
+    let pendingResponse: string | undefined;
+    // 記帳の commit の本文に入れる、executor の報告の要約。
+    const runSummary = recordedRunFinalMessage(worktree.path, params.pipelineStatePath);
     try {
       const productNames = (worktree.repos ?? []).map((product) => product.name);
       try {
@@ -405,6 +425,7 @@ async function integrateRegisterWorktreeRun(
         const productOutcomes = commitProductWorktrees({
           worktree,
           message: (product) => productMessage(product, "commit"),
+          fallbackMessage: productFallbackMessage,
           targets: taskTargetsAtHead(wtContext, worktree, stem),
           scopeLogPath,
           failureLogPath: integrateLogPath(params.pipelineStatePath),
@@ -420,7 +441,8 @@ async function integrateRegisterWorktreeRun(
         const productRootNewFiles = productOutcomes.flatMap((outcome) =>
           outcome.rootNewFiles.map((path) => `${outcome.repo}:${path}`),
         );
-        await publishRegisterTicket(projectId, worktree.path, worktreeTicketPath);
+        // PJR-797D: 個票の対応結果は退避し、review への遷移と同じ commit で専用ブランチへ載せる。
+        pendingResponse = stageRegisterTicketResponse(projectId, worktree.path, worktreeTicketPath);
         await commitWorktreeChangesAsync({
           context: wtContext,
           worktree,
@@ -469,7 +491,29 @@ async function integrateRegisterWorktreeRun(
         reporter,
         projectId,
         itemId: item.id,
+        summary: runSummary,
       });
+      // 専用ブランチでは、対応結果の転記と review への遷移を 1 件の commit にする（PJR-797D）。
+      // 遷移の後で止まった run の再開では、同じ遷移を二重に記録しない。
+      const syncReviewArgs = resolveRegisterBranchTarget(projectId)
+        ? [
+            "--skip-if-review",
+            ...(pendingResponse ? ["--response-file", pendingResponse] : []),
+            ...registerEventMessage({
+              projectId,
+              id: item.id,
+              title: item.title,
+              event: "run-review",
+              locale: registerPaths.locale,
+              from: "in-progress",
+              to: "review",
+              reason: params.transitionReason,
+              summary: runSummary,
+            })
+              .split("\n\n")
+              .flatMap((paragraph) => ["-m", paragraph]),
+          ]
+        : [];
       // PJR-P8SX: 統合の commit を非同期にしたため、統合と直後の HEAD の取得を、同じ process の
       // 他のタスクの統合と排他にする。
       outputCommit = await withTaskIntegrationLock(async () => {
@@ -498,12 +542,15 @@ async function integrateRegisterWorktreeRun(
                   "--by",
                   actor,
                   ...(params.transitionReason ? ["--reason", params.transitionReason] : []),
+                  ...syncReviewArgs,
                 ],
                 worktree.path,
               )
             ) {
               throw new Error(`register review transition failed: ${item.id}`);
             }
+            // 専用ブランチが対応結果を受け取ったので、退避を消す。
+            clearStagedRegisterTicketResponse(worktree.path);
             // プロダクトの統合後・プロジェクトの統合前に、統合先の commit snapshot を result の
             // trace 表へ記録し、プロジェクト側の merge commit に同梱する。宣言の無い project では
             // 記録せず、result は従来どおりになる。
@@ -537,8 +584,10 @@ async function integrateRegisterWorktreeRun(
               worktree,
               taskId: stem,
               message: mergeMessage,
-              // start の checkpoint・成果物・review の commit を 1 件に畳み、統合先に入る commit を
-              // 畳んだ 1 件と merge commit の 2 件にする（PJR-SX7G）。
+              // start の checkpoint・成果物・review の commit を、統合先の先端に載せた 1 件の commit に
+              // して fast-forward で入れる（PJR-797D）。1 件にできないとき（記帳ファイルの衝突など）は、
+              // 畳んだ 1 件と merge commit の 2 件で統合する（PJR-SX7G）。
+              linear: true,
               foldMessage: subject,
               releaseRootPaths: [...bookkeepingPaths],
               // waiting を複数回経た項目では、wait 時の同期後も統合先と exec branch の双方で
@@ -562,12 +611,23 @@ async function integrateRegisterWorktreeRun(
         rebuildRootRegisterViews(projectId, item.id);
         return blockedInReview(error, "integrate failed");
       }
+      // 遷移の前に止まった場合は、退避した対応結果を worktree の個票へ戻す。waiting の間は未 commit の
+      // 個票の編集として残り、再開で改めて転記される。
+      try {
+        restoreStagedRegisterTicketResponse(worktree.path);
+      } catch (restoreError) {
+        process.stderr.write(
+          `warning: could not put the pending ticket response of ${item.id} back into the worktree: ` +
+            `${restoreError instanceof Error ? restoreError.message : String(restoreError)}\n`,
+        );
+      }
       const message = error instanceof Error ? error.message : String(error);
       const stagedBackup = namesStagedBackup(message);
       // Show it before the wait commit, which fails while the crashed merge is still unfinished.
       if (stagedBackup) process.stderr.write(`${message}\n`);
       const keepsWhole =
         stagedBackup ||
+        error instanceof TicketResponseConflictError ||
         error instanceof UncommittedChangesError ||
         error instanceof CommitTargetsMissingError;
       const reason = sanitizeRegisterConclusion(

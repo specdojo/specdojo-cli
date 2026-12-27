@@ -127,15 +127,16 @@ function catalogValidateCommandArgs(
 }
 
 /**
- * True for `specdojo grade list ... --changed-only`, the freshness check a review judges through
- * its verdict. Other `grade list` checks keep the usual failed handling.
+ * True for `specdojo grade list` with `--changed-only`, `--dependency-changed`,
+ * `--rulebook-changed`, or `--standard-changed`, the freshness checks a review judges through its
+ * verdict. Other `grade list` checks keep the usual failed handling.
  */
 export function isGradeFreshnessCheck(command: string): boolean {
   const args = specdojoCommandArgs(command);
   return (
     args !== undefined &&
     /^grade\s+list(?:\s|$)/u.test(args) &&
-    /(?:^|\s)--changed-only(?:\s|=|$)/u.test(args)
+    /(?:^|\s)--(?:changed-only|(?:dependency|rulebook|standard)-changed)(?:\s|=|$)/u.test(args)
   );
 }
 

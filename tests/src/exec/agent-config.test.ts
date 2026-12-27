@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   createProviderCapacityTracker,
   DEFAULT_GIT_INDEX_LOCK_WAIT_SECONDS,
@@ -16,6 +16,7 @@ import {
   resolveMaxConcurrentRuns,
   resolvePinnedRateLimitPolicy,
   resolveGradeExecution,
+  resolveGradeSameAgentPolicy,
   resolveRegisterExecution,
   resolveRegisterPostReview,
   resolveRateLimitDetection,
@@ -687,6 +688,35 @@ describe("ProviderConcurrencyGate", () => {
     }
   });
 
+  it.each([
+    { name: "上限を 2 に変えると 2 件まで", cap: 2, expected: 2 },
+    { name: "上限を省略すると 4 件とも", cap: undefined, expected: 4 },
+  ])("$name 同時に動かし、残りは枠の解放後に動かす", async ({ cap, expected }) => {
+    const gate = new ProviderConcurrencyGate({
+      providers: { claude: cap === undefined ? {} : { max_concurrency: cap } },
+    });
+    const releases: Array<() => void> = [];
+    let active = 0;
+    let maxActive = 0;
+    const calls = Array.from({ length: 4 }, () =>
+      gate.run("claude", async () => {
+        active++;
+        maxActive = Math.max(maxActive, active);
+        await new Promise<void>((resolve) => releases.push(resolve));
+        active--;
+      }),
+    );
+
+    await vi.waitFor(() => expect(releases).toHaveLength(expected));
+    for (let released = 0; released < calls.length; released++) {
+      await vi.waitFor(() => expect(releases.length).toBeGreaterThan(released));
+      releases[released]!();
+    }
+    await Promise.all(calls);
+
+    expect(maxActive).toBe(expected);
+  });
+
   it("上限の無い provider は lockRoot があっても枠を取らない", async () => {
     const lockRoot = mkdtempSync(join(tmpdir(), "specdojo-provider-gate-"));
     try {
@@ -758,6 +788,19 @@ describe("resolveGradeExecution", () => {
   it("未知の値を設定エラーにする", () => {
     const config = { run: { grade_execution: "nested" } } as unknown as ExecDefaultsConfig;
     expect(() => resolveGradeExecution(config)).toThrow(/run\.grade_execution/);
+  });
+});
+
+describe("resolveGradeSameAgentPolicy", () => {
+  it("未指定では warn、設定時は指定値を使う", () => {
+    expect(resolveGradeSameAgentPolicy({})).toBe("warn");
+    expect(resolveGradeSameAgentPolicy({ run: { grade_same_agent: "stop" } })).toBe("stop");
+    expect(resolveGradeSameAgentPolicy({ run: { grade_same_agent: "warn" } })).toBe("warn");
+  });
+
+  it("未知の値を設定エラーにする", () => {
+    const config = { run: { grade_same_agent: "block" } } as unknown as ExecDefaultsConfig;
+    expect(() => resolveGradeSameAgentPolicy(config)).toThrow(/run\.grade_same_agent/);
   });
 });
 

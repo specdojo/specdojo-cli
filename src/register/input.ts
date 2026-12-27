@@ -1,6 +1,6 @@
 import { unified } from "unified";
 import remarkParse from "remark-parse";
-import type { Heading, RootContent } from "mdast";
+import type { Heading, Nodes, RootContent } from "mdast";
 import { documentHeading } from "../shared/document-headings.js";
 import { sharedTranslator } from "../shared/messages/index.js";
 import { DEFAULT_OUTPUT_LOCALE, type OutputLocale } from "../shared/output-locale.js";
@@ -96,7 +96,7 @@ export function normalizeRegisterInput(
 
 export function registerInputMarkdown(inputs: readonly string[]): string {
   return inputs
-    .map((input) => `- ${escapeMarkdownInline(input).replace(/\n/g, "\n  ")}`)
+    .map((input) => `- ${escapeMarkdownInline(input).replace(/\r\n?|\n/g, "\n  ")}`)
     .join("\n");
 }
 
@@ -212,11 +212,41 @@ export function setRegisterInput(content: string, inputs: readonly string[]): st
   return `${prefix}${head}${inputSectionText}${updatedTail}`;
 }
 
+// 入力の中の見出しの記号をコードスパンにし、plan の章と見分けがつかなくなるのを防ぐ。
+// バックスラッシュでの打ち消しは prettier が外すことがあるため使わない（escapeMarkdownInline と同じ）。
+function neutralizeHeadings(input: string): string {
+  const text = input.replace(/\r\n?/g, "\n");
+  const markers: { start: number; end: number }[] = [];
+  const visit = (node: Nodes): void => {
+    if (node.type === "heading" && node.position) {
+      const start = node.position.start.offset!;
+      const raw = text.slice(start, node.position.end.offset!);
+      const atx = raw.match(/^#+/);
+      const marker = atx ?? raw.match(/(?:=+|-+)(?=[ \t]*$)/);
+      if (marker) {
+        const markerStart = start + marker.index!;
+        markers.push({ start: markerStart, end: markerStart + marker[0].length });
+      }
+    }
+    if ("children" in node) node.children.forEach(visit);
+  };
+  visit(unified().use(remarkParse).parse(text));
+  return markers.reduceRight(
+    (result, { start, end }) =>
+      `${result.slice(0, start)}\`${result.slice(start, end)}\`${result.slice(end)}`,
+    text,
+  );
+}
+
+// plan に載せる入力は引用で囲み、plan 自身の指示との境目を示す（PJR-1085）。
 export function registerInputSection(
   inputs: readonly string[] | undefined,
   locale: OutputLocale = DEFAULT_OUTPUT_LOCALE,
 ): string {
-  return inputs?.length
-    ? `## ${documentHeading("ticketInput", locale)}\n\n${sharedTranslator(locale)("plan.ticketInput.lead")}\n\n${registerInputMarkdown(inputs)}\n`
-    : "";
+  if (!inputs?.length) return "";
+  const quoted = registerInputMarkdown(inputs.map(neutralizeHeadings))
+    .split("\n")
+    .map((line) => `> ${line}`.trimEnd())
+    .join("\n");
+  return `## ${documentHeading("ticketInput", locale)}\n\n${sharedTranslator(locale)("plan.ticketInput.lead")}\n\n${quoted}\n`;
 }

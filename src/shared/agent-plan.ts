@@ -1,6 +1,9 @@
 /** Where `grade run` writes: the current working tree or a dedicated worktree (PJR-SG6X). */
 export type GradeExecution = "in-place" | "worktree";
 
+/** What `grade run` does when the grader is the agent that wrote the document (PJR-K609). */
+export type GradeSameAgentPolicy = "warn" | "stop";
+
 /** A grade worktree checked out on its own branch from the integration branch. */
 export type GradeWorktree = { path: string; branch: string; created: boolean };
 
@@ -53,6 +56,14 @@ export type GradeAgentRuntime = {
       aborted?: true;
     };
   }>;
+  /**
+   * `run.grade_same_agent` from exec-defaults: what to do when the grader is the agent that wrote
+   * the document (PJR-K609). Omitted warns and continues.
+   */
+  resolveSameAgentPolicy?: (opts: {
+    project: string;
+    execDefaultsPath?: string;
+  }) => GradeSameAgentPolicy;
   /** `run.grade_execution` from exec-defaults; omitted keeps the in-place behavior. */
   resolveExecution?: (opts: { project: string; execDefaultsPath?: string }) => GradeExecution;
   worktree?: GradeWorktreeRuntime;

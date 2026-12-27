@@ -15,7 +15,7 @@ CLI Command Reference
 
 **対象範囲**
 
-- `specdojo` CLI の主要コマンド（init / config / project / doctor / kata / playbook / catalog / deliverable / schedule / register / exec / job / agent / orchestrator / coordinator / grade / index / watch / build / where / routine / devcontainer / git / guarded-push / update / notice / test-docs / trace）
+- `specdojo` CLI の主要コマンド（init / config / project / doctor / kata / playbook / catalog / deliverable / schedule / register / exec / job / agent / orchestrator / coordinator / grade / index / watch / build / where / routine / devcontainer / git / guarded-push / push-range / update / notice / test-docs / trace）
 
 **ここで引けるもの**
 
@@ -87,7 +87,7 @@ stable のコマンドが互換を約束する範囲は、コマンドの経路�
 | 登録簿の個票の本文の節の見出し                                                                                                           | experimental | なし                                                                                                                              | なし                                                                 | 同上                                                                                      |
 | exec のイベントと登録簿の event（`v: 1`）                                                                                                | stable       | `exec-event.schema.yaml`・`register-events.schema.yaml`、`exec validate --records-only`・`register branch-check`                  | 版を上げる規則、`migrate-records.js` の段、お知らせ                  | [[specdojo:record-event-versioning-guide\|記録のイベントの版と移行ガイド]]                |
 | 実行記録の置き場（`execution/runs/<origin>/<item>/<run>/` の plan・result・evidence・`pipeline-state.json`）                             | stable       | `exec validate --records-only`                                                                                                    | `migrate-records.js`、お知らせ `records-migration-0-15`              | [[specdojo:directory-layout-reference\|ディレクトリレイアウトリファレンス]]               |
-| 実行記録の中身（evidence・`pipeline-state.json` のキー）                                                                                 | experimental | `exec-evidence.schema.yaml`・`pipeline-state.schema.yaml`                                                                         | なし                                                                 | `docs/specdojo/schemas/v1/`                                                               |
+| 実行記録の中身（evidence・`pipeline-state.json` のキー）                                                                                 | experimental | `exec-evidence.schema.yaml`・`pipeline-state.schema.yaml`                                                                         | 版を上げる規則（古い記録は変換しない）                               | [[specdojo:record-event-versioning-guide\|記録のイベントの版と移行ガイド]]                |
 | CLI のコマンドとオプション                                                                                                               | コマンド別   | オプション・位置引数・別名のスナップショットのテスト（`tests/src/shared/command-shape.test.ts`）、区分の表・`--help` の印のテスト | お知らせ、`update`                                                   | 「コマンドの区分」                                                                        |
 | `.specdojo/distributed-files.json`（`version: 1`、配布時の `files` と省略可能な `retained`）                                             | experimental | 読み込み時の hash・版・理由の検証、単体テスト                                                                                     | 旧版は追加キーを無視。書き直し時に判断が失われる場合は対応版で再記録 | [[specdojo:command-reference-setup\|導入と設定]] の「配った写しの記録」                   |
 | `.specdojo/doc-index.json`                                                                                                               | stable       | `doc-index.schema.yaml`（`build --only index` が書く前に検査する）                                                                | `version` を上げ、`build --only index` で作り直す                    | [[specdojo:docs-structure-guide\|ドキュメント構成ガイド]] の「doc-index.json の約束ごと」 |
@@ -133,7 +133,9 @@ stable のコマンドが互換を約束する範囲は、コマンドの経路�
 | `orchestrator attach` | experimental |
 | `playbook`            | experimental |
 | `project`             | experimental |
+| `push-range`          | experimental |
 | `register changes`    | experimental |
+| `register log`        | experimental |
 | `routine`             | experimental |
 | `schedule`            | experimental |
 | `test-docs`           | experimental |
@@ -157,7 +159,7 @@ stable のコマンドが互換を約束する範囲は、コマンドの経路�
 | 記録と作業場所の保守     | `exec worktree`・`exec archive`・`exec shorten-run-dirs`・`exec move-events`                                                 | [[specdojo:command-reference-exec#_4-記録と作業場所の保守\|CLIコマンドリファレンス（exec）: 記録と作業場所の保守]]         |
 | 非推奨・内部             | `exec scaffold`・`agent`                                                                                                     | [[specdojo:command-reference-exec#_5-非推奨・内部\|CLIコマンドリファレンス（exec）: 非推奨・内部]]                         |
 | grade                    | `grade`                                                                                                                      | [[specdojo:command-reference-grade\|CLIコマンドリファレンス（grade）]]                                                     |
-| オーケストレーター       | `orchestrator`・`coordinator`・`git`・`guarded-push`                                                                         | [[specdojo:command-reference-orchestrator\|CLIコマンドリファレンス（オーケストレーター）]]                                 |
+| オーケストレーター       | `orchestrator`・`coordinator`・`git`・`guarded-push`・`push-range`                                                           | [[specdojo:command-reference-orchestrator\|CLIコマンドリファレンス（オーケストレーター）]]                                 |
 
 ## 3. 関連ガイド
 

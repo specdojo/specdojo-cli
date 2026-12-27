@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 65f1311cb1aec470159fdb2bbea18c4502059f205ca0bf1b7c213d59e4e84a1b
-    date: "2026-12-24"
+    source_hash: e074f63aaa50039aed4551f2773bb9cd9953819925fe778516f9a91619e77ed9
+    date: "2026-12-27"
 ---
 
 # Git Branching Standard
@@ -42,7 +42,7 @@ This standard defines the branch structure, naming, direction of integration, an
 - `<project-id>` must match the ID of the target project.
 - Decide the name of the project integration branch in `projects.<project-id>.integration_branch` (`project/<project-id>/develop` when omitted). Follow `Branches in a separate-repository setup` for how to choose the name.
 - Do not use `release/*`. Bring `develop` into `main`, and assign the version on `main`.
-- For `<topic>`, use lowercase letters, digits, and hyphens, and choose a name that identifies the purpose of the change.
+- For `<topic>`, use lowercase letters, digits, and hyphens, and choose a name that identifies the purpose of the change. Only a `hotfix` branch for a patch release uses the version to release as it is (for example, `hotfix/0.22.1`).
 - `<task-id>` is derived mechanically from the ID of the target schedule task.
 - Sync branches are dedicated branches for sharing records in multi-person operation. `<kind>` is `register`, `exec-events`, `routine`, or `routine-reports`, which publishes the reports of routines; when something else is shared in the future, add it under `sync/`. The single `project/<project-id>/register` that the former setting `register_sync` used was abolished in 0.19.0. Follow the [[specdojo:register-operation-guide|Register Operation Guide]] for moving from it. Follow `Three layers of change paths into develop` and `Required conditions by scale of operation` for what to place there, who writes, and whether the branch is integrated.
 - Include the project ID in a newly created feature. An existing `feature/<topic>` may be used until the work in progress is completed. However, in a product repository in a separate-repository setup, `feature/<topic>` may also be used for new features.
@@ -66,16 +66,35 @@ When runs of several projects are executed side by side in the same repository, 
 
 ### 3.3. Branches in a separate-repository setup
 
-In a setup in which the project repository and the product repository are separate (“Separate-repository setup” in the [[specdojo:docs-structure-guide|Documentation Structure Guide]]), make the integration branch of the project repository a single `develop`. A single `develop` is recommended for the product repository as well. When the product side has its own branch rules (such as GitHub flow), those rules take priority over the recommendation; declare an integration destination that fits them in `repos[].integration_branch`.
+In a setup in which the project repository and the product repository are separate (“Separate-repository setup” in the [[specdojo:docs-structure-guide|Documentation Structure Guide]]), start the project repository on `main`, and keep only the shared foundation on `main` (the installation of SpecDojo and the initial settings made before a project is created). The integration branch of a project is the default `project/<project-id>/develop`, branched from `main`. A single `develop` is recommended for the product repository. When the product side has its own branch rules (such as GitHub flow), those rules take priority over the recommendation; declare an integration destination that fits them in `repos[].integration_branch`.
 
-| Repository                             | Integration branch                                                                                       | Working branches                                                                                                                          |
-| -------------------------------------- | -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| Project repository                     | `develop`. All projects placed in it share it with `projects.<project-id>.integration_branch: "develop"` | `feature/<project-id>/<topic>`, `exec/<project-id>-<task-id>`, and `project/<project-id>/sync/<kind>`                                     |
-| Product repository (recommended setup) | `develop`. Declared with `repos[].integration_branch: "develop"`                                         | `feature/<project-id>/<topic>`, `feature/<topic>`, `exec/<project-id>-<task-id>`, and `hotfix/<topic>` for urgent fixes after publication |
+| Repository                             | Integration branch                                                                                               | Working branches                                                                                                                                               |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Project repository                     | `project/<project-id>/develop` for each project (the default; not written in the settings). Branched from `main` | `feature/<project-id>/<topic>`, `exec/<project-id>-<task-id>`, and `project/<project-id>/sync/<kind>`                                                          |
+| Product repository (recommended setup) | `develop`. Declared with `repos[].integration_branch: "develop"`                                                 | `feature/<project-id>/<topic>`, `feature/<topic>` (the default work branch of exec has the same form), and `hotfix/<topic>` for urgent fixes after publication |
 
-- Except for `feature/<topic>` and `hotfix/<topic>` in a product repository, keep the project ID in the names of working branches and sync branches. This is because, even when the integration branch is shared, which project a change belongs to and where its records are written are separate for each project.
+- The user makes the first commit to `main` (the foundation). The interactive orchestrator does not commit to `main`; with the approval of the user, it creates the integration branch, switches to it, and commits the project settings there.
+- Branch the second and later projects from `main` as well. Create the integration branch with `git switch -c project/<project-id>/develop main`, then run `specdojo config init --project <project-id>` on it and commit. To execute runs side by side, separate the working trees according to `Permanent working tree for each project`. Do not branch from the integration branch of another project, because the unfinished records of that project would be included.
+- A repository operated with a single `develop` (one started with `git init -b develop`) can be used as it is. `init` and `config init` write `"integration_branch": "develop"` in the settings of a project created on `develop`. When you add a project, write the same value in the settings of the added project to share the branch. In this setup, an added project includes the records of the earlier projects, and runs cannot be executed side by side for each project, because the same branch cannot be checked out in two working trees. Migration to a branch for each project is not required.
+- Except for `feature/<topic>` and `hotfix/<topic>` in a product repository, keep the project ID in the names of working branches and sync branches. This is to keep which project a change belongs to and where its records are written separate for each project. In a product repository, SpecDojo exec also uses `feature/<topic>` (the topic is taken from the file name of the ticket) as its work branch by default. When a branch of the same name created by hand exists, exec stops before it starts, so change the topic or change the form of the name with `repos[].branch_template` (“Keys of `repos`” in the [[specdojo:specdojo-config-reference|SpecDojo Configuration Reference]]).
 - Cut `hotfix/<topic>` from the `main` of the published version, bring it into `main` as a review unit, assign a version, and then merge it into `develop` as well. Do not cut it in the project repository.
-- In a setup that places the product and projects in the same repository (single-repository setup), `project/<project-id>/develop` may be used for each project.
+- A setup that places the product and projects in the same repository (single-repository setup) also uses `project/<project-id>/develop` for each project.
+
+### 3.4. Branches for minor and patch releases
+
+When you separate the versions of a product into minor releases, which are published together, and patch releases, which contain only bug fixes, use the following two branches. Keep `develop` as the only permanent integration branch.
+
+| Release | Branch                                            | Changes to include                                                                     |
+| ------- | ------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Minor   | `develop`                                         | New features, changes in behavior, and changes that require migration work from users  |
+| Patch   | `hotfix/<version>` (for example, `hotfix/0.22.1`) | Only fixes for bugs in the published version that require no migration work from users |
+
+- Cut the patch branch from `main` when you decide to publish the patch. One version can contain several fixes. Do not cut it from `develop`, because unpublished changes would be mixed in.
+- Fix a bug that also exists in the published version on the patch branch first. After it is brought into `main` and published, merge `main` into `develop`. This avoids writing the same fix twice.
+- To include in a patch a fix that was made on `develop` first, copy only that commit to the patch branch with `git cherry-pick -x`. Do not merge `develop`.
+- Delete the patch branch after the changes are brought into `develop`. Cut the next patch branch from the new `main`.
+- Fix a bug that does not exist in the published version (one introduced on `develop`) on `develop`.
+- Do not create a permanent branch for patches, because it easily drifts from `develop` when a merge is forgotten. When the maintenance of the previous major version and the development of the next one run side by side, decide whether to add a permanent branch.
 
 ## 4. Norms for branching and integration
 
@@ -115,6 +134,8 @@ Divide the changes that go into project `develop` into the following three layer
 | 1     | Changes that SpecDojo exec makes automatically per task                                                                    | `exec/<project-id>-<task-id>`                                                                         | In solo operation, the runner merges it with `--no-ff`. In multi-person operation, the runner merges it into a feature with `--no-ff`, and that feature is integrated as a review unit                |
 | 2     | Implementation, settings, and normative and design documents whose content was written by a person or an interactive agent | `feature/<project-id>/<topic>`                                                                        | Merged after a review of the diff (refer to `Required conditions by scale of operation` for the method)                                                                                               |
 | 3     | Filing, closing, and status transitions in the register, and execution events of the schedule                              | Project `develop` in solo operation, and `project/<project-id>/sync/<kind>` in multi-person operation | In solo operation, committed directly. In multi-person operation, pushed to a sync branch and merged locally in one direction. It enters the remote together with a review unit of layer 1 or layer 2 |
+
+Within layer 1, for the execution of a register item (`exec run --register`), the runner creates one commit that puts the merged content on the tip of the integration destination, and moves the integration destination forward by fast-forward. Existing commits of the integration destination are not rewritten, and rebase and squash merge are not used. In cases such as when a conflict has to be resolved, it becomes a `--no-ff` merge commit (“Merge in automatic execution” in the [[specdojo:exec-worktree-guide|exec worktree Operation Guide]]).
 
 Decide the boundary between layer 2 and layer 3 by whether a prior review of the change is worthwhile. Changes in which a review can find errors, such as implementation, settings, body text, and the content of decisions, are layer 2 even when they were generated or recorded with a command. Limit layer 3 to changes that only record already determined facts of execution in the register and involve no judgment of content. When recording and content changes are included in the same piece of work, treat the whole as layer 2.
 
@@ -227,7 +248,7 @@ In the repository of SpecDojo itself, the entry point is `tools/protect-main-pus
 
 An interactive orchestrator does not use `git push`; it sends only the following branches with `specdojo guarded-push`. It does not send `main`, `release/*`, `exec/*`, sync branches, tags, or the working branches of other projects. SpecDojo commands such as `register branch-push` send the sync branches.
 
-Before sending, show the branch, the remote, and the range and number of commits with `--dry-run`, and obtain the approval of the user each time you send. See the [[specdojo:orchestrator-operation-guide|Orchestrator Operation Guide]] for the steps.
+Before sending, show the branch, the remote, and the range and number of commits with `specdojo push-range`, and obtain the approval of the user each time you send. See the [[specdojo:orchestrator-operation-guide|Orchestrator Operation Guide]] for the steps.
 
 | Destination                                   | Branches that can be sent                                                                                                      |
 | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
@@ -280,21 +301,11 @@ By default, leave the approval of a change in commits (the status transition in 
 
 ## 9. Commit message conventions
 
-- Write the summary and the body in the language of the `output_locale` setting (Japanese by default). Follow [[specdojo:document-metadata-standard|Document language and substitutions]] for how the language is determined.
-- Make the subject `<type>(<scope>): <summary>`. For `type`, use only the values defined in `type-enum` of `commitlint.config.cjs`.
-- Keep the subject within 100 characters (`subject-max-length`). Move the details that do not fit to the body.
-- In the body, write not “what was changed” but “why it was done that way”. This covers the basis for the decision, the options not taken, and the constraints. Keep each line within 100 characters (`body-max-line-length`).
-- When there is a related register item, write `Refs: <project-id>:<item-id>` at the end of the body. This is because the ticket is the SSOT for the decision, and so that the item can be traced from the commit without being confused with the same ID in another project.
+- Write the subject and body of commits made by people and the orchestrator according to the skill `specdojo-commit-message` (`.agents/skills/specdojo-commit-message/SKILL.md`; in a repository where it is not distributed, the skill of the same name under `templates/agent-skills/` of the package). The skill is also the source of truth for the language, the length, and how to write `Refs:`.
+- In a repository that has `commitlint.config.cjs`, use only the values defined in its `type-enum` for `type`.
+- For the behavior and settings of the commits that the runner adds to products, the [[specdojo:specdojo-config-reference|SpecDojo Configuration Reference]] is the source of truth.
 - For the automatic commits by the runner that accompany `exec` execution (such as status transitions in the register and the integration of worktrees), use the existing generation rules as they are. Do not rewrite them to align their form with commits written by people.
-
-```text
-fix(exec): change the protection check to exclude gitignored files
-
-If all untracked files were excluded, an agent could add a mode to the roster, create a new settings file,
-and make its own permission profile, so only ignored files are excluded.
-
-Refs: prj-0001:PJR-T1JW
-```
+- A commit of a status transition in the register puts what happened, not the recording operation, at the start of the subject (for example, `docs(register PJR-XXXX): ready for review: <title>`), and holds the change of status, `Register-Event:`, and `Refs:` in the body. See “Subject and body of recording commits” in the [[specdojo:register-operation-guide|Register Operation Guide]] for the list of forms.
 
 ## 10. Prohibited content
 

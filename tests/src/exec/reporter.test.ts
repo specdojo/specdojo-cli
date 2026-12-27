@@ -809,7 +809,7 @@ describe("reporter structured output", () => {
     input.validations = [
       {
         source: "executor",
-        command: "specdojo grade list --dependency-changed",
+        command: "specdojo grade list --incomplete",
         status: "failed",
         summary: "exit 1",
       },
@@ -817,28 +817,29 @@ describe("reporter structured output", () => {
 
     expect(deriveReporterFacts(input, { mode: "review" })).toMatchObject({
       outcome: "blocked",
-      block_reason:
-        "executor validation failed or not run: specdojo grade list --dependency-changed",
+      block_reason: "executor validation failed or not run: specdojo grade list --incomplete",
     });
   });
 
-  it("does not block review mode on a failed grade freshness check, as in kata-wave-3 090", () => {
-    const input = evidence();
-    input.validations = [
-      {
-        source: "executor",
-        command:
-          "specdojo grade list --target deliverable docs/ja/specdojo/samples/tsp-index-sample.md --changed-only",
-        status: "failed",
-        summary: "最新でない評価結果が 1 件出力された",
-      },
-    ];
+  it.each(["--changed-only", "--dependency-changed", "--rulebook-changed", "--standard-changed"])(
+    "does not block review mode on a failed grade freshness check (%s), as in kata-wave-3 090",
+    (option) => {
+      const input = evidence();
+      input.validations = [
+        {
+          source: "executor",
+          command: `specdojo grade list --target deliverable docs/ja/specdojo/samples/tsp-index-sample.md ${option}`,
+          status: "failed",
+          summary: "最新でない評価結果が 1 件出力された",
+        },
+      ];
 
-    expect(deriveReporterFacts(input, { mode: "review" })).toMatchObject({
-      outcome: "complete",
-      block_reason: "",
-    });
-  });
+      expect(deriveReporterFacts(input, { mode: "review" })).toMatchObject({
+        outcome: "complete",
+        block_reason: "",
+      });
+    },
+  );
 
   it("still blocks review mode on other failed validations next to a failed freshness check", () => {
     const input = evidence();

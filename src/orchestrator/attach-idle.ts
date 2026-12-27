@@ -12,6 +12,8 @@ export type IdleScreenPattern = {
   confirm: readonly RegExp[];
   /** 入力を待っている画面（入力欄）。 */
   idle: readonly RegExp[];
+  /** 裏で shell や agent が動いている表示。待ち受けかどうかは変えない（agent の再起動だけを待たせる）。 */
+  background?: readonly RegExp[];
   /** 型を確かめた版。実機で確かめるまでは undefined。 */
   verifiedVersion: string | undefined;
   /** 型の出どころ。 */
@@ -27,6 +29,31 @@ export type IdleScreenPattern = {
  */
 const CLAUDE_PROMPT_BOX =
   /^[ \t]*─{8,}(?:[ \t]+[^\s─][^\n]*─)?[ \t]*\n[ \t]*❯[^\n]*\n[ \t]*─{8,}[ \t]*\n(?:[^\n]*\n)?[^\n]*shift\+tab to cycle/m;
+
+/**
+ * 裏で shell や agent が動いている間の claude の最下行。`shift+tab to cycle` が `↓ to manage` に替わる
+ * （PJR-A7JR で報告された `⏵⏵ auto mode on · 4 shells · ← 1 agent · ↓ to manage`）。会話の本文に同じ
+ * 文字列が出ても当たらないよう、画面の最後の行だけを見る。
+ */
+const CLAUDE_MANAGE_FOOTER = /^[^\n]*\S[ \t]+·[ \t]+↓ to manage\b[^\n]*$(?![\s\S])/m;
+
+/** 最下行が CLAUDE_MANAGE_FOOTER のときの入力欄。罫線の形は CLAUDE_PROMPT_BOX と同じ。 */
+const CLAUDE_PROMPT_BOX_BACKGROUND = new RegExp(
+  /^[ \t]*─{8,}(?:[ \t]+[^\s─][^\n]*─)?[ \t]*\n[ \t]*❯[^\n]*\n[ \t]*─{8,}[ \t]*\n(?:[^\n]*\n)?/
+    .source + CLAUDE_MANAGE_FOOTER.source,
+  "m",
+);
+
+/**
+ * 最下行が CLAUDE_MANAGE_FOOTER のときの処理中の行（`✻ Pontificating… (3s · thinking)`）。
+ * _ASSUMPTION_: 裏の処理があるときの処理中の画面は録れておらず、最下行に `esc to interrupt` が残るかを
+ * 確かめていないため、この行でも処理中とみなす。終わった後の `✻ Worked for 3s` には `…` が無い。
+ */
+const CLAUDE_SPINNER_BACKGROUND = new RegExp(
+  /^[ \t]*[·✢✳✶✻✽*][ \t]+[^\n]*…[ \t]*(?:\([^\n]*)?\n(?:[^\n]*\n)*/.source +
+    CLAUDE_MANAGE_FOOTER.source,
+  "m",
+);
 
 /**
  * codex の入力欄: 罫線に挟まれた `›` の行があり、下の行（モデル名などの状態の行は 2 行まで）に
@@ -48,6 +75,8 @@ const OPENCODE_PROMPT_BOX = /^[ \t]*┃[^\n]*\n[ \t]*╹▀{8,}[^\n]*\n[^\n]*\bt
  * 録ったもの（`claude-2.1.341/`・`claude-2.1.348/`）に合わせた型。処理中は `esc to interrupt`
  * （中断のキーの案内）、承認の確認は信頼の確認などの `enter to confirm`・`esc to cancel` と、権限の
  * 確認の「Do you want to ...?」・番号つきの選択肢（`❯ 1. Yes`）。待ち受けは CLAUDE_PROMPT_BOX。
+ * _ASSUMPTION_: 最下行が `↓ to manage` の型（CLAUDE_PROMPT_BOX_BACKGROUND）は、利用者の報告の最下行に
+ * 合わせたもので、画面の録りは無く、報告の画面の版も分からない。`verifiedVersion` は録りのある版のまま。
  *
  * codex: Codex CLI 0.177.4 の録り（`codex-0.177.4/`）に合わせた型。処理中は `esc to interrupt`。
  * _ASSUMPTION_: 承認の確認の録りは無く、公開のソース（`approval_overlay.rs`）の見出しと選択肢、
@@ -62,14 +91,15 @@ export const IDLE_SCREEN_PATTERNS: Readonly<
   Partial<Record<OrchestratorProvider, IdleScreenPattern>>
 > = {
   claude: {
-    busy: [/esc to interrupt/i],
+    busy: [/esc to interrupt/i, CLAUDE_SPINNER_BACKGROUND],
     confirm: [
       /enter to confirm/i,
       /esc to cancel/i,
       /Do you want to\b/i,
       /^\s*[❯>]?\s*1\.\s+Yes\b/m,
     ],
-    idle: [CLAUDE_PROMPT_BOX],
+    idle: [CLAUDE_PROMPT_BOX, CLAUDE_PROMPT_BOX_BACKGROUND],
+    background: [CLAUDE_MANAGE_FOOTER],
     verifiedVersion: "2.1.348",
     source:
       "tests/fixtures/orchestrator-attach/claude-2.1.341/ and claude-2.1.348/ (recorded with node-pty)",
@@ -688,6 +718,12 @@ export class IdleDetector {
       submits: this.input.submitCount(),
       drafting: this.input.typedCount() > 0,
     };
+  }
+
+  /** 裏で shell や agent が動いている表示が画面にある。 */
+  background(): boolean {
+    const screen = this.screen.screen();
+    return this.pattern.background?.some((re) => re.test(screen)) ?? false;
   }
 
   check(now: number): IdleVerdict {

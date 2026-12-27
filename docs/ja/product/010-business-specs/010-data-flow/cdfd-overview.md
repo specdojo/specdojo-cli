@@ -520,6 +520,7 @@ project_config -> kata: "配置・版" { class: flow_project-config }
 exec_cycle <- job: "手順・成功条件" { class: read_flow }
 project_config <- kata: "provider 雛形" { class: read_flow }
 schedule_sys <- kata: "Kata・作成要件" { class: read_flow }
+schedule_sys <- routine: "定期実行の予定" { class: read_flow }
 project_config -> catalog: "索引・規模別の雛形" { class: flow_project-config }
 
 deprecation: "📦 文書の廃棄（非推奨化・保管）\nP-13" { class: process_deprecation }
@@ -537,7 +538,7 @@ routine_sys -> exec_cycle: {style.opacity: 0}
 exec_cycle -> deprecation: {style.opacity: 0}
 ```
 
-プロジェクト構成の構築・管理が整えた稼働構成と Kata、各系統が定めたカタログ・戦略・定期実行・ジョブの定義を、実行サイクルが使う流れを示す。文書の廃棄は、保管庫へ移した文書のカタログの項目を移動先へ直す。
+プロジェクト構成の構築・管理が整えた稼働構成と Kata、各系統が定めたカタログ・戦略・定期実行・ジョブの定義を、実行サイクルが使う流れを示す。schedule 系は、進捗報告に定期実行の予定を載せるために定期実行定義を読む。文書の廃棄は、保管庫へ移した文書のカタログの項目を移動先へ直す。
 
 ### 5.3. Orchestrator による PDCA の調整
 
@@ -672,6 +673,10 @@ config: "🧩 稼働構成" {
   class: store_master
 }
 
+kata: "📐 Kata / kata" {
+  class: store_master
+}
+
 register: "📒 登録簿 / register" {
   class: store_transaction
 }
@@ -687,6 +692,7 @@ orchestrator -> routine_sys: "定義要求・定時の起動" { class: flow_orch
 orchestrator -> exec_cycle: "実行要求" { class: flow_orchestrator }
 orchestrator -> deprecation: "廃棄要求" { class: flow_orchestrator }
 orchestrator <- config: "運転設定" { class: read_flow }
+orchestrator <- kata: "運転の手順（agent 向けの skill）" { class: read_flow }
 orchestrator -> config: "承認済構成（P-12 の代行）" { class: flow_orchestrator }
 orchestrator <- register: "承認済項目" { class: read_flow }
 orchestrator -> register: "登録項目・決定" { class: flow_orchestrator }
@@ -701,7 +707,7 @@ schedule_sys -> exec_cycle: {style.opacity: 0}
 routine_sys -> exec_cycle -> deprecation: {style.opacity: 0}
 ```
 
-Orchestrator が 6 つの区分に指示を出し、稼働構成・登録簿・実行記録を直接読み書きして PDCA を進める関係を示す。稼働構成への承認済構成の書き込みは、人の承認を条件に稼働構成管理（`P-12`）の作業を代行するものである。
+Orchestrator が 6 つの区分に指示を出し、稼働構成・登録簿を直接読み書きし、Kata の運転の手順（agent 向けの skill）と実行記録を読んで PDCA を進める関係を示す。稼働構成への承認済構成の書き込みは、人の承認を条件に稼働構成管理（`P-12`）の作業を代行するものである。
 
 ## 6. 詳細 CDFD 一覧
 

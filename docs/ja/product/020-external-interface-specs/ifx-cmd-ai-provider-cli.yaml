@@ -10,10 +10,10 @@ based_on:
   - sysd-agent-settings
   - opr-agent-cli-update
 
-# 未決事項は登録簿で追跡する。
 # 残る論点は、設定で決まる上限を schema で表せない値（時間・並列数・試行回数）の表し方である。
-# 判断・延期の記録先は
-# [[prj-0001:pjr-h90h-ifx-cmd-ai-provider-cli-refine-confirmed-kata|PJR-H90H]] の対応結果とする。
+# 表し方を決める登録簿の項目はまだない。上限の値そのものの追跡先は、並列数と試行回数の各キーのコメントに書く。
+# 本書を整備した経緯は、完了済みの
+# [[prj-0001:pjr-h90h-ifx-cmd-ai-provider-cli-refine-confirmed-kata|PJR-H90H]] の対応結果にある。
 # 検証: npm run validate:schema:file -- --schema docs/specdojo/schemas/v1/ifx-cmd.schema.yaml --data docs/ja/product/020-external-interface-specs/ifx-cmd-ai-provider-cli.yaml
 # 起動・失敗分類・報告解析の検証入口は exec設定ガイドの「親検証の設定」（test-unit / test-integration）、
 # 時間の上限は tests/src/exec/run/agent-timeout.test.ts と agent-timeout.integration.test.ts、テスト配置の入口は [[sysd-agent-settings|エージェント実行・共通設計]] の「検証観点・関連文書」を参照する。
@@ -49,7 +49,7 @@ streams:
       進捗と最終報告が混在するテキスト。呼び出し元は末尾の <specdojo_executor_evidence> タグ内の
       JSON を executor の構造化報告として採用する。タグ欠落・JSON 解析失敗は error_handling を参照する。
       報告構造と reporter の出力契約は
-      [[specdojo:exec-config-guide|exec設定ガイド]] の「evidence とログの引き渡し方針」を参照する。
+      [[specdojo:exec-outcome-guide|exec結果の判定・再開ガイド]] の「executor の報告」と「申し送りと result の作成」を参照する。
       利用上限・接続失敗の検出では stdout も走査する。
   stderr:
     format: text
@@ -118,7 +118,7 @@ authentication:
   log_policy: >-
     コマンド引数・stdin・stdout・stderr に秘密値を含めない。呼び出し元は stdout / stderr を含む
     evidence と executor / reporter のログを保存する前に秘匿値を伏せ字化する。対象と保存境界は
-    [[specdojo:exec-config-guide|exec設定ガイド]] の「evidence とログの引き渡し方針」を参照する。
+    [[specdojo:exec-outcome-guide|exec結果の判定・再開ガイド]] の「ログの保存と秘匿」を参照する。
 
 execution:
   working_directory: task worktree のルート（in-place 実行時は repository_root）
@@ -148,7 +148,7 @@ error_handling:
     #   （初回パスを含む）を参照する。指名時の停止・待機・切替は exec設定ガイドを参照する。
     # - transient_failure: 待機・再パスはしない。設定された代替 agent への切替を 1 回だけ行う。
     # max_attempts は rate_limit の設定依存の上限を指す。schema で表せないため、値は未決の目印のまま置く。
-    # 延期とする（追跡先は PJR-39AB の Q1）。
+    # 延期とする（追跡先は [[sysd-cross-cutting-policy|システム設計横断ルール]] の Q1。照合は PJR-39AB で完了済み）。
     max_attempts: _UNDECIDED_
     # 待機時間・倍率は同じ起動設定の retry を参照する。
     backoff: exponential（rate_limit の自動選択の再パスだけ。transient_failure は待機しない）
@@ -168,7 +168,7 @@ error_handling:
     CLI 利用者は解析失敗だけなら復旧操作を要しない。別の理由で停止した場合は evidence・ログ・差分と
     失敗理由を確認し、成果物の修正が必要なら保持した変更を executor resume で引き継ぐ。
     有効な報告の completion_status が incomplete の場合も worktree を保持して executor resume に委ねる。
-    親検証・reporter の再開条件は exec設定ガイドの「evidence とログの引き渡し方針」を参照する。
+    親検証・reporter の再開条件は exec結果の判定・再開ガイドの「reporter の再開と親検証」を参照する。
     reporter の形式不正は同ガイドに従い、同じ plan と evidence で reporter だけを再実行する。
   authentication_failure_action: >-
     自動再試行しない。認証を要する構成では CLI 利用者が provider CLI へ再ログインする。

@@ -36,6 +36,10 @@ const RATIONALE_SECTION = new RegExp(
   `## 2\\. ${execMessagePattern("result.rationale")}\\s*\\n([\\s\\S]*?)(?=\\n## 3\\.)`,
   "u",
 );
+const IMPROVEMENTS_SECTION = new RegExp(
+  `## 3\\. ${execMessagePattern("result.improvements")}\\s*\\n([\\s\\S]*?)(?=\\n## 4\\.|$(?![\\s\\S]))`,
+  "u",
+);
 const APPROACH_CHECK_HEADING = new RegExp(
   `\\n(## 4\\. ${execMessagePattern("result.approachCheck")})`,
   "u",
@@ -95,11 +99,24 @@ export function overriddenReviewResultContent(
   );
 }
 
-/** Text of the rationale section on one line; empty when the section is missing or empty. */
-export function reviewRationaleText(content: string): string {
-  return (RATIONALE_SECTION.exec(content)?.[1] ?? "")
+function sectionText(section: RegExp, content: string): string {
+  return (section.exec(content)?.[1] ?? "")
     .split("\n")
     .map((line) => line.replace(/^\s*-\s*/u, "").trim())
     .filter(Boolean)
     .join(" ");
+}
+
+/** Text of the rationale section on one line; empty when the section is missing or empty. */
+export function reviewRationaleText(content: string): string {
+  return sectionText(RATIONALE_SECTION, content);
+}
+
+/**
+ * Text of the unmet items and improvement instructions on one line; empty when the section is
+ * missing, empty, or still holds the scaffold placeholder.
+ */
+export function reviewImprovementsText(content: string): string {
+  const text = sectionText(IMPROVEMENTS_SECTION, content);
+  return text.startsWith("_TODO_") ? "" : text;
 }

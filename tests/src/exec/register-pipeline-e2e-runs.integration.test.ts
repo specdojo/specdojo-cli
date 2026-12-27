@@ -487,7 +487,7 @@ describe("exec run --register executor/reporter pipeline (E2E)", () => {
         expect(git(root, "status", "--porcelain")).toBe("");
 
         const subjects = git(root, "log", "--format=%s");
-        expect(subjects).toContain("exec(register PJR-AB12): wait");
+        expect(subjects).toContain("exec(register PJR-AB12): 実行が停止: pipeline test item");
         expect(subjects).toContain("exec(register PJR-CD34): pipeline test item");
         const failedWorktree = git(root, "worktree", "list", "--porcelain")
           .split("\n")
@@ -558,12 +558,16 @@ describe("exec run --register executor/reporter pipeline (E2E)", () => {
 
         const ticket = readFileSync(join(root, REGISTER_REL, "pjr-ab12-pipeline-test.md"), "utf8");
         expect(ticket).toContain("item_status: review");
-        // PJR-SX7G: start・成果物・review の commit は畳んだ 1 件になり、merge commit と合わせて 2 件。
-        expect(Number(git(root, "rev-list", "--count", "HEAD"))).toBe(commitsBefore + 3);
-        const folded = git(root, "log", "-1", "--format=%B", "HEAD^2");
-        expect(folded.split("\n")[0]).toBe("exec(register PJR-AB12): pipeline test item");
-        expect(folded).toContain("Folded-Exec-Commits: exec(register PJR-AB12): start");
-        expect(folded).toContain("Folded-Exec-Commits: exec(register PJR-AB12): review");
+        // PJR-797D: start・成果物・review の commit は、統合先の先端に載せた 1 件の commit になる
+        // （fixture の commit と合わせて 2 件）。merge commit は作らない。
+        expect(Number(git(root, "rev-list", "--count", "HEAD"))).toBe(commitsBefore + 2);
+        const integrated = git(root, "log", "-1", "--format=%B", "HEAD");
+        expect(integrated.split("\n")[0]).toBe("exec(register PJR-AB12): pipeline test item");
+        expect(integrated).toContain("Folded-Exec-Commits: exec(register PJR-AB12): start");
+        expect(integrated).toContain("Folded-Exec-Commits: exec(register PJR-AB12): review");
+        // 本文に executor の報告の要約が入り、末尾は Refs の行になる。
+        expect(integrated).toContain("pipeline-artifact.md を更新した。");
+        expect(integrated).toMatch(/Integrated-Exec-Commit: [0-9a-f]{40}\nRefs: test:PJR-AB12$/);
 
         const resultFiles = listRunRecords(join(root, EXECUTION_REL), "result");
         expect(resultFiles).toHaveLength(1);
@@ -593,7 +597,9 @@ describe("exec run --register executor/reporter pipeline (E2E)", () => {
           "exec(register PJR-AB12): pipeline test item",
         );
         expect(git(root, "log", "-1", "--pretty=%B")).toContain("Transition: start → review");
-        expect(git(root, "rev-list", "--parents", "-1", "HEAD").split(" ")).toHaveLength(3);
+        expect(git(root, "rev-list", "--parents", "-1", "HEAD").split(" ")).toHaveLength(2);
+        // 統合済みの exec branch は祖先にならないが、撤去とブランチの削除まで終わる。
+        expect(git(root, "branch", "--list", "exec/test-PJR-AB12")).toBe("");
 
         expect(process.exitCode ?? 0).toBe(0);
       });
@@ -719,6 +725,8 @@ describe("exec run --register executor/reporter pipeline (E2E)", () => {
         expect(runIds).toHaveLength(1);
         const integrateLog = readFileSync(join(evidenceRoot, runIds[0]!, "integrate.log"), "utf8");
         expect(integrateLog).toContain("\u001b[31m╭── hook output ──╮\u001b[0m");
+        // PJR-SQKP: hook があるときは Git の merge が hook を流し、拒まれたら merge を中止する。
+        expect(integrateLog).toContain("git merge --no-ff ");
         expect(integrateLog).toContain("--- merge --abort ---\nexit: 0");
 
         rmSync(rejectMarker);

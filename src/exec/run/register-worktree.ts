@@ -1,7 +1,7 @@
 import { registerGradeResultPaths } from "./register-grade-scope.js";
 import { unescapeMarkdownCell } from "../../shared/text.js";
 import { readPlanFile } from "../../shared/plan-conventions.js";
-import { mergeSyncBranchesWithReport } from "./sync-intake.js";
+import { mergeSyncBranchesWithReport, registerItemIntakeNeeds } from "./sync-intake.js";
 import { executorStageResumeHint } from "../evidence.js";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
@@ -22,6 +22,8 @@ import {
 } from "../pipeline-state.js";
 import { buildInPlaceStem } from "../plans.js";
 import { resolveProductBranches } from "../product-branches.js";
+import { execOutputLocale } from "../messages/index.js";
+import { productCommitRequests } from "../product-commit-language.js";
 import { findResumableRegisterRun, type RegisterResumeArtifacts } from "../register-resume.js";
 import {
   generateRegisterPlan,
@@ -38,7 +40,6 @@ import { qualifyTaskId } from "../shared.js";
 import {
   configuredProductRepos,
   integrationBranchOverrideRecord,
-  productCommitBodyRequests,
   reserveProductBranches,
   withProductRepoPrompt,
 } from "../task-repos.js";
@@ -199,8 +200,10 @@ export async function runSingleRegisterItemWorktree(
     // PJR-1JF6・PJR-VKY2: sync の project では、develop の作業の前に専用の
     // ブランチ（register → exec-events の順）を一方向に取り込む。未設定なら何もしない。
     // 取り込めないときは worktree を作らずに止める。
+    // PJR-CRMQ: run の開始時に全体を取り込み済みなので、ここで取り込むのは、この項目か依存先の
+    // 記帳が増えたときだけにする。並行する他の項目の着手などは、統合の後の取り込みでまとめて入る。
     try {
-      mergeSyncBranchesWithReport(projectId, "run");
+      mergeSyncBranchesWithReport(projectId, "run", { needs: registerItemIntakeNeeds(item) });
     } catch (error) {
       const message = `register branch merge failed: ${error instanceof Error ? error.message : String(error)}`;
       process.stderr.write(`${message}\n`);
@@ -531,13 +534,15 @@ export async function runSingleRegisterItemWorktree(
       productTargetHints: registerProductTargetHints(item),
       providerConcurrencyGate: context.providerConcurrencyGate,
       productWorktrees: worktree.repos,
-      productCommitBodies:
-        (worktree.repos?.length ?? 0) > 0
-          ? productCommitBodyRequests(
-              worktree.repos,
-              loadConfig(repoRoot).config?.projects[projectId]?.repos,
-            )
-          : undefined,
+      ...((worktree.repos?.length ?? 0) > 0
+        ? productCommitRequests({
+            products: worktree.repos,
+            repos: loadConfig(repoRoot).config?.projects[projectId]?.repos,
+            projectId,
+            itemId: item.id,
+            outputLocale: execOutputLocale(repoRoot),
+          })
+        : {}),
       ...(integrationBranchOverrides ? { integrationBranchOverrides } : {}),
       runId: pipelineRunId,
       preparationStage: preparationState?.stages.prepare,

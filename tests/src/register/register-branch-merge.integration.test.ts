@@ -4,8 +4,13 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { Command } from "commander";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { registerItemIntakeNeeds } from "../../../src/exec/run/sync-intake.js";
 import { registerRegisterCommands } from "../../../src/register/register.js";
 import { gitEnvironment } from "../../../src/shared/git.js";
+import {
+  mergeRegisterBranch,
+  pendingSyncIntakeWarnings,
+} from "../../../src/shared/register-merge.js";
 
 const PROJECT = "sample";
 const DEVELOP = "project/sample/develop";
@@ -194,6 +199,171 @@ describe("register branch one-way merge into develop", () => {
     expect(process.exitCode).toBe(1);
     expect(stderr.join("")).toContain("outside bookkeeping; refusing to merge: product.txt");
     expect(git(repo, "show", "HEAD:product.txt")).toBe("base");
+  });
+
+  // PJR-CRMQ
+  const intakes = (): string[] =>
+    git(repo, "log", "--first-parent", "--format=%s")
+      .split("\n")
+      .filter((subject) => subject.startsWith("chore(register): merge "));
+
+  it("names the items of the bookkeeping in the intake subject", async () => {
+    fixture();
+    peerCommit(`${REGISTER}/pjr-0002-first.md`, "first\n");
+    peerCommit(`${REGISTER}/events/pjr-0002.yaml`, "events: []\n");
+    peerCommit(`${EVENTS}/T-DOC-010/claim-1.json`, "{}\n", EVENTS_BRANCH);
+
+    await register("branch-merge");
+
+    expect(intakes()).toEqual([
+      `chore(register): merge ${EVENTS_BRANCH} into ${DEVELOP} (T-DOC-010)`,
+      `chore(register): merge ${BRANCH} into ${DEVELOP} (PJR-0002)`,
+    ]);
+
+    for (const id of ["0003", "0004", "0005", "0006", "0007"]) {
+      peerCommit(`${REGISTER}/pjr-${id}-more.md`, `${id}\n`);
+    }
+    await register("branch-merge");
+
+    expect(intakes()[0]).toBe(
+      `chore(register): merge ${BRANCH} into ${DEVELOP} (PJR-0003, PJR-0004, PJR-0005 +2)`,
+    );
+  });
+
+  it("makes no merge commit when the sync branch brings no file change", async () => {
+    fixture();
+    const base = git(repo, "rev-parse", "HEAD");
+    peerCommit(`${REGISTER}/pjr-0002-first.md`, "first\n");
+    await register("branch-merge");
+    developCommit("product.txt", "develop edit\n");
+    git(repo, "push", "origin", DEVELOP);
+    // As `register branch-refresh` does: the sync branch takes the integration branch in.
+    git(peer, "fetch", "origin", DEVELOP);
+    git(
+      peer,
+      "merge",
+      "--no-ff",
+      "-m",
+      `chore(register): merge ${DEVELOP} into ${BRANCH}`,
+      "FETCH_HEAD",
+    );
+    git(peer, "push", "origin", `HEAD:refs/heads/${BRANCH}`);
+    const head = git(repo, "rev-parse", "HEAD");
+
+    await register("branch-merge");
+
+    expect(process.exitCode).toBeUndefined();
+    expect(git(repo, "rev-parse", "HEAD")).toBe(head);
+    expect(stdout.join("")).toContain(`no merge commit made. [${BRANCH}]`);
+
+    // Later bookkeeping on top of that merge is still taken in, and the guard accepts it.
+    peerCommit(`${REGISTER}/pjr-0003-later.md`, "later\n");
+    await register("branch-merge");
+    expect(intakes()[0]).toBe(`chore(register): merge ${BRANCH} into ${DEVELOP} (PJR-0003)`);
+    expect(git(repo, "merge-base", "--is-ancestor", git(peer, "rev-parse", "HEAD"), "HEAD")).toBe(
+      "",
+    );
+    await register("branch-guard", "--range", `${base}..HEAD`);
+    expect(process.exitCode).toBeUndefined();
+  });
+
+  it("leaves bookkeeping of other items for a later intake before one item starts", () => {
+    fixture();
+    for (const id of ["0002", "0003"]) peerCommit(`${REGISTER}/pjr-${id}-item.md`, "open\n");
+    mergeRegisterBranch(PROJECT);
+    const head = git(repo, "rev-parse", "HEAD");
+    const needs = registerItemIntakeNeeds({ id: "PJR-0002", dependsOn: ["sample:PJR-0003"] });
+
+    // Another item starts, and exec events arrive: neither is read by PJR-0002.
+    peerCommit(`${REGISTER}/events/pjr-0001.yaml`, "action: start\n");
+    peerCommit(`${EVENTS}/T-DOC-010/claim-1.json`, "{}\n", EVENTS_BRANCH);
+    const postponed = mergeRegisterBranch(PROJECT, { needs });
+    expect(postponed).toMatchObject({
+      branches: [
+        { status: "postponed", paths: [`${REGISTER}/events/pjr-0001.yaml`] },
+        { status: "postponed" },
+        { status: "absent" },
+      ],
+    });
+    expect(git(repo, "rev-parse", "HEAD")).toBe(head);
+
+    // The item it depends on changes: its state decides whether PJR-0002 may start.
+    peerCommit(`${REGISTER}/pjr-0003-item.md`, "done\n");
+    expect(mergeRegisterBranch(PROJECT, { needs })).toMatchObject({
+      branches: [{ status: "merged" }, { status: "postponed" }, { status: "absent" }],
+    });
+    expect(git(repo, "show", `HEAD:${REGISTER}/pjr-0003-item.md`)).toBe("done");
+    // What was left before came in with it.
+    expect(existsSync(join(repo, `${REGISTER}/events/pjr-0001.yaml`))).toBe(true);
+
+    // A file that names no item counts as needed.
+    peerCommit(`${REGISTER}/notes.md`, "note\n");
+    expect(mergeRegisterBranch(PROJECT, { needs })).toMatchObject({
+      branches: [{ status: "merged" }, { status: "postponed" }, { status: "absent" }],
+    });
+  });
+
+  // Three items run in parallel until they are closed. The steps are the intakes of
+  // `exec run --register A B C --worktree --parallel 3` and the bookkeeping each step publishes.
+  it.each([
+    { name: "before (every difference is taken in at every step)", reduced: false, expected: 7 },
+    { name: "after (an item's start takes in only what it reads)", reduced: true, expected: 5 },
+  ])("counts the intake merges of a parallel run: $name", async ({ reduced, expected }) => {
+    fixture();
+    const base = git(repo, "rev-parse", "HEAD");
+    const ids = ["0002", "0003", "0004"];
+    const ticket = (id: string): string => `${REGISTER}/pjr-${id}-item.md`;
+    const event = (id: string): string => `${REGISTER}/events/pjr-${id}.yaml`;
+    // register add --commit
+    for (const id of ids) peerCommit(ticket(id), "open\n");
+    // exec run: the intake at the start of the run
+    mergeRegisterBranch(PROJECT);
+    // each item's setup: the intake, then `register start`
+    for (const id of ids) {
+      mergeRegisterBranch(
+        PROJECT,
+        reduced ? { needs: registerItemIntakeNeeds({ id: `PJR-${id}` }) } : {},
+      );
+      // The worktree is made from develop here: the item's own ticket is the published one.
+      expect(git(repo, "show", `HEAD:${ticket(id)}`)).toBe(git(peer, "show", `HEAD:${ticket(id)}`));
+      peerCommit(event(id), "action: start\n");
+    }
+    // each item's integration: the result, `register review`, then the intake
+    for (const id of ids) {
+      developCommit(`product-${id}.txt`, "result\n");
+      peerCommit(ticket(id), "review\n");
+      mergeRegisterBranch(PROJECT);
+      expect(git(repo, "show", `HEAD:${ticket(id)}`)).toBe("review");
+    }
+    // register close --commit, then the next intake (the next run or `register branch-merge`)
+    for (const id of ids) peerCommit(ticket(id), "done\n");
+    mergeRegisterBranch(PROJECT);
+
+    expect(intakes()).toHaveLength(expected);
+    for (const id of ids) expect(git(repo, "show", `HEAD:${ticket(id)}`)).toBe("done");
+    expect(git(repo, "merge-base", "--is-ancestor", git(peer, "rev-parse", "HEAD"), "HEAD")).toBe(
+      "",
+    );
+    await register("branch-guard", "--range", `${base}..HEAD`);
+    expect(process.exitCode).toBeUndefined();
+  });
+
+  it("tells bookkeeping that is not taken in yet when the views are rebuilt", () => {
+    fixture();
+    expect(pendingSyncIntakeWarnings(PROJECT)).toEqual([]);
+    peerCommit(`${REGISTER}/pjr-0002-first.md`, "first\n");
+    // A local writer (a register command or the runner) moves the local sync branch.
+    git(repo, "fetch", "origin", `${BRANCH}:${BRANCH}`);
+
+    expect(pendingSyncIntakeWarnings(PROJECT)).toEqual([
+      `${BRANCH} holds bookkeeping that is not taken in yet (1 file(s): PJR-0002); take it in ` +
+        `with "specdojo register branch-merge --project ${PROJECT}"`,
+    ]);
+    // Only the integration branch is expected to carry the latest bookkeeping.
+    expect(pendingSyncIntakeWarnings(PROJECT, { branch: "feature/sample/x" })).toEqual([]);
+
+    mergeRegisterBranch(PROJECT);
+    expect(pendingSyncIntakeWarnings(PROJECT)).toEqual([]);
   });
 
   it("does nothing without sync", async () => {

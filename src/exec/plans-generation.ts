@@ -13,6 +13,7 @@ import { documentHeading } from "../shared/document-headings.js";
 import { sharedTranslator } from "../shared/messages/index.js";
 import { DEFAULT_OUTPUT_LOCALE, type OutputLocale } from "../shared/output-locale.js";
 import { isBundledPackagePath } from "../shared/package-paths.js";
+import { insertBeforeCommonConventions } from "../shared/plan-templates.js";
 import { DEFAULT_PROJECT_CONTEXT, specdojoRootDir } from "../shared/specdojo-config.js";
 import { formatMarkdownFile } from "./format.js";
 import { execOutputLocale } from "./messages/index.js";
@@ -305,11 +306,7 @@ function buildEditPlanMarkdown(
     body = body.replace(t("plan.evidence.fromCatalog"), t("plan.evidence.fromTicket"));
   }
   const inputSection = registerInputSection(planOverrides?.registerInput, locale);
-  if (inputSection) {
-    body = body.includes("_COMMON_CONVENTIONS_")
-      ? body.replace("_COMMON_CONVENTIONS_", `${inputSection}\n_COMMON_CONVENTIONS_`)
-      : `${body.trimEnd()}\n\n${inputSection}`;
-  }
+  if (inputSection) body = insertBeforeCommonConventions(body, inputSection);
   if (!planOverrides?.additionalConditions) return body;
   const section = [
     `## ${documentHeading("ticketConditions", locale)}`,
@@ -325,9 +322,7 @@ function buildEditPlanMarkdown(
     planOverrides.additionalConditions.trim(),
     "",
   ].join("\n");
-  return body.includes("_COMMON_CONVENTIONS_")
-    ? body.replace("_COMMON_CONVENTIONS_", `${section}\n_COMMON_CONVENTIONS_`)
-    : `${body.trimEnd()}\n\n${section}`;
+  return insertBeforeCommonConventions(body, section);
 }
 
 // review plan は成果物を再評価しない。grade の評価結果（サイドカー）の位置と完了条件を示し、

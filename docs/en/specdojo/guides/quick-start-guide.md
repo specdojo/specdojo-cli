@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 4e702adf4bde686391c9c598caf5df528a0cc0de7b053519e49151bd533b59d9
-    date: "2026-12-25"
+    source_hash: 9082324b27e96ba7754c3fe51ddd4ad9cd9c62f441fe9b499158d91779c974af
+    date: "2026-12-27"
 ---
 
 # Quick Start Guide
@@ -81,13 +81,13 @@ mkdir -p landing-page-workspace
 cd landing-page-workspace
 # Create the project repository next to the existing product, landing-page
 mkdir landing-page-specdojo
-git -C landing-page-specdojo init -b develop
+git -C landing-page-specdojo init -b main
 cd landing-page-specdojo
 npm init -y
 npm install --save-dev specdojo
 npx specdojo init
-# Commit the initial setup to Git, then add and commit the exec settings
-git add . && git commit -m "chore: initialize SpecDojo project"
+# Before starting, commit the foundation to main yourself (the project and the exec settings are added later, in the conversation)
+git add . && git commit -m "chore: initialize SpecDojo"
 ```
 
 The interactive `init` asks only three questions: language, provider, and nickname (values in `[]` are defaults). The default language comes from the language of your terminal (`LC_ALL`, `LC_MESSAGES`, `LANG`); it is `en` unless that is Japanese. The language you answer is used for the rest of the questions and output, for the kata, and for the text the CLI writes.
@@ -100,7 +100,11 @@ Your nickname [owner]: owner
 
 No project, register, or member list is created at this point. `projects` in the shared settings is empty, and your nickname is saved as `user.nickname` in `.specdojo/specdojo.local.config.json`, which Git does not track. `init` places the orchestrator instructions, the skills, and the start scripts for the provider you chose.
 
-When you start the orchestrator, it asks for the project ID and name from stage 0 of `orchestrator brief`, and creates the settings, the register, and the list of people with `npx specdojo config init --project prj-0001 --name "Landing page improvements"`. The list of people uses your saved nickname. Delegation to agents and the development environment are set up later in the conversation, when you need them.
+When you start the orchestrator, it sees that there is no project yet, asks for the project ID and name, and creates the settings, the register, and the list of people with `npx specdojo config init --project prj-0001 --name "Landing page improvements"`. The list of people uses your saved nickname. Delegation to agents and the development environment are set up later in the conversation, when you need them.
+
+The integration branch of the project (the branch that collects register entries and the results of the work) is the default `project/<project-id>/develop`. `main` holds only the foundation. After the orchestrator creates the project, it asks for your approval, creates this branch from `main`, switches to it, and commits the project settings there. The orchestrator does not commit to `main`. To create the branch by hand, use `git switch -c project/prj-0001/develop main`, which `orchestrator brief` shows.
+
+When you add another project to this repository, also branch `project/<project-id>/develop` from `main` and create the project on it. The new project then starts without the unfinished records of the earlier one. In a repository started with `git init -b develop`, `init` and `config init` write `"integration_branch": "develop"` in the settings, and `develop` serves as the integration branch as it is. For how to choose and how to add a second project, see "Branches in a separate-repository setup" in the [[specdojo:git-branching-standard|Git Branching Standard]].
 
 Before you delegate work to AI, the orchestrator makes a proposal such as this one.
 
@@ -108,9 +112,9 @@ Before you delegate work to AI, the orchestrator makes a proposal such as this o
 Orchestrator: Let's run `npx specdojo init --exec --provider claude --project prj-0001` to add the list of agents and `exec-defaults.yaml`. I'll also check these settings if `exec run` stops with `agent nickname not found in agent-members.yaml`.
 ```
 
-The general form is `npx specdojo init --exec --provider <name> --project <project-id>`. If the project does not exist yet, this also creates the project, the register, and the list of people with your saved nickname. For an existing project, it leaves the settings unchanged and creates only the missing files in the locations given in the settings. `config scaffold --provider` places the settings files of the provider, but does not create the list of agents.
+The general form is `npx specdojo init --exec --provider <name> --project <project-id>`. If the project does not exist yet, this also creates the project, the register, and the list of people with your saved nickname. For an existing project, it leaves the settings unchanged and creates only the missing files in the locations given in the settings. `config scaffold --provider` places the settings files of the provider, but does not create the list of agents. The `claude-executor` shown in the guidance at the end of `init` is an alias in that list; `exec run --dry-run` shows the agent it points to (`sonnet-executor`).
 
-To set up everything at once, you can still use `npx specdojo init --yes --project prj-0001 --name "Landing page improvements" --provider claude --exec`. With `--project` or `--yes`, it creates the project without asking questions, and you can also pass options such as `--catalog`, `--devcontainer`, `--lefthook`, `--kata-locale`, and `--slidev`.
+To set up everything at once, you can still use `npx specdojo init --yes --project prj-0001 --name "Landing page improvements" --nickname owner --provider claude --exec`. With `--project` or `--yes`, it creates the project without asking questions, and saves the name given with `--nickname` in the list of people and in your local settings. If the integration branch does not exist yet, the "Next steps" at the end tell you to create it and switch to it with `git switch -c project/prj-0001/develop` after the commit. To keep only the foundation on `main`, create the integration branch first and then run the command. You can also pass options such as `--catalog`, `--devcontainer`, `--lefthook`, and `--kata-locale`.
 
 If you create Git hooks, they format and check documents and check run records for credentials before each commit, and check where run records are placed before each push. The check that rejects pushes to main is added only when you pass `--protect-main`. The GitHub Actions workflow is not asked about; it is created only when you pass `--github-actions`. To add them later, use `npx specdojo config scaffold --lefthook` and `npx specdojo config scaffold --github-actions`. For details, see `config scaffold` in the [[specdojo:command-reference-setup|CLI Command Reference (Setup and Settings)]].
 
@@ -137,20 +141,27 @@ Orchestrator: What is the name of the project?
 
 You: Landing page improvements.
 
-Orchestrator: I'll create the list of people and the register with your saved nickname, owner. After that, we'll set up the product repository and its branches.
+Orchestrator: I'll create the list of people and the register with your saved nickname, owner.
+
+Orchestrator: Done. The current branch is `main`. I'll create the integration branch `project/prj-0001/develop` from `main`, switch to it, and commit the project settings there. I won't commit to `main`. Is that fine?
+
+You: Yes.
+
+Orchestrator: I've switched to the integration branch and committed. Next, we'll set up the product repository and its branches.
 ```
 
 To change the project name, edit `name` of the project in `.specdojo/specdojo.config.json`. There is no command for changing the name, and no way to change the ID.
 
 #### Results and where to check them
 
-- The basic register structure is created under `docs/ja/projects/prj-0001/controls/project-register/`.
-- `orch:<provider>` scripts are added to `package.json`.
+- The basic register structure is created under `docs/ja/projects/prj-0001/controls/project-register/`. `init` always places projects under `docs/ja/`, whatever language you chose, because that is its fixed default location; the files themselves are written in your language.
+- Start scripts such as `orch:opus` are added to `package.json`.
+- The integration branch `project/prj-0001/develop` is created; from then on, register entries and the results of the work are collected there.
 - You can now talk to the orchestrator.
 
 To upgrade SpecDojo, first check the plan with `npx @specdojo/update --dry-run`, then run `npx @specdojo/update`. The tool reads the migration notices and goes through the steps in order: those run with the old version, the changes to the settings, the installation, those run with the new version, and the check of the distributed copies. It stops and guides you where a person has to do the work. Use this form for the first upgrade from 0.18.x or earlier. From 0.19.0 on, `npx specdojo update` passes its arguments to the latest version of the same tool.
 
-To check only the distributed files without upgrading, use `npx specdojo update --files-only`. Copies you have not modified can be updated without questions with `--apply-unmodified`. After an update, follow the guidance to restart running orchestrators and other processes, and check for remaining migrations with `npx specdojo doctor`. You can turn the notices into todos: check what would be filed with `npx specdojo notice apply --project <project-id> --dry-run`, then run it without `--dry-run`. For details, see `update` in the [[specdojo:command-reference-setup|CLI Command Reference (Setup and Settings)]].
+To check only the distributed files without upgrading, use `npx specdojo update --files-only`. With `--apply-unmodified`, copies you have not modified are updated, and files newly distributed by the new version are added, without questions. After an update, follow the guidance to restart running orchestrators and other processes, and check for remaining migrations with `npx specdojo doctor`. You can turn the notices into todos: check what would be filed with `npx specdojo notice apply --project <project-id> --dry-run`, then run it without `--dry-run`. For details, see `update` in the [[specdojo:command-reference-setup|CLI Command Reference (Setup and Settings)]].
 
 #### Collapsed commands and configuration diffs
 
@@ -176,12 +187,11 @@ landing-page-specdojo/
 │   │   └── pm-members.yaml
 │   └── controls/
 │       └── project-register/
-│           ├── generated/
-│           └── events/
+│           └── generated/
 └── package.json
 ```
 
-Running `init --exec` adds `agent-members.yaml` and `exec-defaults.yaml` to `.specdojo/`.
+Running `init --exec` adds `agent-members.yaml` and `exec-defaults.yaml` to `.specdojo/`. Filing the first item adds the item file and `events/` to `project-register/`.
 
 </details>
 
@@ -315,7 +325,7 @@ Configuration diff in `.specdojo/specdojo.config.json`:
 }
 ```
 
-`install: true` runs `npm ci` for each tracked `package-lock.json`. Commit the updated `.specdojo/specdojo.config.json` to the project's `develop` before running exec.
+`install: true` runs `npm ci` for each tracked `package-lock.json`. Commit the updated `.specdojo/specdojo.config.json` to the project's integration branch (`project/prj-0001/develop`) before running exec.
 
 Matching commands for manual checks and workspace generation:
 
@@ -842,7 +852,7 @@ Orchestrator: I'll file it with "pass --default-owner BA" written in the item's 
 
 - `docs/ja/projects/prj-0001/schedule/sch-strategy-launch.yaml` is generated.
 - Because `sch-strategy-launch.yaml` already exists with `scope` and `approach_rules` written first, `schedule strategy generate` without `--force` does not write and reports "already exists; use --force to overwrite". Check the diff with `--dry-run`, then write with `--force`.
-- If `schedule strategy generate` stops partway for missing `approach_rules`, declare the `local_id` of the missing deliverables in `approach_rules`. If it stops with "some deliverables have no main owner role that can be determined", supply the owner with `owner_rules`, or with `--owner <local_id>=<ROLE>` and `--default-owner <ROLE>`.
+- If `schedule strategy generate` stops partway for missing `approach_rules`, declare the `local_id` of the missing deliverables in `approach_rules`. If it stops with "cannot determine the owner role of these deliverables", supply the owner with `owner_rules`, or with `--owner <local_id>=<ROLE>` and `--default-owner <ROLE>`.
 
 #### Collapsed commands and configuration diffs
 

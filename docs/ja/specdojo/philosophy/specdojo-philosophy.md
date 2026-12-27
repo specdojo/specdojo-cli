@@ -11,7 +11,7 @@ specdojo:
 
 SpecDojo Philosophy
 
-本書は、SpecDojo が解く中心の課題である理解の負債とその答え、SpecDojo が実践する分野である継続的仕様工学（Continuous Specification Engineering; CSpE）の定義を示し、理解の負債と CSpE の定義の正本とします。あわせて、基本方針（Docs as Code / Kata・Waza・Ryu / Human & AI Readability）と、道場のメタファーとしての三者の関係、それらを構造化ドキュメントへ適用する設計・運用の原則を示します。本書は規範（must）ではなく規約の設計理由と判断原則を扱い、実行・エージェント固有の方針は各 guide、判定可能な規約は各 standard を正本とします。
+本書は、SpecDojo が解く中心の課題である理解の負債とその答え、SpecDojo が実践する分野である継続的仕様工学（Continuous Specification Engineering; CSpE）の定義を示し、理解の負債と CSpE、型・型の適用・技・流の語の定義の正本とします。あわせて、基本方針（Docs as Code / Kata・Waza・Ryu / Human & AI Readability）と、道場のメタファーとしての三者の関係、それらを構造化ドキュメントへ適用する設計・運用の原則を示します。本書は規範（must）ではなく規約の設計理由と判断原則を扱い、実行・エージェント固有の方針は各 guide、判定可能な規約は各 standard を正本とします。
 
 **対象読者**
 
@@ -21,6 +21,7 @@ SpecDojo Philosophy
 
 - 理解の負債の定義と症状、SpecDojo の答えと CSpE・Kata・Waza・Ryu・Sustainable Participation との関係
 - CSpE の定義の文、近い概念との関係、名前と略称の書き方
+- 型・型の適用・技・流の語の定義
 - 基本方針と、Kata・Waza・Ryu を分けて結び付ける理由、正本・構造化・メタデータ・規約と設定・トレーサビリティに関する設計理由と判断基準
 
 **次に読む文書**
@@ -116,8 +117,8 @@ SpecDojo が提唱し実践する分野は、継続的仕様工学（Continuous 
 
 ### 2.1. 定義
 
-- 日本語: 継続的仕様工学（Continuous Specification Engineering; CSpE）は、プロダクトの構築と運用に必要な仕様と設計を、相互に参照できる成果物の体系として整え、判断とその理由を記録し、型に沿って作成して評定で品質を確かめ、運用の間も変更に合わせて保ち続ける分野である。
-- English: Continuous Specification Engineering is the field of building the specifications and designs a product needs as a system of interlinked deliverables, recording decisions and their rationale, authoring them with shared kata and verifying their quality through grading, and keeping them current throughout operation.
+- 日本語: 継続的仕様工学（Continuous Specification Engineering; CSpE）は、プロダクトの構築と運用に必要な要求・要件・仕様・設計を、相互に参照できる成果物の体系として整え、判断とその理由を記録し、型に沿って作成して評定で品質を確かめ、運用の間も変更に合わせて保ち続ける分野である。
+- English: Continuous Specification Engineering is the field of organizing the needs, requirements, specifications, and designs that a product requires as a system of interlinked deliverables, recording decisions and their rationale, authoring them with shared kata and verifying their quality through grading, and keeping them current throughout operation.
 
 名称の「Specification」は仕様書だけを指すように聞こえますが、範囲は定義の文に挙げた四つ（成果物の体系・判断の記録・型と評定・運用中の維持）です。「Continuous」は一度書いて終えず、運用の間も磨き続けることを表します。
 
@@ -153,6 +154,17 @@ SpecDojo は、道場で技能を身につける構造になぞらえて、成�
 SpecDojo の特色は、この三つを別々の正本として保守しながら、機械的に結び付けている点にあります。内容の基準（Kata）、遂行の手段（Waza）、基準をどこまで使うかの判断（Ryu）を混ぜないことで、型が未整備でも作業を止めず、型が育てば同じ仕組みのまま作業の質が上がります。
 
 ### 4.1. 三つの概念と役割
+
+本節を、型・型の適用・技・流の語の定義の正本とします。
+
+| 語         | 定義                                                                                                                                  |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| 型（Kata） | 成果物の作り方を支える文書の全体。philosophy / standard / rulebook / recipe / template / sample / guide / reference の 8 種で構成する |
+| 型の適用   | exec plan が rulebook / recipe / sample / template の 4 種を基準にして成果物を作ること。この 4 種に別の呼び名は作らない               |
+| 技（Waza） | 成果物の計画・実行・状態管理・検証を回すための回し方。register / schedule / routine + Job と CLI が担う                               |
+| 流（Ryu）  | タスクの目的と型の整備状況に応じて選ぶ進め方（`approach`）                                                                            |
+
+三つの概念は、それぞれ別の問いに答えます。
 
 | 概念 | 漢字 | 答える問い                                                 | SpecDojo 上の実体                                                                                           | 正本                                                                                                      |
 | ---- | ---- | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
@@ -205,7 +217,7 @@ flowchart LR
 | 誤り                                                         | 起きること                                                                             | 判断の基準                                                                                |
 | ------------------------------------------------------------ | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | Kata を規範（must）と取り違える                              | 型の誤りがそのまま成果物へ広がる。型が無い成果物を作れなくなる                         | 型の信頼度は `grade` が判定し、どこまで従うかは Ryu が決める。規範は standard と rulebook |
-| template だけを Kata と思う                                  | 雛形を埋めるだけで、章構成の根拠（rulebook）や手順（recipe）、完成像（sample）が抜ける | Kata は4種で一組。それぞれが別の問いに答える                                              |
+| template だけを Kata と思う                                  | 雛形を埋めるだけで、章構成の根拠（rulebook）や手順（recipe）、完成像（sample）が抜ける | 型の適用に使う 4 種で一組。それぞれが別の問いに答える                                     |
 | `approach` を固定値として扱う                                | 型が無い成果物に fully-guided を指定して実行が破綻する。型が育っても freeform のまま   | `approach` は目的と整備状況から導く。strategy の生成結果に従う                            |
 | 型が1件でも欠けることを理由に bootstrap を選ぶ               | 不要な型まで一括で作られ、保守対象が膨らむ                                             | 必要な型を作成条件に照らして決め、不要な型は `not-needed` と宣言する                      |
 | Waza の生成物（generated、plan、result）を正本として編集する | 再生成で消える。正本と派生物の関係が崩れる                                             | 正本は成果物と Kata。生成物は Waza が作り直す                                             |

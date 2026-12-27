@@ -2,12 +2,19 @@ name: Onboarding
 # macOS の job は Actions の利用時間を多く使うため、pull request では流さない（2026-11-24 の利用者の判断）。
 on:
   push:
-    branches: [develop, "project/*/develop"]
+    branches: [develop, "project/*/develop", "hotfix/*"]
   workflow_dispatch:
+    inputs:
+      scope:
+        description: "all: every job / windows-unit: only the unit tests on Windows"
+        type: choice
+        options: [all, windows-unit]
+        default: all
 permissions:
   contents: read
 jobs:
   onboarding:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.scope == 'all' }}
     strategy:
       fail-fast: false
       matrix:
@@ -91,6 +98,11 @@ jobs:
           if [ "$TMUX" = true ]; then
             devcontainer exec --workspace-folder "$project" bash -lc               'npx specdojo doctor --devcontainer --tmux && tmux new-session -d -s onboarding && tmux has-session -t onboarding && tmux kill-session -t onboarding'
           fi
+      # 同期の通信の監視は macOS で別の経路（ps）を通る。利用時間を抑え、1 つの組でこのファイルだけを流す（PJR-XDGK）。
+      - name: Test the time limit of Git on macOS
+        if: ${{ !cancelled() && matrix.os == 'macos-latest' && !matrix.tmux }}
+        timeout-minutes: 5
+        run: npx vitest run --config vitest.integration.config.ts tests/src/shared/git-network.integration.test.ts
   # Windows では Git Bash（shell: bash）で導入と記帳を確かめる（PJR-4RG8）。
   # POSIX の挙動に頼る単体テストが落ちたら、外すか直す項目を起票する。
   windows-git-bash:
@@ -106,9 +118,15 @@ jobs:
           node-version: "22"
       - run: npm ci
       - run: npm run test:unit
+      # 同期の通信の監視は Windows で別の経路（taskkill）を通る（PJR-XDGK）。
+      - name: Test the time limit of Git on Windows
+        timeout-minutes: 5
+        run: npx vitest run --config vitest.integration.config.ts tests/src/shared/git-network.integration.test.ts
       - name: Pack current source
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.scope == 'all' }}
         run: npm pack --pack-destination "$RUNNER_TEMP"
       - name: Initialize a clean project
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.scope == 'all' }}
         run: |
           mkdir -p "$RUNNER_TEMP/onboarding/project"
           cd "$RUNNER_TEMP/onboarding/project"
@@ -120,6 +138,37 @@ jobs:
           cp "$RUNNER_TEMP"/specdojo-*.tgz .
           npm install --save-dev ./specdojo-*.tgz
           npx specdojo init --yes --no-tmux
+          npx specdojo register add --project prj-0001 --type todo --title 'CI onboarding'
+          find docs -name 'pjr-*.md' -exec grep -l 'CI onboarding' {} + | grep -q .
+          npx specdojo exec validate --project prj-0001 --records-only
+  # 英語の指定（--kata-locale en）で導入し、記帳までを確かめる（PJR-0SQJ）。
+  english:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.scope == 'all' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - run: npm ci
+      - name: Pack current source
+        run: npm pack --pack-destination "$RUNNER_TEMP"
+      # doctor が provider の CLI の有無を必須で見るため、先に入れる。
+      - name: Install prerequisites
+        run: npm install -g @anthropic-ai/claude-code
+      - name: Initialize a clean project in English
+        run: |
+          mkdir -p "$RUNNER_TEMP/onboarding/project"
+          cd "$RUNNER_TEMP/onboarding/project"
+          git init
+          git config --local user.name 'CI'
+          git config --local user.email 'ci@example.invalid'
+          npm init -y
+          cp "$RUNNER_TEMP"/specdojo-*.tgz .
+          npm install --save-dev ./specdojo-*.tgz
+          npx specdojo init --yes --provider claude --no-tmux --kata-locale en
+          grep -q '"output_locale": "en"' .specdojo/specdojo.config.json
+          npx specdojo doctor
           npx specdojo register add --project prj-0001 --type todo --title 'CI onboarding'
           find docs -name 'pjr-*.md' -exec grep -l 'CI onboarding' {} + | grep -q .
           npx specdojo exec validate --project prj-0001 --records-only

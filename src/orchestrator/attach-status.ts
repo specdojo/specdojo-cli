@@ -18,8 +18,10 @@ export type AttachWaitingKind = "notice" | "update" | "resume";
 /**
  * 注入できない理由。`typing`・`input-pending`・`output`・`busy`・`confirm`・`unknown` は待ち受けの
  * 見分け（`IdleDetector.check`）の結果、`limit` は利用上限の間（再開の合図の後を含む）で通知を止めている。
+ * `background` は、裏の shell や agent が終わるまで agent の再起動を待っている。
  */
-export type AttachWaitingReason = Exclude<IdleVerdict, { idle: true }>["reason"] | "limit";
+export type AttachWaitingReason =
+  Exclude<IdleVerdict, { idle: true }>["reason"] | "limit" | "background";
 
 /** 画面の末尾を残す理由。入力中の 2 つは利用者の下書きが映るため残さない。 */
 const SCREEN_REASONS: ReadonlySet<AttachWaitingReason> = new Set([

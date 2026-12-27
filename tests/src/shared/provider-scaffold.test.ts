@@ -16,6 +16,7 @@ import { hashContent, readDistributedFiles } from "../../../src/shared/distribut
 import {
   PROTECTED_DIRECTORY_PREFIXES,
   PROTECTED_EXACT_PATHS,
+  PROTECTED_PATH_GLOBS,
 } from "../../../src/exec/agent-protected-config.js";
 
 async function makeClaudeTemplateFixture(packageRoot: string): Promise<void> {
@@ -99,6 +100,7 @@ afterEach(() => {
 // 配る skill（templates/agent-skills/ の下の specdojo- で始まるディレクトリ）。パスの順に並ぶ。
 const DISTRIBUTED_SKILLS = [
   "specdojo-close-check",
+  "specdojo-commit-message",
   "specdojo-criteria-writing",
   "specdojo-exec-in-session",
   "specdojo-exec-recover",
@@ -145,6 +147,7 @@ describe("specdojoPackageRootDir", () => {
     expect(settings.permissions?.deny).toEqual([
       ...PROTECTED_DIRECTORY_PREFIXES.map((prefix) => `Edit(${prefix}**)`),
       ...[...PROTECTED_EXACT_PATHS].map((protectedPath) => `Edit(./${protectedPath})`),
+      ...PROTECTED_PATH_GLOBS.map((glob) => `Edit(./${glob})`),
       ...CLAUDE_EDIT_GIT_REMOVE_DENIES,
       ...CLAUDE_REMOTE_WRITE_DENIES,
       ...CLAUDE_GUARDED_PUSH_DENIES,

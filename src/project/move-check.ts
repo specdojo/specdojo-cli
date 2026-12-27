@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { isAbsolute, join, relative, resolve } from "node:path";
 import { foldEventsToState, readAllEventFiles } from "../exec/events.js";
 import { buildInitialStateFromStrategy } from "../exec/schedule/initial.js";
+import { productBranchRecords } from "../exec/product-branch-records.js";
 import { listRegisteredWorktrees } from "../exec/worktree.js";
 import { loadRegisterItems } from "../register/views.js";
 import { resolveRegisterDateTimeZone } from "../register/date.js";
@@ -179,17 +180,22 @@ export function execBranchPrefix(template: string, projectId: string): string | 
   return prefix.includes(projectId) ? prefix : undefined;
 }
 
+/**
+ * Exec branches under any of `prefixes`, plus `recorded` ones that still exist. The default
+ * product branch (`feature/{topic}`) does not name the project, so product branches are found
+ * through the runner's branch records (PJR-7VTQ).
+ */
 function listExecBranches(
   label: string,
   repoRoot: string,
-  prefix: string,
+  prefixes: readonly string[],
+  recorded: readonly string[] = [],
 ): { lines: string[]; error?: string } {
-  const branches = gitLines(repoRoot, [
-    "for-each-ref",
-    "--format=%(refname:short)",
-    `refs/heads/${prefix}*`,
-  ]);
-  if (branches === null) return { lines: [], error: `${label}: could not list branches` };
+  const all = gitLines(repoRoot, ["for-each-ref", "--format=%(refname:short)", "refs/heads/"]);
+  if (all === null) return { lines: [], error: `${label}: could not list branches` };
+  const branches = all.filter(
+    (branch) => prefixes.some((prefix) => branch.startsWith(prefix)) || recorded.includes(branch),
+  );
   const worktrees = new Map(
     listRegisteredWorktrees(repoRoot)
       .filter((worktree) => worktree.branch)
@@ -208,7 +214,7 @@ export function checkExecWorktrees(context: MoveCheckContext): MoveCheckItem {
   const problems: string[] = [];
   const projectPrefix = execBranchPrefix(DEFAULT_BRANCH_TEMPLATE, context.projectId) as string;
   try {
-    const listed = listExecBranches("project", context.rootDir, projectPrefix);
+    const listed = listExecBranches("project", context.rootDir, [projectPrefix]);
     lines.push(...listed.lines);
     if (listed.error) problems.push(listed.error);
   } catch (error) {
@@ -216,18 +222,26 @@ export function checkExecWorktrees(context: MoveCheckContext): MoveCheckItem {
   }
   for (const repo of getProjectRepos(context.project)) {
     const repoRoot = resolveRepoRoot(context.rootDir, repo);
-    const template = repo.branch_template ?? DEFAULT_BRANCH_TEMPLATE;
-    const prefix = execBranchPrefix(template, context.projectId);
+    const template = repo.branch_template;
+    const prefix = template ? execBranchPrefix(template, context.projectId) : undefined;
     if (!existsSync(repoRoot)) {
       problems.push(`${repo.name}: repository not found at ${repoRoot}`);
       continue;
     }
-    if (!prefix) {
+    if (template && !prefix) {
       problems.push(`${repo.name}: branch_template "${template}" does not name the project`);
-      continue;
     }
     try {
-      const listed = listExecBranches(repo.name, repoRoot, prefix);
+      // `exec/<project-id>-*` covers runs started before the default became `feature/{topic}`.
+      const recorded = productBranchRecords(repoRoot)
+        .filter((record) => record.taskId.startsWith(`${context.projectId}:`))
+        .map((record) => record.branch);
+      const listed = listExecBranches(
+        repo.name,
+        repoRoot,
+        [projectPrefix, ...(prefix ? [prefix] : [])],
+        recorded,
+      );
       lines.push(...listed.lines);
       if (listed.error) problems.push(listed.error);
     } catch (error) {

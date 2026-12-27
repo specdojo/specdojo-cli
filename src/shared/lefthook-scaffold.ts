@@ -15,7 +15,7 @@ import {
 import type { OutputLocale } from "./output-locale.js";
 import type { SpecDojoConfig } from "./specdojo-config.js";
 
-const REQUIRED_DEV_DEPENDENCIES = ["lefthook", "prettier", "markdownlint-cli"] as const;
+export const REQUIRED_DEV_DEPENDENCIES = ["lefthook", "prettier", "markdownlint-cli"] as const;
 
 const REQUIRED_SCRIPTS = {
   prepare: "node tools/install-lefthook.mjs",

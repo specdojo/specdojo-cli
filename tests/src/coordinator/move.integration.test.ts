@@ -33,6 +33,7 @@ import { registerRegisterCommands } from "../../../src/register/register.js";
 import { loadRegisterItems } from "../../../src/register/views.js";
 import { gitEnvironment } from "../../../src/shared/git.js";
 import { loadConfig, type SpecDojoConfig } from "../../../src/shared/specdojo-config.js";
+import { middayTimeZone } from "../../helpers/midday-time-zone.js";
 
 // PJR-555V: 統括の project を新しいリポジトリへ移せることを、一時の 3 つの Git リポジトリで確かめる
 // （specdojo:coordinator-orchestrator-guide の「移せることを確かめる結合テストの観点」）。
@@ -51,6 +52,9 @@ import { loadConfig, type SpecDojoConfig } from "../../../src/shared/specdojo-co
 const CLI_ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 const COORDINATOR = "coordinator-orchestrator";
 const DAILY_LIMIT = 4;
+// 計画は題の日付の終わりまで有効で、1 日の上限も同じ日で数える。暦日の境目をまたいで落ちない
+// タイムゾーンで「今日」を決める（PJR-CQJM）。
+const MIDDAY = middayTimeZone();
 
 function git(cwd: string, ...args: string[]): string {
   const result = spawnSync("git", args, { cwd, encoding: "utf8", env: gitEnvironment() });
@@ -64,7 +68,7 @@ function project(projectId: string): Record<string, unknown> {
     integration_branch: "main",
     project_register_path: "project-register",
     execution_path: "execution",
-    run: { register_date_timezone: "UTC" },
+    run: { register_date_timezone: MIDDAY.timeZone },
   };
 }
 
@@ -224,8 +228,8 @@ async function ok(cwd: string, group: "register" | "coordinator", args: string[]
   return result;
 }
 
-function todayUtc(): string {
-  return new Date().toISOString().slice(0, 10);
+function today(): string {
+  return MIDDAY.today();
 }
 
 function events(repo: string, projectId: string, id: string): RegisterEventV1[] {
@@ -272,7 +276,7 @@ describe("moving the coordinator project to another repository (PJR-555V)", () =
       "--project",
       "prj-0000",
       "--date",
-      todayUtc(),
+      today(),
       "--input",
       input,
       "--commit",

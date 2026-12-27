@@ -8,9 +8,11 @@ import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import type { ExecEvidence } from "../../../src/exec/evidence.js";
 import {
+  clearRepoIntegrations,
   createPipelineState,
   integratedRepoNames,
   loadPipelineResumeCheckpoint,
+  mergedRepoNames,
   pipelineStateLocation,
   readPipelineState,
   updatePipelineRepoIntegration,
@@ -110,6 +112,13 @@ describe("pipeline state", () => {
       },
       "2026-08-10T07:01:00Z",
     );
+    state = {
+      ...state,
+      review_subjects: [
+        { path: "docs/a.md", integration: "a".repeat(64), worktree: "b".repeat(64) },
+        { path: "app1:docs/b.md", integration: null },
+      ],
+    };
     writePipelineState(location.path, state);
 
     expect(location.ref).toBe("execution/runs/schedule/T-TEST-doc-010/run-1/pipeline-state.json");
@@ -397,6 +406,12 @@ describe("pipeline state", () => {
     );
 
     expect([...integratedRepoNames(state)]).toEqual(["app1", "app2", "app4"]);
+    // PJR-AC7B: executor へ戻せるかは、統合先へ入ったリポジトリだけで決める。
+    expect([...mergedRepoNames(state)]).toEqual(["app1"]);
+    const cleared = clearRepoIntegrations(state);
+    expect(cleared.stages.integrate).toEqual({ ...state.stages.integrate, repos: undefined });
+    expect(mergedRepoNames(cleared).size).toBe(0);
+    expect(clearRepoIntegrations(created)).toBe(created);
     const schema = load(readFileSync(schemaPath(), "utf8")) as Record<string, unknown>;
     const ajv = new Ajv2020({ allErrors: true, strict: false });
     addFormats(ajv);

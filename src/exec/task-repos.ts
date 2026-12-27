@@ -1,4 +1,9 @@
-import { expandBranchTemplate } from "../shared/branch-template.js";
+import {
+  DEFAULT_PRODUCT_BRANCH_TEMPLATE,
+  defaultBranchTopic,
+  expandBranchTemplate,
+} from "../shared/branch-template.js";
+import { isSamePlace } from "../shared/comparable-path.js";
 import { registerTaskRecordPaths } from "../shared/record-paths.js";
 import { existsSync, readdirSync, rmdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -40,7 +45,6 @@ import {
   productBranchExists,
   productBranchRecord,
   productBranchRecords,
-  recordedProductBranch,
   reserveProductBranch,
 } from "./product-branch-records.js";
 
@@ -393,19 +397,21 @@ export function productBranchForTask(
   const separator = taskId.indexOf(":");
   const project = separator >= 0 ? taskId.slice(0, separator) : "";
   const id = separator >= 0 ? taskId.slice(separator + 1) : taskId;
+  // PJR-7VTQ: a run started before the default became `feature/{topic}` has only its
+  // `exec/...` branch (recorded, or unrecorded by older versions) and keeps using it.
   return (
     product.branch ??
-    (reuseRecorded ? recordedProductBranch(product.repoRoot, taskId) : undefined) ??
-    (product.branchTemplate
-      ? expandBranchTemplate(product.branchTemplate, {
-          project,
-          id,
-          topic: id.toLowerCase(),
-          type: "feat",
-          scope: "",
-          title: id,
-        })
-      : `exec/${worktreeNameFromTaskId(taskId)}`)
+    (reuseRecorded ? existingProductTaskBranch(product.repoRoot, taskId) : undefined) ??
+    expandBranchTemplate(product.branchTemplate ?? DEFAULT_PRODUCT_BRANCH_TEMPLATE, {
+      project,
+      id,
+      topic: product.branchTemplate
+        ? id.toLowerCase()
+        : defaultBranchTopic(id.toLowerCase(), "task"),
+      type: "feat",
+      scope: "",
+      title: id,
+    })
   );
 }
 
@@ -631,7 +637,7 @@ export function discardStaleProductWorktrees(
     if (!branch) continue;
     const existing = findExecWorktree(product.repoRoot, taskId, branch);
     if (existing) {
-      if (resolve(product.repoRoot) === resolve(existing.path)) {
+      if (isSamePlace(product.repoRoot, existing.path)) {
         throw new Error(
           `Refusing to discard the main checkout of ${product.name} as stale residue: ${branch}`,
         );
@@ -836,22 +842,25 @@ export type ProductCommitBodyRequest = {
   instructions?: string;
 };
 
-/** Product repositories of a task that set `repos[].commit_body: true`, in declaration order. */
+/**
+ * Product repositories of a task whose commits carry a body, in declaration order: all except
+ * those that set `repos[].commit_body: false` (the default is true since PJR-7VTQ).
+ */
 export function productCommitBodyRequests(
   products: readonly Pick<ProductWorktree, "name">[] | undefined,
   repos: readonly SpecDojoRepoConfig[] | undefined,
 ): ProductCommitBodyRequest[] {
   return (products ?? []).flatMap((product) => {
     const repo = repos?.find((candidate) => candidate.name === product.name);
-    if (repo?.commit_body !== true) return [];
-    const instructions = repo.commit_body_instructions?.trim();
+    if (repo?.commit_body === false) return [];
+    const instructions = repo?.commit_body_instructions?.trim();
     return [{ name: product.name, ...(instructions ? { instructions } : {}) }];
   });
 }
 
 /**
- * Prompt section asking the executor for product commit bodies (PJR-3KWM). Empty when no product
- * repository of the task sets `commit_body`, so existing prompts are unchanged.
+ * Prompt section asking the executor for product commit bodies (PJR-3KWM). Empty when the task
+ * has no product repository, or every one of them sets `commit_body: false`.
  */
 export function productCommitBodyPromptSection(
   requests: readonly ProductCommitBodyRequest[] | undefined,
@@ -873,10 +882,13 @@ export function productCommitBodyPromptSection(
       "commit subject and the `Refs:` trailer that it adds itself.",
     "",
     "- Explain why the change was needed and summarize what changed, for upstream reviewers " +
-      "who read the commit or a pull request built from it.",
+      "who read the commit or a pull request built from it. If you rejected an alternative they " +
+      "would ask about, say why.",
     "- Write for readers who do not know this project's task tracking. Do not mention register " +
       "IDs (such as `PJR-XXXX`), tickets, plans, results, or SpecDojo internal terms, and do not " +
-      "write a `Refs:` line.",
+      "write a `Refs:` line. Names that the repository's own commit subjects already use, such as " +
+      "its product name, are fine.",
+    "- Use the language given for the repository under `Product commit language`.",
     "- Plain text, paragraphs separated by a blank line, lines up to 100 characters. Do not " +
       "repeat the subject line.",
     "- Omit the entry for a repository you did not change. Without an entry, the commit keeps " +

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
+  devcontainerWorktreeBase,
   extractPublishedPorts,
   generateSshConfigSample,
   runDevcontainerScaffold,
@@ -12,6 +13,19 @@ import * as path from "node:path";
 
 vi.mock("node:fs");
 vi.mock("node:fs/promises");
+
+describe("devcontainerWorktreeBase", () => {
+  const withRun = (run?: object) => ({ current_project: "p", projects: { p: { run } } });
+
+  it.each<[string, unknown, string]>([
+    ["no config", undefined, "../repo-worktrees"],
+    ["no project", { projects: {} }, "../repo-worktrees"],
+    ["a project without worktree_base", withRun(), "../worktrees"],
+    ["a configured worktree_base", withRun({ worktree_base: "../wt" }), "../wt"],
+  ])("picks the directory for %s", (_name, config, expected) => {
+    expect(devcontainerWorktreeBase(config, "/workspaces/app1-workspace/repo")).toBe(expected);
+  });
+});
 
 describe("runDevcontainerScaffold", () => {
   const packageRoot = "/pkg";
@@ -210,7 +224,7 @@ describe("runDevcontainerScaffold", () => {
     const json = JSON.parse(String(findWriteCall("devcontainer.json")[1]));
     expect(json.mounts).toEqual(
       expect.arrayContaining([
-        "source=repo-specdojo-worktrees,target=/workspaces/app1-workspace/worktrees,type=volume",
+        "source=repo-specdojo-worktrees,target=/workspaces/app1-workspace/repo-worktrees,type=volume",
         "source=repo-specdojo-node-modules,target=/workspaces/app1-workspace/${localWorkspaceFolderBasename}/node_modules,type=volume",
       ]),
     );
@@ -372,7 +386,18 @@ describe("runDevcontainerScaffold", () => {
     {
       name: "recommended",
       preset: "recommended",
-      aptPackages: ["gh", "tmux", "emacs-nox", "ripgrep", "vim-nox"],
+      aptPackages: [
+        "gh",
+        "ripgrep",
+        "fd-find",
+        "fzf",
+        "yq",
+        "shellcheck",
+        "shfmt",
+        "tmux",
+        "emacs-nox",
+        "vim-nox",
+      ],
       recommended: true,
       ollama: false,
       cron: false,
@@ -417,9 +442,7 @@ describe("runDevcontainerScaffold", () => {
       const aptFeature = json.features["ghcr.io/rocker-org/devcontainer-features/apt-packages:1"];
       expect(aptFeature?.packages?.split(",") ?? []).toEqual(aptPackages);
       expect(json.customizations?.vscode?.extensions?.length > 0).toBe(recommended);
-      expect(json.customizations?.vscode?.extensions?.includes("antfu.slidev") ?? false).toBe(
-        preset === "full",
-      );
+      expect(json.customizations?.vscode?.extensions ?? []).not.toContain("antfu.slidev");
       expect(json.containerEnv.OLLAMA_BASE_URL !== undefined).toBe(ollama);
       expect(json.containerEnv.LOCAL_OPENAI_BASE_URL !== undefined).toBe(ollama);
       expect(json.postAttachCommand.includes("ensure-cron.sh")).toBe(cron);
@@ -429,14 +452,14 @@ describe("runDevcontainerScaffold", () => {
 
       if (recommended) {
         const extensions = JSON.parse(String(findWriteCall("extensions.json")[1]));
-        expect(extensions.recommendations.includes("antfu.slidev")).toBe(preset === "full");
+        expect(extensions.recommendations).not.toContain("antfu.slidev");
       }
       expect(
         writeFileMock.mock.calls.some(([file]) => String(file).endsWith("extensions.json")),
       ).toBe(recommended);
 
       const script = String(findWriteCall("post-create.sh")[1]);
-      expect(script.includes("/usr/local/bin/fd")).toBe(preset === "full");
+      expect(script.includes("/usr/local/bin/fd")).toBe(recommended);
       expect(writeFileMock.mock.calls.some(([file]) => String(file).endsWith("tmux.conf"))).toBe(
         recommended,
       );

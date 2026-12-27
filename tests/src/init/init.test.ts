@@ -180,14 +180,13 @@ describe("specdojo init", () => {
   });
 
   it.each([
-    { preset: "minimal", answer: "", expected: false, defaultPrompt: "y/N" },
-    { preset: "recommended", answer: "", expected: false, defaultPrompt: "y/N" },
-    { preset: "full", answer: "", expected: true, defaultPrompt: "Y/n" },
-    { preset: "full", answer: "no", expected: false, defaultPrompt: "Y/n" },
-    { preset: "minimal", answer: "yes", expected: true, defaultPrompt: "y/N" },
+    { preset: "minimal", answer: "", expected: false },
+    { preset: "recommended", answer: "", expected: false },
+    { preset: "full", answer: "", expected: false },
+    { preset: "full", answer: "yes", expected: true },
   ])(
-    "uses the Slidev default for $preset and accepts '$answer'",
-    async ({ preset, answer, expected, defaultPrompt }) => {
+    "does not set up Slidev by default for $preset and accepts '$answer'",
+    async ({ preset, answer, expected }) => {
       const prompts: string[] = [];
       const answers = ["", "", "", "", "", "", "", "", "yes", preset, "", "", answer];
       const prompter: InitPrompter = {
@@ -200,7 +199,7 @@ describe("specdojo init", () => {
       await expect(collectInitAnswers({ project: "prj-0001" }, prompter)).resolves.toMatchObject({
         slidev: expected,
       });
-      expect(prompts.at(-1)).toBe(`Set up Slidev for kata? [${defaultPrompt}]: `);
+      expect(prompts.at(-1)).toBe("Set up Slidev for kata (deprecated)? [y/N]: ");
     },
   );
 
@@ -209,12 +208,18 @@ describe("specdojo init", () => {
     { flags: ["--slidev"], expected: true },
     { flags: ["--devcontainer", "--devcontainer-preset", "minimal"], expected: false },
     { flags: ["--devcontainer", "--devcontainer-preset", "recommended"], expected: false },
-    { flags: ["--devcontainer", "--devcontainer-preset", "full"], expected: true },
+    { flags: ["--devcontainer", "--devcontainer-preset", "full"], expected: false },
     { flags: ["--devcontainer", "--devcontainer-preset", "full", "--no-slidev"], expected: false },
+    { flags: ["--devcontainer", "--devcontainer-preset", "full", "--slidev"], expected: true },
     { flags: ["--slidev", "--lefthook"], expected: true },
   ])("scaffolds Slidev only when selected by CLI flags $flags", async ({ flags, expected }) => {
     const repo = createRepo("specdojo-init-slidev-");
     vi.spyOn(process.stdout, "write").mockImplementation(() => true);
+    const errors: string[] = [];
+    vi.spyOn(process.stderr, "write").mockImplementation((chunk) => {
+      errors.push(String(chunk));
+      return true;
+    });
     try {
       process.chdir(repo);
       const program = new Command();
@@ -226,6 +231,7 @@ describe("specdojo init", () => {
         devDependencies?: Record<string, string>;
       };
       expect(!!pkg.devDependencies?.["@slidev/cli"]).toBe(expected);
+      expect(errors.join("").includes("（--slidev）は非推奨")).toBe(expected);
       if (expected) {
         expect(load(readFileSync(join(repo, ".markdownlint-cli2.yaml"), "utf8"))).toMatchObject({
           config: { extends: ".markdownlintrc" },
@@ -368,7 +374,7 @@ describe("specdojo init", () => {
     );
     expect(prompts.at(-3)).toBe("Keep agent sessions running with tmux (Dev Container)? [Y/n]: ");
     expect(prompts.at(-2)).toBe("Create Git hooks with lefthook? [y/N]: ");
-    expect(prompts.at(-1)).toBe("Set up Slidev for kata? [y/N]: ");
+    expect(prompts.at(-1)).toBe("Set up Slidev for kata (deprecated)? [y/N]: ");
     expect(prompts).toHaveLength(13);
   });
 
@@ -1055,7 +1061,7 @@ describe("specdojo init", () => {
           ),
         ),
       ).toBe(true);
-      expect(outputWithCatalog.join("")).not.toContain("When deliverables are ready");
+      expect(outputWithCatalog.join("")).not.toContain("When you start creating deliverables");
       expect(outputWithCatalog.join("")).toContain(
         "npx specdojo catalog scaffold --project prj-1234 --size small --domain business-model --var TERM=",
       );
@@ -1088,7 +1094,7 @@ describe("specdojo init", () => {
         existsSync(join(repoWithoutCatalog, "docs/ja/projects/prj-1234/010-deliverables-catalog")),
       ).toBe(false);
       expect(outputWithoutCatalog.join("")).toContain(
-        "When deliverables are ready, configure catalog_path in .specdojo/specdojo.config.json and run npx specdojo catalog scaffold",
+        "When you start creating deliverables, configure catalog_path in .specdojo/specdojo.config.json and run npx specdojo catalog scaffold",
       );
     } finally {
       process.chdir(originalCwd);

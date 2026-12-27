@@ -139,8 +139,23 @@ describe("decideBrief next step", () => {
     expect(report.stage).toMatchObject({ number: 1, key: "no-branch" });
     expect(report.next).toMatchObject({
       source: "stage",
-      command: "git branch project/prj-0001/main",
+      command: "git switch -c project/prj-0001/main",
     });
+    expect(
+      decideBrief(operating({ branchExists: false, branchStartPoint: "main" })).next.command,
+    ).toMatch(/^git switch -c \S+ main$/u);
+    expectValid(report);
+  });
+
+  it("stage 1 asks for the first commit when there is none to branch from", () => {
+    const report = decideBrief(
+      operating({ branchExists: false, noCommit: true, integrationBranch: "develop" }),
+    );
+
+    expect(report.stage).toMatchObject({ number: 1, key: "no-branch" });
+    expect(report.next.message).toContain("develop");
+    expect(report.next.command).toContain("git commit");
+    expect(report.next.command).not.toContain("git switch");
     expectValid(report);
   });
 
@@ -252,6 +267,18 @@ describe("briefCautions", () => {
       kind: "distributed-files",
       command: "npx specdojo update --files-only",
     });
+  });
+
+  it("counts new distributed files and points at --apply-unmodified, which adds them", () => {
+    const [caution] = briefCautions(
+      operating({ distributedFiles: { count: 2, unchanged: 0, edited: 0, added: 2, unknown: 0 } }),
+    );
+    expect(caution).toMatchObject({
+      kind: "distributed-files",
+      command: "npx specdojo update --files-only --apply-unmodified",
+      count: 2,
+    });
+    expect(caution.message).toContain("2 new and not yet added");
   });
 
   it("points review cautions at generated/pjr-index.md instead of register build", () => {

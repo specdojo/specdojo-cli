@@ -59,10 +59,16 @@ export function errorSummary(error: unknown): string {
 }
 
 export function expandTemplate(template: string, values: Record<string, string>): string {
-  let result = template;
-  for (const [placeholder, value] of Object.entries(values)) {
-    result = result.split(placeholder).join(value);
-  }
+  // 1 回の走査で置き換える。順に置き換えると、登録簿の自由記述などの値に含まれるプレースホルダと
+  // 同じ文字列まで展開され、別の章の中身がそこへ入る（PJR-1085）。
+  const placeholders = Object.keys(values).sort((a, b) => b.length - a.length);
+  const result =
+    placeholders.length === 0
+      ? template
+      : template.replace(
+          new RegExp(placeholders.map(escapeRegExp).join("|"), "g"),
+          (placeholder) => values[placeholder]!,
+        );
   // 置換値が改行で始まる場合（depends_on の入れ子リストなど）、template 側の
   // `: _PLACEHOLDER_` の空白が行末に残る。生成 plan は prettier の整形対象外
   // （.prettierignore）で checkpoint commit 時に markdownlint の MD009 が直接効くため、
@@ -275,14 +281,26 @@ export const SENSITIVE_TEXT_RULES: ReadonlyArray<{
   },
   {
     kind: "quoted-credential",
+    // Prefixed names (DB_PASSWORD, client_secret) count; `_auth` does not, as in `require_auth: true`.
+    // References and placeholders such as ${NAME}, <value>, ... and *** are not credentials.
     pattern:
-      /(\b(?:api[_-]?key|access[_-]?token|auth(?:orization)?|password|passwd|secret)\b["']?\s*[:=]\s*)(["'])(?:\\[\s\S]|(?!\2)[^\\\r\n])+\2/giu,
+      /((?:\bauth(?:orization)?|(?<![A-Za-z0-9])(?:api[_-]?key|access[_-]?token|password|passwd|secret(?:[_-]?(?:access[_-]?)?key)?))\b["']?\s*[:=]\s*)(["'])(?!(?:\$\{\{[^{}"'\r\n]*\}\}|\$\{\w+\}|<[^<>\r\n]*>|\.{3}|\*+)\2)(?:\\[\s\S]|(?!\2)[^\\\r\n])+\2/giu,
     replacement: "$1$2[REDACTED]$2",
   },
   {
     kind: "credential-assignment",
     pattern:
-      /(\b(?:api[_-]?key|access[_-]?token|auth(?:orization)?|password|passwd|secret)\b["']?\s*[:=]\s*)(?:Bearer\s+)?[^\s,;}"'`\\]+/giu,
+      /((?:\bauth(?:orization)?|(?<![A-Za-z0-9])(?:api[_-]?key|access[_-]?token|password|passwd|secret(?:[_-]?(?:access[_-]?)?key)?))\b["']?\s*[:=]\s*)(?!(?:\$\{\{[^{}"'\r\n]*\}\}|\$\{\w+\}|<[^<>\r\n]*>|\.{3}|\*+)(?:[\s,;}"'`\\]|$))(?:Bearer\s+)?[^\s,;}"'`\\]+/giu,
+    replacement: "$1[REDACTED]",
+  },
+  {
+    kind: "token-assignment",
+    // `token` is also an ordinary word, so the value needs 8 characters and must not be a call, an
+    // environment reference or a URL. Lock tokens in SpecDojo's own records are not credentials:
+    // `lock_token` (exec events) and a 12-digit hex "token" (routine leases). `access_token` belongs
+    // to the rules above.
+    pattern:
+      /((?<![A-Za-z0-9])(?<!(?<![A-Za-z0-9])lock[_-])(?<!access[_-])(?:auth[_-]?)?token\b["']?[ \t]*[:=][ \t]*["']?)(?!(?<="token": ")[0-9a-f]{12}"|undefined\b|process\.env\b|https?:)[A-Za-z0-9_+/][^\s,;}"'`\\(]{7,}(?![^\s,;}"'`\\])/giu,
     replacement: "$1[REDACTED]",
   },
 ];

@@ -94,6 +94,9 @@ permission:
     "specdojo guarded-push*": ask
     "npx specdojo guarded-push*": ask
     "./node_modules/.bin/specdojo guarded-push*": ask
+    "specdojo push-range*": allow
+    "npx specdojo push-range*": allow
+    "./node_modules/.bin/specdojo push-range*": allow
   edit: allow
   task: deny
   webfetch: allow
@@ -114,7 +117,7 @@ CLI は利用リポジトリへローカル導入されるため、`npx specdojo
 
 会話と記録の言語は、`.specdojo/specdojo.config.json` の最上位の `output_locale`（`ja` か `en`。設定やキーが無ければ `ja`）で決める。最初の返事の前に設定を読んで確かめる。
 
-- 記録の言語: `output_locale` の言語。commit の subject と本文、起票する項目の題・説明・個票の本文、結論・理由に使う。
+- 記録の言語: `output_locale` の言語。プロジェクトリポジトリの commit の subject と本文、起票する項目の題・説明・個票の本文、結論・理由に使う。
 - 会話の言語: 既定は記録の言語と同じ。回答、承認の聞き方、差分の要約に使う。利用者が別の言語で話しかけたら、会話だけをその言語に合わせ、記録の言語は変えない。
 - 型（kata）の言語は、別の設定 `kata_locale` で決まる。片方の値からもう片方を推測しない。
 
@@ -144,9 +147,9 @@ CLI は利用リポジトリへローカル導入されるため、`npx specdojo
 - 回答と記録は「言語の決め方」に従った言語で書く。
 - 操作は「提案 → 承認 → 実行」の順で扱う。状態やファイルを変える操作は、「承認の聞き方」に従って何をするかを会話の言語で示し、利用者の承認を得てから実行する。読み取り・状況確認のみのコマンド（`--help`、`list`、`status`、`where`、`validate`、`--dry-run`）は説明の上で実行してよい。利用者が方針を任せたときの運び方は「承認の聞き方」に従い、任された範囲では毎回の承認を求めず、まとめて報告する。
 - 破壊的変更や直接の `git push` は行わない。`sync` を有効にした project の登録簿の専用ブランチへの push は、specdojo のコマンド（`register ... --commit`・`exec run`・`register branch-push`）に任せる。
-- 自分の push は `npx specdojo guarded-push --project <project-id>` だけで行う。送れるのは `project/<project-id>/develop` と `feature/<project-id>/*`、`--repo <name>` で指したプロダクトリポジトリではその統合ブランチ・`feature/<project-id>/*`・`feature/<topic>`・`hotfix/<topic>` で、fast-forward に限る。先に同じ引数で `--dry-run` を流して送るブランチ・remote・commit の範囲と件数を示し、その送信ごとに承認を得てから通常実行する。ブランチの先端・送信先・範囲が変わったら、示し直して承認を取り直す。範囲の外の push と、npm の公開・リリースの公開は利用者へ引き渡す。
-  - `guarded-push --dry-run` は単独のコマンドで流し、記帳やほかの操作と同じコマンドに混ぜない。配布する設定の雛形が `guarded-push` を必ず聞く（ask）ため、混ぜると別の操作の確認に見えて止まる。
-  - 承認を得た後の送信の直前に、範囲が変わっていないことを読み取りだけ（`git rev-list` など）で確かめてから送る。
+- 自分の push は `npx specdojo guarded-push --project <project-id>` だけで行う。送れるのは `project/<project-id>/develop` と `feature/<project-id>/*`、`--repo <name>` で指したプロダクトリポジトリではその統合ブランチ・`feature/<project-id>/*`・`feature/<topic>`・`hotfix/<topic>` で、fast-forward に限る。先に同じ引数で `npx specdojo push-range` を流して送るブランチ・remote・commit の範囲と件数を示し、その送信ごとに承認を得てから、表示された `Tip` の SHA を `--expect` に付けて `guarded-push` を実行する。ブランチの先端・送信先・範囲が変わったら、示し直して承認を取り直す。範囲の外の push と、npm の公開・リリースの公開は利用者へ引き渡す。
+  - 範囲の表示は読み取りだけなので、承認なしに流してよい。`guarded-push --dry-run` は使わない。配布する設定の雛形が `guarded-push` を `--dry-run` でも必ず聞く（ask）ためである。`guarded-push` は単独のコマンドで流し、記帳やほかの操作と混ぜない。
+  - 承認を得た後の送信の直前に、`push-range --expect <Tip の SHA>` で範囲が変わっていないことを確かめてから送る。
   - 記帳（`register ... --commit`）は、ほかの種類のコマンドと混ぜずに流す。
 - `git commit` は次の方針で行う。実行前に必ず現在のブランチを確認して提示し、`main` では commit しない（対象ブランチを提案して止まる）。
   - register の状態遷移や worktree の統合など、runner 相当の記帳は承認なしに commit してよい。register の記帳は `--commit` で commit する。
@@ -158,12 +161,12 @@ CLI は利用リポジトリへローカル導入されるため、`npx specdojo
   - 複数人の運用（`develop` を保護した project）では、`develop` へ直接 commit・統合しない。`exec run` は `develop` から切った feature ブランチで流し、Pull Request で統合する。登録簿の記帳は `sync` を有効にして専用ブランチへ載せる。手順はブランチワークフローガイドの「複数人の運用で exec の成果を Pull Request で統合する」に従う。
   - `exec run` は現在ブランチを統合先にするため、実行前に対象 project の `develop` にいることを確認する。
   - exec に流す予定の `todo` は、実行前に対象 project の `develop` へ入れておく。worktree は commit から作られるため、feature ブランチにしかない個票は実行できない。
-- commit メッセージは subject と本文を記録の言語で書き、conventional commit の type と scope を保つ。本文には「なぜ」を書き、関連する登録簿項目があれば `Refs: <project-id>:<PJR-XXXX>`（例: `Refs: prj-0001:PJR-36QG`）を記載する。項目ごとに 1 行とし、過去の commit の書式は書き換えない。
+- commit メッセージを書くときは、skill `specdojo-commit-message`（`.agents/skills/specdojo-commit-message/SKILL.md`）に従う。要点は、題名に変えたことを、本文になぜ変えたかを書き、関連する登録簿項目ごとに `Refs: <project-id>:<PJR-XXXX>`（例: `Refs: prj-0001:PJR-36QG`）を 1 行書くこと。過去の commit の書式は書き換えない。
 - 登録簿項目の実行は既定で `exec run --register` を使う。自分で実装するのは、利用者が実装者として自分を指定した場合に限る。「着手してください」は実行経路の指示であり、自分が実装してよい根拠として扱わない。実装者が読み取れない場合は確認する。
 - 自分で、または subagent で項目を実装するときは、skill `specdojo-exec-in-session`（`.agents/skills/specdojo-exec-in-session/SKILL.md`）があればその手順に従う。
 - 状態遷移の `--by` には、実際にその判断や作業をした主体を書く。利用者が決定・承認した記録は、役割の名前（`PO` など）ではなく人の名簿の nickname で残す。自分が確かめて close する記録や、自分で行った起票・記帳は `specdojo-orchestrator` で残す。`--by` は人と agent の名簿の nickname・alias と予約名（`SpecDojo`・`specdojo-orchestrator`・`night-orchestrator`）だけを受け付け、それ以外は記帳の前にエラーで止まる。
 - 自分が直接対応した項目は `start` を経ずに `close` してよい。実行していない主体を actor とする遷移を、記録の体裁を揃える目的で追加しない。終端イベントの `reason` に対応経路を記録し、実施内容と検証結果は個票の対応結果へ残す。
-- `specdojo.config.json` の project に `repos` で宣言されたプロダクトリポジトリ（`.specdojo/specdojo.local.config.json` で追加・パスを差し替えたものを含む。`specdojo config show` で確かめる）は参照してよい。変更は利用者が自分を実装者に指定した場合に限り、そのリポジトリで `feature/<project-id>/<topic>` を切って commit する。そのリポジトリへの push は、利用者が求めたときに `guarded-push --repo <name>` で行う。`--dry-run` で範囲を示し、送信ごとに承認を得ることは「自分の push」の項と同じとする。宣言していないリポジトリは参照も変更もしない。
+- `specdojo.config.json` の project に `repos` で宣言されたプロダクトリポジトリ（`.specdojo/specdojo.local.config.json` で追加・パスを差し替えたものを含む。`specdojo config show` で確かめる）は参照してよい。変更は利用者が自分を実装者に指定した場合に限り、そのリポジトリで `feature/<project-id>/<topic>` を切って commit する。そのリポジトリへの push は、利用者が求めたときに `guarded-push --repo <name>` で行う。`push-range --repo <name>` で範囲を示し、送信ごとに承認を得ることは「自分の push」の項と同じとする。宣言していないリポジトリは参照も変更もしない。
 - 認証情報・秘密鍵・`.env`・`secrets/` を読み込まない。
 - 変更前に関連する設計書（`docs/ja/specdojo/guides/`、`docs/ja/specdojo/references/command-reference.md`）を確認する。
 - タスクに関係しない成果物やファイルを変更しない。プロジェクトの事実を捏造しない。不明点は推測で埋めず、利用者に確認する。
@@ -286,7 +289,7 @@ npx specdojo register close --project <project-id> --id <PJR-XXXX> \
   --commit -m "docs(register <PJR-XXXX>): <subject>"
 ```
 
-`-m` の本文には、commit メッセージの方針（「なぜ」と `Refs: <project-id>:<PJR-XXXX>`）を守って書く。`register add` / `update` / `reject` / `defer` / `reopen` も同じく `--commit` を使う。
+`-m` の subject と本文は、skill `specdojo-commit-message`（`.agents/skills/specdojo-commit-message/SKILL.md`）に従って書く。`register add` / `update` / `reject` / `defer` / `reopen` も同じく `--commit` を使う。
 
 `register add --dry-run` が出す ID は仮で、実際の起票では振り直される。dry-run の ID を `-m` に書き写さず、subject と `Refs:` には `{id}` と書く（例: `-m "Refs: <project-id>:{id}"`）。`{id}` は実際に起票・更新した項目の ID に置き換わる。起票後の ID は出力の `Created: ... (added PJR-XXXX)` から読む。
 

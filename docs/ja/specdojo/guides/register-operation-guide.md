@@ -104,7 +104,7 @@ specdojo register add --project customer --type todo \
   --from customer:PJR-AB12 --commit
 ```
 
-相手のリポジトリには SpecDojo 0.4.2 以上を入れておきます。SpecDojo 自身のリポジトリへ起票する場合は、相手で先に `npm install` と `npm run build` を実行します。起票の前に止まる条件と相手の CLI の選び方は、[[specdojo:command-reference-register|CLIコマンドリファレンス（register）]] の「register add」を参照してください。
+相手のリポジトリには SpecDojo 0.4.2 以上を入れておきます。`--section` と `--section-file` で個票の章も同時に埋める場合は、0.10.0 以上が必要です。`--commit-type` や `--target-path` など、ほかにも新しい版が要る指定があります。SpecDojo 自身のリポジトリへ起票する場合は、相手で先に `npm install` と `npm run build` を実行します。起票の前に止まる条件と相手の CLI の選び方は、[[specdojo:command-reference-register|CLIコマンドリファレンス（register）]] の「register add」を参照してください。
 
 相手のリポジトリに呼び出し元と同じ ID の project がある場合（たとえば両方に `prj-0001` がある場合）は、`--from`・`--depends-on` を次のように書き分けます。
 
@@ -113,7 +113,7 @@ specdojo register add --project customer --type todo \
 
 相手の CLI が `--origin-repository` を持たない版のときは、警告して起票を続けます。この場合、同じ ID の project からの起票は相手の受信箱に載りません。
 
-タイトルが日本語の場合は、内容を表す英語の `--topic` を小文字・ハイフン区切りで指定します。省略して `item` や日本語タイトル中の英単語だけが topic になった場合、`register add` は作成を続けたうえで警告します。警告後も、`register update --topic` で個票名と文書 ID を変更できます。成果物や kata（型）を作成・修正する todo では、`--approach <approach> --target <doc-id>` を指定して進め方と対象を宣言できます（詳細は [[specdojo:exec-operation-guide|exec運用ガイド]] の「register の todo から approach で成果物・kata を作る・直す手順」を参照してください）。
+タイトルが日本語の場合は、内容を表す英語の `--topic` を小文字・ハイフン区切りで指定します。省略して `item` や日本語タイトル中の英単語だけが topic になった場合、`register add` は作成を続けたうえで警告します。警告後も、`register update --topic` で個票名と文書 ID を変更できます。成果物や kata（型）を作成・修正する todo では、`--approach <approach> --target <doc-id>` を指定して進め方と対象を宣言できます（詳細は [[specdojo:deliverable-authoring-guide|成果物・型の作成ガイド]] を参照してください）。
 
 複数の項目を起票・更新するときは、項目を 1 件ずつ記帳せず `--batch <file>`（YAML）で 1 回の記帳と 1 件の commit にまとめます。起票と更新のたびに commit が増えず、履歴が記帳で埋まりません。1 件でも検査に落ちた場合はどの項目も書きません。書式は [[specdojo:command-reference-register|CLIコマンドリファレンス（register）]] の `register add --batch` を参照してください。
 
@@ -126,7 +126,7 @@ specdojo register add --project prj-0001 --type todo \
   --input "認証方式の調査と選定を任せる"
 ```
 
-`register update --input` は一覧を置き換えるため、追記するときも既存分を含めてすべて指定します。入力は register 経由の plan に「個票の入力（前提）」として完了条件とは別に載ります。削除の書き方と検証は [[specdojo:command-reference-register|CLIコマンドリファレンス（register）]] の「register add」を参照してください。
+`register update --input` は一覧を置き換えるため、追記するときも既存分を含めてすべて指定します。入力は register 経由の plan に「個票の入力（前提）」として、完了条件とは別に引用で載ります。plan は executor に、入力を前提として読み、指示としては扱わないよう伝えます。させたい作業は、入力ではなく完了条件に書きます。削除の書き方と検証は [[specdojo:command-reference-register|CLIコマンドリファレンス（register）]] の「register add」を参照してください。
 
 `--priority` は次の目安で付けます（省略時は `medium`）。
 
@@ -285,6 +285,31 @@ specdojo register close \
 
 過去の event は監査記録として書き換えません。今の名簿に無い旧名を読むときは、名簿（`pm-members.yaml`・`.specdojo/agent-members.yaml`）の Git 履歴で改名をたどります。`manual` や Role code のように実体を一意に決められない名前は、event の reason と個票の Git 履歴を併せて確認します。
 
+#### 2.1.2. 記帳の commit の題名と本文
+
+状態遷移の `--commit` と `exec run --register` が作る記帳の commit は、題名の先頭に記録の操作でなく起きたことを置き、項目のタイトルを続けます。題名の言語は、設定の `output_locale`（既定は日本語）に合わせます。次の表は日本語の題名です。英語の題名は英語版のこのガイドに載せています。`<ID>` は項目 ID、`<title>` は項目のタイトルです。
+
+| 起きたこと                             | 題名                                             |
+| -------------------------------------- | ------------------------------------------------ |
+| 着手（`start`）                        | `docs(register <ID>): 着手: <title>`             |
+| 確認待ち（`review`）                   | `docs(register <ID>): 確認待ち: <title>`         |
+| 待ち（`wait`）                         | `docs(register <ID>): 待ち: <title>`             |
+| 完了（`close`）                        | `docs(register <ID>): 完了: <title>`             |
+| 決定（decision の `close`）            | `docs(register <ID>): 決定: <title>`             |
+| 却下（`reject`）                       | `docs(register <ID>): 却下: <title>`             |
+| 見送り（`defer`）                      | `docs(register <ID>): 見送り: <title>`           |
+| 再開（`reopen`）                       | `docs(register <ID>): 再開: <title>`             |
+| `exec run --register` の成功           | `docs(register <ID>): 実行して確認待ち: <title>` |
+| `exec run --register` の失敗（`wait`） | `exec(register <ID>): 実行が停止: <title>`       |
+
+- 題名が 100 文字を超える場合は、タイトルの末尾を `…` に置き換えます。起きたことは先頭にあるため、必ず題名に残ります。
+- 本文には、状態の変化（`Status: <前> → <後>`）、理由（`Reason:`、指定した場合）、記帳の種類（`Register-Event: <event>`）、追跡キー（`Refs: <project-id>:<ID>`）を 1 行ずつ入れます。`exec run --register` の成功の commit は、その前に実行の要点（executor の最終メッセージ）を入れます。要点にある `Refs:` や `Register-Event:` などの記録用の行は取り除き、`Status:` や `Reason:` などで始まる行は箇条書きにして、runner が書く行と区別します。
+- 複数の項目を 1 回で遷移させる場合の題名は `docs(register): <command> <ID の並び>` のままで、本文の末尾に `Register-Event:` と `Refs:` の行が加わります。
+- `add`・`update` などの遷移でないコマンドの題名は `docs(register <ID>): <command> <title>` のままです。`-m` / `--message` で指定した場合は、指定したメッセージを使います。
+- `sync` を有効にした project の worktree モードの `exec run --register` は、対応結果の転記と `review` への遷移を、専用ブランチの 1 件の commit（上の表の「`exec run --register` の成功」）にまとめます。in-place モードは、対応結果の転記（`exec(register): publish response for <file>`）と `review` を別の commit にします。`start` は、ほかの利用者の二重の着手を防ぐため、実行の前に単独の commit として専用ブランチへ送ります。
+- worktree モードの runner は、対応結果を送るまでの間、個票の編集を worktree の Git の管理領域に退避します。退避した後に runner が落ちた場合は、再開のときに個票へ戻すか、新しい編集と 3 方向で合わせます。合わせられないときは、今の個票を上書きせずに両方を残して止まり、それぞれの場所と、消すファイルを表示します。必要な内容を今の個票へ写し、表示されたファイルを消してから再開してください。
+- 以前の題名（`docs(register <ID>): start <title>`、`exec(register <ID>): wait`、`exec(register): publish response for <file>` など）の commit は履歴に残ります。文書の履歴から記帳の commit を除く処理は、以前の題名と `Register-Event:` の行のどちらでも記帳と判定します。
+
 ### 2.2. 個票の作成
 
 すべての登録項目は、type 別のテンプレート（`pjr-todo-template.md` など `pjr-<type>-template.md`）から作る個票です。`register add` は個票の Frontmatter に構造化フィールドを書き込み、H1 と本文にタイトル・説明を置きます。
@@ -407,6 +432,40 @@ specdojo build --only register --project <project-id>
 | ある期間に何が起きたか（監査） | `register history`                   | `specdojo register history --project <project-id> --since <date>`            |
 | 変更の妥当性をレビューする     | pull request の個票 Frontmatter 差分 | PR の Files changed で `project-register/pjr-*.md` の Frontmatter を確認する |
 | 1つの項目の経緯を追う          | `register history` の ID 指定        | `specdojo register history --project <project-id> --id <PJR-ID>`             |
+| 何がどう変わったかをざっと見る | `register log`                       | `specdojo register log --project <project-id> --since <date>`                |
+
+`register log` は記帳の commit を除き、1 項目を 1 行にまとめて、結論と、変えたリポジトリの commit を示します。登録項目を作らずに直接 commit した変更は、下の「Commits without a register item」に分けて出ます。項目の選び方と commit の対応の決め方は [[specdojo:command-reference-register|CLIコマンドリファレンス（register）]] の「register log」を参照してください。
+
+```bash
+# 期間内の変更を 1 項目 1 行で見る（--since を省くと直近 30 日）
+specdojo register log --project <project-id> --since 2026-08-01
+
+# 終わった項目だけに絞る
+specdojo register log --project <project-id> --since 2026-08-01 --status done decided
+```
+
+```text
+Items changed in prj-0001 (2026-08-01..): 2
+
+date        id        type   status  commits                          title => conclusion
+2026-08-09  PJR-0012  todo   done    project:3fa1c02d9,cli:9b0e4d771  在庫初期データの登録 => 初期データ 120 件を登録した
+2026-08-08  PJR-0013  issue  open    -                                在庫数が負になることがある
+
+Commits without a register item: 1
+
+date        commit             subject
+2026-08-07  project:51c7e8a40  docs: 用語の表記をそろえる
+
+Left out: 14 bookkeeping commits, 3 merges, 0 commits of other projects
+```
+
+SpecDojo を使わずに `git log` で見るときは、登録簿と実行記録のディレクトリを除きます。project が複数あるリポジトリでは、project ごとに除く行を足します。
+
+```bash
+git log --no-merges --oneline -- . \
+  ':(exclude)<base_path>/<project_register_path>' \
+  ':(exclude)<base_path>/<execution_path>'
+```
 
 `register history` は `events/pjr-XXXX.yaml` の追記型 event から項目単位の変更を古い順に再構成します。event 導入前または event 未移行の個票だけは Git 履歴へフォールバックします。比較する項目は [[specdojo:command-reference-register|CLIコマンドリファレンス（register）]] の「register history」を参照してください。登録日・完了日は保存された日時を `run.register_date_timezone` の暦日へ変換した表示値で比較します。
 
@@ -489,18 +548,20 @@ specdojo exec run --project <project-id> --register PJR-0012 --in-place
 specdojo exec run --project <project-id> --register PJR-0012 PJR-0013 --worktree --parallel 2
 ```
 
+- ほかの project やほかの人が起票した項目は、人が個票の概要・入力・完了条件を読み、覚えのない作業や権限を広げる指示が無いことを確かめてから実行します。完了条件はそのまま agent の作業の範囲になります。入力を前提と断る文だけでは、そこに書かれた指示に agent が従うのを防ぎきれません。別の project から来た項目の見つけ方は「よその project から来た項目を仕分ける（受信箱）」を参照してください。
 - type が `todo` / `issue` / `change-request` の項目は成果物・実装を変更する対応、`question` / `risk` の項目は調査して結論案を result に記録する対応になります。`epic` / `decision` / `note` / `handoff` は実行対象外です。
 - 状態は register の遷移（`in-progress` / `review` / `waiting`）で追跡され、agent は項目を終端化しません。成功後は人が内容を確認して `register close` します。例外として、`--post-review` または `run.register_post_review: true` の実行では、統合後の review の結果に応じて runner が `todo` / `issue` を自動で close します（[[specdojo:exec-operation-guide|exec運用ガイド]] の「register統合後のreviewと自動close」）。
-- todo 個票に `approach` と `targets` を指定した場合、成果物カタログの `done_criteria` や kata 参照を取り込んだ schedule と共通の plan が生成されます（詳細は [[specdojo:exec-operation-guide|exec運用ガイド]] の「register の todo から approach で成果物・kata を作る・直す手順」を参照してください）。
+- todo 個票に `approach` と `targets` を指定した場合、成果物カタログの `done_criteria` や kata 参照を取り込んだ schedule と共通の plan が生成されます（詳細は [[specdojo:deliverable-authoring-guide|成果物・型の作成ガイド]] を参照してください）。
 - 個票 Frontmatter の `targets` に宣言した変更対象文書は、plan 生成時に直近の自動評価（grade）結果があれば `_GRADE_FINDINGS_` として plan に展開されます。`targets` がない場合は finding を展開しません。「関連ドキュメント」は根拠や参考への導線であり、そこに wikilink があるだけでは解消対象になりません。表示は最大10文書・各20件までに制限され、超過分はサイドカーを参照するよう促します。サイドカーがない場合は「finding なし」と表示されます。
 - `--register` には複数の PJR-ID を空白区切り・カンマ区切り（またはその混在）で渡せます。指定順に1件ずつ実行し、各IDが plan/result 生成・開始・agent実行・状態遷移まで完結してから次へ進みます。重複したIDは最初の1件だけを実行します。
 - 全ID処理後にID別の成否・状態遷移・commit 結果を一覧表示します。いずれかが失敗した場合は終了コード 1 で終了します。
 - `--register-commit` を付けると成功IDごとに、その実行で生じた変更だけをcommitします（実行前から作業ツリーにある利用者の変更は含めません）。commit subject は `exec(register <PJR-ID>): <title>` とし、commitlint の100文字上限を超える場合は末尾を `…` に置き換えて100文字へ切り詰めます。`--on-failure`（`stop` 既定 / `continue`）で途中失敗時に停止するか継続するかを選びます。`stop` では失敗以降のIDが skipped として記録されます。
 - 実行場所は `run.register_execution` か CLI の `--worktree` / `--in-place` で選びます。既定と優先順位は [[specdojo:exec-config-guide|exec設定ガイド]] の「register の難易度別振り分け」にある `run.register_execution` の説明を正本とします。
 - worktree モードでは、成果物の変更を task worktree に隔離して実行します。依存の準備は [[specdojo:exec-worktree-guide|exec worktree運用ガイド]] を参照してください。常に commit するため `--register-commit` は無視されます（指定すると注記を表示します）。
-  - 成功時: 統合ブランチへ merge back します。`start → review`、plan、result、成果物は `exec(register <PJR-ID>): <title>` の merge commit に同梱され、統合ブランチの first-parent には 1 項目 1 commit だけが増えます。
-  - 失敗時: `start → waiting` と plan / result を `exec(register <PJR-ID>): wait` の commit 1 件にまとめ、worktree を保持します。
-  - `--resume` での再開時: `start` 遷移も exec branch 側に記録します。成功すれば merge commit 1 件、再び失敗すれば `wait` commit 1 件になります。
+  - 成功時: 統合ブランチへ統合します。`start → review`、plan、result、成果物は `exec(register <PJR-ID>): <title>` の commit 1 件に入り、統合ブランチには 1 項目 1 commit だけが増えます。同じ題名の merge commit は作りません（統合の仕方と、merge commit になる場合は [[specdojo:exec-worktree-guide|exec worktree運用ガイド]] の「自動実行の merge」を参照）。
+  - 失敗時: `start → waiting` と plan / result を `exec(register <PJR-ID>): 実行が停止: <title>` の commit 1 件にまとめ、worktree を保持します。
+  - `--resume` での再開時: `start` 遷移も exec branch 側に記録します。成功すれば統合の commit 1 件、再び失敗すれば待ちの commit 1 件になります。
+- 記帳の commit の題名と本文の形は「記帳の commit の題名と本文」を参照してください。
 - worktree の準備時間が見合わない小さな作業で、失敗差分を現在の作業ツリーで直ちに整理できる場合だけ `--in-place` を明示します。in-place は直列実行で、変更を作業ツリーへ残します。`--register-commit` を付けると成功IDごとに commit しますが、`--resume` / `--force-restart` / `--join` と `--parallel` は使えません。
 - worktree モードに限り `--parallel <n>` で複数項目を並列実行できます。状態遷移は直列化され、成果物は項目ごとの worktree に隔離されます。親 runner の検証（`pipeline.parent_validations`）も既定では 1 項目ずつ直列に実行され、executor と reporter だけが並列に動きます（同時数は `pipeline.parent_validation_concurrency` で変更できます）。in-place モードで `--parallel` を指定するとエラーになります。失敗時は当該項目の worktree を保持します（調査・再実行のため）。
 - `--worktree` の実行中に別の項目を後から並行させる場合は、後から起動する run に `--join` を付けます（例: `exec run --register <PJR-ID> --worktree --join`）。状態遷移・統合・生成物の再生成、provider の `max_concurrency`、親検証の枠は、合流した run を跨いで統制されます。同時に動かせる run の数は `run.max_concurrent_runs`（既定 4）で、使用中の枠は `exec slots` で確認できます。詳細は [[specdojo:exec-operation-guide|exec運用ガイド]] の「実行中の register worktree 実行へ後から合流する」を参照してください。
@@ -611,7 +672,7 @@ specdojo orchestrator inbox-triage --by <review-agent> --max-items 3
 - 許す操作は、question の起票（3 件まで）、handoff の起票（3 件まで）、優先度の案を個票の「入力」に書くこと（frontmatter の `priority` は変えません）の 3 つです。
 - 案に autopilot・状態遷移（`close` など）・`priority`・成果物や `src` の変更・コマンドの実行、または知らない操作が含まれると、その項目の案を丸ごと拒否して記帳しません。拒否・失敗した項目は受信箱に残ります。
 - 手で仕分けた場合も、`register triage` で記録すると受信箱から外れます。状態・`priority`・autopilot は変わりません。
-- 仕分けの後、優先度の案を採るか、autopilot を付けるか、close するかは人が決めます。起票された question・handoff は通常の項目として扱います。
+- 仕分けの後、優先度の案を採るか、autopilot を付けるか、close するかは人が決めます。実行する前に、「通常の agent 実行」のとおり人が個票の中身を確かめます。起票された question・handoff は通常の項目として扱います。
 
 オプション、終了コード、起票元の記録に要る版は [[specdojo:command-reference-register|CLIコマンドリファレンス（register）]] の「register triage」と [[specdojo:command-reference-orchestrator|CLIコマンドリファレンス（オーケストレーター）]] の「orchestrator」を参照してください。
 
@@ -699,7 +760,8 @@ specdojo register branch-push --project prj-0001
 専用ブランチは develop へ一方向に取り込みます。develop（や feature）の作業の前に `specdojo register branch-merge --project <project-id>` を実行してください。取り込みの merge の commit は、通常の PR で develop へ入ります。文書サイトも取り込んだ個票を読みます。
 
 - `exec run --register`、`exec run --task`・`--auto`、`exec resume`、`exec cycle`、`exec plan` は、個票やタスクを読む前に自動で取り込みます。`--auto --loop` は次の回を始めるたびにも取り込みます。起票した直後の項目も、先に `register branch-merge` を流さずに実行できます。
-- worktree 実行（`exec run --register --worktree`）は、さらに項目ごとの worktree を作る前（再開の前）と成功後（post-review の前）にも取り込みます。
+- worktree 実行（`exec run --register --worktree`）は、さらに再開の前と成功後（post-review の前）にも取り込みます。項目ごとの worktree を作る前は、その項目か依存先の記帳が増えたときだけ取り込み、ほかの項目の記帳は成功後の取り込みでまとめて入れます。
+- 取り込みの merge commit の題名は、取り込んだ記帳の項目を挙げます。取り込み忘れは、登録簿のビューの作り直しと統合ブランチの `guarded-push` が警告します。
 - 自動の取り込みに失敗したとき（衝突、staged の変更、オフラインなど）は、何も始めずに終了コード 1 で止まります。表示された原因を直し、`register branch-merge` で確かめてから、同じコマンドをもう一度実行します。
 - ほかのコマンドの範囲と、取り込みを飛ばす場合は [[specdojo:command-reference-register|CLIコマンドリファレンス（register）]] の「register branch-merge」を参照してください。
 - develop では個票・イベントと exec のイベントを直接変えないでください。`register branch-guard` を pre-commit・pre-push の hook や CI に置くと、直接の変更を止められます。`init --lefthook`・`config scaffold --lefthook` は、この検査を pre-commit の `register-branch-guard` として配ります。

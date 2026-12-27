@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 6445d1aacdb473d74082521c1a648c5a529829d0ea50f1018541cdf9e69777e5
-    date: "2026-12-25"
+    source_hash: 0701cda90678829aaccde10cf12da9a2730dede6bd1c00111c0802da4cdd5a40
+    date: "2026-12-27"
 ---
 
 # Multi-Repository Operation Guide
@@ -103,10 +103,10 @@ point in time and is not used as the main reference. If Pull Requests are not us
 `not applicable` and add the reason. In the rows that the runner integrated locally, the `PR` column becomes `not applicable`.
 
 ```markdown
-| trace key           | repository | integration branch | exec branch              | state     | PR             | commit snapshot                            | recorded at              |
-| ------------------- | ---------- | ------------------ | ------------------------ | --------- | -------------- | ------------------------------------------ | ------------------------ |
-| `prj-0001:PJR-XXXX` | `app1`     | `main`             | `exec/prj-0001-PJR-XXXX` | merged    | #123           | `0123456789abcdef0123456789abcdef01234567` | 2026-10-01T00:00:00.000Z |
-| `prj-0001:PJR-XXXX` | `app2`     | `release`          | `exec/prj-0001-PJR-XXXX` | unchanged | not applicable | not applicable (no changes)                | 2026-10-01T00:00:00.000Z |
+| trace key           | repository | integration branch | exec branch     | state     | PR             | commit snapshot                            | recorded at              |
+| ------------------- | ---------- | ------------------ | --------------- | --------- | -------------- | ------------------------------------------ | ------------------------ |
+| `prj-0001:PJR-XXXX` | `app1`     | `main`             | `feature/login` | merged    | #123           | `0123456789abcdef0123456789abcdef01234567` | 2026-10-01T00:00:00.000Z |
+| `prj-0001:PJR-XXXX` | `app2`     | `release`          | `feature/login` | unchanged | not applicable | not applicable (no changes)                | 2026-10-01T00:00:00.000Z |
 ```
 
 Operate with the following rules.
@@ -206,7 +206,7 @@ app1-specdojo-worktrees/
     └── app2/      # worktree of app2 (if declared)
 ```
 
-Each exec branch is created on the project side from the current integration destination, and on the product side from the tip of `integration_branch` (if omitted, the current branch of that repository). The integration destination of each product is recorded at the start of the run. Even if the branch of the main checkout or the settings change midway or before resumption, the changes are integrated into the recorded integration destination. The agent uses the project worktree as its working directory, and receives the absolute path of each product worktree in the environment variable `SPECDOJO_REPO_<NAME>`. The runner adds the write permission for each provider to the startup arguments.
+Each exec branch is created on the project side from the current integration destination, and on the product side from the tip of `integration_branch` (if omitted, the current branch of that repository). The name is `exec/<project-id>-<task-id>` on the project side, and `feature/<topic>` by default on the product side (it can be changed with `repos[].branch_template`). The integration destination of each product is recorded at the start of the run. Even if the branch of the main checkout or the settings change midway or before resumption, the changes are integrated into the recorded integration destination. The agent uses the project worktree as its working directory, and receives the absolute path of each product worktree in the environment variable `SPECDOJO_REPO_<NAME>`. The runner adds the write permission for each provider to the startup arguments.
 
 Integration is done in the following order.
 
@@ -233,7 +233,7 @@ If integration fails partway, the repositories before the point of failure remai
 - The state of each repository (`pending` / `merged` / `unchanged` / `branch-only` / `failed`) is recorded in `stages.integrate.repos` of the run's `pipeline-state.json`. Details of the failure remain in `integrate.log` of the same run.
 - `block_reason` records the failed repository, the integrated repositories, and the repositories not integrated.
 - Even after a failure, the worktrees and exec branches of all repositories are kept. After resolving the cause, resume from the integration stage with `exec run --register <item-id> --worktree --resume` for a register item, and with `exec resume --task <task-id>` for a schedule task. The agent is not rerun.
-- Before resuming, the runner brings in the latest integration destination only for the repositories not yet integrated. It does not bring it in for products that are integrated (`merged` / `unchanged`) in `stages.integrate.repos` or whose method is `branch-only` or `ff`, and does not create merge commits on their exec branches.
+- Before resuming, the runner brings in the latest integration destination only for the repositories not yet integrated. It does not bring it in for products that are integrated (`merged` / `unchanged`) in `stages.integrate.repos` or whose method is `branch-only` or `ff`, and does not create merge commits on their exec branches. When redoing from the executor with `--resume-from executor`, it also brings it in for `unchanged` products.
 - For an `ff` product, if it stopped because the integration destination moved ahead and a fast-forward was not possible, the user cleans up the history of the exec branch and then resumes. See “Keys of `repos`” in the [[specdojo:specdojo-config-reference|specdojo.config.json Reference]] for details.
 - On resumption, products already brought into the integration destination are not merged again, and the merge commit created in the first integration is recorded in the trace table of the result.
 

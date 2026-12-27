@@ -320,9 +320,11 @@ $defs:
           - not:
               pattern: "^(HEAD|main|master|develop)$|^(main|master|develop|release|exec|feature|hotfix|project|refs|tags)/"
       branch_template:
-        description: Product work branch template; must contain id or topic. Expanded values must be valid Git branch names.
+        description: >-
+          Product work branch template; must contain id or topic. Expanded values must be valid
+          Git branch names. Set exec/{project}-{id} to restore the earlier default.
         type: string
-        default: "exec/{project}-{id}"
+        default: "feature/{topic}"
         allOf:
           - pattern: '\{(?:id|topic)\}'
           - pattern: '^(?:[^{}\u0000]|\{(?:id|project|topic|type|scope|title)\})*$'
@@ -348,22 +350,37 @@ $defs:
         $ref: "#/$defs/CommitTypeMap"
       commit_subject_template:
         description: >-
-          Product commit subject. Omit to retain exec(register <ID>): <title>.
+          Product commit subject. Defaults to {type}({scope}): {title}, where the parentheses
+          are dropped without a scope. Set exec(register {id}): {title} to restore the earlier
+          default.
         $ref: "#/$defs/CommitMessageTemplate"
+      commit_subject_source:
+        description: >-
+          Source of {title} in product commit subjects. change uses the executor-reported summary
+          of what the run changed, and falls back to the item title without a usable report; item
+          always uses the item title.
+        type: string
+        enum:
+          - change
+          - item
+        default: change
       merge_message_template:
         description: >-
-          Product merge message. Omit to retain exec(register <ID>): <title>. Refs is always appended.
+          Product merge message. Defaults to Merge branch '{branch}' into {target}. Set
+          exec(register {id}): {title} to restore the earlier default. Refs is always appended.
         $ref: "#/$defs/CommitMessageTemplate"
       commit_body:
         description: >-
           Put the executor-reported reason and summary of the change between the product commit
-          subject and the Refs trailer. Omit or false to keep the body as the Refs trailer only.
+          subject and the Refs trailer. Defaults to true; false keeps the body as the Refs
+          trailer only.
         type: boolean
-        default: false
+        default: true
       commit_body_instructions:
         description: >-
           Extra rules for writing the product commit body (language, style), shown to the
-          executor. Requires commit_body: true.
+          executor. A language named here also applies to the commit subject. Cannot be combined
+          with commit_body: false.
         type: string
         maxLength: 4000
         allOf:
@@ -384,8 +401,6 @@ $defs:
         properties:
           commit_body:
             const: true
-        required:
-          - commit_body
   CommitMessageTemplate:
     type: string
     allOf:

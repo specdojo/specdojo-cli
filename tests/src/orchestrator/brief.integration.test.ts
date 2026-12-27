@@ -128,10 +128,10 @@ describe("orchestrator brief from an empty repository", () => {
     const stage1 = await briefJson(repo);
     expect(stage1.project).toBe(PROJECT);
     expect(stage1.stage).toMatchObject({ number: 1, key: "no-branch" });
-    expect(stage1.next.command).toBe(`git branch ${DEVELOP}`);
+    expect(stage1.next.command).toBe(`git switch -c ${DEVELOP} main`);
 
     // 段階 2: 統合ブランチができたが、登録簿が無い・空。
-    git(repo, "switch", "-c", DEVELOP);
+    git(repo, ...stage1.next.command.split(" ").slice(1));
     const stage2 = await briefJson(repo);
     expect(stage2.stage).toMatchObject({ number: 2, key: "empty-register" });
     expect(stage2.next.command).toBe(`npx specdojo register scaffold --project ${PROJECT}`);
@@ -152,6 +152,42 @@ describe("orchestrator brief from an empty repository", () => {
     expect(stage3.next).toMatchObject({ source: "caution", kind: stage3.cautions[0]!.kind });
     // `register changes` のカーソル（Git 共通ディレクトリの下）も作らない。
     expect(existsSync(join(repo, ".git", "specdojo", "register-changes"))).toBe(false);
+  });
+
+  // PJR-TNS0: 0.21.0 の `develop` で `init` した環境（`integration_branch` の設定が無い）。
+  it("branches from the current commit when the config is not in main", async () => {
+    delete process.env.SPECDOJO_PROJECT;
+    parent = mkdtempSync(join(tmpdir(), "specdojo-brief-develop-"));
+    const repo = join(parent, "repo");
+    mkdirSync(repo);
+    git(repo, "init", "-b", "main");
+    write(join(repo, "README.md"), "# sample\n");
+    git(repo, "add", ".");
+    git(repo, "commit", "-m", "test: initial repository");
+    git(repo, "switch", "-c", "develop");
+    const configPath = join(repo, ".specdojo/specdojo.config.json");
+    write(
+      configPath,
+      `${JSON.stringify({ version: 1, projects: { [PROJECT]: { base_path: "docs/sample" } } })}\n`,
+    );
+    git(repo, "add", ".");
+    git(repo, "commit", "-m", "test: init on develop");
+    process.chdir(repo);
+
+    const report = await briefJson(repo);
+
+    expect(report.stage).toMatchObject({ number: 1, key: "no-branch" });
+    expect(report.next.command).toBe(`git switch -c ${DEVELOP}`);
+    git(repo, ...report.next.command.split(" ").slice(1));
+    expect(existsSync(configPath)).toBe(true);
+    expect((await briefJson(repo)).stage.number).toBe(2);
+
+    // `main` へ取り込んだ後は、今の commit が `main` に含まれるため `main` を起点にする。
+    git(repo, "switch", "main");
+    git(repo, "merge", "--ff-only", DEVELOP);
+    git(repo, "switch", "-c", "topic");
+    git(repo, "branch", "-D", DEVELOP);
+    expect((await briefJson(repo)).next.command).toBe(`git switch -c ${DEVELOP} main`);
   });
 
   it("treats a remote-tracking integration branch as present", async () => {

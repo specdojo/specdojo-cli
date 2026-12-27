@@ -13,7 +13,7 @@ It is also an open-source toolkit that aims to make civic tech sustainable by re
 - **Keep a register**: record work, decisions, issues, questions, and risks as one Markdown file each. The files stay readable in Git even without SpecDojo.
 - **Work through conversation**: tell the bundled orchestrator what you want, and it runs the CLI for you. It asks for approval before changing state. It never runs `git push` directly; with your approval, it pushes only the branches that `guarded-push` allows.
 - **Delegate to AI in isolation**: agents work in a separate Git worktree, and you review the result before closing the item.
-- **Grow into kata**: create deliverables with more than 100 writing rules, procedures, samples, and templates, adding only what you need.
+- **Grow into kata**: create deliverables with more than 100 writing rules, procedures, samples, and templates, adding only what you need. Kata without an English version yet are used in Japanese (`kata list` marks them `ja (fallback)`).
 - **Grade and review**: `grade run`, included in the npm package, evaluates document quality, and `review` judges whether a task is complete. `grade` is experimental: its options and output may change between versions.
 
 | Dojo term | SpecDojo mechanism                                                                |
@@ -32,24 +32,30 @@ You need Node.js 22.17 or later, npm, Git, and the CLI of your AI agent. This ex
    cd landing-page-workspace   # the directory that contains landing-page/
    mkdir landing-page-specdojo
    cd landing-page-specdojo
-   git init -b develop
+   git init -b main
    npm init -y
    npm install --save-dev specdojo
    ```
 
-2. **Set up.** Choose the language (`ja` or `en`), then answer with `claude` as the provider and a nickname of your choice. Then create the project, enable exec, and commit the initial setup.
+2. **Set up.** Choose the language (`ja` or `en`), then answer with `claude` as the provider and a nickname of your choice. Commit the resulting foundation to `main` yourself.
 
    ```sh
    npx specdojo init
-   npx specdojo init --exec --provider claude --project prj-0001
    git add .
-   git commit -m "chore: initialize SpecDojo project"
+   git commit -m "chore: initialize SpecDojo"
    ```
 
-3. **Start the orchestrator.** From here on, you can ask it in your own words, for example "File a todo to add an FAQ section". The commands below do the same by hand.
+3. **Start the orchestrator.** From here on, you can ask it in your own words, for example "Create a project and file a todo to add an FAQ section". The orchestrator creates the project, creates the integration branch `project/prj-0001/develop` from `main`, and switches to it. It does not commit to `main`. The commands below do the same by hand.
 
    ```sh
    npm run orch:opus
+   ```
+
+   ```sh
+   git switch -c project/prj-0001/develop main
+   npx specdojo init --exec --provider claude --project prj-0001
+   git add .
+   git commit -m "chore: add project prj-0001"
    ```
 
 4. **File the work.** The command prints the item ID. Use it in place of `PJR-XXXX` below.
@@ -65,7 +71,7 @@ You need Node.js 22.17 or later, npm, Git, and the CLI of your AI agent. This ex
    "repos": [{ "name": "landing-page", "path": "../landing-page", "integration_branch": "main" }]
    ```
 
-6. **Write the done criteria** in the item file under `docs/ja/projects/prj-0001/controls/project-register/`, then commit both changes and let AI do the work.
+6. **Write the done criteria** in the item file under `docs/ja/projects/prj-0001/controls/project-register/`, then commit both changes and let AI do the work. `init` always places projects under `docs/ja/`, whatever language you chose, because that is its fixed default location; the files themselves are written in your language.
 
    ```sh
    git add .
@@ -73,7 +79,7 @@ You need Node.js 22.17 or later, npm, Git, and the CLI of your AI agent. This ex
    npx specdojo exec run --project prj-0001 --register PJR-XXXX --worktree
    ```
 
-7. **Check and close.** Review the commit and the page yourself, then close the item. Closing stops while `_TODO_` remains in the item file, so fill in anything left, such as the work items table, and commit it before you close. File anything you noticed as the next item.
+7. **Check and close.** Review the commit and the page yourself, then close the item. Closing stops when the item's work items table has a row where `_TODO_` remains, or a row that is not `done` and has no reason in the notes column, so fill those in and commit before you close. A `_TODO_` left in any other section only gives a warning, and the close goes ahead. File anything you noticed as the next item.
 
    ```sh
    git -C ../landing-page log -1 --stat

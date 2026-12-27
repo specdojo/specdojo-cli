@@ -34,6 +34,7 @@ import {
 } from "../../../src/register/events.js";
 import { registerRegisterCommands } from "../../../src/register/register.js";
 import { gitEnvironment } from "../../../src/shared/git.js";
+import { middayTimeZone } from "../../helpers/midday-time-zone.js";
 
 // PJR-4H83: 一時の 2 つの Git リポジトリで、承認つきの autopilot の付与を確かめる。
 // - hub: 統括 prj-0000（統合ブランチ project/prj-0000/develop を linked worktree hub-coord に置く）と
@@ -43,6 +44,9 @@ import { gitEnvironment } from "../../../src/shared/git.js";
 
 const CLI_ROOT = process.cwd();
 const COORDINATOR = "coordinator-orchestrator";
+// 計画は題の日付の終わりまで有効で、1 日の上限も同じ日で数える。暦日の境目をまたいで落ちない
+// タイムゾーンで「今日」を決める（PJR-CQJM）。
+const MIDDAY = middayTimeZone();
 
 function git(cwd: string, ...args: string[]): string {
   const result = spawnSync("git", args, { cwd, encoding: "utf8", env: gitEnvironment() });
@@ -56,7 +60,7 @@ function project(projectId: string): Record<string, unknown> {
     integration_branch: "main",
     project_register_path: "project-register",
     execution_path: "execution",
-    run: { register_date_timezone: "UTC" },
+    run: { register_date_timezone: MIDDAY.timeZone },
   };
 }
 
@@ -166,8 +170,8 @@ async function ok(cwd: string, group: "register" | "coordinator", args: string[]
   return result;
 }
 
-function todayUtc(offsetDays = 0): string {
-  return new Date(Date.now() + offsetDays * 86_400_000).toISOString().slice(0, 10);
+function today(offsetDays = 0): string {
+  return MIDDAY.today(offsetDays);
 }
 
 function events(repo: string, projectId: string, id: string): RegisterEventV1[] {
@@ -246,7 +250,7 @@ describe("coordinator grant across two repositories (PJR-4H83)", () => {
   }
 
   /** 計画を起票する（承認はしない）。起票した decision の ID を返す。 */
-  async function draft(refs: string[], date = todayUtc()): Promise<string> {
+  async function draft(refs: string[], date = today()): Promise<string> {
     const { coord } = fixture!;
     const before = planTickets(coord);
     const input = join(fixture!.parent, `plan-${date}-${refs.length}.yaml`);
@@ -439,7 +443,7 @@ describe("coordinator grant across two repositories (PJR-4H83)", () => {
     expect(result.err).toContain("plan digest mismatch");
 
     // 人でない close（要約値は正しい）。
-    const tomorrow = await draft(["prj-0001:PJR-CCC1"], todayUtc(1));
+    const tomorrow = await draft(["prj-0001:PJR-CCC1"], today(1));
     const tomorrowTicket = readdirSync(dir).find((name) =>
       name.startsWith(tomorrow.toLowerCase()),
     )!;

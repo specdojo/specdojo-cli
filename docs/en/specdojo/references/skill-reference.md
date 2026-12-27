@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: bfef7fbb743d2da38b1d7ce502f315cfb808c4d05688ebb3aa3bcdd9f58435b6
-    date: "2026-12-23"
+    source_hash: 8a732fe61320ea87469c47ce6d5d1ade3afeffcdbdf42c46901efd761643c916
+    date: "2026-12-27"
 ---
 
 # Orchestrator Skill Reference
@@ -36,6 +36,7 @@ This section lists the skills that the instruction body of the orchestrator invo
 | `specdojo-close-check`      | Before closing an item                                                                                          | Comparing the done criteria with the diff, ticket, and result, and checking after integration     | As stated above | The 5 above    |
 | `specdojo-exec-recover`     | When a run has stopped because it is waiting or has failed, or when a claim remains                             | Identifying the cause, and resuming                                                               | As stated above | The 5 above    |
 | `specdojo-exec-in-session`  | When the orchestrator implements an item itself or with a subagent                                              | Editing for a register item within the conversation, from checks through to integration           | As stated above | The 5 above    |
+| `specdojo-commit-message`   | When writing or revising a commit message                                                                       | The subject, the body, wording for reruns, differences between repositories, and `Refs:`          | As stated above | The 5 above    |
 
 ## 2. Invocation and changes
 

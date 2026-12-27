@@ -2,11 +2,14 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { type DistributedFiles, hashContent } from "../../../src/shared/distributed-files.js";
 import {
+  type AbsentFile,
   applyDriftCandidate,
   changelogTermsForPath,
   collectDriftCandidates,
   detectProvidersInUse,
+  isNewDistributedFile,
   snapshotScaffoldSources,
   unifiedDiff,
 } from "../../../src/update/scaffold-drift.js";
@@ -98,22 +101,70 @@ describe("collectDriftCandidates", () => {
     );
   });
 
-  it("proposes missing files when the previous version is unknown", async () => {
+  it("treats missing files as new distributed files when there is no record at all", async () => {
     await rm(path.join(repoRoot, ".agents/skills/specdojo-register/SKILL.md"));
+    const absent: AbsentFile[] = [];
 
     const candidates = await collectDriftCandidates({
       packageRoot: newRoot,
       repoRoot,
       providers: ["claude"],
+      absent,
+    });
+
+    const missing = candidates.filter((candidate) => candidate.kind === "missing");
+    expect(
+      missing.map((candidate) => [candidate.entry.destinationRelPath, candidate.origin]),
+    ).toEqual([
+      [".agents/skills/specdojo-exec-in-session/SKILL.md", "new-file"],
+      [".agents/skills/specdojo-register/SKILL.md", "new-file"],
+    ]);
+    expect(missing.every(isNewDistributedFile)).toBe(true);
+    expect(absent).toEqual([]);
+  });
+
+  it("tells new distributed files from recorded files the user removed or declined", async () => {
+    const removed = ".agents/skills/specdojo-register/SKILL.md";
+    const declined = ".claude/rules/optional.md";
+    await writeFiles(newRoot, { "templates/claude/rules/optional.md": "optional\n" });
+    await rm(path.join(repoRoot, removed));
+    const record: DistributedFiles = {
+      version: 1,
+      files: {
+        [removed]: { sha256: hashContent("register skill v1\n"), specdojo_version: "0.9.1" },
+      },
+      retained: {
+        [declined]: {
+          local_sha256: null,
+          source_sha256: hashContent("optional\n"),
+          specdojo_version: "0.9.2",
+          reason: "unused rule",
+        },
+      },
+    };
+    const absent: AbsentFile[] = [];
+
+    const candidates = await collectDriftCandidates({
+      packageRoot: newRoot,
+      repoRoot,
+      providers: ["claude"],
+      record,
+      absent,
     });
 
     expect(
       candidates
         .filter((candidate) => candidate.kind === "missing")
         .map((candidate) => [candidate.entry.destinationRelPath, candidate.origin]),
-    ).toEqual([
-      [".agents/skills/specdojo-exec-in-session/SKILL.md", "unknown"],
-      [".agents/skills/specdojo-register/SKILL.md", "unknown"],
+    ).toEqual([[".agents/skills/specdojo-exec-in-session/SKILL.md", "new-file"]]);
+    expect(absent).toEqual([
+      { provider: "claude", destinationRelPath: removed, cause: "removed" },
+      {
+        provider: "claude",
+        destinationRelPath: declined,
+        cause: "declined",
+        reason: "unused rule",
+      },
     ]);
   });
 

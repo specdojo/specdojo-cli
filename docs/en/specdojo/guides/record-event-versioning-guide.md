@@ -9,21 +9,21 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 2347f36dd08ec13bdb776ad7a5c8d467603c4a19abfaf98a4923a7b231324aec
-    date: "2026-12-24"
+    source_hash: 950ef514ed431a5b09c3c6d1a4ca54cc89e618f26acdca8c8d3bf9d1f30e997b
+    date: "2026-12-26"
 ---
 
 # Record Event Versioning and Migration Guide
 
-This guide explains, for exec events and register events, the authoritative source of their format and its checks, how the old formats kept within v1 are read, the migration path when raising the version (`v`), and how to compare records before and after moving them to another repository.
+This guide explains, for exec events and register events, the authoritative source of their format and its checks, how the old formats kept within v1 are read, the migration path when raising the version (`v`), and how to compare records before and after moving them to another repository. For execution evidence (`evidence.json`) and pipeline state (`pipeline-state.json`), it explains the rules for raising the version (`schema_version`).
 
 **Audience**
 
-- Developers who change the format of events in the SpecDojo CLI, and operators who move records to another repository
+- Developers who change the format of events, evidence, or pipeline state in the SpecDojo CLI, and operators who move records to another repository
 
 **What you will learn from this document**
 
-- The authoritative source of the event format and the commands that check it, the old formats that v1 still reads, the range of old formats to keep reading when raising the version, the migration tools, the migration notice, and the steps for comparing the number and content of events before and after a move
+- The authoritative source of the event format and the commands that check it, the old formats that v1 still reads, the range of old formats to keep reading when raising the version, the migration tools, the migration notice, the steps for comparing the number and content of events before and after a move, and the conditions for raising the version of evidence and pipeline state and how old records are handled
 
 **What to read next**
 
@@ -32,12 +32,14 @@ This guide explains, for exec events and register events, the authoritative sour
 
 ## 1. Target records and the authoritative source of their format
 
-| Record          | Location                                                                | Version | Authoritative source of the format                     | Check                                                                                                               |
-| --------------- | ----------------------------------------------------------------------- | ------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
-| exec events     | `<execution_path>/exec/events/<task_id>/*.json` (one file per event)    | `v: 1`  | `docs/specdojo/schemas/v1/exec-event.schema.yaml`      | `specdojo exec validate --records-only` (`--commit <rev>` checks the tree of the commit)                            |
-| Register events | `<project_register_path>/events/pjr-XXXX.yaml` (an array for each item) | `v: 1`  | `docs/specdojo/schemas/v1/register-events.schema.yaml` | `register branch-check`, `build --only register`, and the schema check by the modeline at the beginning of the file |
+| Record             | Location                                                                                                                                        | Version             | Authoritative source of the format                     | Check                                                                                                                 |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| exec events        | `<execution_path>/exec/events/<task_id>/*.json` (one file per event)                                                                            | `v: 1`              | `docs/specdojo/schemas/v1/exec-event.schema.yaml`      | `specdojo exec validate --records-only` (`--commit <rev>` checks the tree of the commit)                              |
+| Register events    | `<project_register_path>/events/pjr-XXXX.yaml` (an array for each item)                                                                         | `v: 1`              | `docs/specdojo/schemas/v1/register-events.schema.yaml` | `register branch-check`, `build --only register`, and the schema check by the modeline at the beginning of the file   |
+| Execution evidence | `<execution_path>/runs/<origin>/<item>/<run>/evidence.json` (the copies of earlier attempts, `evidence.attempt-<n>.json`, have the same format) | `schema_version: 1` | `docs/specdojo/schemas/v1/exec-evidence.schema.yaml`   | Loading by the CLI at resume and integration (only the version and the main keys)                                     |
+| Pipeline state     | `<execution_path>/runs/<origin>/<item>/<run>/pipeline-state.json` (the copies, `pipeline-state.attempt-<n>.json`, have the same format)         | `schema_version: 1` | `docs/specdojo/schemas/v1/pipeline-state.schema.yaml`  | Loading by the CLI at resume and integration, and `npm run validate:schema:pipeline-state` in the SpecDojo repository |
 
-- `v1` in `schemas/v1/` is the version of the set of schemas, and is counted separately from `v` of an event. Even when you raise the version of an event, separate the format of each version within the same schema file (see “Migration path when raising the version”).
+- `v1` in `schemas/v1/` is the version of the set of schemas, and is counted separately from `v` of an event and `schema_version` of evidence and pipeline state. Even when you raise the version of a record, separate the format of each version within the same schema file (see “Migration path when raising the version” and “Rules for raising the version of evidence and pipeline state”).
 - `exec validate --records-only` reports, for each exec event, schema violations as `[invalid-event]` and file name violations as `[event-filename]`, with exit code 1. The “Check execution record layout” step in CI and the pre-push check (`--commit`) run the same check.
 
 ### 1.1. Location and file names of exec events
@@ -86,7 +88,7 @@ For register events, the only such reading is reconstructing, from the Git histo
 
 ## 3. Migration path when raising the version
 
-Raise the version of exec events and of register events with the same steps.
+Raise the version of exec events and of register events with the same steps. For evidence and pipeline state, follow “Rules for raising the version of evidence and pipeline state”.
 
 ### 3.1. Changes that raise the version and changes that do not
 
@@ -115,7 +117,29 @@ Raise the version of exec events and of register events with the same steps.
 - `applies_when` can contain only declarative conditions, and can judge the content of files with regular expressions. Choose the conditions from: there is a file somewhere under a directory (`dir_has_files`), there is a file directly under a directory (`dir_has_direct_files`), there is a file whose name matches a pattern (`files_match`, a glob with `*`, `?`, `[...]`, and `**`), there is a file whose content matches a regular expression (`files_contain`), whether a path exists, and whether a configuration key exists. Write them so that they do not apply to a project that has finished migrating.
 - In `steps`, write the `--dry-run` and the actual run of the entry point, and the caution that everyone who handles the same project must bring their CLI to the same version. In `verification`, write “when you run `--dry-run` again, the number of records to rewrite is 0 in every stage” and “`npx specdojo exec validate --project {project_id} --records-only` passes”.
 
-## 4. Comparing before and after moving to another repository
+## 4. Rules for raising the version of evidence and pipeline state
+
+Raise `schema_version` of `evidence.json` and `pipeline-state.json` by the following rules (PJR-CD9K). Unlike events, old records are not converted to the new format, so do not create a migration tool.
+
+- Changes that do not raise the version: Adding an optional key. Only add it to the schema.
+- Changes that raise the version: Changing the meaning or type of a key or whether it is required, and deleting or renaming a key.
+- Writing and reading: A CLI with the raised version writes the new version, and reads both the old and the new versions. A run that stopped with the old version can also be resumed and integrated.
+- Period for reading the old version: Keep reading the old version until at least the next minor version after the version that started writing the new one.
+- Old records: Do not rewrite the records of finished runs. Even after removing the reading of the old version, keep its format in the schema so that old records do not fail the checks.
+
+### 4.1. Work needed when raising the version
+
+The current CLI treats records whose `schema_version` is not `1` as invalid, so include the following work in a change that raises the version.
+
+1. Move the writers and types (`src/exec/evidence.ts` and `src/exec/pipeline-state.ts`) to the new version.
+2. Make the readers (`isPipelineState` and `isExecutorEvidence` in `src/exec/pipeline-state.ts`) accept both versions. Also confirm that the places that read `evidence.json` without checking the version (such as `src/exec/run/register-post-review.ts`) can read the old version.
+3. In the schema, make `schema_version` an `enum`, and separate the format of each version with `if`/`then`.
+4. Add tests for resuming and integrating a run that stopped with records of the old version, and for the schema check of records of both versions.
+5. Write in “Migration notes” of the CHANGELOG that everyone who handles the same project must bring their CLI to the same version, because an old CLI cannot read records of the new version.
+
+In the version that removes the reading of the old version, write in “Migration notes” of the CHANGELOG that runs stopped with the old version must be finished before the update.
+
+## 5. Comparing before and after moving to another repository
 
 When you move records to another repository (such as in PJR-S3PZ), do not put the move in the same commit as a migration that raises the version; move them without changing the content. If the following two match before and after the move, the number and the content are the same.
 

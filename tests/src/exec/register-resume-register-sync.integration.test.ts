@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
+import { stageRegisterTicketResponse } from "../../../src/exec/run/register-sync.js";
 import {
   runExec,
   runConfig,
@@ -288,6 +289,32 @@ describe("exec run --register --resume with sync (PJR-XQHG)", () => {
         git(moved, "push", "origin", `HEAD:refs/heads/${BRANCH}`);
         git(root, "worktree", "remove", "--force", moved);
         git(worktree, "checkout", "HEAD", "--", TICKET);
+
+        output.length = 0;
+        await runExec([...fixture.args, "--resume", "--resume-from", "executor"]);
+
+        expectIntegrated(fixture, output);
+        const published = git(fixture.remote, "show", `${BRANCH}:${TICKET}`);
+        expect(published).toContain(`- ${RESPONSE}\n- ${EARLIER}\n`);
+      });
+    },
+  );
+
+  // PJR-SQKP（PJR-N12P の F3）: 対応結果を退避した直後に runner が落ちた run を executor から再開する。
+  // 退避を個票へ戻さないと、executor が同じ節を書いた時点で前の対応結果と衝突するか、失われる。
+  it(
+    "resumes from the executor without losing a response set aside before a crash",
+    { timeout: 180_000 },
+    async () => {
+      await withRepo(async ({ root, worktreeBase }) => {
+        const fixture = await prepareRegisterSync(root, worktreeBase);
+        const output = captureOutput();
+        await runUntilWaiting(fixture, "reporter", "during the run");
+        const worktree = execWorktreePath(root) ?? "";
+        const ticket = join(worktree, TICKET);
+        writeFileSync(ticket, readFileSync(ticket, "utf8").replace(RESPONSE, EARLIER), "utf8");
+        expect(stageRegisterTicketResponse("test", worktree, ticket)).toBeDefined();
+        expect(readFileSync(ticket, "utf8")).not.toContain(EARLIER);
 
         output.length = 0;
         await runExec([...fixture.args, "--resume", "--resume-from", "executor"]);

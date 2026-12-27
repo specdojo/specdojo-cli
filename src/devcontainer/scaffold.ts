@@ -9,6 +9,8 @@ import {
 } from "../shared/distributed-files.js";
 import { DEFAULT_SCAFFOLD_LOCALE, sharedTranslator } from "../shared/messages/index.js";
 import type { OutputLocale } from "../shared/output-locale.js";
+import { defaultWorktreeBase } from "../shared/specdojo-config.js";
+import { DEFAULT_WORKTREE_BASE } from "../shared/worktree-base.js";
 import { devcontainerTranslator, type DevcontainerTranslator } from "./messages/index.js";
 
 export interface RunDevcontainerScaffoldOptions {
@@ -24,8 +26,8 @@ export interface RunDevcontainerScaffoldOptions {
   force: boolean;
   dryRun: boolean;
   /**
-   * `run.worktree_base` of the project. Omitted means the value in
-   * `.specdojo/specdojo.config.json` of `repoRoot` (current project), then `../worktrees`.
+   * `run.worktree_base` of the project. Omitted means the value `devcontainerWorktreeBase` picks
+   * from `.specdojo/specdojo.config.json` of `repoRoot`.
    */
   worktreeBase?: string;
   /** Language of the screen text and the comments in ssh-config.sample (`output_locale`). */
@@ -36,7 +38,6 @@ export interface RunDevcontainerScaffoldOptions {
 const POST_CREATE_DEPENDENCY_ANCHOR = "# Workspace volumes and dependencies";
 /** Placeholder in post-create.sh for the container path of the exec worktree volume. */
 const POST_CREATE_WORKTREE_DIR_PLACEHOLDER = "__SPECDOJO_WORKTREE_DIR__";
-const DEFAULT_WORKTREE_BASE = "../worktrees";
 
 /** 画面の言語。`locale` を省いた呼び出しは英語のままとする。 */
 function screenTranslator(locale: OutputLocale | undefined): DevcontainerTranslator {
@@ -46,24 +47,36 @@ function screenTranslator(locale: OutputLocale | undefined): DevcontainerTransla
 async function configuredWorktreeBase(
   repoRoot: string,
   locale: OutputLocale | undefined,
-): Promise<string | undefined> {
+): Promise<string> {
   const configPath = path.join(repoRoot, ".specdojo", "specdojo.config.json");
-  if (!existsSync(configPath)) return undefined;
+  if (!existsSync(configPath)) return devcontainerWorktreeBase(undefined, repoRoot);
   let parsed: unknown;
   try {
     parsed = JSON.parse(await readFile(configPath, "utf8"));
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
-    const values = { path: configPath, reason, fallback: DEFAULT_WORKTREE_BASE };
+    const fallback = devcontainerWorktreeBase(undefined, repoRoot);
+    const values = { path: configPath, reason, fallback };
     process.stdout.write(`${screenTranslator(locale)("warning.configUnreadable", values)}\n`);
-    return undefined;
+    return fallback;
   }
+  return devcontainerWorktreeBase(parsed, repoRoot);
+}
+
+/**
+ * The `worktree_base` that the Dev Container files are made for, from a parsed
+ * `specdojo.config.json`. Without any project it is the value `init` and `config init` write for
+ * the first project, so creating the project later does not change the files (PJR-8WGR). A project
+ * without the setting uses the default of `exec run`.
+ */
+export function devcontainerWorktreeBase(parsed: unknown, repoRoot: string): string {
   const config = objectValue(parsed);
   const projects = objectValue(config.projects);
+  if (Object.keys(projects).length === 0) return defaultWorktreeBase(repoRoot);
   const current = typeof config.current_project === "string" ? config.current_project : undefined;
   const project = objectValue(current ? projects[current] : undefined);
   const value = objectValue(project.run).worktree_base;
-  return typeof value === "string" && value.trim() ? value.trim() : undefined;
+  return typeof value === "string" && value.trim() ? value.trim() : DEFAULT_WORKTREE_BASE;
 }
 
 /**
@@ -95,8 +108,9 @@ function workspaceVolumeMounts(
   worktreeDir: string | undefined,
   volumeName: (name: string) => string,
   locale: OutputLocale | undefined,
+  warnOutside: boolean,
 ): string[] {
-  if (!worktreeDir) {
+  if (!worktreeDir && warnOutside) {
     const values = { base: worktreeBase, root: workspaceRoot };
     process.stdout.write(`${screenTranslator(locale)("warning.worktreeOutside", values)}\n`);
   }
@@ -121,6 +135,9 @@ const RECOMMENDED_VSCODE_EXTENSIONS = [
   "usernamehw.errorlens",
   "tamasfe.even-better-toml",
 ] as const;
+
+/** The full preset of earlier versions added it. Now the user adds it (see the Kata Guide). */
+export const SLIDEV_VSCODE_EXTENSION = "antfu.slidev";
 
 const PROVIDER_VSCODE_EXTENSIONS: Readonly<Record<string, readonly string[]>> = {
   claude: ["anthropic.claude-code"],
@@ -333,7 +350,12 @@ export interface DevcontainerFiles {
   sshConfigScript: string;
 }
 
-export type RenderDevcontainerOptions = Omit<RunDevcontainerScaffoldOptions, "force" | "dryRun">;
+export type RenderDevcontainerOptions = Omit<RunDevcontainerScaffoldOptions, "force" | "dryRun"> & {
+  /** Do not warn about a worktree_base outside the workspace (for renders that are only compared). */
+  suppressWorktreeWarning?: boolean;
+  /** Keep the Slidev extension that an earlier full preset or the user added (for comparison). */
+  keepSlidevExtension?: boolean;
+};
 
 /** 書き込まずに、devcontainer の scaffold が作るファイルの中身を組み立てる。 */
 export async function renderDevcontainerFiles(
@@ -380,13 +402,17 @@ export async function renderDevcontainerFiles(
   devcontainer.mounts = devcontainer.mounts.map((mount: string) =>
     mount.replace(/^source=specdojo-/, `source=${volumePrefix}-specdojo-`),
   );
-  const worktreeBase =
-    opts.worktreeBase ??
-    (await configuredWorktreeBase(repoRoot, opts.locale)) ??
-    DEFAULT_WORKTREE_BASE;
+  const worktreeBase = opts.worktreeBase ?? (await configuredWorktreeBase(repoRoot, opts.locale));
   const worktreeDir = containerWorktreeDir(workspaceRoot, repoRoot, worktreeBase);
   devcontainer.mounts.push(
-    ...workspaceVolumeMounts(workspaceRoot, worktreeBase, worktreeDir, volumeName, opts.locale),
+    ...workspaceVolumeMounts(
+      workspaceRoot,
+      worktreeBase,
+      worktreeDir,
+      volumeName,
+      opts.locale,
+      !opts.suppressWorktreeWarning,
+    ),
   );
 
   const postCreateScriptPath = path.join(templateDir, "post-create.sh");
@@ -405,9 +431,6 @@ export async function renderDevcontainerFiles(
   if (includesRecommended) {
     aptPackages.push("gh");
     devcontainer.mounts.push(`source=${volumeName("gh")},target=/home/node/.config/gh,type=volume`);
-  }
-
-  if (full) {
     aptPackages.push("ripgrep", "fd-find", "fzf", "yq", "shellcheck", "shfmt");
     extraScripts.push(`# Debian installs fd as fdfind. Expose the upstream command name as well.
 if command -v fdfind >/dev/null 2>&1 && ! command -v fd >/dev/null 2>&1; then
@@ -499,11 +522,7 @@ fi`);
   let vscodeExtensions: string[] = [];
   let extensionsFile: ExtensionsFile | undefined;
   if (includesRecommended) {
-    vscodeExtensions = unique([
-      ...RECOMMENDED_VSCODE_EXTENSIONS,
-      ...providerExtensions(providers),
-      ...(full ? ["antfu.slidev"] : []),
-    ]);
+    vscodeExtensions = unique([...RECOMMENDED_VSCODE_EXTENSIONS, ...providerExtensions(providers)]);
     const customizations = (devcontainer.customizations ??= {});
     const vscode = (customizations.vscode ??= {});
     const existingExtensions = Array.isArray(vscode.extensions)
@@ -529,6 +548,10 @@ fi`);
 
     const extensionsPath = path.join(repoRoot, ".vscode", "extensions.json");
     extensionsFile = await mergeExtensionsFile(extensionsPath, unique(vscodeExtensions));
+  }
+  if (opts.keepSlidevExtension) {
+    const { vscode } = devcontainer.customizations;
+    vscode.extensions = unique([...vscode.extensions, SLIDEV_VSCODE_EXTENSION]);
   }
 
   if (aptPackages.length > 0) {

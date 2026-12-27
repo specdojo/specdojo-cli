@@ -77,7 +77,7 @@ npx specdojo devcontainer scaffold --provider claude --preset recommended
 
 生成する `devcontainer.json` は、利用リポジトリ単体ではなく、その親ディレクトリをホスト側と同じ名前の `/workspaces/<親名>` へマウントします。例えば `app1-workspace/app1-specdojo` の作業ディレクトリは `/workspaces/app1-workspace/app1-specdojo` です。別リポジトリ構成では `repos` の参照先（例: `../app1`）と `worktree_base`（例: `../app1-specdojo-worktrees`）が利用リポジトリの外にあるためです。これらの Git リポジトリと worktree は `safe.directory` の対象になります。一方、同じ親ディレクトリに置いたその他のファイルもコンテナから見えるため、秘密情報などコンテナへ公開しないファイルは別の場所へ置いてください。
 
-親ディレクトリの bind mount はファイルの読み書きが遅いため、exec の worktree の置き場（設定の `worktree_base`。登録簿の同期ブランチの専用 worktree も既定でその下の `.sync/` に置きます）と利用リポジトリの `node_modules` は、リポジトリ名を接頭辞にした名前付き volume（`<リポジトリ名>-specdojo-worktrees`・`<リポジトリ名>-specdojo-node-modules`）に置きます。`worktree_base` は生成時の `.specdojo/specdojo.config.json`（`init` では書き込む値）から読み、無ければ `../worktrees` とします。絶対パスなど親ディレクトリの外を指す場合は、警告を出して volume に置きません。
+親ディレクトリの bind mount はファイルの読み書きが遅いため、exec の worktree の置き場（設定の `worktree_base`。登録簿の同期ブランチの専用 worktree も既定でその下の `.sync/` に置きます）と利用リポジトリの `node_modules` は、リポジトリ名を接頭辞にした名前付き volume（`<リポジトリ名>-specdojo-worktrees`・`<リポジトリ名>-specdojo-node-modules`）に置きます。`worktree_base` は生成時の `.specdojo/specdojo.config.json`（`init` では書き込む値）から読みます。project がまだ無ければ、後で `init` や `config init` が最初の project に書く値と同じ `../<リポジトリ名>-worktrees` を使います。project があって `worktree_base` が無ければ、`exec run` の既定と同じ `../worktrees` を使います。絶対パスなど親ディレクトリの外を指す場合は、警告を出して volume に置きません。
 
 - `post-create.sh` は、volume の置き場（中身は辿らない）の持ち主をコンテナの利用者にそろえ、`package-lock.json` があって `node_modules` の volume が空のときに `npm ci` を流します。作り直しでは volume が残るため、依存を更新するときは手で `npm ci` を流します。
 - volume の中の worktree はホストから見えません。ホストの `git gc` が worktree の記録を消さないよう、`post-create.sh` はリポジトリの `gc.worktreePruneExpire` を `never` にします。
@@ -90,7 +90,7 @@ npx specdojo devcontainer scaffold --provider claude --preset recommended
 
 `recommended` / `full` は、次の VS Code 拡張と設定を追加します。既存の設定は上書きしません。
 
-- 拡張: Git Graph、markdownlint、YAML、Prettier、remark、Markdown All in One、Code Spell Checker、EditorConfig、Error Lens、Even Better TOML と、選択した provider の拡張。`full` は Slidev も加えます。同じ拡張を `.vscode/extensions.json` の recommendation にも追加します。
+- 拡張: Git Graph、markdownlint、YAML、Prettier、remark、Markdown All in One、Code Spell Checker、EditorConfig、Error Lens、Even Better TOML と、選択した provider の拡張。同じ拡張を `.vscode/extensions.json` の recommendation にも追加します。
 - 設定: Markdown と YAML を保存時に Prettier で整形し、主要な SpecDojo YAML を `docs/specdojo/schemas/v1/` の schema へ関連付けます。
 
 Emacs を含める構成（`--editor emacs`、または `recommended` 以上）で生成される `.devcontainer/emacs/init.el` は、`~/.emacs`、`~/.emacs.el`、`~/.emacs.d/init.el`、`~/.config/emacs/init.el` のいずれも無い場合だけコピーされます。`~/.emacs.d` があればその中の `init.el` へ、なければ `~/.config/emacs/init.el` へ配置し、配置先を出力します。初回作成前の既定値は生成されたテンプレートで変更でき、作成後は出力されたコピー先を編集します。

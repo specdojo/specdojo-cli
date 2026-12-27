@@ -26,7 +26,7 @@ description: orchestrator brief の段階 0〜2 に合わせ、project の作成
 
 `config show` で project リポジトリの `integration_branch`（既定 `project/<project-id>/develop`）を読み、現在ブランチ・作業ツリー・起点の commit を確かめる。プロダクトの統合ブランチとは区別する。
 
-起点を利用者と決め、作るブランチと起点を示して承認を得る。`npx specdojo git --project <project-id> -- branch <integration-branch> <start-point>` で作り、必要な切り替えも同じ入口の `switch <integration-branch>` で行う。履歴の書き換えや強制切り替えはしない。commit がまだ無ければ、初回 commit の対象・ブランチ・メッセージを示して承認を得てから本文の Git 方針で準備する。`main` には commit しない。リモート追跡にあるブランチは `brief` が既存として扱うため、重ねて作らない。
+起点は `brief` が案内するコマンドに従う。今の commit が手元の `main` に含まれるときは `main`（`git switch -c <integration-branch> main`）、含まれないときや `main` が無いときは今の commit とする。作るブランチと起点を示して承認を得て、`npx specdojo git --project <project-id> -- switch -c <integration-branch> <start-point>` で作って切り替える。ほかの project の統合ブランチを起点にしない。段階 0 で作った project の設定は未 commit のまま統合ブランチへ移るので、切り替えた後に対象・ブランチ・メッセージを示して承認を得てから、統合ブランチへ commit する。履歴の書き換えや強制切り替えはしない。commit がまだ無く、今のブランチが `main` のときは、土台の commit のコマンド（`git add . && git commit -m "chore: initialize SpecDojo"`）を示して利用者に行ってもらい、済むまで待つ。`main` には commit しない。`main` 以外のブランチで commit が無いときは、初回 commit の対象・ブランチ・メッセージを示して承認を得てから本文の Git 方針で準備する。リモート追跡にあるブランチは `brief` が既存として扱うため、重ねて作らない。
 
 ## 段階 2: 最初の項目を起票する
 

@@ -11,16 +11,23 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { Command } from "commander";
 import { load } from "js-yaml";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { registerConfigCommands } from "../../../src/commands/config.js";
 import { runInit, type InitOptions } from "../../../src/init/init.js";
+import { runOrchestratorBrief, type BriefReport } from "../../../src/orchestrator/brief.js";
 import { resolveOrchestratorLaunch } from "../../../src/orchestrator/launch.js";
 import { registerRegisterCommands } from "../../../src/register/register.js";
+import {
+  readDistributedFiles,
+  recordMatchingDistributedFiles,
+} from "../../../src/shared/distributed-files.js";
 import { gitEnvironment } from "../../../src/shared/git-environment.js";
 import { loadConfig, type SpecDojoConfig } from "../../../src/shared/specdojo-config.js";
+import { collectGeneratedDriftCandidates } from "../../../src/update/generated-drift.js";
+import { applyDriftCandidate } from "../../../src/update/scaffold-drift.js";
 
 const JAPANESE_RE = /[\u3000-\u30ff\u3400-\u9fff\uff00-\uffef]/u;
 const CONFIG = ".specdojo/specdojo.config.json";
@@ -186,6 +193,294 @@ describe("after the interactive init", () => {
   });
 });
 
+async function brief(): Promise<BriefReport> {
+  return JSON.parse(await runOrchestratorBrief({ format: "json" })) as BriefReport;
+}
+
+function commitAll(message: string): void {
+  git("add", ".");
+  git("-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-qm", message);
+}
+
+const LOCAL_CONFIG = ".specdojo/specdojo.local.config.json";
+
+// README と Quick Start の道（PJR-6JDC）。案内の順に進め、案内どおりのコマンドが通ることを確かめる。
+describe("following the guidance from init --yes to register add", () => {
+  it.each(["ja", "en"])("works on develop in %s", async (locale) => {
+    git("symbolic-ref", "HEAD", "refs/heads/develop");
+    await runInit({
+      yes: true,
+      kataLocale: locale,
+      provider: "claude",
+      exec: true,
+      nickname: "taro",
+    });
+
+    expect(readConfig().projects["prj-0001"].integration_branch).toBe("develop");
+    const steps = shown.join("").split(/^(?:次の手順|Next steps):$/mu)[1];
+    expect(steps).toMatch(/ 1\. .*commit.*\n {2}2\. .*npm run orch:opus/u);
+
+    // commit の前に brief を流しても、作れないブランチではなく commit を先に案内する。
+    const before = await brief();
+    expect(before.cautions).toEqual([]);
+    expect(before.stage.key).toBe("no-branch");
+    expect(before.next.command).toContain("git commit");
+
+    commitAll("chore: initialize SpecDojo project");
+    expect(git("ls-files", LOCAL_CONFIG)).toBe("");
+    const after = await brief();
+    expect(after.cautions).toEqual([]);
+    expect(after.stage.key).toBe("empty-register");
+    expect(after.next.command).toContain("register add --project prj-0001");
+    expect(after.next.command).toContain("--by taro");
+
+    await cli(
+      registerRegisterCommands,
+      ...["register", "add", "--project", "prj-0001", "--type", "todo", "--by", "taro"],
+      ...["--title", "Add an FAQ section", "--topic", "add-faq-section"],
+    );
+    expect(process.exitCode, shown.join("")).toBeUndefined();
+    expect((await brief()).stage.key).toBe("operating");
+    expect(git("branch", "--format=%(refname:short)").trim()).toBe("develop");
+  });
+
+  it("keeps the default integration branch when started on another branch", async () => {
+    git("symbolic-ref", "HEAD", "refs/heads/main");
+    await runInit({ yes: true, provider: "none" });
+    expect(readConfig().projects["prj-0001"].integration_branch).toBeUndefined();
+    // 「次の手順」は commit → 統合ブランチ → 起票の順に並ぶ。
+    const steps = shown.join("").split(/^次の手順:$/mu)[1];
+    expect(steps).toMatch(
+      / 1\. .*commit.*\n {2}2\. .*git switch -c project\/prj-0001\/develop main（.*\n {2}3\. /u,
+    );
+    expect((await brief()).next.command).toContain("git commit");
+
+    commitAll("chore: initialize SpecDojo project");
+    const { next } = await brief();
+    expect(next.command).toBe("git switch -c project/prj-0001/develop main");
+    git(...next.command.split(" ").slice(1));
+
+    expect((await brief()).stage.key).toBe("empty-register");
+  });
+
+  // PJR-TNS0: `main` に無い commit に設定があるとき、`main` から分けると設定の無いブランチになる。
+  it("branches from the current commit when init ran on a branch outside main", async () => {
+    git("symbolic-ref", "HEAD", "refs/heads/main");
+    commitAll("chore: initial commit");
+    git("switch", "--quiet", "-c", "setup");
+    await runInit({ yes: true, provider: "none" });
+    const steps = shown.join("").split(/^次の手順:$/mu)[1];
+    expect(steps).toMatch(/ 2\. .*: git switch -c project\/prj-0001\/develop（/u);
+
+    commitAll("chore: initialize SpecDojo project");
+    const { next } = await brief();
+    expect(next.command).toBe("git switch -c project/prj-0001/develop");
+    expect(next.message).toContain("from the current commit");
+    git(...next.command.split(" ").slice(1), "--quiet");
+
+    expect(existsSync(join(repo, CONFIG))).toBe(true);
+    expect((await brief()).stage.key).toBe("empty-register");
+  });
+});
+
+// main に土台だけを置き、project ごとの統合ブランチを分ける道（PJR-F7A7 の案 B、PJR-CCCY）。
+describe("starting on main and branching each project from it", () => {
+  const ticket = (topic: string): string[] =>
+    git("ls-files")
+      .split("\n")
+      .filter((path) => path.endsWith(`-${topic}.md`));
+
+  /** brief の案内どおりに project を作り、統合ブランチへ切り替えて、最初の項目を commit する。 */
+  async function addProject(projectId: string, topic: string): Promise<void> {
+    git("switch", "--quiet", "main");
+    await cli(registerConfigCommands, "config", "init", "--project", projectId);
+    expect(process.exitCode, shown.join("")).toBeUndefined();
+
+    vi.stubEnv("SPECDOJO_PROJECT", projectId);
+    const branch = await brief();
+    expect(branch.stage.key).toBe("no-branch");
+    expect(branch.next.command).toBe(`git switch -c project/${projectId}/develop main`);
+    git(...branch.next.command.split(" ").slice(1), "--quiet");
+    commitAll(`chore: add project ${projectId}`);
+
+    const first = await brief();
+    expect(first.stage.key).toBe("empty-register");
+    expect(first.next.command).toContain(`register add --project ${projectId}`);
+    await cli(
+      registerRegisterCommands,
+      ...["register", "add", "--project", projectId, "--type", "todo", "--by", "taro"],
+      ...["--title", "Add an FAQ section", "--topic", topic, "--commit"],
+    );
+    expect(process.exitCode, shown.join("")).toBeUndefined();
+    expect((await brief()).stage.key).toBe("operating");
+    expect(git("status", "--porcelain")).toBe("");
+    expect(ticket(topic)).toHaveLength(1);
+  }
+
+  it.each(["ja", "en"])("goes from init to the first item in %s", async (locale) => {
+    git("symbolic-ref", "HEAD", "refs/heads/main");
+    await interactiveInit([locale, "claude", "taro"]);
+
+    // 土台の commit の前は、作れないブランチではなく、利用者の commit を案内する。
+    expect(shown.join("")).toMatch(/ 1\. .*commit/u);
+    commitAll("chore: initialize SpecDojo");
+    const foundation = git("rev-parse", "main").trim();
+    expect((await brief()).stage.key).toBe("unconfigured");
+
+    await addProject("prj-0001", "add-faq-section");
+    await addProject("prj-0002", "add-contact-form");
+
+    // main は土台のままで、2 つ目の project は 1 つ目の設定と記録を含まない。
+    expect(git("rev-parse", "main").trim()).toBe(foundation);
+    expect(git("branch", "--show-current").trim()).toBe("project/prj-0002/develop");
+    expect(Object.keys(readConfig().projects)).toEqual(["prj-0002"]);
+    expect(ticket("add-faq-section")).toEqual([]);
+    expect(git("ls-files", "docs/ja/projects/prj-0001")).toBe("");
+    expect(git("merge-base", "project/prj-0001/develop", "project/prj-0002/develop").trim()).toBe(
+      foundation,
+    );
+  });
+});
+
+// PJR-8WGR: Dev Container を project より先に作っても、後で作る project の worktree_base と一致させる。
+describe("the exec worktree location in the Dev Container files", () => {
+  const JSON_PATH = ".devcontainer/devcontainer.json";
+  const POST_CREATE = ".devcontainer/post-create.sh";
+
+  /** volume の mount 先と `WORKTREE_DIR`。どちらもコンテナ内のパス。 */
+  function locations(): (string | undefined)[] {
+    const { mounts } = JSON.parse(read(JSON_PATH)) as { mounts: string[] };
+    const volume = mounts.find((mount) => mount.includes("-specdojo-worktrees,"));
+    return [
+      /target=([^,]+)/u.exec(volume ?? "")?.[1],
+      /^WORKTREE_DIR="(.*)"$/mu.exec(read(POST_CREATE))?.[1],
+    ];
+  }
+
+  function expected(worktreeBase: string): string[] {
+    const container = join("/workspaces", basename(dirname(repo)), basename(repo), worktreeBase);
+    return [container, container].map((path) => path.replaceAll("\\", "/"));
+  }
+
+  async function devcontainerDrift(): Promise<string[]> {
+    const record = readDistributedFiles(repo);
+    const { candidates, skipped } = await collectGeneratedDriftCandidates({
+      repoRoot: repo,
+      nextRoot: originalCwd,
+      record,
+    });
+    expect(skipped).toEqual([]);
+    return candidates.map(({ entry }) => entry.destinationRelPath);
+  }
+
+  const project = "prj-0001";
+
+  it.each<[string, () => Promise<void>]>([
+    [
+      "config init --project",
+      () => cli(registerConfigCommands, "config", "init", "--project", project),
+    ],
+    ["init --exec --project", () => runInit({ project, exec: true, provider: "claude" })],
+  ])("matches a project created later by %s", async (_name, create) => {
+    git("symbolic-ref", "HEAD", "refs/heads/main");
+    await interactiveInit(["en", "claude", "alice"], { devcontainer: true });
+    expect(readConfig().projects).toEqual({});
+    const base = `../${basename(repo)}-worktrees`;
+    expect(locations()).toEqual(expected(base));
+    expect(await devcontainerDrift()).toEqual([]);
+    commitAll("chore: initialize SpecDojo");
+    git("switch", "--quiet", "-c", `project/${project}/develop`, "main");
+
+    await create();
+
+    expect(process.exitCode, shown.join("")).toBeUndefined();
+    expect(readConfig().projects[project].run?.worktree_base).toBe(base);
+    expect(locations()).toEqual(expected(base));
+    // `update --files-only` と同じ比べ方。brief は違いを distributed-files の注意として示す。
+    expect(await devcontainerDrift()).toEqual([]);
+    expect((await brief()).cautions.map(({ kind }) => kind)).not.toContain("distributed-files");
+  });
+
+  it("keeps the location of init --yes --devcontainer", async () => {
+    await runInit({ yes: true, provider: "claude", devcontainer: true });
+
+    expect(locations()).toEqual(expected(`../${basename(repo)}-worktrees`));
+    expect(await devcontainerDrift()).toEqual([]);
+  });
+
+  it.each<[string | undefined, string]>([
+    ["../wt", "../wt"],
+    [undefined, "../worktrees"],
+  ])("follows a project whose worktree_base is %s", async (configured, base) => {
+    const run = configured ? { worktree_base: configured } : {};
+    const settings = { base_path: `docs/ja/projects/${project}`, run };
+    writeConfig({ version: 1, current_project: project, projects: { [project]: settings } });
+
+    await runInit({ yes: true, provider: "claude", devcontainer: true });
+
+    expect(locations()).toEqual(expected(base));
+    expect(await devcontainerDrift()).toEqual([]);
+  });
+
+  it("offers files made by 0.21.0 without a project as unchanged copies", async () => {
+    await interactiveInit(["en", "claude", "alice"], { devcontainer: true });
+    // 0.21.0 は project が無いとき ../worktrees で作り、その中身を記録した。
+    const old = [JSON_PATH, POST_CREATE].map((relPath) => ({
+      relPath,
+      content: read(relPath).replaceAll(`/${basename(repo)}-worktrees`, "/worktrees"),
+    }));
+    for (const { relPath, content } of old) writeFileSync(join(repo, relPath), content);
+    await recordMatchingDistributedFiles(repo, old, "0.21.0");
+    expect(locations()).toEqual(expected("../worktrees"));
+
+    const { candidates } = await collectGeneratedDriftCandidates({
+      repoRoot: repo,
+      nextRoot: originalCwd,
+      record: readDistributedFiles(repo),
+    });
+
+    expect(candidates.map((c) => [c.entry.destinationRelPath, c.origin])).toEqual([
+      [JSON_PATH, "stale"],
+      [POST_CREATE, "stale"],
+    ]);
+    for (const candidate of candidates) await applyDriftCandidate(candidate);
+    await runInit({ project, provider: "none" });
+    expect(locations()).toEqual(expected(`../${basename(repo)}-worktrees`));
+    expect(await devcontainerDrift()).toEqual([]);
+  });
+});
+
+describe("the nickname given to a batch init", () => {
+  it("keeps the other values of the local config", async () => {
+    mkdirSync(join(repo, ".specdojo"));
+    const local = { version: 1, sync_worktree_root: join(repo, "sync"), user: { nickname: "old" } };
+    writeFileSync(join(repo, LOCAL_CONFIG), JSON.stringify(local));
+
+    await runInit({ yes: true, provider: "none", nickname: "taro" });
+
+    expect(JSON.parse(read(LOCAL_CONFIG))).toEqual({ ...local, user: { nickname: "taro" } });
+  });
+
+  it("is not saved when the roster lacks it, and init goes on", async () => {
+    await runInit({ yes: true, kataLocale: "en", provider: "none", nickname: "taro" });
+
+    await runInit({ yes: true, provider: "claude", exec: true, nickname: "hanako" });
+
+    expect(loadConfig(repo).userNickname).toBe("taro");
+    expect(shown.join("")).toContain('could not save the nickname "hanako"');
+    expect(files()).toContain(".specdojo/agent-members.yaml");
+  });
+
+  it("is not written by a dry run, nor is the default name saved", async () => {
+    await runInit({ yes: true, provider: "none", nickname: "taro", dryRun: true });
+    expect(shown.join("")).toContain(LOCAL_CONFIG);
+    expect(files()).not.toContain(".specdojo");
+
+    await runInit({ yes: true, provider: "none" });
+    expect(files()).not.toContain(LOCAL_CONFIG);
+  });
+});
+
 describe("with a project in the config", () => {
   const project = {
     base_path: "records/app",
@@ -196,6 +491,7 @@ describe("with a project in the config", () => {
   it("scaffolds from the configured project and layout", async () => {
     writeConfig({ version: 1, projects: { app: project } });
     const before = read(CONFIG);
+    git("symbolic-ref", "HEAD", "refs/heads/develop");
 
     await runInit({ yes: true, provider: "none", lefthook: true });
 

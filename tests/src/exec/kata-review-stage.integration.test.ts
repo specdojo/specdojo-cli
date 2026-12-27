@@ -89,7 +89,11 @@ function fakeAgentScript(logPath: string, sampleGrade: GradeLevel, failFreshness
   ].join("\n");
 }
 
-function setupFixture(sampleGrade: GradeLevel, failFreshnessCheck: boolean): Fixture {
+function setupFixture(
+  sampleGrade: GradeLevel,
+  failFreshnessCheck: boolean,
+  withHumanFinalize = false,
+): Fixture {
   const repo = mkdtempSync(join(tmpdir(), "specdojo-kata-review-stage-"));
   const logDir = mkdtempSync(join(tmpdir(), "specdojo-kata-review-stage-log-"));
   tempDirs.push(repo, logDir);
@@ -246,6 +250,19 @@ function setupFixture(sampleGrade: GradeLevel, failFreshnessCheck: boolean): Fix
               ],
             },
           },
+          // review の後ろで、人が同じ対象を確定する段（140）。
+          ...(withHumanFinalize
+            ? [
+                {
+                  id: "finalize",
+                  name: "Finalize",
+                  task_suffix: "140",
+                  mode: "edit",
+                  execution: "human",
+                  approach: "finalize",
+                },
+              ]
+            : []),
         ],
       },
       owner_rules: [{ local_ids: ["overview"], owner: "QE", phase_set: "kata-review" }],
@@ -271,6 +288,18 @@ function setupFixture(sampleGrade: GradeLevel, failFreshnessCheck: boolean): Fix
           depends_on: [],
           owner: "QE",
         },
+        ...(withHumanFinalize
+          ? [
+              {
+                local_id: "overview",
+                phase_suffix: "140",
+                name: "Overview finalize",
+                duration_days: 1,
+                depends_on: [TASK_ID],
+                owner: "QE",
+              },
+            ]
+          : []),
       ],
     }),
   );
@@ -286,22 +315,21 @@ function setupFixture(sampleGrade: GradeLevel, failFreshnessCheck: boolean): Fix
   return { repo, logPath };
 }
 
-function runReviewStage(repo: string): ReturnType<typeof spawnSync> {
-  return spawnSync(
-    process.execPath,
-    [TSX, CLI, "exec", "run", "--project", "test", "--task", TASK_ID],
-    {
-      cwd: repo,
-      encoding: "utf8",
-      env: {
-        ...gitEnvironment(),
-        CI: "true",
-        LEFTHOOK: "0",
-        XDG_STATE_HOME: join(repo, "..", `${repo.split("/").at(-1)}-state`),
-      },
-      timeout: TEST_TIMEOUT_MS - 30_000,
+function runReviewStage(
+  repo: string,
+  target: readonly string[] = ["--task", TASK_ID],
+): ReturnType<typeof spawnSync> {
+  return spawnSync(process.execPath, [TSX, CLI, "exec", "run", "--project", "test", ...target], {
+    cwd: repo,
+    encoding: "utf8",
+    env: {
+      ...gitEnvironment(),
+      CI: "true",
+      LEFTHOOK: "0",
+      XDG_STATE_HOME: join(repo, "..", `${repo.split("/").at(-1)}-state`),
     },
-  );
+    timeout: TEST_TIMEOUT_MS - 30_000,
+  });
 }
 
 type AgentCall = { role: "grader" | "executor" | "reporter"; prompt: string };
@@ -391,11 +419,92 @@ describe("kata schedule review stage", { timeout: TEST_TIMEOUT_MS }, () => {
     const result = runReviewStage(fixture.repo);
 
     const output = `${result.stdout}\n${result.stderr}`;
+    // 後ろに人の確定の段が無いので、未充足のまま完了にしない（PJR-7TJR）。
+    expect(result.status, output).toBe(1);
+    expect(output).toContain(
+      "review verdict is incomplete and no human finalize task follows this review for the same subject",
+    );
+    expect(output).toContain("`specdojo register add` (no register item is created automatically)");
+    expect(output).not.toContain(`run done: ${TASK_ID}`);
     expect(gradeSidecar(fixture.repo, SAMPLE_PATH).verdict).toBe("needs-work");
     expect(reviewFiles(fixture.repo, "result.md")).toMatch(/^- verdict: incomplete$/m);
     // reporter が complete を返しても、runner が型の grade を理由に verdict を制限する。
     expect(reviewFiles(fixture.repo, "result.md")).not.toMatch(/^- verdict: complete/m);
     expect(reviewFiles(fixture.repo, "result.md")).toContain("verdict を `incomplete` に制限した");
     expect(output).toContain("Reporter complete");
+  });
+
+  it("completes an incomplete review when a human finalize task follows for the same subject", () => {
+    const fixture = setupFixture("needs-work", false, true);
+
+    const result = runReviewStage(fixture.repo);
+
+    const output = `${result.stdout}\n${result.stderr}`;
+    expect(result.status, output).toBe(0);
+    expect(reviewFiles(fixture.repo, "result.md")).toMatch(/^- verdict: incomplete$/m);
+    expect(output).not.toContain("run blocked");
+    expect(output).toContain(`run done: ${TASK_ID}`);
+  });
+
+  // PJR-4C46: schedule に無い review は、後ろに人の確定が付くことがない。
+  it.each([
+    { name: "completes", scheduleBroken: false },
+    { name: "still stops, when the schedule cannot be read,", scheduleBroken: true },
+  ])("$name an incomplete review plan that is not in the schedule", ({ scheduleBroken }) => {
+    const fixture = setupFixture("pass", false);
+    const agentPath = join(fixture.repo, "fake-agent.cjs");
+    const agent = readFileSync(agentPath, "utf8");
+    const incomplete = agent
+      .replaceAll('\\"verdict\\":\\"complete\\"', '\\"verdict\\":\\"incomplete\\"')
+      .replaceAll('\\"improvements\\":[]', '\\"improvements\\":[\\"表を直す。\\"]')
+      .replace("prompt.includes('grade の対象種別')", "true");
+    expect(incomplete).not.toBe(agent);
+    writeFileSync(agentPath, incomplete, "utf8");
+    if (scheduleBroken) {
+      writeFileSync(join(fixture.repo, "schedule/sch-track-kata.yaml"), "tasks: [\n", "utf8");
+    }
+    const planPath = join(fixture.repo, "tmp-plan.md");
+    writeFileSync(
+      planPath,
+      "---\nspecdojo:\n  id: test:xrp-adhoc-review\n  type: exec-plan\n  task_id: adhoc-review\n" +
+        "  mode: review\n  status: ready\n  project_id: test\n---\n\n# Review Plan: adhoc-review\n",
+      "utf8",
+    );
+
+    const result = runReviewStage(fixture.repo, [
+      ...["--plan", planPath],
+      ...["--executor-by", "fixture-review-executor", "--reporter-by", "fixture-reporter"],
+    ]);
+
+    const output = `${result.stdout}\n${result.stderr}`;
+    expect(result.status, output).toBe(scheduleBroken ? 1 : 0);
+    const results = listFiles(join(fixture.repo, "execution"))
+      .filter((path) => path.endsWith("/result.md"))
+      .map((path) => readFileSync(path, "utf8"));
+    expect(results).toHaveLength(1);
+    expect(results[0]).toMatch(/^- verdict: incomplete$/m);
+    const reason = "no human finalize task follows this review";
+    if (scheduleBroken) expect(output).toContain(reason);
+    else expect(output).not.toContain(reason);
+  });
+
+  it("records changed-during-review when a subject changes while the review runs", () => {
+    const fixture = setupFixture("pass", false);
+    const agentPath = join(fixture.repo, "fake-agent.cjs");
+    // reporter が動く間に、対象の 1 つ（宣言された rulebook）が変わる。
+    writeFileSync(
+      agentPath,
+      `${readFileSync(agentPath, "utf8")}if (role === 'reporter') fs.appendFileSync(${JSON.stringify(RULEBOOK_PATH)}, "\\nChanged.\\n");\n`,
+      "utf8",
+    );
+
+    const result = runReviewStage(fixture.repo);
+
+    const output = `${result.stdout}\n${result.stderr}`;
+    expect(result.status, output).toBe(1);
+    expect(output).toContain(`${RULEBOOK_PATH} (integration checkout)`);
+    const review = reviewFiles(fixture.repo, "result.md");
+    expect(review).toMatch(/^- verdict: changed-during-review$/m);
+    expect(review).toContain("block_reason:");
   });
 });

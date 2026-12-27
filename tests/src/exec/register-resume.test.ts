@@ -266,6 +266,29 @@ describe("selectScheduleExecutorResume", () => {
     });
   });
 
+  it("restarts the executor when the products were only unchanged or retained", () => {
+    const base = makeState({ reporterStatus: "succeeded", integrateStatus: "failed" });
+    const record = { commit: null, merged_at: null };
+    const state: PipelineState = {
+      ...base,
+      stages: {
+        ...base.stages,
+        integrate: {
+          ...base.stages.integrate!,
+          repos: {
+            app1: { status: "unchanged", ...record },
+            app2: { status: "branch-only", ...record },
+            project: { status: "failed", ...record, error: "conflict" },
+          },
+        },
+      },
+    };
+    expect(selectScheduleExecutorResume([makeCandidate({ state })])).toMatchObject({
+      kind: "resumable",
+      target: { stage: "executor" },
+    });
+  });
+
   it("rejects missing state and missing evidence", () => {
     expect(selectScheduleExecutorResume([])).toMatchObject({ kind: "not-resumable" });
     expect(

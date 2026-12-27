@@ -73,6 +73,25 @@ describe("redactSensitiveText", () => {
     ["passwd='synthetic value'", "passwd='[REDACTED]'"],
     ['secret="synthetic \\"quoted\\" value"', 'secret="[REDACTED]"'],
     ["Authorization: Bearer abc.def.ghi", "Authorization: [REDACTED]"],
+    ["DB_PASSWORD=synthetic-value", "DB_PASSWORD=[REDACTED]"],
+    ["client_secret: synthetic-value", "client_secret: [REDACTED]"],
+    ["AWS_SECRET_ACCESS_KEY=synthetic/value+1", "AWS_SECRET_ACCESS_KEY=[REDACTED]"],
+    ['{"db_password":"synthetic value"}', '{"db_password":"[REDACTED]"}'],
+    ["DJANGO_SECRET_KEY='synthetic value'", "DJANGO_SECRET_KEY='[REDACTED]'"],
+    ["OPENAI_API_KEY=synthetic-value", "OPENAI_API_KEY=[REDACTED]"],
+    ["my_access_token=synthetic-value", "my_access_token=[REDACTED]"],
+    ["token: synthetic-value", "token: [REDACTED]"],
+    ["GITHUB_TOKEN=synthetic-value; done", "GITHUB_TOKEN=[REDACTED]; done"],
+    ['{"refresh_token": "synthetic-value"}', '{"refresh_token": "[REDACTED]"}'],
+    [
+      "//registry.example.invalid/:_authToken=synthetic",
+      "//registry.example.invalid/:_authToken=[REDACTED]",
+    ],
+    // The lease exception covers only the bare "token" field, not other names or lengths.
+    ['"api_token": "0123456789ab"', '"api_token": "[REDACTED]"'],
+    ['"token": "0123456789abc"', '"token": "[REDACTED]"'],
+    // A placeholder with trailing text may still hold a value.
+    ["password=<x>synthetic", "password=[REDACTED]"],
   ])("redacts %s", (input, expected) => {
     expect(redactSensitiveText(input)).toBe(expected);
     expect(redactSensitiveText(expected)).toBe(expected);
@@ -89,6 +108,16 @@ describe("redactSensitiveText", () => {
     "prefixAKIA" + "A".repeat(16),
     "-----BEGIN PUBLIC KEY-----\npublic-body\n-----END PUBLIC KEY-----",
     "password=[REDACTED] api_key=[REDACTED]",
+    "DB_PASSWORD=[REDACTED] GITHUB_TOKEN=[REDACTED]",
+    "DB_PASSWORD=${DB_PASSWORD} client_secret: <value> AWS_SECRET_ACCESS_KEY=... password=***",
+    'client_secret: "${{ secrets.CLIENT_SECRET }}"',
+    "GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}",
+    "id-token: write max_tokens: 100000000 token_count=123456789",
+    "secret_name: synthetic-value password_file=/run/synthetic require_auth: true",
+    "token: string token = createToken(value) token = process.env.SYNTHETIC token: undefined",
+    "token: 認証に使う文字列を渡す",
+    '"lock_token": "12345-0123456789abcdef"',
+    '"token": "0123456789ab"',
   ])("keeps non-secrets and already redacted text: %s", (input) => {
     expect(redactSensitiveText(input)).toBe(input);
   });

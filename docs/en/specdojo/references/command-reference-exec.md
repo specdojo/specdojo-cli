@@ -7,8 +7,8 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: f634634deaccd4721de6e61a7135294903f96b314ff76e6826475c91d845771e
-    date: "2026-12-25"
+    source_hash: 344743c8a43099b43441e07181ac067a4d546d3756ad64f7bc51a01bfefb34d2
+    date: "2026-12-27"
 ---
 
 # CLI Command Reference (exec)
@@ -59,6 +59,13 @@ This document describes the uses, typical examples, and main options of `exec`, 
 
 In addition to the people and agents in the rosters, `--by` of the recording commands such as `exec claim`, `release`, `block`, `unblock`, `complete`, `reopen`, and `cancel` accepts the same reserved actors as `register` (`SpecDojo`, `specdojo-orchestrator`, and `night-orchestrator`). `coordinator-orchestrator` does not execute anything itself, so it is refused in `--by` of `exec`. `exec refresh` and `exec status` read events recorded by a reserved actor as they are. A name that is neither in the rosters nor a reserved actor stops with an error before recording. `reopen` and `--take-over` are limited to human actors.
 
+`exec complete` checks the actor in `--by` against the owner of the task. The same check is made with `--dry-run`.
+
+- Mismatch with the owner's role: When the actor in `--by` does not have the role in the task's `owner` in the roster, `WARN:` is output to standard error. The recording is not stopped, and the exit code does not change. For an intended recording, add `--allow-owner-mismatch`: no warning is output, and the fact is left at the end of `msg` of the event in the form `(--allow-owner-mismatch: owner PO)`. The handling of reserved actors and the owners that are not checked are the same as for `register close` ([[specdojo:command-reference-register|CLI Command Reference (register)]]). The check is not made when an agent in the roster completes a task with `execution: agent`.
+- Completing a human task on someone's behalf: `--msg "<reason>"` is required when a task with `execution: human` is completed in the name of an agent or a reserved actor. If it is omitted, is blank, or is the fixed message `complete task` that is recorded when omitted, the command stops with exit code 1 without recording. The reason is left in `msg` of the event. The warning about a mismatch with the owner's role is output even when a reason is given.
+
+Neither check applies to completion that the runner, such as `exec run`, records automatically.
+
 The title, table columns, and progress summary of the Gantt chart that `exec refresh` and `exec claim` create, and the headings, notes, and handoff that `exec run` writes in the result, are written in the language selected with `output_locale` in the settings. The plan, result, and review documents that `exec plan` and `exec run` create are also created from the template in the selected language. If there is no template in that language, they are created from the Japanese template, and this is reported to standard error. Plans, results, and tickets are read in either language, so you can resume from where you left off even after switching the setting ([[specdojo:specdojo-config-reference|SpecDojo Configuration Reference]]).
 
 The following are internal commands that the runner, jobs, and the orchestrator call as components. They are not shown in the help list, but calling them works as before.
@@ -71,10 +78,11 @@ The following are internal commands that the runner, jobs, and the orchestrator 
 
 Whether `--msg` of a state event is required or may be omitted depends on the event type.
 
-| Command                                   | `--msg`        | Fixed message recorded when omitted                                        |
-| ----------------------------------------- | -------------- | -------------------------------------------------------------------------- |
-| `claim` / `complete` / `release`          | May be omitted | `claim task` / `complete task` / `release task`                            |
-| `block` / `unblock` / `reopen` / `cancel` | Required       | - (because the message itself states the reason or the basis for resuming) |
+| Command                                       | `--msg`        | Fixed message recorded when omitted                                         |
+| --------------------------------------------- | -------------- | --------------------------------------------------------------------------- |
+| `claim` / `complete` / `release`              | May be omitted | `claim task` / `complete task` / `release task`                             |
+| `block` / `unblock` / `reopen` / `cancel`     | Required       | - (because the message itself states the reason or the basis for resuming)  |
+| `complete` (a human task on someone's behalf) | Required       | - (because the message itself states the reason for acting on their behalf) |
 
 ### 1.1. exec plan
 
@@ -264,18 +272,18 @@ Execution of register items (`--register` and `--register-filter`) works as foll
   - `--worktree` / `--in-place` override the setting. Specifying both is an error.
 - Merge and commits (worktree mode)
   - It isolates the changes to deliverables, serializes the status transitions (`start` / `review` / `waiting`), and merges back on success.
-  - Just before the merge back, the intermediate commits of the exec branch (such as the checkpoint of `start`, the deliverables, and `review`) are folded into one commit. Therefore, one successful execution puts two commits into the integration destination: the folded commit and the merge commit.
-  - Worktree executions of schedule tasks (`--auto`, `--track`, and `--task`) are folded in the same way (see `merge` in the [[specdojo:exec-worktree-guide|exec worktree Operation Guide]]).
+  - At integration, the intermediate commits of the exec branch (such as the checkpoint of `start`, the deliverables, and `review`) are combined into one commit whose parent is the tip of the integration destination, and the integration destination moves forward by fast-forward. One successful execution puts one commit into the integration destination. In cases such as when a conflict has to be resolved, there are two commits as before: the folded commit and the merge commit (see “Merge in automatic execution” in the [[specdojo:exec-worktree-guide|exec worktree Operation Guide]]).
+  - Worktree executions of schedule tasks (`--auto`, `--track`, and `--task`) fold the intermediate commits into one and create a merge commit (two commits go into the integration destination; see `merge` in the [[specdojo:exec-worktree-guide|exec worktree Operation Guide]]).
 - Review after the integration
   - When `--post-review` or `run.register_post_review: true` is specified, completion is judged after the merge back, and a todo / issue can be closed automatically.
 - Specifying parallel execution
   - `--parallel <n>` can be specified only in worktree mode.
 
-`--branch <repo>=<name>` overrides the name of the product work branch in the worktree mode of register. For example, specify `specdojo exec run --project prj-0001 --register PJR-0012 --worktree --branch app1=feature/login`. Repeat the option for multiple repositories. A repository that is not declared, a duplicate of the same repository, an empty value, and an invalid Git branch name are refused. When the name overlaps the branch of another item, it stops before start, so resolve it by changing the topic or with this specification. No sequence number is added automatically. It does not apply to the branches SpecDojo uses for recording. `--resume` uses the recorded name, so the specification does not need to be repeated, and changing to another name is refused.
+`--branch <repo>=<name>` overrides the name of the product work branch in the worktree mode of register. For example, specify `specdojo exec run --project prj-0001 --register PJR-0012 --worktree --branch app1=feature/login`. Repeat the option for multiple repositories. A repository that is not declared, a duplicate of the same repository, an empty value, and an invalid Git branch name are refused. When the name overlaps the branch of another item or a branch of the same name created by hand, it stops before start, so resolve it by changing the topic, with this specification, or with `repos[].branch_template`. No sequence number is added automatically. It does not apply to the branches SpecDojo uses for recording. `--resume` uses the recorded name, so the specification does not need to be repeated, and changing to another name is refused.
 
-When `sync.enabled: true`, start, review, and waiting of `exec run --register` and the close of post-review are committed and pushed to the register branch. The edits to the ticket by the executor are transferred after validation and before the commit of exec, and the commit of exec does not include the ticket and events. The commits of the dedicated branch enter the integration destination as one merge commit, made by the merge after the integration, so one successful execution creates three commits at the integration destination. When synchronization fails, it stops while keeping the edits. See the [[specdojo:register-operation-guide|Register Operation Guide]] for setup and recovery. When it is not set, the behavior is as before.
+When `sync.enabled: true`, start, review, and waiting of `exec run --register` and the close of post-review are committed and pushed to the register branch. The edits to the ticket by the executor are set aside after validation, and the commit of exec does not include the ticket and events. In worktree mode, the edits set aside are sent to the dedicated branch in the same single commit as the transition to `review`, so one successful execution puts two commits on the dedicated branch: start and review (in-place mode puts the transfer and review in separate commits). The commits of the dedicated branch enter the integration destination as one merge commit, made by the merge after the integration, so one successful execution creates two commits at the integration destination. See “Subject and body of recording commits” in the [[specdojo:register-operation-guide|Register Operation Guide]] for the form of the subject and body. When synchronization fails, it stops while keeping the edits. See the [[specdojo:register-operation-guide|Register Operation Guide]] for setup and recovery. When it is not set, the behavior is as before.
 
-The default name of a work branch is `exec/{project}-{id}`. In `repos[].branch_template`, you can set, for example, `feature/{topic}` for git-flow or `{type}/{topic}` for GitHub flow. Choose the form of integration with `repos[].integration_strategy`: `merge` (default), `ff`, or `branch-only`. `ff` integrates only when a fast-forward is possible, and stops if the branches have diverged. Neither an automatic rebase nor a synchronizing merge is performed.
+The default name of a product work branch is `feature/{topic}`. In `repos[].branch_template`, you can set, for example, `{type}/{topic}` for GitHub flow or the earlier default `exec/{project}-{id}`. See “Keys of `repos`” in the [[specdojo:specdojo-config-reference|SpecDojo Configuration Reference]] for the default forms of commits and merge commits and for the settings that restore the earlier forms. Choose the form of integration with `repos[].integration_strategy`: `merge` (default), `ff`, or `branch-only`. `ff` integrates only when a fast-forward is possible, and stops if the branches have diverged. Neither an automatic rebase nor a synchronizing merge is performed.
 
 `--integration-branch <repo>=<branch>` overrides the integration destination of the product repository `<repo>` for that run only, in the worktree mode of register. Repeat the option for multiple repositories. `<repo>` must be declared in `repos[].name`, and `<branch>` must be a valid local branch that exists in that repository; remote branches are not fetched and local branches are not created. A duplicate of the same `<repo>`, a repository that is not declared, and an empty value are refused before the status of register is changed. The order of priority for the integration destination is “specification of the run → `repos[].integration_branch` → current branch of that repository”. The integration destination is decided and recorded at the start of the run. Even if the settings or the current branch change midway or before resumption, the changes are integrated into the recorded integration destination.
 
@@ -468,8 +476,8 @@ In a project where `sync` is enabled, `policy.lease` in the routine definition (
 
 - Location of the lease: `sync.branches.routine.branch` (`project/<project-id>/sync/routine` by default). The first execution with a lease creates it from the integration branch of the remote. The only commits newly sent here are the markers for obtaining and completing in `<execution_path>/routines/leases/<routine-id>/<scheduled run>.json`. It is not a target of `register branch-merge` or `branch-refresh`.
 - Competition: Only the clone that fetches the markers, commits a running marker, and succeeds in pushing it without force executes. A clone that conflicted reads again, and skips if the lease has already been obtained. A scheduled run is the scheduled time for cron, and the start of the interval slot (counted from Unix time 0) for interval. A manual `--id` also takes the most recent scheduled run.
-- Expiration: A running marker can be taken again after `policy.lease_ttl` (`6h` by default) has passed. A completion marker is not deleted by expiration, which prevents double execution of old scheduled runs too. A clone that lost its lease cannot overwrite the completion of another clone.
-- Communication failure: A scheduled run whose lease cannot be obtained leaves a `warning:` and, in the history on the local machine, `skip_reason: lease` and `retry_pending: true`, and is carried over to the next check with exit code 0. When the push of the completion fails, a warning is left, and the lease can be taken again after it expires. `--force` skips obtaining the lease, and leaves `forced: true` in the completion marker and the history (with `policy.lease: false`, no marker is created).
+- Expiration: A running marker can be taken again after `policy.lease_ttl` (`6h` by default) has passed. A completion marker is not deleted by expiration, which prevents double execution of old scheduled runs too. A clone that lost its lease cannot overwrite the completion of another clone. A scheduled run that was skipped as busy and waits for re-execution gets no completion marker; its running marker is removed, and the next `routine run --due` or another clone can take it again.
+- Communication failure: A scheduled run whose lease cannot be obtained leaves a `warning:` and, in the history on the local machine, `skip_reason: lease` and `retry_pending: true`, and is carried over to the next check with exit code 0. When the push of the completion, or the push that removes the marker of a busy skip, fails, a warning is left, and the lease can be taken again after it expires. `--force` skips obtaining the lease, and leaves `forced: true` in the completion marker and the history (with `policy.lease: false`, no marker is created).
 
 The execution and review records of Jobs (`runs/job/`), the events, diagnoses, and control records of the watch (`watch/`), and the failure records of routines are saved in the working tree and are not put in Git. Reading them back, `exec watch`, and the idempotency and checkpoint of Jobs read these local records. A Job with a review commits and reviews only the deliverables, and removes the worktree after copying the records of the accepted execution to the caller. The records are not shared with a new clone, so use the lease of the routine to prevent double execution between clones.
 
@@ -669,6 +677,7 @@ The following are neither errors nor warnings, both in normal use and with `--re
 - A stopped run: it has plan, result, and state but no evidence, some stage in state is `blocked` or `failed`, and no stage is `running` (not excluded when state cannot be read or has a different form)
 - An old Job run that kept its attempts in separate runs: it has no plan, result, state, or evidence, and its `job-run.json` points to a plan or result in another run of the same Job
 - A run of work done by a human (the result has `execution: human`): it has only the result
+- A run that has not started: it has only a plan created by `exec plan` with `run_state: not_started`
 - Records in the old `exec/plans/`, `results/`, and `evidence/`
 - `execution/grade/generated/` and empty lock directories
 

@@ -1,8 +1,10 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { Command } from "commander";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { resolveCrossProjectMutationTarget } from "../../../src/register/cross-project.js";
+import { registerRegisterCommands } from "../../../src/register/register.js";
 import { load } from "../../../src/shared/yaml.js";
 import {
   buildExternalRegisterAddArgs,
@@ -353,6 +355,286 @@ describe("delegateExternalRegisterAdd preconditions", () => {
       "0.12.0 or newer",
     );
     expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  describe("--section (PJR-EN3C)", () => {
+    const lastArgs = (run: ReturnType<typeof successfulRun>): string[] =>
+      spawnedArguments((run.mock.calls.at(-1) as unknown as [string, string[]])[1]);
+
+    it("forwards the pairs in order with absolute paths and leaves the other arguments unchanged", () => {
+      const source = createFixture();
+      writeFileSync(join(source, "criteria.md"), "- done\n");
+      writeFileSync(join(source, "work.md"), "### Notes\n\ntext\n");
+      const options = {
+        ...baseOptions,
+        dependsOn: ["customer:PJR-AB12"],
+        message: ["Refs: {id}"],
+      };
+      const plainRun = successfulRun("0.10.0");
+      expect(delegateExternalRegisterAdd(options, plainRun)).toBe(true);
+      const run = successfulRun("0.10.0");
+      expect(
+        delegateExternalRegisterAdd(
+          {
+            ...options,
+            section: ["完了条件", "作業内容"],
+            sectionFile: ["criteria.md", join(source, "work.md")],
+          },
+          run,
+        ),
+      ).toBe(true);
+
+      const args = lastArgs(run);
+      const start = args.indexOf("--section");
+      // process.cwd() may be the real path of a symlinked temporary directory.
+      expect(args.slice(start, start + 8)).toEqual([
+        "--section",
+        "完了条件",
+        "--section-file",
+        join(process.cwd(), "criteria.md"),
+        "--section",
+        "作業内容",
+        "--section-file",
+        join(source, "work.md"),
+      ]);
+      expect([...args.slice(0, start), ...args.slice(start + 8)]).toEqual(lastArgs(plainRun));
+      expect(args).toContain("target:PJR-AB12");
+      expect(args).toContain("Refs: {id}");
+    });
+
+    it.each([
+      {
+        label: "unpaired options",
+        section: ["完了条件", "作業内容"],
+        sectionFile: ["criteria.md"],
+        message: "specified together in pairs",
+      },
+      {
+        label: "an unreadable file",
+        section: ["完了条件"],
+        sectionFile: ["missing.md"],
+        message: "Cannot read section file: missing.md",
+      },
+      {
+        label: "a file with a section heading",
+        section: ["完了条件"],
+        sectionFile: ["heading.md"],
+        message: "must not contain",
+      },
+    ])("rejects $label before launching the target", ({ section, sectionFile, message }) => {
+      const source = createFixture();
+      writeFileSync(join(source, "criteria.md"), "- done\n");
+      writeFileSync(join(source, "heading.md"), "## Other\n");
+      const run = successfulRun("0.10.0");
+      expect(() =>
+        delegateExternalRegisterAdd({ ...baseOptions, section, sectionFile }, run),
+      ).toThrow(message);
+      expect(run).not.toHaveBeenCalled();
+    });
+
+    it("stops after version inspection when the target is older than 0.10.0", () => {
+      const source = createFixture();
+      writeFileSync(join(source, "criteria.md"), "- done\n");
+      const run = successfulRun("0.9.2");
+      expect(() =>
+        delegateExternalRegisterAdd(
+          { ...baseOptions, section: ["完了条件"], sectionFile: ["criteria.md"] },
+          run,
+        ),
+      ).toThrow("0.10.0 or newer is required for --section");
+      expect(run).toHaveBeenCalledTimes(1);
+    });
+
+    it("propagates the target's failure when its template has no such section", () => {
+      const source = createFixture();
+      writeFileSync(join(source, "criteria.md"), "- done\n");
+      const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
+      const reply = (status: number, stdout: string, stderrText: string) => ({
+        status,
+        signal: null,
+        output: [null, stdout, stderrText],
+        pid: 1,
+        stdout,
+        stderr: stderrText,
+      });
+      const run = vi
+        .fn()
+        .mockReturnValueOnce(reply(0, "0.10.0\n", ""))
+        .mockReturnValueOnce(
+          reply(1, "", 'Section "無い章" not found in ticket\n'),
+        ) as unknown as Parameters<typeof delegateExternalRegisterAdd>[1];
+      expect(
+        delegateExternalRegisterAdd(
+          { ...baseOptions, section: ["無い章"], sectionFile: ["criteria.md"] },
+          run,
+        ),
+      ).toBe(true);
+      expect(process.exitCode).toBe(1);
+      expect(stderr.mock.calls.flat().join("")).toContain('Section "無い章" not found');
+      stderr.mockRestore();
+    });
+  });
+
+  describe("no option is dropped silently (PJR-9212)", () => {
+    const lastArgs = (run: ReturnType<typeof successfulRun>): string[] =>
+      spawnedArguments((run.mock.calls.at(-1) as unknown as [string, string[]])[1]);
+
+    /** Options the real `register add` parses from the command line, without running its action. */
+    function parseAdd(args: readonly string[]): {
+      flags: string[];
+      opts: ExternalRegisterAddOptions;
+    } {
+      const program = new Command();
+      program.exitOverride();
+      registerRegisterCommands(program);
+      const add = program.commands
+        .find((command) => command.name() === "register")!
+        .commands.find((command) => command.name() === "add")!;
+      add.action(() => {});
+      program.parse(["register", "add", ...args], { from: "user" });
+      return {
+        flags: add.options.map((option) => option.long!),
+        opts: add.opts<ExternalRegisterAddOptions>(),
+      };
+    }
+
+    // `register add` の全ての指定と、相手の CLI が受け取る引数。指定を足したら、外部の project への
+    // 起票での扱い（渡す・エラーにする）を決めてここに足す。
+    const forwarded: Record<string, { given: string[]; received?: string[] }> = {
+      "--project": { given: [], received: ["--project", "target"] },
+      "--batch": { given: ["--batch", "items.yaml"], received: ["--batch"] },
+      "--type": { given: ["--type", "issue"] },
+      "--track": { given: ["--track", "business"] },
+      "--domain": { given: ["--domain", "one", "--domain", "two"] },
+      "--title": { given: ["--title", "別の題"] },
+      "--input": { given: ["--input", "前提一", "--input", "前提二"] },
+      "--description": { given: ["--description", "説明"] },
+      "--priority": { given: ["--priority", "high"] },
+      "--difficulty": { given: ["--difficulty", "hard"] },
+      "--status": { given: ["--status", "waiting"] },
+      "--owner": { given: ["--owner", "DEV"] },
+      "--registered": { given: ["--registered", "2026-10-22T01:02:03Z"] },
+      "--due": { given: ["--due", "2026-11-01"] },
+      "--start-on": { given: ["--start-on", "2026-11-06"] },
+      "--completed": { given: ["--completed", "2026-10-23T01:02:03Z"] },
+      "--conclusion": { given: ["--conclusion", "結論"] },
+      "--target-path": { given: ["--target-path", "docs/new.md"] },
+      "--target-rulebook": { given: ["--target-rulebook", "specdojo:bps-rulebook"] },
+      "--approach": { given: ["--approach", "freeform"] },
+      "--target": { given: ["--target", "doc-a", "--target", "doc-b"] },
+      "--source": { given: ["--source", "docs/examples/*.md"] },
+      "--from": {
+        given: ["--from", "customer:PJR-AB12"],
+        received: ["--from", "target:PJR-AB12"],
+      },
+      "--depends-on": {
+        given: ["--depends-on", "customer:PJR-AB12"],
+        received: ["--depends-on", "target:PJR-AB12"],
+      },
+      "--commit-type": { given: ["--commit-type", "fix"] },
+      "--commit-scope": { given: ["--commit-scope", "register"] },
+      "--id": { given: ["--id", "PJR-AB12"] },
+      "--topic": { given: ["--topic", "external-item"] },
+      "--section": {
+        given: ["--section", "完了条件", "--section-file", "criteria.md"],
+        received: ["--section", "完了条件", "--section-file"],
+      },
+      "--section-file": {
+        given: ["--section", "完了条件", "--section-file", "criteria.md"],
+        received: ["--section", "完了条件", "--section-file"],
+      },
+      "--by": { given: ["--by", "indie"] },
+      "--reason": { given: ["--reason", "理由"] },
+      "--allow-owner-mismatch": { given: ["--allow-owner-mismatch"] },
+      "--origin-project": { given: ["--origin-project", "source"] },
+      "--origin-repository": {
+        given: ["--origin-project", "source", "--origin-repository", "elsewhere"],
+      },
+      "--force": { given: ["--force"] },
+      "--dry-run": { given: ["--dry-run"] },
+      "--commit": { given: [], received: ["--commit"] },
+      "--message": { given: ["--message", "件名", "--message", "本文"] },
+    };
+
+    it("decides how every register add option is handled", () => {
+      expect(Object.keys(forwarded).sort()).toEqual(parseAdd([]).flags.sort());
+    });
+
+    it.each(Object.entries(forwarded))("forwards %s", (_flag, { given, received }) => {
+      const source = createFixture();
+      writeFileSync(join(source, "criteria.md"), "- done\n");
+      writeFileSync(join(source, "items.yaml"), "items:\n  - type: todo\n    title: first\n");
+      // The reply stands for both the version and the help that lists the probed options.
+      const run = successfulRun("0.21.0 --origin-repository --allow-owner-mismatch");
+      const base = ["--project", "customer", "--type", "todo", "--title", "題", "--commit"];
+
+      expect(delegateExternalRegisterAdd(parseAdd([...base, ...given]).opts, run)).toBe(true);
+      expect(lastArgs(run).join("\n")).toContain((received ?? given).join("\n"));
+    });
+
+    it.each([
+      ["--target-path", { targetPath: "docs/new.md" }, "0.4.6", "0.4.7"],
+      ["--target-rulebook", { targetRulebook: "none" }, "0.4.6", "0.4.7"],
+      ["--commit-type", { commitType: "fix" }, "0.5.0", "0.6.0"],
+      ["--commit-scope", { commitScope: "register" }, "0.5.0", "0.6.0"],
+    ])("requires a target version that knows %s", (flag, options, old, minimum) => {
+      createFixture();
+      const oldRun = successfulRun(old);
+      expect(() => delegateExternalRegisterAdd({ ...baseOptions, ...options }, oldRun)).toThrow(
+        `External project customer uses SpecDojo ${old}; ${minimum} or newer is required for ${flag}.`,
+      );
+      expect(oldRun).toHaveBeenCalledTimes(1);
+
+      const currentRun = successfulRun(minimum);
+      expect(delegateExternalRegisterAdd({ ...baseOptions, ...options }, currentRun)).toBe(true);
+      expect(lastArgs(currentRun)).toContain(flag);
+    });
+
+    it("lists every unsupported option at once", () => {
+      createFixture();
+      expect(() =>
+        delegateExternalRegisterAdd(
+          { ...baseOptions, targetPath: "docs/new.md", commitType: "fix" },
+          successfulRun("0.4.6"),
+        ),
+      ).toThrow(
+        "0.4.7 or newer is required for --target-path; 0.6.0 or newer is required for --commit-type.",
+      );
+    });
+
+    it("rejects --origin-repository without an origin project before launching the target", () => {
+      createFixture();
+      const run = successfulRun("0.21.0");
+      expect(() =>
+        delegateExternalRegisterAdd({ ...baseOptions, originRepository: "elsewhere" }, run),
+      ).toThrow("--origin-repository requires --origin-project");
+      expect(run).not.toHaveBeenCalled();
+    });
+
+    it("keeps an explicit --origin-repository when the alias points at the same repository", () => {
+      const source = createFixture();
+      writeFileSync(
+        join(source, ".specdojo/specdojo.config.json"),
+        JSON.stringify({
+          version: 1,
+          projects: { source: {} },
+          external_projects: { customer: { path: ".", project_id: "source" } },
+        }),
+      );
+      mkdirSync(join(source, "node_modules/.bin"), { recursive: true });
+      writeFileSync(join(source, "node_modules/.bin", binShimName("specdojo")), "test");
+      const options = { ...baseOptions, originProject: "source" };
+      const run = successfulRun("0.21.0 --origin-repository");
+
+      expect(delegateExternalRegisterAdd(options, run)).toBe(true);
+      expect(lastArgs(run)).not.toContain("--origin-project");
+      expect(delegateExternalRegisterAdd({ ...options, originRepository: "elsewhere" }, run)).toBe(
+        true,
+      );
+      expect(lastArgs(run).join("\n")).toContain(
+        ["--origin-project", "source", "--origin-repository", "elsewhere"].join("\n"),
+      );
+    });
   });
 
   it("passes --allow-owner-mismatch only to a target that knows it (PJR-S3ZM)", () => {

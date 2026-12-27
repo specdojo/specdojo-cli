@@ -142,6 +142,8 @@ export function buildSpecdojoSidebarItems(specdojoDir: string): SidebarItem[] {
             ]),
             group("exec", [
               guide("exec運用", "exec-operation-guide"),
+              guide("成果物・型の作成", "deliverable-authoring-guide"),
+              guide("exec結果の判定・再開", "exec-outcome-guide"),
               guide("実行の見張り", "exec-watch-guide"),
               guide("exec設定", "exec-config-guide"),
               guide("plan/resultライフサイクル", "plan-result-lifecycle-guide"),

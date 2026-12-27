@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 6805cb1d6f6c16780bf9c3db4bb6bd02f9afffbc18e7105108f4d98bc1c5c194
-    date: "2026-12-25"
+    source_hash: 2330102f95aea72e8e33874b773606e9da9edbc3ba31a4facff8765f0dc4a7f2
+    date: "2026-12-27"
 ---
 
 # SpecDojo Configuration Reference
@@ -86,6 +86,7 @@ The order for resolving the target project is `--project <id>`, `SPECDOJO_PROJEC
   - The headings, table columns, and notes of the display pages of YAML that `build --only yaml-pages` creates. The content of the YAML is not translated.
   - The display pages and index of the deliverable catalog that `build --only catalog` creates, and the on-screen display and errors of `catalog`. The instructions to the agent that `catalog plan prompt` outputs.
   - The register list and derived views that `build --only register` creates, and the on-screen display and errors of `register`. The tickets that `register add` and other commands newly create (they are created from the English templates). The headings of existing tickets are not rewritten, and Japanese and English tickets are handled in the same way even when they are mixed.
+  - In the synchronization of the dedicated branches (`sync`), the guidance shown when communication with the remote is stopped at the time limit or fails in authentication, and the guidance on recovery shown when synchronizing a record fails. The output of Git itself is not translated. The rest of the on-screen display of `register branch-push` and `branch-refresh` is English with any setting.
   - The titles, table columns, and progress summary of the Gantt charts (`gantt-chart*.md` and `gantt-chart*.svg`) that `build --only exec` (`exec refresh`) and `exec claim` create. The on-screen display of the `exec` commands for records and state is English with any setting.
   - The headings, table columns, notes, and handoffs (such as stops by the protection mechanism, new files at the top level, and traceability) that `exec run` writes in the result, the reasons why a validation is not applicable, and the text of job and review judgments. The reasons for waiting that `exec smoke` files.
   - The plan, result, and review documents that `exec plan` and `exec run` create. They use the template in the selected language (`docs/<locale>/specdojo/exec-templates/`), and the text that the CLI inserts, and the titles and checks of the common review viewpoints shown in the plan, are in the same language. A document without a template in that language is created from the Japanese template, and `[output_locale] <template>: no 'en' version; using the 'ja' version` is written to standard error. Every template in the package has an English version. A template placed in the adopting repository takes priority over the English template in the package, even if it is only in Japanese.
@@ -263,7 +264,7 @@ The epics in `project_register_path` are the authoritative source for the overal
 
 `branches` and the kinds in it can be omitted, and an omitted kind uses the default name. The same branch cannot be specified for two kinds. The only kinds that can be written in `branches` are `register`, `exec-events`, and `routine`.
 
-When merging the dedicated branches (`register branch-merge`, and the automatic merge at the start of exec and during integration) or recording to them (`--commit`, the events of the schedule, `register branch-push` and `branch-refresh`, and the leases and reports of routines) reaches `fetch_timeout_seconds`, Git and its child processes are stopped, and the operation fails with the number of seconds and the setting key. The time of a push includes the pre-push hook. For what to do after a push was stopped, see “Recovering from synchronization failures” in the [[specdojo:register-operation-guide|Register Operation Guide]]. A run without a terminal (cron, CI, in the background, and so on) does not ask for authentication input, and fails with a message that authentication is needed. Prepare authentication that needs no input, such as a credential helper or ssh-agent. When you run it in the foreground of a terminal, you can answer the prompts of Git and ssh as usual. When the environment variable `CI` is set, no input is requested even if there is a terminal.
+When merging the dedicated branches (`register branch-merge`, and the automatic merge at the start of exec and during integration) or recording to them (`--commit`, the events of the schedule, `register branch-push` and `branch-refresh`, and the leases and reports of routines) reaches `fetch_timeout_seconds`, Git and its child processes are stopped, and the operation fails with the number of seconds and the setting key. The time of a push includes the pre-push hook. For what to do after a push was stopped, see “Recovering from synchronization failures” in the [[specdojo:register-operation-guide|Register Operation Guide]]. A run without a terminal (cron, CI, in the background, and so on) asks for authentication input neither on the terminal nor in an input window (the program of `GIT_ASKPASS`, `core.askPass`, or `SSH_ASKPASS`), and fails with a message that authentication is needed. Prepare authentication that needs no input, such as a credential helper or ssh-agent. When you run it in the foreground of a terminal, you can answer the prompts of Git and ssh as usual. When the environment variable `CI` is set, no input is requested even if there is a terminal.
 
 When enabled, this synchronization destination takes priority over `integration_branch`. Filing via `external_projects` also follows the settings of the CLI and project of the other side. Update the other side to v0.10.0 or later as well. Register operations without `--commit` write to the current worktree, and `--dry-run --commit` does not synchronize.
 
@@ -362,7 +363,7 @@ As in the shared defaults, an element of `parent_validations` is a validation ID
 }
 ```
 
-When no exclusion is specified, the effective list is in the order “`pipeline.parent_validations` of the shared defaults → `run.parent_validations` of the project”. When the same pair of ID and execution location is in both, it is a duplicate and causes an error before the agent is started. Only the shared defaults apply to a project that omits both additions and exclusions, so other projects without `repos` are not affected by the additional validations for product repositories. See the [[specdojo:exec-config-guide|exec Configuration Guide]] for the allowed IDs and the recording of the results.
+When no exclusion is specified, the effective list is in the order “`pipeline.parent_validations` of the shared defaults → `run.parent_validations` of the project”. When the same pair of ID and execution location is in both, it is a duplicate and causes an error before the agent is started. Only the shared defaults apply to a project that omits both additions and exclusions, so other projects without `repos` are not affected by the additional validations for product repositories. See the [[specdojo:exec-config-guide|exec Configuration Guide]] for the allowed IDs, and the [[specdojo:exec-outcome-guide|exec Outcome Guide]] for the recording of the results.
 
 To reduce the shared validations, specify `run.parent_validations_exclude`. The form of an element is the same as in `parent_validations`. The effective list is in the order “exclude from the shared `pipeline.parent_validations` → append `run.parent_validations`”, and keeps the order of what remains of the shared list and of what is appended. A project that omits the exclusion or sets it to `[]` is as before. Other settings in the shared defaults and the validations of other projects do not change.
 
@@ -392,21 +393,22 @@ Specifying only an ID in the exclusion is the same as `{ "id": "<id>", "repo": "
 
 `projects.<project-id>.repos` declares, as an array, the product repositories that are separate from the project repository. Do not declare the project repository itself. A project that omits the key (or has an empty array) handles only the one project repository, as before.
 
-| Key                        | Required | Default value                         | Role and where it is used                                                                                                                                                    |
-| -------------------------- | -------- | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`                     | Required | None                                  | The repository name used as a prefix in `targets` and `paths`. Use only `[a-z0-9-]`, and make it unique within the project. `project` is a reserved name and cannot be used. |
-| `path`                     | Required | None                                  | The root of the repository. Write it as a relative path from the SpecDojo root. When it is used, it must be a directory that actually exists.                                |
-| `integration_branch`       | Optional | The current branch of that repository | The branch into which exec integrates changes. The exec branch is also created from the tip of this branch.                                                                  |
-| `preview_branch`           | Optional | None                                  | The branch for publication (e.g. `site/next`) to which `guarded-push --repo` may send the tip of the integration branch by fast-forward only.                                |
-| `integration_strategy`     | Optional | `merge`                               | `merge` integrates with a merge commit, and `ff` by fast-forward only. `branch-only` keeps the work branch and passes it to PR review on the product side.                   |
-| `branch_template`          | Optional | `exec/{project}-{id}`                 | The name of the work branch of the product. Include `{id}` or `{topic}`.                                                                                                     |
-| `setup`                    | Optional | Both `true`                           | Whether to do the preparation when the worktree is created. Specify `install` (installing dependencies) and `build` (building generated files) with boolean values.          |
-| `commit_types`             | Optional | None                                  | The mapping, specific to this repository, from register item types to Conventional Commits types. It takes priority over what the project specifies.                         |
-| `commit_subject_template`  | Optional | `exec(register {id}): {title}`        | Specifies the first line of the commits that exec of register adds to the product.                                                                                           |
-| `merge_message_template`   | Optional | `exec(register {id}): {title}`        | Specifies the message of the merge commits that exec of register adds to the product. You can also specify a body with line breaks.                                          |
-| `commit_body`              | Optional | `false`                               | If `true`, the reason and key points of the change that the executor reported are put in the body of the commits that exec of register adds to the product.                  |
-| `commit_body_instructions` | Optional | None                                  | The rules for the language and writing style of the body. They are added to the instructions to the executor. It can be specified only when `commit_body` is `true`.         |
-| `rerun_commit`             | Optional | `numbered`                            | The form of the commit when the same item is run again. `numbered` adds `(run N)` to the first line, and `fixup` makes it a `fixup!` commit.                                 |
+| Key                        | Required | Default value                           | Role and where it is used                                                                                                                                                                                              |
+| -------------------------- | -------- | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`                     | Required | None                                    | The repository name used as a prefix in `targets` and `paths`. Use only `[a-z0-9-]`, and make it unique within the project. `project` is a reserved name and cannot be used.                                           |
+| `path`                     | Required | None                                    | The root of the repository. Write it as a relative path from the SpecDojo root. When it is used, it must be a directory that actually exists.                                                                          |
+| `integration_branch`       | Optional | The current branch of that repository   | The branch into which exec integrates changes. The exec branch is also created from the tip of this branch.                                                                                                            |
+| `preview_branch`           | Optional | None                                    | The branch for publication (e.g. `site/next`) to which `guarded-push --repo` may send the tip of the integration branch by fast-forward only.                                                                          |
+| `integration_strategy`     | Optional | `merge`                                 | `merge` integrates with a merge commit, and `ff` by fast-forward only. `branch-only` keeps the work branch and passes it to PR review on the product side.                                                             |
+| `branch_template`          | Optional | `feature/{topic}`                       | The name of the work branch of the product. Include `{id}` or `{topic}`.                                                                                                                                               |
+| `setup`                    | Optional | Both `true`                             | Whether to do the preparation when the worktree is created. Specify `install` (installing dependencies) and `build` (building generated files) with boolean values.                                                    |
+| `commit_types`             | Optional | None                                    | The mapping, specific to this repository, from register item types to Conventional Commits types. It takes priority over what the project specifies.                                                                   |
+| `commit_subject_template`  | Optional | `{type}({scope}): {title}`              | Specifies the first line of the commits that exec of register adds to the product.                                                                                                                                     |
+| `commit_subject_source`    | Optional | `change`                                | The text put in `{title}` of the first line of a commit. `change` uses the summary of the run's change that the executor reported, and `item` uses the title of the item.                                              |
+| `merge_message_template`   | Optional | `Merge branch '{branch}' into {target}` | Specifies the message of the merge commits that exec of register adds to the product. You can also specify a body with line breaks.                                                                                    |
+| `commit_body`              | Optional | `true`                                  | The reason and key points of the change that the executor reported are put in the body of the commits that exec of register adds to the product. If `false`, they are not.                                             |
+| `commit_body_instructions` | Optional | None                                    | The rules for the language and writing style of the body. A language named here is used for the subject too. They are added to the instructions to the executor. It cannot be specified when `commit_body` is `false`. |
+| `rerun_commit`             | Optional | `numbered`                              | The form of the commit when the same item is run again. `numbered` adds a new commit, with `(run N)` when its first line would repeat an earlier one, and `fixup` makes it a `fixup!` commit.                          |
 
 In a worktree execution of register, `exec run --integration-branch <repo>=<branch>` can override `integration_branch` for each run. The priority of the integration destination is “what the run specifies → `repos[].integration_branch` → the current branch of that repository”. The integration destination is recorded at the start of the run, so changing `integration_branch` or the current branch during execution does not change the integration destination of that run. See [[specdojo:command-reference-exec]] for how to specify it, the check of the local branch, and the handling in parallel execution and on resumption.
 
@@ -416,34 +418,62 @@ In a worktree execution of register, `exec run --integration-branch <repo>=<bran
 
 In the default mapping, `issue` is `fix`; `todo`, `change-request`, and `epic` are `feat`; and `decision`, `note`, `handoff`, `question`, and `risk` are `docs`. An unknown type falls back to `chore`. For example, when you set `"commit_types": { "todo": "chore", "issue": "fix" }` in the project and `"commit_types": { "todo": "docs" }` in a repo for documents, a todo in that repo is `docs` and a todo in other repos is `chore`. If you specify `commit_type` explicitly in a ticket, it takes priority over the settings.
 
-`commit_subject_template` and `merge_message_template` can be specified independently for each product repository. Without the settings, both commits and merges keep the conventional `exec(register <ID>): <title>`. They do not apply to records such as start, review, wait, and merge in the repository of SpecDojo records.
+`commit_subject_template` and `merge_message_template` can be specified independently for each product repository. Without the settings, the first line of a commit has the Conventional Commits form, such as `feat: add a feature`, and a merge commit has Git's standard `Merge branch '<work branch>' into <integration destination>`. They do not apply to records such as start, review, wait, and merge in the repository of SpecDojo records.
+
+To restore the earlier defaults of the work branch, commits, and merge commits (`exec/<project-id>-<ID>` and `exec(register <ID>): <title>`, without a body), add the following 5 settings to the element of `repos`.
+
+```json
+{
+  "branch_template": "exec/{project}-{id}",
+  "commit_subject_template": "exec(register {id}): {title}",
+  "commit_subject_source": "item",
+  "merge_message_template": "exec(register {id}): {title}",
+  "commit_body": false
+}
+```
 
 The following 8 variables can be used. An unknown variable, an unmatched curly brace, or a template with only whitespace is a settings error. Curly braces in a value are not expanded again.
 
-| Variable    | Value                                                                                                              |
-| ----------- | ------------------------------------------------------------------------------------------------------------------ |
-| `{id}`      | The ID of the register item (e.g. `PJR-AB12`)                                                                      |
-| `{project}` | The project ID (e.g. `prj-0001`)                                                                                   |
-| `{topic}`   | The topic part of the ticket file name `pjr-ab12-<topic>.md`. If there is no ticket path, the item ID in lowercase |
-| `{type}`    | The commit type resolved in the priority order of ticket, repo, project, and default mapping                       |
-| `{scope}`   | `commit_scope` of the ticket. An empty string if not specified                                                     |
-| `{title}`   | The title of the item, with whitespace such as line breaks collapsed into one space                                |
-| `{branch}`  | The actual name of the work branch of that product                                                                 |
-| `{target}`  | The actual integration destination of that product, including the override by the run                              |
+| Variable    | Value                                                                                                                                                                                      |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `{id}`      | The ID of the register item (e.g. `PJR-AB12`)                                                                                                                                              |
+| `{project}` | The project ID (e.g. `prj-0001`)                                                                                                                                                           |
+| `{topic}`   | The topic part of the ticket file name `pjr-ab12-<topic>.md`. If there is no ticket path, the item ID in lowercase                                                                         |
+| `{type}`    | The commit type resolved in the priority order of ticket, repo, project, and default mapping                                                                                               |
+| `{scope}`   | `commit_scope` of the ticket. An empty string if not specified                                                                                                                             |
+| `{title}`   | In a commit, the summary of the change that the executor reported (`commit_subject_source`); in a merge, the title of the item. Whitespace such as line breaks is collapsed into one space |
+| `{branch}`  | The actual name of the work branch of that product                                                                                                                                         |
+| `{target}`  | The actual integration destination of that product, including the override by the run                                                                                                      |
 
-When the scope of a commit or merge is empty, `({scope})` written in the template is removed together with the parentheses. For example, `{type}({scope}): {title}` becomes `feat: add a feature`. A commit template is made into one line by collapsing whitespace and line breaks into one space. A merge template keeps the line breaks of the body. For both, the first line is at most 100 characters as before (when it is longer, it is cut and ends with `…`). When the same item is run again with `--force-restart` or `--resume`, and the history of the work worktree already has a commit that is not a merge and has the `Refs:` of the same item, a space and `(run N)` (N is the sequence number from the second time on) are appended to the end of the first line of the commit. This is added whether or not there is a template, and when the first line exceeds 100 characters, the title side is cut and the number is kept. It is not added to the commit of the first time or to merge messages (the form when `rerun_commit` is `fixup` is described later). `Refs: <project-id>:<ID>` is added at the end of the body regardless of the settings. Even if the template itself has the same `Refs:` line, it is placed only once at the end.
+When the scope of a commit or merge is empty, `({scope})` written in the template is removed together with the parentheses. For example, `{type}({scope}): {title}` becomes `feat: add a feature`. A commit template is made into one line by collapsing whitespace and line breaks into one space. A merge template keeps the line breaks of the body. For both, the first line is at most 100 characters as before (when it is longer, it is cut and ends with `…`). `Refs: <project-id>:<ID>` is added at the end of the body regardless of the settings. Even if the template itself has the same `Refs:` line, it is placed only once at the end.
 
-This is an example of a `repos` element for integrating locally into develop with git-flow. The work branch is `feature/{topic}`, and `ff` allows only a fast-forward. `merge_message_template` is used when `integration_strategy` is set to `merge`.
+For `{title}` in a commit, the runner uses the summary of the run's change that the executor wrote for each repository it changed, in the `commit_subjects` field of its report (an array of `{"repo":"<name>","subject":"<subject>"}`). The runner adds the type and scope. When the same item is run again, the instructions to the executor include the earlier first lines and require it to write what differs from them.
+
+The language of the subject and the body is decided for each repository in the following order. The runner writes the language to use in the instructions to the executor.
+
+1. If `commit_body_instructions` names a language, that language is used for the subject too.
+2. If more than half of the first lines of the recent commits in the history of the work worktree (up to 10) are in Japanese or in English, that language is used. These first lines are also passed to the executor as examples of the wording. Merges, SpecDojo's records, commits by bots, commits of the same item, and ones that are only `Initial commit` or a version number are excluded.
+3. If there is no history, or neither language can be determined, `output_locale` is used. For a repository written in a language other than Japanese and English, name the language in `commit_body_instructions`.
+
+The subject is handled as follows.
+
+- The runner removes a repeated type prefix, prefixes such as `fixup!`, a register ID in brackets or at the start, `(run N)`, and a final period.
+- The title of the item is used when there is no report, when it is empty or has several lines, when a register ID or a SpecDojo internal term remains, or when the first line would exceed 100 characters. The reason is recorded in `integrate.log` of the run and in the standard output, and the run does not stop. The check for internal terms covers only obvious ones such as `SpecDojo` and `plan.md`, and allows a term that the title of the item, or the first line of an existing commit (other than a merge) of the repository, has too. A register ID is not allowed even if the history has it.
+- The instructions to the executor require the subject to start in the same way as the recent subjects of the repository, including upper or lower case. When the `commit-msg` hook still rejects the subject, the commit is retried once with the title of the item, and the reason is recorded in `integrate.log` and in the standard output. When the title of the item is rejected too, or another hook fails, the run stops without a retry.
+- When the history of the work worktree has a commit (other than a merge) with the `Refs:` of the same item and the same first line, a space and `(run N)` (N is the sequence number from the second time on) are appended. When the title of the item is used, they are always appended if the item already has a commit. When the first line would exceed 100 characters, the subject side is cut and the number is kept.
+- Commits on an earlier work branch that has not been put into the integration destination are not counted. The history that the commit joins does not have the same first line, and the number must not depend on which branches remain locally.
+- For a repository that an executor resumed with `--resume` did not report, the report of an earlier attempt of the same run is used.
+- This works in the same way when `commit_body` is `false`. A run that does not use the executor/reporter pipeline has no report, so the title of the item is used.
+- When `commit_subject_source` is `item`, the executor is not asked for a subject, and the title of the item is always used. The same applies when `commit_subject_template` has no `{title}`.
+
+This is an example of a `repos` element for integrating locally into develop with git-flow. The work branch (`feature/{topic}`) and the form of commits and merge commits stay at their defaults, and `ff` allows only a fast-forward.
 
 ```json
 {
   "name": "app1",
   "path": "../app1",
   "integration_branch": "develop",
-  "branch_template": "feature/{topic}",
-  "integration_strategy": "ff",
-  "commit_subject_template": "{type}({scope}): {title}",
-  "merge_message_template": "Merge branch '{branch}' into {target}"
+  "integration_strategy": "ff"
 }
 ```
 
@@ -460,7 +490,7 @@ This is an example for keeping the work branch and passing it to PR review with 
 }
 ```
 
-In a repository where `commit_body` is `true`, the reason and key points of the change, written for upstream readers, are put in the body of the commit. The executor writes the body for each repository it changed, in the `commit_bodies` field of its report (an array of `{"repo":"<name>","body":"<body>"}`). The runner places the body between the first line and the `Refs:` line, and does not put it in merge commits. The form is the same regardless of the integration method (`merge`, `ff`, or `branch-only`).
+In a repository where `commit_body` is not `false`, the reason and key points of the change, written for upstream readers, are put in the body of the commit. The executor writes the body for each repository it changed, in the `commit_bodies` field of its report (an array of `{"repo":"<name>","body":"<body>"}`). The runner places the body between the first line and the `Refs:` line, and does not put it in merge commits. The form is the same regardless of the integration method (`merge`, `ff`, or `branch-only`).
 
 ```text
 fix: handle date boundaries correctly
@@ -471,11 +501,12 @@ so the comparison at the end point was changed to “less than or equal to”.
 Refs: prj-0001:PJR-AB12
 ```
 
-- The instructions to the executor require it to write the body in words that upstream readers understand, and not to write register IDs, tickets, plans, results, SpecDojo's internal terms, or a `Refs:` line. Add rules for the language and writing style with `commit_body_instructions` (e.g. `"Write the body in English."`).
-- The runner removes the lines in the body that start with `Refs:`, tidies trailing whitespace and consecutive blank lines, and wraps lines to at most 100 characters (`body-max-line-length` of commitlint). With any setting, exactly one `Refs: <project-id>:<item-id>` line remains, at the end.
-- The commits of a repository for which the executor did not write a body, of a repository that does not specify `commit_body`, and of a run that does not use the executor/reporter pipeline have only the first line and the `Refs:` line, as before.
+- The instructions to the executor pass the same rules as the skill `specdojo-commit-message` gives for product repositories. Add the language and writing style of a repository with `commit_body_instructions`, which take precedence (e.g. `"Write the body in English."`).
+- The runner removes the runner's record lines from the body (lines that start with `Refs:`, `Register-Event:`, `Integrated-Exec-Commit:`, or `Folded-Exec-Commits:`). Lines that start with `Transition:`, `Status:`, `Reason:`, `Executor:`, or `Reporter:` keep their content and become list items. These words in the middle of a sentence are not changed, and wrapping never puts them at the start of a line.
+- The runner tidies trailing whitespace and consecutive blank lines, and wraps lines to at most 100 characters (`body-max-line-length` of commitlint). With any setting, exactly one `Refs: <project-id>:<item-id>` line remains, at the end.
+- The commits of a repository for which the executor did not write a body, of a repository where `commit_body` is `false`, and of a run that does not use the executor/reporter pipeline have only the first line and the `Refs:` line.
 
-In a repository where `rerun_commit` is `fixup`, the first line of the commit when the same item is run again is `fixup! <first line of the first commit of the same item>`. Before the PR, you can squash it into the first commit with `git rebase -i --autosquash`. The runner does not rewrite the history of the integration destination. A form that squashes into the previous commit (amends it) is not provided.
+In a repository where `rerun_commit` is `fixup`, the first line of the commit when the same item is run again is `fixup! <first line of the first commit of the same item>`. Before the PR, you can squash it into the first commit with `git rebase -i --autosquash`. The runner does not rewrite the history of the integration destination. A form that squashes into the previous commit (amends it) is not provided. A subject reported in the re-run is not used.
 
 - The first commit is the oldest of the commits in the history of the work worktree that are not merges, have the `Refs:` of the same item, and have a first line that does not start with `fixup!`. The first line of a `fixup!` commit is not cut even when it exceeds 100 characters, so that autosquash can find the match.
 - The body (`commit_body`) and the `Refs:` line are included in the same form as with `numbered`. Re-runs are also counted in the same way, and `fixup!` commits are counted as commits of the same item. `fixup` in autosquash keeps only the message of the commit into which it is squashed, so the commit after squashing keeps the body and the `Refs:` line of the first commit, and the body of the `fixup!` commit does not remain.
@@ -491,9 +522,11 @@ git rebase -i --autosquash <base>
 
 With `git config rebase.autoSquash true`, you can omit `--autosquash`. Do not rewrite `develop`, the integration destination, itself; squash on the branch for the PR.
 
-The variables for `branch_template` are the 6 variables `{project}`, `{id}`, `{topic}`, `{type}`, `{scope}`, and `{title}` in the table above. `{branch}` and `{target}` cannot be used. A value that includes neither `{id}` nor `{topic}`, an unknown variable, an invalid curly brace, and a value that includes characters that cannot be used in a Git branch name, such as a space or `..`, are settings errors. The name after expansion is also validated with Git at the start, and the run stops if it has become invalid because of an empty scope or a title that includes spaces. Names are not corrected automatically or given sequence numbers. For tasks other than register, `{topic}` is the task ID in lowercase, `{title}` is the task ID, `{type}` is `feat`, and `{scope}` is an empty string.
+The variables for `branch_template` are the 6 variables `{project}`, `{id}`, `{topic}`, `{type}`, `{scope}`, and `{title}` in the table above. `{branch}` and `{target}` cannot be used. A value that includes neither `{id}` nor `{topic}`, an unknown variable, an invalid curly brace, and a value that includes characters that cannot be used in a Git branch name, such as a space or `..`, are settings errors. The name after expansion is also validated with Git at the start, and the run stops if it has become invalid because of an empty scope or a title that includes spaces. Names are not corrected automatically or given sequence numbers. For tasks other than register, `{topic}` is the task ID in lowercase, `{title}` is the task ID, `{type}` is `feat`, and `{scope}` is an empty string. For an item with an empty title, `{title}` is the ID of the item.
 
-The priority of names is: the runner's record on resumption → `exec run --branch <repo>=<name>` → `branch_template` → the default value. When the name is the same as in the record of another item or as an existing branch outside this management, the run stops before the start of register, with guidance to change the topic or use `--branch`. When the same item is resumed, the recorded name is used even if the settings or topic have changed, and a different `--branch` is refused. `exec/{project}-{id}` in the SpecDojo repository for recording does not change.
+Only for `feature/{topic}`, which is used when `branch_template` is not specified, the characters of the topic that cannot be used in a branch name are replaced with `-`, and the ID in lowercase is used when the topic becomes empty. So a ticket without a topic and a schedule task also get a valid name such as `feature/pjr-ab12`.
+
+The priority of names is: the runner's record on resumption → `exec run --branch <repo>=<name>` → `branch_template` → the default value. When the name is the same as in the record of another item or as an existing branch outside this management, such as a branch created by hand, the run stops before the start of register, with guidance to change the topic, use `--branch`, or set `branch_template`. When the same item is resumed, the recorded name is used even if the settings, the topic, or the default value have changed, and a different `--branch` is refused. A run started with a version whose default value was `exec/{project}-{id}` also keeps using its `exec/` name on resumption. `exec/{project}-{id}` in the SpecDojo repository for recording does not change.
 
 The record of the correspondence is placed in `specdojo/product-branches/` of the Git common administrative directory of each product, and holds the qualified ID of the item, the branch name, and the starting commit. It is shared by all worktrees and projects, and a name is reserved by creating the record exclusively. Resumption and cleanup refer to this record, and work with names that do not start with `exec/` too. Only when there is no record because the run is old is the conventional name searched for, for compatibility.
 
@@ -563,7 +596,7 @@ OpenCode has no startup argument for specifying additional roots, so with `OPENC
 
 For the interactive orchestrator, `specdojo orchestrator launch` reads the same `repos` and permits the roots of the product repositories themselves. Claude Code, Codex, and GitHub Copilot follow the same argument rules as in the table above. For OpenCode, in the same form as exec, the inline config at startup replaces `permission.external_directory` of the selected agent with “deny everything, and allow only the declared roots”, and permits `permission.edit` for the declared roots by the relative path from the place of startup. This setting applies only to the process of the orchestrator, and does not rewrite the agent definition or the user's configuration files. In a project that omits `repos`, no additional arguments or settings are passed.
 
-The checks on protected settings (such as `package.json` and CI settings) and on the Git state (HEAD and local config) before and after agent execution are also done on the product worktrees with the same list. Changed files in the evidence are recorded as `<name>:<path>` for the product side.
+The checks on protected settings (such as `package.json` and CI settings) and on the Git state (HEAD, local config, branches, tags, stash, hooks, and global config) before and after agent execution are also done on the product worktrees with the same list. Changed files in the evidence are recorded as `<name>:<path>` for the product side.
 
 In the integration stage of `exec run --worktree`, the runner commits the changes of the product repositories for each repository, processes the products in the declared order by their configured method, and finally integrates the project. See “Worktrees and integration order for multiple repositories” and “Failure and resumption of multi-repository integration” in the [[specdojo:multi-repository-guide|Multi-Repository Operation Guide]] for the order of integration, the partial state on failure, and resumption. `exec worktree commit` does not integrate the product side, so for a task that has uncommitted changes in a product worktree or commits remaining on its exec branch, it stops before the commit on the project side. Removal is done all together after confirming that the worktrees of all repositories can be removed.
 
