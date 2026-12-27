@@ -213,6 +213,10 @@ export const ja = {
   "protection.localConfig": "local-config（値は資格情報を含みうるため出力しない。キー名のみ）:",
   "protection.localConfigValues": "キー構成は同じで値だけが変わりました。",
   "protection.hooks": "hooks（内容は出力しない。ファイル名のみ。+ 追加、- 削除、~ 変更）:",
+  "protection.info":
+    "info（内容は出力しない。Git ディレクトリからのパスのみ。+ 追加、- 削除、~ 変更）:",
+  "protection.index":
+    "index（assume-unchanged・skip-worktree の印が変わったパス。+ 追加、- 削除、~ 変更）:",
   "protection.globalConfig":
     "global-config: 変化しました（値は記録・出力しない。変化の有無だけを比べる）",
   "protection.gitDir":
