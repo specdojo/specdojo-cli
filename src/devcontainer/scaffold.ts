@@ -9,6 +9,8 @@ import {
 } from "../shared/distributed-files.js";
 import { DEFAULT_SCAFFOLD_LOCALE, sharedTranslator } from "../shared/messages/index.js";
 import type { OutputLocale } from "../shared/output-locale.js";
+import { defaultWorktreeBase } from "../shared/specdojo-config.js";
+import { DEFAULT_WORKTREE_BASE } from "../shared/worktree-base.js";
 import { devcontainerTranslator, type DevcontainerTranslator } from "./messages/index.js";
 
 export interface RunDevcontainerScaffoldOptions {
@@ -24,8 +26,8 @@ export interface RunDevcontainerScaffoldOptions {
   force: boolean;
   dryRun: boolean;
   /**
-   * `run.worktree_base` of the project. Omitted means the value in
-   * `.specdojo/specdojo.config.json` of `repoRoot` (current project), then `../worktrees`.
+   * `run.worktree_base` of the project. Omitted means the value `devcontainerWorktreeBase` picks
+   * from `.specdojo/specdojo.config.json` of `repoRoot`.
    */
   worktreeBase?: string;
   /** Language of the screen text and the comments in ssh-config.sample (`output_locale`). */
@@ -36,7 +38,6 @@ export interface RunDevcontainerScaffoldOptions {
 const POST_CREATE_DEPENDENCY_ANCHOR = "# Workspace volumes and dependencies";
 /** Placeholder in post-create.sh for the container path of the exec worktree volume. */
 const POST_CREATE_WORKTREE_DIR_PLACEHOLDER = "__SPECDOJO_WORKTREE_DIR__";
-export const DEFAULT_WORKTREE_BASE = "../worktrees";
 
 /** 画面の言語。`locale` を省いた呼び出しは英語のままとする。 */
 function screenTranslator(locale: OutputLocale | undefined): DevcontainerTranslator {
@@ -46,29 +47,36 @@ function screenTranslator(locale: OutputLocale | undefined): DevcontainerTransla
 async function configuredWorktreeBase(
   repoRoot: string,
   locale: OutputLocale | undefined,
-): Promise<string | undefined> {
+): Promise<string> {
   const configPath = path.join(repoRoot, ".specdojo", "specdojo.config.json");
-  if (!existsSync(configPath)) return undefined;
+  if (!existsSync(configPath)) return devcontainerWorktreeBase(undefined, repoRoot);
   let parsed: unknown;
   try {
     parsed = JSON.parse(await readFile(configPath, "utf8"));
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
-    const values = { path: configPath, reason, fallback: DEFAULT_WORKTREE_BASE };
+    const fallback = devcontainerWorktreeBase(undefined, repoRoot);
+    const values = { path: configPath, reason, fallback };
     process.stdout.write(`${screenTranslator(locale)("warning.configUnreadable", values)}\n`);
-    return undefined;
+    return fallback;
   }
-  return worktreeBaseFromConfig(parsed);
+  return devcontainerWorktreeBase(parsed, repoRoot);
 }
 
-/** `run.worktree_base` of the current project in a parsed `specdojo.config.json`. */
-export function worktreeBaseFromConfig(parsed: unknown): string | undefined {
+/**
+ * The `worktree_base` that the Dev Container files are made for, from a parsed
+ * `specdojo.config.json`. Without any project it is the value `init` and `config init` write for
+ * the first project, so creating the project later does not change the files (PJR-8WGR). A project
+ * without the setting uses the default of `exec run`.
+ */
+export function devcontainerWorktreeBase(parsed: unknown, repoRoot: string): string {
   const config = objectValue(parsed);
   const projects = objectValue(config.projects);
+  if (Object.keys(projects).length === 0) return defaultWorktreeBase(repoRoot);
   const current = typeof config.current_project === "string" ? config.current_project : undefined;
   const project = objectValue(current ? projects[current] : undefined);
   const value = objectValue(project.run).worktree_base;
-  return typeof value === "string" && value.trim() ? value.trim() : undefined;
+  return typeof value === "string" && value.trim() ? value.trim() : DEFAULT_WORKTREE_BASE;
 }
 
 /**
@@ -394,10 +402,7 @@ export async function renderDevcontainerFiles(
   devcontainer.mounts = devcontainer.mounts.map((mount: string) =>
     mount.replace(/^source=specdojo-/, `source=${volumePrefix}-specdojo-`),
   );
-  const worktreeBase =
-    opts.worktreeBase ??
-    (await configuredWorktreeBase(repoRoot, opts.locale)) ??
-    DEFAULT_WORKTREE_BASE;
+  const worktreeBase = opts.worktreeBase ?? (await configuredWorktreeBase(repoRoot, opts.locale));
   const worktreeDir = containerWorktreeDir(workspaceRoot, repoRoot, worktreeBase);
   devcontainer.mounts.push(
     ...workspaceVolumeMounts(

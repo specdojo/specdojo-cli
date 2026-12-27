@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
+  devcontainerWorktreeBase,
   extractPublishedPorts,
   generateSshConfigSample,
   runDevcontainerScaffold,
@@ -12,6 +13,19 @@ import * as path from "node:path";
 
 vi.mock("node:fs");
 vi.mock("node:fs/promises");
+
+describe("devcontainerWorktreeBase", () => {
+  const withRun = (run?: object) => ({ current_project: "p", projects: { p: { run } } });
+
+  it.each<[string, unknown, string]>([
+    ["no config", undefined, "../repo-worktrees"],
+    ["no project", { projects: {} }, "../repo-worktrees"],
+    ["a project without worktree_base", withRun(), "../worktrees"],
+    ["a configured worktree_base", withRun({ worktree_base: "../wt" }), "../wt"],
+  ])("picks the directory for %s", (_name, config, expected) => {
+    expect(devcontainerWorktreeBase(config, "/workspaces/app1-workspace/repo")).toBe(expected);
+  });
+});
 
 describe("runDevcontainerScaffold", () => {
   const packageRoot = "/pkg";
@@ -210,7 +224,7 @@ describe("runDevcontainerScaffold", () => {
     const json = JSON.parse(String(findWriteCall("devcontainer.json")[1]));
     expect(json.mounts).toEqual(
       expect.arrayContaining([
-        "source=repo-specdojo-worktrees,target=/workspaces/app1-workspace/worktrees,type=volume",
+        "source=repo-specdojo-worktrees,target=/workspaces/app1-workspace/repo-worktrees,type=volume",
         "source=repo-specdojo-node-modules,target=/workspaces/app1-workspace/${localWorkspaceFolderBasename}/node_modules,type=volume",
       ]),
     );

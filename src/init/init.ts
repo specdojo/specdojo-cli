@@ -1319,7 +1319,8 @@ export async function runInit(
       repoRoot,
       workspaceName: options.workspaceName,
       // The value written above, so --dry-run (which does not write the config) agrees. An
-      // existing config is kept, and the scaffold reads worktree_base from it.
+      // existing config is kept, and the scaffold reads worktree_base from it. Without a project,
+      // the scaffold uses the value that a later init writes for the first one.
       ...(wroteConfig
         ? { worktreeBase: config.projects[answers.projectId]?.run?.worktree_base }
         : {}),

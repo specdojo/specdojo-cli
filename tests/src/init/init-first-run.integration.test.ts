@@ -11,7 +11,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { Command } from "commander";
 import { load } from "js-yaml";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -20,8 +20,14 @@ import { runInit, type InitOptions } from "../../../src/init/init.js";
 import { runOrchestratorBrief, type BriefReport } from "../../../src/orchestrator/brief.js";
 import { resolveOrchestratorLaunch } from "../../../src/orchestrator/launch.js";
 import { registerRegisterCommands } from "../../../src/register/register.js";
+import {
+  readDistributedFiles,
+  recordMatchingDistributedFiles,
+} from "../../../src/shared/distributed-files.js";
 import { gitEnvironment } from "../../../src/shared/git-environment.js";
 import { loadConfig, type SpecDojoConfig } from "../../../src/shared/specdojo-config.js";
+import { collectGeneratedDriftCandidates } from "../../../src/update/generated-drift.js";
+import { applyDriftCandidate } from "../../../src/update/scaffold-drift.js";
 
 const JAPANESE_RE = /[\u3000-\u30ff\u3400-\u9fff\uff00-\uffef]/u;
 const CONFIG = ".specdojo/specdojo.config.json";
@@ -333,6 +339,114 @@ describe("starting on main and branching each project from it", () => {
     expect(git("merge-base", "project/prj-0001/develop", "project/prj-0002/develop").trim()).toBe(
       foundation,
     );
+  });
+});
+
+// PJR-8WGR: Dev Container を project より先に作っても、後で作る project の worktree_base と一致させる。
+describe("the exec worktree location in the Dev Container files", () => {
+  const JSON_PATH = ".devcontainer/devcontainer.json";
+  const POST_CREATE = ".devcontainer/post-create.sh";
+
+  /** volume の mount 先と `WORKTREE_DIR`。どちらもコンテナ内のパス。 */
+  function locations(): (string | undefined)[] {
+    const { mounts } = JSON.parse(read(JSON_PATH)) as { mounts: string[] };
+    const volume = mounts.find((mount) => mount.includes("-specdojo-worktrees,"));
+    return [
+      /target=([^,]+)/u.exec(volume ?? "")?.[1],
+      /^WORKTREE_DIR="(.*)"$/mu.exec(read(POST_CREATE))?.[1],
+    ];
+  }
+
+  function expected(worktreeBase: string): string[] {
+    const container = join("/workspaces", basename(dirname(repo)), basename(repo), worktreeBase);
+    return [container, container].map((path) => path.replaceAll("\\", "/"));
+  }
+
+  async function devcontainerDrift(): Promise<string[]> {
+    const record = readDistributedFiles(repo);
+    const { candidates, skipped } = await collectGeneratedDriftCandidates({
+      repoRoot: repo,
+      nextRoot: originalCwd,
+      record,
+    });
+    expect(skipped).toEqual([]);
+    return candidates.map(({ entry }) => entry.destinationRelPath);
+  }
+
+  const project = "prj-0001";
+
+  it.each<[string, () => Promise<void>]>([
+    [
+      "config init --project",
+      () => cli(registerConfigCommands, "config", "init", "--project", project),
+    ],
+    ["init --exec --project", () => runInit({ project, exec: true, provider: "claude" })],
+  ])("matches a project created later by %s", async (_name, create) => {
+    git("symbolic-ref", "HEAD", "refs/heads/main");
+    await interactiveInit(["en", "claude", "alice"], { devcontainer: true });
+    expect(readConfig().projects).toEqual({});
+    const base = `../${basename(repo)}-worktrees`;
+    expect(locations()).toEqual(expected(base));
+    expect(await devcontainerDrift()).toEqual([]);
+    commitAll("chore: initialize SpecDojo");
+    git("switch", "--quiet", "-c", `project/${project}/develop`, "main");
+
+    await create();
+
+    expect(process.exitCode, shown.join("")).toBeUndefined();
+    expect(readConfig().projects[project].run?.worktree_base).toBe(base);
+    expect(locations()).toEqual(expected(base));
+    // `update --files-only` と同じ比べ方。brief は違いを distributed-files の注意として示す。
+    expect(await devcontainerDrift()).toEqual([]);
+    expect((await brief()).cautions.map(({ kind }) => kind)).not.toContain("distributed-files");
+  });
+
+  it("keeps the location of init --yes --devcontainer", async () => {
+    await runInit({ yes: true, provider: "claude", devcontainer: true });
+
+    expect(locations()).toEqual(expected(`../${basename(repo)}-worktrees`));
+    expect(await devcontainerDrift()).toEqual([]);
+  });
+
+  it.each<[string | undefined, string]>([
+    ["../wt", "../wt"],
+    [undefined, "../worktrees"],
+  ])("follows a project whose worktree_base is %s", async (configured, base) => {
+    const run = configured ? { worktree_base: configured } : {};
+    const settings = { base_path: `docs/ja/projects/${project}`, run };
+    writeConfig({ version: 1, current_project: project, projects: { [project]: settings } });
+
+    await runInit({ yes: true, provider: "claude", devcontainer: true });
+
+    expect(locations()).toEqual(expected(base));
+    expect(await devcontainerDrift()).toEqual([]);
+  });
+
+  it("offers files made by 0.21.0 without a project as unchanged copies", async () => {
+    await interactiveInit(["en", "claude", "alice"], { devcontainer: true });
+    // 0.21.0 は project が無いとき ../worktrees で作り、その中身を記録した。
+    const old = [JSON_PATH, POST_CREATE].map((relPath) => ({
+      relPath,
+      content: read(relPath).replaceAll(`/${basename(repo)}-worktrees`, "/worktrees"),
+    }));
+    for (const { relPath, content } of old) writeFileSync(join(repo, relPath), content);
+    await recordMatchingDistributedFiles(repo, old, "0.21.0");
+    expect(locations()).toEqual(expected("../worktrees"));
+
+    const { candidates } = await collectGeneratedDriftCandidates({
+      repoRoot: repo,
+      nextRoot: originalCwd,
+      record: readDistributedFiles(repo),
+    });
+
+    expect(candidates.map((c) => [c.entry.destinationRelPath, c.origin])).toEqual([
+      [JSON_PATH, "stale"],
+      [POST_CREATE, "stale"],
+    ]);
+    for (const candidate of candidates) await applyDriftCandidate(candidate);
+    await runInit({ project, provider: "none" });
+    expect(locations()).toEqual(expected(`../${basename(repo)}-worktrees`));
+    expect(await devcontainerDrift()).toEqual([]);
   });
 });
 
