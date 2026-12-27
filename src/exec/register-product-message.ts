@@ -7,6 +7,7 @@ import { gitResult } from "../shared/git.js";
 import { COMMIT_SUBJECT_MAX_LENGTH, commitSubject } from "./run/mode-shared.js";
 import {
   checkReportedCommitSubject,
+  historyUsesTerm,
   itemCommitSubjects,
   usesReportedCommitSubject,
 } from "./product-commit-subject.js";
@@ -294,7 +295,9 @@ export function registerProductCommitMessage(
     message: itemTitleMessage(),
     notes: [...notes, `commit subject fallback: ${reason}; used the item title instead`],
   });
-  const checked = checkReportedCommitSubject(reportedSubject, item.title);
+  const checked = checkReportedCommitSubject(reportedSubject, item.title, (term) =>
+    historyUsesTerm(repoPath, term),
+  );
   if ("reason" in checked) return fallBack(checked.reason);
   const titled = { ...base, title: checked.title };
   const subject = expandProductTemplate(titled).replace(/\s+/g, " ").trim();

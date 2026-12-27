@@ -885,7 +885,9 @@ export function productCommitBodyPromptSection(
       "who read the commit or a pull request built from it.",
     "- Write for readers who do not know this project's task tracking. Do not mention register " +
       "IDs (such as `PJR-XXXX`), tickets, plans, results, or SpecDojo internal terms, and do not " +
-      "write a `Refs:` line.",
+      "write a `Refs:` line. Names that the repository's own commit subjects already use, such as " +
+      "its product name, are fine.",
+    "- Use the language given for the repository under `Product commit language`.",
     "- Plain text, paragraphs separated by a blank line, lines up to 100 characters. Do not " +
       "repeat the subject line.",
     "- Omit the entry for a repository you did not change. Without an entry, the commit keeps " +

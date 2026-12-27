@@ -49,6 +49,19 @@ describe("checkReportedCommitSubject", () => {
     expect("reason" in checked && checked.reason).toMatch(reason);
   });
 
+  it("allows a term of the repository, but no other term and no register ID", () => {
+    const isRepositoryTerm = (term: string): boolean => term.toLowerCase() === "specdojo";
+    const check = (reported: string) =>
+      checkReportedCommitSubject(reported, "Add feature", isRepositoryTerm);
+    expect(check("Speed up specdojo exec run")).toEqual({ title: "Speed up specdojo exec run" });
+    expect(check("Let specdojo write plan.md")).toEqual({
+      reason: "the reported subject has an internal term (plan.md)",
+    });
+    expect(check("Finish PJR-Z7GX in specdojo")).toEqual({
+      reason: "the reported subject has a register ID",
+    });
+  });
+
   it("allows an internal term that the item title has too", () => {
     expect(checkReportedCommitSubject("Rename the SpecDojo menu", "Fix the specdojo menu")).toEqual(
       { title: "Rename the SpecDojo menu" },
@@ -83,7 +96,7 @@ describe("withProductCommitSubjectPrompt", () => {
     expect(prompt).toContain('`{"repo":"<name>","subject":"<text>"}`');
     expect(prompt).toContain("what this run actually changed");
     expect(prompt).toContain("already has commits in `app1`");
-    expect(prompt).toContain("- fix: second\n- feat: first\n");
+    expect(prompt).toContain('```json\n[\n  "fix: second",\n  "feat: first"\n]\n```');
     expect(prompt).not.toContain("already has commits in `app2`");
   });
 });

@@ -320,6 +320,7 @@ if (role === "executor") {
   // では題名を報告しない。app2 の案は登録簿の ID を含み、使えない。
   if (nickname === "exec-commit-subject") {
     if (!prompt.includes("# Product commit subjects")) throw new Error("subject rules missing");
+    if (!prompt.includes("# Product commit language")) throw new Error("language rules missing");
     const resumed = existsSync("docs/commit-subject-artifact.md");
     mkdirSync("docs", { recursive: true });
     writeFileSync("docs/commit-subject-artifact.md", resumed ? "# done\\n" : "# partial\\n", "utf8");
