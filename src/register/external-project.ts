@@ -1,7 +1,7 @@
 import { spawnSync, type SpawnSyncReturns } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { comparableRealPath } from "../shared/comparable-path.js";
 import { repositoryIdentityRoot } from "../shared/local-config.js";
 import { binShimName, platformSpawn, platformSpawnOptions } from "../shared/platform-spawn.js";
@@ -11,6 +11,7 @@ import { isCoordinatorAutopilotUpdate } from "./autopilot-update.js";
 import { loadRegisterBatch } from "./batch.js";
 import { registerOriginRepositoryName } from "./events.js";
 import { ALLOW_OWNER_MISMATCH_FLAG } from "./owner-mismatch.js";
+import { pairSectionOptions, validateSectionFile } from "./section.js";
 import {
   isProjectSyncEnabled,
   loadConfig,
@@ -25,6 +26,8 @@ export const MINIMUM_EXTERNAL_REGISTER_VERSION = "0.4.2";
 export const MINIMUM_EXTERNAL_SOURCE_VERSION = "0.4.5";
 export const MINIMUM_EXTERNAL_REGISTER_SYNC_VERSION = "0.10.0";
 export const MINIMUM_EXTERNAL_BATCH_VERSION = "0.12.0";
+// register add に --section / --section-file が入った版（PJR-5N1Q）。
+export const MINIMUM_EXTERNAL_SECTION_VERSION = "0.10.0";
 // 相手の add event に起票元（origin_project）を残せる版。受信箱（PJR-H9JD）を入れる版に合わせる。
 export const MINIMUM_EXTERNAL_ORIGIN_VERSION = "0.17.0";
 
@@ -167,6 +170,9 @@ export function buildExternalRegisterAddArgs(
     }
     addValue(args, "--id", opts.id);
     addValue(args, "--topic", opts.topic);
+    for (const { name, file } of pairSectionOptions(opts.section, opts.sectionFile)) {
+      args.push("--section", name, "--section-file", file);
+    }
   }
   addValue(args, "--by", opts.by);
   addValue(args, "--reason", opts.reason);
@@ -476,17 +482,19 @@ export function delegateExternalRegisterAdd(
       `Cross-repository register add for external project ${alias} requires --commit.`,
     );
   }
-  if ((opts.section?.length ?? 0) > 0 || (opts.sectionFile?.length ?? 0) > 0) {
-    throw new Error(
-      `Cross-repository register add for external project ${alias} does not support --section.`,
-    );
-  }
 
-  // Validate the caller's file before starting even the target version probe.
+  // Validate the caller's files before starting even the target version probe.
   const batchItems = opts.batch ? loadRegisterBatch("add", opts.batch, process.cwd()) : undefined;
   if (!opts.batch && (!opts.type || !opts.title)) {
     throw new Error("External register add requires --type and --title (or --batch).");
   }
+  // 相手の CLI は相手のリポジトリを cwd にして動くため、章のファイルは呼び出し元の cwd から解決した
+  // 絶対パスで渡す。章名が相手の template にあるかは、相手の CLI が書き込みの前に検査する。
+  const callerDirectory = process.cwd();
+  const sections = pairSectionOptions(opts.section, opts.sectionFile).map(({ name, file }) => {
+    validateSectionFile(file, callerDirectory);
+    return { name, file: resolve(callerDirectory, file) };
+  });
 
   const repoRoot = requireExternalProjectRoot(rootDir, alias, externalProject);
   const executable = targetSpecdojoExecutable(repoRoot);
@@ -524,6 +532,12 @@ export function delegateExternalRegisterAdd(
         `${MINIMUM_EXTERNAL_REGISTER_VERSION} or newer is required for cross-project register add.`,
     );
   }
+  if (sections.length > 0 && !versionAtLeast(version, MINIMUM_EXTERNAL_SECTION_VERSION)) {
+    throw new Error(
+      `External project ${alias} uses SpecDojo ${version}; ` +
+        `${MINIMUM_EXTERNAL_SECTION_VERSION} or newer is required for --section.`,
+    );
+  }
   const targetConfig = loadConfig(repoRoot).config;
   const targetProject = targetConfig?.projects[externalProject.project_id];
   if (
@@ -549,7 +563,11 @@ export function delegateExternalRegisterAdd(
   const shadowed = otherRepository
     ? shadowedCallerProjects(rootDir, config, repoRoot, targetConfig)
     : new Map<string, string | undefined>();
-  let originForwarded: ExternalRegisterAddOptions = { ...opts };
+  let originForwarded: ExternalRegisterAddOptions = {
+    ...opts,
+    section: sections.map(({ name }) => name),
+    sectionFile: sections.map(({ file }) => file),
+  };
   delete originForwarded.originRepository;
   if (opts.originProject && otherRepository) {
     originForwarded.originRepository = opts.originRepository?.trim() || repositoryName(rootDir);

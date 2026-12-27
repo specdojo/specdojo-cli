@@ -212,6 +212,37 @@ describe("cross-repository register add", () => {
     expect(existsSync(join(fixture.source, "docs"))).toBe(false);
   });
 
+  it("fills sections in the same commit and writes nothing for an unknown section (PJR-EN3C)", async () => {
+    fixture = createFixture(true);
+    const { source, target } = fixture;
+    writeFileSync(join(source, "criteria.md"), "- 起票と同時に埋めた条件\n");
+    const targetHead = git(target, "rev-parse", TARGET_BRANCH);
+    const add = (id: string, section: string): Promise<void> =>
+      runRegister([
+        ...["add", "--project", "customer", "--type", "todo", "--title", "章を埋めて起票する"],
+        ...["--topic", "with-section", "--id", id],
+        ...["--section", section, "--section-file", "criteria.md"],
+        ...["--commit", "-m", "docs: add item", "-m", "Refs: {id}"],
+      ]);
+    const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
+    process.chdir(source);
+
+    await add("PJR-SEC1", "無い章");
+    expect(process.exitCode).toBe(1);
+    expect(stderr.mock.calls.flat().join("")).toContain('Section "無い章" not found');
+    expect(git(target, "rev-parse", TARGET_BRANCH)).toBe(targetHead);
+    expect(git(target, "status", "--porcelain")).toBe("");
+
+    process.exitCode = undefined;
+    await add("PJR-SEC2", "完了条件");
+    expect(process.exitCode).toBeUndefined();
+    expect(git(target, "rev-list", "--count", `${targetHead}..${TARGET_BRANCH}`)).toBe("1");
+    expect(git(target, "log", "-1", "--format=%B", TARGET_BRANCH)).toContain("Refs: PJR-SEC2");
+    expect(
+      git(target, "show", `${TARGET_BRANCH}:${TARGET_REGISTER}/pjr-sec2-with-section.md`),
+    ).toContain("完了条件\n\n- 起票と同時に埋めた条件\n");
+  });
+
   it("stops before writing when the target repository has no SpecDojo installation", async () => {
     fixture = createFixture(false);
     const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
