@@ -7,7 +7,7 @@ specdojo:
     - specdojo:git-branching-standard
   translated_from:
     locale: ja
-    source_hash: e589c5ab00e6a79ce88d58443680174a39a62f408f87ff9dac63603e3bfd7343
+    source_hash: 2401a1d78edb0df2d64b694a6f20efbeb164e6d6cf24ed87edcb22f25cb5c5d5
     date: "2026-12-27"
 ---
 
@@ -68,7 +68,7 @@ Some steps depend on the scale of operation.
 The `git push` commands below are steps that a person runs by hand. An interactive orchestrator does not use `git push`; it sends branches with the following commands.
 
 - Project branches: `specdojo guarded-push --project <project-id>`. It can send only the integration branch of the project and `feature/<project-id>/*`.
-- Branches of a product repository: add `--repo <name>` to the command above. It can also send `feature/<topic>` and `hotfix/*`. If `repos[].preview_branch` is declared, it can send the tip of the integration branch to that branch for publication.
+- Branches of a product repository: add `--repo <name>` to the command above. It can also send `feature/<topic>`, `release/*`, and `hotfix/*`. If `repos[].preview_branch` is declared, it can send the tip of the integration branch to that branch for publication.
 - Branches used only for synchronization, such as those of the register: `specdojo register branch-push`.
 
 First use `specdojo push-range` with the same arguments to show the branch to send, the remote, and the range and number of commits, and obtain the user's approval for every push. See the [[specdojo:orchestrator-operation-guide|Orchestrator Operation Guide]] and the guarded-push and push-range sections of the [[specdojo:command-reference-orchestrator|CLI Command Reference (Orchestrator)]] for details.
@@ -547,6 +547,18 @@ git -C ../app1 switch -c hotfix/fix-crash main
 # After committing the fix, the orchestrator shows the range, obtains approval, and sends it (approved_tip is the SHA displayed in Tip)
 specdojo push-range --project prj-0001 --repo core --branch hotfix/fix-crash
 specdojo guarded-push --project prj-0001 --repo core --branch hotfix/fix-crash --expect "$approved_tip"
+```
+
+To continue the changes for the next version on `develop` while you prepare the publication of a minor release, cut `release/<version>` from `develop` of the product repository when you start preparing the publication. Put only fixes for bugs found before publication, the version number, and the changelog there, bring it into `main` with a Pull Request, and assign a version. After publication, merge `main` into `develop` and delete `release/<version>`. Follow “Branches for minor and patch releases” in the [[specdojo:git-branching-standard|Git Branching Standard]] for the changes allowed and for when to use `hotfix/<version>` instead.
+
+```bash
+git -C ../app1 switch -c release/0.23.0 develop
+# After committing the fixes and the version number, the orchestrator shows the range, obtains approval, and sends it
+specdojo push-range --project prj-0001 --repo core --branch release/0.23.0
+specdojo guarded-push --project prj-0001 --repo core --branch release/0.23.0 --expect "$approved_tip"
+# After publication, bring main into develop. A person deletes release/0.23.0
+git -C ../app1 switch develop
+git -C ../app1 merge origin/main
 ```
 
 ## 11. Checklist before and after work

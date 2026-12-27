@@ -269,11 +269,38 @@ describe("tools/release/publish.mjs pure helpers", () => {
     for (const currentBranch of ["hotfix/0.22.2", "hotfix/fix-crash"]) {
       expect(() =>
         resolveDevelopBranch({ currentBranch, projectIds: [], version: "0.22.1" }),
-      ).toThrow(/develop、hotfix\/0\.22\.1 のいずれか/);
+      ).toThrow(/develop、release\/0\.22\.1、hotfix\/0\.22\.1 のいずれか/);
     }
     expect(() => resolveDevelopBranch({ currentBranch: "hotfix/0.22.1", projectIds: [] })).toThrow(
       /統合ブランチではありません/,
     );
+  });
+
+  it("accepts only the release branch named after the version being released (PJR-VKDS)", () => {
+    expect(
+      resolveDevelopBranch({ currentBranch: "release/0.23.0", projectIds: [], version: "0.23.0" }),
+    ).toBe("release/0.23.0");
+    for (const currentBranch of [
+      "release/0.24.0",
+      "release/0.23",
+      "release/v0.23.0",
+      "release/0.23.0/rc",
+      "release/",
+    ]) {
+      expect(() =>
+        resolveDevelopBranch({ currentBranch, projectIds: ["prj-0001"], version: "0.23.0" }),
+      ).toThrow(
+        /develop、project\/prj-0001\/develop、release\/0\.23\.0、hotfix\/0\.23\.0 のいずれか/,
+      );
+    }
+    expect(() => resolveDevelopBranch({ currentBranch: "release/0.23.0", projectIds: [] })).toThrow(
+      /統合ブランチではありません/,
+    );
+    // develop と hotfix/<版> の扱いは変わらない。
+    expect(
+      resolveDevelopBranch({ currentBranch: "develop", projectIds: [], version: "0.23.0" }),
+    ).toBe("develop");
+    expect(formatUsage()).toContain("release/<版>");
   });
 
   it("requires the current branch to match an explicitly requested branch", () => {
