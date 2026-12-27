@@ -1019,7 +1019,7 @@ commit 許可リストだけでは、register 由来の除外リスト方式や�
 - `node_modules/**`。起動前後で内容を比較するのは、親検証と hook が起動する `node_modules/specdojo`・`node_modules/@specdojo`・`node_modules/.bin` です
 - `.specdojo/**`。この中の `agent-members.yaml` は agent の identity・起動上書き・選択属性を含むため、agent が自身や他の agent の定義を書き換えられないようにする
 - `.agents/rules/**`、`.agents/skills/**`
-- `.claude/**`、`.codex/**`、`.opencode/**`、`.github/agents/**`
+- `.claude/**`、`.codex/**`、`.opencode/**`、`.github/agents/**`、`.github/copilot/**`。手元の設定（`.claude/settings.local.json`、`.github/copilot/settings.local.json`）は hook と許可を書けるため、ignore 済みでも対象です。人が置いたファイルは、起動の前からあって変わらなければ止めません
 - `AGENTS.md`、`CLAUDE.md`、`GEMINI.md`
 - `.github/instructions/**`、`.github/copilot-instructions.md`（agent の規則の正本）
 - `opencode.json`、`.npmrc`（provider と npm が読み込む設定）
@@ -1036,8 +1036,10 @@ runner は agent の各試行前後でファイル内容を比較し、差分が
 上の禁止対象のうち次の既知の生成物は、リポジトリの ignore 規則にも一致する場合だけ除外します。一覧の正本は `src/exec/agent-protected-config.ts` の `GENERATED_PATHS` と `GENERATED_DIRECTORY_PREFIXES` です。
 
 - `.specdojo/doc-index.json`（`index build` が再生成する）
-- `.claude/settings.local.json`、`.claude/worktrees/**`
+- `.claude/worktrees/**`
 - `.opencode/` の `.gitignore`・`package.json`・`package-lock.json`・`bun.lock`・`node_modules/**`（opencode が起動時に作る）
+
+`.opencode/package.json` は、opencode が次の起動で導入に使う設定でもあります。除外するのは opencode が自分で書く分（`@opencode-ai/` の package の registry の版と、`name` などの説明の項目）だけで、`scripts`・`trustedDependencies`・ほかの依存などの残りは ignore 済みでも前後を比べます。`.opencode/` の lock ファイルと `node_modules/**` の中身は比べないため、人が置いた plugin や tool が読み込む package の差し替えは検知しません。
 
 任意の ignore 対象を除外すると、agent が `.gitignore` と新規設定を同時に作って回避できるため、除外は固定の一覧に限定します。`.specdojo/specdojo.local.config.json` は ignore 済みでも設定なので保護します。判定には `git check-ignore --no-index` を使い、過去に追跡されていた worktree でも生成物として扱います。Git による判定が失敗した場合は、設定として働かない `.specdojo/doc-index.json` だけを除外し、ほかは保護側へ倒します。実際に block する対象は `agentProtectedConfigPaths()` で確定し、agent 前後の snapshot と commit 前の再検査はこの判定を共有します。`pm-members.yaml` は schema により人間だけを受け付ける通常成果物なので、この保護対象には含めません。
 
