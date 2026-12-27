@@ -1018,16 +1018,20 @@ commit 許可リストだけでは、register 由来の除外リスト方式や�
 - `tools/specdojo-*.mjs`、`tools/install-lefthook.mjs`（配布する `lefthook.yml` が呼ぶスクリプトと hook の導入。`tools/` のほかのファイルは対象外）
 - `node_modules/**`。起動前後で内容を比較するのは、親検証と hook が起動する `node_modules/specdojo`・`node_modules/@specdojo`・`node_modules/.bin` です
 - `.specdojo/**`。この中の `agent-members.yaml` は agent の identity・起動上書き・選択属性を含むため、agent が自身や他の agent の定義を書き換えられないようにする
-- `.agents/rules/**`、`.agents/skills/**`
-- `.claude/**`、`.codex/**`、`.opencode/**`、`.github/agents/**`、`.github/copilot/**`。手元の設定（`.claude/settings.local.json`、`.github/copilot/settings.local.json`）は hook と許可を書けるため、ignore 済みでも対象です。人が置いたファイルは、起動の前からあって変わらなければ止めません
+- `.agents/` の `rules/**`・`skills/**`・`plugins/**`・`agents/**`・`sidecars/**` と、`hooks.json`・`mcp_config.json`・`plugins.json`・`agents.json`・`skills.json`・`rules.json`・`workflows.json`。`.agents/` のほかのファイルは対象外です
+- `.agent/**`、`_agents/**`、`_agent/**`（Antigravity が `.agents/` と同じに読む別名）、`.gemini/**`
+- どの階層に置いても、`.claude/skills/**`（入れ子の `node_modules` の中は対象外）。Claude Code は下の階層の skill も読み、skill には hook と許可を書けます
+- `.claude/**`、`.codex/**`、`.opencode/**`、`.github/agents/**`、`.github/copilot/**`、`.github/hooks/**`、`.github/extensions/**`、`.github/skills/**`。手元の設定（`.claude/settings.local.json`、`.github/copilot/settings.local.json`）は hook と許可を書けるため、ignore 済みでも対象です。人が置いたファイルは、起動の前からあって変わらなければ止めません
 - `AGENTS.md`、`CLAUDE.md`、`GEMINI.md`
 - `.github/instructions/**`、`.github/copilot-instructions.md`（agent の規則の正本）
-- `opencode.json`、`.npmrc`（provider と npm が読み込む設定）
+- `opencode.json`、`opencode.jsonc`、`.mcp.json`、`.github/mcp.json`、`.github/lsp.json`、`.npmrc`（provider と npm が読み込む設定）
 - どの階層に置いても、`.remarkrc*`、`.prettierrc*`、`prettier.config.*`、`.markdownlint-cli2.*`、`.markdownlint.js`・`.cjs`・`.mjs`、`.gitattributes`（入れ子の `node_modules` の中は対象外）。検査と整形の道具は、文書の場所から上へたどって設定を読み、設定に書かれたコードや plugin を実行します。`.gitattributes` は確認の差分を隠せます。規則の値だけを書く `.markdownlint.yaml` などは対象外です
 - `.devcontainer/**`
 - `commitlint.config.*`、`.commitlintrc*`
-- `.husky/**`（`.husky` をリンクに替えることも含む）
+- `.husky/**`
 - `.github/workflows/**`、`.github/actions/**`、`.gitlab-ci.*`、`.gitlab/ci/**`、`.circleci/**`、Azure Pipelines / Jenkins の設定
+
+`node_modules` を除き、保護するディレクトリと、その親の `.github`・`.agents`・`.gitlab` を、リンクかファイルに替えた場合も止めます。前からリンクだったディレクトリは、リンク先のファイルの変化を検知しないことがあります。
 
 runner は agent の各試行前後でファイル内容を比較し、差分があれば親検証と reporter を起動せず block します。worktree の commit 前には Git status と exec branch の commit 済み差分を再検査するため、register の除外リスト方式や agent 自身による commit があっても merge されません。違反時は `agent-config-write:` と対象パスを標準エラーへ出力します。この定義は `exec-defaults.yaml` や member 設定から解除・拡張できません。
 

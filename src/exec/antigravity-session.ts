@@ -173,7 +173,11 @@ export function buildAntigravitySession(options: {
       const toolsDir = join(workspaceRoot, "tools");
       const discovered = existsSync(workspaceRoot)
         ? [
-            ...readdirSync(workspaceRoot),
+            // ディレクトリの名前はリンクに替えたときだけ保護する。実際のディレクトリを足すと、
+            // `.github/` などの保護の対象外のファイルまで拒否する。
+            ...readdirSync(workspaceRoot, { withFileTypes: true })
+              .filter((entry) => !entry.isDirectory())
+              .map((entry) => entry.name),
             ...(existsSync(toolsDir) && statSync(toolsDir).isDirectory()
               ? readdirSync(toolsDir).map((name) => `tools/${name}`)
               : []),

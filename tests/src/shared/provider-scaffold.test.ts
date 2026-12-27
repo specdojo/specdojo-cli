@@ -146,15 +146,37 @@ describe("specdojoPackageRootDir", () => {
 
     // PJR-CVE5: lefthook のほかの設定は雛形の拒否にまだ無く、runner の前後の比較だけで止める。
     // 雛形に足すときは、この除外を消す。
-    const runnerOnly = new Set(
-      LEFTHOOK_CONFIG_FILES.filter((name) => !["lefthook.yml", ".lefthook.yml"].includes(name)),
-    );
+    // provider が起動するコマンドと hook を書ける設定も同じ。
+    const runnerOnly = new Set([
+      ...LEFTHOOK_CONFIG_FILES.filter((name) => !["lefthook.yml", ".lefthook.yml"].includes(name)),
+      ".mcp.json",
+      ".github/mcp.json",
+      ".github/lsp.json",
+      "opencode.jsonc",
+      ".agents/hooks.json",
+      ".agents/mcp_config.json",
+      ".agents/plugins.json",
+      ".agents/agents.json",
+      ".agents/skills.json",
+      ".agents/rules.json",
+      ".agents/workflows.json",
+    ]);
     // PJR-QMYP: husky と action のディレクトリも、雛形に足すまでは runner だけが止める。
-    // Copilot CLI の設定のディレクトリも同じ。
+    // Copilot CLI と Antigravity の設定のディレクトリも同じ。
     const runnerOnlyDirectories: readonly string[] = [
       ".husky/",
       ".github/actions/",
       ".github/copilot/",
+      ".github/hooks/",
+      ".github/extensions/",
+      ".github/skills/",
+      ".agents/plugins/",
+      ".agents/agents/",
+      ".agents/sidecars/",
+      ".agent/",
+      "_agents/",
+      "_agent/",
+      ".gemini/",
     ];
     expect(settings.permissions?.allow).toContain("Edit(**)");
     expect(settings.permissions?.deny).toEqual([
