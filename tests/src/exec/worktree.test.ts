@@ -553,6 +553,35 @@ describe("summarizeGitHookFailure", () => {
     );
   });
 
+  const LINE_ENDING_NOTICES = [
+    "warning: in the working copy of 'src/code.ts', LF will be replaced by CRLF the next time Git touches it",
+    "warning: in the working copy of 'src/code.ts', CRLF will be replaced by LF the next time Git touches it",
+    "warning: LF will be replaced by CRLF in src/code.ts.\nThe file will have its original line endings in your working directory",
+    "warning: CRLF will be replaced by LF in src/code.ts.\nThe file will have its original line endings in your working directory.",
+  ];
+
+  it.each(LINE_ENDING_NOTICES)("skips the line ending notice %j", (notice) => {
+    expect(summarizeGitHookFailure(`${notice}\nalways rejected`)).toBe("always rejected");
+    // パスに error を含む警告も、step の中で原因に選ばない。
+    const inStep = notice.replace("src/code.ts", "src/error.ts");
+    expect(summarizeGitHookFailure(`┃ lint ❯\n${inStep}\nbad subject\nexit status 1`)).toBe(
+      "lint: bad subject",
+    );
+  });
+
+  it.each(LINE_ENDING_NOTICES)("keeps the line ending notice %j when nothing else", (notice) => {
+    const warning = notice.split("\n")[0];
+    expect(summarizeGitHookFailure(notice)).toBe(warning);
+    expect(summarizeGitHookFailure(`${notice}\nexit status 1`)).toBe(warning);
+    expect(summarizeGitHookFailure(`┃ lint ❯\n${notice}`)).toBe(`lint: ${warning}`);
+  });
+
+  it("keeps selecting other warning lines", () => {
+    expect(summarizeGitHookFailure("warning: hook is not executable\nsecond line")).toBe(
+      "warning: hook is not executable",
+    );
+  });
+
   it("persists complete redacted hook output in the run log", () => {
     const dir = mkdtempSync(join(tmpdir(), "specdojo-git-failure-log-"));
     try {
