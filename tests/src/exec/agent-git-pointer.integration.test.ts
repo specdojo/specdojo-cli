@@ -28,6 +28,7 @@ import {
   clearRefusedGitRoots,
   linkedWorktreeGitPointerProblem,
 } from "../../../src/shared/git-pointer.js";
+import { withoutGitConfigOverrides } from "../../helpers/git-environment.js";
 
 function git(cwd: string, ...args: string[]): string {
   return execFileSync("git", args, { cwd, encoding: "utf8", env: gitEnvironment() }).trim();
@@ -115,8 +116,12 @@ describe("agent .git pointer guard", () => {
     captureAgentProtectedConfigSnapshot(fixture.worktree);
     expect(existsSync(fixture.marker)).toBe(false);
 
-    // The fixture is live: the same command outside the guard runs the planted command.
-    git(fixture.worktree, "status", "--porcelain");
+    // The fixture is live: outside the guard, and without the `core.fsmonitor` override of
+    // `gitEnvironment()`, the same command runs the planted command.
+    execFileSync("git", ["status", "--porcelain"], {
+      cwd: fixture.worktree,
+      env: { ...gitEnvironment(), ...withoutGitConfigOverrides() },
+    });
     expect(readFileSync(fixture.marker, "utf8")).toBe("ran\n");
   });
 
