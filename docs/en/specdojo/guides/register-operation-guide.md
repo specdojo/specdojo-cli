@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: d68cb1c3fbe291df13dd474029d8e7701a46fec6d91457fe7a2e9f171b83d73b
-    date: "2026-12-27"
+    source_hash: 4108fa3292630c7a8bdbb391f794b5d5f421921d2a970cebbc5ff4f0e7f578b1
+    date: "2026-12-28"
 ---
 
 # Register Operation Guide
@@ -709,6 +709,7 @@ specdojo register renumber --project <project-id> --id PJR-0137 --to PJR-0140
 
 - It changes the ticket file name, `id` in the ticket frontmatter, reference links from other documents, and `targets` of exec plans / results at the same time, and regenerates the list and derived views.
 - When the destination ID is already in use, it ends with an error without rewriting anything, so no partial application remains.
+- When writing fails partway, it puts the tickets, events, and references back as they were before the command. Once you remove the cause shown, you can run the same command again. If some files cannot be put back, it stops and shows those files and how to fix them. Renaming with `register update --topic` works the same way. A forced termination of the process or a power failure is not rolled back, so check the remaining changes with `git status`.
 - You can choose any unused ID as the destination ID. It does not collide with later automatic assignment (see “Assigning PJR-IDs”).
 
 ### 4.2. PR approval for matters reserved for the PO
