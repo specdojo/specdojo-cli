@@ -126,6 +126,7 @@ export function registerCreateCommands(
   });
 
   // --- add ---
+  // 指定を足すときは、別リポジトリの project への起票（external-project.ts）での扱いも決める。
   const addCmd = reg.command("add").description("Add a new item to pjr-index.md");
   addProjectOption(addCmd);
   addCmd.option(
