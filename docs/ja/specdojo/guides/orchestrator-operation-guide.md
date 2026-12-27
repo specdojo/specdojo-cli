@@ -241,9 +241,9 @@ project の文書の置き場（`base_path`）も 1 か所のままにします�
 - 会話で確定していないプロジェクト事実（担当・期日・結論など）を勝手に埋めません。
 - Codex は `approval_policy` により状態変更時に承認を求めます。OpenCode は読み取り系の `specdojo` のみ許可し、その他の `specdojo` 実行は都度確認します。
 
-push の入口は `npx specdojo guarded-push --project <id> [--repo <name>] [--branch <branch>] [--remote <name>]` です。まず同じ引数に `--dry-run` を付けてブランチ・remote・commit の範囲と件数を提示し、その送信ごとに承認を得て通常実行します。承認後にブランチの先端や送信先・範囲が変わった場合は、表示と承認をやり直します。`git push` の deny と executor・reporter の禁止は維持します。
+push の入口は `npx specdojo guarded-push --project <id> [--repo <name>] [--branch <branch>] [--remote <name>]` です。まず同じ引数の `npx specdojo push-range` でブランチ・remote・commit の範囲と件数を提示し、その送信ごとに承認を得てから、表示された `Tip` の SHA を `--expect` に付けて `guarded-push` を実行します。`push-range` は表示だけで送信しないため、権限の設定で許可しておけば確認なしに流せます。`guarded-push` は、`--dry-run` を付けても確認の対象です。承認後にブランチの先端や送信先・範囲が変わった場合は、表示と承認をやり直します。`git push` の deny と executor・reporter の禁止は維持します。
 
-送れるブランチの範囲は [[specdojo:git-branching-standard|Git ブランチ運用標準]] の `対話型オーケストレーターの push の範囲` を、引数と検査の詳細は [[specdojo:command-reference-orchestrator|CLIコマンドリファレンス（オーケストレーター）]] の `guarded-push（範囲を守る push）` を参照してください。
+送れるブランチの範囲は [[specdojo:git-branching-standard|Git ブランチ運用標準]] の `対話型オーケストレーターの push の範囲` を、引数と検査の詳細は [[specdojo:command-reference-orchestrator|CLIコマンドリファレンス（オーケストレーター）]] の `guarded-push（範囲を守る push）` と `push-range（送る範囲の表示）` を参照してください。
 
 現在の指示本文と、Claude Code・Codex・OpenCode・Antigravity の配布設定は、プロジェクトリポジトリの push と、`--repo` を付けるプロダクトリポジトリの push の両方で、この入口に対応済みです。対応前の設定を使い続けている既存リポジトリに限り、利用者の承認のもと指示本文と権限設定を更新するまで、push を利用者へ引き渡してください。
 

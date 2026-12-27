@@ -106,6 +106,7 @@ describe("agent role guard (PJR-0ETK)", () => {
     "init",
     "update",
     "guarded-push",
+    "push-range",
     "grade run",
     "grade apply",
     "kata eject",
@@ -184,7 +185,7 @@ describe("agent role guard (PJR-0ETK)", () => {
   ])("lists the same commands in the %s reference (PJR-CR0D)", (locale, separator) => {
     const reference = `docs/${locale}/specdojo/references/command-reference-orchestrator.md`;
     const text = readFileSync(join(process.cwd(), reference), "utf8");
-    const section = text.split(/^### 3\.3\. .*$/m)[1]!.split(/^## /m)[0]!;
+    const section = text.split(/^### 3\.4\. .*$/m)[1]!.split(/^## /m)[0]!;
     const listed = [...section.matchAll(/^- (?:`([^`]+)`|[^`:]+): (.+)$/gm)].flatMap(
       ([, group, items]) =>
         items!

@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: c710e827f5bcebc453e349a6ca1ec536bc1ad9fd152e0bae9fd0cbbd4575254c
+    source_hash: d8bdb199f1e82b0fc05a132bf8894f73b5f08824a4ad64923aa7fde5dad9421c
     date: "2026-12-27"
 ---
 
@@ -230,7 +230,7 @@ In the repository of SpecDojo itself, the entry point is `tools/protect-main-pus
 
 An interactive orchestrator does not use `git push`; it sends only the following branches with `specdojo guarded-push`. It does not send `main`, `release/*`, `exec/*`, sync branches, tags, or the working branches of other projects. SpecDojo commands such as `register branch-push` send the sync branches.
 
-Before sending, show the branch, the remote, and the range and number of commits with `--dry-run`, and obtain the approval of the user each time you send. See the [[specdojo:orchestrator-operation-guide|Orchestrator Operation Guide]] for the steps.
+Before sending, show the branch, the remote, and the range and number of commits with `specdojo push-range`, and obtain the approval of the user each time you send. See the [[specdojo:orchestrator-operation-guide|Orchestrator Operation Guide]] for the steps.
 
 | Destination                                   | Branches that can be sent                                                                                                      |
 | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |

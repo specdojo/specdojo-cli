@@ -121,8 +121,8 @@ side_effects:
   - >-
     guarded-push で、指定した remote（既定は origin）の push 先を ls-remote・fetch で照合し、fast-forward の
     ときだけ push する。送れるのは project の統合ブランチと feature/<project-id>/*、--repo で指したプロダクトの
-    統合ブランチ・feature・hotfix・宣言した公開用ブランチに限る。--dry-run は照合の通信だけを行う。
-    executor・reporter の実行中は拒む
+    統合ブランチ・feature・hotfix・宣言した公開用ブランチに限る。--dry-run と、範囲の表示だけの
+    push-range は、照合の通信だけを行う。executor・reporter の実行中は拒む
   - >-
     specdojo git で、利用者が渡した引数のとおりに fetch・pull・clone・ls-remote などでリモートと通信し、
     取得した refs・作業ツリー・clone 先を変更する。sync の設定によらない。push・send-pack・http-push・

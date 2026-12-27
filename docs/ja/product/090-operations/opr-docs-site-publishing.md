@@ -258,7 +258,7 @@ stable を戻す:
 `/next/` を戻す（オーケストレーター）:
 
 1. specdojo-cli の `develop` で、原因の commit を `git revert` する。
-2. `npx specdojo guarded-push --project prj-0001 --repo cli --branch site/next --dry-run` の範囲を示して利用者の承認を得て、`--dry-run` を `--expect <Tip の SHA>` に替えて送る。送れるのは fast-forward だけなので、`site/next` を古い commit へ戻す push はしない。
+2. `npx specdojo push-range --project prj-0001 --repo cli --branch site/next` の範囲を示して利用者の承認を得て、同じ引数に `--expect <Tip の SHA>` を足した `npx specdojo guarded-push` で送る。送れるのは fast-forward だけなので、`site/next` を古い commit へ戻す push はしない。
 
 projects.specdojo.org を戻す（オーケストレーター）:
 

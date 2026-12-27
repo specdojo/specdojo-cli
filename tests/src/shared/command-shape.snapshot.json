@@ -7478,6 +7478,69 @@
       ],
       "stability": "experimental"
     },
+    {
+      "path": "push-range",
+      "aliases": [],
+      "arguments": [],
+      "options": [
+        {
+          "flags": "--branch <branch>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--branch",
+          "valueName": "branch"
+        },
+        {
+          "flags": "--expect <sha>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--expect",
+          "valueName": "sha"
+        },
+        {
+          "flags": "--from <branch>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--from",
+          "valueName": "branch"
+        },
+        {
+          "flags": "--project <id>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": true,
+          "negate": false,
+          "long": "--project",
+          "valueName": "id"
+        },
+        {
+          "flags": "--remote <name>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--remote",
+          "valueName": "name",
+          "default": "origin"
+        },
+        {
+          "flags": "--repo <name>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--repo",
+          "valueName": "name"
+        }
+      ],
+      "stability": "experimental"
+    },
     { "path": "register", "aliases": [], "arguments": [], "options": [], "stability": "stable" },
     {
       "path": "register add",
