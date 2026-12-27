@@ -15,6 +15,8 @@ export const commandStability: Readonly<Record<string, CommandStability>> = {
   register: "stable",
   // 監視の部品とともに出力の形が動くため（PJR-R9MT）。
   "register changes": "experimental",
+  // 記帳の commit のまとめ方が変わる途中のため（PJR-TWKF）。
+  "register log": "experimental",
   kata: "stable",
   exec: "experimental",
   "exec run": "stable",

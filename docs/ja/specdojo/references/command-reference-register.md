@@ -47,6 +47,7 @@ CLI Command Reference: Register
 | `register changes`        | 前に読んだ後の登録簿の変化を数えて一覧にする   | `specdojo register changes --project prj-0001`                              |
 | `register renumber`       | 重複・衝突した PJR-ID を未使用の ID へ移す     | `specdojo register renumber --project prj-0001 --id PJR-0137 --to PJR-0140` |
 | `register history`        | 追記型 event と旧 Git 履歴から変更を再構成する | `specdojo register history --project prj-0001 --since 2026-08-01`           |
+| `register log`            | 記帳を除き、項目ごとに 1 行で変更を一覧にする  | `specdojo register log --project prj-0001 --since 2026-08-01`               |
 | `register branch-merge`   | 専用ブランチを現在のブランチへ一方向に取り込む | `specdojo register branch-merge --project prj-0001`                         |
 | `register branch-guard`   | 同期するファイルの直接の変更を検出する         | `specdojo register branch-guard --project prj-0001 --staged`                |
 | `register branch-check`   | 専用ブランチへ push する commit を検査する     | `specdojo register branch-check --project prj-0001 --commit <sha>`          |
@@ -447,6 +448,24 @@ specdojo build --only register --project prj-0001
 ```sh
 specdojo register renumber --project prj-0001 --id PJR-0137 --to PJR-0140
 ```
+
+### 1.11. register log
+
+`register log [--project <id>] [--since <日付>] [--until <日付>] [--status <状態...>] [--limit <件数>] [--json]` は、記帳の commit を除き、期間内に変わった登録項目を 1 項目 1 行で新しい順に出します。1 行に、日付・ID・種類・今の状態・commit（`<リポジトリ>:<短縮 hash>`、最大 3 件）・件名・結論が並びます。続けて、登録項目の無い commit の一覧と、除いた commit の件数を出します。読み取り専用で、`git fetch` もしません。使い分けは [[specdojo:register-operation-guide|登録簿運用ガイド]] の「台帳の変更を追う」を参照してください。
+
+| オプション             | 用途                                                                                                                         |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `--since` / `--until`  | 期間（`YYYY-MM-DD`、両端を含む、`run.register_date_timezone` の暦日）。`--since` の既定は `--until` か今日の 30 日前         |
+| `--status <status...>` | 今の状態で項目を絞る（空白かカンマ区切り）。登録項目の無い commit は絞らない                                                 |
+| `--limit <count>`      | 項目と、登録項目の無い commit の、それぞれの表示の上限（既定 50）。総数は見出しと JSON の `counts` に出る                    |
+| `--json`               | JSON で出す。`items`（`commits` は全件）・`unregistered`・`counts`・`repositories`（読んだ ref と commit、読めなかった理由） |
+
+- 載せる項目は、期間内に起票か状態の変化があったものと、成果物の commit があったものです。欄の書き換えだけの項目は載せません。日付は、期間内で最後に状態か成果物が変わった日です。選んだ項目の commit は、期間より前のものも出します。
+- 項目の値と event は、`register changes` と同じ Git の refs（統合ブランチと、`sync` を有効にした project の register のブランチ）から読みます。どれも無ければ今の `HEAD` を読みます。commit していない記帳は出ません。
+- commit は、プロジェクトのリポジトリ（`project` と表示）と `repos` のプロダクトリポジトリの統合ブランチから読みます。ブランチが無ければ `HEAD` を読みます。統合前の commit は出ません。
+- 記帳かどうかは題名でなく、変えたパスで決めます。同じリポジトリの project の `project_register_path` と `execution_path` だけを変えた commit が記帳です。記帳しか無い項目の commit の欄は `-` です。merge は、merge 自身が成果物を変えたときだけ出します。
+- 項目との対応は、`Refs:`、`Refs:` のある merge が取り込んだ範囲、個票・event・実行記録のパス、題名の中の ID の順に決めます。付け替え前の ID は今の ID に読み替えます。別の project を指す `Refs:` の commit は、件数だけを数えます。
+- 終了コードは、すべて読めたら 0、読めないプロダクトリポジトリがあれば 2（残りの結果は出す）、引数や設定の誤りは 1 です。
 
 ## 2. 関連ガイド
 

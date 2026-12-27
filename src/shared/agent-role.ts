@@ -64,6 +64,7 @@ export const agentAllowedCommands: Readonly<Record<string, AgentCommandRule>> = 
   "trace touched": {},
   "register build": {},
   "register history": {},
+  "register log": {},
   "register branch-guard": {},
   "register branch-check": {},
   "routine validate": {},

@@ -133,6 +133,19 @@ function listRegisterFiles(repoRoot: string, commit: string, registerPath: strin
   return { tickets, eventFiles };
 }
 
+/** Display IDs of the items in any of `refs`, without reading the tickets. */
+export function listRegisterItemIds(
+  repoRoot: string,
+  refs: readonly string[],
+  registerPath: string,
+): Set<string> {
+  const ids = new Set<string>();
+  for (const ref of refs) {
+    for (const id of listRegisterFiles(repoRoot, ref, registerPath).tickets.keys()) ids.add(id);
+  }
+  return ids;
+}
+
 export type RegisterSnapshotDiff = {
   /** Every item in the current commits, in display ID order. */
   ids: string[];

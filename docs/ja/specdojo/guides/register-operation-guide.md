@@ -407,6 +407,40 @@ specdojo build --only register --project <project-id>
 | ある期間に何が起きたか（監査） | `register history`                   | `specdojo register history --project <project-id> --since <date>`            |
 | 変更の妥当性をレビューする     | pull request の個票 Frontmatter 差分 | PR の Files changed で `project-register/pjr-*.md` の Frontmatter を確認する |
 | 1つの項目の経緯を追う          | `register history` の ID 指定        | `specdojo register history --project <project-id> --id <PJR-ID>`             |
+| 何がどう変わったかをざっと見る | `register log`                       | `specdojo register log --project <project-id> --since <date>`                |
+
+`register log` は記帳の commit を除き、1 項目を 1 行にまとめて、結論と、変えたリポジトリの commit を示します。登録項目を作らずに直接 commit した変更は、下の「Commits without a register item」に分けて出ます。項目の選び方と commit の対応の決め方は [[specdojo:command-reference-register|CLIコマンドリファレンス（register）]] の「register log」を参照してください。
+
+```bash
+# 期間内の変更を 1 項目 1 行で見る（--since を省くと直近 30 日）
+specdojo register log --project <project-id> --since 2026-08-01
+
+# 終わった項目だけに絞る
+specdojo register log --project <project-id> --since 2026-08-01 --status done decided
+```
+
+```text
+Items changed in prj-0001 (2026-08-01..): 2
+
+date        id        type   status  commits                          title => conclusion
+2026-08-09  PJR-0012  todo   done    project:3fa1c02d9,cli:9b0e4d771  在庫初期データの登録 => 初期データ 120 件を登録した
+2026-08-08  PJR-0013  issue  open    -                                在庫数が負になることがある
+
+Commits without a register item: 1
+
+date        commit             subject
+2026-08-07  project:51c7e8a40  docs: 用語の表記をそろえる
+
+Left out: 14 bookkeeping commits, 3 merges, 0 commits of other projects
+```
+
+SpecDojo を使わずに `git log` で見るときは、登録簿と実行記録のディレクトリを除きます。project が複数あるリポジトリでは、project ごとに除く行を足します。
+
+```bash
+git log --no-merges --oneline -- . \
+  ':(exclude)<base_path>/<project_register_path>' \
+  ':(exclude)<base_path>/<execution_path>'
+```
 
 `register history` は `events/pjr-XXXX.yaml` の追記型 event から項目単位の変更を古い順に再構成します。event 導入前または event 未移行の個票だけは Git 履歴へフォールバックします。比較する項目は [[specdojo:command-reference-register|CLIコマンドリファレンス（register）]] の「register history」を参照してください。登録日・完了日は保存された日時を `run.register_date_timezone` の暦日へ変換した表示値で比較します。
 

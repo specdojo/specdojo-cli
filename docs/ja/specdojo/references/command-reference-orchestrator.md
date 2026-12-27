@@ -522,7 +522,7 @@ remote への読み取りと object の fetch を伴い、利用者の Git の�
 runner は exec と trial の executor・reporter を起動するときに `SPECDOJO_AGENT_ROLE` を渡します。この変数がある環境では、CLI は次の一覧にあるコマンドだけを通し、ほかのコマンドは処理を始める前に終了コード 1 で拒否します。拒否する文には、agent の環境であることと、commit・状態遷移・push は agent の終了後に runner が行うことを書きます。変数が無い人とオーケストレーターの操作は変わりません。
 
 - `exec`: `validate`（`--commit` を除く）・`status`・`slots`・`refresh`・`queue status`・`worktree status`・`trial status`
-- `register`: `build`・`history`・`branch-guard`・`branch-check`
+- `register`: `build`・`history`・`log`・`branch-guard`・`branch-check`
 - `catalog`: `validate`・`build`・`plan validate`・`plan prompt`・`plan scaffold`・`scaffold`
 - `schedule`: `strategy generate`・`build`
 - `index`: `build`・`kata-column`・`lookup`・`replace`・`history`・`stale-translations`
