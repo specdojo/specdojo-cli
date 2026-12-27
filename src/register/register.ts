@@ -35,8 +35,16 @@ import {
 } from "./core.js";
 import { ackCommittedRegisterEvents } from "./changes-cursor.js";
 import { registerChangesCommand } from "./changes-command.js";
+import {
+  REGISTER_EVENT_TRAILER,
+  registerCommitEventOf,
+  registerEventMessage,
+  registerRefsLine,
+} from "./commit-message.js";
+import type { OutputLocale } from "../shared/output-locale.js";
 import { registerCreateCommands, registerUpdateCommand } from "./create-commands.js";
 import type { RegisterCommandDependencies } from "./command-types.js";
+import { registerLogCommand } from "./log-command.js";
 import { normalizeRegisterTimestamp } from "./date.js";
 import { validateRegisterDependencyDocs } from "./dependency.js";
 import { validateDerivedFromDocs } from "./derivation.js";
@@ -248,6 +256,7 @@ type RegisterMutationOptions = {
 type RegisterMutationResult = {
   id: string;
   title: string;
+  transition?: { from: string; to: string; reason?: string };
 };
 
 type RegisterMutationContext = {
@@ -327,20 +336,42 @@ function flatTitle(result: RegisterMutationResult): string {
   return result.title.replace(/\s+/g, " ").trim();
 }
 
+// 状態の遷移（start・review・wait・close など）は、題名に起きたことを書き、本文に状態の変化・理由・
+// `Refs:` を入れる（PJR-797D）。ほかのコマンドは `<command> <題名>` のままにする。
 // 複数の項目は見出しに ID を並べ、本文に 1 行ずつ ID と題名を書く（commitlint の行の上限に合わせて切る）。
 export function defaultRegisterCommitMessage(
   command: string,
   results: readonly RegisterMutationResult[],
+  context: { projectId?: string; locale?: OutputLocale } = {},
 ): string {
   if (results.length === 1) {
     const result = results[0]!;
-    return truncateCommitLine(`docs(register ${result.id}): ${command} ${flatTitle(result)}`);
+    const event = registerCommitEventOf(command, result.transition?.to);
+    if (!event) {
+      return truncateCommitLine(`docs(register ${result.id}): ${command} ${flatTitle(result)}`);
+    }
+    return registerEventMessage({
+      projectId: context.projectId,
+      id: result.id,
+      title: result.title,
+      event,
+      recordedEvent: command,
+      locale: context.locale,
+      ...result.transition,
+    });
   }
   const subject = truncateCommitLine(
     `docs(register): ${command} ${results.map((result) => result.id).join(", ")}`,
   );
   const body = results.map((result) => truncateCommitLine(`- ${result.id}: ${flatTitle(result)}`));
-  return `${subject}\n\n${body.join("\n")}`;
+  const trailers = registerCommitEventOf(command)
+    ? [
+        "",
+        `${REGISTER_EVENT_TRAILER}: ${command}`,
+        ...results.map((result) => registerRefsLine(context.projectId, result.id)),
+      ]
+    : [];
+  return `${subject}\n\n${[...body, ...trailers].join("\n")}`;
 }
 
 function resultIds(results: readonly RegisterMutationResult[]): string {
@@ -448,7 +479,10 @@ async function commitRegisterMutation(
 
     const commitMessage =
       registerCommitMessageFromParagraphs(message, ids) ??
-      defaultRegisterCommitMessage(command, results);
+      defaultRegisterCommitMessage(command, results, {
+        projectId: paths.projectId,
+        locale: paths.locale,
+      });
     // --only は初回・amend とも指定し、開始前からある staged 変更を混ぜない。
     rollback.beforeCommit();
     gitOutputWithHookFailure(repoRoot, ["commit", "--only", "-m", commitMessage, "--", ...changed]);
@@ -825,4 +859,5 @@ export function registerRegisterCommands(program: Command): void {
   registerBranchCommands(reg, REGISTER_COMMAND_DEPENDENCIES);
   registerTriageCommand(reg, REGISTER_COMMAND_DEPENDENCIES);
   registerChangesCommand(reg);
+  registerLogCommand(reg, REGISTER_COMMAND_DEPENDENCIES);
 }

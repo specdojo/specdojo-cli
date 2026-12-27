@@ -354,6 +354,16 @@ $defs:
           are dropped without a scope. Set exec(register {id}): {title} to restore the earlier
           default.
         $ref: "#/$defs/CommitMessageTemplate"
+      commit_subject_source:
+        description: >-
+          Source of {title} in product commit subjects. change uses the executor-reported summary
+          of what the run changed, and falls back to the item title without a usable report; item
+          always uses the item title.
+        type: string
+        enum:
+          - change
+          - item
+        default: change
       merge_message_template:
         description: >-
           Product merge message. Defaults to Merge branch '{branch}' into {target}. Set
@@ -369,7 +379,8 @@ $defs:
       commit_body_instructions:
         description: >-
           Extra rules for writing the product commit body (language, style), shown to the
-          executor. Cannot be combined with commit_body: false.
+          executor. A language named here also applies to the commit subject. Cannot be combined
+          with commit_body: false.
         type: string
         maxLength: 4000
         allOf:

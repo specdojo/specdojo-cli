@@ -7,7 +7,7 @@ specdojo:
     - specdojo:git-branching-standard
   translated_from:
     locale: ja
-    source_hash: ed1df9f5268fe1ed59913c6623c974571c4ccedd73f1d923a7f2fc32aa371f3d
+    source_hash: e589c5ab00e6a79ce88d58443680174a39a62f408f87ff9dac63603e3bfd7343
     date: "2026-12-27"
 ---
 
@@ -212,12 +212,13 @@ The runner prepares the worktree, runs the agent, commits, integrates, and updat
 
 | Case                                                    | Commits added                                                                                                            |
 | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Success (including success after resuming)              | One `--no-ff` merge commit per task                                                                                      |
+| Success of a Schedule task (including after resuming)   | One `--no-ff` merge commit per task                                                                                      |
+| Success of a register item (including after resuming)   | One integration commit with a single parent per item (it moves forward by fast-forward)                                  |
 | Failure of a register item                              | One `wait` commit that contains the transition to `waiting` and the records. The worktree remains so that you can resume |
 | End of a Schedule run                                   | A recording commit that contains the records the runner wrote. Nothing is added if there are no records                  |
 | Register execution in a project where `sync` is enabled | In addition to the above, the merge commits that merge the sync branches                                                 |
 
-Just before integration, the runner squashes the intermediate commits of the exec branch into one. For the form of the subject, how commits are squashed, and how failures are handled, see “merge” in the [[specdojo:exec-worktree-guide|exec worktree Operation Guide]]. For recording commits, see “Recording execution records” in the [[specdojo:schedule-operation-guide|Schedule Execution Operation Guide]].
+Just before integration, the runner squashes the intermediate commits of the exec branch into one. For a register item, it puts the squashed content on the tip of the integration destination as one commit and does not create a merge commit (it becomes a merge commit in cases such as when a conflict has to be resolved). Existing commits of the integration destination are not rewritten, and rebase and squash merge are not used. For the form of the subject, how commits are squashed, and how failures are handled, see “merge” in the [[specdojo:exec-worktree-guide|exec worktree Operation Guide]]. For recording commits, see “Recording execution records” in the [[specdojo:schedule-operation-guide|Schedule Execution Operation Guide]].
 
 To check each step as you go, use the step-by-step procedure in the [[specdojo:exec-worktree-guide|exec worktree Operation Guide]]. `worktree merge` also uses the current branch as the integration destination, so recheck the integration destination just before running it.
 
@@ -518,7 +519,7 @@ If the topic differs for each register execution in a worktree, you can specify 
 
 Commits on product-side exec branches and their merge commits carry the trace key `Refs: <project-id>:<item-id>`, and tracing relies on this key, not on SHAs. “Traceability through results” in the [[specdojo:multi-repository-guide|Multi-Repository Operation Guide]] is the authoritative source for how `Refs:` and recorded SHAs survive under each merge method, for the setting that keeps `Refs:` in a squash merge, and for checking with `git log --grep`.
 
-On the product side, the work branch is `feature/<topic>` by default, the first line of a commit has the Conventional Commits form, such as `feat: <title>`, and a merge commit is `Merge branch '<work branch>' into <integration destination>`. The reason for the change that the executor wrote is also put in the body of the commit by default (`repos[].commit_body`). For a repository that sends PRs upstream, you can also use `repos[].rerun_commit`, which puts commits from re-runs in a form that can be squashed before the PR. See “Keys of `repos`” in the [[specdojo:specdojo-config-reference|SpecDojo Configuration Reference]] for their behavior and settings, and for the settings that restore the earlier forms.
+On the product side, the work branch is `feature/<topic>` by default, the first line of a commit has the Conventional Commits form, such as `feat: <summary of the run's change>` (the executor writes the summary; see `repos[].commit_subject_source`), and a merge commit is `Merge branch '<work branch>' into <integration destination>`. The reason for the change that the executor wrote is also put in the body of the commit by default (`repos[].commit_body`). For a repository that sends PRs upstream, you can also use `repos[].rerun_commit`, which puts commits from re-runs in a form that can be squashed before the PR. See “Keys of `repos`” in the [[specdojo:specdojo-config-reference|SpecDojo Configuration Reference]] for their behavior and settings, and for the settings that restore the earlier forms.
 
 ### 10.3. Operating both repositories with a single develop
 

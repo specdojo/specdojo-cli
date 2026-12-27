@@ -5,7 +5,12 @@ import {
   resolveRegisterBranchTarget,
   resolveSyncBranchTargets,
 } from "../../shared/register-branch.js";
-import { fetchSyncBranch, mergeRegisterBranch } from "../../shared/register-merge.js";
+import {
+  fetchSyncBranch,
+  intakeLabel,
+  mergeRegisterBranch,
+  type RegisterMergeOptions,
+} from "../../shared/register-merge.js";
 import { unescapeMarkdownCell } from "../../shared/text.js";
 import { CrossProcessMutex, isLiveLock, readLockOwner } from "../slot-lock.js";
 import { resolveProjectPaths } from "../project.js";
@@ -13,15 +18,47 @@ import { execLifecyclePoolPath, execRunLockPath, inheritsExecRunLock } from "./l
 import { type RunOpts } from "./shared.js";
 
 /** Merges the sync branches into the current branch and prints each merge. */
-export function mergeSyncBranchesWithReport(projectId: string, label: string): void {
-  const outcome = mergeRegisterBranch(projectId);
+export function mergeSyncBranchesWithReport(
+  projectId: string,
+  label: string,
+  options: RegisterMergeOptions = {},
+): void {
+  const outcome = mergeRegisterBranch(projectId, options);
   for (const entry of outcome.status === "checked" ? outcome.branches : []) {
     if (entry.status === "merged") {
       process.stdout.write(
         `  [${label}] merged sync branch ${entry.source}: ${entry.commit.slice(0, 12)}\n`,
       );
+    } else if (entry.status === "postponed") {
+      process.stdout.write(
+        `  [${label}] left ${entry.paths.length} bookkeeping file(s) of ${entry.source} for a ` +
+          `later intake: not about this item\n`,
+      );
     }
   }
+}
+
+/**
+ * For the intake before one register item starts (PJR-CRMQ): the incoming bookkeeping is needed
+ * only when it is about the item itself or an item it depends on, whose state decides whether it
+ * may start. A file that names no item (anything but a ticket or an event file) counts as needed.
+ * Bookkeeping of other items, and the exec events and routine reports, which a register item does
+ * not read, wait for the next intake that needs them; the run start and the intake after the
+ * integration take everything in.
+ */
+export function registerItemIntakeNeeds(item: {
+  id: string;
+  dependsOn?: readonly string[];
+}): NonNullable<RegisterMergeOptions["needs"]> {
+  const relevant = new Set(
+    [item.id, ...(item.dependsOn ?? [])].map((ref) => ref.slice(ref.lastIndexOf(":") + 1)),
+  );
+  return (target, incoming) =>
+    target.kind === "register" &&
+    incoming.some((path) => {
+      const label = intakeLabel(target, path);
+      return !/^PJR-[0-9A-Z]{4}$/u.test(label) || relevant.has(label);
+    });
 }
 
 export type SyncIntakeOptions = {

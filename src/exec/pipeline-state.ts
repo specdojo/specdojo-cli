@@ -426,6 +426,29 @@ export function recordedRunValidations(
 }
 
 /**
+ * The executor's final message of this run (PJR-797D: the body of the bookkeeping commits says
+ * what changed). Empty when the state or evidence is unreadable.
+ */
+export function recordedRunFinalMessage(
+  worktreePath: string,
+  statePath: string | undefined,
+): string {
+  if (!statePath || !existsSync(statePath)) return "";
+  try {
+    const state = readPipelineState(statePath);
+    const ref = state.stages.executor.artifact_ref;
+    const evidencePath = ref ? resolveArtifactRef(worktreePath, ref) : null;
+    if (!evidencePath || !existsSync(evidencePath)) return "";
+    const evidence: unknown = JSON.parse(readFileSync(evidencePath, "utf8"));
+    if (!isExecutorEvidence(evidence, state.task_id, state.run_id)) return "";
+    return typeof evidence.final_message === "string" ? evidence.final_message.trim() : "";
+  } catch {
+    // 読めない要約は書かなかった扱い（本文は trailer だけになる）。
+    return "";
+  }
+}
+
+/**
  * Product commit bodies the executor reported for this run (PJR-3KWM), keyed by repository name.
  * Empty when the state or evidence is unreadable, so the commit keeps the legacy shape.
  */
@@ -451,6 +474,38 @@ export function recordedRunCommitBodies(
     // 読めない本文は書かなかった扱い（従来の形で commit する）。
   }
   return bodies;
+}
+
+/**
+ * Product commit subjects the executor reported for this run (PJR-5VSS), keyed by repository
+ * name. A resumed executor that leaves a repository out keeps the subject of the latest earlier
+ * attempt, because the commit still contains that attempt's changes.
+ */
+export function recordedRunCommitSubjects(
+  worktreePath: string,
+  statePath: string | undefined,
+): Map<string, string> {
+  const subjects = new Map<string, string>();
+  if (!statePath || !existsSync(statePath)) return subjects;
+  try {
+    const state = readPipelineState(statePath);
+    const ref = state.stages.executor.artifact_ref;
+    const evidencePath = ref ? resolveArtifactRef(worktreePath, ref) : null;
+    if (!evidencePath || !existsSync(evidencePath)) return subjects;
+    const attempts = loadArchivedExecutorEvidence(evidencePath, state.task_id, state.run_id);
+    const current: unknown = JSON.parse(readFileSync(evidencePath, "utf8"));
+    if (isExecutorEvidence(current, state.task_id, state.run_id)) attempts.push(current);
+    for (const { commit_subjects: entries } of attempts) {
+      for (const entry of Array.isArray(entries) ? entries : []) {
+        if (typeof entry?.repo === "string" && typeof entry.subject === "string") {
+          subjects.set(entry.repo, entry.subject);
+        }
+      }
+    }
+  } catch {
+    // 読めない題名は報告しなかった扱い（項目の題名で commit する）。
+  }
+  return subjects;
 }
 
 function isExecutorEvidence(value: unknown, taskId: string, runId: string): value is ExecEvidence {

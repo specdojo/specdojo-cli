@@ -45,6 +45,14 @@ import {
   targetedProductRepos,
 } from "../executor-outcome-checks.js";
 import {
+  withProductCommitLanguagePrompt,
+  type ProductCommitLanguageRequest,
+} from "../product-commit-language.js";
+import {
+  withProductCommitSubjectPrompt,
+  type ProductCommitSubjectRequest,
+} from "../product-commit-subject.js";
+import {
   productHasPendingWork,
   withProductRepoPrompt,
   type ProductCommitBodyRequest,
@@ -483,6 +491,10 @@ export async function runAgentPipeline(params: {
   productTargetHints?: readonly string[];
   /** Product repositories whose commits take an executor-written body (PJR-3KWM). */
   productCommitBodies?: readonly ProductCommitBodyRequest[];
+  /** Product repositories whose commits take an executor-written subject (PJR-5VSS). */
+  productCommitSubjects?: readonly ProductCommitSubjectRequest[];
+  /** Language of those bodies and subjects per product repository (PJR-5VSS). */
+  productCommitLanguages?: readonly ProductCommitLanguageRequest[];
 }): Promise<{
   exitCode: 0 | 1;
   runResult: RunResult;
@@ -562,7 +574,7 @@ export async function runAgentPipeline(params: {
         productWorktrees: params.productWorktrees,
       })
     : { targets: [...(params.initialChangeTargets ?? [])], excluded: [] };
-  const executorPrompt = withProductRepoPrompt(
+  const repoPrompt = withProductRepoPrompt(
     buildExecutorPrompt(planPrompt, execDefaults.pipeline?.parent_validations, {
       mode: params.mode ?? "edit",
       resumed: params.resumedExecutor,
@@ -572,6 +584,10 @@ export async function runAgentPipeline(params: {
     }),
     params.productWorktrees,
     params.productCommitBodies,
+  );
+  const executorPrompt = withProductCommitLanguagePrompt(
+    withProductCommitSubjectPrompt(repoPrompt, params.productCommitSubjects),
+    params.productCommitLanguages,
   );
   const changesBeforeAttempt = snapshotWorktreeChanges(cwd, params.productWorktrees);
   const runExecutor = () =>

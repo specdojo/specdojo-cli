@@ -391,21 +391,22 @@ Windows では、`exec_defaults` の `command_template` などの agent のコ�
 
 `projects.<project-id>.repos` は、プロジェクトリポジトリとは別のプロダクトリポジトリを配列で宣言します。プロジェクトリポジトリ自身は宣言しません。キーを省略した project（または空配列）は、従来どおりプロジェクトリポジトリ 1 つだけを扱います。
 
-| キー                       | 必須 | 既定値                                  | 役割・利用箇所                                                                                                                       |
-| -------------------------- | ---- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `name`                     | 必須 | なし                                    | `targets`・`paths` の接頭辞に使うリポジトリ名です。`[a-z0-9-]` だけを使い、project 内で一意です。`project` は予約名で使えません。    |
-| `path`                     | 必須 | なし                                    | リポジトリのルートです。SpecDojo ルートからの相対パスで書きます。利用時には実在するディレクトリが必要です。                          |
-| `integration_branch`       | 任意 | そのリポジトリの現在のブランチ          | exec が変更を統合する先のブランチです。exec branch もこのブランチの先端から作ります。                                                |
-| `preview_branch`           | 任意 | なし                                    | `guarded-push --repo` が統合ブランチの先端を fast-forward だけで送ってよい公開用のブランチ（例: `site/next`）です。                  |
-| `integration_strategy`     | 任意 | `merge`                                 | `merge` は merge commit、`ff` は早送りだけで統合します。`branch-only` は作業ブランチを保持してプロダクト側の PR レビューに渡します。 |
-| `branch_template`          | 任意 | `feature/{topic}`                       | プロダクトの作業ブランチ名です。`{id}` または `{topic}` を含めます。                                                                 |
-| `setup`                    | 任意 | 両方 `true`                             | worktree 作成時の準備の有無です。`install`（依存導入）と `build`（生成物の build）を真偽値で指定します。                             |
-| `commit_types`             | 任意 | なし                                    | このリポジトリ固有の登録項目 type から Conventional Commits type への対応マッピングです。project の指定より優先されます。            |
-| `commit_subject_template`  | 任意 | `{type}({scope}): {title}`              | register の exec がプロダクトへ積む commit の 1 行目を指定します。                                                                   |
-| `merge_message_template`   | 任意 | `Merge branch '{branch}' into {target}` | register の exec がプロダクトへ積む merge commit のメッセージを指定します。改行で本文も指定できます。                                |
-| `commit_body`              | 任意 | `true`                                  | executor が報告した変更の理由と要点を、register の exec がプロダクトへ積む commit の本文に入れます。`false` にすると入れません。     |
-| `commit_body_instructions` | 任意 | なし                                    | 本文の言語や書き方の決まりです。executor への指示に足します。`commit_body` が `false` のときは指定できません。                       |
-| `rerun_commit`             | 任意 | `numbered`                              | 同じ項目を流し直したときの commit の形です。`numbered` は 1 行目に `(run N)` を付け、`fixup` は `fixup!` の commit にします。        |
+| キー                       | 必須 | 既定値                                  | 役割・利用箇所                                                                                                                                                     |
+| -------------------------- | ---- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `name`                     | 必須 | なし                                    | `targets`・`paths` の接頭辞に使うリポジトリ名です。`[a-z0-9-]` だけを使い、project 内で一意です。`project` は予約名で使えません。                                  |
+| `path`                     | 必須 | なし                                    | リポジトリのルートです。SpecDojo ルートからの相対パスで書きます。利用時には実在するディレクトリが必要です。                                                        |
+| `integration_branch`       | 任意 | そのリポジトリの現在のブランチ          | exec が変更を統合する先のブランチです。exec branch もこのブランチの先端から作ります。                                                                              |
+| `preview_branch`           | 任意 | なし                                    | `guarded-push --repo` が統合ブランチの先端を fast-forward だけで送ってよい公開用のブランチ（例: `site/next`）です。                                                |
+| `integration_strategy`     | 任意 | `merge`                                 | `merge` は merge commit、`ff` は早送りだけで統合します。`branch-only` は作業ブランチを保持してプロダクト側の PR レビューに渡します。                               |
+| `branch_template`          | 任意 | `feature/{topic}`                       | プロダクトの作業ブランチ名です。`{id}` または `{topic}` を含めます。                                                                                               |
+| `setup`                    | 任意 | 両方 `true`                             | worktree 作成時の準備の有無です。`install`（依存導入）と `build`（生成物の build）を真偽値で指定します。                                                           |
+| `commit_types`             | 任意 | なし                                    | このリポジトリ固有の登録項目 type から Conventional Commits type への対応マッピングです。project の指定より優先されます。                                          |
+| `commit_subject_template`  | 任意 | `{type}({scope}): {title}`              | register の exec がプロダクトへ積む commit の 1 行目を指定します。                                                                                                 |
+| `commit_subject_source`    | 任意 | `change`                                | commit の 1 行目の `{title}` に入れる文です。`change` は executor が報告したその回の変更の要約、`item` は項目のタイトルを使います。                                |
+| `merge_message_template`   | 任意 | `Merge branch '{branch}' into {target}` | register の exec がプロダクトへ積む merge commit のメッセージを指定します。改行で本文も指定できます。                                                              |
+| `commit_body`              | 任意 | `true`                                  | executor が報告した変更の理由と要点を、register の exec がプロダクトへ積む commit の本文に入れます。`false` にすると入れません。                                   |
+| `commit_body_instructions` | 任意 | なし                                    | 本文の言語や書き方の決まりです。言語の指定は題名にも使います。executor への指示に足します。`commit_body` が `false` のときは指定できません。                       |
+| `rerun_commit`             | 任意 | `numbered`                              | 同じ項目を流し直したときの commit の形です。`numbered` は新しい commit を積み、1 行目が重なるときに `(run N)` を付けます。`fixup` は `fixup!` の commit にします。 |
 
 register の worktree 実行では、`exec run --integration-branch <repo>=<branch>` により `integration_branch` を run ごとに上書きできます。統合先の優先順位は「run の指定 → `repos[].integration_branch` → そのリポジトリの現在のブランチ」です。統合先は run の開始時に記録するため、実行中に `integration_branch` や現在のブランチを変えても、その run の統合先は変わりません。指定方法、ローカルブランチの検査、並列実行と再開時の扱いは [[specdojo:command-reference-exec]] を参照してください。
 
@@ -417,12 +418,13 @@ register の worktree 実行では、`exec run --integration-branch <repo>=<bran
 
 `commit_subject_template` と `merge_message_template` はプロダクトリポジトリごとに独立して指定できます。設定がない場合、commit の 1 行目は `feat: 機能追加` のような Conventional Commits の形、merge commit は Git の標準の `Merge branch '<作業ブランチ>' into <統合先>` になります。SpecDojo の記録のリポジトリの start・review・wait・merge などの記帳には適用しません。
 
-作業ブランチ・commit・merge commit を以前の既定（`exec/<project-id>-<ID>` と `exec(register <ID>): <タイトル>`、本文なし）へ戻すには、`repos` の要素に次の 4 つを足します。
+作業ブランチ・commit・merge commit を以前の既定（`exec/<project-id>-<ID>` と `exec(register <ID>): <タイトル>`、本文なし）へ戻すには、`repos` の要素に次の 5 つを足します。
 
 ```json
 {
   "branch_template": "exec/{project}-{id}",
   "commit_subject_template": "exec(register {id}): {title}",
+  "commit_subject_source": "item",
   "merge_message_template": "exec(register {id}): {title}",
   "commit_body": false
 }
@@ -430,18 +432,36 @@ register の worktree 実行では、`exec run --integration-branch <repo>=<bran
 
 使える変数は次の 8 種類です。未知の変数、対応しない波括弧、空白だけのテンプレートは設定エラーです。値の中の波括弧は再展開しません。
 
-| 変数        | 値                                                                                      |
-| ----------- | --------------------------------------------------------------------------------------- |
-| `{id}`      | 登録項目の ID（例: `PJR-AB12`）                                                         |
-| `{project}` | project ID（例: `prj-0001`）                                                            |
-| `{topic}`   | 個票ファイル名 `pjr-ab12-<topic>.md` の topic 部分。個票パスがない場合は小文字の項目 ID |
-| `{type}`    | 個票・repo・project・既定対応の優先順で解決した commit type                             |
-| `{scope}`   | 個票の `commit_scope`。未指定なら空文字                                                 |
-| `{title}`   | 改行などの空白を 1 つにまとめた項目のタイトル                                           |
-| `{branch}`  | そのプロダクトの実際の作業ブランチ名                                                    |
-| `{target}`  | run の上書きを含む、そのプロダクトの実際の統合先                                        |
+| 変数        | 値                                                                                                                              |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `{id}`      | 登録項目の ID（例: `PJR-AB12`）                                                                                                 |
+| `{project}` | project ID（例: `prj-0001`）                                                                                                    |
+| `{topic}`   | 個票ファイル名 `pjr-ab12-<topic>.md` の topic 部分。個票パスがない場合は小文字の項目 ID                                         |
+| `{type}`    | 個票・repo・project・既定対応の優先順で解決した commit type                                                                     |
+| `{scope}`   | 個票の `commit_scope`。未指定なら空文字                                                                                         |
+| `{title}`   | commit では executor が報告した変更の要約（`commit_subject_source`）、merge では項目のタイトル。改行などの空白は 1 つにまとめる |
+| `{branch}`  | そのプロダクトの実際の作業ブランチ名                                                                                            |
+| `{target}`  | run の上書きを含む、そのプロダクトの実際の統合先                                                                                |
 
-commit／merge の scope が空のときは、テンプレートに書いた `({scope})` を括弧ごと取り除きます。たとえば `{type}({scope}): {title}` は `feat: 機能追加` になります。commit のテンプレートは空白と改行を 1 つの空白にまとめて 1 行にします。merge のテンプレートは本文の改行を保ちます。どちらも 1 行目は従来どおり最大 100 文字（超過時は末尾を `…` にして切り詰める）です。同じ項目を `--force-restart` や `--resume` で流し直したときは、作業 worktree の履歴に同じ項目の `Refs:` を持つ merge でない commit がすでにあれば、commit の 1 行目の末尾に空白と `(run N)`（N は 2 回目以降の通番）を付けます。テンプレートの有無にかかわらず付き、1 行目が 100 文字を超える場合は title 側を切り詰めて番号を残します。1 回目の commit と merge メッセージには付きません（`rerun_commit` が `fixup` のときの形は後述）。本文の末尾には設定にかかわらず `Refs: <project-id>:<ID>` を付けます。テンプレート自身に同じ `Refs:` 行があっても、末尾に 1 回だけ置きます。
+commit／merge の scope が空のときは、テンプレートに書いた `({scope})` を括弧ごと取り除きます。たとえば `{type}({scope}): {title}` は `feat: 機能追加` になります。commit のテンプレートは空白と改行を 1 つの空白にまとめて 1 行にします。merge のテンプレートは本文の改行を保ちます。どちらも 1 行目は従来どおり最大 100 文字（超過時は末尾を `…` にして切り詰める）です。本文の末尾には設定にかかわらず `Refs: <project-id>:<ID>` を付けます。テンプレート自身に同じ `Refs:` 行があっても、末尾に 1 回だけ置きます。
+
+commit の `{title}` には、executor が報告の `commit_subjects` 欄（`{"repo":"<name>","subject":"<題名>"}` の配列）に、変えたリポジトリごとに書いた、その回の変更の要約を使います。type と scope は runner が付けます。同じ項目を流し直すときは、executor への指示に前回までの 1 行目を渡し、前回との違いを書くよう求めます。
+
+題名と本文の言語は、リポジトリごとに次の順で決まります。runner は、使う言語を executor への指示に書きます。
+
+1. `commit_body_instructions` に言語の指定があれば、題名にもその言語を使います。
+2. 作業 worktree の履歴にある直近の commit の 1 行目（最大 10 件）の過半数が日本語か英語なら、その言語を使います。この 1 行目は、書き方の例としても executor に渡します。merge、SpecDojo の記帳、bot の commit、同じ項目の commit と、`Initial commit` やバージョン番号だけのものは除きます。
+3. 履歴がないか、どちらとも決まらないときは `output_locale` を使います。日本語と英語以外で書くリポジトリでは、`commit_body_instructions` に言語を書いてください。
+
+題名の扱いは次のとおりです。
+
+- runner は、重ねて書いた type の接頭辞、`fixup!` などの接頭辞、括弧や行頭の登録簿の ID、`(run N)`、文末の句点を取り除きます。
+- 報告がない、空、複数行である、登録簿の ID や SpecDojo の内部の用語が残る、1 行目が 100 文字を超える、のどれかに当たるときは、項目のタイトルを使います。理由は run の `integrate.log` と標準出力に記録し、run は止めません。内部の用語の検査は `SpecDojo` や `plan.md` のような明らかなものに限り、項目のタイトルか、そのリポジトリの既存の commit（merge を除く）の 1 行目にもある用語は通します。登録簿の ID は、履歴にあっても通しません。
+- 作業 worktree の履歴に、同じ項目の `Refs:` を持ち 1 行目が同じ commit（merge を除く）があるときは、末尾に空白と `(run N)`（N は 2 回目以降の通番）を付けます。項目のタイトルを使うときは、同じ項目の commit があれば必ず付けます。1 行目が 100 文字を超える場合は、番号を残して題名の側を切り詰めます。
+- 前の作業ブランチを統合先へ入れていないときは、その commit を数えません。積む先の履歴に同じ 1 行目がなく、手元に残るブランチによって番号が変わるのを避けるためです。
+- `--resume` で再開した executor が報告しなかったリポジトリには、同じ run の前の試行の報告を使います。
+- `commit_body` が `false` でも同じように働きます。executor/reporter の pipeline を使わない run には報告がないため、項目のタイトルを使います。
+- `commit_subject_source` を `item` にすると、executor に題名を求めず、いつも項目のタイトルを使います。`commit_subject_template` に `{title}` がないときも同じです。
 
 git-flow で develop へローカル統合する場合の `repos` 要素の例です。作業ブランチ（`feature/{topic}`）と commit・merge commit の形は既定のままで、`ff` で早送りだけを許可します。
 
@@ -482,7 +502,7 @@ Refs: prj-0001:PJR-AB12
 - runner は本文の `Refs:` で始まる行を取り除き、行末の空白と連続する空行を整え、1 行を 100 文字以内に折り返します（commitlint の `body-max-line-length`）。`Refs: <project-id>:<item-id>` の行は、どの設定でも最後に 1 行だけ残ります。
 - executor が本文を書かなかったリポジトリ、`commit_body` を `false` にしたリポジトリ、executor/reporter の pipeline を使わない run の commit は、1 行目と `Refs:` の行だけです。
 
-`rerun_commit` を `fixup` にしたリポジトリでは、同じ項目を流し直したときの commit の 1 行目を `fixup! <同じ項目の最初の commit の 1 行目>` にします。PR の前に `git rebase -i --autosquash` で最初の commit に畳めます。runner は統合先の履歴を書き換えません。前の commit に畳む（amend する）形は用意していません。
+`rerun_commit` を `fixup` にしたリポジトリでは、同じ項目を流し直したときの commit の 1 行目を `fixup! <同じ項目の最初の commit の 1 行目>` にします。PR の前に `git rebase -i --autosquash` で最初の commit に畳めます。runner は統合先の履歴を書き換えません。前の commit に畳む（amend する）形は用意していません。流し直しで報告された題名は使いません。
 
 - 最初の commit は、作業 worktree の履歴にある同じ項目の `Refs:` を持つ merge でない commit のうち、1 行目が `fixup!` で始まらない最も古いものです。`fixup!` の 1 行目は autosquash が一致を探せるよう、100 文字を超えても切り詰めません。
 - 本文（`commit_body`）と `Refs:` の行は `numbered` と同じ形で入ります。流し直しの数え方も同じで、`fixup!` の commit も同じ項目の commit として数えます。autosquash の `fixup` は畳まれる側の commit のメッセージだけを残すため、畳んだ後の commit には最初の commit の本文と `Refs:` の行が残り、`fixup!` の commit の本文は残りません。

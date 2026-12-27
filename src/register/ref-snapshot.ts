@@ -70,14 +70,17 @@ export type RegisterSnapshot = {
   items: RegisterSnapshotItem[];
 };
 
-/** Read blobs `<rev>:<path>` in one `git cat-file --batch`. Missing objects are skipped. */
-function readBlobs(repoRoot: string, specs: readonly string[]): Map<string, string> {
+/**
+ * Read blobs by object ID in one `git cat-file --batch`. Missing objects are skipped. Do not pass
+ * `<rev>:<path>`: Git then walks the register's tree, with thousands of entries, for every blob.
+ */
+function readBlobs(repoRoot: string, oids: readonly string[]): Map<string, string> {
   const blobs = new Map<string, string>();
-  if (specs.length === 0) return blobs;
+  if (oids.length === 0) return blobs;
   const result = spawnSync("git", ["-C", repoRoot, "cat-file", "--batch"], {
     cwd: repoRoot,
     env: gitEnvironment(),
-    input: `${specs.join("\n")}\n`,
+    input: `${oids.join("\n")}\n`,
     maxBuffer: GIT_OUTPUT_MAX_BUFFER,
   });
   if (result.status !== 0 || result.error) {
@@ -88,16 +91,16 @@ function readBlobs(repoRoot: string, specs: readonly string[]): Map<string, stri
   }
   const output = result.stdout;
   let offset = 0;
-  for (const spec of specs) {
+  for (const oid of oids) {
     const headerEnd = output.indexOf(0x0a, offset);
     if (headerEnd < 0) break;
     const header = output.subarray(offset, headerEnd).toString("utf8");
     offset = headerEnd + 1;
     const match = /^[0-9a-f]+ (\w+) (\d+)$/.exec(header);
-    if (!match) continue; // `<spec> missing`
+    if (!match) continue; // `<oid> missing`
     const size = Number(match[2]);
     if (match[1] === "blob")
-      blobs.set(spec, output.subarray(offset, offset + size).toString("utf8"));
+      blobs.set(oid, output.subarray(offset, offset + size).toString("utf8"));
     offset += size + 1;
   }
   return blobs;
@@ -131,6 +134,11 @@ function listRegisterFiles(repoRoot: string, commit: string, registerPath: strin
     }
   }
   return { tickets, eventFiles };
+}
+
+/** Identifies the content of one item: its ticket and event file with their object IDs. */
+function registerVersion(ticket: RegisterFile, event: RegisterFile | undefined): string {
+  return JSON.stringify([ticket.file, ticket.oid, event?.file, event?.oid]);
 }
 
 export type RegisterSnapshotDiff = {
@@ -167,8 +175,7 @@ export function diffRegisterSnapshotRefs(
       const files = listed.get(commit) ?? listRegisterFiles(repoRoot, commit, registerPath);
       listed.set(commit, files);
       for (const [id, ticket] of files.tickets) {
-        const event = files.eventFiles.get(id);
-        const version = JSON.stringify([ticket.file, ticket.oid, event?.file, event?.oid]);
+        const version = registerVersion(ticket, files.eventFiles.get(id));
         byId.set(id, (byId.get(id) ?? new Set<string>()).add(version));
       }
     }
@@ -187,47 +194,84 @@ export function diffRegisterSnapshotRefs(
   };
 }
 
+export type RegisterRefReader = {
+  /** Commit each ref pointed to when the reader was opened. */
+  commits: RegisterSnapshot["commits"];
+  /** Display IDs of the items in any of the refs, known without reading their contents. */
+  ids: ReadonlySet<string>;
+  /** Read the tickets and event logs of `onlyIds` (default: every item), and nothing else. */
+  read: (onlyIds?: ReadonlySet<string>) => RegisterSnapshotItem[];
+};
+
 /**
- * Read the tickets and event logs under `registerPath` from each of `refs`. An item found in
- * several refs is taken from the ref with the longest event log (logs only grow, so it is the
- * newest); a tie keeps the earlier ref. Items are returned in display ID order. With `onlyIds`,
- * the contents of the other items are not read and they are left out of the result.
+ * Resolve `refs` and list the register files under `registerPath` once, to read items in several
+ * steps. An item found in several refs is taken from the ref with the longest event log (logs only
+ * grow, so it is the newest); a tie keeps the earlier ref. Items are returned in display ID order.
  */
+export function openRegisterRefs(
+  repoRoot: string,
+  refs: readonly string[],
+  registerPath: string,
+): RegisterRefReader {
+  const commits = refs.map((ref) => ({
+    ref,
+    commit: gitOutput(repoRoot, ["rev-parse", "--verify", `${ref}^{commit}`]).trim(),
+  }));
+  const sources = commits
+    // The same commit under a later ref only ties with the earlier one.
+    .filter(({ commit }, index) => commits.findIndex((e) => e.commit === commit) === index)
+    .map(({ ref, commit }) => ({ ref, files: listRegisterFiles(repoRoot, commit, registerPath) }));
+
+  const read = (onlyIds?: ReadonlySet<string>): RegisterSnapshotItem[] => {
+    const chosen = new Map<string, RegisterSnapshotItem>();
+    // Refs mostly share the same content: read each blob, and parse each version, once.
+    const blobs = new Map<string, string>();
+    const seen = new Set<string>();
+    for (const { ref, files } of sources) {
+      const versions: { id: string; ticket: RegisterFile; event?: RegisterFile }[] = [];
+      const oids = new Set<string>();
+      for (const [id, ticket] of files.tickets) {
+        if (onlyIds && !onlyIds.has(id)) continue;
+        const event = files.eventFiles.get(id);
+        const version = registerVersion(ticket, event);
+        if (seen.has(version)) continue;
+        seen.add(version);
+        versions.push({ id, ticket, event });
+        oids.add(ticket.oid);
+        if (event) oids.add(event.oid);
+      }
+      const unread = [...oids].filter((oid) => !blobs.has(oid));
+      for (const [oid, content] of readBlobs(repoRoot, unread)) blobs.set(oid, content);
+      for (const { id, ticket, event } of versions) {
+        const content = blobs.get(ticket.oid);
+        if (content === undefined) continue;
+        const parsed = readRegisterItemContent(content, posix.basename(ticket.file));
+        if (!parsed) continue;
+        const eventContent = event ? blobs.get(event.oid) : undefined;
+        const events =
+          event && eventContent !== undefined
+            ? readRegisterEventsFromContent(eventContent, `${ref}:${event.file}`)
+            : [];
+        const previous = chosen.get(id);
+        if (!previous || events.length > previous.events.length) {
+          chosen.set(id, { id, item: parsed.item, events, ref, content });
+        }
+      }
+    }
+    return [...chosen.values()].sort((a, b) => compareRegisterItemIds(a.id, b.id));
+  };
+
+  const ids = new Set(sources.flatMap(({ files }) => [...files.tickets.keys()]));
+  return { commits, ids, read };
+}
+
+/** Read every item, or only `onlyIds`, from `refs` in one step (see `openRegisterRefs`). */
 export function readRegisterSnapshotFromRefs(
   repoRoot: string,
   refs: readonly string[],
   registerPath: string,
   onlyIds?: ReadonlySet<string>,
 ): RegisterSnapshot {
-  const commits: RegisterSnapshot["commits"] = [];
-  const chosen = new Map<string, RegisterSnapshotItem>();
-  for (const ref of refs) {
-    const commit = gitOutput(repoRoot, ["rev-parse", "--verify", `${ref}^{commit}`]).trim();
-    commits.push({ ref, commit });
-    const { tickets, eventFiles } = listRegisterFiles(repoRoot, commit, registerPath);
-    const specs = [...tickets, ...eventFiles]
-      .filter(([id]) => !onlyIds || onlyIds.has(id))
-      .map(([, { file }]) => `${commit}:${file}`);
-    const blobs = readBlobs(repoRoot, specs);
-    for (const [id, { file }] of tickets) {
-      const content = blobs.get(`${commit}:${file}`);
-      if (content === undefined) continue;
-      const parsed = readRegisterItemContent(content, posix.basename(file));
-      if (!parsed) continue;
-      const eventFile = eventFiles.get(id)?.file;
-      const eventContent = eventFile ? blobs.get(`${commit}:${eventFile}`) : undefined;
-      const events =
-        eventFile && eventContent !== undefined
-          ? readRegisterEventsFromContent(eventContent, `${ref}:${eventFile}`)
-          : [];
-      const previous = chosen.get(id);
-      if (!previous || events.length > previous.events.length) {
-        chosen.set(id, { id, item: parsed.item, events, ref, content });
-      }
-    }
-  }
-  return {
-    commits,
-    items: [...chosen.values()].sort((a, b) => compareRegisterItemIds(a.id, b.id)),
-  };
+  const reader = openRegisterRefs(repoRoot, refs, registerPath);
+  return { commits: reader.commits, items: reader.read(onlyIds) };
 }

@@ -22,6 +22,8 @@ import {
   resolveRegisterResumeArtifacts,
   type RegisterResumeTarget,
 } from "../register-resume.js";
+import { execOutputLocale } from "../messages/index.js";
+import { productCommitRequests } from "../product-commit-language.js";
 import {
   requireRunnableRegisterItem,
   resolveRegisterRunTarget,
@@ -41,7 +43,6 @@ import { qualifyTaskId } from "../shared.js";
 import {
   configuredProductRepos,
   missingProductWorktrees,
-  productCommitBodyRequests,
   resumeIntegrationBranches,
   withProductWorktrees,
   type ProductRepo,
@@ -835,13 +836,15 @@ export async function resumeSingleRegisterItemWorktree(
       resumeHandoff: target.handoff,
       providerConcurrencyGate: context.providerConcurrencyGate,
       productWorktrees: worktree.repos,
-      productCommitBodies:
-        (worktree.repos?.length ?? 0) > 0
-          ? productCommitBodyRequests(
-              worktree.repos,
-              loadConfig(repoRoot).config?.projects[projectId]?.repos,
-            )
-          : undefined,
+      ...((worktree.repos?.length ?? 0) > 0
+        ? productCommitRequests({
+            products: worktree.repos,
+            repos: loadConfig(repoRoot).config?.projects[projectId]?.repos,
+            projectId,
+            itemId: item.id,
+            outputLocale: execOutputLocale(repoRoot),
+          })
+        : {}),
       ...(integrationBranchOverrides ? { integrationBranchOverrides } : {}),
       ...(recordedResumeNotes.length > 0 ? { resumeNotes: recordedResumeNotes } : {}),
       executorRateLimitOptions: resolvePinnedRateLimitRunOptions(

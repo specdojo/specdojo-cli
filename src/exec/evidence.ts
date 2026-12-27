@@ -23,6 +23,8 @@ const MAX_HANDOFF_ITEMS = 100;
 const MAX_HANDOFF_LENGTH = 4_000;
 const MAX_COMMIT_BODIES = 50;
 const MAX_COMMIT_BODY_LENGTH = 8_000;
+// Longer than any usable subject, so the runner can still record why a long one was rejected.
+const MAX_COMMIT_SUBJECT_LENGTH = 500;
 const COMMIT_BODY_REPO_PATTERN = /^[a-z0-9-]+$/u;
 const MAX_DIFF_SUMMARY_LENGTH = 4_000;
 const MAX_VALIDATIONS = 50;
@@ -72,6 +74,11 @@ export type EvidenceCommitBody = {
   body: string;
 };
 
+export type EvidenceCommitSubject = {
+  repo: string;
+  subject: string;
+};
+
 export type EvidenceExcludedCoverageTarget = {
   target: string;
   reason: string;
@@ -111,6 +118,8 @@ export type ExecEvidence = {
   handoff?: string[];
   /** Executor-written product commit bodies, one per repository (PJR-3KWM). Optional. */
   commit_bodies?: EvidenceCommitBody[];
+  /** Executor-written product commit subjects, one per repository (PJR-5VSS). Optional. */
+  commit_subjects?: EvidenceCommitSubject[];
   condense_records?: CondenseRecord[];
   /** Repository settings taken from `.specdojo/specdojo.local.config.json` for this run. */
   local_config_overrides?: LocalConfigOverride[];
@@ -226,6 +235,7 @@ type ExecutorReport = {
   completion_status?: unknown;
   handoff?: unknown;
   commit_bodies?: unknown;
+  commit_subjects?: unknown;
   condense_records?: unknown;
   validations?: unknown;
   target_coverage?: unknown;
@@ -275,20 +285,24 @@ function executorBlockReason(status: ExecEvidence["stage"]["status"], stderr: st
 }
 
 // PJR-3KWM: a malformed entry is dropped, not fatal; the commit then keeps the legacy shape. A
-// repository reported twice keeps its last body.
-function parseCommitBodies(value: unknown): EvidenceCommitBody[] {
+// repository reported twice keeps its last text. Commit subjects (PJR-5VSS) follow the same rules.
+function parseCommitTexts(
+  value: unknown,
+  key: "body" | "subject",
+  limit: number,
+): Array<[repo: string, text: string]> {
   if (!Array.isArray(value)) return [];
-  const bodies = new Map<string, string>();
+  const texts = new Map<string, string>();
   for (const item of value.slice(0, MAX_COMMIT_BODIES)) {
     if (!item || typeof item !== "object" || Array.isArray(item)) continue;
     const candidate = item as Record<string, unknown>;
     const repo = typeof candidate.repo === "string" ? candidate.repo.trim() : "";
-    const body = boundedText(candidate.body, MAX_COMMIT_BODY_LENGTH);
-    if (!COMMIT_BODY_REPO_PATTERN.test(repo) || !body) continue;
-    bodies.delete(repo);
-    bodies.set(repo, body);
+    const text = boundedText(candidate[key], limit);
+    if (!COMMIT_BODY_REPO_PATTERN.test(repo) || !text) continue;
+    texts.delete(repo);
+    texts.set(repo, text);
   }
-  return [...bodies].map(([repo, body]) => ({ repo, body }));
+  return [...texts];
 }
 
 export function parseExecutorReport(stdout: string): {
@@ -296,6 +310,7 @@ export function parseExecutorReport(stdout: string): {
   completionStatus?: ExecEvidence["completion_status"];
   handoff: string[];
   commitBodies?: EvidenceCommitBody[];
+  commitSubjects?: EvidenceCommitSubject[];
   validations: EvidenceValidation[];
   targetCoverage: EvidenceTargetCoverage[];
   condenseRecords?: CondenseRecord[];
@@ -387,10 +402,18 @@ export function parseExecutorReport(stdout: string): {
         .map((item) => boundedText(item, MAX_HANDOFF_LENGTH))
         .filter(Boolean)
     : [];
-  const commitBodies = parseCommitBodies(report.commit_bodies);
+  const commitBodies = parseCommitTexts(report.commit_bodies, "body", MAX_COMMIT_BODY_LENGTH).map(
+    ([repo, body]) => ({ repo, body }),
+  );
+  const commitSubjects = parseCommitTexts(
+    report.commit_subjects,
+    "subject",
+    MAX_COMMIT_SUBJECT_LENGTH,
+  ).map(([repo, subject]) => ({ repo, subject }));
   return {
     finalMessage: boundedText(report.final_message ?? fallback, MAX_FINAL_MESSAGE_LENGTH),
     ...(commitBodies.length > 0 ? { commitBodies } : {}),
+    ...(commitSubjects.length > 0 ? { commitSubjects } : {}),
     ...(report.completion_status !== undefined
       ? {
           completionStatus:
@@ -767,6 +790,7 @@ export function buildExecutorEvidence(input: BuildExecutorEvidenceInput): {
       ...(report.completionStatus ? { completion_status: report.completionStatus } : {}),
       ...(report.handoff.length > 0 ? { handoff: report.handoff } : {}),
       ...(report.commitBodies ? { commit_bodies: report.commitBodies } : {}),
+      ...(report.commitSubjects ? { commit_subjects: report.commitSubjects } : {}),
       ...(input.status !== "succeeded"
         ? { block_reason: executorBlockReason(input.status, input.stderr) }
         : report.completionStatus === "incomplete"

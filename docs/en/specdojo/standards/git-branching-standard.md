@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: ed2cb60a36aab5710873ea204f7c71e084d24f6f1b860568e8874bbe9b124d5d
+    source_hash: b80125d646253977c12d8ab3b0dd560b0472cbfeabf2fd21e187280fdea59c30
     date: "2026-12-27"
 ---
 
@@ -134,6 +134,8 @@ Divide the changes that go into project `develop` into the following three layer
 | 1     | Changes that SpecDojo exec makes automatically per task                                                                    | `exec/<project-id>-<task-id>`                                                                         | In solo operation, the runner merges it with `--no-ff`. In multi-person operation, the runner merges it into a feature with `--no-ff`, and that feature is integrated as a review unit                |
 | 2     | Implementation, settings, and normative and design documents whose content was written by a person or an interactive agent | `feature/<project-id>/<topic>`                                                                        | Merged after a review of the diff (refer to `Required conditions by scale of operation` for the method)                                                                                               |
 | 3     | Filing, closing, and status transitions in the register, and execution events of the schedule                              | Project `develop` in solo operation, and `project/<project-id>/sync/<kind>` in multi-person operation | In solo operation, committed directly. In multi-person operation, pushed to a sync branch and merged locally in one direction. It enters the remote together with a review unit of layer 1 or layer 2 |
+
+Within layer 1, for the execution of a register item (`exec run --register`), the runner creates one commit that puts the merged content on the tip of the integration destination, and moves the integration destination forward by fast-forward. Existing commits of the integration destination are not rewritten, and rebase and squash merge are not used. In cases such as when a conflict has to be resolved, it becomes a `--no-ff` merge commit (“Merge in automatic execution” in the [[specdojo:exec-worktree-guide|exec worktree Operation Guide]]).
 
 Decide the boundary between layer 2 and layer 3 by whether a prior review of the change is worthwhile. Changes in which a review can find errors, such as implementation, settings, body text, and the content of decisions, are layer 2 even when they were generated or recorded with a command. Limit layer 3 to changes that only record already determined facts of execution in the register and involve no judgment of content. When recording and content changes are included in the same piece of work, treat the whole as layer 2.
 
@@ -305,6 +307,7 @@ By default, leave the approval of a change in commits (the status transition in 
 - In the body, write not “what was changed” but “why it was done that way”. This covers the basis for the decision, the options not taken, and the constraints. Keep each line within 100 characters (`body-max-line-length`).
 - When there is a related register item, write `Refs: <project-id>:<item-id>` at the end of the body. This is because the ticket is the SSOT for the decision, and so that the item can be traced from the commit without being confused with the same ID in another project.
 - For the automatic commits by the runner that accompany `exec` execution (such as status transitions in the register and the integration of worktrees), use the existing generation rules as they are. Do not rewrite them to align their form with commits written by people.
+- A commit of a status transition in the register puts what happened, not the recording operation, at the start of the subject (for example, `docs(register PJR-XXXX): ready for review: <title>`), and holds the change of status, `Register-Event:`, and `Refs:` in the body. See “Subject and body of recording commits” in the [[specdojo:register-operation-guide|Register Operation Guide]] for the list of forms.
 
 ```text
 fix(exec): change the protection check to exclude gitignored files

@@ -47,6 +47,17 @@ export const ja = {
   "push.shapeFixDetail":
     "event の欠落・不一致は、該当 PJR-ID の events/pjr-XXXX.yaml と個票の item_status をそろえます。",
 
+  "commit.start": "着手: {title}",
+  "commit.review": "確認待ち: {title}",
+  "commit.wait": "待ち: {title}",
+  "commit.close": "完了: {title}",
+  "commit.decide": "決定: {title}",
+  "commit.reject": "却下: {title}",
+  "commit.defer": "見送り: {title}",
+  "commit.reopen": "再開: {title}",
+  "commit.runReview": "実行して確認待ち: {title}",
+  "commit.runWait": "実行が停止: {title}",
+
   "option.section":
     "Name of the ticket section to replace (without heading numbers, e.g., '完了条件'; repeatable, paired in order)",
   "option.workRow": "Update the row with this No in the 作業内容 table",

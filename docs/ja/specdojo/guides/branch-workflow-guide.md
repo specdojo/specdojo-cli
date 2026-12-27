@@ -210,12 +210,13 @@ runner は worktree の準備、agent 実行、commit、統合、状態更新を
 
 | 場合                                           | 増える commit                                                                    |
 | ---------------------------------------------- | -------------------------------------------------------------------------------- |
-| 成功（再開後の成功を含む）                     | task ごとに `--no-ff` の merge commit 1 件                                       |
+| Schedule タスクの成功（再開後の成功を含む）    | task ごとに `--no-ff` の merge commit 1 件                                       |
+| register 項目の成功（再開後の成功を含む）      | 項目ごとに、親が 1 つの統合の commit 1 件（fast-forward で進む）                 |
 | register 項目の失敗                            | `waiting` への遷移と記録をまとめた `wait` commit 1 件。worktree は再開のため残る |
 | Schedule の run の終わり                       | runner が書いた記録をまとめた記帳の commit。記録がなければ増えない               |
 | `sync` を有効にした project の register の実行 | 上記に加えて、sync ブランチの取り込みの merge commit                             |
 
-runner は統合の直前に exec ブランチの途中の commit を 1 件へ畳みます。subject の形、畳み方、失敗時の扱いは [[specdojo:exec-worktree-guide|exec worktree運用ガイド]] の「merge」、記帳の commit は [[specdojo:schedule-operation-guide|Schedule実行運用ガイド]] の「実行記録の記帳」を参照してください。
+runner は統合の直前に exec ブランチの途中の commit を 1 件へ畳みます。register 項目は、畳んだ内容を統合先の先端に載せた 1 件の commit として入れ、merge commit を作りません（競合の解決が要る場合などは merge commit になります）。統合先の既存の commit は書き換えず、rebase と squash merge は使いません。subject の形、畳み方、失敗時の扱いは [[specdojo:exec-worktree-guide|exec worktree運用ガイド]] の「merge」、記帳の commit は [[specdojo:schedule-operation-guide|Schedule実行運用ガイド]] の「実行記録の記帳」を参照してください。
 
 段階ごとに確認する場合は [[specdojo:exec-worktree-guide|exec worktree運用ガイド]] の分割手順を使います。`worktree merge` も現在ブランチを統合先にするため、直前に統合先を再確認します。
 
@@ -516,7 +517,7 @@ register の worktree 実行ごとにトピックを変える場合は、`exec r
 
 プロダクト側の exec branch 上の commit と merge commit には trace key `Refs: <project-id>:<item-id>` が付き、追跡は SHA ではなくこの trace key で行います。merge の方式ごとの `Refs:` と記録した SHA の残り方、squash merge で `Refs:` を残す設定、`git log --grep` による確認は [[specdojo:multi-repository-guide|複数リポジトリの運用ガイド]] の「result によるトレーサビリティ」を正本とします。
 
-プロダクト側の作業ブランチは既定で `feature/<topic>`、commit の 1 行目は `feat: <タイトル>` のような Conventional Commits の形、merge commit は `Merge branch '<作業ブランチ>' into <統合先>` です。executor が書いた変更の理由も、既定で commit の本文に入ります（`repos[].commit_body`）。上流へ PR を出すリポジトリでは、流し直しの commit を PR の前に畳める形にする `repos[].rerun_commit` も使えます。動作と設定、以前の形へ戻す設定は [[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]] の「`repos`のキー」を参照してください。
+プロダクト側の作業ブランチは既定で `feature/<topic>`、commit の 1 行目は `feat: <その回の変更の要約>` のような Conventional Commits の形（要約は executor が書く。`repos[].commit_subject_source`）、merge commit は `Merge branch '<作業ブランチ>' into <統合先>` です。executor が書いた変更の理由も、既定で commit の本文に入ります（`repos[].commit_body`）。上流へ PR を出すリポジトリでは、流し直しの commit を PR の前に畳める形にする `repos[].rerun_commit` も使えます。動作と設定、以前の形へ戻す設定は [[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]] の「`repos`のキー」を参照してください。
 
 ### 10.3. 両方のリポジトリを develop 1 本で運用する
 

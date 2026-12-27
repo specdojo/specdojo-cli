@@ -138,6 +138,18 @@ describe("specdojo-config.schema.yaml", () => {
     }
   });
 
+  // PJR-5VSS
+  it.each([
+    ["change", true],
+    ["item", true],
+    ["title", false],
+    [true, false],
+  ])("validates commit_subject_source %j", (value, valid) => {
+    expect(
+      validate(configWithRepos([{ name: "app1", path: "../app1", commit_subject_source: value }])),
+    ).toBe(valid);
+  });
+
   // PJR-AHZK
   it.each(["numbered", "fixup"])("accepts rerun_commit %s", (value) => {
     expect(

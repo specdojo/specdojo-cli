@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 6e6d3c9450fefe166a332ad702b5a50211758ab465b0b2288c348e7f21f61938
+    source_hash: 279519610985d3b4977f2d318d8822ab2b268b7ba314d326cbfca926b994608d
     date: "2026-12-27"
 ---
 
@@ -524,7 +524,7 @@ It reads from the remote and fetches objects, using the Git authentication of th
 The runner passes `SPECDOJO_AGENT_ROLE` when it starts the executor and reporter of exec and trial. In an environment that has this variable, the CLI lets only the commands in the following list pass, and refuses the other commands with exit code 1 before starting any processing. The refusal message states that the call comes from the environment of an agent, and that the runner performs commits, state transitions, and pushes after the agent exits. The operations of a person and an orchestrator, which do not have the variable, do not change.
 
 - `exec`: `validate` (except `--commit`), `status`, `slots`, `refresh`, `queue status`, `worktree status`, `trial status`
-- `register`: `build`, `history`, `branch-guard`, `branch-check`
+- `register`: `build`, `history`, `log`, `branch-guard`, `branch-check`
 - `catalog`: `validate`, `build`, `plan validate`, `plan prompt`, `plan scaffold`, `scaffold`
 - `schedule`: `strategy generate`, `build`
 - `index`: `build`, `kata-column`, `lookup`, `replace`, `history`, `stale-translations`
