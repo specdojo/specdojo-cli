@@ -20,7 +20,7 @@ SpecDojo の利用者に影響する変更を記録します。
 - Dev Container を作った後に、ホスト（WSL など）から直接 `exec run --worktree` を流すと、worktree の置き場が root のもので止まることがある問題に対処しました。置き場に書き込めないときは、項目を着手にする前に止まり、原因と直すコマンドを示します。`doctor` には、置き場に書き込めないときだけ `worktree base` の行が出ます（PJR-T7VV）。
 - `init --devcontainer` で copilot を選ぶと、導入の直後から `.devcontainer/devcontainer.json` の差分の注意が出て、案内のとおり更新すると Copilot の拡張が外れる問題を直しました。copilot を選んだときの「未知の provider」の注意も出なくなります（PJR-HRN6）。
 - `register renumber` と `register update --topic` が書き込みの途中で失敗したとき、個票・イベント・参照を始める前の状態に戻すようにしました。以前は新旧の個票が両方残り、原因を除いてもやり直しが断られました。戻せないファイルがあれば、そのファイルと直し方を示します（PJR-C1GB）。
-- クイックスタートが、project の名前を設定の `name` で変えられると案内していたのを直しました。名前は人の名簿の `title` に入ります（PJR-BWSK）。
+- `specdojo-onboarding` の skill とクイックスタートが、project の名前を設定の `name` で変えられると案内していたのを直しました。名前は人の名簿の `title` に入ります。skill を取り込むには `npx specdojo update --files-only` で差分を確かめてください（PJR-BWSK）。
 
 ### 型と文書
 
