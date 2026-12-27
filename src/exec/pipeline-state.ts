@@ -426,6 +426,29 @@ export function recordedRunValidations(
 }
 
 /**
+ * The executor's final message of this run (PJR-797D: the body of the bookkeeping commits says
+ * what changed). Empty when the state or evidence is unreadable.
+ */
+export function recordedRunFinalMessage(
+  worktreePath: string,
+  statePath: string | undefined,
+): string {
+  if (!statePath || !existsSync(statePath)) return "";
+  try {
+    const state = readPipelineState(statePath);
+    const ref = state.stages.executor.artifact_ref;
+    const evidencePath = ref ? resolveArtifactRef(worktreePath, ref) : null;
+    if (!evidencePath || !existsSync(evidencePath)) return "";
+    const evidence: unknown = JSON.parse(readFileSync(evidencePath, "utf8"));
+    if (!isExecutorEvidence(evidence, state.task_id, state.run_id)) return "";
+    return typeof evidence.final_message === "string" ? evidence.final_message.trim() : "";
+  } catch {
+    // 読めない要約は書かなかった扱い（本文は trailer だけになる）。
+    return "";
+  }
+}
+
+/**
  * Product commit bodies the executor reported for this run (PJR-3KWM), keyed by repository name.
  * Empty when the state or evidence is unreadable, so the commit keeps the legacy shape.
  */

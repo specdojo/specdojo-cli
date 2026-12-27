@@ -287,9 +287,24 @@ run の終わりの記帳 commit が先に統合先へ入れた plan・result・
 
 以下は `exec run` などの runner が統合する場合の動作で、手動の `exec worktree merge` には当てはまりません。
 
-`exec run --register`・`--auto`・`--track`・`--task` と夜間の実行では `exec(<task-id>): <task name>` を merge commit の subject に使い、統合先の first-parent を1タスク1commitにします。merge の直前に、exec branch の途中の commit（`prepare execution`・register の `start`・成果物・統合段の state・register の `review`、wait の後の取り込みの merge）を、木を先端のまま親を統合先との merge-base にした 1 件の commit へ畳みます。統合先に入る commit は、成功した 1 回の実行で畳んだ 1 件と merge commit の 2 件です。畳んだ commit の本文には、畳んだ commit の subject を `Folded-Exec-Commits:` の行で残します。畳む前の先端は exec branch の reflog に残り、merge が失敗した場合は exec branch を畳む前の先端へ戻すため、再開は畳む前と同じ履歴で進みます。
+`exec run --register`・`--auto`・`--track`・`--task` と夜間の実行では `exec(<task-id>): <task name>` を統合の commit の subject に使い、統合先の first-parent を1タスク1commitにします。
 
-`sync.enabled: true` の場合、個票・イベントと exec のイベントは専用ブランチへ書き、exec の commit から除きます。統合先には、exec の merge のほかに専用ブランチの取り込みの merge commit が増えます（commit の内訳は [[specdojo:command-reference-exec|CLIコマンドリファレンス（exec）]] の `exec run` を参照）。転送と復旧は [[specdojo:register-operation-guide|登録簿運用ガイド]] に従います。以下の個票・イベントの競合解決は専用ブランチを使わない場合の処理です。
+Schedule タスク（`--auto`・`--track`・`--task` と夜間の実行）は、merge の直前に、exec branch の途中の commit（`prepare execution`・成果物・統合段の state など）を、木を先端のまま親を統合先との merge-base にした 1 件の commit へ畳みます。統合先に入る commit は、成功した 1 回の実行で畳んだ 1 件と merge commit の 2 件です。畳んだ commit の本文には、畳んだ commit の subject を `Folded-Exec-Commits:` の行で残します。畳む前の先端は exec branch の reflog に残り、merge が失敗した場合は exec branch を畳む前の先端へ戻すため、再開は畳む前と同じ履歴で進みます。
+
+register 項目（`exec run --register`）は、プロジェクトリポジトリの統合先へ入れる commit を 1 件にします。runner は、統合先の先端と exec branch の先端を merge した木を求め、統合先の先端だけを親にした commit を作って、統合先を fast-forward で進めます。同じ題名の commit と merge commit の組は作りません。
+
+- 統合先は fast-forward で進むだけで、既存の commit を書き換えません。rebase と squash merge は使いません。exec branch と task worktree も統合の間は変えません。
+- commit の本文には、実行の要点（executor の最終メッセージ）、状態遷移、executor・reporter、途中の commit の subject（`Folded-Exec-Commits:`）、統合した exec branch の先端（`Integrated-Exec-Commit: <sha>`）、`Refs:` が入ります。
+- exec branch の先端は統合先の祖先になりません。統合済みかどうかは `Integrated-Exec-Commit:` の行で判定し、worktree の撤去、残ったブランチの掃除（`exec worktree prune`）、流し直し、`--resume` はこの行を読みます。統合後の exec branch は、この判定のもとで `git branch -D` で消します。
+- merge commit を作らないため、`pre-merge-commit` hook は runner が `git hook run` で merge 後の木に対して実行します。hook が失敗した場合は統合先を変えずに止まり、後述の失敗時の扱いに従います。`commit-msg` hook は実行しません。
+- 次の場合は、従来どおり途中の commit を 1 件へ畳んで `--no-ff` の merge commit を作ります（統合先に入る commit は 2 件）。
+  - 統合先との間で競合し、後述の記帳ファイルの解決が要る場合。
+  - exec branch が、統合先にまだ無い commit を merge で取り込んでいる場合（祖先関係を残すため）。
+  - Git が `git merge-tree --write-tree`（Git 2.38 以降）を使えない場合。
+
+プロダクトリポジトリの commit と merge の形は変わりません（`repos[].integration_strategy` に従います）。
+
+`sync.enabled: true` の場合、個票・イベントと exec のイベントは専用ブランチへ書き、exec の commit から除きます。統合先には、exec の統合の commit のほかに専用ブランチの取り込みの merge commit が増えます（commit の内訳は [[specdojo:command-reference-exec|CLIコマンドリファレンス（exec）]] の `exec run` を参照）。転送と復旧は [[specdojo:register-operation-guide|登録簿運用ガイド]] に従います。以下の個票・イベントの競合解決は専用ブランチを使わない場合の処理です。
 
 register 項目の統合で競合したのが項目自身の記帳ファイル（個票・イベント・plan・result）だけの場合は、記帳ファイルを次のように解決して merge commit を作ります。`waiting` を複数回経た項目では、wait 時の同期 merge の後も統合先と exec branch の双方で記帳ファイルが変わるためです。解決後の commit は通常の `git merge` と同じく pre-commit hook を実行しません。
 
@@ -298,7 +313,7 @@ register 項目の統合で競合したのが項目自身の記帳ファイル�
 - 個票は exec branch 側を基準にし、統合先だけにあるイベントが変えた `type` / `priority` / `owner` / `due` をイベントから再構築します。同じフィールドを後から exec branch 側のイベントが変えている場合は、exec branch 側を残します。タイトル・説明（本文）、状態遷移に伴うフィールド、登録日時はイベントから元の値を復元できないため再構築しません。
 - plan・result・登録簿（`pjr-index.md`）は exec branch 側（再開後の最新の記帳）の内容で解決します。
 
-記帳ファイルの解決で扱えない競合または commit hook の失敗で merge commit を作れなかった場合は、runner が `git merge --abort` を実行して統合先を開始前の状態へ戻します。Schedule タスクは `blocked`、register 項目は `waiting` へ遷移し、再開に使う exec branch と worktree は保持します。register の `wait` commit は abort 後に作るため、統合先へ `MERGE_HEAD` を残したまま部分 commit を試みません。block reason には hook の罫線や色を除いた失敗ステップ名、最初のエラー行、Vitest の末尾にある `FAIL`・`Test Files`・`Tests` の集計行を記録します。executor/reporter pipeline では checkpoint と統合段の commit / merge が失敗したときの stdout / stderr 全文と abort 結果を秘匿処理し、同じ run の `integrate.log` に保存します。
+記帳ファイルの解決で扱えない競合または commit hook の失敗で merge commit を作れなかった場合は、runner が `git merge --abort` を実行して統合先を開始前の状態へ戻します。register 項目を 1 件の commit で統合する場合は、hook が失敗した時点で統合先をまだ変えていないため、abort は行いません（`integrate.log` の abort 結果は `not required`）。Schedule タスクは `blocked`、register 項目は `waiting` へ遷移し、再開に使う exec branch と worktree は保持します。register の `wait` commit は abort 後に作るため、統合先へ `MERGE_HEAD` を残したまま部分 commit を試みません。block reason には hook の罫線や色を除いた失敗ステップ名、最初のエラー行、Vitest の末尾にある `FAIL`・`Test Files`・`Tests` の集計行を記録します。executor/reporter pipeline では checkpoint と統合段の commit / merge が失敗したときの stdout / stderr 全文と abort 結果を秘匿処理し、同じ run の `integrate.log` に保存します。
 
 register 項目を `waiting` へ遷移したあとは、`wait` commit と、その時点までに統合先へ入った変更を exec branch へ通常 merge します。統合先の `wait` commit に保存済みの個票・イベント・plan・result は、worktree に残る同内容の未 commit 変更を解放してから merge し、これらの記帳パスの競合だけを `wait` commit 側で解決します。それ以外の競合は自動解決せずに同期 merge を中断します。これにより、再開時の merge-base を進めながら、別項目が統合先へ追加した成果を exec branch 側の削除として扱わないようにします。
 

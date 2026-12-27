@@ -277,36 +277,70 @@ describe("exec run --register executor/reporter pipeline (E2E)", () => {
             .every((path) => path.startsWith(`${REGISTER_REL}/`)),
         ).toBe(true);
         if (mode === "--worktree") {
-          // PJR-SX7G: develop で作る commit は、畳んだ 1 件・merge commit・登録簿の取り込みの
-          // merge commit の 3 件。遷移と応答の公開は登録簿の専用ブランチにだけ積まれ、取り込みで
-          // まとめて入る。止まった実行の再開では、止まったときの wait の 1 件と、再開の前の
-          // 登録簿の取り込みの merge commit 1 件（PJR-XQHG）が加わる。
+          // PJR-797D: develop で作る commit は、統合の 1 件と登録簿の取り込みの merge commit の
+          // 2 件。遷移と対応結果の転記は登録簿の専用ブランチにだけ積まれ、取り込みでまとめて入る。
+          // 止まった実行の再開では、止まったときの wait の 1 件と、再開の前の登録簿の取り込みの
+          // merge commit 1 件（PJR-XQHG）が加わる。
           const remoteHead = git(remote, "rev-parse", branch);
           const intake = `chore(register): merge ${branch} into ${git(root, "branch", "--show-current")}`;
+          const waited = "exec(register PJR-AB12): 実行が停止: pipeline test item";
           expect(
             git(root, "log", "--format=%s", `${base}..HEAD`, "--not", remoteHead).split("\n"),
           ).toEqual([
             intake,
             "exec(register PJR-AB12): pipeline test item",
-            "exec(register PJR-AB12): pipeline test item",
-            ...(retryReporter ? [intake, "exec(register PJR-AB12): wait"] : []),
+            ...(retryReporter ? [intake, waited] : []),
           ]);
+          // 専用ブランチでは、対応結果の転記と review への遷移が 1 件の commit になる。
+          const reviewed = "docs(register PJR-AB12): 実行して確認待ち: pipeline test item";
+          const started = "docs(register PJR-AB12): 着手: pipeline test item";
+          expect(git(remote, "log", "--format=%s", `${base}..${branch}`).split("\n")).toEqual([
+            reviewed,
+            ...(retryReporter
+              ? [started, "docs(register PJR-AB12): 待ち: pipeline test item"]
+              : []),
+            started,
+          ]);
+          const reviewCommit = git(remote, "log", "-1", "--format=%B", branch);
+          expect(git(remote, "show", "--format=", "--name-only", branch).split("\n")).toEqual([
+            `${REGISTER_REL}/events/pjr-ab12.yaml`,
+            ticket,
+          ]);
+          expect(reviewCommit).toContain("pipeline-artifact.md を更新した。");
+          expect(reviewCommit).toContain("Status: in-progress → review");
+          const reviewTrailers = "Register-Event: review\nRefs: test:PJR-AB12";
+          expect(reviewCommit.trimEnd().endsWith(reviewTrailers)).toBe(true);
           const integration = git(
             root,
             "log",
             "--first-parent",
             "--format=%H",
-            "--grep=^exec(register PJR-AB12):",
+            "--grep=^exec(register PJR-AB12): pipeline test item$",
           ).split("\n")[0]!;
-          const execHead = git(root, "rev-parse", `${integration}^2`);
-          // 再開の前の同期で exec branch は登録簿を取り込んだ統合先を含むため、統合先との分岐点
-          // からの exec 側の変更だけを見る。
+          // 統合の commit は親が 1 つで、個票と登録簿のイベントを含まない。
+          expect(git(root, "rev-list", "--parents", "-1", integration).split(" ")).toHaveLength(2);
           expect(
-            git(root, "diff", "--name-only", `${integration}^1...${execHead}`)
+            git(root, "diff", "--name-only", `${integration}^1`, integration)
               .split("\n")
               .some((path) => path.startsWith(`${REGISTER_REL}/`)),
           ).toBe(false);
           expect(readFileSync(join(root, ticket), "utf8")).toContain("Validated executor response");
+          // sync のブランチは統合先の祖先のままで、範囲の検査・記録の検証・履歴が今までどおり働く。
+          expect(() => git(root, "merge-base", "--is-ancestor", remoteHead, "HEAD")).not.toThrow();
+          await runRegister(["branch-guard", "--project", "test", "--range", `${base}..HEAD`]);
+          expect(process.exitCode ?? 0).toBe(0);
+          await runExec(["validate", "--project", "test", "--records-only"]);
+          expect(process.exitCode ?? 0).toBe(0);
+          const history: string[] = [];
+          const capture = vi.spyOn(process.stdout, "write").mockImplementation((chunk) => {
+            history.push(String(chunk));
+            return true;
+          });
+          await runRegister(["history", "--project", "test", "--id", "PJR-AB12", "--status-only"]);
+          capture.mockRestore();
+          expect(process.exitCode ?? 0).toBe(0);
+          expect(history.join("")).toContain("PJR-AB12");
+          expect(history.join("")).toContain("review");
         } else {
           expect(git(root, "diff", "--name-only")).not.toContain(ticket);
         }
@@ -557,7 +591,9 @@ describe("exec run --register executor/reporter pipeline (E2E)", () => {
           ).toBe(true);
         }
         expect(readRootResult(parentJob)).toContain("status: complete");
-        expect(git(parentJob, "log", "-1", "--pretty=%P").split(" ")).toHaveLength(2);
+        // PJR-797D: 統合は Job の branch の先端に載せた 1 件の commit になる（親は 1 つ）。
+        expect(git(parentJob, "log", "-1", "--pretty=%P").split(" ")).toHaveLength(1);
+        expect(git(parentJob, "log", "-1", "--pretty=%B")).toContain("Integrated-Exec-Commit: ");
         expect(git(root, "rev-parse", "HEAD")).toBe(rootHead);
         expect(git(parentJob, "worktree", "list", "--porcelain")).not.toContain(EXEC_BRANCH);
       });

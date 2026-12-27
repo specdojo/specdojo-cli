@@ -133,6 +133,8 @@ project `develop` へ入る変更は、変更の作成主体と事前レビュ�
 | 2   | 人または対話型 agent が内容を書いた実装、設定、規範・設計文書 | `feature/<project-id>/<topic>`                                                | 差分のレビューを経て merge する（方法は `運用規模ごとの必須条件` を参照）                                                                     |
 | 3   | register の起票・close・状態遷移と、schedule の実行のイベント | 単独運用は project `develop`、複数人運用は `project/<project-id>/sync/<kind>` | 単独運用は直接 commit する。複数人運用は sync ブランチへ push し、手元で一方向に merge する。リモートへは層1・層2のレビュー単位と一緒に入れる |
 
+層1のうち register 項目の実行（`exec run --register`）は、runner が merge 後の内容を統合先の先端に載せた 1 件の commit を作り、統合先を fast-forward で進めます。統合先の既存の commit は書き換えず、rebase と squash merge は使いません。競合の解決が要る場合などは `--no-ff` の merge commit になります（[[specdojo:exec-worktree-guide|exec worktree運用ガイド]] の「自動実行の merge」）。
+
 層2と層3の境界は、変更内容に事前レビューの価値があるかで判断します。実装、設定、本文、判断内容のようにレビューで誤りを発見できる変更は、コマンドで生成・記録した場合でも層2です。層3は、既に決まった実行事実を register へ記帳するだけで、内容の判断を伴わない変更に限定します。記帳と内容変更が同じ作業に含まれる場合は、全体を層2として扱います。
 
 sync ブランチ（名前は既定値）に置くものと統合の有無は次のとおりです。
@@ -303,6 +305,7 @@ SpecDojo 本体のリポジトリでは、入口が `tools/protect-main-push.mjs
 - body には「何を変えたか」ではなく「なぜそうしたか」を書きます。判断の根拠、採らなかった選択肢、制約が該当します。1 行は 100 文字以内にします（`body-max-line-length`）。
 - 関連する登録簿項目がある場合は、body の末尾に `Refs: <project-id>:<item-id>` を記載します。個票が判断の SSOT であり、別の project の同じ ID と取り違えずに commit から追跡できるようにするためです。
 - `exec` 実行に伴う runner の自動 commit（register 状態遷移、worktree の統合など）は、既存の生成規則をそのまま用います。人が書く commit と形式を揃えるために書き換えません。
+- register の状態遷移の commit は、subject の先頭に記録の操作でなく起きたこと（例: `docs(register PJR-XXXX): 確認待ち: <title>`）を置き、body に状態の変化、`Register-Event:`、`Refs:` を入れます。形の一覧は [[specdojo:register-operation-guide|登録簿運用ガイド]] の「記帳の commit の題名と本文」を参照してください。
 
 ```text
 fix(exec): 保護対象の判定を gitignore 済みファイルの除外へ変更

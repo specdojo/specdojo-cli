@@ -5,6 +5,7 @@ import { withPlanConventionsFiles } from "../shared/plan-conventions.js";
 import { resolve } from "node:path";
 import { stripTerminalControlSequences } from "./shared.js";
 import { saveExecBranchWork } from "./worktree-backup.js";
+import { linearIntegrationCommit } from "./worktree-ops-merge.js";
 import {
   assertNoRetainedProductBranches,
   discardStaleProductWorktrees,
@@ -66,9 +67,11 @@ export function removeWorktree(params: {
     assertCommitScope(context, worktree, taskId, { dryRun: params.dryRun });
     assertNoHumanLeftovers(context, worktree, taskId);
   }
-  const merged =
-    gitResult(context.repoRoot, ["merge-base", "--is-ancestor", worktree.branch, "HEAD"]).status ===
-    0;
+  const ancestry = ["merge-base", "--is-ancestor", worktree.branch, "HEAD"];
+  const isAncestor = gitResult(context.repoRoot, ancestry).status === 0;
+  // PJR-797D: 1 件の commit で統合した exec ブランチは祖先にならない。統合済みと分かっているので、
+  // ブランチは `-D` で消す。
+  const merged = isAncestor || linearIntegrationCommit(context.repoRoot, worktree.branch) !== null;
   if (!params.force && dirty.length > 0) {
     throw new Error(`Worktree has uncommitted commit-target changes: ${dirty.join(", ")}`);
   }
@@ -111,7 +114,8 @@ export function removeWorktree(params: {
   removeEmptyTaskDirectory(worktree);
   if (params.deleteBranch) {
     try {
-      gitOutput(context.repoRoot, ["branch", "-d", worktree.branch]);
+      const deleteFlag = merged && !isAncestor ? "-D" : "-d";
+      gitOutput(context.repoRoot, ["branch", deleteFlag, worktree.branch]);
     } catch (error) {
       // worktree removal and branch deletion cannot be atomic: Git refuses to delete a branch
       // while it is checked out. Make the resulting state explicit so the caller does not report
@@ -124,6 +128,8 @@ export function removeWorktree(params: {
 export type OrphanedExecBranch = {
   branch: string;
   mergedIntoCurrent: boolean;
+  /** Integrated as one linear commit (PJR-797D): not an ancestor, so `-d` would refuse it. */
+  linearlyIntegrated?: boolean;
 };
 
 export class WorktreeRemovedBranchDeletionError extends Error {
@@ -164,11 +170,16 @@ export function listOrphanedExecBranches(params: {
     .filter((branch) => branch.startsWith(projectPrefix) && !registeredBranches.has(branch))
     .sort();
 
-  return branches.map((branch) => ({
-    branch,
-    mergedIntoCurrent:
-      gitResult(repoRoot, ["merge-base", "--is-ancestor", branch, "HEAD"]).status === 0,
-  }));
+  return branches.map((branch) => {
+    const isAncestor =
+      gitResult(repoRoot, ["merge-base", "--is-ancestor", branch, "HEAD"]).status === 0;
+    const linearlyIntegrated = !isAncestor && linearIntegrationCommit(repoRoot, branch) !== null;
+    return {
+      branch,
+      mergedIntoCurrent: isAncestor || linearlyIntegrated,
+      ...(linearlyIntegrated ? { linearlyIntegrated } : {}),
+    };
+  });
 }
 
 // Delete only merged orphan branches with Git's safe `-d`. Unmerged branches are always retained,
@@ -189,7 +200,7 @@ export function pruneOrphanedExecBranches(params: {
     if (!item.mergedIntoCurrent) continue;
     if (!params.dryRun) {
       try {
-        gitOutput(params.repoRoot, ["branch", "-d", item.branch]);
+        gitOutput(params.repoRoot, ["branch", item.linearlyIntegrated ? "-D" : "-d", item.branch]);
       } catch (error) {
         throw new Error(
           `Failed to delete merged orphaned exec branch ${item.branch}; ` +

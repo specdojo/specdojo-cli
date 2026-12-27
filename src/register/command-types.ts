@@ -76,7 +76,12 @@ export type RegisterMutationOptions = {
   message?: string[];
 };
 
-export type RegisterMutationResult = { id: string; title: string };
+export type RegisterMutationResult = {
+  id: string;
+  title: string;
+  /** 状態の遷移の中身。記帳の commit の題名と本文に使う（PJR-797D）。 */
+  transition?: { from: string; to: string; reason?: string };
+};
 
 export type RegisterMutationContext = {
   paths: RegisterPaths;

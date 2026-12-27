@@ -150,13 +150,13 @@ describe("exec run --register executor/reporter pipeline (E2E)", () => {
             defaultCommit,
           );
 
-          // プロジェクト側は merge commit 1 件で、修飾した Refs を持つ（PJR-30SW）。
+          // プロジェクト側は統合の commit 1 件（親は 1 つ、PJR-797D）で、修飾した Refs を持つ（PJR-30SW）。
           const projectMessage = git(root, "log", "-1", "--format=%B");
           expect(projectMessage.split("\n")[0]).toBe("exec(register PJR-AB12): pipeline test item");
           expect(projectMessage).toContain("Transition: start → review");
           expect(projectMessage).toContain(`Refs: ${TRACE_KEY}`);
           expect(projectMessage).not.toMatch(/^Refs: PJR-AB12$/m);
-          expect(git(root, "rev-list", "--parents", "-n", "1", "HEAD").split(" ")).toHaveLength(3);
+          expect(git(root, "rev-list", "--parents", "-n", "1", "HEAD").split(" ")).toHaveLength(2);
 
           // result にはプロダクトの統合先の commit snapshot が記録される。
           const result = readRootResult(root);

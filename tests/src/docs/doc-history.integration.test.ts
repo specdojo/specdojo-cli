@@ -8,8 +8,12 @@ import {
   collectDocHistory,
   extractRefs,
   formatDocHistory,
+  isRegisterBookkeepingCommit,
   isRegisterBookkeepingSubject,
 } from "../../../src/docs/doc-history.js";
+
+// PJR-797D 以降の記帳の題名。題名では見分けられず、本文の Register-Event の行で見分ける。
+const NEW_BOOKKEEPING = "exec(register PJR-AAAA): 実行が停止: 文書を直す";
 
 function git(cwd: string, ...args: string[]): string {
   const result = spawnSync("git", args, { cwd, env: gitEnvironment(), encoding: "utf8" });
@@ -42,6 +46,18 @@ describe("isRegisterBookkeepingSubject", () => {
     expect(isRegisterBookkeepingSubject("chore(register): merge project/x into y")).toBe(true);
     expect(isRegisterBookkeepingSubject("exec(register PJR-AB12): 文書を直す")).toBe(false);
   });
+
+  // PJR-797D: 以降の題名は起きたことを先頭に置く形で、本文の Register-Event の行で見分ける。
+  it("recognizes newer bookkeeping commits by the body marker and still reads old subjects", () => {
+    const subject = "docs(register PJR-AB12): 確認待ち: 文書を直す";
+    const marker = "Register-Event: review\nRefs: p:PJR-AB12";
+    const oldSubject = "docs(register PJR-AB12): review 文書を直す";
+    const work = "exec(register PJR-AB12): 文書を直す";
+    expect(isRegisterBookkeepingSubject(subject)).toBe(false);
+    expect(isRegisterBookkeepingCommit(subject, marker)).toBe(true);
+    expect(isRegisterBookkeepingCommit(oldSubject, "")).toBe(true);
+    expect(isRegisterBookkeepingCommit(work, "Refs: p:PJR-AB12")).toBe(false);
+  });
 });
 
 describe("collectDocHistory", () => {
@@ -61,6 +77,8 @@ describe("collectDocHistory", () => {
     commitAll(repo, "docs: add\n\nRefs: prj-0001:PJR-AAAA");
     write(repo, "docs/old.md", "# one\n\nline a\nline b\nline c\nline d\nline e\n");
     commitAll(repo, "exec(register PJR-AAAA): start");
+    write(repo, "docs/old.md", "# one\n\nline a\nline b\nline c\nline d\nline e\n\n");
+    commitAll(repo, `${NEW_BOOKKEEPING}\n\nRegister-Event: wait\nRefs: prj-0001:PJR-AAAA`);
     renameSync(join(repo, "docs/old.md"), join(repo, "docs/new.md"));
     commitAll(repo, "docs: rename");
     write(repo, "docs/new.md", "# one\n\nline a\nline b\nline c\nline d\nline e\nline f\n");
@@ -88,6 +106,7 @@ describe("collectDocHistory", () => {
     const entries = collectDocHistory(repo, "docs/new.md", { includeRegister: true });
 
     expect(entries.map((entry) => entry.subject)).toContain("exec(register PJR-AAAA): start");
+    expect(entries.map((entry) => entry.subject)).toContain(NEW_BOOKKEEPING);
     expect(formatDocHistory("x", "docs/new.md", entries)).toContain(
       "renamed: docs/old.md -> docs/new.md",
     );

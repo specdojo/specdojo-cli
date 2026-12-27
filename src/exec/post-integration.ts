@@ -15,6 +15,7 @@ import {
 } from "./parent-validation.js";
 import { redactSensitiveText } from "./evidence.js";
 import { gitOutput } from "./worktree.js";
+import { linearIntegrationCommit } from "./worktree-ops-merge.js";
 
 export type PostIntegrationEntry = { id: "build-dist"; paths: readonly string[] };
 
@@ -63,6 +64,14 @@ export function integratedCommitRange(
   repoRoot: string,
   branch: string,
 ): { baseCommit: string; outputCommit: string } {
+  // PJR-797D: 1 件の commit で統合した場合は、その commit と親が範囲になる。
+  const linear = linearIntegrationCommit(repoRoot, branch);
+  if (linear) {
+    return {
+      baseCommit: gitOutput(repoRoot, ["rev-parse", `${linear}^1`]).trim(),
+      outputCommit: linear,
+    };
+  }
   const tip = gitOutput(repoRoot, ["rev-parse", "--verify", `${branch}^{commit}`]).trim();
   const outputCommit = gitOutput(repoRoot, [
     "rev-list",

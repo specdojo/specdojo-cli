@@ -8744,6 +8744,24 @@
           "negate": false,
           "long": "--reason",
           "valueName": "text"
+        },
+        {
+          "flags": "--response-file <path>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--response-file",
+          "valueName": "path"
+        },
+        {
+          "flags": "--skip-if-review",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--skip-if-review",
+          "default": false
         }
       ],
       "stability": "stable"
