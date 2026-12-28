@@ -297,12 +297,21 @@ kata authoring は register 専用です。Schedule の task は対象成果物�
 
 `register update` は、個票の「作業内容」の表の行と章の末尾への追記も扱えます。表の列は見出しの名前（`No`・`作業`・`担当`・`状態`・`メモ`。英語の個票は `Work item`・`Owner`・`State`・`Notes`）で探すため、列の並びが違っても使えます。セルの中の `\|` は列の区切りとして扱いません。
 
-- `--work-row <No>` は指した行を更新します。列は `--work-title`・`--work-owner`・`--work-status`・`--work-memo` で指定し、少なくとも 1 つが必要です。
+- `--work-row <No>` は指した行を更新します。繰り返しまたはカンマ区切り（`--work-row 1,2 --work-row 3`）で複数の行を指定でき、列の値は全行に同じものを使います。列は `--work-title`・`--work-owner`・`--work-status`・`--work-memo` で指定し、少なくとも 1 つが必要です。空や重複の No は拒否します。
 - `--work-add <作業>` は表の末尾へ行を足します。No は既存の最大の No の次で、`--work-owner`・`--work-status`（既定は `open`）・`--work-memo`（既定は `-`）を同時に指定できます。
-- `--section <章の名前> --append <text>`（または `--append-file <path>`）は、章の本文を消さずに末尾へ段落を足します。`--section-file`（丸ごとの差し替え）とは同時に指定できません。
+- `--section <章の名前> --append <text>`（または `--append-file <path>`）は、章の本文を消さずに末尾へ段落を足します。`--section-file`・`--append`・`--append-file` を混在でき、章名の列と本文指定の列をそれぞれの出現順で組にします。章の差し替え、表の行の編集、追記の順で適用し、追記同士は指定順に適用します。
 - 指した行・列・章が無いとき、`--work-row` と `--work-add` を同時に指定したとき、`--topic` と同時に指定したときは、個票を書き換えずにエラーで止まります。
 - 書き換えた表は列幅をそろえて書き、ほかの行と章は変えません。`--dry-run` は変わる行を `-`/`+` で示して書きません。変えた行や追記した章は、`action: update` の event に `field: section`（`作業内容 row 1: 状態`、`対応結果 appended` など）として記録され、`register history` で読めます。
-- `--batch` の項目では、`work_rows`（`no` と `title`・`owner`・`status`・`memo`）、`work_adds`（`title` と `owner`・`status`・`memo`）、`appends`（章の名前から追記する本文への対応）で同じ指定ができます。
+- `--batch` の項目では、`sections`（章の名前から置き換える本文への対応）・`appends`（章の名前から追記する本文への対応）と、`work_rows`（`no` と `title`・`owner`・`status`・`memo`）または `work_adds`（`title` と `owner`・`status`・`memo`）で同じ指定ができます。YAML の `no` キーは `"no"` と引用符で囲みます。1 項目だけでも使え、行ごとに異なる値を指定できます。
+
+これらを組み合わせた更新は、1 回のコマンドで個票を更新し、event を 1 件だけ追加します。`--commit` を付けると commit も 1 件です。いずれかの章・行・列が見つからないときや引数が不正なときは、個票と event をどちらも変更せずに止まります。
+
+```sh
+specdojo register update --project prj-0001 --id PJR-AB12 \
+  --section 完了条件 --section-file tmp/new-criteria.md \
+  --section 対応結果 --append-file tmp/result-note.md \
+  --work-row 1,2,3 --work-status done --commit
+```
 
 ```sh
 specdojo register update --project prj-0001 --id PJR-AB12 \
@@ -331,6 +340,13 @@ specdojo register update --project prj-0001 --id PJR-AB12 \
 ```
 
 ### 1.3. register start / wait / review / close / reject / defer / reopen
+
+`register close --complete-work` は、作業内容の表の残る行をまとめて `done` にしてから close の検査を行い、表の変更と状態遷移を同じ event・commit に含めます。メモと既存の `done` 行は保持し、複数の `--id` では全項目に適用します。作業を確認した場合だけ明示してください。省略時は従来どおり、理由のない未完了行があれば止まります。`_TODO_` の残る行や、No・状態の列がない表、空・重複の No、列数の合わない行は、一括完了を指定しても書き込まずに拒否します。表がない個票では行を変更しません。`--dry-run` は変更する行を表示し、個票と event を書きません。
+
+```sh
+specdojo register close --project prj-0001 --id PJR-AB12 \
+  --complete-work --conclusion "全作業を確認済み" --commit
+```
 
 `item_type: note` の `open` は継続して更新できる記録を表します。使い終わった note は `register close --id <id> --conclusion <text>` で `done` にします。`--conclusion` は必須で、移した先または古くなった理由を書きます。`--status` を省いた場合も `done` になり、`decided` など他の状態や結論の省略は終了コード 1 で拒否します。`register reject` / `register defer` も終了コード 1 で拒否し、使い終わった note は close で done にするよう案内します。`register build` の状態別一覧では done の note は open の一覧から外れ、必要になれば `register reopen` で `open` に戻せます。対応・回答・判断が必要な場合は `todo` / `question` / `decision` など目的に合う別の `item_type` で起票します。本文の追記や修正には `register update` を使用できます。
 

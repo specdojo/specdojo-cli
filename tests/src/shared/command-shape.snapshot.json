@@ -8283,6 +8283,15 @@
           "default": false
         },
         {
+          "flags": "--complete-work",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--complete-work",
+          "default": false
+        },
+        {
           "flags": "--completed <datetime>",
           "value": "required",
           "variadic": false,

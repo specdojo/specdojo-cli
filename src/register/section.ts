@@ -223,6 +223,54 @@ export function pairSectionOptions(
   });
 }
 
+export type SectionBodyOption = {
+  kind: "section-file" | "append" | "append-file";
+  value: string;
+};
+
+/** 章名と本文指定を、それぞれの出現順で組にする。既存の同種オプションの並べ方も保つ。 */
+export function resolveUpdateSections(
+  names: readonly string[] | undefined,
+  bodies: readonly SectionBodyOption[],
+  callerDirectory: string,
+): { sections: { name: string; content: string }[]; appends: { name: string; content: string }[] } {
+  const sectionNames = names ?? [];
+  if (sectionNames.length !== bodies.length) {
+    const flags = bodies.every((body) => body.kind === "section-file")
+      ? "--section-file"
+      : "--section-file/--append/--append-file";
+    throw new Error(
+      `--section and ${flags} must be specified together in pairs (got ${sectionNames.length} --section and ${bodies.length} ${flags === "--section-file" ? flags : "values"})`,
+    );
+  }
+  const sections: { name: string; content: string }[] = [];
+  const appends: { name: string; content: string }[] = [];
+  const replaced = new Set<string>();
+  sectionNames.forEach((rawName, index) => {
+    const name = rawName.trim();
+    if (!name) throw new Error("Section name must not be empty");
+    const body = bodies[index]!;
+    if (body.kind === "section-file") {
+      if (replaced.has(name)) {
+        throw new Error(`--section "${name}" must not be specified more than once`);
+      }
+      replaced.add(name);
+    }
+    if (body.kind !== "append" && !body.value.trim()) {
+      throw new Error("Section file path must not be empty");
+    }
+    let content: string;
+    if (body.kind === "append") {
+      validateSectionBody(body.value, "--append");
+      content = body.value;
+    } else {
+      content = validateSectionFile(body.value, callerDirectory);
+    }
+    (body.kind === "section-file" ? sections : appends).push({ name, content });
+  });
+  return { sections, appends };
+}
+
 /**
  * 個票の本文で、指定された章を指定順に差し替える。
  * 本文が実際に変わった章の名前を `changedNames` に指定順で返す。

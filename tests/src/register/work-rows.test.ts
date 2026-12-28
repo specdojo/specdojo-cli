@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import {
   appendToTicketSection,
   applyWorkEdit,
+  completeWorkEdit,
   workEditFromOptions,
 } from "../../../src/register/ticket-edit.js";
 import { registerRegisterCommands } from "../../../src/register/register.js";
@@ -155,6 +156,49 @@ describe("applyWorkEdit", () => {
     );
     expect(() => workEditFromOptions({ workRow: "1" })).toThrow("needs at least one of");
     expect(workEditFromOptions({})).toBeUndefined();
+  });
+
+  it("繰り返しとカンマ区切りの行に同じ列を適用し、空・重複の No を拒否する", () => {
+    expect(workEditFromOptions({ workRow: ["1, 2", "3"], workStatus: "done" })).toEqual({
+      rows: ["1", "2", "3"].map((no) => ({ no, status: "done" })),
+      adds: [],
+    });
+    expect(() => workEditFromOptions({ workRow: ["1", "1"], workStatus: "done" })).toThrow(
+      "specified more than once",
+    );
+    expect(() => workEditFromOptions({ workRow: "1,", workStatus: "done" })).toThrow(
+      "must not be empty",
+    );
+  });
+});
+
+describe("completeWorkEdit", () => {
+  it("英語で列順が異なる表の未完了行だけを done にし、既存のメモを保つ", () => {
+    const content = ticketWith([
+      "| Notes | State | No | Work item | Owner |",
+      "| --- | --- | --- | --- | --- |",
+      "| kept | done | 1 | implementation | DEV |",
+      "| checked | waiting | 2 | docs | DEV |",
+    ]).replace("作業内容", "Work items");
+    const edit = completeWorkEdit(content)!;
+    expect(edit).toEqual({ rows: [{ no: "2", status: "done" }], adds: [] });
+    const updated = applyWorkEdit(content, edit).content;
+    expect(updated).toMatch(/\| checked +\| done +\| 2/);
+    expect(completeWorkEdit(updated)).toEqual({ rows: [], adds: [] });
+    expect(completeWorkEdit("# no table")).toBeUndefined();
+  });
+
+  it("曖昧な行番号・足りない列・壊れた表は一括完了を拒否する", () => {
+    expect(() => completeWorkEdit(ticketWith([...TABLE, TABLE[2]!]))).toThrow("unique");
+    expect(() => completeWorkEdit(ticketWith(TABLE).replace("| 状態 |", "| 他列 |"))).toThrow(
+      "requires No and State",
+    );
+    expect(() => completeWorkEdit(ticketWith([TABLE[0]!, TABLE[2]!]))).toThrow(
+      "no header and separator",
+    );
+    expect(() => completeWorkEdit(ticketWith(TABLE).replace("| open |", "| _TODO_ |"))).toThrow(
+      "still contains _TODO_",
+    );
   });
 });
 
@@ -306,6 +350,125 @@ describe("register update --work-row / --work-add / --append", () => {
       });
     });
   });
+
+  it("章の置き換え・2 種の追記・複数行の更新を一度に行い、event を 1 件だけ足す", async () => {
+    await withRepo(async ({ root, registerDir, ticketPath, ticket }) => {
+      const replacement = join(root, "overview.md");
+      const addition = join(root, "result.md");
+      writeFileSync(replacement, "新しい概要\n");
+      writeFileSync(addition, "- ファイルからの追記\n");
+      const eventPath = registerEventFilePath(registerDir, "PJR-AB12");
+      const beforeEvents = readFileSync(eventPath, "utf8");
+      const args = [
+        "update",
+        "--id",
+        "PJR-AB12",
+        "--section",
+        "対応結果",
+        "--append",
+        "- 文字列からの追記",
+        "--section",
+        "概要",
+        "--section-file",
+        replacement,
+        "--section",
+        "対応結果",
+        "--append-file",
+        addition,
+        "--work-row",
+        "1",
+        "--work-row",
+        "2",
+        "--work-status",
+        "done",
+      ];
+      const stdout = vi.spyOn(process.stdout, "write").mockReturnValue(true);
+      await run([...args, "--dry-run"]);
+      expect(process.exitCode).toBeUndefined();
+      expect(stdout.mock.calls.map(([chunk]) => String(chunk)).join("")).toContain("+ | 2");
+      expect(readFileSync(ticketPath, "utf8")).toBe(ticket);
+      expect(readFileSync(eventPath, "utf8")).toBe(beforeEvents);
+
+      await run(args);
+      expect(process.exitCode).toBeUndefined();
+      const content = readFileSync(ticketPath, "utf8");
+      expect(content).toContain("新しい概要");
+      expect(content).toContain("- 既存の結果\n\n- 文字列からの追記\n\n- ファイルからの追記");
+      expect(content).not.toMatch(/\| open \|/);
+      const events = readRegisterEventsFromContent(readFileSync(eventPath, "utf8"), eventPath);
+      expect(events).toHaveLength(2);
+      expect(events[1]?.changes?.filter((change) => change.field === "section")).toHaveLength(5);
+    });
+  });
+
+  it.each([
+    ["--section", "概要", "--append", "x", "--work-row", "1,9", "--work-status", "done"],
+    ["--section", "対応結果", "--append", "x", "--section", "不在", "--append", "y"],
+    ["--work-row", "1,1", "--work-status", "done"],
+    ["--section", "概要", "--append", "x", "--section", "対応結果"],
+  ])("一部だけが無効な update でも個票と event を変えない: %j", async (...args) => {
+    await withRepo(async ({ registerDir, ticketPath, ticket }) => {
+      vi.spyOn(process.stdout, "write").mockReturnValue(true);
+      vi.spyOn(process.stderr, "write").mockReturnValue(true);
+      const eventPath = registerEventFilePath(registerDir, "PJR-AB12");
+      const before = readFileSync(eventPath, "utf8");
+      await run(["update", "--id", "PJR-AB12", ...args]);
+      expect(process.exitCode).toBe(1);
+      expect(readFileSync(ticketPath, "utf8")).toBe(ticket);
+      expect(readFileSync(eventPath, "utf8")).toBe(before);
+    });
+  });
+
+  it("close の明示指定は全行を同じ event で完了にし、dry-run は書かない", async () => {
+    await withRepo(async ({ registerDir, ticketPath, ticket }) => {
+      vi.spyOn(process.stdout, "write").mockReturnValue(true);
+      vi.spyOn(process.stderr, "write").mockReturnValue(true);
+      const eventPath = registerEventFilePath(registerDir, "PJR-AB12");
+      const before = readFileSync(eventPath, "utf8");
+      await run(["close", "--id", "PJR-AB12"]);
+      expect(process.exitCode).toBe(1);
+      expect(readFileSync(ticketPath, "utf8")).toBe(ticket);
+      expect(readFileSync(eventPath, "utf8")).toBe(before);
+      process.exitCode = undefined;
+
+      await run(["close", "--id", "PJR-AB12", "--complete-work", "--dry-run"]);
+      expect(process.exitCode).toBeUndefined();
+      expect(readFileSync(ticketPath, "utf8")).toBe(ticket);
+      expect(readFileSync(eventPath, "utf8")).toBe(before);
+      await run(["close", "--id", "PJR-AB12", "--complete-work"]);
+      expect(process.exitCode).toBeUndefined();
+      expect(readFileSync(ticketPath, "utf8")).toContain("item_status: done");
+      expect(readFileSync(ticketPath, "utf8")).not.toMatch(/\| open \|/);
+      const events = readRegisterEventsFromContent(readFileSync(eventPath, "utf8"), eventPath);
+      expect(events).toHaveLength(2);
+      expect(events[1]?.action).toBe("close");
+      expect(events[1]?.changes?.filter((change) => change.field === "section")).toHaveLength(2);
+    });
+  });
+
+  it.each(["--status", "--completed", "--complete-work"])(
+    "close は不正な状態・日時・未記入行があれば表も event も書かない: %s",
+    async (option) => {
+      await withRepo(async ({ registerDir, ticketPath, ticket }) => {
+        const content = option === "--complete-work" ? ticket.replace("実装", "_TODO_") : ticket;
+        writeFileSync(ticketPath, content);
+        vi.spyOn(process.stdout, "write").mockReturnValue(true);
+        vi.spyOn(process.stderr, "write").mockReturnValue(true);
+        const eventPath = registerEventFilePath(registerDir, "PJR-AB12");
+        const before = readFileSync(eventPath, "utf8");
+        await run([
+          "close",
+          "--id",
+          "PJR-AB12",
+          "--complete-work",
+          ...(option === "--complete-work" ? [] : [option, "invalid"]),
+        ]);
+        expect(process.exitCode).toBe(1);
+        expect(readFileSync(ticketPath, "utf8")).toBe(content);
+        expect(readFileSync(eventPath, "utf8")).toBe(before);
+      });
+    },
+  );
 
   it("見つからない行・同時指定のエラーでは個票を書き換えない", async () => {
     await withRepo(async ({ ticketPath, ticket }) => {

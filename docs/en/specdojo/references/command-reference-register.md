@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: f10ccccc21f1732f8bf92ca320105bb698aa64f9005b6cad536a5ae9ee0fb449
+    source_hash: 152ed2e600401d1ad02d41501ebe2443313d1045b0fb8033d06a61f9bbf177fa
     date: "2026-12-28"
 ---
 
@@ -299,12 +299,21 @@ The plan referred to is read by looking up the Git refs of the coordinator's reg
 
 `register update` can also handle the rows of the “Work items” table in the ticket and appending to the end of a section. The columns of the table are looked up by the names in the header (`No`, `Work item`, `Owner`, `State`, and `Notes`; the Japanese names in a Japanese ticket), so it works even when the columns are in a different order. `\|` inside a cell is not treated as a column separator.
 
-- `--work-row <No>` updates the row pointed to. Specify the columns with `--work-title`, `--work-owner`, `--work-status`, and `--work-memo`; at least one is required.
+- `--work-row <No>` updates the selected rows. Repeat it or use commas (`--work-row 1,2 --work-row 3`) to select multiple rows; the same column values apply to all selected rows. Specify the columns with `--work-title`, `--work-owner`, `--work-status`, and `--work-memo`; at least one is required. Empty or duplicate row numbers are rejected.
 - `--work-add <work item>` adds a row to the end of the table. No is the number after the largest existing No, and `--work-owner`, `--work-status` (default `open`), and `--work-memo` (default `-`) can be specified at the same time.
-- `--section <section name> --append <text>` (or `--append-file <path>`) adds a paragraph to the end of the section without deleting its body. It cannot be specified at the same time as `--section-file` (replacement of the whole).
+- `--section <section name> --append <text>` (or `--append-file <path>`) adds a paragraph to the end of the section without deleting its body. You can mix `--section-file`, `--append`, and `--append-file`: section names and body arguments are paired in their respective order of appearance. Section replacements run first, followed by work-row edits, then appends. Appends run in their specified order.
 - When the row, column, or section pointed to does not exist, when `--work-row` and `--work-add` are specified at the same time, and when they are specified at the same time as `--topic`, it stops with an error without rewriting the ticket.
 - A rewritten table is written with aligned column widths, and the other rows and sections are not changed. `--dry-run` shows the rows that would change with `-`/`+` and does not write. The changed rows and the sections appended to are recorded in an event with `action: update` as `field: section` (such as `Work items row 1: State` and `Results appended`), and can be read with `register history`.
-- In an item of `--batch`, the same can be specified with `work_rows` (`no`, and `title`, `owner`, `status`, and `memo`), `work_adds` (`title`, and `owner`, `status`, and `memo`), and `appends` (a mapping from a section name to the text to append).
+- In a `--batch` item, combine `sections` (a mapping from section names to replacement bodies), `appends` (a mapping from section names to appended text), and either `work_rows` (`no`, and `title`, `owner`, `status`, and `memo`) or `work_adds` (`title`, and `owner`, `status`, and `memo`). Quote the YAML key as `"no"`. A batch may contain just one item and can assign different values to each row.
+
+A combined update rewrites the ticket and adds just one event in one command. With `--commit`, it also creates just one commit. If any section, row, or column is missing, or an argument is invalid, neither the ticket nor the event is changed.
+
+```sh
+specdojo register update --project prj-0001 --id PJR-AB12 \
+  --section "Done criteria" --section-file tmp/new-criteria.md \
+  --section Results --append-file tmp/result-note.md \
+  --work-row 1,2,3 --work-status done --commit
+```
 
 ```sh
 specdojo register update --project prj-0001 --id PJR-AB12 \
@@ -333,6 +342,13 @@ specdojo register update --project prj-0001 --id PJR-AB12 \
 ```
 
 ### 1.3. register start / wait / review / close / reject / defer / reopen
+
+`register close --complete-work` marks the remaining work-table rows `done` before checking whether the item can close. The table changes and status transition share one event and commit. Notes and existing `done` rows are preserved; with multiple `--id` values, this applies to every item. Specify it only after checking the work. Without it, unfinished rows without a reason still block closing. Rows containing `_TODO_`, tables missing the No or State column, empty or duplicate row numbers, and rows with the wrong number of cells are rejected without writing, even with this option. Tickets without a work table have no rows changed. `--dry-run` shows the rows that would change without writing the ticket or event.
+
+```sh
+specdojo register close --project prj-0001 --id PJR-AB12 \
+  --complete-work --conclusion "All work checked" --commit
+```
 
 `open` of `item_type: note` represents a record that can continue to be updated. Set a note that is no longer used to `done` with `register close --id <id> --conclusion <text>`. `--conclusion` is required; write where the content was moved or the reason it became outdated. It becomes `done` also when `--status` is omitted; other statuses such as `decided` and omitting the conclusion are refused with exit code 1. `register reject` / `register defer` are also refused with exit code 1, with guidance to set a note that is no longer used to done with close. In the list by status of `register build`, a done note is removed from the open list, and if it becomes necessary, it can be returned to `open` with `register reopen`. When a response, answer, or decision is needed, file it under another `item_type` that suits the purpose, such as `todo` / `question` / `decision`. You can use `register update` to add to or correct the body.
 
