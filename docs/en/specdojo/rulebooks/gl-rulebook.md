@@ -13,8 +13,8 @@ specdojo:
     - specdojo:rulebook-authoring-standard
   translated_from:
     locale: ja
-    source_hash: 4ed5dffcbb6a438915ac5a1939382714a1226ca54cb63d9b246c734f7ac685ea
-    date: "2026-12-23"
+    source_hash: f1ab9bdc860c5ef1ef7a774d2d0431075637ae6f1ffbfc7b4474952bf77bbe20
+    date: "2026-12-28"
 ---
 
 # Glossary Rulebook
@@ -64,7 +64,7 @@ Because the file is standalone YAML, place the metadata at the root. The schema 
 
 `status` is not included in `required` of the schema, but write it, because the [[specdojo:document-metadata-standard|Document Metadata Standard]] makes it required for all types.
 
-The structure check is `npm run validate:schema:file -- --schema docs/specdojo/schemas/v1/gl.schema.yaml --data <target.yaml>`, and the reference check is `node packages/docs-lint/bin/specdojo-docs-lint.js glossary-references <target.yaml>`. Confirm that both have no errors and exit code 0. The modeline is `# yaml-language-server: $schema=<relative-path>`.
+The structure check is `npx specdojo-docs-lint yaml-schema --schema docs/specdojo/schemas/v1/gl.schema.yaml --data <target.yaml>`, and the reference check is `npx specdojo-docs-lint glossary-references <target.yaml>`. Confirm that both have no errors and exit code 0. The modeline is `# yaml-language-server: $schema=<relative-path>`.
 
 The reference check covers only duplicate IDs within the file and the existence of what is referred to, and does not check references from the BDD and BR. In the acceptance check of the business, compare across the glossaries for the uniqueness of IDs and for duplicate concepts other than translations; the glossary passes if the meanings and names match at the places that refer to them.
 

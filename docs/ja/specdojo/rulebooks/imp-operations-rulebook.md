@@ -54,7 +54,7 @@ Impact Analysis (Operations) Rulebook
 | `based_on` | 入力の変更要求の個票 ID と、前提とした他の影響調査の ID | ○    | 本書の直接の根拠を列挙する   |
 
 - 変更要求の個票は、topic まで含む正式な ID（`<project-id>:pjr-xxxx-<topic>`。同じプロジェクトでは `<project-id>:` を省ける）で書く。topic のない `pjr-xxxx` は文書の索引で解決できないため使わない。本文では `PJR-XXXX` と書く。
-- 他の影響調査は、本書と同じ場面の文書を書く。プロジェクト全体では `<project-id>:imp-business` の形、個別の変更要求では同じ変更要求の `<project-id>:imp-business-pjr-xxxx` の形とし、作成していなければ個票だけを書く。
+- 他の影響調査は、本書と同じ場面の文書を書く。プロジェクト全体では `<project-id>:imp-business` の形、個別の変更要求では同じ変更要求の `<project-id>:imp-business-pjr-xxxx` の形とし、作成していなければ個票だけを書く。プロジェクト全体の場面でカタログを使う場合は、先にその影響調査を `imp-operations` の `depends_on` へ加え、`based_on` を推移閉包の中に収める。
 - プロジェクト全体の場面で入力の個票がないときは `<project-id>:imp-business` を書き、本文でも変更要求の ID の代わりにその ID を示す。
 
 ## 5. 本文要件

@@ -7,7 +7,7 @@ specdojo:
     - docs-contents-guide
   translated_from:
     locale: ja
-    source_hash: 13046d8f8e8e3e5bf8244ecaacbe13d8d3e655771a77cee0f21f4c323015801b
+    source_hash: b43db7433fad7e5616f5438e06581f7532440a0a2f8720ff49529600064d0a80
     date: "2026-12-28"
 ---
 
@@ -102,7 +102,7 @@ Traceability is not an independent deliverable category. The mapping from needs 
 | Document | English name | Recommended filename | Purpose | Main contents | Kata |
 | --- | --- | --- | --- | --- | --- |
 | [Migration plan](../rulebooks/mip-index-rulebook.md) | Migration Plan | `mip-index` | Defines the migration policy and overall plan for the change target, and manages switchover risks | Migration scope, migration method, team structure, schedule, risks and countermeasures | [ru](../rulebooks/mip-index-rulebook.md) [sa](../samples/mip-index-sample.md) [te](../templates/mip-index-template.md) [re](../recipes/mip-index-recipe.md) |
-| [[specdojo:dmd-index-rulebook\|Data migration design (overall structure)]] | Data Migration Design Index | `dmd-index` | Defines the common policy of data migration, the `run_id` conventions, and the verification policy, and leads to the per-target designs | Migration scope, extraction method, `run_id` and idempotency conventions, common verification policy, links to per-target designs | [ru](../rulebooks/dmd-index-rulebook.md) [sa](../samples/dmd-index-sample.md) |
+| [[specdojo:dmd-index-rulebook\|Data migration design (overall structure)]] | Data Migration Design Index | `dmd-index` | Defines the common policy of data migration, the `run_id` conventions, and the verification policy, and leads to the per-target designs | Migration scope, extraction method, `run_id` and idempotency conventions, common verification policy, links to per-target designs | [ru](../rulebooks/dmd-index-rulebook.md) [sa](../samples/dmd-index-sample.md) te:— re:— |
 | [[specdojo:dmd-rulebook\|Data migration design (per target)]] | Data Migration Design | `dmd-<term>` | Defines the old → new migration and consistency verification for each data area or dataset | Data to migrate, extraction and exclusion conditions, conversion and mapping, verification criteria, rollback policy | [ru](../rulebooks/dmd-rulebook.md) [sa](../samples/dmd-sample.md) [te](../templates/dmd-template.md) [re](../recipes/dmd-recipe.md) |
 | [Migration test plan (rehearsal plan)](../rulebooks/mtp-rulebook.md) | Migration Test Plan | `mtp-index`, `mtp-<term>` | Defines the plan for migration rehearsals and verifies validity before the switchover | Test scope, scenarios, environment, assessment criteria, corrective plan | [ru](../rulebooks/mtp-rulebook.md) [sa](../samples/mtp-sample.md) [te](../templates/mtp-template.md) [re](../recipes/mtp-recipe.md) |
 | [[specdojo:cop-index-rulebook\|Cutover plan (overall structure)]] | Cutover Plan Index | `cop-index` | Defines the overall premises, decision framework, and rollback policy of the production switchover, and minimizes downtime and failure risk | Switchover scope and premises, overall timeline, GO/NO-GO decision framework, escalation, rollback policy | [ru](../rulebooks/cop-index-rulebook.md) [sa](../samples/cop-index-sample.md) |

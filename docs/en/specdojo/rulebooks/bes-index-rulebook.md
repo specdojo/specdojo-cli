@@ -10,8 +10,8 @@ specdojo:
   template: not-needed
   translated_from:
     locale: ja
-    source_hash: de4b4c6c86a57ebd02cd04aa307de35c6fc92d21a154880916800c60d4053d88
-    date: "2026-12-24"
+    source_hash: db02cda5ab0ae0e9e8d513dddfe405344dba68d13e64f056f5e0f4c2b0449065
+    date: "2026-12-28"
 ---
 
 # Business Event List (BES Index) Rulebook
@@ -42,7 +42,7 @@ The list is the entry point from which BPS, UI, event processing, and test desig
 ### 3.1. Managing additions, changes, and retirement
 
 - Compare a row to be added with the starting events in the higher-level document and with the existing rows. A change to columns or IDs affects the individual BES, BPS, BR, UI, data model, event contracts, implementation, test specifications, and acceptance criteria. Update the valid referring documents so that they point to the successor or the alternative.
-- When the event itself is retired or replaced, keep the row, add “(retired)” to the event name, and state in the conditions for occurrence the reason, the time, and the successor ID (or the alternative operation if there is none). Do not include retired rows in the completeness count of the current areas, and do not reuse event IDs. This document is authoritative for whether rows are kept or removed; the row deletion option in the BES rulebook is not adopted in this list.
+- When the event itself is retired or replaced, keep the row, add “(retired)” to the event name, and state in the conditions for occurrence the reason, the time, and the successor ID (or the alternative operation if there is none). Do not include retired rows in the completeness count of the current areas, and do not reuse event IDs. This document is authoritative for whether rows are kept or removed.
 - Even if only the individual BES is retired, keep the row of the list valid as long as the occurrence continues to exist. In the detailing table, switch to the successor specification, or remove the detailing correspondence if the event can be judged from the list alone. If there is no successor and detailing is still needed, leave it in the unresolved matters.
 - Do not put row IDs, which are not documents, in `supersedes` of the frontmatter; show the correspondence between the old and new rows in the body.
 
