@@ -228,10 +228,16 @@ describe("withAgentExtraRoots for opencode", () => {
 });
 
 describe("productRepoPromptSection", () => {
-  it("is empty for single-repository tasks", () => {
-    expect(productRepoPromptSection(undefined)).toBe("");
-    expect(withProductRepoPrompt("plan body\n", [])).toBe("plan body\n");
-  });
+  it.each([undefined, []])(
+    "gives single-repository tasks guarded Git guidance (%s)",
+    (products) => {
+      const section = productRepoPromptSection(products);
+      expect(section).toContain("`npx specdojo git -- <command>`");
+      expect(section).toContain("`specdojo git -- <command>` when `npx` is not permitted");
+      expect(section).not.toContain("# Task repositories");
+      expect(withProductRepoPrompt("plan body\n", products)).toBe(`plan body\n${section}`);
+    },
+  );
 
   it("lists every product worktree with its variable and the <repo>:<path> notation", () => {
     const section = productRepoPromptSection(products);
