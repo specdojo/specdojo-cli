@@ -16,9 +16,6 @@ providers:
       --sync-session=off --disable-builtin-mcps
       --allow-tool write
       --allow-tool 'shell(git status)' --allow-tool 'shell(git status:*)'
-      --allow-tool 'shell(git diff)' --allow-tool 'shell(git diff:*)'
-      --allow-tool 'shell(git log)' --allow-tool 'shell(git log:*)'
-      --allow-tool 'shell(git show)' --allow-tool 'shell(git show:*)'
       --allow-tool 'shell(npm run)' --allow-tool 'shell(npm run:*)'
       --allow-tool 'shell(npm test)' --allow-tool 'shell(npm test:*)'
       --allow-tool 'shell(specdojo:*)'

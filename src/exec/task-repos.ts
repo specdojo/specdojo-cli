@@ -812,12 +812,20 @@ export function productRootsFromEnvironment(env: NodeJS.ProcessEnv): AgentRepoRo
 
 /**
  * Prompt section that tells the agent where the product worktrees are and how to name their
- * files. Empty without product worktrees, so single-repository prompts are unchanged.
+ * files. Read-only Git guidance is also emitted for single-repository tasks.
  */
 export function productRepoPromptSection(
   products: readonly Pick<ProductWorktree, "name" | "path">[] | undefined,
 ): string {
-  if (!products || products.length === 0) return "";
+  const gitGuidance = [
+    "",
+    "To read history or diffs, run `npx specdojo git -- <command>` (or " +
+      "`specdojo git -- <command>` when `npx` is not permitted), e.g. " +
+      "`npx specdojo git -- diff --stat`. Your command permissions may reject a bare " +
+      "`git` command and options that write a file or start another program.",
+    "",
+  ].join("\n");
+  if (!products || products.length === 0) return gitGuidance;
   const examplePath = resolve(products[0].path);
   // 空白や `\` を含むパスは、引用しないとシェルが分割・解釈する。
   const pathArgument = /^[A-Za-z0-9_./:@+-]+$/u.test(examplePath)
@@ -866,6 +874,8 @@ export function productRepoPromptSection(
       "`<path>` can be any work tree of the project repository or of the declared product " +
       "repositories, including the main checkouts. Work trees other than the ones listed above " +
       "belong to other people or tasks: do not rely on their uncommitted changes, only on commits.",
+    "",
+    gitGuidance.trim(),
     "",
   ].join("\n");
 }
@@ -933,7 +943,7 @@ export function productCommitBodyPromptSection(
   ].join("\n");
 }
 
-/** Append productRepoPromptSection to a prompt (unchanged without product worktrees). */
+/** Append repository and read-only Git guidance to a prompt. */
 export function withProductRepoPrompt(
   prompt: string,
   products: readonly Pick<ProductWorktree, "name" | "path">[] | undefined,

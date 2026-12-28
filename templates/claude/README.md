@@ -74,3 +74,7 @@ aliases:
 - executor・review executor・reporter は `git push` と全 `gh` を deny する。Dev Container の名前付き volume に GitHub 認証がある場合も、この 3 ロールは GitHub CLI を使わない。
 - orchestrator 用設定は `Edit(**)` を許可し、executor 用設定にある保護対象の編集 deny を持たない。`git push`、`gh api`、PR・release・repository などの書き込みサブコマンドは deny し、`gh pr view`・`gh pr list`・`gh run list`・`gh run view`・`gh release view` などの読み取りだけを allow する。
 - そのほかの全セッション共通 deny（`.env` 読み取り禁止など）は、利用プロジェクトの `.claude/settings.json` に置く。ここで配布するロール別設定は `--settings` 指定時の追加マージであり、共通設定の allow を取り消すことはできない。
+
+## Git の読み取りで維持する規則
+
+- 素の `git diff`・`git log`・`git show`・`git grep` を allow に足さない。読み取りは `specdojo git -- <command>` を使う。
