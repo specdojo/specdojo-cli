@@ -6,6 +6,9 @@ specdojo:
   status: ready
   target_format: markdown
   recipe: not-needed
+  sample:
+    - specdojo:sysd-head-office-product-lookup-sample
+    - specdojo:sysd-head-office-sample
   template: not-needed
   based_on:
     - specdojo:rulebook-authoring-standard
