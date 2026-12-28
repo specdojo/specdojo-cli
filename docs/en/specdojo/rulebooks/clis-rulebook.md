@@ -10,7 +10,7 @@ specdojo:
     - specdojo:rulebook-authoring-standard
   translated_from:
     locale: ja
-    source_hash: a6ca8f89c2071ad825a3cf1f17db168bad93840ac64ae29213b8041308c96e04
+    source_hash: dbf7965c32631776cef7be0d4dd0e207eb2cd873c05f25488f81f62c525d812b
     date: "2026-12-28"
 ---
 
@@ -46,6 +46,7 @@ Follow the [[specdojo:docs-structure-guide|Documentation Structure Guide]] for t
 
 - Make the filename `clis-<feature-or-command-group-name>.md`. Example: `clis-exec-commands.md`.
 - Make the ID `clis-<kebab-case>` for a product document, `<project-id>:clis-<kebab-case>` for a project document, and one with `specdojo:` for the bundled completed example.
+- The file name `clis-index.md` and the ID `clis-index` (`<project-id>:clis-index` for a project document) are reserved for the index of the command groups; do not use them for an individual command group.
 - Make the H1 a name that identifies the target functional area, not only a command name.
 
 ## 4. Recommended frontmatter
@@ -56,7 +57,7 @@ The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs
 | ---------- | ----------------------------------------------------------------- | -------- | -------------------------------------------------- |
 | `type`     | `ui`                                                              | Yes      | Corresponds to `deliverable_type` of this rulebook |
 | `rulebook` | `specdojo:clis-rulebook`                                          | Yes      | Declares the ID of this rulebook                   |
-| `part_of`  | The index it belongs to                                           | Optional | Use it when there is an index that it belongs to   |
+| `part_of`  | The index it belongs to (`clis-index`)                            | Optional | Use it when there is an index that it belongs to   |
 | `based_on` | Business processes, system functions, and so on used as the basis | Optional | Compare it with the dependencies in the catalog    |
 
 Record in “Notes / future issues” dependencies that have not been created and the reasons why a basis cannot be connected.
