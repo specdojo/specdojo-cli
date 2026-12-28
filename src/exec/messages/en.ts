@@ -270,9 +270,11 @@ export const en = {
     "The shared Git config changed in a way that can choose a program Git starts, so the run was stopped before the other checks, and neither it nor the processes it starts ran Git in any working tree of this repository afterwards. Every working tree shares the config, and other runs and people are not stopped: do not run Git in this repository until you have inspected and restored `.git/config` and `.git/info/attributes`.",
 
   "refusedGit.notRecorded":
-    "{id}: `{record}` was not recorded, because the Git config or `.git` changed and Git is not run. The state is what it was before. The reason of the stop is kept in the result, evidence and pipeline-state in the worktree.\n  reason: {reason}\n  to continue: restore the changed config first, then run these in order. Do not run them before that.",
+    "{id}: `{record}` was not recorded, because the Git config or `.git` changed and Git is not run. The state is what it was before. The reason of the stop is kept in the result, evidence and pipeline-state of the run.\n  reason: {reason}\n  to continue: restore the changed config first, then run these in order. Do not run them before that.",
   "refusedGit.notCommitted":
-    "{id}: the records were written to files in {root} but not committed, because the Git config or `.git` changed and Git is not run.\n  reason: {reason}\n  to continue: restore the changed config, check the record files with `git status`, commit them, and resume.",
+    "{id}: the records were written to files in {root} but not committed, because the Git config or `.git` changed and Git is not run.\n  reason: {reason}\n  to continue: restore the changed config, check the record files with `git status`, commit them, and run this.",
+  "refusedGit.inPlaceChanges":
+    "An in-place run starts again from the beginning. The changes its agent wrote remain in the working tree: check first whether to keep or remove them. With `sync` on, when an edit of the ticket remains, record the sections you need with `specdojo register update --section <section name> --section-file <file> --commit`, put the ticket back with `git restore <ticket>`, and then run the item again.",
   "refusedGit.noNewWork":
     "No further task is started, because the Git config or `.git` changed and Git is not run.\n  reason: {reason}",
 

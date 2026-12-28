@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { homedir } from "node:os";
 import { join, resolve } from "node:path";
+import { windowsGitHome } from "../shared/git-home.js";
 import { gitEnvironment, gitResultInSnapshotRepository } from "../shared/git.js";
 import {
   describeGitPointerChange,
@@ -340,7 +340,7 @@ function globalConfigFiles(repoRoot: string): string[] {
     return GIT_CONFIG_GLOBAL === "" ? [] : [resolve(repoRoot, GIT_CONFIG_GLOBAL)];
   }
   // Git for Windows derives HOME when it is not set; elsewhere Git then has no home directory.
-  const home = HOME ?? (process.platform === "win32" ? homedir() : undefined);
+  const home = process.platform === "win32" ? windowsGitHome(process.env) : HOME;
   const xdg = XDG_CONFIG_HOME || (home === undefined ? undefined : `${home}/.config`);
   return [
     ...(xdg === undefined ? [] : [resolve(repoRoot, `${xdg}/git/config`)]),

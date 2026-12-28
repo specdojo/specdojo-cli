@@ -461,7 +461,7 @@ export function registerWaitSummary(params: {
   ) {
     process.stderr.write(`register wait transition failed: ${item.id}\n`);
     transition = "none";
-  } else if (refusesRecordCommit(repoRoot, item.id)) {
+  } else if (refusesRecordCommit(repoRoot, projectId, item.id)) {
     // Git を流さないと決めた後は、遷移の記録を root のファイルに残すところまでで止める。記録の
     // commit と exec branch への同期は、設定を戻した後に人が行う（PJR-VFCR）。
   } else {

@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 6d43d5ccbbe9a246f227a264f63d4d27048012ab2e51ebb329be1eff1e835ada
+    source_hash: 956ce9ea6e5571a1b9dac2a483680167fee3bfe20306beadc361be75e41d44e0
     date: "2026-12-29"
 ---
 
@@ -391,7 +391,9 @@ A run stopped with `global-config`, or with `local-config` or `info`, runs no Gi
 3. Run the command for the record shown in standard error (`specdojo exec block ...` or `specdojo register wait ...`).
 4. Run the command for the resume shown after it (`specdojo exec resume --task ...` or `specdojo exec run --register ... --worktree --resume`). If the run stopped in a stage that cannot be resumed, start over as in the table of “Executing and recovering the executor / reporter pipeline”.
 
-In a project with `sync` off, the stop is already recorded in the files. After restoring the settings, check the uncommitted records with `git status`, commit them, and continue from step 4.
+A register run in place has no worktree to resume, so step 4 shows the command that runs the item again from the start with the same agents (`specdojo exec run --register ... --in-place`). The changes that the agent of the stopped run wrote remain in the working tree; before you run the item again, check whether to keep or remove them. With `sync` on, when an edit of the ticket remains, the run stops at the intake of the register and does not start. Record the sections you need with `specdojo register update --section <section name> --section-file <file> --commit`, put the ticket back with `git restore <ticket>`, and then run the item again.
+
+In a project with `sync` off, the stop is already recorded in the files. For a register run, standard error shows that the records are not committed, and the command for step 4. After restoring the settings, check the uncommitted records with `git status`, commit them, and continue from step 4.
 
 ### 2.2. Returning a blocked task
 
