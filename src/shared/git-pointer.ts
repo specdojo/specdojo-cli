@@ -185,27 +185,127 @@ export function gitPointerRepairHint(worktreePath: string): string {
   );
 }
 
-// Roots where a changed pointer was found in this process. The runner keeps recording after a
-// block (evidence, result, state), and those steps must not reach Git in such a root.
-const refusedRoots = new Map<string, string>();
+/**
+ * Environment variable that carries the refusals to the processes this one starts. The runner
+ * records a block with `specdojo exec block` in a process of its own, and with `sync` enabled that
+ * command runs Git, so a refusal held only in memory would end at the process boundary.
+ */
+export const REFUSED_GIT_ENV = "SPECDOJO_REFUSED_GIT";
+
+type Refusals = {
+  /**
+   * Roots where a changed pointer was found. The runner keeps recording after a block (evidence,
+   * result, state), and those steps must not reach Git in such a root.
+   */
+  roots: Map<string, string>;
+  /**
+   * Common directories (real paths) whose config changed. The config, the attributes and the hooks
+   * in one are read by Git in every working tree of the repository, so all of them are refused.
+   */
+  commonDirs: Map<string, string>;
+  /** Set when the global config changed: it applies to Git in every repository. */
+  everywhere?: string;
+};
+
+function isReasonMap(value: unknown): value is Record<string, string> {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    !Array.isArray(value) &&
+    Object.values(value).every((reason) => typeof reason === "string")
+  );
+}
+
+/** Refusals of the parent process. A value that cannot be read refuses Git everywhere. */
+function inheritedRefusals(value: string | undefined): Refusals {
+  if (value === undefined || value === "") return { roots: new Map(), commonDirs: new Map() };
+  try {
+    const parsed = JSON.parse(value) as Record<string, unknown> | null;
+    const { roots, commonDirs, everywhere } = parsed ?? {};
+    if (
+      isReasonMap(roots) &&
+      isReasonMap(commonDirs) &&
+      (everywhere === undefined || typeof everywhere === "string")
+    ) {
+      return {
+        roots: new Map(Object.entries(roots)),
+        commonDirs: new Map(Object.entries(commonDirs)),
+        ...(everywhere === undefined ? {} : { everywhere }),
+      };
+    }
+  } catch {
+    // Not JSON: handled like any other value of the wrong shape.
+  }
+  return {
+    roots: new Map(),
+    commonDirs: new Map(),
+    everywhere: `${REFUSED_GIT_ENV} could not be read, so where git is refused is unknown`,
+  };
+}
+
+const refusals = inheritedRefusals(process.env[REFUSED_GIT_ENV]);
+
+/** Children are started with (a copy of) `process.env`, so writing it there reaches all of them. */
+function publishRefusals(): void {
+  process.env[REFUSED_GIT_ENV] = JSON.stringify({
+    roots: Object.fromEntries(refusals.roots),
+    commonDirs: Object.fromEntries(refusals.commonDirs),
+    everywhere: refusals.everywhere,
+  });
+}
 
 export function refuseGitIn(root: string, reason: string): void {
-  refusedRoots.set(resolve(root), reason);
+  refusals.roots.set(resolve(root), reason);
+  publishRefusals();
 }
 
-/** The reason Git is refused in `cwd` (a refused root or a path below one), else undefined. */
+/**
+ * Refuse Git in every working tree (the main one and the linked ones) of the repository whose
+ * common directory is `commonDir`, given as the real path a `GitPointerSnapshot` holds. The caller
+ * passes a directory it read before the agent ran, not one the agent's `.git` names.
+ */
+export function refuseGitInCommonDir(commonDir: string, reason: string): void {
+  refusals.commonDirs.set(commonDir, reason);
+  publishRefusals();
+}
+
+/** Refuse Git in every directory for the rest of this process and in the processes it starts. */
+export function refuseGitEverywhere(reason: string): void {
+  refusals.everywhere = reason;
+  publishRefusals();
+}
+
+/**
+ * The reason Git is refused in `cwd`, else undefined: Git is refused everywhere, `cwd` is a refused
+ * root or a path below one, or `cwd` belongs to a refused repository. Reads files only.
+ */
 export function refusedGitReason(cwd: string): string | undefined {
-  if (refusedRoots.size === 0) return undefined;
+  const { roots, commonDirs, everywhere } = refusals;
+  if (everywhere === undefined && roots.size === 0 && commonDirs.size === 0) return undefined;
   const target = resolve(cwd);
-  for (const [root, reason] of refusedRoots) {
-    if (target === root || target.startsWith(root + sep)) {
-      return `git was not run in ${target}: ${reason}`;
-    }
+  const refused = (reason: string): string => `git was not run in ${target}: ${reason}`;
+  if (everywhere !== undefined) return refused(everywhere);
+  for (const [root, reason] of roots) {
+    if (target === root || target.startsWith(root + sep)) return refused(reason);
   }
-  return undefined;
+  if (commonDirs.size === 0) return undefined;
+  const reason = commonDirs.get(readGitPointer(target).commonDir);
+  return reason === undefined ? undefined : refused(reason);
 }
 
-/** For tests: forget the refused roots of earlier cases. */
+/**
+ * Throws when Git is refused in `cwd`. For code that starts Git, or a program that may start Git,
+ * without `gitResult`: call it right before the process is started.
+ */
+export function assertGitNotRefused(cwd: string): void {
+  const reason = refusedGitReason(cwd);
+  if (reason !== undefined) throw new Error(reason);
+}
+
+/** For tests: forget what earlier cases refused. */
 export function clearRefusedGitRoots(): void {
-  refusedRoots.clear();
+  refusals.roots.clear();
+  refusals.commonDirs.clear();
+  delete refusals.everywhere;
+  delete process.env[REFUSED_GIT_ENV];
 }

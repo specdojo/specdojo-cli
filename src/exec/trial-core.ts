@@ -19,6 +19,7 @@ import type { EvidenceValidation, ExecEvidence } from "./evidence.js";
 import type { ReporterOutput } from "./reporter.js";
 import { ensureDir, safeSlug } from "./shared.js";
 import { agentCommandSpawn } from "../shared/git-bash.js";
+import { assertGitNotRefused } from "../shared/git-pointer.js";
 import { localConfigEnvironment } from "../shared/local-config.js";
 import {
   maskRecordPaths,
@@ -416,6 +417,8 @@ export function spawnAgent(
   stageRole: "executor" | "reporter" = "executor",
 ): Promise<SpawnOutcome> {
   return new Promise((resolveOutcome) => {
+    // The agent runs Git itself, so it is not started where Git is refused (rejects the promise).
+    assertGitNotRefused(cwd);
     const protectedConfigBefore = captureAgentProtectedConfigSnapshot(cwd);
     const gitStateBefore = captureAgentGitStateSnapshot(cwd);
     const launch = agentCommandSpawn(command, { ...env, [AGENT_ROLE_ENV]: stageRole });

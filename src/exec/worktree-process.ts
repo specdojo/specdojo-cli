@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
 import { performance } from "node:perf_hooks";
 import type { GitProcessOutcome } from "../shared/git.js";
+import { refusedGitReason } from "../shared/git-pointer.js";
 import { platformSpawn, platformSpawnOptions } from "../shared/platform-spawn.js";
 import { EventLoopStallTracker } from "./validation-exit-timing.js";
 
@@ -43,6 +44,12 @@ export function runWorktreeProcess(
   },
   operation: string,
 ): Promise<GitProcessOutcome & { stdout: string; stderr: string }> {
+  // npm and the build scripts that prepare or finish a worktree may run Git themselves.
+  const refused = refusedGitReason(options.cwd);
+  if (refused) {
+    const stderr = `fatal: ${refused}\n`;
+    return Promise.resolve({ status: 128, signal: null, stdout: "", stderr });
+  }
   return timeWorktreeOperation(
     operation,
     () =>

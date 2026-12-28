@@ -2,6 +2,7 @@ import { type Command } from "commander";
 import { spawn } from "node:child_process";
 import { AGENT_ROLE_ENV } from "../shared/agent-role.js";
 import { isSamePlace } from "../shared/comparable-path.js";
+import { assertGitNotRefused } from "../shared/git-pointer.js";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import {
@@ -449,6 +450,8 @@ async function agent(opts: AgentOpts): Promise<void> {
     { root: worktree.path },
     ...(worktree.repos ?? []).map((product) => ({ name: product.name, root: product.path })),
   ];
+  // The agent runs Git itself, so it is not started where Git is refused.
+  for (const repo of agentRepos) assertGitNotRefused(repo.root);
   const protectedConfigBefore = captureAgentProtectedConfigAcrossRepos(agentRepos);
   const gitStateBefore = captureAgentGitStateAcrossRepos(agentRepos);
   const launch = agentCommandSpawn(command, {

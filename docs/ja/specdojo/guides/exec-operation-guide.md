@@ -224,7 +224,7 @@ register の worktree 実行（同じ run の `--parallel` と別 run の `--joi
 
 ディレクトリは `src/exec/` のように書きます。`app:src/main.ts` は宣言済み product repo を表し、無修飾のパスは project repo として区別します。`./` と `..` を正規化し、行番号・`#関数名` はファイル単位へ広げます。glob は最初のワイルドカードより前のディレクトリ全体を予約します。本文の参照パスも安全側に含めるため、読み取り専用の資料が共通して待機する場合があります。宣言にない変更や別名パスまで静的に予測するものではありません。
 
-バッククォート内の語が project repo の Git の ref（ローカルのブランチ、remote の追跡ブランチ（remote 名の有無を問わない）、タグ）の名前に一致する場合は、範囲に含めません。ref を一覧できない場合は従来どおり含めます。`/` を含まないルートの `名前.拡張子` は、ファイルが実在するか、拡張子がよく使うソース・文書・設定などのもの（`md`・`ts`・`json`・`yaml`・`sh` など）である場合だけ含め、`it.fails`・`vi.mock` のようなコードの語は含めません。
+本文から拾った語が project repo または宣言済み product repo の Git の ref（ローカルのブランチ、remote の追跡ブランチ（remote 名の有無を問わない）、タグ）の名前に一致し、同名のファイル・ディレクトリが project repo にも、一致した product repo にも実在しない場合は、バッククォートの有無にかかわらず範囲に含めません。手元にない product repo は飛ばします。同名のパスが実在する場合や ref を一覧できない場合は、従来のパスの規則で判定します。明示した `targets` / `target_path` はこの除外の対象にしません。`/` を含まないルートの `名前.拡張子` は、ファイルが実在するか、拡張子がよく使うソース・文書・設定などのもの（`md`・`ts`・`json`・`yaml`・`sh` など）である場合だけ含め、`it.fails`・`vi.mock` のようなコードの語は含めません。
 
 本文の `docs/`・`src/` のような上位ディレクトリだけの語と、repo のルート `./` は範囲から除き、予約前に `[scope] warning: ignored broad prose path ...` を出します。repo 修飾や `..` の正規化後も同じ規則で判定し、併記された個別ファイル・下位ディレクトリは残します。上位ディレクトリ全体を変更する場合は `targets` / `target_path` に明示するか、`docs/**/*.md` のような glob を書きます。これらの広い範囲は維持し、`[scope] warning: broad change scope ... retained ...` で他の項目が待機し得ることを知らせます。上位ディレクトリだけを除外して範囲が空になった場合は、次の不明範囲の方針に従います。
 
@@ -373,14 +373,23 @@ agent起動時はhook由来の`GIT_DIR`などを継承せず、各trialのcwdか
 
 `fields`に`branches`・`tags`・`stash`・`hooks`・`info`・`index`・`global-config`がある場合は、resultの申し送りに記録された対象から確かめます。人の操作や依存の更新など並行の作業が原因と分かった場合は、戻さずに`--resume`で再開します。agentによる変更は、次のように戻してから再開します。
 
-| フィールド         | 確かめ方                                                                                                            | 戻し方                                                                                                                                      |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `branches`・`tags` | 申し送りの前後のcommitと`git reflog show <branch>`で動かした操作                                                    | 管理者が`git update-ref <ref> <変更前のcommit> <現在のcommit>`で戻す。checkout中のbranchはそのworktreeで`git reset --keep <変更前のcommit>` |
-| `stash`            | `git stash list --format='%H %gs'`で申し送りのentry                                                                 | worktreeへ戻す変更なら`git stash apply <commit>`で戻し、entryは位置を確かめて`git stash drop`で除く                                         |
-| `hooks`            | `git rev-parse --git-path hooks`の置き場にある申し送りのファイル                                                    | hookの管理ツールで入れ直す（`npx lefthook install`など）。管理外のファイルは内容を確かめて除く                                              |
-| `info`             | `git rev-parse --git-path info`の置き場にある申し送りのファイル（`attributes`・`exclude`）                          | 内容を確かめ、意図しない行を除く。元から無かったファイルは除く                                                                              |
-| `index`            | agent worktreeで`git ls-files -v`を流し、先頭が小文字（assume-unchanged）または`S`（skip-worktree）の申し送りのパス | `git update-index --no-assume-unchanged <path>`・`--no-skip-worktree <path>`で印を外し、`git status`に現れた変更を確かめる                  |
-| `global-config`    | 値を記録しないため、利用者が`git config --global --list --show-origin`                                              | 利用者が意図しない設定を`git config --global --unset`で除く                                                                                 |
+| フィールド         | 確かめ方                                                                                                                                                                                                                                                  | 戻し方                                                                                                                                      |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `branches`・`tags` | 申し送りの前後のcommitと`git reflog show <branch>`で動かした操作                                                                                                                                                                                          | 管理者が`git update-ref <ref> <変更前のcommit> <現在のcommit>`で戻す。checkout中のbranchはそのworktreeで`git reset --keep <変更前のcommit>` |
+| `stash`            | `git stash list --format='%H %gs'`で申し送りのentry                                                                                                                                                                                                       | worktreeへ戻す変更なら`git stash apply <commit>`で戻し、entryは位置を確かめて`git stash drop`で除く                                         |
+| `hooks`            | `git rev-parse --git-path hooks`の置き場にある申し送りのファイル                                                                                                                                                                                          | hookの管理ツールで入れ直す（`npx lefthook install`など）。管理外のファイルは内容を確かめて除く                                              |
+| `info`             | `git rev-parse --git-path info`の置き場にある申し送りのファイル（`attributes`・`exclude`）                                                                                                                                                                | 内容を確かめ、意図しない行を除く。元から無かったファイルは除く                                                                              |
+| `index`            | agent worktreeで`git ls-files -v`を流し、先頭が小文字（assume-unchanged）または`S`（skip-worktree）の申し送りのパス                                                                                                                                       | `git update-index --no-assume-unchanged <path>`・`--no-skip-worktree <path>`で印を外し、`git status`に現れた変更を確かめる                  |
+| `global-config`    | 値を記録しないため、利用者が`~/.gitconfig`と`$XDG_CONFIG_HOME/git/config`（既定は`~/.config/git/config`）の両方と、それらが`include`するファイルをエディタで開く。`GIT_CONFIG_GLOBAL`を指定していればそのファイル。確かめるまで、ほかのGitとrunを流さない | 利用者がエディタで意図しない設定を除く                                                                                                      |
+
+`global-config`、または`local-config`・`info`で止まったrunは、その後のGitを、`exec block`や`register wait`など子のプロセスも含めて流しません。`sync`が有効なprojectでは止まったことの記録にもGitが要るため、タスクは`doing`、登録簿の項目は`in-progress`のまま残り、残せなかった記録と再開のコマンドが標準エラーに出ます。次の順に続けます。
+
+1. `exec queue`やroutineなど、同じ環境で後に続く実行を止める。
+2. 表のとおりに設定を確かめ、意図しない設定をエディタで除く。`.git`も変わっていた場合（`fields`に`git-dir`がある場合）は、上の`git-dir`の手順も行う。
+3. 標準エラーに出た記録のコマンド（`specdojo exec block ...`または`specdojo register wait ...`）を流す。
+4. 続けて出た再開のコマンド（`specdojo exec resume --task ...`または`specdojo exec run --register ... --worktree --resume`）を流す。再開できない段で止まっていた場合は、「executor / reporter pipelineの実行と復旧」の表に従って最初からやり直す。
+
+`sync`が無効なprojectでは、止まったことはファイルに記録済みです。設定を戻した後に、commitされていない記録を`git status`で確かめてcommitし、4から続けます。
 
 ### 2.2. blockedタスクの復帰
 

@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
+import { refusedGitReason } from "./git-pointer.js";
 import { sharedTranslator } from "./messages/index.js";
 import type { OutputLocale } from "./output-locale.js";
 import { npmExecutable, platformSpawn, platformSpawnOptions } from "./platform-spawn.js";
@@ -164,6 +165,9 @@ export type EnsureFreshDistResult = {
 };
 
 function spawnNpmBuild(packageRoot: string): BuildRunResult {
+  // A build script may run Git, and it does not know of a refusal.
+  const refused = refusedGitReason(packageRoot);
+  if (refused !== undefined) return { status: null, error: refused };
   const invocation = platformSpawn(npmExecutable(), ["run", "build"]);
   const result = spawnSync(invocation.command, invocation.args, {
     cwd: packageRoot,

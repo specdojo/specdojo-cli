@@ -23,6 +23,7 @@ import {
 } from "../../docs/repo-doc-ids.js";
 import {
   repoResolverContextForProject,
+  resolveRepoCheckout,
   type RepoResolverContext,
 } from "../../shared/repo-resolver.js";
 import { authoredKataPath, authoringKind, isAuthoringApproach } from "../../kata/authoring.js";
@@ -30,6 +31,7 @@ import type { Approach } from "../../shared/agent-types.js";
 import { readSpecdojoNamespace } from "../../docs/frontmatter-namespace.js";
 import { documentHeadingPattern } from "../../shared/document-headings.js";
 import { gitEnvironment } from "../../shared/git-environment.js";
+import { refusedGitReason } from "../../shared/git-pointer.js";
 import { insertBeforePlanConventions } from "../../shared/plan-conventions.js";
 import { execMessagePattern, execOutputLocale, execTranslator } from "../messages/index.js";
 import { resolveDeliverableByDocId } from "../plans-core.js";
@@ -218,6 +220,7 @@ function isRootFileCandidate(value: string, repoRoot: string): boolean {
 // Short names of local branches, remote-tracking branches (with and without the remote), and
 // tags. Returns undefined when Git cannot list refs so callers keep their previous behavior.
 export function listGitRefNames(repoRoot: string): ReadonlySet<string> | undefined {
+  if (refusedGitReason(repoRoot)) return undefined;
   const listed = spawnSync(
     "git",
     ["for-each-ref", "--format=%(refname)", "refs/heads", "refs/remotes", "refs/tags"],
@@ -247,7 +250,7 @@ export function inferChangeScope(params: {
   documentPaths?: Record<string, string>;
   // Declared repositories for doc ids outside the project; defaults to the project's config.
   repoContext?: RepoResolverContext;
-  // Git boundary for ref lookup; defaults to listing the repository's refs.
+  // Git boundary for ref lookup, called at most once per repository; defaults to listing its refs.
   gitRefNames?: (repoRoot: string) => ReadonlySet<string> | undefined;
 }): ChangeScope {
   const paths = new Set<string>();
@@ -348,6 +351,30 @@ export function inferChangeScope(params: {
   const body = texts
     .map((text) => scopeChangeText(withoutEnglishUnchangedPaths(scopeInputText(text))))
     .join("\n");
+  // Look refs up lazily, once per repository. Both prose extractors use the same exclusion rule.
+  const refNames = new Map<string, ReadonlySet<string> | undefined>();
+  const hasGitRef = (root: string, value: string) => {
+    if (!refNames.has(root)) refNames.set(root, (params.gitRefNames ?? listGitRefNames)(root));
+    return refNames.get(root)?.has(value) ?? false;
+  };
+  let declaredRoots: string[] | undefined;
+  // A ref name alone is not an edit declaration, but a same-named file or directory is. Tickets
+  // also name branches that only a declared repository has; repositories not cloned are skipped.
+  const isOnlyGitRefName = (value: string) => {
+    if (existsSync(join(params.repoRoot, value))) return false;
+    if (!declaredRoots) {
+      const context =
+        repoContext ?? repoResolverContextForProject(params.repoRoot, params.projectId);
+      repoContext = context;
+      declaredRoots = context.repos
+        .map((repo) => resolveRepoCheckout(context, { kind: "repo", name: repo.name }).root)
+        .filter((root) => existsSync(root));
+    }
+    if (declaredRoots.some((root) => existsSync(join(root, value)))) return false;
+    return (
+      hasGitRef(params.repoRoot, value) || declaredRoots.some((root) => hasGitRef(root, value))
+    );
+  };
   const addTextPath = (path: string) => {
     // Per-item bookkeeping is already serialized by lifecycle and same-item locks. Its presence
     // in a generated plan must not make an otherwise unknown implementation scope look known.
@@ -357,6 +384,7 @@ export function inferChangeScope(params: {
       )
     )
       return;
+    if (isOnlyGitRefName(path)) return;
     const normalized = normalizeScopePath(path);
     // A bare top-level directory in prose is often context, not an edit declaration. Keep
     // explicit targets and globs authoritative, even when they reserve the entire repository.
@@ -366,12 +394,6 @@ export function inferChangeScope(params: {
     }
     add(path);
   };
-  // Branch and tag names in backticks are not edit declarations. Look refs up once, lazily.
-  let refNames: ReadonlySet<string> | undefined | null = null;
-  const isGitRefName = (value: string) => {
-    if (refNames === null) refNames = (params.gitRefNames ?? listGitRefNames)(params.repoRoot);
-    return refNames?.has(value) ?? false;
-  };
   for (const match of body.matchAll(/`([^`\n]+)`/g)) {
     const value = match[1]!.replace(/#.*$|:\d+(?::\d+)?$/g, "");
     const isSlashPath = /^(?:[\w-]+:)?\.?\/?[\w@.-]+\/[\w@.*?{}[\]/-]*$/.test(value);
@@ -379,7 +401,7 @@ export function inferChangeScope(params: {
       !isSlashPath &&
       /^[\w.-]+\.[a-z0-9]+$/i.test(value) &&
       isRootFileCandidate(value, params.repoRoot);
-    if ((isSlashPath || isRootFile) && !isGitRefName(value)) addTextPath(value);
+    if (isSlashPath || isRootFile) addTextPath(value);
   }
   // i18n-exempt: 本文のパスの前に来る区切りの記号を読み取る形。
   for (const match of body.matchAll(/(?:^|[\s`（(・])((?:[\w-]+:)?[\w@.-]+\/[\w@.*?{}[\]/-]*)/gm)) {
@@ -400,7 +422,7 @@ export function inferChangeScope(params: {
   const candidates = [...paths]
     .filter((path) => path.startsWith("project:"))
     .map((path) => path.slice("project:".length));
-  if (candidates.length) {
+  if (candidates.length && !refusedGitReason(params.repoRoot)) {
     const ignored = spawnSync("git", ["check-ignore", "-z", "--stdin"], {
       cwd: params.repoRoot,
       env: gitEnvironment(),

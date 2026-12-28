@@ -15,6 +15,7 @@ import {
   gitRetryNotice,
   runGitWithTransientRetry,
 } from "./git.js";
+import { refusedGitReason } from "./git-pointer.js";
 import { sharedTranslator } from "./messages/index.js";
 import type { OutputLocale } from "./output-locale.js";
 
@@ -241,6 +242,12 @@ function runSyncRemoteGit(
   interactive: boolean,
 ): { result: SpawnSyncReturns<string>; notice?: string } {
   const cwd = resolve(target.repoRoot);
+  const refused = refusedGitReason(cwd);
+  if (refused) {
+    const stderr = `fatal: ${refused}\n`;
+    const output = [null, "", stderr];
+    return { result: { pid: 0, output, stdout: "", stderr, status: 128, signal: null } };
+  }
   const seconds = target.fetchTimeoutSeconds;
   const env = interactive ? gitEnvironment() : nonInteractiveGitEnvironment(cwd);
   const mode = interactive ? "terminal" : "group";

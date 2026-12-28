@@ -8,6 +8,7 @@ import { jobRunId, recordRef, taskRecordPaths } from "../shared/run-records.js";
 import { listFilesRecursive, writeJson } from "../shared/fs.js";
 import { maskRecordPaths, maskRecordValue, writeRecordJson } from "../shared/record-paths.js";
 import { gitEnvironment } from "../shared/git.js";
+import { assertGitNotRefused } from "../shared/git-pointer.js";
 import { formatMarkdownFile } from "../shared/markdown-format.js";
 import { documentHeading } from "../shared/document-headings.js";
 import { sharedTranslator } from "../shared/messages/index.js";
@@ -181,6 +182,7 @@ function resolveInputs(
     if (value === undefined && input.from_checkpoint)
       value = getPath(checkpoint, input.from_checkpoint);
     if (value === undefined && input.resolve === "git_head") {
+      assertGitNotRefused(gitRoot);
       const result = spawnSync("git", ["rev-parse", "HEAD"], {
         cwd: gitRoot,
         encoding: "utf8",
@@ -200,6 +202,7 @@ function resolveInputs(
     if (input.git_revision) {
       if (input.type !== "string")
         throw new Error(`Input ${key} with git_revision must be a string`);
+      assertGitNotRefused(gitRoot);
       const result = spawnSync(
         "git",
         ["rev-parse", "--verify", "--quiet", `${String(parsed)}^{commit}`],
@@ -289,6 +292,8 @@ export async function executeJobCommand(
   cwd: string,
   options: { timeoutMs?: number } = {},
 ): Promise<JobCommandResult> {
+  // The command is any shell command, so whether it runs Git is not known.
+  assertGitNotRefused(cwd);
   const startedAt = new Date().toISOString();
   return await new Promise((resolveResult) => {
     const stdoutChunks: Buffer[] = [];

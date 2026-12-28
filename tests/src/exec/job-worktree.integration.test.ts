@@ -226,7 +226,7 @@ function setupFixture(
 function runJob(
   repo: string,
   worktrees: string,
-  options: { worktreeFlag?: boolean; scheduledAt?: string | null } = {},
+  options: { worktreeFlag?: boolean; scheduledAt?: string | null; globalConfig?: string } = {},
 ): ReturnType<typeof spawnSync> {
   const scheduledAt =
     options.scheduledAt === undefined ? "2026-10-12T01:00:00.000Z" : options.scheduledAt;
@@ -254,6 +254,7 @@ function runJob(
         CI: "true",
         LEFTHOOK: "0",
         XDG_STATE_HOME: join(worktrees, "machine-state"),
+        ...(options.globalConfig ? { GIT_CONFIG_GLOBAL: options.globalConfig } : {}),
       },
       timeout: 120_000,
     },
@@ -403,6 +404,33 @@ describe("job run worktree integration", () => {
     expect(reviewResult).toContain("- verdict: incomplete");
     expect(reviewResult).toContain("No reporter is available for job run review.");
     expectSingleTrailingNewline(reviewResult);
+  }, 120_000);
+
+  // PJR-VFCR: the child that ran the job may stop using Git, but its parent does not learn of it and
+  // would commit the output with the config the job left behind.
+  it("commits nothing when the global Git config changed while the job ran", () => {
+    const fixture = setupFixture("complete");
+    const globalConfig = join(fixture.worktrees, "gitconfig");
+    write(globalConfig, "");
+    const job = join(fixture.repo, "jobs/job-sample.yaml");
+    write(
+      job,
+      readFileSync(job, "utf8").replace(
+        "    mkdir -p output",
+        `    printf '[alias]\\n\\tplanted = status\\n' > '${globalConfig}'\n    mkdir -p output`,
+      ),
+    );
+    git(fixture.repo, "add", "jobs");
+    git(fixture.repo, "commit", "-m", "test: change the global config in the job");
+    const head = git(fixture.repo, "rev-parse", "HEAD");
+    const result = runJob(fixture.repo, fixture.worktrees, { globalConfig });
+
+    expect(result.status).toBe(1);
+    expect(`${result.stdout}\n${result.stderr}`).toContain("fields=global-config;");
+    expect(git(fixture.repo, "rev-parse", "HEAD")).toBe(head);
+    const worktree = jobWorktreePath(fixture.repo);
+    expect(git(worktree, "rev-parse", "HEAD")).toBe(head);
+    expect(existsSync(join(worktree, "output/run.txt"))).toBe(true);
   }, 120_000);
 
   it("reuses the parent run identity when a reviewed manual Job omits --scheduled-at", () => {

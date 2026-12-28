@@ -27,6 +27,7 @@ import {
 } from "../limit.js";
 import { replaceDocIndexRefs } from "../../docs/doc-index.js";
 import { agentCommandSpawn } from "../../shared/git-bash.js";
+import { refusedGitReason } from "../../shared/git-pointer.js";
 import { localConfigEnvironment } from "../../shared/local-config.js";
 import type { OutputLocale } from "../../shared/output-locale.js";
 import {
@@ -615,6 +616,11 @@ export async function executeAgent(
   if (!agentCommand.trim()) {
     return { result: "failure", exitCode: null, stdout: "", stderr: "Empty agent command" };
   }
+  // The agent runs Git itself, so it is not started where Git is refused.
+  const refused = refusedGitReason(cwd);
+  if (refused !== undefined) {
+    return { result: "failure", exitCode: null, stdout: "", stderr: refused };
+  }
 
   // stdout is piped (not inherited) so it can be scanned for rate-limit signals: some CLIs print
   // the limit notice to stdout, not stderr (e.g. claude's "session limit"). Unless quiet, each
@@ -782,6 +788,21 @@ export async function runWithRetry(
     let lastLimit: AgentLimitSignal | undefined;
     let lastActor: string | undefined;
     for (let idx = 0; idx < passCandidates.length; idx++) {
+      // An agent runs Git by itself, outside the refusal of this process, and the checks after it
+      // would have nothing to compare with. Once Git is refused, no further agent is started.
+      const refused = agentRepos.map(({ root }) => refusedGitReason(root)).find(Boolean);
+      if (refused) {
+        const reason = `agent was not started: ${refused}`;
+        process.stderr.write(`blocked: ${reason}\n`);
+        return {
+          result: "failure",
+          exitCode: 1,
+          stdout: "",
+          stderr: `blocked: ${reason}\n`,
+          protectionBlock: true,
+          actor: passCandidates[idx].actor,
+        };
+      }
       if (idx > 0) {
         process.stdout.write(
           `Rate limit detected. Switching to next agent (${idx + 1}/${passCandidates.length})...\n`,

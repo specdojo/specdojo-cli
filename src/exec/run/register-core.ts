@@ -6,8 +6,10 @@ import { registerDependencyBlockReason } from "../../register/dependency.js";
 import { registerEventFilePath } from "../../register/events.js";
 import { displayIdFromTicketFilename } from "../../register/item.js";
 import { type PjrItem, type RegisterPaths } from "../../register/register.js";
+import { refusedGitReason } from "../../shared/git-pointer.js";
 import {
   resolveAgentMember,
+  specdojoRootDir,
   type MemberRoster,
   type ProjectMember,
 } from "../../shared/specdojo-config.js";
@@ -61,6 +63,7 @@ import {
   readOnlyReasonMaxLength,
   withReadOnlyItemPrompt,
 } from "./read-only-item.js";
+import { registerUsesSyncBranch, reportUnrecordedEvent } from "./refused-git.js";
 import { supersededRunRecordPaths } from "./superseded-records.js";
 import {
   rateLimitRecoveryReason,
@@ -306,10 +309,16 @@ export function spawnRegisterTransition(
 ): boolean {
   const fullArgs = ["register", ...args];
   if (projectId) fullArgs.push("--project", projectId);
-  if (projectId && args[0] !== "build" && resolveRegisterBranchTarget(projectId)) {
-    fullArgs.push("--commit");
-  }
-  return spawnSelf(fullArgs, cwd);
+  // Git を流さないと決めた後は、専用ブランチを Git で確かめず、設定だけから判断する。遷移は子の
+  // プロセスが Git を拒んで失敗し、残せなかったことと続け方を出す（PJR-VFCR）。
+  const synced = (id: string): boolean =>
+    refusedGitReason(specdojoRootDir()) === undefined
+      ? resolveRegisterBranchTarget(id) !== undefined
+      : registerUsesSyncBranch(id);
+  if (projectId && args[0] !== "build" && synced(projectId)) fullArgs.push("--commit");
+  const recorded = spawnSelf(fullArgs, cwd);
+  if (!recorded) reportUnrecordedEvent(fullArgs);
+  return recorded;
 }
 
 // 複数IDの直列実行で共有する、ID間で不変なセットアップ。paths/roster/execDefaults の

@@ -15,6 +15,7 @@ import {
   type PipelineStageState,
 } from "../pipeline-state.js";
 import { runLogPath } from "../run-records.js";
+import { reportUnrecordedEvent } from "./refused-git.js";
 
 export function spawnSelf(args: string[], cwd = specdojoRootDir()): boolean {
   const invocation = spawnInvocation(...selfRunArgs(args));
@@ -71,9 +72,8 @@ export function spawnClaim(projectId: string | undefined, taskId: string, by: st
 
 export function spawnComplete(projectId: string | undefined, taskId: string, by: string): void {
   const args = ["exec", "complete", "--task", taskId, "--by", by, "--msg", "auto-complete"];
-  args.push(RECORDED_BY_RUNNER_FLAG);
   if (projectId) args.push("--project", projectId);
-  spawnSelf(args);
+  if (!spawnSelf([...args, RECORDED_BY_RUNNER_FLAG])) reportUnrecordedEvent(args);
 }
 
 // Release a just-made claim (doing → todo) when setup fails after the claim, so the task is not
@@ -96,7 +96,7 @@ export function spawnRelease(
     "--allow-multiple-doing",
   ];
   if (projectId) args.push("--project", projectId);
-  spawnSelf(args);
+  if (!spawnSelf(args)) reportUnrecordedEvent(args);
 }
 
 // block 上限。block イベントログを読みやすく保つため、stderr から取り出した理由を切り詰める。
@@ -123,6 +123,8 @@ export function stageActorMeta(
   return { claim_actor: claimActor, stage_actor: stageActor || claimActor };
 }
 
+// The child inherits a refusal of Git. Without `sync` it still writes the event; with `sync` the
+// event needs Git, so it is left out and the way to record it afterwards is printed.
 export function spawnBlock(
   projectId: string | undefined,
   taskId: string,
@@ -133,7 +135,7 @@ export function spawnBlock(
   const args = ["exec", "block", "--task", taskId, "--by", by, "--msg", reason];
   for (const [key, value] of Object.entries(meta)) args.push("--meta", `${key}=${value}`);
   if (projectId) args.push("--project", projectId);
-  spawnSelf(args);
+  if (!spawnSelf(args)) reportUnrecordedEvent(args);
 }
 
 export function repoRelativePath(repoRoot: string, path: string): string {

@@ -4,6 +4,7 @@
 import { spawnSync } from "node:child_process";
 import { posix } from "node:path";
 import { gitEnvironment, gitOutput, gitResult, GIT_OUTPUT_MAX_BUFFER } from "../shared/git.js";
+import { assertGitNotRefused } from "../shared/git-pointer.js";
 import { registerSyncBranchName } from "../shared/register-branch.js";
 import type { SpecDojoProjectConfig } from "../shared/specdojo-config.js";
 import { resolveProjectIntegrationBranch } from "./cross-project.js";
@@ -79,6 +80,7 @@ export type RegisterSnapshot = {
 function readBlobs(repoRoot: string, oids: readonly string[]): Map<string, string> {
   const blobs = new Map<string, string>();
   if (oids.length === 0) return blobs;
+  assertGitNotRefused(repoRoot);
   const result = spawnSync("git", ["-C", repoRoot, "cat-file", "--batch"], {
     cwd: repoRoot,
     env: gitEnvironment(),
