@@ -164,7 +164,7 @@ task:
   command: |
     {{specdojo}} grade run --in-place --run-id {{job_run_id}} --target kata --changed-only --project {{project_id}}
   analysis:
-    agent: claude-reporter
+    agent: sonnet-reporter
     description: |
       command evidence と grade run の出力から未完了の文書の有無、失敗の切り分け、
       閾値の見直し要否を判断して報告する。
@@ -172,13 +172,13 @@ task:
     - docs/ja/specdojo/rulebooks
   review:
     agent:
-      executor: claude-expert-review-executor
-      reporter: claude-reporter
+      executor: opus-review-executor
+      reporter: sonnet-reporter
 run:
   idempotency_key: "{{job_id}}:{{scheduled_at}}"
 ```
 
-この例は `task.review` で統合前 review を宣言し、review agent を指名しています。routine から起動しても手動で `exec run --job` を実行しても、Run の出力は worktree で commit され、`claude-expert-review-executor` と `claude-reporter` の review を経て、verdict が `complete` / `complete-with-findings` の場合だけ統合されます。`grade run` の `--in-place` は、`run.grade_execution: worktree` の環境で grade がさらに別の worktree を作るのを防ぎます。
+この例は `task.review` で統合前 review を宣言し、review agent を指名しています。routine から起動しても手動で `exec run --job` を実行しても、Run の出力は worktree で commit され、`opus-review-executor` と `sonnet-reporter` の review を経て、verdict が `complete` / `complete-with-findings` の場合だけ統合されます。`grade run` の `--in-place` は、`run.grade_execution: worktree` の環境で grade がさらに別の worktree を作るのを防ぎます。
 
 ## 6. 禁止事項
 
