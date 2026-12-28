@@ -16,7 +16,7 @@ specdojo:
   template: specdojo:opr-template
   translated_from:
     locale: ja
-    source_hash: 6319dc3cde96390c6a96d04d4dfe47220311a80225d2295c4655b52f56e97657
+    source_hash: e0cb49cbca0567a8defe3602f9151eb287ea9e0883dc819ab8014475a5f8f977
     date: "2026-12-28"
 ---
 
@@ -37,7 +37,7 @@ This rulebook covers only `opr-<term>`. The [[specdojo:opr-index-rulebook|Operat
 
 ### 1.1. Policy for dividing index / term
 
-- Make `opr-index` the entry point, and place in it the common conventions for evidence, work approval, priority, escalation, and the format of procedures
+- Make `opr-index` the entry point, and place in it the common conventions for evidence, work approval, priority, and escalation
 - Add `opr-<term>` when a domain such as incidents, monitoring, batches, permissions, inquiries, or changes stands on its own
 - In a separate document, refer to the common conventions, and describe the specific procedures and individual decisions that make up the difference
 
@@ -71,11 +71,11 @@ First response means provisional measures to prevent the impact from spreading a
 
 The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required.
 
-| Field      | Value                                         | Required | Description                                                                                                                                                                                                                        |
-| ---------- | --------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `type`     | `operations`                                  | Yes      | Shows that it is an operations deliverable                                                                                                                                                                                         |
-| `rulebook` | `specdojo:opr-rulebook`                       | Yes      | Declares the ID of this rulebook                                                                                                                                                                                                   |
-| `based_on` | Deliverables used for decisions on procedures | Optional | List only the deliverables used directly for decisions on procedures (for example, `opd-*` / `nfr-*` / `issue-*`). Follow “Allowed range of `based_on`” in the [[specdojo:document-metadata-standard\|Document Metadata Standard]] |
+| Field      | Value                                         | Required | Description                                                                                                                                                                                                                                                 |
+| ---------- | --------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`     | `operations`                                  | Yes      | Shows that it is an operations deliverable                                                                                                                                                                                                                  |
+| `rulebook` | `specdojo:opr-rulebook`                       | Yes      | Declares the ID of this rulebook                                                                                                                                                                                                                            |
+| `based_on` | Deliverables used for decisions on procedures | Optional | List only the deliverables used directly for decisions on procedures (for example, `opd-*` / `nfr-*`, and `pjr-*` tickets in the register). Follow “Allowed range of `based_on`” in the [[specdojo:document-metadata-standard\|Document Metadata Standard]] |
 
 ## 5. Content requirements
 
@@ -157,11 +157,11 @@ The subsection names below show the content they cover; follow the template for 
 
 ## 7. Prohibited content
 
-| Prohibited content                                                        | Reason                                                                                  |
-| ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| Omitting the procedures by priority (such as P1/P2)                       | The initial response in an incident cannot be standardized                              |
-| Leaving the evidence requirements (logs / tickets / checklists) undefined | Auditability and traceability are lost                                                  |
-| Leaving the approval and rollback conditions of change work unwritten     | The controls on changes break down                                                      |
-| Not writing backup checks and restore drills as procedures                | Recoverability cannot be verified                                                       |
-| Defining operations procedures of its own that contradict the OPD         | The policy and the procedures become inconsistent, which harms the quality of operation |
-| Pasting long command sequences or whole configurations into the body      | Managing differences breaks down (move them to an appendix / link)                      |
+| Prohibited content                                                                                                            | Reason                                                                                  |
+| ----------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| In a separate document that covers incident response, omitting the procedures by priority (such as P1/P2)                     | The initial response in an incident cannot be standardized                              |
+| In a separate document that covers work procedures, leaving the evidence requirements (logs / tickets / checklists) undefined | Auditability and traceability are lost                                                  |
+| In a separate document that covers operational changes, leaving the approval and rollback conditions unwritten                | The controls on changes break down                                                      |
+| In a separate document that covers backup and restore, not writing backup checks and restore drills as procedures             | Recoverability cannot be verified                                                       |
+| Defining operations procedures of its own that contradict the OPD                                                             | The policy and the procedures become inconsistent, which harms the quality of operation |
+| Pasting long command sequences or whole configurations into the body                                                          | Managing differences breaks down (move them to an appendix / link)                      |

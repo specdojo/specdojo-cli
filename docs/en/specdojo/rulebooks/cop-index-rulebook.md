@@ -7,7 +7,7 @@ specdojo:
   sample: specdojo:cop-index-sample
   translated_from:
     locale: ja
-    source_hash: bee7a31c37e1dac53620b256fd8801b7fc570e64b800325e8646268dc37192a1
+    source_hash: e78138e8504e539c2c13c135daa921fc1ac8e94509030fd93262e88d43cce261
     date: "2026-12-28"
 ---
 
@@ -18,7 +18,8 @@ These rules define the criteria for describing `cop-index`, the overall SSOT of 
 ## 1. General policy
 
 - **Level of description**: Write at a level of detail at which, on the day, the times, decisions, rollback, and contacts can be decided by looking only at this document and its separate volumes.
-- **Relationship with the separate volumes**: Even when there are separate volumes (`cop-<term>`), `cop-index` is authoritative for the overall premises and the decision framework, and the separate volumes are limited to target-specific procedures.
+- **Relationship with the separate volumes**: Even when there are separate volumes (`cop-<term>`), `cop-index` is authoritative for the overall premises and the decision framework. In the timeline of the day, the work procedure, and the rollback procedure, write only the events and decision points that span the targets, and satisfy target-specific work with a reference to the separate volume. Write in this document the decision conditions, owners, contacts, execution conditions, decisions on failure, and announcements that are common to multiple targets. When there are no separate volumes, write everything in this document.
+- **Reference for the times**: Decide in this document the reference for the relative times (the point in time that T refers to) and their format, and use the same reference and format in the separate volumes.
 - **Handoff of the decisions and issues of the day**: The decision maker of each decision point copies the results of the GO/NO-GO decisions and the invocation of the rollback to `decision` items in the project register, and the failures of the day and the remaining work to `issue` items, by the report that the switchover has ended. Write in this document the items they are copied to, and do not add the decision results.
 - **Common operation**: Follow the member definitions of the adopting project for role assignments, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for the promotion and approval of `status` and for revision and retirement; do not rephrase them in this document or in the deliverables.
 
@@ -103,9 +104,10 @@ See the sample declared in `sample` in the frontmatter for the completed example
 
 ## 7. Prohibited content
 
-| Prohibited content                                                            | Reason                                                                             |
-| ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| Not writing the timeline of the day to the minute                             | Because it cannot be ensured that it can be executed                               |
-| Omitting the conditions for invoking the rollback or its procedure            | Because no decision can be made on failure                                         |
-| Not writing the announcement, or mixing internal-only information into it     | Because it leads to confusion among users and leaks of information                 |
-| Making the decision conditions contradict `mip-index` or the separate volumes | Because the SSOT breaks down, and people refer to different information on the day |
+| Prohibited content                                                                 | Reason                                                                                        |
+| ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Not writing the timeline of the day to the minute                                  | Because it cannot be ensured that it can be executed                                          |
+| Omitting the conditions for invoking the rollback or its procedure                 | Because no decision can be made on failure                                                    |
+| Not writing the announcement, or mixing internal-only information into it          | Because it leads to confusion among users and leaks of information                            |
+| Making the decision conditions contradict `mip-index` or the separate volumes      | Because the SSOT breaks down, and people refer to different information on the day            |
+| Also writing target-specific work in this document when there are separate volumes | Because only one of them gets corrected, and people refer to different information on the day |

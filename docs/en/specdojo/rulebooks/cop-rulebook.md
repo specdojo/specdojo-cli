@@ -7,7 +7,7 @@ specdojo:
   sample: specdojo:cop-sample
   translated_from:
     locale: ja
-    source_hash: cf1ef4fd27c38257b969ca794319e7cda101096c0bb6147936d18b4af776cfd3
+    source_hash: 2c020c25f2bcb4a3b8b23e77c1ccf3d3e141754c6333a382fa5007455260fcc8
     date: "2026-12-28"
 ---
 
@@ -18,7 +18,8 @@ These rules define the criteria for describing the cutover plan for each target,
 ## 1. General policy
 
 - **Purpose and scope of application**: When there are multiple targets (waves, areas, sites, or groups of systems), create a `cop-<term>` for each target. Define the timeline of the day, the work procedure, the decision points (GO/NO-GO), the rollback, the contact chain, and the announcement at a target-specific level of detail.
-- **References to the authoritative sources and boundary of responsibilities**: `cop-index` is authoritative for the overall premises, common rules, and decision framework, and `mip-index` for the success conditions and the minimum conditions for GO/NO-GO; do not restate or contradict them in `cop-<term>`.
+- **References to the authoritative sources and boundary of responsibilities**: `cop-index` is authoritative for the overall premises, common rules, and decision framework, and `mip-index` for the success conditions and the minimum conditions for GO/NO-GO; do not restate or contradict them in `cop-<term>`. `cop-index` holds the events and decision points that span the targets, and the decision conditions, owners, contacts, execution conditions, decisions on failure, and announcements that are common to multiple targets; in `cop-<term>`, write only target-specific work and additions.
+- **Reference for the times**: Follow `cop-index` for the reference for the relative times (the point in time that T refers to) and their format.
 - **Common operation**: Follow the member definitions of the adopting project for role assignments, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for the promotion and approval of `status` and for revision and retirement; do not rephrase them in this document or in the deliverables.
 - **Records on the day**: Record the results of the GO/NO-GO decisions in `decision` items in the project register, and the issues of the day and unresolved matters in `issue` items, with the Role code of the decision maker or the person who responds. Write only where to report and where to record in this document.
 - **Verification**: Bring the errors to 0 with the Markdown notation and frontmatter checks in the `Validation` section of the [[specdojo:document-metadata-standard|Document Metadata Standard]]. There is no machine verification of the presence and order of the required sections, so check them with a grade.
@@ -52,7 +53,7 @@ The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs
 
 ## 5. Content requirements
 
-Place the following 10 sections in the body in this order; all of them are required.
+Place the following 10 sections in the body in this order; all of them are required. For content that is the same as in `cop-index`, do not restate the values; write “Follow `cop-index`”. For the decision points of `cop-index`, write in the timeline of the day the time and number that show their place in the work, write in the switchover decision points the evidence checked for the target, and follow `cop-index` for the conditions.
 
 | Section                                                  | Content and acceptance criteria                                                                                                                                                                                                                   |
 | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -71,8 +72,8 @@ Place the following 10 sections in the body in this order; all of them are requi
 
 ### 6.1. Timeline of the day and decision points
 
-- **Decision criterion**: The time, conditions, and handling on failure of each decision point match between the timeline and the table of decision points, and anyone who looks at the conditions reaches the same pass/fail decision.
-- **Good example**: “T-60m / Load into the new DB / Load log OK / GO3” and “GO3 / The number of loaded records matches the number of extracted records, and there are 0 mismatches in the comparison report / PO / Rollback (invalidate the loaded data, continue with the old system)”.
+- **Decision criterion**: The time, conditions, and handling on failure of each decision point match between the timeline and the table of decision points, and anyone who looks at the conditions reaches the same pass/fail decision. For the decision points of `cop-index`, the time and number also match `cop-index`.
+- **Good example**: “T-60m / Load into the new DB / Load log OK / GO3” and “GO3 / The number of loaded records matches the number of extracted records, and there are 0 mismatches in the comparison report / PO / Rollback (invalidate the loaded data, continue with the old system)”. For a decision point of `cop-index`, “GO2 / Follow `cop-index`. Check with the comparison sheet of inventory quantities / Follow `cop-index` / Follow `cop-index`”.
 - **Bad example**: “In the morning / Switchover work / Go on when it is complete” and “GO3 / The loading has no problems” (not to the minute, and without a basis for the decision).
 
 ### 6.2. Owners and announcement

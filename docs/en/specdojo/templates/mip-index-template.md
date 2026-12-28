@@ -14,7 +14,7 @@ specdojo:
       supersedes: []
   translated_from:
     locale: ja
-    source_hash: 6a2d0004f4ef041f07c276d69041f51be383775ae372eabafce02f4ec5a73063
+    source_hash: bbc2d2d66f9cdc37fea855e9afca7f927ccef8d6875ae89eb02de1bd4ec8406d
     date: "2026-12-28"
 ---
 
@@ -91,13 +91,13 @@ _TODO_: Write the conditions for invoking the rollback and the recovery policy.
 
 ## 9. Post-migration hypercare policy
 
-| Item                        | Policy                   |
-| --------------------------- | ------------------------ |
-| Monitoring period           | _HYPERCARE_PERIOD_       |
-| Team structure              | _HYPERCARE_TEAM_         |
-| Range of the response       | _HYPERCARE_SCOPE_        |
-| Contact point/SLA guideline | _CONTACT_AND_SLA_        |
-| Old system                  | _LEGACY_SYSTEM_HANDLING_ |
+| Item                          | Policy                        |
+| ----------------------------- | ----------------------------- |
+| Monitoring period             | _HYPERCARE_PERIOD_            |
+| Team structure                | _HYPERCARE_TEAM_              |
+| Range of the response         | _HYPERCARE_SCOPE_             |
+| Contact point/response target | _CONTACT_AND_RESPONSE_TARGET_ |
+| Old system                    | _LEGACY_SYSTEM_HANDLING_      |
 
 Related documents:
 

@@ -6,8 +6,8 @@ specdojo:
   rulebook: specdojo:dmd-rulebook
   translated_from:
     locale: ja
-    source_hash: c048535325f8b6218ec18e5b4f3902ddc9c0fb256dda22d705b8bbf21a911f57
-    date: "2026-12-24"
+    source_hash: 1a903c0df77974ded7e918b4429b8fd7b46c4627de00470db3f570cdacda86b9
+    date: "2026-12-28"
 ---
 
 # Data Migration Design: Customer Ledger and Outstanding Credit Balances
@@ -124,4 +124,4 @@ The following table shows the comparisons of the import results with the origina
 - `dmd-index`: Entry point of the data migration design (common policy, `run_id` conventions, and common verification policy and tolerances)
 - `mip-index`: Migration plan (the method of the parallel migration, the business downtime, and the success conditions for outstanding credit balances and who judges them)
 - `mtp-index`: Migration test plan (migration rehearsal plan: measurement of the work time, and how to check the comparison)
-- `cop-index`: Cutover plan (the work procedure and decision points on the morning of the switch date)
+- `cop-index`, `cop-cutover-day`: Cutover plan (the decision points of the switch date, and the work procedure of the morning)

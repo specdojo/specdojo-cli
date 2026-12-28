@@ -9,7 +9,7 @@ specdojo:
     - specdojo:kinuya-accounting-prj-success-criteria-and-acceptance-criteria-sample
   translated_from:
     locale: ja
-    source_hash: f23e82b7e4bbb05a7a90ff47895895ca4d055b47f3d844ced3a0035ce55f87be
+    source_hash: 1fe6ddc3a995a9e579deb41f12d6a4c00c533dcd090973da0c291a314e04023d
     date: "2026-12-28"
 ---
 
@@ -112,11 +112,11 @@ The procedure consists only of the 4 steps in the Data Migration Design and the 
 | Monitoring period                  | Until the reconciliation for January to March 2027 is done (by April 10, 2027)                                                                                                                                                                                                                            |
 | Team structure                     | The shop representative monitors. The successor tax accountant tells the shop representative about any discrepancy noticed                                                                                                                                                                                |
 | Range of the response              | A discrepancy caused by the opening balances is corrected by entering the opening balances again. A discrepancy caused by the monthly journal entries is corrected with the correction in the bridge                                                                                                      |
-| Contact point/SLA guideline        | The shop representative is the contact point. A discrepancy caused by the opening balances is corrected within 1 week of finding it and before the journal file for the next month is created                                                                                                             |
+| Contact point/response target      | The shop representative is the contact point. A discrepancy caused by the opening balances is corrected within 1 week of finding it and before the journal file for the next month is created                                                                                                             |
 | Old system                         | The handwritten books are closed with 2026, kept at the shop without further entries, and used only for reference. _ASSUMPTION_: The number of years to keep them is checked with the successor tax accountant before the current tax accountant retires                                                  |
 | Handover to the monthly operations | If an account without a mapping is found after the migration, correct it in P-05 of the [[specdojo:kinuya-accounting-cdfd-bridge-sample\|Bridge CDFD]]. From February onward, enter and correct the business day calendar in P-01-04 of the same CDFD. In neither case go back to the migration procedure |
 
-When the scope, success conditions, decision points, way of rolling back, or post-migration monitoring (period, range of the response, contact point, and guideline) in this document changes, revisit the following documents.
+When the scope, success conditions, decision points, way of rolling back, or post-migration monitoring (period, range of the response, contact point, and response target) in this document changes, revisit the following documents.
 
 - [[specdojo:kinuya-accounting-dmd-opening-balance-sample|Data Migration Design]]: Mapping, conversion, and verification of each item.
 - [[specdojo:kinuya-accounting-bac-sample|Business Acceptance Criteria]]: Acceptance of the opening balances (BAC-06).

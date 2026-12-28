@@ -12,7 +12,7 @@ specdojo:
   template: not-needed
   translated_from:
     locale: ja
-    source_hash: 36616b8f6ce62ee519352070fb8988d6a6d97b834d78155f29132c24e6b9a0b9
+    source_hash: b204b91e52ed3646ccf28e780d54a3204ee73f81aa0ae185c66ce04708fc81ea
     date: "2026-12-28"
 ---
 
@@ -49,11 +49,11 @@ This rulebook defines the criteria for writing `opd-<term>`, a separate document
 
 The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required.
 
-| Field      | Value                                      | Required | Description                                                                                                                                                                                                                                                                                                                                    |
-| ---------- | ------------------------------------------ | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `type`     | `operations`                               | Yes      | Shows that it is an operations deliverable                                                                                                                                                                                                                                                                                                     |
-| `rulebook` | `specdojo:opd-rulebook`                    | Yes      | Declares the ID of this rulebook                                                                                                                                                                                                                                                                                                               |
-| `based_on` | Deliverables used for the design decisions | Optional | List only the deliverables used directly for the design decisions on steady-state operation (for example, `nfr-*` / `sac-*` / `br-*` / `issue-*`). Handle OPRs in the navigation links of the body, and do not list them here. Follow “Allowed range of `based_on`” in the [[specdojo:document-metadata-standard\|Document Metadata Standard]] |
+| Field      | Value                                      | Required | Description                                                                                                                                                                                                                                                                                                                                                             |
+| ---------- | ------------------------------------------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`     | `operations`                               | Yes      | Shows that it is an operations deliverable                                                                                                                                                                                                                                                                                                                              |
+| `rulebook` | `specdojo:opd-rulebook`                    | Yes      | Declares the ID of this rulebook                                                                                                                                                                                                                                                                                                                                        |
+| `based_on` | Deliverables used for the design decisions | Optional | List only the deliverables used directly for the design decisions on steady-state operation (for example, `nfr-*` / `sac-*` / `br-*`, and `pjr-*` tickets in the register). Handle OPRs in the navigation links of the body, and do not list them here. Follow “Allowed range of `based_on`” in the [[specdojo:document-metadata-standard\|Document Metadata Standard]] |
 
 ## 5. Content requirements
 

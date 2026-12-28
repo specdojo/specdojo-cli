@@ -87,13 +87,13 @@ _TODO_: ロールバックの発動条件と復旧方針を記入する。
 
 ## 9. 移行後ハイパーケア方針
 
-| 項目         | 方針                     |
-| ------------ | ------------------------ |
-| 監視期間     | _HYPERCARE_PERIOD_       |
-| 体制         | _HYPERCARE_TEAM_         |
-| 対応範囲     | _HYPERCARE_SCOPE_        |
-| 窓口/SLA目安 | _CONTACT_AND_SLA_        |
-| 旧システム   | _LEGACY_SYSTEM_HANDLING_ |
+| 項目          | 方針                          |
+| ------------- | ----------------------------- |
+| 監視期間      | _HYPERCARE_PERIOD_            |
+| 体制          | _HYPERCARE_TEAM_              |
+| 対応範囲      | _HYPERCARE_SCOPE_             |
+| 窓口/応答目標 | _CONTACT_AND_RESPONSE_TARGET_ |
+| 旧システム    | _LEGACY_SYSTEM_HANDLING_      |
 
 関連ドキュメント:
 

@@ -11,7 +11,7 @@ specdojo:
   template: specdojo:mip-index-template
   translated_from:
     locale: ja
-    source_hash: f65452a3b36e32a281f33d78bc256ad981d5cdb14ae50a249746b60ffe62cad0
+    source_hash: 57ddbf21fce52d67b3d244ba435812e55d82459a1abf567b58165d08156886bd
     date: "2026-12-28"
 ---
 
@@ -83,7 +83,7 @@ Place the following 9 sections in the body in this order; all of them are requir
 | Team structure and roles (including the GO decision)                       | The division of performing the migration, comparison, switchover decisions, and post-migration support; who decides on GO/NO-GO and the success conditions they refer to; and the escalation contact                                                |
 | Migration risks and countermeasures                                        | The columns are “Risk / Impact / Countermeasure / Detection/decision”. For serious risks, write the role that decides and the time of the decision                                                                                                  |
 | Cutover overview (timeline of the day / decision points / rollback policy) | The columns are “Time (relative) / Event / Completion condition / Decision point / Handling on failure”, together with the conditions for invoking the rollback and the recovery policy. Delegate the detailed procedure to `cop-*`                 |
-| Post-migration hypercare policy                                            | The monitoring period, team structure, range of the response, contact point, and SLA guideline; the handling of the old system (reference period/stop/archive); and the navigation links to `dmd-*`, `mtp-*`, `cop-*`, and `otp-*`                  |
+| Post-migration hypercare policy                                            | The monitoring period, team structure, range of the response, contact point, and response target; the handling of the old system (reference period/stop/archive); and the navigation links to `dmd-*`, `mtp-*`, `cop-*`, and `otp-*`                |
 
 ## 6. Writing guidance
 
