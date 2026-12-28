@@ -6,7 +6,7 @@ specdojo:
   status: draft
   target_format: markdown
   sample: specdojo:opr-index-sample
-  template: not-needed
+  template: specdojo:opr-index-template
 ---
 
 # 運用手順 全体構成 作成ルール
@@ -18,7 +18,7 @@ Operations Procedure Runbook Index Documentation Rules
 ## 1. 全体方針
 
 - 点検・障害・変更などの運用作業を、どの条件でどう実施し何を証跡に残すかを判断するための、実行手順と証跡の正本とする。方針・統制は `opd-*`（`opd-index` と分冊の `opd-<term>`）に従う。
-- 本文要件と記述ガイドで骨組み・記入基準が定まるため、別の template は不要とする。
+- 見出しの順序・表の列・記入欄の骨組みは Frontmatter で宣言した template を正本とし、本書は各章の受入条件と記入基準を定める。
 - **共通の運用**: 役割は適用先のメンバー定義、`status`・承認・改訂と廃止・未決事項の引き継ぎは [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] に従う。作成・改訂後は Markdown lint（`npm run lint:md`）と Frontmatter スキーマ検証（`npm run lint:fm`）をエラーなしで通す。
 
 ## 2. 位置づけと用語定義
