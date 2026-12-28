@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: a12a21add597aaeebfed7e6e4cc25711772c55e372c2c738d4fe69e7f74c51a9
-    date: "2026-12-27"
+    source_hash: 49e05797da03586f5f89e626b6b75b74edcb1abcef27968e28350bb21acdbc43
+    date: "2026-12-28"
 ---
 
 # Deliverable and Kata Authoring Guide
@@ -211,7 +211,7 @@ specdojo deliverable scaffold \
   --target-rulebook specdojo:tsd-rulebook
 ```
 
-`deliverable scaffold` can create a skeleton by specifying just one deliverable with `--target <doc-id>`. For a deliverable not in the catalog, add `--target-path` and `--target-rulebook`. Also, even for a rulebook without a template (declared `template: not-needed`) such as `specdojo:tsd-rulebook`, a skeleton of the minimum structure (frontmatter, headings, and `_TODO_` in the body) is generated. At that time, `type` in the skeleton frontmatter is set automatically to `deliverable_type` of the rulebook (`architecture` for a TSD; `project` if not declared), so it can pass the `frontmatter-deliverable-type` validation of `docs-lint` as is.
+`deliverable scaffold` can create a skeleton by specifying just one deliverable with `--target <doc-id>`. For a deliverable not in the catalog, add `--target-path` and `--target-rulebook`. Also, even for a rulebook without a template (with no declaration of `template`, or with `not-needed`) such as `specdojo:tsd-rulebook`, a skeleton of the minimum structure (frontmatter, headings, and `_TODO_` in the body) is generated. At that time, `type` in the skeleton frontmatter is set automatically to `deliverable_type` of the rulebook (`architecture` for a TSD; `project` if not declared), so it can pass the `frontmatter-deliverable-type` validation of `docs-lint` as is.
 
 ```bash
 # 2. Fill in the context in the deliverable (or pass it with --input of the ticket)

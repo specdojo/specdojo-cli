@@ -7,7 +7,6 @@ specdojo:
   target_format: yaml
   recipe: not-needed
   sample: specdojo:ifx-file-sample
-  template: not-needed
   based_on:
     - specdojo:rulebook-authoring-standard
 ---

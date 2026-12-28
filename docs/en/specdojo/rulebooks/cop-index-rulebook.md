@@ -4,11 +4,10 @@ specdojo:
   type: rulebook
   deliverable_type: operations
   status: draft
-  recipe: undecided
   sample: specdojo:cop-index-sample
   translated_from:
     locale: ja
-    source_hash: d1b23fc3c691c0996dd12affd08e98416b342299791b45f6f01c7a3b2b55b29d
+    source_hash: bfa8e7bc71497abe0e9ca752989a5fe45a8eee09e9e0e90cad19361eb1ea220d
     date: "2026-12-28"
 ---
 

@@ -3,7 +3,6 @@ specdojo:
   id: specdojo:opr-rulebook
   type: rulebook
   deliverable_type: operations
-  recipe: undecided
   status: draft
   target_format: markdown
   sample:
@@ -17,7 +16,7 @@ specdojo:
   template: specdojo:opr-template
   translated_from:
     locale: ja
-    source_hash: cfec28e61f9d5d8c54efe0968a62624212c41bf5957c7988e80fd4b5b76cb098
+    source_hash: 6319dc3cde96390c6a96d04d4dfe47220311a80225d2295c4655b52f56e97657
     date: "2026-12-28"
 ---
 

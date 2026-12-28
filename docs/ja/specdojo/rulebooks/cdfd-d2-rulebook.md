@@ -122,6 +122,12 @@ classes: {
   store_transaction: {
     shape: cylinder
   }
+  flow_purchasing: {
+    style.stroke-width: 2
+  }
+  flow_sales: {
+    style.stroke-width: 2
+  }
 }
 goods_flow: "商品の流れ" {
   class: area
@@ -129,8 +135,8 @@ goods_flow: "商品の流れ" {
   sales: "販売\nP-03〜P-04" { class: process_sales }
   sales_record: "販売記録" { class: store_transaction }
 }
-goods_flow.purchasing -> goods_flow.sales: "入荷数量"
-goods_flow.sales -> goods_flow.sales_record: "販売情報"
+goods_flow.purchasing -> goods_flow.sales: "入荷数量" { class: flow_purchasing }
+goods_flow.sales -> goods_flow.sales_record: "販売情報" { class: flow_sales }
 ```
 
 ### 6.3. 絵文字アイコン（任意）

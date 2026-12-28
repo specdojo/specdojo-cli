@@ -225,7 +225,7 @@ groups:
         kind: control
         depends_on: []
         overview: Manages identified matters to consider and the response to them (individual items)
-        note: sequence is a 4-digit serial number, and term is the short name of the subject (kebab-case)
+        note: sequence is the 4 characters of the ticket ID (lowercase), and term is the short name of the subject (kebab-case)
         rulebook: specdojo:pjr-rulebook
   # ── Supplementary views of the management ledger ────────────────────────────
   - name: Supplementary views of the management ledger
@@ -375,22 +375,22 @@ groups:
         base_path: reporting/progress-reports
         deliverables:
           - local_id: pr-progress-report
-            instance_id_pattern: pr-{yyyy}-{mm}-{dd}
+            instance_id_pattern: pr-{yyyy}-{mm}-{dd}-{nn}
             name: Progress Report
             kind: control
             depends_on: []
             overview: Reports progress periodically
             rulebook: specdojo:pr-rulebook
-            note: yyyy-mm-dd is the report date
+            note: yyyy-mm-dd is the end date of the reporting period, and nn is the serial number within the same day
 
       - name: Meeting minutes
         base_path: reporting/meeting-minutes
         deliverables:
           - local_id: mm-meeting-minutes
-            instance_id_pattern: mm-{yyyy}-{mm}-{dd}
+            instance_id_pattern: mm-{yyyy}-{mm}-{dd}-{nn}
             name: Meeting Minutes
             kind: control
             depends_on: []
             overview: Records the decisions and actions of a meeting
             rulebook: specdojo:mm-rulebook
-            note: yyyy-mm-dd is the meeting date
+            note: yyyy-mm-dd is the meeting date, and nn is the serial number within the same day

@@ -9,7 +9,7 @@ specdojo:
   template: specdojo:cbt-contracts-template
   translated_from:
     locale: ja
-    source_hash: 07f771dd6deb650e378ebc1577b10d970e82d83fc19559167157d3d4caa456fd
+    source_hash: d8a97499026fd95d2ae25c5d5d4b2d1ace82da5a0ae391a25d7be761c8090b27
     date: "2026-12-28"
 ---
 
@@ -127,7 +127,7 @@ See the sample declared in `sample` of the frontmatter for the overall picture o
 ### 6.3. Population for the checks and out of scope
 
 - Decision criterion: For each requirement item, is it clear whether it is checked, was excluded, or has not been decided yet, and for those excluded, can it be traced what protects them instead?
-- **Good example**: In the table of the population, “`sac-checkout` / `SAC-PERF-03` / Excluded / Checking the outstanding credit balance is not among the operations of this CLI”, and in out of scope, “`SAC-PERF-03` of `sac-checkout` / As in the population for the checks / The contract list of customer management”
+- **Good example**: In the table of the population, “`[[sac-checkout\|Checkout acceptance criteria]]` / `SAC-PERF-03` / Excluded / Checking the outstanding credit balance is not among the operations of this CLI”, and in out of scope, “`` [[sac-checkout\|Checkout acceptance criteria]] `SAC-PERF-03` `` / As in the population for the checks / The contract list of customer management”
 - **Bad example**: “Some non-functional requirements are out of scope” (it is unclear which items, and what protects them instead)
 
 ## 7. Prohibited content

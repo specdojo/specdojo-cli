@@ -7,12 +7,11 @@ specdojo:
   target_format: yaml
   recipe: not-needed
   sample: specdojo:ifx-file-sample
-  template: not-needed
   based_on:
     - specdojo:rulebook-authoring-standard
   translated_from:
     locale: ja
-    source_hash: ee0b940b59399ab760dba40860bae27f1a8395e44d7154bc2a1133105ebafadd
+    source_hash: ea683994752af7b74e1765c113926ecdb78065678f7f7ae04b43a07a5982107a
     date: "2026-12-28"
 ---
 

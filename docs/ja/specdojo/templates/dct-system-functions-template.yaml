@@ -19,7 +19,7 @@ groups:
         depends_on: []
         overview: システムで実現する機能の全体構成と一覧を定義する
         path: sf-index.md
-        rulebook: specdojo:sf-rulebook
+        rulebook: specdojo:sf-index-rulebook
         done_criteria:
           - text: 機能一覧が業務仕様と対応し、スコープが網羅されていること
             roles: [BA]

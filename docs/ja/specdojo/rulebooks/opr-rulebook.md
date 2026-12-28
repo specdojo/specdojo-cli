@@ -3,7 +3,6 @@ specdojo:
   id: specdojo:opr-rulebook
   type: rulebook
   deliverable_type: operations
-  recipe: undecided
   status: draft
   target_format: markdown
   sample:

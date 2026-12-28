@@ -6,14 +6,13 @@ specdojo:
   status: draft
   target_format: markdown
   recipe: not-needed
-  sample: not-needed
   template: not-needed
   based_on:
     - specdojo:rulebook-authoring-standard
     - specdojo:tsd-rulebook
   translated_from:
     locale: ja
-    source_hash: 45d22f0ef921580656c554a11496b272fe4946ec32e9ada5c999541afaf3814e
+    source_hash: d72b28ef3284cc73a53c508f0cd9a356aa442a9ebe94d327f1fdbdb3c0c1cf28
     date: "2026-12-28"
 ---
 

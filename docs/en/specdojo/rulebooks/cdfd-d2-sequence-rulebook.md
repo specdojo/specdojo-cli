@@ -12,8 +12,8 @@ specdojo:
     - specdojo:rulebook-authoring-standard
   translated_from:
     locale: ja
-    source_hash: dcdfb1f257e671668174a88ac2a289d88d0e175ef810a5aa1e5b8f20173b8602
-    date: "2026-12-24"
+    source_hash: d38a366d79cf25b1095be20905c100025cab74dc7b3b35489cd676981b0e8406
+    date: "2026-12-28"
 ---
 
 # Conceptual Data Flow Diagram (by Process Group and by Use Case, Sequence Diagram) Rulebook Using D2
@@ -73,7 +73,7 @@ Place external parties and delegation target groups that are both a source of in
 ### 6.1. Vertical lines and occurrences
 
 - Make the heading of the vertical line of a process the process name, the process ID, and the main owner in parentheses, and add an emoji at the beginning only when the common legend adopts emoji (e.g. `"🧮 Determine order content\nP-01-01 (Shop representative)"`). Because the sequence diagrams of D2 do not display the name of a span (activation), represent a process by the heading of a vertical line rather than by a span.
-- For participating units and delegation target groups, do not draw the internal processes; make each one vertical line. For a delegation target group, use the same display label as the representative node (the group name and the range of area IDs) and the class of the group.
+- For participating units and delegation target groups, do not draw the internal processes; make each one vertical line. For a delegation target group, use a display label that adds “group” to the group name and gives the range of area IDs (e.g. `"Inventory group\nP-05 to P-06"`), and the class of the group.
 - Do not reword the sentence of an occurrence from the wording in the tables of the CDFD overview and the process areas. If it is long as the heading of a vertical line, keep the original wording and break the line with `\n`.
 - In a CDFD by process group, do not make a starting event a vertical line. Draw an `event_flow` dotted line from the party that caused the event (an external party, a delegation target, or the process just before) to the process it starts, and make its name `"<number>. ⚡ <sentence of the occurrence>"`. Draw the information and goods handed over along with the starting event as separate lines to the process it starts. When one event is divided into multiple events depending on a condition, draw a dotted line to the process it starts for each of the divided events.
 - For an event that no party caused, such as the arrival of a date, draw an `event_flow` dotted line from the process it starts to itself (e.g. `month_end_check -> month_end_check: "1. ⚡ The last business day of the month has come" { class: event_flow }`). Do not create a vertical line of an external party, data store, or calendar as the party that caused it. When the party that caused it is in the diagram, such as a mechanism that announces the time, draw the line from it.
