@@ -54,7 +54,7 @@ flowchart BT
 
 - **ファイル名**: `itc-index.md` とし、配置は成果物カタログの宣言に合わせる。
 - **文書 ID**: [[specdojo:id-and-file-naming-standard|ID・ファイル命名標準]] に従い、プロダクト文書は `itc-index`、プロジェクト文書は `<project-id>:itc-index` とする。対象別も同じ区分で `itc-<term>` を使う。
-- **対象名**: `<term>` は用語集の論理名キー（英小文字kebab-case）とし、日本語の表示名は本文先頭の H1 に記載する。
+- **対象名**: `<term>` は対象を表す英小文字 kebab-case の名詞句とする。用語集に同じ概念の用語があれば、その呼び方に合わせる。日本語の表示名は本文の H1 に記載する。
 
 ## 4. 推奨 Frontmatter 項目
 

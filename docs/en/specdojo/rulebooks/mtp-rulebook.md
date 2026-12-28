@@ -9,7 +9,7 @@ specdojo:
   template: specdojo:mtp-template
   translated_from:
     locale: ja
-    source_hash: fbdefd8e7a5dec1713818cb71fc17aeabda79bca8a308636f7f172ecab16dd4a
+    source_hash: dab716c520191e9160e3117f9fe52822a3e8cd33bb24b08d93a4803a150c26c6
     date: "2026-12-25"
 ---
 
@@ -40,7 +40,7 @@ The migration test plan (`mtp-index` / `mtp-<term>`) is a document for checking 
 
 - Make the local part of the `id` `mtp-index` or `mtp-<term>` (kebab-case, e.g. `mtp-cutover-rehearsal`), and make it match the declaration in the deliverable catalog.
 - `mtp-index.md` / `mtp-<term>.md` is recommended for the filename. The `id` and the filename are independent, and the filename may be changed as long as it is unique within the project.
-- Use the logical name key in the glossary (GL) for `<term>` (lowercase kebab-case). The display name in the H1 may be in Japanese.
+- Use a lowercase kebab-case noun phrase describing the target for `<term>`. If the glossary contains the same concept, follow its terminology. The display name in the H1 may be in Japanese.
 
 ## 4. Recommended frontmatter
 

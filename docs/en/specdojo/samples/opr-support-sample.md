@@ -10,7 +10,7 @@ specdojo:
   supersedes: []
   translated_from:
     locale: ja
-    source_hash: a71a8a385a7c42fe446eb48632c79e6424f2d4b6c8251bb8f834881ad5da8e74
+    source_hash: 86a7cc01ff6f44ef8954ea147abfdb11cf320a7c4097109b48b7c06e0da4d667
     date: "2026-12-25"
 ---
 
@@ -143,6 +143,6 @@ The following table shows the decision criteria for the procedures in this docum
 | Procedure | [[specdojo:opr-incident-sample\|Operations Procedure (Incident Response)]]              | Switch to paper shop copies of sales in P1                                                                            | Created |
 | Procedure | [[specdojo:opr-access-control-sample\|Operations Procedure (Permissions and Accounts)]] | Move a request about permissions to a request for granting, changing the category, or revoking                        | Created |
 | Procedure | [[specdojo:opr-change-sample\|Operations Procedure (Operational Changes)]]              | Move a request for a bulk change of the product master or prices to “Operational change work”                         | Created |
-| Plan      | (None)                                                                                  | Plans for migration and switchover are not covered in the initial release                                             | -       |
+| Plan      | (None)                                                                                  | The procedures in this document do not refer to migration or switchover plans                                         | -       |
 
 If the inquiry handling policy in the operations policy, or the priority or contacts in `opr-index`, change, revise the table in “Classification and response targets” of this document and the completion condition at the same time.

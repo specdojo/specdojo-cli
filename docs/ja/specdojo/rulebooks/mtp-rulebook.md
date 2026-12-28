@@ -38,7 +38,7 @@ Migration Test Plan (MTP) Documentation Rules
 
 - `id` のローカル部分は `mtp-index` または `mtp-<term>`（kebab-case。例: `mtp-cutover-rehearsal`）とし、成果物カタログの宣言と一致させる。
 - ファイル名は `mtp-index.md` / `mtp-<term>.md` を推奨する。`id` とファイル名は独立であり、プロジェクト内で一意であればファイル名の変更は許容する。
-- `<term>` は用語集（GL）の論理名キー（英小文字 kebab-case）を用いる。表示名は H1 で日本語を使用してよい。
+- `<term>` は対象を表す英小文字 kebab-case の名詞句とする。用語集に同じ概念の用語があれば、その呼び方に合わせる。表示名は H1 で日本語を使用してよい。
 
 ## 4. 推奨 Frontmatter 項目
 

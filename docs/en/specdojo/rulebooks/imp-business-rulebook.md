@@ -9,7 +9,7 @@ specdojo:
   template: not-needed
   translated_from:
     locale: ja
-    source_hash: 55642ad686b97aa0ea769ba0b94bd96e151cb087c75be9c09863c6f68931ae2f
+    source_hash: fe5f4d7fa08e24befc5671fd051c082df6568d14388eea0bd429fbb3f75bffc5
     date: "2026-12-23"
 ---
 
@@ -62,16 +62,16 @@ Place the following 6 sections in the body in this order; all of them are requir
 | 2       | Overview of the change request   | Shows the background and aim of the change, the main points of the request, and the success conditions                 |
 | 3       | Impact analysis summary          | The scale and aggregation rule for the degree of impact, and the count and priority response for each degree of impact |
 | 4       | Detailed impact list             | Records the need for change, the degree of impact, and the basis for each affected business operation                  |
-| 5       | Response                         | The implementation timing, owner, premises, and done criteria of each response item                                    |
+| 5       | Response                         | The due date, owner, premises, and done criteria of each response item                                                 |
 | 6       | Unresolved matters               | Shows pending decisions and insufficient investigation, with their decision deadlines and owners                       |
 
 In the sections that contain a table, the following columns are required. Use the column names exactly as shown, and do not use other names (e.g. “Priority”).
 
 | Section                 | Required columns                                                                                                                                              |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Impact analysis summary | Degree of impact, Count, Main target business operations, Priority response (`Needed` / `Not needed`)                                                         |
+| Impact analysis summary | Degree of impact, Count, Main affected business operations, Priority response (`Needed` / `Not needed`)                                                       |
 | Detailed impact list    | Affected business operation, Need for change (`Needed` / `Not needed`), Degree of impact (`High` / `Medium` / `Low`), Response, Basis for the decision, Notes |
-| Response                | Degree of impact, Response item, Implementation timing, Owner, Premises, Done criteria                                                                        |
+| Response                | Degree of impact, Response item, Due date, Owner, Premises, Done criteria                                                                                     |
 | Unresolved matters      | Open question, Missing information, Impact on decisions and responses, Interim handling, Decision deadline, Owner, Register item copied to                    |
 
 ## 6. Writing guidance
@@ -117,7 +117,7 @@ This section shows the decision criteria for each section, with good and bad exa
 
 ### 6.5. Response
 
-- Write the implementation timing, owner, premises, and done criteria of each response item, in descending order of the degree of impact. Write the owner with the Role code in the member definitions of the adopting project.
+- Write the due date, owner, premises, and done criteria of each response item, in descending order of the degree of impact. Write the owner with the Role code in the member definitions of the adopting project.
 - Write the done criteria as a state (a deliverable or a check result) from which completion can be judged in the progress check after the item becomes a task.
 - For a deferral or an alternative, always write the re-evaluation condition and the due date of the re-evaluation.
 

@@ -9,7 +9,7 @@ specdojo:
   template: not-needed
   translated_from:
     locale: ja
-    source_hash: 754081dab43ed2031623f19e61a33860e18b4732a0d48aec93d1401b3742b920
+    source_hash: 10102a9a3d88af5d610a38ed5fa38f10dacdf5e1eace5744843696f1e58e0eff
     date: "2026-12-28"
 ---
 
@@ -74,12 +74,12 @@ Place the following 6 sections in the body in this order; all of them are requir
 
 In the sections that contain a table, the following columns are required. Use the column names exactly as shown.
 
-| Section                 | Required columns                                                                                                                         |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Impact analysis summary | Degree of impact, Count, Main target operations, Priority response (`Needed` / `Not needed`)                                             |
-| Detailed impact list    | Affected operation, Need for change (`Needed` / `Not needed`), Degree of impact, Response, Basis for the decision, Notes                 |
-| Response                | Degree of impact, Response item, Due date, Owner, Premises, Done criteria                                                                |
-| Unresolved matters      | Open question, Missing information, Impact on operational decisions, Interim handling, Decision deadline, Owner, Register item copied to |
+| Section                 | Required columns                                                                                                                           |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Impact analysis summary | Degree of impact, Count, Main affected operations, Priority response (`Needed` / `Not needed`)                                             |
+| Detailed impact list    | Affected operation, Need for change (`Needed` / `Not needed`), Degree of impact, Response, Basis for the decision, Notes                   |
+| Response                | Degree of impact, Response item, Due date, Owner, Premises, Done criteria                                                                  |
+| Unresolved matters      | Open question, Missing information, Impact on decisions and responses, Interim handling, Decision deadline, Owner, Register item copied to |
 
 ## 6. Writing guidance
 
@@ -141,7 +141,7 @@ This section shows the decision criteria for each section, with good and bad exa
 
 ### 6.6. Unresolved matters
 
-- For each open question, write the missing information, the impact on operational decisions, the interim handling, the decision deadline, and the owner (Role code). Write “None” if nothing applies.
+- For each open question, write the missing information, the impact on decisions and responses, the interim handling, the decision deadline, and the owner (Role code). Write “None” if nothing applies.
 - Copy matters that meet the following conditions to the project register, and write the ID of the register item they were copied to (`PJR-XXXX`). For a matter that is not copied, write “None” in “Register item copied to”.
 
 | Condition                                                                                                 | `item_type` of the register item copied to |

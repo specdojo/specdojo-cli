@@ -3,6 +3,7 @@ specdojo:
   id: specdojo:otp-rulebook
   type: rulebook
   deliverable_type: operations
+  recipe: undecided
   status: draft
   sample: specdojo:otp-sample
 ---
@@ -32,7 +33,7 @@ Operations Transition Plan (OTP) Documentation Rules
 ## 3. ファイル命名・ID規則
 
 - `id` は `otp-<term>`（プロジェクト固有の成果物は `<project-id>:otp-<term>`）とし、成果物カタログの宣言と一致させる（例: `otp-hypercare`、`otp-support-desk`）。
-- ファイル名は成果物カタログの `path` に従い、`otp-<term>.md` とする。`<term>` は用語集の論理名キー（英小文字 kebab-case）とし、日本語の表示名は H1 に書く（日本語以外の文書では [[specdojo:document-metadata-standard|文書の言語と読み替え]] に従う）。
+- ファイル名は成果物カタログの `path` に従い、`otp-<term>.md` とする。`<term>` は対象を表す英小文字 kebab-case の名詞句とする。用語集に同じ概念の用語があれば、その呼び方に合わせる。日本語の表示名は H1 に書く（日本語以外の文書では [[specdojo:document-metadata-standard|文書の言語と読み替え]] に従う）。
 
 ## 4. 推奨 Frontmatter 項目
 
@@ -60,7 +61,7 @@ Operations Transition Plan (OTP) Documentation Rules
 | 初期増員体制（期間・当番・SLA） | 列は「期間 / 体制（当番/時間帯） / SLA目安 / 判断者 / 備考」。期間と SLA は `otp-index` との差分だけ、当番と終了の判断者は必ず書く              |
 | 旧システムの停止/参照方針       | 停止時期、参照の可否と期間、データ保持・アーカイブ方針、停止後の問合せ先（どこで何を見られるか）                                                |
 | 移行完了後のクローズ条件        | 完了条件ごとの判定値（日数・件数など）と測定方法、クローズ判断者、最終報告物（振り返り・運用引継ぎ・残課題）                                    |
-| 関連ドキュメント                | `otp-index` への導線と、本書で使う前後の文書。分冊が無い場合も `（本書のみ）` と書き空欄にしない                                                |
+| 関連ドキュメント                | `otp-index` への導線と、本書で使う前後の文書                                                                                                    |
 
 ## 6. 記述ガイド
 

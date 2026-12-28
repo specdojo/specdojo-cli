@@ -10,7 +10,7 @@ specdojo:
   supersedes: []
   translated_from:
     locale: ja
-    source_hash: 863471e733d4bdc789a353e7ee82beb2dec4e429557f98b0464aa9c4c5c83cec
+    source_hash: f24bb39cc09be73415f5399d10039f7d6a4f4a574e655162b8b61053eefc570f
     date: "2026-12-23"
 ---
 
@@ -165,4 +165,4 @@ The following table shows the decision criteria for the procedures of this docum
 | Procedure   | [[specdojo:opr-incident-sample\|Operations Procedure (Incident Response)]]              | Switch to paper shop copies during the restoration, and copy them back after the restoration | Created |
 | Requirement | [[specdojo:nfr-availability-sample\|Availability Requirements]]                         | Check the start and end points of the RTO and RPO and their provisional assessment           | Created |
 | Procedure   | [[specdojo:opr-access-control-sample\|Operations Procedure (Permissions and Accounts)]] | Redo the permissions taken back by the restoration                                           | Created |
-| Plan        | (None)                                                                                  | Migration and switchover plans are not covered in the initial release                        | -       |
+| Plan        | (None)                                                                                  | The procedures in this document do not refer to migration or switchover plans                | -       |

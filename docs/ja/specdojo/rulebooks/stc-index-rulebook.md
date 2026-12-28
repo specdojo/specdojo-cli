@@ -56,7 +56,7 @@ flowchart BT
 
 - 文書 ID は `stc-index` 固定。対象別は `stc-<term>` とします。
 - ファイル名は [[specdojo:id-and-file-naming-standard|ドキュメントIDおよびファイル命名標準]] に従い、既定は `stc-index.md` とします。
-- `<term>` は用語集の論理名キー（英小文字 kebab-case）を用い、表示名は H1 に日本語で記載できます。
+- `<term>` は対象を表す英小文字 kebab-case の名詞句とする。用語集に同じ概念の用語があれば、その呼び方に合わせる。表示名は H1 に日本語で記載してよい。
 
 ## 4. 推奨 Frontmatter 項目
 

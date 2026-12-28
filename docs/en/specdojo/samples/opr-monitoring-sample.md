@@ -11,7 +11,7 @@ specdojo:
   supersedes: []
   translated_from:
     locale: ja
-    source_hash: ee74ea664896b429d72a5690863a968f786c382dd629b94fc262718154f6e01b
+    source_hash: 4ccce7515cf16ba1b091c5cc6a54c8d8d81dc1f4421bb613616e5835cccc4cec
     date: "2026-12-23"
 ---
 
@@ -141,6 +141,6 @@ The following table shows the decision criteria for this document, and where the
 | Procedure | [[specdojo:opr-index-sample\|Operations Procedure (Overall Structure)]]                       | Document that the differences are stated from. Common conventions on evidence, priority, and approval, and the incident response procedures | Created |
 | Procedure | [[specdojo:opr-incident-sample\|Operations Procedure (Incident Response)]]                    | Switch to paper shop copies in P1, and copy them into the system after recovery                                                             | Created |
 | Procedure | [[specdojo:opr-batch-sample\|Operations Procedure (Batch Reruns)]]                            | Take again the nightly backup handed off in P2                                                                                              | Created |
-| Plan      | (None)                                                                                        | Plans for migration and switchover are not covered in the initial release                                                                   | -       |
+| Plan      | (None)                                                                                        | The procedures in this document do not refer to migration or switchover plans                                                               | -       |
 
 If the thresholds, means of notification, or time limits of the initial action in the operations policy change, revise the time limits and completion conditions in “Alert handling procedures” of this document at the same time.
