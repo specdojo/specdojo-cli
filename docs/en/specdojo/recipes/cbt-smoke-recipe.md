@@ -7,7 +7,7 @@ specdojo:
   sample: specdojo:cbt-smoke-sample
   translated_from:
     locale: ja
-    source_hash: 480e1579e274aaf1967963ae8f8852304949ccf8440e65a8a8118330035cacf3
+    source_hash: 3eba4761c72def694d337441ec35ab9d8c07900ed0f716a9dabf5a27262d943a
     date: "2026-12-23"
 ---
 

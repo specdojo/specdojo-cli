@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:cbt-policy-recipe
   type: recipe
-  status: draft
+  status: ready
   rulebook: specdojo:cbt-policy-rulebook
   sample: specdojo:cbt-policy-sample
 ---

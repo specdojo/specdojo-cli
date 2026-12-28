@@ -10,7 +10,7 @@ specdojo:
     - specdojo:prj-overview-sample
   translated_from:
     locale: ja
-    source_hash: 1ca3a438aa3d10295be060296a9d7d132ebdb4c8d7bfa3abd71496bbd3489e82
+    source_hash: 83cfed007e43815df978130ff2d6409f7af48a8d32e190a3a20b06f8ddb00d9e
     date: "2026-12-28"
 ---
 

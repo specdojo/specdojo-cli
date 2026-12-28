@@ -11,7 +11,7 @@ specdojo:
     - specdojo:prj-assumptions-constraints-dependencies-sample
   translated_from:
     locale: ja
-    source_hash: 5dca802660144a129359ae0102a515a9ebcafb48e15f9ae4205973def8bff1d3
+    source_hash: 6b2c736fccdba4fb80a3d72480fdf943d34e88ebc98e0b451c6d6b6f45ec6fb5
     date: "2026-12-25"
 ---
 

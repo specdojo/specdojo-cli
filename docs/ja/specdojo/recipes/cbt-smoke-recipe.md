@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:cbt-smoke-recipe
   type: recipe
-  status: draft
+  status: ready
   rulebook: specdojo:cbt-smoke-rulebook
   sample: specdojo:cbt-smoke-sample
 ---

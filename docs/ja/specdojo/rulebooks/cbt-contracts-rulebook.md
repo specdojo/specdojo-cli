@@ -3,7 +3,7 @@ specdojo:
   id: specdojo:cbt-contracts-rulebook
   type: rulebook
   deliverable_type: test
-  status: draft
+  status: ready
   recipe: specdojo:cbt-contracts-recipe
   sample: specdojo:cbt-contracts-sample
   template: specdojo:cbt-contracts-template

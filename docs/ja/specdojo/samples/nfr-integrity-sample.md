@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:nfr-integrity-sample
   type: requirement
-  status: draft
+  status: ready
   rulebook: specdojo:nfr-integrity-rulebook
   part_of:
     - specdojo:nfr-index-sample

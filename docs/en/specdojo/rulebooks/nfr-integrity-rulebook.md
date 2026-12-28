@@ -8,7 +8,7 @@ specdojo:
   sample: specdojo:nfr-integrity-sample
   translated_from:
     locale: ja
-    source_hash: 52492cd7679e0b964b580e28264a659a8c0ade5df9107c75fb4b0ed453cb93b9
+    source_hash: 535f76c9e6bd8e82c4a05351d14f7f1da5bebb716792e5174206d9bfdfda7779
     date: "2026-12-28"
 ---
 

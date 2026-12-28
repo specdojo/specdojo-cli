@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:cbt-contracts-template
   type: template
-  status: draft
+  status: ready
   rulebook: specdojo:cbt-contracts-rulebook
   frontmatter_template:
     specdojo:

@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:nfr-security-safety-sample
   type: requirement
-  status: draft
+  status: ready
   rulebook: specdojo:nfr-security-safety-rulebook
   part_of:
     - specdojo:nfr-index-sample

@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:cbt-consistency-sample
   type: test
-  status: draft
+  status: ready
   rulebook: specdojo:cbt-consistency-rulebook
   based_on:
     - specdojo:cbt-policy-sample

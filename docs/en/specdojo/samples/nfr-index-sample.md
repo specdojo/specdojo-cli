@@ -10,7 +10,7 @@ specdojo:
     - specdojo:opd-index-sample
   translated_from:
     locale: ja
-    source_hash: 04c1922c44d87c5e79cd58901527c599c3414a4f4b8137ad4410ece9b35195b5
+    source_hash: c4699c42b11bfe5ffbf96279742e89a75b64ebb6e416139c12a4c81caf90d8df
     date: "2026-12-28"
 ---
 

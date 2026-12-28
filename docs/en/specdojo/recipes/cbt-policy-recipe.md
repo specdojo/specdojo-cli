@@ -7,7 +7,7 @@ specdojo:
   sample: specdojo:cbt-policy-sample
   translated_from:
     locale: ja
-    source_hash: 2033189e281f0eb2ca98b455132a1b4a735ba8230bece773bf6407f8576ef4bd
+    source_hash: 68db8405944d6d7e7215e8d84c118722554fee8167dbdd494f382bb0897be36e
     date: "2026-12-23"
 ---
 

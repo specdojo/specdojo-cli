@@ -7,7 +7,7 @@ specdojo:
   sample: specdojo:cbt-test-code-sample
   translated_from:
     locale: ja
-    source_hash: 14020de721a15fabf0e669d27c5c6f4b6534a687ddbeef6fbdb7d8d8737ff3c2
+    source_hash: b7e0c3483c62cc5f4327ceb73725ed6d1fd2db26023bafb66bf55115297697ff
     date: "2026-12-28"
 ---
 

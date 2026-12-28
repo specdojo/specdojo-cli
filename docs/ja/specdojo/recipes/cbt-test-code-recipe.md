@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:cbt-test-code-recipe
   type: recipe
-  status: draft
+  status: ready
   rulebook: specdojo:cbt-test-code-rulebook
   sample: specdojo:cbt-test-code-sample
 ---

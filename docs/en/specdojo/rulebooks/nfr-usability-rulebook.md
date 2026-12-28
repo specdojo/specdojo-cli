@@ -8,7 +8,7 @@ specdojo:
   sample: specdojo:nfr-usability-sample
   translated_from:
     locale: ja
-    source_hash: 16e2fc4e33172a64c76ab7aba2ed870073276d9b39fbf66a5ebda0db143b97e0
+    source_hash: c5d69b19a902c13fa99bee7a1ca7dab4c4986959e810f860c08356cb939ab648
     date: "2026-12-28"
 ---
 
