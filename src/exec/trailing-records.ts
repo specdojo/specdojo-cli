@@ -9,13 +9,16 @@ import {
   unstageCommitTargets,
   worktreeStatusPaths,
 } from "../shared/git.js";
+import { execEventsCommitMessage, scheduleTaskLabeler } from "./commit-message.js";
 import {
   acquireSchedulerLock,
   integrationLockTiming,
   isExecEventV1,
+  readEventFilesFromDirectory,
   releaseSchedulerLock,
   type SchedulerLock,
 } from "./events.js";
+import { execOutputLocale } from "./messages/index.js";
 import { eventsDirForProject } from "./project.js";
 import {
   planConventionsDirectory,
@@ -33,6 +36,7 @@ import { normalizeResultWhitespace, stabilizeCommitTargets } from "./worktree-op
 // 記帳の commit 1 件として統合ブランチへ入れる（PJR-DVNV）。人が書いたイベントは、従来どおり
 // 書いた人が commit するため対象にしない。
 
+// イベントを含まない（`exec stop` の記録だけなど）か、イベントを読み返せないときの題名。
 export const TRAILING_RECORDS_COMMIT_SUBJECT = "exec(run): record execution events and run records";
 
 export type TrailingRecordsContext = {
@@ -207,14 +211,37 @@ function headCommit(repoRoot: string): string {
   return gitOutput(repoRoot, ["rev-parse", "--short", "HEAD"]).trim();
 }
 
+// 記帳するイベントから、どのタスクがどうなったかを commit の文にする（PJR-FF88）。
+// 文を作れないことを理由に、記帳は止めない。
+function trailingRecordsMessage(
+  context: TrailingRecordsContext & { projectId?: string },
+  eventPaths: readonly string[],
+): string {
+  if (eventPaths.length === 0) return TRAILING_RECORDS_COMMIT_SUBJECT;
+  try {
+    const locale = execOutputLocale(context.repoRoot);
+    const labelOf = scheduleTaskLabeler(context.schedulePath, locale);
+    const selected = new Set(eventPaths.map((path) => resolve(context.repoRoot, path)));
+    const events = readEventFilesFromDirectory(eventsDirForProject(context.schedulePath))
+      .filter(({ path }) => selected.has(resolve(path)))
+      .map(({ event }) => ({
+        taskId: event.task_id,
+        type: event.type,
+        label: labelOf(event.task_id),
+      }));
+    return execEventsCommitMessage({ events, projectId: context.projectId, locale });
+  } catch {
+    return TRAILING_RECORDS_COMMIT_SUBJECT;
+  }
+}
+
 // runner の記録を記帳の commit にする。統合と同じ scheduler lock で直列化し、index.lock の競合は
 // gitResult が再試行する。result.md の記法違反で hook に拒否された場合は result.md を外して
 // もう一度試す。それでも失敗した場合は残ったファイルを返し、commit しないまま終える。
 export function commitTrailingRunRecords(
-  context: TrailingRecordsContext & { message?: string },
+  context: TrailingRecordsContext & { projectId?: string },
 ): TrailingRecordsReport {
   const { repoRoot } = context;
-  const message = context.message ?? TRAILING_RECORDS_COMMIT_SUBJECT;
   let lock: SchedulerLock | undefined;
   let selected: string[] = [];
   let incompleteRuns: string[] = [];
@@ -229,6 +256,7 @@ export function commitTrailingRunRecords(
     const withIncomplete = incompleteRuns.length > 0 ? { incompleteRuns } : {};
     if (selected.length === 0) return { committed: [], remaining: [], ...withIncomplete };
     const results = selected.filter((path) => path.endsWith("/result.md"));
+    const message = trailingRecordsMessage(context, selection.events);
     for (const path of results) normalizeResultWhitespace(resolve(repoRoot, path));
     try {
       commitPaths(repoRoot, selected, message);

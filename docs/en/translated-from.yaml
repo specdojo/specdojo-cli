@@ -111,8 +111,8 @@ files:
     source_hash: 061c506971fa8cf0a2bef892b641c1382147b0befe636bac195970f4649d92cd
     date: "2026-12-24"
   specdojo/exec-templates/xrp-job-template.md:
-    source_hash: e8009f68eb302e47de368e8134b6473278025f4ca3ba137387f30d1e37bcf352
-    date: "2026-12-24"
+    source_hash: ce36af8529bf5880ead5a0c8bfa65a67f1acf3ae28c0551212cd76af122b0e5b
+    date: "2026-12-28"
   specdojo/exec-templates/xrp-recipe-guided-template.md:
     source_hash: 7d16bb9ba85eb68fc8ed2c43f30af05e8880baff425c8f01da4a0fac86fde7fc
     date: "2026-12-24"
@@ -120,8 +120,8 @@ files:
     source_hash: 30a7145133b47ac3da693de29cc0ae2cae1b67360e37c14bb900b0d3de929e0b
     date: "2026-12-24"
   specdojo/exec-templates/xrp-register-post-run-template.md:
-    source_hash: 874a1f4e010131af8f49b36f223d63b6a8975d45b1504ea871a6fc9933ca126f
-    date: "2026-12-24"
+    source_hash: 62659a8048cf72d0e894aeec58214a9926ae25844ad61eb722eb37fc5f5923e6
+    date: "2026-12-28"
   specdojo/exec-templates/xrp-retrofit-template.md:
     source_hash: 3955cbe10c2c799b82e9f1980da7e92080eaf2157229cde231751a0dee382c5c
     date: "2026-12-24"
@@ -189,8 +189,8 @@ files:
     source_hash: 89a274f4a577dd8277a011849926c94804181bc961f5e45d9eda5188ebcaf8e8
     date: "2026-12-24"
   specdojo/templates/dct-architecture-template.yaml:
-    source_hash: b714568d7f0e73f4b90136bdef5509b72b3868ca359c047eeaf66a59f409467b
-    date: "2026-12-25"
+    source_hash: 23c6b0287a801a6777ffc861f44351d6a07d690907ffcec05e732ef6b8a9d7f5
+    date: "2026-12-28"
   specdojo/templates/dct-business-acceptance-criteria-template.yaml:
     source_hash: 6d2d6f5203c1048b91e522f14b6eed0661dc2c58c2b08c9fbda108838345a437
     date: "2026-12-25"

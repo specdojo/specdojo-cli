@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: f5a778dd9f89a844d63bd738ce52bfb1ae2d9ad563021a9fa8bf4a39748cfbeb
-    date: "2026-12-23"
+    source_hash: e89d58773f88c82445311cc6c8cd4983e60dd9917e49101a9e04b99e7ed31095
+    date: "2026-12-28"
 ---
 
 # Sample Authoring Standard
@@ -16,6 +16,7 @@ This standard defines the structure, writing rules, prohibited content, and main
 ## 1. Scope of application
 
 - Target: All `*-sample.(md|yaml|json)` directly under `docs/ja/specdojo/samples/` and under `docs/ja/specdojo/samples/<authority>/`
+- Out of scope: `job-sequence.yaml`, the example of a Job definition. It has no corresponding rulebook, and it is copied and used as is as a definition whose `id` and file name must be the same, so place it in the same location without `-sample`. Do not place any other out-of-scope file there
 - Purpose: Unify the structure and writing quality of samples, and provide minimal completed examples from which readers can check the level of detail, the writing style, and how to write tables
 - Primary basis: The corresponding rulebook directly under `docs/ja/specdojo/rulebooks/` or under `docs/ja/specdojo/rulebooks/<authority>/`. When `template` in the Frontmatter of the rulebook declares a full ID, also use that template as the authoritative source for the skeleton of the heading order, tables, and entry fields
 - Authoritative source for the Frontmatter conventions: [document-metadata-standard.md](document-metadata-standard.md)
@@ -153,7 +154,7 @@ The rules on headings and section numbers are shown in `Principles of structure`
 ## 9. Maintenance rules
 
 - When `Content requirements` of the corresponding rulebook or the skeleton of the template change, update the section structure and required tables of the sample to follow them.
-- When `Shared sample context` is updated, check the consistency with the related existing samples and `.github/instructions/sample.instructions.md`.
-- When you add or rename a sample, update the `sample` declaration in the Frontmatter of the corresponding rulebook (follow `Frontmatter conventions` in the [[specdojo:rulebook-authoring-standard|Rulebook Authoring Standard]] for how to write it).
-- After creating or changing a sample, run `npm run lint:md` and `npm run lint:fm` for Markdown, and `npm run validate:schema:yaml` for YAML. Follow `Validation` in the [[specdojo:document-metadata-standard|Document Metadata Standard]] for the validation of JSON, and the last section (final checks) of `.github/instructions/sample.instructions.md` for the items to check after creating Markdown.
+- When `Shared sample context` is updated, check the consistency with the related existing samples.
+- When you add or rename a sample, update the `sample` declaration in the Frontmatter of the corresponding rulebook (follow `Frontmatter conventions` in the [[specdojo:rulebook-authoring-standard|Rulebook Authoring Standard]] for how to write it). Also declare the samples that create a series of documents on one theme, and list them after the default example in the `sample` array.
+- After creating or changing a sample, follow `Validation` in the [[specdojo:document-metadata-standard|Document Metadata Standard]] and run the checks for the format (Markdown, YAML, or JSON).
 - Align tables with the `SpecDojo: Format Markdown Table` command as necessary.

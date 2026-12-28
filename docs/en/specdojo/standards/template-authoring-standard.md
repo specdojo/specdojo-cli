@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 3b5ed7c266227031967710874405c26d93eab6e62260f920eb64cf6ce0692ffe
-    date: "2026-12-24"
+    source_hash: a3be78c04216bce23fec02ad1fba3905d9269cf72f780e9805de8a3d0c6d14ba
+    date: "2026-12-28"
 ---
 
 # Template Authoring Standard
@@ -29,14 +29,19 @@ This standard defines the structure, placeholder conventions, prohibited content
 - Do not copy the skeleton of the template into the body of the rulebook.
 - Write the metadata of the template itself with actual values. `id` is `specdojo:<prefix>-template` for a bundled template and `<kata_authority>:<prefix>-template` for a template created by a user, and `type` is `template`. Set `status` to `draft` when newly creating the template, and match it to the state of the document from then on.
 - In a Markdown template, place its own metadata under the `specdojo:` namespace, and describe the Frontmatter of the generated file, including the `specdojo:` wrapper, in the `frontmatter_template` field under `specdojo:` (`Separating the metadata of the template itself from the Frontmatter of generated files` in [document-metadata-standard.md](document-metadata-standard.md)).
+- In `frontmatter_template`, write only actual values or placeholders that are replaced at generation (the five reserved ones in `Placeholder conventions` and the names dedicated to other commands). Do not write an optional field that cannot be determined at generation (because the value remains without being replaced, and the document does not pass the Frontmatter check right after generation).
+  - Exception: For a field that the rulebook requires and that cannot be determined at generation (e.g. `applyTo` in `cdr-template`), place a fill-in placeholder.
 - In a YAML template, place its own metadata (`id` / `type` / `status` / `title` / `rulebook`) at the top level, and describe the metadata of the generated file in the top-level `metadata_template` field (`Metadata template for generated files (metadata_template)` in [document-metadata-standard.md](document-metadata-standard.md)).
-- As an exception, a YAML catalog template (`dct-*`) does not use `metadata_template`; describe the values of the generated file, such as `title` / `rulebook`, flat at the top level.
+- As an exception, the following templates do not use `metadata_template`.
+  - A YAML catalog template (`dct-*`): Describe the values of the generated file, such as `title` / `rulebook`, flat at the top level.
+  - A template for a configuration file whose generated file has no metadata (`agent-members-template.yaml`): Describe the content of the generated file under `content`.
 - At the beginning of a YAML template, place the modeline of the corresponding schema and `# specdojo-schema: validate=false reason=template` (`Validation` in [document-metadata-standard.md](document-metadata-standard.md)).
 
 ## 3. Placeholder conventions
 
 - Write a placeholder in uppercase snake case enclosed in underscores (e.g. `_TASK_ID_`, `_DELIVERABLE_NAME_`).
-- Use the common label `_TODO_` for a place that is not filled in or that represents follow-up work. In an entry field where a pending decision or a tentative placement may remain after generation, you may place `_UNDECIDED_` or `_ASSUMPTION_`, whichever applies. Follow `Writing guidance` in the [[specdojo:standard-authoring-standard|Standard Authoring Standard]] for the meanings of the labels.
+- Do not use the same name as a common label (`_TODO_` / `_UNDECIDED_` / `_ASSUMPTION_` / `_CONTEXT_`) for a placeholder of a value to fill in (because it is misread as a mark for something not filled in or as an instruction for drafting. e.g. use `_CONTEXT_NAME_` for the name of a context).
+- Use the common label `_TODO_` for a place that is not filled in or that represents follow-up work. In an entry field where a pending decision or a tentative placement may remain after generation, you may place `_UNDECIDED_` or `_ASSUMPTION_`, whichever applies. Follow `Context markers` in the [[specdojo:document-metadata-standard|Document Metadata Standard]] for the meanings of the labels.
 - Name a placeholder so that, read together with the headings, column names, and supplementary comments, it identifies exactly one thing to fill in (good example: `_RISK_TITLE_`; bad example: `_VALUE_` without a description). Keep its meaning consistent within one template.
 - Do not turn fixed values (descriptions that do not change) into placeholders; write them as they are.
 
@@ -50,6 +55,8 @@ The following values, which `deliverable scaffold` can determine from the catalo
 | `_DELIVERABLE_OVERVIEW_` | `deliverables[].overview`                                             |
 | `_BASED_ON_`             | An array of the dependencies in `depends_on` resolved to document IDs |
 
+In the templates dedicated to other commands, `_STATUS_` (`catalog build`) and `_PJR_DOCUMENT_ID_` (`register add`) are also replaced, so do not use these two as names of fill-in placeholders.
+
 | Notation                       | Use                                                                                                              | Example                     |
 | ------------------------------ | ---------------------------------------------------------------------------------------------------------------- | --------------------------- |
 | `_UPPER_SNAKE_`                | A variable item that must be filled in (fill-in placeholder)                                                     | `_RISK_TITLE_`              |
@@ -57,7 +64,7 @@ The following values, which `deliverable scaffold` can determine from the catalo
 | `_UNDECIDED_` / `_ASSUMPTION_` | Common labels that show a pending decision or a tentative placement                                              | `_UNDECIDED_: _TODO_`       |
 | `_PROJECT_ID_` and so on       | Reserved generation-time placeholders that `deliverable scaffold` replaces                                       | `_PROJECT_ID_:_LOCAL_ID_`   |
 | `frontmatter_template`         | The Frontmatter template for the generated file (in the Frontmatter of the Markdown deliverable template itself) | —                           |
-| `metadata_template`            | The metadata template for the generated file (at the top level of a YAML template, except `dct-*`)               | —                           |
+| `metadata_template`            | The metadata template for the generated file (at the top level of a YAML template, except for the exceptions)    | —                           |
 
 ### 3.1. When to use other placeholder notations
 
@@ -97,5 +104,5 @@ A generated file in which `_UPPER_SNAKE_` remains is not filled in, whereas a co
 
 - When the content requirements of the corresponding rulebook or the schema of the deliverable change, update the structure and keys of the template to follow them.
 - When you change a placeholder name, check the consistency with the corresponding recipe / generation process.
-- After creating or changing a template, run `npm run lint:md` and `npm run lint:fm` for a Markdown template, and `npm run validate:schema:yaml` for a YAML template. For a YAML template, `validate=false` skips the validation of the structure, so check by eye that the keys are consistent with the schema.
+- After creating or changing a template, follow `Validation` in the [[specdojo:document-metadata-standard|Document Metadata Standard]] and run the checks for the format (Markdown or YAML). For a YAML template, `validate=false` skips the validation of the structure, so check by eye that the keys are consistent with the schema.
 - Align tables with the `SpecDojo: Format Markdown Table` command as necessary.

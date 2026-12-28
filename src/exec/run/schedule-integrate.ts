@@ -194,7 +194,11 @@ export async function mergeTaskWorktrees(params: {
   schedulePath: string;
   executionPath: string;
   pipelineStatePath: string | undefined;
-  mergeMessage: string;
+  // プロダクトの merge commit の文。
+  productMessage: string;
+  // プロジェクトに入る 1 件の commit の文と、その形にできないときに畳む commit の題名。
+  projectMessage: string;
+  foldMessage: string;
 }): Promise<{ baseCommit: string; outputCommit: string }> {
   const {
     prepared,
@@ -203,13 +207,15 @@ export async function mergeTaskWorktrees(params: {
     schedulePath,
     executionPath,
     pipelineStatePath,
-    mergeMessage,
+    productMessage,
+    projectMessage,
+    foldMessage,
   } = params;
   return withTaskIntegrationLock(async () => {
     const integrationBase = gitOutput(repoRoot, ["rev-parse", "HEAD"]).trim();
     await integrateTaskRepositories({
       worktree: prepared.worktree,
-      mergeMessage,
+      mergeMessage: productMessage,
       checkProject: () =>
         projectMergeBlockers({
           context,
@@ -238,9 +244,11 @@ export async function mergeTaskWorktrees(params: {
           context,
           worktree: prepared.worktree,
           taskId: prepared.task.id,
-          message: mergeMessage,
-          // prepare の checkpoint・成果物・統合段の state の commit を 1 件に畳む（PJR-SX7G）。
-          foldMessage: mergeMessage,
+          // PJR-FF88: 登録簿の項目と同じく、統合先の先端に載せた 1 件の commit で入れる。
+          // その形にできないときは、exec ブランチの commit を畳んで merge commit で入れる。
+          linear: true,
+          message: projectMessage,
+          foldMessage,
           releaseRootPaths: prepared.checkpointPaths,
           // 失敗・延期の後の記帳 commit が root の作業コピーを先に統合ブランチへ入れている
           // 場合、同じ run の記録は両側の追加として競合する。exec branch 側を最新とする。

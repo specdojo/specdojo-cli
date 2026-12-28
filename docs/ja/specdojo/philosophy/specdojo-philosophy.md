@@ -26,7 +26,7 @@ SpecDojo Philosophy
 
 **次に読む文書**
 
-- 文書の分類と配置は [ドキュメント構成ガイド](../guides/docs-structure-guide.md)、メタデータの規定は [ドキュメントメタ情報標準](../standards/document-metadata-standard.md) を参照してください。
+- 文書の分類と配置は [ドキュメント構成ガイド](../guides/docs-structure-guide.md) を参照してください。
 - Kata・Waza・Ryu それぞれの使い方は [[specdojo:kata-guide|型の活用ガイド]]、[[specdojo:waza-guide|技の全体ガイド]]、[[specdojo:ryu-guide|流（進め方）ガイド]] を参照してください。
 
 ## 1. SpecDojo が解く課題: 理解の負債

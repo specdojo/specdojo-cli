@@ -8,7 +8,6 @@ import { afterEach, expect, vi } from "vitest";
 import { registerExecCommands } from "../../../src/exec/exec.js";
 import { readEventFilesFromDirectory } from "../../../src/exec/events.js";
 import { recordPathForRead } from "../../../src/exec/run-records.js";
-import { TRAILING_RECORDS_COMMIT_SUBJECT } from "../../../src/exec/trailing-records.js";
 import { gitEnvironment } from "../../../src/exec/worktree.js";
 import * as spawnSelfModule from "../../../src/shared/spawn-self.js";
 
@@ -206,18 +205,29 @@ export function git(cwd: string, ...args: string[]): string {
   return execFileSync("git", args, { cwd, encoding: "utf8", env: gitEnvironment() }).trim();
 }
 
-// run の終わりの記帳 commit（PJR-DVNV）を除いた first-parent の commit。統合の merge commit や
-// wait の位置は、記帳 commit を飛ばして確かめる。
+// run の終わりの記帳 commit（PJR-DVNV。題名は PJR-FF88）を除いた first-parent の commit。統合の
+// commit や wait の位置は、記帳 commit を飛ばして確かめる。
 export function firstParentWithoutBookkeeping(cwd: string): string[] {
   return git(cwd, "log", "--first-parent", "--format=%H%x09%s", "HEAD")
     .split("\n")
     .map((line) => line.split("\t"))
-    .filter(([, subject]) => subject !== TRAILING_RECORDS_COMMIT_SUBJECT)
+    .filter(([, subject]) => !/^docs\(exec\b/.test(subject!))
     .map(([sha]) => sha!);
 }
 
 export function lastIntegrationCommit(cwd: string): string {
   return firstParentWithoutBookkeeping(cwd)[0]!;
+}
+
+export function parentsOf(cwd: string, commit: string): string[] {
+  return git(cwd, "rev-list", "--parents", "-1", commit).split(" ").slice(1);
+}
+
+/**
+ * Files an integration changed on the target. Works for one linear commit and for a merge commit.
+ */
+export function integratedPaths(cwd: string, integration: string): string[] {
+  return git(cwd, "diff", "--name-only", `${integration}^1`, integration).split("\n");
 }
 
 // runner が書いた実行記録（イベントと run の記録）が root に未 commit で残っていないこと。

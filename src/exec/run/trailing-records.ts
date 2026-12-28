@@ -10,12 +10,15 @@ import { type RunOpts } from "./shared.js";
 export function recordTrailingRunRecords(opts: RunOpts, label: string): void {
   if (opts.dryRun) return;
   try {
-    const { schedulePath, executionPath } = resolveProjectPaths({ project: opts.project });
+    const { projectId, schedulePath, executionPath } = resolveProjectPaths({
+      project: opts.project,
+    });
     const roster = loadRosterForExecutionPath(executionPath);
     const report = commitTrailingRunRecords({
       repoRoot: specdojoRootDir(),
       schedulePath,
       executionPath,
+      projectId,
       isRunnerActor: (actor) => resolveAgentMember(roster, actor) !== undefined,
     });
     reportTrailingRunRecords(report, label);

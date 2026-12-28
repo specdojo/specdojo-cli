@@ -19,15 +19,38 @@ SpecDojo の利用者に影響する変更を記録します。
 - `init` と `config init --project` が、標準の 8 ロールを書いた `pm-roles.yaml` を作り、設定に `roles_path` を書いて、最初の人に 8 ロールをすべて割り当てるようにしました。今までは最初の人の `roles` が空でした。使わないロールは後で外せます。すでにある project の設定と名簿は変わりません。前の版で作った project では、設定に `roles_path` を足して `npx specdojo init --project <project-id>` を流すと `pm-roles.yaml` が作られます。名簿の `roles` は手で書き足してください（PJR-CVYM）。
 - `config init` と `init` が、`.gitignore` に秘密情報と手元の設定の除外（`.env`・`.env.*`・`!.env.example`・`.claude/settings.local.json`・`.github/copilot/settings.local.json`）も足すようにしました。前からある行より前に置くため、利用者が書いた行の働きは変わりません。導入済みのリポジトリでは、`config init` を流し直すと足されます。`.env.production` のようなファイルを commit して共有する場合は、`.gitignore` の末尾に `!<path>` の行を足してください。すでに commit したファイルには効きません（PJR-T9D1）。
 - 人が確定するタスクを `exec complete` で完了にするとき、確定判断が未記入か、確定用の result が無いと警告を出すようにしました。完了は今までどおり記録します（PJR-67HY）。
-- 起動の前からあるブランチの upstream が run の間に変わると、run を `local-config` で止めるようにしました。人が既存のブランチへ `git push -u` を流した場合も止まるため、原因を確かめて `--resume` で再開してください（PJR-A4ZY）。
-- executor・reporter の環境の `specdojo git` で、作業ツリーの外のファイルを読める指定を拒むようにしました。対象は、`diff --no-index` と外を指すパスの `diff`、差分の `-O<file>`、`blame` の `--contents`・`--ignore-revs-file`・`-S`、`grep` の `-f`・`--no-index`、`ls-files` の `-X`・`--exclude-from`・`--exclude-per-directory`、`rev-parse --resolve-git-dir`、`/` を含む `help` の名前です。オプションは、作業ツリーの中のファイルを指していても拒みます。代わりの読み方はコマンドリファレンスにあります。人とオーケストレーターの環境の動きは変わりません（PJR-VMSF）。
-- `.env` から、Git・Node・npm・シェル・lefthook が起動するプログラムや読む設定を決める名前（`GIT_`・`npm_config_`・`LD_`・`DYLD_`・`LEFTHOOK` で始まる名前、`NODE_OPTIONS`・`PATH`・`HOME` など）を取り込まないようにしました。該当する行があると、件数を警告します。必要な値は、`specdojo` を起動する側の環境変数に設定してください（PJR-TCDM）。
 - オーケストレーターの skill 活用ガイドの会話の例を、各 skill がすることと、利用者に返る結果が分かる内容にしました（PJR-RA2X）。
 - 非機能要件の型 9 種（`nfr-*`）と契約テストの型 5 種（`cbt-*`）を確定しました（`status: ready`）。
 - 非機能要件の型で、要件一覧と測定の表の ID の列を `要件ID` に、`nfr-index` の見出しを「関連ドキュメント導線」に、その表の列を「判断記録」にそろえました。廃止・統合した要件 ID は欠番のまま残し、再利用しません。前の名前で書いた文書は、列と見出しの名前を変え、`nfr-usability` をプロジェクト文書に置いている場合はプロダクト文書へ移してください（PJR-DYN7）。
 - 影響調査の型 4 種で列の名前をそろえました。`imp-business` の「実施時期」は「期限」、`imp-operations` の「運用判断への影響」は「判断・対応への影響」、サマリは「主な影響対象業務」「主な影響対象運用」です。切替計画と運用切替の入口の型（`cop-index`・`otp-index`）の見出しも、分冊の型にそろえました。前の名前で書いた文書は、列と見出しの名前を変えてください（PJR-0RHH）。
 - 対象別の文書の `<term>` の決まりを、「用語集の論理名キー」から「対象を表す英小文字の名詞句。用語集に同じ概念の用語があれば合わせる」に直しました。前に付けた ID は変えなくてかまいません（PJR-0RHH）。
 - 移行計画の template の体制・役割の表を、役割・担当・責務・連絡/判断の 4 列にしました。前の 3 列で書いた文書は、そのまま使えます（PJR-B1WJ）。
+
+### 不具合修正
+
+- 文書自身の `status` だけが変わったとき、`grade --changed-only` などが採点し直しに選ばないようにしました。前の採点の記録をそのまま使い、本文やほかの項目の変更は今までどおり見つけます（PJR-1QP2）。
+- 契約テストの型で、道具の読み方と合わない例と、sample の抜けを直しました。`cbt-contracts` の「正本」の列の文書は wikilink で書き、`cbt-test-code` の tag には短い文書 ID を書きます。`unknown-source` や `unknown-id` が出る行は、この形に直してください（PJR-XVJM）。
+- 用語集の型（`gl`）の検査のコマンドを、利用者のリポジトリで動く `npx specdojo-docs-lint` の形に直しました（PJR-B1WJ）。
+- 非機能要件・業務・データ・連携・移行・運用の型の、矛盾と抜けを直しました。`dss` のプロダクト成果物の ID、`ifx-cmd` の値の一覧、`mip-index` と `imp-operations` の `based_on` に書ける範囲、`opr` の対象などです（PJR-DYN7・PJR-604Y・PJR-B1WJ・PJR-0RHH）。
+
+## [0.22.2] - 2026-12-28
+
+agent の実行の守りを強め、0.22.1 までの不具合を直した版です。プロジェクトのデータの移行は要りません。
+
+### 移行の注意
+
+- agent の許可の設定を使っているリポジトリでは、`npx specdojo update --files-only` で差分を確かめて取り込んでください。`.specdojo/claude/`・`.specdojo/antigravity/`・`.opencode/agents/` のファイルに差分が出ます。編集済みのファイルは自動で上書きされないため、自分で足した設定を残して反映します。
+- copilot を使っている場合は、`.specdojo/exec-defaults.yaml` の `--allow-tool` から `shell(git diff)`・`shell(git log)`・`shell(git show)` と、それぞれの `:*` の付いた形を手で外してください。
+- 自分で足した許可に、素の `git diff`・`git log`・`git show`・`git grep` があれば外してください。これらはファイルへの書き出しや外部のコマンドの起動にも使えます。agent の読み取りには `specdojo git --` を使います。
+- `.env` の一部の名前を取り込まなくなりました。`NODE_OPTIONS`・`PATH`・`GIT_*`・`npm_config_*` などを `.env` で渡していた場合は、SpecDojo を起動するシェルの環境変数で渡してください。
+- agent が検査の道具・hook・agent の起動の設定を変えると、統合の前に止まるようになりました。これらの変更を agent に任せていた場合は、案を報告させ、人かオーケストレーターが反映してください。
+
+### 変更
+
+- 配布する agent の許可の設定から、素の `git diff`・`git log`・`git show`・`git grep` を外しました。ファイルへの書き出しや外部のコマンドの起動にも使えるためです。差分と履歴は `specdojo git --` で読みます。opencode のレビュー担当にも、`specdojo git --` の読み取りを許しました。lefthook の設定・agent の起動の設定・検査の道具の設定の拒否は、runner が守る範囲にそろえました（PJR-VZNZ）。
+- 起動の前からあるブランチの upstream が run の間に変わると、run を `local-config` で止めるようにしました。人が既存のブランチへ `git push -u` を流した場合も止まるため、原因を確かめて `--resume` で再開してください（PJR-A4ZY）。
+- executor・reporter の環境の `specdojo git` で、作業ツリーの外のファイルを読める指定を拒むようにしました。対象は、`diff --no-index` と外を指すパスの `diff`、差分の `-O<file>`、`blame` の `--contents`・`--ignore-revs-file`・`-S`、`grep` の `-f`・`--no-index`、`ls-files` の `-X`・`--exclude-from`・`--exclude-per-directory`、`rev-parse --resolve-git-dir`、`/` を含む `help` の名前です。オプションは、作業ツリーの中のファイルを指していても拒みます。代わりの読み方はコマンドリファレンスにあります。人とオーケストレーターの環境の動きは変わりません（PJR-VMSF）。
+- `.env` から、Git・Node・npm・シェル・lefthook が起動するプログラムや読む設定を決める名前（`GIT_`・`npm_config_`・`LD_`・`DYLD_`・`LEFTHOOK` で始まる名前、`NODE_OPTIONS`・`PATH`・`HOME` など）を取り込まないようにしました。該当する行があると、件数を警告します。必要な値は、`specdojo` を起動する側の環境変数に設定してください（PJR-TCDM）。
 
 ### 不具合修正
 
@@ -46,10 +69,6 @@ SpecDojo の利用者に影響する変更を記録します。
 - クイックスタートと環境の準備ガイドの、手順の誤りと抜けを直しました。クイックスタートでは、agent が作った strategy を上書きしうるコマンドの並びを分け、起票・close・個票の記入を commit する時点と、実行が止まったときの参照先を足しました。環境の準備ガイドでは、Copilot と Antigravity の CLI の導入、Dev Container を使うときに読む順番、Windows で WSL が要る条件を書きました（PJR-G1Z3）。
 - `grade` の大きさの指標が、ガイド・リファレンス・標準で、検証や承認を主題として説明する章（「検証結果の判定」など）を、文書そのものの運用・検証の章と数えないようにしました。「見直し条件」「この文書の検証」のように文書そのものを扱う章は、今までどおり数えます（PJR-ZXBD）。
 - lefthook を使うリポジトリで run を並べると、別の作業ツリーからの hook の入れ直しを agent の変更と誤り、`agent-git-state-write`（`hooks`）で止まる問題を直しました。hook の中の lefthook の実行ファイルのパスだけが変わり、新しいパスの中身が主の作業ツリーの実行ファイルと同じで、agent の作業ツリーの外にあるときは止めません（PJR-V4KJ）。
-- 文書自身の `status` だけが変わったとき、`grade --changed-only` などが採点し直しに選ばないようにしました。前の採点の記録をそのまま使い、本文やほかの項目の変更は今までどおり見つけます（PJR-1QP2）。
-- 契約テストの型で、道具の読み方と合わない例と、sample の抜けを直しました。`cbt-contracts` の「正本」の列の文書は wikilink で書き、`cbt-test-code` の tag には短い文書 ID を書きます。`unknown-source` や `unknown-id` が出る行は、この形に直してください（PJR-XVJM）。
-- 用語集の型（`gl`）の検査のコマンドを、利用者のリポジトリで動く `npx specdojo-docs-lint` の形に直しました（PJR-B1WJ）。
-- 非機能要件・業務・データ・連携・移行・運用の型の、矛盾と抜けを直しました。`dss` のプロダクト成果物の ID、`ifx-cmd` の値の一覧、`mip-index` と `imp-operations` の `based_on` に書ける範囲、`opr` の対象などです（PJR-DYN7・PJR-604Y・PJR-B1WJ・PJR-0RHH）。
 
 ## [0.22.1] - 2026-12-28
 

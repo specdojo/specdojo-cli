@@ -6,7 +6,9 @@ specdojo:
   status: ready
   target_format: markdown
   recipe: specdojo:bac-recipe
-  sample: specdojo:bac-sample
+  sample:
+    - specdojo:bac-sample
+    - specdojo:kinuya-accounting-bac-sample
   template: specdojo:bac-template
 ---
 

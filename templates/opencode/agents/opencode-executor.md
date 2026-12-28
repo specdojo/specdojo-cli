@@ -15,9 +15,6 @@ permission:
   bash:
     "*": deny
     "git status*": allow
-    "git diff*": allow
-    "git log*": allow
-    "git show*": allow
     "npm run *": allow
     "npm test*": allow
     "npx prettier*": allow
@@ -28,7 +25,6 @@ permission:
     "npx eslint*": allow
     "npx markdownlint-cli2*": allow
     "npx specdojo*": allow
-    "git diff *": allow
     "git rm docs/*": allow
     "git rm src/*": allow
     "git rm tests/*": allow
@@ -70,7 +66,7 @@ Markdown で自由記述するときは、`depends_on` のように `_` を含�
 
 実行環境の制約と推奨手順:
 
-- シェルは許可リスト方式で、git の読み取り系・`npm run` 系・`specdojo` などだけが実行できる。任意のワンライナーや一時スクリプトの作成・実行はできない。
+- シェルは許可リスト方式で、`git status` と `specdojo git -- <command>` による読み取り・`npm run` 系・`specdojo` などだけが実行できる。任意のワンライナーや一時スクリプトの作成・実行はできない。
 - ファイルの作成・編集は Edit ツールで `docs/`、`src/`、`tests/` 配下に限定し、`docs/*/projects/**/execution/exec/results/**` は変更しない。
 - YAML / JSON / Frontmatter / スキーマの検証はプロジェクト標準スクリプトを使う。
 - 検証を完了できない場合は成功を装わず、理由、必要な次のアクション、参照パスを最終応答へ明記して非ゼロ終了する。

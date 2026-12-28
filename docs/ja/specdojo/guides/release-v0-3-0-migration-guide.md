@@ -226,9 +226,13 @@ agent 定義は project ごとの `pm-members.yaml` から、repository 共通�
 overlay を含む設定と、生成される plan / result を検証します。
 
 ```bash
-npm run check
-npm run docs:build
+npx specdojo-docs-lint markdownlint "docs/**/*.md"
+npx specdojo-docs-lint remark "docs/**/*.{md,mdx}" --quiet --frail
+npx specdojo-docs-lint yaml-schema --modeline
+npx specdojo-docs-site build .
 ```
+
+文書サイトを使わない場合、最後の行は要りません。
 
 エラーが出た場合は、最初のエラーに含まれる旧値と移行先を確認します。代表的な原因は次の
 とおりです。

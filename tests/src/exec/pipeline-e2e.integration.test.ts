@@ -8,7 +8,9 @@ import { AGENT_ROLE_ENV } from "../../../src/shared/agent-role.js";
 import {
   RAW_LOG_MARKER,
   git,
+  integratedPaths,
   lastIntegrationCommit,
+  parentsOf,
   clearProjectEnv,
   PIPELINE_TEST_TIMEOUT_MS,
   PIPELINE_TEST_OPTIONS,
@@ -534,19 +536,46 @@ describe(
       expect(git(repo, "log", "-1", "--pretty=%s", integration)).toMatch(
         /^exec\(T-TEST-doc-010\): /,
       );
-      const execCommits = `${integration}^1..${integration}^2`;
-      expect(lines(git(repo, "rev-list", execCommits)).length).toBeGreaterThan(0);
-      expect(git(repo, "log", "--full-history", "--pretty=%s", execCommits, "--", EVENTS_DIR)).toBe(
-        "",
-      );
+      expectOneIntegrationCommit(repo);
+      expect(
+        integratedPaths(repo, integration).filter((path) => path.startsWith(`${EVENTS_DIR}/`)),
+      ).toEqual([]);
+    }
+
+    // PJR-FF88: 統合先に入る成果は親 1 つの commit 1 件で、本文に実行の要点・途中の commit の題名・
+    // 統合した先端・参照を持つ。
+    function expectOneIntegrationCommit(repo: string): void {
+      const integration = lastIntegrationCommit(repo);
+      expect(parentsOf(repo, integration)).toHaveLength(1);
+      const body = git(repo, "log", "-1", "--pretty=%B", integration).split("\n");
+      expect(body[0]).toBe(`exec(${TASK}): Local pipeline document`);
+      expect(body).toContain("docs/test/doc.md を更新し、検証を実行した。");
+      expect(body).toContain("Executor: local-gemma-executor");
+      expect(body).toContain("Reporter: local-gemma-reporter");
+      expect(body).toContain(`Folded-Exec-Commits: exec(${TASK}): prepare execution`);
+      expect(body.at(-2)).toMatch(/^Integrated-Exec-Commit: [0-9a-f]{40}$/);
+      expect(body.at(-1)).toBe(`Refs: test:${TASK}`);
+    }
+
+    function eventSubjects(repo: string): string[] {
+      return git(repo, "log", "--reverse", "--pretty=%s", "project/test/sync/exec-events")
+        .split("\n")
+        .filter((subject) => subject.startsWith("docs(exec"));
     }
 
     it("runs a task from claim through integration without checkpointing the synced claim", async () => {
       const { current, syncRoot, worktreeBase } = setupSyncRepository();
+      const before = Number(git(current.repo, "rev-list", "--count", "HEAD"));
 
       await runExec(runArgs("run", worktreeBase));
 
       expect(process.exitCode ?? 0).toBe(0);
+      expect(Number(git(current.repo, "rev-list", "--count", "HEAD"))).toBe(before + 1);
+      expectOneIntegrationCommit(current.repo);
+      expect(eventSubjects(current.repo)).toEqual([
+        `docs(exec ${TASK}): 着手: Local pipeline document`,
+        `docs(exec ${TASK}): 完了: Local pipeline document`,
+      ]);
       expect(readInvocations(current.logPath).map((item) => item.role)).toEqual([
         "executor",
         "reporter",
@@ -594,6 +623,11 @@ describe(
           .map((event) => event.type)
           .sort(),
       ).toEqual(["block", "claim", "complete", "unblock"]);
+      expect(eventSubjects(current.repo)).toEqual(
+        ["着手", "中断", "再開", "完了"].map(
+          (word) => `docs(exec ${TASK}): ${word}: Local pipeline document`,
+        ),
+      );
       expectEventsOnlyFromSyncIntake(current, syncRoot, ["block", "claim"]);
     });
   },

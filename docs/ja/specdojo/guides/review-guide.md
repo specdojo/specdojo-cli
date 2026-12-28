@@ -536,5 +536,5 @@ review を完了とするには、次を満たします。
 - `blocker` と `major` の未解決指摘が 0 件です。
 - `complete-with-findings` で完了した review に残る finding が、PO により許容または対応済みと判断されています。
 - 関連する PJR がある場合、対応方針、担当 Role code、期限が記録されています。
-- `npm run -s lint:md`、必要な YAML schema 検証、生成物再作成など、対象成果物に必要な機械検証が完了しています。
+- Markdown の検査（`npx specdojo-docs-lint markdownlint "docs/**/*.md"`）、必要な YAML schema 検証、生成物再作成など、対象成果物に必要な機械検証が完了しています。
 - 最終承認、公開可否判断、説明責任を人間の `PO` が担っています。

@@ -6,7 +6,9 @@ specdojo:
   status: ready
   target_format: markdown
   recipe: specdojo:cdfd-recipe
-  sample: specdojo:cdfd-sample
+  sample:
+    - specdojo:cdfd-sample
+    - specdojo:kinuya-accounting-cdfd-bridge-sample
   template: specdojo:cdfd-template
   includes:
     - specdojo:cdfd-mermaid-sequence-rulebook

@@ -194,13 +194,41 @@ describe("commitTrailingRunRecords", () => {
     const release = writeEvent(fixture, "T-C-doc-010", "release", HUMAN);
     const before = git(fixture.repo, "rev-list", "--count", "HEAD");
 
-    const report = commitTrailingRunRecords(fixture.context);
+    writeFile(
+      join(fixture.context.schedulePath, "sch-track-a.yaml"),
+      [
+        "kind: track",
+        "track: a",
+        "tasks:",
+        "  - id: T-A-doc-010",
+        "    name: Write the overview",
+        "    local_id: doc",
+        "",
+      ].join("\n"),
+    );
+
+    const report = commitTrailingRunRecords({ ...fixture.context, projectId: "test" });
 
     expect(report.error).toBeUndefined();
     expect(report.committed).toHaveLength(4);
     expect(report.remaining).toEqual([]);
     expect(Number(git(fixture.repo, "rev-list", "--count", "HEAD"))).toBe(Number(before) + 1);
-    expect(git(fixture.repo, "log", "-1", "--format=%s")).toBe(TRAILING_RECORDS_COMMIT_SUBJECT);
+    // PJR-FF88: どのタスクがどうなったかを題名に並べ、本文に 1 件ずつ残す。schedule に無い
+    // タスクは ID で書く。
+    expect(git(fixture.repo, "log", "-1", "--format=%B").split("\n")).toEqual([
+      expect.stringMatching(/^docs\(exec\): (完了|中断): .+ \/ (完了|中断): .+$/),
+      "",
+      expect.stringMatching(/^- /),
+      expect.stringMatching(/^- /),
+      "",
+      expect.stringMatching(/^Exec-Event: (complete|block)$/),
+      expect.stringMatching(/^Exec-Event: (complete|block)$/),
+      expect.stringMatching(/^Refs: test:T-[AB]-doc-010$/),
+      expect.stringMatching(/^Refs: test:T-[AB]-doc-010$/),
+    ]);
+    const body = git(fixture.repo, "log", "-1", "--format=%b");
+    expect(body).toContain("- 完了: Write the overview（doc） (T-A-doc-010)");
+    expect(body).toContain("- 中断: T-B-doc-010 (T-B-doc-010)");
     // 人が書いたイベントは記帳する人が commit するため、作業ツリーに残す。
     expect(dirtyRecords(fixture)).toEqual(relativePaths(fixture, [release]));
   });
@@ -265,6 +293,18 @@ describe("commitTrailingRunRecords", () => {
         commit: "HEAD",
       }),
     ).toEqual([]);
+  });
+
+  it("keeps the general subject when the commit holds only stop records", () => {
+    const fixture = setupRepository();
+    writeFile(
+      join(fixture.context.executionPath, "exec", "stops", "20261125T113000Z-project.json"),
+      "{}\n",
+    );
+
+    commitTrailingRunRecords(fixture.context);
+
+    expect(git(fixture.repo, "log", "-1", "--format=%s")).toBe(TRAILING_RECORDS_COMMIT_SUBJECT);
   });
 
   it("does nothing when no runner record is uncommitted", () => {

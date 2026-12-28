@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 91893b37d1332e408539e53bb0b2786cc108d9227e2aa93f81daf0da6fcdb9c0
+    source_hash: d80b4aa32adbbfc78fdaf341e000300eb9f06f748c1210033d4b090d3bff0555
     date: "2026-12-28"
 ---
 
@@ -538,5 +538,5 @@ To make a deliverable the completed version or a candidate for `ready`, all of t
 - There are 0 unresolved findings of `blocker` and `major`.
 - The findings that remain in a review completed with `complete-with-findings` have been judged by the PO to be acceptable or already handled.
 - When there is a related PJR, the response, the Role code of the owner, and the due date are recorded.
-- The machine validation necessary for the target deliverable, such as `npm run -s lint:md`, the necessary YAML schema validation, and the regeneration of generated files, is completed.
+- The machine validation necessary for the target deliverable, such as the Markdown check (`npx specdojo-docs-lint markdownlint "docs/**/*.md"`), the necessary YAML schema validation, and the regeneration of generated files, is completed.
 - A human `PO` bears final approval, the decision on whether to publish, and accountability.

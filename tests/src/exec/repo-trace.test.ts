@@ -1,6 +1,7 @@
 import { lint } from "markdownlint/sync";
 import { describe, expect, it } from "vitest";
 import {
+  projectMergeMessage,
   refsTrailer,
   registerProjectMergeMessage,
   renderResultTraceBody,
@@ -90,6 +91,23 @@ describe("registerProjectMergeMessage", () => {
       "exec(register PJR-30SW): title\n\n" +
         "Transition: start → review\nExecutor: claude\nReporter: claude-reporter\n" +
         "Refs: prj-0001:PJR-30SW",
+    );
+  });
+});
+
+describe("projectMergeMessage", () => {
+  it("omits the transition of a schedule task and keeps Refs as the last line", () => {
+    const message = projectMergeMessage({
+      subject: "exec(T-A-010): Review",
+      executor: "claude",
+      reporter: "-",
+      refs: "Refs: prj-0001:T-A-010",
+      summary: "Updated the document.\nRefs: other:T-B-010",
+    });
+
+    expect(message).toBe(
+      "exec(T-A-010): Review\n\nUpdated the document.\n\n" +
+        "Executor: claude\nReporter: -\nRefs: prj-0001:T-A-010",
     );
   });
 });

@@ -5,11 +5,13 @@ specdojo:
   deliverable_type: project
   status: draft
   recipe: specdojo:mip-index-recipe
-  sample: specdojo:mip-index-sample
+  sample:
+    - specdojo:mip-index-sample
+    - specdojo:kinuya-accounting-mip-index-sample
   template: specdojo:mip-index-template
   translated_from:
     locale: ja
-    source_hash: 59de9ba9ceae62ce4688e4594732c7594bc4c4de40ddf69cd0120302e20b5b7a
+    source_hash: f65452a3b36e32a281f33d78bc256ad981d5cdb14ae50a249746b60ffe62cad0
     date: "2026-12-28"
 ---
 

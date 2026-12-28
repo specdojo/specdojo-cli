@@ -8,8 +8,8 @@ specdojo:
     - specdojo:id-and-file-naming-standard
   translated_from:
     locale: ja
-    source_hash: 5f4e949c95a96830c1cf3baf4ccfbfe8f8574851dfd35b6d7a7c1730ae9fa15a
-    date: "2026-12-25"
+    source_hash: d7378db516b789fefd0a4a4f761341d6fcd55f7bac12320d5e8a48d84eebaf25
+    date: "2026-12-28"
 ---
 
 # Reference Authoring Standard
@@ -85,7 +85,7 @@ This document describes the main commands of the `specdojo` CLI, limited to thei
 - See the [[specdojo:waza-guide|Waza Guide]] for the overall flow of the CLI.
 ```
 
-[reference-content.schema.yaml](../../../ja/specdojo/schemas/v1/reference-content.schema.yaml) is the SSOT for the machine validation of the English name, the introduction blocks, and the prohibition of horizontal rules; validate with `npm run lint:fm`.
+[reference-content.schema.yaml](../../../ja/specdojo/schemas/v1/reference-content.schema.yaml) is the SSOT for the machine validation of the English name, the introduction blocks, and the prohibition of horizontal rules; validate with the check of the Frontmatter and the body structure in `Validation` of the [[specdojo:document-metadata-standard|Document Metadata Standard]].
 
 ## 5. Structure of the body
 

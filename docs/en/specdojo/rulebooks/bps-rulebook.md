@@ -6,11 +6,15 @@ specdojo:
   status: draft
   target_format: markdown
   recipe: specdojo:bps-recipe
-  sample: specdojo:bps-sample
+  sample:
+    - specdojo:bps-sample
+    - specdojo:kinuya-accounting-bps-monthly-journal-file-sample
+    - specdojo:kinuya-accounting-bps-import-reconciliation-sample
+    - specdojo:kinuya-accounting-bps-advisor-report-sample
   template: specdojo:bps-template
   translated_from:
     locale: ja
-    source_hash: ec3aebb7bd715a0d5ad352697ceaf10ec474af01735f65f368d03270da9fe029
+    source_hash: 2763d2b4d8734d2e5089ebf6c9c2052ac9915dc2250e80491664d13c4d3ad632
     date: "2026-12-28"
 ---
 
