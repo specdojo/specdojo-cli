@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:dmd-recipe
   type: recipe
-  status: draft
+  status: ready
   rulebook: specdojo:dmd-rulebook
   sample: specdojo:dmd-sample
 ---

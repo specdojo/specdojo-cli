@@ -3,7 +3,7 @@ specdojo:
   id: specdojo:mip-index-rulebook
   type: rulebook
   deliverable_type: project
-  status: draft
+  status: ready
   recipe: specdojo:mip-index-recipe
   sample:
     - specdojo:mip-index-sample

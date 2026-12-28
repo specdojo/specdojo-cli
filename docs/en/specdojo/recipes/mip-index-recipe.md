@@ -7,7 +7,7 @@ specdojo:
   sample: specdojo:mip-index-sample
   translated_from:
     locale: ja
-    source_hash: 67ed7986ec8fab32faeafd569d301b6c0a56dd398de9e8bd012e9b60d26b4d5d
+    source_hash: 6403317f23b0cf7e10135756cd0ac5c3cd8af8a0c187b7aed5fdf8fb80a5aecf
     date: "2026-12-23"
 ---
 

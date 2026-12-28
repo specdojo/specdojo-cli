@@ -11,7 +11,7 @@ specdojo:
   template: specdojo:mip-index-template
   translated_from:
     locale: ja
-    source_hash: 57ddbf21fce52d67b3d244ba435812e55d82459a1abf567b58165d08156886bd
+    source_hash: 8c802601c062853abbf69ceaf9fa32a8ed3c6bd266f639fff5abeb5c26d73b6b
     date: "2026-12-28"
 ---
 

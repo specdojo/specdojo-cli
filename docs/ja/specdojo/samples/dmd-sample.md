@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:dmd-sample
   type: data
-  status: draft
+  status: ready
   rulebook: specdojo:dmd-rulebook
 ---
 

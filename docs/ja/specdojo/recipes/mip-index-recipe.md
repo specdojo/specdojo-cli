@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:mip-index-recipe
   type: recipe
-  status: draft
+  status: ready
   rulebook: specdojo:mip-index-rulebook
   sample: specdojo:mip-index-sample
 ---

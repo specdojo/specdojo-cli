@@ -9,7 +9,7 @@ specdojo:
     - specdojo:kinuya-accounting-prj-success-criteria-and-acceptance-criteria-sample
   translated_from:
     locale: ja
-    source_hash: 1fe6ddc3a995a9e579deb41f12d6a4c00c533dcd090973da0c291a314e04023d
+    source_hash: d76599f2ec21521fe428af23d8b573d4f1d8947090568e034dc07e08c4324300
     date: "2026-12-28"
 ---
 

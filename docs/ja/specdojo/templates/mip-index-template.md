@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:mip-index-template
   type: template
-  status: draft
+  status: ready
   rulebook: specdojo:mip-index-rulebook
   frontmatter_template:
     specdojo:
