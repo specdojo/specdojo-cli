@@ -36,7 +36,7 @@ _ANALYSIS_DESCRIPTION_
 
 ## 4. 判断手順
 
-1. `git diff --stat _BASE_COMMIT_.._OUTPUT_COMMIT_` と `git diff --name-status _BASE_COMMIT_.._OUTPUT_COMMIT_` で出力範囲を確認する。
+1. `specdojo git -- diff --stat _BASE_COMMIT_.._OUTPUT_COMMIT_` と `specdojo git -- diff --name-status _BASE_COMMIT_.._OUTPUT_COMMIT_` で出力範囲を確認する。
 2. job run の plan・result・evidence・Run JSON と、Job が更新した成果物を照合する。
 3. `succeeded` で完了条件を満たす場合は `complete`、軽微な finding を残して統合可能なら `complete-with-findings` とする。
 4. `partial` で完了分を統合可能かつ失敗分を次の Run へ回せる場合は `complete-with-findings` とする。`partial` に `complete` は使わない。

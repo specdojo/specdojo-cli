@@ -22,7 +22,7 @@ provider / member のスニペットを設定へマージし、生成ファイ�
 command_template: 'specdojo agent launch --provider antigravity --role {mode} -- --sandbox --model {model} -p "$(cat)"'
 ```
 
-`mode` は edit / review / report です。起動処理が役割プロファイルと runner の宣言済み task worktree の絶対パスを単一の `--settings` JSON にまとめて渡し、保存しません。edit は通常成果物を編集し、秘密情報・保護設定を拒否します。review / report は全ファイルの書き込みと command / MCP を拒否します。検証は親 runner に委ねます。
+`mode` は edit / review / report です。起動処理が役割プロファイルと runner の宣言済み task worktree の絶対パスを単一の `--settings` JSON にまとめて渡し、保存しません。edit は通常成果物を編集し、秘密情報・保護設定を拒否します。review / report は全ファイルの書き込みと command / MCP を拒否します。プロファイルと起動処理がともに `command(*)` を拒否し、deny が allow より優先するため、allow に残る `command(git status)` も効かず、`specdojo git --` を含むコマンドを一切実行できません。差分・履歴の確認には runner が渡す資料とファイルの読み取りを使い、検証は親 runner に委ねます。
 
 headless の edit は全コマンドを `command(*)` で許可し、git の add・commit・push・config・reset と branch・tag・stash などの Git metadata を書き換えるサブコマンド、`sed -i`・`sort -o` などの書き換え、gh、`rm -rf`、sudo などを deny で止めます。前方一致の deny は書き換えのオプションが先頭に来る書き方だけを止めるため、保護設定と Git 状態は runner の検出で止めます。[CLI 権限仕様](https://antigravity.google/docs/permissions/?tab=cli)（2026-12-04 確認）は `deny > ask > allow` と POSIX の単語単位の前方一致を定めます。scaffold 済みの既存プロファイルにも起動時に `command(*)` を足し、ファイルや独自の deny／ask は変更しません。独自の `ask` に一致するコマンドは headless では拒否されるため、利用者が制限を確認して調整してください。この形は agy 1.5.24 で確かめる対象です。
 
@@ -46,3 +46,7 @@ specdojo orchestrator launch --provider antigravity --prompt-file .specdojo/anti
 2. `.specdojo/antigravity/settings.<role>.json` の必要な permission rule だけを、既存キーと独自ルールを保ちながら手動で user-level 設定へ反映します。executor 用 deny を全セッションへ追加すると orchestrator の設定編集も制限するため、役割ごとの session 設定を優先します。
 3. 旧 `--global` で加えたルールも、内容を照合して必要なものだけ役割プロファイルへ移します。SpecDojo は user-level 設定を作成・変更・削除しません。
 4. 秘密情報のない環境で設定の優先順位と各役割の許可・拒否を確認します。ユーザー設定や資格情報の内容を evidence に残しません。
+
+## Git の読み取りで維持する規則
+
+- 素の `git diff`・`git log`・`git show`・`git grep` を allow に足さない。edit で差分・履歴を読むときは `specdojo git -- <command>` を使う。review / report のコマンドの全面拒否は維持する。
