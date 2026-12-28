@@ -585,6 +585,7 @@ export async function runAgentPipeline(params: {
   const repoPrompt = withProductRepoPrompt(
     buildExecutorPrompt(planPrompt, execDefaults.pipeline?.parent_validations, {
       mode: params.mode ?? "edit",
+      ...(readOnly ? { readOnly } : {}),
       resumed: params.resumedExecutor,
       ...(params.resumedExecutor ? { existingChanges: worktreeStatusPaths(cwd) } : {}),
       ...(params.resumedExecutor ? { initialChangeTargets: resumedCoverage.targets } : {}),

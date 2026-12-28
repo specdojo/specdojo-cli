@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: efef78c766ccef497ca77ffbf890e3640e2240b973924965ed0c306c9767f847
+    source_hash: 5e8ed2f49b56e32e75b2976141a44fbe662b33f608eafc3bbaa354b0b8089847
     date: "2026-12-29"
 ---
 
@@ -511,7 +511,7 @@ specdojo git integrate feature/update-api --project prj-0001 --repo core --body-
 specdojo git integrate feature/prj-0001/update-guide --project prj-0001
 ```
 
-This command integrates a local work branch into the local integration branch with `--no-ff`. The subject is always `Merge branch '<branch>' into <target>`. The target is `projects.<id>.integration_branch` (`project/<id>/develop` when omitted) for the project repository, and `repos[].integration_branch` (`develop` when omitted) for the repository of `--repo`. It does not push, and does not merge into `main` or `master` even if the settings name them.
+This command integrates a local work branch into the local integration branch with `--no-ff`. The subject is always `Merge branch '<branch>' into <target>`. The target is `projects.<id>.integration_branch` (`project/<id>/develop` when omitted) for the project repository, and `repos[].integration_branch` (the current branch of that repository when omitted, chosen in the same way as the integration target of `exec run`) for the repository of `--repo`. It does not push, and does not merge into `main`, `master`, `exec/*`, or `project/<id>/sync/*`, whether the settings name them or they are checked out. Without `repos[].integration_branch`, it stops on a detached HEAD.
 
 | Option               | Description                                                                                                                                  |
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |

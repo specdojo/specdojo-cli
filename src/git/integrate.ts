@@ -3,6 +3,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { updateDistBuildFailureMarker } from "../exec/post-integration.js";
 import { execRunLockPath } from "../exec/run/lock.js";
+import { productIntegrationTarget, resolveProductIntegrationBranch } from "../exec/task-repos.js";
 import { resolveProjectIntegrationBranch } from "../register/cross-project.js";
 import { registerLifecyclePoolPath } from "../register/lifecycle-lock.js";
 import { AGENT_ROLE_GUIDANCE, isAgentRoleEnvironment } from "../shared/agent-role.js";
@@ -80,12 +81,42 @@ function resolveTarget(
       `git integrate --repo must name a repository declared in projects.${projectId}.repos: ${repoName}`,
     );
   }
+  const root = gitOutput(requireRepoRoot(projectRoot, repo), [
+    "rev-parse",
+    "--show-toplevel",
+  ]).trim();
+  // The same choice as `exec run` (without its run-scoped `--integration-branch`):
+  // `repos[].integration_branch`, else the branch checked out in the repository.
+  const branch = productIntegrationTarget({
+    repoRoot: root,
+    integrationBranch: resolveProductIntegrationBranch(repo, new Map()),
+  });
+  if (branch === "HEAD") {
+    throw new Error(
+      `git integrate: ${root} is on a detached HEAD; check out the integration branch of ` +
+        `repository ${repo.name}, or set projects.${projectId}.repos[].integration_branch`,
+    );
+  }
   return {
-    root: gitOutput(requireRepoRoot(projectRoot, repo), ["rev-parse", "--show-toplevel"]).trim(),
+    root,
     label: `repository ${repo.name}`,
-    branch: repo.integration_branch?.trim() || "develop",
+    branch,
     buildable: repo.setup?.build ?? true,
   };
+}
+
+/** Branches that are never an integration target, whether configured or checked out. */
+function assertTarget(branch: string): void {
+  if (PROTECTED_TARGETS.has(branch)) {
+    throw new Error(
+      `git integrate never merges into ${branch}; promote to it with a reviewed pull request`,
+    );
+  }
+  if (branch.startsWith("exec/") || /^project\/[^/]+\/sync\//u.test(branch)) {
+    throw new Error(
+      `git integrate never merges into ${branch}; exec and sync branches are written by the runner`,
+    );
+  }
 }
 
 function hasBuildScript(root: string): boolean {
@@ -328,11 +359,7 @@ export async function runGitIntegrate(
   const projectId = config && gitProjectId(config, options.project);
   if (!projectId) throw new Error("git integrate: no project is configured");
   const target = resolveTarget(projectRoot, projectId, options.repo);
-  if (PROTECTED_TARGETS.has(target.branch)) {
-    throw new Error(
-      `git integrate never merges into ${target.branch}; promote to it with a reviewed pull request`,
-    );
-  }
+  assertTarget(target.branch);
   if (source === target.branch) {
     throw new Error(`git integrate: ${source} is the integration branch itself`);
   }

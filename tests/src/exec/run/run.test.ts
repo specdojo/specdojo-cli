@@ -13,6 +13,7 @@ import {
   reporterRequirements,
   selectCandidates,
 } from "../../../../src/exec/run/run.js";
+import { withReadOnlyItemPrompt } from "../../../../src/exec/run/read-only-item.js";
 import { mkdtempSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -194,6 +195,22 @@ describe("extractBlockReason", () => {
     expect(prompt).toContain('"completion_status":"complete|incomplete"');
     expect(prompt).toContain("If you stop with unfinished work, use `incomplete`");
     expect(prompt).toContain("list the remaining work in `handoff`");
+  });
+
+  it("作業用のファイルの置き場を、調べるだけの項目ではリポジトリの外だけにする", () => {
+    const edit = buildExecutorPrompt("# Plan\n");
+    expect(edit).toContain("place them in `tmp/` within\nthe worktree or outside the repository");
+    expect(edit).toContain("Files under `tmp/` are excluded from commits");
+
+    const readOnly = withReadOnlyItemPrompt(
+      buildExecutorPrompt("# Plan\n", [], { readOnly: true }),
+      true,
+    );
+    expect(readOnly).toContain(
+      "scratch files at the repository root; place them outside the repository.",
+    );
+    expect(readOnly).not.toContain("Files under `tmp/` are excluded from commits");
+    expect(readOnly).toContain("put them outside the repositories, not in `tmp/` either");
   });
 
   it("requires_human を sandbox 外で人が行う確認だけに限定する", () => {

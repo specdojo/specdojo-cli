@@ -7,6 +7,7 @@ import { EXEC_STOP_EXIT_CODE } from "../../../src/exec/stop-request.js";
 import {
   appendQueueSteps,
   createQueueRecord,
+  formatQueueSummary,
   loadQueueRecord,
   parseQueueRecord,
   queueLockPath,
@@ -43,6 +44,7 @@ function fixture(onLaneFailure: "stop" | "continue" = "stop") {
   );
   return {
     path,
+    root,
     run: (execute: Parameters<typeof runQueue>[0]["execute"], maxParallel?: number) =>
       runQueue({
         recordPath: path,
@@ -226,6 +228,33 @@ describe("queue lanes", () => {
       expect(started).toContain(2);
       expect(started).not.toContain(3);
       expect(started.includes(4)).toBe(policy === "stop");
+    },
+  );
+
+  it.each([
+    ["continue", "running"],
+    ["stop", "stopped"],
+  ] as const)(
+    "under %s, shows the queue %s while another lane runs after a lane failure",
+    async (policy, expected) => {
+      const { path, root, run } = fixture(policy);
+      let shown: string | undefined;
+      const record = await run(async (entry) => {
+        if (entry.index === 1) return { exitCode: 1, summary: "failed a" };
+        if (entry.index === 3) {
+          while (loadQueueRecord(path).steps[0].status !== "failed") await tick();
+          shown = formatQueueSummary(loadQueueRecord(path), queueLockPath(root, "lanes"));
+        }
+        return ok;
+      });
+      const fields = shown!.split("\t");
+      expect(fields[1]).toBe(expected);
+      expect(fields).toContain("current=step 3: specdojo exec run --register PJR-AAAA --project p");
+      expect(fields).toContain("stopped=step 1");
+      // The state settles to `stopped` once no lane is left running.
+      expect(record.state).toBe("stopped");
+      expect(record.stopped_step).toBe(1);
+      expect(record.steps[3].status).toBe(policy === "continue" ? "succeeded" : "pending");
     },
   );
 

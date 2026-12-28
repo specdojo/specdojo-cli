@@ -7,8 +7,8 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 00cfb017369a512b99705ac40a7dbe628d890f07e04478ca35a11068bff273b1
-    date: "2026-12-28"
+    source_hash: feb4be2bd3df3714b269c197367f515b9b9b5da52bc14c7373c73c06baf92f14
+    date: "2026-12-29"
 ---
 
 # CLI Command Reference (exec)
@@ -384,7 +384,9 @@ Line up the stages in the specified order with `--step <spec>` (stops its lane i
 
 Within each lane, the runner waits for its child process to end before starting the next stage. Different lanes run up to `--parallel`. For concurrent register stages, the runner adds `--worktree` and uses a primary run plus `--join` runs, preserving existing run slots, provider caps, parent-validation slots, and lifecycle locks. Concurrent register stages reject `--in-place`. Concurrent stages default to `--if-busy wait` when unspecified. Schedule and build stages keep their existing exclusive locks and may wait even within a concurrent queue.
 
-`--on-lane-failure stop` drains other running stages without starting new ones. `continue` blocks only the failed lane's remaining stages. `--step-continue` advances within its lane after failure. Run the same `exec queue run` command to retry failed stop-stages and unfinished work without repeating successful stages. `exec stop --queue` and cancellation affect all lanes.
+When a concurrent queue mixes schedule stages (`exec run --auto`, `exec run --task`, and `exec resume --task`) or `post-integration build-dist` with register stages, such a stage waits without a time limit until it can take the exec lock of the project exclusively. Register stages share that lock between the primary run and `--join` runs, so an exclusive stage does not start while register stages of other lanes keep following one another. To run an exclusive stage earlier, put it in a separate queue from the register stages, or place it before the register stages in the same lane. For a schedule stage that must not wait, write `--if-busy fail` or `--if-busy skip`. Either one records the stage as failed when the project is busy (a stage that ran nothing with `skip` does not count as succeeded either), and its lane follows `--on-lane-failure` and `--step-continue`.
+
+`--on-lane-failure stop` drains other running stages without starting new ones. `continue` blocks only the failed lane's remaining stages. With `continue`, the queue stays `running` while stages are still running, with only `stopped_step` and `reason` recorded first, and becomes `stopped` when no stage is left running. `--step-continue` advances within its lane after failure. Run the same `exec queue run` command to retry failed stop-stages and unfinished work without repeating successful stages. `exec stop --queue` and cancellation affect all lanes.
 
 `append` and `remove` share a short lock with stage claims and completion writes. A stage appended to an idle lane starts without waiting for other lanes when `--parallel` has room. `remove` marks only `pending` stages as `removed`; running or finished stages are refused. Finished queues reject additions and removals. Existing version 1 files work unchanged: without lane or concurrency fields, they run sequentially as before.
 
