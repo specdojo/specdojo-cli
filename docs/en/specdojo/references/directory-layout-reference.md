@@ -7,8 +7,8 @@ specdojo:
     - specdojo:docs-structure-guide
   translated_from:
     locale: ja
-    source_hash: 6900daa1e8a452e214ec368c80e9f05879ebadc245de3e7e21afc4a3d761eae5
-    date: "2026-12-24"
+    source_hash: 9d501c041e3da839c774d386eee01582667f6818990222e714eabe95e5a31391
+    date: "2026-12-28"
 ---
 
 # Directory Layout Reference
@@ -212,6 +212,8 @@ docs/ja/projects/<project-id>/
     │       └── plans/                    # Evaluation plans, one per document
     │           ├── kata/                 # Kata evaluation plans
     │           └── deliverable/          # Deliverable evaluation plans
+    ├── kata/                             # Records of kata management
+    │   └── confirmations/                # Records of kata confirmation (1 kata confirm = 1 file)
     └── generated/                        # Generated artifacts
 ```
 

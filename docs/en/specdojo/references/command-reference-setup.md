@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 5eb1f17996ee2e52e4888a95a023eb649b241840fd2d1abda470ffc3ecfe9eff
+    source_hash: dcbc11486fce0a1d80bbaa65ef57fcfb1b76b6fd27a20f853cc16265660d29dd
     date: "2026-12-28"
 ---
 
@@ -267,13 +267,14 @@ For rulebook / standard / recipe / sample / template, the variant in the languag
 
 When you declare the repository of SpecDojo itself (a repository that has the kata directories) in `repos` of a project, its working version is inserted between the adopting repository and the package, and kata not yet published take priority over those bundled with npm. The `SOURCE` column of `kata list` becomes `repo:<name>`, and `kata eject` and `kata install` copy the working version to the adopting repository. An exec plan refers to the working version as `<repo>:<path>`, and a plan for kata maintenance uses that value in `targets`. grade uses the kata in the adopting repository and the working version as evaluation targets and reference material, and does not use the kata bundled with npm. The creation of a maintenance plan that targets kata bundled with npm (`node_modules/specdojo`) is stopped. Only one repository of SpecDojo itself can be declared.
 
-| Command          | Use                                                                                               | Example                                          |
-| ---------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| `kata list`      | Lists the kata with where they were resolved from and whether they can be ejected                 | `specdojo kata list --all`                       |
-| `kata show <id>` | Displays the content of a kata following the resolution order                                     | `specdojo kata show specdojo:pjr-rulebook`       |
-| `kata status`    | Displays whether each kata is referenced / ejected, and the differences from the package original | `specdojo kata status --kind template`           |
-| `kata eject`     | Copies a kata of the package and its supplementary files to the canonical path                    | `specdojo kata eject --id specdojo:pjr-rulebook` |
-| `kata install`   | Copies all types that can be ejected to the adopting repository                                   | `specdojo kata install --all --dry-run`          |
+| Command                  | Use                                                                                               | Example                                                   |
+| ------------------------ | ------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `kata list`              | Lists the kata with where they were resolved from and whether they can be ejected                 | `specdojo kata list --all`                                |
+| `kata show <id>`         | Displays the content of a kata following the resolution order                                     | `specdojo kata show specdojo:pjr-rulebook`                |
+| `kata status`            | Displays whether each kata is referenced / ejected, and the differences from the package original | `specdojo kata status --kind template`                    |
+| `kata eject`             | Copies a kata of the package and its supplementary files to the canonical path                    | `specdojo kata eject --id specdojo:pjr-rulebook`          |
+| `kata install`           | Copies all types that can be ejected to the adopting repository                                   | `specdojo kata install --all --dry-run`                   |
+| `kata confirm <kata...>` | Sets kata that a person has confirmed to `ready`, and records it                                  | `specdojo kata confirm cxd br --by <name> --ref PJR-XXXX` |
 
 Main options:
 
@@ -281,7 +282,9 @@ Main options:
 | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `--kind <kind>`  | Narrows `list` / `show` / `status` by type                                                                                                                                 |
 | `--project <id>` | Specifies the project in whose `repos` the working version of SpecDojo itself is looked for. When omitted, `SPECDOJO_PROJECT` and `current_project` are used in this order |
-| `--dry-run`      | For `eject` / `install`, only displays what would be copied                                                                                                                |
+| `--dry-run`      | For `eject` / `install`, only displays what would be copied. For `confirm`, only displays the files to be changed and the reasons to stop                                  |
+| `--by <name>`    | Required for `confirm`. The person who decided on the confirmation. Limited to people in the roster (`type: human`)                                                        |
+| `--ref <id>`     | Required for `confirm`. The register item that is the basis of the decision (`PJR-XXXX`)                                                                                   |
 | `--force`        | For `eject` / `install --all`, overwrites existing files                                                                                                                   |
 | `--all`          | For `list`, also displays `exec-template` / `schema`, which cannot be ejected. For `install`, targets all files of rulebook / standard / recipe / sample / template        |
 
@@ -294,6 +297,20 @@ By default, `list` displays only the types that can be ejected. `exec-template` 
 `eject` and `install --all` do not overwrite existing files without `--force`, and display them as `skip`. `exec-templates` and `schemas`, which must be used in the same version as the CLI, are out of scope of individual eject; when they are specified, it displays that they are reference-only, and ends with exit code 1. `install --all` is an explicit means of obtaining everything for serving a documentation site or for offline operation, and is not used in the normal setup path.
 
 Supplementary files are not counted as kata in the list, and are copied together with the main file by `eject` and `install --all`. A difference only in the supplementary files is also included in `modified` of the ejected parent kata. See “Supplementary files of kata” in the [[specdojo:kata-guide|Kata Guide]] for the covered formats and details of the naming, location, and dry-run of supplementary files.
+
+`confirm` sets the `status` of kata that a person has decided to confirm to `ready`, and records that decision. It does not judge whether they may be confirmed. When you pass one or more kata names (the names without `-rulebook`), it changes the rulebook, and the recipes, samples, and templates that the rulebook declares in its frontmatter, that are `draft`. When the kata are in the product repository, it changes the working version declared in `repos`. Kata bundled with npm are out of scope. It cannot be used from the environment of an agent run (an environment that has `SPECDOJO_AGENT_ROLE`).
+
+If any of the following applies, it shows the reason and the file with `STOP`, changes none of the kata passed, and ends with exit code 1 (the same applies to `--dry-run`). Approval is given to the set that was passed, so it does not change only part of the set. To confirm only the rest, leave out the kata that stopped it and run it again.
+
+- `_CONTEXT_:` remains at the beginning of a paragraph or list item. In a rulebook, `_UNDECIDED_:` and `_TODO_:` also stop it, as undecided matters of the kata itself. `_UNDECIDED_` and `_TODO_` in recipes, samples, and templates are example content or fields to fill in, so they do not stop it. Markers inside code or in the middle of a sentence are not counted.
+- The `status` is neither `draft` nor `ready` (such as deprecated kata).
+- A declared file does not exist, the ID in the declaration differs from the ID of the file, or a file that matches the naming rule is not in the declaration.
+
+When the grade is not a pass, the content has changed after the grade, or a declaration is still `undecided`, it outputs `WARN` and continues.
+
+The record of the confirmation is kept in `<execution_path>/kata/confirmations/<UTC>-<random number>.json` of the project, one file per confirmation. It holds the person who confirmed, the time, the basis, the list of files, the hashes of the content before and after the change, and the warnings that were output, so searching this directory by kata name or path shows when and by whom a kata was confirmed. It does not commit. Commit the changed files and the record in their own repositories.
+
+The `status` of translations is not changed, because the Japanese version is the authoritative source and translations are checked separately. Only for translations that matched their source until just before the change, `source_hash` in `translated_from` is set to match the changed source. The hashes of outdated translations are not changed.
 
 ## 2. update
 

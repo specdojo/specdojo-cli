@@ -111,6 +111,7 @@ run の外の記録も、実行記録と同じ規則（項目ごとのディレ�
 | routine の失敗      | `routines/failures/<routine-id>/<UTC>-<乱数>.json`        | 失敗した回の履歴。`run_id` はファイル名と同じ                                                       | `<routine-id>/<UUID>.json`                                   |
 | 止めた記録          | `exec/stops/<対象>/<UTC>-<乱数>.json`                     | `exec stop` の対象・理由・止めた時刻                                                                | `exec/stops/<UTC>-<対象>.json`                               |
 | 見張りの event      | `watch/events/<UTC>-<乱数>[-<連番>].json`                 | 1 件の event（`stalled`・`cleared`・`paused` など）                                                 | `watch/watch-events.jsonl`（1 行 1 件の追記）                |
+| 型の確定            | `kata/confirmations/<UTC>-<乱数>.json`                    | `kata confirm` で確定した人・時刻・根拠・ファイル                                                   | なし                                                         |
 | 予約の列            | `queues/<queue の ID>.json`                               | 列の段と状態                                                                                        | ID の付け方の前の ID もそのまま使う                          |
 
 - `<対象>` は `project`・`track-<名前>`・`queue-<ID>`・`grade-<run ID>` です。
