@@ -10,8 +10,8 @@ specdojo:
   template: specdojo:bes-template
   translated_from:
     locale: ja
-    source_hash: 82a8f1d7c3de19f88c334e3556ab2d8bf14d564237ec18ae4b7b878140842e24
-    date: "2026-12-23"
+    source_hash: 5735051a54795810f5dc84762f408f0979eeb0555dffb977a534ce7863a7b5fa
+    date: "2026-12-28"
 ---
 
 # Business Event Specification Rulebook
@@ -28,7 +28,7 @@ These rules are for defining, as facts that occurred, the events that are open t
 
 ## 2. Position in the documentation and term definitions
 
-- The business event list (BEL) provides completeness and the entry point to individual specifications, and is the authoritative source for the common scope and terms. BES details one fact whose interpretation is divided in the list, and its observation boundary.
+- The business event list (BES Index) provides completeness and the entry point to individual specifications, and is the authoritative source for the common scope and terms. BES details one fact whose interpretation is divided in the list, and its observation boundary.
 - Leave the steps, assignment of owners, notifications, and recovery after an event is received to the business process specification (BPS), and the rules for selection, calculation, and eligibility decisions to the business rules (BR). The status definition is the authoritative source for the meaning and transitions of statuses, and the data model, schemas, and references are the authoritative sources for the structure, values, and syntax of items.
 - Correlation information is business identifying information that associates multiple events arising from the same request or transaction. Distinguish it from the identifiers of individual events and of a single execution.
 

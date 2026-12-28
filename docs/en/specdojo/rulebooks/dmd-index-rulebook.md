@@ -4,13 +4,12 @@ specdojo:
   type: rulebook
   deliverable_type: data
   status: draft
-  recipe: not-needed
+  recipe: undecided
   sample: specdojo:dmd-index-sample
-  template: not-needed
   translated_from:
     locale: ja
-    source_hash: b7fa70879af5a7e15ec60ae183b7c9b2b008dcba529fb2b2a718425fd5e26e4a
-    date: "2026-12-24"
+    source_hash: b5dffaca1ec896620793d3144970da63dabd625a5f776d5eb432e094b63a4707
+    date: "2026-12-28"
 ---
 
 # Data Migration Design Index Rulebook
@@ -22,7 +21,6 @@ The entry point of the data migration design (`dmd-index`) is a document that fi
 - Make the common policy the authoritative source, and delegate the details of each target to `dmd-<term>`.
 - Define the conditions under which re-execution gives the same result, and pass or fail of the verification.
 - **Common operation**: Follow the member definitions of the adopting project for roles, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for `status`, approval, revision and retirement, and carrying over unresolved matters. Handle formatting and lint in the validation of the repository.
-- _UNDECIDED_: Whether `recipe` and `template` are needed has not been decided (the template is handled in PJR-WYTX). Until it is decided, “Content requirements” is authoritative for the structure at the time of creation; resolve this before making the document ready.
 
 ## 2. Position in the documentation
 
@@ -85,7 +83,7 @@ Refer to the sample declared in `sample` of the frontmatter for a completed exam
 
 ## 7. Prohibited content
 
-| Prohibited content                                                                                                                                              | Reason                                                                                                           |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| Writing individual conversion specifications or execution procedures in duplicate with `dmd-<term>`                                                             | The common policy is the authoritative source here, and the details of each target are delegated to `dmd-<term>` |
-| Leaving out the navigation links for the targets / what is out of scope and the corresponding DMDs, the `run_id` conventions, or the common verification policy | -                                                                                                                |
+| Prohibited content                                                                                                                                              | Reason                                                                                                                                |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Writing individual conversion specifications or execution procedures in duplicate with `dmd-<term>`                                                             | The common policy is the authoritative source here, and the details of each target are delegated to `dmd-<term>`                      |
+| Leaving out the navigation links for the targets / what is out of scope and the corresponding DMDs, the `run_id` conventions, or the common verification policy | Without them, each `dmd-<term>` loses the basis for aligning its scope, re-execution conditions, and pass or fail of the verification |

@@ -9,8 +9,8 @@ specdojo:
   template: not-needed
   translated_from:
     locale: ja
-    source_hash: 8cf647542d3811bebefc7e00059f094d531e87461d1f536f8cfcd5118a6b37ac
-    date: "2026-12-24"
+    source_hash: 754081dab43ed2031623f19e61a33860e18b4732a0d48aec93d1401b3742b920
+    date: "2026-12-28"
 ---
 
 # Impact Analysis (Operations) Rulebook
@@ -56,7 +56,7 @@ The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs
 | `based_on` | ID of the ticket of the input change request, and IDs of the other impact analyses taken as premises | Yes      | Lists the direct basis of this document |
 
 - Write the ticket of the change request with its formal ID including the topic (`<project-id>:pjr-xxxx-<topic>`; `<project-id>:` may be omitted within the same project). Do not use `pjr-xxxx` without the topic, because the document index cannot resolve it. In the body, write `PJR-XXXX`.
-- For the other impact analyses, write the documents for the same situation as this document: in the form `<project-id>:imp-business` for the whole project, and in the form `<project-id>:imp-business-pjr-xxxx` of the same change request for an individual change request. If they have not been created, write only the ticket.
+- For the other impact analyses, write the documents for the same situation as this document: in the form `<project-id>:imp-business` for the whole project, and in the form `<project-id>:imp-business-pjr-xxxx` of the same change request for an individual change request. If they have not been created, write only the ticket. When you use a catalog in the situation of the whole project, first add that impact analysis to `depends_on` of `imp-operations`, and keep `based_on` within the transitive closure.
 - When there is no input ticket in the situation of the whole project, write `<project-id>:imp-business`, and show that ID in the body as well, in place of the ID of the change request.
 
 ## 5. Content requirements

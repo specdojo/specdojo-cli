@@ -9,8 +9,8 @@ specdojo:
   template: not-needed
   translated_from:
     locale: ja
-    source_hash: 5728826180778cba517f113e8df6d0ae1d344cb765fb0c23a37371cff2448572
-    date: "2026-12-24"
+    source_hash: 4235f7acbee067814741e175267af5cf00100afb9fb6318c355315f699a1f4d9
+    date: "2026-12-28"
 ---
 
 # Conceptual Data Store Definition Rulebook
@@ -81,7 +81,7 @@ Make the trigger concrete in the update timing, such as “Event (at checkout fi
 
 ### 5.3. Tracing to related specifications
 
-- Identify by document ID the related BDD, CCD, glossary, process specifications, CDFD, and applicable storage location list (SLL). Map which of the name, content, level of detail, inputs and outputs, and place of management is compared. It is not necessary to create, for form's sake, a kind of related document that does not exist.
+- Identify by document ID the related BDD, CCD, glossary, process specifications, CDFD, and applicable storage location list (SLD). Map which of the name, content, level of detail, inputs and outputs, and place of management is compared. It is not necessary to create, for form's sake, a kind of related document that does not exist.
 - When a schema, type, implementation, or reference is the authoritative source, make the referenced documents, such as the BDD, traceable, and check the sources of input and destinations of output, including external systems, and the constraints on updates. Do not duplicate the details of structures as definitions of the CDSD itself.
 - When a related document is not yet in place, leave in “Matters to confirm and impact of changes” the basis that is missing and the range that can be decided at present. Do not use a dependency that is not yet in place as an implicit reason for excluding a target row.
 
@@ -100,7 +100,7 @@ For schema validation of the referenced data, use the procedure defined by the a
 ### 5.5. Unresolved matters, changes, and publication decisions
 
 - For undecided management boundaries, levels of detail, and responsibility for updates, and for gaps or contradictions in the basis, show the open question, the business impact, and the interim handling in “Matters to confirm and impact of changes”.
-- When a name, use, or level of detail changes, identify the impact on the BDD, CCD, glossary, process specifications, and SLL; the schemas, types, generation processing, and commands; and the acceptance criteria of the documents that refer to it and the existing records.
+- When a name, use, or level of detail changes, identify the impact on the BDD, CCD, glossary, process specifications, and SLD; the schemas, types, generation processing, and commands; and the acceptance criteria of the documents that refer to it and the existing records.
 
 ## 6. Writing guidance
 

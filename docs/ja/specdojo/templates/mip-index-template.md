@@ -59,13 +59,13 @@ _TODO_: GO の最低条件を、上の表の項目名で記入する。
 
 ## 6. 体制・役割（GO判断含む）
 
-| 役割               | 担当                   | 移行での分担           |
-| ------------------ | ---------------------- | ---------------------- |
-| 移行実行           | _EXECUTION_OWNER_      | _EXECUTION_DUTY_       |
-| 照合               | _RECONCILIATION_OWNER_ | _RECONCILIATION_DUTY_  |
-| GO/NO-GO の判断    | _DECISION_OWNER_       | _REFERENCED_CRITERIA_  |
-| 移行後支援         | _POST_MIGRATION_OWNER_ | _POST_MIGRATION_DUTY_  |
-| エスカレーション先 | _ESCALATION_CONTACT_   | _ESCALATION_CONDITION_ |
+| 役割               | 担当                   | 責務                  | 連絡/判断                            |
+| ------------------ | ---------------------- | --------------------- | ------------------------------------ |
+| 移行実行           | _EXECUTION_OWNER_      | _EXECUTION_DUTY_      | _EXECUTION_CONTACT_OR_DECISION_      |
+| 照合               | _RECONCILIATION_OWNER_ | _RECONCILIATION_DUTY_ | _RECONCILIATION_CONTACT_OR_DECISION_ |
+| GO/NO-GO の判断    | _DECISION_OWNER_       | _REFERENCED_CRITERIA_ | _POSTPONEMENT_DECISION_              |
+| 移行後支援         | _POST_MIGRATION_OWNER_ | _POST_MIGRATION_DUTY_ | _POST_MIGRATION_CONTACT_OR_DECISION_ |
+| エスカレーション先 | _ESCALATION_CONTACT_   | _ESCALATION_DUTY_     | _ESCALATION_CONDITION_               |
 
 ## 7. 移行リスクと対策
 
