@@ -152,14 +152,14 @@ describe.each(operations)("$name — 途中の失敗", ({ newTicket, eventId, ru
     const register = relative(root, paths.projectRegisterPath);
     expect(Object.keys(files).sort()).toEqual(
       [
-        "docs/ja/a/reference.md",
-        "docs/ja/z/reference.md",
+        join("docs/ja/a/reference.md"),
+        join("docs/ja/z/reference.md"),
         join(register, `${newTicket}.md`),
         relative(root, registerEventFilePath(paths.projectRegisterPath, eventId)),
       ].sort(),
     );
-    expect(files["docs/ja/a/reference.md"]).toContain(`[[prj-0001:${newTicket}]]`);
-    expect(files["docs/ja/z/reference.md"]).toContain(`[[prj-0001:${newTicket}]]`);
+    expect(files[join("docs/ja/a/reference.md")]).toContain(`[[prj-0001:${newTicket}]]`);
+    expect(files[join("docs/ja/z/reference.md")]).toContain(`[[prj-0001:${newTicket}]]`);
   };
 
   it.skipIf(!canDenyWrites).each(["docs/ja/z", "events"])(
