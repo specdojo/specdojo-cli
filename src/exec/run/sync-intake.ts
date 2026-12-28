@@ -61,6 +61,56 @@ export function registerItemIntakeNeeds(item: {
     });
 }
 
+/**
+ * The intake after a successful integration, put off to the end of the run (PJR-KCDX). The review
+ * transition of each integrated item is already on the register sync branch; one intake after the
+ * last item brings all of them to the integration branch, instead of one merge commit per item.
+ * An intake that something in the run needs earlier (the next item's own bookkeeping or that of
+ * its dependencies, a resume, the post-review) is still made at that point and takes the
+ * postponed bookkeeping along.
+ */
+export class DeferredSyncIntake {
+  private readonly items: string[] = [];
+
+  constructor(private readonly projectId: string) {}
+
+  /** True when the project publishes bookkeeping through sync branches. */
+  get applies(): boolean {
+    return resolveSyncBranchTargets(this.projectId).length > 0;
+  }
+
+  /** Records that the bookkeeping of `itemId` waits for the intake at the end of the run. */
+  postpone(itemId: string): void {
+    this.items.push(itemId);
+    process.stdout.write(
+      `  [integrate] left the sync branch intake of ${itemId} for the end of the run\n`,
+    );
+  }
+
+  /**
+   * Takes the sync branches in once, when an integration postponed its intake. Returns the items
+   * that were waiting, or throws with the way to take them in by hand; they stay integrated and
+   * their transitions stay on the sync branch either way.
+   */
+  flush(): string[] {
+    const waiting = this.items.splice(0);
+    if (waiting.length === 0) return waiting;
+    try {
+      mergeSyncBranchesWithReport(this.projectId, "run");
+    } catch (error) {
+      const cause = error instanceof Error ? error.message : String(error);
+      throw new Error(
+        `[run] sync branch intake after the run failed: ${cause}\n` +
+          `The items are integrated and their transitions are published on the sync branch ` +
+          `(${waiting.join(", ")}). Fix the cause above and take them in with ` +
+          `"specdojo register branch-merge --project ${this.projectId}".`,
+        { cause: error },
+      );
+    }
+    return waiting;
+  }
+}
+
 export type SyncIntakeOptions = {
   projectId: string | undefined;
   executionPath: string;

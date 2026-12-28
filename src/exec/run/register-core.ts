@@ -50,7 +50,8 @@ import { formatGitResultFailure, gitOutput, gitResult } from "../worktree.js";
 import { runAgentPipeline } from "./agent-pipeline.js";
 import { literalPathspecs } from "../../shared/git.js";
 import { resolveRegisterBranchTarget } from "../../shared/register-branch.js";
-import { isSyncedRegisterPath, publishRegisterTicket } from "./register-sync.js";
+import { isSyncedRegisterPath, transitionWithRegisterTicketResponse } from "./register-sync.js";
+import { type DeferredSyncIntake } from "./sync-intake.js";
 import { expandPromptRefs } from "./agent.js";
 import { planConventionsFiles } from "../../shared/plan-conventions.js";
 import { spawnAgentInPlace } from "./in-place.js";
@@ -331,6 +332,9 @@ export type RegisterRunContext = {
   // worktree モードでは成果物を worktree に隔離し、状態遷移は root で直列化する。
   worktree: boolean;
   worktreeBase: string;
+  // PJR-KCDX: 成功した統合のたびの sync ブランチの取り込みを、run の終わりの 1 回にまとめる。
+  // 渡さない呼び出し（項目を 1 件だけ統合する処理など）は、これまでどおり統合のたびに取り込む。
+  deferredIntake?: DeferredSyncIntake;
 };
 
 // 成功したIDの実行によって生じた変更だけを1コミットにまとめる。開始前スナップショット
@@ -619,15 +623,6 @@ export async function runSingleRegisterItem(
     process.stdout.write(`run blocked: ${item.id} (${readOnlyFailure})\n`);
   }
 
-  if (effectiveExit === 0) {
-    try {
-      await publishRegisterTicket(projectId, repoRoot, ticketPath);
-    } catch (error) {
-      effectiveExit = 1;
-      blockReason = `register response sync failed: ${error instanceof Error ? error.message : String(error)}`;
-    }
-  }
-
   await updateResultStatus(
     resultPath,
     effectiveExit === 0 ? "complete" : "blocked",
@@ -635,19 +630,49 @@ export async function runSingleRegisterItem(
     blockReason,
   );
 
+  // PJR-KCDX: 専用ブランチでは、対応結果の転記と review への遷移を 1 件の commit にする。遷移が
+  // 失敗したときは、対応結果を作業ツリーの個票へ戻し、どちらか片方だけが公開されないようにする。
+  // 対応結果を載せた遷移の失敗は、これまでの転記の失敗と同じく waiting にする。
+  let reviewed = false;
+  if (effectiveExit === 0) {
+    const response = { carried: false };
+    try {
+      reviewed = await transitionWithRegisterTicketResponse(
+        projectId,
+        repoRoot,
+        ticketPath,
+        (responseArgs) => {
+          response.carried = responseArgs.length > 0;
+          return spawnRegisterTransition(projectId, [
+            "review",
+            "--id",
+            item.id,
+            "--by",
+            actor,
+            ...(transitionReason ? ["--reason", transitionReason] : []),
+            ...(response.carried ? ["--skip-if-review", ...responseArgs] : []),
+          ]);
+        },
+      );
+      if (!reviewed && response.carried) {
+        effectiveExit = 1;
+        blockReason =
+          "register response sync failed: the review transition that carries the ticket response " +
+          "failed; the response is kept in the ticket of the working tree";
+      }
+    } catch (error) {
+      effectiveExit = 1;
+      blockReason = `register response sync failed: ${error instanceof Error ? error.message : String(error)}`;
+    }
+    if (effectiveExit !== 0) {
+      await updateResultStatus(resultPath, "blocked", new Date().toISOString(), blockReason);
+    }
+  }
+
   if (effectiveExit === 0) {
     let transition: RegisterItemTransition = "review";
     let reason: string | undefined;
-    if (
-      !spawnRegisterTransition(projectId, [
-        "review",
-        "--id",
-        item.id,
-        "--by",
-        actor,
-        ...(transitionReason ? ["--reason", transitionReason] : []),
-      ])
-    ) {
+    if (!reviewed) {
       process.stderr.write(`register review transition failed: ${item.id}\n`);
       transition = "none";
       reason = "register review transition failed";

@@ -308,8 +308,8 @@ specdojo register close \
 - 本文には、状態の変化（`Status: <前> → <後>`）、理由（`Reason:`、指定した場合）、記帳の種類（`Register-Event: <event>`）、追跡キー（`Refs: <project-id>:<ID>`）を 1 行ずつ入れます。`exec run --register` の成功の commit は、その前に実行の要点（executor の最終メッセージ）を入れます。要点にある `Refs:` や `Register-Event:` などの記録用の行は取り除き、`Status:` や `Reason:` などで始まる行は箇条書きにして、runner が書く行と区別します。
 - 複数の項目を 1 回で遷移させる場合の題名は `docs(register): <command> <ID の並び>` のままで、本文の末尾に `Register-Event:` と `Refs:` の行が加わります。
 - `add`・`update` などの遷移でないコマンドの題名は `docs(register <ID>): <command> <title>` のままです。`-m` / `--message` で指定した場合は、指定したメッセージを使います。
-- `sync` を有効にした project の worktree モードの `exec run --register` は、対応結果の転記と `review` への遷移を、専用ブランチの 1 件の commit（上の表の「`exec run --register` の成功」）にまとめます。in-place モードは、対応結果の転記（`exec(register): publish response for <file>`）と `review` を別の commit にします。`start` は、ほかの利用者の二重の着手を防ぐため、実行の前に単独の commit として専用ブランチへ送ります。
-- worktree モードの runner は、対応結果を送るまでの間、個票の編集を worktree の Git の管理領域に退避します。退避した後に runner が落ちた場合は、再開のときに個票へ戻すか、新しい編集と 3 方向で合わせます。合わせられないときは、今の個票を上書きせずに両方を残して止まり、それぞれの場所と、消すファイルを表示します。必要な内容を今の個票へ写し、表示されたファイルを消してから再開してください。
+- `sync` を有効にした project の `exec run --register` は、対応結果の転記と `review` への遷移を、専用ブランチの 1 件の commit にまとめます。題名は、worktree モードでは上の表の「`exec run --register` の成功」、in-place モードでは `review` です。遷移が失敗したときは、対応結果を作業ツリーの個票へ戻すため、対応結果だけ・遷移だけが公開されることはありません。`start` は、ほかの利用者の二重の着手を防ぐため、実行の前に単独の commit として専用ブランチへ送ります。
+- runner は、対応結果を送るまでの間、個票の編集を Git の管理領域（worktree モードでは項目の worktree、in-place モードでは作業ツリー）に退避します。退避した後に runner が落ちた場合は、再開や次の実行のときに個票へ戻すか、新しい編集と 3 方向で合わせます。合わせられないときは、今の個票を上書きせずに両方を残して止まり、それぞれの場所と、消すファイルを表示します。必要な内容を今の個票へ写し、表示されたファイルを消してから再開してください。
 - 以前の題名（`docs(register <ID>): start <title>`、`exec(register <ID>): wait`、`exec(register): publish response for <file>` など）の commit は履歴に残ります。文書の履歴から記帳の commit を除く処理は、以前の題名と `Register-Event:` の行のどちらでも記帳と判定します。
 
 ### 2.2. 個票の作成
@@ -764,7 +764,8 @@ specdojo register branch-push --project prj-0001
 専用ブランチは develop へ一方向に取り込みます。develop（や feature）の作業の前に `specdojo register branch-merge --project <project-id>` を実行してください。取り込みの merge の commit は、通常の PR で develop へ入ります。文書サイトも取り込んだ個票を読みます。
 
 - `exec run --register`、`exec run --task`・`--auto`、`exec resume`、`exec cycle`、`exec plan` は、個票やタスクを読む前に自動で取り込みます。`--auto --loop` は次の回を始めるたびにも取り込みます。起票した直後の項目も、先に `register branch-merge` を流さずに実行できます。
-- worktree 実行（`exec run --register --worktree`）は、さらに再開の前と成功後（post-review の前）にも取り込みます。項目ごとの worktree を作る前は、その項目か依存先の記帳が増えたときだけ取り込み、ほかの項目の記帳は成功後の取り込みでまとめて入れます。
+- worktree 実行（`exec run --register --worktree`）は、項目ごとの worktree を作る前と再開の前に、その項目か依存先の記帳が増えたときだけ取り込みます。成功した統合の後の取り込みは、run の終わりに 1 回だけ行い、その run で統合した項目の記帳をまとめて入れます。post-review を使う run は、post-review が統合先の個票を読むため、統合のたびに取り込みます。
+- run の途中は、統合した項目の `review` と対応結果が専用ブランチにだけあり、統合先の個票は run の終わりの取り込みまで前の状態のままです。途中で確かめるときは `register branch-merge` を実行します。run の終わりの取り込みに失敗したときは、終了コード 1 で原因を示します。項目は統合済みで、記帳は専用ブランチに残るため、原因を直して `register branch-merge` を実行します。
 - 取り込みの merge commit の題名は、取り込んだ記帳の項目を挙げます。取り込み忘れは、登録簿のビューの作り直しと統合ブランチの `guarded-push` が警告します。
 - 自動の取り込みに失敗したとき（衝突、staged の変更、オフラインなど）は、何も始めずに終了コード 1 で止まります。表示された原因を直し、`register branch-merge` で確かめてから、同じコマンドをもう一度実行します。
 - ほかのコマンドの範囲と、取り込みを飛ばす場合は [[specdojo:command-reference-register|CLIコマンドリファレンス（register）]] の「register branch-merge」を参照してください。

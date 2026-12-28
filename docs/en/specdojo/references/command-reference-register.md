@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 152ed2e600401d1ad02d41501ebe2443313d1045b0fb8033d06a61f9bbf177fa
+    source_hash: e52db63008ead2ddc3fd8a2157fda371a567313d6c613b8207e1770787dfdf4e
     date: "2026-12-28"
 ---
 
@@ -400,14 +400,15 @@ When the branch has already been merged, when on a dedicated branch, and when sy
 
 In a project with synchronization enabled, the following commands perform the same merge automatically before reading tasks and tickets.
 
-| Command                                                          | When it merges                                                                                                                                                                                                |
-| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `exec run --register` (in-place)                                 | At the start of the execution                                                                                                                                                                                 |
-| `exec run --register --worktree` (including `--resume`)          | At the start of the execution, before creating the worktree of each item (only when the records of that item or of an item it depends on have increased), before resuming, and after a successful integration |
-| `exec run --task` and `exec run --auto` (including `--parallel`) | At the start of the execution. With `--loop`, also each time the next round starts                                                                                                                            |
-| `exec resume`, `exec cycle`, and `exec plan`                     | At the start                                                                                                                                                                                                  |
+| Command                                                          | When it merges                                                                                                                                                                                          |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `exec run --register` (in-place)                                 | At the start of the execution                                                                                                                                                                           |
+| `exec run --register --worktree` (including `--resume`)          | At the start of the execution, before creating the worktree of each item and before resuming (only when the records of that item or of an item it depends on have increased), and at the end of the run |
+| `exec run --task` and `exec run --auto` (including `--parallel`) | At the start of the execution. With `--loop`, also each time the next round starts                                                                                                                      |
+| `exec resume`, `exec cycle`, and `exec plan`                     | At the start                                                                                                                                                                                            |
 
-- Before creating the worktree of each item, it merges only when the tickets and events of that item and of the items in its `depends_on`, or files that cannot be tied to an item, have increased. The records of other items running in parallel, exec events, and routine reports are left (`left ... for a later intake`), and go in together after a successful integration or at the next merge. The ticket of the item itself always enters the worktree with the latest published content.
+- Before creating the worktree of each item and before resuming, it merges only when the tickets and events of that item and of the items in its `depends_on`, or files that cannot be tied to an item, have increased. The records of other items running in parallel, exec events, and routine reports are left (`left ... for a later intake`), and go in together at the end of the run or at the next merge. The ticket of the item itself always enters the worktree with the latest published content.
+- The merge after a successful integration is made once, at the end of the run (each integration prints `left the sync branch intake of <ID> for the end of the run`). Until then, the `review` and the response of an integrated item are only on the dedicated branch. A run that uses post-review merges after each integration. When the merge at the end of the run fails, the command shows the cause and points to `register branch-merge` with exit code 1. The integration of the items and the records on the dedicated branch remain as they are.
 - When the local dedicated branches (the local ref and the remote-tracking ref) hold records that have not been merged into the integration branch, rebuilding the register views (`build --only register`) and `guarded-push` of the integration branch (including `--dry-run`) write `Warning: ... holds bookkeeping that is not taken in yet` to standard error. They do not stop the processing. Nothing is fetched, so records that another user has just published are not covered. Run `register branch-merge` also before promoting the integration branch to `main`.
 - When it fails, it stops with exit code 1 without starting an agent or making a claim, and shows the cause and how to fix it. The same applies when the remote cannot be reached. When it fails in the second or later round of `--loop`, it does not start new tasks, waits for the running tasks to end, and stops.
 - Uncommitted changes that are not related to the merge are left as they are.

@@ -15,7 +15,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { registerRegisterCommands } from "../../../src/register/register.js";
 import { readAllEventFiles, writeEventFile } from "../../../src/exec/events.js";
 import type { ExecEventV1 } from "../../../src/exec/types.js";
-import { publishRegisterTicket } from "../../../src/exec/run/register-sync.js";
+import { transitionWithRegisterTicketResponse } from "../../../src/exec/run/register-sync.js";
 import { mergeRegisterBranch } from "../../../src/shared/register-merge.js";
 import { gitEnvironment } from "../../../src/shared/git.js";
 import {
@@ -156,6 +156,41 @@ describe("register branch synchronization", () => {
     process.exitCode = undefined;
     vi.restoreAllMocks();
   });
+
+  function start(id: string): Promise<void> {
+    return register("start", "--project", PROJECT, "--id", id, "--commit");
+  }
+
+  // PJR-KCDX: the runner publishes an executor's ticket response in the same commit as the review
+  // transition. Rejects with what the transition wrote to stderr when it fails.
+  async function publishWithReview(source: string, path: string, id = "PJR-AB12"): Promise<void> {
+    const messages: string[] = [];
+    const stderr = vi.spyOn(process.stderr, "write").mockImplementation((chunk) => {
+      messages.push(String(chunk));
+      return true;
+    });
+    try {
+      const reviewed = await transitionWithRegisterTicketResponse(
+        PROJECT,
+        source,
+        join(source, path),
+        async (responseArgs) => {
+          await register(
+            "review",
+            ...["--project", PROJECT, "--id", id, "--skip-if-review"],
+            ...responseArgs,
+            "--commit",
+          );
+          const succeeded = process.exitCode === undefined;
+          process.exitCode = undefined;
+          return succeeded;
+        },
+      );
+      if (!reviewed) throw new Error(messages.join(""));
+    } finally {
+      stderr.mockRestore();
+    }
+  }
 
   it("commits and pushes add/update/transitions in another worktree and preserves source changes", async () => {
     fixture();
@@ -317,18 +352,23 @@ describe("register branch synchronization", () => {
       write(join(source, path), readFileSync(join(source, path), "utf8") + `\nResponse ${index}\n`);
       return source;
     });
-    await register("start", "--project", PROJECT, "--id", "PJR-AB12", "--commit");
+    await start("PJR-AB12");
+    await start("PJR-CD34");
+    const before = Number(git(remote, "rev-list", "--count", BRANCH));
     await Promise.all(
       paths.map((path, index) =>
-        publishRegisterTicket(PROJECT, sources[index]!, join(sources[index]!, path)),
+        publishWithReview(sources[index]!, path, index === 0 ? "PJR-AB12" : "PJR-CD34"),
       ),
     );
+    // One commit per item carries both the response and the transition.
+    expect(Number(git(remote, "rev-list", "--count", BRANCH))).toBe(before + 2);
+    expect(git(remote, "log", "--format=%s", BRANCH)).not.toContain("publish response");
     paths.forEach((path, index) => {
       expect(git(remote, "show", `${BRANCH}:${path}`)).toContain(`Response ${index}`);
       expect(readFileSync(join(sources[index]!, path), "utf8")).not.toContain(`Response ${index}`);
       expect(git(sources[index]!, "status", "--porcelain")).toBe("");
     });
-    expect(git(remote, "show", `${BRANCH}:${paths[0]}`)).toContain("item_status: in-progress");
+    expect(git(remote, "show", `${BRANCH}:${paths[0]}`)).toContain("item_status: review");
     expect(git(repo, "rev-parse", "HEAD")).toBe(head);
     expect(git(repo, "status", "--porcelain")).toBe("");
   });
@@ -336,6 +376,7 @@ describe("register branch synchronization", () => {
   it("merges an independent remote edit and refuses conflicting responses without losing source edits", async () => {
     fixture();
     await add("PJR-AB12", "first-item");
+    await start("PJR-AB12");
     mergeRegisterBranch(PROJECT);
     const path = ticket("PJR-AB12", "first-item");
     const original = readFileSync(join(repo, path), "utf8");
@@ -345,15 +386,13 @@ describe("register branch synchronization", () => {
     git(peer, "commit", "-m", "test: independent remote input");
     git(peer, "push", "origin", BRANCH);
     write(join(repo, path), original + "\nExecutor response\n");
-    await publishRegisterTicket(PROJECT, repo, join(repo, path));
+    await publishWithReview(repo, path);
     const published = git(remote, "show", `${BRANCH}:${path}`);
     expect(published).toContain("Remote input");
     expect(published).toContain("Executor response");
     // The source still has its old HEAD; a divergent edit to the same response must stop.
     write(join(repo, path), original + "\nConflicting response\n");
-    await expect(publishRegisterTicket(PROJECT, repo, join(repo, path))).rejects.toThrow(
-      "conflict",
-    );
+    await expect(publishWithReview(repo, path)).rejects.toThrow("conflict");
     expect(readFileSync(join(repo, path), "utf8")).toContain("Conflicting response");
     expect(git(remote, "show", `${BRANCH}:${path}`)).toBe(published);
   });
@@ -361,6 +400,7 @@ describe("register branch synchronization", () => {
   it("retains executor responses when push is rejected", async () => {
     fixture();
     await add("PJR-AB12", "first-item");
+    await start("PJR-AB12");
     mergeRegisterBranch(PROJECT);
     const path = ticket("PJR-AB12", "first-item");
     const response = readFileSync(join(repo, path), "utf8") + "\nRetained response\n";
@@ -368,17 +408,47 @@ describe("register branch synchronization", () => {
     write(join(remote, "hooks/pre-receive"), "#!/bin/sh\nexit 1\n");
     const { chmodSync } = await import("node:fs");
     chmodSync(join(remote, "hooks/pre-receive"), 0o755);
-    await expect(publishRegisterTicket(PROJECT, repo, join(repo, path))).rejects.toThrow(
-      "Register push failed",
-    );
+    await expect(publishWithReview(repo, path)).rejects.toThrow("Register push failed");
+    // Neither half is published alone: the remote has no response and no review transition, and
+    // the response is back in the source ticket.
     expect(readFileSync(join(repo, path), "utf8")).toBe(response);
     expect(git(repo, "show", `${BRANCH}:${path}`)).toContain("Retained response");
     expect(git(remote, "show", `${BRANCH}:${path}`)).not.toContain("Retained response");
+    expect(git(remote, "show", `${BRANCH}:${path}`)).toContain("item_status: in-progress");
+  });
+
+  it("puts a response left for another ticket back and loses neither response", async () => {
+    fixture();
+    await add("PJR-AB12", "first-item");
+    await add("PJR-CD34", "second-item");
+    await start("PJR-AB12");
+    await start("PJR-CD34");
+    mergeRegisterBranch(PROJECT);
+    const [first, second] = [ticket("PJR-AB12", "first-item"), ticket("PJR-CD34", "second-item")];
+    const remoteHead = git(remote, "rev-parse", BRANCH);
+    // An in-place run of PJR-AB12 died between setting its response aside and the transition.
+    const base = readFileSync(join(repo, first), "utf8");
+    write(
+      join(repo, ".git/specdojo-ticket-response.json"),
+      `${JSON.stringify({ path: first, base, edited: `${base}\nLeft response\n` })}\n`,
+    );
+    write(join(repo, second), readFileSync(join(repo, second), "utf8") + "\nSecond response\n");
+
+    await expect(publishWithReview(repo, second, "PJR-CD34")).rejects.toThrow(
+      `Register edits cannot enter an exec commit: ${first}`,
+    );
+
+    // Both responses are back in their tickets, and nothing was published.
+    expect(readFileSync(join(repo, first), "utf8")).toContain("Left response");
+    expect(readFileSync(join(repo, second), "utf8")).toContain("Second response");
+    expect(existsSync(join(repo, ".git/specdojo-ticket-response.json"))).toBe(false);
+    expect(git(remote, "rev-parse", BRANCH)).toBe(remoteHead);
   });
 
   it("rebases a runner response after another clone pushes between its pull and push", async () => {
     fixture();
     await add("PJR-AB12", "first-item");
+    await start("PJR-AB12");
     mergeRegisterBranch(PROJECT);
     git(peer, "pull", "--rebase", "origin", BRANCH);
     const path = ticket("PJR-AB12", "first-item");
@@ -400,8 +470,9 @@ fi
     );
     const { chmodSync } = await import("node:fs");
     chmodSync(hook, 0o755);
-    await publishRegisterTicket(PROJECT, repo, join(repo, path));
+    await publishWithReview(repo, path);
     expect(git(remote, "show", `${BRANCH}:${path}`)).toContain("Runner response");
+    expect(git(remote, "show", `${BRANCH}:${path}`)).toContain("item_status: review");
     expect(git(remote, "show", `${BRANCH}:${peerNote}`)).toBe("Peer response");
     expect(git(repo, "status", "--porcelain")).toBe("");
   });
@@ -615,12 +686,13 @@ exit 1
   it("undoes a rejected runner response in the sync worktree and keeps the source edit", async () => {
     fixture();
     await add("PJR-AB12", "first-item");
+    await start("PJR-AB12");
     mergeRegisterBranch(PROJECT);
     await rejectBareUrls();
     const path = ticket("PJR-AB12", "first-item");
     const response = readFileSync(join(repo, path), "utf8") + "\nhttps://example.com/a\n";
     write(join(repo, path), response);
-    await expect(publishRegisterTicket(PROJECT, repo, join(repo, path))).rejects.toThrow(
+    await expect(publishWithReview(repo, path)).rejects.toThrow(
       /MD034[\s\S]*rolled back; nothing was committed/,
     );
     expect(readFileSync(join(repo, path), "utf8")).toBe(response);
