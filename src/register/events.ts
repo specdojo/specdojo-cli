@@ -119,7 +119,7 @@ export type StoredRegisterEventV1 = Omit<RegisterEventV1, "changes"> & {
   changes: { field: string; from: string; to: string }[];
 };
 
-function isKnownRegisterEventField(field: string): field is RegisterEventChange["field"] {
+export function isKnownRegisterEventField(field: string): field is RegisterEventChange["field"] {
   return [...REGISTER_EVENT_FIELDS, "id", "section"].includes(field as RegisterEventField);
 }
 

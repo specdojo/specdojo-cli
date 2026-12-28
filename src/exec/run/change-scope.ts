@@ -352,7 +352,6 @@ export function inferChangeScope(params: {
   // also name branches that only a declared repository has; repositories not cloned are skipped.
   const isOnlyGitRefName = (value: string) => {
     if (existsSync(join(params.repoRoot, value))) return false;
-    if (hasGitRef(params.repoRoot, value)) return true;
     if (!declaredRoots) {
       const context =
         repoContext ?? repoResolverContextForProject(params.repoRoot, params.projectId);
@@ -361,8 +360,10 @@ export function inferChangeScope(params: {
         .map((repo) => resolveRepoCheckout(context, { kind: "repo", name: repo.name }).root)
         .filter((root) => existsSync(root));
     }
-    const matched = declaredRoots.filter((root) => hasGitRef(root, value));
-    return matched.length > 0 && !matched.some((root) => existsSync(join(root, value)));
+    if (declaredRoots.some((root) => existsSync(join(root, value)))) return false;
+    return (
+      hasGitRef(params.repoRoot, value) || declaredRoots.some((root) => hasGitRef(root, value))
+    );
   };
   const addTextPath = (path: string) => {
     // Per-item bookkeeping is already serialized by lifecycle and same-item locks. Its presence
