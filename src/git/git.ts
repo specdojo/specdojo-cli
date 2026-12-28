@@ -358,7 +358,6 @@ export function gitProjectId(config: SpecDojoConfig, projectOption?: string): st
   );
 }
 
-// Avoid loading .env: a transparent Git wrapper must not alter the caller's credentials or env.
 export function gitExecutionPath(root: string, projectOption?: string): string {
   const config = readGitWrapperConfig(root);
   const projectId = gitProjectId(config, projectOption);
@@ -525,7 +524,6 @@ export async function runGitCommand(args: string[], options: GitCommandOptions):
     }
     if (options.warnUnlocked) {
       const root = specdojoRootDir();
-      // The Git wrapper deliberately does not load .env, including for repository-wide warnings.
       const projects = options.allProjects
         ? localProjectIds(
             JSON.parse(

@@ -473,7 +473,7 @@ export function migrationMain(args = process.argv.slice(2)): void {
     .action((opts: { project?: string; dryRun: boolean }) => {
       try {
         const root = specdojoRootDir();
-        // Read project paths without loading .env or starting the ordinary CLI.
+        // Read project paths without starting the ordinary CLI.
         const config = JSON.parse(
           readFileSync(join(root, ".specdojo/specdojo.config.json"), "utf8"),
         ) as SpecDojoConfig;

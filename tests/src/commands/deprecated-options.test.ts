@@ -13,7 +13,6 @@ vi.mock("node:child_process", async (importOriginal) => ({
 vi.mock("../../../src/shared/specdojo-config.js", async (importOriginal) => ({
   ...(await importOriginal<typeof SpecDojoConfigModule>()),
   loadConfig: vi.fn(),
-  loadEnv: vi.fn(),
 }));
 
 const config: SpecDojoConfig = {

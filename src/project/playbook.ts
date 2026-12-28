@@ -3,12 +3,7 @@ import { dirname, resolve } from "node:path";
 import type { Command } from "commander";
 import { flattenTemplateFrontmatter } from "../docs/template-frontmatter.js";
 import { resolveSpecdojoTemplatePath } from "../docs/template-resolution.js";
-import {
-  getProjectPlaybookPath,
-  loadConfig,
-  loadEnv,
-  specdojoRootDir,
-} from "../shared/specdojo-config.js";
+import { getProjectPlaybookPath, loadConfig, specdojoRootDir } from "../shared/specdojo-config.js";
 
 const PLAYBOOK_TEMPLATE_FILE = "pm-orchestrator-playbook-template.md";
 
@@ -23,7 +18,6 @@ function printCommandError(error: unknown): void {
 }
 
 export function resolvePlaybookPaths(opts: { project?: string }): PlaybookPaths {
-  loadEnv();
   const { config, configPath } = loadConfig();
   if (!config) {
     throw new Error("playbook commands require specdojo.config.json.\nRun: specdojo config init");

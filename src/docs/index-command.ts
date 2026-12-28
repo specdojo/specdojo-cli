@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { type Command } from "commander";
 import { resolve } from "node:path";
-import { loadEnv, specdojoRootDir } from "../shared/specdojo-config.js";
+import { specdojoRootDir } from "../shared/specdojo-config.js";
 import {
   assertControlGeneratedIndexes,
   buildDocIndex,
@@ -50,7 +50,6 @@ export function registerIndexCommands(program: Command): void {
     .option("--output <path>", "Output path", ".specdojo/doc-index.json")
     .action((opts) => {
       try {
-        loadEnv();
         const repoRoot = specdojoRootDir();
         const rootDir = resolve(repoRoot, opts.root as string);
         const outputPath = resolve(repoRoot, opts.output as string);
@@ -80,7 +79,6 @@ export function registerIndexCommands(program: Command): void {
       try {
         const warning = kataColumnDeprecationWarning(opts.check);
         if (warning) process.stderr.write(`${warning}\n`);
-        loadEnv();
         const repoRoot = specdojoRootDir();
         const entries = collectDocIndexEntries(resolve(repoRoot, opts.root), repoRoot);
         const result = syncDeliverablesReference(repoRoot, entries, { write: !opts.check });
@@ -112,7 +110,6 @@ export function registerIndexCommands(program: Command): void {
     .option("--project <id>", "Project whose declared repositories are searched")
     .action((id: string, opts) => {
       try {
-        loadEnv();
         const repoRoot = specdojoRootDir();
         const indexPath = resolve(repoRoot, opts.index as string);
         // Ids absent from the project index resolve in the declared repositories as `<repo>:<path>`.
@@ -149,7 +146,6 @@ export function registerIndexCommands(program: Command): void {
     .option("--write", "Rewrite the input file instead of printing to stdout", false)
     .action((file: string, opts) => {
       try {
-        loadEnv();
         const repoRoot = specdojoRootDir();
         const format = opts.format as DocIndexReplaceFormat;
         const missing = opts.missing as DocIndexMissingMode;
@@ -201,7 +197,6 @@ export function registerIndexCommands(program: Command): void {
     .option("--json", "Print JSON instead of text", false)
     .action((id: string, opts) => {
       try {
-        loadEnv();
         const repoRoot = specdojoRootDir();
         const docPath = lookupDocIndex(id, resolve(repoRoot, opts.index as string));
         if (!docPath) {
@@ -233,7 +228,6 @@ export function registerIndexCommands(program: Command): void {
     .option("--strict", "Exit with code 1 when any translation is not fresh", false)
     .action((opts: { strict: boolean }) => {
       try {
-        loadEnv();
         const rows = checkTranslationStaleness(specdojoRootDir());
         process.stdout.write(formatTranslationStaleness(rows));
         if (opts.strict && rows.some((row) => row.status !== "fresh")) process.exitCode = 1;

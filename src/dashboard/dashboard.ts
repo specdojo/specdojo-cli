@@ -13,7 +13,6 @@ import {
   getProjectTimelinePath,
   getOutputLocale,
   loadConfig,
-  loadEnv,
   selectConfigProjectId,
   specdojoRootDir,
 } from "../shared/specdojo-config.js";
@@ -97,7 +96,6 @@ function resolveProjectConfig(opts: { project?: string }): {
   projectId: string;
   project: SpecDojoProjectConfig;
 } {
-  loadEnv();
   const { config, configPath } = loadConfig();
   const resolvedId = selectConfigProjectId(config, opts.project);
 

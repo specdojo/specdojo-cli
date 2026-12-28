@@ -18,11 +18,13 @@ import {
 import { pendingNotices, type NoticeEvaluation } from "../notice/notice.js";
 import { loadNodePty, NODE_PTY_FIX_HINT } from "../orchestrator/attach.js";
 import {
+  AGENT_CLI_CREDENTIAL_NAMES,
   AGENT_CLI_EXECUTABLES,
   agentCliInstallHint,
   isAgentCliProvider,
 } from "../shared/agent-cli.js";
 import { docsSiteUrl } from "../shared/docs-site.js";
+import { envFileNames } from "../shared/env-file.js";
 import { gitBashProblem, resolveGitBash, type GitBashOptions } from "../shared/git-bash.js";
 import { gitVersionBelow, PRODUCT_INTEGRATION_MIN_GIT } from "../shared/git-version.js";
 import { DEFAULT_SCAFFOLD_LOCALE, sharedTranslator } from "../shared/messages/index.js";
@@ -422,6 +424,27 @@ export function gitBashDoctorChecks(options: GitBashOptions, locale?: OutputLoca
   ];
 }
 
+/**
+ * リポジトリ直下の `.env` に、以前の版が取り込んでいた `SPECDOJO_` の設定か agent CLI の鍵の名前が
+ * 残っていれば、読み込まなくなったことと移す先を示す。値は出さず、終了コードも変えない。
+ */
+export function envFileDoctorChecks(repoRoot: string, locale?: OutputLocale): DoctorCheck[] {
+  const credentials = new Set(Object.values(AGENT_CLI_CREDENTIAL_NAMES).flat());
+  const names = envFileNames(join(repoRoot, ".env")).filter(
+    (name) => name.startsWith("SPECDOJO_") || credentials.has(name),
+  );
+  if (names.length === 0) return [];
+  const t = sharedTranslator(locale);
+  return [
+    {
+      name: ".env",
+      status: "warn",
+      detail: t("doctor.envFile.detail", { names: names.join(", ") }),
+      hint: t("doctor.envFile.hint"),
+    },
+  ];
+}
+
 function collectConfigChecks(run: CommandRunner): DoctorCheck[] {
   const repoRoot = specdojoRootDir();
   try {
@@ -580,6 +603,7 @@ export async function runDoctorCommand(options: DoctorOptions): Promise<void> {
     ...gitBashDoctorChecks({}),
     await nodePtyDoctorCheck(),
     ...collectConfigChecks(context.run),
+    ...envFileDoctorChecks(specdojoRootDir(), context.locale),
     ...collectNoticeChecks(),
     ...(await collectDistributedFilesChecks()),
     ...collectInboxChecks(),

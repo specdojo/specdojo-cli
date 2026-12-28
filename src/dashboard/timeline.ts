@@ -6,7 +6,6 @@ import {
   getProjectSchedulePath,
   getProjectRegisterPath,
   loadConfig,
-  loadEnv,
   selectConfigProjectId,
   specdojoRootDir,
 } from "../shared/specdojo-config.js";
@@ -19,7 +18,6 @@ function resolveTimelinePaths(opts: { project?: string }): {
   projectId: string;
   registerPath?: string;
 } {
-  loadEnv();
   const { config, configPath } = loadConfig();
   const baseDir = specdojoRootDir();
 

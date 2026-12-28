@@ -25,6 +25,18 @@ const AGENT_CLI_SITES: Readonly<Partial<Record<AgentCliProvider, string>>> = {
   antigravity: "https://antigravity.google/",
 };
 
+/**
+ * 各 CLI が認証に読む環境変数（API の鍵と token）の名前。`doctor` が、読み込まなくなった `.env` に
+ * 残る名前を見分けるのに使う。OpenCode は接続先ごとに名前が違うため、代表的なものだけを置く。
+ */
+export const AGENT_CLI_CREDENTIAL_NAMES: Readonly<Record<AgentCliProvider, readonly string[]>> = {
+  claude: ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN"],
+  codex: ["OPENAI_API_KEY", "CODEX_API_KEY"],
+  antigravity: ["ANTIGRAVITY_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY"],
+  copilot: ["COPILOT_GITHUB_TOKEN", "GH_TOKEN", "GITHUB_TOKEN"],
+  opencode: ["OPENCODE_API_KEY", "OPENROUTER_API_KEY"],
+};
+
 export function isAgentCliProvider(value: string): value is AgentCliProvider {
   return Object.hasOwn(AGENT_CLI_EXECUTABLES, value);
 }

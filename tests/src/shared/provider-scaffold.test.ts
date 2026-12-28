@@ -146,6 +146,9 @@ describe("specdojoPackageRootDir", () => {
     expect(settings.permissions?.allow).toContain("Edit(**)");
     expect(settings.permissions?.deny).toEqual([
       "Bash(git difftool*)",
+      // The runner finds a write to `.git` afterwards; the denial keeps Edit from making it.
+      "Edit(.git/**)",
+      "Edit(./.git)",
       ...PROTECTED_DIRECTORY_PREFIXES.map((prefix) => `Edit(${prefix}**)`),
       "Edit(**/.remarkrc*)",
       "Edit(**/.prettierrc*)",

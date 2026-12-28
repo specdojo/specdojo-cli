@@ -116,6 +116,9 @@ describe("agent protected configuration paths", () => {
     "docs/.gitattributes",
     ".husky/pre-commit",
     ".husky",
+    ".lefthook/pre-commit/check.sh",
+    ".lefthook-local/pre-push/check.sh",
+    ".lefthook",
     ".github/actions/setup/action.yml",
     ".claude/settings.local.json",
     ".github/copilot/settings.json",
@@ -539,6 +542,98 @@ describe("agent protected configuration paths", () => {
     expect(changedAgentProtectedConfigPaths(root, before)).toEqual([
       "node_modules/.bin/markdownlint-cli2",
       "node_modules/@specdojo/docs-lint/bin/lint.js",
+    ]);
+  });
+
+  describe("direct dependencies under node_modules", () => {
+    function fixture(): string {
+      const root = mkdtempSync(join(tmpdir(), "specdojo-protected-config-"));
+      roots.push(root);
+      write(
+        join(root, "package.json"),
+        JSON.stringify({
+          dependencies: { "remark-plugin": "1.0.0" },
+          devDependencies: { "@scope/tool": "1.0.0", "../../outside": "1.0.0" },
+        }),
+      );
+      write(join(root, "node_modules", "remark-plugin", "index.js"), "// before\n");
+      write(join(root, "node_modules", "remark-plugin", "lib", "deep.js"), "// before\n");
+      write(join(root, "node_modules", "@scope", "tool", "bin", "tool.js"), "// before\n");
+      write(join(root, "node_modules", "indirect", "index.js"), "// before\n");
+      write(join(root, "outside", "index.js"), "// before\n");
+      return root;
+    }
+
+    it("detects content an agent rewrites in a package that checks and hooks start", () => {
+      const root = fixture();
+      const before = captureAgentProtectedConfigSnapshot(root);
+      expect(before.dependencyRoots).toEqual([
+        "node_modules/@scope/tool",
+        "node_modules/remark-plugin",
+      ]);
+
+      write(join(root, "node_modules", "remark-plugin", "lib", "deep.js"), "// injected\n");
+      write(join(root, "node_modules", "@scope", "tool", "bin", "tool.js"), "// injected\n");
+      write(join(root, "node_modules", "remark-plugin", "added.js"), "// injected\n");
+      // 間接の依存と、`node_modules` の外を指す名前は比べない。
+      write(join(root, "node_modules", "indirect", "index.js"), "// after\n");
+      write(join(root, "outside", "index.js"), "// after\n");
+
+      expect(changedAgentProtectedConfigPaths(root, before)).toEqual([
+        "node_modules/@scope/tool/bin/tool.js",
+        "node_modules/remark-plugin/added.js",
+        "node_modules/remark-plugin/lib/deep.js",
+      ]);
+    });
+
+    it("does not stop when the same content is installed again or a cache is written", () => {
+      const root = fixture();
+      const before = captureAgentProtectedConfigSnapshot(root);
+
+      // `npm ci` の入れ直しは、同じ中身を新しいファイルとして書く。
+      rmSync(join(root, "node_modules", "remark-plugin"), { recursive: true });
+      write(join(root, "node_modules", "remark-plugin", "index.js"), "// before\n");
+      write(join(root, "node_modules", "remark-plugin", "lib", "deep.js"), "// before\n");
+      // 道具が `node_modules` の直下に書く cache。
+      write(join(root, "node_modules", ".cache", "prettier", "cache.json"), "{}\n");
+      write(join(root, "node_modules", ".vite", "results.json"), "{}\n");
+
+      expect(changedAgentProtectedConfigPaths(root, before)).toEqual([]);
+    });
+
+    it("compares the packages chosen before the agent started", () => {
+      const root = fixture();
+      const before = captureAgentProtectedConfigSnapshot(root);
+
+      // 依存の一覧から外しても、起動の前に決めた package は比べる。
+      write(join(root, "package.json"), "{}\n");
+      write(join(root, "node_modules", "remark-plugin", "index.js"), "// injected\n");
+
+      expect(changedAgentProtectedConfigPaths(root, before)).toEqual([
+        "node_modules/remark-plugin/index.js",
+        "package.json",
+      ]);
+    });
+  });
+
+  it("detects a lefthook script rewritten without a change to the configuration", () => {
+    const root = mkdtempSync(join(tmpdir(), "specdojo-protected-config-"));
+    roots.push(root);
+    write(
+      join(root, "lefthook.yml"),
+      'pre-commit:\n  scripts:\n    "check.sh":\n      runner: sh\n',
+    );
+    write(join(root, ".lefthook", "pre-commit", "check.sh"), "exit 0\n");
+
+    const before = captureAgentProtectedConfigSnapshot(root);
+    expect(changedAgentProtectedConfigPaths(root, before)).toEqual([]);
+
+    write(join(root, ".lefthook", "pre-commit", "check.sh"), "echo injected\n");
+    write(join(root, ".lefthook-local", "pre-commit", "check.sh"), "echo injected\n");
+
+    expect(changedAgentProtectedConfigPaths(root, before)).toEqual([
+      ".lefthook-local/pre-commit/check.sh",
+      ".lefthook/pre-commit/check.sh",
     ]);
   });
 

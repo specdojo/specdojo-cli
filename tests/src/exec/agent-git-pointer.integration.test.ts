@@ -183,6 +183,26 @@ describe("agent .git pointer guard", () => {
     expect(existsSync(fixture.marker)).toBe(false);
   });
 
+  it("refuses a worktree inside the main working tree whose .git was removed", () => {
+    // With the worktree base inside the repository, the parent's `.git` is the nearest one.
+    const inner = join(fixture.repo, "worktrees", "inner");
+    git(fixture.repo, "worktree", "add", "-b", "exec/pjr-0001-inner", inner);
+    expect(linkedWorktreeGitPointerProblem(fixture.repo, inner)).toBeUndefined();
+    expect(findExecWorktree(fixture.repo, "pjr-0001-inner")?.path).toBe(inner);
+    // The main working tree itself stays in order.
+    expect(linkedWorktreeGitPointerProblem(fixture.repo, fixture.repo)).toBeUndefined();
+
+    rmSync(join(inner, ".git"), { force: true });
+
+    // Git run there would act on the main repository.
+    expect(git(inner, "rev-parse", "--show-toplevel")).toBe(fixture.repo);
+    expect(linkedWorktreeGitPointerProblem(fixture.repo, inner)).toContain("is missing");
+    expect(() => findExecWorktree(fixture.repo, "pjr-0001-inner")).toThrow(
+      /worktree-git-pointer: .*is missing/su,
+    );
+    expect(gitResult(inner, ["status", "--porcelain"]).status).toBe(128);
+  });
+
   it("refuses a worktree whose .git was removed", () => {
     rmSync(join(fixture.worktree, ".git"), { force: true });
 

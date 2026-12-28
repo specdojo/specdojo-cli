@@ -41,7 +41,6 @@ import {
   getProjectExecutionPath,
   getProjectRegisterPath,
   loadConfig,
-  loadEnv,
   loadMemberRoster,
   resolveRegisterActor,
   assertRegisterActorMayPerform,
@@ -219,7 +218,6 @@ export function registerTemplateRoots(locale?: OutputLocale): { kataLocale: Outp
 // ================================
 
 export function resolveRegisterPaths(opts: { project?: string }): RegisterPaths {
-  loadEnv();
   const { config, configPath } = loadConfig();
   const baseDir = specdojoRootDir();
 
