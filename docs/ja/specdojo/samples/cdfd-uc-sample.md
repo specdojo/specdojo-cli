@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:cdfd-uc-sample
   type: flow
-  status: draft
+  status: ready
   rulebook: specdojo:cdfd-uc-rulebook
   based_on:
     - specdojo:cdfd-overview-sample

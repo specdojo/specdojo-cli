@@ -6,7 +6,7 @@ specdojo:
   rulebook: specdojo:sf-index-rulebook
   translated_from:
     locale: ja
-    source_hash: 44513129e0bc8c78876e6b77f5de0ffa2843ed347ce46e75c216a29fb45c87d4
+    source_hash: 47a355fc78c0d969add4e49aa5ecfe6300911e048584002c716c52ae9de0246b
     date: "2026-12-28"
 ---
 

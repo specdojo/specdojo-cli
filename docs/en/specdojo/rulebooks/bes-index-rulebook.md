@@ -9,7 +9,7 @@ specdojo:
   sample: specdojo:bes-index-sample
   translated_from:
     locale: ja
-    source_hash: bd79615edd80a5acf1a1c2a64ae284a2b35336bf1667cf80206f164ab5f60066
+    source_hash: 644aa903cf10ad39b8de58bce2b03d2c1270a4f6d748c6582dea08d8ca7fcc67
     date: "2026-12-28"
 ---
 

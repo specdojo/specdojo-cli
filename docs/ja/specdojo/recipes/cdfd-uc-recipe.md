@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:cdfd-uc-recipe
   type: recipe
-  status: draft
+  status: ready
   rulebook: specdojo:cdfd-uc-rulebook
   sample: specdojo:cdfd-uc-sample
 ---
