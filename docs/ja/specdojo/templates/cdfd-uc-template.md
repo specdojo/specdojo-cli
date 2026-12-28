@@ -5,7 +5,7 @@ specdojo:
   status: draft
   frontmatter_template:
     specdojo:
-      id: cdfd-uc-_TOPIC_
+      id: _LOCAL_ID_
       type: flow
       status: draft
       rulebook: specdojo:cdfd-uc-rulebook

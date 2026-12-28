@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 8aab2b3c89092f1275c48f90af51ba966acef078a1d91d7e5fc38e9784de54f6
+    source_hash: 31ec746423dd488009f0385696662d3b7e80b7b82bd5abd626c4665808c634cc
     date: "2026-12-28"
 ---
 
@@ -146,7 +146,12 @@ Divide placeholders into two kinds by when they are replaced.
 
 ### 2.4. Context markers
 
-- Use italics in the body only for the common markers `_TODO_` / `_UNDECIDED_` / `_ASSUMPTION_` / `_CONTEXT_`.
+- Use italics in the body only for the following common markers. This section is the authoritative source for the meanings of the markers; do not define them again in each authoring standard.
+  - `_TODO_`: A matter that a human or generative AI needs to check, add to, or correct later
+  - `_UNDECIDED_`: A matter that is undecided because the decision has not been made, not because information is lacking
+  - `_ASSUMPTION_`: A premise or hypothesis tentatively placed at this point
+  - `_CONTEXT_`: An instruction for drafting
+- Write `_TODO_` / `_UNDECIDED_` / `_ASSUMPTION_` alone or with a description after a colon. Write `_CONTEXT_` as described in the next item.
 - `_CONTEXT_` shows premises, or instructions for investigation and selection, that a human writes in order to have the deliverable drafted. Write `_CONTEXT_:` at the beginning of a paragraph in the place where it applies. Place an instruction that applies to the whole document in the first section, and do not add a section dedicated to context.
 - Put one instruction in one paragraph. When explaining the notation or quoting the original instruction, use inline code or a code block to distinguish it from an instruction not yet incorporated.
 - In a task whose approach is `draft`, after incorporating an instruction into the body, delete the marker and the original instruction from the paragraph, and record the original instruction and where it was incorporated in the result. Leave an instruction that cannot be incorporated, and record the reason and the next action. In the executor / reporter pipeline, write the original instruction and where it was incorporated in `handoff` of the executor's report; the reporter and the runner copy them into the result.

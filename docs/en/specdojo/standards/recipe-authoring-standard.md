@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 5f9506f1d24f45e34da30988c6aa7ec88470c15af46777a5325062d4286f9e18
-    date: "2026-12-24"
+    source_hash: a1113b10f633ac761b6ea7ce3e93daa3a03f5040600d69ace6965cf1a2d3cc89
+    date: "2026-12-28"
 ---
 
 # Recipe Authoring Standard
@@ -61,11 +61,7 @@ As a rule, use the following section structure. Unnecessary sections may be omit
 - In the writing of each section, place the questions that the writer must answer, and do not end with abstractions.
 - Contrast good and bad examples from the same viewpoint, and make it possible to assess what separates good from bad.
 - Present one or more sets of columns of a recommended table (e.g. viewpoint, what to check, good example, bad example).
-- Write undecided matters, tentative placements, and drafting instructions in the body with the common labels in italics (follow `Context markers` in the [[specdojo:document-metadata-standard|Document Metadata Standard]] for the notation and for reflecting and recording them). Write `_TODO_` / `_UNDECIDED_` / `_ASSUMPTION_` alone or followed by a colon and an explanation; write only `_CONTEXT_:` with a colon at the beginning of a paragraph.
-  - `_TODO_`: A matter that a human or generative AI needs to check, add to, or correct later
-  - `_UNDECIDED_`: A matter that is undecided because the decision has not been made, not because information is lacking
-  - `_ASSUMPTION_`: A premise or hypothesis tentatively placed at this point
-  - `_CONTEXT_:`: An instruction for drafting
+- Write undecided matters, tentative placements, and drafting instructions in the body with the common labels `_TODO_` / `_UNDECIDED_` / `_ASSUMPTION_` / `_CONTEXT_` in italics. Follow `Context markers` in the [[specdojo:document-metadata-standard|Document Metadata Standard]] for their meanings, notation, and handling.
 - Write a link when the file exists, and put the name in backquotes as a placeholder when it does not.
 
 ### 5.1. Common principles of Why, What, How, and Trace

@@ -5,11 +5,13 @@ specdojo:
   deliverable_type: data
   status: draft
   recipe: specdojo:dmd-recipe
-  sample: specdojo:dmd-sample
+  sample:
+    - specdojo:dmd-sample
+    - specdojo:kinuya-accounting-dmd-opening-balance-sample
   template: specdojo:dmd-template
   translated_from:
     locale: ja
-    source_hash: f96a1637ecd077cb2e2fb13d9cdfff8a1a335ee897d35194380ffb75de0a212d
+    source_hash: e37627eec68463d13a2e8e13eeed922ad30e5b0896329973a0cb91cb764442ee
     date: "2026-12-28"
 ---
 

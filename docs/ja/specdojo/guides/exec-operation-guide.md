@@ -618,7 +618,7 @@ YAML の表示のページ（同じ階層の `generated/<名前>.md`）は git �
 `test-unit`・`test-integration` に `related: true` を設定した場合（[[specdojo:exec-config-guide|exec設定ガイド]] の `pipeline.parent_validations`）、親検証は変更に関係するテストだけを流すため、依存を辿れない見逃しが統合先に入り得ます。流さなかったテストは evidence の `test_selection.omitted_tests` で確かめられます。全件は次のとおり run の外で流し、失敗したら原因の run を `test_selection` で探して直します。
 
 1. 夜間: 統合先の checkout で `npm run test:integration` を流します（単体テストも含めるなら `npm test`）。routine や cron など定期の実行に載せ、結果を朝に確かめます。
-2. リリースの前: `npm run check:release` を流し、全件が通ってからリリースの手順へ進みます。`related: true` を設定していない場合も同じです。
+2. リリースの前: 全件のテストと検査（SpecDojo 本体のリポジトリでは `npm run check:release`）を流し、全件が通ってからリリースの手順へ進みます。`related: true` を設定していない場合も同じです。
 
 reporter で止まったタスクは、同じ claim のまま reporter だけを再開できます。再開時は `pipeline-state.json` と executor evidence の task ID / run ID の一致を確認し、一致しない場合や欠損している場合は evidence を再利用せず、新しい run として executor から実行し直します。保存済みの親検証をそのまま使うか流し直すかは、[[specdojo:exec-outcome-guide|exec結果の判定・再開ガイド]] の「reporter の再開と親検証」を正本とします。
 

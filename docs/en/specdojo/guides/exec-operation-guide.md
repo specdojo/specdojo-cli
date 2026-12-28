@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 6b9b295ce1b28294664b0bebbde1a15dbfa81a53970c29e29f614d3fcca8dd38
+    source_hash: b12a2179352274df590b63da63d5d6478a64a469ea79057e8e1c5f8a05ead739
     date: "2026-12-28"
 ---
 
@@ -620,7 +620,7 @@ The display pages of YAML (`generated/<name>.md` at the same level) are not mana
 When `related: true` is set for `test-unit` and `test-integration` (`pipeline.parent_validations` in the [[specdojo:exec-config-guide|exec Configuration Guide]]), parent validation runs only the tests related to the change, so an oversight whose dependency cannot be traced may get into the integration destination. You can check the tests that were not run in `test_selection.omitted_tests` of the evidence. Run all of them outside the run as follows; if one fails, find the run that caused it with `test_selection` and fix it.
 
 1. At night: Run `npm run test:integration` in the checkout of the integration destination (`npm test` if you also include unit tests). Put it on regular execution such as a routine or cron, and check the results in the morning.
-2. Before a release: Run `npm run check:release`, and proceed to the release steps after all of them pass. The same applies when `related: true` is not set.
+2. Before a release: Run all the tests and checks (`npm run check:release` in the repository of SpecDojo itself), and proceed to the release steps after all of them pass. The same applies when `related: true` is not set.
 
 A task that stopped at the reporter can be resumed for the reporter only, with the same claim. At resumption, it confirms that the task ID / run ID of `pipeline-state.json` and the executor evidence match; when they do not match or are missing, it does not reuse the evidence and executes again from the executor as a new run. “Resuming the reporter and parent validation” in the [[specdojo:exec-outcome-guide|exec Outcome Guide]] is the source of truth for whether the saved parent validations are used as they are or run again.
 

@@ -6,12 +6,14 @@ specdojo:
   status: draft
   target_format: markdown
   recipe: specdojo:prj-overview-recipe
-  sample: specdojo:prj-overview-sample
+  sample:
+    - specdojo:prj-overview-sample
+    - specdojo:kinuya-accounting-prj-overview-sample
   template: specdojo:prj-overview-template
   translated_from:
     locale: ja
-    source_hash: c9efed4728f7ad170bad6db380e823224a48409c1cfb421ee0ebca58c17dc78d
-    date: "2026-12-25"
+    source_hash: 159905d748a65ed44d815fdede2ca435a20d564a7ec35e8dabb40d3899bc7268
+    date: "2026-12-28"
 ---
 
 # Project Overview Rulebook

@@ -6,7 +6,9 @@ specdojo:
   status: ready
   target_format: markdown
   recipe: specdojo:prj-success-criteria-and-acceptance-criteria-recipe
-  sample: specdojo:prj-success-criteria-and-acceptance-criteria-sample
+  sample:
+    - specdojo:prj-success-criteria-and-acceptance-criteria-sample
+    - specdojo:kinuya-accounting-prj-success-criteria-and-acceptance-criteria-sample
   template: specdojo:prj-success-criteria-and-acceptance-criteria-template
 ---
 

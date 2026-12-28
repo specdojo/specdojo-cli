@@ -189,8 +189,8 @@ files:
     source_hash: 89a274f4a577dd8277a011849926c94804181bc961f5e45d9eda5188ebcaf8e8
     date: "2026-12-24"
   specdojo/templates/dct-architecture-template.yaml:
-    source_hash: b714568d7f0e73f4b90136bdef5509b72b3868ca359c047eeaf66a59f409467b
-    date: "2026-12-25"
+    source_hash: 23c6b0287a801a6777ffc861f44351d6a07d690907ffcec05e732ef6b8a9d7f5
+    date: "2026-12-28"
   specdojo/templates/dct-business-acceptance-criteria-template.yaml:
     source_hash: 6d2d6f5203c1048b91e522f14b6eed0661dc2c58c2b08c9fbda108838345a437
     date: "2026-12-25"

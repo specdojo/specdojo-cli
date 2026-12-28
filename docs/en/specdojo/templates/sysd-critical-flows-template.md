@@ -10,12 +10,11 @@ specdojo:
       status: draft
       owner: ARC
       rulebook: specdojo:sysd-critical-flows-rulebook
-      part_of: _PART_OF_
       based_on: _BASED_ON_
   translated_from:
     locale: ja
-    source_hash: 2eaa05674eefb380f830af66964031101fd610a958f9237f6a330e2d9928c877
-    date: "2026-12-23"
+    source_hash: 0e4ab5a993e8d4a3a8f54e6c445a22606ba5a69dfb740b571be0b3154e8313f2
+    date: "2026-12-28"
 ---
 
 # _DELIVERABLE_NAME_

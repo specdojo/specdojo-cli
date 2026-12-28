@@ -50,11 +50,12 @@ Philosophy Authoring Standard
 | -------------------- | ------------------------------------------------------------------ |
 | 対象読者             | この philosophy を読む役割・立場                                   |
 | この文書で分かること | 読み終えたときに得られる判断材料の範囲                             |
-| 次に読む文書         | この philosophy の直後に進む文書（2〜3件）。網羅的な一覧は置かない |
+| 次に読む文書         | この philosophy の直後に進む文書（2〜4件）。網羅的な一覧は置かない |
 
 - 目的別の横断一覧は [[specdojo:specdojo-overview-guide|全体概要ガイド]] の `目的別の次の読み物` を唯一の正本とし、複製しない。
+- 「次に読む文書」の件数は、文書の数で数える。1 行に複数の文書を書いてよく、箇条書きの行の数は問わない。
 - `この文書が扱わないこと` は任意で追加してよい。
-- 英語名・導入ブロック・水平線禁止の機械検証は [philosophy-content.schema.yaml](../schemas/v1/philosophy-content.schema.yaml) を SSOT とし、`npm run lint:fm` で検証する。
+- 英語名・導入ブロック・水平線禁止の機械検証は [philosophy-content.schema.yaml](../schemas/v1/philosophy-content.schema.yaml) を SSOT とし、[[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] の `バリデーション` にある Frontmatter と本文の構成の検査で検証する。
 
 ## 5. Frontmatter 規約
 

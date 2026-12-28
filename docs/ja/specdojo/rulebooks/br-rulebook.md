@@ -6,7 +6,11 @@ specdojo:
   status: ready
   target_format: markdown
   recipe: specdojo:br-recipe
-  sample: specdojo:br-sample
+  sample:
+    - specdojo:br-sample
+    - specdojo:kinuya-accounting-br-journal-mapping-sample
+    - specdojo:kinuya-accounting-br-monthly-import-content-sample
+    - specdojo:kinuya-accounting-br-receivable-check-sample
   template: specdojo:br-template
 ---
 

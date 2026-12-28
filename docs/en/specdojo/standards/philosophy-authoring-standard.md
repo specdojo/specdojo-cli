@@ -8,8 +8,8 @@ specdojo:
     - specdojo:id-and-file-naming-standard
   translated_from:
     locale: ja
-    source_hash: e79db621a7f52cb1520743e7423b46235957ef1294e8e443e96600c8f88f455e
-    date: "2026-12-24"
+    source_hash: d3453e47694c1a7e09d5434f88962cbb8f3ba739200f93db965a02c52f35d1fb
+    date: "2026-12-28"
 ---
 
 # Philosophy Authoring Standard
@@ -52,11 +52,12 @@ Directly under the purpose and overview and before the first `##` heading, place
 | -------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | Audience                               | The roles and positions that read this philosophy                                                           |
 | What you will learn from this document | The range of information for decisions that readers have when they finish reading                           |
-| What to read next                      | The documents to proceed to right after this philosophy (2 to 3 documents). Do not place an exhaustive list |
+| What to read next                      | The documents to proceed to right after this philosophy (2 to 4 documents). Do not place an exhaustive list |
 
 - `What to read next by purpose` in the [[specdojo:specdojo-overview-guide|Overview Guide]] is the only authoritative source for the cross-cutting list by purpose; do not copy it.
+- Count the items of “What to read next” by the number of documents. You may write several documents on one line, and the number of bullet lines does not matter.
 - You may optionally add `What this document does not cover`.
-- [philosophy-content.schema.yaml](../../../ja/specdojo/schemas/v1/philosophy-content.schema.yaml) is the SSOT for the machine validation of the English name, the introduction blocks, and the prohibition of horizontal rules; validate with `npm run lint:fm`.
+- [philosophy-content.schema.yaml](../../../ja/specdojo/schemas/v1/philosophy-content.schema.yaml) is the SSOT for the machine validation of the English name, the introduction blocks, and the prohibition of horizontal rules; validate with the check of the Frontmatter and the body structure in `Validation` of the [[specdojo:document-metadata-standard|Document Metadata Standard]].
 
 ## 5. Frontmatter conventions
 

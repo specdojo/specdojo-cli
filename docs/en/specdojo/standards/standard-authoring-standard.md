@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 75fb19bf668786ce6c569d5f5807ca760aebbd785a70ea3300a3c7b629070a9c
-    date: "2026-12-24"
+    source_hash: 57f18f1d867748a16be07f3af303aa1098bf70d5efb34a3f33079e86ab48a818
+    date: "2026-12-28"
 ---
 
 # Standard Authoring Standard
@@ -70,17 +70,13 @@ Follow the table below for the section structure. Only the sections marked `Opti
 
 - Write each norm so that the condition or criterion to satisfy, and whether it is `must` or `should`, can be distinguished (e.g. in Japanese, write a required rule as `〜する` (do) or `〜しない` (do not), and a recommendation as `〜を推奨する` (is recommended). Refer to `Prohibited content` for the prohibition of ambiguous words).
 - For common matters, treat the higher-level standard (hub) as the SSOT, and avoid duplicate descriptions (refer to `Prohibited content` for the handling of schema constraints).
-- Write undecided matters, tentative placements, and drafting instructions in the body with the common labels in italics (follow `Context markers` in the [[specdojo:document-metadata-standard|Document Metadata Standard]] for the notation and handling). Write `_TODO_` / `_UNDECIDED_` / `_ASSUMPTION_` alone or with a description after a colon; write only `_CONTEXT_:` with a colon at the beginning of a paragraph.
-  - `_TODO_`: A matter that a human or generative AI needs to check, add to, or correct later
-  - `_UNDECIDED_`: A matter that is undecided because the decision has not been made, not because information is lacking
-  - `_ASSUMPTION_`: A premise or hypothesis tentatively placed at this point
-  - `_CONTEXT_:`: An instruction for drafting
+- Write undecided matters, tentative placements, and drafting instructions in the body with the common labels `_TODO_` / `_UNDECIDED_` / `_ASSUMPTION_` / `_CONTEXT_` in italics. Follow `Context markers` in the [[specdojo:document-metadata-standard|Document Metadata Standard]] for their meanings, notation, and handling.
 
 ## 6. Enriching the content (preventing thin documents)
 
 - Place at least three concrete items (bullet points or table entries) in each required section.
 - In the normative rules, show concretely the conventions accompanied by assessment criteria.
-- Present at least one recommended table that includes assessment criteria (example columns: item, required, description, assessment criterion).
+- It is recommended to show values used for assessment, such as enum values and thresholds, in a table.
 - Add an example of a violation or a reason to each item of the prohibited content, so that it can be assessed.
 - However, do not go into implementation-dependent details (full SQL, concrete class names, and detailed API design).
 
@@ -95,5 +91,5 @@ Follow the table below for the section structure. Only the sections marked `Opti
 
 - When you change the section structure or norms, check the consistency with the dependent rulebooks / guides / schemas.
 - When you change a schema that serves as the basis for machine validation, check that it does not contradict the references in the body.
-- After creating or changing a standard, run `npm run lint:fm` (schema validation of the Frontmatter) and `npm run lint:md` (validation of the Markdown syntax). There is no content schema for the body structure of a standard, so check by eye the section structure and whether the norms can be assessed.
+- After creating or changing a standard, follow `Validation` in the [[specdojo:document-metadata-standard|Document Metadata Standard]] and run the checks of the Markdown notation and the Frontmatter. There is no content schema for the body structure of a standard, so check by eye the section structure and whether the norms can be assessed.
 - Align tables with the `SpecDojo: Format Markdown Table` command as necessary.
