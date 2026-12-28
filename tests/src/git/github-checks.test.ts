@@ -21,6 +21,10 @@ const run = (state = "completed", conclusion: string | null = "success", number 
   status: state,
   conclusion,
   head_sha: commit,
+  workflow_id: 100,
+  head_branch: "develop",
+  run_number: number,
+  check_suite_id: number + 1000,
 });
 const check = (state = "completed", conclusion: string | null = "success") => ({
   id: 10,
@@ -37,7 +41,7 @@ type Reply = { status?: number; error?: NodeJS.ErrnoException; output?: string; 
 function mockGh(reply: (args: string[], poll: number) => Reply | undefined = () => undefined) {
   return vi.spyOn(childProcess, "spawnSync").mockImplementation((_command, input) => {
     const args = input as string[];
-    if (args.some((arg) => arg.includes("actions/runs?"))) polls++;
+    if (args.some((arg) => arg.includes("actions/runs?") && arg.includes("&page=1"))) polls++;
     const allowedFlags = new Set([
       "--hostname",
       "--method",
@@ -234,14 +238,224 @@ describe("GitHub check monitoring", () => {
     expect(shown()).not.toContain("EXTERNAL: failure");
   });
 
-  it("identifies unsupported gh arguments without revealing stderr", async () => {
-    mockGh((args) =>
-      args[0] === "api" ? { status: 1, stderr: "unknown flag: --private-secret" } : undefined,
+  it.each(["unknown flag", "unknown shorthand flag", "invalid argument"])(
+    "identifies %s without retrying or revealing stderr",
+    async (message) => {
+      mockGh((args) =>
+        args[0] === "api" ? { status: 1, stderr: `${message}: --private-secret` } : undefined,
+      );
+      expect(await waitForGithubChecks(target, timing)).toBe(CHECKS_UNKNOWN);
+      expect(polls).toBe(1);
+      expect(errors()).toContain("gh_unsupported_argument");
+      expect(errors()).not.toContain("private-secret");
+    },
+  );
+
+  it("recovers from request failures, resets the counter after a full poll and requires two fresh snapshots", async () => {
+    mockGh((args, poll) =>
+      args.at(-1)?.includes("/statuses?") && [1, 2, 4, 5].includes(poll)
+        ? { status: 1, stderr: "HTTP 502: hidden" }
+        : undefined,
     );
-    expect(await waitForGithubChecks(target, timing)).toBe(CHECKS_UNKNOWN);
-    expect(errors()).toContain("gh_unsupported_argument");
-    expect(errors()).not.toContain("private-secret");
+    const result = waitForGithubChecks(target, timing);
+    await vi.advanceTimersByTimeAsync(6000);
+    expect(await result).toBe(0);
+    expect(polls).toBe(7);
+    expect(errors()).not.toContain("hidden");
   });
+
+  it("stops after three consecutive failed polls even when earlier requests in each poll succeed", async () => {
+    mockGh((args) => (args.at(-1)?.includes("/statuses?") ? { status: 1 } : undefined));
+    const result = waitForGithubChecks(target, timing);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(await result).toBe(CHECKS_UNKNOWN);
+    expect(polls).toBe(3);
+    expect(errors()).toContain("3 consecutive gh polling rounds failed");
+  });
+
+  it.each([
+    { status: 1, stderr: "HTTP 502: hidden" },
+    { error: Object.assign(new Error("hidden"), { code: "ECONNRESET" }) },
+    { error: Object.assign(new Error("hidden"), { code: "ETIMEDOUT" }) },
+  ])("recovers from a single failed API request (%o)", async (reply) => {
+    mockGh((args, poll) =>
+      args.at(-1)?.includes("actions/runs?") && poll === 1 ? reply : undefined,
+    );
+    const result = waitForGithubChecks(target, timing);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(await result).toBe(0);
+    expect(polls).toBe(3);
+    expect(errors()).not.toContain("hidden");
+  });
+
+  it("bounds consecutive request timeouts as well as nonzero gh exits", async () => {
+    mockGh((args) =>
+      args[0] === "api"
+        ? {
+            error: Object.assign(new Error("hidden"), { code: "ETIMEDOUT" }),
+          }
+        : undefined,
+    );
+    const result = waitForGithubChecks(target, timing);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(await result).toBe(CHECKS_UNKNOWN);
+    expect(polls).toBe(3);
+  });
+
+  it("retries a failed later page without accepting a partial run list", async () => {
+    mockGh((args, poll) => {
+      const path = args.at(-1) ?? "";
+      if (!path.includes("actions/runs?")) return undefined;
+      if (path.includes("page=2"))
+        return poll === 1
+          ? { status: 1 }
+          : {
+              output: JSON.stringify({ workflow_runs: [run("completed", "failure", 101)] }),
+            };
+      return {
+        output: JSON.stringify({
+          workflow_runs: Array.from({ length: 100 }, (_, i) => run("completed", "success", i + 1)),
+        }),
+      };
+    });
+    const result = waitForGithubChecks(target, timing);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(await result).toBe(CHECKS_FAILED);
+    expect(polls).toBe(3);
+  });
+
+  it("does not retry an authentication error during API polling", async () => {
+    mockGh((args) => (args[0] === "api" ? { status: 4 } : undefined));
+    expect(await waitForGithubChecks(target, timing)).toBe(5);
+    expect(polls).toBe(1);
+  });
+
+  it("keeps a known failure when later snapshot requests repeatedly fail", async () => {
+    mockGh((args, poll) =>
+      args.at(-1)?.includes("actions/runs?")
+        ? poll > 1
+          ? { status: 1 }
+          : {
+              output: JSON.stringify({ workflow_runs: [run("completed", "failure")] }),
+            }
+        : undefined,
+    );
+    const result = waitForGithubChecks(target, timing);
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(await result).toBe(CHECKS_FAILED);
+    expect(polls).toBe(4);
+  });
+
+  it.each([
+    ["a newer successful run", [run("completed", "cancelled"), run("completed", "success", 2)], 0],
+    ["no replacement", [run("completed", "cancelled")], 7],
+    ["an older success", [run(), run("completed", "cancelled", 2)], 7],
+    [
+      "a different workflow",
+      [run("completed", "cancelled"), { ...run("completed", "success", 2), workflow_id: 200 }],
+      7,
+    ],
+    [
+      "a different branch",
+      [run("completed", "cancelled"), { ...run("completed", "success", 2), head_branch: "other" }],
+      7,
+    ],
+    [
+      "unknown branch",
+      [{ ...run("completed", "cancelled"), head_branch: null }, run("completed", "success", 2)],
+      7,
+    ],
+    [
+      "missing workflow identity",
+      [
+        { ...run("completed", "cancelled"), workflow_id: undefined },
+        run("completed", "success", 2),
+      ],
+      7,
+    ],
+    ["a skipped replacement", [run("completed", "cancelled"), run("completed", "skipped", 2)], 7],
+    [
+      "a newer failure after success",
+      [
+        run("completed", "cancelled"),
+        run("completed", "success", 2),
+        run("completed", "failure", 3),
+      ],
+      7,
+    ],
+    [
+      "runner acquisition failure",
+      [run("completed", "failure"), run("completed", "success", 2)],
+      7,
+    ],
+  ] as const)("handles cancellation with %s conservatively", async (_, runs, expected) => {
+    mockGh((args) =>
+      args.at(-1)?.includes("actions/runs?")
+        ? { output: JSON.stringify({ workflow_runs: [...runs].reverse() }) }
+        : undefined,
+    );
+    const result = waitForGithubChecks(target, timing);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(await result).toBe(expected);
+    if (expected === 0) {
+      expect(shown()).toContain("superseded by successful run");
+      expect(shown()).not.toContain("Failed run:");
+    }
+  });
+
+  it("waits for the newer run to pass before superseding cancellation", async () => {
+    mockGh((args, poll) =>
+      args.at(-1)?.includes("actions/runs?")
+        ? {
+            output: JSON.stringify({
+              workflow_runs: [
+                run("completed", "cancelled"),
+                run(poll < 3 ? "in_progress" : "completed", poll < 3 ? null : "success", 2),
+              ],
+            }),
+          }
+        : undefined,
+    );
+    const result = waitForGithubChecks(target, timing);
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(await result).toBe(0);
+    expect(polls).toBe(4);
+  });
+
+  it.each([
+    [1001, "cancelled", 0],
+    [1002, "cancelled", 7],
+    [undefined, "cancelled", 7],
+    [1001, "failure", 7],
+  ] as const)(
+    "only supersedes cancelled check runs linked to the replaced suite (%s, %s)",
+    async (suite, conclusion, expected) => {
+      mockGh((args) => {
+        const path = args.at(-1) ?? "";
+        if (path.includes("actions/runs?"))
+          return {
+            output: JSON.stringify({
+              workflow_runs: [run("completed", "cancelled"), run("completed", "success", 2)],
+            }),
+          };
+        if (path.includes("check-runs?"))
+          return {
+            output: JSON.stringify({
+              check_runs: [
+                {
+                  ...check("completed", conclusion),
+                  check_suite: suite === undefined ? undefined : { id: suite },
+                },
+              ],
+            }),
+          };
+        return undefined;
+      });
+      const result = waitForGithubChecks(target, timing);
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(await result).toBe(expected);
+    },
+  );
 
   it("waits for delayed registration and distinguishes no checks from workflows that never start", async () => {
     let active = false;
@@ -354,6 +568,7 @@ describe("GitHub check monitoring", () => {
   ] as const)("classifies gh launch/authentication failures", async (reply, code, message) => {
     mockGh(() => reply);
     expect(await waitForGithubChecks(target, timing)).toBe(code);
+    expect(polls).toBe(0);
     expect(errors()).toContain(message);
     expect(errors()).not.toContain("hidden");
     expect(errors()).not.toContain("never print");
@@ -378,12 +593,12 @@ describe("GitHub check monitoring", () => {
     let result = waitForGithubChecks(target, timing);
     await vi.advanceTimersByTimeAsync(4000);
     expect(await result).toBe(0);
-    expect(polls).toBe(3);
+    expect(polls).toBe(4);
     expect(errors()).toContain("a gh request timed out");
 
     mockGh(() => timedOut);
-    result = waitForGithubChecks(target, timing);
-    await vi.advanceTimersByTimeAsync(10000);
+    result = waitForGithubChecks(target, { ...timing, checksTimeout: "2" });
+    await vi.advanceTimersByTimeAsync(2000);
     expect(await result).toBe(2);
     expect(errors()).toContain("checks: timeout");
     expect(errors()).not.toContain("hidden");
@@ -432,7 +647,9 @@ describe("GitHub check monitoring", () => {
 
   it("reports API access errors and unavailable failed logs without disclosing raw stderr", async () => {
     mockGh((args) => (args[0] === "api" ? { status: 1 } : undefined));
-    expect(await waitForGithubChecks(target, timing)).toBe(CHECKS_UNKNOWN);
+    const unavailable = waitForGithubChecks(target, timing);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(await unavailable).toBe(CHECKS_UNKNOWN);
     expect(errors()).toContain("repository access");
     expect(errors()).not.toContain("never print");
     mockGh((args) => {

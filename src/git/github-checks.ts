@@ -34,8 +34,10 @@ class CheckError extends Error {
   }
 }
 
-/** One gh request took too long. The wait goes on until its own deadline. */
-class RequestTimeout extends CheckError {
+/** A failed request can be retried, but never indefinitely. */
+class RequestFailure extends CheckError {}
+
+class RequestTimeout extends RequestFailure {
   constructor() {
     super(CHECKS_UNKNOWN, "checks: a gh request timed out");
   }
@@ -132,6 +134,44 @@ function id(value: unknown): number {
 }
 
 const PASSED = new Set(["success", "neutral", "skipped"]);
+const MAX_CONSECUTIVE_REQUEST_FAILURES = 3;
+
+/** Keep all branches, and supersede cancellations only within a workflow on the same branch. */
+function supersededCancellations(runs: RecordValue[]): Set<RecordValue> {
+  const group = (run: RecordValue): string | undefined =>
+    typeof run.workflow_id === "number" &&
+    Number.isSafeInteger(run.workflow_id) &&
+    run.workflow_id > 0 &&
+    typeof run.head_branch === "string" &&
+    run.head_branch.length > 0 &&
+    typeof run.run_number === "number" &&
+    Number.isSafeInteger(run.run_number) &&
+    run.run_number > 0
+      ? JSON.stringify([run.workflow_id, run.head_branch])
+      : undefined;
+  const latest = new Map<string, RecordValue>();
+  for (const run of runs) {
+    const key = group(run);
+    if (key === undefined) continue;
+    const previous = latest.get(key);
+    if (!previous || (run.run_number as number) > (previous.run_number as number))
+      latest.set(key, run);
+  }
+  return new Set(
+    runs.filter((run) => {
+      const key = group(run);
+      const newer = key === undefined ? undefined : latest.get(key);
+      return (
+        run.status === "completed" &&
+        run.conclusion === "cancelled" &&
+        newer !== undefined &&
+        (newer.run_number as number) > (run.run_number as number) &&
+        newer.status === "completed" &&
+        newer.conclusion === "success"
+      );
+    }),
+  );
+}
 
 function safeCheckText(raw: string): string {
   return redactSensitiveText(
@@ -207,7 +247,9 @@ export async function waitForGithubChecks(
       }
       if (
         result.status !== 0 &&
-        /(?:unknown|unrecognized) (?:flag|option|argument)/iu.test(result.stderr)
+        /(?:unknown|unrecognized) (?:shorthand )?(?:flag|option|argument)|(?:invalid|requires? an?|accepts?) .*argument/iu.test(
+          result.stderr,
+        )
       ) {
         throw new CheckError(
           CHECKS_UNKNOWN,
@@ -215,7 +257,7 @@ export async function waitForGithubChecks(
         );
       }
       if (result.error || result.status !== 0) {
-        throw new CheckError(
+        throw new RequestFailure(
           CHECKS_UNKNOWN,
           "checks: gh request failed; check network, repository access and gh version, then retry wait-checks",
         );
@@ -273,18 +315,32 @@ export async function waitForGithubChecks(
         "check_runs",
       );
       const statuses = api(`commits/${target.commit}/statuses?per_page=100`);
+      const superseded = supersededCancellations(runs);
+      const supersededSuites = new Set(
+        [...superseded]
+          .map((run) => run.check_suite_id)
+          .filter(
+            (value): value is number =>
+              typeof value === "number" && Number.isSafeInteger(value) && value > 0,
+          ),
+      );
       rows = runs.map((run) => {
         if (run.head_sha !== target.commit)
           throw new CheckError(
             CHECKS_UNKNOWN,
             "checks: unexpected commit in GitHub response; retry wait-checks",
           );
-        return checkRow(
+        const row = checkRow(
           `run:${id(run.id)}:${id(run.run_attempt)}`,
           `workflow ${text(run.name)}`,
           run.status,
           run.conclusion,
         );
+        if (superseded.has(run)) {
+          row.failed = false;
+          row.state = "cancelled (superseded by successful run)";
+        }
+        return row;
       });
       rows.push(
         ...checks.map((check) => {
@@ -299,6 +355,15 @@ export async function waitForGithubChecks(
             check.status,
             check.conclusion,
           );
+          if (
+            row.state === "cancelled" &&
+            check.check_suite !== null &&
+            typeof check.check_suite === "object" &&
+            supersededSuites.has(record(check.check_suite).id as number)
+          ) {
+            row.failed = false;
+            row.state = "cancelled (superseded by successful run)";
+          }
           if (row.failed && check.output !== null && check.output !== undefined) {
             const output = record(check.output);
             row.details = checkLogExcerpt(
@@ -339,7 +404,12 @@ export async function waitForGithubChecks(
       }
       for (const run of runs) {
         const key = `run:${id(run.id)}:${id(run.run_attempt)}`;
-        if (run.status !== "completed" || PASSED.has(text(run.conclusion)) || reportedLogs.has(key))
+        if (
+          run.status !== "completed" ||
+          PASSED.has(text(run.conclusion)) ||
+          superseded.has(run) ||
+          reportedLogs.has(key)
+        )
           continue;
         reportedLogs.add(key);
         out(
@@ -417,12 +487,23 @@ export async function waitForGithubChecks(
       if (rows.length === 0) out("Checks not started; waiting for registration");
       return undefined;
     };
+    let consecutiveFailures = 0;
     for (;;) {
       try {
         const code = poll();
+        consecutiveFailures = 0;
         if (code !== undefined) return code;
       } catch (error) {
-        if (!(error instanceof RequestTimeout)) throw error;
+        if (!(error instanceof RequestFailure)) throw error;
+        settled = undefined;
+        consecutiveFailures++;
+        if (Date.now() >= deadline)
+          throw new CheckError(2, "checks: timeout; retry wait-checks for the same commit");
+        if (consecutiveFailures >= MAX_CONSECUTIVE_REQUEST_FAILURES)
+          throw new CheckError(
+            CHECKS_UNKNOWN,
+            `checks: ${consecutiveFailures} consecutive gh polling rounds failed; check network, repository access and gh version, then retry wait-checks`,
+          );
         err(error.message);
       }
       if (Date.now() >= deadline)

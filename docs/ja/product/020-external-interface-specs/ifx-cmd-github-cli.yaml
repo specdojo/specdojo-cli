@@ -63,14 +63,15 @@ exit_codes:
     retryable: false
   - code: 1
     meaning: >-
-      一般的な失敗。auth status の失敗は未認証として案内する。それ以外は接続・権限・版の確認を案内する。
+      一般的な失敗。auth status の失敗は未認証、引数の誤りは版の更新として即時に案内する。
+      それ以外の要求の失敗は連続 3 周回まで再試行し、続く場合は接続・権限・版の確認を案内する。
       生の stderr は表示しない
-    category: permanent_failure
-    retryable: false
+    category: transient_failure
+    retryable: true
   - code: 2
-    meaning: gh のキャンセル。検査の成功として扱わない
-    category: permanent_failure
-    retryable: false
+    meaning: gh のキャンセル。検査の成功として扱わず、要求の失敗として連続回数の上限まで再試行する
+    category: transient_failure
+    retryable: true
   - code: 4
     meaning: >-
       未認証。対象 host への gh auth login と、同じ SHA の待機の再実行を案内する
@@ -105,14 +106,21 @@ execution:
     condition: >-
       読み取りだけで再送しない。リモートの検査状態は時間によって変わる。
       全件が完了した同じ一覧を連続 2 回取得して終了する。将来の検査登録は予測しない。
+      別ブランチの同じ SHA の検査も含める。同じ workflow ID・ブランチの最新 run が
+      より大きい run number で success のときだけ、古い cancelled とその check suite の
+      cancelled check run を失敗から除外する。failure は除外しない。
 
 error_handling:
   retry:
-    on_categories: []
-    max_attempts: 1
-    backoff: API の失敗は再試行しない。正常な未完了の応答と 1 呼び出しの時間切れだけを、次の定期取得で続ける
+    on_categories:
+      - transient_failure
+    max_attempts: 3
+    backoff: >-
+      要求の失敗・1 呼び出しの時間切れは取得間隔で再試行し、連続 3 周回の失敗で止める。
+      全一覧を取得できた周回で回数をリセットする。再試行で完了一覧の連続一致もリセットする。
+      未認証・gh なし・引数の誤り・応答形式の異常は再試行しない。
   timeout_action: >-
-    1 呼び出しは 30 秒と待機全体の残り時間の短い方が上限。子プロセスを終了し、全体の上限までは
+    1 呼び出しは 30 秒と待機全体の残り時間の短い方が上限。子プロセスを終了し、連続失敗と全体の上限までは
     次の取得で続ける。全体の上限に達したら、同じ SHA での wait-checks を案内する。全体の既定上限は 1800 秒、
     検査の初回登録待ちは既定 60 秒で、登録なしと有効 workflow なしを区別する。
     push 成功の表示と検査の診断を分け、push のやり直しは起動しない。
