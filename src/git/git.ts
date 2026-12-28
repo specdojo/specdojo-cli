@@ -349,7 +349,7 @@ function readGitWrapperConfig(root: string): SpecDojoConfig {
   return config;
 }
 
-function gitProjectId(config: SpecDojoConfig, projectOption?: string): string | undefined {
+export function gitProjectId(config: SpecDojoConfig, projectOption?: string): string | undefined {
   return (
     projectOption ||
     process.env.SPECDOJO_PROJECT ||
@@ -422,10 +422,24 @@ export function unlockedGitWarning(
     : "[specdojo] warning: exec run is active; use specdojo git -- commit ... to serialize with runner integration.\n";
 }
 
-export function runGitChild(args: string[], cwd: string, needsLock: boolean): Promise<number> {
+export function runGitChild(
+  args: string[],
+  cwd: string,
+  needsLock: boolean,
+  // Receives stdout and stderr instead of the terminal; stdin is closed.
+  onOutput?: (chunk: Buffer) => void,
+): Promise<number> {
   return new Promise((resolveExit, reject) => {
     const env = { ...gitEnvironment(), ...(needsLock ? {} : { GIT_OPTIONAL_LOCKS: "0" }) };
-    const child = spawn("git", args, { cwd, env, stdio: "inherit" });
+    const child = spawn("git", args, {
+      cwd,
+      env,
+      stdio: onOutput ? ["ignore", "pipe", "pipe"] : "inherit",
+    });
+    if (onOutput) {
+      child.stdout?.on("data", onOutput);
+      child.stderr?.on("data", onOutput);
+    }
     // Keep the lifecycle lock until Git (including hooks) exits, even when the wrapper is signalled.
     const signals = ["SIGINT", "SIGTERM", "SIGHUP", "SIGQUIT"] as const;
     const handlers = signals.map((signal) => () => {
