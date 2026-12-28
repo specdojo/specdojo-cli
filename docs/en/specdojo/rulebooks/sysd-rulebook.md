@@ -6,14 +6,17 @@ specdojo:
   status: draft
   target_format: markdown
   recipe: not-needed
+  sample:
+    - specdojo:sysd-head-office-product-lookup-sample
+    - specdojo:sysd-head-office-sample
   template: not-needed
   based_on:
     - specdojo:rulebook-authoring-standard
     - specdojo:tsd-rulebook
   translated_from:
     locale: ja
-    source_hash: 3e53138fe6208677ec98705547976f827d353f1b7bda64b128176bc4b863eb57
-    date: "2026-12-28"
+    source_hash: c65484818210449a62285aa5f9ea88e5fdeb635797eaba3a6f0626875e79e600
+    date: "2026-12-29"
 ---
 
 # System Design Topic (SYSD) Rulebook
