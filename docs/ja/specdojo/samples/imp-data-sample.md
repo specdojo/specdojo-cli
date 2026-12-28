@@ -7,8 +7,6 @@ specdojo:
   based_on:
     - specdojo:imp-business-sample
     - prj-0001:pjr-c4a1-barcode-checkout-and-discount
-  part_of:
-    - prj-0001
 ---
 
 # 影響調査（データ）サンプル

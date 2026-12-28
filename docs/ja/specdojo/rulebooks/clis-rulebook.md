@@ -44,6 +44,7 @@ graph TD
 
 - ファイル名は `clis-<機能名またはコマンド群名>.md` とします。例: `clis-exec-commands.md`。
 - ID はプロダクト文書が `clis-<kebab-case>`、プロジェクト文書が `<project-id>:clis-<kebab-case>`、同梱の完成例が `specdojo:` 付きとします。
+- ファイル名 `clis-index.md` と ID `clis-index`（プロジェクトの文書では `<project-id>:clis-index`）はコマンド群の索引用に予約し、個別のコマンド群には使いません。
 - H1 はコマンド名だけでなく、対象の機能領域を識別できる名前にします。
 
 ## 4. 推奨 Frontmatter 項目
@@ -54,7 +55,7 @@ graph TD
 | ---------- | ---------------------------------------- | ---- | -------------------------------------------- |
 | `type`     | `ui`                                     | ○    | 本 rulebook の `deliverable_type` に対応する |
 | `rulebook` | `specdojo:clis-rulebook`                 | ○    | 本 rulebook の ID を宣言する                 |
-| `part_of`  | 所属する索引                             | 任意 | 所属する索引がある場合に用いる               |
+| `part_of`  | 所属する索引（`clis-index`）             | 任意 | 所属する索引がある場合に用いる               |
 | `based_on` | 根拠とした業務プロセス・システム化機能等 | 任意 | カタログの依存関係と照合する                 |
 
 未作成の依存先や根拠を接続できない理由は「メモ / 将来課題」へ記録します。

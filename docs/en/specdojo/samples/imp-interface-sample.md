@@ -7,11 +7,9 @@ specdojo:
   based_on:
     - specdojo:imp-business-sample
     - prj-0001:pjr-c4a1-barcode-checkout-and-discount
-  part_of:
-    - prj-0001
   translated_from:
     locale: ja
-    source_hash: 7b3667b51408ada8428fb2d16ffb579eb6a49e5154c3851d0260d4e48fb41752
+    source_hash: 456ddb42941c2e1ec59b2063dba8eb4b2fe805836ca3910dc1915cc8aff2a7aa
     date: "2026-12-28"
 ---
 

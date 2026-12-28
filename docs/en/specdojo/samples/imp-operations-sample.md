@@ -8,12 +8,10 @@ specdojo:
     - prj-0001:pjr-c4a1-barcode-checkout-and-discount
     - specdojo:imp-business-sample
     - specdojo:imp-data-sample
-  part_of:
-    - prj-0001
   translated_from:
     locale: ja
-    source_hash: 0e92c64ec7a129cdd4f90ae88e76bd48d815d0b5b10bf4b5b97ccc88f715a15f
-    date: "2026-12-23"
+    source_hash: 090d1f304a4856518de3f001d532276cc16c03ae6d7aacaef47e3aa9498c57ac
+    date: "2026-12-28"
 ---
 
 # Impact Analysis (Operations) Sample

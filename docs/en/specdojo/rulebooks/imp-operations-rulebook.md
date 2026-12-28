@@ -9,7 +9,7 @@ specdojo:
   template: not-needed
   translated_from:
     locale: ja
-    source_hash: 10102a9a3d88af5d610a38ed5fa38f10dacdf5e1eace5744843696f1e58e0eff
+    source_hash: 3ee2915ff108dd3e34680317f132141fd7b7ed8bf178303c480f7fd6fa6d9951
     date: "2026-12-28"
 ---
 
@@ -49,15 +49,15 @@ Separate the document IDs and filenames by the situation in which the impact is 
 
 The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required.
 
-| Field      | Value                                                                                                | Required | Description                             |
-| ---------- | ---------------------------------------------------------------------------------------------------- | -------- | --------------------------------------- |
-| `type`     | `project`                                                                                            | Yes      | Type of the impact analysis deliverable |
-| `rulebook` | `specdojo:imp-operations-rulebook`                                                                   | Yes      | Declares the ID of this rulebook        |
-| `based_on` | ID of the ticket of the input change request, and IDs of the other impact analyses taken as premises | Yes      | Lists the direct basis of this document |
+| Field      | Value                                                                                                                                                           | Required | Description                             |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | --------------------------------------- |
+| `type`     | `project`                                                                                                                                                       | Yes      | Type of the impact analysis deliverable |
+| `rulebook` | `specdojo:imp-operations-rulebook`                                                                                                                              | Yes      | Declares the ID of this rulebook        |
+| `based_on` | ID of the ticket of the input change request, and IDs of the other impact analyses taken as premises. If there is neither, ID of the document used as the basis | Yes      | Lists the direct basis of this document |
 
 - Write the ticket of the change request with its formal ID including the topic (`<project-id>:pjr-xxxx-<topic>`; `<project-id>:` may be omitted within the same project). Do not use `pjr-xxxx` without the topic, because the document index cannot resolve it. In the body, write `PJR-XXXX`.
 - For the other impact analyses, write the documents for the same situation as this document: in the form `<project-id>:imp-business` for the whole project, and in the form `<project-id>:imp-business-pjr-xxxx` of the same change request for an individual change request. If they have not been created, write only the ticket. When you use a catalog in the situation of the whole project, first add that impact analysis to `depends_on` of `imp-operations`, and keep `based_on` within the transitive closure.
-- When there is no input ticket in the situation of the whole project, write `<project-id>:imp-business`, and show that ID in the body as well, in place of the ID of the change request.
+- When there is no input ticket in the situation of the whole project, write `<project-id>:imp-business`, and show that ID in the body as well, in place of the ID of the change request. If there is no impact analysis used as a premise either, write the ID of the project definition document that is the basis of the range of the change (e.g. `<project-id>:prj-scope`), and show that ID in the body in the same way. When you use a catalog, first add that document to `depends_on` of `imp-operations`, and keep `based_on` within the transitive closure.
 
 ## 5. Content requirements
 

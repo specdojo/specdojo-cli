@@ -7,8 +7,8 @@ specdojo:
   sample: specdojo:dmd-sample
   translated_from:
     locale: ja
-    source_hash: 5668cf9ead828e2c3b016b966feecf6f354f9425459bfeb5f7ac5f4a04eee901
-    date: "2026-12-23"
+    source_hash: c63aac09385d69d43a2eaf05bba460bca3b67fde29b7724d39cb4f4982ea3bf5
+    date: "2026-12-28"
 ---
 
 # Data Migration Design Recipe
@@ -17,7 +17,7 @@ This recipe shows how to make the migration of each data area specific, down to 
 
 ## 1. How to use this recipe
 
-- The `type` of this document is `recipe`, and the `type` of the deliverable you create is `data`. See the [[specdojo:dmd-sample|Data Migration Design sample]] for a completed example. The H1 of the completed example is `# Data Migration Design: Customer Ledger and Outstanding Credit Balances`; make the H1 of the deliverable `# Data Migration Design: <target name>`.
+- Make the H1 of the deliverable `# Data Migration Design: <target name>`.
 - The DMD inherits the reason for the migration and the success conditions from the higher-level migration plan (Why), defines the scope, mapping, conversions and exclusions, and pass criteria (What), and shows the execution order, the method of re-execution, and the method of comparison (How). Make these traceable by target name, step number, and verification item (Trace).
 - Decide the scope and the basis of the counts first, then write the mapping and conversions, and write the procedure and verification last. If you write the procedure while the scope is ambiguous, the design cannot be reproduced.
 - The entry point document holds the common policy. In this document, write only the values specific to the target; do not write a value that is inconsistent with the common policy, and instead request an update on the entry point side. In a migration for which no entry point document is created, decide the common policy in this document as well.

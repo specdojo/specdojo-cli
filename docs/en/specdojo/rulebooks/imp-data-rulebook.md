@@ -8,7 +8,7 @@ specdojo:
   sample: specdojo:imp-data-sample
   translated_from:
     locale: ja
-    source_hash: 74d1c7fd6c8c14fbb2fbcafbd14b413cbec17809ec35866d7998286a37eea6ff
+    source_hash: 421e3f236ddc6dc7643863138009a3969f443ccf56f4617acb3d794aef426b63
     date: "2026-12-28"
 ---
 
@@ -45,15 +45,15 @@ Separate the document IDs and filenames by the situation in which the impact is 
 
 The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required.
 
-| Field      | Value                                                                                          | Required | Description                             |
-| ---------- | ---------------------------------------------------------------------------------------------- | -------- | --------------------------------------- |
-| `type`     | `project`                                                                                      | Yes      | Type of the impact analysis deliverable |
-| `rulebook` | `specdojo:imp-data-rulebook`                                                                   | Yes      | Declares the ID of this rulebook        |
-| `based_on` | ID of the created impact analysis (business), and ID of the ticket of the input change request | Yes      | Lists the direct basis of this document |
+| Field      | Value                                                                                                                                                     | Required | Description                             |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | --------------------------------------- |
+| `type`     | `project`                                                                                                                                                 | Yes      | Type of the impact analysis deliverable |
+| `rulebook` | `specdojo:imp-data-rulebook`                                                                                                                              | Yes      | Declares the ID of this rulebook        |
+| `based_on` | ID of the created impact analysis (business), and ID of the ticket of the input change request. If there is neither, ID of the document used as the basis | Yes      | Lists the direct basis of this document |
 
 - Write the ticket of the change request with its formal ID including the topic (`<project-id>:pjr-xxxx-<topic>`; `<project-id>:` may be omitted within the same project). Do not use `pjr-xxxx` without the topic, because the document index cannot resolve it. In the body, write `PJR-XXXX`.
 - For the impact analysis (business), write the document for the same situation as this document: `<project-id>:imp-business` for the whole project, and `<project-id>:imp-business-pjr-xxxx` of the same change request for an individual change request. If it has not been created, write only the ticket.
-- When there is no input ticket in the situation of the whole project, write only `<project-id>:imp-business`, and show that ID in the body as well, in place of the ID of the change request.
+- When there is no input ticket in the situation of the whole project, write only `<project-id>:imp-business`, and show that ID in the body as well, in place of the ID of the change request. If the impact analysis (business) has not been created either, write the ID of the project definition document that is the basis of the range of the change (e.g. `<project-id>:prj-scope`), and show that ID in the body in the same way. When you use a catalog, first add that document to `depends_on` of `imp-data`, and keep `based_on` within the transitive closure.
 
 ## 5. Content requirements
 

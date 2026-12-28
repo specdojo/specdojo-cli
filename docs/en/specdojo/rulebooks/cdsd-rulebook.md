@@ -8,7 +8,7 @@ specdojo:
   sample: specdojo:cdsd-sample
   translated_from:
     locale: ja
-    source_hash: 02e597967a4a1c1e67fbce971a919021c63222e6be64a532442b8040980a50d4
+    source_hash: 32654d617594d4d030842663f8c7c35990f8baf56295d7d9383acf04cd3024c2
     date: "2026-12-28"
 ---
 
@@ -32,12 +32,12 @@ These rules define the criteria for defining the management units, uses, and res
 ## 3. File naming and IDs
 
 - Make the filename `cdsd-<term>.md`, and make `<term>` a kebab-case name that represents the target business domain. Combine the content in units on whose management boundaries the readers can agree, such as a process group.
-- Make the document ID of a project deliverable `<project-id>:cdsd-<term>`. An example is `prj-0001:cdsd-execution`. Identify each data store in the document uniquely by name, and do not mix different management units that have the same name.
+- Make the document ID `cdsd-<term>` for a deliverable of the product specifications and `<project-id>:cdsd-<term>` (example: `prj-0001:cdsd-execution`) for a project-specific deliverable, and make it match the declaration in the deliverable catalog. Identify each data store in the document uniquely by name, and do not mix different management units that have the same name.
 - Follow the [[specdojo:docs-structure-guide|Documentation Structure Guide]] for the location, and resolve it from the `base_path` of the catalog and the `path` of the deliverable. The basic location is under the data model of the business specifications; do not change the path in an existing catalog by guessing.
 
 ## 4. Recommended frontmatter
 
-The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required; place the metadata under `specdojo:`. Place the display name in an H1 that makes the target domain clear, and when you also write a `title`, make its meaning match the H1.
+The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required; place the metadata under `specdojo:`. Place the display name in an H1 that makes the target domain clear.
 
 | Field      | Value                                         | Required | Description                                                                                                                                                                                                                                                    |
 | ---------- | --------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -117,9 +117,9 @@ If the correspondence between a business name and a formal identifier is needed,
 
 ## 7. Prohibited content
 
-| Prohibited content                                                                                                                                                                     | Reason                                                            |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| Representing what is managed only by an abbreviation or physical name, without showing its business meaning or where it is defined                                                     | -                                                                 |
-| Excluding a target in the catalog without writing it down, or treating an undecided level of detail or responsibility for updates as decided                                           | -                                                                 |
-| Duplicating all fields, types, allowed values, status transitions, command syntax, or detailed paths from the authoritative source and maintaining them twice                          | Because it duplicates the maintenance of the authoritative source |
-| Confusing derived or reference information with an authoritative source, and passing it to subsequent design while the generation source or the person in charge of updates is unknown | -                                                                 |
+| Prohibited content                                                                                                                                                                     | Reason                                                                                                                                               |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Representing what is managed only by an abbreviation or physical name, without showing its business meaning or where it is defined                                                     | Because the people in charge of the business cannot tell what is managed, and cannot trace where it is defined                                       |
+| Excluding a target in the catalog without writing it down, or treating an undecided level of detail or responsibility for updates as decided                                           | Because the omission goes unnoticed, and subsequent design proceeds on boundaries that have not been decided                                         |
+| Duplicating all fields, types, allowed values, status transitions, command syntax, or detailed paths from the authoritative source and maintaining them twice                          | Because it duplicates the maintenance of the authoritative source                                                                                    |
+| Confusing derived or reference information with an authoritative source, and passing it to subsequent design while the generation source or the person in charge of updates is unknown | Because information that should be regenerated is edited directly, and when an inconsistency occurs, what to correct and who corrects it are unknown |

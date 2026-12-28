@@ -6,12 +6,10 @@ specdojo:
   rulebook: specdojo:imp-business-rulebook
   based_on:
     - prj-0001:pjr-c4a1-barcode-checkout-and-discount
-  part_of:
-    - prj-0001
   translated_from:
     locale: ja
-    source_hash: cdac0da97598691d4a9c89321e611becb66fb854b1f017aeed14f71ec8b540a1
-    date: "2026-12-23"
+    source_hash: dc372002c4461c5ea8ae5edbae16adebb16bed2bb5dfb0dcce973464bce5cf01
+    date: "2026-12-28"
 ---
 
 # Impact Analysis (Business) Sample

@@ -7,7 +7,7 @@ specdojo:
   sample: specdojo:dmd-index-sample
   translated_from:
     locale: ja
-    source_hash: 8d96a152c05ac08f1614cbb733e75ef4fbbca2522cb2374f0378b384de5e7432
+    source_hash: ce1438ce9e5c98f0fab8dfd63b16b99aa50b7efbc43dc5c12156c45146f93ed2
     date: "2026-12-28"
 ---
 
@@ -54,7 +54,7 @@ In the body, place the following sections in this order; all of them are require
 | `run_id` conventions (naming / numbering / recording / how to refer)     | How to name and number, and how to associate the logs / loaded data / comparison reports                                                                            |
 | Common verification policy (types / criteria / evidence / storage)       | The comparison procedures for counts / samples / key values, the difference of 0 or tolerance ε and its reason, and the storage location and naming of the evidence |
 | List of targets (scope / out of scope / owner / corresponding documents) | A list of the targets / what is out of scope / owners / corresponding DMDs, and consistency with `mip-index`                                                        |
-| Related documents (required)                                             | Navigation links to each `dmd-<term>`. If there are no separate volumes, state explicitly “(this document only)”                                                    |
+| Related documents                                                        | Navigation links to each `dmd-<term>`. If there are no separate volumes, state explicitly “(this document only)”                                                    |
 
 ## 6. Writing guidance
 

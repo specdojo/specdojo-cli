@@ -7,8 +7,8 @@ specdojo:
   sample: specdojo:mtp-sample
   translated_from:
     locale: ja
-    source_hash: c25ebb6e4a657a763535126972862777a26de0dc9935107ae62524f19d5f2446
-    date: "2026-12-23"
+    source_hash: 67e9814174f14a6f8c5d3bb4668409ffff9686183d463859c280dc184c33f8f8
+    date: "2026-12-28"
 ---
 
 # Migration Test Plan Recipe
@@ -18,7 +18,6 @@ This recipe shows how to turn the number of rehearsals and their viewpoints into
 ## 1. How to use this recipe
 
 - Turn the success conditions of the migration (Why) into what is checked and when (What), decide the criteria and the handling of discrepancies (How), and make it possible to trace from the result report to the decision (Trace).
-- Follow `specdojo:mtp-rulebook` for the section structure, rules, and prohibited content. This document shows only the order of writing and the questions.
 
 ## 2. Information to collect
 
@@ -32,10 +31,13 @@ This recipe shows how to turn the number of rehearsals and their viewpoints into
 
 ## 3. Overall procedure
 
+Place all of the following 9 sections in the deliverable, in this order: “Overview (`index` / `<term>`)”, “Number of rehearsals and schedule”, “Test environment / data preparation”, “Verification viewpoints (counts / differences / business scenarios)”, “Pass/fail criteria”, “Handling of discrepancies (accept / correct / rerun)”, “Result report format”, “GO/NO-GO decision process”, and “Related documents”. When you write them, proceed in the following order, not in the order of the sections.
+
 1. Write the pass/fail criteria first. Unless the criteria are decided, the viewpoints and the handling of discrepancies cannot be decided.
 2. Write the verification viewpoints, the handling of discrepancies, and the result report format, in this order.
 3. Write the number of rehearsals and schedule, and the test environment / data preparation.
-4. Write the GO/NO-GO decision process and the overview last. Once the report items are all there, the decision conditions can be stated in terms of evidence.
+4. Write the GO/NO-GO decision process and the overview. Once the report items are all there, the decision conditions can be stated in terms of evidence.
+5. Write the related documents last. Place navigation links to each `mtp-<term>` in `mtp-index`, and to `mtp-index` in `mtp-<term>`. If there are no separate volumes, write `(this document only)`.
 
 ## 4. Writing each section
 
