@@ -10,7 +10,7 @@ specdojo:
     - specdojo:imp-data-sample
   translated_from:
     locale: ja
-    source_hash: 090d1f304a4856518de3f001d532276cc16c03ae6d7aacaef47e3aa9498c57ac
+    source_hash: 39bf4fd7a643a62e8727153748a0661cd9de7cd3a7f5861f85ed714d983caaba
     date: "2026-12-28"
 ---
 

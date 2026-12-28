@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:mtp-sample
   type: test
-  status: draft
+  status: ready
   rulebook: specdojo:mtp-rulebook
   based_on:
     - specdojo:mip-index-sample

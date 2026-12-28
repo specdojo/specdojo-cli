@@ -14,7 +14,7 @@ specdojo:
   template: specdojo:bps-template
   translated_from:
     locale: ja
-    source_hash: e92d7186f761238c1e1a722f6579f62eb817f866591552c557ea8941efabbd34
+    source_hash: 87583d8df969c6da8480e28882fbda435b100917d2c4f2c516ea09981607c071
     date: "2026-12-28"
 ---
 

@@ -9,7 +9,7 @@ specdojo:
     - prj-0001:pjr-c4a1-barcode-checkout-and-discount
   translated_from:
     locale: ja
-    source_hash: 456ddb42941c2e1ec59b2063dba8eb4b2fe805836ca3910dc1915cc8aff2a7aa
+    source_hash: d969efdcd2b7299d96b80132f2a01ea59ec7e6481171b99f9a44574f7fc1de7a
     date: "2026-12-28"
 ---
 

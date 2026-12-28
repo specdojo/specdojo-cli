@@ -9,7 +9,7 @@ specdojo:
     - specdojo:kinuya-accounting-br-receivable-check-sample
   translated_from:
     locale: ja
-    source_hash: 78c8ce1cc611ccbb1e1117316b33a9ec9b187f381921f14084bbb70356e6703b
+    source_hash: 2a51f5ac0e8bc7e728fda3234f9d7a704dcb25be19a220390cba24d5dd7d0567
     date: "2026-12-28"
 ---
 

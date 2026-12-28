@@ -3,7 +3,7 @@ specdojo:
   id: specdojo:uis-rulebook
   type: rulebook
   deliverable_type: ui
-  status: draft
+  status: ready
   target_format: markdown
   sample: specdojo:uis-sample
   based_on:

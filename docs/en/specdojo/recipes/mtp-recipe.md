@@ -7,7 +7,7 @@ specdojo:
   sample: specdojo:mtp-sample
   translated_from:
     locale: ja
-    source_hash: 67e9814174f14a6f8c5d3bb4668409ffff9686183d463859c280dc184c33f8f8
+    source_hash: a8d982c9f8a85962fc8218cf5d5dfc26c8b4977e60c7d93dcebc1bab303e2415
     date: "2026-12-28"
 ---
 

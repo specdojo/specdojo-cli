@@ -3,7 +3,7 @@ specdojo:
   id: specdojo:mtp-rulebook
   type: rulebook
   deliverable_type: test
-  status: draft
+  status: ready
   recipe: specdojo:mtp-recipe
   sample: specdojo:mtp-sample
   template: specdojo:mtp-template

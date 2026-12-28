@@ -7,7 +7,7 @@ specdojo:
   sample: specdojo:dmd-index-sample
   translated_from:
     locale: ja
-    source_hash: ce1438ce9e5c98f0fab8dfd63b16b99aa50b7efbc43dc5c12156c45146f93ed2
+    source_hash: 8108db993cc7397bfe4583c2ce1d1f08b253c34c89ead1ca99252cedb78fba16
     date: "2026-12-28"
 ---
 

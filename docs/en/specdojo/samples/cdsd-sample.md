@@ -10,7 +10,7 @@ specdojo:
     - specdojo:ccd-sample
   translated_from:
     locale: ja
-    source_hash: 8dcac1c01843d41730cc037764a8526fdfc524c194788488d56fecddb7702d80
+    source_hash: e6f07763f7d6ec96ad8a1b19110d9ef76b726c9e933c63f4b454cfe70064597b
     date: "2026-12-26"
 ---
 
