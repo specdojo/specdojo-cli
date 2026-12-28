@@ -76,15 +76,15 @@ Options:
                                      repeatable, paired in order)
   --section-file <path>              Path to a markdown file containing the new
                                      body of the paired --section (repeatable)
-  --append <text>                    Text appended to the end of the paired
-                                     --section body without removing it
-                                     (repeatable; cannot be combined with
-                                     --section-file)
-  --append-file <path>               Markdown file appended to the end of the
-                                     paired --section body (repeatable; cannot
-                                     be combined with --section-file)
+  --append <text>                    Text appended to the paired --section
+                                     (repeatable; may mix with --section-file
+                                     and --append-file)
+  --append-file <path>               Markdown file appended to the paired
+                                     --section (repeatable; may mix with
+                                     --section-file and --append)
   --work-row <no>                    Update the row with this No in the 作業内容
-                                     table
+                                     table (repeatable or comma-separated;
+                                     column values apply to all rows)
   --work-add <title>                 Add a row with this title to the 作業内容 table
   --work-title <text>                New 作業 cell for --work-row
   --work-owner <owner>               New 担当 cell for --work-row, or owner of
