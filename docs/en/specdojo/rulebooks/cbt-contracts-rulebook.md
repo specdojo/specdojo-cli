@@ -9,8 +9,8 @@ specdojo:
   template: specdojo:cbt-contracts-template
   translated_from:
     locale: ja
-    source_hash: 4d52ee4ae22094bb7d89edda5c81d71ed38cef78412e3fd4b14cfd059f4ce0ae
-    date: "2026-12-24"
+    source_hash: 9b48159713ed675775dbefdfaafa221bda1c381e6e1ef90444960c7dc778a336
+    date: "2026-12-28"
 ---
 
 # Contract List (Contract-Based Testing) Rulebook
@@ -80,10 +80,10 @@ The check that counts requirements without a test uses only the items marked `Po
 | Contract           | Write what the contract is about, as a noun phrase in the terms of the authoritative source                                                                                                                                                                             |
 | Own or counterpart | `Own` or `Counterpart`. Follow “How to divide contracts” of the testing policy                                                                                                                                                                                          |
 | Layer              | Exactly one of `Syntax`, `Behavior`, `Synchronization`, and `Quality of service`                                                                                                                                                                                        |
-| Source of truth    | ID of the authoritative document, and the heading or requirement ID in it                                                                                                                                                                                               |
+| Source of truth    | The authoritative document, and the heading or requirement ID in it. Write the document as a wikilink of its ID; for a document that is not bundled and cannot be a wikilink, write its filename or ID in the first code span. Write the location after the document    |
 | What to verify     | A summary in a form in which pass or fail can be decided by one proposition. Put concrete values in the test code                                                                                                                                                       |
 | Stage              | Of the stages of the testing policy, the one in which this contract is checked. For a quality of service contract, add how often it is run in parentheses. Make the frequency of a contract measured during operation the assessment timing in the authoritative source |
-| Test location      | File or directory of the test. For a contract checked by people, the record file that keeps the procedure and results. Put the tests of one contract together in one place                                                                                              |
+| Test location      | File or directory of the test. For a contract checked by people, the record file that keeps the procedure and results. Put the tests of one contract together in one place, and write it in one code span                                                               |
 
 - Make one row one contract. If the same item of the authoritative source has promises of multiple layers, divide the rows by layer.
 - Make a contract checked by people one row of the same table as well; leave the reason for not automating it to “What people check” of the testing policy, and how to write the record to “Records of tests performed by people” in [[specdojo:cbt-test-code-rulebook|Test Implementation]]. When people check only some of the conditions, divide those conditions into the row of a separate contract.
@@ -113,9 +113,9 @@ See the sample declared in `sample` of the frontmatter for the overall picture o
 - **Bad example (subsection)**: Line up all contracts in one table, or divide them into a subsection of own contracts and a subsection of counterpart contracts (the pairs of the same interface are separated).
 - Decision criterion: Decide by whether readers can trace, from each row alone, which part of the authoritative source is checked, and which test in which stage to look at to know pass or fail.
 - Candidates for what to verify are normal results; how it responds to invalid inputs, permissions, nonexistence, expiration, and conflicts; status transitions and the order of calls; error codes and the issuing of events; persistence and the consistency of references; timeouts, resending, and idempotency; failures partway through and cancellation; propagation of permissions and separation of data; audit records and monitoring alerts; recovery; and target values such as response time. List only those written in the authoritative source.
-- **Good example**: “Result JSON of printing / Counterpart / Syntax / Print command integration specification `streams.stdout` / The result JSON conforms to the structure of ‘Result’ in `receipt-print-reference` / Counterpart contract tests / `tests/contract/receipt-print/`”
-- **Good example (contract checked by people)**: “Reporting that paper has run out / Counterpart / Behavior / `1` of `exit_codes` in the print command integration specification / When paper runs out after sending starts, it returns exit code 1 and does not report that printing is complete / Counterpart contract tests / `records/manual-tests/receipt-print-paper-out.md`”
-- **Good example (contract measured during operation)**: “Copying of transactions made during a stop / Own / Quality of service / Availability requirements `nfr-avl-004` / The copying omissions found by reconciling the shop copies with the records by the method in the authoritative source meet the criterion / Scenario contract tests (per stop) / `records/manual-tests/availability/nfr-avl-004.md`”
+- **Good example**: “Result JSON of printing / Counterpart / Syntax / `` [[ifx-cmd-receipt-print\|Print command integration specification]] `streams.stdout` `` / The result JSON conforms to the structure of ‘Result’ in `receipt-print-reference` / Counterpart contract tests / `tests/contract/receipt-print/`”
+- **Good example (contract checked by people)**: “Reporting that paper has run out / Counterpart / Behavior / `` [[ifx-cmd-receipt-print\|Print command integration specification]] `1` of `exit_codes` `` / When paper runs out after sending starts, it returns exit code 1 and does not report that printing is complete / Counterpart contract tests / `records/manual-tests/receipt-print-paper-out.md`”
+- **Good example (contract measured during operation)**: “Copying of transactions made during a stop / Own / Quality of service / `` [[nfr-availability\|Availability requirements]] `nfr-avl-004` `` / The copying omissions found by reconciling the shop copies with the records by the method in the authoritative source meet the criterion / Scenario contract tests (per stop) / `records/manual-tests/availability/nfr-avl-004.md`”
 - **Bad example**: “Around checkout / - / - / The requirements definition document / It works correctly / Unit tests / `tests/`” (there is neither a layer nor a location in the authoritative source, and neither pass or fail nor the location can be decided)
 
 ### 6.2. Pairs that do not apply

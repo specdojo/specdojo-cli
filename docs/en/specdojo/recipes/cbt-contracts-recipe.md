@@ -7,8 +7,8 @@ specdojo:
   sample: specdojo:cbt-contracts-sample
   translated_from:
     locale: ja
-    source_hash: 7c1c254cd2c5e4c61562fabdec1e7d923a589f235e15cadd98afb49ad1b303b9
-    date: "2026-12-24"
+    source_hash: a160c3321b67ae53700482fdd9fd8230666321d826bc0c7acfc0489126d61ea5
+    date: "2026-12-28"
 ---
 
 # Contract List (Contract-Based Testing) Recipe
@@ -149,7 +149,7 @@ When the content is shallow, apply each viewpoint of “Viewpoints” in the fol
 | Viewpoint                            | Good example                                                                                                                                      | Bad example                                                                                           |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | Noun phrase of the contract          | “Resending the same transaction ID” (a noun phrase that corresponds to a response code in the authoritative source)                               | “Around the API” (it is unclear which promise it is)                                                  |
-| Location in the authoritative source | “`409` of `createSale` in the Sales Registration API”                                                                                             | “The requirements definition document” (there is no location)                                         |
+| Location in the authoritative source | `` [[ifx-api-sales\|Sales Registration API]] `409` of `createSale` ``                                                                             | “The requirements definition document” (there is no location)                                         |
 | Dividing by layer                    | The shape of the result JSON of printing is syntax, and exit 0 indicating that printing is complete is behavior, in separate rows                 | Putting the promises of the print command together in one row                                         |
 | What to verify                       | “When a registered transaction ID is sent, it returns the existing `sale_id` with 409 without registering it”                                     | “All patterns for 409 work correctly”                                                                 |
 | Handling of target values            | “P95 measured according to the assessment method is within the pass criterion”                                                                    | “P95 is within 2 seconds (100 items, 10 in parallel, after warm-up)”                                  |

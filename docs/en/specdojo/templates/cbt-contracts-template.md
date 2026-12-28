@@ -13,8 +13,8 @@ specdojo:
       based_on: _BASED_ON_
   translated_from:
     locale: ja
-    source_hash: 8d7c582698053ea346536da30c47750b8c1a4209e3de62291c0284cf001d0260
-    date: "2026-12-23"
+    source_hash: 53cbcc7394bfab5b72a42398bdbb8c7e0154e9033a808038f382aca73bd7cea7
+    date: "2026-12-28"
 ---
 
 # _DELIVERABLE_NAME_
@@ -41,9 +41,9 @@ Each of the following subsections shows, for each counterpart or interface, the 
 
 ### 2.1. _INTERFACE_NAME_
 
-| Contract        | Own or counterpart            | Layer                                                                    | Source of truth                                                       | What to verify | Stage                                                                                                      | Test location |
-| --------------- | ----------------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------- | -------------- | ---------------------------------------------------------------------------------------------------------- | ------------- |
-| _CONTRACT_NAME_ | _TODO_: `Own` / `Counterpart` | _TODO_: `Syntax` / `Behavior` / `Synchronization` / `Quality of service` | _TODO_: ID of the authoritative source and the heading or requirement | _TODO_         | _TODO_: Name of the stage in the testing policy (for quality of service, add the frequency in parentheses) | _TODO_        |
+| Contract        | Own or counterpart            | Layer                                                                    | Source of truth                                                                | What to verify | Stage                                                                                                      | Test location |
+| --------------- | ----------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------ | -------------- | ---------------------------------------------------------------------------------------------------------- | ------------- |
+| _CONTRACT_NAME_ | _TODO_: `Own` / `Counterpart` | _TODO_: `Syntax` / `Behavior` / `Synchronization` / `Quality of service` | _TODO_: Wikilink of the authoritative document, and the heading or requirement | _TODO_         | _TODO_: Name of the stage in the testing policy (for quality of service, add the frequency in parentheses) | _TODO_        |
 
 ## 3. Pairs that do not apply
 
