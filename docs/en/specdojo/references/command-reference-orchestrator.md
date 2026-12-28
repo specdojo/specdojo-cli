@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 7e6549558c38d3ef42a66551cb34193b9f04aa843389373cab1916712a05c343
+    source_hash: 71c31a3474a8ea1e248c93d6f16c50a2040ff184479227234a70a052a32ca9bd
     date: "2026-12-28"
 ---
 
@@ -559,6 +559,8 @@ specdojo wait-checks --project prj-0001 --repo core --commit "$approved_tip"
 `wait-checks` only monitors: it does not push, fetch, or acquire the push lock. `--project` and `--commit` are required. Use the same `--repo` and `--remote` (default `origin`) as for the push. `--commit` accepts a full lowercase SHA (40 or 64 digits), not `HEAD` or a branch name.
 
 Both commands select the host and repository from the specified remote's single push URL (GitHub HTTPS or SSH), independently of its fetch URL or gh's default repository. Install `gh` and log in to that host first. Calls from executors and reporters are refused.
+
+GitHub CLI `gh` 2.46.0 or later and authentication to the target host are required. Requests use `gh api --hostname <host> --method GET` with `per_page=100` and explicit `page` values; failed logs use `gh run view --repo --attempt --job --log-failed`. Unsupported arguments are reported as `gh_unsupported_argument` with an upgrade instruction.
 
 The commands paginate through all Actions runs, check runs, and the latest commit status per context for the SHA, including checks attached to the same SHA on other branches. They report failures as soon as they appear and continue waiting for the rest. When a failed Actions run completes, they display job and step names and the tail of the failed log (at most 40 lines and 8000 characters). If logs cannot be obtained, they direct you to GitHub. Before display, known credential formats, credential assignments, and values declared by Actions `add-mask` are redacted. Subprocess stderr is never displayed.
 

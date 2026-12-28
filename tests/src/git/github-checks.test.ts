@@ -31,18 +31,31 @@ let stdout: ReturnType<typeof vi.spyOn>;
 let stderr: ReturnType<typeof vi.spyOn>;
 let polls: number;
 
-type Reply = { status?: number; error?: NodeJS.ErrnoException; output?: string };
+type Reply = { status?: number; error?: NodeJS.ErrnoException; output?: string; stderr?: string };
 function mockGh(reply: (args: string[], poll: number) => Reply | undefined = () => undefined) {
   return vi.spyOn(childProcess, "spawnSync").mockImplementation((_command, input) => {
     const args = input as string[];
     if (args.some((arg) => arg.includes("actions/runs?"))) polls++;
+    const allowedFlags = new Set([
+      "--hostname",
+      "--method",
+      "--repo",
+      "--attempt",
+      "--job",
+      "--log-failed",
+    ]);
+    if (args.some((arg) => arg.startsWith("--") && !allowedFlags.has(arg))) {
+      return { status: 1, stderr: "unknown flag: --slurp", stdout: "" } as ReturnType<
+        typeof childProcess.spawnSync
+      >;
+    }
     const custom = reply(args, polls);
     const path = args.at(-1) ?? "";
     const output =
       custom?.output ??
       (args[0] === "auth"
         ? ""
-        : JSON.stringify([
+        : JSON.stringify(
             path.includes("actions/runs?")
               ? { workflow_runs: [run()] }
               : path.includes("check-runs?")
@@ -50,13 +63,13 @@ function mockGh(reply: (args: string[], poll: number) => Reply | undefined = () 
                 : path.includes("actions/workflows?")
                   ? { workflows: [{ state: "active" }] }
                   : [],
-          ]));
+          ));
     return {
       pid: 1,
       status: custom?.status ?? 0,
       signal: null,
       stdout: output,
-      stderr: "never print subprocess stderr",
+      stderr: custom?.stderr ?? "never print subprocess stderr",
       output: [],
       error: custom?.error,
     } as ReturnType<typeof childProcess.spawnSync>;
@@ -86,17 +99,15 @@ describe("GitHub check monitoring", () => {
     const gh = mockGh((args, poll) =>
       args.at(-1)?.includes("actions/runs?")
         ? {
-            output: JSON.stringify([
-              {
-                workflow_runs:
-                  poll === 1
-                    ? [run()]
-                    : [
-                        run(),
-                        run(poll === 2 ? "queued" : "completed", poll === 2 ? null : "success", 2),
-                      ],
-              },
-            ]),
+            output: JSON.stringify({
+              workflow_runs:
+                poll === 1
+                  ? [run()]
+                  : [
+                      run(),
+                      run(poll === 2 ? "queued" : "completed", poll === 2 ? null : "success", 2),
+                    ],
+            }),
           }
         : undefined,
     );
@@ -112,12 +123,13 @@ describe("GitHub check monitoring", () => {
       calls
         .filter((args) => args[0] === "api")
         .every(
-          (args) => args.includes("GET") && args.includes("--paginate") && args.includes("--slurp"),
+          (args) =>
+            args.includes("GET") && !args.includes("--slurp") && args.at(-1)?.includes("&page=1"),
         ),
     ).toBe(true);
     expect(
       calls.some((args) =>
-        args.includes(`repos/owner/repo/actions/runs?head_sha=${commit}&per_page=100`),
+        args.includes(`repos/owner/repo/actions/runs?head_sha=${commit}&per_page=100&page=1`),
       ),
     ).toBe(true);
   });
@@ -128,35 +140,31 @@ describe("GitHub check monitoring", () => {
       const path = args.at(-1) ?? "";
       if (path.includes("actions/runs?"))
         return {
-          output: JSON.stringify([
-            {
-              workflow_runs: [
-                run("completed", "failure"),
-                run(poll < 3 ? "in_progress" : "completed", poll < 3 ? null : "success", 2),
-              ],
-            },
-          ]),
+          output: JSON.stringify({
+            workflow_runs: [
+              run("completed", "failure"),
+              run(poll < 3 ? "in_progress" : "completed", poll < 3 ? null : "success", 2),
+            ],
+          }),
         };
       if (path.includes("check-runs?"))
-        return { output: JSON.stringify([{ check_runs: [check("completed", "failure")] }]) };
+        return { output: JSON.stringify({ check_runs: [check("completed", "failure")] }) };
       if (path.includes("/jobs?"))
         return {
-          output: JSON.stringify([
-            {
-              jobs: [
-                {
-                  id: 50,
-                  name: "Windows build",
-                  status: "completed",
-                  conclusion: "failure",
-                  steps: [
-                    { name: "Compile", conclusion: "failure" },
-                    { name: "Setup", conclusion: "success" },
-                  ],
-                },
-              ],
-            },
-          ]),
+          output: JSON.stringify({
+            jobs: [
+              {
+                id: 50,
+                name: "Windows build",
+                status: "completed",
+                conclusion: "failure",
+                steps: [
+                  { name: "Compile", conclusion: "failure" },
+                  { name: "Setup", conclusion: "success" },
+                ],
+              },
+            ],
+          }),
         };
       if (args[0] === "run")
         return { output: `compile failed\npassword=private-value\n${secret}\n` };
@@ -173,40 +181,73 @@ describe("GitHub check monitoring", () => {
     expect(polls).toBe(4);
   });
 
-  it("includes every page of checks and latest statuses, allowing skipped and neutral checks", async () => {
+  it("reads multiple pages of checks and statuses", async () => {
     mockGh((args) => {
       const path = args.at(-1) ?? "";
-      if (path.includes("actions/runs?")) return { output: '[{"workflow_runs":[]}]' };
+      const second = path.includes("&page=2");
       if (path.includes("check-runs?"))
         return {
-          output: JSON.stringify([
-            { check_runs: [check("completed", "skipped")] },
-            { check_runs: [{ ...check("completed", "neutral"), id: 11 }] },
-          ]),
+          output: JSON.stringify({
+            total_count: 101,
+            check_runs: second
+              ? [{ ...check(), id: 111 }]
+              : Array.from({ length: 100 }, (_, i) => ({ ...check(), id: i + 1 })),
+          }),
         };
       if (path.includes("/statuses?"))
         return {
-          output: JSON.stringify([
-            [{ context: "external", state: "success" }],
-            [{ context: "EXTERNAL", state: "failure" }],
-          ]),
+          output: JSON.stringify(
+            second
+              ? [{ context: "last", state: "success" }]
+              : Array.from({ length: 100 }, (_, i) => ({
+                  context: `external${i}`,
+                  state: "success",
+                })),
+          ),
         };
       return undefined;
     });
     const result = waitForGithubChecks(target, timing);
     await vi.advanceTimersByTimeAsync(1000);
     expect(await result).toBe(0);
+    expect(shown()).toContain("last: success");
+    expect(shown()).toContain("check:111");
+  });
+
+  it("uses the newest status for case-insensitive matching contexts", async () => {
+    mockGh((args) =>
+      args.at(-1)?.includes("/statuses?")
+        ? {
+            output: JSON.stringify([
+              { context: "external", state: "success" },
+              { context: "EXTERNAL", state: "failure" },
+            ]),
+          }
+        : undefined,
+    );
+    const result = waitForGithubChecks(target, timing);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(await result).toBe(0);
     expect(shown()).toContain("external: success");
-    expect(shown()).not.toContain("external: failure");
+    expect(shown()).not.toContain("EXTERNAL: failure");
+  });
+
+  it("identifies unsupported gh arguments without revealing stderr", async () => {
+    mockGh((args) =>
+      args[0] === "api" ? { status: 1, stderr: "unknown flag: --private-secret" } : undefined,
+    );
+    expect(await waitForGithubChecks(target, timing)).toBe(1);
+    expect(errors()).toContain("gh_unsupported_argument");
+    expect(errors()).not.toContain("private-secret");
   });
 
   it("waits for delayed registration and distinguishes no checks from workflows that never start", async () => {
     let active = false;
     mockGh((args) => {
       const path = args.at(-1) ?? "";
-      if (path.includes("actions/runs?")) return { output: '[{"workflow_runs":[]}]' };
+      if (path.includes("actions/runs?")) return { output: '{"workflow_runs":[]}' };
       if (path.includes("actions/workflows?"))
-        return { output: JSON.stringify([{ workflows: active ? [{ state: "active" }] : [] }]) };
+        return { output: JSON.stringify({ workflows: active ? [{ state: "active" }] : [] }) };
       return undefined;
     });
     let result = waitForGithubChecks(target, timing);
@@ -224,7 +265,7 @@ describe("GitHub check monitoring", () => {
   it("discovers a check that starts after an empty response", async () => {
     mockGh((args, poll) =>
       args.at(-1)?.includes("actions/runs?") && poll === 1
-        ? { output: '[{"workflow_runs":[]}]' }
+        ? { output: '{"workflow_runs":[]}' }
         : undefined,
     );
     const result = waitForGithubChecks(target, timing);
@@ -238,25 +279,23 @@ describe("GitHub check monitoring", () => {
       const path = args.at(-1) ?? "";
       if (path.includes("check-runs?"))
         return {
-          output: JSON.stringify([
-            {
-              check_runs: [
-                {
-                  ...check("completed", "failure"),
-                  output: {
-                    title: "external validation",
-                    summary: "Compilation failed",
-                    text: "password=opaque-value",
-                  },
+          output: JSON.stringify({
+            check_runs: [
+              {
+                ...check("completed", "failure"),
+                output: {
+                  title: "external validation",
+                  summary: "Compilation failed",
+                  text: "password=opaque-value",
                 },
-              ],
-            },
-          ]),
+              },
+            ],
+          }),
         };
       if (path.includes("/statuses?"))
         return {
           output: JSON.stringify([
-            [{ context: "vendor", state: "error", description: "Vendor timeout" }],
+            { context: "vendor", state: "error", description: "Vendor timeout" },
           ]),
         };
       return undefined;
@@ -269,7 +308,7 @@ describe("GitHub check monitoring", () => {
     expect(shown()).not.toContain("opaque-value");
     mockGh((args) =>
       args.at(-1)?.includes("actions/runs?")
-        ? { output: JSON.stringify([{ total_count: 1001, workflow_runs: [run()] }]) }
+        ? { output: JSON.stringify({ total_count: 1001, workflow_runs: [run()] }) }
         : undefined,
     );
     expect(await waitForGithubChecks(target, timing)).toBe(1);
@@ -281,7 +320,7 @@ describe("GitHub check monitoring", () => {
     async (state) => {
       mockGh((args) =>
         args.at(-1)?.includes("actions/runs?")
-          ? { output: JSON.stringify([{ workflow_runs: [run(state, null)] }]) }
+          ? { output: JSON.stringify({ workflow_runs: [run(state, null)] }) }
           : undefined,
       );
       const result = waitForGithubChecks(target, { ...timing, checksTimeout: "2" });
@@ -297,7 +336,7 @@ describe("GitHub check monitoring", () => {
     async (conclusion) => {
       mockGh((args) =>
         args.at(-1)?.includes("check-runs?")
-          ? { output: JSON.stringify([{ check_runs: [check("completed", conclusion)] }]) }
+          ? { output: JSON.stringify({ check_runs: [check("completed", conclusion)] }) }
           : undefined,
       );
       const result = waitForGithubChecks(target, timing);
@@ -319,7 +358,7 @@ describe("GitHub check monitoring", () => {
     expect(errors()).not.toContain("never print");
   });
 
-  it.each(["not JSON", "{}", "[]", '[{"workflow_runs":{}}]', '[{"workflow_runs":[{}]}]'])(
+  it.each(["not JSON", "{}", "[]", '{"workflow_runs":{}}', '{"workflow_runs":[{}]}'])(
     "fails closed on malformed output %s",
     async (output) => {
       mockGh((args) => (args[0] === "api" ? { output } : undefined));
@@ -336,7 +375,7 @@ describe("GitHub check monitoring", () => {
     mockGh((args) => {
       const path = args.at(-1) ?? "";
       if (path.includes("actions/runs?"))
-        return { output: JSON.stringify([{ workflow_runs: [run("completed", "failure")] }]) };
+        return { output: JSON.stringify({ workflow_runs: [run("completed", "failure")] }) };
       if (path.includes("/jobs?")) return { status: 1 };
       return undefined;
     });
