@@ -162,3 +162,7 @@ curl http://host.docker.internal:11434/v1/chat/completions \
 - executor・review executor の `bash` は deny 基点の許可リストを維持する。`git add` / `git commit` を許可せず、末尾の `git push` と全 `gh` の明示 deny も維持する（許可リストの追加で remote 操作を誤って開かないため）。
 - orchestrator は利用者の承認後に保護設定も変更できるよう `edit` をリポジトリ全体で allow する。`gh pr view`・`gh pr list`・`gh run list`・`gh run view`・`gh release view` などの読み取りだけを allow し、`git push`、`gh api`、PR・release・repository などの書き込みサブコマンドは明示 deny する。それ以外の `gh` は先頭の `"*": deny` により拒否する。
 - 権限設計の背景は `exec-config-guide.md` の `agent 権限とプロンプトインジェクション対策` を参照する。
+
+## Git の読み取りで維持する規則
+
+- 素の `git diff`・`git log`・`git show`・`git grep` を allow に足さない。読み取りは `specdojo git -- <command>` を使う。
