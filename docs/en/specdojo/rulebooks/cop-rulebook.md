@@ -7,8 +7,8 @@ specdojo:
   sample: specdojo:cop-sample
   translated_from:
     locale: ja
-    source_hash: 2c020c25f2bcb4a3b8b23e77c1ccf3d3e141754c6333a382fa5007455260fcc8
-    date: "2026-12-28"
+    source_hash: 9b2bcec060641b4922f9783d4a9dc50a2f90fb63b41fc82376bcedfd35ba4438
+    date: "2026-12-29"
 ---
 
 # Cutover Plan Rulebook
@@ -73,7 +73,7 @@ Place the following 10 sections in the body in this order; all of them are requi
 ### 6.1. Timeline of the day and decision points
 
 - **Decision criterion**: The time, conditions, and handling on failure of each decision point match between the timeline and the table of decision points, and anyone who looks at the conditions reaches the same pass/fail decision. For the decision points of `cop-index`, the time and number also match `cop-index`.
-- **Good example**: “T-60m / Load into the new DB / Load log OK / GO3” and “GO3 / The number of loaded records matches the number of extracted records, and there are 0 mismatches in the comparison report / PO / Rollback (invalidate the loaded data, continue with the old system)”. For a decision point of `cop-index`, “GO2 / Follow `cop-index`. Check with the comparison sheet of inventory quantities / Follow `cop-index` / Follow `cop-index`”.
+- **Good example**: “T-60 minutes / Load into the new DB / Load log OK / GO3” and “GO3 / The number of loaded records matches the number of extracted records, and there are 0 mismatches in the comparison report / PO / Rollback (invalidate the loaded data, continue with the old system)”. For a decision point of `cop-index`, “GO2 / Follow `cop-index`. Check with the comparison sheet of inventory quantities / Follow `cop-index` / Follow `cop-index`”.
 - **Bad example**: “In the morning / Switchover work / Go on when it is complete” and “GO3 / The loading has no problems” (not to the minute, and without a basis for the decision).
 
 ### 6.2. Owners and announcement

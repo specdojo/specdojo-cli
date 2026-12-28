@@ -8,8 +8,8 @@ specdojo:
   supersedes: []
   translated_from:
     locale: ja
-    source_hash: 352eb984f6f0ccc9436bcb615967f39481b358c41feadfde17617e5949df56af
-    date: "2026-12-25"
+    source_hash: eafd28179152ca56c8eaaec27e109d288e97435576197cf873b1e9cefbdf0247
+    date: "2026-12-29"
 ---
 
 # Kinuya Candy Shop Sales Management System: Operations Policy and Design (Overall Structure)
@@ -155,7 +155,7 @@ The following table shows the cycle, the handling on failure, and the verifier f
 | Nightly backup     | Every day, after the daily closing that follows closing time | Follow the row for the nightly backup in the monitoring and alert policy                                                               | `OPS`    |
 | Monthly inspection | The first closed day of every month                          | If any of the aggregation of KPIs and SLOs, the account audit, or the check of restoration cannot be done, do it in the following week | `OPS`    |
 
-## 11. Inquiry handling policy (contact point, classification, and SLA)
+## 11. Inquiry handling policy (contact point, classification, and response targets)
 
 `OPS` is the single contact point, and the shopkeeper on duty makes inquiries verbally or through the message book in the shop.
 
