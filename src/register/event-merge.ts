@@ -5,10 +5,12 @@
 // derived_from）だけを再構築する。
 
 import {
-  readRegisterEventsFromContent,
+  knownRegisterEvent,
+  readStoredRegisterEventsFromContent,
   serializeRegisterEvents,
   type RegisterEventChange,
   type RegisterEventV1,
+  type StoredRegisterEventV1,
 } from "./events.js";
 import {
   applyRegisterItemFields,
@@ -28,7 +30,7 @@ export type RegisterEventUnion =
     }
   | { ok: false; reason: string };
 
-function hasStatusChange(event: RegisterEventV1): boolean {
+function hasStatusChange(event: StoredRegisterEventV1): boolean {
   return event.changes.some((change) => change.field === "status");
 }
 
@@ -36,15 +38,15 @@ function hasStatusChange(event: RegisterEventV1): boolean {
 // （theirs）の内容を採用して 1 件にする。同時刻の別イベントは、直前に出力したイベントを参照して
 // いる側を優先し、判断できなければ統合先（ours）を先にする。
 function interleaveEvents(
-  ours: readonly RegisterEventV1[],
-  theirs: readonly RegisterEventV1[],
-): RegisterEventV1[] {
+  ours: readonly StoredRegisterEventV1[],
+  theirs: readonly StoredRegisterEventV1[],
+): StoredRegisterEventV1[] {
   const theirsById = new Map(theirs.map((event) => [event.id, event]));
   const emitted = new Set<string>();
-  const merged: RegisterEventV1[] = [];
+  const merged: StoredRegisterEventV1[] = [];
   let oursIndex = 0;
   let theirsIndex = 0;
-  const emit = (event: RegisterEventV1): void => {
+  const emit = (event: StoredRegisterEventV1): void => {
     emitted.add(event.id);
     merged.push(theirsById.get(event.id) ?? event);
   };
@@ -94,14 +96,14 @@ function interleaveEvents(
 // 並べ替え後の直前の状態を引き継ぐ。状態遷移の連続性が崩れる場合（統合先だけに状態遷移がある
 // など）は、和集合では解決できないとして理由を返す。
 function relinkEvents(
-  events: readonly RegisterEventV1[],
+  events: readonly StoredRegisterEventV1[],
   oursOnlyIds: ReadonlySet<string>,
   source: string,
-): RegisterEventV1[] | string {
-  const relinked: RegisterEventV1[] = [];
-  let previous: RegisterEventV1 | undefined;
+): StoredRegisterEventV1[] | string {
+  const relinked: StoredRegisterEventV1[] = [];
+  let previous: StoredRegisterEventV1 | undefined;
   for (const original of events) {
-    const event: RegisterEventV1 = { ...original };
+    const event: StoredRegisterEventV1 = { ...original };
     delete event.previous_event_id;
     if (previous) {
       event.previous_event_id = previous.id;
@@ -131,11 +133,11 @@ export function unionRegisterEventLogs(
   source: string,
   eventPath?: string,
 ): RegisterEventUnion {
-  let ours: RegisterEventV1[];
-  let theirs: RegisterEventV1[];
+  let ours: StoredRegisterEventV1[];
+  let theirs: StoredRegisterEventV1[];
   try {
-    ours = readRegisterEventsFromContent(oursContent, `${source} (ours)`);
-    theirs = readRegisterEventsFromContent(theirsContent, `${source} (theirs)`);
+    ours = readStoredRegisterEventsFromContent(oursContent, source);
+    theirs = readStoredRegisterEventsFromContent(theirsContent, source);
   } catch (error) {
     return { ok: false, reason: error instanceof Error ? error.message : String(error) };
   }
@@ -148,7 +150,7 @@ export function unionRegisterEventLogs(
   return {
     ok: true,
     content: serializeRegisterEvents(relinked, eventPath),
-    events: relinked,
+    events: relinked.map(knownRegisterEvent),
     oursOnlyIds,
   };
 }

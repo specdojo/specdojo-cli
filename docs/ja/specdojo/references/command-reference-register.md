@@ -347,6 +347,8 @@ project 間の受信箱: `register add --project <別の project>` は、起票�
 
 `register history` は `events/pjr-XXXX.yaml` を読み、個票単位の追加（`added`）と変更（`updated`）を発生順に出力します。event 導入前または未移行の期間だけ Git 履歴を読み、削除（`removed`）を含む従来の履歴と統合します。event は発生日時・actor・action・reason・遷移前後状態・変更フィールドを保持するため、複数遷移を1コミットへまとめても粒度を失いません。比較対象は登録項目一覧の列と `block_reason`、`approach`、`targets`、`sources`、`target_path`、`target_rulebook`、`derived_from`、`depends_on` です。
 
+CLI が知らない `changes[].field` の欄名は、表示・集計から外して読み込みを続けます。同じプロセスではファイルと欄名ごとに 1 回、欄名と記帳ファイルを示す `WARN:` を標準エラー出力へ出します。追記・マージでは未知の欄の値も保持します。欄名以外の形・型・時刻・状態遷移の検査は従来どおりで、CLI が未知の欄を新しく記帳することはできません。書き込み用の schema の許容範囲も変えません。
+
 ### 1.7. 専用ブランチの操作
 
 `sync.enabled: true` の project では、`--commit` は現在の作業ツリーではなく登録簿の専用ブランチへ記帳して push し、schedule の実行イベントは exec-events のブランチへ同期します。0.19.0 で廃止した `register_sync` を設定に残していると、設定の読み込みが移行手順を示すエラーで止まります（[[specdojo:specdojo-config-reference|設定リファレンス]] の「`register_sync` の廃止」）。別 project への起票と `external_projects` 経由の起票も、対象 project の設定に従います。`--commit` のない register 操作と `--dry-run --commit` は同期しません。ブランチ名と範囲は [[specdojo:specdojo-config-reference|設定リファレンス]] の「`sync` のキー」、ロックは [[specdojo:register-operation-guide|登録簿運用ガイド]] の「専用ブランチへの同期（v0.10.0）」、再 push の上限と失敗時の復旧は同じガイドの「同期の失敗から復旧する」を参照してください。

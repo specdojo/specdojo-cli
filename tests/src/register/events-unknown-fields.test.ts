@@ -1,0 +1,198 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  appendRegisterEvent,
+  readRegisterEventsFromContent,
+  serializeRegisterEvents,
+  validateRegisterEventDocs,
+  validateRegisterEventLog,
+  validateRegisterEventShape,
+  type RegisterEventV1,
+  type StoredRegisterEventV1,
+} from "../../../src/register/events.js";
+import { unionRegisterEventLogs } from "../../../src/register/event-merge.js";
+import {
+  collectRegisterHistoryEvents,
+  formatRegisterHistoryEvents,
+} from "../../../src/register/history.js";
+import { registerChangeKindOfEvent } from "../../../src/register/changes.js";
+import { load } from "../../../src/shared/yaml.js";
+
+const unknown = { field: "future_option", from: "old", to: '["new", "値"]' };
+const status = { field: "status", from: "", to: "open" } as const;
+const ticketFilename = "pjr-0abc-sample.md";
+const ticket = `---
+specdojo:
+  id: prj-0001:pjr-0abc-sample
+  type: project
+  status: draft
+  item_type: todo
+  item_status: open
+  priority: medium
+  registered_at: "2026-12-28T01:00:00Z"
+---
+
+# PJR-0ABC Sample
+`;
+
+function event(index: number, changes: StoredRegisterEventV1["changes"]): StoredRegisterEventV1 {
+  return {
+    v: 1,
+    id: `reg_${index.toString(16).padStart(32, "0")}`,
+    ts: `2026-12-28T0${index}:00:00Z`,
+    action: index === 1 ? "add" : "update",
+    actor: "tester",
+    from_status: index === 1 ? null : "open",
+    to_status: "open",
+    reason: "test",
+    changes,
+    ...(index > 1 ? { previous_event_id: event(1, []).id } : {}),
+  };
+}
+
+const roots: string[] = [];
+
+function fixture(): { root: string; path: string } {
+  const root = mkdtempSync(join(tmpdir(), "register-unknown-"));
+  roots.push(root);
+  mkdirSync(join(root, "register/events"), { recursive: true });
+  return { root, path: join(root, "register/events/pjr-0abc.yaml") };
+}
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
+});
+
+describe("unknown register event fields", () => {
+  it("filters unknown fields and warns once per file and field across repeated reads", () => {
+    const warn = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { path } = fixture();
+    const content = serializeRegisterEvents([event(1, [status, unknown]), event(2, [unknown])]);
+    const read = readRegisterEventsFromContent(content, path);
+    expect(read.map((entry) => entry.changes)).toEqual([[status], []]);
+    readRegisterEventsFromContent(content, path);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining(path));
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('"future_option"'));
+
+    readRegisterEventsFromContent(content, join(fixture().root, "other.yaml"));
+    expect(warn).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps known fields without warnings", () => {
+    const warn = vi.spyOn(console, "error").mockImplementation(() => {});
+    const first = event(1, [status, { field: "section", from: "", to: "text" }]);
+    expect(readRegisterEventsFromContent(serializeRegisterEvents([first]), fixture().path)).toEqual(
+      [first],
+    );
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("omits unknown values from text and JSON history and counts only the known changes", () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { root, path } = fixture();
+    writeFileSync(
+      path,
+      serializeRegisterEvents([event(1, [status, unknown]), event(2, [unknown])]),
+    );
+    const history = collectRegisterHistoryEvents({ repoRoot: root, registerPathspec: "register" });
+    expect(history.map((entry) => entry.changes)).toEqual([[status], []]);
+    expect(formatRegisterHistoryEvents(history)).not.toContain("future_option");
+    expect(JSON.stringify(history)).not.toContain("future_option");
+    expect(JSON.stringify(history)).not.toContain("値");
+    const events = readRegisterEventsFromContent(
+      serializeRegisterEvents([event(1, [status, unknown]), event(2, [unknown])]),
+      path,
+    );
+    expect(events.map(registerChangeKindOfEvent)).toEqual(["new", undefined]);
+  });
+
+  it("preserves every stored value when appending a known event or retrying the same ID", () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { path } = fixture();
+    const first = event(1, [unknown, status]);
+    const content = serializeRegisterEvents([first]);
+    const next = event(2, [{ field: "owner", from: "DEV", to: "PM" }]) as RegisterEventV1;
+    const appended = appendRegisterEvent(content, next, path);
+    expect(load(appended)).toEqual([first, next]);
+    expect(appendRegisterEvent(appended, next, path)).toBe(appended);
+  });
+
+  it("preserves unknown fields on both sides of a merge while returning only known changes", () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const warn = vi.mocked(console.error);
+    const { path } = fixture();
+    const first = event(1, [status, unknown]);
+    const ours = event(2, [unknown]);
+    const theirs = event(3, [{ ...unknown, to: "later" }]);
+    const union = unionRegisterEventLogs(
+      serializeRegisterEvents([first, ours]),
+      serializeRegisterEvents([first, theirs]),
+      path,
+    );
+    expect(union.ok).toBe(true);
+    if (!union.ok) return;
+    expect(load(union.content)).toEqual([first, ours, { ...theirs, previous_event_id: ours.id }]);
+    expect(union.events.map((entry) => entry.changes)).toEqual([[status], [], []]);
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
+
+  it("validates a mixed log without duplicate warnings in document validation", () => {
+    const warn = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { root, path } = fixture();
+    writeFileSync(join(root, "register", ticketFilename), ticket);
+    writeFileSync(
+      path,
+      serializeRegisterEvents([event(1, [status, unknown]), event(2, [unknown])]),
+    );
+    expect(validateRegisterEventDocs(join(root, "register"), "UTC")).toEqual([]);
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["non-object", null],
+    ["version", { ...event(1, [unknown]), v: 2 }],
+    ["action", { ...event(1, [unknown]), action: "future_action" }],
+    ["timestamp", { ...event(1, [unknown]), ts: "yesterday" }],
+    ["status", { ...event(1, [unknown]), to_status: "future_status" }],
+    ["empty changes", event(1, [])],
+    ["non-object change", event(1, [null as unknown as typeof unknown])],
+    ["non-string field", event(1, [{ ...unknown, field: 1 } as unknown as typeof unknown])],
+    ["empty field", event(1, [{ ...unknown, field: "" }])],
+    ["non-string from", event(1, [{ ...unknown, from: false } as unknown as typeof unknown])],
+    ["non-string to", event(1, [{ ...unknown, to: [] } as unknown as typeof unknown])],
+  ])("still rejects malformed %s", (_name, value) => {
+    expect(() => readRegisterEventsFromContent(JSON.stringify([value]), fixture().path)).toThrow();
+  });
+
+  it.each([
+    ["timestamp precedes", { ts: "2026-12-28T00:00:00Z" }],
+    ["does not reference previous", { previous_event_id: event(3, []).id }],
+    ["starts at waiting", { from_status: "waiting" }],
+    ["without a status change entry", { to_status: "in-progress" }],
+  ])("still reports log errors: %s", (message, fields) => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const content = serializeRegisterEvents([
+      event(1, [status, unknown]),
+      { ...event(2, [unknown]), ...fields },
+    ]);
+    expect(
+      validateRegisterEventLog(ticket, content, ticketFilename, fixture().path, "UTC").join("; "),
+    ).toContain(message);
+  });
+
+  it("rejects unknown fields in new writes, even when the ID already exists", () => {
+    const { path } = fixture();
+    const first = event(1, [status, unknown]);
+    expect(validateRegisterEventShape(first, path).join("; ")).toContain("field is invalid");
+    expect(() => appendRegisterEvent(undefined, first as RegisterEventV1, path)).toThrow(
+      "field is invalid",
+    );
+    expect(() =>
+      appendRegisterEvent(serializeRegisterEvents([first]), first as RegisterEventV1, path),
+    ).toThrow("field is invalid");
+  });
+});
