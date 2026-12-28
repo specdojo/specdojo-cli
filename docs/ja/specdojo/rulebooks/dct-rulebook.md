@@ -58,7 +58,7 @@ flowchart LR
 
 ## 4. 推奨 Frontmatter 項目
 
-共通の項目（`id`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] を正本とする。YAML 成果物のため、メタ情報はファイル先頭のトップレベルキーとして記載する（`id` の例: `prj-0001:dct-project-definition`）。
+共通の項目（`id`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] を正本とする。`status` は `draft` / `ready` / `deprecated` のいずれかとする。YAML 成果物のため、メタ情報はファイル先頭のトップレベルキーとして記載する（`id` の例: `prj-0001:dct-project-definition`）。
 
 | 項目         | 値                                   | 必須           | 説明                                           |
 | ------------ | ------------------------------------ | -------------- | ---------------------------------------------- |
