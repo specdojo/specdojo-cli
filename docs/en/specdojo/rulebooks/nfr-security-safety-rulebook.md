@@ -4,11 +4,11 @@ specdojo:
   type: rulebook
   deliverable_type: requirement
   status: draft
-  recipe: undecided
+  recipe: specdojo:nfr-recipe
   sample: specdojo:nfr-security-safety-sample
   translated_from:
     locale: ja
-    source_hash: 93a0ca89c0f8ddb7ff76cb4c525f19fb92511288af569177902d8d6ace69ba4a
+    source_hash: 104a43cf652bbb14ac38289b5b6732d9171021e77f4d02ef8175c86dbba18217
     date: "2026-12-28"
 ---
 

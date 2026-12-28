@@ -4,7 +4,7 @@ specdojo:
   type: rulebook
   deliverable_type: requirement
   status: ready
-  recipe: undecided
+  recipe: specdojo:nfr-recipe
   sample: specdojo:nfr-integrity-sample
 ---
 

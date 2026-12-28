@@ -224,6 +224,19 @@ export function registerExecutorResumeBlocker(params: {
   });
 }
 
+// 再開する run の統合先を確かめる。記録と違う指定は、そのブランチが存在するかより先に、両方の名前を
+// 示して断る。続けて、宣言済みのリポジトリとローカルブランチの存在を確かめる。
+export function resumeRunIntegrationBranches(
+  schedulePath: string,
+  target: RegisterResumeTarget,
+  requested: RunOpts["integrationBranch"],
+): void {
+  configuredProductRepos(
+    schedulePath,
+    resumeIntegrationBranches(target.state.integration_branches, requested),
+  );
+}
+
 // 登録簿の専用ブランチ（register → exec-events）を統合先へ取り込む。sync を使わない project では
 // 何もしない。取り込めない場合は理由を返し、呼び出し側は状態を変えずに再開を拒否する。
 async function intakeRegisterBranchBeforeResume(
@@ -418,6 +431,13 @@ export async function resumeSingleRegisterItemWorktree(
       foundWorktree ? lookup.reason : `no exec worktree to resume for ${item.id}; ${lookup.reason}`,
     );
   const target = lookup.target;
+  // Reject a changed target before intake, lifecycle writes, sync or agent startup.
+  try {
+    resumeRunIntegrationBranches(schedulePath, target, opts.integrationBranch);
+  } catch (error) {
+    return refuse(error instanceof Error ? error.message : String(error));
+  }
+
   const executorBlocker = foundWorktree
     ? registerExecutorResumeBlocker({
         projectId,

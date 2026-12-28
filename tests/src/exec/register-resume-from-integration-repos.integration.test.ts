@@ -226,3 +226,49 @@ describe("exec run --register --resume --resume-from executor with product repos
     },
   );
 });
+
+describe("resume integration target checkpoint", () => {
+  it(
+    "refuses a changed target before any work and reuses the saved target when omitted",
+    { timeout: 180_000 },
+    async () => {
+      await withProducts("merge", async ({ root, products, output, run }) => {
+        const allowMerge = rejectMergeCommit(products.app2);
+        await run("exec-multi-repo", "--integration-branch", `app2=${products.targets.app2}`);
+        allowMerge();
+        expect(process.exitCode, output.join("")).toBe(1);
+        const beforeState = readFileSync(statePath(root), "utf8");
+        const heads = [root, products.app1, products.app2].map((repo) =>
+          git(repo, "rev-parse", "HEAD"),
+        );
+
+        for (const dryRun of [true, false]) {
+          await run(
+            "exec-multi-repo",
+            ...["--resume", "--integration-branch", "app2=another-target"],
+            ...(dryRun ? ["--dry-run"] : []),
+          );
+
+          expect(process.exitCode ?? 0, output.join("")).toBe(dryRun ? 0 : 1);
+          expect(output.join("")).toContain(
+            `checkpoint: ${products.targets.app2}, requested: another-target`,
+          );
+        }
+        expect(readFileSync(statePath(root), "utf8")).toBe(beforeState);
+        expect(
+          [root, products.app1, products.app2].map((repo) => git(repo, "rev-parse", "HEAD")),
+        ).toEqual(heads);
+
+        await run("exec-multi-repo", "--resume");
+
+        expect(process.exitCode ?? 0, output.join("")).toBe(0);
+        expect(execWorktreePath(root)).toBeNull();
+        expect(integrateRepoStatuses(root)).toEqual({
+          app1: "merged",
+          app2: "merged",
+          project: "merged",
+        });
+      });
+    },
+  );
+});
