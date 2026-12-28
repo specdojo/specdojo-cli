@@ -12,7 +12,11 @@ import {
   type RegisterEventV1,
   type StoredRegisterEventV1,
 } from "../../../src/register/events.js";
-import { unionRegisterEventLogs } from "../../../src/register/event-merge.js";
+import {
+  rebuildRegisterTicketFromEvents,
+  unionRegisterEventLogs,
+} from "../../../src/register/event-merge.js";
+import { readSpecdojoFields } from "../../../src/register/item.js";
 import {
   collectRegisterHistoryEvents,
   formatRegisterHistoryEvents,
@@ -67,6 +71,45 @@ afterEach(() => {
 });
 
 describe("unknown register event fields", () => {
+  it("rebuilds unknown fields using the merge target ticket's actual types", () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const add = event(1, [status]);
+    const update = event(2, [
+      { field: "read_only", from: "-", to: "true" },
+      { field: "future_option", from: "-", to: "[1, 2]" },
+      { field: "absent_field", from: "-", to: "true" },
+    ]);
+    const union = unionRegisterEventLogs(
+      serializeRegisterEvents([add, update]),
+      serializeRegisterEvents([add]),
+      fixture().path,
+    );
+    expect(union.ok).toBe(true);
+    if (!union.ok) return;
+    const ours = ticket.replace(
+      "  priority: medium",
+      "  read_only: true\n  future_option: [1, 2]\n  priority: medium",
+    );
+    const rebuilt = rebuildRegisterTicketFromEvents(ticket, union.events, union.oursOnlyIds, ours);
+    expect(readSpecdojoFields(rebuilt.content)).toMatchObject({
+      read_only: true,
+      future_option: [1, 2],
+    });
+    expect(rebuilt.appliedFields).toEqual(["future_option", "read_only"]);
+    expect(readSpecdojoFields(rebuilt.content)).not.toHaveProperty("absent_field");
+    const later = event(3, [{ field: "read_only", from: "false", to: "false" }]);
+    const branchTicket = ticket.replace(
+      "  priority: medium",
+      "  read_only: false\n  priority: medium",
+    );
+    const withLater = rebuildRegisterTicketFromEvents(
+      branchTicket,
+      [...union.events, later],
+      union.oursOnlyIds,
+      ours,
+    );
+    expect(readSpecdojoFields(withLater.content).read_only).toBe(false);
+  });
   it("filters unknown fields and warns once per file and field across repeated reads", () => {
     const warn = vi.spyOn(console, "error").mockImplementation(() => {});
     const { path } = fixture();
@@ -121,7 +164,7 @@ describe("unknown register event fields", () => {
     expect(appendRegisterEvent(appended, next, path)).toBe(appended);
   });
 
-  it("preserves unknown fields on both sides of a merge while returning only known changes", () => {
+  it("preserves and returns unknown fields on both sides of a merge", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const warn = vi.mocked(console.error);
     const { path } = fixture();
@@ -136,7 +179,11 @@ describe("unknown register event fields", () => {
     expect(union.ok).toBe(true);
     if (!union.ok) return;
     expect(load(union.content)).toEqual([first, ours, { ...theirs, previous_event_id: ours.id }]);
-    expect(union.events.map((entry) => entry.changes)).toEqual([[status], [], []]);
+    expect(union.events.map((entry) => entry.changes)).toEqual([
+      [status, unknown],
+      [unknown],
+      [{ ...unknown, to: "later" }],
+    ]);
     expect(warn).toHaveBeenCalledTimes(1);
   });
 

@@ -1,19 +1,19 @@
 // 統合 merge で登録簿の記帳ファイルが競合したときの解決処理。イベントファイルは追記型の記録なので、
 // 両側のイベントの和集合（同一 id は 1 件）を時刻順に並べ、`previous_event_id` の連鎖を張り直す。
 // 個票は exec branch 側を基準にし、統合先だけにあるイベントが変えたフィールドのうち、frontmatter の
-// 単純な値へ写せるもの（type / priority / difficulty / owner / due / approach / targets /
-// derived_from）だけを再構築する。
+// 復元できる既知の値と、統合先の個票に実在する未知の値を再構築する。
 
 import {
-  knownRegisterEvent,
+  isKnownRegisterEventField,
   readStoredRegisterEventsFromContent,
   serializeRegisterEvents,
   type RegisterEventChange,
-  type RegisterEventV1,
   type StoredRegisterEventV1,
 } from "./events.js";
 import {
   applyRegisterItemFields,
+  readSpecdojoFields,
+  updateSpecdojoFields,
   CELL_NONE,
   CELL_TODO,
   REMOVE_REGISTER_ITEM_FIELD,
@@ -24,7 +24,7 @@ export type RegisterEventUnion =
   | {
       ok: true;
       content: string;
-      events: RegisterEventV1[];
+      events: StoredRegisterEventV1[];
       // 統合先（ours）にだけあったイベントの id。個票の再構築で使う。
       oursOnlyIds: Set<string>;
     }
@@ -150,7 +150,7 @@ export function unionRegisterEventLogs(
   return {
     ok: true,
     content: serializeRegisterEvents(relinked, eventPath),
-    events: relinked.map(knownRegisterEvent),
+    events: relinked,
     oursOnlyIds,
   };
 }
@@ -238,10 +238,14 @@ export type RegisterTicketRebuild = {
 // exec branch 側のイベントが変えている場合は、後の変更（exec branch 側）を残す。
 export function rebuildRegisterTicketFromEvents(
   theirsTicketContent: string,
-  events: readonly RegisterEventV1[],
+  events: readonly StoredRegisterEventV1[],
   oursOnlyIds: ReadonlySet<string>,
+  oursTicketContent?: string,
 ): RegisterTicketRebuild {
-  const lastWriter = new Map<string, { oursOnly: boolean; change: RegisterEventChange }>();
+  const lastWriter = new Map<
+    string,
+    { oursOnly: boolean; change: StoredRegisterEventV1["changes"][number] }
+  >();
   for (const event of events) {
     for (const change of event.changes) {
       lastWriter.set(change.field, { oursOnly: oursOnlyIds.has(event.id), change });
@@ -249,16 +253,29 @@ export function rebuildRegisterTicketFromEvents(
   }
   let updates: RegisterItemFieldUpdates = {};
   const appliedFields: string[] = [];
+  const unknownUpdates = new Map<string, unknown>();
+  const oursFields = oursTicketContent ? readSpecdojoFields(oursTicketContent) : undefined;
   for (const [field, writer] of lastWriter) {
     if (!writer.oursOnly) continue;
-    const update = fieldUpdateFromChange(writer.change);
+    if (!isKnownRegisterEventField(field)) {
+      if (oursFields && Object.hasOwn(oursFields, field)) {
+        unknownUpdates.set(field, oursFields[field]);
+        appliedFields.push(field);
+      }
+      continue;
+    }
+    const update = fieldUpdateFromChange({ ...writer.change, field });
     if (!update) continue;
     updates = { ...updates, ...update };
     appliedFields.push(field);
   }
   if (appliedFields.length === 0) return { content: theirsTicketContent, appliedFields };
   return {
-    content: applyRegisterItemFields(theirsTicketContent, updates),
+    content: unknownUpdates.size
+      ? updateSpecdojoFields(applyRegisterItemFields(theirsTicketContent, updates), (fields) => {
+          for (const [field, value] of unknownUpdates) fields[field] = value;
+        })
+      : applyRegisterItemFields(theirsTicketContent, updates),
     appliedFields: appliedFields.sort(),
   };
 }

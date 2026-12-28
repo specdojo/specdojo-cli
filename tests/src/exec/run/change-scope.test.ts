@@ -212,6 +212,40 @@ describe("change scope inference", () => {
     expect(scope).toEqual(known("src/run.ts"));
   });
 
+  it("keeps a path in any available declared repository even if another repository has the ref", () => {
+    const app = join(root, "app");
+    const other = join(root, "other");
+    mkdirSync(join(root, ".specdojo"));
+    mkdirSync(join(app, "feature"), { recursive: true });
+    mkdirSync(other);
+    writeFileSync(join(app, "feature/release.md"), "content");
+    writeFileSync(
+      join(root, ".specdojo/specdojo.config.json"),
+      JSON.stringify({
+        version: 1,
+        projects: {
+          test: {
+            repos: [
+              { name: "app", path: "app" },
+              { name: "other", path: "other" },
+              { name: "missing", path: "missing" },
+            ],
+          },
+        },
+      }),
+    );
+    for (const refRoot of [root, other]) {
+      expect(
+        inferChangeScope({
+          projectId: "test",
+          repoRoot: root,
+          gitRefNames: (repo) => new Set(repo === refRoot ? ["feature/release.md"] : []),
+          text: "`feature/release.md` を直す。",
+        }),
+      ).toEqual(known("feature/release.md"));
+    }
+  });
+
   it.each(["`feature/release.md`", "feature/release.md", "`origin/feature/release.md`"])(
     "does not reintroduce Git ref %s through the prose path extractor",
     (text) => {
