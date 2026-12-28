@@ -3,6 +3,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createProgram } from "../../../src/commands/cli-program.js";
+import { buildDashboardMarkdown, resolveDashboardPaths } from "../../../src/dashboard/dashboard.js";
+import { discoverGradeTargets } from "../../../src/grade/target-discovery.js";
 import type { KataConfirmRecord } from "../../../src/kata/confirm.js";
 import { AGENT_ROLE_ENV } from "../../../src/shared/agent-role.js";
 import { gitOutput } from "../../../src/shared/git.js";
@@ -87,6 +89,49 @@ afterEach(() => {
 });
 
 describe("kata confirm", () => {
+  it("reuses grades and preserves the grade summary after a human confirms the kata", async () => {
+    const paths = Object.keys(FIXTURE_KATA)
+      .filter((path) => path.includes("widget"))
+      .map((path) => `core:${KATA}/${path}`);
+    for (const path of paths) {
+      const id = /id: (specdojo:[a-z-]+)/.exec(readCore(path.slice("core:".length)))![1]!;
+      writeFixtureFile(
+        project,
+        `${EXECUTION}/grade/results/core/${id.replace(":", ".")}.yaml`,
+        gradeResultYaml(id, readCore(path.slice("core:".length))).replace(
+          "path: ignored.md",
+          `path: ${path}`,
+        ),
+      );
+    }
+    const selection = (filters = {}) =>
+      discoverGradeTargets({ target: "kata", project: "test", paths, ...filters }, project);
+    const summary = () =>
+      buildDashboardMarkdown(resolveDashboardPaths({ project: "test" }))
+        .split(/^## /m)
+        .find((part) => part.startsWith("6. "));
+    const before = selection();
+    const beforeSummary = summary();
+    expect(beforeSummary).toContain("pass=5");
+    expect(selection({ changedOnly: true })).toEqual([]);
+    const stored = new Map(
+      paths.map((path) => {
+        const id = /id: (specdojo:[a-z-]+)/.exec(readCore(path.slice("core:".length)))![1]!;
+        const file = `${EXECUTION}/grade/results/core/${id.replace(":", ".")}.yaml`;
+        return [file, readFileSync(join(project, file), "utf8")];
+      }),
+    );
+
+    expect((await confirm("widget", ...APPROVAL)).exitCode).toBe(0);
+
+    expect(selection()).toEqual(before);
+    expect(selection({ changedOnly: true })).toEqual([]);
+    expect(selection({ unreviewed: true })).toEqual([]);
+    expect(summary()).toEqual(beforeSummary);
+    for (const [file, content] of stored)
+      expect(readFileSync(join(project, file), "utf8")).toBe(content);
+  });
+
   it("promotes the draft documents of a declared repository and records who, when, why and what", async () => {
     const { output, exitCode } = await confirm("widget", ...APPROVAL);
 

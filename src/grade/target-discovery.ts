@@ -4,7 +4,7 @@ import { dirname, join, resolve } from "node:path";
 import { buildScheduleIndex } from "../shared/schedule-index.js";
 import { isSchYamlFilename } from "../shared/schedule-paths.js";
 import { listFilesRecursive, readYaml } from "../shared/fs.js";
-import { gradeContentHash, gradeFindingCount, readGradeResultForDocument } from "./result.js";
+import { gradeContentMatches, gradeFindingCount, readGradeResultForDocument } from "./result.js";
 import {
   KATA_DIRS,
   isRecord,
@@ -32,6 +32,7 @@ import {
   currentSourceHashes,
   dependencySourceKeys,
   gradedComparisonSources,
+  gradeSourceStatusMatches,
   gradeWorkingKataRoot,
   isGeneratedGradeTarget,
   isTrashedGradeTarget,
@@ -286,7 +287,7 @@ function selectGradeTargets(
     if (opts.unreviewed) {
       const id = (document.data.specdojo as Record<string, unknown>)?.id as string;
       if (!id || scheduledDocuments.has(id.split(":").pop()!)) return false;
-      if (result !== undefined && result.content_hash === gradeContentHash(content)) return false;
+      if (result !== undefined && gradeContentMatches(content, result.content_hash)) return false;
     }
 
     if (opts.incomplete && pipelineState) {
@@ -313,7 +314,16 @@ function selectGradeTargets(
       const metadata = isRecord(document.data.specdojo) ? document.data.specdojo : {};
       const current = authoringStandardSourceHash(path, metadata, sourceContext);
       if (current === undefined) return false;
-      if (result.source_hashes?.[AUTHORING_STANDARD_SOURCE_KEY] === current) return false;
+      if (
+        result.source_hashes?.[AUTHORING_STANDARD_SOURCE_KEY] === current ||
+        gradeSourceStatusMatches(
+          AUTHORING_STANDARD_SOURCE_KEY,
+          result.source_hashes?.[AUTHORING_STANDARD_SOURCE_KEY],
+          path,
+          sourceContext,
+        )
+      )
+        return false;
     }
 
     const docDate = new Date(result.graded_at).getTime();
@@ -327,7 +337,8 @@ function selectGradeTargets(
       const recorded = result.source_hashes?.[RULEBOOK_SOURCE_KEY];
       const isChanged =
         recorded !== undefined
-          ? recorded !== rulebookSourceHash(rulebookPath)
+          ? recorded !== rulebookSourceHash(rulebookPath) &&
+            !gradeSourceStatusMatches(RULEBOOK_SOURCE_KEY, recorded, path, sourceContext)
           : getMemoizedGradeDate(rulebookPath) > docDate;
       if (!isChanged) return false;
     }
@@ -338,10 +349,10 @@ function selectGradeTargets(
       const keys = dependencySourceKeys(path, sourceContext);
       if (keys.length === 0) return false;
       const current = currentSourceHashes(keys, path, sourceContext);
-      if (!sourceHashesChanged(result.source_hashes, current)) return false;
+      if (!sourceHashesChanged(result.source_hashes, current, path, sourceContext)) return false;
     }
 
-    if (opts.changedOnly && result.content_hash === gradeContentHash(content)) {
+    if (opts.changedOnly && gradeContentMatches(content, result.content_hash)) {
       const metadata = isRecord(document.data.specdojo) ? document.data.specdojo : {};
       const keys = comparisonSourceKeys(
         gradedComparisonSources(viewpoints, opts.target, metadata),
@@ -350,7 +361,7 @@ function selectGradeTargets(
       );
       if (keys.length === 0) return false;
       const current = currentSourceHashes(keys, path, sourceContext);
-      if (!sourceHashesChanged(result.source_hashes, current)) return false;
+      if (!sourceHashesChanged(result.source_hashes, current, path, sourceContext)) return false;
     }
 
     return true;
