@@ -44,3 +44,7 @@ specdojo config scaffold --provider copilot
 - `shell(<command>)` を足すときは、引数付きのコマンドにも当たるよう素の形と `:*` 付きの形（`shell(<command>:*)`）を並べる。
 - `--no-remote` は今の Copilot CLI で廃止され、`--no-remote-export` は `--sync-session=off` に改名された。廃止された引数を足すと起動が終了コード 1 で失敗する。
 - 権限設計の背景は `exec-config-guide.md` の `agent 権限とプロンプトインジェクション対策` を参照する。
+
+## Git の読み取りで維持する規則
+
+- 素の `git diff`・`git log`・`git show`・`git grep` を allow に足さない。読み取りは `specdojo git -- <command>` を使う。
