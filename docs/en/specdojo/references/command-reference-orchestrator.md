@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: efef78c766ccef497ca77ffbf890e3640e2240b973924965ed0c306c9767f847
+    source_hash: 620acf9bc248c5dc9965a7d3ce11eac4cbbe68dfb7bcd480293bc85d234cd198
     date: "2026-12-29"
 ---
 
@@ -597,11 +597,11 @@ specdojo wait-checks --project prj-0001 --repo core --commit "$approved_tip"
 
 Both commands select the host and repository from the specified remote's single push URL (GitHub HTTPS or SSH), independently of its fetch URL or gh's default repository. Install `gh` and log in to that host first. Calls from executors and reporters are refused.
 
-GitHub CLI `gh` 2.46.0 or later and authentication to the target host are required. Requests use `gh api --hostname <host> --method GET` with `per_page=100` and explicit `page` values; failed logs use `gh run view --repo --attempt --job --log-failed`. Unsupported arguments are reported as `gh_unsupported_argument` with an upgrade instruction.
+GitHub CLI `gh` 2.46.0 or later and authentication to the target host are required. Configure authentication in the calling environment. SpecDojo does not read `.env` files. Requests use `gh api --hostname <host> --method GET` with `per_page=100` and explicit `page` values; failed logs use `gh run view --repo --attempt --job --log-failed`. Unsupported arguments are reported as `gh_unsupported_argument` with an upgrade instruction.
 
-The commands paginate through all Actions runs, check runs, and the latest commit status per context for the SHA, including checks attached to the same SHA on other branches. They report failures as soon as they appear and continue waiting for the rest. When a failed Actions run completes, they display job and step names and the tail of the failed log (at most 40 lines and 8000 characters). If logs cannot be obtained, they direct you to GitHub and still treat the check as failed. Before display, known credential formats, credential assignments, and values declared by Actions `add-mask` are redacted. Subprocess stderr is never displayed.
+The commands paginate through all Actions runs, check runs, and the latest commit status per context for the SHA, including checks attached to the same SHA on other branches. Success on another branch never excludes a failure, so that failures for the specified SHA are not missed. They report failures as soon as they appear and continue waiting for the rest. When a failed Actions run completes, they display job and step names and the tail of the failed log (at most 40 lines and 8000 characters). If logs cannot be obtained, they direct you to GitHub and still treat the check as failed. Before display, known credential formats, credential assignments, and values declared by Actions `add-mask` are redacted. Subprocess stderr is never displayed.
 
-After every check finishes and the same list is obtained twice consecutively, the commands print a summary and return an exit code. `success`, `neutral`, and `skipped` count as success; other conclusions, including cancellation and timeout, count as failures. Checks registered at a future time cannot be predicted; run the monitoring command again for delayed external checks.
+After every check finishes and the same list is obtained twice consecutively, the commands print a summary and return an exit code. `success`, `neutral`, and `skipped` count as success; other conclusions, including `cancelled` and `timed_out`, count as failures. An exception applies when the latest run with the same workflow ID and branch has a larger run number than a cancelled run and concludes with `success`: the older `cancelled` run and cancelled check runs belonging to its check suite are excluded from failures. This also covers runs triggered by different push and pull request events. Cancellations without a verified replacement and `failure` results (including runner acquisition failures) remain failures. Checks registered at a future time cannot be predicted; run the monitoring command again for delayed external checks.
 
 | Option                              | Meaning                                       |
 | ----------------------------------- | --------------------------------------------- |
@@ -609,7 +609,7 @@ After every check finishes and the same list is obtained twice consecutively, th
 | `--checks-start-timeout <duration>` | Limit for initial registration; default `60s` |
 | `--checks-interval <duration>`      | Polling interval; default `5s`                |
 
-Write durations as `<positive integer><s|m|h|d>`. Without a unit, the number is in seconds. The maximum is one day (86400 seconds). Each gh request is also limited to the shorter of 30 seconds and the remaining overall time. When a single request times out, monitoring continues with the next poll until the overall limit. Interrupting the wait with Ctrl+C does not change the commit already pushed.
+Write durations as `<positive integer><s|m|h|d>`. Without a unit, the number is in seconds. The maximum is one day (86400 seconds). Each gh request is also limited to the shorter of 30 seconds and the remaining overall time. Request failures and individual request timeouts are retried at the configured polling interval. Three consecutive failed polling rounds stop monitoring with exit code 8; a fully fetched snapshot resets the counter. If the overall timeout is reached first, the exit code is 2. After a retry, two consecutive matching complete snapshots are required again. Authentication failures, a missing `gh`, invalid arguments, and malformed responses stop monitoring without retries. Interrupting the wait with Ctrl+C does not change the commit already pushed.
 
 | Exit code      | Check result and next action                                                                                                                                                                  |
 | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
