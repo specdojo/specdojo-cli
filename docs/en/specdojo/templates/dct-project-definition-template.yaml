@@ -164,6 +164,7 @@ groups:
         name: Project Issues and Approach
         kind: work
         depends_on:
+          - prj-overview
           - prj-scope
           - prj-assumptions-constraints-dependencies
         overview: Identifies the main issues and defines the approach to solving them

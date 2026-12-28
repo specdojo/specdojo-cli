@@ -12,8 +12,8 @@ specdojo:
     - specdojo:people-and-organization-definition-standard
   translated_from:
     locale: ja
-    source_hash: ceb180ad68b809e5bd8c892f56c572e6012dab8af587a138699cb2a022ef1afa
-    date: "2026-12-28"
+    source_hash: 0ae82b15cb3cd298cd7a3ed0d52e73556ff37431983545d147a02a84f636dbb1
+    date: "2026-12-29"
 ---
 
 # Role Definition Rulebook
@@ -114,7 +114,7 @@ Describe in one line project-specific handling, such as the focus of a responsib
 
 Carry out the acceptance check in the following order.
 
-1. Validate with `pm-roles.schema.yaml`. In the SpecDojo development repository, check that `npm run validate:schema:file -- --schema docs/specdojo/schemas/v1/pm-roles.schema.yaml --data <target-file>` ends with exit code 0.
+1. Check conformance to the schema by confirming that `npx specdojo-docs-lint yaml-schema --schema docs/specdojo/schemas/v1/pm-roles.schema.yaml --data <path of pm-roles.yaml>` ends with exit code 0.
 2. `specdojo catalog validate`, the generation of the strategy, and the check of `--owner` check the shape of the codes and duplicates, and stop with the code that does not fit and how to fix it. Separately check that the codes match the adopted set in the organization definition, and that the pairs of a standard code and its formal name match those in the higher-level standard.
 3. Compare the references in `owner` of the WBS and schedule, the RACI, the human and agent member definitions, and the viewpoints, and confirm that there are no undefined codes. If the adoption decisions and the downstream references differ, check which to correct; when a role is deleted, also check where its responsibilities are transferred.
 

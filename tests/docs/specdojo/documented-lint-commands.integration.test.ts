@@ -63,6 +63,19 @@ members:
     type: human
 `;
 
+const VALID_PM_ROLES = `# yaml-language-server: $schema=https://docs.specdojo.org/schemas/v1/pm-roles.schema.yaml
+id: prj-0009:pm-roles
+type: project
+status: draft
+title: "ロール定義: サンプル"
+rulebook: specdojo:pm-roles-rulebook
+version: 1
+project_id: prj-0009
+roles:
+  - code: PO
+    name: Project Owner
+`;
+
 const VALID_IFX_FILE = `# specdojo-schema: none reason=no-ifx-file-schema
 x-spec-meta:
   id: ifx-file-orders
@@ -135,6 +148,11 @@ beforeAll(() => {
     join(consumer, "pm-members-invalid.yaml"),
     VALID_PM_MEMBERS.slice(0, VALID_PM_MEMBERS.indexOf("members:")),
   );
+  writeFileSync(join(consumer, "pm-roles-valid.yaml"), VALID_PM_ROLES);
+  writeFileSync(
+    join(consumer, "pm-roles-invalid.yaml"),
+    VALID_PM_ROLES.slice(0, VALID_PM_ROLES.indexOf("roles:")),
+  );
   writeFileSync(join(consumer, "schemas/ifx-file.schema.yaml"), CUSTOM_IFX_SCHEMA);
   writeFileSync(join(consumer, "ifx-file-valid.yaml"), VALID_IFX_FILE);
   writeFileSync(
@@ -170,7 +188,7 @@ function run(command: string[], placeholders: Record<string, string> = {}) {
 }
 
 describe.skipIf(process.platform === "win32")(
-  "commands in bdd, pm-members, ifx-file rulebooks and document-metadata-standard",
+  "commands in bdd, pm-members, pm-roles, ifx-file rulebooks and document-metadata-standard",
   () => {
     it.each(["ja", "en"])("run in a consumer repository (%s)", (locale) => {
       const [bddCommand] = documentedNpxCommands(
@@ -190,6 +208,15 @@ describe.skipIf(process.platform === "win32")(
       const invalidMembers = run(membersCommand, { data: "pm-members-invalid.yaml" });
       expect(invalidMembers.status).toBe(1);
       expect(invalidMembers.stdout + invalidMembers.stderr).toContain("members");
+
+      const [rolesCommand] = documentedNpxCommands(
+        `docs/${locale}/specdojo/rulebooks/pm-roles-rulebook.md`,
+      );
+      expect(rolesCommand?.[1]).toBe("yaml-schema");
+      expect(run(rolesCommand, { data: "pm-roles-valid.yaml" }).status).toBe(0);
+      const invalidRoles = run(rolesCommand, { data: "pm-roles-invalid.yaml" });
+      expect(invalidRoles.status).toBe(1);
+      expect(invalidRoles.stdout + invalidRoles.stderr).toContain("roles");
 
       const ifxCommands = documentedNpxCommands(
         `docs/${locale}/specdojo/rulebooks/ifx-file-rulebook.md`,

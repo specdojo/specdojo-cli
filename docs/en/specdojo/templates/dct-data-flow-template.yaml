@@ -17,10 +17,32 @@ base_path: /docs/ja/product/010-business-specs/010-data-flow
 
 groups:
   - deliverables:
+      - local_id: cdfd-overview
+        name: Conceptual Data Flow Diagram (Overview)
+        kind: work
+        depends_on: []
+        overview: Defines, for the whole, how the process areas are divided, the data stores, and the exchanges with what is out of scope
+        path: cdfd-overview.md
+        rulebook: specdojo:cdfd-overview-rulebook
+        done_criteria:
+          - text: All areas and data stores of the target business operations, and the exchanges with what is out of scope, can be checked from the business viewpoint
+            roles: [BA]
+            viewpoint: vp-ba-requirements-completeness
+          - text: The scope and boundary of the target business operations can be approved
+            roles: [PO]
+            viewpoint: vp-po-purpose-alignment
+          - text: The diagram can be referred to as input to the detailed data flow diagrams and system design
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: It can be checked that no areas, data stores, or exchanges are missing from the mapping
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+
       - local_id: cdfd-_TERM_
         name: Conceptual Data Flow Diagram
         kind: work
-        depends_on: []
+        depends_on:
+          - cdfd-overview
         overview: Visualizes and defines the overall structure, information flow, and business actors of the target business operations
         path: cdfd-_TERM_.md
         rulebook: specdojo:cdfd-rulebook
