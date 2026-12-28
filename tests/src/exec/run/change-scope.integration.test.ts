@@ -4,10 +4,11 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   ChangeScopeGate,
   inferChangeScope,
+  listGitRefNames,
   type ChangeScopeLease,
 } from "../../../../src/exec/run/change-scope.js";
 import { gitEnvironment } from "../../../../src/shared/git-environment.js";
@@ -75,6 +76,73 @@ describe("change scope across joined run processes", () => {
       });
     } finally {
       rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("ignores refs that only a declared repository has, so two items do not block each other", async () => {
+    const base = mkdtempSync(join(tmpdir(), "specdojo-scope-product-refs-"));
+    const project = join(base, "project");
+    const app = join(base, "app");
+    const leases: ChangeScopeLease[] = [];
+    try {
+      const git = (cwd: string, ...args: string[]) =>
+        execFileSync("git", args, { cwd, env: gitEnvironment() });
+      for (const root of [project, app]) {
+        mkdirSync(root);
+        git(root, "init", "--quiet");
+        git(root, "commit", "--quiet", "--allow-empty", "-m", "init");
+      }
+      const branches = [
+        "feature/next-0230",
+        "hotfix/0.22.4",
+        "feature/in-app",
+        "feature/in-project",
+      ];
+      for (const branch of branches) git(app, "branch", branch);
+      git(app, "tag", "release/v1.0.md");
+      mkdirSync(join(app, "feature/in-app"), { recursive: true });
+      mkdirSync(join(project, "feature/in-project"), { recursive: true });
+      mkdirSync(join(project, ".specdojo"));
+      const repos = [
+        { name: "missing", path: "../missing" },
+        { name: "app", path: "../app" },
+      ];
+      writeFileSync(
+        join(project, ".specdojo/specdojo.config.json"),
+        JSON.stringify({ version: 1, projects: { test: { repos } } }),
+      );
+      const gitRefNames = vi.fn(listGitRefNames);
+      const infer = (text: string) =>
+        inferChangeScope({ projectId: "test", repoRoot: project, gitRefNames, text });
+
+      const mention = "`feature/next-0230` と `hotfix/0.22.4` と `release/v1.0.md` を使い、";
+      const first = infer(`${mention}\`src/first.ts\` を直す。`);
+      expect(first).toEqual({ paths: ["project:src/first.ts"], unknown: false });
+      // Each available repository is listed once; the one that is not cloned is skipped.
+      expect(gitRefNames.mock.calls).toEqual([[project], [app]]);
+
+      const gate = new ChangeScopeGate(join(base, "execution"));
+      const lease = await gate.acquire("PJR-FIRST", first);
+      leases.push(lease);
+      await lease.finish(false);
+      const second = await gate.tryAcquire("PJR-SECOND", infer(`${mention}\`src/second.ts\``));
+      expect(second).not.toBeNull();
+      leases.push(second!);
+
+      // A same-named path in either repository keeps the word, and so does a word that is no ref.
+      expect(infer("`feature/in-app` と `feature/in-project` と `feature/unknown`").paths).toEqual([
+        "project:feature/in-app",
+        "project:feature/in-project",
+        "project:feature/unknown",
+      ]);
+
+      // No refs are listed while every word is an existing path of the project.
+      gitRefNames.mockClear();
+      infer("`feature/in-project` を直す。");
+      expect(gitRefNames).not.toHaveBeenCalled();
+    } finally {
+      for (const lease of leases) await lease.finish(true);
+      rmSync(base, { recursive: true, force: true });
     }
   });
 

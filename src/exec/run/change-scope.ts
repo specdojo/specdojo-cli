@@ -23,6 +23,7 @@ import {
 } from "../../docs/repo-doc-ids.js";
 import {
   repoResolverContextForProject,
+  resolveRepoCheckout,
   type RepoResolverContext,
 } from "../../shared/repo-resolver.js";
 import { authoredKataPath, authoringKind, isAuthoringApproach } from "../../kata/authoring.js";
@@ -237,7 +238,7 @@ export function inferChangeScope(params: {
   documentPaths?: Record<string, string>;
   // Declared repositories for doc ids outside the project; defaults to the project's config.
   repoContext?: RepoResolverContext;
-  // Git boundary for ref lookup; defaults to listing the repository's refs.
+  // Git boundary for ref lookup, called at most once per repository; defaults to listing its refs.
   gitRefNames?: (repoRoot: string) => ReadonlySet<string> | undefined;
 }): ChangeScope {
   const paths = new Set<string>();
@@ -338,11 +339,28 @@ export function inferChangeScope(params: {
   const body = texts
     .map((text) => scopeChangeText(withoutEnglishUnchangedPaths(scopeInputText(text))))
     .join("\n");
-  // Look refs up once, lazily. Both prose extractors use the same exclusion rule.
-  let refNames: ReadonlySet<string> | undefined | null = null;
-  const isGitRefName = (value: string) => {
-    if (refNames === null) refNames = (params.gitRefNames ?? listGitRefNames)(params.repoRoot);
-    return refNames?.has(value) ?? false;
+  // Look refs up lazily, once per repository. Both prose extractors use the same exclusion rule.
+  const refNames = new Map<string, ReadonlySet<string> | undefined>();
+  const hasGitRef = (root: string, value: string) => {
+    if (!refNames.has(root)) refNames.set(root, (params.gitRefNames ?? listGitRefNames)(root));
+    return refNames.get(root)?.has(value) ?? false;
+  };
+  let declaredRoots: string[] | undefined;
+  // A ref name alone is not an edit declaration, but a same-named file or directory is. Tickets
+  // also name branches that only a declared repository has; repositories not cloned are skipped.
+  const isOnlyGitRefName = (value: string) => {
+    if (existsSync(join(params.repoRoot, value))) return false;
+    if (hasGitRef(params.repoRoot, value)) return true;
+    if (!declaredRoots) {
+      const context =
+        repoContext ?? repoResolverContextForProject(params.repoRoot, params.projectId);
+      repoContext = context;
+      declaredRoots = context.repos
+        .map((repo) => resolveRepoCheckout(context, { kind: "repo", name: repo.name }).root)
+        .filter((root) => existsSync(root));
+    }
+    const matched = declaredRoots.filter((root) => hasGitRef(root, value));
+    return matched.length > 0 && !matched.some((root) => existsSync(join(root, value)));
   };
   const addTextPath = (path: string) => {
     // Per-item bookkeeping is already serialized by lifecycle and same-item locks. Its presence
@@ -353,8 +371,7 @@ export function inferChangeScope(params: {
       )
     )
       return;
-    // A ref name alone is not an edit declaration, but a same-named file or directory is.
-    if (isGitRefName(path) && !existsSync(join(params.repoRoot, path))) return;
+    if (isOnlyGitRefName(path)) return;
     const normalized = normalizeScopePath(path);
     // A bare top-level directory in prose is often context, not an edit declaration. Keep
     // explicit targets and globs authoritative, even when they reserve the entire repository.
