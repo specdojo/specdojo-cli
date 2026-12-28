@@ -72,6 +72,7 @@ import {
   repoRelativePath,
 } from "./mode-shared.js";
 import { spawnRegisterTransition, type RegisterRunContext } from "./register-core.js";
+import { readOnlyReasonMaxLength, readOnlyWorktreeCheck } from "./read-only-item.js";
 import { runRegisterPostReview } from "./register-post-review.js";
 import {
   commitRegisterStateAsync,
@@ -295,12 +296,33 @@ async function integrateRegisterWorktreeRun(
       item.id,
       stem,
     ).log("integrate.log");
-  const { result: effectiveResult, unfilledBlock } = downgradeUnfilledResult(
+  const { result: filledResult, unfilledBlock } = downgradeUnfilledResult(
     agentResult,
     worktreeResultPath,
     "edit",
     params.resultScaffold,
   );
+  // PJR-65DF: 調べるだけの項目は、統合の直前にもう一度確かめる。reporter や単独の agent の変更、
+  // 統合だけの再開で残っていた変更をここで止める。統合済みの撤去のやり直しは対象にしない。
+  // 対応結果は、統合の再開では退避中のことがあるため、executor の段を持たない単独の agent だけ見る。
+  const readOnlyCheck =
+    item.readOnly &&
+    filledResult === "success" &&
+    !(params.resumedIntegration && isExecBranchMergedIntoCurrent({ context: wtContext, worktree }))
+      ? readOnlyWorktreeCheck({
+          repoRoot,
+          executionPath,
+          registerPaths,
+          item,
+          ticketPath,
+          cwd: worktree.path,
+          products: worktree.repos ?? [],
+        })
+      : undefined;
+  const readOnlyFailure =
+    readOnlyCheck?.changesFailure() ??
+    (params.pipelineStatePath ? undefined : readOnlyCheck?.responseFailure());
+  const effectiveResult: RunResult = readOnlyFailure ? "failure" : filledResult;
 
   if (effectiveResult === "success") {
     // A prior integration attempt may have completed the merge and failed only while removing the
@@ -658,22 +680,24 @@ async function integrateRegisterWorktreeRun(
   }
 
   // 失敗 / rate limit: worktree は保持し（調査・再開のため）、waiting へ遷移する。
-  const baseReason = params.runnerBlockReason
-    ? params.runnerBlockReason
+  const runnerBlockReason = readOnlyFailure ?? params.runnerBlockReason;
+  const baseReason = runnerBlockReason
+    ? runnerBlockReason
     : unfilledBlock
       ? "agent exited 0 but result is incomplete or its frontmatter differs from the scaffold (treated as blocked)"
       : agentResult === "rate_limit"
         ? "rate limit reached"
         : extractBlockReason(params.stderr);
   const reason = [baseReason, params.transitionReason].filter(Boolean).join("; ");
+  const reasonMaxLength = readOnlyReasonMaxLength(reason);
   await updateResultStatus(
     worktreeResultPath,
     "blocked",
     completedAt,
-    sanitizeRegisterConclusion(reason),
+    sanitizeRegisterConclusion(reason, reasonMaxLength),
   );
   process.stdout.write(
     `run failed: ${item.id} (status: waiting; worktree kept: ${worktree.path})\n`,
   );
-  return waitSummary(reason);
+  return waitSummary(reason, reasonMaxLength);
 }

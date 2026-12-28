@@ -4,9 +4,8 @@ specdojo:
   type: rulebook
   deliverable_type: requirement
   status: draft
-  recipe: not-needed
+  recipe: undecided
   sample: specdojo:nfr-operations-sample
-  template: not-needed
 ---
 
 # 非機能要件 / 運用 作成ルール
@@ -20,7 +19,6 @@ Non-Functional Requirements Operations Documentation Rules
 - 運用は監視可能性、通知、手動介入の条件、復旧性を、合否判定できる要求として定義する。
 - 本書には満たすべき運用結果（達成基準）だけを書く。実現手段（監視製品・通知ツールの選定や設定）は `opd-*`、実行手順は `opr-*` に置く。
 - **共通の運用**: 役割の割り当ては適用先のメンバー定義に、`status` の昇格と承認、改訂と廃止、未決事項の登録簿への引き継ぎは [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] に従い、本書と成果物で言い直さない。文書の整形・lint はリポジトリの検証で扱い、「測定・検証方法」に含めない。
-- **型の構成**: 本文要件・記述ガイド・完成例で作成を判断できるため、`recipe`・`template` は `not-needed` とする。
 
 ## 2. 位置づけ
 
@@ -44,7 +42,7 @@ NFR の検証は、[[specdojo:nfr-index-rulebook|非機能要件インデック�
 
 - 配置先は `docs/ja/product/060-non-functional-requirements/nfr-operations.md` とし、[[specdojo:docs-structure-guide|ドキュメント構成ガイド]] に従う。
 - 文書 ID は `nfr-operations` とする。プロダクト文書のため名前空間を付けない。
-- 要件 ID は `nfr-ops-<連番>`（例: `nfr-ops-001`）とし、欠番を作らない。
+- 要件 ID は `nfr-ops-<連番>`（例: `nfr-ops-001`）とする。廃止・統合した要件 ID は欠番のまま残し、再利用しない。
 
 ## 4. 推奨 Frontmatter 項目
 

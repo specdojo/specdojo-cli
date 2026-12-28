@@ -52,6 +52,26 @@ export function stripSectionNumber(headingText: string): string {
   return headingText.replace(/^\d+(?:\.\d+)*\.?\s*/, "").trim();
 }
 
+export type TicketSection = { title: string; body: string };
+
+/** 個票の章（`##`）を順に、見出しの番号を除いた名前と本文に分ける。 */
+export function readTicketSections(content: string): TicketSection[] {
+  const body = content.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, "");
+  const headings = unified()
+    .use(remarkParse)
+    .parse(body)
+    .children.filter(isHeadingNode)
+    .filter((node) => node.depth <= 2);
+  return headings.flatMap((node, index) => {
+    if (node.depth !== 2) return [];
+    const end = headings[index + 1]?.position.start.offset;
+    return {
+      title: stripSectionNumber(headingTitle(body, node)),
+      body: body.slice(node.position.end.offset, end).trim(),
+    };
+  });
+}
+
 /**
  * 差し替え用ファイルを検証し、その本文を返す。
  * ファイルが存在しない・読めない場合や、中身に章の見出し（`##` 以浅）または `###` 以外の見出しが含まれる場合はエラーを投げる。

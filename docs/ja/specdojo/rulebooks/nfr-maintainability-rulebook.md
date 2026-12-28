@@ -4,9 +4,8 @@ specdojo:
   type: rulebook
   deliverable_type: requirement
   status: draft
-  recipe: not-needed
+  recipe: undecided
   sample: specdojo:nfr-maintainability-sample
-  template: not-needed
 ---
 
 # 非機能要件 / 保守性 作成ルール
@@ -20,7 +19,6 @@ Non-Functional Requirements Maintainability Documentation Rules
 - 保守性は、変更と障害対応にかかる時間・手間を、指標と閾値で判定できる要件として書く。実装方法ではなく、達成すべき作業効率を書く。
 - 保守性の中核の要件（障害の切り分け・切り戻し・軽微変更の反映）は未決に回さない。利用者が決める閾値は推測で埋めず `_UNDECIDED_` で残す。
 - **共通の運用**: 役割の割り当ては適用先のメンバー定義に、`status` の昇格と承認、改訂と廃止、未決事項の登録簿への引き継ぎは [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] に従い、本書と成果物で言い直さない。文書の整形・lint はリポジトリの検証で扱い、「測定・検証方法」に含めない。
-- _UNDECIDED_: `recipe`・`template` の要否は未判断である。sample を「本文要件」の構成に揃えた後、同じ構成を NFR 分冊で共通の template にできるかを論点として判断する。
 
 ## 2. 位置づけと用語定義
 
@@ -51,7 +49,7 @@ NFR の検証は、[[specdojo:nfr-index-rulebook|非機能要件インデック�
 ## 3. ファイル命名・ID規則
 
 - 配置とファイル名は [[specdojo:docs-structure-guide|ドキュメント構成ガイド]] に従い、文書 ID は `nfr-maintainability` とする。
-- 要件 ID は `nfr-mnt-<連番>`（3 桁、例: `nfr-mnt-001`）とする。廃止・統合した ID の連番は再利用しない。
+- 要件 ID は `nfr-mnt-<連番>`（3 桁、例: `nfr-mnt-001`）とする。廃止・統合した要件 ID は欠番のまま残し、再利用しない。
 - 要件 ID を廃止・改訂したときは、その ID を参照する `sac-*`・`cbt-contracts` の該当行とテスト・`opr-*` の記述を同じ変更で追従させる。
 
 ## 4. 推奨 Frontmatter 項目
@@ -62,7 +60,7 @@ NFR の検証は、[[specdojo:nfr-index-rulebook|非機能要件インデック�
 | ---------- | --------------------------------------- | ---- | ------------------------------------------------------------------------------ |
 | `type`     | `requirement`                           | ○    | 本書の `deliverable_type` と同じ値とする（`lint:fm` が照合する）               |
 | `rulebook` | `specdojo:nfr-maintainability-rulebook` | ○    | 本 rulebook の ID を宣言する                                                   |
-| `part_of`  | `nfr-index`                             | 任意 | 分冊として属する入口を示す                                                     |
+| `part_of`  | `[nfr-index]`（配列）                   | 任意 | 分冊として属する入口を配列で示す                                               |
 | `based_on` | 作成済み文書の ID                       | 任意 | 監視・ログ・Runbook の水準の根拠として実際に読んだ作成済み文書の ID を記載する |
 
 ## 5. 本文要件
@@ -75,9 +73,9 @@ NFR の検証は、[[specdojo:nfr-index-rulebook|非機能要件インデック�
 | 2    | 適用範囲・前提条件   | ○    | 対象システム・時間帯・保守作業を担う役割・測定の前提となる基盤・対象外が揃っている |
 | 3    | 保守性要件一覧       | ○    | 全要件が標準 5 列で、基準から pass / fail を一意に判定できる                       |
 | 4    | 測定・検証方法       | ○    | 全要件 ID に測定方法・判定タイミング・判定者がある                                 |
-| 5    | 関連ドキュメント導線 | ○    | 「位置づけ」の表の文書（`nfr-index` を除く）への導線がある                         |
+| 5    | 関連ドキュメント導線 | ○    | 「位置づけ」の表の文書への導線がある                                               |
 
-- 「保守性要件一覧」の列は `id` / `内容` / `指標` / `基準` / `備考` の順とする。
+- 「保守性要件一覧」の列は `要件ID` / `内容` / `指標` / `基準` / `備考` の順とする。
 - 「測定・検証方法」の列は `要件ID` / `測定方法` / `判定タイミング` / `判定者` の順とする。
 
 ## 6. 記述ガイド

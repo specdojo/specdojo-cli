@@ -10,7 +10,7 @@ specdojo:
   supersedes: []
   translated_from:
     locale: ja
-    source_hash: bb1146a3da92793776d251bb639f1ee541f062b01acb3dac5e25f977f8e939f1
+    source_hash: c308a9c28610340046eab1e5ad192a907920473911e6f472c93734fd4a0d7031
     date: "2026-12-23"
 ---
 
@@ -194,4 +194,4 @@ The following table shows the decision criteria of this document, and the proced
 | Procedure | [[specdojo:opr-monitoring-sample\|Operations Procedure (Alert Handling)]]               | Check the nightly backup notification, and hand it off to the rerun in this document            | Created |
 | Procedure | [[specdojo:opr-incident-sample\|Operations Procedure (Incident Response)]]              | Switch to paper shop copies in a P1 incident, and copy them back after recovery                 | Created |
 | Procedure | [[specdojo:opr-backup-restore-sample\|Operations Procedure (Backup Check and Restore)]] | Check the restoration drill for generations taken again, and the restoration procedure for P1   | Created |
-| Plan      | (None)                                                                                  | Migration and switchover plans are not covered in the initial release                           | -       |
+| Plan      | (None)                                                                                  | The procedures in this document do not refer to migration or switchover plans                   | -       |

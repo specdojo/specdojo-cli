@@ -33,6 +33,7 @@ import type { GradeEditorMatch } from "./editor.js";
 import { applicableDoneCriteria, deterministicResults, gradePlanFilename } from "./plan.js";
 import {
   gradeContentHash,
+  gradeContentMatches,
   gradeResultPathForDocument,
   gradeDocumentId,
   gradeRecheckCommand,
@@ -967,7 +968,7 @@ export async function applyGradeSubmission(opts: {
       });
       for (const text of [
         ...notApplicableFindingNotes(leftOut),
-        ...restatedFindingNotes(checked, previous?.content_hash !== gradeContentHash(current)),
+        ...restatedFindingNotes(checked, !gradeContentMatches(current, previous?.content_hash)),
       ]) {
         note(`${rel}: ${text}`);
       }

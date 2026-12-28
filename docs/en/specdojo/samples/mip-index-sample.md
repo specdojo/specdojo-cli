@@ -8,8 +8,8 @@ specdojo:
   supersedes: []
   translated_from:
     locale: ja
-    source_hash: c38b32e9ad565534f672ef34f483c485e508a52d70e43a1374906577b61697cc
-    date: "2026-12-25"
+    source_hash: 23ef0bb291be9fd452cfca1a8cd2142ec041b78b0c64a53866c32b8e70b60268
+    date: "2026-12-28"
 ---
 
 # Migration Plan: Overview (Kinuya Candy Shop Sales Management System)
@@ -132,13 +132,13 @@ The following table shows how the event at each time corresponds to the completi
 
 For the intensive support after the switch of the authoritative source (hypercare), the period, team structure, contact point, and guideline for the service level agreement (SLA) are as follows.
 
-| Item                        | Policy                                                                                                                                                                                         |
-| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Monitoring period           | 2 weeks from the switch of the authoritative source                                                                                                                                            |
-| Team structure              | The developer attends the daily closing after the close of business, and the shop operations advisor asks about difficulties in the handoff between shopkeepers                                |
-| Range of the response       | Correction of errors in the records, explanation of unclear points of operation, and first isolation of the cause of problems with the device                                                  |
-| Contact point/SLA guideline | The shop representative receives difficulties that arise during shopkeeping, and the developer responds no later than the daily closing after the close of business on the same day            |
-| Old notebooks               | Kept on the in-shop ledger storage shelf after the switch of the authoritative source as well, for inquiries about outstanding credit balances. The retention period is defined in `dmd-index` |
+| Item                        | Policy                                                                                                                                                                                                                                                                                     |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Monitoring period           | 2 weeks from the switch of the authoritative source                                                                                                                                                                                                                                        |
+| Team structure              | The developer attends the daily closing after the close of business, and the shop operations advisor asks about difficulties in the handoff between shopkeepers                                                                                                                            |
+| Range of the response       | Correction of errors in the records, explanation of unclear points of operation, and first isolation of the cause of problems with the device                                                                                                                                              |
+| Contact point/SLA guideline | The shop representative receives difficulties that arise during shopkeeping, and the developer responds no later than the daily closing after the close of business on the same day                                                                                                        |
+| Old system                  | The product notebook and the regular customer notebook, which are the migration source, are kept on the in-shop ledger storage shelf after the switch of the authoritative source as well, for inquiries about outstanding credit balances. The retention period is defined in `dmd-index` |
 
 Related documents:
 

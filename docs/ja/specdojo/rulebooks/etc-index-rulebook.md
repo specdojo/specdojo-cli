@@ -60,7 +60,7 @@ flowchart BT
 
 - ファイル名は `etc-index.md`、対象別は `etc-<term>.md` とし、配置は成果物カタログ（`dct-*.yaml`）の `path` と一致させる。
 - 成果物カタログの `local_id` は `etc-index` とする。文書 ID は [[specdojo:id-and-file-naming-standard|ID・ファイル命名標準]] に従い、プロジェクト文書は `<project-id>:etc-index`、プロダクト文書は `etc-index` とする。対象別も同じ区分で `etc-<term>` を使う。
-- `<term>` は用語集（GL）の論理名キー（英小文字 kebab-case）とし、日本語の表示名は本文の H1 に記載する。
+- `<term>` は対象を表す英小文字 kebab-case の名詞句とする。用語集に同じ概念の用語があれば、その呼び方に合わせる。日本語の表示名は本文の H1 に記載する。
 
 ## 4. 推奨 Frontmatter 項目
 

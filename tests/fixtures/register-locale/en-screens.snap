@@ -66,6 +66,9 @@ Options:
                                      remove)
   --commit-scope <scope>             Update Conventional Commits scope; use - to
                                      remove
+  --read-only                        Investigation only: the run changes nothing
+                                     but the ticket and its run records
+  --no-read-only                     Remove the read-only declaration
   --topic <topic>                    Update the topic slug in the ticket
                                      filename and document ID
   --section <name>                   Name of the ticket section to replace

@@ -38,6 +38,7 @@ import { isUnstartedScopeReservation } from "./change-scope-state.js";
 import {
   ChangeScopeGate,
   inferChangeScope,
+  readOnlyChangeScope,
   parseUnknownScopePolicy,
   scopePlanMetadata,
   type ChangeScopeLease,
@@ -413,16 +414,18 @@ export async function runRegisterMode(opts: RunOpts): Promise<void> {
     const planPath = findRunRecord(executionPath, "plan", pjrId);
     const plan = planPath && existsSync(planPath) ? readFileSync(planPath, "utf8") : "";
     const metadata = scopePlanMetadata(plan);
-    const scope = inferChangeScope({
-      targets: [...new Set([...(item.targets ?? []), ...(metadata.targets ?? [])])],
-      approach: item.approach ?? metadata.approach,
-      targetPath: item.targetPath,
-      text: [ticket && existsSync(ticket) ? readFileSync(ticket, "utf8") : "", plan],
-      projectId,
-      repoRoot,
-      catalogPath: context.catalogPath,
-      schedulePath,
-    });
+    const scope = item.readOnly
+      ? readOnlyChangeScope()
+      : inferChangeScope({
+          targets: [...new Set([...(item.targets ?? []), ...(metadata.targets ?? [])])],
+          approach: item.approach ?? metadata.approach,
+          targetPath: item.targetPath,
+          text: [ticket && existsSync(ticket) ? readFileSync(ticket, "utf8") : "", plan],
+          projectId,
+          repoRoot,
+          catalogPath: context.catalogPath,
+          schedulePath,
+        });
     let lease: ChangeScopeLease | undefined;
     let integrated = false;
     let prepared = false;

@@ -62,6 +62,7 @@ export const REGISTER_EVENT_FIELDS = [
   "autopilot",
   "commit_type",
   "commit_scope",
+  "read_only",
 ] as const;
 
 export type RegisterEventField = (typeof REGISTER_EVENT_FIELDS)[number];
@@ -184,6 +185,7 @@ export function registerEventFieldValues(
     autopilot: item.autopilot ?? CELL_NONE,
     commit_type: item.commitType ?? CELL_NONE,
     commit_scope: item.commitScope ?? CELL_NONE,
+    read_only: item.readOnly ? "true" : CELL_NONE,
   };
 }
 

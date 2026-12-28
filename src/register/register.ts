@@ -78,6 +78,7 @@ import {
 } from "./item.js";
 import { registerMaintenanceCommands } from "./maintenance-commands.js";
 import { registerBranchCommands } from "./branch-commands.js";
+import { registerShowCommand } from "./show-command.js";
 import {
   planRenumber,
   planRetopic,
@@ -198,6 +199,7 @@ export type RegisterAddFields = {
   dependsOn?: string[];
   commitType?: string;
   commitScope?: string;
+  readOnly?: true;
 };
 
 // 作成する個票ファイル名と割り当て ID を算出する純粋関数。I/O を持たず、
@@ -872,4 +874,5 @@ export function registerRegisterCommands(program: Command): void {
   registerTriageCommand(reg, REGISTER_COMMAND_DEPENDENCIES);
   registerChangesCommand(reg);
   registerLogCommand(reg, REGISTER_COMMAND_DEPENDENCIES);
+  registerShowCommand(reg, REGISTER_COMMAND_DEPENDENCIES);
 }

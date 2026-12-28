@@ -3,6 +3,7 @@ specdojo:
   id: specdojo:opr-rulebook
   type: rulebook
   deliverable_type: operations
+  recipe: undecided
   status: draft
   target_format: markdown
   sample:
@@ -20,11 +21,11 @@ specdojo:
 
 Operations Procedure Runbook (OPR) Documentation Rules
 
-運用手順（`opr-index` / `opr-<term>`）に、第三者が再現できる操作・判断・証跡を記述する基準を定めます。
+運用手順（`opr-<term>`）に、第三者が再現できる操作・判断・証跡を記述する基準を定めます。
 
 ## 1. 全体方針
 
-`opr-index`（必要に応じて `opr-<term>`）は、恒常運用の実行手順と証跡ルールを一元化する SSOT とする。
+本書は `opr-<term>` のみを対象とし、`opr-index` の記述基準は [[specdojo:opr-index-rulebook|運用手順 全体構成 作成ルール]] を正本とする。
 
 - 日次/週次/月次運用を再現可能な手順として定義する
 - 障害/アラート対応を優先度別に明文化し、初動を標準化する
@@ -61,11 +62,9 @@ Operations Procedure Runbook (OPR) Documentation Rules
 
 ## 3. ファイル命名・ID規則
 
-- `id` は `opr-index` または `opr-<term>`（kebab-case。例: `opr-incident`）とし、文書参照ではプロジェクト文書を `<project-id>:opr-index` のように project 修飾する。共通規則は [[specdojo:docs-structure-guide|ドキュメント構成ガイド]] に従う。
-- ファイル名はプロジェクト内で一意になるように命名する（日本語可）。
-  - 例: `運用手順.md` / `運用手順-障害対応.md`
-  - 並び順が必要な場合は接頭辞の番号付与（例: `opr-010-...`）を **任意** で用いてよい
-- `<term>` は用語集(GL)の論理名キー（英小文字kebab-case）を用いる（表示名は H1 / ファイル名で日本語を使用してよい）。
+- `id` は `opr-<term>`（kebab-case。例: `opr-incident`）とし、文書参照ではプロジェクト文書を `<project-id>:opr-incident` のように project 修飾する。共通規則は [[specdojo:docs-structure-guide|ドキュメント構成ガイド]] に従う。
+- ファイル名は ID のローカル部と同名の `.md` を推奨する。日本語のファイル名は [[specdojo:id-and-file-naming-standard|ID・ファイル命名標準]] の例外運用に従う。
+- `<term>` は対象を表す英小文字 kebab-case の名詞句とする。用語集に同じ概念の用語があれば、その呼び方に合わせる。
 
 ## 4. 推奨 Frontmatter 項目
 
@@ -90,11 +89,10 @@ Operations Procedure Runbook (OPR) Documentation Rules
 
 以下の節名は扱う内容を示すもので、成果物に生成する見出し・表の列名は template に従う。
 
-### 6.1. 概要（`index` / `<term>`）
+### 6.1. 概要（`<term>`）
 
 - 手順の対象と目的を 1〜3 行で示す
-- `opr-index` が実行手順の SSOT であることを明示する
-- `opr-<term>` の場合は「`opr-index` の差分・具体化である」ことを 1 行で明示する
+- `opr-index` の差分・具体化であることを 1 行で明示する
 
 ### 6.2. 手順適用範囲・前提
 
@@ -154,7 +152,6 @@ Operations Procedure Runbook (OPR) Documentation Rules
 
 - `opd-index` への導線を必ず記載する
 - `mip-*` / `otp-*` / `cop-*` は必要時のみ連携情報として記載する
-- 分冊がない場合でも `（本書のみ）` または `（なし）` を明記する
 - 「手順適用範囲・前提」等に記載済みの参照先（技術スタック・環境構成など）は、表の行を `手順適用範囲・前提 参照` のように章タイトルへの参照で満たし、同じリンク・目的を再掲しない
 
 ## 7. 禁止事項

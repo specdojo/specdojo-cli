@@ -4,6 +4,7 @@ import { dirname, join } from "node:path";
 import { dump } from "js-yaml";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { changedGradeSources } from "../../../src/grade/changed-sources.js";
+import { discoverGradeTargets } from "../../../src/grade/target-discovery.js";
 import { resolveGradeSourceHashes } from "../../../src/grade/targets.js";
 import { ensureReviewGrade, reviewGradeFreshness } from "../../../src/review/grade.js";
 import {
@@ -139,6 +140,27 @@ afterEach(() => {
 });
 
 describe("freshness of the sources before a review", () => {
+  it.each([
+    [SUBJECT, { changedOnly: true }],
+    [DEPENDENCY, { dependencyChanged: true }],
+    [RULEBOOK, { rulebookChanged: true }],
+    [STANDARD, { standardChanged: true }],
+  ] as const)("reuses a grade when only %s status changed", (path, filters) => {
+    write(path, read(path).replace("specdojo:\n", "specdojo:\n  status: draft\n"));
+    record();
+    write(path, read(path).replace("status: draft", "status: ready"));
+    expect(freshness().state).toBe("fresh");
+    const selection = () =>
+      discoverGradeTargets(
+        { target: "deliverable", project: "test", paths: [SUBJECT], ...filters },
+        root,
+      );
+    expect(selection()).toEqual([]);
+    append(path);
+    expect(freshness().state).toBe("stale");
+    expect(selection()).toEqual([join(root, SUBJECT)]);
+  });
+
   it.each([
     ["dependency", () => append(DEPENDENCY), "dependency:doc-b"],
     ["rulebook", () => append(RULEBOOK), "rulebook"],

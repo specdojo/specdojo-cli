@@ -9,7 +9,7 @@ specdojo:
     - specdojo:cop-index-sample
   translated_from:
     locale: ja
-    source_hash: 7dbfa53ee3239d4369c20d9089bd5ad3770fb97ed56c9f51ba1d9df2357bc5ba
+    source_hash: 4fd22f0bc32ac34de5e37ba351c8cb674190a7cf3413a1207f1aec78373dcfac
     date: "2026-12-25"
 ---
 
@@ -112,7 +112,7 @@ The operations transition may be ended when all of the following conditions are 
 
 After the close of business on the day 2 weeks after the switch of the authoritative source, the shop representative makes the closing decision by looking at the daily closing records and the records of hypercare inquiries. If any condition is not met, extend hypercare by 1 week, and make the same decision again. The final report is a 1-page hypercare end report, which summarizes the number of incidents and inquiries during the period, the trend of the discrepancies in the daily closing, and the remaining issues and their next owner. With this report, hand off to the operation of `opr-index`.
 
-## 11. Related documents (required)
+## 11. Related documents
 
 - `otp-hypercare`: Duty roster for the hypercare period and how inquiries are recorded
 - `mip-index`: Migration plan (parallel recording, the decision point for the switch of the authoritative source, and the hypercare policy)

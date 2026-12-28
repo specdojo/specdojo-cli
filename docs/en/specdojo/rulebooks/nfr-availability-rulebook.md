@@ -4,13 +4,12 @@ specdojo:
   type: rulebook
   deliverable_type: requirement
   status: draft
-  recipe: not-needed
+  recipe: undecided
   sample: specdojo:nfr-availability-sample
-  template: not-needed
   translated_from:
     locale: ja
-    source_hash: 4c21fe4022905a4f035b02737228f51ebb50472145a7309d26fab58a770e258c
-    date: "2026-12-25"
+    source_hash: 671e840550ebceec0ef6ad8e3678fe0f8992b9476b7686d11df3997aebaf09d3
+    date: "2026-12-28"
 ---
 
 # Non-Functional Requirements / Availability Rulebook
@@ -22,7 +21,6 @@ This rulebook defines the rules for creating `nfr-availability`, which defines a
 - Define availability quantitatively with the operating rate, the allowable downtime, and RTO/RPO.
 - Derive the criterion values from basis documents that show the important business hours and the business impact of a stop, and make it possible to trace the basis for each requirement.
 - State the target hours and the exclusion conditions (such as planned stops) explicitly, and make them requirements linked to monitoring and recovery decisions.
-- **Composition of the kata**: Because the content requirements, writing guidance, and completed example are enough to decide how to create the deliverable, make `recipe` and `template` `not-needed`.
 - **Common operation**: Follow the member definitions of the adopting project for role assignments, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for the promotion and approval of `status`, revision and retirement, and carrying over unresolved matters to the register; do not restate them in this document or in the deliverables. Handle the formatting and lint of documents in the validation of the repository, and do not include them in “Measurement and verification methods”.
 
 ## 2. Position in the documentation and term definitions
@@ -47,8 +45,8 @@ Connect the verification of the NFRs to the “Quality of service” rows of `cb
 ## 3. File naming and IDs
 
 - The ID of the rule document is `specdojo:nfr-availability-rulebook`.
-- `nfr-availability` is recommended for the ID of the document to generate.
-- `nfr-avl-<sequence number>` is recommended for requirement IDs.
+- Make the ID of the document to generate `nfr-availability`.
+- Make requirement IDs `nfr-avl-<sequence number>`. Leave the numbers of retired or merged requirement IDs as gaps, and do not reuse them.
 
 ## 4. Recommended frontmatter
 
@@ -58,7 +56,7 @@ The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs
 | ---------- | ------------------------------------ | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `type`     | `requirement`                        | Yes      | Shows that it is a requirement deliverable                                                                                                                                       |
 | `rulebook` | `specdojo:nfr-availability-rulebook` | Yes      | Declares the ID of this rulebook                                                                                                                                                 |
-| `part_of`  | `nfr-index`                          | Optional | Shows the entry point to which it belongs as a separate volume                                                                                                                   |
+| `part_of`  | `[nfr-index]` (array)                | Optional | Shows in an array the entry point to which it belongs as a separate volume                                                                                                       |
 | `based_on` | Basis documents                      | Optional | List the basis documents for the important business hours (business hours and closing times) and the business impact of a stop, and align them with the target hours in the body |
 
 ## 5. Content requirements

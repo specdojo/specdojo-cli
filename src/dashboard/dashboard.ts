@@ -41,7 +41,7 @@ import { dashboardTranslator, type DashboardTranslator } from "./messages/index.
 import { dashboardErrorText, dashboardTableRow, sanitizeDashboardCell } from "./shared.js";
 import type { OutputLocale } from "../shared/output-locale.js";
 import {
-  gradeContentHash,
+  gradeContentMatches,
   gradeFindingCount,
   gradeRecheckCommand,
   gradeRecheckSummary,
@@ -260,7 +260,7 @@ function isChangedAfterGrade(result: GradeResult, paths: DashboardPaths): boolea
   if (!paths.repoRoot) return false;
   try {
     const { path } = locateRecordedDocument(result.path, paths.projectId, paths.repoRoot);
-    return gradeContentHash(readFileSync(path, "utf8")) !== result.content_hash;
+    return !gradeContentMatches(readFileSync(path, "utf8"), result.content_hash);
   } catch {
     return false;
   }

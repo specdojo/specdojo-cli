@@ -49,6 +49,7 @@ export type RegisterAddFields = {
   dependsOn?: string[];
   commitType?: string;
   commitScope?: string;
+  readOnly?: true;
 };
 
 export type BuildScope = "register" | "controls" | "all";

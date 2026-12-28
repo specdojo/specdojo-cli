@@ -9,8 +9,8 @@ specdojo:
   template: not-needed
   translated_from:
     locale: ja
-    source_hash: 8cf647542d3811bebefc7e00059f094d531e87461d1f536f8cfcd5118a6b37ac
-    date: "2026-12-24"
+    source_hash: 10102a9a3d88af5d610a38ed5fa38f10dacdf5e1eace5744843696f1e58e0eff
+    date: "2026-12-28"
 ---
 
 # Impact Analysis (Operations) Rulebook
@@ -56,7 +56,7 @@ The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs
 | `based_on` | ID of the ticket of the input change request, and IDs of the other impact analyses taken as premises | Yes      | Lists the direct basis of this document |
 
 - Write the ticket of the change request with its formal ID including the topic (`<project-id>:pjr-xxxx-<topic>`; `<project-id>:` may be omitted within the same project). Do not use `pjr-xxxx` without the topic, because the document index cannot resolve it. In the body, write `PJR-XXXX`.
-- For the other impact analyses, write the documents for the same situation as this document: in the form `<project-id>:imp-business` for the whole project, and in the form `<project-id>:imp-business-pjr-xxxx` of the same change request for an individual change request. If they have not been created, write only the ticket.
+- For the other impact analyses, write the documents for the same situation as this document: in the form `<project-id>:imp-business` for the whole project, and in the form `<project-id>:imp-business-pjr-xxxx` of the same change request for an individual change request. If they have not been created, write only the ticket. When you use a catalog in the situation of the whole project, first add that impact analysis to `depends_on` of `imp-operations`, and keep `based_on` within the transitive closure.
 - When there is no input ticket in the situation of the whole project, write `<project-id>:imp-business`, and show that ID in the body as well, in place of the ID of the change request.
 
 ## 5. Content requirements
@@ -74,12 +74,12 @@ Place the following 6 sections in the body in this order; all of them are requir
 
 In the sections that contain a table, the following columns are required. Use the column names exactly as shown.
 
-| Section                 | Required columns                                                                                                                         |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Impact analysis summary | Degree of impact, Count, Main target operations, Priority response (`Needed` / `Not needed`)                                             |
-| Detailed impact list    | Affected operation, Need for change (`Needed` / `Not needed`), Degree of impact, Response, Basis for the decision, Notes                 |
-| Response                | Degree of impact, Response item, Due date, Owner, Premises, Done criteria                                                                |
-| Unresolved matters      | Open question, Missing information, Impact on operational decisions, Interim handling, Decision deadline, Owner, Register item copied to |
+| Section                 | Required columns                                                                                                                           |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Impact analysis summary | Degree of impact, Count, Main affected operations, Priority response (`Needed` / `Not needed`)                                             |
+| Detailed impact list    | Affected operation, Need for change (`Needed` / `Not needed`), Degree of impact, Response, Basis for the decision, Notes                   |
+| Response                | Degree of impact, Response item, Due date, Owner, Premises, Done criteria                                                                  |
+| Unresolved matters      | Open question, Missing information, Impact on decisions and responses, Interim handling, Decision deadline, Owner, Register item copied to |
 
 ## 6. Writing guidance
 
@@ -141,7 +141,7 @@ This section shows the decision criteria for each section, with good and bad exa
 
 ### 6.6. Unresolved matters
 
-- For each open question, write the missing information, the impact on operational decisions, the interim handling, the decision deadline, and the owner (Role code). Write “None” if nothing applies.
+- For each open question, write the missing information, the impact on decisions and responses, the interim handling, the decision deadline, and the owner (Role code). Write “None” if nothing applies.
 - Copy matters that meet the following conditions to the project register, and write the ID of the register item they were copied to (`PJR-XXXX`). For a matter that is not copied, write “None” in “Register item copied to”.
 
 | Condition                                                                                                 | `item_type` of the register item copied to |

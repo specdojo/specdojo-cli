@@ -291,6 +291,22 @@ export function validateRegisterApproachTargets(opts: RegisterApproachValidation
   }
 }
 
+/** 調べるだけの項目は変更の対象を持たない。対象を宣言する approach・targets との併用を拒否する。 */
+export function assertReadOnlyWithoutTargets(item: {
+  approach?: string;
+  targets?: readonly string[];
+}): void {
+  const declared = [
+    item.approach ? "approach" : undefined,
+    item.targets && item.targets.length > 0 ? "targets" : undefined,
+  ].filter((name): name is string => name !== undefined);
+  if (declared.length === 0) return;
+  throw new Error(
+    `A read-only item cannot have ${declared.join(" and ")}, which declare what the run edits. ` +
+      "Remove them (--approach - / --target -), or drop the read-only declaration (--no-read-only).",
+  );
+}
+
 export function validateRegisterApproachTargetsForProject(opts: {
   projectId: string;
   approach?: string;

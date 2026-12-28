@@ -75,6 +75,7 @@ import { prepareRegisterForceRestart } from "./register-restart.js";
 import { keepInterruptedRunRecords, supersededRunRecordPaths } from "./superseded-records.js";
 import { registerWaitSummary } from "./register-state.js";
 import { appendScopeWaitNotes } from "./change-scope.js";
+import { readOnlyWorktreeCheck, withReadOnlyItemPrompt } from "./read-only-item.js";
 import { appendResumeNotesToPlan, nextResumeNotes } from "./resume-notes.js";
 import {
   rateLimitRecoveryReason,
@@ -504,6 +505,8 @@ export async function runSingleRegisterItemWorktree(
     schedulePath,
     executionPath,
     worktree.repos,
+    undefined,
+    item.readOnly === true,
   );
   let agentResult: RunResult;
   let stderr = "";
@@ -532,6 +535,19 @@ export async function runSingleRegisterItemWorktree(
       executorResumeHint: executorStageResumeHint({ kind: "register", itemId: item.id }),
       execDefaults: context.execDefaults,
       productTargetHints: registerProductTargetHints(item),
+      ...(item.readOnly
+        ? {
+            readOnlyItem: readOnlyWorktreeCheck({
+              repoRoot,
+              executionPath,
+              registerPaths,
+              item,
+              ticketPath,
+              cwd: worktree.path,
+              products: worktree.repos ?? [],
+            }),
+          }
+        : {}),
       providerConcurrencyGate: context.providerConcurrencyGate,
       productWorktrees: worktree.repos,
       ...((worktree.repos?.length ?? 0) > 0
@@ -575,7 +591,7 @@ export async function runSingleRegisterItemWorktree(
     process.stdout.write(`Running ${item.id} in worktree: ${command}\n  CWD: ${worktree.path}\n`);
     const outcome = await runWithRetry(
       [{ command, actor, provider: resolvedProvider }],
-      withProductRepoPrompt(prompt, worktree.repos),
+      withReadOnlyItemPrompt(withProductRepoPrompt(prompt, worktree.repos), item.readOnly === true),
       context.execDefaults,
       worktree.path,
       env,

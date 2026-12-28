@@ -10,7 +10,7 @@ specdojo:
   supersedes: []
   translated_from:
     locale: ja
-    source_hash: fe10f8ae7f1ac28ec0eda4085f786ab17fa5483b8784abba9e7d8e136ed60f9d
+    source_hash: 96e5d49888c8f59d55f204241b5218bc5bf1bb0ae74b7a2654d8ad08dec6a9c4
     date: "2026-12-25"
 ---
 
@@ -174,6 +174,6 @@ The following table shows how the decision criteria for the procedures in this d
 | Policy    | [[specdojo:opd-access-control-sample\|Operations Policy and Design (Permissions and Accounts)]] | Check the emergency permissions for correcting records in the recovery from P1                                        | Created |
 | Procedure | [[specdojo:opr-index-sample\|Operations Procedure (Overall Structure)]]                         | Document that the differences are stated from. Check the procedures for inspections, alerts, restoration, and changes | Created |
 | Procedure | [[specdojo:opr-access-control-sample\|Operations Procedure (Permissions and Accounts)]]         | Check the procedure for raising the category to emergency permissions in the recovery from P1 and returning it        | Created |
-| Plan      | (None)                                                                                          | Plans for migration and switchover are not covered in the initial release                                             | -       |
+| Plan      | (None)                                                                                          | The procedures in this document do not refer to migration or switchover plans                                         | -       |
 
 If an operation different from this document was performed in a P1 incident, `OPS` writes the difference in the incident record when reporting after recovery, and revises the relevant procedure in this document at the next monthly inspection. If the priority conditions or decision makers in the operations policy change, revise the tables in “Incident response procedures” and the table of the decisions on stopping and switching at the same time.

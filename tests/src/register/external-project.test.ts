@@ -533,6 +533,7 @@ describe("delegateExternalRegisterAdd preconditions", () => {
       },
       "--commit-type": { given: ["--commit-type", "fix"] },
       "--commit-scope": { given: ["--commit-scope", "register"] },
+      "--read-only": { given: ["--read-only"] },
       "--id": { given: ["--id", "PJR-AB12"] },
       "--topic": { given: ["--topic", "external-item"] },
       "--section": {
@@ -565,7 +566,7 @@ describe("delegateExternalRegisterAdd preconditions", () => {
       writeFileSync(join(source, "criteria.md"), "- done\n");
       writeFileSync(join(source, "items.yaml"), "items:\n  - type: todo\n    title: first\n");
       // The reply stands for both the version and the help that lists the probed options.
-      const run = successfulRun("0.21.0 --origin-repository --allow-owner-mismatch");
+      const run = successfulRun("0.23.0 --origin-repository --allow-owner-mismatch");
       const base = ["--project", "customer", "--type", "todo", "--title", "題", "--commit"];
 
       expect(delegateExternalRegisterAdd(parseAdd([...base, ...given]).opts, run)).toBe(true);
@@ -577,6 +578,7 @@ describe("delegateExternalRegisterAdd preconditions", () => {
       ["--target-rulebook", { targetRulebook: "none" }, "0.4.6", "0.4.7"],
       ["--commit-type", { commitType: "fix" }, "0.5.0", "0.6.0"],
       ["--commit-scope", { commitScope: "register" }, "0.5.0", "0.6.0"],
+      ["--read-only", { readOnly: true }, "0.22.1", "0.23.0"],
     ])("requires a target version that knows %s", (flag, options, old, minimum) => {
       createFixture();
       const oldRun = successfulRun(old);

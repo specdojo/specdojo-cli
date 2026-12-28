@@ -9,8 +9,8 @@ specdojo:
   template: specdojo:cbt-test-code-template
   translated_from:
     locale: ja
-    source_hash: 2123d39a6227fabe118b5faf36cc6b8e0743abf1981ca102157127c391d3633b
-    date: "2026-12-23"
+    source_hash: c1a3008ce076c34a46ff591c32562e9585b38827b6dc80ae5b3d4b9fb121b240
+    date: "2026-12-28"
 ---
 
 # Test Implementation (Contract-Based Testing) Rulebook
@@ -70,6 +70,8 @@ Place the following headings in the body in this order.
   - For a defect that corresponds to a promise visible from outside, first add the promise to the authoritative source, and make the test one of a row of the contract list.
 - Tags of requirement IDs: Attach them only to the scenario contract tests. The other stages are tied to the authoritative source by the row of what they are compared against. This document is the authoritative source for the format and the meaning of the checks.
   - Format: `@req:<requirement-document-id>:<item-id>` (e.g. `@req:bac-checkout:BAC-01`). `specdojo test-docs generate` cannot read a form that omits `@req:` or one separated by spaces.
+  - Requirement document ID: Write the short ID, which is `specdojo.id` without `<project-id>:` or `specdojo:` (e.g. `bac-checkout` for `prj-0001:bac-checkout`). For documents whose short IDs are the same, decide a different ID with `requirements[].id` in the settings of the tool, and write that ID in the tag as well.
+  - Lower-level item: Add it after the item ID, and write `@req:<requirement-document-id>:<item-id>:<lower-level-item-id>` (e.g. `@req:bac-checkout:BAC-01:C-01`).
   - How to attach them: Attach one for each requirement. In a tool that has no tags, write the same string in an annotation. Do not use a separate table or comment as the basis of the correspondence. For tests performed by people, write the requirement document ID and the item ID in “Target” of the record.
   - How to count: Treat a lower-level item (e.g. `C-01` of `BAC-01`) as corresponding to the higher-level item. For a row checked by people, treat the record file as the corresponding test.
   - Judgment: Make one that points to a requirement document or item that does not exist a failure. Separate one that points to a requirement that exists but is not in the population for the checks of the contract list as a reference outside the population. If a requirement in the population has neither a scenario contract test nor a record, make it a requirement without a test.

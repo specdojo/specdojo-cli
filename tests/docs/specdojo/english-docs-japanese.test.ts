@@ -72,11 +72,6 @@ const ALLOWED: Allowed[] = [
     reason: "CLI が日本語の rulebook の本文要件の表から読み取る章名と列名",
   },
   {
-    file: `${SPECDOJO}/rulebooks/opr-rulebook.md`,
-    lines: ["`運用手順.md`"],
-    reason: "日本語のファイル名を使うときの例",
-  },
-  {
     file: `${SPECDOJO}/rulebooks/prj-comparison-of-alternatives-rulebook.md`,
     lines: ["`代替案比較.md`"],
     reason: "日本語のファイル名を使うときの名前",

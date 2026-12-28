@@ -45,7 +45,17 @@ import {
 import { withoutEnglishUnchangedPaths } from "./change-scope-english.js";
 import { execLocksDir } from "./lock.js";
 
-export type ChangeScope = { paths: string[]; unknown: boolean };
+export type ChangeScope = {
+  paths: string[];
+  unknown: boolean;
+  /** 調べるだけの項目。何も変えないため、どの範囲とも重ならない（PJR-65DF）。 */
+  readOnly?: true;
+};
+
+/** 調べるだけの項目の範囲。個票と plan に書かれた場所は読む場所なので、読み取らない。 */
+export function readOnlyChangeScope(): ChangeScope {
+  return { paths: [], unknown: false, readOnly: true };
+}
 export type UnknownScopePolicy = "parallel" | "serialize";
 export type ScopeWait = { item: string; blocker: string; overlap: string; at: string };
 
@@ -416,6 +426,7 @@ export function inferChangeScope(params: {
 }
 
 export function scopeOverlap(a: ChangeScope, b: ChangeScope): string | undefined {
+  if (a.readOnly || b.readOnly) return undefined;
   if (a.unknown || b.unknown) return "unknown scope (serialize)";
   for (const left of a.paths)
     for (const right of b.paths) {
@@ -486,7 +497,8 @@ export class ChangeScopeGate {
           rmSync(recordPath, { force: true });
           prior = undefined;
         }
-        if (prior) {
+        // 宣言する前の run が残した範囲は、調べるだけの run には引き継がない。
+        if (prior && !effective.readOnly) {
           effective.paths = [...new Set([...prior.scope.paths, ...effective.paths])];
           effective.unknown ||= prior.scope.unknown;
         }

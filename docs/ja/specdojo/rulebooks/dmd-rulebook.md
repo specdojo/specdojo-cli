@@ -40,7 +40,7 @@ Data Migration Design (DMD) Documentation Rules
 
 ## 3. ファイル命名・ID規則
 
-- **ファイル名**: `dmd-<term>.md` とし、`<term>` は用語集(GL)の論理名キー（英小文字 kebab-case。例: `order-data`）を用います。用語集がまだ無ければ同じ形式でキーを決め、用語集を作るときにそのキーを登録します。
+- **ファイル名**: `dmd-<term>.md` とし、`<term>` は対象を表す英小文字 kebab-case の名詞句（例: `order-data`）とします。用語集に同じ概念の用語があれば、その呼び方に合わせます。
 - **文書 ID**: プロダクト仕様の成果物は `dmd-<term>`、プロジェクト固有の成果物は `<project-id>:dmd-<term>` とし、成果物カタログの宣言と一致させます。
 - **文書タイトル（H1）**: `# データ移行設計: <対象名>` とし、対象名は日本語でよいものとします（日本語以外の文書では [[specdojo:document-metadata-standard|文書の言語と読み替え]] に従う）。
 

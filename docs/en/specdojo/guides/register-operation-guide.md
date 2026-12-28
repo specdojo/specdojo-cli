@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: b5b25ce8c70ff9d2f2fece26ab32a66a6f1b4043d40449c85707fc3551fed91f
+    source_hash: cc6250ff4e9795fbf34e0fc6fb344c538f2dd9c3999530470b556a70630fc16a
     date: "2026-12-28"
 ---
 
@@ -436,6 +436,7 @@ Because the ticket frontmatter has become the authoritative source, changes to t
 | What happened in a certain period (audit) | `register history`                                 | `specdojo register history --project <project-id> --since <date>`               |
 | Review the validity of changes            | Diff of the ticket frontmatter in the pull request | Check the frontmatter of `project-register/pjr-*.md` in Files changed of the PR |
 | Follow the history of one item            | `register history` with an ID                      | `specdojo register history --project <project-id> --id <PJR-ID>`                |
+| Check the ticket and commits of one item  | `register show`                                    | `specdojo register show --project <project-id> --id <PJR-ID>`                   |
 | Look over what changed and how            | `register log`                                     | `specdojo register log --project <project-id> --since <date>`                   |
 
 `register log` leaves out the bookkeeping commits, puts each item in one line, and shows its conclusion and the commits of the repositories that changed. Changes committed directly without a register item are listed apart, under “Commits without a register item”. See “register log” in the [[specdojo:command-reference-register|CLI Command Reference (register)]] for how items are selected and how commits are matched to them.

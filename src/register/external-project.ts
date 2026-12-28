@@ -32,6 +32,8 @@ export const MINIMUM_EXTERNAL_SECTION_VERSION = "0.10.0";
 export const MINIMUM_EXTERNAL_TARGET_PATH_VERSION = "0.4.7";
 // register add に --commit-type / --commit-scope が入った版（PJR-TC62）。
 export const MINIMUM_EXTERNAL_COMMIT_TYPE_VERSION = "0.6.0";
+// register add に --read-only が入った版（PJR-65DF）。
+export const MINIMUM_EXTERNAL_READ_ONLY_VERSION = "0.23.0";
 // 相手の add event に起票元（origin_project）を残せる版。受信箱（PJR-H9JD）を入れる版に合わせる。
 export const MINIMUM_EXTERNAL_ORIGIN_VERSION = "0.17.0";
 
@@ -64,6 +66,7 @@ export type ExternalRegisterAddOptions = {
   dependsOn?: string[];
   commitType?: string;
   commitScope?: string;
+  readOnly?: boolean;
   id?: string;
   topic?: string;
   by?: string;
@@ -180,6 +183,7 @@ export function buildExternalRegisterAddArgs(
     }
     addValue(args, "--commit-type", opts.commitType);
     addValue(args, "--commit-scope", opts.commitScope);
+    if (opts.readOnly) args.push("--read-only");
     addValue(args, "--id", opts.id);
     addValue(args, "--topic", opts.topic);
     for (const { name, file } of pairSectionOptions(opts.section, opts.sectionFile)) {
@@ -233,11 +237,12 @@ function versionAtLeast(version: string, required: string): boolean {
 
 /** 付けられた指定のうち、相手の版が対応していないものを、必要な版とともに返す（PJR-9212）。 */
 function unsupportedAddOptions(opts: ExternalRegisterAddOptions, version: string): string[] {
-  const requirements: [flag: string, value: string | undefined, minimum: string][] = [
+  const requirements: [flag: string, value: string | true | undefined, minimum: string][] = [
     ["--target-path", opts.targetPath, MINIMUM_EXTERNAL_TARGET_PATH_VERSION],
     ["--target-rulebook", opts.targetRulebook, MINIMUM_EXTERNAL_TARGET_PATH_VERSION],
     ["--commit-type", opts.commitType, MINIMUM_EXTERNAL_COMMIT_TYPE_VERSION],
     ["--commit-scope", opts.commitScope, MINIMUM_EXTERNAL_COMMIT_TYPE_VERSION],
+    ["--read-only", opts.readOnly || undefined, MINIMUM_EXTERNAL_READ_ONLY_VERSION],
   ];
   return requirements
     .filter(([, value, minimum]) => value !== undefined && !versionAtLeast(version, minimum))

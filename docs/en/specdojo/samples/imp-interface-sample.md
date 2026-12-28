@@ -11,8 +11,8 @@ specdojo:
     - prj-0001
   translated_from:
     locale: ja
-    source_hash: 46ccecf2811afd255c13d85ae61e09c2a6898a869d1cd22353e71eb0d36d1257
-    date: "2026-12-23"
+    source_hash: 7b3667b51408ada8428fb2d16ffb579eb6a49e5154c3851d0260d4e48fb41752
+    date: "2026-12-28"
 ---
 
 # Impact Analysis (Interface) Sample
@@ -26,7 +26,7 @@ This document is for deciding the impact of the change request `PJR-C4A1` (intro
 - Matters this document does not decide: the definitions of the fields sent and received and the handling of response codes of each interface (decided in each interface specification), and the transaction records and configuration files in the shop terminal (handled as inputs and outputs in the CLI specification).
 - Target period: 2026-05-01 (start of the assessment of the interface impact) to 2026-06-07 (the day on which checking the integration results of the week after the switchover with headquarters is finished).
 
-_ASSUMPTION_: The day on which integration starts with the new interfaces (switchover day) is 2026-06-01, the same planned release date as in the impact analysis (data) and the impact analysis (test).
+_ASSUMPTION_: The day on which integration starts with the new interfaces (switchover day) is 2026-06-01, the same planned release date as in the impact analysis (data).
 
 ## 2. Overview of the change request
 

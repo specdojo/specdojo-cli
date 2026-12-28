@@ -11,8 +11,8 @@ specdojo:
     - specdojo:prj-assumptions-constraints-dependencies-sample
   translated_from:
     locale: ja
-    source_hash: 1e522fb62f0bee68301fcec376122b277f0a6905321bdf15d31f4640fed5b040
-    date: "2026-12-24"
+    source_hash: 7ed53abc9ae15ae279e8d10fe56262c8080d710561e9462dd11e460c47cd1fb9
+    date: "2026-12-28"
 ---
 
 # Kinuya Candy Shop Sales Management System Performance Requirements
@@ -76,16 +76,16 @@ See “List of performance requirements” for the criterion values.
 
 Follow the [[specdojo:cbt-test-code-sample|Test Implementation Rules]] for the test names and the records of results.
 
-| Type                                           | Document ID                                                                                              | Purpose                                                                                                                                           |
-| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Entry point to the non-functional requirements | [[specdojo:nfr-index-sample\|Non-Functional Requirements]]                                               | Position in relation to the other non-functional requirements                                                                                     |
-| Basis                                          | [[specdojo:prj-overview-sample\|Project Overview]]                                                       | The business impact of delays, and the targets for continued recording and for checking outstanding credit balances                               |
-| Basis                                          | [[specdojo:prj-assumptions-constraints-dependencies-sample\|Assumptions, Constraints, and Dependencies]] | One shop tablet (ACD-D01) and the assumption about losses of communication (ACD-A02)                                                              |
-| Acceptance criteria                            | [[specdojo:sac-sample\|System Acceptance Criteria: Performance]]                                         | Pass/fail assessment of the requirements other than `nfr-perf-004`                                                                                |
-| Tests                                          | [[specdojo:cbt-contracts-sample\|Contract List]]                                                         | `nfr-perf-001` is checked in the `SAC-PERF-01` row of “Quality of service”, and `nfr-perf-003` in the `SAC-PERF-02` row                           |
-| Contracts and tests                            | `cbt-contracts` (not created)                                                                            | The “Quality of service” rows of `nfr-perf-002` and `nfr-perf-004` to `nfr-perf-006` (an example of the location is `tests/quality/performance/`) |
-| Testing policy                                 | [[specdojo:cbt-policy-sample\|Testing Policy]]                                                           | The stage and frequency at which the performance tests are run (before release), and the gate conditions                                          |
-| Operations monitoring                          | [[specdojo:opd-monitoring-sample\|Operations Policy and Design (Monitoring)]]                            | The targets of monitoring after operation starts. This is what to change when the response time is added to monitoring                            |
+| Type                                           | Document ID                                                                                              | Purpose                                                                                                                                                                                                       |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Entry point to the non-functional requirements | [[specdojo:nfr-index-sample\|Non-Functional Requirements]]                                               | Position in relation to the other non-functional requirements                                                                                                                                                 |
+| Basis                                          | [[specdojo:prj-overview-sample\|Project Overview]]                                                       | The business impact of delays, and the targets for continued recording and for checking outstanding credit balances                                                                                           |
+| Basis                                          | [[specdojo:prj-assumptions-constraints-dependencies-sample\|Assumptions, Constraints, and Dependencies]] | One shop tablet (ACD-D01) and the assumption about losses of communication (ACD-A02)                                                                                                                          |
+| Acceptance criteria                            | [[specdojo:sac-sample\|System Acceptance Criteria: Performance]]                                         | Pass/fail assessment of the requirements other than `nfr-perf-004`                                                                                                                                            |
+| Tests                                          | [[specdojo:cbt-contracts-sample\|Contract List]]                                                         | `nfr-perf-001` is checked in the `SAC-PERF-01` row of “Quality of service”, and `nfr-perf-003` in the `SAC-PERF-02` row                                                                                       |
+| Contracts and tests                            | `cbt-contracts` (not created)                                                                            | The “Quality of service” rows of `nfr-perf-005` and `nfr-perf-006` (`nfr-perf-002` and `nfr-perf-004` are added after their criteria are decided). An example of the location is `tests/quality/performance/` |
+| Testing policy                                 | [[specdojo:cbt-policy-sample\|Testing Policy]]                                                           | The stage and frequency at which the performance tests are run (before release), and the gate conditions                                                                                                      |
+| Operations monitoring                          | [[specdojo:opd-monitoring-sample\|Operations Policy and Design (Monitoring)]]                            | The targets of monitoring after operation starts. This is what to change when the response time is added to monitoring                                                                                        |
 
 ## 6. Unresolved matters
 

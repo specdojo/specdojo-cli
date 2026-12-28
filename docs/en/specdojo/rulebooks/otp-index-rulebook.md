@@ -4,12 +4,11 @@ specdojo:
   type: rulebook
   deliverable_type: operations
   status: draft
-  recipe: not-needed
+  recipe: undecided
   sample: specdojo:otp-index-sample
-  template: not-needed
   translated_from:
     locale: ja
-    source_hash: 5eccf9ec834218cb894812b5e5e1a7b7c69e6ee6f16843c8601964e61ee05aae
+    source_hash: c7c0d64bb6a7adda9f64a06ade3f3c89883d22f525439b51d4269e51a6a6ee6f
     date: "2026-12-23"
 ---
 
@@ -77,7 +76,7 @@ All of the following 11 sections are required in the body.
 | Initial reinforced staffing (period, duty roster, SLA) | The hypercare period, who is on duty in which time slot, the SLA, and who decides on the end are clear from a table                                           |
 | Stop/reference policy for the old system               | When it is stopped, whether and for how long it can be referred to, and the archive policy are clear                                                          |
 | Conditions for closing after the migration is complete | The measurable completion conditions, who decides on closing, and the final reports are clear                                                                 |
-| Related documents (required)                           | There are navigation links to each `otp-<term>` and to the preceding and subsequent documents. If there are no separate volumes, write `(this document only)` |
+| Related documents                                      | There are navigation links to each `otp-<term>` and to the preceding and subsequent documents. If there are no separate volumes, write `(this document only)` |
 
 ## 6. Writing guidance
 

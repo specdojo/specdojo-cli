@@ -7,8 +7,8 @@ specdojo:
   sample: specdojo:cbt-test-code-sample
   translated_from:
     locale: ja
-    source_hash: 6262a2dcbd648879e24595e477db9bc1f28bd942508b310beffdffd39c9ecd53
-    date: "2026-12-23"
+    source_hash: 14020de721a15fabf0e669d27c5c6f4b6534a687ddbeef6fbdb7d8d8737ff3c2
+    date: "2026-12-28"
 ---
 
 # Test Implementation (Contract-Based Testing) Recipe
@@ -101,7 +101,7 @@ Questions:
 - From one row of the report, can you read which row of the contract list, and which condition and expected value, were checked?
 - Can the string of the top-level `describe` be made exactly the same, character for character, as the “Contract” column of the contract list? Is there any contract that needs rewording?
 - For the smoke tests, are the top-level `describe` and the location aligned not with the contract list but with the “Test location” column of the journeys table (file and test name), and separated from the locations of the contract list?
-- For each scenario row of the contract list, is it shown which requirement its test checks, with a tag of the form `@req:bac-sample:BAC-01` (after `@req:`, the ID of the requirement document and the ID of the item)? Is the tag not attached to tests of other stages?
+- For each scenario row of the contract list, is it shown which requirement its test checks, with a tag of the form `@req:bac-sample:BAC-01` (after `@req:`, the short ID of the requirement document without `<project-id>:` or `specdojo:`, and the ID of the item)? When a lower-level item is also shown, is it added at the end, as in `@req:bac-sample:BAC-01:C-01`? Is the tag not attached to tests of other stages?
 - Does the tool you use have tags? If not, did you write the same string `@req:bac-sample:BAC-01` in an annotation of the test, and run one test to confirm that the string appears in the report?
 - Does the check show discrepancies in requirement IDs separately by kind? Does a tag that points to an item or document that does not exist, such as `@req:bac-sample:BAC-99`, result in a failure? Do tags that point to requirements that exist but were excluded from the population, and requirements that are in the population but have neither a test nor a human record, appear as separate counts?
 - Is a test that cannot point to any place in an authoritative source a check of an internal calculation or a prevention of recurrence? Or is it only that a promise visible to the shopkeeper on duty or the counterpart is not written in the authoritative source? Did you gather the tests of internal components in one directory, and show it as “Location of tests of internal components (outside the matching)” (if there are none, `None`)?

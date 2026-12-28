@@ -13,7 +13,7 @@ specdojo:
   template: not-needed
   translated_from:
     locale: ja
-    source_hash: 3434e9c2194c63a71fc09206f95793446b060044d1867539a8dddade2a585f81
+    source_hash: f70f49943554b938595f98d449a8705fb26b1965477ce3d62511b21a8b750afe
     date: "2026-12-23"
 ---
 
@@ -31,18 +31,18 @@ This rulebook defines the criteria for writing `opd-<term>`, a separate document
 
 ## 2. Position in the documentation
 
-| Document               | What it covers                                                                                                                                              | Authoritative source for the writing criteria                                              |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `opd-index`            | Authoritative source for the policy and controls of steady-state operation (such as SLOs, demarcation of responsibilities, change management, and recovery) | [[specdojo:opd-index-rulebook\|Operations Policy and Design (Overall Structure) Rulebook]] |
-| `opd-<term>`           | Differences from `opd-index` for one operations domain                                                                                                      | This document                                                                              |
-| `opr-index` and others | Execution procedures and evidence                                                                                                                           | [[specdojo:opr-rulebook\|Operations Procedure Rulebook]]                                   |
+| Document               | What it covers                                                                                                                                              | Authoritative source for the writing criteria                                                                                  |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `opd-index`            | Authoritative source for the policy and controls of steady-state operation (such as SLOs, demarcation of responsibilities, change management, and recovery) | [[specdojo:opd-index-rulebook\|Operations Policy and Design (Overall Structure) Rulebook]]                                     |
+| `opd-<term>`           | Differences from `opd-index` for one operations domain                                                                                                      | This document                                                                                                                  |
+| `opr-index` and others | Execution procedures and evidence                                                                                                                           | [[specdojo:opr-index-rulebook\|Operations Procedure Index Rulebook]], [[specdojo:opr-rulebook\|Operations Procedure Rulebook]] |
 
 - If the same control differs between `opd-index` and `opd-<term>`, treat `opd-index` as authoritative.
 - When you revise a control in `opd-index`, revisit each `opd-<term>` that has that section as a difference, and check that the premises of the difference still hold.
 
 ## 3. File naming and IDs
 
-- Make the ID `opd-<term>` (kebab-case; for example, `opd-monitoring`). For `<term>`, use the logical name key in the glossary (lowercase kebab-case).
+- Make the ID `opd-<term>` (kebab-case; for example, `opd-monitoring`). Use a lowercase kebab-case noun phrase describing the target for `<term>`. If the glossary contains the same concept, follow its terminology.
 - The recommended filename is the ID with `.md`.
 - As with `opd-index`, the recommended location is `docs/ja/product/090-operations/` in the [[specdojo:docs-structure-guide|Documentation Structure Guide]].
 

@@ -3,11 +3,12 @@ specdojo:
   id: specdojo:cop-rulebook
   type: rulebook
   deliverable_type: operations
+  recipe: undecided
   status: draft
   sample: specdojo:cop-sample
   translated_from:
     locale: ja
-    source_hash: 24298fd2f01edeccf19cf2afc567de28231a5adcbd1a3ce3f9e0b65b4652982a
+    source_hash: c1836ac62d906ef2a4ed7ae52e490afdcb0f76c155a259f97a31850e863ff326
     date: "2026-12-25"
 ---
 
@@ -38,7 +39,7 @@ When a related document changes, or when you change a decision point, time, or p
 ## 3. File naming and IDs
 
 - Make the `id` `cop-<term>` (`<project-id>:cop-<term>` for a project-specific deliverable), and make it match the declaration in the deliverable catalog (e.g. `cop-cutover-day`, `cop-wave1`).
-- Make the filename unique within the project, such as `cop-<term>.md`. Make `<term>` the logical name key in the glossary (lowercase kebab-case).
+- Make the filename unique within the project, such as `cop-<term>.md`. Use a lowercase kebab-case noun phrase describing the target for `<term>`. If the glossary contains the same concept, follow its terminology.
 
 ## 4. Recommended frontmatter
 

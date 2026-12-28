@@ -132,7 +132,7 @@ export function isCommitTargetPath(
 // commit せずに worktree ごと消してよいパス。作り直せる生成物と、root 側が正本の記録に限る。
 // doc-index は root と worktree の双方で再生成され、commit-target に含めると merge 時の
 // overlap ガードで衝突する。
-function isRebuiltOrRootOwnedPath(path: string, executionRel: string): boolean {
+export function isRebuiltOrRootOwnedPath(path: string, executionRel: string): boolean {
   const normalized = path.replaceAll("\\", "/");
   return (
     normalized === ".specdojo/doc-index.json" ||

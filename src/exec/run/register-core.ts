@@ -55,6 +55,11 @@ import { expandPromptRefs } from "./agent.js";
 import { planConventionsFiles } from "../../shared/plan-conventions.js";
 import { spawnAgentInPlace } from "./in-place.js";
 import { commitSubject, repoRelativePath, spawnSelf } from "./mode-shared.js";
+import {
+  readOnlyInPlaceCheck,
+  readOnlyReasonMaxLength,
+  withReadOnlyItemPrompt,
+} from "./read-only-item.js";
 import { supersededRunRecordPaths } from "./superseded-records.js";
 import {
   rateLimitRecoveryReason,
@@ -513,6 +518,18 @@ export async function runSingleRegisterItem(
   let exitCode: number;
   let pipelineBlockReason: string | undefined;
   let transitionReason: string | undefined;
+  // PJR-65DF: 利用者の未コミットの変更を agent の変更と数えないよう、agent の起動前の状態を控える。
+  const readOnlyItem = item.readOnly
+    ? readOnlyInPlaceCheck({
+        repoRoot,
+        executionPath,
+        registerPaths,
+        item,
+        ticketPath,
+        cwd: repoRoot,
+        products: configuredProductCheckouts(schedulePath),
+      })
+    : undefined;
   if (pipelineAgents) {
     process.stdout.write(`Running ${item.id} in place (executor/reporter pipeline)\n`);
     const pipelineOutcome = await runAgentPipeline({
@@ -530,6 +547,7 @@ export async function runSingleRegisterItem(
       registerPaths: registerReporterManagedPaths(registerPaths),
       execDefaults: context.execDefaults,
       productTargetHints: registerProductTargetHints(item),
+      ...(readOnlyItem ? { readOnlyItem } : {}),
       productWorktrees: configuredProductCheckouts(schedulePath),
       providerConcurrencyGate: context.providerConcurrencyGate,
       executorRateLimitOptions: opts.executorBy
@@ -563,7 +581,7 @@ export async function runSingleRegisterItem(
     process.stdout.write(`Running ${item.id} in place: ${command}\n`);
     const spawned = await spawnAgentInPlace(
       command,
-      prompt,
+      withReadOnlyItemPrompt(prompt, item.readOnly === true),
       repoRoot,
       schedulePath,
       executionPath,
@@ -588,6 +606,17 @@ export async function runSingleRegisterItem(
     process.stdout.write(
       `run blocked: ${item.id} (result incomplete or frontmatter changed despite exit 0)\n`,
     );
+  }
+
+  // reporter と単独の agent の変更もここで検査する。pipeline の executor は段の中で検査済み。
+  const readOnlyFailure =
+    effectiveExit === 0
+      ? (readOnlyItem?.changesFailure() ?? readOnlyItem?.responseFailure())
+      : undefined;
+  if (readOnlyFailure) {
+    effectiveExit = 1;
+    blockReason = readOnlyFailure;
+    process.stdout.write(`run blocked: ${item.id} (${readOnlyFailure})\n`);
   }
 
   if (effectiveExit === 0) {
@@ -687,6 +716,7 @@ export async function runSingleRegisterItem(
     [blockReason ?? `agent exited with non-zero code (exit ${exitCode})`, transitionReason]
       .filter(Boolean)
       .join("; "),
+    readOnlyReasonMaxLength(blockReason ?? ""),
   );
   const waited = spawnRegisterTransition(projectId, [
     "wait",

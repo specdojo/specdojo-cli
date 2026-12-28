@@ -12,8 +12,8 @@ specdojo:
     - specdojo:rulebook-authoring-standard
   translated_from:
     locale: ja
-    source_hash: 2464883e56f344f8af3e8c4e9e6198012f77a2559cc7a0408364094c9f86337d
-    date: "2026-12-23"
+    source_hash: 10ca9e40c864cc36da1dab2c8cb35af82a0e640ef91e33983624a21683e11ac9
+    date: "2026-12-28"
 ---
 
 # Design System (DSS) Rulebook
@@ -44,7 +44,7 @@ Do not maintain wireframes for each screen; place prototypes made from the UIS a
 
 - The abbreviation is `dss`, and the filename and local ID are `dss-<term>`; follow the [[specdojo:id-and-file-naming-standard|Document ID and File Naming Standard]].
 - The default for common definitions referred to from multiple series is `dss-common.md` / `dss-common`. Only when the scope of application is independent, for example by group of devices, divide them as in `dss-store-gui`.
-- Place a product deliverable in `docs/ja/product/040-system-design/`; if it is limited to a project, place it in the deliverable domain under `docs/ja/projects/<prj-id>/` (follow the [[specdojo:docs-structure-guide|Documentation Structure Guide]] for the location), and make the ID `<project-id>:dss-<term>`. When you split it into volumes, refer to the common definitions.
+- Place a product deliverable in `docs/ja/product/040-system-design/`, and make the ID `dss-<term>`. If it is limited to a project, place it in the deliverable domain under `docs/ja/projects/<prj-id>/`, and make the ID `<project-id>:dss-<term>`. Follow the [[specdojo:docs-structure-guide|Documentation Structure Guide]] for the location. When you split it into volumes, refer to the common definitions.
 - Make the ID for tracing each rule individually `dss-<category>-<number>`, unique within the document (e.g. `dss-a11y-01`).
 
 ## 4. Recommended frontmatter

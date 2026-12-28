@@ -107,6 +107,26 @@ describe("dashboard sources that are outdated or cannot be read", () => {
     markdown.split(/^## /mu).find((part) => part.startsWith(`${number}. `)) ?? "";
   const buildSection = (number: number): string => section(build()["dashboard.md"]!, number);
 
+  it.each(["ja", "en"] as const)(
+    "keeps the grade list and counts when a deliverable is manually confirmed (%s)",
+    (output_locale) => {
+      writeDashboardFixture(root, { config: { output_locale } });
+      const documentPath = join(root, "docs/cart.md");
+      const recordPath = join(resultsPath(), "cart.yaml");
+      const saved = readFileSync(recordPath, "utf8");
+      const before = buildSection(6);
+      expect(before).toContain("pass=1");
+
+      writeFileSync(
+        documentPath,
+        readFileSync(documentPath, "utf8").replace("status: draft", "status: ready"),
+      );
+
+      expect(buildSection(6)).toEqual(before);
+      expect(readFileSync(recordPath, "utf8")).toBe(saved);
+    },
+  );
+
   it.each([
     ["ja", "採点の後に本文が変わったもの（verdict 別件数に含めない）: 1 件", "本文が変わった"],
     ["en", "Changed after the grade (not in the count by verdict): 1", "content changed"],

@@ -322,13 +322,14 @@ rulebook / standard / recipe / sample / template は、設定の `kata_locale` �
 
 project の `repos` に SpecDojo 本体のリポジトリ（型のディレクトリを持つリポジトリ）を宣言すると、利用リポジトリと package のあいだに本体の作業版を挟み、公開前の型を npm 同梱版より優先します。`kata list` の `SOURCE` 列は `repo:<name>` になり、`kata eject` と `kata install` は作業版を利用リポジトリへコピーします。exec plan は作業版を `<repo>:<path>` で参照し、型の保守の plan はその値を `targets` にします。grade は利用リポジトリと作業版の型を評価対象・参考資料にし、npm 同梱の型は使いません。npm 同梱の型（`node_modules/specdojo`）を対象にする保守の plan は作成を止めます。宣言できる本体のリポジトリは 1 つです。
 
-| コマンド         | 用途                                             | 例                                               |
-| ---------------- | ------------------------------------------------ | ------------------------------------------------ |
-| `kata list`      | kata を解決元と eject 可否つきで一覧表示         | `specdojo kata list --all`                       |
-| `kata show <id>` | 解決順序に従って kata の内容を表示               | `specdojo kata show specdojo:pjr-rulebook`       |
-| `kata status`    | 参照中 / eject 済みと package 原本との差分を表示 | `specdojo kata status --kind template`           |
-| `kata eject`     | package の kata と付属ファイルを正準パスへコピー | `specdojo kata eject --id specdojo:pjr-rulebook` |
-| `kata install`   | eject 可能な全種別を利用リポジトリへコピー       | `specdojo kata install --all --dry-run`          |
+| コマンド                 | 用途                                             | 例                                                        |
+| ------------------------ | ------------------------------------------------ | --------------------------------------------------------- |
+| `kata list`              | kata を解決元と eject 可否つきで一覧表示         | `specdojo kata list --all`                                |
+| `kata show <id>`         | 解決順序に従って kata の内容を表示               | `specdojo kata show specdojo:pjr-rulebook`                |
+| `kata status`            | 参照中 / eject 済みと package 原本との差分を表示 | `specdojo kata status --kind template`                    |
+| `kata eject`             | package の kata と付属ファイルを正準パスへコピー | `specdojo kata eject --id specdojo:pjr-rulebook`          |
+| `kata install`           | eject 可能な全種別を利用リポジトリへコピー       | `specdojo kata install --all --dry-run`                   |
+| `kata confirm <kata...>` | 人が確定した型を `ready` に上げて記録する        | `specdojo kata confirm cxd br --by <name> --ref PJR-XXXX` |
 
 主要オプション:
 
@@ -336,7 +337,9 @@ project の `repos` に SpecDojo 本体のリポジトリ（型のディレク�
 | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `--kind <kind>`  | `list` / `show` / `status` を対象種別で絞る                                                                                                              |
 | `--project <id>` | `repos` から本体の作業版を探す project を指定する。省略時は `SPECDOJO_PROJECT`、`current_project` の順に使う                                             |
-| `--dry-run`      | `eject` / `install` でコピー予定だけを表示する                                                                                                           |
+| `--dry-run`      | `eject` / `install` でコピー予定だけを表示する。`confirm` では上げるファイルと止まる理由だけを表示する                                                   |
+| `--by <name>`    | `confirm` で必須。確定を判断した人。名簿の人（`type: human`）に限る                                                                                      |
+| `--ref <id>`     | `confirm` で必須。判断の根拠になる登録簿の項目（`PJR-XXXX`）                                                                                             |
 | `--force`        | `eject` / `install --all` で既存ファイルを上書きする                                                                                                     |
 | `--all`          | `list` で eject できない `exec-template` / `schema` も表示する。`install` では rulebook / standard / recipe / sample / template の全ファイルを対象にする |
 
@@ -351,6 +354,20 @@ project の `repos` に SpecDojo 本体のリポジトリ（型のディレク�
 付属ファイルは一覧の kata に数えず、`eject`・`install --all` で本体と一緒にコピーします。
 付属ファイルだけの差分も、eject 済みの親 kata の `modified` に含めます。対象形式と付属ファイルの
 命名・配置・dry-run の詳細は [[specdojo:kata-guide|型の活用ガイド]] の「kata の付属ファイル」を参照してください。
+
+`confirm` は、人が確定すると決めた型の `status` を `ready` に上げ、その判断を記録します。確定してよいかの判断はしません。型の名前（`-rulebook` を除いた名前）を 1 つ以上渡すと、rulebook と、rulebook が Frontmatter で宣言する recipe・sample・template のうち `draft` のものを上げます。型がプロダクトのリポジトリにあるときは、`repos` で宣言した作業版を変えます。npm 同梱の型は対象外です。agent の実行の環境（`SPECDOJO_AGENT_ROLE` がある環境）からは使えません。
+
+次のどれかがあると、理由とファイルを `STOP` で示し、渡した型を 1 つも上げずに終了コード 1 で終わります（`--dry-run` も同じ）。承認は渡した組に対するものなので、一部だけを上げることはしません。残りだけを確定するときは、止まった型を外して渡し直します。
+
+- 段落か箇条書きの先頭に `_CONTEXT_:` が残っている。rulebook では、`_UNDECIDED_:` と `_TODO_:` も型そのものの未決として止める。recipe・sample・template の `_UNDECIDED_` と `_TODO_` は、例の内容や記入欄なので止めない。コードの中と、文の途中の目印は数えない。
+- `status` が `draft` でも `ready` でもない（廃止した型など）。
+- 宣言したファイルが無い、宣言とファイルの ID が違う、または名前の規則に合うファイルが宣言に無い。
+
+採点が合格でない、採点の後に内容が変わった、宣言が `undecided` のままである場合は、`WARN` を出して続けます。
+
+確定の記録は、project の `<execution_path>/kata/confirmations/<UTC>-<乱数>.json` に 1 回 1 ファイルで残します。確定した人・時刻・根拠・ファイルの一覧・変更の前後の内容のハッシュ・出した警告を持つので、型の名前やパスでこのディレクトリを検索すると、いつ誰が確定したかを引けます。commit はしません。変わったファイルと記録を、それぞれのリポジトリで commit してください。
+
+翻訳の `status` は変えません。正本は日本語版で、翻訳は別に確かめるためです。直前まで原文と合っていた翻訳だけは、`translated_from` の `source_hash` を変更後の原文に合わせます。古くなっている翻訳のハッシュは変えません。
 
 ## 2. update
 

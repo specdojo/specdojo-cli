@@ -11,7 +11,7 @@ specdojo:
   supersedes: []
   translated_from:
     locale: ja
-    source_hash: ce3154889183651d6150b2aa55bdc94ee3087fe8af9473df7ff95ab1a364f527
+    source_hash: ebd4371920b795a6c173d6babe4f9a6570e27acde4f94582d8577a7fff3ae325
     date: "2026-12-25"
 ---
 
@@ -167,6 +167,6 @@ The following table shows where the decision criteria for the procedures of this
 | Policy    | [[specdojo:opd-access-control-sample\|Operations Policy and Design (Permissions and Accounts)]] | Check the permission categories, the triggers for granting and revocation, the pass criteria of the account audit, and the conditions of emergency access | Created |
 | Policy    | [[specdojo:opd-index-sample\|Operations Policy and Design (Overall Structure)]]                 | Check the approver, the timing of revocation, and the retention period of the audit log                                                                   | Created |
 | Procedure | [[specdojo:opr-index-sample\|Operations Procedure (Overall Structure)]]                         | Common conventions on evidence, priority, and contacts, and the entry point to the monthly inspection                                                     | Created |
-| Plan      | (None)                                                                                          | Migration and switchover plans are not covered in the initial release                                                                                     | -       |
+| Plan      | (None)                                                                                          | The procedures in this document do not refer to migration or switchover plans                                                                             | -       |
 
 If the permission categories, the triggers, or the pass criteria of the account audit in the operations policy change, revise the applicable procedures and completion conditions in this document at the same time.

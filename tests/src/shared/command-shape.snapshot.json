@@ -6495,6 +6495,50 @@
     },
     { "path": "kata", "aliases": [], "arguments": [], "options": [], "stability": "stable" },
     {
+      "path": "kata confirm",
+      "aliases": [],
+      "arguments": [{ "name": "kata", "required": true, "variadic": true }],
+      "options": [
+        {
+          "flags": "--by <name>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": true,
+          "negate": false,
+          "long": "--by",
+          "valueName": "name"
+        },
+        {
+          "flags": "--dry-run",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--dry-run",
+          "default": false
+        },
+        {
+          "flags": "--project <id>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--project",
+          "valueName": "id"
+        },
+        {
+          "flags": "--ref <id>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": true,
+          "negate": false,
+          "long": "--ref",
+          "valueName": "id"
+        }
+      ],
+      "stability": "stable"
+    },
+    {
       "path": "kata eject",
       "aliases": [],
       "arguments": [],
@@ -7780,6 +7824,14 @@
           "valueName": "projectId"
         },
         {
+          "flags": "--read-only",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--read-only"
+        },
+        {
           "flags": "--reason <text>",
           "value": "required",
           "variadic": false,
@@ -8855,6 +8907,59 @@
       "stability": "stable"
     },
     {
+      "path": "register show",
+      "aliases": [],
+      "arguments": [],
+      "options": [
+        {
+          "flags": "--diff",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--diff",
+          "default": false
+        },
+        {
+          "flags": "--id <PJR-ID>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": true,
+          "negate": false,
+          "long": "--id",
+          "valueName": "PJR-ID"
+        },
+        {
+          "flags": "--json",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--json",
+          "default": false
+        },
+        {
+          "flags": "--project <projectId>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--project",
+          "valueName": "projectId"
+        },
+        {
+          "flags": "--section <name>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--section",
+          "valueName": "name"
+        }
+      ],
+      "stability": "experimental"
+    },
+    {
       "path": "register start",
       "aliases": [],
       "arguments": [],
@@ -9221,6 +9326,14 @@
           "valueName": "message"
         },
         {
+          "flags": "--no-read-only",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": true,
+          "long": "--no-read-only"
+        },
+        {
           "flags": "--owner <owner>",
           "value": "required",
           "variadic": false,
@@ -9246,6 +9359,14 @@
           "negate": false,
           "long": "--project",
           "valueName": "projectId"
+        },
+        {
+          "flags": "--read-only",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--read-only"
         },
         {
           "flags": "--reason <text>",

@@ -12,7 +12,7 @@ import { repositoryIdentityRoot } from "../shared/local-config.js";
 import { listFilesRecursive } from "../shared/fs.js";
 import type { EvidenceRef } from "../shared/catalog-render.js";
 import { gradeTranslator } from "./messages/index.js";
-import { gradeContentHash } from "./result.js";
+import { gradeContentHash, gradeContentMatches } from "./result.js";
 import { readSpecdojoNamespace } from "../docs/frontmatter-namespace.js";
 import type { AuthoringKind } from "../kata/authoring.js";
 import {
@@ -956,8 +956,50 @@ export function resolveGradeSourceHashes(
 export function sourceHashesChanged(
   stored: Readonly<Record<string, string>> | undefined,
   current: Readonly<Record<string, string>>,
+  documentPath?: string,
+  context?: GradeSourceContext,
 ): boolean {
-  return Object.entries(current).some(([key, hash]) => stored?.[key] !== hash);
+  return Object.entries(current).some(
+    ([key, hash]) =>
+      stored?.[key] !== hash &&
+      !(
+        context &&
+        documentPath &&
+        gradeSourceStatusMatches(key, stored?.[key], documentPath, context)
+      ),
+  );
+}
+
+/** Compare a file source's status with an existing raw hash; non-file sources stay exact. */
+export function gradeSourceStatusMatches(
+  key: string,
+  storedHash: string | undefined,
+  documentPath: string,
+  context: GradeSourceContext,
+): boolean {
+  if (storedHash === undefined) return false;
+  let path: string | undefined;
+  if (key.startsWith("dependency:") || key.startsWith("deliverable:")) {
+    path = sourceCatalog(context).localIdToPath.get(key.slice(key.indexOf(":") + 1));
+  } else if (key === "members" || key === "roles") {
+    const relative =
+      key === "members"
+        ? getProjectMembersPath(context.project)
+        : getProjectRolesPath(context.project);
+    path = relative ? resolve(context.rootDir, relative) : undefined;
+  } else if (key === RULEBOOK_SOURCE_KEY || key === AUTHORING_STANDARD_SOURCE_KEY) {
+    const document = parseGradeDocument(readFileSync(documentPath, "utf8"), documentPath);
+    const metadata = isRecord(document.data.specdojo) ? document.data.specdojo : {};
+    path =
+      key === RULEBOOK_SOURCE_KEY
+        ? declaredRulebookPath(documentPath, metadata, context)
+        : authoringStandardPath(metadata, context.rootDir, context.projectOption);
+  }
+  return (
+    path !== undefined &&
+    existsSync(path) &&
+    gradeContentMatches(readFileSync(path, "utf8"), storedHash)
+  );
 }
 
 /** Kata document kinds accepted by `--kind` (`all` selects every kind). */
