@@ -1,6 +1,6 @@
 import { execFileSync, spawn, type ChildProcess } from "node:child_process";
 import { once } from "node:events";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -38,7 +38,7 @@ describe("change scope across joined run processes", () => {
     }
   });
 
-  it("excludes backticked local branch and tag names listed by Git", () => {
+  it("excludes local and remote-tracking refs unless a same-named path exists", () => {
     const root = mkdtempSync(join(tmpdir(), "specdojo-scope-refs-"));
     try {
       const git = (...args: string[]) =>
@@ -46,14 +46,33 @@ describe("change scope across joined run processes", () => {
       git("init", "--quiet");
       git("commit", "--quiet", "--allow-empty", "-m", "init");
       git("branch", "feature/prj-0001/foo");
+      git("branch", "feature/release.md");
+      git("branch", "feature/existing");
+      git("branch", "feature/existing.md");
+      git("update-ref", "refs/remotes/upstream/feature/remote.md", "HEAD");
       git("tag", "v0.10.0");
+      mkdirSync(join(root, "feature/existing"), { recursive: true });
+      writeFileSync(join(root, "feature/existing.md"), "content\n");
       expect(
         inferChangeScope({
           projectId: "test",
           repoRoot: root,
-          text: "`feature/prj-0001/foo` と `v0.10.0` で `src/run.ts` を直す。",
+          text: [
+            "`feature/prj-0001/foo` と `v0.10.0` と `feature/release.md` で `src/run.ts` を直す。",
+            "`upstream/feature/remote.md` と `feature/remote.md` も使う。",
+            "feature/release.md と upstream/feature/remote.md と feature/remote.md の説明。",
+            "`feature/existing` と `feature/existing.md` と `feature/new` を直す。",
+          ],
         }),
-      ).toEqual({ paths: ["project:src/run.ts"], unknown: false });
+      ).toEqual({
+        paths: [
+          "project:feature/existing",
+          "project:feature/existing.md",
+          "project:feature/new",
+          "project:src/run.ts",
+        ],
+        unknown: false,
+      });
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

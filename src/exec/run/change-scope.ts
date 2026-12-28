@@ -338,6 +338,12 @@ export function inferChangeScope(params: {
   const body = texts
     .map((text) => scopeChangeText(withoutEnglishUnchangedPaths(scopeInputText(text))))
     .join("\n");
+  // Look refs up once, lazily. Both prose extractors use the same exclusion rule.
+  let refNames: ReadonlySet<string> | undefined | null = null;
+  const isGitRefName = (value: string) => {
+    if (refNames === null) refNames = (params.gitRefNames ?? listGitRefNames)(params.repoRoot);
+    return refNames?.has(value) ?? false;
+  };
   const addTextPath = (path: string) => {
     // Per-item bookkeeping is already serialized by lifecycle and same-item locks. Its presence
     // in a generated plan must not make an otherwise unknown implementation scope look known.
@@ -347,6 +353,8 @@ export function inferChangeScope(params: {
       )
     )
       return;
+    // A ref name alone is not an edit declaration, but a same-named file or directory is.
+    if (isGitRefName(path) && !existsSync(join(params.repoRoot, path))) return;
     const normalized = normalizeScopePath(path);
     // A bare top-level directory in prose is often context, not an edit declaration. Keep
     // explicit targets and globs authoritative, even when they reserve the entire repository.
@@ -356,12 +364,6 @@ export function inferChangeScope(params: {
     }
     add(path);
   };
-  // Branch and tag names in backticks are not edit declarations. Look refs up once, lazily.
-  let refNames: ReadonlySet<string> | undefined | null = null;
-  const isGitRefName = (value: string) => {
-    if (refNames === null) refNames = (params.gitRefNames ?? listGitRefNames)(params.repoRoot);
-    return refNames?.has(value) ?? false;
-  };
   for (const match of body.matchAll(/`([^`\n]+)`/g)) {
     const value = match[1]!.replace(/#.*$|:\d+(?::\d+)?$/g, "");
     const isSlashPath = /^(?:[\w-]+:)?\.?\/?[\w@.-]+\/[\w@.*?{}[\]/-]*$/.test(value);
@@ -369,7 +371,7 @@ export function inferChangeScope(params: {
       !isSlashPath &&
       /^[\w.-]+\.[a-z0-9]+$/i.test(value) &&
       isRootFileCandidate(value, params.repoRoot);
-    if ((isSlashPath || isRootFile) && !isGitRefName(value)) addTextPath(value);
+    if (isSlashPath || isRootFile) addTextPath(value);
   }
   // i18n-exempt: 本文のパスの前に来る区切りの記号を読み取る形。
   for (const match of body.matchAll(/(?:^|[\s`（(・])((?:[\w-]+:)?[\w@.-]+\/[\w@.*?{}[\]/-]*)/gm)) {
