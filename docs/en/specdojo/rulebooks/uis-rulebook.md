@@ -10,7 +10,7 @@ specdojo:
     - specdojo:rulebook-authoring-standard
   translated_from:
     locale: ja
-    source_hash: b6e44709abdec6e0bcf8f7f53c306c9edea0a6b260c0d8bff402f63acb391156
+    source_hash: 401cb8287e607fb81550439f2ac6a6550f24d5f1ff83371ffbf0a6928e8fa685
     date: "2026-12-28"
 ---
 
@@ -36,6 +36,7 @@ These rules are for describing in a unified format the purposes that business us
 
 - The file name is `uis-<term>.md`, where `<term>` is a lowercase kebab-case name that expresses the screen (example: `uis-sales-register.md`).
 - Use `uis-<term>` for the document ID of a product document and `<project-id>:uis-<term>` for that of a project document, and make it match the declaration in the deliverable catalog. The bundled completed example is `specdojo:uis-sample`.
+- The file name `uis-index.md` and the ID `uis-index` (`<project-id>:uis-index` for a project document) are reserved for the index of the screens; do not use them for an individual screen.
 - Write the screen name in the H1. Follow the [[specdojo:docs-structure-guide|Documentation Structure Guide]] for the common principles of naming.
 
 ## 4. Recommended frontmatter
@@ -46,7 +47,7 @@ The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs
 | ---------- | ---------------------------------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `type`     | `ui`                                                                   | Yes      | Represents a UI specification                                                                                                                                                                                                     |
 | `rulebook` | `specdojo:uis-rulebook`                                                | Yes      | Declares the ID of this rulebook                                                                                                                                                                                                  |
-| `part_of`  | The screen index it belongs to                                         | Optional | If there is no relationship, use an empty array, and do not write the ID of a document that has not been created                                                                                                                  |
+| `part_of`  | The screen index it belongs to (`uis-index`)                           | Optional | If there is no relationship, use an empty array, and do not write the ID of a document that has not been created                                                                                                                  |
 | `based_on` | IDs of the existing business processes and functions used as the basis | Optional | If there is no relationship, use an empty array, and do not write the ID of a document that has not been created. Follow “Allowed range of `based_on`” in the [[specdojo:document-metadata-standard\|Document Metadata Standard]] |
 
 ```yaml

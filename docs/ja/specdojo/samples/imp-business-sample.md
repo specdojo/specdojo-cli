@@ -6,8 +6,6 @@ specdojo:
   rulebook: specdojo:imp-business-rulebook
   based_on:
     - prj-0001:pjr-c4a1-barcode-checkout-and-discount
-  part_of:
-    - prj-0001
 ---
 
 # 影響調査（業務）サンプル

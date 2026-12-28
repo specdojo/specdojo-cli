@@ -8,8 +8,8 @@ specdojo:
   based_on: []
   translated_from:
     locale: ja
-    source_hash: 5e693311b1cba8a26a3cb24c5e4602a2096d53bb532a7fd8ca809de00bc0c4ef
-    date: "2026-12-23"
+    source_hash: 838787978c45d9ffa2160dfbae69c8e04a86f77370f247f18a0ba68e9a52e971
+    date: "2026-12-28"
 ---
 
 # Kinuya Candy Shop Sales Management CLI Specification
@@ -131,7 +131,7 @@ The following table shows the impact and interim handling for each undecided ope
 
 | Open question                                              | Impact and interim handling                                                                                                                                                                                                                                                                                          |
 | ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The higher-level system of operations has not been created | There is no `kinuya-clis-index` and no system function for the CLI, and `part_of` and `based_on` are not connected. Do not reuse the functional specification of the GUI as the basis                                                                                                                                |
+| The higher-level system of operations has not been created | There is no `clis-index` and no system function for the CLI, and `part_of` and `based_on` are not connected. Do not reuse the functional specification of the GUI as the basis                                                                                                                                       |
 | Authoritative sources for syntax, settings, and records    | `kinuya-cli-reference` and the schemas are fictional reference names that are not bundled                                                                                                                                                                                                                            |
 | Contract with headquarters and recovery from failures      | `ifx-api-kinuya-*.yaml` are not bundled. The contract example shows only up to duplicate elimination by transaction ID. Until querying the acceptance and recovery after a save failure are decided, do not automatically send transactions with an unknown result again, and put the acceptance of the path on hold |
 | Check of the print path on an actual device                | An unknown print result and double printing have not been checked on an actual device. Until they are checked, limit reprinting to saved receipts                                                                                                                                                                    |

@@ -5,25 +5,23 @@ specdojo:
   status: draft
   frontmatter_template:
     specdojo:
-      id: _PROJECT_ID_:mtp-index
+      id: _PROJECT_ID_:_LOCAL_ID_
       type: test
       status: draft
       rulebook: specdojo:mtp-rulebook
-      based_on:
-        - _PROJECT_ID_:mip-index
-        - _PROJECT_ID_:dmd-index
+      based_on: _BASED_ON_
       supersedes: []
   translated_from:
     locale: ja
-    source_hash: ae5716a7b96fb96290f859d0aeff227adcbe1ffa6fdfc37513607862cc75cabc
-    date: "2026-12-23"
+    source_hash: ab14651470cd90c0c4aca26ab40ddfedef6012f36a225fc6a0e7e129347f1678
+    date: "2026-12-28"
 ---
 
 # Migration Test Plan: _PROJECT_NAME_
 
 ## 1. Overview (index)
 
-_TODO_: Describe in 1 to 3 lines what is migrated, and what is checked in advance with the rehearsal. In `mtp-<term>`, also write what the target includes and does not include.
+_TODO_: Describe in 1 to 3 lines what is migrated, and what is checked in advance with the rehearsal. In `mtp-<term>`, replace `index` in the heading with `<term>`, and also write what the target includes and does not include.
 
 ## 2. Number of rehearsals and schedule
 
@@ -49,11 +47,11 @@ _TODO_: Describe the environment and its prerequisite settings, the data set ID,
 
 ## 6. Handling of discrepancies (accept / correct / rerun)
 
-| Category             | Handling | Judged by | Copied to |
-| -------------------- | -------- | --------- | --------- |
-| Within the tolerance | _TODO_   | _TODO_    | _TODO_    |
-| Over the tolerance   | _TODO_   | _TODO_    | _TODO_    |
-| Serious failure      | _TODO_   | _TODO_    | _TODO_    |
+| Category             | Handling | Judged by | Copying to the management records |
+| -------------------- | -------- | --------- | --------------------------------- |
+| Within the tolerance | _TODO_   | _TODO_    | _TODO_                            |
+| Over the tolerance   | _TODO_   | _TODO_    | _TODO_                            |
+| Serious failure      | _TODO_   | _TODO_    | _TODO_                            |
 
 _TODO_: Describe the upper limit of reruns (number of times and deadline) and who judges it.
 
@@ -71,4 +69,4 @@ _TODO_: Describe who decides, the evidence referred to, and the conditions for d
 
 ## 9. Related documents
 
-- _TODO_: Describe the navigation links to `mtp-<term>` in the form `[[doc-id]]`. If there are no separate volumes, write `(this document only)`.
+- _TODO_: Describe the navigation links in the form `[[doc-id]]`: to each `mtp-<term>` in `mtp-index`, and to `mtp-index` in `mtp-<term>`. If there are no separate volumes, write `(this document only)`.
