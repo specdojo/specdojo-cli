@@ -47,7 +47,7 @@ import {
   withProductWorktrees,
   type ProductRepo,
 } from "../task-repos.js";
-import { mergeSyncBranchesWithReport } from "./sync-intake.js";
+import { mergeSyncBranchesWithReport, registerItemIntakeNeeds } from "./sync-intake.js";
 import { currentBranch, isExecBranchMergedIntoCurrent } from "../worktree-ops.js";
 import { findExecWorktree, type ExecWorktree } from "../worktree.js";
 import {
@@ -224,15 +224,18 @@ export function registerExecutorResumeBlocker(params: {
   });
 }
 
-// 登録簿の専用ブランチ（register → exec-events）を統合先へ取り込む。sync を使わない project では
-// 何もしない。取り込めない場合は理由を返し、呼び出し側は状態を変えずに再開を拒否する。
+// 登録簿の専用ブランチを統合先へ取り込む。取り込むのは、再開する項目か依存先の記帳が増えている
+// ときだけで、ほかの項目の記帳と exec のイベント・routine の報告は、次に要る取り込みに回す。sync を
+// 使わない project では何もしない。取り込めない場合は理由を返し、呼び出し側は状態を変えずに再開を
+// 拒否する。
 async function intakeRegisterBranchBeforeResume(
   projectId: string,
+  item: { id: string; dependsOn?: readonly string[] },
   lifecycleLock?: AsyncLock,
 ): Promise<string | null> {
   const intake = (): string | null => {
     try {
-      mergeSyncBranchesWithReport(projectId, "resume");
+      mergeSyncBranchesWithReport(projectId, "resume", { needs: registerItemIntakeNeeds(item) });
       return null;
     } catch (error) {
       return `register branch merge failed before resume: ${error instanceof Error ? error.message : String(error)}`;
@@ -431,7 +434,8 @@ export async function resumeSingleRegisterItemWorktree(
   // PJR-XQHG: worktree を統合先と同期する前に、登録簿の専用ブランチを統合先へ取り込む。後回しに
   // すると、waiting の間に登録簿へ入った個票の記録が exec branch に届かない。executor は古い個票を
   // 書き直し、統合の段の個票の公開が古い基準で 3 方向に合わせて衝突する。
-  const intakeFailure = await intakeRegisterBranchBeforeResume(projectId, lifecycleLock);
+  // PJR-KCDX: run の開始時に全体を取り込み済みなので、ここで要るのはこの項目と依存先の記帳だけ。
+  const intakeFailure = await intakeRegisterBranchBeforeResume(projectId, item, lifecycleLock);
   if (intakeFailure) return refuse(intakeFailure);
   if (target.stage === "prepare") {
     const artifacts = resolveRegisterResumeArtifacts({

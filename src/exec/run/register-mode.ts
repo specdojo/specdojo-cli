@@ -59,7 +59,8 @@ import {
   resumeSingleRegisterItemWorktree,
 } from "./register-resume.js";
 import { runSingleRegisterItemWorktree } from "./register-worktree.js";
-import { reportItemsAwaitingIntake } from "./sync-intake.js";
+import { rebuildRootRegisterViews } from "./register-state.js";
+import { DeferredSyncIntake, reportItemsAwaitingIntake } from "./sync-intake.js";
 import {
   configuredWorktreeBase,
   parseParallel,
@@ -376,6 +377,7 @@ export async function runRegisterMode(opts: RunOpts): Promise<void> {
     postReview: !!opts.postReview,
     worktree: useWorktree,
     worktreeBase,
+    ...(useWorktree ? { deferredIntake: new DeferredSyncIntake(projectId) } : {}),
   };
 
   const skippedSummary = (pjrId: string): RegisterItemSummary => ({
@@ -484,41 +486,63 @@ export async function runRegisterMode(opts: RunOpts): Promise<void> {
       )
     : undefined;
 
-  if (useWorktree && parallel > 1) {
-    // 並列実行: 成果物は worktree ごとに隔離し、状態遷移は lifecycleLock で直列化する。
-    // stop 指定でも実行中の項目は完走し、未着手の残りだけを skipped にする。
-    const queue = [...ids];
-    const byId = new Map<string, RegisterItemSummary>();
-    let stop = false;
-    await runCompletionDrivenWorkerPool<string, RegisterItemSummary>({
-      maxParallel: parallel,
-      fillSlots: (openSlots) => (stop ? [] : queue.splice(0, openSlots)),
-      runItem: (pjrId) => runItem(pjrId, lifecycleLock),
-      onSettled: (pjrId, summary) => {
-        byId.set(pjrId, summary);
-        if (summary.outcome === "failure" && failureMode === "stop") {
-          stop = true;
-          return { stop: true };
-        }
-      },
-    });
-    for (const pjrId of ids) summaries.push(byId.get(pjrId) ?? skippedSummary(pjrId));
-  } else {
-    let stopped = false;
-    for (const pjrId of ids) {
-      if (stopped) {
-        summaries.push(skippedSummary(pjrId));
-        continue;
-      }
-      const summary = useWorktree
-        ? await runItem(pjrId, lifecycleLock)
-        : await runSingleRegisterItem(context, optsForItem(pjrId), pjrId);
-      summaries.push(summary);
-      if (summary.outcome === "failure" && failureMode === "stop") stopped = true;
+  // PJR-KCDX: 成功した統合が見送った sync ブランチの取り込みを、run の終わりに 1 回で行う。項目の
+  // 途中で例外が出ても、統合済みの項目の記帳を統合先へ入れてから抜ける。
+  let intakeFailure: string | undefined;
+  const flushDeferredIntake = async (): Promise<void> => {
+    const flush = (): void => {
+      const waiting = context.deferredIntake?.flush() ?? [];
+      if (waiting.length > 0) rebuildRootRegisterViews(projectId, waiting.join(", "));
+    };
+    try {
+      if (lifecycleLock) await lifecycleLock.runExclusive(flush);
+      else flush();
+    } catch (error) {
+      intakeFailure = error instanceof Error ? error.message : String(error);
+      process.stderr.write(`${intakeFailure}\n`);
     }
+  };
+
+  try {
+    if (useWorktree && parallel > 1) {
+      // 並列実行: 成果物は worktree ごとに隔離し、状態遷移は lifecycleLock で直列化する。
+      // stop 指定でも実行中の項目は完走し、未着手の残りだけを skipped にする。
+      const queue = [...ids];
+      const byId = new Map<string, RegisterItemSummary>();
+      let stop = false;
+      await runCompletionDrivenWorkerPool<string, RegisterItemSummary>({
+        maxParallel: parallel,
+        fillSlots: (openSlots) => (stop ? [] : queue.splice(0, openSlots)),
+        runItem: (pjrId) => runItem(pjrId, lifecycleLock),
+        onSettled: (pjrId, summary) => {
+          byId.set(pjrId, summary);
+          if (summary.outcome === "failure" && failureMode === "stop") {
+            stop = true;
+            return { stop: true };
+          }
+        },
+      });
+      for (const pjrId of ids) summaries.push(byId.get(pjrId) ?? skippedSummary(pjrId));
+    } else {
+      let stopped = false;
+      for (const pjrId of ids) {
+        if (stopped) {
+          summaries.push(skippedSummary(pjrId));
+          continue;
+        }
+        const summary = useWorktree
+          ? await runItem(pjrId, lifecycleLock)
+          : await runSingleRegisterItem(context, optsForItem(pjrId), pjrId);
+        summaries.push(summary);
+        if (summary.outcome === "failure" && failureMode === "stop") stopped = true;
+      }
+    }
+  } finally {
+    await flushDeferredIntake();
   }
 
   process.stdout.write(`${formatRegisterRunSummary(summaries)}\n`);
+  if (intakeFailure) process.exitCode = 1;
   const exitCode = registerRunExitCode(summaries);
   if (exitCode !== 0) process.exitCode = exitCode;
   // A dependency may have changed while the items waited for the lock.
