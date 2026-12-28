@@ -593,11 +593,11 @@ specdojo wait-checks --project prj-0001 --repo core --commit "$approved_tip"
 
 `wait-checks` は待機だけを行い、push・fetch・送信ロックの取得は行いません。`--project` と `--commit` は必須です。`--repo` と `--remote`（既定 `origin`）は送信時と同じ対象を指定します。`--commit` は完全な小文字の SHA（40 桁または 64 桁）で、`HEAD` やブランチ名は受け付けません。
 
-両方とも、指定 remote の push URL（GitHub の HTTPS または SSH、単一 URL）から host とリポジトリを決めます。fetch URL や `gh` の既定のリポジトリには依存しません。GitHub CLI `gh` 2.46.0 以降と対象 host へのログインが必要です。`gh api --hostname <host> --method GET` に `per_page=100` と `page` を指定して取得し、失敗ログは `gh run view --repo --attempt --job --log-failed` で読みます。未対応の引数は `gh_unsupported_argument` として更新を案内します。executor・reporter からの起動は拒否します。
+両方とも、指定 remote の push URL（GitHub の HTTPS または SSH、単一 URL）から host とリポジトリを決めます。fetch URL や `gh` の既定のリポジトリには依存しません。GitHub CLI `gh` 2.46.0 以降と対象 host へのログインが必要です。認証は起動する側の環境で設定します。SpecDojo は `.env` を読みません。`gh api --hostname <host> --method GET` に `per_page=100` と `page` を指定して取得し、失敗ログは `gh run view --repo --attempt --job --log-failed` で読みます。未対応の引数は `gh_unsupported_argument` として更新を案内します。executor・reporter からの起動は拒否します。
 
-対象 SHA の全 Actions run・check run・context ごとの最新 commit status を、ページをたどって取得します。同じ SHA に別ブランチで付いた検査も含みます。失敗を見つけた時点で名前と結果を表示し、残りも待ちます。失敗した Actions run の完了後にジョブ・段の名前と失敗ログの末尾（最大 40 行・8000 文字）を表示します。ログを取得できないときは GitHub での確認を案内し、検査の失敗として扱い続けます。表示前に既知形式の認証情報・認証値の代入・Actions の `add-mask` で指定された値を伏せ字にし、子プロセスの stderr は表示しません。
+対象 SHA の全 Actions run・check run・context ごとの最新 commit status を、ページをたどって取得します。同じ SHA に別ブランチで付いた検査も含み、別ブランチの成功で失敗を除外しません。指定 SHA 全体の失敗を見落とさないためです。失敗を見つけた時点で名前と結果を表示し、残りも待ちます。失敗した Actions run の完了後にジョブ・段の名前と失敗ログの末尾（最大 40 行・8000 文字）を表示します。ログを取得できないときは GitHub での確認を案内し、検査の失敗として扱い続けます。表示前に既知形式の認証情報・認証値の代入・Actions の `add-mask` で指定された値を伏せ字にし、子プロセスの stderr は表示しません。
 
-全件が終わり、同じ一覧を連続 2 回取得したら結果一覧と終了コードを返します。`success`・`neutral`・`skipped` は成功扱いで、cancelled・timed out などのほかの結論は失敗扱いです。将来の時刻に登録される検査までは予測できないため、遅い外部検査がある場合は待機だけを再実行してください。
+全件が終わり、同じ一覧を連続 2 回取得したら結果一覧と終了コードを返します。`success`・`neutral`・`skipped` は成功扱いで、`cancelled`・`timed_out` などのほかの結論は失敗扱いです。ただし、同じ workflow ID・同じブランチの最新実行が、取り消された実行より大きい run number で `success` になっている場合は、古い `cancelled` と、その check suite に属する `cancelled` の check run を失敗から除外します。push と pull request のイベントが異なる場合もこの条件で判定します。対応する実行を確認できない取り消しや、`failure`（Runner の割り当て失敗を含む）は除外しません。将来の時刻に登録される検査までは予測できないため、遅い外部検査がある場合は待機だけを再実行してください。
 
 | オプション                          | 内容                                   |
 | ----------------------------------- | -------------------------------------- |
@@ -605,7 +605,7 @@ specdojo wait-checks --project prj-0001 --repo core --commit "$approved_tip"
 | `--checks-start-timeout <duration>` | 最初の検査の登録を待つ上限。既定 `60s` |
 | `--checks-interval <duration>`      | 取得の間隔。既定 `5s`                  |
 
-時間は `<正の整数><s|m|h|d>` で書きます。単位を省くと秒です。上限は 1 日（86400 秒）です。各 `gh` 呼び出しにも 30 秒と全体の残り時間の短い方を上限にします。1 回の呼び出しが時間切れになっても、全体の上限までは次の取得で続けます。待機中に Ctrl+C で終了しても送信済みの commit は変わりません。
+時間は `<正の整数><s|m|h|d>` で書きます。単位を省くと秒です。上限は 1 日（86400 秒）です。各 `gh` 呼び出しにも 30 秒と全体の残り時間の短い方を上限にします。要求の失敗や 1 回の呼び出しの時間切れは、指定した取得間隔で再試行します。取得の周回が連続 3 回失敗したら終了コード 8 で止まり、一覧の取得を完了した周回があれば連続回数をリセットします。全体の時間切れが先なら終了コード 2 です。再試行後は完了した同じ一覧を改めて連続 2 回取得します。未認証・`gh` が無い・引数の誤り・応答形式の異常は再試行せず止まります。待機中に Ctrl+C で終了しても送信済みの commit は変わりません。
 
 | 終了コード  | 検査の結果と次の行動                                                                                                                             |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
