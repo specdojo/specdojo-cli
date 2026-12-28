@@ -17,7 +17,7 @@ specdojo:
     - specdojo:rulebook-authoring-standard
   translated_from:
     locale: ja
-    source_hash: 55a9ecc3c886f9e06ebff46db88b8ae2bf085c4f580f1c64d1979e43728b53b6
+    source_hash: b5245e7f2d52c066541a228c665cb3f69fb3d2593a867a813e6dfeafc0174b9e
     date: "2026-12-28"
 ---
 
@@ -33,7 +33,7 @@ These rules are for agreeing, for one process group of the CDFD overview, on the
 - Follow “Conceptual data flow” for the boundary between the internal flow and delegation outside the group.
 - Show only the processes that change a status and their starting events; STSD is the authoritative source for status names, conditions for being in a status, source statuses, target statuses, events, and transition conditions.
 - Cover the key exceptions that change the business result; do not list all logs and internal errors.
-- **Common operation**: Follow the member definitions of the adopting project for role assignments, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for `status`, approval, revision and retirement, and carrying over unresolved matters. Confirm that `npm run lint:fm` for the frontmatter, and `npm run lint:mermaid` or `npm run lint:d2` for the diagrams according to the adopted notation, end with exit code 0; do not include this in the acceptance check of the business content.
+- **Common operation**: Follow the member definitions of the adopting project for role assignments, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for `status`, approval, revision and retirement, and carrying over unresolved matters. Confirm that the frontmatter check in the `Validation` section of the [[specdojo:document-metadata-standard|Document Metadata Standard]], and `npx specdojo-docs-lint mermaid` or `npx specdojo-docs-lint d2` for the diagrams according to the adopted notation, end with exit code 0; do not include this in the acceptance check of the business content.
 - **What to update at revision**: “Position in the documentation and term definitions” defines the sections to revisit when a document that this document depends on changes, and the Role code that checks them.
 
 ## 2. Position in the documentation and term definitions

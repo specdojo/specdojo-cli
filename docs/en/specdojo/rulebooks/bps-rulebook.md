@@ -14,7 +14,7 @@ specdojo:
   template: specdojo:bps-template
   translated_from:
     locale: ja
-    source_hash: 2763d2b4d8734d2e5089ebf6c9c2052ac9915dc2250e80491664d13c4d3ad632
+    source_hash: e92d7186f761238c1e1a722f6579f62eb817f866591552c557ea8941efabbd34
     date: "2026-12-28"
 ---
 
@@ -144,7 +144,7 @@ The template declared in the frontmatter is the authoritative source for the ord
 - Compare the areas, process IDs, names, main inputs and outputs, and data store names with the CDFD, and check the required and conditional requirements in “Content requirements”.
 - Trace all steps in order from the trigger through the branches, exceptions, and points at which to resume, and confirm that there are no breaks from the start to the business outcome or alternative outcome.
 - Apply the input conditions of the normal, conditional, and key exception cases; it passes if the outcomes and records match the expected results in “Verification and acceptance viewpoints”.
-- Check the format with `npm run lint:md` (format of headings and tables) and `npm run lint:fm` (comparison of the frontmatter with the rulebook declaration). Do not include the format checks in the acceptance check of the business.
+- Check the format with the checks in the `Validation` section of the [[specdojo:document-metadata-standard|Document Metadata Standard]] for Markdown notation (format of headings and tables) and frontmatter (comparison with the rulebook declaration). Do not include the format checks in the acceptance check of the business.
 
 ## 7. Prohibited content
 

@@ -8,7 +8,7 @@ specdojo:
   sample: specdojo:imp-interface-sample
   translated_from:
     locale: ja
-    source_hash: c7ef0184caafb6d7063b98065ae9eb91a4a0f3bb396124616827e6b523e8dc6a
+    source_hash: 9a2984f0e02cce2bed362d6b75ab806bc869ca6dd3398a99bbe7d75a518a18ea
     date: "2026-12-28"
 ---
 
@@ -44,7 +44,7 @@ Separate the document IDs and filenames by the situation in which the impact is 
 
 ## 4. Recommended frontmatter
 
-The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required; validate them with `npm run lint:fm`.
+The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required; validate them with the frontmatter check in the `Validation` section of the [[specdojo:document-metadata-standard|Document Metadata Standard]].
 
 | Field      | Value                                                                                          | Required | Description                             |
 | ---------- | ---------------------------------------------------------------------------------------------- | -------- | --------------------------------------- |

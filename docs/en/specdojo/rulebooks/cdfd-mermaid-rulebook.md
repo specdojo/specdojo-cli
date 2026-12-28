@@ -12,7 +12,7 @@ specdojo:
     - specdojo:rulebook-authoring-standard
   translated_from:
     locale: ja
-    source_hash: 8996569dfd04b847737db4cc0c68e108ee7507df9a6be5dfa7450aa52e7de884
+    source_hash: b7b49cbc64ab1d75968020df364b422fc27d31041b90e3db6ff32c32993b3bc8
     date: "2026-12-28"
 ---
 
@@ -28,7 +28,7 @@ These are notation rules for representing the processes, events, data stores, ex
 - Assign one meaning to one symbol, so that processes, events, data stores, and external parties can be distinguished by node shape alone.
 - Follow “Edges” for line types and labels.
 - Distinguish the concepts needed for business agreement by shape and line type, and make color a supporting expression that follows “Minimal styles for a clean appearance”. Do not use physical names or detailed operations.
-- **Common operation**: Follow the member definitions of the adopting project for roles, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for `status`, approval, revision and retirement, and carrying over unresolved matters. Check the syntax of code blocks by confirming that `npm run lint:mermaid`, which covers the Mermaid code blocks of the whole repository, ends with exit code 0, and do not include this in the acceptance check of the business. If it fails, correct the code block in the file and line shown in the output, and run it again. To check rendering (SVG generation), the orchestrator runs the build of the documentation site (`npm run docs:build`), and diagrams that fail to render are corrected by the same procedure.
+- **Common operation**: Follow the member definitions of the adopting project for roles, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for `status`, approval, revision and retirement, and carrying over unresolved matters. Check the syntax of code blocks by confirming that `npx specdojo-docs-lint mermaid`, which covers the Mermaid code blocks of the whole repository, ends with exit code 0, and do not include this in the acceptance check of the business. If it fails, correct the code block in the file and line shown in the output, and run it again. To check rendering (SVG generation), the orchestrator runs the build of the documentation site (`npx specdojo-docs-site build .`), and diagrams that fail to render are corrected by the same procedure.
 
 | Concept                                   | Mermaid expression                                                                                               | Display example                                               |
 | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |

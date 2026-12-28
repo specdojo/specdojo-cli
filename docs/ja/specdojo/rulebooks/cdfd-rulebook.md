@@ -31,7 +31,7 @@ Conceptual Data Flow Diagram Process Group Documentation Rulebook
 - 内部フローとグループ外への委譲の境界は「概念データフロー」に従います。
 - 状態を変えるプロセスと起点イベントだけを示し、状態名・成立条件・遷移元・遷移先・イベント・遷移条件は STSD を正本とします。
 - 業務結果を変える主要例外を扱い、ログや内部エラーの全列挙は行いません。
-- **共通の運用**: 役割の割り当ては適用先のメンバー定義に、`status`・承認・改訂と廃止・未決事項の引き継ぎは [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] に従います。Frontmatter は `npm run lint:fm`、図は採用記法に応じた `npm run lint:mermaid` または `npm run lint:d2` が終了コード 0 になることで確かめ、業務の受入確認に含めません。
+- **共通の運用**: 役割の割り当ては適用先のメンバー定義に、`status`・承認・改訂と廃止・未決事項の引き継ぎは [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] に従います。Frontmatter は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] の `バリデーション` にある検査、図は採用記法に応じた `npx specdojo-docs-lint mermaid` または `npx specdojo-docs-lint d2` が終了コード 0 になることで確かめ、業務の受入確認に含めません。
 - **改訂時の追従対象**: 本書が依存する文書が変わったときに見直す章と確認する Role code は「位置づけと用語定義」に定めます。
 
 ## 2. 位置づけと用語定義

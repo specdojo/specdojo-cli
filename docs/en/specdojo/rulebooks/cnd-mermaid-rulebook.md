@@ -12,7 +12,7 @@ specdojo:
     - specdojo:rulebook-authoring-standard
   translated_from:
     locale: ja
-    source_hash: 4e51e196c2032ad22b02958879daccfdc2d1f86da40e88bda1f444f4eef9f851
+    source_hash: 61a9f3b769098789f3f8ce908bbe7d95fcf7775b9d858e0eaaa1871b64c052fe
     date: "2026-12-28"
 ---
 
@@ -25,7 +25,7 @@ These rules define the notation for representing a C4 container diagram with `fl
 - Place one target system in one diagram, and do not draw internal structures such as components and classes.
 - Give priority to boundaries and connections that leave no room for different interpretations over the amount of detail in the diagram.
 - Align the element names with Person, Container, Data Store, External Software System, and Relationship in the main rulebook.
-- Check the validity of the syntax with `npm run lint:mermaid`, and handle the readability of the rendered result in “Verification and pre-approval check” of the main rulebook.
+- Check the validity of the syntax with `npx specdojo-docs-lint mermaid`, and handle the readability of the rendered result in “Verification and pre-approval check” of the main rulebook.
 - **Common operation**: Follow the [[specdojo:document-metadata-standard|Document Metadata Standard]] for `status`, revision and retirement, and carrying over unresolved matters.
 
 ## 2. Recommended frontmatter

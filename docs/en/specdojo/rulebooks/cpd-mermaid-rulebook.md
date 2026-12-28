@@ -12,7 +12,7 @@ specdojo:
     - specdojo:rulebook-authoring-standard
   translated_from:
     locale: ja
-    source_hash: b39c0be9148a32daacfcdc6573aee98795cf93c430a5e94426e1a1409c613fde
+    source_hash: ec0c77696eb7d8f191b6a027a52e5b35e10b524700af3f7e04e477781060cbaa
     date: "2026-12-28"
 ---
 
@@ -25,7 +25,7 @@ This document defines the notation for representing a C4 component diagram with 
 - Place one target container in one diagram, and do not draw implementation details such as classes and functions.
 - Draw the main paths from which the responsibilities and dependency directions can be judged, rather than covering all calls.
 - Align the element names with the Person, Component, stores, external dependencies, and relationships in the main rulebook.
-- Check the validity of the syntax with `npm run lint:mermaid`; the legibility of the rendered result is covered in “Judging verification and agreement” in the main rulebook.
+- Check the validity of the syntax with `npx specdojo-docs-lint mermaid`; the legibility of the rendered result is covered in “Judging verification and agreement” in the main rulebook.
 - **Common operation**: Follow the [[specdojo:document-metadata-standard|Document Metadata Standard]] for `status`, revision and retirement, and carrying over unresolved matters.
 
 ## 2. Recommended frontmatter

@@ -12,7 +12,7 @@ specdojo:
     - specdojo:rulebook-authoring-standard
   translated_from:
     locale: ja
-    source_hash: 80ff5a0ad022a21f86604e27bae15e05ced210f67947729abe6f412938930773
+    source_hash: beacd401c017c21ec6ad31a6e00c4c1eaf80d0a1f04af47f326e1e6731965b00
     date: "2026-12-28"
 ---
 
@@ -73,7 +73,7 @@ The template is the authoritative source for the skeleton. The following are the
 - Give each path label an ID and the purpose of the communication, and do not use only a protocol name. When you use different line types, define them in the legend.
 - When you omit a relay and draw a single line, explain the relay and the reachability conditions near the diagram, so that it is not misread as a direct connection.
 - For colors, unify the classification of roles with `classDef`. When crossings get in the way of decisions, split the range, and map the shared elements and path IDs.
-- Checking the diagram: Check the syntax of all Mermaid blocks in the “Infrastructure diagram (Mermaid)” section with `npm run lint:mermaid`, and check in a rendered preview that the display names, path labels, and frame names can be read, and that the containment of the frames matches “Definitions of placement and boundaries”.
+- Checking the diagram: Check the syntax of all Mermaid blocks in the “Infrastructure diagram (Mermaid)” section with `npx specdojo-docs-lint mermaid`, and check in a rendered preview that the display names, path labels, and frame names can be read, and that the containment of the frames matches “Definitions of placement and boundaries”.
 
 ## 6. Writing guidance
 

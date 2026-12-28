@@ -14,8 +14,8 @@ specdojo:
     - specdojo:rulebook-authoring-standard
   translated_from:
     locale: ja
-    source_hash: 85c1dc5ec147039e50613690fd8ba046da6bf951ec50e696b6c46fd6c3890412
-    date: "2026-12-23"
+    source_hash: 8418ca0cbe3f675db4adaea44884d77f70167d4bf926687f72098b30ea3d8ea7
+    date: "2026-12-28"
 ---
 
 # C4 Context Diagram (CXD) Rulebook
@@ -175,5 +175,5 @@ The decision criterion is that all elements and relationships that appear in the
 
 - Revise the CXD when the system boundary, the target roles, the kinds of external systems or the direction of integration, or the constraints or verification viewpoints at the boundary change. For changes that only add an option to an external command or split an internal module, reflect them in the respective authoritative sources (such as `clis`, `ifx-*`, and `cnd`), and check that the boundary definitions of the CXD are not affected.
 - Check consistency, specifically for the CXD, with `cnd`, `cpd`, and `ifd`, which expand the boundary; `uis` and `clis`, which define the points of contact of users; `ifx-*` for external integration; and the boundary tests and acceptance criteria.
-- After editing the diagram, check all Mermaid blocks in the “C4 context diagram (Mermaid)” section with `npm run lint:mermaid -- <document-path>`, and leave no syntax errors or unchecked diagrams. Also confirm in the rendered preview that the element names and relationship labels are readable.
+- After editing the diagram, check all Mermaid blocks in the “C4 context diagram (Mermaid)” section with `npx specdojo-docs-lint mermaid <document-path>`, and leave no syntax errors or unchecked diagrams. Also confirm in the rendered preview that the element names and relationship labels are readable.
 - In the acceptance check, trace the Persons, the relationships, and what is delegated to whom from the purpose of use, and compare the cases in which an external dependency is absent, fails, or has an unknown result. The document passes if the diagram and tables correspond, the demarcation of responsibilities, the place to update the details, and what is checked and the expected results can be identified, and unconfirmed guarantees are not asserted.

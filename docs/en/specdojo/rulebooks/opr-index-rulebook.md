@@ -9,7 +9,7 @@ specdojo:
   template: specdojo:opr-index-template
   translated_from:
     locale: ja
-    source_hash: 3b03ac0805b4cae2f0b43124e5bbf06e990bb0f9e012a3f129f0f3ac00694fb9
+    source_hash: 911f971f9aa8073c80dfec574ae694434f2bf13f6115966bdd4778700769c94b
     date: "2026-12-28"
 ---
 
@@ -21,7 +21,7 @@ These rules define the criteria for describing `opr-index` so that operators can
 
 - Make this document the authoritative source for the execution procedures and evidence, used to decide under which conditions and how to perform operations work such as inspections, incidents, and changes, and what to keep as evidence. Follow `opd-*` (`opd-index` and the separate volumes `opd-<term>`) for policy and controls.
 - The template declared in the frontmatter is the authoritative source for the order of headings, the columns of the tables, and the outline of the entry fields, and this rulebook defines the acceptance criteria of each section and the criteria for filling it in.
-- **Common operation**: Follow the member definitions of the adopting project for roles, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for `status`, approval, revision and retirement, and carrying over unresolved matters. After creation and revision, pass the Markdown lint (`npm run lint:md`) and the frontmatter schema validation (`npm run lint:fm`) without errors.
+- **Common operation**: Follow the member definitions of the adopting project for roles, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for `status`, approval, revision and retirement, and carrying over unresolved matters. After creation and revision, pass the Markdown notation and frontmatter checks in the `Validation` section of the [[specdojo:document-metadata-standard|Document Metadata Standard]] without errors.
 
 ## 2. Position in the documentation and term definitions
 

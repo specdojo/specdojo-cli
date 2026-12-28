@@ -12,7 +12,7 @@ specdojo:
     - specdojo:rulebook-authoring-standard
   translated_from:
     locale: ja
-    source_hash: 67514dbc701f89030021bf7eb1e6adf9aa844a0d99cc3ada5a15b30669d2b8be
+    source_hash: b11ee03e6fa2ac5bbc79b6a0e45619c858319cf4aafe4f1d4ecd5d63f8c4f288
     date: "2026-12-28"
 ---
 
@@ -27,7 +27,7 @@ These are notation rules for representing the processes, events, data stores, ex
 - Assign one meaning to one symbol, so that processes, events, data stores, and external parties can be distinguished by node shape alone.
 - Distinguish the flow of information, the flow of goods, revisions, and starting events by line thickness and dotted lines, and label every edge with a noun that represents its content.
 - Distinguish the concepts needed for business agreement by shape and line type, and make color a supporting expression that follows “Rules for colors and lines”. Do not use physical names or detailed operations.
-- **Common operation**: Follow the member definitions of the adopting project for roles, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for `status`, approval, revision and retirement, and carrying over unresolved matters. Check the syntax of code blocks by confirming that `npm run lint:d2`, which covers the D2 code blocks of the whole repository, ends with exit code 0, and do not include this in the acceptance check of the business. If it fails, correct the code block in the file and line shown in the output, and run it again. To check rendering, the orchestrator runs the build of the documentation site (`npm run docs:build`).
+- **Common operation**: Follow the member definitions of the adopting project for roles, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for `status`, approval, revision and retirement, and carrying over unresolved matters. Check the syntax of code blocks by confirming that `npx specdojo-docs-lint d2`, which covers the D2 code blocks of the whole repository, ends with exit code 0, and do not include this in the acceptance check of the business. If it fails, correct the code block in the file and line shown in the output, and run it again. To check rendering, the orchestrator runs the build of the documentation site (`npx specdojo-docs-site build .`).
 
 | Concept                                   | D2 expression                                                                                                                                                   | Display example                                                                  |
 | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |

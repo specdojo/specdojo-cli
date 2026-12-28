@@ -19,7 +19,7 @@ Cutover Plan (COP) Documentation Rules
 - **正本参照と責務境界**: 全体前提・共通ルール・判断体系は `cop-index`、成功条件と GO/NO-GO の最低条件は `mip-index` を正とし、`cop-<term>` は再掲せず矛盾させない。
 - **共通の運用**: 役割の割り当ては適用先のメンバー定義に、`status` の昇格と承認、改訂と廃止は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] に従い、本書と成果物で言い直しません。
 - **当日の記録**: GO/NO-GO の判定結果はプロジェクト登録簿の `decision` の項目へ、当日の課題と未決事項は `issue` の項目へ、判断者・対応者の Role code を付けて記録する。本書には報告先と記録先だけを書く。
-- **検証**: Markdown は `npm run lint:md`、Frontmatter は `npm run lint:fm` でエラー 0 件にする。必須章の有無と順序は機械検証がないため、grade で確かめる。
+- **検証**: [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] の `バリデーション` にある Markdown の記法と Frontmatter の検査でエラー 0 件にする。必須章の有無と順序は機械検証がないため、grade で確かめる。
 
 ## 2. 位置づけ
 

@@ -9,8 +9,8 @@ specdojo:
   template: specdojo:mtp-template
   translated_from:
     locale: ja
-    source_hash: dab716c520191e9160e3117f9fe52822a3e8cd33bb24b08d93a4803a150c26c6
-    date: "2026-12-25"
+    source_hash: dc64fac684a546b4e9ddb08a9c188a1ee0e9f1a66971b040b197012ba42fd233
+    date: "2026-12-28"
 ---
 
 # Migration Test Plan Rulebook
@@ -52,7 +52,7 @@ The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `deli
 | `rulebook` | `specdojo:mtp-rulebook`                                        | Yes      | Declares the ID of this rulebook                                                                                                |
 | `based_on` | Created deliverables used directly for the migration decisions | Optional | List only those used directly. When the deliverable catalog has `depends_on`, limit them to those within its transitive closure |
 
-Do not place a `title`. After editing, compare the frontmatter with the declaration of the rulebook with `npm run lint:fm`, and check the notation of the body with `npm run lint:md`. Both pass with exit code 0; correct errors to match the declared values and rules shown.
+Do not place a `title`. After editing, compare the frontmatter with the declaration of the rulebook and check the notation of the body, using the checks in the `Validation` section of the [[specdojo:document-metadata-standard|Document Metadata Standard]]. Both pass with exit code 0; correct errors to match the declared values and rules shown.
 
 ## 5. Content requirements
 

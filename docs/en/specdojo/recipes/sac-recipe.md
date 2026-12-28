@@ -7,8 +7,8 @@ specdojo:
   sample: specdojo:sac-sample
   translated_from:
     locale: ja
-    source_hash: 441286b48abb0412f7aa39d864af66430c4beec25b80f8e9b49b6979aef0c534
-    date: "2026-12-23"
+    source_hash: bac369ce81a5b9298c6d11b840ae675d94b6094bebb2c25e0544a68eab5ce4f2
+    date: "2026-12-28"
 ---
 
 # System Acceptance Criteria (SAC) Recipe
@@ -111,7 +111,7 @@ Look for claims without a counterpart in the following order.
 
 ## 8. Final checks
 
-- The basis in the body matches `based_on` in the frontmatter, and the referenced IDs resolve (check this with the validation of the repository, such as `npm run lint:fm`, and do not include lint itself in the acceptance criteria).
+- The basis in the body matches `based_on` in the frontmatter, and the referenced IDs resolve (check this with the validation of the repository, such as the frontmatter check in the `Validation` section of the [[specdojo:document-metadata-standard|Document Metadata Standard]], and do not include lint itself in the acceptance criteria).
 - The exit criteria and the mapping table in the overview can be traced to the acceptance criterion IDs and the basis, and existing IDs have not been renumbered in a revision.
 - Undecided values are not written in the expected results as if they were decided, and provisional values are explicitly stated to be provisional and mapped to `_TODO_` or `_UNDECIDED_` in “Notes / future issues”.
 - The state in which the criteria can be agreed on is distinguished from a track record of having run the tests and passed.
