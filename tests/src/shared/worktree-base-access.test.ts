@@ -7,7 +7,7 @@ import {
 } from "../../../src/shared/worktree-base-access.js";
 
 const BASE = resolve("/home/alice/it's/repo-worktrees");
-const QUOTED_BASE = `'${BASE.replace("'", "'\\''")}'`;
+const QUOTED_BASE = `'${BASE.replaceAll("'", "'\\''")}'`;
 const CHOWN = 'sudo chown "$(id -u):$(id -g)"';
 
 /** Directories that exist, with the owner and whether the current user (uid 1000) can write. */
