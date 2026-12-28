@@ -4,11 +4,10 @@ specdojo:
   type: rulebook
   deliverable_type: data
   status: draft
-  recipe: undecided
   sample: specdojo:dmd-index-sample
   translated_from:
     locale: ja
-    source_hash: b5dffaca1ec896620793d3144970da63dabd625a5f776d5eb432e094b63a4707
+    source_hash: 8d96a152c05ac08f1614cbb733e75ef4fbbca2522cb2374f0378b384de5e7432
     date: "2026-12-28"
 ---
 

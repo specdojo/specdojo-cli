@@ -5,15 +5,13 @@ specdojo:
   deliverable_type: ui
   status: draft
   target_format: markdown
-  recipe: not-needed
   sample: specdojo:clis-sample
-  template: not-needed
   based_on:
     - specdojo:rulebook-authoring-standard
   translated_from:
     locale: ja
-    source_hash: 8955656100360025e8d678e7f3913bb871ae32dde660783b473e4535d6d6a674
-    date: "2026-12-23"
+    source_hash: a6ca8f89c2071ad825a3cf1f17db168bad93840ac64ae29213b8041308c96e04
+    date: "2026-12-28"
 ---
 
 # CLI Specification (CLIS) Rulebook

@@ -4,7 +4,7 @@ specdojo:
   type: rulebook
   deliverable_type: requirement
   status: ready
-  recipe: undecided
+  recipe: not-needed
   sample: specdojo:nfr-index-sample
 ---
 

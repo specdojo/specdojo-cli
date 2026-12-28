@@ -7,7 +7,6 @@ specdojo:
   target_format: yaml
   recipe: not-needed
   sample: specdojo:ifx-msg-sample
-  template: not-needed
 ---
 
 # 外部メッセージ仕様 作成ルール

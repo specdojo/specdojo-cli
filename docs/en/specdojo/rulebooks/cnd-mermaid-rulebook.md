@@ -5,20 +5,20 @@ specdojo:
   deliverable_type: architecture
   status: draft
   target_format: markdown
-  recipe: specdojo:cnd-recipe
-  sample: specdojo:cnd-sample
-  template: specdojo:cnd-template
+  recipe: not-needed
+  sample: not-needed
+  template: not-needed
   based_on:
     - specdojo:rulebook-authoring-standard
   translated_from:
     locale: ja
-    source_hash: 877256fee23a37847a92f04feeabb528fa83f429fdce96bfa0895ee6764b8372
-    date: "2026-12-24"
+    source_hash: 4e51e196c2032ad22b02958879daccfdc2d1f86da40e88bda1f444f4eef9f851
+    date: "2026-12-28"
 ---
 
 # C4 Container Diagram (CND) Rulebook Using Mermaid
 
-These rules define the notation for representing a C4 container diagram with `flowchart` in Mermaid. Follow the [[specdojo:cnd-rulebook|C4 Container Diagram (CND) Rulebook]] for the naming, metadata, and content requirements of the document and for the selection of elements; the completed example is left to the corresponding sample.
+These rules define the notation for representing a C4 container diagram with `flowchart` in Mermaid. Follow the [[specdojo:cnd-rulebook|C4 Container Diagram (CND) Rulebook]] for the naming, metadata, and content requirements of the document and for the selection of elements; the completed example is left to the sample of the main rulebook.
 
 ## 1. General policy
 
@@ -72,7 +72,7 @@ flowchart LR
 
 - When you apply it, add `person` to each Person, `system` to each Container and Data Store inside the boundary, and `external` to each External Software System, and specify `style` for the boundary with the actual subgraph ID. Do not add them to only some of the nodes.
 - Place a legend, for example, when the users of the diagram are not familiar with the C4 symbols, and use the same shapes and the definitions above.
-- When you change the colors, revise at the same time the corresponding sample and the rulebooks of the other C4 notations that keep the same colors (`cxd-mermaid-rulebook`, `cpd-mermaid-rulebook`).
+- When you change the colors, revise at the same time the sample of the main rulebook and the rulebooks of the other C4 notations that keep the same colors (`cxd-mermaid-rulebook`, `cpd-mermaid-rulebook`).
 
 ## 6. Prohibited content
 

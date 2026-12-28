@@ -5,9 +5,7 @@ specdojo:
   deliverable_type: requirement
   status: draft
   target_format: markdown
-  recipe: not-needed
   sample: specdojo:sf-index-sample
-  template: not-needed
 ---
 
 # システム化機能一覧（全体構成）作成ルール

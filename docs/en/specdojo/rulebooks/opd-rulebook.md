@@ -5,7 +5,6 @@ specdojo:
   deliverable_type: operations
   status: draft
   target_format: markdown
-  recipe: not-needed
   sample:
     - specdojo:opd-access-control-sample
     - specdojo:opd-incident-management-sample
@@ -13,7 +12,7 @@ specdojo:
   template: not-needed
   translated_from:
     locale: ja
-    source_hash: 3fab7e1a0ca73473d28507d70851e6cfd32bd0a1318f3263f8cff501feb70495
+    source_hash: 36616b8f6ce62ee519352070fb8988d6a6d97b834d78155f29132c24e6b9a0b9
     date: "2026-12-28"
 ---
 
@@ -26,7 +25,7 @@ This rulebook defines the criteria for writing `opd-<term>`, a separate document
 - This document covers only `opd-<term>`. The [[specdojo:opd-index-rulebook|Operations Policy and Design (Overall Structure) Rulebook]] is the authoritative source for the section structure and writing criteria of `opd-index`, which this document does not cover.
 - Make `opd-<term>` a document for deciding, for one operations domain such as monitoring, incident response, or permissions, on the differences (additions, elaborations, and exceptions) from the controls of `opd-index`.
 - Create `opd-<term>` only when the applicable section of `opd-index` becomes long and is easier to maintain as a separate document. For operations domains that are not separated, write them in `opd-index`.
-- The content requirements and the writing guidance determine the outline and the criteria for filling it in, so a separate recipe and template are not needed.
+- The content requirements and the writing guidance determine the outline and the criteria for filling it in, so a separate template is not needed.
 - **Common operation**: Follow the member definitions of the adopting project for roles, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for `status`, approval, revision and retirement, and carrying over unresolved matters. Handle the formatting and lint of documents in the validation of the repository, and do not include them in the acceptance criteria of the operations policy.
 
 ## 2. Position in the documentation
