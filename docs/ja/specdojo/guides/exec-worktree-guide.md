@@ -325,7 +325,16 @@ register 項目の統合で競合したのが項目自身の記帳ファイル�
 - 個票は exec branch 側を基準にし、統合先だけにあるイベントが変えた `type` / `priority` / `owner` / `due` をイベントから再構築します。同じフィールドを後から exec branch 側のイベントが変えている場合は、exec branch 側を残します。タイトル・説明（本文）、状態遷移に伴うフィールド、登録日時はイベントから元の値を復元できないため再構築しません。
 - plan・result・登録簿（`pjr-index.md`）は exec branch 側（再開後の最新の記帳）の内容で解決します。
 
-記帳ファイルの解決で扱えない競合または commit hook の失敗で merge commit を作れなかった場合は、runner が `git merge --abort` を実行して統合先を開始前の状態へ戻します。1 件の commit で統合する場合は、途中で失敗しても統合先を変えていないため、abort は行いません（`integrate.log` に記録がある場合の abort 結果は `not required`）。Schedule タスクは `blocked`、register 項目は `waiting` へ遷移し、再開に使う exec branch と worktree は保持します。register の `wait` commit は abort 後に作るため、統合先へ `MERGE_HEAD` を残したまま部分 commit を試みません。block reason には hook の罫線や色を除いた失敗ステップ名、最初のエラー行、Vitest の末尾にある `FAIL`・`Test Files`・`Tests` の集計行を記録します。executor/reporter pipeline では checkpoint と統合段の commit / merge が失敗したときの stdout / stderr 全文と abort 結果を秘匿処理し、同じ run の `integrate.log` に保存します。
+統合先との競合が翻訳元の版の行だけの場合は、runner が統合の前に解きます。翻訳元の版は、訳の frontmatter の `translated_from.source_hash` と `date`、および `docs/<locale>/translated-from.yaml` の同じ値です。同じ原文を直す項目を並べて流すと、原文と訳の本文は自動で合わさり、この行だけが競合します。プロダクトリポジトリとプロジェクトリポジトリの両方で解きます。
+
+- runner は統合先を exec branch へ取り込み、合わさった原文の SHA-256 を `source_hash` に、両側の新しいほうの日付を `date` に書いて、取り込みの commit を作ります。
+- 計算し直すのは、exec branch と統合先のそれぞれで、訳の `source_hash` がその側の原文と一致していた場合だけです。どちらかの側で訳が原文より古ければ、解かずに止まります。
+- 原文か訳の本文、またはほかのファイルに競合がある場合も、解かずに止まります。理由には、競合したファイル、計算し直さなかった訳ごとの原因、統合先を取り込む worktree と続け方が入ります。
+- 解いた後は、親の検証をすべてやり直し、通った場合だけ統合へ進みます。失敗した場合は統合せずに止まり、取り込みの commit は exec branch に残ります。親の検証を設定しているのに executor の evidence が無い run では、確かめる手段が無いため解きません。
+- 解いた訳のファイルは、exec branch の取り込みの commit、プロダクトの merge commit、プロジェクトの統合の commit の本文と、標準出力の `[integrate]` 行、run の `integrate.log` に残ります。プロジェクトの統合の commit は、プロダクトのファイルを `<repo>:<path>` の形で示します。
+- 再開の前の統合先の取り込み（`exec run --register ... --resume`、`exec resume`）でも、同じ規則で解きます。
+
+記帳ファイルの解決と翻訳元の版の計算し直しで扱えない競合、または commit hook の失敗で merge commit を作れなかった場合は、runner が `git merge --abort` を実行して統合先を開始前の状態へ戻します。1 件の commit で統合する場合は、途中で失敗しても統合先を変えていないため、abort は行いません（`integrate.log` に記録がある場合の abort 結果は `not required`）。Schedule タスクは `blocked`、register 項目は `waiting` へ遷移し、再開に使う exec branch と worktree は保持します。register の `wait` commit は abort 後に作るため、統合先へ `MERGE_HEAD` を残したまま部分 commit を試みません。block reason には hook の罫線や色を除いた失敗ステップ名、最初のエラー行、Vitest の末尾にある `FAIL`・`Test Files`・`Tests` の集計行を記録します。executor/reporter pipeline では checkpoint と統合段の commit / merge が失敗したときの stdout / stderr 全文と abort 結果を秘匿処理し、同じ run の `integrate.log` に保存します。
 
 register 項目を `waiting` へ遷移したあとは、`wait` commit と、その時点までに統合先へ入った変更を exec branch へ通常 merge します。統合先の `wait` commit に保存済みの個票・イベント・plan・result は、worktree に残る同内容の未 commit 変更を解放してから merge し、これらの記帳パスの競合だけを `wait` commit 側で解決します。それ以外の競合は自動解決せずに同期 merge を中断します。これにより、再開時の merge-base を進めながら、別項目が統合先へ追加した成果を exec branch 側の削除として扱わないようにします。
 

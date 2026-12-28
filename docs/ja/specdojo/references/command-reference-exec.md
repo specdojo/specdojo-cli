@@ -273,6 +273,7 @@ agent の指定は repository 共通 roster nickname（`.specdojo/agent-members.
 - merge と commit（worktree モード）
   - 成果物の変更を隔離し、状態遷移（`start` / `review` / `waiting`）を直列化したうえで、成功時に merge back します。
   - 統合では、exec branch の途中の commit（`start` の checkpoint・成果物・`review` など）を、統合先の先端を親にした 1 件の commit にまとめ、統合先を fast-forward で進めます。成功した 1 回の実行で統合先に入る commit は 1 件です。競合の解決が要る場合などは、従来どおり畳んだ 1 件と merge commit の 2 件になります（[[specdojo:exec-worktree-guide|exec worktree運用ガイド]] の「自動実行の merge」を参照）。
+  - 統合先との競合が翻訳元の版（訳の `translated_from.source_hash` と `docs/<locale>/translated-from.yaml` の値）の行だけの場合は、runner が統合先を exec branch へ取り込み、合わさった原文から計算し直して、親の検証をやり直してから統合します。原文や訳の本文、ほかのファイルの競合では、競合したファイルと続け方を示して止まります（条件と記録は [[specdojo:exec-worktree-guide|exec worktree運用ガイド]] の「自動実行の merge」を参照）。
   - schedule のタスクの worktree 実行（`--auto`・`--track`・`--task`）も同じ形で、統合先に入る commit は 1 件です。完了などのイベントは、統合の後に別の commit で記帳します（題名の形は [[specdojo:schedule-operation-guide|Schedule実行運用ガイド]] の「実行記録の記帳」を参照）。
 - 統合後の review
   - `--post-review` または `run.register_post_review: true` を指定すると、merge back の後に完了判定を行い、todo / issue を自動 close できます。
@@ -293,7 +294,7 @@ agent の指定は repository 共通 roster nickname（`.specdojo/agent-members.
 
 `--resume-note <text>` は、`--resume --resume-from executor` で戻すときに、再開の指示を run の plan へ足します。指示の中の山括弧を含む語（`reporter-attempt-<n>` など）は、自動でインラインコードに囲みます。`--resume-from executor` を伴わない指定、`--register` の ID が 1 件でない指定、`--register-filter` との併用、空の文字列は、register の状態を変える前にエラーで止めます。
 
-再開に必要な記録が足りない場合と、再開前の統合先の取り込みが競合した場合は、register の状態と worktree の成果を変えずに終了コード 1 で止まります。再開可能な成果が残っている項目を `--resume` なしで実行した場合も、未統合の成果を守るために止まります。破棄して最初からやり直す場合は `--force-restart` を指定します。段の決まり方、evidence の再利用、統合先の取り込み、状況別の扱いは [[specdojo:exec-operation-guide|exec運用ガイド]] の「register実行の再開」を参照してください。
+再開に必要な記録が足りない場合と、再開前の統合先の取り込みが競合した場合は、register の状態と worktree の成果を変えずに終了コード 1 で止まります。翻訳元の版の行だけの競合は、計算し直して再開を続けます。再開可能な成果が残っている項目を `--resume` なしで実行した場合も、未統合の成果を守るために止まります。破棄して最初からやり直す場合は `--force-restart` を指定します。段の決まり方、evidence の再利用、統合先の取り込み、状況別の扱いは [[specdojo:exec-operation-guide|exec運用ガイド]] の「register実行の再開」を参照してください。
 
 `.specdojo/exec-defaults.yaml` の `pipeline.post_integration` を設定すると、worktree 実行（register・schedule・job）の統合の commit の後に、親 runner が exec のロックを持ったまま固定の処理を流します。指定できる ID は `build-dist`（`npm run build`）だけで、各要素は `{ id, paths }` です。統合の commit の差分（削除と名前の変更の前後を含む）が `paths` の glob に当たるときだけ実行します。失敗しても統合は戻さず、`dist/.specdojo-build-failed` を置いて次の `exec` を dist-freshness の判定で止めます。成功すると印を消します。結果（`passed` / `failed` / `skipped`）は run の記録の `post-integration.log`（JSON Lines）と標準出力の `[post-integration]` 行に残り、統合段の再開では記録済みの処理を繰り返しません。設定の書き方は [exec設定ガイド](../guides/exec-config-guide.md) を参照します。
 

@@ -81,6 +81,12 @@ import {
   registerWaitSummary,
 } from "./register-state.js";
 import { downgradeUnfilledResult } from "./schedule-prepare.js";
+import { withTranslationSourceNote } from "../translation-source-conflict.js";
+import {
+  parentRevalidation,
+  pendingTranslationSources,
+  recomputeTranslationSourcesBeforeIntegration,
+} from "./integration-translation-sources.js";
 import { type AsyncLock, type RunOpts, type RunResult } from "./shared.js";
 
 type FinalizeRegisterWorktreeParams = {
@@ -448,6 +454,23 @@ async function integrateRegisterWorktreeRun(
     let pendingResponse: string | undefined;
     // 記帳の commit の本文に入れる、executor の報告の要約。
     const runSummary = recordedRunFinalMessage(worktree.path, params.pipelineStatePath);
+    const commitProjectWorktree = (productRootNewFiles: string[] = []) =>
+      commitWorktreeChangesAsync({
+        context: wtContext,
+        worktree,
+        taskId: stem,
+        message: subject,
+        scopeLogPath,
+        failureLogPath: integrateLogPath(params.pipelineStatePath),
+        productsIntegratedByCaller: true,
+        productRootNewFiles,
+        allowEditedPlan: params.resumedExecutor === true,
+        skipHooks: integrationCommitSkipHooks({
+          pipeline: context.execDefaults.pipeline,
+          worktreePath: worktree.path,
+          pipelineStatePath: params.pipelineStatePath,
+        }),
+      });
     try {
       const productNames = (worktree.repos ?? []).map((product) => product.name);
       try {
@@ -476,22 +499,7 @@ async function integrateRegisterWorktreeRun(
         );
         // PJR-797D: 個票の対応結果は退避し、review への遷移と同じ commit で専用ブランチへ載せる。
         pendingResponse = stageRegisterTicketResponse(projectId, worktree.path, worktreeTicketPath);
-        await commitWorktreeChangesAsync({
-          context: wtContext,
-          worktree,
-          taskId: stem,
-          message: subject,
-          scopeLogPath,
-          failureLogPath: integrateLogPath(params.pipelineStatePath),
-          productsIntegratedByCaller: true,
-          productRootNewFiles,
-          allowEditedPlan: params.resumedExecutor === true,
-          skipHooks: integrationCommitSkipHooks({
-            pipeline: context.execDefaults.pipeline,
-            worktreePath: worktree.path,
-            pipelineStatePath: params.pipelineStatePath,
-          }),
-        });
+        await commitProjectWorktree(productRootNewFiles);
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         const repo =
@@ -511,6 +519,25 @@ async function integrateRegisterWorktreeRun(
         });
       }
 
+      // PJR-J834: 統合先との衝突が翻訳元の版（`source_hash`）の行だけなら、統合先を取り込んで
+      // 合わさった原文から計算し直し、親の検証で確かめてから統合へ進む。
+      await recomputeTranslationSourcesBeforeIntegration({
+        context: wtContext,
+        worktree,
+        message: `exec(register ${item.id}): merge integration target before integration`,
+        projectOwnedPaths: bookkeepingPaths,
+        revalidate: parentRevalidation({
+          execDefaults: context.execDefaults,
+          worktree,
+          pipelineStatePath: params.pipelineStatePath,
+        }),
+        commitProject: () => commitProjectWorktree(),
+        record: (repo, patch) => recordRepoIntegration(params.pipelineStatePath, repo, patch),
+        logPath: integrateLogPath(params.pipelineStatePath),
+      });
+      // 再開の前の取り込みで計算し直したものも含めて、統合の commit の本文に残す。
+      const recomputedSources = pendingTranslationSources({ context: wtContext, worktree });
+
       let executor = actor;
       let reporter = "-";
       if (params.pipelineStatePath && existsSync(params.pipelineStatePath)) {
@@ -518,14 +545,17 @@ async function integrateRegisterWorktreeRun(
         executor = state.stages.executor.actor ?? executor;
         reporter = state.stages.reporter.actor ?? reporter;
       }
-      const mergeMessage = registerProjectMergeMessage({
-        subject,
-        executor,
-        reporter,
-        projectId,
-        itemId: item.id,
-        summary: runSummary,
-      });
+      const mergeMessage = withTranslationSourceNote(
+        registerProjectMergeMessage({
+          subject,
+          executor,
+          reporter,
+          projectId,
+          itemId: item.id,
+          summary: runSummary,
+        }),
+        recomputedSources.all,
+      );
       // 専用ブランチでは、対応結果の転記と review への遷移を 1 件の commit にする（PJR-797D）。
       // 遷移の後で止まった run の再開では、同じ遷移を二重に記録しない。
       const syncReviewArgs = resolveRegisterBranchTarget(projectId)
@@ -553,7 +583,11 @@ async function integrateRegisterWorktreeRun(
         await integrateTaskRepositories({
           worktree,
           mergeMessage,
-          productMergeMessage: (product) => productMessage(product, "merge"),
+          productMergeMessage: (product) =>
+            withTranslationSourceNote(
+              productMessage(product, "merge"),
+              recomputedSources.products.get(product.name) ?? [],
+            ),
           checkProject: () =>
             projectMergeBlockers({
               context: wtContext,
