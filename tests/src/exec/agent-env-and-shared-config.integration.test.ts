@@ -571,6 +571,26 @@ describe("agent-written .env and shared Git config", () => {
       expect(fieldsAfter(() => writeFileSync(named, alias))).toEqual([["global-config"]]);
     });
 
+    posixIt("compares the .gitconfig of the home share on Windows without HOME", () => {
+      const share = join(fixture.base, "share");
+      mkdirSync(share);
+      delete process.env.HOME;
+      delete process.env.XDG_CONFIG_HOME;
+      process.env.HOMEDRIVE = fixture.base;
+      process.env.HOMEPATH = "/share";
+      const platform = Object.getOwnPropertyDescriptor(process, "platform")!;
+      Object.defineProperty(process, "platform", { ...platform, value: "win32" });
+      try {
+        const alias = "[alias]\n\tst = status\n";
+        expect(fieldsAfter(() => writeFileSync(join(home, ".gitconfig"), alias))).toEqual([]);
+        expect(fieldsAfter(() => writeFileSync(join(share, ".gitconfig"), alias))).toEqual([
+          ["global-config"],
+        ]);
+      } finally {
+        Object.defineProperty(process, "platform", platform);
+      }
+    });
+
     it("does not stop when a file is absent before and after", () => {
       rmSync(join(home, ".gitconfig"));
       expect(fieldsAfter(() => undefined)).toEqual([]);

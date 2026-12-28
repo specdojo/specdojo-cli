@@ -19,8 +19,15 @@ function optionValue(args: readonly string[], option: string): string | undefine
   return index < 0 ? undefined : args[index + 1];
 }
 
+/** Options that continue a stopped register run whose worktree is kept. */
+const RESUME_WORKTREE_RUN: readonly string[] = ["--worktree", "--resume"];
+
 /** How to continue after the record of `args` was made up for; none for other records. */
-function resumeCommand(args: readonly string[], id: string): string[] | undefined {
+function resumeCommand(
+  args: readonly string[],
+  id: string,
+  runOptions: readonly string[],
+): string[] | undefined {
   const project = optionValue(args, "--project");
   const projectArgs = project === undefined ? [] : ["--project", project];
   const [group, name] = args;
@@ -28,36 +35,63 @@ function resumeCommand(args: readonly string[], id: string): string[] | undefine
     return ["exec", "resume", "--task", id, ...projectArgs];
   }
   if (group === "register" && name === "wait") {
-    return ["exec", "run", "--register", id, "--worktree", "--resume", ...projectArgs];
+    return ["exec", "run", "--register", id, ...runOptions, ...projectArgs];
   }
   return undefined;
+}
+
+/**
+ * The commands to run, one per line. An in-place run leaves the changes of its agent in the working
+ * tree, and with `sync` enabled an edit of the ticket there stops the next run before it starts.
+ */
+function commandLines(
+  commands: readonly (readonly string[])[],
+  runOptions: readonly string[],
+): string {
+  const lines = commands.map((command) => `  ${shellCommand(command)}`);
+  if (runOptions.includes("--in-place")) {
+    lines.push(`  ${execTranslator(execOutputLocale())("refusedGit.inPlaceChanges")}`);
+  }
+  return `${lines.join("\n")}\n`;
 }
 
 /**
  * Say that the event `args` (`exec block ...`, `register wait ...`) would have recorded is missing
  * because Git is refused, and which commands to run once the config is restored. Does nothing when
  * Git is not refused: the command then failed for the reason it printed itself.
+ *
+ * `runOptions` continue the register run. An in-place run has no worktree to resume, so it passes
+ * the options that run the item again.
  */
-export function reportUnrecordedEvent(args: readonly string[]): void {
+export function reportUnrecordedEvent(
+  args: readonly string[],
+  runOptions: readonly string[] = RESUME_WORKTREE_RUN,
+): void {
   const reason = refusedGitReason(specdojoRootDir());
   const id = optionValue(args, "--task") ?? optionValue(args, "--id");
   // Commands without an item (`register build`) only regenerate views.
   if (reason === undefined || id === undefined) return;
-  const resume = resumeCommand(args, id);
+  const resume = resumeCommand(args, id, runOptions);
   const commands = [args, ...(resume ? [resume] : [])];
   const notice = execTranslator(execOutputLocale())("refusedGit.notRecorded", {
     id,
     record: args.slice(0, 2).join(" "),
     reason,
   });
-  process.stderr.write(`${notice}\n${commands.map((c) => `  ${shellCommand(c)}`).join("\n")}\n`);
+  process.stderr.write(`${notice}\n${commandLines(commands, runOptions)}`);
 }
 
 /**
- * True, with a notice, when the records of `id` were written to files in `repoRoot` but cannot be
- * committed because Git is refused.
+ * True, with a notice, when the records of the register item `id` were written to files in
+ * `repoRoot` but cannot be committed because Git is refused. `runOptions`: see
+ * `reportUnrecordedEvent`.
  */
-export function refusesRecordCommit(repoRoot: string, id: string): boolean {
+export function refusesRecordCommit(
+  repoRoot: string,
+  projectId: string,
+  id: string,
+  runOptions: readonly string[] = RESUME_WORKTREE_RUN,
+): boolean {
   const reason = refusedGitReason(repoRoot);
   if (reason === undefined) return false;
   const notice = execTranslator(execOutputLocale())("refusedGit.notCommitted", {
@@ -65,7 +99,8 @@ export function refusesRecordCommit(repoRoot: string, id: string): boolean {
     root: repoRoot,
     reason,
   });
-  process.stderr.write(`${notice}\n`);
+  const command = ["exec", "run", "--register", id, ...runOptions, "--project", projectId];
+  process.stderr.write(`${notice}\n${commandLines([command], runOptions)}`);
   return true;
 }
 
