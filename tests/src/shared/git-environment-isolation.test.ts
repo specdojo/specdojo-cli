@@ -1,4 +1,5 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
@@ -158,6 +159,15 @@ describe("git 起動の環境隔離", () => {
 
   it("Vitest worker から repository 固有の Git 環境変数を除去する", () => {
     expect(GIT_LOCAL_ENV_VARS.filter((name) => process.env[name] !== undefined)).toEqual([]);
+  });
+
+  // SPECDOJO_* と、実際に書き込まないことは real-project-isolation.integration.test.ts で確かめる。
+  it("利用者の Git の設定を worker に引き継がない", () => {
+    const config = process.env.GIT_CONFIG_GLOBAL;
+    expect(config).toBeDefined();
+    expect(relative(tmpdir(), config!)).toMatch(/^specdojo-test-git-config-/);
+    expect(readFileSync(config!, "utf8")).toBe("");
+    expect(process.env.GIT_CONFIG_NOSYSTEM).toBe("1");
   });
 
   it("Git fixture の identity と署名無効化を維持する", () => {
