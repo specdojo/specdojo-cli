@@ -281,7 +281,10 @@ describe("productCommitBodyPromptSection", () => {
       { name: "app1", path: "/work/task/app1" },
     ]);
 
-    expect(prompt).toContain(`\`npm run build --prefix ${resolve("/work/task/app1")}\``);
+    // Windows のパスは `\` を含むため、引用符で囲んで示す。
+    const path = resolve("/work/task/app1");
+    const argument = path.includes("\\") ? `"${path}"` : path;
+    expect(prompt).toContain(`\`npm run build --prefix ${argument}\``);
     expect(prompt).toContain("why it was rejected");
     expect(prompt).toContain("`pipeline.parent_validations`");
   });
