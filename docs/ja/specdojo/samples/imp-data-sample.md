@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:imp-data-sample
   type: project
-  status: draft
+  status: ready
   rulebook: specdojo:imp-data-rulebook
   based_on:
     - specdojo:imp-business-sample

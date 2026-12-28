@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:mtp-recipe
   type: recipe
-  status: draft
+  status: ready
   rulebook: specdojo:mtp-rulebook
   sample: specdojo:mtp-sample
 ---

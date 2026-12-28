@@ -6,7 +6,7 @@ specdojo:
   rulebook: specdojo:dmd-index-rulebook
   translated_from:
     locale: ja
-    source_hash: 2d35c7b011f39062f38ba36bc7371cf0f5daf65b6696814737279374884f311b
+    source_hash: d892f2ba9dff04f68e352ba406d2a4f7f7102227c29ff9a988e95e55e1600209
     date: "2026-12-28"
 ---
 

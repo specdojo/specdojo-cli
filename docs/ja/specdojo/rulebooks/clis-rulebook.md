@@ -3,7 +3,7 @@ specdojo:
   id: specdojo:clis-rulebook
   type: rulebook
   deliverable_type: ui
-  status: draft
+  status: ready
   target_format: markdown
   sample: specdojo:clis-sample
   based_on:

@@ -8,7 +8,7 @@ specdojo:
   sample: specdojo:imp-business-sample
   translated_from:
     locale: ja
-    source_hash: 1499e58512731360e3c1a5bc52189f0e332a76e709ea20718324f97d9052d5c4
+    source_hash: d6ada7e1180344cd13678e169f30e98c7d0665bc570e744033d8deab2128d37f
     date: "2026-12-28"
 ---
 

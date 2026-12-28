@@ -3,7 +3,7 @@ specdojo:
   id: specdojo:dmd-index-rulebook
   type: rulebook
   deliverable_type: data
-  status: draft
+  status: ready
   sample: specdojo:dmd-index-sample
 ---
 

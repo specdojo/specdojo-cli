@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:uis-sample
   type: ui
-  status: draft
+  status: ready
   rulebook: specdojo:uis-rulebook
   part_of: []
   based_on: []

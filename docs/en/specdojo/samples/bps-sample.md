@@ -6,7 +6,7 @@ specdojo:
   rulebook: specdojo:bps-rulebook
   translated_from:
     locale: ja
-    source_hash: 88af485784e2ad36884e1bc33e20722a0fc74142281079e1cc42e08683f5839e
+    source_hash: d2240853feaf02914f35879f35ac6a39f4cb2be106f3bdd03d1f21d225963070
     date: "2026-12-25"
 ---
 

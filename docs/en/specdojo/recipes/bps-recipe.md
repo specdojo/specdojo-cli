@@ -7,7 +7,7 @@ specdojo:
   sample: specdojo:bps-sample
   translated_from:
     locale: ja
-    source_hash: a4b6ea6fa7eaf53abdfc87fd37bc932bced96f46a7ca37777221872c23e2e22d
+    source_hash: 8dcf3fa828c922fb98fbecddd7b9dea7484a2ce7fc9d14d266fc97a49c07cd04
     date: "2026-12-28"
 ---
 

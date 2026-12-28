@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:imp-operations-sample
   type: project
-  status: draft
+  status: ready
   rulebook: specdojo:imp-operations-rulebook
   based_on:
     - prj-0001:pjr-c4a1-barcode-checkout-and-discount

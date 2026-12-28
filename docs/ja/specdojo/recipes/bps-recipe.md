@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:bps-recipe
   type: recipe
-  status: draft
+  status: ready
   rulebook: specdojo:bps-rulebook
   sample: specdojo:bps-sample
 ---

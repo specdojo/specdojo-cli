@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:kinuya-accounting-bps-monthly-journal-file-sample
   type: flow
-  status: draft
+  status: ready
   rulebook: specdojo:bps-rulebook
   based_on:
     - specdojo:kinuya-accounting-cdfd-bridge-sample

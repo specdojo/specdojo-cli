@@ -9,7 +9,7 @@ specdojo:
   template: specdojo:mtp-template
   translated_from:
     locale: ja
-    source_hash: dc64fac684a546b4e9ddb08a9c188a1ee0e9f1a66971b040b197012ba42fd233
+    source_hash: 657fbd8efeb66150eb88a556779c5ed379bf71a59e89b6878e2a81600e4789df
     date: "2026-12-28"
 ---
 

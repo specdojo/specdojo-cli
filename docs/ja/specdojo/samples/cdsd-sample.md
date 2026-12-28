@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:cdsd-sample
   type: data
-  status: draft
+  status: ready
   rulebook: specdojo:cdsd-rulebook
   based_on:
     - specdojo:cdfd-overview-sample

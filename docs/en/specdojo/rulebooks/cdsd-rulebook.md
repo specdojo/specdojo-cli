@@ -8,7 +8,7 @@ specdojo:
   sample: specdojo:cdsd-sample
   translated_from:
     locale: ja
-    source_hash: 32654d617594d4d030842663f8c7c35990f8baf56295d7d9383acf04cd3024c2
+    source_hash: 65f038efea7da4fb0f5a157c6161ab4c9cf693d6e739b88717e9a9308d59b300
     date: "2026-12-28"
 ---
 

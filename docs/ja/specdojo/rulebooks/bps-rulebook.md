@@ -3,7 +3,7 @@ specdojo:
   id: specdojo:bps-rulebook
   type: rulebook
   deliverable_type: flow
-  status: draft
+  status: ready
   target_format: markdown
   recipe: specdojo:bps-recipe
   sample:
