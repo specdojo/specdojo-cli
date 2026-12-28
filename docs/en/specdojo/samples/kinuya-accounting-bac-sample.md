@@ -16,8 +16,8 @@ specdojo:
     - specdojo:kinuya-accounting-br-receivable-check-sample
   translated_from:
     locale: ja
-    source_hash: e47980ff23e808f1285c35e99c624f8698bca75dd35f59d52b5c76d5b97b730d
-    date: "2026-12-24"
+    source_hash: 092d6fa6e1f6189c7009dc1dbcaa7f96557cfa381b1f926388a17b0c60381396
+    date: "2026-12-28"
 ---
 
 # Business Acceptance Criteria for the Kinuya Accounting Bridge
@@ -67,6 +67,8 @@ Basis (documents and item IDs of the business specifications): S-01 to S-04 of [
 
 #### 2.1.4. Assessment method
 
+For each row, the verifier checks the specified comparison items at the evidence location; if every row matches the expected results, BAC-01 passes.
+
 | Corresponding expected result / case ID     | Verifier                 | When to check                            | Where to observe (evidence)                                   | What to compare against                                                                                                                                 |
 | ------------------------------------------- | ------------------------ | ---------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Entry count, totals, and reconciled         | Shop representative      | Immediately after the reconciliation     | Import log, acceptance check record                           | 50 entries, 831,680 yen, 24 closings                                                                                                                    |
@@ -94,6 +96,8 @@ Basis (documents and item IDs of the business specifications): I-04 and I-07 (K-
 
 #### 2.2.4. Assessment method
 
+For each row, the verifier checks the specified comparison items at the evidence location; if every row matches the expected results, BAC-02 passes.
+
 | Corresponding expected result / case ID | Verifier            | When to check                   | Where to observe (evidence)                                         | What to compare against |
 | --------------------------------------- | ------------------- | ------------------------------- | ------------------------------------------------------------------- | ----------------------- |
 | Nothing to import, and entry count      | Shop representative | Immediately after the operation | Result of the decision, entry count in the cloud accounting service | No file, 50 entries     |
@@ -116,6 +120,8 @@ Basis (documents and item IDs of the business specifications): I-05 (K-03) of th
 - Changes in states and records: The file contains the new entries of February, and 3 reversals and 3 version 2 entries with the transaction date 2027/01/20. When the reconciliation matches, version 2 of 1/20 and the February closings become reconciled. The net amounts of 1/20 in the cloud accounting service become 21,100 yen for Sales and 42,000 yen for Purchases (both are the totals of version 2).
 
 #### 2.3.4. Assessment method
+
+For each row, the verifier checks the specified comparison items at the evidence location; if every row matches the expected results, BAC-03 passes.
 
 | Corresponding expected result / case ID | Verifier            | When to check                        | Where to observe (evidence)                                             | What to compare against                                                                                                                          |
 | --------------------------------------- | ------------------- | ------------------------------------ | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -144,6 +150,8 @@ Basis (documents and item IDs of the business specifications): S-04 and E-03 of 
 
 #### 2.4.4. Assessment method
 
+For each row, the verifier checks the specified comparison items at the evidence location; if every row matches the expected results, BAC-04 passes.
+
 | Corresponding expected result / case ID   | Verifier            | When to check                                    | Where to observe (evidence)                                           | What to compare against                                               |
 | ----------------------------------------- | ------------------- | ------------------------------------------------ | --------------------------------------------------------------------- | --------------------------------------------------------------------- |
 | Mismatch and duplicate registrations      | Shop representative | Immediately after the reconciliation of January  | Import log                                                            | 100 entries, and 24 closings as reconciled and duplicate registration |
@@ -170,6 +178,8 @@ Basis (documents and item IDs of the business specifications): S-01 and E-02 of 
 - Handoff destination, content, and condition to resume: When the confirmation date by the successor tax accountant is entered and the shop representative has added “Miscellaneous income” to the cloud accounting service, start over from the import with the same file. After starting over, 50 entries are registered exactly once.
 
 #### 2.5.4. Assessment method
+
+For each row, the verifier checks the specified comparison items at the evidence location; if every row matches the expected results, BAC-05 passes.
 
 | Corresponding expected result / case ID | Verifier            | When to check                                                            | Where to observe (evidence)                                                       | What to compare against                                                        |
 | --------------------------------------- | ------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
@@ -198,6 +208,8 @@ Basis (documents and item IDs of the business specifications): MC-01 to MC-03 (G
 
 #### 2.6.4. Assessment method
 
+For each row, the verifier checks the specified comparison items at the evidence location; if every row matches the expected results, BAC-06 passes.
+
 | Corresponding expected result / case ID     | Verifier                                      | When to check                                                                             | Where to observe (evidence)                                        | What to compare against               |
 | ------------------------------------------- | --------------------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------- |
 | 4 accounts and provisional owner's capital  | Shop representative                           | Immediately after entering the year-end balances (before the initial acceptance)          | Migration record                                                   | Migration source values, 467,400 yen  |
@@ -224,6 +236,8 @@ Basis (documents and item IDs of the business specifications): I-01 (K-05) of th
 - Handoff destination, content, and condition to resume: The shop representative informs the successor tax accountant of the correction of 2027/12/28.
 
 #### 2.7.4. Assessment method
+
+For each row, the verifier checks the specified comparison items at the evidence location; if every row matches the expected results, BAC-07 passes.
 
 | Corresponding expected result / case ID | Verifier            | When to check                      | Where to observe (evidence)                  | What to compare against                                                 |
 | --------------------------------------- | ------------------- | ---------------------------------- | -------------------------------------------- | ----------------------------------------------------------------------- |
@@ -258,6 +272,8 @@ Basis (documents and item IDs of the business specifications): S-01 to S-03 and 
 
 #### 2.8.4. Assessment method
 
+For each row, the verifier checks the specified comparison items at the evidence location; if every row matches the expected results, BAC-08 passes.
+
 | Corresponding expected result / case ID | Verifier                 | When to check                                 | Where to observe (evidence)                           | What to compare against                                                                                     |
 | --------------------------------------- | ------------------------ | --------------------------------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | BAC-08-A, BAC-08-B                      | Shop representative      | Immediately after the notification            | Monthly confirmation report                           | Entry count, totals, and reconciliation result, and the notification date is February 10 or earlier         |
@@ -285,6 +301,8 @@ Basis (documents and item IDs of the business specifications): I-03, I-06, and I
 - Handoff destination, content, and condition to resume: After the fiscal year is switched, the creation of the January 2028 file can start.
 
 #### 2.9.4. Assessment method
+
+For each row, the verifier checks the specified comparison items at the evidence location; if every row matches the expected results, BAC-09 passes.
 
 | Corresponding expected result / case ID | Verifier            | When to check                            | Where to observe (evidence)                                                      | What to compare against                                             |
 | --------------------------------------- | ------------------- | ---------------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------- |

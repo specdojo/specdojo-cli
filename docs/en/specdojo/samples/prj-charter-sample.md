@@ -10,8 +10,8 @@ specdojo:
   supersedes: []
   translated_from:
     locale: ja
-    source_hash: a567e09ec59ec548aba9528d281bdb0fdac286f111ced251d849c3dec3f161b0
-    date: "2026-12-25"
+    source_hash: 92a9cda514f45f2cc0694f417392ba9510b73ce7fc938ad6710421bfd5baaa0f
+    date: "2026-12-28"
 ---
 
 # Project Charter: Kinuya Candy Shop Sales Management System
@@ -102,7 +102,7 @@ The following table shows the premises and constraints that detailed planning fo
 
 ## 7. GO / Not GO decision on starting full execution
 
-While any viewpoint does not meet its pass criteria, the start of full execution and external publication are on hold.
+Check whether full execution may start with the viewpoints in the following table, and decide GO if all pass criteria are met. While any viewpoint does not meet its pass criteria, the start of full execution and external publication are on hold.
 
 | Decision viewpoint           | What to check                                                                                 | Pass criteria                                                                                                                                                                                        | Where to record                                                                                                  |
 | ---------------------------- | --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |

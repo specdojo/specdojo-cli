@@ -9,8 +9,8 @@ specdojo:
   supersedes: []
   translated_from:
     locale: ja
-    source_hash: afe3fdf7f530631fd991bc4d0f4ea534bbc174fe003d793f918bee0f11f25faf
-    date: "2026-12-25"
+    source_hash: f1433b3acdc1298fcbf9cd6b32100bd54052bddd43ccbf94f793fe77b04ee811
+    date: "2026-12-28"
 ---
 
 # Business Event List: Kinuya Candy Shop Sales Management
@@ -36,6 +36,8 @@ This list aligns the points at which sales, receipt of goods, and credit are rec
 | `bes-month-end-closed` | The closing at the end of the month was finalized | `P-10` | The closing of the target month was finalized. | When the shop representative finalized the closing of the target month. It does not occur merely because the end of the calendar month arrives. | Shop representative | The target month is identified (for the relationship with the daily closing, see “Unresolved matters”). | Target month, time when the closing was finalized |
 
 ## 2. Detailing in individual specifications
+
+The following table maps the business events in the list that are detailed to the individual specifications that define the details.
 
 | Event ID                    | Individual specification                                                                   | Range to be detailed                                     | Reason for detailing                                                                                                                                                                                                |
 | --------------------------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

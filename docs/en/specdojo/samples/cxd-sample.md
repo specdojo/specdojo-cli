@@ -9,8 +9,8 @@ specdojo:
   supersedes: []
   translated_from:
     locale: ja
-    source_hash: 35d3d9e17e1587fcc9b2bbe781a76d848062468a1261d913763f97728641c52a
-    date: "2026-12-24"
+    source_hash: 4c464d17497c9986b68678ecaa6bb1ba9cf1ee48d5f89f521b31c0582ea36673
+    date: "2026-12-28"
 ---
 
 # Kinuya Candy Shop Sales Management CLI: C4 Context Diagram
@@ -120,7 +120,7 @@ The arguments, messages, and structures of saved files are left to the authorita
 
 ### 4.2. Verification viewpoints for the system boundary and external dependencies
 
-The following are expected results to pass to the verification design, not guarantees confirmed in an implementation or on actual devices. In each case, use the same transaction number, and compare the display of the CLI, the records kept locally, and the acceptance by headquarters or the print result.
+The following are expected results to pass to the verification design, not guarantees confirmed in an implementation or on actual devices. In each case, use the same transaction number, and compare the display of the CLI, the records kept locally, and the acceptance by headquarters or the print result. A check category in the following table passes when all of its verification viewpoints are satisfied.
 
 | Check category                            | Target relationship and boundary         | Verification viewpoint                                                                                                                                                                                                                                                                                                                                      |
 | ----------------------------------------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

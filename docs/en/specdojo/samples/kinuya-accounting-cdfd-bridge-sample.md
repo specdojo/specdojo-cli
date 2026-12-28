@@ -8,8 +8,8 @@ specdojo:
     - specdojo:kinuya-accounting-cdfd-overview-sample
   translated_from:
     locale: ja
-    source_hash: 5c3c14344151854eca6e4f7eed9e7d0aca616ba161d999f742f3494c0eb92c3f
-    date: "2026-12-24"
+    source_hash: d0c68bdfede9d1abc323a4214cde380bb0db5658a9c62cb99fb06b8bdfb4d6fb
+    date: "2026-12-28"
 ---
 
 # Conceptual Data Flow Diagram (by Process Group): Bridge
@@ -467,6 +467,8 @@ Correct the account that caused the work to stop, and return to where it stopped
 | `P-05-01`  | Revise mapping | Category or account with no mapping, unregistered account, current mapping, mapping confirmation result | Request to confirm the mapping, mapping revision and confirmation date, accounts to add, corrected mapping, accounts now in place | Account mapping table |
 
 ## 7. References to status transitions
+
+The following table maps each target that has a status to the processes that change the status and the STSD that defines it.
 
 | Target                             | Process that changes the status | Status definition (STSD) |
 | ---------------------------------- | ------------------------------- | ------------------------ |

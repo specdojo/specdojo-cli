@@ -528,7 +528,7 @@ specdojo register history --project <project-id> --since 2026-08-01 --json
 | `todo`           | commit ベース（exec review） | exec `review` → `close`                  | -                        |
 | 全 type 共通     | PR ベース                    | `develop → main` 昇格                    | リポジトリ管理者         |
 
-- 承認方式は既定 commit とし、PR を強制するのは `develop → main` 昇格 / `change-request` 承認 / 不可逆・高リスク・framework schema 破壊的変更（`todo` / `issue` / `decision` の一部）の 3 ケースに限定します。判定条件は [[specdojo:git-branching-standard|Git ブランチ運用標準]] の `承認ゲートと PR 強制条件` を正本とします。
+- 承認方式は既定 commit とし、PR を強制するのは `develop → main` 昇格 / `change-request` 承認 / 不可逆・高リスク・framework schema 破壊的変更（`todo` / `issue` / `decision` の一部）の 3 ケースに限定します。判定条件は [[specdojo:git-branching-standard|Git ブランチ運用標準]] の `承認ゲートと PR 強制条件` を正本とします。単独運用で独立した承認者がいない間の `develop → main` 昇格だけは、同標準の `単独運用でのmainへの昇格` の条件を満たせば本人の確認で進められます。
 - 承認者ロール（RACI の A）は pm-raci と整合させ、`change-request` は変更承認権限者（PO/CCB）、`decision` / `question` は当該領域の意思決定者・回答権限者を割り当てます。
 - commit ベースの承認は、`decision` / `question` 個票の承認節（決定者・決定日 / 回答者・回答日）で承認者と承認日を残します。PR 承認の手順、承認者の強制、証跡の書き戻しは `PO 留保事項の PR 承認運用` を参照します。
 

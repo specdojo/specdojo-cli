@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: a783fc778bf36211a0d69c34af2f95ef27d9e6cb255b3b7b47ae0ed60e22ef3c
+    source_hash: f84b53d14a18b5fcecae2359a66458a30c26b13ce30572711309ee57a258cf5e
     date: "2026-12-28"
 ---
 
@@ -26,7 +26,7 @@ This standard defines the branch structure, naming, direction of integration, an
 - For each project, make `project/<project-id>/develop` the central integration branch, so that the features and exec of the project have a single place to branch from and to integrate into.
 - Separate features managed by people, exec managed by SpecDojo, and the permanent worktrees of interactive agents by namespace and life cycle.
 - Fix the direction of integration, and do not create a path by which changes flow directly from a task branch into `main`.
-- Write the rules in words that do not depend on a specific hosting service. A “review unit” refers to a set of changes that is merged after someone other than its author has reviewed it and the checks have been confirmed to pass (a Pull Request on GitHub). See the [[specdojo:branch-workflow-guide|Branch Workflow Guide]] for the setup steps.
+- Write the rules in words that do not depend on a specific hosting service. A “review unit” refers to a set of changes that is merged after someone other than its author has reviewed it and the checks have been confirmed to pass (a Pull Request on GitHub). Only a promotion that meets the conditions of `Promotion to main in solo operation` may omit, in a review unit, the review by someone other than the author. See the [[specdojo:branch-workflow-guide|Branch Workflow Guide]] for the setup steps.
 
 ## 3. Types and naming of branches
 
@@ -130,15 +130,15 @@ project/<project-id>/sync/routine-reports ──(one-way merge)──> project/<
 project/<project-id>/sync/routine         (location of leases; not integrated)
 ```
 
-| Operation                                    | Assessment criteria                                                                                                                                              |
-| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Creating project `develop`                   | It branches from a confirmed commit of `main`                                                                                                                    |
-| Creating and integrating a feature           | It branches from a commit of `develop` of the target project and is integrated into that `develop`. It is not integrated directly into another project or `main` |
-| Creating and integrating exec                | It branches from `develop` of the target project, or from a feature cut from it in multi-person operation, and is integrated into the same branch                |
-| Integrating project `develop` into `main`    | The necessary validation and review have succeeded, and the scope of changes and the unresolved matters have been checked                                        |
-| Bringing `main` into project `develop`       | It is brought in with a merge, without rewriting the history of the shared `develop`                                                                             |
-| Creating and integrating `release/<version>` | It branches from `develop` of the product repository and is integrated into `main`. After publication, `main` is merged into `develop`                           |
-| Creating and integrating `hotfix/<topic>`    | It branches from `main` of the published version of the product repository and is integrated into `main`. After that, `main` is merged into `develop`            |
+| Operation                                    | Assessment criteria                                                                                                                                                                                                |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Creating project `develop`                   | It branches from a confirmed commit of `main`                                                                                                                                                                      |
+| Creating and integrating a feature           | It branches from a commit of `develop` of the target project and is integrated into that `develop`. It is not integrated directly into another project or `main`                                                   |
+| Creating and integrating exec                | It branches from `develop` of the target project, or from a feature cut from it in multi-person operation, and is integrated into the same branch                                                                  |
+| Integrating project `develop` into `main`    | The necessary validation and review (the check by the person themselves while `Promotion to main in solo operation` applies) have succeeded, and the scope of changes and the unresolved matters have been checked |
+| Bringing `main` into project `develop`       | It is brought in with a merge, without rewriting the history of the shared `develop`                                                                                                                               |
+| Creating and integrating `release/<version>` | It branches from `develop` of the product repository and is integrated into `main`. After publication, `main` is merged into `develop`                                                                             |
+| Creating and integrating `hotfix/<topic>`    | It branches from `main` of the published version of the product repository and is integrated into `main`. After that, `main` is merged into `develop`                                                              |
 
 - `exec run --worktree` and `exec worktree merge` use the current branch in which they are executed as the integration destination. Before executing, confirm that it is `develop` of the target project in solo operation, or a feature cut from it in multi-person operation.
 - Even after a feature or exec is integrated, keep `develop` until the project is judged complete.
@@ -188,6 +188,7 @@ The classification into three layers, where features branch from and are integra
 | Condition                                                | Solo operation                                                                                                                                                                                                                                      | Multi-person or multi-actor operation                                                                                                                                                           |
 | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Review at integration of layers 1 and 2                  | Not needed for layer 1. For layer 2, during a period in which no approver independent of the author participates, a local check of the diff and a `--no-ff` merge may substitute for a review unit. Do not decide this by whether there is a remote | A review unit is required                                                                                                                                                                       |
+| Approval of a promotion to `main`                        | While there is no independent approver, a promotion may proceed with the check by the person themselves when the conditions of `Promotion to main in solo operation` are met                                                                        | Approval by at least 1 person other than the author is required                                                                                                                                 |
 | Server-side protection of project `develop`              | May be omitted                                                                                                                                                                                                                                      | Required. Enforce the conditions below on the server side                                                                                                                                       |
 | Sync branches                                            | Not required. Layer 3 records may be committed directly to project `develop`                                                                                                                                                                        | Required. Use them for layer 3 records. Limit direct pushes to the range of each sync branch                                                                                                    |
 | Synchronizing project `develop` before cutting a feature | May be omitted when no remote is used                                                                                                                                                                                                               | Required. Bring in the remote `develop`, and cut a feature only after confirming that the only commits that exist locally alone are the merges that brought in the sync branches and the remote |
@@ -237,6 +238,17 @@ Consolidating an existing first-parent chain requires rewriting pushed history, 
 
 The person in charge of a promotion confirms the following so that the direction of the merge is not reversed: merge `develop` with `main` checked out, or choose the method that creates a merge commit with `main` as the integration destination of the review unit and `develop` as its source.
 
+#### 4.3.2. Promotion to main in solo operation
+
+In solo operation, while no approver independent of the author participates, you may promote to `main` with the check by the person themselves, without approval by someone other than the author, when all of the following conditions are observed. The same applies to a promotion from `release/<version>` or `hotfix/<topic>`.
+
+- **Merge commit**: Follow `Method of promotion from develop to main`, and integrate the review unit with a merge commit.
+- **Passing the required checks**: Integrate only after all required checks pass. Do not remove the requirement for the checks.
+- **Check by the person themselves**: The person who promotes checks the scope of changes, the validation results, and the unresolved matters, and leaves this in the review unit together with the date of the check. Distinguish it from approval by someone other than the author, and write it as “check by the person themselves”. Do not substitute a check by an agent.
+- **Return when an approver joins**: At the point when an independent approver joins, make approval by at least 1 person other than the author required again. From the next promotion, you cannot promote with the check by the person themselves.
+
+The only part of the server-side protection of `main` that may be removed is the requirement for approval. Continue to prohibit direct push, force-push, and branch deletion. Do not use these conditions for multi-person or multi-actor operation, or for the remaining 2 cases in `Approval gates and conditions for enforcing a PR`.
+
 ## 5. Synchronization, history, and protection
 
 - On `main` and a project `develop` that is being shared, force-push and rebase that rewrites history are prohibited.
@@ -244,7 +256,7 @@ The person in charge of a promotion confirms the following so that the direction
 - Merge updates of `main` into project `develop` at least before a promotion to `main`, and, when you keep using project `develop` after a promotion, before the next piece of work.
 - Synchronize a feature worktree with `develop` of the target project as its explicit base.
 - When working on multiple projects in parallel, do not depend only on the automatic determination of the base from the current branch of the main worktree; specify `develop` of the target project.
-- Protect `main` on the server side regardless of the scale of operation: prohibit direct push, and make a review unit, approval by at least 1 person, and passing the required checks the conditions for a merge. Follow `Required conditions by scale of operation` for the conditions to enforce in multi-person or multi-actor operation.
+- Protect `main` on the server side regardless of the scale of operation: prohibit direct push, and make a review unit, approval by at least 1 person, and passing the required checks the conditions for a merge. Only the requirement for approval may be removed while `Promotion to main in solo operation` applies. Follow `Required conditions by scale of operation` for the conditions to enforce in multi-person or multi-actor operation.
 - As the integration method of the repository, permit only the one that creates a merge commit. On `main`, this is to comply with `Method of promotion from develop to main`; on the integration branch, it is to keep the ancestor relationship with the sync branches. When the ancestor relationship is lost, `register branch-guard` regards the merged records as direct changes.
 - Declare approvers by path, and make their approval required on the server side (on GitHub, `CODEOWNERS` and the setting that requires review from Code Owners). Assign the repository administrator to `main`, and the persons with approval authority in the project (PO / CCB) to what is to be approved in each project.
 
@@ -317,7 +329,7 @@ By default, leave the approval of a change in commits (the status transition in 
 
 - Leave other approvals (normal operation of `decision` / `risk` / `question` / `issue` / `todo`) on a commit basis; making a PR the evidence of formal approval is not required. Updates of deliverables by planned tasks on the schedule and daily agent commits are also out of scope of the formal approval gate.
 - Judge the reason for not enforcing PR approval on 3 points: reversibility (whether it is only a record or involves implementation), segregation of duties (whether avoiding self-approval holds without enforcement by the platform), and consistency with automation (the approval gate is not placed inside the automatic `exec → develop`).
-- For an approval that falls under the 3 cases, do not count self-approval, and separate the author from the approver. The PR assures the facts of the approval (the approver, the approval date, and the target diff), and the SSOT for the content of the decision is held permanently in the ticket.
+- For an approval that falls under the 3 cases, do not count self-approval, and separate the author from the approver. Only the `develop → main` promotion may proceed with the check by the person themselves instead of approval, when the conditions of `Promotion to main in solo operation` are met. The PR assures the facts of the approval (the approver, the approval date, and the target diff), and the SSOT for the content of the decision is held permanently in the ticket.
 
 ## 9. Commit message conventions
 
@@ -329,19 +341,19 @@ By default, leave the approval of a change in commits (the status transition in 
 
 ## 10. Prohibited content
 
-| Prohibited content                                                                                                                                                   | Reason                                                                            |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| Integrating a feature / exec directly into `main`                                                                                                                    | It bypasses the validation and review per project                                 |
-| Integrating into `develop` of another project                                                                                                                        | It becomes unclear which project the change belongs to and where to trace it      |
-| Force-pushing `main` or a shared `develop`                                                                                                                           | It destroys the starting point of comparison for other branches and worktrees     |
-| Using squash / rebase merge in the `develop → main` promotion                                                                                                        | The ancestor relationship of `develop` and the Git fallback history are lost      |
-| Running `exec worktree merge` without checking the integration destination                                                                                           | The current branch becomes the integration destination as is                      |
-| Deleting a worktree or branch without checking uncommitted changes                                                                                                   | Deliverables and results may be lost                                              |
-| Creating a terminal branch named `feature/<project-id>`                                                                                                              | A feature hierarchy that has the same name as its parent can no longer be created |
-| Keeping `release/*` permanently, or leaving it after publication                                                                                                     | It adds a point of integration between `develop` and `main`                       |
-| Merging `develop` into `release/<version>` or `hotfix/<version>`                                                                                                     | Changes for the next version are mixed into the version to publish                |
-| Imposing an approval gate on the automatic integration of exec by the runner (a review unit used for integration in multi-person operation does not fall under this) | It stops automatic execution and extends the approval boundary excessively inward |
-| The author self-approving an approval in the 3 cases that enforce a PR                                                                                               | Segregation of duties breaks down, and the approval loses its effectiveness       |
+| Prohibited content                                                                                                                                                            | Reason                                                                            |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Integrating a feature / exec directly into `main`                                                                                                                             | It bypasses the validation and review per project                                 |
+| Integrating into `develop` of another project                                                                                                                                 | It becomes unclear which project the change belongs to and where to trace it      |
+| Force-pushing `main` or a shared `develop`                                                                                                                                    | It destroys the starting point of comparison for other branches and worktrees     |
+| Using squash / rebase merge in the `develop → main` promotion                                                                                                                 | The ancestor relationship of `develop` and the Git fallback history are lost      |
+| Running `exec worktree merge` without checking the integration destination                                                                                                    | The current branch becomes the integration destination as is                      |
+| Deleting a worktree or branch without checking uncommitted changes                                                                                                            | Deliverables and results may be lost                                              |
+| Creating a terminal branch named `feature/<project-id>`                                                                                                                       | A feature hierarchy that has the same name as its parent can no longer be created |
+| Keeping `release/*` permanently, or leaving it after publication                                                                                                              | It adds a point of integration between `develop` and `main`                       |
+| Merging `develop` into `release/<version>` or `hotfix/<version>`                                                                                                              | Changes for the next version are mixed into the version to publish                |
+| Imposing an approval gate on the automatic integration of exec by the runner (a review unit used for integration in multi-person operation does not fall under this)          | It stops automatic execution and extends the approval boundary excessively inward |
+| The author self-approving an approval in the 3 cases that enforce a PR (the check by the person themselves in `Promotion to main in solo operation` does not fall under this) | Segregation of duties breaks down, and the approval loses its effectiveness       |
 
 ## 11. Maintenance and revision rules
 

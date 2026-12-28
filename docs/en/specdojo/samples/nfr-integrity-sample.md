@@ -9,7 +9,7 @@ specdojo:
   based_on: []
   translated_from:
     locale: ja
-    source_hash: c131a0668827751fcbe6017e43c70e6ee2f6e986bd740ef467bd79d7233d5bcb
+    source_hash: bbba430071e257c64f0c6687c2f1245387ace292ab10500d0d9dd4120637a8d1
     date: "2026-12-28"
 ---
 
@@ -75,6 +75,8 @@ The following table shows the indicator of each requirement and the criterion fo
 ## 4. Measurement and verification methods
 
 The consistency check is a check that, after the close of business, compares the consistency boundaries and the audit trail, and lists the number of violations and the target records. The period covered by the comparison is the current day for the requirements judged per business day (`nfr-int-001`, `nfr-int-002`, and `nfr-int-004`), and all transactions and all changes from the 1st to the end of the current month for the requirements judged monthly (`nfr-int-003` and `nfr-int-005`). However, for duplicates in `nfr-int-003`, the transaction numbers of the current month are also compared with the transaction numbers of all the sales records of past months.
+
+The following table shows, for each requirement, the means of measurement, the assessment timing, and the criteria that must be satisfied to pass.
 
 | Requirement ID | Means of measurement                                                                                                                                                                                                                                                                                                                                                                                                 | Assessment timing                                                                           | Pass/fail condition                                 | Role code of who judges |
 | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | --------------------------------------------------- | ----------------------- |
