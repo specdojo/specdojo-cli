@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 0e238e610622122e3c28eedb169aeb9cc862a783de61e5b800283213e531c4e1
-    date: "2026-12-25"
+    source_hash: eda039dd325b19bbef1ede2e560d64629cb0a24b9b21ca857291d314f5066d6e
+    date: "2026-12-28"
 ---
 
 # Document ID and File Naming Standard
@@ -74,7 +74,7 @@ When the same document is provided in multiple languages, a translation is a dif
 - Language subtree: A locale directory directly under `docs/` (e.g. `docs/ja/`, `docs/en/`) is a language scope. Declare the set of locales in `locales` of `.specdojo/index-config.yaml`.
 - Language-neutral documents: Anything that does not belong to a locale directory (e.g. the schemas under `docs/specdojo/`) is language-neutral and is unique in the whole `docs/` root. The same ID must not be used for a language-neutral ID and a language-specific ID.
 - References and ID resolution: Refer with `[[id]]`, without writing the language. ID resolution gives priority to the variant in the same language as the referring file, and falls back to the default language if there is none. This makes it unnecessary to rewrite references in the body when translating.
-- Version translated from: Japanese is the authoritative source; write in `specdojo.translated_from` of the translation the `locale` of the authoritative document, `source_hash`, which is the SHA-256 of the whole authoritative file at the time of translation, and `date`, the date of the translation (`YYYY-MM-DD`). Do not write it in the authoritative document. Whether a translation is up to date cannot be determined from the old format, which has only `commit`.
+- Version translated from: Japanese is the authoritative source; write in `specdojo.translated_from` of the translation the `locale` of the authoritative document, `source_hash`, which is the SHA-256 of the whole authoritative file at the time of translation, and `date`, the date of the translation (`YYYY-MM-DD`). Do not write it in the authoritative document. Whether a translation is up to date cannot be determined from the old format, which has only `commit`. For where to write the version of the source of translations of YAML and `exec-templates`, which cannot carry frontmatter, follow the [[specdojo:document-metadata-standard|Document Metadata Standard]].
 - When `locales` is not declared: The language scope is disabled, and IDs are treated as unique in the whole `docs/` root (the former behavior).
 
 ## 3. Quick summary (key points)
@@ -131,6 +131,8 @@ Make the location correspond to the authority. Use the same locations in user re
 | ---------- | ------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
 | `specdojo` | `docs/ja/specdojo/<type>s/<local-id>.<extension>`             | `specdojo:track-design-guide` → `docs/ja/specdojo/guides/track-design-guide.md`         |
 | Others     | `docs/ja/specdojo/<type>s/<authority>/<local-id>.<extension>` | `customer:payment-rulebook` → `docs/ja/specdojo/rulebooks/customer/payment-rulebook.md` |
+
+Only for philosophy documents (`philosophy`), name the directory `philosophy/`, without adding `s`.
 
 ### 4.5. Basic structure of the local-id
 
@@ -251,6 +253,11 @@ For kata documents under `docs/ja/specdojo/`, place the suffix of the document t
 - `<type-suffix>`: `guide`, `standard`, `reference`, `philosophy`, `rulebook`, `recipe`, `sample`, `template`
 
 Determine that a document is a sample by the `-sample` at the end of the local-id in the `id`. `type` is the type of the deliverable that it serves as an example of (authoritative source: [[specdojo:document-metadata-standard|Document Metadata Standard]]). This rule also applies to samples under a user's authority.
+
+The following documents are exceptions to the form with a suffix.
+
+- The local-id of a split document is `<local-id of the parent>-<section>` (e.g. `command-reference-grade`). Each authoring standard is the authoritative source (e.g. the [[specdojo:reference-authoring-standard|Reference Authoring Standard]]).
+- The YAML in `docs/ja/specdojo/defaults/` (e.g. `pm-review-viewpoints`) has no kata document type, so it takes no suffix.
 
 - Represent the owner of the package with the authority, and do not add a membership prefix such as `specdojo-` to the local-id.
 - However, for a document whose subject is SpecDojo itself, use `specdojo` as the subject word.
@@ -543,7 +550,7 @@ For either path, run the following in order, and confirm the expected results.
 
 For Path B, also search for wikilinks of the old ID (`[[<old id>`), and confirm that only the references intentionally left remain.
 
-## 10. NG patterns
+## 10. Prohibited content
 
 | Pattern                                                           | Reason                                                                                                          |
 | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
@@ -569,16 +576,20 @@ For Path B, also search for wikilinks of the old ID (`[[<old id>`), and confirm 
 
 Map Japanese terms to English reserved words as shown in the following table.
 
-### 12.1. Mapping between reserved words and Japanese names (updated)
+### 12.1. Mapping between reserved words and Japanese names
 
 | Reserved word  | Japanese name                         | Meaning and role                                                   |
 | -------------- | ------------------------------------- | ------------------------------------------------------------------ |
 | **index**      | **入口（全体）** (entry point, whole) | The entry point of a family (key points as SSOT and related links) |
 | **common**     | **共通** (common)                     | Cross-cutting and shared definitions                               |
-| **rules**      | **ルール** (rules)                    | Mandatory rules and conventions (no deviation allowed)             |
 | **guide**      | **ガイド** (guide)                    | Guidance, reading material, and how to use                         |
+| **standard**   | **標準** (standard)                   | Rules that serve as the criteria for decisions and verification    |
 | **reference**  | **リファレンス** (reference)          | Lists, comparisons, and looking up values                          |
 | **philosophy** | **考え方** (ideas)                    | The policies and concepts that conventions presuppose              |
+| **rulebook**   | **作成ルール** (rulebook)             | The structure and writing rules of a deliverable                   |
+| **recipe**     | **作成手順** (recipe)                 | The steps for creating a deliverable and how to make decisions     |
+| **sample**     | **記述例** (sample)                   | A concrete example of a completed deliverable                      |
+| **template**   | **雛形** (template)                   | The structure for starting to write a deliverable                  |
 
 ## 13. Mapping between main English terms and Japanese terms
 
@@ -590,7 +601,7 @@ Map Japanese terms to English reserved words as shown in the following table.
 | **constraint**          | **制約** (constraint)              | A limiting condition imposed on design and implementation                     |
 | **acceptance criteria** | **受入条件** (acceptance criteria) | Pass criteria from the viewpoint of the user                                  |
 
-## 14. Mapping between document types and prefixes (updated)
+## 14. Mapping between document types and prefixes
 
 The tables show the main types and do not cover all types. `File naming and IDs` in the corresponding rulebook is the authoritative source for the prefix of a type not in the tables and for the naming when a document is split.
 
@@ -626,6 +637,8 @@ The tables show the main types and do not cover all types. `File naming and IDs`
 | Meeting minutes | Meeting Minutes | mm- | mm-2026-03-01-01 | prj-0001:mm-2026-03-01-01 |
 | Team structure and RACI | Organization and RACI | pm- | pm-organization | prj-0001:pm-organization |
 | Traceability (needs → specifications) | Requirements Traceability (Requirements to Specs) | trc- | trc-requirements-to-specs | prj-0001:trc-requirements-to-specs |
+
+The agent execution strategy and the decision log have no corresponding rulebook, so their prefix and local-id follow this table.
 
 There is no dedicated prefix for the current state definition; place the necessary product documents under `040-current-state/` with the same local-id.
 

@@ -72,7 +72,7 @@ app1-lp/docs/         # app1-lp のプロダクトドキュメント
 - 言語サブツリー: `docs/` 直下のロケールディレクトリ（例: `docs/ja/`、`docs/en/`）を言語スコープとする。ロケール集合は `.specdojo/index-config.yaml` の `locales` で宣言する。
 - 言語中立文書: ロケールディレクトリに属さない配下（例: `docs/specdojo/` 配下のスキーマ）は言語中立として `docs/` ルート全体で一意とする。言語中立IDと言語別IDに同一IDを用いてはならない。
 - 参照とID解決: 参照は言語を書かず `[[id]]` で行う。ID解決は参照元ファイルの言語と同一言語の variant を優先し、無ければ既定言語へフォールバックする。これにより翻訳時に本文中の参照を書き換える必要がない。
-- 翻訳元の版: 日本語を正本とし、翻訳の `specdojo.translated_from` に正本の `locale`、翻訳時の正本ファイル全体の SHA-256 `source_hash`、翻訳日 `date`（`YYYY-MM-DD`）を書く。正本には書かない。旧形式の `commit` だけでは鮮度を判定できない。
+- 翻訳元の版: 日本語を正本とし、翻訳の `specdojo.translated_from` に正本の `locale`、翻訳時の正本ファイル全体の SHA-256 `source_hash`、翻訳日 `date`（`YYYY-MM-DD`）を書く。正本には書かない。旧形式の `commit` だけでは鮮度を判定できない。frontmatter に書けない YAML と `exec-templates` の翻訳元の版を書く場所は、[[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] に従う。
 - `locales` 未宣言時: 言語スコープは無効となり、ID は `docs/` ルート全体で一意（従来動作）に扱う。
 
 ## 3. クイックサマリー（要点）
@@ -129,6 +129,8 @@ package が所有する型（Kata）の文書は、package ごとに定めた au
 | ---------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------------- |
 | `specdojo` | `docs/ja/specdojo/<種類>s/<local-id>.<拡張子>`             | `specdojo:track-design-guide` → `docs/ja/specdojo/guides/track-design-guide.md`         |
 | それ以外   | `docs/ja/specdojo/<種類>s/<authority>/<local-id>.<拡張子>` | `customer:payment-rulebook` → `docs/ja/specdojo/rulebooks/customer/payment-rulebook.md` |
+
+考え方の文書（`philosophy`）だけは、置き場の名前に `s` を付けず `philosophy/` とする。
 
 ### 4.5. local-id の基本構造
 
@@ -249,6 +251,11 @@ IDには、次の情報を含めない。
 - `<type-suffix>`: `guide`、`standard`、`reference`、`philosophy`、`rulebook`、`recipe`、`sample`、`template`
 
 sample の種類の判定は `id` の local-id の末尾 `-sample` で行う。`type` は見本にする成果物の type とする（正本: [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]]）。この規則は利用者の authority の sample にも適用する。
+
+次の文書は、サフィックスの形の例外とする。
+
+- 分割した文書の local-id は `<親の local-id>-<区分>` とする（例: `command-reference-grade`）。正本は各記述標準（例: [[specdojo:reference-authoring-standard|Reference 記述標準]]）とする。
+- `docs/ja/specdojo/defaults/` の YAML（例: `pm-review-viewpoints`）は型の文書の種別を持たないため、サフィックスを付けない。
 
 - package の所有元は authority で表し、local-id に `specdojo-` のような所属接頭辞を重ねない。
 - ただし SpecDojo 自体を主題とする文書は、主題語として `specdojo` を用いる。
@@ -541,7 +548,7 @@ specdojo deliverable trash --project prj-0001 --local-id cdfd-deprecation
 
 経路B では、旧IDの wikilink（`[[<旧id>`）を検索し、意図して残す参照だけが残っていることも確認する。
 
-## 10. NGパターン
+## 10. 禁止事項
 
 | パターン                                            | 理由                                                                            |
 | --------------------------------------------------- | ------------------------------------------------------------------------------- |
@@ -567,16 +574,20 @@ specdojo deliverable trash --project prj-0001 --local-id cdfd-deprecation
 
 日本語の用語と英語の予約語は、次の表のとおり対応させる。
 
-### 12.1. 予約語と日本語名称との対応（更新）
+### 12.1. 予約語と日本語名称との対応
 
 | 予約語         | 日本語名称       | 意味・役割                         |
 | -------------- | ---------------- | ---------------------------------- |
 | **index**      | **入口（全体）** | 系列の入口（要点SSOT＋関連リンク） |
 | **common**     | **共通**         | 横断的・共有定義                   |
-| **rules**      | **ルール**       | 強制ルール・規約（逸脱不可）       |
 | **guide**      | **ガイド**       | 案内・読み物・使い方               |
+| **standard**   | **標準**         | 判断や検証の基準となる規約         |
 | **reference**  | **リファレンス** | 一覧・比較・値の参照               |
 | **philosophy** | **考え方**       | 規約の前提となる方針・概念         |
+| **rulebook**   | **作成ルール**   | 成果物の構成・記述規則             |
+| **recipe**     | **作成手順**     | 成果物を作る手順と判断の進め方     |
+| **sample**     | **記述例**       | 完成した成果物の具体例             |
+| **template**   | **雛形**         | 成果物を書き始めるための構造       |
 
 ## 13. 主要な英語用語と日本語用語との対応
 
@@ -588,7 +599,7 @@ specdojo deliverable trash --project prj-0001 --local-id cdfd-deprecation
 | **constraint**          | **制約**     | 設計・実装に課される制限条件               |
 | **acceptance criteria** | **受入条件** | 利用者視点での合格基準                     |
 
-## 14. ドキュメント種別とプレフィックスの対応表（更新）
+## 14. ドキュメント種別とプレフィックスの対応表
 
 表は主な種別を示し、すべての種別を網羅しない。表にない種別の prefix と、文書を分割するときの命名は、対応する rulebook の `ファイル命名・ID規則` を正本とする。
 
@@ -624,6 +635,8 @@ specdojo deliverable trash --project prj-0001 --local-id cdfd-deprecation
 | 議事録 | Meeting Minutes | mm- | mm-2026-03-01-01 | prj-0001:mm-2026-03-01-01 |
 | 体制・RACI | Organization and RACI | pm- | pm-organization | prj-0001:pm-organization |
 | トレーサビリティ（要求→仕様） | Requirements Traceability (Requirements to Specs) | trc- | trc-requirements-to-specs | prj-0001:trc-requirements-to-specs |
+
+エージェント実行戦略と決定ログは、対応する rulebook が無いため、prefix と local-id はこの表に従う。
 
 現状定義は専用prefixを設けず、`040-current-state/` 配下に必要なプロダクト文書を同じ local-id で配置する。
 

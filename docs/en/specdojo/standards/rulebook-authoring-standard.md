@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: a4bdeb9d3671470a5e823d3d3769c57a9ffda66000b9e63be48fbe0885e0c15b
-    date: "2026-12-24"
+    source_hash: 336b33f551953f535f4ace29bd7ba2eae90ade8fd886c89d321f8ae5022ea72e
+    date: "2026-12-28"
 ---
 
 # Rulebook Authoring Standard
@@ -120,7 +120,7 @@ Notes:
 - For common matters, treat the higher-level document as the SSOT, and avoid duplicate descriptions.
 - Unify terms within a file, and do not bring in naming variations such as `index` / `overview`.
 - Follow “Revising and retiring documents and managing life cycle changes” in the [[specdojo:document-metadata-standard|Document Metadata Standard]] for the revision and retirement of deliverables, replacement (`supersedes`), deprecation (`deprecated`), and the requirements for describing the impact tracing to the referring items (lists, processes, data, implementation, and tests) and the Role codes in charge. Each rulebook defines the concrete targets to update and the division of roles for the deliverables of its own family.
-- For `File naming and IDs`, follow the [[specdojo:id-and-file-naming-standard|Document ID and File Naming Standard]]. Refer to `IDs of kata documents` for the IDs of kata documents, and `Mapping between document types and prefixes (updated)` for the prefixes of deliverables.
+- For `File naming and IDs`, follow the [[specdojo:id-and-file-naming-standard|Document ID and File Naming Standard]]. Refer to `IDs of kata documents` for the IDs of kata documents, and `Mapping between document types and prefixes` for the prefixes of deliverables.
 - Match the rules for the body and the examples to the format indicated by `target_format`.
 - For `target_format: yaml` / `json`, define the leading metadata fields equivalent to Frontmatter, the root keys, the required keys, and the type constraints at a level of detail that can be implemented.
 - Write undecided matters and tentative information in the body with the following common labels in italics.
