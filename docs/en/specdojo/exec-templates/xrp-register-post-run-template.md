@@ -29,7 +29,7 @@ This review judges whether the register item is complete. It does not grade the 
 ## 4. Decision steps
 
 1. Read the overview and done criteria of the register item, the edit plan, and the edit result.
-2. Run `git diff --stat _BASE_COMMIT_.._OUTPUT_COMMIT_` and `git diff --name-status _BASE_COMMIT_.._OUTPUT_COMMIT_`, and read the diff itself for the same range as needed.
+2. Run `specdojo git -- diff --stat _BASE_COMMIT_.._OUTPUT_COMMIT_` and `specdojo git -- diff --name-status _BASE_COMMIT_.._OUTPUT_COMMIT_`, and read the diff itself for the same range as needed.
 3. If there is executor evidence, check the list of changes, the validation results, the reason for a block, and the handoff. If `_EDIT_EVIDENCE_REF_` is `-`, state in the rationale the scope you can confirm from the edit result and the diff.
 4. For each done criterion of the ticket, record specifically the basis on which it is met, or what is unmet.
 5. In the "Grade result check" section of the result, write that this review does not use the grade and that you checked the validation results of the edit.

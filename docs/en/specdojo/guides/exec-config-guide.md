@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 3f5f3726381e0f1ac77d3aaf63aa7ffb545eeec35fba16892e4f0967ed1e3624
+    source_hash: 9ddb77df6499946e0340c25755659c3e868845a73181b2e142705d943ca077b4
     date: "2026-12-28"
 ---
 
@@ -802,7 +802,7 @@ In `providers.claude.command_template` of `.specdojo/exec-defaults.yaml`, specif
 
 `mode` of a Claude member is also used to expand this `{mode}` into the permission profile name. Specify `edit` for an edit executor, `review` for a review executor, and `report` for a reporter. The eligibility of a reporter is determined not by the task mode but by `stage_role: reporter`, and `settings.report.json` denies Edit/Write and `git add` / `git commit`.
 
-By default, `settings.edit.json` permits Edit on the whole repository so that it can also handle setups specific to the user's repository (such as deliverables directly under the root, and `app/` and `lib/`). On the other hand, it denies `.specdojo/`, agent settings, CI settings, `package.json` directly under the root, and so on, with which the permissions of agents or what the parent runner, hooks, and CI execute could be changed. For the range of deny, unit tests check it against the same protected targets as the agent-config-write check of the runner, layering the advance refusal of Claude Code and the check afterward by the runner. Among the lefthook settings, however, deny contains only `lefthook.yml` and `.lefthook.yml`. Other names such as `lefthook-local.yml` are stopped by the check afterward by the runner. The same applies to `.husky/`, `.github/actions/`, and the settings of the checking tools other than `.remarkrc.yaml` and `.gitattributes` directly under the root.
+By default, `settings.edit.json` permits Edit on the whole repository so that it can also handle setups specific to the user's repository (such as deliverables directly under the root, and `app/` and `lib/`). On the other hand, it denies `.specdojo/`, agent settings, CI settings, `package.json` directly under the root, and so on, with which the permissions of agents or what the parent runner, hooks, and CI execute could be changed. For the range of deny, unit tests check it against the same protected targets as the agent-config-write check of the runner, layering the advance refusal of Claude Code and the check afterward by the runner.
 
 `settings.orchestrator.json` is only for `orch:opus` and `orch:sonnet`, which `init` and `config scaffold` add. An interactive orchestrator also changes protected settings with the approval of the user, so it does not inherit the path deny of `settings.edit.json`. Instead, it denies `git push` and write operations of the GitHub CLI, and allows only read commands for PRs, workflow runs, releases, and so on.
 
@@ -886,7 +886,7 @@ The steps for moving from one part to two parts are as follows. `.specdojo/` is 
 
 ### 7.3. Commands permitted to the edit executor of claude
 
-`claude -p` cannot ask for approval, so commands not in the allow of `settings.edit.json` are refused. In addition to `Edit(**)`, the distributed `settings.edit.json` permits `npm run`, `npm test`, `npx prettier`, `npx markdownlint-cli2`, `npx markdownlint`, `npx eslint`, `npx tsc`, `npx vitest`, `npx slidev`, and `specdojo`. It also permits the read commands `git status`, `git diff`, `git log`, `git show`, and `git grep`, and `git rm` and `git mv` for deletions and moves that remain in the diff. `-r`, `-f`, `--force`, and `--cached` of `git rm`, `-f` and `--force` of `git mv`, `git push`, and `gh` are refused because deny takes priority. `git reset`, `git checkout`, `git commit`, and `rm` are refused because they are not in allow.
+`claude -p` cannot ask for approval, so commands that need approval are refused. Whether bare read-only `git` commands outside allow pass automatically depends on the Claude Code version and its checks; use `specdojo git --`. In addition to `Edit(**)`, the distributed `settings.edit.json` permits `npm run`, `npm test`, `npx prettier`, `npx markdownlint-cli2`, `npx markdownlint`, `npx eslint`, `npx tsc`, `npx vitest`, `npx slidev`, and `specdojo`. It also permits `git status`, and `git rm` and `git mv` for deletions and moves that remain in the diff. Read diffs and history with `npx specdojo git -- <command>` for `diff`, `log`, `show`, and `grep`. In an agent environment, `specdojo git` refuses file output and starting external programs. `-r`, `-f`, `--force`, and `--cached` of `git rm`, `-f` and `--force` of `git mv`, `git push`, and `gh` are refused because deny takes priority. `git reset`, `git checkout`, `git commit`, and `rm` are refused because they are not in allow.
 
 `settings.edit.json` has `CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR=1` in `env`. Even when the executor runs a check with `cd <product worktree>`, the working location of Bash returns to the worktree of the project at the next call. Without this, rules with relative paths, such as `Edit(**)` and `Edit(.specdojo/**)` of deny, are matched from the location after `cd`, and Edit on a ticket in the worktree of the project is refused.
 
@@ -902,9 +902,11 @@ providers:
 
 Quotation marks, backslashes, and line breaks cannot be used in the rules.
 
+See “Common structural measures” for the limits of command allowlists.
+
 ### 7.4. Commands permitted to the edit executor of opencode
 
-The executor of opencode refuses commands not in `permission.bash` of `templates/opencode/agents/opencode-executor.md`. The distributed definition permits the read commands of git, `npm run`, `npm test`, `npx prettier`, `npx markdownlint`, `npx markdownlint-cli2`, `npx eslint`, `npx tsc`, `npx vitest`, `npx ajv`, `npx specdojo`, and `specdojo`, and also `git rm` limited to under `docs/`, `src/`, and `tests/`. It does not permit `git rm -r`, `-f`, or `--force`, `git push`, `rm -rf`, or `gh`.
+The executor of opencode refuses commands not in `permission.bash` of `templates/opencode/agents/opencode-executor.md`. The distributed definition permits `git status` and `specdojo git --`, `npm run`, `npm test`, `npx prettier`, `npx markdownlint`, `npx markdownlint-cli2`, `npx eslint`, `npx tsc`, `npx vitest`, `npx ajv`, `npx specdojo`, and `specdojo`, and also `git rm` limited to under `docs/`, `src/`, and `tests/`. It does not permit `git rm -r`, `-f`, or `--force`, `git push`, `rm -rf`, or `gh`.
 
 Write validation commands that differ per repository in `providers.opencode.allow_commands`, in the same form `Bash(<command> *)` as for claude. They are added before the startup command of edit mode as the environment variable `OPENCODE_CONFIG_CONTENT`, which contains allow rules for `permission.bash` of the agent to be started, so they remain even when `.opencode/agents/` is applied again. The rules are lined up after `"*": deny` of the definition, and only the added commands pass. The global `OPENCODE_PERMISSION` is not used, because it is lined up before `"*": deny` of the definition and has no effect. They are combined into one value with the permission of additional directories (`OPENCODE_CONFIG_CONTENT`), and both are kept. They are not added to review and report modes.
 
@@ -914,6 +916,8 @@ providers:
     allow_commands:
       - "Bash(npx playwright test *)"
 ```
+
+See “Common structural measures” for the limits of command allowlists.
 
 ## 8. Agent permissions and measures against prompt injection
 
@@ -932,6 +936,8 @@ Regardless of the provider, the execution structure of exec itself provides the 
 | Exclusion from what is committed       | Does not commit the plan, execution records other than the target run, and so on. “commit” in the [[specdojo:exec-worktree-guide\|exec worktree Operation Guide]] is the authoritative source for the list |
 | Overlap guard of merge                 | Does not merge when uncommitted changes on the root side overlap the paths to be merged                                                                                                                    |
 
+A command allowlist does not prevent arbitrary execution. Validation commands such as `npm run`, `npm test`, and `npx vitest` execute code, tests, and scripts that the agent can write. The allowlist prevents mistakes and shortcuts that require no code, such as `git difftool` and `--output`. The boundaries against arbitrary execution are the provider sandbox where available, worktree isolation, comparisons before and after the agent, and the commit allowlist.
+
 ### 8.2. Permission settings per provider
 
 **claude** is limited per path with `--settings` per role of the pipeline. The executor, review executor, and reporter deny `git push` and all of `gh`. For the settings only for the interactive orchestrator and the handling of `bypassPermissions`, see “Distribution and scaffolding of provider settings”.
@@ -946,11 +952,11 @@ Regardless of the provider, the execution structure of exec itself provides the 
 
 For **opencode**, `permission` in the frontmatter of the agent definitions (`.opencode/agents/*.md`) is authoritative. It has a level of detail equal to or finer than the settings of claude (`edit` per path, `bash` per command pattern), so both agents are defined with the allowlist method.
 
-| agent                    | `edit`                                                        | `bash`                                                                                          |
-| ------------------------ | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| opencode-executor        | Permits `docs/**`, `src/**`, and `tests/**`                   | Allowlist of read commands of git, `npm run` commands, `specdojo`, and so on. Others are denied |
-| opencode-review-executor | Denied entirely (changes neither deliverables nor the result) | Allowlist of read and validation commands. Others are denied                                    |
-| opencode-reporter        | Denied entirely (the runner reflects content in the result)   | Denied entirely                                                                                 |
+| agent                    | `edit`                                                        | `bash`                                                                                                     |
+| ------------------------ | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| opencode-executor        | Permits `docs/**`, `src/**`, and `tests/**`                   | Allowlist of `git status`, `specdojo git --`, `npm run` commands, `specdojo`, and so on. Others are denied |
+| opencode-review-executor | Denied entirely (changes neither deliverables nor the result) | Allowlist of read and validation commands. Others are denied                                               |
+| opencode-reporter        | Denied entirely (the runner reflects content in the result)   | Denied entirely                                                                                            |
 
 `bash` is made an allowlist based on deny in order to block arbitrary commands including `git add` / `git commit`, for which a denylist (listing `git push` and so on) is not sufficient. The executor and review executor explicitly deny `git push` and all of `gh` at the end too, so that future additions to the allowlist do not open them unintentionally. For the interactive orchestrator, permissions can be separated per agent definition, so it allows `edit` on the whole repository, and allows only reading of PRs, workflow runs, releases, and so on. `gh api` and write subcommands are explicitly denied, and everything else is refused by the deny at the beginning.
 
@@ -966,9 +972,6 @@ providers:
       --sync-session=off --disable-builtin-mcps
       --allow-tool write
       --allow-tool 'shell(git status)' --allow-tool 'shell(git status:*)'
-      --allow-tool 'shell(git diff)' --allow-tool 'shell(git diff:*)'
-      --allow-tool 'shell(git log)' --allow-tool 'shell(git log:*)'
-      --allow-tool 'shell(git show)' --allow-tool 'shell(git show:*)'
       --allow-tool 'shell(npm run)' --allow-tool 'shell(npm run:*)'
       --allow-tool 'shell(npm test)' --allow-tool 'shell(npm test:*)'
       --allow-tool 'shell(specdojo:*)'
@@ -983,7 +986,7 @@ providers:
 - Do not use `--allow-all` / `--yolo` / `--allow-all-tools` / `--allow-all-paths` / the environment variable `COPILOT_ALLOW_ALL` (equivalent to bypassPermissions of claude).
 - File access is limited by default to under the cwd (= the worktree) and temporary directories. Not using `--allow-all-paths` makes a boundary equivalent to `workspace-write` of codex.
 - `write` cannot be narrowed per path (it can write anywhere in the worktree), so `write` is permitted in review too (the review agent of the single-agent flow fills in the result), and the boundary of changes is made with the commit allowlist.
-- shell is an allowlist of `--allow-tool 'shell(...)'`. List only read and validation commands, and explicitly deny `git add` / `git commit` / `git push` / `git reset` and the entry points of `guarded-push` with `--deny-tool` (insurance that uses the priority of deny; it prevents opening them by mistake with an addition to the allowlist). `shell(<command>)` without `:*` at the end may not match a command with arguments, so line up both the plain form and the form with `:*` for allow and deny alike. This is because `:*` matches the form in which a space follows the beginning of the command, and the official description does not say whether it matches the plain command without arguments.
+- shell is an allowlist of `--allow-tool 'shell(...)'`. Read Git diffs and history with `specdojo git -- <command>` (`npx specdojo` is not permitted). List only read and validation commands, and explicitly deny `git add` / `git commit` / `git push` / `git reset` and the entry points of `guarded-push` with `--deny-tool` (insurance that uses the priority of deny; it prevents opening them by mistake with an addition to the allowlist). `shell(<command>)` without `:*` at the end may not match a command with arguments, so line up both the plain form and the form with `:*` for allow and deny alike. This is because `:*` matches the form in which a space follows the beginning of the command, and the official description does not say whether it matches the plain command without arguments.
 - Close the paths for sending data externally: The built-in GitHub MCP server has external actions such as creating issues / PRs, so disable it with `--disable-builtin-mcps`. Stop the synchronization of the session history with `--sync-session=off`. Remote operation cannot be enabled in a startup with `-p`, so no startup argument is placed for it (`--no-remote` was discontinued, and `--no-remote-export` was renamed to `--sync-session=off`). URL access requires confirmation by default, so do not add `--allow-url` (only when giving the `web_search` capability, allow the necessary domains individually).
 - `-p` requires an argument, so receive the plan passed on stdin with `-p "$(cat)"`. Disable the question tool with `--no-ask-user`, so that unattended execution does not stop.
 - Adjust the level of detail of matching of shell patterns (such as whether `shell(npm run)` permits all of `npm run <script>`) by checking the permission log in the first task when adding a member.
@@ -1172,7 +1175,9 @@ providers:
       stderr_patterns: [rate limit, "429", quota, RESOURCE_EXHAUSTED]
 ```
 
-`agent launch` adds the permissions of the declared worktrees to the edit / review / report profile, and starts the official `agy` with a single `--settings` JSON. When started as an evaluator of `grade run`, it passes the repositories declared in `repos` as read-only (`--reference-dir`). They are not passed to a custom startup command that calls `agy` directly, so use the form above when evaluating documents of the declared repositories. review / report refuse commands, MCP, and writes, so validation is delegated to the parent runner. The relative reset time of `rate limit` is also converted to a resume time by the common limit processing.
+`agent launch` adds the permissions of the declared worktrees to the edit / review / report profile, and starts the official `agy` with a single `--settings` JSON. When started as an evaluator of `grade run`, it passes the repositories declared in `repos` as read-only (`--reference-dir`). They are not passed to a custom startup command that calls `agy` directly, so use the form above when evaluating documents of the declared repositories. The relative reset time of `rate limit` is also converted to a resume time by the common limit processing.
+
+review / report refuse commands, MCP, and writes. Both the profiles and the startup code deny `command(*)`. Since deny takes precedence under the [CLI permission specification](https://antigravity.google/docs/permissions/?tab=cli), even the remaining allow rule for `command(git status)` has no effect. No commands, including `specdojo git --`, can run. Use the material supplied by the runner and file-reading tools to examine diffs and history, and delegate validation to the parent runner. In edit mode, read diffs and history with `specdojo git -- <command>` and do not add allow rules for bare `git diff`, `git log`, `git show`, or `git grep`.
 
 In an environment where `--sandbox` of agy does not work, such as a Dev Container (paths under `/proc` are masked, or user namespaces cannot be used), `agent launch` determines this before startup and starts it without `--sandbox`. The fact that it was removed and the reason appear in standard error, and remain in the log of the executor. The permission rules remain in effect as they are. To stop instead of removing it, set the environment variable `SPECDOJO_AGY_SANDBOX_FALLBACK=fail`.
 

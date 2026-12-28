@@ -36,7 +36,7 @@ _ANALYSIS_DESCRIPTION_
 
 ## 4. Decision steps
 
-1. Check the scope of the output with `git diff --stat _BASE_COMMIT_.._OUTPUT_COMMIT_` and `git diff --name-status _BASE_COMMIT_.._OUTPUT_COMMIT_`.
+1. Check the scope of the output with `specdojo git -- diff --stat _BASE_COMMIT_.._OUTPUT_COMMIT_` and `specdojo git -- diff --name-status _BASE_COMMIT_.._OUTPUT_COMMIT_`.
 2. Compare the plan, result, evidence, and Run JSON of the job run with the deliverables that the Job updated.
 3. When the Run is `succeeded` and the done criteria are met, use `complete`. If it can be integrated with minor findings left, use `complete-with-findings`.
 4. When the Run is `partial`, the completed part can be integrated, and the failed part can be passed to the next Run, use `complete-with-findings`. Do not use `complete` for `partial`.

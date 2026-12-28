@@ -1,5 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { load } from "js-yaml";
+import { LEFTHOOK_CONFIG_FILES } from "../../../src/shared/lefthook-config-files.js";
 import { resolveMemberCommand, type ExecDefaultsConfig } from "../../../src/exec/agent-config.js";
 import { opencodeAllowCommandsConfig } from "../../../src/exec/opencode-permissions.js";
 import { withAgentExtraRoots } from "../../../src/exec/task-repos.js";
@@ -159,16 +161,17 @@ describe("templates/claude/settings.edit.json", () => {
     expect(settingsEnv.CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR).toBe("1");
   });
 
-  it.each([
-    "Bash(git status*)",
-    "Bash(git diff*)",
-    "Bash(git log*)",
-    "Bash(git show*)",
-    "Bash(git grep *)",
-    "Bash(git rm *)",
-    "Bash(git mv *)",
-  ])("allows %s", (rule) => {
+  it.each(["Bash(git status*)", "Bash(git rm *)", "Bash(git mv *)"])("allows %s", (rule) => {
     expect(settings.permissions.allow).toContain(rule);
+  });
+
+  it("routes diff, log, show, and grep through the guarded Git entry point", () => {
+    expect(settings.permissions.allow).toContain("Bash(npx specdojo *)");
+    expect(settings.permissions.allow).toContain("Bash(specdojo *)");
+    expect(settings.permissions.deny).toContain("Bash(git difftool*)");
+    expect(
+      settings.permissions.allow.some((rule) => /Bash\(git (diff|log|show|grep)/u.test(rule)),
+    ).toBe(false);
   });
 
   it("does not allow push, reset, checkout, commit, rm, or gh and denies forced or recursive removal", () => {
@@ -197,4 +200,121 @@ describe("templates/claude/settings.edit.json", () => {
     expect(settings.permissions.deny).toContain("Edit(.specdojo/**)");
     expect(settings.permissions.deny).toContain("Edit(.claude/**)");
   });
+});
+
+describe("shipped Git read permissions", () => {
+  function bashRules(name: string): Record<string, string> {
+    const text = readFileSync(`templates/opencode/agents/${name}.md`, "utf8");
+    const agent = load(text.split("---")[1]) as {
+      permission: { bash: Record<string, string> };
+    };
+    return agent.permission.bash;
+  }
+
+  // OpenCode applies the last matching wildcard rule.
+  function permitted(rules: Record<string, string>, command: string): boolean {
+    let decision = "deny";
+    for (const [pattern, value] of Object.entries(rules)) {
+      const regex = pattern
+        .split("*")
+        .map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+        .join(".*");
+      if (new RegExp(`^${regex}$`, "u").test(command)) decision = value;
+    }
+    return decision === "allow";
+  }
+
+  it.each(["opencode-executor", "opencode-review-executor"])(
+    "keeps reads through the guarded entry point and refuses bare Git shortcuts for %s",
+    (name) => {
+      const rules = bashRules(name);
+      expect(permitted(rules, "git status --short")).toBe(true);
+      for (const prefix of ["specdojo", "npx specdojo", "./node_modules/.bin/specdojo"]) {
+        expect(permitted(rules, `${prefix} git -- diff --stat`)).toBe(true);
+        expect(permitted(rules, `${prefix} guarded-push --project example`)).toBe(false);
+        if (name === "opencode-review-executor") {
+          expect(permitted(rules, `${prefix} catalog build`)).toBe(false);
+          expect(permitted(rules, `${prefix} git commit`)).toBe(false);
+        }
+      }
+      for (const command of [
+        "git diff --output=probe.txt",
+        "git difftool -x echo",
+        "git log --output=probe.txt",
+        "git show HEAD",
+        "git grep -Oecho pattern",
+        "git commit -m probe",
+        "git push",
+      ])
+        expect(permitted(rules, command)).toBe(false);
+    },
+  );
+
+  function copilotAllows(text: string): string[] {
+    return [...text.matchAll(/--allow-tool '([^']+)'/gu)].map((match) => match[1]);
+  }
+
+  it("keeps Copilot snippets, init defaults, and both guides on the same allowlist", () => {
+    const snippet = readFileSync("templates/copilot/exec-defaults-snippet.yaml", "utf8");
+    const expected = copilotAllows(snippet);
+    expect(expected).toContain("shell(specdojo:*)");
+    expect(expected).toContain("shell(git status:*)");
+    expect(expected.some((rule) => /shell\(git (diff|log|show|grep)/u.test(rule))).toBe(false);
+    expect(copilotAllows(readFileSync("templates/init-exec-defaults.yaml", "utf8"))).toEqual(
+      expected,
+    );
+    for (const file of [
+      "docs/ja/specdojo/guides/exec-config-guide.md",
+      "docs/en/specdojo/guides/exec-config-guide.md",
+    ]) {
+      const guide = readFileSync(file, "utf8");
+      const blocks = [...guide.matchAll(/```yaml\n([\s\S]*?)\n```/gu)].map((match) => match[1]);
+      const copilotBlock = blocks.find((block) =>
+        /\n  copilot:\n    command_template:/u.test(block),
+      );
+      expect(copilotBlock, `Copilot configuration block in ${file}`).toBeDefined();
+      const allowLines = (copilotBlock ?? "")
+        .split("\n")
+        .filter((line) => /^\s*--allow-tool\s/u.test(line))
+        .join("\n");
+      const actual = copilotAllows(allowLines);
+      expect(actual.length, `Copilot allowlist in ${file}`).toBeGreaterThan(0);
+      expect(actual).toEqual(expected);
+    }
+  });
+
+  it("ships every lefthook name and protected directory in Antigravity edit denials", () => {
+    const settings = JSON.parse(
+      readFileSync("templates/antigravity/settings.edit.json", "utf8"),
+    ) as {
+      permissions: { deny: string[] };
+    };
+    for (const name of LEFTHOOK_CONFIG_FILES) {
+      expect(settings.permissions.deny).toContain(`write_file(${name})`);
+    }
+    for (const name of [".husky/", ".github/actions/", ".github/copilot/"]) {
+      expect(settings.permissions.deny).toContain(`write_file(${name})`);
+    }
+  });
+
+  it.each(["review", "report"])(
+    "keeps all commands denied in the shipped Antigravity %s profile",
+    (role) => {
+      const settings = JSON.parse(
+        readFileSync(`templates/antigravity/settings.${role}.json`, "utf8"),
+      ) as {
+        permissions: { allow: string[]; deny: string[] };
+      };
+      expect(settings.permissions.allow).toEqual(["command(git status)"]);
+      expect(settings.permissions.deny).toEqual(
+        expect.arrayContaining([
+          "command(*)",
+          "write_file(*)",
+          "unsandboxed(*)",
+          "mcp(*)",
+          "execute_url(*)",
+        ]),
+      );
+    },
+  );
 });
