@@ -292,6 +292,9 @@ describe("exec run --register of a read-only item (E2E)", () => {
         expect(context.prompt()).toContain("この項目は調べるだけと宣言されている");
         expect(context.prompt()).toContain("# Read-only item");
         expect(context.prompt()).not.toContain("# Product commit bodies");
+        // 段の指示も、作業用のファイルを `tmp/` ではなくリポジトリの外へ置かせる。
+        expect(context.prompt()).not.toContain("Files under `tmp/` are excluded from commits");
+        expect(context.prompt()).toContain("not in `tmp/` either");
       });
     },
   );
@@ -416,6 +419,7 @@ describe("exec run --register of a read-only item (E2E)", () => {
       expect(context.prompt()).not.toContain("# Read-only item");
       expect(context.prompt()).not.toContain("調べるだけと宣言");
       expect(context.prompt()).toContain("# Product commit bodies");
+      expect(context.prompt()).toContain("Files under `tmp/` are excluded from commits");
     });
   });
 

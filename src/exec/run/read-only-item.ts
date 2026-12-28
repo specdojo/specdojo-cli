@@ -192,8 +192,8 @@ edit, fix, or format deliverables or product files.
   the findings in the results section. Where the plan tells you to write the result file yourself,
   write that file as well.
 - Do not create, edit, or delete any other file in the project or in a product repository. If you
-  need scratch files, put them outside the repositories. The runner stops the run before
-  integration when any other file has changed, and lists those files.
+  need scratch files, put them outside the repositories, not in \`tmp/\` either. The runner stops
+  the run before integration when any other file has changed, and lists those files.
 - If the investigation shows that something must be changed, describe the change in the results
   section instead of making it.
 `;

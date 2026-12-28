@@ -157,6 +157,8 @@ type ExecutorPromptOptions = {
   // defaults are the ones the runner judges the reported validations with.
   projectId?: string;
   specdojoConfig?: SpecDojoConfig | null;
+  // A read-only register item: scratch files go outside the repositories, as its section says.
+  readOnly?: boolean;
 };
 
 export function resolveResumedCoverageTargets(
@@ -308,8 +310,12 @@ The parent runner owns Git commits and repository configuration. Do not run git 
 local, global, or system Git configuration, including user.name and user.email. A Git state change
 will stop the pipeline before validation, reporting, commit, or merge.
 
-Do not create disposable or scratch files at the repository root; place them in \`tmp/\` within
-the worktree or outside the repository. Files under \`tmp/\` are excluded from commits.
+Do not create disposable or scratch files at the repository root; ${
+    options.readOnly
+      ? "place them outside the repository."
+      : `place them in \`tmp/\` within
+the worktree or outside the repository. Files under \`tmp/\` are excluded from commits.`
+  }
 
 When writing Markdown in the final evidence, wrap identifiers or field names containing an
 underscore in inline code (for example, \`depends_on\`).

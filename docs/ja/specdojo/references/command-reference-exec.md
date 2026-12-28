@@ -382,7 +382,9 @@ specdojo exec queue remove 20261228-development 2 --project prj-0001
 
 同じ列では子プロセスの終了を待ってから次の段を始め、別の列は `--parallel` の範囲で並べます。並列時の register の段には `--worktree` を補い、先頭の run と `--join` run に分けて、既存の run slot・provider・親検証・状態遷移の上限とロックを使います。`--in-place` は並列の register の段で使えません。並列時に `--if-busy` が無い段には `wait` を補います。schedule や build の排他ロックは従来どおりで、並列の予約でも実処理が順番待ちになることがあります。
 
-`--on-lane-failure stop` は走っているほかの段が終わるのを待ち、次の段を始めません。`continue` は失敗した列の後続だけを止めます。`--step-continue` はその列の次の段へ進みます。停止後は同じ `exec queue run` で失敗した段と未完了の段から再開し、成功した段は繰り返しません。`exec stop --queue` と取り消しはすべての列に効きます。
+並列の予約に schedule の段（`exec run --auto`・`exec run --task`・`exec resume --task`）や `post-integration build-dist` を混ぜると、その段は project の exec のロックを排他で取れるまで、上限なく待ちます。register の段は先頭の run と `--join` run でロックを分け合うため、ほかの列の register の段が入れ替わりで続く間は、排他の段は始まりません。排他の段を先に流したい場合は、register の段と別の予約にするか、同じ列で register の段の前に置きます。待たせたくない schedule の段には `--if-busy fail` か `--if-busy skip` を書きます。どちらも busy なら段を失敗として記録し（`skip` で何も流れなかった段も成功に数えません）、その列は `--on-lane-failure` と `--step-continue` に従います。
+
+`--on-lane-failure stop` は走っているほかの段が終わるのを待ち、次の段を始めません。`continue` は失敗した列の後続だけを止めます。`continue` では、走る段が残る間は予約の状態を `running` のままにして `stopped_step` と `reason` だけを先に記録し、走る段が無くなったときに `stopped` にします。`--step-continue` はその列の次の段へ進みます。停止後は同じ `exec queue run` で失敗した段と未完了の段から再開し、成功した段は繰り返しません。`exec stop --queue` と取り消しはすべての列に効きます。
 
 `append` と `remove` は段の開始・終了の保存と同じ短いロックを使います。空いている列へ足した段は、`--parallel` に余りがあれば、ほかの列の終わりを待たずに始まります。`remove` は `pending` の段だけを `removed` にし、実行中・実行済みの段は拒否します。完了済みの予約への追加・削除は拒否します。既存の version 1 の予約は変更せず使え、列と並列数の無い予約は今までどおり一列で順に流れます。
 

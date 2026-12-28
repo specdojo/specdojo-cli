@@ -579,9 +579,11 @@ export async function runQueue(params: {
     let halted = false;
     let stopFinishStep: number | undefined;
     const laneOf = (step: QueueStep) => step.lane ?? "default";
-    const stopAt = (latest: QueueRecord, step: QueueStep, reason: string): void => {
+    // A lane failure under `on_lane_failure: continue` records the step and reason at once, but
+    // keeps the queue `running` while other lanes still run; the finalize step settles `stopped`.
+    const stopAt = (latest: QueueRecord, step: QueueStep, reason: string, settle = true): void => {
       if (latest.state === "cancelled") return;
-      latest.state = "stopped";
+      if (settle) latest.state = "stopped";
       latest.stopped_step ??= step.index;
       latest.reason ??= reason;
     };
@@ -642,13 +644,15 @@ export async function runQueue(params: {
                 );
                 if (stopped || (saved.status === "failed" && saved.on_failure === "stop")) {
                   blockedLanes.add(lane);
-                  if (stopped || (current.on_lane_failure ?? "stop") === "stop") halted = true;
+                  const halt = stopped || (current.on_lane_failure ?? "stop") === "stop";
+                  if (halt) halted = true;
                   stopAt(
                     current,
                     saved,
                     stopped
                       ? `stopped by exec stop${params.stop?.pending() !== undefined ? `: ${params.stop.pending()}` : ""}`
                       : `step ${saved.index} failed: ${outcome.summary}`,
+                    halt,
                   );
                   if (stopped) stopFinishStep ??= saved.index;
                 }
@@ -673,9 +677,12 @@ export async function runQueue(params: {
           latest.steps.some((step) => stepNeedsRun(step) && !blockedLanes.has(laneOf(step)));
         if (more) return;
         if (latest.state !== "stopped")
-          latest.state = latest.steps.some((step) => step.status === "failed")
-            ? "completed_with_failures"
-            : "succeeded";
+          latest.state =
+            latest.stopped_step !== undefined
+              ? "stopped"
+              : latest.steps.some((step) => step.status === "failed")
+                ? "completed_with_failures"
+                : "succeeded";
       });
       if (!more) break;
     }

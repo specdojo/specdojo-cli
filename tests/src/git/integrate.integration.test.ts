@@ -171,7 +171,7 @@ describe("specdojo git integrate", () => {
     });
   });
 
-  it.each<[string, (cli: string) => void, RegExp]>([
+  it.each<[string, (cli: string) => void, RegExp, Record<string, unknown>?]>([
     [
       "a changed tracked file",
       (cli) => writeFileSync(join(cli, "file.txt"), "edited\n"),
@@ -182,23 +182,58 @@ describe("specdojo git integrate", () => {
       (cli) => writeFileSync(join(cli, "new.txt"), "new\n"),
       /uncommitted changes: new\.txt/u,
     ],
-    ["another branch", (cli) => git(cli, "switch", "-c", "other"), /is on other, not on develop/u],
     [
-      "a detached HEAD",
+      "another branch than the declared integration branch",
+      (cli) => git(cli, "switch", "-c", "other"),
+      /is on other, not on develop/u,
+      { integration_branch: "develop" },
+    ],
+    [
+      "a detached HEAD with a declared integration branch",
       (cli) => git(cli, "switch", "--detach"),
       /is on a detached HEAD, not on develop/u,
+      { integration_branch: "develop" },
+    ],
+    [
+      "a detached HEAD without a declared integration branch",
+      (cli) => git(cli, "switch", "--detach"),
+      /is on a detached HEAD; .*repos\[\]\.integration_branch/u,
+    ],
+    [
+      "main checked out without a declared integration branch",
+      (cli) => git(cli, "switch", "-c", "main"),
+      /never merges into main/u,
+    ],
+    [
+      "an exec branch checked out",
+      (cli) => git(cli, "switch", "-c", "exec/p-task"),
+      /never merges into exec\/p-task/u,
+    ],
+    [
+      "a sync branch checked out",
+      (cli) => git(cli, "switch", "-c", "project/p/sync/register"),
+      /never merges into project\/p\/sync\/register/u,
     ],
     [
       "an unfinished merge",
       (cli) => git(cli, "merge", "--no-ff", "--no-commit", "feature/topic"),
       /unfinished Git operation \(MERGE_HEAD\)/u,
     ],
-  ])("stops before the merge on %s", async (_name, prepare, message) => {
+  ])("stops before the merge on %s", async (_name, prepare, message, repo = {}) => {
     await fixture(async ({ cli, integrate, state }) => {
       prepare(cli);
       const before = state();
       await expect(integrate()).rejects.toThrow(message);
       expect(state()).toBe(before);
+    }, repo);
+  });
+
+  it("integrates into the checked-out branch when repos[].integration_branch is not set, as exec run does", async () => {
+    await fixture(async ({ cli, integrate }) => {
+      git(cli, "switch", "-c", "trunk");
+      expect(await integrate()).toBe(0);
+      expect(git(cli, "log", "-1", "--format=%s")).toBe("Merge branch 'feature/topic' into trunk");
+      expect(git(cli, "rev-parse", "develop")).not.toBe(git(cli, "rev-parse", "trunk"));
     });
   });
 

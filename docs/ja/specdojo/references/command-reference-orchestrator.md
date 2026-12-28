@@ -509,7 +509,7 @@ specdojo git integrate feature/update-api --project prj-0001 --repo core --body-
 specdojo git integrate feature/prj-0001/update-guide --project prj-0001
 ```
 
-手元の作業ブランチを、手元の統合ブランチへ `--no-ff` で取り込みます。題名は常に `Merge branch '<ブランチ>' into <統合先>` です。統合先は、プロジェクトリポジトリでは `projects.<id>.integration_branch`（省略時は `project/<id>/develop`）、`--repo` のリポジトリでは `repos[].integration_branch`（省略時は `develop`）です。push はせず、設定にあっても `main`・`master` へは取り込みません。
+手元の作業ブランチを、手元の統合ブランチへ `--no-ff` で取り込みます。題名は常に `Merge branch '<ブランチ>' into <統合先>` です。統合先は、プロジェクトリポジトリでは `projects.<id>.integration_branch`（省略時は `project/<id>/develop`）、`--repo` のリポジトリでは `repos[].integration_branch`（省略時はそのリポジトリの今のブランチ。`exec run` の統合先と同じ決め方）です。push はせず、設定にあっても今のブランチであっても `main`・`master`・`exec/*`・`project/<id>/sync/*` へは取り込みません。`repos[].integration_branch` が無く detached HEAD のときは止まります。
 
 | オプション           | 内容                                                                                                                      |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------- |
