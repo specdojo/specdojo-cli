@@ -372,6 +372,16 @@ describe("exec run --register executor/reporter pipeline (E2E)", () => {
           expect(history.join("")).toContain("review");
         } else {
           expect(git(root, "diff", "--name-only")).not.toContain(ticket);
+          // PJR-KCDX: in-place でも、対応結果の転記と review への遷移は専用ブランチの 1 件の commit に
+          // なる。対応結果だけの commit（`exec(register): publish response ...`）は作らない。
+          expect(git(remote, "log", "--format=%s", `${base}..${branch}`).split("\n")).toEqual([
+            "docs(register PJR-AB12): 確認待ち: pipeline test item",
+            "docs(register PJR-AB12): 着手: pipeline test item",
+          ]);
+          expect(git(remote, "show", "--format=", "--name-only", branch).split("\n")).toEqual([
+            `${REGISTER_REL}/events/pjr-ab12.yaml`,
+            ticket,
+          ]);
         }
       });
     },

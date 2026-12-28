@@ -14,14 +14,14 @@ permission:
   list: allow
   bash:
     "*": deny
-    "git diff*": allow
     "git status*": allow
-    "git log*": allow
-    "git show*": allow
     "npm run lint:md*": allow
     "npm run lint:fm*": allow
     "npm run validate:schema:file*": allow
     "specdojo exec validate*": allow
+    "specdojo git -- *": allow
+    "npx specdojo git -- *": allow
+    "./node_modules/.bin/specdojo git -- *": allow
     "git push*": deny
     "gh *": deny
     "specdojo guarded-push*": deny

@@ -7,8 +7,8 @@ specdojo:
     - specdojo:git-branching-standard
   translated_from:
     locale: ja
-    source_hash: 2401a1d78edb0df2d64b694a6f20efbeb164e6d6cf24ed87edcb22f25cb5c5d5
-    date: "2026-12-27"
+    source_hash: a36b257e459384aac8e14f00f2e1061129ffd6bae99be44b44e746188dfdc446
+    date: "2026-12-28"
 ---
 
 # Branch Workflow Guide
@@ -216,7 +216,7 @@ The runner prepares the worktree, runs the agent, commits, integrates, and updat
 | Success of a register item (including after resuming)   | One integration commit with a single parent per item (it moves forward by fast-forward)                                  |
 | Failure of a register item                              | One `wait` commit that contains the transition to `waiting` and the records. The worktree remains so that you can resume |
 | End of a Schedule run                                   | A recording commit that contains the records the runner wrote. Nothing is added if there are no records                  |
-| Register execution in a project where `sync` is enabled | In addition to the above, the merge commits that merge the sync branches                                                 |
+| Register execution in a project where `sync` is enabled | In addition to the above, the merge commit that merges the sync branches (one at the end of the run)                     |
 
 Just before integration, the runner squashes the intermediate commits of the exec branch into one. For a register item, it puts the squashed content on the tip of the integration destination as one commit and does not create a merge commit (it becomes a merge commit in cases such as when a conflict has to be resolved). Existing commits of the integration destination are not rewritten, and rebase and squash merge are not used. For the form of the subject, how commits are squashed, and how failures are handled, see “merge” in the [[specdojo:exec-worktree-guide|exec worktree Operation Guide]]. For recording commits, see “Recording execution records” in the [[specdojo:schedule-operation-guide|Schedule Execution Operation Guide]].
 
@@ -290,11 +290,11 @@ This subsection applies only to projects where `projects.<project-id>.sync.enabl
 
 Merging them means merging into your local current branch, and needs no human approval. Do not use the automatic merge of GitHub.
 
-| Situation                                                                                                    | How the branches are merged                                                                                                                                                                                        |
-| ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `exec run --register --worktree` (including `--resume`)                                                      | Merged automatically at the start, before the worktree of each item is created (before resuming), and after a successful integration. If the merge at the start fails, the command stops without starting anything |
-| In-place `exec run --register`, `exec run --task` and `--auto`, `exec resume`, `exec cycle`, and `exec plan` | Merged automatically at the start. With `--loop`, also merged each time the next round starts. If the merge fails, the command stops without starting anything                                                     |
-| `--deliverable`, `--plan`, and `--job` of `exec run`, and work on `develop` or a feature                     | Run `register branch-merge` yourself before starting                                                                                                                                                               |
+| Situation                                                                                                    | How the branches are merged                                                                                                                                                                               |
+| ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `exec run --register --worktree` (including `--resume`)                                                      | Merged automatically at the start, before the worktree of each item is created (before resuming), and at the end of the run. If the merge at the start fails, the command stops without starting anything |
+| In-place `exec run --register`, `exec run --task` and `--auto`, `exec resume`, `exec cycle`, and `exec plan` | Merged automatically at the start. With `--loop`, also merged each time the next round starts. If the merge fails, the command stops without starting anything                                            |
+| `--deliverable`, `--plan`, and `--job` of `exec run`, and work on `develop` or a feature                     | Run `register branch-merge` yourself before starting                                                                                                                                                      |
 
 ```bash
 git branch --show-current

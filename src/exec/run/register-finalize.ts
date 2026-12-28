@@ -238,16 +238,27 @@ async function integrateRegisterWorktreeRun(
     baseCommit: string,
     outputCommit: string,
   ): RegisterItemSummary | DeferredCleanup<RegisterItemSummary> => {
-    try {
-      // Intake must succeed before removing the worktree needed for integration resume.
-      mergeRegisterBranch(projectId);
-    } catch (error) {
-      return blockedInReview(error, "register intake failed");
+    // PJR-KCDX: review への遷移は専用ブランチにある。統合先の個票を今読むのは post-review だけ
+    // なので、それが無ければ取り込みを run の終わりの 1 回にまとめる。統合先の個票は変わらない
+    // ため、派生ビューの作り直しもその取り込みの後に回す。
+    const intakeDeferred = !context.postReview && context.deferredIntake?.applies === true;
+    const rebuildViews = (): void => {
+      if (!intakeDeferred) rebuildRootRegisterViews(projectId, item.id);
+    };
+    if (intakeDeferred) {
+      context.deferredIntake?.postpone(item.id);
+    } else {
+      try {
+        // Intake must succeed before removing the worktree needed for integration resume.
+        mergeRegisterBranch(projectId);
+      } catch (error) {
+        return blockedInReview(error, "register intake failed");
+      }
     }
     const worktreeTaskId = qualifyTaskId(projectId, item.id);
     const cleanupLock = tryAcquireWorktreeCleanupLock(executionPath, worktreeTaskId, actor);
     if (!cleanupLock) {
-      rebuildRootRegisterViews(projectId, item.id);
+      rebuildViews();
       return blockedInReview(
         new Error(worktreeCleanupInProgressReason(worktreeTaskId)),
         "integrate cleanup failed",
@@ -264,12 +275,12 @@ async function integrateRegisterWorktreeRun(
       async (outcome) => {
         if (!outcome.ok) {
           if (!(outcome.error instanceof WorktreeRemovedBranchDeletionError)) {
-            rebuildRootRegisterViews(projectId, item.id);
+            rebuildViews();
             return blockedInReview(outcome.error, "integrate cleanup failed");
           }
           process.stderr.write(`Warning: ${outcome.error.message}; run exec worktree prune.\n`);
         }
-        rebuildRootRegisterViews(projectId, item.id);
+        rebuildViews();
         const reviewed = await postReview(baseCommit, outputCommit);
         if (reviewed) return reviewed;
         const sha = outputCommit.slice(0, 12);
