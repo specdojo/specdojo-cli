@@ -75,10 +75,17 @@ export function registerSyncBranchName(
   return { branch, remote };
 }
 
+// The targets are resolved several times per command, and every resolution would start Git for the
+// same few names. The rules depend on the name alone, except for `@{-1}`, which Git expands from
+// the checkout history of the repository.
+const validBranchNames = new Set<string>();
+
 function validatedBranch(repoRoot: string, setting: string, branch: string): string {
+  if (validBranchNames.has(branch)) return branch;
   if (gitResult(repoRoot, ["check-ref-format", "--branch", branch]).status !== 0) {
     throw new Error(`Invalid ${setting}: ${branch}`);
   }
+  if (!branch.includes("@{")) validBranchNames.add(branch);
   return branch;
 }
 
