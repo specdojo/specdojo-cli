@@ -2,9 +2,18 @@ import type { Command } from "commander";
 import {
   runGuardedPush,
   runPushRange,
+  runWaitChecks,
   type GuardedPushOptions,
   type PushRangeOptions,
+  type WaitChecksOptions,
 } from "../git/guarded-push.js";
+
+function addCheckWaitOptions(command: Command): Command {
+  return command
+    .option("--checks-timeout <seconds>", "Overall check wait timeout (default: 1800 seconds)")
+    .option("--checks-start-timeout <seconds>", "Wait for checks to appear (default: 60 seconds)")
+    .option("--checks-interval <seconds>", "Check polling interval (default: 5 seconds)");
+}
 
 /** The options that select what is pushed; both commands take the same ones. */
 function addPushTargetOptions(command: Command): Command {
@@ -35,17 +44,37 @@ async function reportExitCode(run: () => Promise<number>): Promise<void> {
 }
 
 export function registerGuardedPushCommand(program: Command): void {
-  addPushTargetOptions(
-    program
-      .command("guarded-push")
-      .allowExcessArguments(false)
-      .description(
-        "Push one develop/feature/release/hotfix branch, or a product integration branch to its declared preview branch, without rewriting remote history",
-      ),
+  addCheckWaitOptions(
+    addPushTargetOptions(
+      program
+        .command("guarded-push")
+        .allowExcessArguments(false)
+        .description(
+          "Push one develop/feature/release/hotfix branch, or a product integration branch to its declared preview branch, without rewriting remote history",
+        ),
+    ),
   )
     .option("--expect <sha>", "Refuse to push unless the local tip equals this full commit SHA")
     .option("--dry-run", "Check and display the range without pushing (same as push-range)")
+    .option(
+      "--wait-checks",
+      "After a successful push, release the lock and wait for all GitHub checks; report failures immediately",
+    )
     .action((options: GuardedPushOptions) => reportExitCode(() => runGuardedPush(options)));
+}
+
+export function registerWaitChecksCommand(program: Command): void {
+  addCheckWaitOptions(
+    program
+      .command("wait-checks")
+      .allowExcessArguments(false)
+      .description("Wait for GitHub checks on a full commit SHA without pushing or locking"),
+  )
+    .requiredOption("--project <id>", "Project whose repository settings are used")
+    .option("--repo <name>", "Product repository declared in the project's repos")
+    .option("--remote <name>", "Remote whose push URL selects the GitHub repository", "origin")
+    .requiredOption("--commit <sha>", "Full commit SHA to monitor (never resolves a moving branch)")
+    .action((options: WaitChecksOptions) => reportExitCode(() => runWaitChecks(options)));
 }
 
 /**

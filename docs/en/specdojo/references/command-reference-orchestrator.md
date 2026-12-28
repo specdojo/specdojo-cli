@@ -7,17 +7,17 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: f69d5e2d8756bd9e76e3f3bf1bd3e0424876629996474404066beea050879acb
+    source_hash: 7e6549558c38d3ef42a66551cb34193b9f04aa843389373cab1916712a05c343
     date: "2026-12-28"
 ---
 
 # CLI Command Reference (Orchestrator)
 
-This document describes the uses, typical examples, and main options of `orchestrator`, `coordinator`, `git`, `guarded-push`, and `push-range`.
+This document describes the uses, typical examples, and main options of `orchestrator`, `coordinator`, `git`, `guarded-push`, `push-range`, and `wait-checks`.
 
 **Scope**
 
-- The commands `orchestrator`, `coordinator`, `git`, `guarded-push`, and `push-range`
+- The commands `orchestrator`, `coordinator`, `git`, `guarded-push`, `push-range`, and `wait-checks`
 
 **What you can look up here**
 
@@ -545,7 +545,44 @@ Its name is separate from `guarded-push` so that permission settings that always
 
 It reads from the remote and fetches objects, using the Git authentication of the user. It is refused in the environment of the executor and reporter, as `guarded-push` is.
 
-### 3.4. Commands that pass in the environment of the executor and reporter
+### 3.4. Waiting for GitHub checks (wait-checks)
+
+```bash
+# Send the approved SHA, then wait for checks to finish
+specdojo guarded-push --project prj-0001 --repo core --expect "$approved_tip" --wait-checks
+# Resume waiting for the same SHA without sending again
+specdojo wait-checks --project prj-0001 --repo core --commit "$approved_tip"
+```
+
+`guarded-push --wait-checks` prints `Push succeeded: <sha>` only after a successful push, releases the push lock, then waits for GitHub checks. When the push fails, it does not start monitoring and returns Git's exit code. A monitoring failure neither reverses nor repeats a successful push. Combining it with `--dry-run` is refused.
+
+`wait-checks` only monitors: it does not push, fetch, or acquire the push lock. `--project` and `--commit` are required. Use the same `--repo` and `--remote` (default `origin`) as for the push. `--commit` accepts a full lowercase SHA (40 or 64 digits), not `HEAD` or a branch name.
+
+Both commands select the host and repository from the specified remote's single push URL (GitHub HTTPS or SSH), independently of its fetch URL or gh's default repository. Install `gh` and log in to that host first. Calls from executors and reporters are refused.
+
+The commands paginate through all Actions runs, check runs, and the latest commit status per context for the SHA, including checks attached to the same SHA on other branches. They report failures as soon as they appear and continue waiting for the rest. When a failed Actions run completes, they display job and step names and the tail of the failed log (at most 40 lines and 8000 characters). If logs cannot be obtained, they direct you to GitHub. Before display, known credential formats, credential assignments, and values declared by Actions `add-mask` are redacted. Subprocess stderr is never displayed.
+
+After every check finishes and the same list is obtained twice consecutively, the commands print a summary and return an exit code. `success`, `neutral`, and `skipped` count as success; other conclusions, including cancellation and timeout, count as failures. Checks registered at a future time cannot be predicted; run the monitoring command again for delayed external checks.
+
+| Option                             | Meaning                                            |
+| ---------------------------------- | -------------------------------------------------- |
+| `--checks-timeout <seconds>`       | Overall wait limit; default 1800 seconds           |
+| `--checks-start-timeout <seconds>` | Limit for initial registration; default 60 seconds |
+| `--checks-interval <seconds>`      | Polling interval; default 5 seconds                |
+
+Durations are integer seconds from 1 to 86400. Each gh request is also limited to the shorter of 30 seconds and the remaining overall time. Interrupting the wait with Ctrl+C does not change the commit already pushed.
+
+| Exit code | Check result and next action                                                                                                                        |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0         | At least one check exists and all have finished successfully                                                                                        |
+| 1         | Failed checks, network/access errors, or malformed responses. Fix the reported failure or check connectivity, repository access, and the gh version |
+| 2         | Timeout. Resume with `wait-checks` and the displayed SHA                                                                                            |
+| 3         | No checks appeared before the registration deadline and no workflows are active. Configure CI or confirm that checks are unnecessary                |
+| 4         | `gh_missing`. Install GitHub CLI and resume monitoring                                                                                              |
+| 5         | `not_authenticated`. Run `gh auth login` for the reported host and resume monitoring                                                                |
+| 6         | `not_started`. Active workflows exist but checks have not appeared. Check triggers, branch/path filters, and Actions permissions                    |
+
+### 3.5. Commands that pass in the environment of the executor and reporter
 
 The runner passes `SPECDOJO_AGENT_ROLE` when it starts the executor and reporter of exec and trial. In an environment that has this variable, the CLI lets only the commands in the following list pass, and refuses the other commands with exit code 1 before starting any processing. The refusal message states that the call comes from the environment of an agent, and that the runner performs commits, state transitions, and pushes after the agent exits. The operations of a person and an orchestrator, which do not have the variable, do not change.
 

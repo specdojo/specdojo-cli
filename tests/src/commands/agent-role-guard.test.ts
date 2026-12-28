@@ -107,6 +107,7 @@ describe("agent role guard (PJR-0ETK)", () => {
     "update",
     "guarded-push",
     "push-range",
+    "wait-checks",
     "grade run",
     "grade apply",
     "kata eject",

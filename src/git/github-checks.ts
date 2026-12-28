@@ -1,0 +1,378 @@
+import { spawnSync } from "node:child_process";
+import { redactSensitiveText, stripTerminalControlSequences } from "../shared/text.js";
+
+export type CheckWaitOptions = {
+  checksTimeout?: string;
+  checksStartTimeout?: string;
+  checksInterval?: string;
+};
+
+type Timing = { timeout: number; startTimeout: number; interval: number };
+type Row = {
+  key: string;
+  name: string;
+  state: string;
+  done: boolean;
+  failed: boolean;
+  details?: string;
+};
+type RecordValue = Record<string, unknown>;
+
+class CheckError extends Error {
+  constructor(
+    readonly code: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+export function checkWaitTiming(options: CheckWaitOptions): Timing {
+  const seconds = (value: string | undefined, fallback: number): number => {
+    if (value !== undefined && !/^[1-9][0-9]*$/u.test(value)) {
+      throw new Error("Check wait durations must be positive integer seconds");
+    }
+    const result = value === undefined ? fallback : Number(value);
+    if (!Number.isSafeInteger(result) || result > 86400) {
+      throw new Error("Check wait durations must be at most 86400 seconds");
+    }
+    return result * 1000;
+  };
+  return {
+    timeout: seconds(options.checksTimeout, 1800),
+    startTimeout: seconds(options.checksStartTimeout, 60),
+    interval: seconds(options.checksInterval, 5),
+  };
+}
+
+/** The push URL, rather than the fetch URL or gh's default repo, selects the GitHub host/repo. */
+export function githubRepository(endpoint: string): { host: string; repo: string } {
+  const scp = /^(?:[^/@:]+@)?([^/:]+):([^/].*)$/u.exec(endpoint);
+  let host: string;
+  let path: string;
+  try {
+    const url = new URL(scp && !endpoint.includes("://") ? `ssh://${scp[1]}/${scp[2]}` : endpoint);
+    if (!["https:", "ssh:"].includes(url.protocol)) throw new Error();
+    if (url.search || url.hash || url.port) throw new Error();
+    host = url.hostname;
+    path = url.pathname.replace(/^\//u, "").replace(/\.git$/u, "");
+  } catch {
+    throw new CheckError(1, "checks: unsupported push URL; use a GitHub HTTPS/SSH remote");
+  }
+  if (!/^[a-zA-Z0-9.-]+$/u.test(host) || !/^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/u.test(path)) {
+    throw new CheckError(1, "checks: unsupported push URL; use a GitHub HTTPS/SSH remote");
+  }
+  return { host, repo: path };
+}
+
+function record(value: unknown): RecordValue {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) {
+    throw new CheckError(1, "checks: malformed GitHub response; update gh and retry wait-checks");
+  }
+  return value as RecordValue;
+}
+
+function list(value: unknown): RecordValue[] {
+  if (!Array.isArray(value)) {
+    throw new CheckError(1, "checks: malformed GitHub response; update gh and retry wait-checks");
+  }
+  return value.map(record);
+}
+
+function text(value: unknown): string {
+  if (typeof value !== "string") {
+    throw new CheckError(1, "checks: malformed GitHub response; update gh and retry wait-checks");
+  }
+  return value;
+}
+
+function id(value: unknown): number {
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value <= 0) {
+    throw new CheckError(1, "checks: malformed GitHub response; update gh and retry wait-checks");
+  }
+  return value;
+}
+
+const PASSED = new Set(["success", "neutral", "skipped"]);
+
+function safeCheckText(raw: string): string {
+  return redactSensitiveText(
+    stripTerminalControlSequences(raw).replace(
+      /(\b(?:Proxy-)?Authorization\s*[:=]\s*Basic\s+)[A-Za-z0-9+/]+=*/giu,
+      "$1[REDACTED]",
+    ),
+  );
+}
+
+function checkRow(key: string, name: string, status: unknown, conclusion: unknown): Row {
+  const state = text(status);
+  const done = state === "completed";
+  // A missing/unknown conclusion on a completed check must never become success.
+  const result = done ? text(conclusion) : state;
+  return { key, name, state: result, done, failed: done && !PASSED.has(result) };
+}
+
+/** Redact before selecting lines or truncating, including masks declared in Actions logs. */
+export function checkLogExcerpt(raw: string): string {
+  let cleaned = stripTerminalControlSequences(raw);
+  for (const match of cleaned.matchAll(/::add-mask::([^\r\n]+)/gu)) {
+    const mask = match[1]!.replace(/%0A/giu, "\n").replace(/%0D/giu, "\r").replace(/%25/giu, "%");
+    if (mask) cleaned = cleaned.split(mask).join("[REDACTED]");
+  }
+  cleaned = cleaned.replace(/::add-mask::[^\r\n]*/gu, "::add-mask::[REDACTED]");
+  return safeCheckText(cleaned).split(/\r?\n/u).filter(Boolean).slice(-40).join("\n").slice(-8000);
+}
+
+/** Read only: all Actions runs, check runs and latest commit statuses for the pinned commit. */
+export async function waitForGithubChecks(
+  target: { root: string; endpoint: string; commit: string },
+  options: CheckWaitOptions,
+): Promise<number> {
+  const timing = checkWaitTiming(options);
+  const started = Date.now();
+  const deadline = started + timing.timeout;
+  const out = (message: string): void => {
+    process.stdout.write(`${safeCheckText(message)}\n`);
+  };
+  const err = (message: string): void => {
+    process.stderr.write(`${safeCheckText(message)}\n`);
+  };
+  let rows: Row[] = [];
+  try {
+    const { host, repo } = githubRepository(target.endpoint);
+    const gh = (args: string[]): string => {
+      const remaining = deadline - Date.now();
+      if (remaining <= 0)
+        throw new CheckError(2, "checks: timeout; retry wait-checks for the same commit");
+      const result = spawnSync("gh", args, {
+        cwd: target.root,
+        env: { ...process.env, GH_PROMPT_DISABLED: "1", GH_PAGER: "cat", NO_COLOR: "1" },
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "pipe"],
+        timeout: Math.min(30000, remaining),
+        killSignal: "SIGKILL",
+        maxBuffer: 16 * 1024 * 1024,
+      });
+      // Never print subprocess stderr, arguments or spawn errors: they can contain credentials.
+      const errorCode = result.error && "code" in result.error ? result.error.code : undefined;
+      if (errorCode === "ENOENT") {
+        throw new CheckError(4, "checks: gh_missing; install GitHub CLI, then retry wait-checks");
+      }
+      if (errorCode === "ETIMEDOUT") {
+        throw new CheckError(2, "checks: timeout during gh request; retry wait-checks");
+      }
+      if (result.status === 4 || (args[0] === "auth" && result.status !== 0 && !result.error)) {
+        throw new CheckError(
+          5,
+          `checks: not_authenticated; run gh auth login --hostname ${host}, then retry wait-checks`,
+        );
+      }
+      if (result.error || result.status !== 0) {
+        throw new CheckError(
+          1,
+          "checks: gh request failed; check network, repository access and gh version, then retry wait-checks",
+        );
+      }
+      return result.stdout;
+    };
+    const api = (path: string, field?: string): RecordValue[] => {
+      const raw = gh([
+        "api",
+        "--hostname",
+        host,
+        "--method",
+        "GET",
+        "--paginate",
+        "--slurp",
+        `repos/${repo}/${path}`,
+      ]);
+      try {
+        const pages = JSON.parse(raw) as unknown;
+        if (!Array.isArray(pages) || pages.length === 0) throw new Error();
+        const entries = pages.flatMap((page: unknown) => list(field ? record(page)[field] : page));
+        if (
+          field &&
+          pages.some((page: unknown) => {
+            const total = record(page).total_count;
+            return typeof total === "number" && total > entries.length;
+          })
+        )
+          throw new Error(); // API search caps or incomplete pagination must not hide checks.
+        return entries;
+      } catch {
+        throw new CheckError(
+          1,
+          "checks: malformed GitHub response; update gh and retry wait-checks",
+        );
+      }
+    };
+    out(`Checks commit: ${target.commit} (${host}/${repo})`);
+    gh(["auth", "status", "--hostname", host]);
+    const seen = new Map<string, string>();
+    const reportedLogs = new Set<string>();
+    let settled: string | undefined;
+    let everSeen = false;
+    for (;;) {
+      const runs = api(`actions/runs?head_sha=${target.commit}&per_page=100`, "workflow_runs");
+      const checks = api(
+        `commits/${target.commit}/check-runs?filter=latest&per_page=100`,
+        "check_runs",
+      );
+      const statuses = api(`commits/${target.commit}/statuses?per_page=100`);
+      rows = runs.map((run) => {
+        if (run.head_sha !== target.commit)
+          throw new CheckError(
+            1,
+            "checks: unexpected commit in GitHub response; retry wait-checks",
+          );
+        return checkRow(
+          `run:${id(run.id)}:${id(run.run_attempt)}`,
+          `workflow ${text(run.name)}`,
+          run.status,
+          run.conclusion,
+        );
+      });
+      rows.push(
+        ...checks.map((check) => {
+          if (check.head_sha !== target.commit)
+            throw new CheckError(
+              1,
+              "checks: unexpected commit in GitHub response; retry wait-checks",
+            );
+          const row = checkRow(
+            `check:${id(check.id)}`,
+            text(check.name),
+            check.status,
+            check.conclusion,
+          );
+          if (row.failed && check.output !== null && check.output !== undefined) {
+            const output = record(check.output);
+            row.details = checkLogExcerpt(
+              [output.title, output.summary, output.text]
+                .filter((value): value is string => typeof value === "string")
+                .join("\n"),
+            );
+          }
+          return row;
+        }),
+      );
+      const contexts = new Set<string>();
+      for (const status of statuses) {
+        const name = text(status.context);
+        const context = name.toLowerCase();
+        if (contexts.has(context)) continue; // Contexts are case insensitive; newest first.
+        contexts.add(context);
+        const state = text(status.state);
+        rows.push({
+          key: `status:${context}`,
+          name,
+          state,
+          done: state !== "pending",
+          failed: !["success", "pending"].includes(state),
+          ...(typeof status.description === "string"
+            ? { details: checkLogExcerpt(status.description) }
+            : {}),
+        });
+      }
+      for (const row of rows) {
+        if (seen.get(row.key) !== row.state) {
+          out(
+            `${row.failed ? "FAILED" : row.done ? "DONE" : "WAIT"} ${row.name}: ${row.state} (${row.key})`,
+          );
+          seen.set(row.key, row.state);
+          if (row.failed && row.details) out(row.details);
+        }
+      }
+      for (const run of runs) {
+        const key = `run:${id(run.id)}:${id(run.run_attempt)}`;
+        if (run.status !== "completed" || PASSED.has(text(run.conclusion)) || reportedLogs.has(key))
+          continue;
+        reportedLogs.add(key);
+        out(
+          `Failed run: https://${host}/${repo}/actions/runs/${id(run.id)}/attempts/${id(run.run_attempt)}`,
+        );
+        // Keep diagnostics available even when GitHub has expired or not yet prepared the logs.
+        try {
+          const jobs = api(
+            `actions/runs/${id(run.id)}/attempts/${id(run.run_attempt)}/jobs?per_page=100`,
+            "jobs",
+          );
+          let failedJobs = 0;
+          for (const job of jobs) {
+            if (job.status !== "completed" || PASSED.has(text(job.conclusion))) continue;
+            failedJobs++;
+            const steps = list(job.steps).filter(
+              (step) =>
+                step.conclusion !== null &&
+                step.conclusion !== undefined &&
+                !PASSED.has(text(step.conclusion)),
+            );
+            out(
+              `Failed job: ${text(job.name)}; steps: ${steps.map((step) => text(step.name)).join(", ") || "unavailable"}`,
+            );
+            try {
+              const log = gh([
+                "run",
+                "view",
+                String(id(run.id)),
+                "--repo",
+                `${host}/${repo}`,
+                "--attempt",
+                String(id(run.run_attempt)),
+                "--job",
+                String(id(job.id)),
+                "--log-failed",
+              ]);
+              out(checkLogExcerpt(log) || "Failed log unavailable; inspect the run on GitHub");
+            } catch (error) {
+              if (error instanceof CheckError && [2, 4, 5].includes(error.code)) throw error;
+              err("Failed log unavailable; inspect the run on GitHub (logs may have expired)");
+            }
+          }
+          if (failedJobs === 0)
+            err("Failed job/step details unavailable; inspect the run on GitHub");
+        } catch (error) {
+          if (error instanceof CheckError && [2, 4, 5].includes(error.code)) throw error;
+          err("Failed job details unavailable; inspect the run on GitHub");
+        }
+      }
+      everSeen ||= rows.length > 0;
+      const signature = rows
+        .map((row) => `${row.key}:${row.state}`)
+        .sort()
+        .join("|");
+      const complete = rows.length > 0 && rows.every((row) => row.done);
+      // A second complete snapshot discovers delayed sibling workflows/checks before returning.
+      if (complete && settled === signature) {
+        out("Checks summary:");
+        for (const row of rows) out(`  ${row.name}: ${row.state} (${row.key})`);
+        return rows.some((row) => row.failed) ? 1 : 0;
+      }
+      settled = complete ? signature : undefined;
+      if (!everSeen && Date.now() - started >= Math.min(timing.startTimeout, timing.timeout)) {
+        const workflows = api("actions/workflows?per_page=100", "workflows");
+        const enabled = workflows.some((workflow) => workflow.state === "active");
+        throw new CheckError(
+          enabled ? 6 : 3,
+          enabled
+            ? "checks: not_started; check workflow triggers, branch/path filters and Actions permissions, then retry wait-checks"
+            : "checks: no_checks; no checks or active workflows found; configure CI or confirm that this commit needs no checks",
+        );
+      }
+      if (Date.now() >= deadline)
+        throw new CheckError(2, "checks: timeout; retry wait-checks for the same commit");
+      if (rows.length === 0) out("Checks not started; waiting for registration");
+      await new Promise((resolve) =>
+        setTimeout(resolve, Math.min(timing.interval, Math.max(1, deadline - Date.now()))),
+      );
+    }
+  } catch (error) {
+    for (const row of rows) out(`  ${row.name}: ${row.state} (${row.key})`);
+    err(
+      error instanceof CheckError
+        ? error.message
+        : "checks: unexpected response; update gh and retry wait-checks",
+    );
+    return error instanceof CheckError ? error.code : 1;
+  }
+}
