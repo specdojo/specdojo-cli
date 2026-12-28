@@ -13,7 +13,6 @@ import {
   specdojoPackageRootDir,
 } from "../../../src/shared/provider-scaffold.js";
 import { hashContent, readDistributedFiles } from "../../../src/shared/distributed-files.js";
-import { LEFTHOOK_CONFIG_FILES } from "../../../src/shared/lefthook-config-files.js";
 import {
   PROTECTED_DIRECTORY_PREFIXES,
   PROTECTED_EXACT_PATHS,
@@ -144,48 +143,19 @@ describe("specdojoPackageRootDir", () => {
       ),
     ) as { permissions?: { allow?: string[]; deny?: string[] } };
 
-    // PJR-CVE5: lefthook のほかの設定は雛形の拒否にまだ無く、runner の前後の比較だけで止める。
-    // 雛形に足すときは、この除外を消す。
-    // provider が起動するコマンドと hook を書ける設定も同じ。
-    const runnerOnly = new Set([
-      ...LEFTHOOK_CONFIG_FILES.filter((name) => !["lefthook.yml", ".lefthook.yml"].includes(name)),
-      ".mcp.json",
-      ".github/mcp.json",
-      ".github/lsp.json",
-      "opencode.jsonc",
-      ".agents/hooks.json",
-      ".agents/mcp_config.json",
-      ".agents/plugins.json",
-      ".agents/agents.json",
-      ".agents/skills.json",
-      ".agents/rules.json",
-      ".agents/workflows.json",
-    ]);
-    // PJR-QMYP: husky と action のディレクトリも、雛形に足すまでは runner だけが止める。
-    // Copilot CLI と Antigravity の設定のディレクトリも同じ。
-    const runnerOnlyDirectories: readonly string[] = [
-      ".husky/",
-      ".github/actions/",
-      ".github/copilot/",
-      ".github/hooks/",
-      ".github/extensions/",
-      ".github/skills/",
-      ".agents/plugins/",
-      ".agents/agents/",
-      ".agents/sidecars/",
-      ".agent/",
-      "_agents/",
-      "_agent/",
-      ".gemini/",
-    ];
     expect(settings.permissions?.allow).toContain("Edit(**)");
     expect(settings.permissions?.deny).toEqual([
-      ...PROTECTED_DIRECTORY_PREFIXES.filter(
-        (prefix) => !runnerOnlyDirectories.includes(prefix),
-      ).map((prefix) => `Edit(${prefix}**)`),
-      ...[...PROTECTED_EXACT_PATHS]
-        .filter((protectedPath) => !runnerOnly.has(protectedPath))
-        .map((protectedPath) => `Edit(./${protectedPath})`),
+      "Bash(git difftool*)",
+      ...PROTECTED_DIRECTORY_PREFIXES.map((prefix) => `Edit(${prefix}**)`),
+      "Edit(**/.remarkrc*)",
+      "Edit(**/.prettierrc*)",
+      "Edit(**/prettier.config.*)",
+      "Edit(**/.markdownlint-cli2.*)",
+      "Edit(**/.markdownlint.js)",
+      "Edit(**/.markdownlint.cjs)",
+      "Edit(**/.markdownlint.mjs)",
+      "Edit(**/.gitattributes)",
+      ...[...PROTECTED_EXACT_PATHS].map((protectedPath) => `Edit(./${protectedPath})`),
       ...PROTECTED_PATH_GLOBS.map((glob) => `Edit(./${glob})`),
       ...CLAUDE_EDIT_GIT_REMOVE_DENIES,
       ...CLAUDE_REMOTE_WRITE_DENIES,
