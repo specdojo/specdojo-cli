@@ -46,6 +46,9 @@ export const ja = {
     "{found}。{missing} は見つかりません（package.json のオーケストレーターの script が使います）",
   "doctor.agentCli.unusedHint":
     "{install} その provider を使わないなら、package.json からその orch: の script を消してください。",
+  "doctor.envFile.detail": "リポジトリ直下の .env は読み込まなくなりました: {names}",
+  "doctor.envFile.hint":
+    "これらの変数が要るなら、specdojo を起動する側の環境変数へ移してください。",
   "doctor.install.linux":
     "sudo apt install {tool}（Debian・Ubuntu の例。ほかでは、ディストリビューションのパッケージ管理のコマンドで {tool} を導入してください）",
   "doctor.install.windowsGit":

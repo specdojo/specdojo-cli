@@ -4,7 +4,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import type * as NodeFs from "node:fs";
 import { registerBuildCommand } from "../../../src/commands/build.js";
-import { loadConfig, loadEnv } from "../../../src/shared/specdojo-config.js";
+import { loadConfig } from "../../../src/shared/specdojo-config.js";
 import type { SpecDojoConfig } from "../../../src/shared/specdojo-config.js";
 import type * as SpecDojoConfigModule from "../../../src/shared/specdojo-config.js";
 
@@ -15,7 +15,6 @@ vi.mock("node:fs", async (importOriginal) => ({
 }));
 vi.mock("../../../src/shared/specdojo-config.js", async (importOriginal) => ({
   ...(await importOriginal<typeof SpecDojoConfigModule>()),
-  loadEnv: vi.fn(),
   loadConfig: vi.fn(),
   specdojoRootDir: () => ".",
 }));
@@ -178,7 +177,7 @@ describe("build --only", () => {
   ])("rejects invalid or conflicting selection: %j", (...args) => {
     expect(() => run(...args)).toThrow(CommanderError);
     expect(spawnSync).not.toHaveBeenCalled();
-    expect(loadEnv).not.toHaveBeenCalled();
+    expect(loadConfig).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -193,7 +192,7 @@ describe("build --only", () => {
     run(...args);
     expect(process.exitCode).toBe(1);
     expect(spawnSync).not.toHaveBeenCalled();
-    expect(loadEnv).not.toHaveBeenCalled();
+    expect(loadConfig).not.toHaveBeenCalled();
     expect(process.stderr.write).toHaveBeenCalled();
   });
 

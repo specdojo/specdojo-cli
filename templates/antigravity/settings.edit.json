@@ -89,6 +89,8 @@
       "write_file(.github/instructions/)",
       "write_file(.devcontainer/)",
       "write_file(.husky/)",
+      "write_file(.lefthook/)",
+      "write_file(.lefthook-local/)",
       "write_file(.github/actions/)",
       "write_file(.github/copilot/)",
       "write_file(.github/hooks/)",

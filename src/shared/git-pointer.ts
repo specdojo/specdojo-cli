@@ -151,8 +151,17 @@ export function linkedWorktreeGitPointerProblem(
   const trusted = readGitPointer(repoRoot);
   if (trusted.commonDir === "") return undefined;
   const pointer = readGitPointer(worktreePath);
-  if (pointer.gitDir !== "" && pointer.gitDir === trusted.gitDir) return undefined;
   const expectedEntry = join(resolve(worktreePath), ".git");
+  // The main working tree itself: its own `.git` is the repository. A worktree placed inside the
+  // main working tree whose `.git` was removed resolves to the same Git directory through the
+  // parent, and Git run there would act on the main repository, so its own entry is required.
+  if (
+    pointer.gitDir !== "" &&
+    pointer.gitDir === trusted.gitDir &&
+    pointer.entry === expectedEntry
+  ) {
+    return undefined;
+  }
   if (pointer.entry !== expectedEntry) {
     return `${expectedEntry} is missing, so Git would use ${pointer.entry || "no repository"}`;
   }

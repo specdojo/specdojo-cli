@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it } from "vitest";
-import { mkdtemp, rm } from "node:fs/promises";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { hashContent } from "../../../src/shared/distributed-files.js";
@@ -9,6 +9,7 @@ import { writeFiles, writePackage } from "../update/update-fixture.js";
 import {
   distributedFilesDoctorChecks,
   doctorInvocation,
+  envFileDoctorChecks,
   formatDoctorReport,
   gitBashDoctorChecks,
   gitForReposDoctorChecks,
@@ -282,6 +283,42 @@ describe("gitBashDoctorChecks", () => {
     expect(gitBashDoctorChecks({ ...options, env, exists: () => true })).toEqual([
       { name: "Git Bash", status: "ok", detail: "C:\\Program Files\\Git\\bin\\bash.exe" },
     ]);
+  });
+});
+
+describe("envFileDoctorChecks", () => {
+  let root: string;
+
+  beforeEach(async () => {
+    root = await mkdtemp(path.join(tmpdir(), "specdojo-doctor-env-"));
+  });
+
+  afterEach(async () => {
+    await rm(root, { recursive: true, force: true });
+  });
+
+  it.each(["en", "ja"] as const)("warns with the names but no values (%s)", async (locale) => {
+    const lines = [
+      "SPECDOJO_PROJECT=fixture-value-1",
+      "ANTHROPIC_API_KEY='fixture-value-2'",
+      "DATABASE_URL=fixture-value-3",
+    ];
+    await writeFile(path.join(root, ".env"), `${lines.join("\n")}\n`);
+
+    const checks = envFileDoctorChecks(root, locale);
+
+    expect(checks).toHaveLength(1);
+    expect(checks[0]).toMatchObject({ name: ".env", status: "warn" });
+    expect(checks[0]?.detail).toMatch(/: SPECDOJO_PROJECT, ANTHROPIC_API_KEY$/u);
+    const report = formatDoctorReport(checks, locale);
+    expect(report).toContain("All required prerequisites are in place.");
+    expect(report).not.toMatch(/fixture-value|DATABASE_URL/u);
+  });
+
+  it("shows nothing without .env or when it has only other names", async () => {
+    expect(envFileDoctorChecks(root)).toEqual([]);
+    await writeFile(path.join(root, ".env"), "DATABASE_URL=a\nMY_SPECDOJO_NAME=b\nPATH=c\n");
+    expect(envFileDoctorChecks(root)).toEqual([]);
   });
 });
 

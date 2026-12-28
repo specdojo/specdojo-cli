@@ -9,7 +9,6 @@ import {
   getProjectJobsPath,
   getProjectRepos,
   loadConfig,
-  loadEnv,
   selectConfigProjectId,
   specdojoRootDir,
   type SpecDojoProjectConfig,
@@ -973,7 +972,6 @@ export function parseJobDefinition(
 }
 
 function configProject(projectId?: string): { id: string; project: SpecDojoProjectConfig } {
-  loadEnv();
   const { config, configPath } = loadConfig();
   if (!config) throw new Error(`job commands require specdojo.config.json: ${configPath}`);
   const id = selectConfigProjectId(config, projectId);

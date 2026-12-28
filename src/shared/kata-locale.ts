@@ -28,7 +28,7 @@ export function parseKataLocaleOption(value: string | undefined, source: string)
 type CachedLocale = { mtimeMs: number; size: number; locale: KataLocale };
 const localeCache = new Map<string, CachedLocale>();
 
-// kata の解決は 1 回のコマンドで何百回も呼ばれるため、loadConfig（.env 読み込み・
+// kata の解決は 1 回のコマンドで何百回も呼ばれるため、loadConfig（設定全体の検証と、
 // 外部 project の警告などの副作用を持つ）を通さず、設定の該当キーだけを読む。
 // ファイルの更新を検知できるよう、mtime と size で cache を無効化する。
 export function readKataLocale(repositoryRoot: string): KataLocale {

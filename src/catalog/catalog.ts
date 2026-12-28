@@ -9,7 +9,6 @@ import {
   getProjectCatalogPath,
   getProjectRepos,
   loadConfig,
-  loadEnv,
   selectConfigProjectId,
   SPECDOJO_CONFIG_REFERENCE_URL,
   specdojoRootDir,
@@ -98,7 +97,6 @@ export function resolveCatalogRepoContext(opts: { project?: string }): {
 }
 
 export function resolveCatalogPath(opts: { project?: string }): string {
-  loadEnv();
   const { config, configPath } = loadConfig();
   const baseDir = specdojoRootDir();
 

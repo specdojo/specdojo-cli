@@ -18,7 +18,6 @@ SpecDojo が採用する技術の一覧。各技術の担当責務を明示し�
 | ランタイム           | Node.js                                | 22.17 以上（CLI）        | 必須           | CLI の実行環境（開発と CI は 24.x）                                      |
 | CLI フレームワーク   | Commander.js                           | 15.x（CLI）              | 必須           | コマンドライン引数解析・サブコマンド管理                                 |
 | YAML 処理            | js-yaml                                | 5.x（CLI）               | 必須           | スケジュール定義・設定ファイルの読み書き                                 |
-| 環境変数管理         | dotenv                                 | 18.x（CLI）              | 必須           | ローカル開発設定（プロジェクトパス等）の読み込み                         |
 | スキーマ検証         | AJV（JSON Schema Draft 2020）          | 8.x（CLI）               | 必須           | YAML / JSON のスキーマバリデーション                                     |
 | テスト               | Vitest                                 | 5.x（CLI）               | 開発           | 単体・統合・文書のテスト                                                 |
 | 開発コンテナ         | Docker + Dev Container                 | 開発コンテナ             | 開発           | CLI・agent CLI・検査を動かす共通の開発環境                               |
