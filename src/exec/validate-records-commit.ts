@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { JOB_RUN_STATE_FILE } from "../job/run-state.js";
 import { gitEnvironment } from "../shared/git-environment.js";
+import { assertGitNotRefused } from "../shared/git-pointer.js";
 import { checkExecEventRecord, EXEC_EVENTS_SUBDIRECTORY } from "./event-records.js";
 import { type RecordLayoutIssue, validateRunRecordLayout } from "./validate-records.js";
 
@@ -19,6 +20,7 @@ const GIT_MAX_BUFFER = 256 * 1024 * 1024;
 type TreeEntry = { mode: string; type: string; object: string; path: string };
 
 function git(repoRoot: string, args: string[], input?: string): string {
+  assertGitNotRefused(repoRoot);
   const result = spawnSync("git", args, {
     cwd: repoRoot,
     env: gitEnvironment(),
@@ -50,6 +52,7 @@ function listTree(repoRoot: string, commit: string, paths: readonly string[]): T
 // `git cat-file --batch` の出力（`<oid> blob <size>\n<content>\n` の繰り返し）を順に切り出す。
 function readBlobs(repoRoot: string, objects: readonly string[]): string[] {
   if (objects.length === 0) return [];
+  assertGitNotRefused(repoRoot);
   const output = spawnSync("git", ["cat-file", "--batch"], {
     cwd: repoRoot,
     env: gitEnvironment(),

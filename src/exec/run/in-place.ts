@@ -5,6 +5,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { relative, resolve, sep } from "node:path";
 import { extractLocalId } from "../../schedule/phase-sets.js";
 import { agentCommandSpawn } from "../../shared/git-bash.js";
+import { refusedGitReason } from "../../shared/git-pointer.js";
 import { isCompactScheduleTaskId } from "../../shared/schedule-task-id.js";
 import {
   resolveAgentMember,
@@ -243,6 +244,13 @@ export async function spawnAgentInPlace(
   provider?: AgentProvider,
   timeout?: AgentTimeout,
 ): Promise<{ exitCode: number; blockReason?: string }> {
+  // The agent runs Git by itself, outside the refusal of this process.
+  const refused = refusedGitReason(cwd);
+  if (refused) {
+    const blockReason = `agent was not started: ${refused}`;
+    process.stderr.write(`blocked: ${blockReason}\n`);
+    return { exitCode: 1, blockReason };
+  }
   const protectedConfigBefore = captureAgentProtectedConfigSnapshot(cwd);
   const gitStateBefore = captureAgentGitStateSnapshot(cwd);
   const products = configuredProductCheckouts(schedulePath);

@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { readJson, writeJson } from "../shared/fs.js";
 import { gitEnvironment } from "../shared/git-environment.js";
+import { assertGitNotRefused } from "../shared/git-pointer.js";
 import type { JobDefinition } from "./definition.js";
 
 /**
@@ -99,6 +100,7 @@ function runGit(
   args: string[],
   options: { input?: Buffer | string; env?: Record<string, string> } = {},
 ): GitRun {
+  assertGitNotRefused(cwd);
   const result = spawnSync("git", ["-C", cwd, ...args], {
     cwd,
     env: { ...gitEnvironment(), ...options.env },

@@ -4,9 +4,12 @@ import { homedir } from "node:os";
 import { isAbsolute, join, resolve } from "node:path";
 import { comparableRealPath } from "./comparable-path.js";
 import { gitEnvironment } from "./git-environment.js";
+import { assertGitNotRefused } from "./git-pointer.js";
 
 /** Machine-local state, shared by linked worktrees, never part of the repository tree. */
 export function localStateDirectory(repoRoot: string): string {
+  // Without Git the key would name another directory, and records would be split between the two.
+  assertGitNotRefused(repoRoot);
   const common = spawnSync("git", ["rev-parse", "--git-common-dir"], {
     cwd: repoRoot,
     encoding: "utf8",

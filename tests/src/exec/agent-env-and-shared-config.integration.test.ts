@@ -429,6 +429,163 @@ describe("agent-written .env and shared Git config", () => {
     },
   );
 
+  /** `.git` of the worktree with a line added: it still names the same Git directory. */
+  function touchDotGit(): void {
+    const path = join(fixture.worktree, ".git");
+    writeFileSync(path, `${readFileSync(path, "utf8")}\n`, "utf8");
+  }
+
+  function plantSharedFilter(): void {
+    git(fixture.worktree, "config", "filter.planted.clean", fixture.gitScript);
+    const info = join(fixture.repo, ".git", "info");
+    mkdirSync(info, { recursive: true });
+    writeFileSync(join(info, "attributes"), "* filter=planted\n", "utf8");
+  }
+
+  posixIt.each([
+    { plant: plantGlobalFilter, fields: ["git-dir", "global-config"], everywhere: true },
+    { plant: plantSharedFilter, fields: ["git-dir", "local-config", "info"], everywhere: false },
+    {
+      plant: () => {
+        plantSharedFilter();
+        plantGlobalFilter();
+      },
+      fields: ["git-dir", "global-config", "local-config", "info"],
+      everywhere: true,
+    },
+  ])("reports $fields when .git changed together with a config", (testCase) => {
+    const other = createOtherRepository();
+    const repos = [{ root: fixture.worktree }];
+    const protectedBefore = captureAgentProtectedConfigAcrossRepos(repos);
+    const gitStateBefore = captureAgentGitStateAcrossRepos(repos);
+
+    testCase.plant();
+    touchDotGit();
+    writeFileSync(join(fixture.repo, "README.md"), "# changed\n", "utf8");
+
+    const { fields, description } = runnerChecks(protectedBefore, gitStateBefore);
+    expect(fields).toEqual([testCase.fields]);
+    for (const field of testCase.fields) {
+      expect(description).toContain(field === "local-config" ? "filter.planted.clean" : field);
+    }
+    expect(description).not.toContain(fixture.gitScript);
+    // The runner records the stop in the main working tree, which has its own `.git`.
+    expect(gitResult(fixture.repo, ["status", "--porcelain"]).status).toBe(128);
+    const elsewhere = gitResult(other, ["status", "--porcelain"]).status;
+    expect(elsewhere).toBe(testCase.everywhere ? 128 : 0);
+    expect(existsSync(fixture.gitMarker)).toBe(false);
+
+    // The fixture is live: a refusal of the worktree alone leaves the main working tree to Git,
+    // which runs the filter for the changed file.
+    execFileSync("git", ["status", "--porcelain"], { cwd: fixture.repo, env: gitEnvironment() });
+    expect(readFileSync(fixture.gitMarker, "utf8")).toBe("ran\n");
+  });
+
+  it("reports only .git when no config changed with it", () => {
+    const repos = [{ root: fixture.worktree }];
+    const gitStateBefore = captureAgentGitStateAcrossRepos(repos);
+    touchDotGit();
+
+    const changes = changedAgentGitPointerAcrossRepos(gitStateBefore);
+    expect(changes.map((change) => change.fields)).toEqual([["git-dir"]]);
+    expect(gitResult(fixture.worktree, ["status", "--porcelain"]).status).toBe(128);
+    expect(gitResult(fixture.repo, ["status", "--porcelain"]).status).toBe(0);
+  });
+
+  describe("files of the global config", () => {
+    let home: string;
+    let xdg: string;
+
+    beforeEach(() => {
+      // Git reads both files when `GIT_CONFIG_GLOBAL` is unset. Both are fixture files: `HOME` and
+      // `XDG_CONFIG_HOME` are set before the variable is taken away.
+      home = join(fixture.base, "home");
+      xdg = join(fixture.base, "xdg");
+      mkdirSync(join(xdg, "git"), { recursive: true });
+      mkdirSync(home);
+      process.env.HOME = home;
+      process.env.USERPROFILE = home;
+      process.env.XDG_CONFIG_HOME = xdg;
+      delete process.env.GIT_CONFIG_GLOBAL;
+      writeFileSync(join(home, ".gitconfig"), "[user]\n\tname = person\n", "utf8");
+    });
+
+    const filterConfig = (): string => {
+      const attributes = join(fixture.base, "global-attributes");
+      writeFileSync(attributes, "* filter=planted\n", "utf8");
+      return `[core]\n\tattributesFile = ${attributes}\n[filter "planted"]\n\tclean = ${fixture.gitScript}\n`;
+    };
+
+    function fieldsAfter(change: () => void): string[][] {
+      clearRefusedGitRoots();
+      clearSharedGitConfigChanges();
+      const before = captureAgentGitStateAcrossRepos([{ root: fixture.worktree }]);
+      change();
+      return changedAgentGitPointerAcrossRepos(before).map((item) => item.fields);
+    }
+
+    posixIt("finds a filter in the XDG file next to an existing ~/.gitconfig", () => {
+      const list = (): string => git(fixture.repo, "config", "--global", "--includes", "--list");
+      const listed = list();
+      const xdgFile = join(xdg, "git", "config");
+      writeFileSync(join(fixture.repo, "README.md"), "# changed\n", "utf8");
+
+      expect(fieldsAfter(() => writeFileSync(xdgFile, filterConfig(), "utf8"))).toEqual([
+        ["global-config"],
+      ]);
+      expect(gitResult(fixture.repo, ["status", "--porcelain"]).status).toBe(128);
+      expect(existsSync(fixture.gitMarker)).toBe(false);
+
+      // `git config --global --list` does not show the file, but every other Git command reads it.
+      expect(list()).toBe(listed);
+      execFileSync("git", ["status", "--porcelain"], { cwd: fixture.repo, env: gitEnvironment() });
+      expect(readFileSync(fixture.gitMarker, "utf8")).toBe("ran\n");
+    });
+
+    it("compares ~/.gitconfig, a file that appears, and the files they include", () => {
+      const dotFile = join(home, ".gitconfig");
+      const xdgFile = join(xdg, "git", "config");
+      const included = join(fixture.base, "included");
+      expect(fieldsAfter(() => undefined)).toEqual([]);
+      expect(fieldsAfter(() => writeFileSync(dotFile, "[alias]\n\tst = status\n"))).toEqual([
+        ["global-config"],
+      ]);
+      expect(fieldsAfter(() => rmSync(dotFile))).toEqual([["global-config"]]);
+      writeFileSync(xdgFile, `[include]\n\tpath = ${included}\n`, "utf8");
+      writeFileSync(included, "[user]\n\tname = person\n", "utf8");
+      expect(fieldsAfter(() => undefined)).toEqual([]);
+      expect(fieldsAfter(() => writeFileSync(included, "[alias]\n\tst = status\n"))).toEqual([
+        ["global-config"],
+      ]);
+      expect(fieldsAfter(() => writeFileSync(xdgFile, ""))).toEqual([["global-config"]]);
+    });
+
+    it("compares only the file GIT_CONFIG_GLOBAL names, as Git reads no other", () => {
+      const named = join(fixture.base, "named");
+      writeFileSync(named, "[user]\n\tname = person\n", "utf8");
+      process.env.GIT_CONFIG_GLOBAL = named;
+      const alias = "[alias]\n\tst = status\n";
+
+      expect(fieldsAfter(() => writeFileSync(join(home, ".gitconfig"), alias))).toEqual([]);
+      expect(fieldsAfter(() => writeFileSync(join(xdg, "git", "config"), alias))).toEqual([]);
+      expect(fieldsAfter(() => writeFileSync(named, alias))).toEqual([["global-config"]]);
+    });
+
+    it("does not stop when a file is absent before and after", () => {
+      rmSync(join(home, ".gitconfig"));
+      expect(fieldsAfter(() => undefined)).toEqual([]);
+      delete process.env.XDG_CONFIG_HOME;
+      expect(fieldsAfter(() => undefined)).toEqual([]);
+      // The default place of the XDG file.
+      mkdirSync(join(home, ".config", "git"), { recursive: true });
+      expect(
+        fieldsAfter(() =>
+          writeFileSync(join(home, ".config", "git", "config"), "[alias]\n\tst = status\n"),
+        ),
+      ).toEqual([["global-config"]]);
+    });
+  });
+
   posixIt("does not run gpg.program of the shared config while reading the stash", () => {
     const repos = [{ root: fixture.worktree }];
     const protectedBefore = captureAgentProtectedConfigAcrossRepos(repos);

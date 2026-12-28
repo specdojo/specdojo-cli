@@ -20,6 +20,12 @@ import {
 } from "../../job/job.js";
 import { localConfigEnvironment } from "../../shared/local-config.js";
 import { sharedTranslator } from "../../shared/messages/index.js";
+import {
+  agentGitStateViolation,
+  captureAgentGitStateAcrossRepos,
+  changedAgentGitPointerAcrossRepos,
+  qualifiedGitStateFields,
+} from "../agent-git-state.js";
 import { spawnInvocation } from "../../shared/platform-spawn.js";
 import { selfRunArgs } from "../../shared/spawn-self.js";
 import { specdojoRootDir, type MemberRoster } from "../../shared/specdojo-config.js";
@@ -373,6 +379,7 @@ async function runJobWorktreeMode(opts: RunOpts): Promise<void> {
   const childArgs = jobChildArgs(opts, projectId, preview.record.scheduled_at);
   const invocation = spawnInvocation(...selfRunArgs(childArgs));
   process.stdout.write(`Running job run ${preview.record.run_id} in ${worktree.path}.\n`);
+  const gitStateBefore = captureAgentGitStateAcrossRepos([{ root: worktree.path }]);
   const child = spawnSync(invocation.command, invocation.args, {
     ...invocation.options,
     cwd: worktree.path,
@@ -384,6 +391,16 @@ async function runJobWorktreeMode(opts: RunOpts): Promise<void> {
     },
     stdio: "inherit",
   });
+  // The child ran the agent and stopped using Git if the agent changed the Git config, but a
+  // refusal does not reach a parent. Compare here before this process runs Git again.
+  const gitStateChanges = changedAgentGitPointerAcrossRepos(gitStateBefore);
+  if (gitStateChanges.length > 0) {
+    throw new Error(
+      `${agentGitStateViolation(qualifiedGitStateFields(gitStateChanges))}; ` +
+        `the output of job run ${preview.record.run_id} is kept uncommitted in ${worktree.path}. ` +
+        "Restore the Git config before running git or specdojo again",
+    );
+  }
   if (child.status === ROUTINE_BUSY_SKIP_EXIT_CODE) {
     removeWorktree({
       context: { repoRoot, schedulePath, executionPath },

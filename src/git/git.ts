@@ -17,6 +17,7 @@ import {
 } from "../shared/agent-role.js";
 import { gitEnvironment } from "../shared/git-environment.js";
 import { restoreIndexAfterPathspecCommit } from "../shared/git.js";
+import { assertGitNotRefused } from "../shared/git-pointer.js";
 import {
   getProjectExecutionPath,
   specdojoRootDir,
@@ -375,6 +376,7 @@ function declaresGitProject(root: string, projectOption?: string): boolean {
 }
 
 function gitRoot(globals: string[], cwd: string): string {
+  assertGitNotRefused(cwd);
   const result = spawnSync("git", [...globals, "rev-parse", "--show-toplevel"], {
     cwd,
     env: gitEnvironment(),
@@ -423,6 +425,7 @@ export function unlockedGitWarning(
 
 export function runGitChild(args: string[], cwd: string, needsLock: boolean): Promise<number> {
   return new Promise((resolveExit, reject) => {
+    assertGitNotRefused(cwd);
     const env = { ...gitEnvironment(), ...(needsLock ? {} : { GIT_OPTIONAL_LOCKS: "0" }) };
     const child = spawn("git", args, { cwd, env, stdio: "inherit" });
     // Keep the lifecycle lock until Git (including hooks) exits, even when the wrapper is signalled.

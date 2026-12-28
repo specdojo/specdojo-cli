@@ -4,6 +4,7 @@ import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { JOB_RUN_STATE_FILE } from "../job/run-state.js";
 import { readSpecdojoNamespace } from "../shared/frontmatter-namespace.js";
 import { gitEnvironment } from "../shared/git-environment.js";
+import { refusedGitReason } from "../shared/git-pointer.js";
 import { runRecordLocation, runRecordsDirectory } from "../shared/run-records.js";
 import { isPlannedRun } from "./planned-run.js";
 import { auditRecordPathBudget, RUN_RECORD_PATH_BUDGET } from "./record-path-budget.js";
@@ -279,14 +280,16 @@ export function validateRunRecordLayout(options: {
   } else if (locks.size) {
     const candidates = [...locks].sort();
     // Without --no-index, tracked locks are correctly rejected even if a rule now ignores them.
-    const result = spawnSync("git", ["check-ignore", "-z", "--stdin"], {
-      cwd: repoRoot,
-      env: gitEnvironment(),
-      input: `${candidates.join("\0")}\0`,
-      encoding: "utf8",
-      timeout: 10_000,
-    });
-    if (result.error || (result.status !== 0 && result.status !== 1)) {
+    const result = refusedGitReason(repoRoot)
+      ? undefined
+      : spawnSync("git", ["check-ignore", "-z", "--stdin"], {
+          cwd: repoRoot,
+          env: gitEnvironment(),
+          input: `${candidates.join("\0")}\0`,
+          encoding: "utf8",
+          timeout: 10_000,
+        });
+    if (!result || result.error || (result.status !== 0 && result.status !== 1)) {
       report(
         candidates[0],
         "git-check-failed",
