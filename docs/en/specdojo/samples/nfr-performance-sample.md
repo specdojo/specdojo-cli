@@ -11,7 +11,7 @@ specdojo:
     - specdojo:prj-assumptions-constraints-dependencies-sample
   translated_from:
     locale: ja
-    source_hash: 2e04b4d8b864ad224275f57f755e00bb2841243665068c7261f28eeca4bd49c6
+    source_hash: bf3ba4f20b74f6c045e00cfc27787afdf771fe37d30bb80e9353516e099806a2
     date: "2026-12-28"
 ---
 
@@ -62,7 +62,7 @@ A requirement whose criterion is undetermined is `_UNDECIDED_`, and the provisio
 
 ## 4. Measurement and verification methods
 
-See “List of performance requirements” for the criterion values.
+The following table shows, for each requirement, the measurement method, the measurement conditions, the assessment timing, and the criteria that must be satisfied to pass. See “List of performance requirements” for the criterion values.
 
 | Requirement ID                 | Measurement method                                                                                                                                                                                                                                   | Measurement environment and conditions                                                                                                                                   | Assessment timing                                                                                                                                     | Pass criterion                                                                                                                                                                                       |
 | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

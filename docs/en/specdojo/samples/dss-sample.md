@@ -9,8 +9,8 @@ specdojo:
     - specdojo:uis-sample
   translated_from:
     locale: ja
-    source_hash: fef9d577b711bff2b654d93c4bde856ab393893f49d2fdf32a70b65945c7b4bc
-    date: "2026-12-25"
+    source_hash: f666898c4997cb6d025e4d9021d19ff1cb638edc69cce959ffee0f999cd26736
+    date: "2026-12-28"
 ---
 
 # Kinuya Candy Shop Sales Management GUI Design System
@@ -115,7 +115,7 @@ The conditions under which a state occurs and the recovery operations follow the
 
 ## 7. Accessibility
 
-The following numerical values are design conditions adopted in this GUI, and are not a declaration of conformance to a whole technical standard. The targets of the results of use and their evaluation conditions are managed in the usability requirements.
+The following numerical values are design conditions adopted in this GUI, and are not a declaration of conformance to a whole technical standard. The targets of the results of use and their evaluation conditions are managed in the usability requirements. The following table shows the rules for operation and screen reading, and the conditions for judging that they are observed.
 
 | Rule ID       | Required rule                                                                                                                                                                                                          | Condition to check                                                                                                                                                                                         |
 | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -132,7 +132,7 @@ The following numerical values are design conditions adopted in this GUI, and ar
 
 `nfr-usability`, `sac-usability`, `stc-store-gui`, `sysd-index`, and `sysd-cross-cutting-policy` in this example are the expected IDs of documents created where this example is used, and do not refer to the bundled kata or completed examples.
 
-Pass or fail is judged with “Prohibitions and constraints”, “Rules for placement and changes in width”, and “Condition to check” of each rule, and with the pass/fail criteria in `stc-store-gui`. The following table does not restate these pass/fail criteria.
+Pass or fail is judged with “Prohibitions and constraints”, “Rules for placement and changes in width”, and “Condition to check” of each rule, and with the pass/fail criteria in `stc-store-gui`. The following table maps each verification target to the corresponding needs and specifications and to how to check it, and does not restate these pass/fail criteria.
 
 | Target                                            | Corresponding needs and specifications                               | How to check                                                                                                                                                                                                                                                 | Owner   |
 | ------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- |
@@ -142,6 +142,8 @@ Pass or fail is judged with “Prohibitions and constraints”, “Rules for pla
 | Overall results of use                            | Completion rate, error rate, and operation time in `nfr-usability`   | User evaluation from product registration to checkout by the shop representative and the family members who are shopkeeping. The targets and conditions are looked up in the requirements, and the results are recorded in `sac-usability` / `stc-store-gui` | PO, QE  |
 
 ### 8.2. Verification stages and adoption of the baseline version
+
+Check in the following order whether this document can be adopted as the baseline version. Only a version that meets all the done criteria of stages 1 to 3 is submitted for the adoption decision in stage 4.
 
 | Order and stage                   | Done criteria and evidence                                                                                                                                                                                                                                                                                                                               |
 | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

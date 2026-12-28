@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 57f18f1d867748a16be07f3af303aa1098bf70d5efb34a3f33079e86ab48a818
+    source_hash: 14e5f8ee719d327678dcb75902103483e7bbd8665b0936d750e39edfc78e0aa7
     date: "2026-12-28"
 ---
 
@@ -52,19 +52,20 @@ specdojo:
 
 ## 4. Standard section structure (`*-standard.md`)
 
-Follow the table below for the section structure. Only the sections marked `Optional` may be omitted; do not omit the required (`Yes`) sections.
+The following table shows the roles of the sections to place in a standard and the order in which to arrange them. Only the sections whose role is marked `Optional` may be omitted; do not omit the sections whose role is required (`Yes`).
 
+- The name of a section does not matter. The `Role of the section` column also serves as an example of the name, and another name may be used as long as readers can tell that the role is the same (e.g. name the section with the role `Basic policy` `Basic principles`).
 - Exception: An authoring standard (`*-authoring-standard.md`) may leave out the `Basic policy` section. The reason for the omission does not have to be written either.
 
-| Section number | Section title                             | Required | Description                                                                                   |
-| -------------- | ----------------------------------------- | -------- | --------------------------------------------------------------------------------------------- |
-| 1              | Purpose and scope of application          | Yes      | Shows what the standard prescribes and what it applies to                                     |
-| 2              | Basic policy                              | Yes      | Shows the principles and premises that the standard rests on                                  |
-| 3              | Normative rules                           | Yes      | Defines the conventions and rules that can be assessed (may be divided into several sections) |
-| 4              | Value constraints and assessment criteria | Optional | Shows the assessment criteria, such as enum values, patterns, and thresholds                  |
-| 5              | Example                                   | Optional | Shows a minimal example that follows the conventions                                          |
-| 6              | Prohibited content                        | Yes      | Lists the descriptions that must not be written and the patterns of violations                |
-| 7              | Maintenance and revision rules            | Optional | The procedure for changes, the revision triggers, and the validation method                   |
+| Order | Role of the section                       | Required | Description                                                                                   |
+| ----- | ----------------------------------------- | -------- | --------------------------------------------------------------------------------------------- |
+| 1     | Purpose and scope of application          | Yes      | Shows what the standard prescribes and what it applies to                                     |
+| 2     | Basic policy                              | Yes      | Shows the principles and premises that the standard rests on                                  |
+| 3     | Normative rules                           | Yes      | Defines the conventions and rules that can be assessed (may be divided into several sections) |
+| 4     | Value constraints and assessment criteria | Optional | Shows the assessment criteria, such as enum values, patterns, and thresholds                  |
+| 5     | Example                                   | Optional | Shows a minimal example that follows the conventions                                          |
+| 6     | Prohibited content                        | Yes      | Lists the descriptions that must not be written and the patterns of violations                |
+| 7     | Maintenance and revision rules            | Optional | The procedure for changes, the revision triggers, and the validation method                   |
 
 ## 5. Writing guidance
 

@@ -10,8 +10,8 @@ specdojo:
   supersedes: []
   translated_from:
     locale: ja
-    source_hash: 93a866c4b9b1dbfa7d2657aaad7da973aa2dfda6c91ed07240213a1e7109a5bd
-    date: "2026-12-25"
+    source_hash: 3fb1bee6270c1621224c8eee2fdcf57b7f10c215fef5f1e1720a451334ae1d5a
+    date: "2026-12-28"
 ---
 
 # Business Event: Finalization of an Over-the-Counter Cash Checkout
@@ -90,7 +90,7 @@ _UNDECIDED_: The same dictionary has no items corresponding to the amount receiv
 
 ### 5.1. Confirmation examples of the correspondence with transactions
 
-Map the checkout finalization to the line items and amounts by transaction number. Bulk and parallel requests are not covered, so the factual data has no identifier that groups requests.
+Map the checkout finalization to the line items and amounts by transaction number. Bulk and parallel requests are not covered, so the factual data has no identifier that groups requests. The mapping is regarded as correct if all the facts to confirm hold in each situation in the following table.
 
 | What is checked                                     | Fact to confirm                                                                                    |
 | --------------------------------------------------- | -------------------------------------------------------------------------------------------------- |

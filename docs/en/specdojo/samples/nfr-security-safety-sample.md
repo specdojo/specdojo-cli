@@ -13,7 +13,7 @@ specdojo:
     - specdojo:sysd-cross-cutting-policy-sample
   translated_from:
     locale: ja
-    source_hash: 454d87660f54ed8b1f2725080d120afcdba7082b04852fa22976beb2110c3ab0
+    source_hash: d0b913e85f6d35197252030cae8102386a43137ec1b62afe802a27c9cd45bc8a
     date: "2026-12-28"
 ---
 
@@ -65,7 +65,7 @@ For a requirement whose criterion is `_UNDECIDED_`, write the provisional assess
 
 ## 4. Measurement and verification methods
 
-“Contract row” as a verification destination means the verification result of the row for this document and the same requirement ID in `cbt-contracts` (for `nfr-sec-007` only, the row in the [[specdojo:cbt-contracts-sample|Contract List]]), and the assessment record of `sac-store-sales`. Records in the other verification destinations are also mapped to the row of the same requirement ID.
+The following table shows, for each requirement, the measurement method, the assessment timing, and the verification destination. Pass or fail is decided by the criteria in “List of security and safety requirements”. “Contract row” as a verification destination means the verification result of the row for this document and the same requirement ID in `cbt-contracts` (for `nfr-sec-007` only, the row in the [[specdojo:cbt-contracts-sample|Contract List]]), and the assessment record of `sac-store-sales`. Records in the other verification destinations are also mapped to the row of the same requirement ID.
 
 | Requirement ID | Measurement method                                                                                                                                                                                                                                                                 | Assessment timing                                        | Verification destination                           |
 | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- | -------------------------------------------------- |

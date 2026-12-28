@@ -10,8 +10,8 @@ specdojo:
     - specdojo:kinuya-accounting-br-monthly-import-content-sample
   translated_from:
     locale: ja
-    source_hash: 68aa8c42d24178d3595a9b2bcfd7e2398d1b50b4ff865cf74d835049caf9d9df
-    date: "2026-12-24"
+    source_hash: 347a44df12a780e769fe02ecca327cf1a7008f6ae265f3742c83cb656ad04be1
+    date: "2026-12-28"
 ---
 
 # Business Process: Monthly Journal File Creation
@@ -86,6 +86,8 @@ In S-04, compare the total of Sales and the total of Purchases of the new entrie
 | `E-04`       | `S-04`         | The total of Sales or Purchases of the new entries of the target month does not match the total in sales management compared with it                    | Finalization of the file                                                                                                                  | Shop representative | Do not finalize. Find the closing date with a difference, and check the version of the closing in sales management                                                                                                              | When the cause of the difference is fixed, start over from S-01                                                                                                 |
 
 ## 8. Verification and acceptance viewpoints
+
+Apply the input conditions in the following table, and accept if the expected business outcomes and records are all in place.
 
 | Viewpoint                                 | Input condition                                                                                                                                                                                   | Expected business outcome                                                                                                                                                       | Verifiable record                                              |
 | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |

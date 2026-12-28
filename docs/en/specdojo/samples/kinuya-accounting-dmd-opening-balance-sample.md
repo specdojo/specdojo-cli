@@ -9,8 +9,8 @@ specdojo:
     - specdojo:kinuya-accounting-mip-index-sample
   translated_from:
     locale: ja
-    source_hash: 971dc7f6ee399ac23b8751b7f106cf43b1281e44aa3b8f959dd860ae8ca187f5
-    date: "2026-12-24"
+    source_hash: 6ef69ced01873e22188ff9df486c98aed4aa34476a93c8c71ce2ba77c502ce50
+    date: "2026-12-28"
 ---
 
 # Data Migration Design: Accounts and Opening Balances
@@ -102,6 +102,8 @@ No target time is set, because the amount of work can be done without closing th
 Compare the accounts at the end of step 1; cash, ordinary deposits, accounts receivable, and accounts payable immediately after step 3; and merchandise and the balancing immediately after step 4. If even one does not match, enter that account again and redo the comparison of the same stage, and do not proceed to the next step until it matches. Example: If ordinary deposits of 420,000 yen are entered as 402,000 yen, the comparison fails with a difference of 18,000 yen, and the work does not proceed to step 4.
 
 The shop representative decides pass or fail. The successor tax accountant confirms only the accounts in step 1, and merchandise, owner's capital, and the balancing in step 4; only the shop representative confirms the year-end balances in step 3. Record the comparison values of each account in the migration record, and pass or fail in the acceptance check record.
+
+The following table shows the comparisons between the migrated opening balances and the migration source; the migration passes if every row meets the pass criterion.
 
 | Type of verification | Verification item                                                               | Method                                                                                                                                                                                                 | Pass criterion (difference of 0 / tolerance ε)                                       | Evidence                                         |
 | -------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------ | ------------------------------------------------ |

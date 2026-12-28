@@ -9,8 +9,8 @@ specdojo:
     - specdojo:kinuya-accounting-prj-success-criteria-and-acceptance-criteria-sample
   translated_from:
     locale: ja
-    source_hash: e7c6d39f02f6e3435df7fa6e71d2c632772c285c2421713eaaaa59cecddf5363
-    date: "2026-12-24"
+    source_hash: db0aee7f8e398e184c2ed568d9e3a7b03a047a791444c6c4a23c10da79619020
+    date: "2026-12-28"
 ---
 
 # Migration Plan: Overview (Kinuya Accounting Books)
@@ -57,7 +57,7 @@ The Data Migration Design is the authoritative source for the extraction, mappin
 
 ## 5. Success conditions and acceptance criteria
 
-AC-04 in the [[specdojo:kinuya-accounting-prj-success-criteria-and-acceptance-criteria-sample|Success Criteria and Acceptance Criteria]] is assessed separately as MC-01 and MC-02, and AC-07 as MC-03. Initial acceptance requires only MC-01 and MC-02. For the method, follow “Verification method (count comparison / sample comparison / key values)” in the Data Migration Design.
+AC-04 in the [[specdojo:kinuya-accounting-prj-success-criteria-and-acceptance-criteria-sample|Success Criteria and Acceptance Criteria]] is assessed separately as MC-01 and MC-02, and AC-07 as MC-03. Initial acceptance requires only MC-01 and MC-02. For the method, follow “Verification method (count comparison / sample comparison / key values)” in the Data Migration Design. The following table shows, for each item, the criterion for passing and how to handle the case where it is not met.
 
 | Item                                    | Criterion                                                                                                                                                              | What is measured (target data/period/business operation)                                                       | Measurement/evidence                                                 | Assessed by                                   | Handling on failure (rollback/postponement/alternative procedure)                                                                                                                               |
 | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: c9fba5e909b80929ddca685ca59fe50ce0ae3e27c0fbc10adf90181f51ddcec1
+    source_hash: 8806e4456da23a39437de3fb1abf820fe315cadff96f03f6ff94a9bf0dd8bc04
     date: "2026-12-28"
 ---
 
@@ -530,7 +530,7 @@ Proceed with approval along the status transitions of the register. Send it for 
 | `todo`              | commit-based (exec review) | exec `review` → `close`                                                      | -                                             |
 | Common to all types | PR-based                   | Promotion `develop → main`                                                   | Repository administrator                      |
 
-- Make commit the default approval method, and limit enforcing a PR to three cases: promotion `develop → main` / approval of a `change-request` / irreversible changes, high-risk changes, or breaking changes to the framework schema (some `todo` / `issue` / `decision`). `Approval gates and conditions for enforcing a PR` in the [[specdojo:git-branching-standard|Git Branching Standard]] is the authoritative source for the assessment conditions.
+- Make commit the default approval method, and limit enforcing a PR to three cases: promotion `develop → main` / approval of a `change-request` / irreversible changes, high-risk changes, or breaking changes to the framework schema (some `todo` / `issue` / `decision`). `Approval gates and conditions for enforcing a PR` in the [[specdojo:git-branching-standard|Git Branching Standard]] is the authoritative source for the assessment conditions. Only the promotion `develop → main`, while there is no independent approver in solo operation, may proceed with the check by the person themselves when the conditions of `Promotion to main in solo operation` in the same standard are met.
 - Align the approver roles (A in RACI) with pm-raci: assign the person authorized to approve changes (PO/CCB) to `change-request`, and the decision maker or the person authorized to answer in the area concerned to `decision` / `question`.
 - For commit-based approval, leave the approver and the approval date in the approval section of the `decision` / `question` ticket (person who decided and date of decision / person who answered and date of answer). See `PR approval for matters reserved for the PO` for the steps of PR approval, enforcing approvers, and writing back the evidence.
 

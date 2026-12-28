@@ -9,8 +9,8 @@ specdojo:
     - specdojo:kinuya-accounting-prj-scope-sample
   translated_from:
     locale: ja
-    source_hash: 9fc65ffc51dd338ac1980137c20d66529af809f53b477be721d41af08b55bdd7
-    date: "2026-12-24"
+    source_hash: d808ea29d8de710aaaa45c7947c329e63ecf6922db673cf0564e9bb41c6d9f16
+    date: "2026-12-28"
 ---
 
 # Success Criteria and Acceptance Criteria: Kinuya Accounting Bridge
@@ -23,6 +23,8 @@ The conditions required for initial acceptance are AC-01 to AC-06, and they are 
 
 Once AC-04 passes, operation may start even while product inventory is 0 yen and owner's capital is a provisional value, because neither the monthly import nor the reconciliation of the outstanding credit balances uses product inventory or owner's capital.
 
+The following table maps each business value to the stage in which it is mainly checked.
+
 | Business value ID | Business value                                                                                                                                            | Main assessment stage                       |
 | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
 | BV-01             | With one import a month, the shop representative can complete the books for sales and purchases without retyping                                          | Initial acceptance, short term (April 2027) |
@@ -32,6 +34,8 @@ Once AC-04 passes, operation may start even while product inventory is 0 yen and
 
 ## 2. Success criteria
 
+At each assessment timing, the verifier checks whether each business value has been realized, using the following assessment criteria and measurement methods.
+
 | ID    | Corresponding business value | Condition                                                                                       | Assessment criterion                                                                                                                                                   | Measurement method                                                                                                                              | Assessment timing | Verifier                 |
 | ----- | ---------------------------- | ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- | ------------------------ |
 | SC-01 | BV-01                        | The reconciliation for January to March is done by the 10th of the month following each closing | The reconciliation is done by the due date for 3 out of 3 months                                                                                                       | Compare the reconciliation date in the import record with the 10th of the month following each month                                            | April 2027        | Shop representative      |
@@ -40,6 +44,8 @@ Once AC-04 passes, operation may start even while product inventory is 0 yen and
 | SC-04 | BV-04                        | The check reports for January to March are handed over by the 10th of the following month       | The check report is handed over by the due date for 3 out of 3 months, and the successor tax accountant answers that the check could be done without opening the books | Compare the date on which notice of the check report was given with the 10th of the following month, and interview the successor tax accountant | April 2027        | Successor tax accountant |
 
 ## 3. Acceptance criteria
+
+The verifier checks whether use of the bridge may start, by the pass criteria and evidence of the following conditions. When AC-01 to AC-06 all pass, the approver grants initial acceptance.
 
 | ID    | Corresponding business value | Type           | Condition                                                                                                               | Pass criteria                                                                                                                                                                                                                                                                                    | Evidence                | Verifier                                                                    | Approver            |
 | ----- | ---------------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------- | --------------------------------------------------------------------------- | ------------------- |

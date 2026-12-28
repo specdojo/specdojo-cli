@@ -9,8 +9,8 @@ specdojo:
     - specdojo:kinuya-accounting-br-monthly-import-content-sample
   translated_from:
     locale: ja
-    source_hash: edbde137c235824f43cb2ca34035aeb3287e11f704c619644d5e7fcd0fe5b911
-    date: "2026-12-24"
+    source_hash: 90ad83a9a29c9b7250ea3cbc2f9d92d20b321a588fa7d3c6ab321247d1dd9077
+    date: "2026-12-28"
 ---
 
 # Business Process: Import Reconciliation
@@ -83,6 +83,8 @@ In either case, if the target month is December, start the monthly journal file 
 | `E-04`       | `S-01`      | The import failed partway, and the registered entry count and totals cannot be obtained | S-02 to S-04                           | Shop representative | Before importing again, check in the cloud accounting service whether the entries of this file were registered, and record it in the work record | If 0 entries are registered, resume from S-01 with the same file. If even one entry is registered, do not import again; read the entry count and totals and proceed to S-02. For a partial registration, record the unregistered categories in S-04                                                   |
 
 ## 8. Verification and acceptance viewpoints
+
+Apply the input conditions in the following table, and accept if the expected business outcomes and records are all in place.
 
 | Viewpoint                                          | Input condition                                                                                                                                                                                     | Expected business outcome                                                                                                                                                                                                                          | Verifiable record                                             |
 | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |

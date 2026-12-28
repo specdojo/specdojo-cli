@@ -9,8 +9,8 @@ specdojo:
     - specdojo:kinuya-accounting-br-receivable-check-sample
   translated_from:
     locale: ja
-    source_hash: 1bfcaa006fc2d5dec8fd565ece48aac1ffeddfa967225f0533e512739c44d344
-    date: "2026-12-25"
+    source_hash: 78c8ce1cc611ccbb1e1117316b33a9ec9b187f381921f14084bbb70356e6703b
+    date: "2026-12-28"
 ---
 
 # Business Process: Monthly Confirmation Report for the Tax Accountant
@@ -71,6 +71,8 @@ Proceed to S-02 and S-03 even when S-01 is a mismatch, because reporting a misma
 | `E-02`       | `S-03`      | The report cannot be placed in the shared folder                                                                                                                                                                                                  | S-03                                                      | Shop representative | Treat the report as not delivered, notify the successor tax accountant of the delay, and make the shared folder usable         | When the report can be placed in the shared folder, resume from S-03. If the folder cannot be made usable, decide on another way of delivery with the successor tax accountant, and deliver the report after changing the end point of this document and the definition of the delivery event |
 
 ## 8. Verification and acceptance viewpoints
+
+Apply the input conditions in the following table, and accept if the expected business outcomes and records are all in place.
 
 | Viewpoint              | Input condition                                                                                                              | Expected business outcome                                                                                                                      | Verifiable record                                                   |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |

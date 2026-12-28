@@ -8,8 +8,8 @@ specdojo:
     - specdojo:sysd-index-sample
   translated_from:
     locale: ja
-    source_hash: 8982a804e1d8f50c4059d9166a90c62a665e2bfcf58d08c4aa19442d8ce34df4
-    date: "2026-12-25"
+    source_hash: a1628baf2cdd7ab9743c2fd532499126249facb74b0deea461cc16348d471db0
+    date: "2026-12-28"
 ---
 
 # Kinuya Candy Shop: Cross-Cutting Policy for Sales Processing
@@ -62,6 +62,8 @@ The following table shows, for each role, the decisions made on the basis of the
 ### 2.1. Order and timing of the conformance check
 
 This example is a completed example in which the design is done and the implementation has not been checked, and the following table is input to the verification plan. It is not evidence that anything has been carried out. The PM (developer) connects the actual IDs of the work when the fictional plan `kinuya-sales-schedule` is prepared.
+
+The following table maps each check group, whose rules are checked together, to its Rule IDs and the timing of the check.
 
 | Check group                | Rule ID                            | Current state                            | Dependency and when to check                                 |
 | -------------------------- | ---------------------------------- | ---------------------------------------- | ------------------------------------------------------------ |
@@ -189,6 +191,8 @@ The developer is the contact for inquiries and failures, and the shopkeeper on d
 ### 5.2. Impact of changes and re-verification
 
 The verification commands are assumed to be executed at the root of the fictional repository of the learning example, and are not evidence of execution in this repository. Because they are not bundled, the check of whether they can be executed remains in Q-K3.
+
+The following table shows, for each check group, what to update when a rule is changed and the verification commands for checking it. It passes if the results match the expected results of each rule.
 
 | Check group | What to update and what has to follow                                                                                                                                                   | Verification command and target                                                                                                                                                                                                                                                                                                                                                                        |
 | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |

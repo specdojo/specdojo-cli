@@ -11,7 +11,7 @@ specdojo:
     - specdojo:prj-assumptions-constraints-dependencies-sample
   translated_from:
     locale: ja
-    source_hash: 7ac6265a0dbaa9609481ec0805d0214fba77d3a725df32b9bdcf0d4732b0a1e3
+    source_hash: 1db0d7270fa2f9d53d63ec164fa137d1c550307d30ce40470dae2e670498dc87
     date: "2026-12-28"
 ---
 
@@ -63,6 +63,8 @@ A requirement whose criterion is undetermined is `_UNDECIDED_`, and the provisio
 | `nfr-rel-004`  | Invalid input values do not make the records wrong                                                                                               | Number of invalid values accepted = number of records created with values that violate the validation rules, such as a quantity of 0 or less or a repayment amount that exceeds the outstanding credit balance (test)                                                                   | 0                             | The list of validation rules is placed in the detailed design. The continuous assurance that values are correct is handled in the integrity requirements                                                                                                                       |
 
 ## 4. Measurement and verification methods
+
+The following table shows, for each requirement, the measurement method, the assessment timing, the role that judges, and the verification destination. Pass or fail is decided by the criteria in “List of reliability requirements”.
 
 | Requirement ID | Method          | How it is measured                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Assessment timing                                                                        | Role code of who judges | Verification destination                                                |
 | -------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- | ----------------------- | ----------------------------------------------------------------------- |
