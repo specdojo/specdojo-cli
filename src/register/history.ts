@@ -378,7 +378,7 @@ function collectStoredRegisterHistoryEvents(query: RegisterHistoryQuery): {
     const id = displayIdFromRegisterEventFilename(entry.name);
     if (!id || (idFilter && !idFilter.has(id))) continue;
     const content = readFileSync(join(eventsDir, entry.name), "utf8");
-    const stored = readRegisterEventsFromContent(content, entry.name);
+    const stored = readRegisterEventsFromContent(content, join(eventsDir, entry.name));
     if (stored.length === 0) continue;
     firstEventById.set(id, stored[0].ts);
     for (const [sequence, event] of stored.entries()) {

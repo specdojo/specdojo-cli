@@ -1,17 +1,19 @@
 // 統合 merge で登録簿の記帳ファイルが競合したときの解決処理。イベントファイルは追記型の記録なので、
 // 両側のイベントの和集合（同一 id は 1 件）を時刻順に並べ、`previous_event_id` の連鎖を張り直す。
 // 個票は exec branch 側を基準にし、統合先だけにあるイベントが変えたフィールドのうち、frontmatter の
-// 単純な値へ写せるもの（type / priority / difficulty / owner / due / approach / targets /
-// derived_from）だけを再構築する。
+// 復元できる既知の値と、統合先の個票に実在する未知の値を再構築する。
 
 import {
-  readRegisterEventsFromContent,
+  isKnownRegisterEventField,
+  readStoredRegisterEventsFromContent,
   serializeRegisterEvents,
   type RegisterEventChange,
-  type RegisterEventV1,
+  type StoredRegisterEventV1,
 } from "./events.js";
 import {
   applyRegisterItemFields,
+  readSpecdojoFields,
+  updateSpecdojoFields,
   CELL_NONE,
   CELL_TODO,
   REMOVE_REGISTER_ITEM_FIELD,
@@ -22,13 +24,13 @@ export type RegisterEventUnion =
   | {
       ok: true;
       content: string;
-      events: RegisterEventV1[];
+      events: StoredRegisterEventV1[];
       // 統合先（ours）にだけあったイベントの id。個票の再構築で使う。
       oursOnlyIds: Set<string>;
     }
   | { ok: false; reason: string };
 
-function hasStatusChange(event: RegisterEventV1): boolean {
+function hasStatusChange(event: StoredRegisterEventV1): boolean {
   return event.changes.some((change) => change.field === "status");
 }
 
@@ -36,15 +38,15 @@ function hasStatusChange(event: RegisterEventV1): boolean {
 // （theirs）の内容を採用して 1 件にする。同時刻の別イベントは、直前に出力したイベントを参照して
 // いる側を優先し、判断できなければ統合先（ours）を先にする。
 function interleaveEvents(
-  ours: readonly RegisterEventV1[],
-  theirs: readonly RegisterEventV1[],
-): RegisterEventV1[] {
+  ours: readonly StoredRegisterEventV1[],
+  theirs: readonly StoredRegisterEventV1[],
+): StoredRegisterEventV1[] {
   const theirsById = new Map(theirs.map((event) => [event.id, event]));
   const emitted = new Set<string>();
-  const merged: RegisterEventV1[] = [];
+  const merged: StoredRegisterEventV1[] = [];
   let oursIndex = 0;
   let theirsIndex = 0;
-  const emit = (event: RegisterEventV1): void => {
+  const emit = (event: StoredRegisterEventV1): void => {
     emitted.add(event.id);
     merged.push(theirsById.get(event.id) ?? event);
   };
@@ -94,14 +96,14 @@ function interleaveEvents(
 // 並べ替え後の直前の状態を引き継ぐ。状態遷移の連続性が崩れる場合（統合先だけに状態遷移がある
 // など）は、和集合では解決できないとして理由を返す。
 function relinkEvents(
-  events: readonly RegisterEventV1[],
+  events: readonly StoredRegisterEventV1[],
   oursOnlyIds: ReadonlySet<string>,
   source: string,
-): RegisterEventV1[] | string {
-  const relinked: RegisterEventV1[] = [];
-  let previous: RegisterEventV1 | undefined;
+): StoredRegisterEventV1[] | string {
+  const relinked: StoredRegisterEventV1[] = [];
+  let previous: StoredRegisterEventV1 | undefined;
   for (const original of events) {
-    const event: RegisterEventV1 = { ...original };
+    const event: StoredRegisterEventV1 = { ...original };
     delete event.previous_event_id;
     if (previous) {
       event.previous_event_id = previous.id;
@@ -131,11 +133,11 @@ export function unionRegisterEventLogs(
   source: string,
   eventPath?: string,
 ): RegisterEventUnion {
-  let ours: RegisterEventV1[];
-  let theirs: RegisterEventV1[];
+  let ours: StoredRegisterEventV1[];
+  let theirs: StoredRegisterEventV1[];
   try {
-    ours = readRegisterEventsFromContent(oursContent, `${source} (ours)`);
-    theirs = readRegisterEventsFromContent(theirsContent, `${source} (theirs)`);
+    ours = readStoredRegisterEventsFromContent(oursContent, source);
+    theirs = readStoredRegisterEventsFromContent(theirsContent, source);
   } catch (error) {
     return { ok: false, reason: error instanceof Error ? error.message : String(error) };
   }
@@ -236,10 +238,14 @@ export type RegisterTicketRebuild = {
 // exec branch 側のイベントが変えている場合は、後の変更（exec branch 側）を残す。
 export function rebuildRegisterTicketFromEvents(
   theirsTicketContent: string,
-  events: readonly RegisterEventV1[],
+  events: readonly StoredRegisterEventV1[],
   oursOnlyIds: ReadonlySet<string>,
+  oursTicketContent?: string,
 ): RegisterTicketRebuild {
-  const lastWriter = new Map<string, { oursOnly: boolean; change: RegisterEventChange }>();
+  const lastWriter = new Map<
+    string,
+    { oursOnly: boolean; change: StoredRegisterEventV1["changes"][number] }
+  >();
   for (const event of events) {
     for (const change of event.changes) {
       lastWriter.set(change.field, { oursOnly: oursOnlyIds.has(event.id), change });
@@ -247,16 +253,29 @@ export function rebuildRegisterTicketFromEvents(
   }
   let updates: RegisterItemFieldUpdates = {};
   const appliedFields: string[] = [];
+  const unknownUpdates = new Map<string, unknown>();
+  const oursFields = oursTicketContent ? readSpecdojoFields(oursTicketContent) : undefined;
   for (const [field, writer] of lastWriter) {
     if (!writer.oursOnly) continue;
-    const update = fieldUpdateFromChange(writer.change);
+    if (!isKnownRegisterEventField(field)) {
+      if (oursFields && Object.hasOwn(oursFields, field)) {
+        unknownUpdates.set(field, oursFields[field]);
+        appliedFields.push(field);
+      }
+      continue;
+    }
+    const update = fieldUpdateFromChange({ ...writer.change, field });
     if (!update) continue;
     updates = { ...updates, ...update };
     appliedFields.push(field);
   }
   if (appliedFields.length === 0) return { content: theirsTicketContent, appliedFields };
   return {
-    content: applyRegisterItemFields(theirsTicketContent, updates),
+    content: unknownUpdates.size
+      ? updateSpecdojoFields(applyRegisterItemFields(theirsTicketContent, updates), (fields) => {
+          for (const [field, value] of unknownUpdates) fields[field] = value;
+        })
+      : applyRegisterItemFields(theirsTicketContent, updates),
     appliedFields: appliedFields.sort(),
   };
 }

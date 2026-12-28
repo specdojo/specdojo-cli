@@ -46,7 +46,9 @@ import {
 } from "../worktree.js";
 import { pathInsideWorktree } from "./agent.js";
 import { repoRelativePath } from "./mode-shared.js";
+import { refusesRecordCommit } from "./refused-git.js";
 import { isSyncedRegisterPath } from "./register-sync.js";
+import { refusedGitReason } from "../../shared/git-pointer.js";
 import { resolveRegisterBranchTarget } from "../../shared/register-branch.js";
 import {
   registerEventPathForTicket,
@@ -383,6 +385,9 @@ export function registerBookkeepingPaths(params: {
   ownGradeResultPaths: readonly string[];
 }): string[] {
   const { repoRoot, registerPaths, planPath, resultPath, ticketPath } = params;
+  // The rest of the set is found with Git. Without Git nothing is committed, and the plan and the
+  // result are what a failed run copies back to the root.
+  if (refusedGitReason(repoRoot) !== undefined) return [planPath, resultPath];
   return registerRunnerManagedPaths(
     repoRoot,
     registerPaths,
@@ -453,6 +458,9 @@ export function registerWaitSummary(params: {
   ) {
     process.stderr.write(`register wait transition failed: ${item.id}\n`);
     transition = "none";
+  } else if (refusesRecordCommit(repoRoot, item.id)) {
+    // Git を流さないと決めた後は、遷移の記録を root のファイルに残すところまでで止める。記録の
+    // commit と exec branch への同期は、設定を戻した後に人が行う（PJR-VFCR）。
   } else {
     // PJR-797D: 題名に起きたこと、本文に止まった理由と `Refs:` を書く。
     const message = registerEventMessage({

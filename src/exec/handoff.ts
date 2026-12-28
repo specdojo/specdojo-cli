@@ -7,6 +7,7 @@ import { createInterface } from "node:readline/promises";
 import { parseSpecdojoDocument } from "../docs/frontmatter-namespace.js";
 import { isSamePlace } from "../shared/comparable-path.js";
 import { literalPathspecs } from "../shared/git.js";
+import { assertGitNotRefused } from "../shared/git-pointer.js";
 import { specdojoRootDir } from "../shared/specdojo-config.js";
 import { isAgentProtectedConfigPath } from "./agent-protected-config.js";
 import { execMessagePattern } from "./messages/index.js";
@@ -152,6 +153,7 @@ function runGitApply(
   args: readonly string[],
   patch: string,
 ): ReturnType<typeof spawnSync> {
+  assertGitNotRefused(repoRoot);
   const temporaryDir = mkdtempSync(join(tmpdir(), "specdojo-handoff-"));
   const patchPath = join(temporaryDir, "proposed.patch");
   try {

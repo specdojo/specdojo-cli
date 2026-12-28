@@ -4,6 +4,7 @@ import { StringDecoder } from "node:string_decoder";
 import { productContentFingerprint } from "./repo-integration-git.js";
 import { validationMetric, ValidationTestFiles } from "./validation-metrics.js";
 import { gitEnvironment } from "./worktree.js";
+import { refusedGitReason } from "../shared/git-pointer.js";
 import { EXEC_QUEUE_ID_ENV } from "./stop-request.js";
 import { NpmScriptStageTracker, ValidationOutputFiles } from "./parent-validation-output.js";
 import { EventLoopStallTracker, validationExitTiming } from "./validation-exit-timing.js";
@@ -624,6 +625,9 @@ export async function invokeParentValidation(
   cwd: string,
   options: ParentValidationStopOptions = {},
 ): Promise<ParentValidationProcessResult> {
+  // The scripts of a validation (or of the build after an integration) may run Git themselves.
+  const refused = refusedGitReason(cwd);
+  if (refused) return { exitCode: null, stdout: "", stderr: "", error: refused };
   const killGraceMs = options.killGraceMs ?? VALIDATION_KILL_GRACE_MS;
   const closeGraceMs = options.closeGraceMs ?? VALIDATION_CLOSE_GRACE_MS;
   const output = new ValidationOutputFiles();

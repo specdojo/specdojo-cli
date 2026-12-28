@@ -200,12 +200,14 @@ async function resolveBranchOwnedConflicts(params: {
     if (!ticketPath || !stagesOf(ticketPath).includes("3")) continue;
     const ticket = gitResult(repoRoot, ["show", `:3:${ticketPath}`]);
     if (ticket.status !== 0) continue;
+    const oursTicket = gitResult(repoRoot, ["show", `:2:${ticketPath}`]);
     let rebuilt: ReturnType<typeof rebuildRegisterTicketFromEvents>;
     try {
       rebuilt = rebuildRegisterTicketFromEvents(
         String(ticket.stdout),
         union.events,
         union.oursOnlyIds,
+        oursTicket.status === 0 ? String(oursTicket.stdout) : undefined,
       );
     } catch (error) {
       process.stdout.write(

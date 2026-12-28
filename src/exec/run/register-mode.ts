@@ -55,6 +55,7 @@ import {
   resumeSingleRegisterItemWorktree,
 } from "./register-resume.js";
 import { runSingleRegisterItemWorktree } from "./register-worktree.js";
+import { refusesNewWork } from "./refused-git.js";
 import { reportItemsAwaitingIntake } from "./sync-intake.js";
 import {
   configuredWorktreeBase,
@@ -326,13 +327,19 @@ export async function runRegisterMode(opts: RunOpts): Promise<void> {
     worktreeBase,
   };
 
+  // An agent that changed the Git config stops the items that have not started, whatever
+  // --on-failure says: each of them needs Git before its agent starts.
+  let gitRefused = false;
+  const stopsForRefusedGit = (): boolean => (gitRefused ||= refusesNewWork(repoRoot));
   const skippedSummary = (pjrId: string): RegisterItemSummary => ({
     id: pjrId,
     title: "-",
     outcome: "skipped",
     transition: "none",
     commit: "skipped",
-    reason: "stopped after an earlier failure (--on-failure stop)",
+    reason: gitRefused
+      ? "stopped because the Git config changed during the run"
+      : "stopped after an earlier failure (--on-failure stop)",
   });
 
   const summaries: RegisterItemSummary[] = [];
@@ -438,7 +445,8 @@ export async function runRegisterMode(opts: RunOpts): Promise<void> {
     let stop = false;
     await runCompletionDrivenWorkerPool<string, RegisterItemSummary>({
       maxParallel: parallel,
-      fillSlots: (openSlots) => (stop ? [] : queue.splice(0, openSlots)),
+      fillSlots: (openSlots) =>
+        stop || queue.length === 0 || stopsForRefusedGit() ? [] : queue.splice(0, openSlots),
       runItem: (pjrId) => runItem(pjrId, lifecycleLock),
       onSettled: (pjrId, summary) => {
         byId.set(pjrId, summary);
@@ -452,7 +460,7 @@ export async function runRegisterMode(opts: RunOpts): Promise<void> {
   } else {
     let stopped = false;
     for (const pjrId of ids) {
-      if (stopped) {
+      if (stopped || stopsForRefusedGit()) {
         summaries.push(skippedSummary(pjrId));
         continue;
       }
