@@ -266,6 +266,8 @@ export const en = {
     "global-config: changed (values are neither kept nor printed; only the change is detected)",
   "protection.gitDir":
     "git-dir (`.git` or what it points to changed, so Git was not run in this working tree):",
+  "protection.sharedConfig":
+    "The shared Git config changed in a way that can choose a program Git starts, so the run was stopped before the other checks and Git was not run in this working tree. Every working tree shares the config: do not run Git in this repository until you have inspected and restored `.git/config` and `.git/info/attributes`.",
 
   "applicability.indexBuild":
     "the runner regenerates the index while preparing the worktree and before integration",

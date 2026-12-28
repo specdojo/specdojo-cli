@@ -4,7 +4,9 @@ import dotenv from "dotenv";
 // worktree without any check seeing it. The `specdojo` that the runner, a commit hook or a parent
 // validation starts there loads the file into its own environment, and every child process
 // inherits it. Names that choose which program Git, Node, npm, the shell or a hook manager starts
-// (or which config file they read) are therefore not taken from the file. Credentials and
+// (or which config file they read) are therefore not taken from the file. The same holds for names
+// that move where an agent CLI keeps its settings, where a credential is sent, which certificates
+// are trusted, and which browser a check starts. Credentials themselves (API keys, tokens) and
 // `SPECDOJO_` settings, which is what the file is for, are loaded as before.
 
 /** Names starting with one of these are not loaded (compared in upper case). */
@@ -20,6 +22,14 @@ const REFUSED_NAME_PREFIXES = [
   "BASH_FUNC_",
   // `LEFTHOOK_CONFIG`, `LEFTHOOK_BIN`: which hook commands a commit runs.
   "LEFTHOOK",
+] as const;
+
+/** Names ending with one of these are not loaded (compared in upper case). */
+const REFUSED_NAME_SUFFIXES = [
+  // Where a provider's API key is sent: `ANTHROPIC_BASE_URL`, `OPENAI_BASE_URL`, ...
+  "_BASE_URL",
+  // `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`, `NO_PROXY`: the same, for every connection.
+  "_PROXY",
 ] as const;
 
 /** Names not loaded as a whole (compared in upper case). */
@@ -46,6 +56,25 @@ const REFUSED_NAMES: ReadonlySet<string> = new Set([
   "HOME",
   "USERPROFILE",
   "XDG_CONFIG_HOME",
+  // Where the agent CLIs keep settings, plugins and state. Such a directory can hold hooks and
+  // MCP servers, which the next agent would start.
+  "XDG_DATA_HOME",
+  "XDG_STATE_HOME",
+  "XDG_CACHE_HOME",
+  "CLAUDE_CONFIG_DIR",
+  "CODEX_HOME",
+  "OPENCODE_CONFIG",
+  "OPENCODE_CONFIG_DIR",
+  "OPENCODE_CONFIG_CONTENT",
+  // Other spellings of where a provider's API key is sent.
+  "OPENAI_API_BASE",
+  // Which certificates a connection trusts.
+  "NODE_EXTRA_CA_CERTS",
+  "NODE_TLS_REJECT_UNAUTHORIZED",
+  "SSL_CERT_FILE",
+  "SSL_CERT_DIR",
+  // The browser that the diagram checks start (Puppeteer).
+  "PUPPETEER_EXECUTABLE_PATH",
   // Programs Git and other tools start on request.
   "EDITOR",
   "VISUAL",
@@ -57,7 +86,11 @@ const REFUSED_NAMES: ReadonlySet<string> = new Set([
 export function isRefusedEnvFileName(name: string): boolean {
   const upper = name.toUpperCase();
   return (
-    REFUSED_NAMES.has(upper) || REFUSED_NAME_PREFIXES.some((prefix) => upper.startsWith(prefix))
+    REFUSED_NAMES.has(upper) ||
+    REFUSED_NAME_PREFIXES.some((prefix) => upper.startsWith(prefix)) ||
+    // SpecDojo's own settings keep loading whatever they end with.
+    (!upper.startsWith("SPECDOJO_") &&
+      REFUSED_NAME_SUFFIXES.some((suffix) => upper.endsWith(suffix)))
   );
 }
 
@@ -86,6 +119,9 @@ export function loadEnvFile(path: string): void {
     `warning: ${refused} variable(s) in ${path} were not loaded: .env cannot set names that ` +
       "choose the programs or config files Git, Node, npm, the shell or lefthook use " +
       "(GIT_*, NODE_OPTIONS, NODE_PATH, npm_config_*, PATH, HOME, XDG_CONFIG_HOME, LD_*, " +
-      "LEFTHOOK* and the like). Set them in the environment that starts specdojo.\n",
+      "LEFTHOOK* and the like), nor names that choose where an agent CLI keeps its settings, " +
+      "where it connects or which certificates it trusts (CLAUDE_CONFIG_DIR, CODEX_HOME, " +
+      "*_BASE_URL, *_PROXY, NODE_EXTRA_CA_CERTS and the like). API keys and tokens are loaded. " +
+      "Set the other names in the environment that starts specdojo.\n",
   );
 }

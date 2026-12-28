@@ -199,13 +199,11 @@ describe("agent-written .env and shared Git config", () => {
       writeFileSync(join(fixture.worktree, "package.json"), '{ "name": "changed" }\n', "utf8");
       expect(existsSync(fixture.gitMarker)).toBe(false);
 
-      // The order of the runner after an agent exits: pointer, protected paths and their record
-      // (`git status`, `git diff HEAD`), then the Git state and its record.
-      expect(changedAgentGitPointerAcrossRepos(gitStateBefore)).toEqual([]);
-      const protectedChanges = changedAgentProtectedConfigAcrossRepos(protectedBefore);
-      expect(protectedChanges.map((change) => change.paths)).toEqual([["package.json"]]);
-      const diff = describeAgentProtectedConfigChanges(fixture.worktree, ["package.json"], "en");
-      expect(diff).toContain('+{ "name": "changed" }');
+      // The first check of the runner after an agent exits finds the shared config, so the
+      // protected paths and their record (`git status`, `git diff HEAD`) are not reached.
+      const early = changedAgentGitPointerAcrossRepos(gitStateBefore);
+      expect(early.map((change) => change.fields)).toEqual([["local-config"]]);
+      expect(protectedBefore).toHaveLength(1);
       const gitStateChanges = changedAgentGitStateAcrossRepos(gitStateBefore);
       expect(gitStateChanges.map((change) => change.fields)).toEqual([["local-config"]]);
       const description = describeAgentGitStateChanges(
@@ -217,11 +215,12 @@ describe("agent-written .env and shared Git config", () => {
       expect(description).toContain("core.fsmonitor");
       expect(description).not.toContain(fixture.gitScript);
 
-      // Evidence and the recording in the main working tree read status and diffs as well.
-      expect(gitResult(fixture.worktree, ["status", "--porcelain"]).status).toBe(0);
+      // Evidence reads status and diffs in the worktree, where Git is now refused. The recording
+      // in the main working tree runs Git with `core.fsmonitor` switched off.
+      expect(gitResult(fixture.worktree, ["status", "--porcelain"]).status).toBe(128);
       expect(gitResult(fixture.repo, ["status", "--porcelain"]).status).toBe(0);
-      expect((await gitResultAsync(fixture.worktree, ["diff", "HEAD", "--stat"])).status).toBe(0);
-      expect(gitProbe(fixture.worktree, ["status", "--porcelain"]).status).toBe(0);
+      expect((await gitResultAsync(fixture.worktree, ["diff", "HEAD", "--stat"])).status).toBe(128);
+      expect(gitProbe(fixture.repo, ["status", "--porcelain"]).status).toBe(0);
       expect(existsSync(fixture.gitMarker)).toBe(false);
 
       // The fixture is live: without the override, Git runs the command.
@@ -230,6 +229,124 @@ describe("agent-written .env and shared Git config", () => {
       expect(readFileSync(fixture.gitMarker, "utf8")).toBe("ran\n");
     },
   );
+
+  /** The order of the runner after an agent exits, up to the record of a block. */
+  function runnerChecks(
+    protectedBefore: ReturnType<typeof captureAgentProtectedConfigAcrossRepos>,
+    gitStateBefore: ReturnType<typeof captureAgentGitStateAcrossRepos>,
+  ): { fields: string[][]; description: string } {
+    const early = changedAgentGitPointerAcrossRepos(gitStateBefore);
+    if (early.length === 0) {
+      for (const change of changedAgentProtectedConfigAcrossRepos(protectedBefore)) {
+        describeAgentProtectedConfigChanges(change.repo.root, change.paths, "en");
+      }
+    }
+    const changes = early.length > 0 ? early : changedAgentGitStateAcrossRepos(gitStateBefore);
+    const description = changes
+      .map((change) =>
+        describeAgentGitStateChanges(change.repo.root, change.before, change.fields, "en"),
+      )
+      .join("\n");
+    return { fields: changes.map((change) => change.fields), description };
+  }
+
+  posixIt("does not run a filter of the shared config while recording a block", () => {
+    const repos = [{ root: fixture.worktree }];
+    const protectedBefore = captureAgentProtectedConfigAcrossRepos(repos);
+    const gitStateBefore = captureAgentGitStateAcrossRepos(repos);
+
+    // The agent names a filter in the shared config, applies it to every path through the shared
+    // attributes, and changes a protected file so that the runner records a diff.
+    git(fixture.worktree, "config", "filter.planted.clean", fixture.gitScript);
+    const info = join(fixture.repo, ".git", "info");
+    mkdirSync(info, { recursive: true });
+    writeFileSync(join(info, "attributes"), "* filter=planted\n", "utf8");
+    writeFileSync(join(fixture.worktree, "package.json"), '{ "name": "changed" }\n', "utf8");
+    expect(existsSync(fixture.gitMarker)).toBe(false);
+
+    const { fields, description } = runnerChecks(protectedBefore, gitStateBefore);
+    expect(fields).toEqual([["local-config", "info"]]);
+    expect(description).toContain("filter.planted.clean");
+    expect(description).toContain("info/attributes");
+    expect(description).not.toContain(fixture.gitScript);
+    // Evidence reads status and diffs in the worktree after a block.
+    expect(gitResult(fixture.worktree, ["status", "--porcelain"]).status).toBe(128);
+    expect(gitResult(fixture.worktree, ["diff", "HEAD"]).status).toBe(128);
+    expect(existsSync(fixture.gitMarker)).toBe(false);
+
+    // The fixture is live: Git outside the guard runs the filter for the changed file.
+    execFileSync("git", ["status", "--porcelain"], {
+      cwd: fixture.worktree,
+      env: gitEnvironment(),
+    });
+    expect(readFileSync(fixture.gitMarker, "utf8")).toBe("ran\n");
+  });
+
+  posixIt("does not run gpg.program of the shared config while reading the stash", () => {
+    const repos = [{ root: fixture.worktree }];
+    const protectedBefore = captureAgentProtectedConfigAcrossRepos(repos);
+    const gitStateBefore = captureAgentGitStateAcrossRepos(repos);
+
+    // The agent makes `git log` verify signatures with its program, and puts a commit that
+    // carries a signature where `git stash list` shows it.
+    git(fixture.worktree, "config", "log.showSignature", "true");
+    git(fixture.worktree, "config", "gpg.program", fixture.gitScript);
+    const [headers = "", ...message] = execFileSync("git", ["cat-file", "commit", "HEAD"], {
+      cwd: fixture.worktree,
+      encoding: "utf8",
+      env: gitEnvironment(),
+    }).split("\n\n");
+    const signature =
+      "gpgsig -----BEGIN PGP SIGNATURE-----\n \n fake\n -----END PGP SIGNATURE-----";
+    const signed = execFileSync("git", ["hash-object", "-t", "commit", "-w", "--stdin"], {
+      cwd: fixture.worktree,
+      input: `${headers}\n${signature}\n\n${message.join("\n\n")}`,
+      encoding: "utf8",
+      env: gitEnvironment(),
+    }).trim();
+    git(
+      fixture.worktree,
+      "update-ref",
+      "--create-reflog",
+      "-m",
+      "WIP on x: y",
+      "refs/stash",
+      signed,
+    );
+    expect(existsSync(fixture.gitMarker)).toBe(false);
+
+    const { fields, description } = runnerChecks(protectedBefore, gitStateBefore);
+    expect(fields).toEqual([["local-config"]]);
+    expect(description).toContain("gpg.program");
+    expect(description).not.toContain(fixture.gitScript);
+    expect(existsSync(fixture.gitMarker)).toBe(false);
+
+    // The fixture is live: the command the full comparison runs starts the program.
+    spawnSync("git", ["stash", "list"], { cwd: fixture.worktree, env: gitEnvironment() });
+    expect(readFileSync(fixture.gitMarker, "utf8")).toBe("ran\n");
+  });
+
+  it("keeps Git running after changes that name no program", () => {
+    const repos = [{ root: fixture.worktree }];
+    const protectedBefore = captureAgentProtectedConfigAcrossRepos(repos);
+    const gitStateBefore = captureAgentGitStateAcrossRepos(repos);
+
+    // Untouched, and what parallel work does: a remote and a branch that tracks it.
+    expect(runnerChecks(protectedBefore, gitStateBefore).fields).toEqual([]);
+    git(fixture.repo, "remote", "add", "origin", "https://example.invalid/repo.git");
+    git(fixture.repo, "branch", "feature/parallel");
+    git(fixture.repo, "config", "branch.feature/parallel.remote", "origin");
+    git(fixture.repo, "config", "branch.feature/parallel.merge", "refs/heads/feature/parallel");
+    expect(runnerChecks(protectedBefore, gitStateBefore).fields).toEqual([]);
+
+    // The identity an agent sets by mistake stops the run as before, with the usual record.
+    git(fixture.worktree, "config", "user.name", "agent");
+    expect(changedAgentGitPointerAcrossRepos(gitStateBefore)).toEqual([]);
+    const { fields, description } = runnerChecks(protectedBefore, gitStateBefore);
+    expect(fields).toEqual([["local-config"]]);
+    expect(description).toContain("user.name");
+    expect(gitResult(fixture.worktree, ["status", "--porcelain"]).status).toBe(0);
+  });
 
   it("adds the override after the Git config the environment already carries", () => {
     process.env.GIT_CONFIG_COUNT = "1";

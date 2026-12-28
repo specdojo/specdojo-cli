@@ -225,6 +225,8 @@ export const ja = {
     "global-config: 変化しました（値は記録・出力しない。変化の有無だけを比べる）",
   "protection.gitDir":
     "git-dir（`.git` か、その指す先が変わったため、この作業ツリーでは git を流していない）:",
+  "protection.sharedConfig":
+    "共有の Git の設定に、Git が起動するプログラムを決めうる変化があったため、ほかの確かめの前に止め、この作業ツリーでは git を流していない。設定は全部の作業ツリーが共有する。`.git/config` と `.git/info/attributes` を確かめて戻すまで、このリポジトリで git を流さないこと。",
 
   "applicability.indexBuild": "index は runner が worktree の準備と統合の前に再生成する",
   "applicability.noChange": "変更に {files} がない",
