@@ -4,6 +4,32 @@ SpecDojo の利用者に影響する変更を記録します。
 
 ## [Unreleased]
 
+## [0.22.3] - 2026-12-28
+
+agent の実行の守りを 0.22.2 に続けて強めた版です。`.env` を読み込まなくなりました。プロジェクトのデータの移行は要りません。
+
+### 移行の注意
+
+- リポジトリ直下の `.env` を読み込まなくなりました。agent の API の鍵や `SPECDOJO_PROJECT` などの設定を `.env` に書いていた場合は、`specdojo` を起動する側の環境変数へ移してください。`npx specdojo doctor` が、残っている名前を値を出さずに示します。製品のために置いている `.env` は、そのままで構いません。
+- agent の許可の設定を使っているリポジトリでは、`npx specdojo update --files-only` で差分を確かめて取り込んでください。`.specdojo/claude/settings.edit.json` と `.specdojo/antigravity/settings.edit.json` に、`.git`・`.lefthook/`・`.lefthook-local/` への書き込みを拒む行が足されています。取り込まなくても、書き換えた後の検知は働きます。
+- run の間に、`npm update` などで直接の依存の package の中身が変わると、run は `agent-config-write:` で止まります。依存の更新は、run の無いときに行ってください。
+- in-place の実行の間に、同じ作業ツリーで人が Claude Code を使い、`.claude/settings.local.json` が書き換わると、run は `agent-config-write:` で止まります。原因を確かめて `--resume` で再開するか、`--worktree` で実行してください。
+- copilot の許可から素の `git` を外した場合、agent が差分と履歴を読む手段は `specdojo git --` だけになります。`specdojo` を devDependency だけで入れているリポジトリでは、`specdojo` を PATH に置いてください。
+
+### 変更
+
+- どのコマンドも、`.env` の値を環境変数へ取り込まなくなりました。agent が作業ツリーに書いた `.env` の値が、後で起動する agent・親の検証・hook に渡ることと、製品用の値が agent に渡ることを防ぎます。起動する側の環境変数と、project の選択の順は変わりません。依存していた `dotenv` も外しました（PJR-VSDW）。
+
+### 不具合修正
+
+- agent が、作業ツリーで共有する Git の設定に filter や `gpg.program` などを書くと、run を止めた理由を記録する間に、そのコマンドが動く問題を直しました。agent の終わりの後、ほかの Git を流す前に、共有の設定と `.git/info/attributes` を確かめます（PJR-Q1TN）。
+- agent が、直接の依存の package（`node_modules/<name>`）の中身と、lefthook の script（`.lefthook/`・`.lefthook-local/`）を書き換えると、統合の前に止まるようにしました。同じ中身の入れ直しと、workspace のリンク先のソースの変更では止まりません（PJR-Q1TN）。
+- 作業ツリーの置き場をリポジトリの中にしていて、作業ツリーの `.git` が消えたとき、後のコマンドが主のリポジトリを対象にする問題を直しました。Git を流す前に止まります（PJR-Q1TN）。
+
+### 型と文書
+
+- exec 設定ガイドに、起動の前後で比べる範囲と、比べない範囲（依存が持つ依存、`.gitignore` の対象のフォルダの下の設定など）で利用者が確かめることを書きました（PJR-Q1TN）。
+
 ## [0.22.2] - 2026-12-28
 
 agent の実行の守りを強め、0.22.1 までの不具合を直した版です。プロジェクトのデータの移行は要りません。
