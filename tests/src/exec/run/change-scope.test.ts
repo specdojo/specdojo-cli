@@ -9,7 +9,7 @@ import {
 } from "node:fs";
 import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   planConventionsFiles,
@@ -210,6 +210,83 @@ describe("change scope inference", () => {
     });
 
     expect(scope).toEqual(known("src/run.ts"));
+  });
+
+  it.each(["`feature/release.md`", "feature/release.md", "`origin/feature/release.md`"])(
+    "does not reintroduce Git ref %s through the prose path extractor",
+    (text) => {
+      const gitRefNames = vi.fn(() => new Set(["feature/release.md", "origin/feature/release.md"]));
+      expect(inferChangeScope({ projectId: "test", repoRoot: root, gitRefNames, text })).toEqual({
+        paths: [],
+        unknown: true,
+      });
+      expect(gitRefNames).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it.each([
+    ["feature/next-0230", "directory"],
+    ["feature/release.md", "file"],
+    ["origin/feature/remote", "directory"],
+    ["README.md", "file"],
+  ] as const)("keeps an existing %s path even when it is also a Git ref", (path, kind) => {
+    if (kind === "directory") mkdirSync(join(root, path), { recursive: true });
+    else {
+      mkdirSync(dirname(join(root, path)), { recursive: true });
+      writeFileSync(join(root, path), "content\n");
+    }
+    const scope = inferChangeScope({
+      projectId: "test",
+      repoRoot: root,
+      gitRefNames: () => new Set([path]),
+      text: `\`${path}\` を直す。 ${path} も対象。`,
+    });
+    expect(scope).toEqual(known(path));
+    expect(scopeOverlap(scope, known(path))).toBeDefined();
+  });
+
+  it.each(["targets", "targetPath"] as const)(
+    "keeps explicit %s even when it names a Git ref without an existing path",
+    (field) => {
+      expect(
+        inferChangeScope({
+          projectId: "test",
+          repoRoot: root,
+          ...(field === "targets"
+            ? { targets: ["feature/next-0230"] }
+            : { targetPath: "feature/next-0230" }),
+          gitRefNames: () => new Set(["feature/next-0230"]),
+          text: "`feature/next-0230` を使う。",
+        }),
+      ).toEqual(known("feature/next-0230"));
+    },
+  );
+
+  it("preserves paths and non-path words that do not match Git refs", () => {
+    expect(
+      inferChangeScope({
+        projectId: "test",
+        repoRoot: root,
+        gitRefNames: () => new Set(["feature/known"]),
+        text: "`feature/unknown` と `docs/new.md` を直す。 executor/reporter と `it.fails` を使う。",
+      }),
+    ).toEqual({ paths: ["project:docs/new.md", "project:feature/unknown"], unknown: false });
+  });
+
+  it("does not block independent edits that mention the same branch", async () => {
+    const infer = (file: string) =>
+      inferChangeScope({
+        projectId: "test",
+        repoRoot: root,
+        gitRefNames: () => new Set(["feature/next-0230"]),
+        text: `\`feature/next-0230\` で \`${file}\` を直す。`,
+      });
+    const gate = new ChangeScopeGate(root);
+    const first = remember(await gate.acquire("PJR-FIRST", infer("src/first.ts")));
+    await first.finish(false);
+    const second = await gate.tryAcquire("PJR-SECOND", infer("src/second.ts"));
+    expect(second).not.toBeNull();
+    remember(second!);
   });
 
   it("keeps backticked branch-like paths when Git refs cannot be listed", () => {

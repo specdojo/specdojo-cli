@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 23cca719baaef94aec17a8b08634578d9f1318279c9e296ae92fb5a57e1d2a4e
-    date: "2026-12-28"
+    source_hash: 635fa9bce66050cafd8b34fe442bda2a1d7f9eb689f1a9b4e85c8f5c49b40959
+    date: "2026-12-29"
 ---
 
 # exec Operation Guide
@@ -226,7 +226,7 @@ The range is obtained as the union of the following.
 
 Write a directory as in `src/exec/`. `app:src/main.ts` represents a declared product repo, and an unqualified path is distinguished as the project repo. `./` and `..` are normalized, and line numbers and `#function name` are widened to the file. A glob reserves the whole directory before the first wildcard. Reference paths in the body are also included on the safe side, so items may wait because of a shared read-only material. It does not statically predict undeclared changes or alias paths.
 
-When a word in backticks matches the name of a Git ref of the project repo (a local branch, a remote tracking branch (with or without the remote name), or a tag), it is not included in the range. When refs cannot be listed, it is included as before. A root `name.extension` that does not contain `/` is included only when the file exists or the extension is one often used for source, documents, settings, and so on (such as `md`, `ts`, `json`, `yaml`, and `sh`); words of code such as `it.fails` and `vi.mock` are not included.
+When a word extracted from the body matches the name of a Git ref of the project repo (a local branch, a remote tracking branch (with or without the remote name), or a tag), and no file or directory with that name exists, it is excluded from the range with or without backticks. When a same-named path exists or refs cannot be listed, the existing path rules apply. Explicit `targets` / `target_path` are not subject to this exclusion. A root `name.extension` that does not contain `/` is included only when the file exists or the extension is one often used for source, documents, settings, and so on (such as `md`, `ts`, `json`, `yaml`, and `sh`); words of code such as `it.fails` and `vi.mock` are not included.
 
 Words in the body that are only a top-level directory such as `docs/` or `src/`, and the root `./` of a repo, are excluded from the range, and `[scope] warning: ignored broad prose path ...` is output before the reservation. The same rule is used for the judgment after repo qualification and normalization of `..`, and individual files and lower directories written together are kept. When changing a whole top-level directory, state it explicitly in `targets` / `target_path`, or write a glob such as `docs/**/*.md`. These broad ranges are kept, and `[scope] warning: broad change scope ... retained ...` tells you that other items may wait. When the range becomes empty by excluding only top-level directories, it follows the policy for an unknown range below.
 
