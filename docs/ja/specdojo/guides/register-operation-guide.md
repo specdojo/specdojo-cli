@@ -307,7 +307,8 @@ specdojo register close \
 - 題名が 100 文字を超える場合は、タイトルの末尾を `…` に置き換えます。起きたことは先頭にあるため、必ず題名に残ります。
 - 本文には、状態の変化（`Status: <前> → <後>`）、理由（`Reason:`、指定した場合）、記帳の種類（`Register-Event: <event>`）、追跡キー（`Refs: <project-id>:<ID>`）を 1 行ずつ入れます。`exec run --register` の成功の commit は、その前に実行の要点（executor の最終メッセージ）を入れます。要点にある `Refs:` や `Register-Event:` などの記録用の行は取り除き、`Status:` や `Reason:` などで始まる行は箇条書きにして、runner が書く行と区別します。
 - 複数の項目を 1 回で遷移させる場合の題名は `docs(register): <command> <ID の並び>` のままで、本文の末尾に `Register-Event:` と `Refs:` の行が加わります。
-- `add`・`update` などの遷移でないコマンドの題名は `docs(register <ID>): <command> <title>` のままです。`-m` / `--message` で指定した場合は、指定したメッセージを使います。
+- `update` の題名は、変えた章と欄の名前を先頭に置きます（例: `docs(register <ID>): 完了条件・作業内容を更新: <title>`）。トピックの変更は「トピック」と書きます。100 文字を超える場合はタイトルの末尾を切ります。名前が多くて入らない場合は、後ろの名前を「`ほか <n> 件`」にまとめます。`--batch` は、全項目で変えた名前に ID の並びを続けます（`docs(register): 優先度・担当を更新: <ID の並び>`）。
+- `add` などのその他のコマンドの題名は `docs(register <ID>): <command> <title>` です。以前の `update` の commit も同じ形です。`-m` / `--message` で指定した場合は、どのコマンドも指定したメッセージを使います。
 - `sync` を有効にした project の `exec run --register` は、対応結果の転記と `review` への遷移を、専用ブランチの 1 件の commit にまとめます。題名は、worktree モードでは上の表の「`exec run --register` の成功」、in-place モードでは `review` です。遷移が失敗したときは、対応結果を作業ツリーの個票へ戻すため、対応結果だけ・遷移だけが公開されることはありません。`start` は、ほかの利用者の二重の着手を防ぐため、実行の前に単独の commit として専用ブランチへ送ります。
 - runner は、対応結果を送るまでの間、個票の編集を Git の管理領域（worktree モードでは項目の worktree、in-place モードでは作業ツリー）に退避します。退避した後に runner が落ちた場合は、再開や次の実行のときに個票へ戻すか、新しい編集と 3 方向で合わせます。合わせられないときは、今の個票を上書きせずに両方を残して止まり、それぞれの場所と、消すファイルを表示します。必要な内容を今の個票へ写し、表示されたファイルを消してから再開してください。
 - 以前の題名（`docs(register <ID>): start <title>`、`exec(register <ID>): wait`、`exec(register): publish response for <file>` など）の commit は履歴に残ります。文書の履歴から記帳の commit を除く処理は、以前の題名と `Register-Event:` の行のどちらでも記帳と判定します。

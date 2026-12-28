@@ -35,6 +35,7 @@ import { escapeRegExp } from "../shared/text.js";
 import { loadItemForUpdate } from "./update.js";
 import { replaceTicketSections } from "./section.js";
 import { findRegisterItem, loadRegisterItems, writeDerivedViews } from "./views.js";
+import { registerUpdatedNames } from "./update-subject.js";
 
 // ================================
 // Renumber (duplicate ID recovery)
@@ -274,7 +275,7 @@ export function retopicPjrItem(opts: {
   sections?: readonly { name: string; content: string }[];
   actor?: string;
   reason?: string;
-}): void {
+}): string[] {
   const plan = planRetopic(opts.paths, opts.id, opts.topic);
   const ticketWrite = plan.writes.find((write) => write.path === plan.ticketRename.to);
   if (!ticketWrite) throw new Error(`Retopiced ticket content not found: ${plan.ticketRename.to}`);
@@ -299,7 +300,7 @@ export function retopicPjrItem(opts: {
     process.stdout.write(`Would change topic for ${opts.id}: ${plan.fromTopic} → ${opts.topic}\n`);
     process.stdout.write(`  Rename: ${plan.ticketRename.from} → ${plan.ticketRename.to}\n`);
     for (const write of plan.writes) process.stdout.write(`  Update: ${write.path}\n`);
-    return;
+    return [];
   }
 
   const beforeContent = readFileSync(plan.ticketRename.from, "utf8");
@@ -333,6 +334,7 @@ export function retopicPjrItem(opts: {
   for (const view of views) {
     process.stdout.write(`Generated: ${view.path}\n`);
   }
+  return registerUpdatedNames(sectionResult.changedNames, event.changes, opts.paths.locale);
 }
 
 // 再採番で書き換える全ファイルを事前に算出する。

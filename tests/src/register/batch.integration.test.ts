@@ -281,7 +281,9 @@ describe("register add / update --batch", () => {
 
     expect(process.exitCode).toBeUndefined();
     expect(Number(git(repo, "rev-list", "--count", "HEAD"))).toBe(before + 1);
-    expect(git(repo, "log", "-1", "--format=%s")).toBe("docs(register): update PJR-AB12, PJR-CD34");
+    expect(git(repo, "log", "-1", "--format=%s")).toBe(
+      "docs(register): 完了条件・優先度・担当を更新: PJR-AB12, PJR-CD34",
+    );
     const first = readFileSync(join(repo, REGISTER, "pjr-ab12-first-item.md"), "utf8");
     const second = readFileSync(join(repo, REGISTER, "pjr-cd34-second-item.md"), "utf8");
     expect(first).toContain("replaced first");
