@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 71fe16150e51a54dc95e115ae239f460d23dbbf85d4d9fa11f7b29edcf605c3b
+    source_hash: 3fb5e881f6983ee3fb61cf47f4136e43764edca09cf9d22efa2457255d09d478
     date: "2026-12-28"
 ---
 
@@ -103,6 +103,19 @@ The guidelines for adding a role are as follows.
 - The RACI or the responsibility for approval needs to be separated.
 - It needs to be used as `owner` in the schedule.
 
+### 3.2. Add project-specific roles
+
+Add a responsibility that the standard roles cannot express to `pm-roles.yaml` as a project-specific role. Like a standard role, the added Role code can be used in `roles` of the rosters, `done_criteria.roles` of the deliverables catalog, `owner` in the schedule and the register, `--owner`, and `role` of the review viewpoints.
+
+| What to decide            | Rule                                                                                                                                         |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Characters and length     | 2 to 8 characters of upper-case letters and digits only, starting with an upper-case letter (e.g. `SEC`, `DATA2`). No symbols, no lower case |
+| Upper and lower case      | Write definitions in upper case only. A value given to `--owner` or `SPECDOJO_OWNER` is changed to upper case before it is compared          |
+| Overlap with the standard | A standard Role code means the standard role only. Give a project-specific role another code, and do not write the same code twice           |
+| Undefined values          | A code that is not in `pm-roles.yaml` cannot be used, except for the standard roles. The CLI stops and shows the usable codes and the fix    |
+
+A project without `pm-roles.yaml` can use the standard roles only.
+
 ## 4. Adoption patterns by scale
 
 The recommended role structures by scale are as follows. Follow “Standard roles” for the responsibilities of each Role and the handling of holding multiple roles.
@@ -157,7 +170,7 @@ In a large-scale project, using the documents listed in “Responsibilities by f
 | Term        | Meaning                                                                                      | Typical examples                                 |
 | ----------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------ |
 | Role        | A logical role that represents responsibilities, decision authority, and expertise           | Business Analyst                                 |
-| Role code   | A short identifier that represents a Role                                                    | `PO`, `PM`, `BA`, `ARC`, `DEV`, `QE`             |
+| Role code   | A short identifier that represents a Role. Its shape follows “Add project-specific roles”    | `PO`, `PM`, `BA`, `ARC`, `DEV`, `QE`             |
 | Member      | A party that actually does or supports the work. A human or an agent                         | `po`, `ba-agent`                                 |
 | nickname    | The stable identifier of a Member used in the CLI and execution logs                         | `ba-agent`                                       |
 | `roles`     | The list of Role codes that a Member corresponds to                                          | `roles: [PO, PM, OPS]`                           |
@@ -272,8 +285,10 @@ Follow the rulebooks listed in “Responsibilities by file” for the check proc
 | Rule                                                                                                                                           | How to check                                                                                                                         |
 | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | `owner` in the schedule must be a Role code adopted in `pm-organization.md` and copied to `pm-roles.yaml`                                      | The CLI compares it with `pm-roles.yaml` when generating the strategy. A human checks that the adoption decisions and the copy match |
+| A Role code in `pm-roles.yaml` must have the decided shape and be unique in the file                                                           | The CLI checks it in `catalog validate`, when generating the strategy, and when checking `--owner`                                   |
+| `done_criteria.roles` of the deliverables catalog must be a standard role or a Role code in `pm-roles.yaml`                                    | The CLI compares it in `catalog validate`                                                                                            |
 | Do not write more than one `owner` in one schedule task. Split the task when the actual work of several Roles is needed                        | The schema checks that the value is single. A human decides whether to split the task                                                |
-| `members[].roles` must be a list of Role codes that exist in `pm-roles.yaml`, with at least one for a human. `[]` is also allowed for an agent | The schema of the roster checks whether the key exists and its notation. A human checks that the codes exist and how many there are  |
+| `members[].roles` must be a list of Role codes that exist in `pm-roles.yaml`, with at least one for a human. `[]` is also allowed for an agent | The schema of the roster checks the notation, and the CLI checks the first role at claim time. A human checks the rest               |
 | A nickname must be unique across the rosters of humans and agents                                                                              | The CLI checks it when loading the rosters                                                                                           |
 | A Role code used in a column of the RACI must exist in `pm-organization.md`                                                                    | A human checks it                                                                                                                    |
 | As a rule, use the same Role code for `owner` in the WBS and `owner` in the schedule                                                           | A human checks it                                                                                                                    |

@@ -65,7 +65,7 @@ Project Role Definition Documentation Rulebook
 | ---------------------- | ---------- | ----------------------------------------------------------------------- |
 | `roles`                | 必須       | 採用全コードの配列。`PO` を含み、コードは一意。組織定義の採用集合と一致 |
 | `roles[].code`         | 必須       | 下流の `owner`・RACI・メンバー定義を接続する識別子                      |
-| `roles[].name`         | 必須       | 上位標準の正式名称で責務を識別                                          |
+| `roles[].name`         | 必須       | 標準コードは上位標準の正式名称、独自のロールは責務を表す名称            |
 | `roles[].project_note` | 任意       | プロジェクト固有の扱い。補足がなければ省略する                          |
 
 ## 6. 記述ガイド
@@ -89,12 +89,14 @@ Project Role Definition Documentation Rulebook
 
 ### 6.3. `roles[].code` と `roles[].name`
 
-`code` は schema の標準コード `PO`、`PM`、`BA`、`ARC`、`DEV`、`QE`、`UX`、`OPS` に限定します。`name` は人と組織の定義標準の正式名称と対応させ、担当者や職位で置き換えません。
+`code` には、標準コード `PO`、`PM`、`BA`、`ARC`、`DEV`、`QE`、`UX`、`OPS` か、組織定義で採用した独自のロールのコードを書きます。コードの形と標準コードとの重なりの扱いは、人と組織の定義標準の「独自のロールを足す」に従います。標準コードの `name` は同じ標準の正式名称と対応させ、独自のロールの `name` は責務を表す名称にします。どちらも担当者や職位で置き換えません。
 
-| 判断点   | 良い例                              | 悪い例                               |
-| -------- | ----------------------------------- | ------------------------------------ |
-| 識別子   | `code: PM` を下流でも同じ表記で使う | `code: project-manager-agent` を使う |
-| 正式名称 | `name: Project Manager`             | `name: 開発部長`                     |
+| 判断点     | 良い例                                 | 悪い例                                  |
+| ---------- | -------------------------------------- | --------------------------------------- |
+| 識別子     | `code: PM` を下流でも同じ表記で使う    | `code: project-manager-agent` を使う    |
+| 正式名称   | `name: Project Manager`                | `name: 開発部長`                        |
+| 独自ロール | `code: SEC`、`name: Security Engineer` | `code: Sec` や `code: SEC-OPS` と書く   |
+| 標準コード | 独自の責務に新しい `code` を付ける     | `code: QE` を別の意味のロールに使い回す |
 
 ### 6.4. `roles[].project_note`
 
@@ -111,7 +113,7 @@ Project Role Definition Documentation Rulebook
 受入確認は次の順で行います。
 
 1. `pm-roles.schema.yaml` で検証します。SpecDojo 開発リポジトリでは `npm run validate:schema:file -- --schema docs/specdojo/schemas/v1/pm-roles.schema.yaml --data <対象ファイル>` の終了コード 0 を確認します。
-2. schema の配列要素全体の一意性ではコード重複を検出しきれないため、コードの重複なし、組織定義の採用集合との差分なし、上位標準のコードと正式名称の組との差分なしを別途照合します。
+2. コードの形と重複は、`specdojo catalog validate`・strategy の生成・`--owner` の確認が検査し、合わないコードと直し方を示して止まります。組織定義の採用集合との差分なし、標準コードと上位標準の正式名称の組との差分なしは、別途照合します。
 3. WBS・Schedule の `owner`、RACI、人間・agent のメンバー定義、レビュー観点の参照を照合し、未定義コードがないことを確認します。採用判断と下流参照に差分があれば修正先を確かめ、ロール削除時は責務の移管先も確認します。
 
 | 判断点     | 良い例                                             | 悪い例                                      |

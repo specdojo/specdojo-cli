@@ -8,6 +8,7 @@ import {
   getOutputLocale,
   getProjectCatalogPath,
   getProjectRepos,
+  getProjectRolesPath,
   loadConfig,
   loadEnv,
   selectConfigProjectId,
@@ -27,6 +28,7 @@ import {
   validateRulebookKata,
 } from "./build.js";
 import { collectDocIndexEntries } from "../docs/doc-index.js";
+import { loadProjectRoles } from "../shared/project-roles.js";
 import { resolveGradeResultsDirectory } from "../shared/grade-result.js";
 import {
   applyRepoPathRewrite,
@@ -447,6 +449,14 @@ export function registerCatalogCommands(program: Command): void {
       );
       if (viewpointsWarning) process.stdout.write(`WARN:  ${viewpointsWarning}\n`);
       let allOk = true;
+      // done_criteria roles are checked against the standard Role codes plus pm-roles.yaml.
+      const catalogProject = resolveCatalogProject(opts);
+      const rolesPath = catalogProject ? getProjectRolesPath(catalogProject) : undefined;
+      const projectRoles = loadProjectRoles(rolesPath ? resolve(repoRoot, rolesPath) : undefined);
+      for (const err of projectRoles.errors) {
+        process.stdout.write(`ERROR: ${err}\n`);
+        allOk = false;
+      }
       for (const f of files) {
         const filePath = `${catalogPath}/${f}`;
         try {
@@ -460,6 +470,7 @@ export function registerCatalogCommands(program: Command): void {
             repoContext,
             viewpoints,
             locale,
+            projectRoles.known,
           );
           for (const err of result.errors) {
             process.stdout.write(`ERROR: ${err}\n`);

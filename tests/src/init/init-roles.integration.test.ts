@@ -93,11 +93,13 @@ async function init(): Promise<void> {
 it("keeps the standard roles in step with the schema and the template", () => {
   const readYaml = (path: string): unknown => load(readFileSync(join(packageRoot, path), "utf8"));
   const schema = readYaml("docs/specdojo/schemas/v1/pm-roles.schema.yaml") as {
-    $defs: { Role: { properties: { code: { enum: string[] } } } };
+    $defs: { Role: { properties: { code: { examples: string[] } } } };
   };
   const template = readYaml("docs/ja/specdojo/templates/pm-roles-template.yaml") as Roles;
 
-  expect(STANDARD_ROLES.map(({ code }) => code)).toEqual(schema.$defs.Role.properties.code.enum);
+  expect(STANDARD_ROLES.map(({ code }) => code)).toEqual(
+    schema.$defs.Role.properties.code.examples,
+  );
   expect(STANDARD_ROLES).toEqual(template.roles.map(({ code, name }) => ({ code, name })));
 });
 

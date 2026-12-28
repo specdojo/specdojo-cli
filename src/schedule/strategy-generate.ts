@@ -23,6 +23,7 @@ import type { ValidateFunction } from "ajv";
 import { diffPlanText } from "../catalog/plan.js";
 import type { DctKind } from "../catalog/types.js";
 import { readYaml } from "../shared/fs.js";
+import { loadProjectRoles } from "../shared/project-roles.js";
 import type { OutputLocale } from "../shared/output-locale.js";
 import { buildScheduleTrack } from "./build.js";
 import {
@@ -460,6 +461,10 @@ export function generateStrategy(opts: {
 
   if (opts.rolesPath && !existsSync(resolve(opts.repoRoot, opts.rolesPath))) {
     errors.push(t("owner.rolesPathNotFound", { path: opts.rolesPath }));
+  }
+  // A malformed or duplicate Role code stops generation instead of becoming an owner.
+  if (opts.rolesPath) {
+    errors.push(...loadProjectRoles(resolve(opts.repoRoot, opts.rolesPath)).errors);
   }
   const knownRoles = loadKnownRoles(opts.repoRoot, opts.rolesPath);
   const owners = resolveDeliverableOwners({

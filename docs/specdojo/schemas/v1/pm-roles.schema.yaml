@@ -5,8 +5,9 @@ type: object
 $comment: >
   Schema for project role definition files:
   docs/ja/projects/<project_id>/030-project-management/pm-roles.yaml
-  Defines the adopted roles for a project. Common role definitions and
-  responsibilities are governed by people-and-organization-definition-standard.
+  Defines the adopted roles for a project: the standard roles it uses and the roles it
+  adds. Common role definitions and responsibilities are governed by
+  people-and-organization-definition-standard.
   Non-adopted roles and owner usage rules are defined in pm-organization.md.
 
 additionalProperties: false
@@ -91,9 +92,14 @@ $defs:
     properties:
       code:
         type: string
-        description: "Role code used in WBS / Schedule owner and pm-members.yaml role
-          fields."
-        enum: ["PO", "PM", "BA", "ARC", "DEV", "QE", "UX", "OPS"]
+        description: >
+          Role code used in catalog done_criteria roles, schedule and register owner, --owner,
+          and the roles of pm-members.yaml and agent-members.yaml. The examples are the standard
+          codes; a project may add its own. 2 to 8 characters, upper-case ASCII letters and
+          digits, starting with a letter. A code must be unique in the file. A standard code
+          always means the standard role, so give a project-specific role another code.
+        pattern: "^[A-Z][A-Z0-9]{1,7}$"
+        examples: ["PO", "PM", "BA", "ARC", "DEV", "QE", "UX", "OPS"]
 
       name:
         type: string

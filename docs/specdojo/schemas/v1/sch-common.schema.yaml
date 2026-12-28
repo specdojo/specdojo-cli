@@ -5,8 +5,8 @@ title: "SpecDojo Schedule common definitions"
 $defs:
   Owner:
     type: string
-    description: "Task owner Role code. Must exist in pm-roles.yaml (e.g., PO, PM, BA, ARC, DEV, QE, UX, OPS)."
-    pattern: "^[A-Z]{2,4}$"
+    description: "Task owner Role code. Must exist in pm-roles.yaml: a standard code (PO, PM, BA, ARC, DEV, QE, UX, OPS) or a code the project adds there."
+    pattern: "^[A-Z][A-Z0-9]{1,7}$"
 
   Id:
     type: string

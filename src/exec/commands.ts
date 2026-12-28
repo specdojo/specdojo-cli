@@ -18,8 +18,7 @@ import {
 import { formatLocalConfigLines } from "../shared/local-config.js";
 import {
   DEFAULT_EVENT_MESSAGES,
-  KNOWN_OWNER_LABELS,
-  KNOWN_OWNER_LABELS_TEXT,
+  knownOwnerLabelsForOpts,
   addCommonAddOptions,
   addCompletionOwnerOptions,
   addForceOption,
@@ -653,11 +652,11 @@ export function registerExecCommands(program: Command): void {
 
       // Collect all valid owner labels for this actor.
       // Single-role actors use claimOwner; multi-role actors (e.g. indie) check every role.
+      const knownOwnerLabels = knownOwnerLabelsForOpts(opts);
       const actorAllRoles =
         findRosterMember(roster, actor)
           ?.roles?.map((r) => r.trim().toUpperCase())
-          .filter((r) => KNOWN_OWNER_LABELS.includes(r as (typeof KNOWN_OWNER_LABELS)[number])) ??
-        [];
+          .filter((r) => knownOwnerLabels.has(r)) ?? [];
       const ownerCandidates =
         actorAllRoles.length > 1 ? actorAllRoles : claimOwner ? [claimOwner] : [];
 
@@ -723,7 +722,7 @@ export function registerExecCommands(program: Command): void {
           );
         } else if (ready.length > 0 && !allowOwnerMismatch) {
           process.stdout.write(
-            `No ready task assigned to owner ${claimOwner}. Use --owner <${KNOWN_OWNER_LABELS_TEXT}>, SPECDOJO_OWNER, or --allow-owner-mismatch.\n`,
+            `No ready task assigned to owner ${claimOwner}. Use --owner <${[...knownOwnerLabels].join("|")}>, SPECDOJO_OWNER, or --allow-owner-mismatch.\n`,
           );
         } else {
           process.stdout.write("No ready task to claim.\n");

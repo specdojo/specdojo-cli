@@ -10,7 +10,7 @@ specdojo:
   template: not-needed
   translated_from:
     locale: ja
-    source_hash: 3b40c26034a8f938b9a082850d1c6ea4aca9649f73ed15d086e4eb7acfd1f581
+    source_hash: eb94de39ab00b947044debe5891ce22367d8410d269c65c666f235bda99e16da
     date: "2026-12-28"
 ---
 
@@ -119,11 +119,11 @@ Each group corresponds to a section of the Markdown catalog. A leaf group has `d
 
 ### 5.5. `done_criteria[]` (done criteria)
 
-| Field       | Required | Content                                                                                              |
-| ----------- | -------- | ---------------------------------------------------------------------------------------------------- |
-| `text`      | Yes      | Verifiable condition that the deliverable must satisfy                                               |
-| `roles`     | Yes      | Array of the role codes that check the condition (`PO`, `PM`, `BA`, `ARC`, `DEV`, `QE`, `UX`, `OPS`) |
-| `viewpoint` | Yes      | ID of the main review viewpoint (`vp-*` in `pm-review-viewpoints.yaml`)                              |
+| Field       | Required | Content                                                                                                |
+| ----------- | -------- | ------------------------------------------------------------------------------------------------------ |
+| `text`      | Yes      | Verifiable condition that the deliverable must satisfy                                                 |
+| `roles`     | Yes      | Array of the role codes that check the condition. A standard role or a role defined in `pm-roles.yaml` |
+| `viewpoint` | Yes      | ID of the main review viewpoint (`vp-*` in `pm-review-viewpoints.yaml`)                                |
 
 ## 6. Writing guidance
 
