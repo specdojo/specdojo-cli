@@ -15,6 +15,9 @@ export const ja = {
   "validate.reExportOnly":
     "evidence_refs path contains only re-exports (re-export だけ): {path}; reference the implementation body",
 
+  "validate.deprecatedDocument":
+    "廃止した文書を指しています ({path})。項目を外すか、後継の文書に直してください",
+
   "basedOn.missingCheckout":
     'リポジトリ "{repo}" が手元にありません（{root} に解決）。clone するか、SpecDojo の設定の repos の path を直してください',
   "basedOn.unresolvedRepository":

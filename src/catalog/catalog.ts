@@ -23,6 +23,7 @@ import {
   validateBasedOn,
   validateCatalogDomains,
   validateCatalogIndex,
+  validateDeprecatedDocuments,
   validateCatalogLocalIds,
   validateDctDoc,
   validateRulebookKata,
@@ -506,6 +507,11 @@ export function registerCatalogCommands(program: Command): void {
       }
       if (!basedOnResult.ok) {
         allOk = false;
+      }
+
+      for (const warn of validateDeprecatedDocuments(catalogPath, repoRoot, repoContext, locale)
+        .warnings) {
+        process.stdout.write(`WARN:  ${warn}\n`);
       }
 
       // Cross-file: domain must be unique (catalog build output is keyed by domain).

@@ -7,8 +7,8 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 7715904bfa6dc9d12e8c8ed3d4bee669f2bcc81eff0cc2d1c7e0d8c16e392ab1
-    date: "2026-12-28"
+    source_hash: 00e086a3d2b2cbb26b7983b400126f085674aad718072d54969467f718af0722
+    date: "2026-12-29"
 ---
 
 # CLI Command Reference (grade)
@@ -36,10 +36,11 @@ The documents that can be evaluated are Markdown and YAML (`.yaml` and `.yml`). 
 
 The authoritative source of the evaluation records is saved in YAML sidecars. For a document in this repository, it is `<execution_path>/grade/results/<document-id>.yaml`; for a document in a repository declared in `project.repos`, it is `<execution_path>/grade/results/<repo-name>/<document-id>.yaml`. In the filename, `:` in the ID is replaced with `.`, and `<repo-name>` is `repos[].name` (the same name as in `--source <repo>:<path>`). Even when documents with the same ID are in different repositories, the save destinations and the loading of previous results are separated. `grade plan`, `apply`, the resumption of `run`, the display, validation, and translation of results, and the dashboard use this location. When a deliverable in the catalog is `<repo>:<path>`, the document found is also read in that repository, and the result is recorded in the same per-repository save destination. `--path` also accepts `<repo>:<path>`. The existing results of this repository can be read in their previous location. Results of product repositories saved directly under the old location are not reused automatically; re-evaluate the documents to create per-repository results.
 
-| Command      | Use                                                                             |
-| ------------ | ------------------------------------------------------------------------------- |
-| `grade list` | Outputs the paths of the selected documents, one per line, without saving plans |
-| `grade run`  | Performs evaluation and applying for each document, and resumes the same run    |
+| Command       | Use                                                                                         |
+| ------------- | ------------------------------------------------------------------------------------------- |
+| `grade list`  | Outputs the paths of the selected documents, one per line, without saving plans             |
+| `grade run`   | Performs evaluation and applying for each document, and resumes the same run                |
+| `grade prune` | Lists the records of deprecated or renamed documents, and removes them after you check them |
 
 The following commands are internal commands that `grade run`, the runner, jobs, and the orchestrator call as components. They are not shown in the list of the help, but calls to them work as before.
 
@@ -435,6 +436,33 @@ exit "$grade_status"
 ```
 
 The status, elapsed seconds, verdict, score, number of findings, executor, reporter, reference, and number of consecutive failures of each stage can be checked in `results.tsv` in the same directory. A normal failure of the agent or apply stops the processing of the document at that stage, keeps the preceding stages that succeeded, and is retried from the same stage the next time. The default limit of consecutive failures is 3, and can be changed with `--max-stage-failures`. A document that has reached the limit is removed from the targets of processing, but is included in `results.tsv` as a `retry_exhausted` row, so that the reporter can prompt human action.
+
+### 1.10. grade prune
+
+`grade prune` cleans up the evaluation records (`grade/results/`, `grade/criteria/`, and `grade/pipeline/`) left behind by deprecating, deleting, or renaming documents. By default (`--dry-run` is the same) it only lists them, and it removes them only with `--yes`. It does not commit after removing, so check the diff and commit it yourself. `--yes` is refused in the environment of an executor or reporter.
+
+```bash
+specdojo grade prune --project prj-0001        # check the list
+specdojo grade prune --project prj-0001 --yes  # remove the listed records
+```
+
+The records to be removed are written to standard output as the reason, the record file, and the recorded document path, separated by tabs.
+
+| Reason       | State                                                                                                                             |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| `missing`    | There is no document at the recorded place, and no document with the same ID in the current checkout or the declared repositories |
+| `deprecated` | The document has `status: deprecated` or is under `trash`                                                                         |
+
+The following records are not removed; they are written to standard error with `kept:`.
+
+| Reason                 | State                                                                                                                                                |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `moved`                | A valid document with the same ID is at another place. The next evaluation cleans it up (see “When the location of a document has changed”)          |
+| `other-checkout`       | The document exists only on another branch or work tree. A document deleted in the current history that remains on a branch behind it is not counted |
+| `repository-not-found` | The repository is not available locally, or is not declared in `repos`                                                                               |
+| `unreadable`           | The record cannot be read                                                                                                                            |
+
+Branches that have not been fetched cannot be checked, so bring in the branches you need before removing records.
 
 ## 2. Related guides
 

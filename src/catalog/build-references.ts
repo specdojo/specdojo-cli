@@ -13,7 +13,7 @@ import { isDctCatalogFileName } from "./types.js";
 import { DEFAULT_OUTPUT_LOCALE, type OutputLocale } from "../shared/output-locale.js";
 import { catalogTranslator, type CatalogTranslator } from "./messages/index.js";
 import { readSpecdojoNamespace } from "../docs/frontmatter-namespace.js";
-import { isRepoQualifiedPath } from "../shared/catalog-paths.js";
+import { isRepoQualifiedPath, isTrashedPath } from "../shared/catalog-paths.js";
 import { resolveRepoPathValue, type RepoResolverContext } from "../shared/repo-resolver.js";
 
 export type ResolvedDeliverable = {
@@ -182,6 +182,54 @@ function locateDocument(
   } catch (error) {
     return { kind: "unresolvable", reason: error instanceof Error ? error.message : String(error) };
   }
+}
+
+// Warns about catalog items that point at a deprecated or trashed document, whatever their kind.
+export function validateDeprecatedDocuments(
+  catalogPath: string,
+  rootDir: string,
+  repoContext?: Pick<RepoResolverContext, "repos" | "externalProjects">,
+  locale: OutputLocale = DEFAULT_OUTPUT_LOCALE,
+): DctValidationResult {
+  const t = catalogTranslator(locale);
+  const warnings: string[] = [];
+
+  for (const node of buildCatalogGraph(catalogPath).values()) {
+    const path = node.resolvedDocPath;
+    if (!path) continue;
+    let isDeprecated = isTrashedPath(path);
+    if (!isDeprecated) {
+      const location = locateDocument(path, rootDir, repoContext, t);
+      if (location.kind === "file" && /\.(md|ya?ml)$/i.test(location.path)) {
+        isDeprecated = isDeprecatedDocument(location.path);
+      }
+    }
+    if (isDeprecated) {
+      warnings.push(
+        `${node.filePath}: ${node.localId}: ${t("validate.deprecatedDocument", { path })}`,
+      );
+    }
+  }
+  return { ok: true, errors: [], warnings };
+}
+
+function isDeprecatedDocument(path: string): boolean {
+  if (!existsSync(path)) return false;
+  try {
+    const content = readFileSync(path, "utf8");
+    if (/\.md$/i.test(path)) return readSpecdojoNamespace(content).status === "deprecated";
+    const parsed = load(content);
+    if (!isRecord(parsed)) return false;
+    const metadata = isRecord(parsed["x-spec-meta"]) ? parsed["x-spec-meta"] : parsed;
+    return metadata.status === "deprecated";
+  } catch {
+    // Unreadable metadata says nothing about the status.
+    return false;
+  }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 // Validates the invariant: every same-project catalog deliverable referenced in

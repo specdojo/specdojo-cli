@@ -82,6 +82,7 @@ export const agentAllowedCommands: Readonly<Record<string, AgentCommandRule>> = 
   "grade list": {},
   "grade validate": {},
   "grade result": {},
+  "grade prune": { forbid: ["yes"] },
   "agent launch": {},
   "kata list": {},
   "kata show": {},

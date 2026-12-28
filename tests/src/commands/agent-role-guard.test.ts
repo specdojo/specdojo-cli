@@ -152,6 +152,13 @@ describe("agent role guard (PJR-0ETK)", () => {
     expect(agentRoleRefusal(path, {}, agent)).toBeUndefined();
   });
 
+  it("lets an agent list stale grade records but not remove them", () => {
+    expect(agentRoleRefusal("grade prune", { yes: false, dryRun: true }, agent)).toBeUndefined();
+    expect(agentRoleRefusal("grade prune", { yes: true }, agent)).toContain(
+      "specdojo grade prune --yes is refused",
+    );
+  });
+
   it("refuses the committing variant of a validation command", () => {
     expect(agentRoleRefusal("exec validate", { commit: true }, agent)).toContain(
       "specdojo exec validate --commit is refused",
