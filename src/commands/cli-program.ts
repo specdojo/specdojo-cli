@@ -39,7 +39,11 @@ import { registerInitCommand } from "./init.js";
 import { registerOrchestratorCommands } from "./orchestrator.js";
 import { registerCoordinatorCommands } from "./coordinator.js";
 import { registerGitCommand } from "./git.js";
-import { registerGuardedPushCommand, registerPushRangeCommand } from "./guarded-push.js";
+import {
+  registerGuardedPushCommand,
+  registerPushRangeCommand,
+  registerWaitChecksCommand,
+} from "./guarded-push.js";
 import { registerUpdateCommand } from "./update.js";
 import { registerNoticeCommands } from "../notice/command.js";
 import { registerProjectMoveCommand } from "../project/command.js";
@@ -91,6 +95,7 @@ export function createProgram(): Command {
   registerGitCommand(program);
   registerGuardedPushCommand(program);
   registerPushRangeCommand(program);
+  registerWaitChecksCommand(program);
   registerUpdateCommand(program);
   registerNoticeCommands(program);
 

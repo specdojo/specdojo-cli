@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   runGuardedPush,
   runPushRange,
+  runWaitChecks,
   type PushRangeOptions,
 } from "../../../src/git/guarded-push.js";
 import { executeAgent } from "../../../src/exec/run/agent.js";
@@ -15,9 +16,13 @@ import { registerLifecyclePoolPath } from "../../../src/register/lifecycle-lock.
 import { AGENT_ROLE_ENV } from "../../../src/shared/agent-role.js";
 import { acquirePoolSlot, releaseLock } from "../../../src/shared/cross-process-lock.js";
 import { gitEnvironment } from "../../../src/shared/git-environment.js";
+import * as githubChecks from "../../../src/git/github-checks.js";
 
 vi.mock("node:child_process", async (importOriginal) => ({
   ...(await importOriginal<typeof childProcess>()),
+}));
+vi.mock("../../../src/git/github-checks.js", async (original) => ({
+  ...(await original<typeof githubChecks>()),
 }));
 
 const entry = resolve("src/specdojo.ts");
@@ -71,6 +76,76 @@ function commit(root: string, content: string): string {
 }
 
 describe("guarded-push with a local bare remote", () => {
+  it("releases the lifecycle lock before waiting and preserves the exact pushed SHA when checks fail", async () => {
+    await fixture(async (root, remote) => {
+      const tip = git(root, "rev-parse", "HEAD");
+      const wait = vi
+        .spyOn(githubChecks, "waitForGithubChecks")
+        .mockImplementation(async (target) => {
+          expect(target.commit).toBe(tip);
+          expect(git(remote, "rev-parse", "refs/heads/project/p/develop")).toBe(tip);
+          const slot = await acquirePoolSlot(
+            registerLifecyclePoolPath(join(root, "execution")),
+            1,
+            { actor: "test", label: "check wait has no push lock" },
+          );
+          releaseLock(slot);
+          commit(root, "local branch advances during wait");
+          expect(target.commit).toBe(tip);
+          return 1;
+        });
+      try {
+        expect(
+          await runGuardedPush({ project: "p", cwd: root, expect: tip, waitChecks: true }),
+        ).toBe(1);
+        expect(wait).toHaveBeenCalledOnce();
+        expect(git(remote, "rev-parse", "refs/heads/project/p/develop")).toBe(tip);
+      } finally {
+        wait.mockRestore();
+      }
+    });
+  });
+
+  it("resumes checks against the push URL without pushing, fetching or changing refs", async () => {
+    await fixture(async (root) => {
+      const tip = git(root, "rev-parse", "HEAD");
+      git(
+        root,
+        "remote",
+        "set-url",
+        "--push",
+        "origin",
+        "https://github.com/push-owner/push-repo.git",
+      );
+      const refs = git(root, "for-each-ref");
+      const wait = vi.spyOn(githubChecks, "waitForGithubChecks").mockResolvedValue(2);
+      try {
+        expect(await runWaitChecks({ project: "p", cwd: root, commit: tip })).toBe(2);
+        expect(wait).toHaveBeenCalledWith(
+          { root, endpoint: "https://github.com/push-owner/push-repo.git", commit: tip },
+          expect.objectContaining({ commit: tip }),
+        );
+        expect(git(root, "for-each-ref")).toBe(refs);
+        expect(existsSync(join(root, ".git/FETCH_HEAD"))).toBe(false);
+      } finally {
+        wait.mockRestore();
+      }
+    });
+  });
+
+  it("does not start check monitoring when the push fails", async () => {
+    await fixture(async (root, remote) => {
+      // A pre-receive hook rejects the push at the remote, after range validation.
+      writeFileSync(join(remote, "hooks/pre-receive"), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
+      const wait = vi.spyOn(githubChecks, "waitForGithubChecks");
+      try {
+        expect(await runGuardedPush({ project: "p", cwd: root, waitChecks: true })).not.toBe(0);
+        expect(wait).not.toHaveBeenCalled();
+      } finally {
+        wait.mockRestore();
+      }
+    });
+  });
   it("pushes matching expected tips for new and existing branches", async () => {
     await fixture(async (root, remote) => {
       const options = { project: "p", cwd: root, branch: "project/p/develop" };

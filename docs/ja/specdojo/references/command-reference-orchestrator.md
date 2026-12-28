@@ -11,11 +11,11 @@ specdojo:
 
 CLI Command Reference: Orchestrator
 
-`orchestrator`・`coordinator`・`git`・`guarded-push`・`push-range` の用途、代表例、主要オプションを説明します。
+`orchestrator`・`coordinator`・`git`・`guarded-push`・`push-range`・`wait-checks` の用途、代表例、主要オプションを説明します。
 
 **対象範囲**
 
-- `orchestrator`・`coordinator`・`git`・`guarded-push`・`push-range` の各コマンド
+- `orchestrator`・`coordinator`・`git`・`guarded-push`・`push-range`・`wait-checks` の各コマンド
 
 **ここで引けるもの**
 
@@ -543,7 +543,44 @@ specdojo push-range --project prj-0001 --repo core --branch site/next
 
 remote への読み取りと object の fetch を伴い、利用者の Git の認証を使います。executor・reporter の環境では、`guarded-push` と同じく拒否します。
 
-### 3.4. executor・reporter の環境で通すコマンド
+### 3.4. GitHub の検査を待つ（wait-checks）
+
+```bash
+# 承認済みの SHA を送った後、検査の終わりまで待つ
+specdojo guarded-push --project prj-0001 --repo core --expect "$approved_tip" --wait-checks
+# 送信せず、同じ SHA の待機だけをやり直す
+specdojo wait-checks --project prj-0001 --repo core --commit "$approved_tip"
+```
+
+`guarded-push --wait-checks` は、push が成功した場合だけ `Push succeeded: <sha>` を表示し、送信ロックを解放して GitHub の検査を待ちます。push が失敗した場合は待機を起動せず、Git の終了コードを返します。待機の失敗によって、成功済みの push を取り消したり再送したりしません。`--dry-run` との併用は拒否します。
+
+`wait-checks` は待機だけを行い、push・fetch・送信ロックの取得は行いません。`--project` と `--commit` は必須です。`--repo` と `--remote`（既定 `origin`）は送信時と同じ対象を指定します。`--commit` は完全な小文字の SHA（40 桁または 64 桁）で、`HEAD` やブランチ名は受け付けません。
+
+両方とも、指定 remote の push URL（GitHub の HTTPS または SSH、単一 URL）から host とリポジトリを決めます。fetch URL や `gh` の既定のリポジトリには依存しません。`gh` のインストールと対象 host へのログインが必要です。executor・reporter からの起動は拒否します。
+
+対象 SHA の全 Actions run・check run・context ごとの最新 commit status を、ページをたどって取得します。同じ SHA に別ブランチで付いた検査も含みます。失敗を見つけた時点で名前と結果を表示し、残りも待ちます。失敗した Actions run の完了後にジョブ・段の名前と失敗ログの末尾（最大 40 行・8000 文字）を表示します。ログを取得できないときは GitHub での確認を案内します。表示前に既知形式の認証情報・認証値の代入・Actions の `add-mask` で指定された値を伏せ字にし、子プロセスの stderr は表示しません。
+
+全件が終わり、同じ一覧を連続 2 回取得したら結果一覧と終了コードを返します。`success`・`neutral`・`skipped` は成功扱いで、cancelled・timed out などのほかの結論は失敗扱いです。将来の時刻に登録される検査までは予測できないため、遅い外部検査がある場合は待機だけを再実行してください。
+
+| オプション                         | 内容                                   |
+| ---------------------------------- | -------------------------------------- |
+| `--checks-timeout <seconds>`       | 待機全体の上限。既定 1800 秒           |
+| `--checks-start-timeout <seconds>` | 最初の検査の登録を待つ上限。既定 60 秒 |
+| `--checks-interval <seconds>`      | 取得の間隔。既定 5 秒                  |
+
+時間は 1〜86400 の整数秒です。各 `gh` 呼び出しにも 30 秒と全体の残り時間の短い方を上限にします。待機中に Ctrl+C で終了しても送信済みの commit は変わりません。
+
+| 終了コード | 検査の結果と次の行動                                                                                        |
+| ---------- | ----------------------------------------------------------------------------------------------------------- |
+| 0          | 検査が 1 つ以上あり、全件終了・成功                                                                         |
+| 1          | 検査の失敗、通信・権限・応答形式などの異常。表示した失敗を直すか、接続・リポジトリの権限・gh の版を確認する |
+| 2          | 時間切れ。表示した SHA で `wait-checks` を再実行する                                                        |
+| 3          | 登録待ちの上限まで検査が無く、有効な workflow も無い。CI を設定するか検査不要かを確認する                   |
+| 4          | `gh_missing`。GitHub CLI を導入して待機を再実行する                                                         |
+| 5          | `not_authenticated`。案内した host へ `gh auth login` して待機を再実行する                                  |
+| 6          | `not_started`。有効な workflow があるが検査が未登録。起動条件・branch/path filter・Actions の権限を確認する |
+
+### 3.5. executor・reporter の環境で通すコマンド
 
 runner は exec と trial の executor・reporter を起動するときに `SPECDOJO_AGENT_ROLE` を渡します。この変数がある環境では、CLI は次の一覧にあるコマンドだけを通し、ほかのコマンドは処理を始める前に終了コード 1 で拒否します。拒否する文には、agent の環境であることと、commit・状態遷移・push は agent の終了後に runner が行うことを書きます。変数が無い人とオーケストレーターの操作は変わりません。
 

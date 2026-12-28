@@ -1,0 +1,386 @@
+import * as childProcess from "node:child_process";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  checkLogExcerpt,
+  checkWaitTiming,
+  githubRepository,
+  waitForGithubChecks,
+} from "../../../src/git/github-checks.js";
+
+vi.mock("node:child_process", async (original) => ({ ...(await original<typeof childProcess>()) }));
+
+const commit = "a".repeat(40);
+const target = { root: ".", endpoint: "https://github.com/owner/repo.git", commit };
+const timing = { checksTimeout: "10", checksStartTimeout: "2", checksInterval: "1" };
+const run = (state = "completed", conclusion: string | null = "success", number = 1) => ({
+  id: number,
+  run_attempt: 1,
+  name: `CI ${number}`,
+  status: state,
+  conclusion,
+  head_sha: commit,
+});
+const check = (state = "completed", conclusion: string | null = "success") => ({
+  id: 10,
+  name: "Windows",
+  status: state,
+  conclusion,
+  head_sha: commit,
+});
+let stdout: ReturnType<typeof vi.spyOn>;
+let stderr: ReturnType<typeof vi.spyOn>;
+let polls: number;
+
+type Reply = { status?: number; error?: NodeJS.ErrnoException; output?: string };
+function mockGh(reply: (args: string[], poll: number) => Reply | undefined = () => undefined) {
+  return vi.spyOn(childProcess, "spawnSync").mockImplementation((_command, input) => {
+    const args = input as string[];
+    if (args.some((arg) => arg.includes("actions/runs?"))) polls++;
+    const custom = reply(args, polls);
+    const path = args.at(-1) ?? "";
+    const output =
+      custom?.output ??
+      (args[0] === "auth"
+        ? ""
+        : JSON.stringify([
+            path.includes("actions/runs?")
+              ? { workflow_runs: [run()] }
+              : path.includes("check-runs?")
+                ? { check_runs: [] }
+                : path.includes("actions/workflows?")
+                  ? { workflows: [{ state: "active" }] }
+                  : [],
+          ]));
+    return {
+      pid: 1,
+      status: custom?.status ?? 0,
+      signal: null,
+      stdout: output,
+      stderr: "never print subprocess stderr",
+      output: [],
+      error: custom?.error,
+    } as ReturnType<typeof childProcess.spawnSync>;
+  });
+}
+
+function shown(): string {
+  return stdout.mock.calls.map(([value]: unknown[]) => String(value)).join("");
+}
+function errors(): string {
+  return stderr.mock.calls.map(([value]: unknown[]) => String(value)).join("");
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  polls = 0;
+  stdout = vi.spyOn(process.stdout, "write").mockImplementation(() => true);
+  stderr = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.useRealTimers();
+});
+
+describe("GitHub check monitoring", () => {
+  it("pins every request to the push host and SHA and waits for a stable complete list", async () => {
+    const gh = mockGh((args, poll) =>
+      args.at(-1)?.includes("actions/runs?")
+        ? {
+            output: JSON.stringify([
+              {
+                workflow_runs:
+                  poll === 1
+                    ? [run()]
+                    : [
+                        run(),
+                        run(poll === 2 ? "queued" : "completed", poll === 2 ? null : "success", 2),
+                      ],
+              },
+            ]),
+          }
+        : undefined,
+    );
+    const result = waitForGithubChecks(target, timing);
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(await result).toBe(0);
+    expect(polls).toBe(4);
+    expect(shown()).toContain("CI 2: queued");
+    expect(shown()).toContain("Checks summary:");
+    expect(gh.mock.calls.every(([command]) => command === "gh")).toBe(true);
+    const calls = gh.mock.calls.map(([, args]) => args as string[]);
+    expect(
+      calls
+        .filter((args) => args[0] === "api")
+        .every(
+          (args) => args.includes("GET") && args.includes("--paginate") && args.includes("--slurp"),
+        ),
+    ).toBe(true);
+    expect(
+      calls.some((args) =>
+        args.includes(`repos/owner/repo/actions/runs?head_sha=${commit}&per_page=100`),
+      ),
+    ).toBe(true);
+  });
+
+  it("reports failures immediately, waits for siblings and prints job/step names and redacted log excerpts", async () => {
+    const secret = ["ghp", "x".repeat(30)].join("_");
+    mockGh((args, poll) => {
+      const path = args.at(-1) ?? "";
+      if (path.includes("actions/runs?"))
+        return {
+          output: JSON.stringify([
+            {
+              workflow_runs: [
+                run("completed", "failure"),
+                run(poll < 3 ? "in_progress" : "completed", poll < 3 ? null : "success", 2),
+              ],
+            },
+          ]),
+        };
+      if (path.includes("check-runs?"))
+        return { output: JSON.stringify([{ check_runs: [check("completed", "failure")] }]) };
+      if (path.includes("/jobs?"))
+        return {
+          output: JSON.stringify([
+            {
+              jobs: [
+                {
+                  id: 50,
+                  name: "Windows build",
+                  status: "completed",
+                  conclusion: "failure",
+                  steps: [
+                    { name: "Compile", conclusion: "failure" },
+                    { name: "Setup", conclusion: "success" },
+                  ],
+                },
+              ],
+            },
+          ]),
+        };
+      if (args[0] === "run")
+        return { output: `compile failed\npassword=private-value\n${secret}\n` };
+      return undefined;
+    });
+    const result = waitForGithubChecks(target, timing);
+    expect(shown()).toContain("FAILED Windows: failure");
+    expect(shown()).toContain("Failed job: Windows build; steps: Compile");
+    expect(shown()).not.toContain(secret);
+    expect(shown()).not.toContain("private-value");
+    expect(shown()).toContain("compile failed");
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(await result).toBe(1);
+    expect(polls).toBe(4);
+  });
+
+  it("includes every page of checks and latest statuses, allowing skipped and neutral checks", async () => {
+    mockGh((args) => {
+      const path = args.at(-1) ?? "";
+      if (path.includes("actions/runs?")) return { output: '[{"workflow_runs":[]}]' };
+      if (path.includes("check-runs?"))
+        return {
+          output: JSON.stringify([
+            { check_runs: [check("completed", "skipped")] },
+            { check_runs: [{ ...check("completed", "neutral"), id: 11 }] },
+          ]),
+        };
+      if (path.includes("/statuses?"))
+        return {
+          output: JSON.stringify([
+            [{ context: "external", state: "success" }],
+            [{ context: "EXTERNAL", state: "failure" }],
+          ]),
+        };
+      return undefined;
+    });
+    const result = waitForGithubChecks(target, timing);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(await result).toBe(0);
+    expect(shown()).toContain("external: success");
+    expect(shown()).not.toContain("external: failure");
+  });
+
+  it("waits for delayed registration and distinguishes no checks from workflows that never start", async () => {
+    let active = false;
+    mockGh((args) => {
+      const path = args.at(-1) ?? "";
+      if (path.includes("actions/runs?")) return { output: '[{"workflow_runs":[]}]' };
+      if (path.includes("actions/workflows?"))
+        return { output: JSON.stringify([{ workflows: active ? [{ state: "active" }] : [] }]) };
+      return undefined;
+    });
+    let result = waitForGithubChecks(target, timing);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(await result).toBe(3);
+    expect(errors()).toContain("no_checks");
+    active = true;
+    result = waitForGithubChecks(target, timing);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(await result).toBe(6);
+    expect(errors()).toContain("not_started");
+    expect(shown()).toContain("Checks not started");
+  });
+
+  it("discovers a check that starts after an empty response", async () => {
+    mockGh((args, poll) =>
+      args.at(-1)?.includes("actions/runs?") && poll === 1
+        ? { output: '[{"workflow_runs":[]}]' }
+        : undefined,
+    );
+    const result = waitForGithubChecks(target, timing);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(await result).toBe(0);
+    expect(polls).toBe(3);
+  });
+
+  it("reports external failure summaries and refuses truncated API search results", async () => {
+    mockGh((args) => {
+      const path = args.at(-1) ?? "";
+      if (path.includes("check-runs?"))
+        return {
+          output: JSON.stringify([
+            {
+              check_runs: [
+                {
+                  ...check("completed", "failure"),
+                  output: {
+                    title: "external validation",
+                    summary: "Compilation failed",
+                    text: "password=opaque-value",
+                  },
+                },
+              ],
+            },
+          ]),
+        };
+      if (path.includes("/statuses?"))
+        return {
+          output: JSON.stringify([
+            [{ context: "vendor", state: "error", description: "Vendor timeout" }],
+          ]),
+        };
+      return undefined;
+    });
+    const result = waitForGithubChecks(target, timing);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(await result).toBe(1);
+    expect(shown()).toContain("Compilation failed");
+    expect(shown()).toContain("Vendor timeout");
+    expect(shown()).not.toContain("opaque-value");
+    mockGh((args) =>
+      args.at(-1)?.includes("actions/runs?")
+        ? { output: JSON.stringify([{ total_count: 1001, workflow_runs: [run()] }]) }
+        : undefined,
+    );
+    expect(await waitForGithubChecks(target, timing)).toBe(1);
+    expect(errors()).toContain("malformed");
+  });
+
+  it.each(["queued", "in_progress", "waiting", "requested", "pending"])(
+    "times out instead of passing %s",
+    async (state) => {
+      mockGh((args) =>
+        args.at(-1)?.includes("actions/runs?")
+          ? { output: JSON.stringify([{ workflow_runs: [run(state, null)] }]) }
+          : undefined,
+      );
+      const result = waitForGithubChecks(target, { ...timing, checksTimeout: "2" });
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(await result).toBe(2);
+      expect(errors()).toContain("timeout");
+      expect(shown()).toContain(state);
+    },
+  );
+
+  it.each(["cancelled", "timed_out", "action_required", "stale", "startup_failure", "unknown"])(
+    "does not pass a completed %s result",
+    async (conclusion) => {
+      mockGh((args) =>
+        args.at(-1)?.includes("check-runs?")
+          ? { output: JSON.stringify([{ check_runs: [check("completed", conclusion)] }]) }
+          : undefined,
+      );
+      const result = waitForGithubChecks(target, timing);
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(await result).toBe(1);
+    },
+  );
+
+  it.each([
+    [{ error: Object.assign(new Error("hidden"), { code: "ENOENT" }) }, 4, "gh_missing"],
+    [{ status: 1 }, 5, "not_authenticated"],
+    [{ status: 4 }, 5, "not_authenticated"],
+    [{ error: Object.assign(new Error("hidden"), { code: "ETIMEDOUT" }) }, 2, "timeout"],
+  ] as const)("classifies gh launch/authentication failures", async (reply, code, message) => {
+    mockGh(() => reply);
+    expect(await waitForGithubChecks(target, timing)).toBe(code);
+    expect(errors()).toContain(message);
+    expect(errors()).not.toContain("hidden");
+    expect(errors()).not.toContain("never print");
+  });
+
+  it.each(["not JSON", "{}", "[]", '[{"workflow_runs":{}}]', '[{"workflow_runs":[{}]}]'])(
+    "fails closed on malformed output %s",
+    async (output) => {
+      mockGh((args) => (args[0] === "api" ? { output } : undefined));
+      expect(await waitForGithubChecks(target, timing)).toBe(1);
+      expect(errors()).toContain("malformed");
+    },
+  );
+
+  it("reports API access errors and unavailable failed logs without disclosing raw stderr", async () => {
+    mockGh((args) => (args[0] === "api" ? { status: 1 } : undefined));
+    expect(await waitForGithubChecks(target, timing)).toBe(1);
+    expect(errors()).toContain("repository access");
+    expect(errors()).not.toContain("never print");
+    mockGh((args) => {
+      const path = args.at(-1) ?? "";
+      if (path.includes("actions/runs?"))
+        return { output: JSON.stringify([{ workflow_runs: [run("completed", "failure")] }]) };
+      if (path.includes("/jobs?")) return { status: 1 };
+      return undefined;
+    });
+    const result = waitForGithubChecks(target, timing);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(await result).toBe(1);
+    expect(errors()).toContain("job details unavailable");
+  });
+});
+
+describe("check wait inputs and redaction", () => {
+  it.each(["0", "-1", "1.5", "NaN", "1e3", "86401", "9007199254740992"])(
+    "rejects duration %s",
+    (checksTimeout) => {
+      expect(() => checkWaitTiming({ checksTimeout })).toThrow();
+    },
+  );
+  it.each([
+    "https://user:password@github.com/owner/repo.git",
+    "git@github.com:owner/repo.git",
+    "ssh://git@ghe.example/owner/repo.git",
+  ])("resolves the GitHub repository from %s", (endpoint) => {
+    expect(githubRepository(endpoint).repo).toBe("owner/repo");
+  });
+  it.each([
+    "/tmp/remote.git",
+    "file:///tmp/remote.git",
+    "https://github.com/owner/repo/extra",
+    "https://github.com/owner/repo?secret=value",
+  ])("rejects endpoint %s without reflecting it", (endpoint) => {
+    expect(() => githubRepository(endpoint)).toThrow("unsupported push URL");
+  });
+  it("redacts multiline keys and declared masks before cropping", () => {
+    const raw = `::add-mask::opaque-value\nopaque-value\n-----BEGIN PRIVATE KEY-----\nprivate-material\n-----END PRIVATE KEY-----\nBearer opaque-value\n${"normal\n".repeat(50)}password=private-value\n`;
+    const excerpt = checkLogExcerpt(raw);
+    expect(excerpt).not.toMatch(/opaque-value|private-material|private-value/u);
+    expect(excerpt.split("\n").length).toBeLessThanOrEqual(40);
+    expect(excerpt).toContain("[REDACTED]");
+  });
+  it("removes Basic authorization and encoded mask declarations", () => {
+    const excerpt = checkLogExcerpt(
+      "Authorization: Basic dXNlcjpwYXNzd29yZA==\n::add-mask::opaque%0Avalue\nopaque\nvalue\n",
+    );
+    expect(excerpt).not.toMatch(/dXNlcjpwYXNzd29yZA|opaque|value/u);
+    expect(excerpt).toContain("[REDACTED]");
+  });
+});
