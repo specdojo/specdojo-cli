@@ -14,6 +14,7 @@ export {
   currentBranch,
   deliverableStatus,
   isCommitTargetPath,
+  isRebuiltOrRootOwnedPath,
   normalizeResultWhitespace,
   partitionCommitTargets,
   recordRootNewFilesHandoff,

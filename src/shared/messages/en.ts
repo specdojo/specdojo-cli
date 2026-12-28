@@ -172,6 +172,17 @@ export const en = {
   "plan.ticket.catalogConditions":
     "In addition to `done_criteria` in the deliverable catalog, satisfy the following criteria set by the register ticket.",
 
+  "plan.readOnly.lead":
+    "This item is declared read-only (`read_only: true`). Only investigate and write down the findings; do not change deliverables or product files. This takes precedence over any other step in this plan that says to change or format target files.",
+  "plan.readOnly.paths":
+    "The places written in the ticket and in this plan are places to read, not places to change.",
+  "plan.readOnly.writable":
+    "You may write only the work items and results of this item's ticket, and the records of this run. Write the findings in the results section of the ticket (in the result for item types without that section).",
+  "plan.readOnly.stop":
+    "If any other file is changed, the runner stops the run before integration and lists the changed files. Put scratch files outside the repositories.",
+  "plan.readOnly.findings":
+    "If you find that something must be changed, do not change it; describe the change in the results section.",
+
   "plan.autopilot.lead":
     "A person approved only the done criteria already written in this ticket. Do not perform the following operations. If one becomes necessary, record the reason in the handoff of the result and exit with an error.",
   "plan.autopilot.decisions":

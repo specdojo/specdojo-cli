@@ -58,6 +58,7 @@ import {
 import { expandPromptRefs } from "./agent.js";
 import { executorResumeWorktreeBlocker, stoppedInIntegration } from "./integration-resume.js";
 import { repoRelativePath } from "./mode-shared.js";
+import { readOnlyWorktreeCheck, withReadOnlyRemovedPrompt } from "./read-only-item.js";
 import {
   registerReporterManagedPaths,
   spawnRegisterTransition,
@@ -822,6 +823,7 @@ export async function resumeSingleRegisterItemWorktree(
       );
     }
     const recordedResumeNotes = nextResumeNotes(target.state.resume_notes, resumeNoteEntry);
+    if (!item.readOnly) prompt = withReadOnlyRemovedPrompt(prompt);
 
     const resultScaffold = readResultFrontmatterSnapshot(worktreeResultPath);
     const outcome = await runAgentPipeline({
@@ -839,6 +841,19 @@ export async function resumeSingleRegisterItemWorktree(
       executorResumeHint: executorStageResumeHint({ kind: "register", itemId: item.id }),
       execDefaults: context.execDefaults,
       productTargetHints: registerProductTargetHints(item),
+      ...(item.readOnly
+        ? {
+            readOnlyItem: readOnlyWorktreeCheck({
+              repoRoot,
+              executionPath,
+              registerPaths,
+              item,
+              ticketPath,
+              cwd: worktree.path,
+              products: worktree.repos ?? [],
+            }),
+          }
+        : {}),
       resumedExecutor: true,
       runId: target.runId,
       initialChangeTargets: target.initialChanges,

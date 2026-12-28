@@ -117,6 +117,40 @@ describe("register scope reservation lifecycle", () => {
     });
   });
 
+  // PJR-65DF: the ticket names src/run.ts, which an unintegrated item still holds.
+  it.each([
+    { readOnly: true, runs: 1 },
+    { readOnly: false, runs: 0 },
+  ])("reads the ticket paths as a change scope unless read-only: %j", async (testCase) => {
+    ticket("PJR-HELD", "waiting");
+    const path = join(repo, "register/pjr-next-test.md");
+    if (testCase.readOnly)
+      writeFileSync(
+        path,
+        readFileSync(path, "utf8").replace(
+          "  priority: medium\n",
+          "  priority: medium\n  read_only: true\n",
+        ),
+      );
+    mkdirSync(join(repo, "execution/exec/.locks/change-scopes"), { recursive: true });
+    writeFileSync(
+      recordPath("PJR-HELD"),
+      JSON.stringify({ item: "PJR-HELD", scope, state: "blocked" }),
+    );
+    vi.mocked(runSingleRegisterItemWorktree).mockResolvedValue({
+      id: "PJR-NEXT",
+      title: "Test",
+      outcome: "success",
+      transition: "review",
+      commit: "off",
+    });
+
+    await runRegisterMode({ project: "test", register: ["PJR-NEXT"], worktree: true });
+
+    expect(runSingleRegisterItemWorktree).toHaveBeenCalledTimes(testCase.runs);
+    expect(existsSync(recordPath("PJR-HELD"))).toBe(true);
+  });
+
   it("recovers a schedule preparation's orphan before a register run", async () => {
     writeFileSync(
       join(repo, "schedule/sch-track-main.yaml"),

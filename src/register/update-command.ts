@@ -21,7 +21,10 @@ import {
 } from "./item.js";
 import type { RegisterCommandDependencies } from "./command-types.js";
 import type { RegisterBatchSection } from "./batch.js";
-import { validateRegisterApproachTargetsForProject } from "./approach.js";
+import {
+  assertReadOnlyWithoutTargets,
+  validateRegisterApproachTargetsForProject,
+} from "./approach.js";
 import { isAutopilotOnlyUpdate } from "./autopilot-update.js";
 import { checkAutopilotApproval, parseApprovalRef } from "../coordinator/approval.js";
 import { delegateExternalRegisterUpdate } from "./external-project.js";
@@ -74,6 +77,7 @@ const UPDATE_ITEM_OPTIONS = [
   "dependsOn",
   "commitType",
   "commitScope",
+  "readOnly",
   "topic",
   "section",
   "sectionFile",
@@ -192,6 +196,11 @@ export function registerUpdateCommand(
   );
   updateCmd.option("--commit-scope <scope>", "Update Conventional Commits scope; use - to remove");
   updateCmd.option(
+    "--read-only",
+    "Investigation only: the run changes nothing but the ticket and its run records",
+  );
+  updateCmd.option("--no-read-only", "Remove the read-only declaration");
+  updateCmd.option(
     "--topic <topic>",
     "Update the topic slug in the ticket filename and document ID",
   );
@@ -251,6 +260,7 @@ export function registerUpdateCommand(
         "dependsOn",
         "commitType",
         "commitScope",
+        "readOnly",
         "topic",
         "section",
         "sectionFile",
@@ -308,7 +318,7 @@ export function registerUpdateCommand(
       }
       if (!hasUpdates) {
         throw new Error(
-          "At least one field option must be specified (--track, --domain, --title, --description, --priority, --difficulty, --owner, --due, --start-on, --conclusion, --block-reason, --autopilot, --approach, --target, --source, --input, --from, --depends-on, --commit-type, --commit-scope, --topic, --section, --section-file, --append, --append-file, --work-row, --work-add)",
+          "At least one field option must be specified (--track, --domain, --title, --description, --priority, --difficulty, --owner, --due, --start-on, --conclusion, --block-reason, --autopilot, --approach, --target, --source, --input, --from, --depends-on, --commit-type, --commit-scope, --read-only, --no-read-only, --topic, --section, --section-file, --append, --append-file, --work-row, --work-add)",
         );
       }
 
@@ -535,6 +545,13 @@ export function registerUpdateCommand(
           validateTargetsWithoutApproach: opts.target !== undefined || opts.source !== undefined,
         });
       }
+      const nextReadOnly: boolean = opts.readOnly ?? item.readOnly ?? false;
+      if (
+        nextReadOnly &&
+        (opts.readOnly !== undefined || opts.approach !== undefined || opts.target !== undefined)
+      ) {
+        assertReadOnlyWithoutTargets({ approach: nextApproach, targets: nextTargets });
+      }
       const shouldUpdateTargets =
         opts.target !== undefined ||
         (authoring && opts.source !== undefined && (item.targets?.length ?? 0) > 1);
@@ -588,6 +605,9 @@ export function registerUpdateCommand(
               commit_scope: commitScope === "-" ? REMOVE_REGISTER_ITEM_FIELD : commitScope,
             }
           : {}),
+        ...(opts.readOnly !== undefined
+          ? { read_only: nextReadOnly ? (true as const) : REMOVE_REGISTER_ITEM_FIELD }
+          : {}),
       };
 
       const track = opts.track === undefined ? item.track : opts.track.trim();
@@ -625,6 +645,8 @@ export function registerUpdateCommand(
       if (opts.difficulty === "-") delete updated.difficulty;
       if (opts.commitType === "-") delete updated.commitType;
       if (commitScope === "-") delete updated.commitScope;
+      if (nextReadOnly) updated.readOnly = true;
+      else delete updated.readOnly;
       if (opts.autopilot !== undefined) {
         if (opts.autopilot === "-") delete updated.autopilot;
         else updated.autopilot = "approved";

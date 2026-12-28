@@ -104,8 +104,13 @@ schedule・register・Job のどの実行にも当てはまる条件は次のと
 
 次の 2 つは register と Job の pipeline だけで検査し、schedule のタスクには適用しません。
 
-- プロダクトの変更がない edit: プロダクトリポジトリを対象にする項目なのに、そのプロダクトの worktree に未 commit の変更も exec branch の commit も無い。対象とみなすのは、plan の `targets`・個票の `target_path` / `targets` に `<repo>:<path>` がある場合と、approach の無い plan の本文が `<repo>:<path>` を参照する場合です。`block_reason` は `no product changes in <repo>` で始まり、runner の要約と `exec status` の末尾の `warnings (no product changes):` にも出ます。
+- プロダクトの変更がない edit: プロダクトリポジトリを対象にする項目なのに、そのプロダクトの worktree に未 commit の変更も exec branch の commit も無い。対象とみなすのは、plan の `targets`・個票の `target_path` / `targets` に `<repo>:<path>` がある場合と、approach の無い plan の本文が `<repo>:<path>` を参照する場合です。`block_reason` は `no product changes in <repo>` で始まり、runner の要約と `exec status` の末尾の `warnings (no product changes):` にも出ます。調べるだけと宣言した register の項目（個票の `read_only: true`）には適用しません。
 - ツールの権限による拒否がある edit: executor の出力（報告のタグの中を除く）に、opencode の permission rule の `deny` や Claude Code の `Permission to use ... has been denied` などがある。シェルの `Permission denied` は対象にしません。
+
+調べるだけと宣言した register の項目（個票の `read_only: true`）では、次の 2 つも検査します。worktree 実行でも in-place 実行でも同じです。
+
+- 個票と run の記録のほかの変更: agent が、この項目の個票・登録簿の記録・この項目の run の記録のほかのファイルを、project かプロダクトの worktree で変えた、または commit した。executor と reporter の後と、worktree 実行の統合の直前に検査します。`block_reason` は `read-only item changed files outside its ticket and run records` で始まり、変えたファイルを最大 50 件示します。in-place 実行では、run を始める前からある変更を数えません。
+- 対応結果の未記入: `todo`・`issue`・`change-request` の個票の対応結果に `_TODO_` が残る、または本文が無い。`block_reason` は `read-only item did not write the results in its ticket` で始まります。
 
 止めた run の状態は次のとおりです。
 

@@ -41,6 +41,7 @@ function itemSchema(kind: RegisterBatchKind): Record<string, unknown> {
       kind === "add" ? { enum: [...VALID_DIFFICULTIES] } : { enum: [...VALID_DIFFICULTIES, "-"] },
     commit_type:
       kind === "add" ? { enum: [...VALID_COMMIT_TYPES] } : { enum: [...VALID_COMMIT_TYPES, "-"] },
+    read_only: { type: "boolean" },
     sections: { type: "object", additionalProperties: { type: "string" } },
   };
   for (const key of STRING_KEYS) properties[key] = { type: "string", minLength: 1 };

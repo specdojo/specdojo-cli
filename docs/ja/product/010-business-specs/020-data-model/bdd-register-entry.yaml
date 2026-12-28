@@ -190,3 +190,11 @@ entities:
       - logical_name: コミット範囲
         physical_name: commit_scope
         description: 項目から生成する変更記録で対象領域を示す識別子。成果物の業務スコープや完了条件を置き換えるものではない。
+      - logical_name: 調査のみ
+        physical_name: read_only
+        description: >-
+          調べた結果を個票に書くだけで、ほかのファイルを変えない項目だという宣言。
+          変更の対象を表す進め方・対象とは併記せず、変更する項目では省略する。
+        allowed_values_detailed:
+          - value: "true"
+            label: 個票に書いた場所は読む場所であり、変更の対象ではない

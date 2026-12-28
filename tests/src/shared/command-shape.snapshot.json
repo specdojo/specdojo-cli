@@ -7780,6 +7780,14 @@
           "valueName": "projectId"
         },
         {
+          "flags": "--read-only",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--read-only"
+        },
+        {
           "flags": "--reason <text>",
           "value": "required",
           "variadic": false,
@@ -9221,6 +9229,14 @@
           "valueName": "message"
         },
         {
+          "flags": "--no-read-only",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": true,
+          "long": "--no-read-only"
+        },
+        {
           "flags": "--owner <owner>",
           "value": "required",
           "variadic": false,
@@ -9246,6 +9262,14 @@
           "negate": false,
           "long": "--project",
           "valueName": "projectId"
+        },
+        {
+          "flags": "--read-only",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--read-only"
         },
         {
           "flags": "--reason <text>",

@@ -221,6 +221,12 @@ function fieldUpdateFromChange(change: RegisterEventChange): RegisterItemFieldUp
       return isUnset ? { commit_type: REMOVE_REGISTER_ITEM_FIELD } : { commit_type: value };
     case "commit_scope":
       return isUnset ? { commit_scope: REMOVE_REGISTER_ITEM_FIELD } : { commit_scope: value };
+    case "read_only":
+      return isUnset
+        ? { read_only: REMOVE_REGISTER_ITEM_FIELD }
+        : value === "true"
+          ? { read_only: true }
+          : undefined;
     default:
       return undefined;
   }

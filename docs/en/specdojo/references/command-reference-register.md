@@ -7,8 +7,8 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: dfb624fdb670643d92b5336f2f1476c78aba8f28a61c831f082ba7fac80ad42f
-    date: "2026-12-27"
+    source_hash: 8a68be3d60e565f47333606b5dd8a58b1ddd28278adb4c7944bd17a1f2e6a194
+    date: "2026-12-28"
 ---
 
 # CLI Command Reference (register)
@@ -94,6 +94,7 @@ Main options:
 | `--source <ref>`                             | Specifies an authoring source for kata authoring (can be repeated; for `update`, `-` deletes it)                                               | `add` / `update`                           |
 | `--commit-type <type>`                       | Specifies the type of Conventional Commits (for `update`, `-` deletes it)                                                                      | `add` / `update`                           |
 | `--commit-scope <scope>`                     | Specifies the scope of Conventional Commits (for `update`, `-` deletes it)                                                                     | `add` / `update`                           |
+| `--read-only` / `--no-read-only`             | Declares that the item only investigates and changes nothing / removes the declaration (`--no-read-only` is for `update` only)                 | `add` / `update`                           |
 | `--topic <slug>`                             | Specifies or updates the topic part of the ticket file name and the document ID                                                                | `add` / `update`                           |
 | `--section <name>`                           | The name of the ticket section to replace (the name without the heading number; can be repeated)                                               | `add` / `update`                           |
 | `--section-file <path>`                      | The path of the Markdown file that contains the body of the paired section (can be repeated)                                                   | `add` / `update`                           |
@@ -136,6 +137,14 @@ When the ID is omitted, `register add` assigns it automatically, and for the cur
 `--commit-type <type>` and `--commit-scope <scope>` record the type and scope of Conventional Commits in `commit_type` and `commit_scope` of the ticket frontmatter. In `update`, they are kept when not specified, and `-` deletes them. The values that can be specified in `commit_type` are the types of Conventional Commits (`feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `perf`, `build`, `ci`, `style`, and `revert`). In `commit_scope`, specify lowercase letters, digits, and hyphens (`^[a-z0-9][a-z0-9-]*$`). A worktree execution of register puts the resolved values in `{type}` and `{scope}` in the templates for the working branch name and the commit and merge messages of the product repository. They are not used for recording in the repository that holds the SpecDojo records.
 
 For an item without `commit_type`, the type is resolved from the settings and the default mapping when it is used, and is not written to the ticket. See “Keys of `repos`” in the [[specdojo:specdojo-config-reference|Configuration Reference]] for the order of priority, the default mapping, and how to write the templates.
+
+`--read-only` declares that the item only investigates and writes the findings in the ticket, without changing any other file, and records `read_only: true` in the ticket frontmatter. Use it for an item that reads documents or code and judges them. In `update`, the declaration is kept when it is not specified, and `--no-read-only` removes it. It cannot be used together with `--approach`, `--target`, `--target-path`, `--target-rulebook`, or `--source`, which express what to change; the combination is refused before recording. `exec run --register` of a declared item works as follows.
+
+- The paths written in the ticket are not read as the range of changes. The run neither waits for the runs of other items that name the same places nor makes them wait.
+- It does not stop because there are no product changes.
+- When the “Results” section of the ticket (for a `change-request`, the implementation results in “Implementation tracking”) is not written, it stops with the reason `read-only item did not write the results in its ticket`, and the item is set to `waiting`. This applies to `todo`, `issue`, and `change-request`.
+- When the agent changed a file other than the ticket and the run records of the item, it stops before integration with the reason `read-only item changed files outside its ticket and run records`, and shows the changed files (up to 50 files and the number of the rest; a product file has the form `<repo>:<path>`). Restore the changes and resume, or, if the item does need to change files, remove the declaration with `register update --id <id> --no-read-only --commit` and then resume.
+- The plan and the guidance to the agent state that the item only investigates and changes nothing, and which files may be written.
 
 When you specify `--approach`, the approach and the target are written in the ticket frontmatter. The target to specify in `--target` for each approach is as follows.
 
@@ -184,7 +193,7 @@ The types are `epic` / `todo` / `question` / `risk` / `issue` / `change-request`
 
 `register add --batch <file>` and `register update --batch <file>` combine multiple items into one recording operation (one lock and one `register build`) and one commit. `<file>` is YAML, and the items are listed in `items`. The format is as follows; when it does not conform to the schema, the defects of all items are reported together and nothing is written.
 
-- Common keys: `title`, `description`, `topic`, `priority`, `difficulty`, `owner`, `due`, `start_on`, `track`, `domain`, `approach`, `target`, `source`, `target_path`, `target_rulebook`, `commit_type`, `commit_scope`, `from`, `depends_on`, `input`, and `id`. `domain`, `target`, `source`, `from`, `depends_on`, and `input` are arrays of strings.
+- Common keys: `title`, `description`, `topic`, `priority`, `difficulty`, `owner`, `due`, `start_on`, `track`, `domain`, `approach`, `target`, `source`, `target_path`, `target_rulebook`, `commit_type`, `commit_scope`, `read_only`, `from`, `depends_on`, `input`, and `id`. `domain`, `target`, `source`, `from`, `depends_on`, and `input` are arrays of strings. `read_only` is a boolean, and `false` in `update` removes the declaration.
 - `sections`: a mapping whose key is a section name (without the number) and whose value is the body (Markdown that contains no headings other than `###`). In `add`, these are the sections at filing; in `update`, they replace the sections.
 - In an `add` item, `type` and `title` are required, and everything except `status` gets the same default value as when specified individually. In an `update` item, `id` is required, and a duplicate of the same `id` is refused. Only `update` can have `conclusion`, `block_reason`, and `autopilot`.
 - Another item in the same batch cannot be referred to (an error when `depends_on` or `from` points to an `id` in the same batch). File it first, and then refer to it.
@@ -243,7 +252,7 @@ When an alias declared in `external_projects` is passed as in `register add --pr
 
 When `--section` and `--section-file` are used in `register add` to an external project, SpecDojo of the other side must be 0.10.0 or later. A relative path in `--section-file` is resolved from the cwd of the caller. The caller checks the pairing, the files, and the version of the other side, and the CLI of the other side checks the section names against its template. If any of them has a problem, it stops with an error and nothing is written to the other register.
 
-In `register add` to an external project, SpecDojo of the other side must be 0.4.7 or later to use `--target-path` and `--target-rulebook`, and 0.6.0 or later to use `--commit-type` and `--commit-scope`. For an older one, it stops before filing and shows the required version. The CLI of the other side checks the values, and `--target-path` is treated as a path relative to the other repository.
+In `register add` to an external project, SpecDojo of the other side must be 0.4.7 or later to use `--target-path` and `--target-rulebook`, 0.6.0 or later to use `--commit-type` and `--commit-scope`, and 0.23.0 or later to use `--read-only`. For an older one, it stops before filing and shows the required version. The CLI of the other side checks the values, and `--target-path` is treated as a path relative to the other repository.
 
 `register add --batch` to an external project needs `--commit` and SpecDojo 0.12.0 or later on the other side. The caller validates the YAML, replaces the aliases in the targets of `from` and `depends_on` of each item with the real project IDs, and delegates them all at once. The other side combines them into one commit, and replaces `{id}` in `-m` with the IDs of all items.
 

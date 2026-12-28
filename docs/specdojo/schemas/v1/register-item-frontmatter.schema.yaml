@@ -119,6 +119,15 @@ properties:
                   finalize,
                   bootstrap-finalize,
                 ]
+      # 調べるだけの項目は、変更の対象を表す approach と targets を持たない。
+      - if:
+          required: [read_only]
+          properties:
+            read_only: true
+        then:
+          properties:
+            approach: false
+            targets: false
       # handoff は受け取り待ち（open）と受け取った（done）だけを持つ。
       - if:
           required: [item_type]
@@ -309,6 +318,15 @@ properties:
             description: >
               Conventional Commits scope for commits generated from this item.
               Omit the key when no scope applies.
+
+          read_only:
+            const: true
+            description: >
+              Investigation-only declaration. Paths written in the ticket are places to read, so
+              the run has no change scope and runs alongside other items. The run stops before
+              integration when the agent changed a file other than the ticket and the run records.
+              Cannot be combined with approach or targets. Omit the key for an item that changes
+              files.
 
           approach:
             $ref: "#/$defs/Approach"

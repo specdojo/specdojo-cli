@@ -83,6 +83,10 @@ export const TICKET_INPUTS_TITLE: Readonly<Record<OutputLocale, string>> = {
   en: "Inputs",
 };
 
+// 実施内容を書く章。英語の名前は ticketSectionAliases で引く。
+// i18n-exempt: 個票の読み戻しに使う見出し。出力しない。
+export const TICKET_RESPONSE_TITLE = "対応結果";
+
 // 作業内容の表の列名。日本語は `状態`・`メモ`、英語は `State`・`Notes`。
 // i18n-exempt: 個票の読み戻しに使う列名。両方の言語を受け、出力しない。
 export const WORK_TABLE_STATE_HEADERS: readonly string[] = ["状態", "State"];

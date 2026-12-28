@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 52c6b81d8cb74b14722ff6a92203cb4f811f46494fec9fedf6bb9eda30c12186
+    source_hash: 6b9b295ce1b28294664b0bebbde1a15dbfa81a53970c29e29f614d3fcca8dd38
     date: "2026-12-28"
 ---
 
@@ -231,6 +231,8 @@ When a word in backticks matches the name of a Git ref of the project repo (a lo
 Words in the body that are only a top-level directory such as `docs/` or `src/`, and the root `./` of a repo, are excluded from the range, and `[scope] warning: ignored broad prose path ...` is output before the reservation. The same rule is used for the judgment after repo qualification and normalization of `..`, and individual files and lower directories written together are kept. When changing a whole top-level directory, state it explicitly in `targets` / `target_path`, or write a glob such as `docs/**/*.md`. These broad ranges are kept, and `[scope] warning: broad change scope ... retained ...` tells you that other items may wait. When the range becomes empty by excluding only top-level directories, it follows the policy for an unknown range below.
 
 Paths under `generated/` and paths that Git ignores in the project repo (such as derived lists) are excluded even when they are explicit targets. When the judgment by Git fails, the candidates other than `generated/` are kept. In addition to the common text of the generated plan, paths in a clause in the body specific to the item that states explicitly that they are not changed, as in “do not change protected settings” or “do not change `CHANGELOG.md`, and”, are also excluded. Targets of changes written in another clause of the same sentence or in another condition, and explicit `targets` / `target_path`, are kept.
+
+For an item with `read_only: true` in its ticket (an item declared with `register add --read-only` that only investigates), the paths in the body are not included in the range. It neither waits for other items nor makes them wait, and is not serialized even with `--unknown-scope serialize`. When an item that only reads documents or code would wait because its ticket names the places to read, add this declaration instead of removing the path notation.
 
 When the range is empty or some of the target doc IDs cannot be resolved, it is treated as unknown. `--unknown-scope parallel` (default) judges the overlap only by the range that could be estimated, and permits parallel execution of the unknown part as before. `--unknown-scope serialize` serializes an unknown item with other items. Specify it, for example, as `exec run --auto --parallel 2 --unknown-scope serialize`. `--if-busy` is the waiting policy for the project / join slots and is separate from this waiting for a range. dry-run does not reserve ranges.
 

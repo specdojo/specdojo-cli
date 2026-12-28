@@ -198,6 +198,7 @@ export type RegisterAddFields = {
   dependsOn?: string[];
   commitType?: string;
   commitScope?: string;
+  readOnly?: true;
 };
 
 // 作成する個票ファイル名と割り当て ID を算出する純粋関数。I/O を持たず、
