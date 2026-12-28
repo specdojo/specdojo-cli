@@ -4,9 +4,8 @@ specdojo:
   type: rulebook
   deliverable_type: requirement
   status: draft
-  recipe: not-needed
+  recipe: undecided
   sample: specdojo:nfr-security-safety-sample
-  template: not-needed
 ---
 
 # 非機能要件 / 機密性・安全性 作成ルール
@@ -20,7 +19,6 @@ Non-Functional Requirements Security and Safety Documentation Rules
 - 機密性・安全性は、アクセス制御・情報保護・監査可能性の観点ごとに、許可されない操作が実行されないことを判定値で定義する。
 - 脅威と適用規制を前提に置き、試験・監査で pass / fail を判定できる制約として書く。
 - **共通の運用**: 役割の割り当ては適用先のメンバー定義に、`status` の昇格と承認、改訂と廃止、未決事項の登録簿への引き継ぎは [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] に従い、本書と成果物で言い直さない。文書の整形・lint はリポジトリの検証で扱い、「測定・検証方法」に含めない。
-- _UNDECIDED_: `recipe`・`template` の要否は未判断である。NFR 分冊で共通の template にできるかを判断し、本書を `ready` にする前提条件とする。判断までは sample を参照して作成する。
 
 ## 2. 位置づけと用語定義
 
@@ -41,8 +39,8 @@ NFR の検証は、[[specdojo:nfr-index-rulebook|非機能要件インデック�
 
 ## 3. ファイル命名・ID規則
 
-- 生成対象ドキュメント ID は `nfr-security-safety` を推奨する。
-- 要件 ID は `nfr-sec-<連番>`（3 桁）、例外 ID は `nfr-sec-ex-<連番>`（3 桁）を推奨する。
+- 生成対象ドキュメント ID は `nfr-security-safety` とする。
+- 要件 ID は `nfr-sec-<連番>`（3 桁）、例外 ID は `nfr-sec-ex-<連番>`（3 桁）とする。廃止・統合した要件 ID は欠番のまま残し、再利用しない。
 
 ## 4. 推奨 Frontmatter 項目
 
@@ -52,7 +50,7 @@ NFR の検証は、[[specdojo:nfr-index-rulebook|非機能要件インデック�
 | ---------- | --------------------------------------- | ---- | ---------------------------------------------------------------------------------------------------------- |
 | `type`     | `requirement`                           | ○    | 要件の成果物であることを表す                                                                               |
 | `rulebook` | `specdojo:nfr-security-safety-rulebook` | ○    | 本 rulebook の ID を宣言する                                                                               |
-| `part_of`  | `nfr-index`                             | 任意 | 分冊として属する入口を示す                                                                                 |
+| `part_of`  | `[nfr-index]`（配列）                   | 任意 | 分冊として属する入口を配列で示す                                                                           |
 | `based_on` | 根拠文書                                | 任意 | 適合が必要な規制・監査基準（個人情報保護法、社内セキュリティポリシー等）がある場合は、その根拠文書を挙げる |
 
 ## 5. 本文要件
@@ -68,8 +66,8 @@ NFR の検証は、[[specdojo:nfr-index-rulebook|非機能要件インデック�
 | 5    | 例外運用               | ○    | 例外が本章の表に集約され、各例外に代替統制・期限・承認者がある。例外がなければ「なし」と書く |
 | 6    | 関連ドキュメント導線   | ○    | `nfr-index`・`sac-*`・`cbt-contracts`・`opd-*` / `opr-*` への導線がある                      |
 
-- 「機密性・安全性要件一覧」の標準 5 列は `id` / `内容` / `指標` / `基準` / `備考` の順とする。
-- 「測定・検証方法」の列は `id` / `測定方法` / `判定時期` / `検証先` とする。
+- 「機密性・安全性要件一覧」の標準 5 列は `要件ID` / `内容` / `指標` / `基準` / `備考` の順とする。
+- 「測定・検証方法」の列は `要件ID` / `測定方法` / `判定時期` / `検証先` とする。
 - 「例外運用」の列は `例外ID` / `対象要件` / `理由` / `代替統制` / `期限` / `承認者` とする。`承認者` はセキュリティ例外を認める業務上の権限者であり、本書の承認とは別である。
 
 ## 6. 記述ガイド

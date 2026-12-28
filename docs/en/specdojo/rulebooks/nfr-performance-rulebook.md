@@ -4,13 +4,12 @@ specdojo:
   type: rulebook
   deliverable_type: requirement
   status: draft
-  recipe: not-needed
+  recipe: undecided
   sample: specdojo:nfr-performance-sample
-  template: not-needed
   translated_from:
     locale: ja
-    source_hash: e9b9b0b1db698e9e2a9c701855c1772f333ddb408802901ce1d0ecf309753ef4
-    date: "2026-12-25"
+    source_hash: 0b814580f65fab53459b45a1bf4b1aff907b5c1a3981007716532718a5c7ccd7
+    date: "2026-12-28"
 ---
 
 # Non-Functional Requirements / Performance Rulebook
@@ -23,7 +22,6 @@ This rulebook defines the rules for creating `nfr-performance`, which defines pe
 - State the load conditions (concurrent connections, RPS, amount of data, and hours) and their basis explicitly, so that the measurement can be reproduced.
 - Evaluate with percentiles such as P95/P99 in preference to averages.
 - **Common operation**: Follow the member definitions of the adopting project for role assignments, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for the promotion and approval of `status`, revision and retirement, and carrying over unresolved matters to the register; do not restate them in this document or in the deliverables. Handle the formatting and lint of documents in the validation of the repository, and do not include them in “Measurement and verification methods”.
-- _UNDECIDED_: Whether `recipe` and `template` are needed has not been decided. The sample is aligned with the sections in “Content requirements”. Deciding whether they are needed is a prerequisite for making this document `ready`.
 
 ## 2. Position in the documentation
 
@@ -42,7 +40,7 @@ Connect the verification of the NFRs to the “Quality of service” rows of `cb
 
 - Make the location `docs/ja/product/060-non-functional-requirements/nfr-performance.md`, following the [[specdojo:docs-structure-guide|Documentation Structure Guide]].
 - Make the document ID `nfr-performance`. Because it is a product document, do not add a namespace.
-- Make requirement IDs `nfr-perf-<sequence number>` (e.g. `nfr-perf-001`), and do not leave gaps in the numbers.
+- Make requirement IDs `nfr-perf-<sequence number>` (e.g. `nfr-perf-001`). Leave the numbers of retired or merged requirement IDs as gaps, and do not reuse them.
 
 ## 4. Recommended frontmatter
 
@@ -52,7 +50,7 @@ The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs
 | ---------- | ----------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------- |
 | `type`     | `requirement`                       | Yes      | Shows that it is a requirement deliverable                                                                                |
 | `rulebook` | `specdojo:nfr-performance-rulebook` | Yes      | Declares the ID of this rulebook                                                                                          |
-| `part_of`  | `nfr-index`                         | Optional | Shows the entry point to which it belongs as a separate volume                                                            |
+| `part_of`  | `[nfr-index]` (array)               | Optional | Shows in an array the entry point to which it belongs as a separate volume                                                |
 | `based_on` | Basis documents                     | Optional | List the documents used as the basis for the peak conditions (such as sales results, promotion plans, and business flows) |
 
 ## 5. Content requirements

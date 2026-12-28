@@ -4,9 +4,8 @@ specdojo:
   type: rulebook
   deliverable_type: requirement
   status: draft
-  recipe: not-needed
+  recipe: undecided
   sample: specdojo:nfr-performance-sample
-  template: not-needed
 ---
 
 # 非機能要件 / 性能 作成ルール
@@ -21,7 +20,6 @@ Non-Functional Requirements Performance Documentation Rules
 - 負荷条件（同時接続数・RPS・データ量・時間帯）とその根拠を明示し、測定を再現できるようにする。
 - 平均値より P95/P99 等の分位値を優先して評価する。
 - **共通の運用**: 役割の割り当ては適用先のメンバー定義に、`status` の昇格と承認、改訂と廃止、未決事項の登録簿への引き継ぎは [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] に従い、本書と成果物で言い直さない。文書の整形・lint はリポジトリの検証で扱い、「測定・検証方法」に含めない。
-- _UNDECIDED_: `recipe`・`template` の要否は未判断である。sample は「本文要件」の章に揃っている。要否の判断を、本書を `ready` にする前提条件とする。
 
 ## 2. 位置づけ
 
@@ -40,7 +38,7 @@ NFR の検証は、[[specdojo:nfr-index-rulebook|非機能要件インデック�
 
 - 配置先は `docs/ja/product/060-non-functional-requirements/nfr-performance.md` とし、[[specdojo:docs-structure-guide|ドキュメント構成ガイド]] に従う。
 - 文書 ID は `nfr-performance` とする。プロダクト文書のため名前空間を付けない。
-- 要件 ID は `nfr-perf-<連番>`（例: `nfr-perf-001`）とし、欠番を作らない。
+- 要件 ID は `nfr-perf-<連番>`（例: `nfr-perf-001`）とする。廃止・統合した要件 ID は欠番のまま残し、再利用しない。
 
 ## 4. 推奨 Frontmatter 項目
 
@@ -50,7 +48,7 @@ NFR の検証は、[[specdojo:nfr-index-rulebook|非機能要件インデック�
 | ---------- | ----------------------------------- | ---- | ------------------------------------------------------------------------ |
 | `type`     | `requirement`                       | ○    | 要件の成果物であることを表す                                             |
 | `rulebook` | `specdojo:nfr-performance-rulebook` | ○    | 本 rulebook の ID を宣言する                                             |
-| `part_of`  | `nfr-index`                         | 任意 | 分冊として属する入口を示す                                               |
+| `part_of`  | `[nfr-index]`（配列）               | 任意 | 分冊として属する入口を配列で示す                                         |
 | `based_on` | 根拠文書                            | 任意 | ピーク条件の根拠とした文書（販売実績、販促計画、業務フローなど）を挙げる |
 
 ## 5. 本文要件
