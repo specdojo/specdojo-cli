@@ -29,7 +29,7 @@ _FRONTMATTER_
 ## 4. 判断手順
 
 1. 登録項目の概要と完了条件、edit plan、edit result を読む。
-2. `git diff --stat _BASE_COMMIT_.._OUTPUT_COMMIT_` と `git diff --name-status _BASE_COMMIT_.._OUTPUT_COMMIT_` を実行し、必要に応じて同じ範囲の差分本文を読む。
+2. `specdojo git -- diff --stat _BASE_COMMIT_.._OUTPUT_COMMIT_` と `specdojo git -- diff --name-status _BASE_COMMIT_.._OUTPUT_COMMIT_` を実行し、必要に応じて同じ範囲の差分本文を読む。
 3. executor evidence がある場合は、変更一覧、検証結果、block 理由、申し送りを確認する。`_EDIT_EVIDENCE_REF_` が `-` の場合は、edit result と差分から確認できる範囲を判断根拠に明記する。
 4. 個票の各完了条件について、満たした根拠または未充足事項を具体的に記録する。
 5. result の「評価結果の確認」には、この review では grade を使わず、edit の検証結果を確認したことを書く。
