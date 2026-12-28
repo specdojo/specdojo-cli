@@ -8,7 +8,7 @@ specdojo:
   sample: specdojo:sf-index-sample
   translated_from:
     locale: ja
-    source_hash: b59dfea66b25e863424696b42d23e596141d3c853f4de1041db00b228a9ea15c
+    source_hash: ccf09ee70e115467b52b695887bc4021dcc6935e75befd8bc26c3c757aa4eadb
     date: "2026-12-28"
 ---
 

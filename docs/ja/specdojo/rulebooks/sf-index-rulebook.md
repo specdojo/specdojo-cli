@@ -3,7 +3,7 @@ specdojo:
   id: specdojo:sf-index-rulebook
   type: rulebook
   deliverable_type: requirement
-  status: draft
+  status: ready
   target_format: markdown
   sample: specdojo:sf-index-sample
 ---
