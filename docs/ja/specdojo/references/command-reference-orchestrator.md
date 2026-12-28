@@ -500,6 +500,43 @@ specdojo git -- -C ../cli log --oneline -5
 
 `specdojo git --project <id> --warn-unlocked` は pre-commit 用の警告チェックです。選択 project の primary / join run が実行中で、Git に渡された token が有効な lifecycle ロックと一致しない場合に警告します。commit は止めません。runner と `specdojo git` は保持中の token を Git 子プロセスへ渡すため警告対象になりません。新規の lefthook scaffold はこのチェックを含みます。既存リポジトリでは pre-commit への追加が必要です。生の Git コマンドや別 project のロックとは直列化されません。
 
+#### 3.1.1. git integrate（作業ブランチの取り込み）
+
+```bash
+# プロダクトリポジトリ core の feature/update-api を、core の統合ブランチへ取り込み、組み立て直す
+specdojo git integrate feature/update-api --project prj-0001 --repo core --body-file tmp/merge-body.txt --build
+# プロジェクトリポジトリの統合ブランチへ取り込む
+specdojo git integrate feature/prj-0001/update-guide --project prj-0001
+```
+
+手元の作業ブランチを、手元の統合ブランチへ `--no-ff` で取り込みます。題名は常に `Merge branch '<ブランチ>' into <統合先>` です。統合先は、プロジェクトリポジトリでは `projects.<id>.integration_branch`（省略時は `project/<id>/develop`）、`--repo` のリポジトリでは `repos[].integration_branch`（省略時は `develop`）です。push はせず、設定にあっても `main`・`master` へは取り込みません。
+
+| オプション           | 内容                                                                                                                      |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `--project <id>`     | 設定とロックに使う project。省略時の選び方は `specdojo git` と同じ                                                        |
+| `--repo <name>`      | `projects.<id>.repos` に宣言したプロダクトリポジトリ。省略時はプロジェクトリポジトリ                                      |
+| `--body <text>`      | 題名の下に置く本文。`--body-file` とは併用できない                                                                        |
+| `--body-file <path>` | 本文を読むファイル                                                                                                        |
+| `--build`            | 取り込んだ後に `npm run build` を流す。`--repo` のリポジトリで、`repos[].setup.build` が `false` でないときだけ指定できる |
+
+`exec-lifecycle` ロックを取り（runner の統合中は待ちます）、次を確かめてから取り込みます。満たさないときは、何も変えずに止まります。
+
+- 対象の作業ツリーが統合ブランチにいて、未コミットの変更・未追跡のファイル・途中の merge などが無い。
+- 本体の作業ツリーを使いうる run（register の worktree の run 以外）が動いていない。
+- 取り込むブランチが手元にある。`exec/*` は runner が、`project/<id>/sync/*` は `register branch-merge` が取り込むため、受け付けない。
+
+衝突や hook の失敗で止まったときは、原因（衝突したファイル、または hook の失敗の行）を示し、始める前の状態に戻します。hook が書き換えたファイルなどで `git merge --abort` だけでは戻せないときは、差分を Git ディレクトリの `specdojo-integrate-<時刻>.patch` に控えてから戻します。hook が作った未追跡のファイルは消さず、名前を示します。
+
+取り込みは統合先の作業ツリーでの merge で行うため、worktree で動いているほかの run は止まりません。`git fetch . <元>:<先>` や `git branch -f` で統合ブランチを外から進めると、動いている run が `agent-git-state-write` で止まります。
+
+| 終了コード | 意味                                                                            |
+| ---------- | ------------------------------------------------------------------------------- |
+| 0          | 取り込んだ。すでに取り込み済みで、何もしなかったときも含む                      |
+| 1          | 取り込んでいない。表示した原因を直して、もう一度流す                            |
+| 2          | 取り込んだが、`--build` の組み立てが失敗した。直してから `npm run build` を流す |
+
+executor・reporter の環境では拒否します。
+
 ### 3.2. guarded-push（範囲を守る push）
 
 ```bash

@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 71c31a3474a8ea1e248c93d6f16c50a2040ff184479227234a70a052a32ca9bd
+    source_hash: f56dadcfd2af96b691b2f201db3cf1658670fb9e543dbcaa6e4e8181bbd9d558
     date: "2026-12-28"
 ---
 
@@ -501,6 +501,43 @@ Uncommitted content in other working trees is the unfinished state of another pe
 `specdojo git --all-projects --warn-unlocked` checks the running runs of all `projects` in the settings. `external_projects` and narrowing by `SPECDOJO_PROJECT` are not applied, and it cannot be used together with `--project`. `--all-projects` is only for the warning check.
 
 `specdojo git --project <id> --warn-unlocked` is a warning check for pre-commit. It warns when a primary / join run of the selected project is running and the token passed to Git does not match the valid lifecycle lock. It does not stop the commit. The runner and `specdojo git` pass the token they hold to the Git child process, so they are not targets of the warning. A new lefthook scaffold includes this check. In an existing repository, it must be added to pre-commit. It is not serialized with raw Git commands or with the locks of other projects.
+
+#### 3.1.1. git integrate (integrating a work branch)
+
+```bash
+# Integrate feature/update-api of the product repository core into its integration branch, and rebuild
+specdojo git integrate feature/update-api --project prj-0001 --repo core --body-file tmp/merge-body.txt --build
+# Integrate into the integration branch of the project repository
+specdojo git integrate feature/prj-0001/update-guide --project prj-0001
+```
+
+This command integrates a local work branch into the local integration branch with `--no-ff`. The subject is always `Merge branch '<branch>' into <target>`. The target is `projects.<id>.integration_branch` (`project/<id>/develop` when omitted) for the project repository, and `repos[].integration_branch` (`develop` when omitted) for the repository of `--repo`. It does not push, and does not merge into `main` or `master` even if the settings name them.
+
+| Option               | Description                                                                                                                                  |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--project <id>`     | The project whose settings and lock are used. When omitted, it is selected in the same way as for `specdojo git`                             |
+| `--repo <name>`      | A product repository declared in `projects.<id>.repos`. When omitted, the project repository                                                 |
+| `--body <text>`      | The body placed below the subject. It cannot be used together with `--body-file`                                                             |
+| `--body-file <path>` | The file from which the body is read                                                                                                         |
+| `--build`            | Runs `npm run build` after the integration. It can be specified only for a repository of `--repo` whose `repos[].setup.build` is not `false` |
+
+It acquires the `exec-lifecycle` lock (waiting while the runner integrates), and checks the following before the integration. When a condition is not met, it stops without changing anything.
+
+- The target working tree is on the integration branch, and has no uncommitted changes, untracked files, or unfinished operation such as a merge.
+- No run that may use the main working tree (a run other than a register run in a worktree) is active.
+- The branch to integrate exists locally. `exec/*` and `project/<id>/sync/*` are not accepted, because the runner and `register branch-merge` integrate them respectively.
+
+When it stops because of a conflict or a hook failure, it shows the cause (the files in conflict, or the line of the hook failure) and returns to the state before the start. When `git merge --abort` alone cannot do so, for example because a hook rewrote files, it saves the differences to `specdojo-integrate-<time>.patch` in the Git directory first. Untracked files created by a hook are not deleted, and their names are shown.
+
+The integration is a merge in the working tree of the target, so other runs working in worktrees do not stop. Moving the integration branch from outside with `git fetch . <source>:<target>` or `git branch -f` stops active runs with `agent-git-state-write`.
+
+| Exit code | Meaning                                                                                         |
+| --------- | ----------------------------------------------------------------------------------------------- |
+| 0         | Integrated. This includes the case where the branch was already integrated and nothing was done |
+| 1         | Not integrated. Fix the displayed cause and run it again                                        |
+| 2         | Integrated, but the build of `--build` failed. Fix it, and then run `npm run build`             |
+
+It is refused in the environment of the executor and reporter.
 
 ### 3.2. guarded-push (push within a guarded range)
 
