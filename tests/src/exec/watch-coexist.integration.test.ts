@@ -243,5 +243,5 @@ describe("watch-scan next to an orchestrator working by hand", () => {
     expect(launch.mock.calls[0]![0]).toContain("PJR-BRCH");
     // 見張りは登録簿の event を書き換えない。
     expect(await registerEventFiles()).toEqual(before);
-  }, 30_000);
+  });
 });
