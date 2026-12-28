@@ -3,7 +3,6 @@ import {
   getProjectRoutinesPath,
   getProjectExecutionPath,
   loadConfig,
-  loadEnv,
   specdojoRootDir,
 } from "../shared/specdojo-config.js";
 import { listFilesRecursive, readYaml } from "../shared/fs.js";
@@ -534,7 +533,6 @@ export function parseRoutineDoc(
 // ================================
 
 export function resolveRoutinePaths(opts: { project?: string }): RoutinePaths {
-  loadEnv();
   const { config, configPath } = loadConfig();
   const baseDir = specdojoRootDir();
 

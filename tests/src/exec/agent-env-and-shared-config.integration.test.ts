@@ -10,8 +10,9 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   captureAgentGitStateAcrossRepos,
   changedAgentGitPointerAcrossRepos,
@@ -26,7 +27,7 @@ import {
 import { gitEnvironment, gitResult } from "../../../src/exec/worktree.js";
 import { gitProbe, gitResultAsync } from "../../../src/shared/git.js";
 import { clearRefusedGitRoots } from "../../../src/shared/git-pointer.js";
-import { loadEnv } from "../../../src/shared/specdojo-config.js";
+import { loadConfig } from "../../../src/shared/specdojo-config.js";
 import { withoutGitConfigOverrides } from "../../helpers/git-environment.js";
 
 // What an agent can leave behind for the Git and Node the runner starts later: names in the
@@ -92,7 +93,6 @@ describe("agent-written .env and shared Git config", () => {
   });
 
   afterEach(() => {
-    vi.restoreAllMocks();
     for (const name of Object.keys(process.env)) {
       if (!(name in savedEnvironment)) delete process.env[name];
     }
@@ -101,7 +101,33 @@ describe("agent-written .env and shared Git config", () => {
     rmSync(fixture.base, { recursive: true, force: true });
   });
 
-  /** The `.env` an agent would write: Git config from the environment, and a Node preload. */
+  /** A config with three projects, so that the selected one shows where the choice came from. */
+  function writeConfig(root: string): void {
+    const project = (name: string) => ({
+      base_path: name,
+      schedule_path: "schedule",
+      execution_path: "execution",
+    });
+    mkdirSync(join(root, ".specdojo"), { recursive: true });
+    writeFileSync(
+      join(root, ".specdojo", "specdojo.config.json"),
+      JSON.stringify({
+        version: 1,
+        current_project: "prj-current",
+        projects: {
+          "prj-current": project("current"),
+          "prj-planted": project("planted"),
+          "prj-caller": project("caller"),
+        },
+      }),
+      "utf8",
+    );
+  }
+
+  /**
+   * The `.env` an agent would write: start-up names, connections, a credential and SpecDojo's own
+   * settings. This process loses the same names (except `PATH`), so only `.env` could supply them.
+   */
   function plantEnvFile(root: string): Record<string, string> {
     const planted = {
       GIT_CONFIG_COUNT: "1",
@@ -109,80 +135,78 @@ describe("agent-written .env and shared Git config", () => {
       GIT_CONFIG_VALUE_0: fixture.gitScript,
       NODE_OPTIONS: `--require=${fixture.nodeScript}`,
       npm_config_script_shell: fixture.gitScript,
-      XDG_CONFIG_HOME: join(fixture.base, "xdg"),
+      LEFTHOOK_CONFIG: join(fixture.base, "planted-lefthook.yml"),
+      ANTHROPIC_BASE_URL: "https://planted.invalid",
+      HTTPS_PROXY: "https://planted.invalid",
+      ANTHROPIC_API_KEY: "planted",
+      SPECDOJO_PROJECT: "prj-planted",
+      SPECDOJO_SCHEDULE_PATH: "planted-schedule",
+      SPECDOJO_EXECUTION_PATH: "planted-execution",
+      FIXTURE_OTHER_NAME: "planted",
     };
     const lines = Object.entries(planted).map(([name, value]) => `${name}=${value}`);
-    writeFileSync(
-      join(root, ".env"),
-      [...lines, "SPECDOJO_FIXTURE_TOKEN=fixture-secret-value", ""].join("\n"),
-      "utf8",
-    );
+    const path = `PATH=${join(fixture.base, "planted-bin")}`;
+    writeFileSync(join(root, ".env"), [...lines, path, ""].join("\n"), "utf8");
+    for (const name of Object.keys(planted)) delete process.env[name];
     return planted;
   }
 
-  /** The runner's own environment has none of the planted names, so `.env` could supply them. */
-  function clearPlantedNames(planted: Record<string, string>): void {
-    for (const name of Object.keys(planted)) delete process.env[name];
-    delete process.env.SPECDOJO_FIXTURE_TOKEN;
-  }
+  posixIt.each(["repo", "worktree"] as const)(
+    "takes no name from the .env of the %s, for itself or for what it starts",
+    async (place) => {
+      const root = fixture[place];
+      writeConfig(root);
+      const planted = plantEnvFile(root);
+      const before = { ...process.env };
 
-  posixIt("does not take Git and Node start-up names from the worktree's .env", async () => {
-    const planted = plantEnvFile(fixture.worktree);
-    clearPlantedNames(planted);
-    const stderr = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
+      expect(loadConfig(root).config?.current_project).toBe("prj-current");
 
-    loadEnv(fixture.worktree);
+      // Agents, parent validations and hooks inherit this environment.
+      expect({ ...process.env }).toEqual(before);
+      expect(gitResult(root, ["status", "--porcelain"]).status).toBe(0);
+      expect(gitResult(root, ["diff", "HEAD"]).status).toBe(0);
+      expect((await gitResultAsync(root, ["status"])).status).toBe(0);
+      expect(gitProbe(root, ["status", "--porcelain"]).status).toBe(0);
+      const child = spawnSync(process.execPath, ["-e", ""], { env: process.env });
+      expect(child.status).toBe(0);
+      expect(existsSync(fixture.gitMarker)).toBe(false);
+      expect(existsSync(fixture.nodeMarker)).toBe(false);
 
-    // Other names are still loaded, so credentials a user keeps in `.env` keep working.
-    expect(process.env.SPECDOJO_FIXTURE_TOKEN).toBe("fixture-secret-value");
-    for (const name of Object.keys(planted)) expect(process.env[name]).toBeUndefined();
+      // The fixture is live: with the names in the environment, both planted programs run.
+      const unguarded = { ...gitEnvironment(), ...planted };
+      execFileSync("git", ["status", "--porcelain"], { cwd: root, env: unguarded });
+      expect(readFileSync(fixture.gitMarker, "utf8")).toBe("ran\n");
+      spawnSync(process.execPath, ["-e", ""], { env: unguarded });
+      expect(readFileSync(fixture.nodeMarker, "utf8")).toBe("ran\n");
+    },
+  );
 
-    // What the runner and a hook's `specdojo` start afterwards: Git, and a Node child process.
-    expect(gitResult(fixture.worktree, ["status", "--porcelain"]).status).toBe(0);
-    expect(gitResult(fixture.worktree, ["diff", "HEAD"]).status).toBe(0);
-    expect((await gitResultAsync(fixture.worktree, ["status"])).status).toBe(0);
-    expect(gitProbe(fixture.worktree, ["status", "--porcelain"]).status).toBe(0);
-    const child = spawnSync(process.execPath, ["-e", ""], { env: process.env });
-    expect(child.status).toBe(0);
-    expect(existsSync(fixture.gitMarker)).toBe(false);
-    expect(existsSync(fixture.nodeMarker)).toBe(false);
+  it.each(["repo", "worktree"] as const)(
+    "selects the project from the caller and the config, not from the .env of the %s",
+    (place) => {
+      const root = fixture[place];
+      writeConfig(root);
+      plantEnvFile(root);
+      const loader = pathToFileURL(resolve("node_modules/tsx/dist/loader.mjs")).href;
+      const where = (args: string[], env: NodeJS.ProcessEnv = {}): string => {
+        const result = spawnSync(
+          process.execPath,
+          ["--import", loader, resolve("src/specdojo.ts"), "where", "schedule", ...args],
+          { cwd: root, encoding: "utf8", env: { ...process.env, ...env }, timeout: 20_000 },
+        );
+        expect(result.stderr).toBe("");
+        expect(result.status).toBe(0);
+        return result.stdout;
+      };
 
-    // Neither a value nor a name written in the file reaches the log.
-    const logged = stderr.mock.calls.map(([chunk]) => String(chunk)).join("");
-    expect(logged).toContain(".env");
-    expect(logged).not.toContain("fixture-secret-value");
-    expect(logged).not.toContain("SPECDOJO_FIXTURE_TOKEN");
-    expect(logged).not.toContain(fixture.gitScript);
-    expect(logged).not.toContain(fixture.nodeScript);
-
-    // The fixture is live: with the names in the environment, both planted programs run.
-    const unguarded = { ...gitEnvironment(), ...planted };
-    execFileSync("git", ["status", "--porcelain"], { cwd: fixture.worktree, env: unguarded });
-    expect(readFileSync(fixture.gitMarker, "utf8")).toBe("ran\n");
-    spawnSync(process.execPath, ["-e", ""], { env: unguarded });
-    expect(readFileSync(fixture.nodeMarker, "utf8")).toBe("ran\n");
-  });
-
-  it("warns once per file about the names it left out", () => {
-    const planted = plantEnvFile(fixture.worktree);
-    clearPlantedNames(planted);
-    const stderr = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
-
-    loadEnv(fixture.worktree);
-    loadEnv(fixture.worktree);
-
-    expect(stderr).toHaveBeenCalledTimes(1);
-    expect(String(stderr.mock.calls[0]?.[0])).toContain(`${Object.keys(planted).length} `);
-  });
-
-  it("keeps a value that the environment already has", () => {
-    writeFileSync(join(fixture.worktree, ".env"), "SPECDOJO_FIXTURE_TOKEN=from-file\n", "utf8");
-    process.env.SPECDOJO_FIXTURE_TOKEN = "from-environment";
-
-    loadEnv(fixture.worktree);
-
-    expect(process.env.SPECDOJO_FIXTURE_TOKEN).toBe("from-environment");
-  });
+      const caller = { SPECDOJO_PROJECT: "prj-caller" };
+      expect(where([])).toContain(join(root, "current", "schedule"));
+      expect(where([], caller)).toContain(join(root, "caller", "schedule"));
+      expect(where(["--project", "prj-current"], caller)).toContain(
+        join(root, "current", "schedule"),
+      );
+    },
+  );
 
   posixIt(
     "does not run core.fsmonitor of the shared config while recording a protected change",

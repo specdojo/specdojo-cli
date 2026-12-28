@@ -5,7 +5,6 @@ import { warnDeprecated } from "../shared/deprecation.js";
 import {
   getProjectRegisterPath,
   loadConfig,
-  loadEnv,
   selectConfigProjectId,
   specdojoRootDir,
 } from "../shared/specdojo-config.js";
@@ -242,7 +241,6 @@ export function runBuildCommand(opts: BuildCommandOptions): void {
     return;
   }
 
-  loadEnv();
   const { config, configPath } = loadConfig();
   const baseDir = specdojoRootDir();
 

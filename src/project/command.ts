@@ -1,5 +1,5 @@
 import type { Command } from "commander";
-import { loadConfig, loadEnv, specdojoRootDir } from "../shared/specdojo-config.js";
+import { loadConfig, specdojoRootDir } from "../shared/specdojo-config.js";
 import { formatMoveCheckReport, moveCheckHasBlockers, runMoveCheck } from "./move-check.js";
 
 type ProjectMoveOptions = {
@@ -29,7 +29,6 @@ export function registerProjectMoveCommand(projectCommand: Command): void {
         process.exitCode = 1;
         return;
       }
-      loadEnv();
       const rootDir = specdojoRootDir();
       const { config, configPath } = loadConfig(rootDir);
       if (!config) {

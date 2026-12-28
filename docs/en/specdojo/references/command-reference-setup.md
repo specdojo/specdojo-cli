@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 9ddf462ce96d3b15e185dbcaab55377243440303b9e90f653c793ec1d2bf6f1d
+    source_hash: 00a444a06c5effe365494aee75ec646db343e395c5bce2b53dc0ec621d3226d6
     date: "2026-12-28"
 ---
 
@@ -211,6 +211,7 @@ specdojo config scaffold --workspace --force
 | `agent settings`                                       | Shown only when settings remain where they are no longer read (`.specdojo/exec-agent.yaml`, or `rate_limit_policy` in an exec strategy) | Missing requirement (shows where to move them)                          |
 | `git for repos`                                        | Shown only when a project declares `repos` and Git is older than 2.38                                                                   | Missing requirement (shows the required and current versions)           |
 | `worktree base`                                        | Shown only when `worktree_base` of a project cannot be written (for example, made as root when a Dev Container was created)             | Warning (shows the command that fixes it)                               |
+| `.env`                                                 | Shown only when `.env` in the repository root has names that start with `SPECDOJO_` or names of API keys of the agent CLIs              | Warning (shows only the names)                                          |
 | `Git Bash`                                             | Windows. Looks for `bash.exe` of Git for Windows, which runs the agent commands                                                         | Missing requirement                                                     |
 | Docker                                                 | `--devcontainer` (skipped inside a Dev Container)                                                                                       | Missing requirement                                                     |
 | Dev Container CLI                                      | `--devcontainer` (skipped inside a Dev Container)                                                                                       | Warning. Missing requirement when `--tmux` is also given                |
@@ -231,6 +232,7 @@ The agent CLIs are judged as follows. The CLIs it requires are those that the sc
 
 The warning lines show the following.
 
+- `.env`: the names of `SPECDOJO_` settings and of API keys and tokens (such as `ANTHROPIC_API_KEY` and `OPENAI_API_KEY`) that remain in `.env`, which SpecDojo does not load. Move those you need to the environment that starts `specdojo`. The values are not shown.
 - `notice <project-id>`: the migration notices that apply to each project in the settings (“Migration notices (notice)” in this document).
 - `distributed files`: the number of distributed files (such as skills, agent definitions, and `lefthook.yml`) that differ from the originals and the number of newly distributed files that are missing, the breakdown by origin (not modified since distribution, modified, newly distributed but not yet present, and of unknown origin; “Record of distributed copies” in this document), and `npx specdojo update --files-only` (and also `--apply-unmodified` if there are copies that have not been modified or newly distributed files). Among the files that do not exist, those the user removed and those recorded as left absent are not counted. Those whose original or local file changed after the decision to keep the difference are reported with the reason and how to revisit the decision (“Differences kept on purpose” in this document).
 - `inbox <project-id>`: the number of untriaged items in the register inbox of each project (judged in the same way as `generated/pjr-inbox.md`) and how to read them. A project with 0 items is not output.

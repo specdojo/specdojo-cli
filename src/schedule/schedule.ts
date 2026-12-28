@@ -11,7 +11,6 @@ import {
   getProjectTimelinePath,
   getProjectRegisterPath,
   loadConfig,
-  loadEnv,
   loadMemberRoster,
   selectConfigProjectId,
   specdojoRootDir,
@@ -43,7 +42,6 @@ type ResolvedScheduleContext = {
 };
 
 function resolveSchedulePath(opts: { project?: string }): ResolvedScheduleContext {
-  loadEnv();
   const { config, configPath } = loadConfig();
   const baseDir = specdojoRootDir();
 
