@@ -8,7 +8,7 @@ specdojo:
   sample: specdojo:nfr-performance-sample
   translated_from:
     locale: ja
-    source_hash: 0b814580f65fab53459b45a1bf4b1aff907b5c1a3981007716532718a5c7ccd7
+    source_hash: ab6f4d2e70eda0593bcaa5dd4314c96c3d585a9eddceffdb1987945d81a1f053
     date: "2026-12-28"
 ---
 
@@ -27,12 +27,13 @@ This rulebook defines the rules for creating `nfr-performance`, which defines pe
 
 Connect the verification of the NFRs to the “Quality of service” rows of `cbt-contracts` and the tests of those rows, following “Links to related documents” in the [[specdojo:nfr-index-rulebook|Non-Functional Requirements Index Rulebook]].
 
-| Document                                 | Relationship                                                                                                         | Navigation link from the body |
-| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
-| `nfr-index`                              | The entry point to all the NFRs. This document belongs to it as a separate volume through `part_of`                  | Required                      |
-| `sac-*` / `cbt-contracts`                | The acceptance criteria of the performance requirements, and the index to the quality of service contracts and tests | Required                      |
-| `opd-*`                                  | The monitoring thresholds during operation                                                                           | Required                      |
-| `decision` items in the project register | Design decisions that set the criterion values, load conditions, and means of measurement                            | Optional                      |
+| Document                                 | Relationship                                                                                        | Navigation link from the body             |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| `nfr-index`                              | The entry point to all the NFRs. This document belongs to it as a separate volume through `part_of` | Required                                  |
+| `sac-*`                                  | The acceptance criteria of the performance requirements                                             | Required when acceptance criteria are set |
+| `cbt-contracts`                          | The index to the quality of service contracts and tests                                             | Required                                  |
+| `opd-*`                                  | The monitoring thresholds during operation                                                          | Required                                  |
+| `decision` items in the project register | Design decisions that set the criterion values, load conditions, and means of measurement           | Optional                                  |
 
 - When you change a criterion value or load condition, revise the acceptance criteria in `sac-*`, the relevant rows of `cbt-contracts` and the load conditions of their tests, and the monitoring thresholds in `opd-*`.
 
