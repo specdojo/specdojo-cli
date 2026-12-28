@@ -8,8 +8,8 @@ specdojo:
     - specdojo:id-and-file-naming-standard
   translated_from:
     locale: ja
-    source_hash: fd3e4e49c1ef8490f40f8efea57ff6b9460c080d6b246b06bb52db4fbd57a57b
-    date: "2026-12-23"
+    source_hash: 0288fafc0d106fc12fc4cc43e3312109101fb6b3ec928fb07d8dacc6256a0ad5
+    date: "2026-12-28"
 ---
 
 # Translation Standard
@@ -134,6 +134,8 @@ Terms are reported as warnings. When a heading or a column name of a table match
 | Merging or omitting sections, table rows, links, or examples to make translation easier | The translation can no longer be compared with the source, and updated parts can no longer be traced |
 | Weakening a required or prohibited rule with `should` or `may`, or the reverse          | Different deliverables would be created from the same kata                                           |
 | Matching only `source_hash` to the current source without correcting the translation    | An old translation would be treated as a new one                                                     |
+
+As an exception, when the only change in the source is `status` in the frontmatter and `source_hash` matched the source until just before the change, you may match `source_hash` to the current source without correcting the translation (`specdojo kata confirm` does this automatically only in this case).
 
 ## 9. Maintenance rules
 
