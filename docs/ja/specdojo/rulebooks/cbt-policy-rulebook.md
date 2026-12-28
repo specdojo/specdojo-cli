@@ -3,7 +3,7 @@ specdojo:
   id: specdojo:cbt-policy-rulebook
   type: rulebook
   deliverable_type: test
-  status: draft
+  status: ready
   recipe: specdojo:cbt-policy-recipe
   sample: specdojo:cbt-policy-sample
   template: specdojo:cbt-policy-template

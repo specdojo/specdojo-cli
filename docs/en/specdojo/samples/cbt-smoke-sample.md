@@ -9,7 +9,7 @@ specdojo:
     - specdojo:bac-sample
   translated_from:
     locale: ja
-    source_hash: c68a9295bcfa970a4efbf52fb0151b0d5f96e17ea8078117194aec2650b37190
+    source_hash: e78b202d026f33b4f44d55a85ab92697bb6591b8515536ea0a56fb7f54f1ad8f
     date: "2026-12-23"
 ---
 

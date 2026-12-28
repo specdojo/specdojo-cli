@@ -9,6 +9,9 @@ SpecDojo の利用者に影響する変更を記録します。
 - `specdojo guarded-push --repo <name>` と `push-range --repo <name>` が、プロダクトリポジトリの `release/<topic>` を送れるようにしました。マイナーの公開の準備を始めるときに `develop` から `release/<版>` を切ると、公開の候補を固めている間も、`develop` で次の版の変更を続けられます。プロジェクトリポジトリの `release/*` は、今までどおり送りません（PJR-VKDS）。
 - project の設定 `finalize.require_approval` を足しました。`true` にすると、人が確定するタスクは、確定用の result の確定判断が承認と読み取れるときだけ `exec complete` で完了を記録できます。差し戻し・未記入・読み取れない語・result なしは、`--force` でも記録せず、理由と直し方を示します。既定は `false` で、今までどおり差し戻しだけで止まります（PJR-67HY）。
 - agent の許可の設定が読み取りを拒むファイル名（`secret` を含む topic など）の個票を、起票と実行の前に見つけるようにしました。`register add` と `register update --topic` は、指定した topic を拒みます。題名から導く topic は、原因の語を除きます。`exec run --register` は agent を起動する前に、改名の方法を示して止まります（PJR-7F1M）。
+- 調べるだけの登録項目を、`register add --read-only` と `register update --read-only` で宣言できるようにしました。個票に書いた場所を変更の範囲と読まないため、同じ場所を読む項目を並べて流せます。製品の変更が無くても止まりません。agent が個票と run の記録のほかのファイルを変えるか、対応結果を書かないと、統合の前に止まります。`--approach`・`--target` とは一緒に使えません（PJR-65DF）。
+- `specdojo kata confirm <kata...> --by <name> --ref <id>` を足しました。人が確定した型の rulebook・recipe・sample・template をまとめて `ready` に上げ、確定した人・時刻・根拠・ファイルを `execution/kata/confirmations/` に記録します。下書きへの指示や rulebook の未決、宣言とファイルの食い違いが 1 つでもあれば、何も変えずに理由を示します。`--dry-run` で先に確かめられます（PJR-J54E）。
+- `specdojo register show --id <PJR-ID>` を足しました。1 つの登録項目の最新の個票と、その項目を `Refs:` で指す commit を、統合の前のブランチのものも含めてまとめて見られます。章の指定（`--section`）、差分の全文（`--diff`）、JSON（`--json`）に対応し、agent の環境でも使えます（PJR-453M）。
 
 ### 変更
 
@@ -20,6 +23,11 @@ SpecDojo の利用者に影響する変更を記録します。
 - executor・reporter の環境の `specdojo git` で、作業ツリーの外のファイルを読める指定を拒むようにしました。対象は、`diff --no-index` と外を指すパスの `diff`、差分の `-O<file>`、`blame` の `--contents`・`--ignore-revs-file`・`-S`、`grep` の `-f`・`--no-index`、`ls-files` の `-X`・`--exclude-from`・`--exclude-per-directory`、`rev-parse --resolve-git-dir`、`/` を含む `help` の名前です。オプションは、作業ツリーの中のファイルを指していても拒みます。代わりの読み方はコマンドリファレンスにあります。人とオーケストレーターの環境の動きは変わりません（PJR-VMSF）。
 - `.env` から、Git・Node・npm・シェル・lefthook が起動するプログラムや読む設定を決める名前（`GIT_`・`npm_config_`・`LD_`・`DYLD_`・`LEFTHOOK` で始まる名前、`NODE_OPTIONS`・`PATH`・`HOME` など）を取り込まないようにしました。該当する行があると、件数を警告します。必要な値は、`specdojo` を起動する側の環境変数に設定してください（PJR-TCDM）。
 - オーケストレーターの skill 活用ガイドの会話の例を、各 skill がすることと、利用者に返る結果が分かる内容にしました（PJR-RA2X）。
+- 非機能要件の型 9 種（`nfr-*`）と契約テストの型 5 種（`cbt-*`）を確定しました（`status: ready`）。
+- 非機能要件の型で、要件一覧と測定の表の ID の列を `要件ID` に、`nfr-index` の見出しを「関連ドキュメント導線」に、その表の列を「判断記録」にそろえました。廃止・統合した要件 ID は欠番のまま残し、再利用しません。前の名前で書いた文書は、列と見出しの名前を変え、`nfr-usability` をプロジェクト文書に置いている場合はプロダクト文書へ移してください（PJR-DYN7）。
+- 影響調査の型 4 種で列の名前をそろえました。`imp-business` の「実施時期」は「期限」、`imp-operations` の「運用判断への影響」は「判断・対応への影響」、サマリは「主な影響対象業務」「主な影響対象運用」です。切替計画と運用切替の入口の型（`cop-index`・`otp-index`）の見出しも、分冊の型にそろえました。前の名前で書いた文書は、列と見出しの名前を変えてください（PJR-0RHH）。
+- 対象別の文書の `<term>` の決まりを、「用語集の論理名キー」から「対象を表す英小文字の名詞句。用語集に同じ概念の用語があれば合わせる」に直しました。前に付けた ID は変えなくてかまいません（PJR-0RHH）。
+- 移行計画の template の体制・役割の表を、役割・担当・責務・連絡/判断の 4 列にしました。前の 3 列で書いた文書は、そのまま使えます（PJR-B1WJ）。
 
 ### 不具合修正
 
@@ -37,6 +45,11 @@ SpecDojo の利用者に影響する変更を記録します。
 - 本体の作業ツリーで agent を動かすとき、起動前後の保護の確認は、起動の前から `.gitignore` の対象の最上位のフォルダの中で、下の階層の設定を探しません。`tmp/` などの大きいフォルダで遅くなることと、そこへのほかの作業の書き込みで止まることを防ぎます（PJR-9ZYH）。
 - クイックスタートと環境の準備ガイドの、手順の誤りと抜けを直しました。クイックスタートでは、agent が作った strategy を上書きしうるコマンドの並びを分け、起票・close・個票の記入を commit する時点と、実行が止まったときの参照先を足しました。環境の準備ガイドでは、Copilot と Antigravity の CLI の導入、Dev Container を使うときに読む順番、Windows で WSL が要る条件を書きました（PJR-G1Z3）。
 - `grade` の大きさの指標が、ガイド・リファレンス・標準で、検証や承認を主題として説明する章（「検証結果の判定」など）を、文書そのものの運用・検証の章と数えないようにしました。「見直し条件」「この文書の検証」のように文書そのものを扱う章は、今までどおり数えます（PJR-ZXBD）。
+- lefthook を使うリポジトリで run を並べると、別の作業ツリーからの hook の入れ直しを agent の変更と誤り、`agent-git-state-write`（`hooks`）で止まる問題を直しました。hook の中の lefthook の実行ファイルのパスだけが変わり、新しいパスの中身が主の作業ツリーの実行ファイルと同じで、agent の作業ツリーの外にあるときは止めません（PJR-V4KJ）。
+- 文書自身の `status` だけが変わったとき、`grade --changed-only` などが採点し直しに選ばないようにしました。前の採点の記録をそのまま使い、本文やほかの項目の変更は今までどおり見つけます（PJR-1QP2）。
+- 契約テストの型で、道具の読み方と合わない例と、sample の抜けを直しました。`cbt-contracts` の「正本」の列の文書は wikilink で書き、`cbt-test-code` の tag には短い文書 ID を書きます。`unknown-source` や `unknown-id` が出る行は、この形に直してください（PJR-XVJM）。
+- 用語集の型（`gl`）の検査のコマンドを、利用者のリポジトリで動く `npx specdojo-docs-lint` の形に直しました（PJR-B1WJ）。
+- 非機能要件・業務・データ・連携・移行・運用の型の、矛盾と抜けを直しました。`dss` のプロダクト成果物の ID、`ifx-cmd` の値の一覧、`mip-index` と `imp-operations` の `based_on` に書ける範囲、`opr` の対象などです（PJR-DYN7・PJR-604Y・PJR-B1WJ・PJR-0RHH）。
 
 ## [0.22.1] - 2026-12-28
 

@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:cbt-contracts-recipe
   type: recipe
-  status: draft
+  status: ready
   rulebook: specdojo:cbt-contracts-rulebook
   sample: specdojo:cbt-contracts-sample
 ---

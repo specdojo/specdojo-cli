@@ -8,7 +8,7 @@ specdojo:
   sample: specdojo:nfr-security-safety-sample
   translated_from:
     locale: ja
-    source_hash: dae77deacd6e396ba31c178cfddcd90bacc5b27d35bc31bc6a54a2f1229a6536
+    source_hash: 6c70710304a81ba443ccc0b9f705f362b045a258da56783c8d1d714cd6716b9c
     date: "2026-12-28"
 ---
 

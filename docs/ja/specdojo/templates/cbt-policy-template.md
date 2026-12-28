@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:cbt-policy-template
   type: template
-  status: draft
+  status: ready
   rulebook: specdojo:cbt-policy-rulebook
   frontmatter_template:
     specdojo:

@@ -17,7 +17,7 @@ specdojo:
     - specdojo:ifx-cmd-sample
   translated_from:
     locale: ja
-    source_hash: dff8d8179e4097d9999b8cab99a7eb30b3b822269e7bab72b63743ae4b7ce7af
+    source_hash: e4e5e9cc028087d43d834f2d3abad9d558cfcfa22ee33f58f01059386ff4d334
     date: "2026-12-28"
 ---
 

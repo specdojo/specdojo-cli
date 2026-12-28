@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:nfr-availability-sample
   type: requirement
-  status: draft
+  status: ready
   rulebook: specdojo:nfr-availability-rulebook
   part_of:
     - specdojo:nfr-index-sample

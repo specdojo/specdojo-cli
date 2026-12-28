@@ -8,7 +8,7 @@ specdojo:
   sample: specdojo:nfr-performance-sample
   translated_from:
     locale: ja
-    source_hash: ab6f4d2e70eda0593bcaa5dd4314c96c3d585a9eddceffdb1987945d81a1f053
+    source_hash: 03cf8a7f1991b4bf4768b5238762474944b42ac38891421090db1e8f48567ec9
     date: "2026-12-28"
 ---
 

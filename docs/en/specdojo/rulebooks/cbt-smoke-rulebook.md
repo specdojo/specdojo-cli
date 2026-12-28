@@ -9,7 +9,7 @@ specdojo:
   template: specdojo:cbt-smoke-template
   translated_from:
     locale: ja
-    source_hash: 4cf289120ec51b4dfeea17559ada90a8cbe2e735ce33575b2b301b84f36ec744
+    source_hash: 9ab23714ed067df3ef9a7b106fcf00b88b75b4722beedbe7415f48041ef6f43a
     date: "2026-12-23"
 ---
 

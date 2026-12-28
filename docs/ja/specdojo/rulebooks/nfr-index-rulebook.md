@@ -3,7 +3,7 @@ specdojo:
   id: specdojo:nfr-index-rulebook
   type: rulebook
   deliverable_type: requirement
-  status: draft
+  status: ready
   recipe: undecided
   sample: specdojo:nfr-index-sample
 ---

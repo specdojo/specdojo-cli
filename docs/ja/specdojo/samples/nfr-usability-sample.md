@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:nfr-usability-sample
   type: requirement
-  status: draft
+  status: ready
   rulebook: specdojo:nfr-usability-rulebook
   part_of:
     - specdojo:nfr-index-sample

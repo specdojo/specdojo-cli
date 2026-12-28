@@ -3,7 +3,7 @@ specdojo:
   id: specdojo:cbt-consistency-rulebook
   type: rulebook
   deliverable_type: test
-  status: draft
+  status: ready
   recipe: specdojo:cbt-consistency-recipe
   sample: specdojo:cbt-consistency-sample
   template: specdojo:cbt-consistency-template

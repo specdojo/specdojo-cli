@@ -9,7 +9,7 @@ specdojo:
   template: specdojo:cbt-consistency-template
   translated_from:
     locale: ja
-    source_hash: 344025f3db2a24e13a8cc191608cdf253789882a76b132ea91eadc96651a49db
+    source_hash: 64748ce7025d8240b424ea0b566ba53724e517d9a6368418db26a0de17e19e42
     date: "2026-12-23"
 ---
 

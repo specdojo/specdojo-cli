@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:cbt-policy-sample
   type: test
-  status: draft
+  status: ready
   rulebook: specdojo:cbt-policy-rulebook
   based_on:
     - specdojo:bac-sample

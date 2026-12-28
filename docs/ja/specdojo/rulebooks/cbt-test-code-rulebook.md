@@ -3,7 +3,7 @@ specdojo:
   id: specdojo:cbt-test-code-rulebook
   type: rulebook
   deliverable_type: test
-  status: draft
+  status: ready
   recipe: specdojo:cbt-test-code-recipe
   sample: specdojo:cbt-test-code-sample
   template: specdojo:cbt-test-code-template

@@ -3,7 +3,7 @@ specdojo:
   id: specdojo:cbt-smoke-rulebook
   type: rulebook
   deliverable_type: test
-  status: draft
+  status: ready
   recipe: specdojo:cbt-smoke-recipe
   sample: specdojo:cbt-smoke-sample
   template: specdojo:cbt-smoke-template
