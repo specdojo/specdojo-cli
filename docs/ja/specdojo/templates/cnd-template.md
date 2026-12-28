@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:cnd-template
   type: template
-  status: draft
+  status: ready
   rulebook: specdojo:cnd-rulebook
   frontmatter_template:
     specdojo:

@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:sac-recipe
   type: recipe
-  status: draft
+  status: ready
   rulebook: specdojo:sac-rulebook
   sample: specdojo:sac-sample
 ---

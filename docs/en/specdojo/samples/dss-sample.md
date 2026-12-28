@@ -9,7 +9,7 @@ specdojo:
     - specdojo:uis-sample
   translated_from:
     locale: ja
-    source_hash: f666898c4997cb6d025e4d9021d19ff1cb638edc69cce959ffee0f999cd26736
+    source_hash: 1d21da22d1842518975f93afbb4a41c995ff2026ba505b465cad1663416dcff8
     date: "2026-12-28"
 ---
 

@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:prj-fact-ledger-recipe
   type: recipe
-  status: draft
+  status: ready
   rulebook: specdojo:prj-fact-ledger-rulebook
   sample: specdojo:kinuya-accounting-prj-fact-ledger-sample
 ---

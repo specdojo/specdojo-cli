@@ -3,7 +3,7 @@ specdojo:
   id: specdojo:cnd-rulebook
   type: rulebook
   deliverable_type: architecture
-  status: draft
+  status: ready
   target_format: markdown
   includes:
     - specdojo:cnd-mermaid-rulebook

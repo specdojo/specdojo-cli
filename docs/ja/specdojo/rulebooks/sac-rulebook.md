@@ -3,7 +3,7 @@ specdojo:
   id: specdojo:sac-rulebook
   type: rulebook
   deliverable_type: requirement
-  status: draft
+  status: ready
   recipe: specdojo:sac-recipe
   sample: specdojo:sac-sample
   template: specdojo:sac-template

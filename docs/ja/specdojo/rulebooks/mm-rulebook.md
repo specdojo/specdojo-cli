@@ -3,7 +3,7 @@ specdojo:
   id: specdojo:mm-rulebook
   type: rulebook
   deliverable_type: project
-  status: draft
+  status: ready
   recipe: not-needed
   sample: specdojo:mm-sample
 ---

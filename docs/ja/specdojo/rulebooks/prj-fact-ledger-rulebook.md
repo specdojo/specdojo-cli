@@ -3,7 +3,7 @@ specdojo:
   id: specdojo:prj-fact-ledger-rulebook
   type: rulebook
   deliverable_type: project
-  status: draft
+  status: ready
   target_format: markdown
   recipe: specdojo:prj-fact-ledger-recipe
   sample: specdojo:kinuya-accounting-prj-fact-ledger-sample

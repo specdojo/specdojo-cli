@@ -10,7 +10,7 @@ specdojo:
   template: specdojo:cdr-template
   translated_from:
     locale: ja
-    source_hash: ebd9db7b93fe911d0031a603d57be02a50dab14b136a8854086a356c0f5aa8f5
+    source_hash: bd438b0605270056999694bd32861576a9d67a642fa6c8e594730812e4a481e8
     date: "2026-12-28"
 ---
 

@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:pm-orchestrator-playbook-sample
   type: project
-  status: draft
+  status: ready
   rulebook: specdojo:pm-orchestrator-playbook-rulebook
   supersedes: []
 ---

@@ -10,7 +10,7 @@ specdojo:
   template: specdojo:pm-orchestrator-playbook-template
   translated_from:
     locale: ja
-    source_hash: 6cd57edb6410cd43b859bcebbe734f04f08b2de13adf85146e8cf967c590ff6d
+    source_hash: e086d3e718af3dc257fc02b8ae1aae37461ef20a6f7b12d181fd34db2e781597
     date: "2026-12-25"
 ---
 

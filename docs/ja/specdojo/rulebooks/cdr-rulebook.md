@@ -3,7 +3,7 @@ specdojo:
   id: specdojo:cdr-rulebook
   type: rulebook
   deliverable_type: architecture
-  status: draft
+  status: ready
   target_format: markdown
   recipe: not-needed
   sample: specdojo:cdr-sample

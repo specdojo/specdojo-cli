@@ -10,7 +10,7 @@ specdojo:
   template: specdojo:ifx-cmd-template
   translated_from:
     locale: ja
-    source_hash: 9621e690bec9c599d88052eabbeab288eb495869ffa5b4bb0a8cd5353765546e
+    source_hash: baa33fda43400b711640ce9d5af5e5e88c5b433fc688b8c59b6604c49e2e39ba
     date: "2026-12-28"
 ---
 

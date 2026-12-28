@@ -13,7 +13,7 @@ specdojo:
     - sf-pos-checkout
   translated_from:
     locale: ja
-    source_hash: ae671c747bb0f033a73e0e008c7585214c28c55cb131e88350f75c5c4f228712
+    source_hash: ed8b6089f8f0470d61f3f6b2a29185ae59023cdc5ca279a046b6f3bf9b775728
     date: "2026-12-23"
 ---
 

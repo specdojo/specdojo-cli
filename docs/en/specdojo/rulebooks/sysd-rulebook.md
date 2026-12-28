@@ -12,7 +12,7 @@ specdojo:
     - specdojo:tsd-rulebook
   translated_from:
     locale: ja
-    source_hash: d72b28ef3284cc73a53c508f0cd9a356aa442a9ebe94d327f1fdbdb3c0c1cf28
+    source_hash: 3e53138fe6208677ec98705547976f827d353f1b7bda64b128176bc4b863eb57
     date: "2026-12-28"
 ---
 

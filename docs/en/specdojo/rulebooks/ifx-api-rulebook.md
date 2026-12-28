@@ -9,7 +9,7 @@ specdojo:
   sample: specdojo:ifx-api-sample
   translated_from:
     locale: ja
-    source_hash: 8d03c6e59f5a5b1305ebc2016d4e0d343d6234dfcf28f2c383afe56baff0afa8
+    source_hash: 479817951d0a1c89b78c86cebe8445205866c21d2052074e227881454136b23e
     date: "2026-12-28"
 ---
 

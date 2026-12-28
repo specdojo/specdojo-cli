@@ -4,7 +4,7 @@ specdojo:
   id: specdojo:gl-rulebook
   type: rulebook
   deliverable_type: glossary
-  status: draft
+  status: ready
   target_format: yaml
   recipe: not-needed
   sample: specdojo:gl-sample

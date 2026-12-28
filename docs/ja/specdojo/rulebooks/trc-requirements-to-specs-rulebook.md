@@ -3,7 +3,7 @@ specdojo:
   id: specdojo:trc-requirements-to-specs-rulebook
   type: rulebook
   deliverable_type: project
-  status: draft
+  status: ready
   recipe: not-needed
   sample: specdojo:trc-requirements-to-specs-sample
   template: not-needed

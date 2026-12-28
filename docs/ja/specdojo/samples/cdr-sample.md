@@ -3,7 +3,7 @@ applyTo: "{app,src,tests}/**/*.{ts,tsx}"
 specdojo:
   id: specdojo:cdr-sample
   type: architecture
-  status: draft
+  status: ready
   rulebook: specdojo:cdr-rulebook
   based_on:
     - specdojo:tsd-index-sample

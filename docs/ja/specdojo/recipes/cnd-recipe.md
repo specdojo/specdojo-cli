@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:cnd-recipe
   type: recipe
-  status: draft
+  status: ready
   rulebook: specdojo:cnd-rulebook
   sample: specdojo:cnd-sample
 ---

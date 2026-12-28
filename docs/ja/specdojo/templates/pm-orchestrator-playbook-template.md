@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:pm-orchestrator-playbook-template
   type: template
-  status: draft
+  status: ready
   frontmatter_template:
     specdojo:
       id: _PROJECT_ID_:pm-orchestrator-playbook
