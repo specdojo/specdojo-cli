@@ -102,6 +102,7 @@ describe("sync branches split into register and exec-events", () => {
     process.chdir(originalCwd);
     if (parent) rmSync(parent, { recursive: true, force: true });
     process.exitCode = undefined;
+    vi.unstubAllEnvs();
     vi.restoreAllMocks();
   });
 
@@ -153,6 +154,42 @@ describe("sync branches split into register and exec-events", () => {
         scope: ["docs/sample/execution/reports"],
       },
     ]);
+  });
+
+  it("asks Git about each branch name once, and rejects an invalid name every time", () => {
+    fixture();
+    const config = join(repo, ".specdojo/specdojo.config.json");
+    const setRegisterBranch = (branch: string) => {
+      const value = JSON.parse(readFileSync(config, "utf8"));
+      value.projects[PROJECT].sync.branches = { register: { branch } };
+      write(config, JSON.stringify(value));
+    };
+    const trace = join(parent, "trace.log");
+    vi.stubEnv("GIT_TRACE", trace);
+    const checks = () =>
+      readFileSync(trace, "utf8")
+        .split("\n")
+        .filter((line) => line.includes("built-in: git check-ref-format")).length;
+
+    // Names no other test of this file resolves, because the results last for the process.
+    setRegisterBranch("records/once");
+    resolveSyncBranchTargets(PROJECT);
+    const first = checks();
+    resolveSyncBranchTargets(PROJECT);
+    expect(checks()).toBe(first);
+
+    setRegisterBranch("records/bad..name");
+    expect(() => resolveSyncBranchTargets(PROJECT)).toThrow("Invalid sync.branches.register");
+    expect(() => resolveSyncBranchTargets(PROJECT)).toThrow("Invalid sync.branches.register");
+
+    // `@{-1}` names a branch only while the repository has a previous checkout.
+    setRegisterBranch("@{-1}");
+    expect(() => resolveSyncBranchTargets(PROJECT)).toThrow("Invalid sync.branches.register");
+    git(repo, "switch", "-q", "-c", "side");
+    const before = checks();
+    resolveSyncBranchTargets(PROJECT);
+    resolveSyncBranchTargets(PROJECT);
+    expect(checks()).toBeGreaterThanOrEqual(before + 2);
   });
 
   it("publishes register mutations and exec events to their own branch only", async () => {

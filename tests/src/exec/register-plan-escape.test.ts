@@ -1,6 +1,6 @@
 import { readPlanFile } from "../../../src/shared/plan-conventions.js";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -121,6 +121,10 @@ describe("generateRegisterPlan の Markdown 安全性", () => {
 
   beforeEach(async () => {
     dir = await mkdtemp(path.join(tmpdir(), "specdojo-register-plan-"));
+    // plan の参照は、plan から上へたどって最初に見つかるリポジトリを基準に書く。実際の plan と同じく
+    // リポジトリの中に置く。目印が無いと一時ディレクトリの親までたどり、ほかのプロセスがそこに
+    // `.git` などを置いた間だけ、パスの表し方が変わる。
+    await mkdir(path.join(dir, ".git"));
   });
 
   afterEach(async () => {
@@ -401,6 +405,30 @@ describe("generateRegisterPlan の Markdown 安全性", () => {
     expect(plan).toContain("個票に完了条件がある場合はそれを作業の基準にする");
   });
 
+  it("途中で親のディレクトリがリポジトリに見えるようになっても、共通規約のパスは変わらない", async () => {
+    const repo = path.join(dir, "repo");
+    await mkdir(path.join(repo, ".git"), { recursive: true });
+    await rm(path.join(dir, ".git"), { recursive: true });
+    const generate = async () => {
+      const outPath = path.join(repo, "plan.md");
+      await generateRegisterPlan({
+        executionPath: path.join(repo, "execution"),
+        projectId: "prj-test",
+        registerPaths: makeRegisterPaths(),
+        item: makeItem(),
+        stem: "nested",
+        outPath,
+      });
+      return readFile(outPath, "utf8");
+    };
+
+    const before = await generate();
+    await mkdir(path.join(dir, ".git"));
+
+    expect(await generate()).toBe(before);
+    expect(before).toMatch(/` `execution\/conventions\/[a-f0-9]{64}\.txt`\n$/u);
+  });
+
   it("title と description の山括弧プレースホルダをコード化し、再生成しても二重化しない", async () => {
     const outPath = path.join(dir, "plan.md");
     const input = {
@@ -590,6 +618,15 @@ describe("generateRegisterPlan の Markdown 安全性", () => {
     { timeout: 30_000 },
     async () => {
       const referencePath = "docs/ja/specdojo/exec-templates/xp-common-conventions-template.md";
+      // 規約を参照のまま渡すのは、plan のリポジトリに同じ内容のファイルがあるときだけである。
+      for (const filename of [
+        "xp-common-conventions-template.md",
+        "xep-common-conventions-template.md",
+      ]) {
+        const relativePath = path.join("docs/ja/specdojo/exec-templates", filename);
+        await mkdir(path.join(dir, path.dirname(relativePath)), { recursive: true });
+        await copyFile(path.join(specdojoSourceRoot, relativePath), path.join(dir, relativePath));
+      }
       const plainOutPath = path.join(dir, "plan-plain.md");
       await generateRegisterPlan({
         executionPath: path.join(dir, "execution"),

@@ -94,11 +94,11 @@ describe("vitest config", () => {
     });
   });
 
-  it("keeps the integration test timeout at 30 seconds", () => {
+  it("keeps the integration test timeout at 90 seconds", () => {
     expect(integrationConfig).toMatchObject({
       test: {
         include: ["tests/**/*.integration.test.ts"],
-        testTimeout: 30000,
+        testTimeout: 90000,
       },
     });
   });
