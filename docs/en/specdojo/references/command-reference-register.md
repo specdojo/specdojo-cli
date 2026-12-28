@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 8a68be3d60e565f47333606b5dd8a58b1ddd28278adb4c7944bd17a1f2e6a194
+    source_hash: f10ccccc21f1732f8bf92ca320105bb698aa64f9005b6cad536a5ae9ee0fb449
     date: "2026-12-28"
 ---
 
@@ -50,6 +50,7 @@ This document describes the uses, typical examples, and main options of `registe
 | `register renumber`       | Moves a duplicate or colliding PJR-ID to an unused ID                        | `specdojo register renumber --project prj-0001 --id PJR-0137 --to PJR-0140`         |
 | `register history`        | Reconstructs the changes from the append-only events and the old Git history | `specdojo register history --project prj-0001 --since 2026-08-01`                   |
 | `register log`            | Lists the changes in one line per item, without the bookkeeping              | `specdojo register log --project prj-0001 --since 2026-08-01`                       |
+| `register show`           | Shows the latest ticket of one item and the commits that refer to it         | `specdojo register show --project prj-0001 --id PJR-001`                            |
 | `register branch-merge`   | Merges the dedicated branches into the current branch in one direction       | `specdojo register branch-merge --project prj-0001`                                 |
 | `register branch-guard`   | Detects direct changes to the files to be synchronized                       | `specdojo register branch-guard --project prj-0001 --staged`                        |
 | `register branch-check`   | Checks the commits to push to a dedicated branch                             | `specdojo register branch-check --project prj-0001 --commit <sha>`                  |
@@ -481,6 +482,32 @@ specdojo register renumber --project prj-0001 --id PJR-0137 --to PJR-0140
 - Whether a commit is bookkeeping is determined by the paths it changed, not by its subject. A commit that changed only `project_register_path` and `execution_path` of the projects in the same repository is bookkeeping. The commit column of an item that has only bookkeeping is `-`. A merge is shown only when the merge itself changed a deliverable.
 - The item of a commit is determined in the order of `Refs:`, the range brought in by a merge that has `Refs:`, the paths of tickets, events, and run records, and the ID in the subject. An ID from before a renumbering is read as the current ID. Commits whose `Refs:` points to another project are only counted.
 - The exit code is 0 when everything could be read, 2 when there is a product repository that could not be read (the rest of the result is output), and 1 for an error in the arguments or settings.
+
+### 1.12. register show
+
+`register show --id <PJR-ID> [--project <id>] [--section <section name>]... [--diff] [--json]` outputs the latest ticket of one item together with the commits that point to it with `Refs:`. Use it to check the result of a run before integration, or to look over an item before closing it. It is read-only, and does not run `git fetch` either. It can also be used in the executor and reporter environments.
+
+```sh
+# See every section of the ticket, and the commits with the files they changed
+specdojo register show --project prj-0001 --id PJR-0012
+
+# Narrow to the done criteria and the results, and also see the full diffs
+specdojo register show --project prj-0001 --id PJR-0012 --section "Done criteria" --section Results --diff
+```
+
+| Option             | Purpose                                                                                                                                                                     |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--id <PJR-ID>`    | The ID of the item (required). Lowercase is also accepted                                                                                                                   |
+| `--section <name>` | The name of a section to output (without the heading number, can be repeated). Either the Japanese or the English name works. When omitted, every section is output         |
+| `--diff`           | Also outputs the full diff of each commit                                                                                                                                   |
+| `--json`           | Outputs JSON: the values of the item, `source` (where it was read), `sections`, and `repositories` (`integrated`, `branches`, `files`, and so on for each of the `commits`) |
+
+- When `sync` is enabled, the ticket is read from the dedicated branch of the register, whichever of the local and remote-tracking branches is newer. When it is disabled, the ticket is read from the working tree, including changes that are not committed. The `read from:` line and `source` show which one was read. When `sync` is enabled but the dedicated branch does not exist, a warning is given and the working tree is read.
+- Commits are read from all local and remote-tracking branches of the product repositories in `repos` and of the project repository (shown as `project`), and are output oldest first. A commit is shown as `in <integration branch>` when the integration branch contains it, and otherwise as `NOT in <integration branch>; on <branches that contain the commit>`. The integration branch is `integration_branch` in the settings or, when it is omitted for a product repository, the current branch. When it is not found, whether the commit is integrated is not determined.
+- Commits are matched only by `Refs:` in the commit body. They are not inferred from the subject or the path of the ticket (unlike `register log`). Commits that point to an ID from before a renumbering are also output, unless another item uses that ID now.
+- Merges that only bring in commits, and commits in the project repository that changed only the register and the run records, are not output; `left out` shows how many there are. For a commit that also changed deliverables, the files of the register and the run records are left out of the list and the diff.
+- The screen shows up to 30 files per commit. `--json` contains all of them.
+- The exit code is 0 when everything could be read, 2 when there is a repository that could not be read (the rest of the result is output), and 1 for an ID or section that does not exist or an error in the arguments or settings. For an ID that does not exist, similar IDs and how to search are shown.
 
 ## 2. Related guides
 

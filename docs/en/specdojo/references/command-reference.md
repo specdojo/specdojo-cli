@@ -7,8 +7,8 @@ specdojo:
     - command-reference-guide
   translated_from:
     locale: ja
-    source_hash: d4a41d9f8732871f7998c8772097b08054a953710e78d00ac82889058d8306ec
-    date: "2026-12-27"
+    source_hash: 24678e2730c279fba5a84a963e22f66cf8a6eda6b91cdfab49f9dd2b6bac4c3e
+    date: "2026-12-28"
 ---
 
 # CLI Command Reference
@@ -138,6 +138,7 @@ Tests confirm that this table matches `commandStability` in `src/shared/command-
 | `push-range`          | experimental |
 | `register changes`    | experimental |
 | `register log`        | experimental |
+| `register show`       | experimental |
 | `routine`             | experimental |
 | `schedule`            | experimental |
 | `test-docs`           | experimental |

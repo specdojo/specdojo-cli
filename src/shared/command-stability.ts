@@ -17,6 +17,8 @@ export const commandStability: Readonly<Record<string, CommandStability>> = {
   "register changes": "experimental",
   // 記帳の commit のまとめ方が変わる途中のため（PJR-TWKF）。
   "register log": "experimental",
+  // 出力の形を、使いながら決めるため（PJR-453M）。
+  "register show": "experimental",
   kata: "stable",
   exec: "experimental",
   "exec run": "stable",
