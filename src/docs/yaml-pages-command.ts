@@ -1,11 +1,6 @@
 import { type Command } from "commander";
 import { resolve } from "node:path";
-import {
-  getOutputLocale,
-  loadConfig,
-  loadEnv,
-  specdojoRootDir,
-} from "../shared/specdojo-config.js";
+import { getOutputLocale, loadConfig, specdojoRootDir } from "../shared/specdojo-config.js";
 import { buildYamlPages } from "./yaml-pages.js";
 
 function printCommandError(error: unknown): void {
@@ -25,7 +20,6 @@ export function registerYamlPagesCommands(program: Command): void {
     .option("--root <path>", "Root directory to scan", "docs")
     .action((opts) => {
       try {
-        loadEnv();
         const repoRoot = specdojoRootDir();
         const rootDir = resolve(repoRoot, opts.root as string);
         const locale = getOutputLocale(loadConfig(repoRoot).config);

@@ -1,6 +1,6 @@
 {
   "name": "specdojo",
-  "version": "0.22.2",
+  "version": "0.22.3",
   "description": "A dojo for Continuous Specification Engineering (CSpE), the discipline of keeping specifications and designs current: record decisions with a register, author specs with kata, verify them through grading, and keep sharpening them with AI.",
   "license": "MIT",
   "author": "naoji3x",
@@ -113,7 +113,6 @@
   "dependencies": {
     "ajv": "^8.20.0",
     "commander": "^15.1.0",
-    "dotenv": "^18.0.10",
     "js-yaml": "^5.4.3",
     "jsonc-parser": "^3.3.1",
     "prettier": "^3.10.1",

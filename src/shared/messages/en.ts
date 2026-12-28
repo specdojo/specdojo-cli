@@ -46,6 +46,9 @@ export const en = {
     "{found}; {missing} not found (used by the orchestrator scripts in package.json)",
   "doctor.agentCli.unusedHint":
     "{install} If you do not use that provider, remove its orch: scripts from package.json.",
+  "doctor.envFile.detail": ".env in the repository root is no longer loaded: {names}",
+  "doctor.envFile.hint":
+    "If you still need these variables, set them in the environment that starts specdojo.",
   "doctor.install.linux":
     "sudo apt install {tool} (example for Debian and Ubuntu; elsewhere, install {tool} with the package manager of your distribution)",
   "doctor.install.windowsGit":

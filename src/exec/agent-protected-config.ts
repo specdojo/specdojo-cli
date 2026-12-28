@@ -37,6 +37,10 @@ export const PROTECTED_DIRECTORY_PREFIXES = [
   ".devcontainer/",
   // PJR-QMYP: Git の hook（husky）と、workflow が呼ぶリポジトリ内の action。
   ".husky/",
+  // lefthook が `scripts:` で名指しした script を読む既定の置き場。中身を替えれば、設定を
+  // 変えずに commit の hook でコードが動く。
+  ".lefthook/",
+  ".lefthook-local/",
   ".github/actions/",
   // Copilot CLI の repository と手元の設定（`settings.json`・`settings.local.json`）。`hooks` を
   // 書け、次の起動でコマンドが動く。
@@ -167,6 +171,8 @@ const SNAPSHOT_DIRECTORY_ROOTS = [
   ".github/instructions",
   ".devcontainer",
   ".husky",
+  ".lefthook",
+  ".lefthook-local",
   ".github/actions",
   ".github/copilot",
   ".github/hooks",
@@ -263,9 +269,55 @@ function isGeneratedDirectoryRoot(path: string): boolean {
   return GENERATED_DIRECTORY_PREFIXES.some((prefix) => prefix === normalized);
 }
 
+// 親の検証と hook が起動する道具は、`package.json` の script と lefthook の設定が名前で呼ぶ、
+// リポジトリの直接の依存である。その package の中身を書き換えれば、道具の設定を変えずに agent の
+// コードが sandbox の外で動く。`node_modules` は ignore 済みで統合の前の確かめに出ないため、
+// 起動前後の比較に加える。依存が持つ依存（間接の依存）は、全体をたどると時間がかかるため比べない。
+const DEPENDENCY_FIELDS = [
+  "dependencies",
+  "devDependencies",
+  "optionalDependencies",
+  "peerDependencies",
+] as const;
+// `..` や区切りを含む名前で `node_modules` の外をたどらせない。
+const PACKAGE_NAME = /^(?:@[a-z0-9][a-z0-9._~-]*\/)?[a-z0-9][a-z0-9._~-]*$/i;
+
+/** `node_modules/<name>` of each direct dependency in the root `package.json`, sorted. */
+function directDependencyRoots(repoRoot: string): string[] {
+  let manifest: unknown;
+  try {
+    manifest = JSON.parse(readFileSync(join(repoRoot, "package.json"), "utf8"));
+  } catch {
+    return [];
+  }
+  if (!isRecord(manifest)) return [];
+  const names = new Set<string>();
+  for (const field of DEPENDENCY_FIELDS) {
+    const dependencies = manifest[field];
+    if (!isRecord(dependencies)) continue;
+    for (const name of Object.keys(dependencies)) {
+      if (PACKAGE_NAME.test(name)) names.add(name);
+    }
+  }
+  return [...names]
+    .map((name) => `node_modules/${name}`)
+    .filter(
+      (root) =>
+        !SNAPSHOT_DIRECTORY_ROOTS.some(
+          (covered) => root === covered || root.startsWith(`${covered}/`),
+        ),
+    )
+    .sort();
+}
+
 export type AgentProtectedConfigSnapshot = Readonly<{
   /** Protected path to the fingerprint of its content. */
   files: ReadonlyMap<string, string>;
+  /**
+   * `node_modules/<name>` of the direct dependencies whose content is compared. Decided before
+   * the agent starts and reused after it exits, like `unsearchedDirectories`.
+   */
+  dependencyRoots: readonly string[];
   /**
    * Top-level directories left out of the search for nested tool configuration. Decided before the
    * agent starts and reused after it exits, so that ignore rules the agent writes have no effect.
@@ -466,12 +518,18 @@ export function captureAgentProtectedConfigSnapshot(
   repoRoot: string,
 ): AgentProtectedConfigSnapshot {
   const unsearchedDirectories = ignoredTopLevelDirectories(repoRoot);
-  return { files: protectedConfigFiles(repoRoot, unsearchedDirectories), unsearchedDirectories };
+  const dependencyRoots = directDependencyRoots(repoRoot);
+  return {
+    files: protectedConfigFiles(repoRoot, unsearchedDirectories, dependencyRoots),
+    dependencyRoots,
+    unsearchedDirectories,
+  };
 }
 
 function protectedConfigFiles(
   repoRoot: string,
   unsearchedDirectories: ReadonlySet<string>,
+  dependencyRoots: readonly string[],
 ): ReadonlyMap<string, string> {
   const snapshot = new Map<string, string>();
   for (const entry of readdirSync(repoRoot, { withFileTypes: true })) {
@@ -479,7 +537,7 @@ function protectedConfigFiles(
     if (!isAgentProtectedConfigPath(entry.name)) continue;
     snapshot.set(entry.name, fingerprint(join(repoRoot, entry.name)));
   }
-  for (const relRoot of SNAPSHOT_DIRECTORY_ROOTS) {
+  for (const relRoot of [...SNAPSHOT_DIRECTORY_ROOTS, ...dependencyRoots]) {
     addTreeFiles(repoRoot, join(repoRoot, relRoot), snapshot);
   }
   for (const relDir of SNAPSHOT_SHALLOW_DIRECTORIES) {
@@ -515,7 +573,11 @@ export function changedAgentProtectedConfigPaths(
   repoRoot: string,
   before: AgentProtectedConfigSnapshot,
 ): string[] {
-  const after = protectedConfigFiles(repoRoot, before.unsearchedDirectories);
+  const after = protectedConfigFiles(
+    repoRoot,
+    before.unsearchedDirectories,
+    before.dependencyRoots,
+  );
   const allPaths = new Set([...before.files.keys(), ...after.keys()]);
   return [...allPaths]
     .filter((path) => before.files.get(path) !== after.get(path))

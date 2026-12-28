@@ -24,6 +24,8 @@
     ],
     "deny": [
       "Bash(git difftool*)",
+      "Edit(.git/**)",
+      "Edit(./.git)",
       "Edit(node_modules/**)",
       "Edit(.specdojo/**)",
       "Edit(.agents/rules/**)",
@@ -40,6 +42,8 @@
       "Edit(.github/instructions/**)",
       "Edit(.devcontainer/**)",
       "Edit(.husky/**)",
+      "Edit(.lefthook/**)",
+      "Edit(.lefthook-local/**)",
       "Edit(.github/actions/**)",
       "Edit(.github/copilot/**)",
       "Edit(.github/hooks/**)",

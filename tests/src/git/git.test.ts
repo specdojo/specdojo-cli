@@ -330,7 +330,7 @@ describe("Git agent role guard (PJR-0ETK)", () => {
 });
 
 describe("Git lifecycle context", () => {
-  it("resolves project execution_path including base_path without loading .env", () => {
+  it("resolves project execution_path including base_path", () => {
     const root = mkdtempSync(join(tmpdir(), "specdojo-git-config-"));
     try {
       mkdirSync(join(root, ".specdojo"));

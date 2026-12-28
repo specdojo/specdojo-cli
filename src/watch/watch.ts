@@ -8,7 +8,6 @@ import {
   getProjectRegisterPath,
   getProjectSchedulePath,
   loadConfig,
-  loadEnv,
   selectConfigProjectId,
   specdojoRootDir,
 } from "../shared/specdojo-config.js";
@@ -46,7 +45,6 @@ const SKIP_DIRS = new Set([".git", "node_modules", "generated", "dist", ".vitepr
 // ================================
 
 function resolveWatchContext(opts: { project?: string }): WatchContext {
-  loadEnv();
   const { config, configPath } = loadConfig();
   const baseDir = specdojoRootDir();
 
