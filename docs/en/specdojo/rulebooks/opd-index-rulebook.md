@@ -9,7 +9,7 @@ specdojo:
   template: not-needed
   translated_from:
     locale: ja
-    source_hash: 6bfcd2c2408230e549dbf79f3e342b98ab70445d097858de2a340c94c9bfd8ce
+    source_hash: f9e64be38d99d6699838a1653c8e10bd4944c340e7f2d87eb900b61d3d041fbd
     date: "2026-12-28"
 ---
 
@@ -78,7 +78,7 @@ All sections are required. If there is no applicable operation, keep the section
 - For recovery, show the RTO/RPO and how often restoration is verified.
 - In permission and account operations, show the frequency of the account audit, the approvers of granting and revocation, and the retention period of the audit logs.
 - In the periodic operations policy, show the cycle, the handling on failure, and the verifier for each batch and inspection.
-- In the inquiry handling policy, show the contact point, the classification of inquiries, and the response target for each class (SLA).
+- In the inquiry handling policy, show the contact point, the classification of inquiries, and the response target for each class. Call only targets agreed with external parties an SLA.
 - In the related links, include `opr-index` and the separate documents, and if there are no separate documents, say so.
 
 ## 7. Prohibited content

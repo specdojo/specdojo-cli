@@ -5,7 +5,7 @@ specdojo:
   status: draft
   frontmatter_template:
     specdojo:
-      id: _LOCAL_ID_
+      id: _PROJECT_ID_:_LOCAL_ID_
       type: operations
       status: draft
       rulebook: specdojo:opr-rulebook
@@ -13,8 +13,8 @@ specdojo:
       supersedes: []
   translated_from:
     locale: ja
-    source_hash: 068cde14dc6ea5960fbffc2e0ea6f9650a20775c9f8390d0278c5adcb42ae432
-    date: "2026-12-23"
+    source_hash: af1a48c07d56b0cc195cbdddddd168715e0491611a81cdcb924730016611d66d
+    date: "2026-12-28"
 ---
 
 # _DELIVERABLE_NAME_

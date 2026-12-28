@@ -11,7 +11,7 @@ specdojo:
   template: specdojo:dmd-template
   translated_from:
     locale: ja
-    source_hash: e37627eec68463d13a2e8e13eeed922ad30e5b0896329973a0cb91cb764442ee
+    source_hash: e2a554c131d4796e765c3c00ca8b8ad4135bc8f197b34e30d12a8b4444223413
     date: "2026-12-28"
 ---
 
@@ -52,11 +52,11 @@ When you change the mapping, conversions, exclusions, or migration procedure, re
 
 The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required.
 
-| Field      | Value                         | Required | Description                                                                                                                                                                                                                                                                    |
-| ---------- | ----------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `type`     | `data`                        | Yes      | Represents a data migration design                                                                                                                                                                                                                                             |
-| `rulebook` | `specdojo:dmd-rulebook`       | Yes      | Declares the ID of this rulebook                                                                                                                                                                                                                                               |
-| `based_on` | IDs of preceding deliverables | Optional | List only the IDs of deliverables that have been created and were used directly for the migration decisions (e.g. `mip-index` / `br-*` / `nfr-*` / `issue-*`). Follow “Allowed range of `based_on`” in the [[specdojo:document-metadata-standard\|Document Metadata Standard]] |
+| Field      | Value                         | Required | Description                                                                                                                                                                                                                                                                                             |
+| ---------- | ----------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`     | `data`                        | Yes      | Represents a data migration design                                                                                                                                                                                                                                                                      |
+| `rulebook` | `specdojo:dmd-rulebook`       | Yes      | Declares the ID of this rulebook                                                                                                                                                                                                                                                                        |
+| `based_on` | IDs of preceding deliverables | Optional | List only the IDs of deliverables that have been created and were used directly for the migration decisions (e.g. `mip-index` / `br-*` / `nfr-*`, and `pjr-*` tickets in the register). Follow “Allowed range of `based_on`” in the [[specdojo:document-metadata-standard\|Document Metadata Standard]] |
 
 ## 5. Content requirements
 

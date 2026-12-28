@@ -9,15 +9,15 @@ specdojo:
     - specdojo:mip-index-sample
   translated_from:
     locale: ja
-    source_hash: f2a14e72c516447691ff47b50977141925606ea5f598195386e069891ff56c55
-    date: "2026-12-25"
+    source_hash: 034dd0c0e3993366292b3a3da91c892759b6348acafd1542765e0c3733a7d10e
+    date: "2026-12-28"
 ---
 
 # Operations Transition Plan: Hypercare Duty Roster and Inquiry Record (Kinuya Candy Shop Sales Management System)
 
 ## 1. Overview (hypercare)
 
-This document defines the daily duty roster for the hypercare period (which follows `otp-index`) and how to keep the inquiry record (`otp-hypercare`). The purpose is that the family user representative can keep recording sales, inventory, and credit even while the shop representative is not in the shop. The scope is shopkeeping, the daily closing, and the response to inquiries, all using the one shop tablet of the single shop; the shop representative, family user representative, developer, and shop operations advisor are involved. The procedure for the morning of the switchover day is left to `cop-cutover-day`, and the common policy on the period, SLA, priority classification, and closing conditions to `otp-index`; this document describes only the additions and differences specific to the duty roster and the inquiry record.
+This document defines the daily duty roster for the hypercare period (which follows `otp-index`) and how to keep the inquiry record (`otp-hypercare`). The purpose is that the family user representative can keep recording sales, inventory, and credit even while the shop representative is not in the shop. The scope is shopkeeping, the daily closing, and the response to inquiries, all using the one shop tablet of the single shop; the shop representative, family user representative, developer, and shop operations advisor are involved. The procedure for the morning of the switchover day is left to `cop-cutover-day`, and the common policy on the period, response targets, priority classification, and closing conditions to `otp-index`; this document describes only the additions and differences specific to the duty roster and the inquiry record.
 
 _ASSUMPTION_: The developer can come to the shop on weekdays from 16:00, and on days off. Inquiries during the day on weekdays are received by the shopkeeper alone, who contacts the developer in the group chat.
 
@@ -97,15 +97,15 @@ Follow `otp-index` for the flow of decision, contact, recovery, and reporting, a
 
 For reporting, in addition to the report stage in `otp-index`, the developer writes the content and time of the incident and the number of added records in the inquiry record as P1, and the shop representative reads it and writes the date of resolution.
 
-## 8. Initial reinforced staffing (period, duty roster, SLA)
+## 8. Initial reinforced staffing (period, duty roster, response targets)
 
-Follow `otp-index` for the period and SLA. The following table shows how the duty roster is made up in each period, and the differences from the SLA in `otp-index`.
+Follow `otp-index` for the period and response targets. The following table shows how the duty roster is made up in each period, and the differences from the response targets in `otp-index`.
 
-| Period                                                                 | Team structure (on duty/time slot)                                                                                                                                                     | SLA guideline                                                                                                                       | Decision maker      | Notes                                                                                                                                                                 |
-| ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The 1 week of parallel recording                                       | From opening to the close of business, 2 people, the shop representative and the family user representative. The developer attends the daily closing after the close of business       | Follow `otp-index`                                                                                                                  | Shop representative | Make 1 hour or more every day in which the family user representative operates alone                                                                                  |
-| The first 3 business days from the switch of the authoritative source  | 1 shopkeeper from opening to 16:00; 1 shopkeeper and the developer from 16:00 to the close of business. The developer attends the daily closing after the close of business            | P3 is also answered by the daily closing after the close of business of the same day (the SLA in `otp-index` covers only P1 and P2) | Shop representative | Reason for overriding: so that doubts about operations are not carried over to the next day in the first few days, when it is not possible to return to the notebooks |
-| From the 4th business day after the switch of the authoritative source | 1 shopkeeper. The developer attends the daily closing after the close of business, and at the weekend the shop operations advisor reads the inquiry record and asks about difficulties | Follow `otp-index`                                                                                                                  | Shop representative | The shop representative decides on the end and on an extension with “Conditions for closing after the migration is complete”                                          |
+| Period                                                                 | Team structure (on duty/time slot)                                                                                                                                                     | Response target                                                                                                                                 | Decision maker      | Notes                                                                                                                                                                 |
+| ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The 1 week of parallel recording                                       | From opening to the close of business, 2 people, the shop representative and the family user representative. The developer attends the daily closing after the close of business       | Follow `otp-index`                                                                                                                              | Shop representative | Make 1 hour or more every day in which the family user representative operates alone                                                                                  |
+| The first 3 business days from the switch of the authoritative source  | 1 shopkeeper from opening to 16:00; 1 shopkeeper and the developer from 16:00 to the close of business. The developer attends the daily closing after the close of business            | P3 is also answered by the daily closing after the close of business of the same day (the response targets in `otp-index` cover only P1 and P2) | Shop representative | Reason for overriding: so that doubts about operations are not carried over to the next day in the first few days, when it is not possible to return to the notebooks |
+| From the 4th business day after the switch of the authoritative source | 1 shopkeeper. The developer attends the daily closing after the close of business, and at the weekend the shop operations advisor reads the inquiry record and asks about difficulties | Follow `otp-index`                                                                                                                              | Shop representative | The shop representative decides on the end and on an extension with “Conditions for closing after the migration is complete”                                          |
 
 The duty roster has one line per business day, and the shopkeeper and attendance for each time slot are written as role names. The following table is an example entry for the 2 business days immediately after the switch of the authoritative source.
 
@@ -136,7 +136,7 @@ Following `otp-index`, the shop representative decides on closing. The final rep
 
 ## 11. Related documents
 
-- `otp-index`: Operations transition plan (common policy on the period, SLA, priority classification, and closing conditions)
+- `otp-index`: Operations transition plan (common policy on the period, response targets, priority classification, and closing conditions)
 - `mip-index`: Migration plan (GO4 for the switch of the authoritative source, and the hypercare policy)
 - `cop-cutover-day`: Cutover plan (procedure for the import and opening on the switchover day)
 - `dmd-index`: Data migration design (retention period of the old notebooks)

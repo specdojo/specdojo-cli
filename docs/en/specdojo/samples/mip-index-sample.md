@@ -8,7 +8,7 @@ specdojo:
   supersedes: []
   translated_from:
     locale: ja
-    source_hash: 1b653f1aa3327d98b74e948e41d0cd5f9a27b6906d52effeaf923945272dc18b
+    source_hash: 63c9b6ed19f43d6a3367494bd450a00d033f085e4a98145499221ae4d8927e5e
     date: "2026-12-28"
 ---
 
@@ -112,7 +112,7 @@ For each migration risk, the impact, the countermeasure, and the way of detectio
 
 ### 8.1. Timeline and decision points
 
-The details of the work procedure of the day are placed in `cop-index`.
+The details of the decision points of the day are placed in `cop-index`, and the details of the work procedure in the separate volume `cop-cutover-day`.
 
 The following table shows how the event at each time corresponds to the completion condition, decision point, and handling on failure.
 
@@ -131,19 +131,19 @@ The following table shows how the event at each time corresponds to the completi
 
 ## 9. Post-migration hypercare policy
 
-For the intensive support after the switch of the authoritative source (hypercare), the period, team structure, contact point, and guideline for the service level agreement (SLA) are as follows.
+For the intensive support after the switch of the authoritative source (hypercare), the period, team structure, contact point, and response target are as follows.
 
-| Item                        | Policy                                                                                                                                                                                                                                                                                     |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Monitoring period           | 2 weeks from the switch of the authoritative source                                                                                                                                                                                                                                        |
-| Team structure              | The developer attends the daily closing after the close of business, and the shop operations advisor asks about difficulties in the handoff between shopkeepers                                                                                                                            |
-| Range of the response       | Correction of errors in the records, explanation of unclear points of operation, and first isolation of the cause of problems with the device                                                                                                                                              |
-| Contact point/SLA guideline | The shop representative receives difficulties that arise during shopkeeping, and the developer responds no later than the daily closing after the close of business on the same day                                                                                                        |
-| Old system                  | The product notebook and the regular customer notebook, which are the migration source, are kept on the in-shop ledger storage shelf after the switch of the authoritative source as well, for inquiries about outstanding credit balances. The retention period is defined in `dmd-index` |
+| Item                          | Policy                                                                                                                                                                                                                                                                                     |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Monitoring period             | 2 weeks from the switch of the authoritative source                                                                                                                                                                                                                                        |
+| Team structure                | The developer attends the daily closing after the close of business, and the shop operations advisor asks about difficulties in the handoff between shopkeepers                                                                                                                            |
+| Range of the response         | Correction of errors in the records, explanation of unclear points of operation, and first isolation of the cause of problems with the device                                                                                                                                              |
+| Contact point/response target | The shop representative receives difficulties that arise during shopkeeping, and the developer responds no later than the daily closing after the close of business on the same day                                                                                                        |
+| Old system                    | The product notebook and the regular customer notebook, which are the migration source, are kept on the in-shop ledger storage shelf after the switch of the authoritative source as well, for inquiries about outstanding credit balances. The retention period is defined in `dmd-index` |
 
 Related documents:
 
 - `dmd-index`: Data migration design (copying sheets, import, and method of the comparison)
 - `mtp-index`: Migration test plan (migration rehearsal plan: measurement of the working time and pass/fail criteria of the comparison)
-- `cop-index`: Cutover plan (work procedure and decision points of the switchover day)
+- `cop-index`, `cop-cutover-day`: Cutover plan (decision points and work procedure of the switchover day)
 - `otp-index`: Operations transition plan (operation of parallel recording and the contact for inquiries after the switch of the authoritative source)

@@ -105,7 +105,7 @@ SpecDojo で扱う成果物の種類、目的、推奨ファイル名、主な�
 | [移行テスト計画（リハーサル計画）](../rulebooks/mtp-rulebook.md) | Migration Test Plan | `mtp-index`, `mtp-<term>` | 移行リハーサルの実施計画を定義し、切替前に妥当性を検証する | テスト範囲、シナリオ、環境、判定基準、是正計画 | [ru](../rulebooks/mtp-rulebook.md) [sa](../samples/mtp-sample.md) [te](../templates/mtp-template.md) [re](../recipes/mtp-recipe.md) |
 | [[specdojo:cop-index-rulebook\|カットオーバー計画（全体構成）]] | Cutover Plan Index | `cop-index` | 本番切替の全体前提・判断体系・ロールバック方針を定義し、停止時間と障害リスクを最小化する | 切替範囲・前提、全体タイムライン、GO/NO-GO 判定体系、エスカレーション、切戻し方針 | [ru](../rulebooks/cop-index-rulebook.md) [sa](../samples/cop-index-sample.md) te:— re:— |
 | [[specdojo:cop-rulebook\|カットオーバー計画（対象別）]] | Cutover Plan | `cop-<term>` | ウェーブ・領域・システム群ごとの当日切替手順を分単位で定義する | 当日タイムライン、作業手順、対象固有の GO/NO-GO 判定、ロールバック手順、連絡・周知 | [ru](../rulebooks/cop-rulebook.md) [sa](../samples/cop-sample.md) te:— re:— |
-| [[specdojo:otp-index-rulebook\|運用切替計画（全体構成・ハイパーケア含む）]] | Operations Transition Plan Index | `otp-index` | 切替後の運用が安定するまでの共通方針と判断軸を定義する | ハイパーケア期間・初期増員体制、共通 SLA・優先度分類、監視・窓口方針、安定化完了条件 | [ru](../rulebooks/otp-index-rulebook.md) [sa](../samples/otp-index-sample.md) te:— re:— |
+| [[specdojo:otp-index-rulebook\|運用切替計画（全体構成・ハイパーケア含む）]] | Operations Transition Plan Index | `otp-index` | 切替後の運用が安定するまでの共通方針と判断軸を定義する | ハイパーケア期間・初期増員体制、共通の応答目標・優先度分類、監視・窓口方針、安定化完了条件 | [ru](../rulebooks/otp-index-rulebook.md) [sa](../samples/otp-index-sample.md) te:— re:— |
 | [[specdojo:otp-rulebook\|運用切替計画（対象別）]] | Operations Transition Plan | `otp-<term>` | 運用領域・拠点・システム群ごとの運用移管と初期体制の差分を定義する | 対象別の監視対象、窓口・当番、手順差分、共通方針からの上書き条件 | [ru](../rulebooks/otp-rulebook.md) [sa](../samples/otp-sample.md) te:— re:— |
 
 ### 1.7. プロジェクトマネジメント

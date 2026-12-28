@@ -7,7 +7,7 @@ specdojo:
     - docs-contents-guide
   translated_from:
     locale: ja
-    source_hash: fdd2966ceeeb7e0e4c9b86a6664a993c4516600b8b18e20b5d93708d656a196a
+    source_hash: a3377b1327104d6352ec71d718805a92f0100d15e145aee231f88216d6d6147a
     date: "2026-12-28"
 ---
 
@@ -107,7 +107,7 @@ Traceability is not an independent deliverable category. The mapping from needs 
 | [Migration test plan (rehearsal plan)](../rulebooks/mtp-rulebook.md) | Migration Test Plan | `mtp-index`, `mtp-<term>` | Defines the plan for migration rehearsals and verifies validity before the switchover | Test scope, scenarios, environment, assessment criteria, corrective plan | [ru](../rulebooks/mtp-rulebook.md) [sa](../samples/mtp-sample.md) [te](../templates/mtp-template.md) [re](../recipes/mtp-recipe.md) |
 | [[specdojo:cop-index-rulebook\|Cutover plan (overall structure)]] | Cutover Plan Index | `cop-index` | Defines the overall premises, decision framework, and rollback policy of the production switchover, and minimizes downtime and failure risk | Switchover scope and premises, overall timeline, GO/NO-GO decision framework, escalation, rollback policy | [ru](../rulebooks/cop-index-rulebook.md) [sa](../samples/cop-index-sample.md) te:— re:— |
 | [[specdojo:cop-rulebook\|Cutover plan (per target)]] | Cutover Plan | `cop-<term>` | Defines, to the minute, the switchover procedure on the day for each wave, area, or group of systems | Timeline of the day, work procedure, target-specific GO/NO-GO decisions, rollback procedure, contact and announcement | [ru](../rulebooks/cop-rulebook.md) [sa](../samples/cop-sample.md) te:— re:— |
-| [[specdojo:otp-index-rulebook\|Operations transition plan (overall structure, including hypercare)]] | Operations Transition Plan Index | `otp-index` | Defines the common policy and basis for decisions until operations stabilize after the switchover | Hypercare period and initial reinforced staffing, common SLA and priority classification, monitoring and contact policy, conditions for completing stabilization | [ru](../rulebooks/otp-index-rulebook.md) [sa](../samples/otp-index-sample.md) te:— re:— |
+| [[specdojo:otp-index-rulebook\|Operations transition plan (overall structure, including hypercare)]] | Operations Transition Plan Index | `otp-index` | Defines the common policy and basis for decisions until operations stabilize after the switchover | Hypercare period and initial reinforced staffing, common response targets and priority classification, monitoring and contact policy, conditions for completing stabilization | [ru](../rulebooks/otp-index-rulebook.md) [sa](../samples/otp-index-sample.md) te:— re:— |
 | [[specdojo:otp-rulebook\|Operations transition plan (per target)]] | Operations Transition Plan | `otp-<term>` | Defines the transfer of operations and the differences in the initial staffing for each operations area, site, or group of systems | Monitoring targets per target, contacts and on-call duty, procedure differences, conditions for overriding the common policy | [ru](../rulebooks/otp-rulebook.md) [sa](../samples/otp-sample.md) te:— re:— |
 
 ### 1.7. Project management
