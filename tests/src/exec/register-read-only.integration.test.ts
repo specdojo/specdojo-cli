@@ -143,12 +143,16 @@ if (role === "executor") {
   });
 }
 
+/** 並んで動くはずの agent が、もう 1 件の開始を待つ上限。混んだ機械の遅れより十分に長くする。 */
+const MEET_LIMIT_MS = 90_000;
+
 /**
  * 同じ場所を読む項目を 2 件、実際の CLI のプロセスで起票し、`--parallel 2` で流す。agent は start と
- * end の間に少し待つため、2 件が並んで動いたかを時刻の記録の順番から読める。
+ * end を記録する。`meet` の agent は、もう 1 件の start を見てから end へ進む。上限まで待っても
+ * 来なければ alone を記録して先へ進む。ほかの agent は、重なれば記録に出るように 3 秒待つ。
  */
 async function runPair(
-  addOptions: readonly string[],
+  { addOptions, meet }: { addOptions: readonly string[]; meet: boolean },
   fn: (result: { log: string[]; output: string; ticket: (id: string) => string }) => void,
 ): Promise<void> {
   await withRepo(({ root, worktreeBase }) => {
@@ -177,7 +181,14 @@ if (role === "executor") {
   const id = /PJR-(?:CC22|DD33)/u.exec(process.cwd())[0];
   const log = (event) => appendFileSync(${JSON.stringify(logPath)}, id + " " + event + "\\n");
   log("start");
-  await new Promise((done) => setTimeout(done, 3000));
+  const pause = (ms) => new Promise((done) => setTimeout(done, ms));
+  if (${meet}) {
+    const other = ${JSON.stringify(ids)}.find((candidate) => candidate !== id);
+    const met = () => readFileSync(${JSON.stringify(logPath)}, "utf8").includes(other + " start\\n");
+    const deadline = Date.now() + ${MEET_LIMIT_MS};
+    while (!met() && Date.now() < deadline) await pause(50);
+    if (!met()) log("alone");
+  } else await pause(3000);
   const ticket = ${JSON.stringify(Object.fromEntries(ids.map((id) => [id, ticketPath(id)])))}[id];
   writeFileSync(ticket, readFileSync(ticket, "utf8").replace(
     /(対応結果\\n\\n)_TODO_[^\\n]*/u, "$1" + ${JSON.stringify(RESPONSE)}), "utf8");
@@ -228,7 +239,12 @@ if (role === "executor") {
 
 describe("two items that read the same place (E2E with the CLI process)", () => {
   it("run side by side when they are read-only", { timeout: 240_000 }, async () => {
-    await runPair(["--read-only"], ({ log, output, ticket }) => {
+    await runPair({ addOptions: ["--read-only"], meet: true }, ({ log, output, ticket }) => {
+      expect(
+        log.filter((line) => line.endsWith(" alone")),
+        `the other item did not start within ${MEET_LIMIT_MS / 1000}s, so the two did not run ` +
+          `side by side\nlog: ${log.join(", ")}\n${output}`,
+      ).toEqual([]);
       expect(
         log.map((line) => line.split(" ")[1]),
         output,
@@ -243,7 +259,7 @@ describe("two items that read the same place (E2E with the CLI process)", () => 
   });
 
   it("wait for each other when they are not declared", { timeout: 240_000 }, async () => {
-    await runPair([], ({ log, output, ticket }) => {
+    await runPair({ addOptions: [], meet: false }, ({ log, output, ticket }) => {
       expect(
         log.slice(0, 2).map((line) => line.split(" ")[1]),
         output,
