@@ -4,6 +4,16 @@ SpecDojo の利用者に影響する変更を記録します。
 
 ## [Unreleased]
 
+### 移行の注意
+
+- `register add --read-only` または `register update --read-only` を使うと、登録簿に新しい欄が加わります。0.22.3 までの版は、その登録簿を読めずに止まります。同じ登録簿を複数の人や環境で使っている場合は、使い始める前に、全員が 0.22.4 以降へ上げてください。
+- `pm-roles.yaml` の Role code に形の誤りや重複があると、`catalog validate`・schedule の生成・`exec claim`・`exec complete` が、場所と直し方を示して止まります。レビュー観点の `role` に、`_` や `-` を含む code か 9 文字以上の code を書いていた場合も、検査でエラーになります。英大文字で始まる、英大文字と数字の 2〜8 文字に直してください（PJR-0RYK）。
+- `kata` のコマンドは、誤りを標準出力ではなく標準エラーに出します。出力を読む script は直してください。終了コードは変わりません（PJR-QTPK）。
+- schedule のイベントの commit の題名が `docs(exec <task-id>): 着手: <名前>` の形に、登録簿の `register update --commit` の既定の題名が、変えた章と欄の名前を含む形に変わりました。題名で commit を探している手順は、`Refs: <project-id>:<id>` で探す形に直してください（PJR-FF88、PJR-ESD2）。
+- `sync` を有効にした project では、登録簿の専用ブランチの取り込みが、run の終わりの 1 回になりました。run の途中は、統合した項目の `review` と対応結果が、統合先の個票にはまだ出ません。途中で確かめるときは `register branch-merge` を実行してください。この取り込みが失敗すると、項目がすべて成功していても、run の終了コードは 1 になります（PJR-KCDX）。
+- `wait-checks` と `guarded-push --wait-checks` が使う `gh` の認証は、`specdojo` を起動する側の環境で行ってください。`.env` は読みません。
+- 英語版の型の `status` は、人が確定したことを表しません。確定の正は日本語版です。
+
 ### 追加
 
 - `specdojo guarded-push --repo <name>` と `push-range --repo <name>` が、プロダクトリポジトリの `release/<topic>` を送れるようにしました。マイナーの公開の準備を始めるときに `develop` から `release/<版>` を切ると、公開の候補を固めている間も、`develop` で次の版の変更を続けられます。プロジェクトリポジトリの `release/*` は、今までどおり送りません（PJR-VKDS）。
@@ -12,6 +22,14 @@ SpecDojo の利用者に影響する変更を記録します。
 - 調べるだけの登録項目を、`register add --read-only` と `register update --read-only` で宣言できるようにしました。個票に書いた場所を変更の範囲と読まないため、同じ場所を読む項目を並べて流せます。製品の変更が無くても止まりません。agent が個票と run の記録のほかのファイルを変えるか、対応結果を書かないと、統合の前に止まります。`--approach`・`--target` とは一緒に使えません（PJR-65DF）。
 - `specdojo kata confirm <kata...> --by <name> --ref <id>` を足しました。人が確定した型の rulebook・recipe・sample・template をまとめて `ready` に上げ、確定した人・時刻・根拠・ファイルを `execution/kata/confirmations/` に記録します。下書きへの指示や rulebook の未決、宣言とファイルの食い違いが 1 つでもあれば、何も変えずに理由を示します。`--dry-run` で先に確かめられます（PJR-J54E）。
 - `specdojo register show --id <PJR-ID>` を足しました。1 つの登録項目の最新の個票と、その項目を `Refs:` で指す commit を、統合の前のブランチのものも含めてまとめて見られます。章の指定（`--section`）、差分の全文（`--diff`）、JSON（`--json`）に対応し、agent の環境でも使えます（PJR-453M）。
+- `specdojo git integrate <branch>` を足しました。手元の作業ブランチを、決まった題名の merge commit で統合ブランチへ取り込みます。始める前に作業ツリー・ブランチ・動いている run を確かめ、衝突や hook の失敗で止まったときは始める前の状態に戻します。`--repo <name>` でプロダクトリポジトリを選び、`--build` で取り込んだ後に組み立て直せます。push はしません（PJR-YWP2、PJR-9KAY）。
+- `specdojo wait-checks` と `guarded-push --wait-checks` を足しました。送った commit の GitHub の検査が終わるまで待ち、失敗したジョブと段、秘密の値を伏せたログの要点を示します。検査の失敗は終了コード 7、検査を取得できないときは 8 です。一時的な通信の失敗では待ち続け、新しい成功に置き換えられた古い取り消しは失敗に数えません（PJR-3CQY、PJR-QTPK、PJR-Q576）。
+- `exec queue` で、列ごとの agent・代わりの agent・統合先の既定値を決め、1 つの予約の中で複数の列を上限つきで並べて流せるようにしました。動いている予約への段の追加、着手していない段の削除、1 つの列が失敗したときにほかの列を続けるかの選択もできます。従来の予約と再開の方法は変わりません（PJR-2FQZ、PJR-9KAY）。
+- `register update` で、複数の章の置き換えと追記、複数の作業行の更新を、1 回の commit にまとめられるようにしました。`--work-row` は繰り返しとカンマ区切りを受け付けます。`register close --complete-work` で、確かめた作業行をまとめて完了にできます（PJR-1QEZ）。
+- `pm-roles.yaml` に、標準の 8 つのほかに独自の Role code を書けるようにしました。名簿・成果物カタログの完了条件・schedule と登録簿の `owner`・`exec claim` と `exec scheduler` の `--owner` で使えます（PJR-0RYK）。
+- 統合先との衝突が、訳の翻訳元の版の行だけのとき、`exec run` と `exec resume` が、合わさった原文から版を計算し直し、親の検証をやり直してから統合するようにしました。両側で訳が原文に合っていたときに限ります（PJR-J834）。
+- `grade prune` を足しました。廃止・削除した文書の採点の記録を一覧し、`--yes` で消します（PJR-KWE8）。
+- 運用手順の入口（`opr-index`）の template、非機能要件の 8 つの分冊で共通に使う recipe（`nfr-recipe`）、個別のシステム設計（`sysd`）の sample 2 本、成果物カタログの雛形の `cdfd-overview` を足しました。作成済みの文書とカタログは変わりません（PJR-HMPA、PJR-GVTC、PJR-TS6K、PJR-Z80B）。
 
 ### 変更
 
@@ -25,6 +43,17 @@ SpecDojo の利用者に影響する変更を記録します。
 - 影響調査の型 4 種で列の名前をそろえました。`imp-business` の「実施時期」は「期限」、`imp-operations` の「運用判断への影響」は「判断・対応への影響」、サマリは「主な影響対象業務」「主な影響対象運用」です。切替計画と運用切替の入口の型（`cop-index`・`otp-index`）の見出しも、分冊の型にそろえました。前の名前で書いた文書は、列と見出しの名前を変えてください（PJR-0RHH）。
 - 対象別の文書の `<term>` の決まりを、「用語集の論理名キー」から「対象を表す英小文字の名詞句。用語集に同じ概念の用語があれば合わせる」に直しました。前に付けた ID は変えなくてかまいません（PJR-0RHH）。
 - 移行計画の template の体制・役割の表を、役割・担当・責務・連絡/判断の 4 列にしました。前の 3 列で書いた文書は、そのまま使えます（PJR-B1WJ）。
+- schedule のタスクの実行で、プロジェクトリポジトリの統合先に入る成果の commit を、登録簿の項目の実行と同じく 1 件にまとめました。題名には、タスクの名前と起きたことが入ります（PJR-FF88）。
+- `exec run --register --worktree` が、統合のたびに行っていた登録簿の専用ブランチの取り込みを、run の終わりの 1 回にまとめました。`exec(register): publish response for <file>` の commit は作りません（PJR-KCDX）。
+- `register update --commit` の既定の commit の題名に、変えた章と欄の名前が入ります（PJR-ESD2）。
+- 名簿と schedule の Role code の上限を 4 文字から 8 文字に広げ、数字も使えるようにしました。`catalog validate` は、完了条件の役割を `pm-roles.yaml` と照合します（PJR-0RYK）。
+- `catalog validate` が、廃止した文書を指すカタログの項目を警告するようにしました（PJR-KWE8）。
+- `exec run --resume` で、記録と違う統合先を指定したときは、作業を始める前に双方の名前を示して断ります。統合の前の検査が衝突で止まるときは、続け方も示します（PJR-2FQZ、PJR-J834）。
+- 型の `recipe`・`sample`・`template` の宣言を見直しました。必要だがまだ無い型は項目を省き、不要な型は `not-needed` と書きます。新しく schedule の strategy を作ると、型がまだ無い成果物で進め方の選択が変わることがあります（PJR-BDKR）。
+- 初期増員体制と問い合わせの見出しと列の名前を、「SLA」から「応答目標」に変えました（`otp-index`・`otp`・`mip-index`・`opd-index`）。`dmd-index` の「関連ドキュメント（必須）」は「関連ドキュメント」に変えました。作成済みの文書は、次に直すときに合わせてください（PJR-FCGR、PJR-Q471、PJR-RP62）。
+- Git ブランチ運用標準で、独立した承認者のいない単独の運用では、merge commit・必須の検査の合格・本人の確認を条件に、承認なしで `main` へ昇格できることにしました。承認者が加わったら、承認の必須へ戻します（PJR-83A5）。
+- 常設の worktree の名前を 5 つに限る決まりをやめました。記述の標準の「次に読む文書」の件数、共通ラベルの置き場、表の前に 1 文を置く対象も決めました（PJR-VXVM、PJR-XZMX、PJR-83A5）。
+- 外部接続・規約・用語・図の記法・設計・管理などの型 39 種を確定しました（`status: ready`）（PJR-8JE9、PJR-BBR8、PJR-PTCA）。
 
 ### 不具合修正
 
@@ -32,6 +61,11 @@ SpecDojo の利用者に影響する変更を記録します。
 - 契約テストの型で、道具の読み方と合わない例と、sample の抜けを直しました。`cbt-contracts` の「正本」の列の文書は wikilink で書き、`cbt-test-code` の tag には短い文書 ID を書きます。`unknown-source` や `unknown-id` が出る行は、この形に直してください（PJR-XVJM）。
 - 用語集の型（`gl`）の検査のコマンドを、利用者のリポジトリで動く `npx specdojo-docs-lint` の形に直しました（PJR-B1WJ）。
 - 非機能要件・業務・データ・連携・移行・運用の型の、矛盾と抜けを直しました。`dss` のプロダクト成果物の ID、`ifx-cmd` の値の一覧、`mip-index` と `imp-operations` の `based_on` に書ける範囲、`opr` の対象などです（PJR-DYN7・PJR-604Y・PJR-B1WJ・PJR-0RHH）。
+- 同梱の成果物カタログと雛形をそのまま展開すると、`catalog validate` が `based_on` の範囲のエラーで止まる問題を直しました。`based_on` に書ける範囲の決まりをドキュメントメタ情報標準に書き、エラーの文に、カタログの `depends_on` へ足すものを示します（PJR-Z80B、PJR-QZ03）。
+- `register add` が採番した ID のために、個票が agent の読み取りの拒否に当たるときは、ID を引き直します。避けられないときは、当たった規則を示して警告します（PJR-9D8T）。
+- 型と標準が挙げる検査のコマンドを、利用者のリポジトリで動く `npx` の形に直しました（PJR-YTRC、PJR-XZMX、PJR-QZ03）。
+- `mtp`・`opr` の template で作った文書の ID が、入口の文書と重なる、または project の名前を欠く問題を直しました（PJR-RP62、PJR-FCGR）。
+- 図の記法・進捗報告・議事録・影響調査・移行計画・設計・運用などの型で、決まりと例の食い違いを直しました（PJR-BDKR、PJR-RP62、PJR-FCGR、PJR-7FDF）。
 
 ## [0.22.3] - 2026-12-28
 
