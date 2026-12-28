@@ -10,7 +10,7 @@ specdojo:
   template: not-needed
   translated_from:
     locale: ja
-    source_hash: 369c61cd9bb06b5b71bb51acf3fdfef0ba8feabadac0777c1ab9917e850e2fa2
+    source_hash: 0240f345d0edde9d901b3899f2628ed341cc5d658321ebe5ed4b4e124311a47b
     date: "2026-12-28"
 ---
 
@@ -60,7 +60,7 @@ Each catalog is referred to from the index in `dct-index`, and the deliverable i
 
 ## 4. Recommended frontmatter
 
-The [[specdojo:document-metadata-standard|Document Metadata Standard]] is the authoritative source for the types and allowed values of the common fields (such as `id` and `status`), and for which fields are required. Because the deliverable is YAML, write the metadata as top-level keys at the beginning of the file (e.g. `id`: `prj-0001:dct-project-definition`).
+The [[specdojo:document-metadata-standard|Document Metadata Standard]] is the authoritative source for the types and allowed values of the common fields (such as `id` and `status`), and for which fields are required. `status` is one of `draft`, `ready`, or `deprecated`. Because the deliverable is YAML, write the metadata as top-level keys at the beginning of the file (e.g. `id`: `prj-0001:dct-project-definition`).
 
 | Field        | Value                                               | Required        | Description                                                                 |
 | ------------ | --------------------------------------------------- | --------------- | --------------------------------------------------------------------------- |
