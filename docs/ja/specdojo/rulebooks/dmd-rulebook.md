@@ -5,7 +5,9 @@ specdojo:
   deliverable_type: data
   status: draft
   recipe: specdojo:dmd-recipe
-  sample: specdojo:dmd-sample
+  sample:
+    - specdojo:dmd-sample
+    - specdojo:kinuya-accounting-dmd-opening-balance-sample
   template: specdojo:dmd-template
 ---
 

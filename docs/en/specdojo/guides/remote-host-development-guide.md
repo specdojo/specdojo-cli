@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: b518c9391f1c9c169128d95dd1a0ea18968ae7ef0930180fbe6e92344617a424
+    source_hash: d417540db7cf2d0e3608c31fffda998aff7c5daf2c12f729a0a50b5defd3a9d1
     date: "2026-12-28"
 ---
 
@@ -102,7 +102,7 @@ In setups that include tmux (`--tmux`, or `recommended` and above), a `.devconta
 
 At every start, `post-start.sh` takes care of creating the settings volumes of Git and the agents, of their owner and permissions, and of the include of the host's Git settings. On attaching, leftovers of VS Code Server are cleaned up while processes that are still connected are left running, and in setups that include cron, the service is started if it has not been started. By default, ptyHost and its descendants, and the agent CLIs (`claude`, `codex`, `agy`, `copilot`, and `opencode`, including when started with Node.js) and their descendants, are shown as protected. If a shell under ptyHost has a running child, the old server is also kept; if there is no child, or only a tmux client, it is stopped. Extension processes other than agents, such as language servers that have lost their parent, are to be stopped. Check the candidates to stop and what is protected with `bash .devcontainer/kill-stale-vscode.sh --dry-run`, and the whole list with `--list`. Add `--include-terminals` only when you stop terminals and CLIs as well (it can be used together with `--dry-run`). In an environment where the state of connections cannot be checked, nothing is stopped.
 
-Port 5173 is published with `appPort` for the documentation site. You can start `npm run docs:dev` and view the site on the work terminal by using `LocalForward 5173 127.0.0.1:5173` in the SSH sample. `runArgs` also includes the setting that resolves `host.docker.internal` to the gateway of the host. See `devcontainer scaffold` in the [[specdojo:command-reference-setup|CLI Command Reference (Setup and Settings)]] for details of the behavior.
+Port 5173 is published with `appPort` for the documentation site. You can start `npx specdojo-docs-site dev . --host 0.0.0.0 --port 5173` and view the site on the work terminal by using `LocalForward 5173 127.0.0.1:5173` in the SSH sample. `runArgs` also includes the setting that resolves `host.docker.internal` to the gateway of the host. See `devcontainer scaffold` in the [[specdojo:command-reference-setup|CLI Command Reference (Setup and Settings)]] for details of the behavior.
 
 The generated `devcontainer.json` adds `/home/node/.local/bin` (`/home/<remoteUser>/.local/bin` for a different user) to the beginning of `PATH` with `remoteEnv`, so CLIs in `~/.local/bin`, such as Claude Code, can be used as is in the terminals you open after the container is created and in the terminals of VS Code. In addition, `shutdownAction: "none"` is set, so the container does not stop even when you disconnect a client such as VS Code or close its window, and tmux sessions and background processing can be kept.
 

@@ -100,7 +100,7 @@ tmux を含める構成（`--tmux`、または `recommended` 以上）では、�
 
 毎回の起動時には `post-start.sh` が Git・agent の設定 volume の作成・所有者・権限と、ホスト Git 設定の include を整えます。接続時には、接続中のプロセスを残して VS Code Server の残骸を整理し、cron を含む構成なら未起動のサービスを開始します。既定では ptyHost とその子孫、agent CLI（`claude`・`codex`・`agy`・`copilot`・`opencode`。Node.js での起動も含む）とその子孫を保護対象として表示します。ptyHost 配下のシェルに実行中の子があれば旧 server も残し、子が無い場合や tmux クライアントだけの場合は停止します。親を失った言語サーバーなど、agent 以外の拡張プロセスは停止対象です。停止候補と保護対象は `bash .devcontainer/kill-stale-vscode.sh --dry-run`、全体の一覧は `--list` で確認できます。ターミナル・CLI を含めて停止する場合だけ `--include-terminals` を付けます（`--dry-run` と併用可）。接続状態の確認ができない環境では停止を見送ります。
 
-文書サイトは `appPort` で 5173 を公開します。`npm run docs:dev` を起動し、作業端末では SSH サンプルの `LocalForward 5173 127.0.0.1:5173` を使って閲覧できます。`runArgs` には `host.docker.internal` をホストの gateway へ解決する設定も入ります。動作の詳細は [[specdojo:command-reference-setup|CLIコマンドリファレンス（導入と設定）]] の `devcontainer scaffold` を参照してください。
+文書サイトは `appPort` で 5173 を公開します。`npx specdojo-docs-site dev . --host 0.0.0.0 --port 5173` を起動し、作業端末では SSH サンプルの `LocalForward 5173 127.0.0.1:5173` を使って閲覧できます。`runArgs` には `host.docker.internal` をホストの gateway へ解決する設定も入ります。動作の詳細は [[specdojo:command-reference-setup|CLIコマンドリファレンス（導入と設定）]] の `devcontainer scaffold` を参照してください。
 
 生成される `devcontainer.json` は `remoteEnv` で `/home/node/.local/bin`（利用者が別の場合は `/home/<remoteUser>/.local/bin`）を `PATH` の先頭に追加するため、コンテナ作成後に開く端末や VS Code のターミナルでも `~/.local/bin` に入った Claude Code などの CLI がそのまま利用できます。また、`shutdownAction: "none"` を設定しているため、VS Code などのクライアントを切断したりウィンドウを閉じたりしてもコンテナが停止せず、tmux セッションやバックグラウンド処理を維持できます。
 

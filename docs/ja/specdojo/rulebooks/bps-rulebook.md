@@ -6,7 +6,11 @@ specdojo:
   status: draft
   target_format: markdown
   recipe: specdojo:bps-recipe
-  sample: specdojo:bps-sample
+  sample:
+    - specdojo:bps-sample
+    - specdojo:kinuya-accounting-bps-monthly-journal-file-sample
+    - specdojo:kinuya-accounting-bps-import-reconciliation-sample
+    - specdojo:kinuya-accounting-bps-advisor-report-sample
   template: specdojo:bps-template
 ---
 

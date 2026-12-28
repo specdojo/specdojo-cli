@@ -6,7 +6,11 @@ specdojo:
   status: ready
   target_format: markdown
   recipe: specdojo:bes-recipe
-  sample: specdojo:bes-sample
+  sample:
+    - specdojo:bes-sample
+    - specdojo:kinuya-accounting-bes-journal-file-issued-sample
+    - specdojo:kinuya-accounting-bes-import-reconciled-sample
+    - specdojo:kinuya-accounting-bes-advisor-report-sent-sample
   template: specdojo:bes-template
 ---
 

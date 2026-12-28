@@ -6,11 +6,15 @@ specdojo:
   status: draft
   target_format: markdown
   recipe: specdojo:br-recipe
-  sample: specdojo:br-sample
+  sample:
+    - specdojo:br-sample
+    - specdojo:kinuya-accounting-br-journal-mapping-sample
+    - specdojo:kinuya-accounting-br-monthly-import-content-sample
+    - specdojo:kinuya-accounting-br-receivable-check-sample
   template: specdojo:br-template
   translated_from:
     locale: ja
-    source_hash: d85d0190b8cae34172340e80ace5cdd362a3e05c26d192e19bd25a21e465fe3e
+    source_hash: cbd320a57443a0bd604125978d1acc626cb3ab4c409c4353d465c8b1c036af49
     date: "2026-12-28"
 ---
 

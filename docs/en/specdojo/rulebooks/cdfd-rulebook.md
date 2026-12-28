@@ -6,7 +6,9 @@ specdojo:
   status: draft
   target_format: markdown
   recipe: specdojo:cdfd-recipe
-  sample: specdojo:cdfd-sample
+  sample:
+    - specdojo:cdfd-sample
+    - specdojo:kinuya-accounting-cdfd-bridge-sample
   template: specdojo:cdfd-template
   includes:
     - specdojo:cdfd-mermaid-sequence-rulebook
@@ -15,8 +17,8 @@ specdojo:
     - specdojo:rulebook-authoring-standard
   translated_from:
     locale: ja
-    source_hash: 910433d9bbe6191060b63c3134f8fa09c308048ae330b7ab9c4c390b05a799f4
-    date: "2026-12-22"
+    source_hash: 55a9ecc3c886f9e06ebff46db88b8ae2bf085c4f580f1c64d1979e43728b53b6
+    date: "2026-12-28"
 ---
 
 # Conceptual Data Flow Diagram (by Process Group) Rulebook

@@ -5,7 +5,7 @@ specdojo:
   status: draft
   frontmatter_template:
     specdojo:
-      id: cdfd-_GROUP_ID_
+      id: _LOCAL_ID_
       type: flow
       status: draft
       rulebook: specdojo:cdfd-rulebook
@@ -14,8 +14,8 @@ specdojo:
       supersedes: []
   translated_from:
     locale: ja
-    source_hash: 9ce9a9cc5b2608dff86d273480e45596a314dfe41cbb5e2b9c224ab8e2aea4e7
-    date: "2026-12-22"
+    source_hash: 4100f54c420cae0aaf67dc0adf5eb9e8824ea75fc02f4e95e708f80856e5e80d
+    date: "2026-12-28"
 ---
 
 # Conceptual Data Flow Diagram (by Process Group): _GROUP_NAME_

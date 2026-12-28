@@ -5,7 +5,9 @@ specdojo:
   deliverable_type: project
   status: draft
   recipe: specdojo:mip-index-recipe
-  sample: specdojo:mip-index-sample
+  sample:
+    - specdojo:mip-index-sample
+    - specdojo:kinuya-accounting-mip-index-sample
   template: specdojo:mip-index-template
 ---
 

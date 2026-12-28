@@ -6,11 +6,15 @@ specdojo:
   status: draft
   target_format: markdown
   recipe: specdojo:bes-recipe
-  sample: specdojo:bes-sample
+  sample:
+    - specdojo:bes-sample
+    - specdojo:kinuya-accounting-bes-journal-file-issued-sample
+    - specdojo:kinuya-accounting-bes-import-reconciled-sample
+    - specdojo:kinuya-accounting-bes-advisor-report-sent-sample
   template: specdojo:bes-template
   translated_from:
     locale: ja
-    source_hash: 5735051a54795810f5dc84762f408f0979eeb0555dffb977a534ce7863a7b5fa
+    source_hash: e6cb4e2fdd6691880422c466fe2d0be1920e47681cc36dd9b7432a9f7d2f226e
     date: "2026-12-28"
 ---
 

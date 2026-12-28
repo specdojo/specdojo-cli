@@ -6,7 +6,9 @@ specdojo:
   status: draft
   target_format: markdown
   recipe: specdojo:cdfd-overview-recipe
-  sample: specdojo:cdfd-overview-sample
+  sample:
+    - specdojo:cdfd-overview-sample
+    - specdojo:kinuya-accounting-cdfd-overview-sample
   template: specdojo:cdfd-overview-template
   includes:
     - specdojo:cdfd-mermaid-rulebook
@@ -15,7 +17,7 @@ specdojo:
     - specdojo:rulebook-authoring-standard
   translated_from:
     locale: ja
-    source_hash: d89bc06fe975783211e86007cd03180f671d1c0d181318758a96e06dc95e5a0f
+    source_hash: dff3296034618a50a1c8ce7d5bc1040e1f766484f672c78b88f8ba89a6036331
     date: "2026-12-28"
 ---
 

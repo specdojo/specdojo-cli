@@ -83,7 +83,7 @@ CLI Command Reference
 - CLI 全体の流れは [[specdojo:waza-guide|技の全体ガイド]] を参照してください。
 ```
 
-英語名・導入ブロック・水平線禁止の機械検証は [reference-content.schema.yaml](../schemas/v1/reference-content.schema.yaml) を SSOT とし、`npm run lint:fm` で検証します。
+英語名・導入ブロック・水平線禁止の機械検証は [reference-content.schema.yaml](../schemas/v1/reference-content.schema.yaml) を SSOT とし、[[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] の `バリデーション` にある Frontmatter と本文の構成の検査で検証します。
 
 ## 5. 本文構成
 

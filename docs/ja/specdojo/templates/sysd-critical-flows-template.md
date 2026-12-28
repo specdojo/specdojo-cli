@@ -10,7 +10,6 @@ specdojo:
       status: draft
       owner: ARC
       rulebook: specdojo:sysd-critical-flows-rulebook
-      part_of: _PART_OF_
       based_on: _BASED_ON_
 ---
 

@@ -121,11 +121,7 @@ specdojo:
 - `ファイル命名・ID規則` は [[specdojo:id-and-file-naming-standard|ドキュメントIDおよびファイル命名標準]] に従う。型の文書の ID は `型の文書のID`、成果物の prefix は `ドキュメント種別とプレフィックスの対応表（更新）` を参照する。
 - 本文ルール・記述例は、`target_format` が示すフォーマットに合わせる。
 - `target_format: yaml` / `json` の場合は、Frontmatter と同等の先頭メタ項目、ルートキー、必須キー、型制約を実装可能な粒度で定義する。
-- 未確定事項や仮置き情報は、本文中に次の共通ラベルを斜体で記述する。
-  - `_TODO_`: 後で人または生成 AI が確認・追記・修正する必要がある事項
-  - `_UNDECIDED_`: 情報不足ではなく、意思決定が未了で未確定の事項
-  - `_ASSUMPTION_`: 現時点で仮置きしている前提・仮説
-  - `_CONTEXT_:`: 下書きへの指示。記法と反映・記録は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] の「文脈の目印」に従う。
+- 未確定事項・仮置き・下書き指示は、本文中に斜体の共通ラベル `_TODO_` / `_UNDECIDED_` / `_ASSUMPTION_` / `_CONTEXT_` で記述する。意味・記法・扱いは [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] の「文脈の目印」に従う。
 
 ## 6. 内容充実化（薄いドキュメント防止）
 
@@ -151,7 +147,7 @@ specdojo:
 - 表は必要に応じて `SpecDojo: Format Markdown Table` コマンドで揃える。
 - `status: ready` かつ `target_format: yaml` / `json` の rulebook は、`<prefix>-rulebook.md` と
   `docs/specdojo/schemas/v1/<prefix>.schema.yaml` がともに存在する場合、同じ成果物系統として
-  `validate:schema:rulebook-enums` の検査対象になる。
+  `npx specdojo-docs-lint rulebook-schema-enums` の検査対象になる。
 - 検査対象の rulebook 本文には、対応 schema の文字列 enum 値を独立した値としてすべて明記する。
   Frontmatter と scaffold 専用の `_PLACEHOLDER_` 値は網羅判定に使用しない。
 - 対応 schema がない rulebook、`draft` / `deprecated` の rulebook、Markdown を対象とする
@@ -160,6 +156,7 @@ specdojo:
   `document_kinds` の `include` / `exclude` を列挙している観点ごとに、新しい rulebook の扱いを判断する。
   観点を当てはめない場合は `exclude`（`include` の観点では当てはめる場合に `include`）へ、
   既定の結果のままにする場合は `confirmed_default` へ rulebook ID を追加する。
-- 判断の漏れは `src/docs/viewpoint-document-kinds-check.ts` の検証が観点 ID と rulebook ID の組で
-  error として報告する。検証は `npm test`（`npm run check` に含まれる）で実行され、
-  `npx tsx src/docs/viewpoint-document-kinds-check.ts` で単独でも確認できる。
+- 判断の漏れは、SpecDojo 本体（specdojo-cli）のリポジトリでは `src/docs/viewpoint-document-kinds-check.ts`
+  の検証が観点 ID と rulebook ID の組で error として報告する。検証は `npm test`（`npm run check` に含まれる）で
+  実行され、`npx tsx src/docs/viewpoint-document-kinds-check.ts` で単独でも確認できる。
+  この検証は配布物に含まれないため、利用者のリポジトリでは目視で確認する。

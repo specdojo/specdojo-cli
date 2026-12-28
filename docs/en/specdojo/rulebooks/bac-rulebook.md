@@ -6,12 +6,14 @@ specdojo:
   status: draft
   target_format: markdown
   recipe: specdojo:bac-recipe
-  sample: specdojo:bac-sample
+  sample:
+    - specdojo:bac-sample
+    - specdojo:kinuya-accounting-bac-sample
   template: specdojo:bac-template
   translated_from:
     locale: ja
-    source_hash: 0e20456d7e1610bcda118fbe5ac20187318038e6e3c86dabe311b6d12b003b6b
-    date: "2026-12-24"
+    source_hash: b72a7e6aec1023b4eeba26f9edb9f2b93b73e34eda74f868adc21b6062b2d8ca
+    date: "2026-12-28"
 ---
 
 # Business Acceptance Criteria Rulebook

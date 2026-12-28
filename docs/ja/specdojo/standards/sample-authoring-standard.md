@@ -14,6 +14,7 @@ Sample Authoring Standard
 ## 1. 適用範囲
 
 - 対象: `docs/ja/specdojo/samples/` 直下と `docs/ja/specdojo/samples/<authority>/` 配下のすべての `*-sample.(md|yaml|json)`
+- 対象外: Job の定義の例 `job-sequence.yaml`。対応する rulebook が無く、`id` とファイル名を同じにする定義をそのままコピーして使うため、`-sample` を付けずに同じ置き場に置く。これ以外に対象外のファイルを置かない
 - 目的: sample の構成・記述品質を統一し、粒度・文体・表の書き方を確認できる完成最小例を提供する
 - 一次根拠: 対応する `docs/ja/specdojo/rulebooks/` 直下または `docs/ja/specdojo/rulebooks/<authority>/` 配下の rulebook。rulebook の Frontmatter の `template` が完全 ID を宣言する場合は、その template も見出し順・表・記入欄の骨組みの正本として使う
 - Frontmatter 規約の正本: [document-metadata-standard.md](document-metadata-standard.md)
@@ -151,7 +152,7 @@ sample は実在プロジェクトの記録ではありません。記載値は�
 ## 9. 運用ルール
 
 - 対応 rulebook の `本文要件` または template の骨組みが変わった場合は、sample の章構成と必須表を追従させる。
-- `共通サンプル文脈` が更新された場合は、関連する既存 sample、`.github/instructions/sample.instructions.md` との整合を確認する。
-- sample を追加・改名した場合は、対応 rulebook の Frontmatter の `sample` 宣言を更新する（書き方は [[specdojo:rulebook-authoring-standard|Rulebook 記述標準]] の `Frontmatter 規約` に従う）。
-- 作成・変更後は、Markdown なら `npm run lint:md` と `npm run lint:fm`、YAML なら `npm run validate:schema:yaml` を実行する。JSON の検証は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] の `バリデーション`、Markdown の作成後の確認項目は `.github/instructions/sample.instructions.md` の `最終チェック` に従う。
+- `共通サンプル文脈` が更新された場合は、関連する既存 sample との整合を確認する。
+- sample を追加・改名した場合は、対応 rulebook の Frontmatter の `sample` 宣言を更新する（書き方は [[specdojo:rulebook-authoring-standard|Rulebook 記述標準]] の `Frontmatter 規約` に従う）。一つの題材で通しの文書を作る sample も宣言し、`sample` の配列で既定例の後に並べる。
+- 作成・変更後は、[[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] の `バリデーション` に従い、形式（Markdown・YAML・JSON）に応じた検査を実行する。
 - 表は必要に応じて `SpecDojo: Format Markdown Table` コマンドで揃える。

@@ -6,7 +6,9 @@ specdojo:
   status: ready
   target_format: markdown
   recipe: specdojo:prj-scope-recipe
-  sample: specdojo:prj-scope-sample
+  sample:
+    - specdojo:prj-scope-sample
+    - specdojo:kinuya-accounting-prj-scope-sample
   template: specdojo:prj-scope-template
 ---
 

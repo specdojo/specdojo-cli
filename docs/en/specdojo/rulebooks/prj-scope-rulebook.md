@@ -6,12 +6,14 @@ specdojo:
   status: draft
   target_format: markdown
   recipe: specdojo:prj-scope-recipe
-  sample: specdojo:prj-scope-sample
+  sample:
+    - specdojo:prj-scope-sample
+    - specdojo:kinuya-accounting-prj-scope-sample
   template: specdojo:prj-scope-template
   translated_from:
     locale: ja
-    source_hash: fad531b3d594c0687a5e8942ac80d95e7d433443f70cf56dc9cf2c89d3ef95bf
-    date: "2026-12-23"
+    source_hash: ccbe1075b8cdb3b351a27730d81ca93ae503261249cd3a22b6393e3f211a43f2
+    date: "2026-12-28"
 ---
 
 # Project Scope Rulebook

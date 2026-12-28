@@ -14,14 +14,14 @@ groups:
   - name: C4 (structure and dependencies)
     base_path: 010-c4
     deliverables:
-      - local_id: cxd-_CONTEXT_
+      - local_id: cxd-_CONTEXT_NAME_
         name: C4 Context Diagram
         kind: work
         depends_on: []
         overview: Defines, from a bird's-eye view, the relationships between the target system and the people and external systems outside the boundary
-        path: cxd-_CONTEXT_.md
+        path: cxd-_CONTEXT_NAME_.md
         rulebook: specdojo:cxd-rulebook
-        note: "_CONTEXT_ is the short name of the target system or context (kebab-case)"
+        note: "_CONTEXT_NAME_ is the short name of the target system or context (kebab-case)"
         done_criteria:
           - text: The relationships between the target system and external systems and users are represented accurately from the business viewpoint
             roles: [BA]
@@ -40,7 +40,7 @@ groups:
         name: C4 Container Diagram
         kind: work
         depends_on:
-          - cxd-_CONTEXT_
+          - cxd-_CONTEXT_NAME_
         overview: Divides the target system into its main units of execution and deployment, and defines their relationships with users, external systems, and data stores
         path: cnd-_CONTAINER_.md
         rulebook: specdojo:cnd-rulebook
