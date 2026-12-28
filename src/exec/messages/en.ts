@@ -442,6 +442,18 @@ export const en = {
     "The judgement is not filled in, so it was not checked: {path}. Write `approve` or `send back` after `- judgement:`. If you meant to send the subject back, write it and return the task with `specdojo exec reopen`.",
   "finalize.missingResult":
     "The finalize result is missing, so the judgement was not checked: {path}. To leave a record of the finalization, return the task with `specdojo exec reopen`, claim it again, and write the judgement in the result that the claim creates.",
+  "commit.claim": "started: {task}",
+  "commit.note": "note: {task}",
+  "commit.block": "blocked: {task}",
+  "commit.unblock": "resumed: {task}",
+  "commit.complete": "completed: {task}",
+  "commit.reopen": "reopened: {task}",
+  "commit.release": "released: {task}",
+  "commit.cancel": "cancelled: {task}",
+  "commit.link": "linked: {task}",
+  "commit.estimate": "estimated: {task}",
+  "commit.taskLabel": "{name} ({target})",
+  "commit.taskSeparator": ", ",
   "trial.mergeInProgress":
     "A merge is in progress in {repo}, so the trial was not adopted. Commit or abort that merge, then run the command again.",
 } as const satisfies TranslatedMessages<typeof ja>;

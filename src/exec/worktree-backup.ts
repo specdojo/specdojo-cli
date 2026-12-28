@@ -51,13 +51,19 @@ export function saveExecBranchWork(params: {
   branch: string;
   target: string;
   worktreePath?: string;
+  /**
+   * The commits of the branch are already in `target` as one linear integration commit, which
+   * ancestry cannot show. Only the uncommitted changes are left to save.
+   */
+  integrated?: boolean;
 }): string | null {
   const { repoRoot, branch, target, worktreePath } = params;
-  let commit = gitOutput(repoRoot, [
+  const tip = gitOutput(repoRoot, [
     "rev-parse",
     "--verify",
     `refs/heads/${branch}^{commit}`,
   ]).trim();
+  let commit = tip;
   if (worktreePath && existsSync(worktreePath)) {
     const tree = worktreeTree(worktreePath);
     if (tree !== gitOutput(repoRoot, ["rev-parse", `${commit}^{tree}`]).trim()) {
@@ -71,6 +77,7 @@ export function saveExecBranchWork(params: {
       ]).trim();
     }
   }
+  if (params.integrated && commit === tip) return null;
   if (gitResult(repoRoot, ["merge-base", "--is-ancestor", commit, target]).status === 0)
     return null;
   const backup = backupBranchName(branch);

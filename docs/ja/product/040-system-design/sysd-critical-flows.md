@@ -98,7 +98,7 @@ flowchart LR
   I -->|競合時保持| W
 ```
 
-- **永続化点・再実行**: checkpoint、task commit、result、merge commit、event。branch と path は project 修飾 task ID に対応させ、resume では保持環境と現在の claim を照合する。未統合差分を含む環境を新規実行の残骸として自動破棄しない。
+- **永続化点・再実行**: checkpoint、task commit、result、統合の commit、event。branch と path は project 修飾 task ID に対応させ、resume では保持環境と現在の claim を照合する。未統合差分を含む環境を新規実行の残骸として自動破棄しない。
 - **失敗・再開**: 準備失敗では実行を始めず今回の claim を release する。検証失敗・許可範囲逸脱・競合では worktree／branch／未統合 commit を保持する。ARC が対象と統合先を確認し、人間の競合解消と再検証後に統合を再開する。
 - **受入 AC-02**: task owner が成功時に成果物・result・merge SHA を確認できる。失敗時は complete がなく、OPS が保持パスと停止段階を特定できる。
 

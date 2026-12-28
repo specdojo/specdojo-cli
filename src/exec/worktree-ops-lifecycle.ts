@@ -244,6 +244,7 @@ export function discardStaleExecWorktree(params: {
         branch,
         target: "HEAD",
         worktreePath: existing?.path,
+        integrated: linearIntegrationCommit(context.repoRoot, branch) !== null,
       });
     }
     saveStaleProductWork(products, worktreeTaskId);

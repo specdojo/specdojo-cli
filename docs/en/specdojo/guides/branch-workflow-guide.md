@@ -7,7 +7,7 @@ specdojo:
     - specdojo:git-branching-standard
   translated_from:
     locale: ja
-    source_hash: a36b257e459384aac8e14f00f2e1061129ffd6bae99be44b44e746188dfdc446
+    source_hash: 94ddf58f7456693821bafab5ae3a74ce65f6e18129b7ba24d2187f671edcd7d0
     date: "2026-12-28"
 ---
 
@@ -212,13 +212,13 @@ The runner prepares the worktree, runs the agent, commits, integrates, and updat
 
 | Case                                                    | Commits added                                                                                                            |
 | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Success of a Schedule task (including after resuming)   | One `--no-ff` merge commit per task                                                                                      |
+| Success of a Schedule task (including after resuming)   | One integration commit with a single parent per task (it moves forward by fast-forward)                                  |
 | Success of a register item (including after resuming)   | One integration commit with a single parent per item (it moves forward by fast-forward)                                  |
 | Failure of a register item                              | One `wait` commit that contains the transition to `waiting` and the records. The worktree remains so that you can resume |
 | End of a Schedule run                                   | A recording commit that contains the records the runner wrote. Nothing is added if there are no records                  |
 | Register execution in a project where `sync` is enabled | In addition to the above, the merge commit that merges the sync branches (one at the end of the run)                     |
 
-Just before integration, the runner squashes the intermediate commits of the exec branch into one. For a register item, it puts the squashed content on the tip of the integration destination as one commit and does not create a merge commit (it becomes a merge commit in cases such as when a conflict has to be resolved). Existing commits of the integration destination are not rewritten, and rebase and squash merge are not used. For the form of the subject, how commits are squashed, and how failures are handled, see “merge” in the [[specdojo:exec-worktree-guide|exec worktree Operation Guide]]. For recording commits, see “Recording execution records” in the [[specdojo:schedule-operation-guide|Schedule Execution Operation Guide]].
+The runner combines the intermediate commits of the exec branch and puts them on the tip of the integration destination as one commit. It does not create a merge commit for either a Schedule task or a register item (it becomes a merge commit in cases such as when a conflict has to be resolved). Existing commits of the integration destination are not rewritten, and rebase and squash merge are not used. For the form of the subject, how commits are squashed, and how failures are handled, see “merge” in the [[specdojo:exec-worktree-guide|exec worktree Operation Guide]]. For recording commits, see “Recording execution records” in the [[specdojo:schedule-operation-guide|Schedule Execution Operation Guide]].
 
 To check each step as you go, use the step-by-step procedure in the [[specdojo:exec-worktree-guide|exec worktree Operation Guide]]. `worktree merge` also uses the current branch as the integration destination, so recheck the integration destination just before running it.
 

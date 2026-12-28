@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: d21333b4ade3b864de483c92db3e6ca4503d0191be1e0227d362dfcf6ad570e0
-    date: "2026-12-23"
+    source_hash: d4d89f1e9e6357c0407f99fcaa96e1ec8a6bcb1e2a5ff2d5fdd3c2fb753499e1
+    date: "2026-12-28"
 ---
 
 # Schedule Execution Operation Guide
@@ -44,7 +44,7 @@ exec run --auto [--loop]
   -> create the task worktree
   -> checkpoint commit on the exec branch
   -> run the agent command
-  -> success: commit the result and deliverables / integrate with 1 merge commit / complete
+  -> success: commit the result and deliverables / integrate as 1 commit on the integration destination / complete
   -> failure: update the result to blocked / block / keep the worktree
 exec refresh
   -> update the next Ready tasks
@@ -83,7 +83,7 @@ See “Selection strategy” for `--strategy`, which changes the selection order
 
 ### 1.2. Cautions during auto execution
 
-`--auto` and `--loop` repeatedly make a merge commit per task into the current branch of the root (checkpoint commits are placed on the exec branch side, and copies of the plan / result / claim event remain uncommitted in the root until integration; copies that remain without being integrated are committed at the end of the run following `Recording execution records`). When you work by hand in the same working tree in parallel, note the following safety guards.
+`--auto` and `--loop` repeatedly make an integration commit per task on the current branch of the root (checkpoint commits are placed on the exec branch side, and copies of the plan / result / claim event remain uncommitted in the root until integration; copies that remain without being integrated are committed at the end of the run following `Recording execution records`). When you work by hand in the same working tree in parallel, note the following safety guards.
 
 | Situation                                                                                                  | Behavior                                                                   |
 | ---------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
@@ -113,7 +113,7 @@ git worktree add ../specdojo-edit -b <edit-branch>
 
 ### 1.3. Recording execution records
 
-Only the events up to that point (claim) and the records of the run go into the merge commit of the integration. The complete written after the integration, the block of a failure or deferral, the unblock, release, and claim of a resumption, and the copies of the plan / result in the root that correspond to a kept worktree do not go into the merge commit. At the end of `exec run` (`--auto` and `--task --worktree` of the Schedule), `exec resume`, and `exec cycle`, the runner combines them into one recording commit, `exec(run): record execution events and run records`. Whether it ends in success, failure, deferral, or resumption, no execution records are left in the working tree.
+Only the events up to that point (claim) and the records of the run go into the integration commit. The complete written after the integration, the block of a failure or deferral, the unblock, release, and claim of a resumption, and the copies of the plan / result in the root that correspond to a kept worktree do not go into the integration commit. At the end of `exec run` (`--auto` and `--task --worktree` of the Schedule), `exec resume`, and `exec cycle`, the runner combines them into one recording commit. Whether it ends in success, failure, deferral, or resumption, no execution records are left in the working tree. In a project where `sync` is enabled, each event is committed to the dedicated exec-events branch when it happens, and does not go into the recording commit at the end of the run.
 
 | What goes into the recording commit | Condition                                                                                                                       |
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
@@ -128,6 +128,24 @@ Only the events up to that point (claim) and the records of the run go into the 
 - The commit is serialized with the same scheduler lock as the integration, and on a conflict of index.lock, it waits for the release and retries (`run.git_index_lock_wait_seconds` in the [[specdojo:exec-config-guide|exec Configuration Guide]] for the waiting time). The pre-commit hooks (formatting, markdownlint, and the credential check of execution records) run as usual, and when the commit is refused because of a notation violation in result.md, it is retried with result.md removed.
 - If it still cannot commit, the exit code of the run is not changed, and the remaining files and the next operation are output to standard error. Fix the cause and commit, or let the next `exec run` / `exec resume` redo the recording.
 - When a kept worktree is integrated later and the recorded plan / result conflicts with the same file updated on the exec branch side, the conflict is resolved with the exec branch side (the latest records), only for the run records of that task.
+
+The subject of a commit that records events leads with what happened, followed by the name of the task. The commits on the dedicated branch and the recording commit at the end of a run have the same form. As with the recording commits of the register, the language of the subject follows `output_locale` in the configuration (Japanese by default). The following table shows the English subjects.
+
+| Event      | Subject                                   |
+| ---------- | ----------------------------------------- |
+| `claim`    | `docs(exec <task-id>): started: <name>`   |
+| `block`    | `docs(exec <task-id>): blocked: <name>`   |
+| `unblock`  | `docs(exec <task-id>): resumed: <name>`   |
+| `complete` | `docs(exec <task-id>): completed: <name>` |
+| `reopen`   | `docs(exec <task-id>): reopened: <name>`  |
+| `release`  | `docs(exec <task-id>): released: <name>`  |
+| `cancel`   | `docs(exec <task-id>): cancelled: <name>` |
+
+- `<name>` is the name of the task with the name of the deliverable added, such as `Review (Business rules)`, because the name of the task alone does not say which deliverable the work is for. The deliverable is not added when the name of the task already contains it. When the name cannot be read from the Schedule, the task ID is used.
+- When the subject exceeds 100 characters, its end is replaced with `…`.
+- The body holds the kind of the event (`Exec-Event: <event>`) and the trace key (`Refs: <project-id>:<task-id>`), one line each.
+- When the recording commit at the end of a run holds several events of the same task, the subject says what happened last. When it holds several tasks, they are lined up as in `docs(exec): completed: <name>, <name> / blocked: <name>`, and the body lists the tasks one per line. When it holds no event (such as only the records of `exec stop`), the subject is `exec(run): record execution events and run records`.
+- Commits with the earlier subjects (such as `docs(exec): claim <task-id>`) remain in the history.
 
 ### 1.4. Selection strategy
 

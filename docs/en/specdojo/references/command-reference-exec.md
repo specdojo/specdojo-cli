@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 8f78262ba9af0a1d0b37bb1ec1282f8c1ad8b6e3b2c3861f13f7bf17de3bfcd9
+    source_hash: e9f54cbd5cdd316257bf34fc959374eb1fd5b932c2ae202173966a830073b5e9
     date: "2026-12-28"
 ---
 
@@ -273,7 +273,7 @@ Execution of register items (`--register` and `--register-filter`) works as foll
 - Merge and commits (worktree mode)
   - It isolates the changes to deliverables, serializes the status transitions (`start` / `review` / `waiting`), and merges back on success.
   - At integration, the intermediate commits of the exec branch (such as the checkpoint of `start`, the deliverables, and `review`) are combined into one commit whose parent is the tip of the integration destination, and the integration destination moves forward by fast-forward. One successful execution puts one commit into the integration destination. In cases such as when a conflict has to be resolved, there are two commits as before: the folded commit and the merge commit (see “Merge in automatic execution” in the [[specdojo:exec-worktree-guide|exec worktree Operation Guide]]).
-  - Worktree executions of schedule tasks (`--auto`, `--track`, and `--task`) fold the intermediate commits into one and create a merge commit (two commits go into the integration destination; see `merge` in the [[specdojo:exec-worktree-guide|exec worktree Operation Guide]]).
+  - Worktree executions of schedule tasks (`--auto`, `--track`, and `--task`) take the same form, and one commit goes into the integration destination. Events such as completion are recorded in a separate commit after the integration (see “Recording execution records” in the [[specdojo:schedule-operation-guide|Schedule Execution Operation Guide]] for the form of the subject).
 - Review after the integration
   - When `--post-review` or `run.register_post_review: true` is specified, completion is judged after the merge back, and a todo / issue can be closed automatically.
 - Specifying parallel execution

@@ -42,7 +42,7 @@ exec run --auto [--loop]
   -> task worktree を作成
   -> exec branch に checkpoint commit
   -> agent command を実行
-  -> 成功: result と成果物を commit / merge commit 1件で統合 / complete
+  -> 成功: result と成果物を commit / 統合先に commit 1件で統合 / complete
   -> 失敗: result を blocked に更新 / block / worktree を保持
 exec refresh
   -> 次の Ready タスクを更新
@@ -81,7 +81,7 @@ specdojo exec run --project <project-id> --auto --track data-flow-uc-rewrite --p
 
 ### 1.2. auto実行中の注意点
 
-`--auto` と `--loop` は root の現在ブランチへ task ごとの merge commit を繰り返します（checkpoint commit は exec branch 側に置き、root には plan / result / claim event の複製が統合まで未commitのまま残ります。統合されずに残った複製は `実行記録の記帳` に従って run の終わりに commit します）。同じ作業ツリーで並行して手作業を行う場合は、次の安全ガードに注意します。
+`--auto` と `--loop` は root の現在ブランチへ task ごとの統合の commit を繰り返します（checkpoint commit は exec branch 側に置き、root には plan / result / claim event の複製が統合まで未commitのまま残ります。統合されずに残った複製は `実行記録の記帳` に従って run の終わりに commit します）。同じ作業ツリーで並行して手作業を行う場合は、次の安全ガードに注意します。
 
 | 状況                                                                        | 挙動                                              |
 | --------------------------------------------------------------------------- | ------------------------------------------------- |
@@ -111,7 +111,7 @@ git worktree add ../specdojo-edit -b <edit-branch>
 
 ### 1.3. 実行記録の記帳
 
-統合の merge commit に入るのは、その時点までのイベント（claim）と run の記録だけです。統合の後に書く complete、失敗・延期の block、再開の unblock・release・claim、保持した worktree に対応する root の plan / result の複製は、merge commit に入りません。runner は `exec run`（Schedule の `--auto` と `--task --worktree`）、`exec resume`、`exec cycle` の終わりに、これらを `exec(run): record execution events and run records` という記帳の commit 1件にまとめます。成功・失敗・延期・再開のどれで終わっても、作業ツリーに実行記録を残しません。
+統合の commit に入るのは、その時点までのイベント（claim）と run の記録だけです。統合の後に書く complete、失敗・延期の block、再開の unblock・release・claim、保持した worktree に対応する root の plan / result の複製は、統合の commit に入りません。runner は `exec run`（Schedule の `--auto` と `--task --worktree`）、`exec resume`、`exec cycle` の終わりに、これらを記帳の commit 1件にまとめます。成功・失敗・延期・再開のどれで終わっても、作業ツリーに実行記録を残しません。`sync` を有効にした project では、イベントは起きるたびに exec-events の専用ブランチへ 1 件ずつ commit し、run の終わりの記帳の commit には入れません。
 
 | 記帳の commit に入るもの        | 条件                                                                                      |
 | ------------------------------- | ----------------------------------------------------------------------------------------- |
@@ -126,6 +126,24 @@ git worktree add ../specdojo-edit -b <edit-branch>
 - commit は統合と同じ scheduler lock で直列化し、index.lock の競合は解放を待って再試行します（待ち時間は [[specdojo:exec-config-guide|exec設定ガイド]] の `run.git_index_lock_wait_seconds`）。pre-commit hook（整形・markdownlint・実行記録の認証情報検査）は通常どおり実行し、result.md の記法違反で拒否された場合は result.md を外して再試行します。
 - それでも commit できない場合、run の終了コードは変えず、残ったファイルと次の操作を標準エラーに出力します。原因を直して commit するか、次の `exec run` / `exec resume` で記帳をやり直します。
 - 保持した worktree を後で統合するとき、記帳済みの plan / result と exec branch 側で更新した同じファイルが競合した場合は、その task の run の記録に限って exec branch 側（最新の記録）で解決します。
+
+イベントを記帳する commit の題名は、起きたことを先頭に置き、task の名前を続けます。専用ブランチの commit と、run の終わりの記帳の commit で同じ形です。題名の言語は、登録簿の記帳と同じく設定の `output_locale`（既定は日本語）に合わせます。
+
+| イベント   | 題名                                           |
+| ---------- | ---------------------------------------------- |
+| `claim`    | `docs(exec <task-id>): 着手: <名前>`           |
+| `block`    | `docs(exec <task-id>): 中断: <名前>`           |
+| `unblock`  | `docs(exec <task-id>): 再開: <名前>`           |
+| `complete` | `docs(exec <task-id>): 完了: <名前>`           |
+| `reopen`   | `docs(exec <task-id>): 差し戻し: <名前>`       |
+| `release`  | `docs(exec <task-id>): 着手の取り下げ: <名前>` |
+| `cancel`   | `docs(exec <task-id>): 中止: <名前>`           |
+
+- `<名前>` は、task の名前に成果物の名前を添えた `レビュー（業務ルール）` のような形です。task の名前だけでは、どの成果物の作業かが分からないためです。task の名前が成果物の名前を含むときは添えません。Schedule から名前を読めないときは task ID を使います。
+- 題名が 100 文字を超える場合は、末尾を `…` に置き換えます。
+- 本文には、イベントの種類（`Exec-Event: <event>`）と追跡キー（`Refs: <project-id>:<task-id>`）を 1 行ずつ入れます。
+- run の終わりの記帳の commit に同じ task のイベントが続けて入る場合は、最後に起きたことを題名にします。複数の task が入る場合は、`docs(exec): 完了: <名前>、<名前> / 中断: <名前>` のように並べ、本文に task を 1 行ずつ挙げます。イベントを含まない場合（`exec stop` の記録だけなど）は `exec(run): record execution events and run records` です。
+- 以前の題名（`docs(exec): claim <task-id>` など）の commit は、履歴に残ります。
 
 ### 1.4. 選択戦略
 

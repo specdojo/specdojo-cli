@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 8c506c6e471c3e0fa42528d82bbd63ae119b93e125c661ad969bc75e84c16d70
+    source_hash: c9fba5e909b80929ddca685ca59fe50ce0ae3e27c0fbc10adf90181f51ddcec1
     date: "2026-12-28"
 ---
 
@@ -800,7 +800,7 @@ Locks are separate for each dedicated branch. The locks that each operation take
 
 When the synchronization of schedule is busy, run the command again after the processing ends.
 
-claim, complete, and so on of schedule also commit and push only the events in `execution_path/exec/events/` to the dedicated worktree of the exec-events branch. Reading events also refers to that branch, and a claim on a task already claimed is refused.
+claim, complete, and so on of schedule also commit and push only the events in `execution_path/exec/events/` to the dedicated worktree of the exec-events branch. Reading events also refers to that branch, and a claim on a task already claimed is refused. For the form of the commit subject, see “Recording execution records” in the [[specdojo:schedule-operation-guide|Schedule Execution Operation Guide]].
 
 `exec run --register` also commits and pushes start, review, waiting, and the close of post-review to the register branch. The executor edits the ticket in the running worktree as before, and the runner transfers the edits to the dedicated branch after validation and before the commit of exec. The transfer obtains the latest state, aligns the status fields with the values on the dedicated branch, and merges the body three-way. Edits that do not overlap are both kept, and on a conflict or push failure it stops, leaving the original edits. The unvalidated body of a failed run is not transferred and is kept in the worktree for resuming. The commit of exec does not include tickets and events. The run records, grade, and deliverables remain on the original execution path.
 

@@ -8,6 +8,7 @@ import { gitOutput, gitResult, type ExecWorktree } from "../../../src/exec/workt
 import {
   checkpointAndEnsureWorktree,
   commitWorktreeChanges,
+  discardStaleExecWorktree,
   FOLDED_COMMITS_TRAILER,
   INTEGRATED_EXEC_COMMIT_TRAILER,
   isExecBranchContainedIn,
@@ -214,6 +215,37 @@ describe("linear integration of an exec branch (PJR-797D)", () => {
     // 流し直しで統合の commit の上に作り直した exec branch は、統合済みとみなさない。
     git(fixture.repo, "branch", worktree.branch, integrated);
     expect(isExecBranchMergedIntoCurrent({ context: fixture.context, worktree })).toBe(false);
+  });
+
+  // PJR-FF88: 1 件の commit で統合した exec ブランチは祖先にならない。残った worktree を捨てるとき、
+  // 統合先にもう入っている作業を退避しない。統合の後に足した変更は、今までどおり退避する。
+  it.each([
+    ["no backup of work the target already has", false],
+    ["a backup of changes made after the integration", true],
+  ])("discards the residue of a linear integration with %s", async (_, changedAfter) => {
+    vi.spyOn(process.stdout, "write").mockImplementation(() => true);
+    const fixture = setupRepository();
+    const worktree = await prepareWork(fixture);
+    advanceTarget(fixture);
+    await integrate(fixture, worktree);
+    if (changedAfter) writeFile(join(worktree.path, "docs", "late.md"), "late change\n");
+
+    discardStaleExecWorktree({ context: fixture.context, worktreeTaskId: TASK_ID });
+
+    const backups = git(
+      fixture.repo,
+      "branch",
+      "--format=%(refname:short)",
+      "--list",
+      "exec-backup/*",
+    )
+      .split("\n")
+      .filter(Boolean);
+    expect(backups).toHaveLength(changedAfter ? 1 : 0);
+    if (changedAfter) {
+      expect(git(fixture.repo, "show", `${backups[0]}:docs/late.md`)).toBe("late change");
+    }
+    expect(git(fixture.repo, "branch", "--list", worktree.branch)).toBe("");
   });
 
   it("keeps a merge commit when the exec branch merged commits the target lacks", async () => {

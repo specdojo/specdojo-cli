@@ -271,7 +271,7 @@ agent の指定は repository 共通 roster nickname（`.specdojo/agent-members.
 - merge と commit（worktree モード）
   - 成果物の変更を隔離し、状態遷移（`start` / `review` / `waiting`）を直列化したうえで、成功時に merge back します。
   - 統合では、exec branch の途中の commit（`start` の checkpoint・成果物・`review` など）を、統合先の先端を親にした 1 件の commit にまとめ、統合先を fast-forward で進めます。成功した 1 回の実行で統合先に入る commit は 1 件です。競合の解決が要る場合などは、従来どおり畳んだ 1 件と merge commit の 2 件になります（[[specdojo:exec-worktree-guide|exec worktree運用ガイド]] の「自動実行の merge」を参照）。
-  - schedule のタスクの worktree 実行（`--auto`・`--track`・`--task`）は、途中の commit を 1 件へ畳んで merge commit を作ります（統合先に入る commit は 2 件。[[specdojo:exec-worktree-guide|exec worktree運用ガイド]] の `merge` を参照）。
+  - schedule のタスクの worktree 実行（`--auto`・`--track`・`--task`）も同じ形で、統合先に入る commit は 1 件です。完了などのイベントは、統合の後に別の commit で記帳します（題名の形は [[specdojo:schedule-operation-guide|Schedule実行運用ガイド]] の「実行記録の記帳」を参照）。
 - 統合後の review
   - `--post-review` または `run.register_post_review: true` を指定すると、merge back の後に完了判定を行い、todo / issue を自動 close できます。
 - 並列の指定
