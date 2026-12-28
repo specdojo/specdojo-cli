@@ -12,7 +12,7 @@ specdojo:
     - specdojo:rulebook-authoring-standard
   translated_from:
     locale: ja
-    source_hash: 10ca9e40c864cc36da1dab2c8cb35af82a0e640ef91e33983624a21683e11ac9
+    source_hash: 15284303346509ca6c70204ba684b1b3a76a3a5a3e6475f22242ecb6315a826d
     date: "2026-12-28"
 ---
 
@@ -51,12 +51,12 @@ Do not maintain wireframes for each screen; place prototypes made from the UIS a
 
 The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required.
 
-| Field                 | Value                                      | Required | Description                                                          |
-| --------------------- | ------------------------------------------ | -------- | -------------------------------------------------------------------- |
-| `type`                | `architecture`                             | Yes      | Represents a design system                                           |
-| `rulebook`            | `specdojo:dss-rulebook`                    | Yes      | Declares the ID of this rulebook                                     |
-| `based_on`            | IDs of needs and specifications            | Optional | Shows the needs and specifications that are the direct basis         |
-| `relations.satisfies` | IDs of usability requirements and the like | Optional | Used for the correspondence with usability requirements and the like |
+| Field                 | Value                                      | Required | Description                                                                                                                                                                   |
+| --------------------- | ------------------------------------------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`                | `architecture`                             | Yes      | Represents a design system                                                                                                                                                    |
+| `rulebook`            | `specdojo:dss-rulebook`                    | Yes      | Declares the ID of this rulebook                                                                                                                                              |
+| `based_on`            | IDs of needs and specifications            | Optional | Shows the needs and specifications that are the direct basis. Follow “Allowed range of `based_on`” in the [[specdojo:document-metadata-standard\|Document Metadata Standard]] |
+| `relations.satisfies` | IDs of usability requirements and the like | Optional | Used for the correspondence with usability requirements and the like                                                                                                          |
 
 ## 5. Content requirements
 

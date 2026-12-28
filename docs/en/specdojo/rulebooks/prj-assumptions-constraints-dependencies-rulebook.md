@@ -13,8 +13,8 @@ specdojo:
   supersedes: []
   translated_from:
     locale: ja
-    source_hash: b1670c5376b18d759c9d0c3506d784caf5a035c12671991cf1cf83176e981e8d
-    date: "2026-12-25"
+    source_hash: b357e0b0bfea2d4baa3850c43325d7268354057ea9538d5a3d6faba211a4386e
+    date: "2026-12-28"
 ---
 
 # Assumptions, Constraints, and Dependencies Rulebook
@@ -62,11 +62,11 @@ flowchart LR
 
 The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required.
 
-| Field      | Value                                                        | Required | Description                                                                                                                        |
-| ---------- | ------------------------------------------------------------ | -------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `type`     | `project`                                                    | Yes      | Follow the `deliverable_type` of this document                                                                                     |
-| `rulebook` | `specdojo:prj-assumptions-constraints-dependencies-rulebook` | Yes      | Declare the ID of this rulebook                                                                                                    |
-| `based_on` | Higher-level deliverables directly referred to as the basis  | Optional | List the scope, charter, and so on. Do not confuse them with references to what is affected, such as plans and technical materials |
+| Field      | Value                                                        | Required | Description                                                                                                                                                                                                                                         |
+| ---------- | ------------------------------------------------------------ | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`     | `project`                                                    | Yes      | Follow the `deliverable_type` of this document                                                                                                                                                                                                      |
+| `rulebook` | `specdojo:prj-assumptions-constraints-dependencies-rulebook` | Yes      | Declare the ID of this rulebook                                                                                                                                                                                                                     |
+| `based_on` | Higher-level deliverables directly referred to as the basis  | Optional | List the scope, charter, and so on. Do not confuse them with references to what is affected, such as plans and technical materials. Follow “Allowed range of `based_on`” in the [[specdojo:document-metadata-standard\|Document Metadata Standard]] |
 
 ## 5. Content requirements
 

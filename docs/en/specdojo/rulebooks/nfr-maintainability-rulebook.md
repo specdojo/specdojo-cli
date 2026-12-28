@@ -8,7 +8,7 @@ specdojo:
   sample: specdojo:nfr-maintainability-sample
   translated_from:
     locale: ja
-    source_hash: aac46ff942d5f6a07a7e524f18b2fd56123a90dd9d590867f1a74c3f3043bbd4
+    source_hash: 993cf83d6f1d29935099273b29f3f6f7897ade1123caab20fc71a2d059487829
     date: "2026-12-28"
 ---
 
@@ -58,12 +58,12 @@ This is a document for deciding the thresholds of the efficiency of changes and 
 
 The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required.
 
-| Field      | Value                                   | Required | Description                                                                                                             |
-| ---------- | --------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `type`     | `requirement`                           | Yes      | Make it the same value as `deliverable_type` of this document (`lint:fm` compares them)                                 |
-| `rulebook` | `specdojo:nfr-maintainability-rulebook` | Yes      | Declares the ID of this rulebook                                                                                        |
-| `part_of`  | `[nfr-index]` (array)                   | Optional | Shows in an array the entry point to which it belongs as a separate volume                                              |
-| `based_on` | IDs of created documents                | Optional | Write the IDs of created documents that were actually read as the basis for the level of monitoring, logs, and runbooks |
+| Field      | Value                                   | Required | Description                                                                                                                                                                                                                              |
+| ---------- | --------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`     | `requirement`                           | Yes      | Make it the same value as `deliverable_type` of this document (`lint:fm` compares them)                                                                                                                                                  |
+| `rulebook` | `specdojo:nfr-maintainability-rulebook` | Yes      | Declares the ID of this rulebook                                                                                                                                                                                                         |
+| `part_of`  | `[nfr-index]` (array)                   | Optional | Shows in an array the entry point to which it belongs as a separate volume                                                                                                                                                               |
+| `based_on` | IDs of created documents                | Optional | Write the IDs of created documents that were actually read as the basis for the level of monitoring, logs, and runbooks. Follow “Allowed range of `based_on`” in the [[specdojo:document-metadata-standard\|Document Metadata Standard]] |
 
 ## 5. Content requirements
 

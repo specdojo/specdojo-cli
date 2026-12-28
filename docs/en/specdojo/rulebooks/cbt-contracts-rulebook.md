@@ -9,7 +9,7 @@ specdojo:
   template: specdojo:cbt-contracts-template
   translated_from:
     locale: ja
-    source_hash: 6980514ee8970258e0292cf115796784b8fede057e526648e716f4e2ae0952e3
+    source_hash: 07f771dd6deb650e378ebc1577b10d970e82d83fc19559167157d3d4caa456fd
     date: "2026-12-28"
 ---
 
@@ -41,11 +41,11 @@ Follow the [[specdojo:id-and-file-naming-standard|Document ID and File Naming St
 
 The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required.
 
-| Field      | Value                                                       | Required | Description                                                              |
-| ---------- | ----------------------------------------------------------- | -------- | ------------------------------------------------------------------------ |
-| `type`     | `test`                                                      | Yes      | Represents a list of the contracts of tests                              |
-| `rulebook` | `specdojo:cbt-contracts-rulebook`                           | Yes      | Declares the ID of this rulebook                                         |
-| `based_on` | `cbt-policy`, and the authoritative sources put in the list | Yes      | Shows the basis of the way of dividing, and the sources of the contracts |
+| Field      | Value                                                       | Required | Description                                                                                                                                                                               |
+| ---------- | ----------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`     | `test`                                                      | Yes      | Represents a list of the contracts of tests                                                                                                                                               |
+| `rulebook` | `specdojo:cbt-contracts-rulebook`                           | Yes      | Declares the ID of this rulebook                                                                                                                                                          |
+| `based_on` | `cbt-policy`, and the authoritative sources put in the list | Yes      | Shows the basis of the way of dividing, and the sources of the contracts. Follow “Allowed range of `based_on`” in the [[specdojo:document-metadata-standard\|Document Metadata Standard]] |
 
 ## 5. Content requirements
 

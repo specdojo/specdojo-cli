@@ -8,7 +8,7 @@ specdojo:
   sample: specdojo:nfr-security-safety-sample
   translated_from:
     locale: ja
-    source_hash: 6c70710304a81ba443ccc0b9f705f362b045a258da56783c8d1d714cd6716b9c
+    source_hash: 93a0ca89c0f8ddb7ff76cb4c525f19fb92511288af569177902d8d6ace69ba4a
     date: "2026-12-28"
 ---
 
@@ -48,12 +48,12 @@ For the verification of NFRs, follow “Links to related documents” in the [[s
 
 The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required.
 
-| Field      | Value                                   | Required | Description                                                                                                                                                                                  |
-| ---------- | --------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `type`     | `requirement`                           | Yes      | Shows that it is a requirements deliverable                                                                                                                                                  |
-| `rulebook` | `specdojo:nfr-security-safety-rulebook` | Yes      | Declares the ID of this rulebook                                                                                                                                                             |
-| `part_of`  | `[nfr-index]` (array)                   | Optional | Shows in an array the entry point to which it belongs as a separate document                                                                                                                 |
-| `based_on` | Documents that are the basis            | Optional | If there are regulations or audit standards to comply with (such as the Act on the Protection of Personal Information or an internal security policy), list the documents that are the basis |
+| Field      | Value                                   | Required | Description                                                                                                                                                                                                                                                                                                   |
+| ---------- | --------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`     | `requirement`                           | Yes      | Shows that it is a requirements deliverable                                                                                                                                                                                                                                                                   |
+| `rulebook` | `specdojo:nfr-security-safety-rulebook` | Yes      | Declares the ID of this rulebook                                                                                                                                                                                                                                                                              |
+| `part_of`  | `[nfr-index]` (array)                   | Optional | Shows in an array the entry point to which it belongs as a separate document                                                                                                                                                                                                                                  |
+| `based_on` | Documents that are the basis            | Optional | If there are regulations or audit standards to comply with (such as the Act on the Protection of Personal Information or an internal security policy), list the documents that are the basis. Follow “Allowed range of `based_on`” in the [[specdojo:document-metadata-standard\|Document Metadata Standard]] |
 
 ## 5. Content requirements
 

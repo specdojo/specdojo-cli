@@ -135,6 +135,27 @@ describe("validateBasedOn", () => {
     expect(result.errors[0]).toContain("based_on 'b' (prj-test:b)");
   });
 
+  it("範囲の外のエラーは、depends_on に足す local_id と循環するときの扱いを示す", () => {
+    const { catalogPath } = setup([
+      dct("dct-a", [
+        { local_id: "a" },
+        { local_id: "b", depends_on: ["a"] },
+        { local_id: "c", depends_on: ["a"], based_on: ["prj-test:b"] },
+      ]),
+    ]);
+
+    const ja = validateBasedOn(catalogPath, rootDir, new Set());
+    const en = validateBasedOn(catalogPath, rootDir, new Set(), undefined, "en");
+
+    expect(ja.errors).toHaveLength(1);
+    expect(ja.errors[0]).toContain("c: based_on 'prj-test:b' (prj-test:b)");
+    expect(ja.errors[0]).toContain("この項目の depends_on に 'b' を足してください");
+    expect(ja.errors[0]).toContain("based_on から外して本文で参照してください");
+    expect(en.errors).toHaveLength(1);
+    expect(en.errors[0]).toContain("add 'b' to depends_on of this item in the catalog");
+    expect(en.errors[0]).toContain("remove it from based_on and refer to it in the body");
+  });
+
   it("別ファイルの同一プロジェクト依存もプロジェクト全体の閉包で解決する", () => {
     const { catalogPath } = setup([
       dct("dct-base", [{ local_id: "overview" }]),

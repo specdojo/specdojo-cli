@@ -17,8 +17,8 @@ specdojo:
   template: specdojo:opr-template
   translated_from:
     locale: ja
-    source_hash: f88934bc94deebcdfa3688afe65ba5bd7e181f99d1d58ad68308349f83d54cab
-    date: "2026-12-24"
+    source_hash: cfec28e61f9d5d8c54efe0968a62624212c41bf5957c7988e80fd4b5b76cb098
+    date: "2026-12-28"
 ---
 
 # Operations Procedure Rulebook
@@ -72,11 +72,11 @@ First response means provisional measures to prevent the impact from spreading a
 
 The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required.
 
-| Field      | Value                                         | Required | Description                                                                                                       |
-| ---------- | --------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------- |
-| `type`     | `operations`                                  | Yes      | Shows that it is an operations deliverable                                                                        |
-| `rulebook` | `specdojo:opr-rulebook`                       | Yes      | Declares the ID of this rulebook                                                                                  |
-| `based_on` | Deliverables used for decisions on procedures | Optional | List only the deliverables used directly for decisions on procedures (for example, `opd-*` / `nfr-*` / `issue-*`) |
+| Field      | Value                                         | Required | Description                                                                                                                                                                                                                        |
+| ---------- | --------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`     | `operations`                                  | Yes      | Shows that it is an operations deliverable                                                                                                                                                                                         |
+| `rulebook` | `specdojo:opr-rulebook`                       | Yes      | Declares the ID of this rulebook                                                                                                                                                                                                   |
+| `based_on` | Deliverables used for decisions on procedures | Optional | List only the deliverables used directly for decisions on procedures (for example, `opd-*` / `nfr-*` / `issue-*`). Follow “Allowed range of `based_on`” in the [[specdojo:document-metadata-standard\|Document Metadata Standard]] |
 
 ## 5. Content requirements
 

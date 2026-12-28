@@ -12,8 +12,8 @@ specdojo:
     - specdojo:rulebook-authoring-standard
   translated_from:
     locale: ja
-    source_hash: 8428b97439ffdd18e3d3431711ed8fc117d913ad80059660340ba66bd6d71842
-    date: "2026-12-23"
+    source_hash: 38d81180c62f454225984ddd2995707059caf2b763cd4a408bd904e08bc04694
+    date: "2026-12-28"
 ---
 
 # Business Document Specification (BDS) Rulebook
@@ -56,12 +56,12 @@ Follow the [[specdojo:docs-structure-guide|Documentation Structure Guide]] for t
 
 The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required.
 
-| Field      | Value                                                                                  | Required | Description                                             |
-| ---------- | -------------------------------------------------------------------------------------- | -------- | ------------------------------------------------------- |
-| `type`     | `ui`                                                                                   | Yes      | Corresponds to the `deliverable_type` of this rulebook  |
-| `rulebook` | `specdojo:bds-rulebook`                                                                | Yes      | Declares the ID of this rulebook                        |
-| `part_of`  | The index it belongs to                                                                | Optional | Use when there is an index it belongs to                |
-| `based_on` | IDs of the business processes, business events, and design documents used as the basis | Optional | Shows the preceding deliverables confirmed as the basis |
+| Field      | Value                                                                                  | Required | Description                                                                                                                                                              |
+| ---------- | -------------------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `type`     | `ui`                                                                                   | Yes      | Corresponds to the `deliverable_type` of this rulebook                                                                                                                   |
+| `rulebook` | `specdojo:bds-rulebook`                                                                | Yes      | Declares the ID of this rulebook                                                                                                                                         |
+| `part_of`  | The index it belongs to                                                                | Optional | Use when there is an index it belongs to                                                                                                                                 |
+| `based_on` | IDs of the business processes, business events, and design documents used as the basis | Optional | Shows the preceding deliverables confirmed as the basis. Follow “Allowed range of `based_on`” in the [[specdojo:document-metadata-standard\|Document Metadata Standard]] |
 
 Record indexes that have not been created and bases that cannot be connected in “Notes / future issues”.
 

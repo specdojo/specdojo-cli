@@ -8,8 +8,8 @@ specdojo:
   sample: specdojo:otp-index-sample
   translated_from:
     locale: ja
-    source_hash: c7c0d64bb6a7adda9f64a06ade3f3c89883d22f525439b51d4269e51a6a6ee6f
-    date: "2026-12-23"
+    source_hash: 2164f81b2d363f7c62c3c54d99404f3405d3c90f3dd7a47d54cf5492608c080b
+    date: "2026-12-28"
 ---
 
 # Operations Transition Plan (Including Hypercare) Rulebook
@@ -42,11 +42,11 @@ This document defines the rules for creating `otp-index` (the entry point and co
 
 The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required.
 
-| Field      | Value                         | Required | Description                                                                                 |
-| ---------- | ----------------------------- | -------- | ------------------------------------------------------------------------------------------- |
-| `type`     | `operations`                  | Yes      | Indicates a deliverable of operations                                                       |
-| `rulebook` | `specdojo:otp-index-rulebook` | Yes      | Declares the ID of this rulebook                                                            |
-| `based_on` | IDs of created documents      | Optional | List the IDs of created documents actually read and used as the basis (such as `cop-index`) |
+| Field      | Value                         | Required | Description                                                                                                                                                                                                  |
+| ---------- | ----------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `type`     | `operations`                  | Yes      | Indicates a deliverable of operations                                                                                                                                                                        |
+| `rulebook` | `specdojo:otp-index-rulebook` | Yes      | Declares the ID of this rulebook                                                                                                                                                                             |
+| `based_on` | IDs of created documents      | Optional | List the IDs of created documents actually read and used as the basis (such as `cop-index`). Follow “Allowed range of `based_on`” in the [[specdojo:document-metadata-standard\|Document Metadata Standard]] |
 
 ```yaml
 ---

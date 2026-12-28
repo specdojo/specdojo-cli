@@ -8,7 +8,7 @@ specdojo:
   sample: specdojo:nfr-availability-sample
   translated_from:
     locale: ja
-    source_hash: 18c225b7f115093bcb0f6bdd4c1d5c61542c751fdad848dae9f739c44b85f35c
+    source_hash: 0e3d48d651b867ddeb249049ee566ef952b3089a8d30d533f718bf0b79a9899c
     date: "2026-12-28"
 ---
 
@@ -52,12 +52,12 @@ Connect the verification of the NFRs to the “Quality of service” rows of `cb
 
 The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required.
 
-| Field      | Value                                | Required | Description                                                                                                                                                                      |
-| ---------- | ------------------------------------ | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `type`     | `requirement`                        | Yes      | Shows that it is a requirement deliverable                                                                                                                                       |
-| `rulebook` | `specdojo:nfr-availability-rulebook` | Yes      | Declares the ID of this rulebook                                                                                                                                                 |
-| `part_of`  | `[nfr-index]` (array)                | Optional | Shows in an array the entry point to which it belongs as a separate volume                                                                                                       |
-| `based_on` | Basis documents                      | Optional | List the basis documents for the important business hours (business hours and closing times) and the business impact of a stop, and align them with the target hours in the body |
+| Field      | Value                                | Required | Description                                                                                                                                                                                                                                                                                       |
+| ---------- | ------------------------------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`     | `requirement`                        | Yes      | Shows that it is a requirement deliverable                                                                                                                                                                                                                                                        |
+| `rulebook` | `specdojo:nfr-availability-rulebook` | Yes      | Declares the ID of this rulebook                                                                                                                                                                                                                                                                  |
+| `part_of`  | `[nfr-index]` (array)                | Optional | Shows in an array the entry point to which it belongs as a separate volume                                                                                                                                                                                                                        |
+| `based_on` | Basis documents                      | Optional | List the basis documents for the important business hours (business hours and closing times) and the business impact of a stop, and align them with the target hours in the body. Follow “Allowed range of `based_on`” in the [[specdojo:document-metadata-standard\|Document Metadata Standard]] |
 
 ## 5. Content requirements
 

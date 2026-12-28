@@ -43,11 +43,11 @@ Infrastructure Flow Diagram (IFD) Documentation Rules using Mermaid
 
 共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `deliverable-frontmatter.schema.yaml` を正本とする。
 
-| 項目                     | 値                              | 必須 | 説明                                                 |
-| ------------------------ | ------------------------------- | ---- | ---------------------------------------------------- |
-| `rulebook`               | `specdojo:ifd-mermaid-rulebook` | ○    | 本 rulebook の ID を指定する                         |
-| `based_on`               | 上位構成図                      | 任意 | 直接の根拠となる上位構成図。単なる参考文書は含めない |
-| `part_of` / `supersedes` | 親・旧版の ID                   | 任意 | 所属・置き換え関係がある場合に記載する               |
+| 項目                     | 値                              | 必須 | 説明                                                                                                                                                               |
+| ------------------------ | ------------------------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `rulebook`               | `specdojo:ifd-mermaid-rulebook` | ○    | 本 rulebook の ID を指定する                                                                                                                                       |
+| `based_on`               | 上位構成図                      | 任意 | 直接の根拠となる上位構成図。単なる参考文書は含めない。範囲は [[specdojo:document-metadata-standard\|ドキュメントメタ情報標準]] の「`based_on` に書ける範囲」に従う |
+| `part_of` / `supersedes` | 親・旧版の ID                   | 任意 | 所属・置き換え関係がある場合に記載する                                                                                                                             |
 
 ## 5. 本文要件
 

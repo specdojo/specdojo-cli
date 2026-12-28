@@ -70,11 +70,11 @@ Operations Procedure Runbook (OPR) Documentation Rules
 
 共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` を正本とする。
 
-| 項目       | 値                       | 必須 | 説明                                                                          |
-| ---------- | ------------------------ | ---- | ----------------------------------------------------------------------------- |
-| `type`     | `operations`             | ○    | 運用の成果物であることを表す                                                  |
-| `rulebook` | `specdojo:opr-rulebook`  | ○    | 本 rulebook の ID を宣言する                                                  |
-| `based_on` | 手順判断に利用した成果物 | 任意 | 手順判断に直接利用した成果物（例: `opd-*` / `nfr-*` / `issue-*`）のみ列挙する |
+| 項目       | 値                       | 必須 | 説明                                                                                                                                                                                        |
+| ---------- | ------------------------ | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`     | `operations`             | ○    | 運用の成果物であることを表す                                                                                                                                                                |
+| `rulebook` | `specdojo:opr-rulebook`  | ○    | 本 rulebook の ID を宣言する                                                                                                                                                                |
+| `based_on` | 手順判断に利用した成果物 | 任意 | 手順判断に直接利用した成果物（例: `opd-*` / `nfr-*` / `issue-*`）のみ列挙する。範囲は [[specdojo:document-metadata-standard\|ドキュメントメタ情報標準]] の「`based_on` に書ける範囲」に従う |
 
 ## 5. 本文要件
 

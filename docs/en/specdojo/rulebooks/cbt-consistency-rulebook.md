@@ -9,8 +9,8 @@ specdojo:
   template: specdojo:cbt-consistency-template
   translated_from:
     locale: ja
-    source_hash: 64748ce7025d8240b424ea0b566ba53724e517d9a6368418db26a0de17e19e42
-    date: "2026-12-23"
+    source_hash: 58a162d6a8a4f2276b9bd690ef2ecfa6f922477af756578a460b19ff989c3484
+    date: "2026-12-28"
 ---
 
 # Contract Consistency Check (Contract-Based Testing) Rulebook
@@ -41,11 +41,11 @@ Follow the [[specdojo:id-and-file-naming-standard|Document ID and File Naming St
 
 The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required.
 
-| Field      | Value                                                                          | Required | Description                                                        |
-| ---------- | ------------------------------------------------------------------------------ | -------- | ------------------------------------------------------------------ |
-| `type`     | `test`                                                                         | Yes      | Represents how the contract consistency stage is checked           |
-| `rulebook` | `specdojo:cbt-consistency-rulebook`                                            | Yes      | Declares the ID of this rulebook                                   |
-| `based_on` | `cbt-policy` and `cbt-contracts`, and the authoritative sources to be compared | Yes      | Shows the defaults of the gate, and the sources of the comparisons |
+| Field      | Value                                                                          | Required | Description                                                                                                                                                                         |
+| ---------- | ------------------------------------------------------------------------------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`     | `test`                                                                         | Yes      | Represents how the contract consistency stage is checked                                                                                                                            |
+| `rulebook` | `specdojo:cbt-consistency-rulebook`                                            | Yes      | Declares the ID of this rulebook                                                                                                                                                    |
+| `based_on` | `cbt-policy` and `cbt-contracts`, and the authoritative sources to be compared | Yes      | Shows the defaults of the gate, and the sources of the comparisons. Follow “Allowed range of `based_on`” in the [[specdojo:document-metadata-standard\|Document Metadata Standard]] |
 
 ## 5. Content requirements
 

@@ -9,8 +9,8 @@ specdojo:
   template: specdojo:cbt-smoke-template
   translated_from:
     locale: ja
-    source_hash: 9ab23714ed067df3ef9a7b106fcf00b88b75b4722beedbe7415f48041ef6f43a
-    date: "2026-12-23"
+    source_hash: 8cd1953426743c84cc1ddd04cdbc30eead8b45a3e9c341547eac53f82fbd3e39
+    date: "2026-12-28"
 ---
 
 # Smoke Test (Contract-Based Testing) Rulebook
@@ -41,11 +41,11 @@ Follow the [[specdojo:id-and-file-naming-standard|Document ID and File Naming St
 
 The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required.
 
-| Field      | Value                                                                                                                                              | Required | Description                                                                  |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ---------------------------------------------------------------------------- |
-| `type`     | `test`                                                                                                                                             | Yes      | Represents the journeys and gates of the smoke tests                         |
-| `rulebook` | `specdojo:cbt-smoke-rulebook`                                                                                                                      | Yes      | Declares the ID of this rulebook                                             |
-| `based_on` | `cbt-policy`, and the authoritative sources of the scenario contracts. When a journey is based on a row of the contract list, also `cbt-contracts` | Yes      | Shows the defaults of the gate, and the sources of the basis of the journeys |
+| Field      | Value                                                                                                                                              | Required | Description                                                                                                                                                                                   |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`     | `test`                                                                                                                                             | Yes      | Represents the journeys and gates of the smoke tests                                                                                                                                          |
+| `rulebook` | `specdojo:cbt-smoke-rulebook`                                                                                                                      | Yes      | Declares the ID of this rulebook                                                                                                                                                              |
+| `based_on` | `cbt-policy`, and the authoritative sources of the scenario contracts. When a journey is based on a row of the contract list, also `cbt-contracts` | Yes      | Shows the defaults of the gate, and the sources of the basis of the journeys. Follow “Allowed range of `based_on`” in the [[specdojo:document-metadata-standard\|Document Metadata Standard]] |
 
 ## 5. Content requirements
 

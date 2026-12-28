@@ -45,12 +45,12 @@ NFR の検証は、[[specdojo:nfr-index-rulebook|非機能要件インデック�
 
 共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` を正本とする。
 
-| 項目       | 値                                  | 必須 | 説明                                   |
-| ---------- | ----------------------------------- | ---- | -------------------------------------- |
-| `type`     | `requirement`                       | ○    | 要件の成果物であることを表す           |
-| `rulebook` | `specdojo:nfr-reliability-rulebook` | ○    | 本 rulebook の ID を宣言する           |
-| `part_of`  | `[nfr-index]`（配列）               | 任意 | 分冊として属する入口を配列で示す       |
-| `based_on` | 根拠文書                            | 任意 | 障害履歴・業務重要度を示す文書を挙げる |
+| 項目       | 値                                  | 必須 | 説明                                                                                                                                                 |
+| ---------- | ----------------------------------- | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`     | `requirement`                       | ○    | 要件の成果物であることを表す                                                                                                                         |
+| `rulebook` | `specdojo:nfr-reliability-rulebook` | ○    | 本 rulebook の ID を宣言する                                                                                                                         |
+| `part_of`  | `[nfr-index]`（配列）               | 任意 | 分冊として属する入口を配列で示す                                                                                                                     |
+| `based_on` | 根拠文書                            | 任意 | 障害履歴・業務重要度を示す文書を挙げる。範囲は [[specdojo:document-metadata-standard\|ドキュメントメタ情報標準]] の「`based_on` に書ける範囲」に従う |
 
 ## 5. 本文要件
 

@@ -12,8 +12,8 @@ specdojo:
     - specdojo:rulebook-authoring-standard
   translated_from:
     locale: ja
-    source_hash: 6768aca1e13749c00ff3ba7da53642492a1356f1819e1638843e5e5116db1cec
-    date: "2026-12-23"
+    source_hash: b21f3975f664c35c4e9922227cf04a68727760c2e280daa85b005dd663744cc8
+    date: "2026-12-28"
 ---
 
 # System Design Index (SYSD Index) Rulebook
@@ -41,11 +41,11 @@ The system design (SYSD) index is the entry point that connects the location of 
 
 The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required.
 
-| Field      | Value                          | Required | Description                                                  |
-| ---------- | ------------------------------ | -------- | ------------------------------------------------------------ |
-| `type`     | `architecture`                 | Yes      | Type of the design deliverable                               |
-| `rulebook` | `specdojo:sysd-index-rulebook` | Yes      | Declares the ID of this rulebook                             |
-| `based_on` | Direct basis                   | Optional | Specify only the direct basis, and do not copy related links |
+| Field      | Value                          | Required | Description                                                                                                                                                                   |
+| ---------- | ------------------------------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`     | `architecture`                 | Yes      | Type of the design deliverable                                                                                                                                                |
+| `rulebook` | `specdojo:sysd-index-rulebook` | Yes      | Declares the ID of this rulebook                                                                                                                                              |
+| `based_on` | Direct basis                   | Optional | Specify only the direct basis, and do not copy related links. Follow “Allowed range of `based_on`” in the [[specdojo:document-metadata-standard\|Document Metadata Standard]] |
 
 ## 5. Content requirements
 

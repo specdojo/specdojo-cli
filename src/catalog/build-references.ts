@@ -243,7 +243,11 @@ export function validateBasedOn(
         continue;
       }
       if (!closure.has(resolution.fullId)) {
-        errors.push(`${where}: ${t("basedOn.outsideClosure", { ref, id: resolution.fullId })}`);
+        // depends_on は同じ project の local_id で書くため、足す値として local_id を示す。
+        const dependency = nodes.get(resolution.fullId)?.localId ?? ref;
+        errors.push(
+          `${where}: ${t("basedOn.outsideClosure", { ref, id: resolution.fullId, dependency })}`,
+        );
       }
     }
   }

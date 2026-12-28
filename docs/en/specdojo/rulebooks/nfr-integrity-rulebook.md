@@ -8,7 +8,7 @@ specdojo:
   sample: specdojo:nfr-integrity-sample
   translated_from:
     locale: ja
-    source_hash: 535f76c9e6bd8e82c4a05351d14f7f1da5bebb716792e5174206d9bfdfda7779
+    source_hash: 6cede0dad8a25a8b8e26f29e3fd7cb5d1fa399f6d8bacdfb4aaad53d83bf59af
     date: "2026-12-28"
 ---
 
@@ -47,12 +47,12 @@ This is a document used for the criterion values of integrity and for decisions 
 
 The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required.
 
-| Field      | Value                             | Required | Description                                                                                                                                                 |
-| ---------- | --------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `type`     | `requirement`                     | Yes      | Shows that it is a requirement deliverable                                                                                                                  |
-| `rulebook` | `specdojo:nfr-integrity-rulebook` | Yes      | Declares the ID of this rulebook                                                                                                                            |
-| `part_of`  | `[nfr-index]` (array)             | Optional | Shows in an array the entry point to which it belongs as a separate volume                                                                                  |
-| `based_on` | Basis documents                   | Optional | List documents that show the laws, audit standards, and business regulations that are the basis for matters such as the retention period of the audit trail |
+| Field      | Value                             | Required | Description                                                                                                                                                                                                                                                                  |
+| ---------- | --------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`     | `requirement`                     | Yes      | Shows that it is a requirement deliverable                                                                                                                                                                                                                                   |
+| `rulebook` | `specdojo:nfr-integrity-rulebook` | Yes      | Declares the ID of this rulebook                                                                                                                                                                                                                                             |
+| `part_of`  | `[nfr-index]` (array)             | Optional | Shows in an array the entry point to which it belongs as a separate volume                                                                                                                                                                                                   |
+| `based_on` | Basis documents                   | Optional | List documents that show the laws, audit standards, and business regulations that are the basis for matters such as the retention period of the audit trail. Follow “Allowed range of `based_on`” in the [[specdojo:document-metadata-standard\|Document Metadata Standard]] |
 
 ## 5. Content requirements
 

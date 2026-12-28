@@ -39,11 +39,11 @@ Operations Transition Plan (OTP) Documentation Rules
 
 共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` を正本とする。
 
-| 項目       | 値                      | 必須 | 説明                                                                                                     |
-| ---------- | ----------------------- | ---- | -------------------------------------------------------------------------------------------------------- |
-| `type`     | `operations`            | ○    | 運用の成果物であることを表す。宣言との不一致は `npm run lint:fm` が検出する                              |
-| `rulebook` | `specdojo:otp-rulebook` | ○    | 本 rulebook の ID を宣言する                                                                             |
-| `based_on` | 作成済み成果物の ID     | 任意 | 運用・移行の判断に実際に使った作成済み成果物（`otp-index`、`mip-index`、`cop-index` など）だけを記載する |
+| 項目       | 値                      | 必須 | 説明                                                                                                                                                                                                                   |
+| ---------- | ----------------------- | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`     | `operations`            | ○    | 運用の成果物であることを表す。宣言との不一致は `npm run lint:fm` が検出する                                                                                                                                            |
+| `rulebook` | `specdojo:otp-rulebook` | ○    | 本 rulebook の ID を宣言する                                                                                                                                                                                           |
+| `based_on` | 作成済み成果物の ID     | 任意 | 運用・移行の判断に実際に使った作成済み成果物（`otp-index`、`mip-index`、`cop-index` など）だけを記載する。範囲は [[specdojo:document-metadata-standard\|ドキュメントメタ情報標準]] の「`based_on` に書ける範囲」に従う |
 
 ## 5. 本文要件
 

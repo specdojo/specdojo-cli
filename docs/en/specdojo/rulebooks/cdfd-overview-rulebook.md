@@ -15,8 +15,8 @@ specdojo:
     - specdojo:rulebook-authoring-standard
   translated_from:
     locale: ja
-    source_hash: 68742f3d0a14fe8d66b95f6b8a7a22d2c02d0cf6b7e921530d2902cbe5b1ec31
-    date: "2026-12-23"
+    source_hash: d89bc06fe975783211e86007cd03180f671d1c0d181318758a96e06dc95e5a0f
+    date: "2026-12-28"
 ---
 
 # Conceptual Data Flow Diagram (Overview) Rulebook
@@ -71,11 +71,11 @@ The detailed CDFDs inherit the area IDs, group names or category names, and data
 
 The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required. Make `id` the document ID in “File naming and IDs”.
 
-| Field      | Value                             | Required | Description                                                                                                                                                                                 |
-| ---------- | --------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `type`     | `flow`                            | Yes      | Represents a conceptual data flow diagram                                                                                                                                                   |
-| `rulebook` | `specdojo:cdfd-overview-rulebook` | Yes      | Declares the ID of this rulebook                                                                                                                                                            |
-| `based_on` | IDs of preceding deliverables     | Optional | The IDs of the preceding deliverables used as the direct basis for the purpose, scope, and business needs. Do not mechanically copy common background documents or elements in the diagrams |
+| Field      | Value                             | Required | Description                                                                                                                                                                                                                                                                                                  |
+| ---------- | --------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `type`     | `flow`                            | Yes      | Represents a conceptual data flow diagram                                                                                                                                                                                                                                                                    |
+| `rulebook` | `specdojo:cdfd-overview-rulebook` | Yes      | Declares the ID of this rulebook                                                                                                                                                                                                                                                                             |
+| `based_on` | IDs of preceding deliverables     | Optional | The IDs of the preceding deliverables used as the direct basis for the purpose, scope, and business needs. Do not mechanically copy common background documents or elements in the diagrams. Follow “Allowed range of `based_on`” in the [[specdojo:document-metadata-standard\|Document Metadata Standard]] |
 
 Define the purpose and the scope in the body.
 

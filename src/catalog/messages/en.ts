@@ -26,7 +26,7 @@ export const en = {
     "cannot resolve based_on '{ref}' (it matches neither a deliverable in the project nor a global ID)",
   "basedOn.self": "based_on refers to the document itself",
   "basedOn.outsideClosure":
-    "based_on '{ref}' ({id}) is not in the transitive closure of depends_on (a basis document must be a preceding deliverable)",
+    "based_on '{ref}' ({id}) is not in the transitive closure of depends_on. To keep it as a basis, add '{dependency}' to depends_on of this item in the catalog. If that would make the dependencies circular, remove it from based_on and refer to it in the body instead",
 
   "plan.title": "Deliverables Catalog Decision Plan ({domain})",
   "plan.question": "Decide the deliverable instances of domain '{domain}'",

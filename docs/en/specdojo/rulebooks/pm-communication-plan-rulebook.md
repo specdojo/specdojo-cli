@@ -12,8 +12,8 @@ specdojo:
     - specdojo:people-and-organization-definition-standard
   translated_from:
     locale: ja
-    source_hash: f94b5ad4dcff7675cd0d721b5086e29a73e78950f9062cc0796c333573878b38
-    date: "2026-12-25"
+    source_hash: a97a65a743cc3ef3751d791b7341e135f81c283b577252282b41c8606ed779d9
+    date: "2026-12-28"
 ---
 
 # Communication Plan Rulebook
@@ -40,11 +40,11 @@ This plan turns the decision gates in the management plan and the information ne
 
 The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required.
 
-| Field      | Value                                     | Required | Description                                                                |
-| ---------- | ----------------------------------------- | -------- | -------------------------------------------------------------------------- |
-| `type`     | `project`                                 | Yes      | Document type                                                              |
-| `rulebook` | `specdojo:pm-communication-plan-rulebook` | Yes      | Declares the ID of this rulebook                                           |
-| `based_on` | IDs of preceding deliverables             | Optional | The direct basis, such as the management plan and the stakeholder register |
+| Field      | Value                                     | Required | Description                                                                                                                                                                                 |
+| ---------- | ----------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`     | `project`                                 | Yes      | Document type                                                                                                                                                                               |
+| `rulebook` | `specdojo:pm-communication-plan-rulebook` | Yes      | Declares the ID of this rulebook                                                                                                                                                            |
+| `based_on` | IDs of preceding deliverables             | Optional | The direct basis, such as the management plan and the stakeholder register. Follow “Allowed range of `based_on`” in the [[specdojo:document-metadata-standard\|Document Metadata Standard]] |
 
 ## 5. Content requirements
 

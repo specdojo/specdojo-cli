@@ -8,7 +8,7 @@ specdojo:
   sample: specdojo:nfr-index-sample
   translated_from:
     locale: ja
-    source_hash: d476938a5e3f636b45038710a428f406a964c1545ea4de7878b1e613c3bdaed4
+    source_hash: e816464973255de181d8015729a870f7ca02bdc78dfb14844f68ec0984ca0233
     date: "2026-12-28"
 ---
 
@@ -41,11 +41,11 @@ This rulebook defines the rules for creating `nfr-index`, the entry point that m
 
 The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required.
 
-| Field      | Value                         | Required | Description                                                                       |
-| ---------- | ----------------------------- | -------- | --------------------------------------------------------------------------------- |
-| `type`     | `requirement`                 | Yes      | Shows that it is a requirement deliverable                                        |
-| `rulebook` | `specdojo:nfr-index-rulebook` | Yes      | Declares the ID of this rulebook                                                  |
-| `based_on` | Basis for defining the NFRs   | Optional | List only business specifications, architecture policies, and operations policies |
+| Field      | Value                         | Required | Description                                                                                                                                                                                        |
+| ---------- | ----------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`     | `requirement`                 | Yes      | Shows that it is a requirement deliverable                                                                                                                                                         |
+| `rulebook` | `specdojo:nfr-index-rulebook` | Yes      | Declares the ID of this rulebook                                                                                                                                                                   |
+| `based_on` | Basis for defining the NFRs   | Optional | List only business specifications, architecture policies, and operations policies. Follow “Allowed range of `based_on`” in the [[specdojo:document-metadata-standard\|Document Metadata Standard]] |
 
 ## 5. Content requirements
 

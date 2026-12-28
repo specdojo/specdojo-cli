@@ -48,12 +48,12 @@ Business Event Specification Index (BES Index) Documentation Rules
 
 共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` を正本とします。
 
-| 項目         | 値                                  | 必須     | 説明                                           |
-| ------------ | ----------------------------------- | -------- | ---------------------------------------------- |
-| `type`       | `requirement`                       | ○        | 業務イベント一覧を表す                         |
-| `rulebook`   | `specdojo:bes-index-rulebook`       | ○        | 本 rulebook の ID を宣言する                   |
-| `based_on`   | 概念データフロー図（全体概要）の ID | 推奨     | 起点イベントの出典とした文書を示す             |
-| `supersedes` | 旧文書 ID の配列                    | 条件付き | 既存の業務イベント一覧を置き換える場合に用いる |
+| 項目         | 値                                  | 必須     | 説明                                                                                                                                             |
+| ------------ | ----------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `type`       | `requirement`                       | ○        | 業務イベント一覧を表す                                                                                                                           |
+| `rulebook`   | `specdojo:bes-index-rulebook`       | ○        | 本 rulebook の ID を宣言する                                                                                                                     |
+| `based_on`   | 概念データフロー図（全体概要）の ID | 推奨     | 起点イベントの出典とした文書を示す。範囲は [[specdojo:document-metadata-standard\|ドキュメントメタ情報標準]] の「`based_on` に書ける範囲」に従う |
+| `supersedes` | 旧文書 ID の配列                    | 条件付き | 既存の業務イベント一覧を置き換える場合に用いる                                                                                                   |
 
 ## 5. 本文要件
 

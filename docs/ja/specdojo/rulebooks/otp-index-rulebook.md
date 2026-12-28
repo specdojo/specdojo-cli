@@ -40,11 +40,11 @@ Operations Transition Plan Documentation Rules
 
 共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` を正本とする。
 
-| 項目       | 値                            | 必須 | 説明                                                                   |
-| ---------- | ----------------------------- | ---- | ---------------------------------------------------------------------- |
-| `type`     | `operations`                  | ○    | 運用の成果物であることを表す                                           |
-| `rulebook` | `specdojo:otp-index-rulebook` | ○    | 本 rulebook の ID を宣言する                                           |
-| `based_on` | 作成済み文書の ID             | 任意 | 実際に読んで根拠とした作成済み文書（`cop-index` など）の ID を記載する |
+| 項目       | 値                            | 必須 | 説明                                                                                                                                                                                 |
+| ---------- | ----------------------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `type`     | `operations`                  | ○    | 運用の成果物であることを表す                                                                                                                                                         |
+| `rulebook` | `specdojo:otp-index-rulebook` | ○    | 本 rulebook の ID を宣言する                                                                                                                                                         |
+| `based_on` | 作成済み文書の ID             | 任意 | 実際に読んで根拠とした作成済み文書（`cop-index` など）の ID を記載する。範囲は [[specdojo:document-metadata-standard\|ドキュメントメタ情報標準]] の「`based_on` に書ける範囲」に従う |
 
 ```yaml
 ---

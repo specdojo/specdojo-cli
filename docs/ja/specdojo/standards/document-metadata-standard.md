@@ -54,12 +54,12 @@ Markdown の Frontmatter と YAML・JSON の構造化メタデータに関する
 | `operations`   | 運用設計・手順・本番切替・運用移管                                           |
 
 - `project` をプロダクト仕様の受け皿にしない。`template` はテンプレート自身の種別であり、生成物の種別ではない。
-- `lint:fm` の frontmatter 検査では、Markdown 成果物・sample の `specdojo.type` と、テンプレートの `specdojo.frontmatter_template.specdojo.type` をそれぞれの `rulebook` の宣言と照合する。宣言と異なる値（従来の `project` や `sample` を含む）は即時エラーとし、宣言された置き換え先を表示する。`rulebook: none` は照合対象外とする。
+- Frontmatter 検査（`specdojo-docs-lint remark`）では、Markdown 成果物・sample の `specdojo.type` と、テンプレートの `specdojo.frontmatter_template.specdojo.type` をそれぞれの `rulebook` の宣言と照合する。宣言と異なる値（従来の `project` や `sample` を含む）は即時エラーとし、宣言された置き換え先を表示する。`rulebook: none` は照合対象外とする。
 - 照合は主 rulebook の宣言を使い、`includes` はたどらない。rulebook は完全 ID で解決し、同じ ID のローカル文書を同梱文書より優先する。解決不能・曖昧・宣言欠落は検査エラーとする。未修飾 ID は一意に解決できる場合のみ許容する。
 - `.specdojo/index-config.yaml` に `locales` がある場合、同じ論理 ID の rulebook は参照元と同じ言語を優先し、無ければ `locales` の宣言順で最初に存在する言語を使う。言語中立の参照元もこの宣言順に従う。未宣言時の重複、同一言語内の重複、言語中立 ID と言語別 ID の衝突は曖昧として検出する。
-- `validate:schema:yaml`（`yaml-schema --modeline`）と `validate:schema:file` は、YAML 成果物・sample のトップレベルまたは `x-spec-meta` の `type` と、テンプレートの `metadata_template.type` を主 rulebook の宣言と照合する。`specdojo-schema: none` / `validate=false` は構造の検証だけを省略し、メタ情報の照合は省略しない。平坦な YAML catalog テンプレートは生成物のメタ情報雛形を持たないため、その `type: template` は照合しない。
+- `specdojo-docs-lint yaml-schema`（`--modeline` と `--schema`）は、YAML 成果物・sample のトップレベルまたは `x-spec-meta` の `type` と、テンプレートの `metadata_template.type` を主 rulebook の宣言と照合する。`specdojo-schema: none` / `validate=false` は構造の検証だけを省略し、メタ情報の照合は省略しない。平坦な YAML catalog テンプレートは生成物のメタ情報雛形を持たないため、その `type: template` は照合しない。
 - YAML メタ情報の旧値 `domain` / `command` / `message` は `rulebook: none` の場合もエラーとし、それぞれ `data` / `api` / `api` への置き換えを表示する。本文中のデータ型や CloudEvents のイベント種別は対象外とする。
-- YAML の表示用ページ（`generated/` 配下）は元 YAML のトップレベルまたは `x-spec-meta` の `type` を引き継ぐ。配置パスから分類を補わず、欠落も補完しない。生成ページも `lint:fm` の宣言照合対象とする。ただし、ジョブ定義・評価記録など `type` を持たない YAML の表示用ページは成果物 Frontmatter を付けずに生成する。これらの表示ページは Markdown の Frontmatter 必須原則の対象外とし、正本 YAML の構造・メタ情報は対応する schema と YAML 検証を正本とする。
+- YAML の表示用ページ（`generated/` 配下）は元 YAML のトップレベルまたは `x-spec-meta` の `type` を引き継ぐ。配置パスから分類を補わず、欠落も補完しない。生成ページも Frontmatter 検査の宣言照合対象とする。ただし、ジョブ定義・評価記録など `type` を持たない YAML の表示用ページは成果物 Frontmatter を付けずに生成する。これらの表示ページは Markdown の Frontmatter 必須原則の対象外とし、正本 YAML の構造・メタ情報は対応する schema と YAML 検証を正本とする。
 - 成果物として成り立つ文書の `type` は、中身の種類（`project` / `flow` / `data` など）を表す。成果物として成り立たない型（rulebook / recipe / template など）の `type` は、その役割を表す。
 - sample は完成した成果物の最小例であり、Markdown・YAML・JSON とも、メタ情報と本文を成果物と同じ形式にし、`type` には見本にする成果物の type を書く。sample であることは `id` とファイル名の `-sample`（文書索引での実物との衝突も防ぐ）、`samples/` への配置、対応 rulebook の `sample` 宣言で表す。既存の `type: sample` は schema 上の互換値として保持するが、新規作成・更新では使用しない。rulebook を持つ Markdown・YAML sample は宣言との照合でエラーになるため、宣言された成果物の type へ移行する。
 - `status` は `draft` / `ready` / `deprecated` のいずれかとする。
@@ -150,7 +150,7 @@ specdojo:
 - approach が `draft` のタスクは、指示を本文へ反映した後、その段落から目印と元の指示を消し、元の指示と反映箇所を result に記録する。反映できない指示は残し、理由と次の行動を記録する。executor / reporter pipeline では元の指示と反映箇所を executor の報告の `handoff` に記載し、reporter と runner が result へ転記する。
 - approach が `fully-guided` のタスクは、残った指示を反映・削除せず、未反映の指示と必要な下書きを論点として result に記録し、`draft` へ申し送る。
 - approach が `finalize` / `bootstrap-finalize` のタスクは、確定対象に未反映の指示が残っていれば承認せず差し戻す。
-- `lint:fm` の `remark-md-content` は、コード例を除き段落先頭の `_CONTEXT_:` を検出する。Frontmatter の `specdojo.status` が `ready` なら error、それ以外（状態の指定なしを含む）は情報とする。
+- 本文構成検査のプラグイン（`@specdojo/docs-lint/remark/md-content`）は、コード例を除き段落先頭の `_CONTEXT_:` を検出する。Frontmatter の `specdojo.status` が `ready` なら error、それ以外（状態の指定なしを含む）は情報とする。
 
 ```markdown
 ## 1. 概要
@@ -366,7 +366,7 @@ specdojo:
   - `status` が `deprecated` の文書を、新規または有効な文書の `based_on` や参照先にしてはなりません。有効な上位文書または後継文書へ参照を更新します。
 - **影響追跡（波及分析）と関係成果物の追従**:
   - 改訂または廃止対象の文書を参照しているすべての成果物（ダウンストリーム）を特定し、次の観点で追従更新します。
-    - **一覧・カタログ**: 業務イベント一覧（BEL）、業務データ辞書一覧、カタログなどの対応行のリンクを新文書へ付け替え、状態（非推奨・置換）を同期します。
+    - **一覧・カタログ**: 業務イベント一覧（BES Index）、業務データ辞書一覧、カタログなどの対応行のリンクを新文書へ付け替え、状態（非推奨・置換）を同期します。
     - **プロセス・フロー仕様**: 業務プロセス仕様（BPS）などの処理ステップ、トリガー、判断において参照している旧仕様を新仕様へ付け替え、完了条件・分岐を見直します。
     - **データ仕様・スキーマ**: 業務データ辞書（BDD）、概念クラス図（CCD）、データストア仕様（CDSD）の関連エンティティ・項目・許容値との整合性を再照合します。
     - **実装コード**: 仕様を参照している型定義、ドメインロジック、イベント発行・購読コードを特定し、追従修正または互換性を維持します。
@@ -382,6 +382,16 @@ specdojo:
   - 改訂・廃止の過程で生じた未決事項、恒久的なリスク、課題、変更要求、決定事項は、文書内の未確定ラベル（`_TODO_`, `_UNDECIDED_`, `_ASSUMPTION_`）のまま放置せず、プロジェクト登録簿（PJR）の個票として `register add` で起票し、担当 Role code を記録して、元の文書から項目 ID で参照できるようにします。
   - 個票の `item_type` は、リスクを `risk`、課題を `issue`、変更要求を `change-request`、決定事項を `decision`、回答や判断を待つ未決事項を `question` とします。個票の書き方は [[specdojo:pjr-rulebook|プロジェクト登録簿 作成ルール]] に従います。
   - `controls/generated/` 配下の `pm-risk-register`・`pm-issue-log`・`pm-change-request-log`・`pm-decision-log` は、`register build` が個票から作る閲覧用のビューです。再生成で失われるため、直接書き込みません。
+
+### 6.4. `based_on` に書ける範囲
+
+`based_on` には、作成・改訂のときに実際に読んで直接の根拠にした作成済み文書の ID だけを書きます。未作成の文書の ID、自分自身の ID、`status: deprecated` の文書の ID、単なる参考文書や共通の前提文脈は書きません。
+
+- **成果物カタログを使わない場合**: 実在する作成済み文書の ID であれば、直接の根拠をそのまま書けます。
+- **成果物カタログを使う場合**: `specdojo catalog validate` は、カタログの `kind: work` の成果物について `based_on` の解決と依存の範囲を検査します。
+  - 同じプロジェクトの成果物カタログに載っている成果物を `based_on` に書くときは、カタログ全体の `depends_on` をたどった範囲（推移閉包）に入っている成果物に限ります。
+  - 推移閉包の外にある同じプロジェクトのカタログ成果物を直接の根拠にするときは、先にカタログのこの項目の `depends_on` へその `local_id` を足します。足すと `depends_on` が循環するときは、`based_on` には書かず本文の参照で示します。
+  - 同じプロジェクトのカタログに載っていない実在文書（カタログ外の文書、登録項目の個票、他プロジェクトの文書、型の文書など）は推移閉包の検査の対象外であり、`depends_on` を変えずに書けます。
 
 ## 7. 成果物の値制約
 
@@ -426,22 +436,22 @@ specdojo:
 
 ## 10. バリデーション
 
-変更した対象に応じて、次を実行する。コマンドは SpecDojo 本体リポジトリの `package.json` の script である。
+変更した対象に応じて、`@specdojo/docs-lint` で次を実行する。導入と `.remarkrc.yaml` の設定は [[specdojo:docs-editing-guide|ドキュメント編集ガイド]] の「文書 lint を導入する」に従う。
 
-| 対象                                   | コマンド                                                               | 検証する内容                                                                                                    |
-| -------------------------------------- | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Markdown の記法                        | `npm run lint:md`                                                      | markdownlint の規則                                                                                             |
-| Markdown の Frontmatter と本文の構成   | `npm run lint:fm`                                                      | 種別に対応するスキーマ（成果物は `deliverable-frontmatter.schema.yaml`）、`type` と rulebook の照合、文脈の目印 |
-| 独立 YAML データファイル（全件）       | `npm run validate:schema`                                              | modeline が示すスキーマ、`type` と rulebook の照合                                                              |
-| 独立 YAML データファイル（ファイル別） | `npm run validate:schema:file -- --schema <schema-path> --data <file>` | 指定したスキーマ、`type` と rulebook の照合                                                                     |
+| 対象                                   | コマンド                                                                  | 検証する内容                                                                                                    |
+| -------------------------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Markdown の記法                        | `npx specdojo-docs-lint markdownlint "docs/**/*.md"`                      | markdownlint の規則                                                                                             |
+| Markdown の Frontmatter と本文の構成   | `npx specdojo-docs-lint remark "docs/**/*.{md,mdx}" --quiet --frail`      | 種別に対応するスキーマ（成果物は `deliverable-frontmatter.schema.yaml`）、`type` と rulebook の照合、文脈の目印 |
+| 独立 YAML データファイル（全件）       | `npx specdojo-docs-lint yaml-schema --modeline`                           | modeline が示すスキーマ、`type` と rulebook の照合                                                              |
+| 独立 YAML データファイル（ファイル別） | `npx specdojo-docs-lint yaml-schema --schema <schema-path> --data <file>` | 指定したスキーマ、`type` と rulebook の照合                                                                     |
 
 - JSON データファイルは、用途別の JSON Schema または実装上の検証契約で必須項目、型、列挙値を検証する。対応するスキーマがない場合でも、JSON 構文として読み込めることを検証する。
 - YAML データファイルのスキーマ対応は、各 YAML 先頭の
   `# yaml-language-server: $schema=<schema-path>` modeline を正本とする。スキーマを追加したときは、
   対象 YAML または template の modeline を更新する。Frontmatter 用スキーマの場合は
-  `.remarkrc.yaml` の `remark-frontmatter-ajv2020` の `schemaRules` へ対象 glob を追加する。
+  `.remarkrc.yaml` の `@specdojo/docs-lint/remark/frontmatter-ajv2020` の `schemaRules` へ対象 glob を追加する。
   - `docs/specdojo/schemas/v1/`（言語中立。YAML データファイルと Frontmatter 用）: YAML データファイルでは modeline、Frontmatter 用スキーマでは `.remarkrc.yaml` の `schemaRules` を更新する。
-  - `docs/ja/specdojo/schemas/v1/`（言語別。Markdown 本文の構成検証用）: `.remarkrc.yaml` の `remark-md-content` の `schemas` へ、スキーマと対象 glob の対応を追加する。
+  - `docs/ja/specdojo/schemas/v1/`（言語別。Markdown 本文の構成検証用）: `.remarkrc.yaml` の `@specdojo/docs-lint/remark/md-content` の `schemas` へ、スキーマと対象 glob の対応を追加する。
 - `.remarkrc.yaml` の `schemaRules` は配列を上から評価し、最初に一致したスキーマだけを適用する。対象を追加するときは、より限定的な glob を先に置く。
 - `.vscode/settings.json` の `yaml.schemas` へ YAML データファイルの対応表を重複管理しない。VS Code の YAML 拡張は modeline を読み、CLI 検証も同じ宣言を読む。
 - schema 検証が不要な YAML には `# specdojo-schema: none reason=<reason>` を先頭コメントで明示する。template のように modeline は必要だが完成前プレースホルダにより検証対象外とする YAML には `# specdojo-schema: validate=false reason=template` を併記する。

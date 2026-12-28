@@ -10,7 +10,7 @@ specdojo:
   template: not-needed
   translated_from:
     locale: ja
-    source_hash: db02cda5ab0ae0e9e8d513dddfe405344dba68d13e64f056f5e0f4c2b0449065
+    source_hash: 29b789ddff88acb8332c8b8e27152a0e317cd47addbd1713dbcbba9a26ea1001
     date: "2026-12-28"
 ---
 
@@ -50,12 +50,12 @@ The list is the entry point from which BPS, UI, event processing, and test desig
 
 The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required.
 
-| Field        | Value                                             | Required    | Description                                                  |
-| ------------ | ------------------------------------------------- | ----------- | ------------------------------------------------------------ |
-| `type`       | `requirement`                                     | Yes         | Represents a business event list                             |
-| `rulebook`   | `specdojo:bes-index-rulebook`                     | Yes         | Declares the ID of this rulebook                             |
-| `based_on`   | ID of the conceptual data flow diagram (overview) | Recommended | Shows the document used as the source of the starting events |
-| `supersedes` | Array of old document IDs                         | Conditional | Used when an existing business event list is replaced        |
+| Field        | Value                                             | Required    | Description                                                                                                                                                                   |
+| ------------ | ------------------------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`       | `requirement`                                     | Yes         | Represents a business event list                                                                                                                                              |
+| `rulebook`   | `specdojo:bes-index-rulebook`                     | Yes         | Declares the ID of this rulebook                                                                                                                                              |
+| `based_on`   | ID of the conceptual data flow diagram (overview) | Recommended | Shows the document used as the source of the starting events. Follow “Allowed range of `based_on`” in the [[specdojo:document-metadata-standard\|Document Metadata Standard]] |
+| `supersedes` | Array of old document IDs                         | Conditional | Used when an existing business event list is replaced                                                                                                                         |
 
 ## 5. Content requirements
 
