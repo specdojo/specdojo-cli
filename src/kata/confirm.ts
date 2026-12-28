@@ -22,7 +22,11 @@ import { findRegisterItem, loadRegisterItems } from "../register/views.js";
 import { AGENT_ROLE_ENV, isAgentRoleEnvironment } from "../shared/agent-role.js";
 import { isYamlDocument, parseYamlMetadata } from "../shared/document-metadata.js";
 import { parseSpecdojoNamespace } from "../shared/frontmatter-namespace.js";
-import { gradeContentHash, readGradeResultForDocument } from "../shared/grade-result.js";
+import {
+  gradeContentHash,
+  gradeContentMatches,
+  readGradeResultForDocument,
+} from "../shared/grade-result.js";
 import { DEFAULT_KATA_LOCALE } from "../shared/kata-locale.js";
 import { parsePracticeId } from "../shared/practice-id.js";
 import { writeRecordJson } from "../shared/record-names.js";
@@ -372,7 +376,7 @@ function gradeWarnings(context: Context, path: string, content: string): string[
       ...(grade.verdict === "pass"
         ? []
         : [`the last grade is ${grade.verdict} (score ${grade.score}, ${grade.graded_at})`]),
-      ...(grade.content_hash === gradeContentHash(content)
+      ...(gradeContentMatches(content, grade.content_hash)
         ? []
         : [`changed after the last grade (${grade.graded_at})`]),
     ];

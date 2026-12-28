@@ -18,7 +18,7 @@ import {
   type MarkdownDocument,
 } from "./core.js";
 import {
-  gradeContentHash,
+  gradeContentMatches,
   gradeResultPathForDocument,
   readGradeResult,
   type StoredGradeFinding,
@@ -557,7 +557,7 @@ function renderGradePlanWithEmbedding(options: RenderGradePlanOptions): {
               priorFindingFacts(
                 finding,
                 document,
-                previousResult?.content_hash === gradeContentHash(content),
+                gradeContentMatches(content, previousResult?.content_hash),
                 opts.locale,
               ),
             ),
