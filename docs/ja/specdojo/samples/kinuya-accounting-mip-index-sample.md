@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:kinuya-accounting-mip-index-sample
   type: project
-  status: draft
+  status: ready
   rulebook: specdojo:mip-index-rulebook
   based_on:
     - specdojo:kinuya-accounting-prj-scope-sample

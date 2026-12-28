@@ -9,7 +9,7 @@ specdojo:
     - specdojo:kinuya-accounting-mip-index-sample
   translated_from:
     locale: ja
-    source_hash: 6ef69ced01873e22188ff9df486c98aed4aa34476a93c8c71ce2ba77c502ce50
+    source_hash: 106aca4ed929b6727c4276166c24f52a980122c4db08eb5c4fb102076c6fd258
     date: "2026-12-28"
 ---
 

@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:kinuya-accounting-dmd-opening-balance-sample
   type: data
-  status: draft
+  status: ready
   rulebook: specdojo:dmd-rulebook
   based_on:
     - specdojo:kinuya-accounting-prj-success-criteria-and-acceptance-criteria-sample

@@ -11,7 +11,7 @@ specdojo:
   template: specdojo:dmd-template
   translated_from:
     locale: ja
-    source_hash: e2a554c131d4796e765c3c00ca8b8ad4135bc8f197b34e30d12a8b4444223413
+    source_hash: 2047762db25b023fdf113baa5ca280f4436e33dcd1797c0f6117e8d4608dacdf
     date: "2026-12-28"
 ---
 
