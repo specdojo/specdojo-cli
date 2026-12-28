@@ -154,10 +154,11 @@ properties:
 $defs:
   RoleCode:
     type: string
-    pattern: "^[A-Z][A-Z0-9_-]*$"
+    pattern: "^[A-Z][A-Z0-9]{1,7}$"
     description: >
       Role code. Standard codes are PO, PM, BA, ARC, DEV, QE, UX, and OPS.
-      Project overlays may use an additional code defined in pm-roles.yaml.
+      Project overlays may use an additional code defined in pm-roles.yaml
+      (2 to 8 characters, upper-case ASCII letters and digits, starting with a letter).
 
   ArtifactKind:
     type: string

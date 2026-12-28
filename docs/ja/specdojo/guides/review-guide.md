@@ -85,7 +85,7 @@ review では次を入力として扱います。確認に用いる文書は rev
 - `disabled` は共通項目または追加項目を解決結果から除外します。同じキーの upsert と無効化は同時に宣言できません。
 - 解決順序は「共通正本 → プロジェクト upsert → `disabled`」で固定です。
 
-標準ロールは PO、PM、BA、ARC、DEV、QE、UX、OPS です。独自ロールを使うプロジェクトは、その Role code を `pm-roles.yaml` に定義したうえで、同じ role の `viewpoints` と `role_viewpoint_sets` をプロジェクト差分へ追加します。既存の全量形式は互換入力として読み込めますが、`config scaffold --viewpoints` が新規生成するのは差分形式です。
+標準ロールは PO、PM、BA、ARC、DEV、QE、UX、OPS です。独自ロールを使うプロジェクトは、その Role code を [[specdojo:people-and-organization-definition-standard|人と組織の定義標準]] の「独自のロールを足す」の形で `pm-roles.yaml` に定義したうえで、同じ role の `viewpoints` と `role_viewpoint_sets` をプロジェクト差分へ追加します。既存の全量形式は互換入力として読み込めますが、`config scaffold --viewpoints` が新規生成するのは差分形式です。
 
 ## 2. grade が評価する観点
 

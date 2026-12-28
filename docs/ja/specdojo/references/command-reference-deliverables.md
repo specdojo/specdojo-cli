@@ -80,6 +80,8 @@ specdojo catalog scaffold \
 
 `catalog validate` は、各成果物の `done_criteria[].viewpoint` を project の観点定義（`viewpoints_path` の継承を解決した結果。未設定なら共通の観点定義）と突き合わせます。観点定義に無い観点はエラーにし、ファイル・`local_id`・観点 ID を表示します。成果物として採点する項目で `grade_targets` が `deliverable` を含まない観点（例: `grade_targets: [kata]` の `vp-qe-kata-conformance`）も、成果物の採点で使えないためエラーにします。`grade_targets` を省いた観点は通します。型の置き場（`docs/ja/specdojo/` の `rulebooks`・`recipes`・`samples`・`templates`）と `trash` の項目は成果物として採点しないため、観点の存在だけを確かめます。`viewpoints_path` を指定していてファイルが無い project では、観点の検査を飛ばして警告を 1 件出します。
 
+`done_criteria[].roles` は、標準ロールと `roles_path` のロール定義（`pm-roles.yaml`）の Role code に突き合わせます。どちらにも無い code はエラーにし、ファイル・`local_id`・使える code を表示します。ロール定義の code が形に合わないとき、同じ code が 2 回あるときも、場所と直し方を示してエラーにします。code の形は [[specdojo:people-and-organization-definition-standard|人と組織の定義標準]] の「独自のロールを足す」を参照してください。
+
 ### 1.3. catalog rewrite-repo-paths
 
 `catalog rewrite-repo-paths` は、リポジトリを分ける日に一度だけ流す移行の道具です。`--map <prefix>=<repo>[:<replacement>]`（繰り返し可）で対応表を渡します。`<repo>` は `repos` の名前で、`cli`・`vscode` は決め打ちしません。`<replacement>` を省くと接頭辞を含むパスをそのまま `<repo>:` の後ろに残し、空（`vscode:`）にすると接頭辞を取り除きます。長い接頭辞を優先します。

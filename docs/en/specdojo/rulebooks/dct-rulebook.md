@@ -8,8 +8,8 @@ specdojo:
   sample: specdojo:dct-sample
   translated_from:
     locale: ja
-    source_hash: 3ed3b46d50416a3db51b371406eac88e17cfcebbff99ce121c85694cd12ca507
-    date: "2026-12-25"
+    source_hash: 0b1b30a512606a51a09677d4f82935f3467526431215e4ca60cd50931c79c8fd
+    date: "2026-12-28"
 ---
 
 # Deliverable Catalog (by Domain) Rulebook
@@ -117,11 +117,11 @@ Each group corresponds to a section of the Markdown catalog. A leaf group has `d
 
 ### 5.5. `done_criteria[]` (done criteria)
 
-| Field       | Required | Content                                                                                              |
-| ----------- | -------- | ---------------------------------------------------------------------------------------------------- |
-| `text`      | Yes      | Verifiable condition that the deliverable must satisfy                                               |
-| `roles`     | Yes      | Array of the role codes that check the condition (`PO`, `PM`, `BA`, `ARC`, `DEV`, `QE`, `UX`, `OPS`) |
-| `viewpoint` | Yes      | ID of the main review viewpoint (`vp-*` in `pm-review-viewpoints.yaml`)                              |
+| Field       | Required | Content                                                                                                |
+| ----------- | -------- | ------------------------------------------------------------------------------------------------------ |
+| `text`      | Yes      | Verifiable condition that the deliverable must satisfy                                                 |
+| `roles`     | Yes      | Array of the role codes that check the condition. A standard role or a role defined in `pm-roles.yaml` |
+| `viewpoint` | Yes      | ID of the main review viewpoint (`vp-*` in `pm-review-viewpoints.yaml`)                                |
 
 ## 6. Writing guidance
 

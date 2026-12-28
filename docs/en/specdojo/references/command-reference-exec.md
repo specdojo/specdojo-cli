@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 9842e8ce24b2346b7e8f3bffb0bc3487836496d9c227dde5659ec9af61bbda85
+    source_hash: 029d3657ec35bec3733ae309b31946f7f70c4650e772a1f35c40733c104a09b3
     date: "2026-12-28"
 ---
 
@@ -58,6 +58,8 @@ This document describes the uses, typical examples, and main options of `exec`, 
 | `exec move-events`      | Moves events with old names directly under `exec/events/` to `exec/events/<task_id>/` and stages them (does not commit; `--dry-run` shows the sources and destinations)                                                                                                                                                                                    | `specdojo exec move-events --project prj-0001 --dry-run`                                                |
 
 In addition to the people and agents in the rosters, `--by` of the recording commands such as `exec claim`, `release`, `block`, `unblock`, `complete`, `reopen`, and `cancel` accepts the same reserved actors as `register` (`SpecDojo`, `specdojo-orchestrator`, and `night-orchestrator`). `coordinator-orchestrator` does not execute anything itself, so it is refused in `--by` of `exec`. `exec refresh` and `exec status` read events recorded by a reserved actor as they are. A name that is neither in the rosters nor a reserved actor stops with an error before recording. `reopen` and `--take-over` are limited to human actors.
+
+For `--owner` of `exec claim` and `exec scheduler` (and the environment variable `SPECDOJO_OWNER`, and the first role in the roster), give a standard role or a Role code in the role definition of `roles_path` (`pm-roles.yaml`). The value is changed to upper case before it is compared, and a code that is in neither stops the command with the usable codes and how to fix it. The command also stops when a code in the role definition does not have the decided shape.
 
 `exec complete` checks the actor in `--by` against the owner of the task. The same check is made with `--dry-run`.
 

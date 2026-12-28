@@ -145,10 +145,13 @@ $defs:
         type: array
         minItems: 1
         uniqueItems: true
-        description: "Role codes responsible for verifying this criterion."
+        description: >
+          Role codes responsible for verifying this criterion: a standard code (PO, PM, BA, ARC,
+          DEV, QE, UX, OPS) or a code defined in pm-roles.yaml. `catalog validate` rejects a code
+          that is neither.
         items:
           type: string
-          enum: [PO, PM, BA, ARC, DEV, QE, UX, OPS]
+          pattern: "^[A-Z][A-Z0-9]{1,7}$"
       viewpoint:
         type: string
         pattern: "^vp-[a-z][a-z0-9-]*$"

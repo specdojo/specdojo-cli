@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: ad2085ea66320fa301b9e1afbdd683bb4cfbc404815d8a76ce98ca4429e4e933
-    date: "2026-12-27"
+    source_hash: 91893b37d1332e408539e53bb0b2786cc108d9227e2aa93f81daf0da6fcdb9c0
+    date: "2026-12-28"
 ---
 
 # Review Guide
@@ -87,7 +87,7 @@ The common authoritative source for viewpoints is the [[specdojo:pm-review-viewp
 - `disabled` excludes common items or added items from the resolved result. Upserting and disabling the same key cannot be declared at the same time.
 - The resolution order is fixed as “common authoritative source → project upsert → `disabled`”.
 
-The standard roles are PO, PM, BA, ARC, DEV, QE, UX, and OPS. A project that uses its own role defines the Role code in `pm-roles.yaml`, and then adds `viewpoints` and `role_viewpoint_sets` for the same role to the project differences. The existing full format can be read as compatible input, but what `config scaffold --viewpoints` newly generates is the difference format.
+The standard roles are PO, PM, BA, ARC, DEV, QE, UX, and OPS. A project that uses its own role defines the Role code in `pm-roles.yaml` in the shape given in “Add project-specific roles” of the [[specdojo:people-and-organization-definition-standard|People and Organization Definition Standard]], and then adds `viewpoints` and `role_viewpoint_sets` for the same role to the project differences. The existing full format can be read as compatible input, but what `config scaffold --viewpoints` newly generates is the difference format.
 
 ## 2. Viewpoints that grade evaluates
 

@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: e2f876409cc139ae4008c52f8bfa75303cad5e895628493ffea6faa80be6f4e2
+    source_hash: 9ffc9bd783dd2d3b51050e2098903f0532715a26c1926eff408d81165a80db0e
     date: "2026-12-28"
 ---
 
@@ -186,20 +186,20 @@ The refusal of editing in Claude Code, Copilot, and OpenCode is a rule of the pr
 
 These are the keys to specify in `projects.<project-id>`. The paths in the table other than `base_path` are resolved as relative paths from `base_path` if it exists, and otherwise as relative paths from the repository root.
 
-| Key                     | Default value                                        | Main role                                                                                   | Main commands that need it                                                               |
-| ----------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `base_path`             | Repository root                                      | Path prefix common to the project documents                                                 | Each command tied to a project                                                           |
-| `project_register_path` | None                                                 | Location of tickets, events, and the register                                               | `register *`, `exec plan/run --register`                                                 |
-| `catalog_path`          | None                                                 | Location of `dct-*.yaml` and the generated views                                            | `catalog *`, `deliverable scaffold`, commands such as grade that use the catalog         |
-| `schedule_path`         | `schedule`                                           | Location of the strategy, tracks, and Schedule                                              | `schedule *`, `exec *` for the schedule                                                  |
-| `execution_path`        | `execution`                                          | Location of plans, results, execution state, and grade / job runs                           | `exec *`, `grade *`, `job *`, `dashboard build`                                          |
-| `timeline_path`         | `timeline`                                           | Deprecated. Location for compatible reading of the old timeline and for its generated files | The old `timeline *`, and compatibility processing for resolving scopes                  |
-| `members_path`          | None                                                 | `pm-members.yaml`, which defines the people and their corresponding Role codes              | Validation of the actor and the owner, and the project-side input of the combined roster |
-| `roles_path`            | None                                                 | Location of the role definition files                                                       | `schedule strategy generate`, `exec plan` that resolves the owner                        |
-| `viewpoints_path`       | None                                                 | Location of the viewpoint files for review / grade                                          | `grade *`, review plans, `config scaffold --viewpoints`                                  |
-| `routines_path`         | None                                                 | Location of `rtn-*.yaml` and the routine state                                              | `routine *`, `dashboard build` that aggregates routines                                  |
-| `jobs_path`             | None                                                 | Location of `job-*.yaml`                                                                    | `job *`, `exec run --job`                                                                |
-| `playbook_path`         | `030-project-management/pm-orchestrator-playbook.md` | The file of the orchestrator's operation notes (relative to `base_path`)                    | `where playbook`, `playbook scaffold`                                                    |
+| Key                     | Default value                                        | Main role                                                                                     | Main commands that need it                                                                                 |
+| ----------------------- | ---------------------------------------------------- | --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `base_path`             | Repository root                                      | Path prefix common to the project documents                                                   | Each command tied to a project                                                                             |
+| `project_register_path` | None                                                 | Location of tickets, events, and the register                                                 | `register *`, `exec plan/run --register`                                                                   |
+| `catalog_path`          | None                                                 | Location of `dct-*.yaml` and the generated views                                              | `catalog *`, `deliverable scaffold`, commands such as grade that use the catalog                           |
+| `schedule_path`         | `schedule`                                           | Location of the strategy, tracks, and Schedule                                                | `schedule *`, `exec *` for the schedule                                                                    |
+| `execution_path`        | `execution`                                          | Location of plans, results, execution state, and grade / job runs                             | `exec *`, `grade *`, `job *`, `dashboard build`                                                            |
+| `timeline_path`         | `timeline`                                           | Deprecated. Location for compatible reading of the old timeline and for its generated files   | The old `timeline *`, and compatibility processing for resolving scopes                                    |
+| `members_path`          | None                                                 | `pm-members.yaml`, which defines the people and their corresponding Role codes                | Validation of the actor and the owner, and the project-side input of the combined roster                   |
+| `roles_path`            | None                                                 | Location of the role definition files. When it is not set, only the standard roles are usable | `schedule strategy generate`, `catalog validate`, `--owner` of `exec`, `exec plan` that resolves the owner |
+| `viewpoints_path`       | None                                                 | Location of the viewpoint files for review / grade                                            | `grade *`, review plans, `config scaffold --viewpoints`                                                    |
+| `routines_path`         | None                                                 | Location of `rtn-*.yaml` and the routine state                                                | `routine *`, `dashboard build` that aggregates routines                                                    |
+| `jobs_path`             | None                                                 | Location of `job-*.yaml`                                                                      | `job *`, `exec run --job`                                                                                  |
+| `playbook_path`         | `030-project-management/pm-orchestrator-playbook.md` | The file of the orchestrator's operation notes (relative to `base_path`)                      | `where playbook`, `playbook scaffold`                                                                      |
 
 `schedule_path` and `execution_path` have default values at resolution. However, the `schedule` commands and the judgment of targets in a `build` of everything at once need the keys to be explicit, so do not omit them in a configuration that moves from catalog on to Schedule and exec.
 

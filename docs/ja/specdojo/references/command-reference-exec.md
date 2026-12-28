@@ -57,6 +57,8 @@ CLI Command Reference: Exec
 
 `exec claim`・`release`・`block`・`unblock`・`complete`・`reopen`・`cancel` などの記帳コマンドの `--by` は、名簿の人と agent に加え、`register` と同じ予約 actor（`SpecDojo`・`specdojo-orchestrator`・`night-orchestrator`）を受け付けます。`coordinator-orchestrator` は実行の主体にならないため、`exec` の `--by` では拒否します。予約 actor で記帳した event も `exec refresh`・`exec status` はそのまま読みます。名簿にも予約 actor にもない名前は、記帳の前にエラーで止まります。`reopen` と `--take-over` は人の actor に限ります。
 
+`exec claim` と `exec scheduler` の `--owner`（と環境変数 `SPECDOJO_OWNER`、名簿の先頭のロール）には、標準ロールか `roles_path` のロール定義（`pm-roles.yaml`）にある Role code を渡します。大文字にそろえてから照合し、どちらにも無い code は、使える code と直し方を示して止まります。ロール定義の code が形に合わないときも止まります。
+
 `exec complete` は、`--by` の主体をタスクの担当と照合します。`--dry-run` でも同じ照合をします。
 
 - 担当のロールとの不一致: タスクの `owner` のロールを `--by` の主体が名簿で持たないとき、標準エラー出力に `WARN:` を出します。記録は止めず、終了コードも変えません。意図した記録では `--allow-owner-mismatch` を付けると、警告を出さず、event の `msg` の末尾に `(--allow-owner-mismatch: owner PO)` の形で残します。予約 actor の扱いと照合しない担当は `register close` と同じです（[[specdojo:command-reference-register|CLIコマンドリファレンス（register）]]）。名簿の agent が `execution: agent` のタスクを完了にするときは照合しません。
