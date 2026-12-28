@@ -1,8 +1,17 @@
 import { spawn, spawnSync } from "node:child_process";
-import { appendFileSync, lstatSync, mkdirSync, readdirSync, readFileSync, statSync } from "node:fs";
+import {
+  appendFileSync,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  statSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { gitEnvironment } from "./git-environment.js";
-import { refusedGitReason } from "./git-pointer.js";
+import { refusedGitReason, type GitPointerSnapshot } from "./git-pointer.js";
 import { stripTerminalControlSequences } from "./text.js";
 import { redactRecordText } from "./record-paths.js";
 
@@ -424,6 +433,39 @@ export function gitProbe(
     stdio: ["ignore", "pipe", "ignore"],
   });
   return { status, stdout: (stdout ?? "").trim() };
+}
+
+/**
+ * Read the config or the refs of the repository a snapshot names, without looking at the `.git` of
+ * a working tree and without the global config. It is the one way to run Git that the refusal does
+ * not stop: after an agent changed `.git` or the global config, the runner still has to find out
+ * whether it changed the shared config too. Pass only commands that start no program a config names
+ * (`config --list`, `for-each-ref`, `rev-parse`).
+ */
+export function gitResultInSnapshotRepository(
+  pointer: Pick<GitPointerSnapshot, "gitDir" | "commonDir">,
+  args: string[],
+): ReturnType<typeof spawnSync> {
+  // The linked worktree's own directory may be gone; the common directory answers in its place.
+  // Without either, no repository is left, and only a command that names its file can answer.
+  const gitDir = [pointer.gitDir, pointer.commonDir].find(
+    (directory) => directory !== "" && existsSync(join(directory, "HEAD")),
+  );
+  return spawnSync("git", args, {
+    cwd: gitDir ?? tmpdir(),
+    encoding: "utf8",
+    env: {
+      ...gitEnvironment(),
+      LANGUAGE: "C",
+      // Git takes "/dev/null" on Windows too. As the Git directory it means "no repository".
+      ...(gitDir === undefined
+        ? { GIT_DIR: "/dev/null" }
+        : { GIT_DIR: gitDir, GIT_COMMON_DIR: pointer.commonDir || gitDir }),
+      GIT_CONFIG_GLOBAL: "/dev/null",
+    },
+    maxBuffer: GIT_OUTPUT_MAX_BUFFER,
+    stdio: ["ignore", "pipe", "pipe"],
+  });
 }
 
 export function gitRetryNotice(

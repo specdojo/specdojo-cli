@@ -263,11 +263,18 @@ export const en = {
   "protection.index":
     "index (paths whose assume-unchanged or skip-worktree flag changed; + added, - removed, ~ changed):",
   "protection.globalConfig":
-    "global-config: changed (values are neither kept nor printed; only the change is detected). The global config applies to Git in every repository, so the run was stopped before the other checks and this process ran Git in no repository afterwards. Other processes are not stopped: until you have inspected the config with `git config --global --list --show-origin` and removed what you did not write, do not run Git or SpecDojo.",
+    "global-config: changed (values are neither kept nor printed; only the change is detected). The global config applies to Git in every repository, so the run was stopped before the other checks, and neither it nor the processes it starts ran Git in any repository afterwards. Other runs and people are not stopped. Open both `~/.gitconfig` and `$XDG_CONFIG_HOME/git/config` (`~/.config/git/config` by default), or the file that `GIT_CONFIG_GLOBAL` names when it is set, in an editor; until you have removed what you did not write, do not run Git or SpecDojo.",
   "protection.gitDir":
     "git-dir (`.git` or what it points to changed, so Git was not run in this working tree):",
   "protection.sharedConfig":
-    "The shared Git config changed in a way that can choose a program Git starts, so the run was stopped before the other checks and this process ran Git in no working tree of this repository afterwards. Every working tree shares the config, and other processes are not stopped: do not run Git in this repository until you have inspected and restored `.git/config` and `.git/info/attributes`.",
+    "The shared Git config changed in a way that can choose a program Git starts, so the run was stopped before the other checks, and neither it nor the processes it starts ran Git in any working tree of this repository afterwards. Every working tree shares the config, and other runs and people are not stopped: do not run Git in this repository until you have inspected and restored `.git/config` and `.git/info/attributes`.",
+
+  "refusedGit.notRecorded":
+    "{id}: `{record}` was not recorded, because the Git config or `.git` changed and Git is not run. The state is what it was before. The reason of the stop is kept in the result, evidence and pipeline-state in the worktree.\n  reason: {reason}\n  to continue: restore the changed config first, then run these in order. Do not run them before that.",
+  "refusedGit.notCommitted":
+    "{id}: the records were written to files in {root} but not committed, because the Git config or `.git` changed and Git is not run.\n  reason: {reason}\n  to continue: restore the changed config, check the record files with `git status`, commit them, and resume.",
+  "refusedGit.noNewWork":
+    "No further task is started, because the Git config or `.git` changed and Git is not run.\n  reason: {reason}",
 
   "applicability.indexBuild":
     "the runner regenerates the index while preparing the worktree and before integration",

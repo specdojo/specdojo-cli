@@ -46,6 +46,8 @@ import {
   runPreparedTaskSafely,
 } from "./schedule-task.js";
 import { spawnIndexBuild, spawnRefresh, spawnScheduleBuild } from "./mode-shared.js";
+import { refusedGitReason } from "../../shared/git-pointer.js";
+import { refusesNewWork } from "./refused-git.js";
 import { intakeSyncBranches } from "./sync-intake.js";
 import {
   ChangeScopeGate,
@@ -232,6 +234,8 @@ export async function runBatchMode(opts: RunOpts): Promise<void> {
       if (preparedTasks.length >= limit || (!loop && batchBudget <= 0)) break;
       // A stop request that arrives while this round prepares tasks stops further claims too.
       if (stopWatch?.isStopRequested()) break;
+      // So does an agent of a running task that changed the Git config meanwhile.
+      if (refusedGitReason(repoRoot) !== undefined) break;
       const task = taskMap.get(taskId);
       if (!task || attempted.has(taskId) || scopeLeases.has(taskId)) continue;
       // Automatic selection leaves human tasks alone unless an explicit per-task agent is given;
@@ -384,6 +388,12 @@ export async function runBatchMode(opts: RunOpts): Promise<void> {
 
   const scheduleAvailable = async (openSlots: number): Promise<PreparedTask[]> => {
     if (stopNewTasks || openSlots <= 0) return [];
+    // An agent changed the Git config: every further task would only fail on its first Git command.
+    if (refusesNewWork(repoRoot)) {
+      process.exitCode = 1;
+      stopNewTasks = true;
+      return [];
+    }
     if (watch.check(runningTaskIds)) {
       for (const taskId of runningTaskIds) drainedTaskIds.add(taskId);
       return [];

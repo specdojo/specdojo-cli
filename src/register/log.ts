@@ -8,6 +8,7 @@
 import { spawnSync } from "node:child_process";
 import { posix } from "node:path";
 import { gitEnvironment, gitOutput, GIT_OUTPUT_MAX_BUFFER } from "../shared/git.js";
+import { assertGitNotRefused } from "../shared/git-pointer.js";
 import { registerChangeKindOfEvent, renderRegisterTable } from "./changes.js";
 import { registerDateFromTimestamp } from "./date.js";
 import {
@@ -131,6 +132,7 @@ function readLogCommits(source: RegisterLogRepoSource): LogCommit[] {
 function readChangedPaths(repoRoot: string, commits: readonly string[]): Map<string, string[]> {
   const paths = new Map<string, string[]>();
   if (commits.length === 0) return paths;
+  assertGitNotRefused(repoRoot);
   const result = spawnSync(
     "git",
     [

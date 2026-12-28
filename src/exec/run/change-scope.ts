@@ -31,6 +31,7 @@ import type { Approach } from "../../shared/agent-types.js";
 import { readSpecdojoNamespace } from "../../docs/frontmatter-namespace.js";
 import { documentHeadingPattern } from "../../shared/document-headings.js";
 import { gitEnvironment } from "../../shared/git-environment.js";
+import { refusedGitReason } from "../../shared/git-pointer.js";
 import { insertBeforePlanConventions } from "../../shared/plan-conventions.js";
 import { execMessagePattern, execOutputLocale, execTranslator } from "../messages/index.js";
 import { resolveDeliverableByDocId } from "../plans-core.js";
@@ -209,6 +210,7 @@ function isRootFileCandidate(value: string, repoRoot: string): boolean {
 // Short names of local branches, remote-tracking branches (with and without the remote), and
 // tags. Returns undefined when Git cannot list refs so callers keep their previous behavior.
 export function listGitRefNames(repoRoot: string): ReadonlySet<string> | undefined {
+  if (refusedGitReason(repoRoot)) return undefined;
   const listed = spawnSync(
     "git",
     ["for-each-ref", "--format=%(refname)", "refs/heads", "refs/remotes", "refs/tags"],
@@ -409,7 +411,7 @@ export function inferChangeScope(params: {
   const candidates = [...paths]
     .filter((path) => path.startsWith("project:"))
     .map((path) => path.slice("project:".length));
-  if (candidates.length) {
+  if (candidates.length && !refusedGitReason(params.repoRoot)) {
     const ignored = spawnSync("git", ["check-ignore", "-z", "--stdin"], {
       cwd: params.repoRoot,
       env: gitEnvironment(),

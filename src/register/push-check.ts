@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { GIT_OUTPUT_MAX_BUFFER, gitEnvironment, gitOutput, gitResult } from "../shared/git.js";
+import { assertGitNotRefused } from "../shared/git-pointer.js";
 import {
   resolveRoutineLeaseTarget,
   resolveSyncBranchTargets,
@@ -140,6 +141,7 @@ function shapeViolations(target: RegisterBranchTarget, commit: string, timeZone:
   ) {
     return [];
   }
+  assertGitNotRefused(target.repoRoot);
   const archive = spawnSync(
     "git",
     ["-C", target.repoRoot, "archive", "--format=tar", commit, "--", target.registerPath],

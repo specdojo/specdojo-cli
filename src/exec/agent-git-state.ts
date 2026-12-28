@@ -1,6 +1,8 @@
 import { createHash } from "node:crypto";
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { homedir } from "node:os";
 import { join, resolve } from "node:path";
+import { gitEnvironment, gitResultInSnapshotRepository } from "../shared/git.js";
 import {
   describeGitPointerChange,
   gitPointerChanged,
@@ -9,7 +11,7 @@ import {
   refuseGitEverywhere,
   refusedGitReason,
   refuseGitIn,
-  refuseGitInRepository,
+  refuseGitInCommonDir,
   type GitPointerSnapshot,
 } from "../shared/git-pointer.js";
 import type { OutputLocale } from "../shared/output-locale.js";
@@ -62,6 +64,24 @@ function commandSnapshot(repoRoot: string, args: string[]): string {
   const stdout = typeof result.stdout === "string" ? result.stdout : "";
   const stderr = typeof result.stderr === "string" ? result.stderr.trim() : "";
   return JSON.stringify({ status: result.status, stdout, stderr });
+}
+
+/**
+ * How the config and the refs are read. Before the agent runs, and after it while nothing is found,
+ * Git runs in the working tree as usual. Once `.git` or the global config is known to have changed,
+ * the repository the snapshot names is read instead, so Git follows nothing the agent wrote.
+ */
+type GitReader = { cwd: string; run: (args: string[]) => ReturnType<typeof gitResult> };
+
+function workingTreeReader(repoRoot: string): GitReader {
+  return { cwd: repoRoot, run: (args) => gitResult(repoRoot, args) };
+}
+
+function snapshotReader(repoRoot: string, pointer: GitPointerSnapshot): GitReader {
+  return {
+    cwd: pointer.gitDir || repoRoot,
+    run: (args) => gitResultInSnapshotRepository(pointer, args),
+  };
 }
 
 // Variables that `git branch --track`, `git push -u` and `git remote add` write. The local config
@@ -121,10 +141,10 @@ function isParallelWorkChange(key: string, before: ConfigSide, after: ConfigSide
   return !before.values.has(key) && TRACKING_BRANCH_VARIABLES.has(variable);
 }
 
-function localConfigSnapshot(repoRoot: string): string {
+function localConfigSnapshot(reader: GitReader): string {
   // `--includes`: values of the files the local config includes are part of what Git applies, and
   // such a file can sit in the worktree, where an agent may edit it without running Git.
-  const result = gitResult(repoRoot, ["config", "--local", "--includes", "--null", "--list"]);
+  const result = reader.run(["config", "--local", "--includes", "--null", "--list"]);
   const stdout = typeof result.stdout === "string" ? result.stdout : "";
   const stderr = typeof result.stderr === "string" ? result.stderr.trim() : "";
   if (result.status !== 0) return JSON.stringify({ status: result.status, stdout, stderr });
@@ -148,12 +168,15 @@ function guardedConfigEntries(before: ConfigSnapshot, after: ConfigSnapshot): [s
   return [guarded(beforeEntries), guarded(afterEntries)];
 }
 
+/** False when the config could not be read. */
+function hasConfigEntries(snapshot: Pick<ConfigSnapshot, "localConfig">): boolean {
+  return snapshot.localConfig.includes('"entries"');
+}
+
 function localConfigChanged(before: ConfigSnapshot, after: ConfigSnapshot): boolean {
   if (before.localConfig === after.localConfig) return false;
   // Without entries on both sides (the config could not be read) any difference counts.
-  const readable = (snapshot: ConfigSnapshot): boolean =>
-    snapshot.localConfig.includes('"entries"');
-  if (!readable(before) || !readable(after)) return true;
+  if (!hasConfigEntries(before) || !hasConfigEntries(after)) return true;
   const [guardedBefore, guardedAfter] = guardedConfigEntries(before, after);
   return JSON.stringify(guardedBefore) !== JSON.stringify(guardedAfter);
 }
@@ -165,9 +188,7 @@ const INERT_CONFIG_KEY =
 
 /** Whether the guarded difference is limited to keys that name no program and no file Git reads. */
 function onlyInertConfigKeysChanged(before: ConfigSnapshot, after: ConfigSnapshot): boolean {
-  const readable = (snapshot: ConfigSnapshot): boolean =>
-    snapshot.localConfig.includes('"entries"');
-  if (!readable(before) || !readable(after)) return false;
+  if (!hasConfigEntries(before) || !hasConfigEntries(after)) return false;
   const [guardedBefore, guardedAfter] = guardedConfigEntries(before, after);
   const remaining = [...guardedBefore];
   const changed: string[] = [];
@@ -181,18 +202,22 @@ function onlyInertConfigKeysChanged(before: ConfigSnapshot, after: ConfigSnapsho
   return changed.length > 0 && changed.every((key) => INERT_CONFIG_KEY.test(key));
 }
 
-function gitStdout(repoRoot: string, args: string[]): string | null {
-  const result = gitResult(repoRoot, args);
+function readerStdout(reader: GitReader, args: string[]): string | null {
+  const result = reader.run(args);
   return result.status === 0 && typeof result.stdout === "string" ? result.stdout : null;
+}
+
+function gitStdout(repoRoot: string, args: string[]): string | null {
+  return readerStdout(workingTreeReader(repoRoot), args);
 }
 
 function digest(value: string | Uint8Array): string {
   return createHash("sha256").update(value).digest("hex");
 }
 
-function refTips(repoRoot: string): RefTips {
+function refTips(reader: GitReader): RefTips {
   const format = "--format=%(refname)%00%(objectname)";
-  const stdout = gitStdout(repoRoot, ["for-each-ref", format, "refs/heads", "refs/tags"]);
+  const stdout = readerStdout(reader, ["for-each-ref", format, "refs/heads", "refs/tags"]);
   if (stdout === null) return null;
   const tips: Record<string, string> = {};
   for (const line of stdout.split("\n")) {
@@ -260,13 +285,13 @@ function hookState(repoRoot: string): HookState {
 // the runner writes them.
 const INFO_FILES = ["info/attributes", "info/exclude"] as const;
 
-function infoDigests(repoRoot: string): Record<string, string> | null {
+function infoDigests(reader: GitReader): Record<string, string> | null {
   const digests: Record<string, string> = {};
   for (const name of INFO_FILES) {
-    const path = gitStdout(repoRoot, ["rev-parse", "--git-path", name])?.trim();
+    const path = readerStdout(reader, ["rev-parse", "--git-path", name])?.trim();
     if (!path) return null;
     try {
-      digests[name] = digest(readFileSync(resolve(repoRoot, path)));
+      digests[name] = digest(readFileSync(resolve(reader.cwd, path)));
     } catch {
       // A file that does not exist (or cannot be read) has no entry.
     }
@@ -304,11 +329,35 @@ function maskReconnectValues(entry: string): string {
   return CREDENTIAL_HELPER_ENTRY + value.replace(VSCODE_CREDENTIAL_HELPER, "$1<commit>$2<uuid>$3");
 }
 
-function globalConfigDigest(repoRoot: string): string {
-  const result = gitResult(repoRoot, ["config", "--global", "--includes", "--null", "--list"]);
-  const output = typeof result.stdout === "string" ? result.stdout : "";
-  const stdout = output.split("\0").map(maskReconnectValues).join("\0");
-  return digest(JSON.stringify({ status: result.status, stdout }));
+/**
+ * The files Git reads as the global config. `GIT_CONFIG_GLOBAL` replaces the usual two, even when
+ * it is empty. Without it Git reads `$XDG_CONFIG_HOME/git/config` and then `~/.gitconfig`, both of
+ * them, while `git config --global --list` lists only the second when both exist.
+ */
+function globalConfigFiles(repoRoot: string): string[] {
+  const { GIT_CONFIG_GLOBAL, XDG_CONFIG_HOME, HOME } = gitEnvironment();
+  if (GIT_CONFIG_GLOBAL !== undefined) {
+    return GIT_CONFIG_GLOBAL === "" ? [] : [resolve(repoRoot, GIT_CONFIG_GLOBAL)];
+  }
+  // Git for Windows derives HOME when it is not set; elsewhere Git then has no home directory.
+  const home = HOME ?? (process.platform === "win32" ? homedir() : undefined);
+  const xdg = XDG_CONFIG_HOME || (home === undefined ? undefined : `${home}/.config`);
+  return [
+    ...(xdg === undefined ? [] : [resolve(repoRoot, `${xdg}/git/config`)]),
+    ...(home === undefined ? [] : [resolve(repoRoot, `${home}/.gitconfig`)]),
+  ];
+}
+
+/** A file that does not exist counts like an empty one: Git applies the same values. */
+function globalConfigDigest(repoRoot: string, reader: GitReader): string {
+  const files = globalConfigFiles(repoRoot).map((file) => {
+    if (!existsSync(file)) return { status: 0, stdout: "" };
+    const result = reader.run(["config", "--file", file, "--includes", "--null", "--list"]);
+    const output = typeof result.stdout === "string" ? result.stdout : "";
+    const stdout = output.split("\0").map(maskReconnectValues).join("\0");
+    return { status: result.status, stdout };
+  });
+  return digest(JSON.stringify(files));
 }
 
 // Reflog subjects of the ways a branch ordinarily moves while an agent runs: a Git command working
@@ -483,6 +532,7 @@ export function captureAgentGitStateSnapshot(
 ): AgentGitStateSnapshot {
   // `.git` の指す先は、Git を流す前に読む。
   const pointer = readGitPointer(repoRoot);
+  const reader = workingTreeReader(repoRoot);
   const hooks = hookState(repoRoot);
   const lefthookPackages = Object.values(hooks.lefthookHooks).map((hook) => hook.packageName);
   return {
@@ -491,111 +541,141 @@ export function captureAgentGitStateSnapshot(
       commandSnapshot(repoRoot, ["rev-parse", "--verify", "HEAD"]),
       commandSnapshot(repoRoot, ["symbolic-ref", "-q", "HEAD"]),
     ].join("\n"),
-    localConfig: localConfigSnapshot(repoRoot),
-    refs: refTips(repoRoot),
+    localConfig: localConfigSnapshot(reader),
+    refs: refTips(reader),
     stash: stashEntries(repoRoot),
     ...hooks,
     lefthookBinaries: mainLefthookDigests(repoRoot, lefthookPackages),
     agentRoots,
-    info: infoDigests(repoRoot),
+    info: infoDigests(reader),
     indexFlags: indexFlags(repoRoot),
-    globalConfig: globalConfigDigest(repoRoot),
+    globalConfig: globalConfigDigest(repoRoot, reader),
     capturedAt: Math.floor(Date.now() / 1000),
   };
-}
-
-/**
- * Whether Git must not be run in `repoRoot` any more, checked in this order:
- *
- * 1. `.git` of `repoRoot`, or the `commondir`, `gitdir` or `config.worktree` of the Git directory
- *    it names, differs from the snapshot. Reads files only; Git is refused in `repoRoot`.
- * 2. The global config differs from the snapshot. Git is refused in every repository.
- * 3. The config that every working tree shares differs from the snapshot. Git is refused in every
- *    working tree of the repository.
- *
- * The refusal holds for every later Git command of this process, so recording the block cannot run
- * a command the agent wrote. Call it first after an agent exits, before any other check.
- */
-export function agentGitPointerChanged(repoRoot: string, before: AgentGitStateSnapshot): boolean {
-  if (sharedConfigChanges.has(resolve(repoRoot))) return true;
-  if (gitPointerChanged(before.pointer, readGitPointer(repoRoot))) {
-    refuseGitIn(
-      repoRoot,
-      "the agent changed .git or the Git directory it names " +
-        `(agent-git-state-write, ${GIT_DIR_FIELD}). ${gitPointerRepairHint(repoRoot)}`,
-    );
-    return true;
-  }
-  if (globalGitConfigChanged(repoRoot, before)) return true;
-  return sharedGitConfigChanged(repoRoot, before);
-}
-
-// Whether a global config change was found in this process. Git is refused everywhere after it, so
-// the comparison is not repeated and every repository of the run reports the field.
-let globalConfigChangeFound = false;
-
-/**
- * Whether the global config differs from the snapshot. It applies to Git in every repository:
- * with `core.attributesFile` and a `filter.<name>.clean`, the `git status` and `git diff` that
- * record a block would run a command, in the same way as with the shared config. The one command
- * used here (`git config --global --list`) starts no program the config names. After a change,
- * Git is refused in every directory for the rest of this process.
- */
-function globalGitConfigChanged(repoRoot: string, before: AgentGitStateSnapshot): boolean {
-  if (globalConfigChangeFound) return true;
-  // Where Git is already refused (another working tree of the repository changed the shared
-  // config), the digest would be that of the refusal, not of the config.
-  if (refusedGitReason(repoRoot) !== undefined) return false;
-  if (before.globalConfig === globalConfigDigest(repoRoot)) return false;
-  globalConfigChangeFound = true;
-  refuseGitEverywhere(
-    "the global Git config changed while the agent ran " +
-      `(agent-git-state-write, ${GLOBAL_CONFIG_FIELD}). Inspect it with ` +
-      "`git config --global --list --show-origin` and remove what you did not write " +
-      "before running git or specdojo again.",
-  );
-  return true;
-}
-
-/** Fields of a change that `agentGitPointerChanged` found in `repoRoot`. */
-function earlyChangeFields(repoRoot: string, before: AgentGitStateSnapshot): string[] {
-  const shared = sharedConfigChanges.get(resolve(repoRoot));
-  if (shared) return shared.fields;
-  if (gitPointerChanged(before.pointer, readGitPointer(repoRoot))) return [GIT_DIR_FIELD];
-  return [GLOBAL_CONFIG_FIELD];
 }
 
 /** What the check before the other Git commands read of the config every worktree shares. */
 type SharedConfigState = Pick<AgentGitStateSnapshot, "localConfig" | "refs" | "info">;
 
-type SharedConfigChange = { fields: string[]; after: SharedConfigState };
+type EarlyChange = {
+  /** In the order `git-dir`, `global-config`, `local-config`, `info`. */
+  fields: string[];
+  /** Set when the shared config changed. */
+  shared?: SharedConfigState;
+};
 
-// Roots where the shared config changed in this process. Git is refused there, so the fields and
-// the record are kept from the one reading that was made before the refusal.
-const sharedConfigChanges = new Map<string, SharedConfigChange>();
+// Roots where `agentGitPointerChanged` found a change in this process. Git is refused there, so the
+// fields and the record are kept from the one reading that was made at the time.
+const earlyChanges = new Map<string, EarlyChange>();
+// Whether a global config change was found in this process. Git is refused everywhere after it, so
+// the comparison is not repeated and every repository of the run reports the field.
+let globalConfigChangeFound = false;
 
-/** For tests: forget the shared and global config changes of earlier cases. */
+/** For tests: forget the changes that earlier cases found. */
 export function clearSharedGitConfigChanges(): void {
-  sharedConfigChanges.clear();
+  earlyChanges.clear();
   globalConfigChangeFound = false;
+}
+
+/**
+ * Whether Git must not be run in `repoRoot` any more. All three are compared, also after one of
+ * them differs, so that the block names everything a person has to restore:
+ *
+ * 1. `.git` of `repoRoot`, or the `commondir`, `gitdir` or `config.worktree` of the Git directory
+ *    it names. Reads files only; Git is refused in `repoRoot`.
+ * 2. The global config. It applies to Git in every repository: with `core.attributesFile` and a
+ *    `filter.<name>.clean`, the `git status` and `git diff` that record a block would run a
+ *    command. Git is refused in every directory.
+ * 3. The config that every working tree shares. Git is refused in every working tree of the
+ *    repository.
+ *
+ * The refusal holds for every later Git command of this process and of the processes it starts, so
+ * recording the block cannot run a command the agent wrote. Call it first after an agent exits,
+ * before any other check.
+ */
+export function agentGitPointerChanged(repoRoot: string, before: AgentGitStateSnapshot): boolean {
+  const root = resolve(repoRoot);
+  if (earlyChanges.has(root)) return true;
+
+  const pointerChanged = gitPointerChanged(before.pointer, readGitPointer(repoRoot));
+  // Git can be refused here already: another repository of the run changed the global config, or
+  // another working tree of this repository the shared one. This one is compared all the same,
+  // unless the snapshot itself was taken under a refusal and holds nothing to compare with.
+  const refused = refusedGitReason(repoRoot) !== undefined && hasConfigEntries(before);
+  const reader = (untrusted: boolean): GitReader =>
+    untrusted || refused ? snapshotReader(repoRoot, before.pointer) : workingTreeReader(repoRoot);
+
+  globalConfigChangeFound ||=
+    before.globalConfig !== globalConfigDigest(repoRoot, reader(pointerChanged));
+  const shared = sharedConfigChange(before, reader(pointerChanged || globalConfigChangeFound));
+
+  const fields = [
+    ...(pointerChanged ? [GIT_DIR_FIELD] : []),
+    ...(globalConfigChangeFound ? [GLOBAL_CONFIG_FIELD] : []),
+    ...(shared?.fields ?? []),
+  ];
+  if (fields.length === 0) return false;
+  earlyChanges.set(root, { fields, ...(shared ? { shared: shared.after } : {}) });
+
+  if (pointerChanged) {
+    refuseGitIn(
+      repoRoot,
+      "the agent changed .git or the Git directory it names " +
+        `(agent-git-state-write, ${GIT_DIR_FIELD}). ${gitPointerRepairHint(repoRoot)}`,
+    );
+  }
+  if (globalConfigChangeFound) {
+    refuseGitEverywhere(
+      "the global Git config changed while the agent ran " +
+        `(agent-git-state-write, ${GLOBAL_CONFIG_FIELD}). Inspect ~/.gitconfig and ` +
+        "$XDG_CONFIG_HOME/git/config (~/.config/git/config), or the file GIT_CONFIG_GLOBAL " +
+        "names, and remove what you did not write before running git or specdojo again.",
+    );
+  }
+  if (shared) {
+    const reason =
+      "the Git config that every worktree shares changed while the agent ran " +
+      `(agent-git-state-write, ${shared.fields.join(", ")}). Inspect and restore .git/config and ` +
+      ".git/info/attributes of the repository before running git in any of its working trees.";
+    if (!pointerChanged) refuseGitIn(repoRoot, reason);
+    // The directory of the snapshot, not the one a changed `.git` names now.
+    if (before.pointer.commonDir !== "") refuseGitInCommonDir(before.pointer.commonDir, reason);
+  }
+  return true;
+}
+
+/** Fields of the changes that `agentGitPointerChanged` found in `repoRoot`. */
+function earlyChangeFields(repoRoot: string): string[] {
+  const fields = earlyChanges.get(resolve(repoRoot))?.fields ?? [];
+  if (!globalConfigChangeFound || fields.includes(GLOBAL_CONFIG_FIELD)) return fields;
+  // Found through another repository after this one was compared.
+  const index = fields.includes(GIT_DIR_FIELD) ? 1 : 0;
+  return [...fields.slice(0, index), GLOBAL_CONFIG_FIELD, ...fields.slice(index)];
 }
 
 const ATTRIBUTES_FILE = "info/attributes";
 
+function isDirectory(path: string): boolean {
+  return statSync(path, { throwIfNoEntry: false })?.isDirectory() ?? false;
+}
+
 /**
- * Whether the local config (beyond `INERT_CONFIG_KEY` and parallel work) or `info/attributes`
+ * The local config (beyond `INERT_CONFIG_KEY` and parallel work) or `info/attributes` when it
  * differs from the snapshot. Both are shared by every worktree and choose programs Git starts:
  * a `filter.<name>.clean` runs on `git status` and `git diff`, `gpg.program` on a `git log` that
  * shows signatures. The commands used here (`git config --list`, `git for-each-ref`,
- * `git rev-parse --git-path`) start none of them. Every working tree of the repository is refused
- * to every later Git command of this process: the main working tree and the other linked ones read
- * the same config.
+ * `git rev-parse --git-path`) start none of them.
  */
-function sharedGitConfigChanged(repoRoot: string, before: AgentGitStateSnapshot): boolean {
+function sharedConfigChange(
+  before: AgentGitStateSnapshot,
+  reader: GitReader,
+): { fields: string[]; after: SharedConfigState } | undefined {
+  // The agent removed the repository itself; `git-dir` reports that, and no config is left.
+  if (before.pointer.commonDir !== "" && !isDirectory(before.pointer.commonDir)) return undefined;
   const after: SharedConfigState = {
-    localConfig: localConfigSnapshot(repoRoot),
-    refs: refTips(repoRoot),
-    info: infoDigests(repoRoot),
+    localConfig: localConfigSnapshot(reader),
+    refs: refTips(reader),
+    info: infoDigests(reader),
   };
   const fields: string[] = [];
   if (localConfigChanged(before, after) && !onlyInertConfigKeysChanged(before, after)) {
@@ -606,15 +686,7 @@ function sharedGitConfigChanged(repoRoot: string, before: AgentGitStateSnapshot)
       ? before.info !== after.info
       : before.info[ATTRIBUTES_FILE] !== after.info[ATTRIBUTES_FILE];
   if (attributesChanged) fields.push("info");
-  if (fields.length === 0) return false;
-  sharedConfigChanges.set(resolve(repoRoot), { fields, after });
-  refuseGitInRepository(
-    repoRoot,
-    "the Git config that every worktree shares changed while the agent ran " +
-      `(agent-git-state-write, ${fields.join(", ")}). Inspect and restore .git/config and ` +
-      ".git/info/attributes of the repository before running git in any of its working trees.",
-  );
-  return true;
+  return fields.length === 0 ? undefined : { fields, after };
 }
 
 export function changedAgentGitStateFields(
@@ -622,7 +694,7 @@ export function changedAgentGitStateFields(
   before: AgentGitStateSnapshot,
 ): string[] {
   // The global config is compared there, before the Git commands of the snapshot below.
-  if (agentGitPointerChanged(repoRoot, before)) return earlyChangeFields(repoRoot, before);
+  if (agentGitPointerChanged(repoRoot, before)) return earlyChangeFields(repoRoot);
   const after = captureAgentGitStateSnapshot(repoRoot);
   const changed: string[] = [];
   if (before.head !== after.head) changed.push("HEAD");
@@ -668,7 +740,7 @@ export function changedAgentGitPointerAcrossRepos(
     .map(({ repo, snapshot }) => ({
       repo,
       before: snapshot,
-      fields: earlyChangeFields(repo.root, snapshot),
+      fields: earlyChangeFields(repo.root),
     }));
 }
 
@@ -768,26 +840,29 @@ export function describeAgentGitStateChanges(
   locale?: OutputLocale,
 ): string {
   const t = execTranslator(locale);
-  // 向け直された置き場では git を流さない。ファイルから読んだ前後だけを記録する。
-  if (fields.includes(GIT_DIR_FIELD)) {
-    return [
-      t("protection.gitDir"),
-      describeGitPointerChange(before.pointer, readGitPointer(repoRoot)),
-      gitPointerRepairHint(repoRoot),
-    ].join("\n");
-  }
-  // global の設定が変わった後は、どのリポジトリでも git を流さない。変化した事実だけを記録する。
-  if (fields.includes(GLOBAL_CONFIG_FIELD)) return t("protection.globalConfig");
-  // 共有の設定が変わった置き場でも git を流さない。止める前に 1 度だけ読んだ前後を記録する。
-  const shared = sharedConfigChanges.get(resolve(repoRoot));
-  if (shared) {
-    const sections = [t("protection.sharedConfig")];
-    if (shared.fields.includes("local-config")) {
-      sections.push(localConfigSection(before, shared.after, t));
+  // これらの変化の後は、その置き場（global ならどのリポジトリでも）で git を流さない。止める前に
+  // 1 度だけ読んだ前後と、ファイルから読んだ `.git` を、見つけた欄のすべてについて記録する。
+  const early = earlyChanges.get(resolve(repoRoot));
+  if (early || fields.includes(GIT_DIR_FIELD) || fields.includes(GLOBAL_CONFIG_FIELD)) {
+    const sections: string[] = [];
+    if (fields.includes(GIT_DIR_FIELD)) {
+      sections.push(
+        t("protection.gitDir"),
+        describeGitPointerChange(before.pointer, readGitPointer(repoRoot)),
+        gitPointerRepairHint(repoRoot),
+      );
     }
-    if (shared.fields.includes("info")) {
-      const lines = namedValueFindings(before.info, shared.after.info, "info could not be read");
-      sections.push([t("protection.info"), ...lines.map((line) => `  ${line}`)].join("\n"));
+    // 値は出さず、変化した事実だけを記録する。
+    if (fields.includes(GLOBAL_CONFIG_FIELD)) sections.push(t("protection.globalConfig"));
+    if (early?.shared) {
+      sections.push(t("protection.sharedConfig"));
+      if (fields.includes("local-config")) {
+        sections.push(localConfigSection(before, early.shared, t));
+      }
+      if (fields.includes("info")) {
+        const lines = namedValueFindings(before.info, early.shared.info, "info could not be read");
+        sections.push([t("protection.info"), ...lines.map((line) => `  ${line}`)].join("\n"));
+      }
     }
     return sections.join("\n");
   }
