@@ -39,7 +39,11 @@ import {
   isDctTemplateCatalog,
   renderCatalogTemplateBody,
 } from "./build-render.js";
-import { collectResolvedDeliverables, validateBasedOn } from "./build-references.js";
+import {
+  collectResolvedDeliverables,
+  validateBasedOn,
+  validateDeprecatedDocuments,
+} from "./build-references.js";
 import {
   resolveSpecdojoPath,
   resolveSpecdojoPathIfExists,
@@ -858,7 +862,7 @@ export function validateDctDoc(
   return { ok: errors.length === 0, errors, warnings };
 }
 
-export { collectResolvedDeliverables, validateBasedOn };
+export { collectResolvedDeliverables, validateBasedOn, validateDeprecatedDocuments };
 export type { ResolvedDeliverable } from "./build-references.js";
 
 function validateDctIndexStructure(doc: DctIndexDoc, filePath: string): DctValidationResult {

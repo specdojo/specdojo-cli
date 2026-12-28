@@ -17,6 +17,9 @@ export const en = {
   "validate.reExportOnly":
     "evidence_refs path contains only re-exports: {path}; reference the implementation body",
 
+  "validate.deprecatedDocument":
+    "points at a deprecated document ({path}); remove the item or point it at the successor",
+
   "basedOn.missingCheckout":
     'repository "{repo}" is not available locally (resolved to {root}). Clone it, or fix the path under repos in the SpecDojo configuration',
   "basedOn.unresolvedRepository":

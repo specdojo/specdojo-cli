@@ -5336,6 +5336,41 @@
       "stability": "experimental"
     },
     {
+      "path": "grade prune",
+      "aliases": [],
+      "arguments": [],
+      "options": [
+        {
+          "flags": "--dry-run",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--dry-run",
+          "default": false
+        },
+        {
+          "flags": "--project <projectId>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--project",
+          "valueName": "projectId"
+        },
+        {
+          "flags": "--yes",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--yes",
+          "default": false
+        }
+      ],
+      "stability": "experimental"
+    },
+    {
       "path": "grade result",
       "aliases": [],
       "arguments": [],

@@ -3,6 +3,7 @@ import type { GradeAgentRuntime } from "../shared/agent-plan.js";
 import { registerGradeApplyCommands } from "./command-apply.js";
 import { registerGradeInspectionCommands } from "./command-inspect.js";
 import { registerGradePlanCommands } from "./command-plan.js";
+import { registerGradePruneCommand } from "./command-prune.js";
 import { registerGradeRunCommand } from "./command-run.js";
 
 export * from "./apply.js";
@@ -22,4 +23,5 @@ export function registerGradeCommand(program: Command, runtime?: GradeAgentRunti
   registerGradeApplyCommands(grade);
   registerGradeInspectionCommands(grade);
   registerGradeRunCommand(grade, runtime);
+  registerGradePruneCommand(grade);
 }

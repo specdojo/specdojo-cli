@@ -632,7 +632,7 @@ runner は exec と trial の executor・reporter を起動するときに `SPEC
 - `index`: `build`・`kata-column`・`lookup`・`replace`・`history`・`stale-translations`
 - `trace`: `specs`・`stale`・`touched`
 - `test-docs`: `generate`（`--commit` を除く）・`collect`・`stamp`
-- `grade`: `list`・`validate`・`result`
+- `grade`: `list`・`validate`・`result`・`prune`（`--yes` を除く）
 - `kata`: `list`・`show`・`status`
 - `routine`: `validate`・`list`・`status`
 - `job`: `validate`・`list`・`checkpoint show`

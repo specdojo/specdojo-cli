@@ -181,4 +181,8 @@ export const ja = {
   "plan.headings.finish": "## 4. 完了手順",
   "plan.headings.abort": "## 5. 異常終了の条件",
   "plan.target": "- `評価対象`: `{path}`",
+
+  "prune.found":
+    "grade prune: 消せる記録 {count} 件、残す記録 {kept} 件。消すには一覧を確かめてから --yes を付けてください",
+  "prune.removed": "grade prune: 記録を {count} 件消しました（残した記録 {kept} 件）",
 } as const;

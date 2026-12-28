@@ -7,8 +7,8 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 0dc40e466a29dbfc0c29e13892e633fd5c0553c809ef607a0a0700733ab51f97
-    date: "2026-12-28"
+    source_hash: efef78c766ccef497ca77ffbf890e3640e2240b973924965ed0c306c9767f847
+    date: "2026-12-29"
 ---
 
 # CLI Command Reference (Orchestrator)
@@ -636,7 +636,7 @@ The runner passes `SPECDOJO_AGENT_ROLE` when it starts the executor and reporter
 - `index`: `build`, `kata-column`, `lookup`, `replace`, `history`, `stale-translations`
 - `trace`: `specs`, `stale`, `touched`
 - `test-docs`: `generate` (except `--commit`), `collect`, `stamp`
-- `grade`: `list`, `validate`, `result`
+- `grade`: `list`, `validate`, `result`, `prune` (except `--yes`)
 - `kata`: `list`, `show`, `status`
 - `routine`: `validate`, `list`, `status`
 - `job`: `validate`, `list`, `checkpoint show`
