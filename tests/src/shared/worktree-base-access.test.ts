@@ -82,4 +82,24 @@ describe("worktreeBaseProblem", () => {
     });
     expect(problem?.fix).toBe(`sudo mkdir -p '${base}' && ${CHOWN} '${base}'`);
   });
+
+  it.each(["en", "ja"] as const)(
+    "names neither root nor sudo where the user has no uid, as on Windows (%s)",
+    (locale) => {
+      for (const directory of [BASE, resolve(BASE, "..")]) {
+        const options = {
+          locale,
+          probe: { ...probe({ [directory]: { owner: 0, writable: false } }), userId: undefined },
+        };
+        const problem = worktreeBaseProblem(BASE, options);
+        expect(problem?.fix).toBeUndefined();
+        expect(problem?.cause).toContain(directory);
+        expect(problem?.hint).toContain(directory);
+
+        const message = `${problem?.cause} ${problem?.hint}`;
+        expect(message).not.toMatch(/root|sudo|chown|chmod|Docker/u);
+        expect(() => assertWorktreeBaseWritable(BASE, options)).toThrow(message);
+      }
+    },
+  );
 });

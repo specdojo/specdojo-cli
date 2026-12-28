@@ -21,6 +21,7 @@ import {
 } from "../agent-config.js";
 import { agentTimeoutReason, usesAgentProcessGroup, waitForAgentExit } from "./agent-timeout.js";
 import {
+  agentGitPointerChanged,
   agentGitStateViolation,
   captureAgentGitStateSnapshot,
   changedAgentGitStateFields,
@@ -276,7 +277,11 @@ export async function spawnAgentInPlace(
   const exitCode = exit.timedOut || exit.spawnError ? 1 : (exit.exitCode ?? 1);
   // 保護の検査は時間切れでも飛ばさない。どちらも無ければ時間切れを止まった理由にする。
   const timeoutReason = exit.timedOut && timeout ? agentTimeoutReason(timeout) : undefined;
-  const protectedConfigChanges = changedAgentProtectedConfigPaths(cwd, protectedConfigBefore);
+  // `.git` の向け直しは、ほかの検査が git を流す前に、ファイルだけを読んで確かめる。
+  const gitPointerChanged = agentGitPointerChanged(cwd, gitStateBefore);
+  const protectedConfigChanges = gitPointerChanged
+    ? []
+    : changedAgentProtectedConfigPaths(cwd, protectedConfigBefore);
   if (protectedConfigChanges.length > 0) {
     const reason = agentProtectedConfigViolation(protectedConfigChanges);
     process.stderr.write(`blocked: ${reason}\n`);

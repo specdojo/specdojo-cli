@@ -388,7 +388,7 @@ export function gitForReposDoctorChecks(
 }
 
 /**
- * worktree の置き場（各 project の `worktree_base`）に書けないときに、原因と直すコマンドを示す
+ * worktree の置き場（各 project の `worktree_base`）に書けないときに、原因と直し方を示す
  * （PJR-T7VV）。worktree を使わない実行は動くため警告にとどめ、終了コードは変えない。
  */
 export function worktreeBaseDoctorChecks(
@@ -403,8 +403,8 @@ export function worktreeBaseDoctorChecks(
   return [...new Set(bases)].flatMap((base): DoctorCheck[] => {
     const problem = worktreeBaseProblem(base, { locale, probe });
     if (!problem) return [];
-    const hint = sharedTranslator(locale)("worktreeBase.fix", { fix: problem.fix });
-    return [{ name: "worktree base", status: "warn", detail: problem.cause, hint }];
+    const { cause, hint } = problem;
+    return [{ name: "worktree base", status: "warn", detail: cause, hint }];
   });
 }
 

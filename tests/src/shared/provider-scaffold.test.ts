@@ -145,7 +145,16 @@ describe("specdojoPackageRootDir", () => {
 
     expect(settings.permissions?.allow).toContain("Edit(**)");
     expect(settings.permissions?.deny).toEqual([
+      "Bash(git difftool*)",
       ...PROTECTED_DIRECTORY_PREFIXES.map((prefix) => `Edit(${prefix}**)`),
+      "Edit(**/.remarkrc*)",
+      "Edit(**/.prettierrc*)",
+      "Edit(**/prettier.config.*)",
+      "Edit(**/.markdownlint-cli2.*)",
+      "Edit(**/.markdownlint.js)",
+      "Edit(**/.markdownlint.cjs)",
+      "Edit(**/.markdownlint.mjs)",
+      "Edit(**/.gitattributes)",
       ...[...PROTECTED_EXACT_PATHS].map((protectedPath) => `Edit(./${protectedPath})`),
       ...PROTECTED_PATH_GLOBS.map((glob) => `Edit(./${glob})`),
       ...CLAUDE_EDIT_GIT_REMOVE_DENIES,

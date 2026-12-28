@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { extractProtectedConfigHandoff } from "../../../src/exec/handoff.js";
+import { execTranslator } from "../../../src/exec/messages/index.js";
 import { PROTECTION_HANDOFF_MARKER } from "../../../src/exec/protection-handoff.js";
 
 function resultWithHandoff(body: string): string {
@@ -69,5 +70,20 @@ describe("protected configuration handoff extraction", () => {
         ),
       ),
     ).toThrow("truncated");
+  });
+
+  it.each(["ja", "en"] as const)("rejects a patch with redacted values (%s)", (locale) => {
+    const patch = [
+      `# .npmrc: ${execTranslator(locale)("protection.diff.redacted")}`,
+      "diff --git a/.npmrc b/.npmrc",
+      "--- a/.npmrc",
+      "+++ b/.npmrc",
+      "@@ -0,0 +1 @@",
+      "+_auth=[REDACTED]",
+    ].join("\n");
+
+    expect(() =>
+      extractProtectedConfigHandoff(resultWithHandoff(`提案差分:\n\n\`\`\`diff\n${patch}\n\`\`\``)),
+    ).toThrow("redacted values");
   });
 });

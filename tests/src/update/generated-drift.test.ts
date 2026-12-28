@@ -311,17 +311,19 @@ describe("collectGeneratedDriftCandidates", () => {
     const render = (providers: string[]) =>
       writeDevcontainer(packageRoot, undefined, { preset: "recommended", providers });
 
+    const names = ["claude", "codex", "opencode", "antigravity", "copilot"];
+    /** 2 つを選ぶときの、すべての順。 */
+    const pairs = names.flatMap((a) => names.filter((b) => b !== a).map((b) => `${a},${b}`));
+
     it.each([
-      "copilot",
-      "claude,copilot",
-      "copilot,claude",
+      ...names,
+      ...pairs,
       "codex,copilot,claude",
       "claude,codex,opencode,copilot,antigravity",
-      "claude",
-      "codex",
-      "opencode",
-      "antigravity",
-      "claude,codex",
+      "antigravity,opencode,codex,claude",
+      "opencode,antigravity,claude,codex",
+      "antigravity,copilot,opencode,codex,claude",
+      "copilot,antigravity,opencode,codex,claude",
     ])("reports nothing right after choosing %s", async (chosen) => {
       const write = vi.spyOn(process.stdout, "write").mockReturnValue(true);
       try {
@@ -332,6 +334,74 @@ describe("collectGeneratedDriftCandidates", () => {
       } finally {
         write.mockRestore();
       }
+    });
+
+    it.each(["minimal", "full"])("restores the chosen order in a %s copy", async (preset) => {
+      const providers = ["antigravity", "opencode", "codex", "claude"];
+      await writeDevcontainer(packageRoot, undefined, { preset, providers });
+
+      expect(await collect()).toEqual({ candidates: [], skipped: [] });
+    });
+
+    it("keeps the chosen order when another part of the file is updated", async () => {
+      await render(["codex", "claude"]);
+      const file = path.join(repoRoot, JSON_PATH);
+      const original = await readFile(file, "utf8");
+      await writeFile(file, original.replace("shellcheck,", ""));
+
+      const { candidates } = await collect();
+
+      expect(candidates.map((c) => c.nextContent)).toEqual([original]);
+    });
+
+    describe("copies compared in the fixed order by an earlier version (PJR-YMWR)", () => {
+      /** 前の版が比べていた順（claude、codex）の中身を返し、写しは codex、claude の順で置く。 */
+      async function useReversedOrder() {
+        await render(["claude", "codex"]);
+        const fixed = {
+          json: await readFile(path.join(repoRoot, JSON_PATH), "utf8"),
+          postCreate: await readFile(path.join(repoRoot, POST_CREATE), "utf8"),
+        };
+        await render(["codex", "claude"]);
+        return fixed;
+      }
+
+      it("reports nothing for a file already updated to the fixed order", async () => {
+        const { postCreate } = await useReversedOrder();
+        expect(await readFile(path.join(repoRoot, POST_CREATE), "utf8")).not.toBe(postCreate);
+        await writeFiles(repoRoot, { [POST_CREATE]: postCreate });
+        const distributed = new Map<string, string>();
+
+        const actual = await collectGeneratedDriftCandidates({
+          repoRoot,
+          nextRoot: packageRoot,
+          distributed,
+        });
+
+        expect(actual).toEqual({ candidates: [], skipped: [] });
+        expect(distributed.get(POST_CREATE)).toBe(postCreate);
+      });
+
+      it("keeps a retained decision valid until the local file changes", async () => {
+        const { json } = await useReversedOrder();
+        const file = path.join(repoRoot, JSON_PATH);
+        const local = (await readFile(file, "utf8")).replace("shellcheck,", "");
+        await writeFile(file, local);
+        await retainDistributedFile(repoRoot, JSON_PATH, local, json, "1.0.0", "own setup");
+        const collectRetained = () =>
+          collectGeneratedDriftCandidates({
+            repoRoot,
+            nextRoot: packageRoot,
+            record: readDistributedFiles(repoRoot),
+          });
+
+        expect(await collectRetained()).toEqual({ candidates: [], skipped: [] });
+
+        await writeFile(file, local.replace("shfmt,", ""));
+        expect((await collectRetained()).candidates.map((c) => c.reviewReason)).toEqual([
+          expect.stringContaining("local file changed"),
+        ]);
+      });
     });
 
     it("keeps the Copilot extensions when another part of the file is updated", async () => {

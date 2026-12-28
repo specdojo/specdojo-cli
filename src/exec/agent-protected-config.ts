@@ -1,9 +1,19 @@
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, lstatSync, readdirSync, readFileSync, readlinkSync } from "node:fs";
+import {
+  existsSync,
+  lstatSync,
+  readdirSync,
+  readFileSync,
+  readlinkSync,
+  type Dirent,
+} from "node:fs";
 import { join, relative, sep } from "node:path";
+import { LEFTHOOK_CONFIG_FILES } from "../shared/lefthook-config-files.js";
 import type { OutputLocale } from "../shared/output-locale.js";
 import { execTranslator } from "./messages/index.js";
+import { refusedGitReason } from "../shared/git-pointer.js";
+import { redactProtectedDiff } from "./protected-diff-redaction.js";
 import { gitEnvironment, gitResult } from "./worktree.js";
 
 // PJR-3S8Q で agent の書き込み対象外とした、親 runner / hook / CI の実行内容を
@@ -25,6 +35,27 @@ export const PROTECTED_DIRECTORY_PREFIXES = [
   // PJR-94X6: agent の規則の正本と、開発環境の起動時に sandbox の外で実行されるスクリプト。
   ".github/instructions/",
   ".devcontainer/",
+  // PJR-QMYP: Git の hook（husky）と、workflow が呼ぶリポジトリ内の action。
+  ".husky/",
+  ".github/actions/",
+  // Copilot CLI の repository と手元の設定（`settings.json`・`settings.local.json`）。`hooks` を
+  // 書け、次の起動でコマンドが動く。
+  ".github/copilot/",
+  // Copilot CLI が読む hook、起動時に動かす拡張、許可（`allowed-tools`）を書ける skill。
+  ".github/hooks/",
+  ".github/extensions/",
+  ".github/skills/",
+  // Antigravity の plugin（hook と MCP サーバーを同梱できる）・custom agent・常駐のスクリプト。
+  // `.agents/plugins/` には Codex の marketplace も置く。`.agents/` の全体は、リポジトリが自分の
+  // 文書も置く場所のため対象にしない。
+  ".agents/plugins/",
+  ".agents/agents/",
+  ".agents/sidecars/",
+  // Antigravity が `.agents/` と同じに読む別名と、`.agents/` を別の場所へ向けられる設定。
+  ".agent/",
+  "_agents/",
+  "_agent/",
+  ".gemini/",
 ] as const;
 
 export const PROTECTED_EXACT_PATHS: ReadonlySet<string> = new Set([
@@ -32,8 +63,8 @@ export const PROTECTED_EXACT_PATHS: ReadonlySet<string> = new Set([
   "AGENTS.md",
   "CLAUDE.md",
   "GEMINI.md",
-  "lefthook.yml",
-  ".lefthook.yml",
+  // PJR-CVE5: `lefthook-local.yml` などは、主の設定を変えずに hook のコマンドを足せる。
+  ...LEFTHOOK_CONFIG_FILES,
   ".gitlab-ci.yml",
   ".gitlab-ci.yaml",
   "azure-pipelines.yml",
@@ -46,6 +77,33 @@ export const PROTECTED_EXACT_PATHS: ReadonlySet<string> = new Set([
   ".remarkrc.yaml",
   ".gitattributes",
   "tools/install-lefthook.mjs",
+  // 起動するコマンド（MCP・言語サーバー）と hook を書ける provider の設定。`claude -p` は
+  // `.mcp.json` のサーバーを確認なしで起動する。
+  ".mcp.json",
+  ".github/mcp.json",
+  ".github/lsp.json",
+  "opencode.jsonc",
+  ".agents/hooks.json",
+  ".agents/mcp_config.json",
+  // Antigravity が読む置き場を `.agents/` の外へ足せる一覧。
+  ".agents/plugins.json",
+  ".agents/agents.json",
+  ".agents/skills.json",
+  ".agents/rules.json",
+  ".agents/workflows.json",
+]);
+
+// 保護するディレクトリとその親。Git はディレクトリを単独のパスとして出さないため、この名前の
+// パスが出るのはリンクかファイルに替えたときで、リンクなら保護の対象外の場所の設定を読ませられる。
+// `node_modules` は、依存を共有するために人がリンクにするため含めない。
+const PROTECTED_LINK_PATHS: ReadonlySet<string> = new Set([
+  ".config",
+  ...PROTECTED_DIRECTORY_PREFIXES.filter((prefix) => prefix !== "node_modules/").flatMap(
+    (prefix) => {
+      const segments = prefix.slice(0, -1).split("/");
+      return segments.map((_, index) => segments.slice(0, index + 1).join("/"));
+    },
+  ),
 ]);
 
 // PJR-94X6: 配布する `lefthook.yml` が呼ぶ hook のスクリプト。`tools/` の全体を保護すると、
@@ -62,6 +120,26 @@ const PROTECTED_PATH_GLOB_PATTERNS = PROTECTED_PATH_GLOBS.map(
         .join("[^/]*")}$`,
     ),
 );
+
+// PJR-QMYP: 文書の検査と整形の道具が、対象のファイルの場所から上へたどって読む設定。JavaScript の設定は
+// そのまま実行され、データの設定（YAML など）も plugin として手元の JavaScript を読み込めるため、
+// 形式によらず、どの階層でも保護する。`.markdownlint.yaml` のように規則の値しか書けない設定は、
+// コードを実行できず変更も差分に出るため含めない。`.gitattributes` は `-diff` で確認の差分を隠せる。
+const PROTECTED_NAMES_AT_ANY_DEPTH =
+  /^(?:\.remarkrc(?:\.[^/]+)?|\.prettierrc(?:\.[^/]+)?|prettier\.config\.[^/]+|\.markdownlint-cli2\.[^/]+|\.markdownlint\.[cm]?js|\.gitattributes)$/;
+
+// Claude Code は、下の階層の `.claude/skills/` も、その階層のファイルを扱った時点で読む。skill は
+// hook と許可（`allowed-tools`）を書ける。末尾が `.claude` か `.claude/skills` のパスは、リンクか
+// ファイルに替えたもの。
+const NESTED_CLAUDE_SKILLS = /(?:^|\/)\.claude(?:\/skills(?:\/.+)?)?$/;
+
+function isProtectedNameAtAnyDepth(normalized: string): boolean {
+  const segments = normalized.split("/");
+  // 入れ子の `node_modules` の package が自分用に持つ設定は、リポジトリの文書には効かない。
+  if (segments.includes("node_modules")) return false;
+  if (NESTED_CLAUDE_SKILLS.test(normalized)) return true;
+  return PROTECTED_NAMES_AT_ANY_DEPTH.test(segments[segments.length - 1]);
+}
 
 // 配下の全体は保護しないが、直下に保護対象のファイルを持つディレクトリ。起動前後の比較では
 // 直下のファイルだけを見る。
@@ -88,6 +166,19 @@ const SNAPSHOT_DIRECTORY_ROOTS = [
   ".jenkins",
   ".github/instructions",
   ".devcontainer",
+  ".husky",
+  ".github/actions",
+  ".github/copilot",
+  ".github/hooks",
+  ".github/extensions",
+  ".github/skills",
+  ".agents/plugins",
+  ".agents/agents",
+  ".agents/sidecars",
+  ".agent",
+  "_agents",
+  "_agent",
+  ".gemini",
 ] as const;
 
 // 保護対象ディレクトリの配下にあるが、設定ではなく再生成可能な既知の生成物。
@@ -98,14 +189,61 @@ const SNAPSHOT_DIRECTORY_ROOTS = [
 // `.opencode/` の 4 件は opencode が起動時に作る実行時生成物で、親 runner / hook / CI の
 // 実行内容を変えない。指示ファイル（`.opencode/AGENTS.md`、`.opencode/agents/**`）は
 // ここに含めず、保護対象のままにする。
+// 手元の設定（`.claude/settings.local.json`、`.github/copilot/settings.local.json`）は、ignore
+// 済みでも hook と許可を書ける設定で、provider が無人の実行で書くこともないため、含めない。
 const GENERATED_PATHS = new Set([
   ".specdojo/doc-index.json",
   ".opencode/.gitignore",
   ".opencode/package.json",
   ".opencode/package-lock.json",
   ".opencode/bun.lock",
-  ".claude/settings.local.json",
 ]);
+
+// opencode は起動のたびに `.opencode/package.json` へ自分の plugin の依存を書き、そこから導入する。
+// このファイルは `scripts`・`trustedDependencies`・ほかの依存を書けば次の起動でコードが動く設定
+// でもあるため、ignore 済みでも、opencode が書く分を除いた残りを比べる。
+const OPENCODE_PACKAGE_JSON = ".opencode/package.json";
+const OPENCODE_OWN_PACKAGE = /^@opencode-ai\/[a-z0-9._-]+$/;
+// registry の版だけ。URL・git・`file:`・`npm:` の別名は、導入元を差し替えられる。
+const REGISTRY_VERSION = /^(?:latest|[\^~]?\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$/;
+const INERT_PACKAGE_KEYS = new Set(["name", "version", "private", "description", "license"]);
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+// 設定として働く部分の fingerprint。opencode が書く分しか無ければ undefined（ファイルが無いのと同じ）。
+function opencodePackageSettings(path: string): string | undefined {
+  const whole = fingerprint(path);
+  if (!whole.startsWith("file:")) return whole;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(readFileSync(path, "utf8"));
+  } catch {
+    return whole;
+  }
+  if (!isRecord(parsed)) return whole;
+  const settings: [string, unknown][] = [];
+  for (const [key, value] of Object.entries(parsed)) {
+    if (INERT_PACKAGE_KEYS.has(key)) continue;
+    if ((key === "dependencies" || key === "devDependencies") && isRecord(value)) {
+      const others = Object.entries(value).filter(
+        ([name, spec]) =>
+          !(
+            OPENCODE_OWN_PACKAGE.test(name) &&
+            typeof spec === "string" &&
+            REGISTRY_VERSION.test(spec)
+          ),
+      );
+      if (others.length > 0) settings.push([key, others.sort(([a], [b]) => (a < b ? -1 : 1))]);
+      continue;
+    }
+    settings.push([key, value]);
+  }
+  if (settings.length === 0) return undefined;
+  settings.sort(([a], [b]) => (a < b ? -1 : 1));
+  return `settings:${createHash("sha256").update(JSON.stringify(settings)).digest("hex")}`;
+}
 
 // git の ignore 判定が行えない場合でも除外してよい生成物。内容が設定として働かず、
 // 親 runner / hook / CI の実行内容や agent の権限を変えないものだけを列挙する。
@@ -125,7 +263,38 @@ function isGeneratedDirectoryRoot(path: string): boolean {
   return GENERATED_DIRECTORY_PREFIXES.some((prefix) => prefix === normalized);
 }
 
-export type AgentProtectedConfigSnapshot = ReadonlyMap<string, string>;
+export type AgentProtectedConfigSnapshot = Readonly<{
+  /** Protected path to the fingerprint of its content. */
+  files: ReadonlyMap<string, string>;
+  /**
+   * Top-level directories left out of the search for nested tool configuration. Decided before the
+   * agent starts and reused after it exits, so that ignore rules the agent writes have no effect.
+   */
+  unsearchedDirectories: ReadonlySet<string>;
+}>;
+
+// `git check-ignore` の結果。git が使えない、または想定外の終了コードなら undefined を返す。
+function gitIgnoredPaths(
+  repoRoot: string,
+  paths: readonly string[],
+): ReadonlySet<string> | undefined {
+  // `.git` を向け直された置き場では git を流さず、判定不能として扱う。
+  if (refusedGitReason(repoRoot)) return undefined;
+  const result = spawnSync("git", ["check-ignore", "--no-index", "-z", "--stdin"], {
+    cwd: repoRoot,
+    env: gitEnvironment(),
+    input: `${paths.join("\0")}\0`,
+    encoding: "utf8",
+  });
+  // 0: 1件以上が ignore 対象、1: 該当なし。それ以外は git が使えないなどの異常系。
+  if (result.error || (result.status !== 0 && result.status !== 1)) return undefined;
+  return new Set(
+    (result.stdout ?? "")
+      .split("\0")
+      .filter((path) => path !== "")
+      .map((path) => normalizeRepoPath(path)),
+  );
+}
 
 // `.specdojo/doc-index.json` のように、保護対象ディレクトリの下にある gitignore 済みの生成物を
 // 除外する。agent は共通規約に従って `index build` などの再生成コマンドを実行するため、生成物まで
@@ -144,23 +313,12 @@ function ignoredGeneratedPaths(
     .map((path) => normalizeRepoPath(path))
     .filter(isGeneratedCandidate);
   if (generatedCandidates.length === 0) return new Set();
-  const result = spawnSync("git", ["check-ignore", "--no-index", "-z", "--stdin"], {
-    cwd: repoRoot,
-    env: gitEnvironment(),
-    input: `${generatedCandidates.join("\0")}\0`,
-    encoding: "utf8",
-  });
-  // 0: 1件以上が ignore 対象、1: 該当なし。それ以外は git が使えないなどの異常系。
   // 判定不能時は、内容が設定として働かない生成物（SAFE_WHEN_IGNORE_UNKNOWN）だけを除外し、
-  // それ以外は保護対象に残す。`.claude/settings.local.json` のように権限規則を書ける
+  // それ以外は保護対象に残す。`.opencode/package.json` のように次の起動で動くコードを書ける
   // ファイルを判定不能のまま除外すると、保護をすり抜けられるため。
-  if (result.error || (result.status !== 0 && result.status !== 1))
-    return new Set(generatedCandidates.filter((path) => SAFE_WHEN_IGNORE_UNKNOWN.has(path)));
-  return new Set(
-    (result.stdout ?? "")
-      .split("\0")
-      .filter((path) => path !== "")
-      .map((path) => normalizeRepoPath(path)),
+  return (
+    gitIgnoredPaths(repoRoot, generatedCandidates) ??
+    new Set(generatedCandidates.filter((path) => SAFE_WHEN_IGNORE_UNKNOWN.has(path)))
   );
 }
 
@@ -171,10 +329,11 @@ function normalizeRepoPath(path: string): string {
 export function isAgentProtectedConfigPath(path: string): boolean {
   const normalized = normalizeRepoPath(path);
   if (PROTECTED_EXACT_PATHS.has(normalized)) return true;
+  if (PROTECTED_LINK_PATHS.has(normalized)) return true;
   if (PROTECTED_DIRECTORY_PREFIXES.some((prefix) => normalized.startsWith(prefix))) return true;
   if (/^(?:commitlint\.config\.[^/]+|\.commitlintrc(?:\.[^/]+)?)$/.test(normalized)) return true;
   if (PROTECTED_PATH_GLOB_PATTERNS.some((pattern) => pattern.test(normalized))) return true;
-  return false;
+  return isProtectedNameAtAnyDepth(normalized);
 }
 
 // snapshot と統合直前の再検査で同じ保護境界を使う。isAgentProtectedConfigPath は
@@ -203,8 +362,9 @@ function fingerprint(path: string): string {
 }
 
 function addTreeFiles(repoRoot: string, rootPath: string, out: Map<string, string>): void {
-  if (!existsSync(rootPath)) return;
-  const stat = lstatSync(rootPath);
+  // リンク先の無いリンクも、置き換えとして記録する。
+  const stat = lstatSync(rootPath, { throwIfNoEntry: false });
+  if (!stat) return;
   if (!stat.isDirectory()) {
     const relPath = normalizeRepoPath(relative(repoRoot, rootPath).split(sep).join("/"));
     if (isAgentProtectedConfigPath(relPath)) out.set(relPath, fingerprint(rootPath));
@@ -230,11 +390,89 @@ function addTreeFiles(repoRoot: string, rootPath: string, out: Map<string, strin
   }
 }
 
+function errorCode(error: unknown): string | undefined {
+  return (error as NodeJS.ErrnoException | undefined)?.code;
+}
+
+// PJR-9ZYH: 本体の作業ツリーの `tmp/` のように、ignore 済みで大きく、ほかの作業も書き込む最上位の
+// ディレクトリ。入れ子の設定の走査から外す。次のものは外さず、今までどおり走査する。
+// - linked worktree（run の作業ツリー）: ほかの作業と共有せず小さいため、範囲を狭める理由が無い。
+// - 最上位より下の ignore 済みディレクトリ: `docs/**/generated/` のように検査の道具が読むものがある。
+// - `docs`: 利用者が ignore していても、配布する検査のコマンドが `docs/**` を読む。
+// - 追跡するファイルを含むディレクトリと、git で判定できないとき。
+function ignoredTopLevelDirectories(repoRoot: string): ReadonlySet<string> {
+  const none: ReadonlySet<string> = new Set();
+  if (!lstatSync(join(repoRoot, ".git"), { throwIfNoEntry: false })?.isDirectory()) return none;
+  const directories = readdirSync(repoRoot, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .filter((name) => name !== ".git" && name !== "node_modules" && name.toLowerCase() !== "docs");
+  if (directories.length === 0) return none;
+  const ignoredPaths = gitIgnoredPaths(
+    repoRoot,
+    directories.map((name) => `${name}/`),
+  );
+  const ignored = directories.filter((name) => ignoredPaths?.has(`${name}/`));
+  if (ignored.length === 0) return none;
+  const tracked = spawnSync("git", ["--literal-pathspecs", "ls-files", "-z", "--", ...ignored], {
+    cwd: repoRoot,
+    env: gitEnvironment(),
+    encoding: "utf8",
+  });
+  if (tracked.error || tracked.status !== 0) return none;
+  const withTrackedFiles = new Set(tracked.stdout.split("\0").map((path) => path.split("/")[0]));
+  return new Set(ignored.filter((name) => !withTrackedFiles.has(name)));
+}
+
+// どの階層でも保護する名前を探す。今の ignore の規則は agent が変えられるため、走査を省く根拠に
+// しない。省くのは、起動の前に決めた最上位のディレクトリ（unsearched）だけにする。
+// 作業ツリー全体をたどるため、並行の作業が途中で消したファイルとディレクトリは無いものとして扱う。
+function addNestedToolConfigs(
+  repoRoot: string,
+  relDir: string,
+  unsearched: ReadonlySet<string>,
+  out: Map<string, string>,
+): void {
+  let entries: Dirent[];
+  try {
+    entries = readdirSync(join(repoRoot, relDir), { withFileTypes: true });
+  } catch (error) {
+    // 権限が無く読めない場所の設定は、同じ利用者で動く検査の道具も読めない。
+    if (["ENOENT", "ENOTDIR", "EACCES", "EPERM"].includes(errorCode(error) ?? "")) return;
+    throw error;
+  }
+  for (const entry of entries) {
+    const relPath = relDir === "" ? entry.name : `${relDir}/${entry.name}`;
+    if (entry.isDirectory()) {
+      if (entry.name === ".git" || entry.name === "node_modules") continue;
+      if (unsearched.has(relPath)) continue;
+      // 全体を保護するディレクトリは SNAPSHOT_DIRECTORY_ROOTS が見る。
+      if (PROTECTED_DIRECTORY_PREFIXES.some((prefix) => `${relPath}/`.startsWith(prefix))) continue;
+      addNestedToolConfigs(repoRoot, relPath, unsearched, out);
+      continue;
+    }
+    if (!isProtectedNameAtAnyDepth(relPath)) continue;
+    try {
+      out.set(relPath, fingerprint(join(repoRoot, relPath)));
+    } catch (error) {
+      if (errorCode(error) !== "ENOENT") throw error;
+    }
+  }
+}
+
 // in-place 実行では人間が先に行った未 commit 変更を妨げないよう、agent 起動直前の
 // ファイル内容を保存し、終了後に内容が変わった保護対象だけを agent 由来と判定する。
 export function captureAgentProtectedConfigSnapshot(
   repoRoot: string,
 ): AgentProtectedConfigSnapshot {
+  const unsearchedDirectories = ignoredTopLevelDirectories(repoRoot);
+  return { files: protectedConfigFiles(repoRoot, unsearchedDirectories), unsearchedDirectories };
+}
+
+function protectedConfigFiles(
+  repoRoot: string,
+  unsearchedDirectories: ReadonlySet<string>,
+): ReadonlyMap<string, string> {
   const snapshot = new Map<string, string>();
   for (const entry of readdirSync(repoRoot, { withFileTypes: true })) {
     if (entry.isDirectory()) continue;
@@ -255,9 +493,20 @@ export function captureAgentProtectedConfigSnapshot(
       }
     }
   }
+  // 親のディレクトリ（`.config`・`.agents` など）がリンクでも、道具と同じくリンク先の設定を見る。
+  for (const relPath of PROTECTED_EXACT_PATHS) {
+    const filePath = join(repoRoot, relPath);
+    const stat = lstatSync(filePath, { throwIfNoEntry: false });
+    if (stat && !stat.isDirectory()) snapshot.set(relPath, fingerprint(filePath));
+  }
+  addNestedToolConfigs(repoRoot, "", unsearchedDirectories, snapshot);
   const protectedPaths = new Set(agentProtectedConfigPaths(repoRoot, [...snapshot.keys()]));
-  for (const path of snapshot.keys()) {
-    if (!protectedPaths.has(path)) snapshot.delete(path);
+  for (const path of [...snapshot.keys()]) {
+    if (protectedPaths.has(path)) continue;
+    const settings =
+      path === OPENCODE_PACKAGE_JSON ? opencodePackageSettings(join(repoRoot, path)) : undefined;
+    if (settings === undefined) snapshot.delete(path);
+    else snapshot.set(path, settings);
   }
   return snapshot;
 }
@@ -266,10 +515,10 @@ export function changedAgentProtectedConfigPaths(
   repoRoot: string,
   before: AgentProtectedConfigSnapshot,
 ): string[] {
-  const after = captureAgentProtectedConfigSnapshot(repoRoot);
-  const allPaths = new Set([...before.keys(), ...after.keys()]);
+  const after = protectedConfigFiles(repoRoot, before.unsearchedDirectories);
+  const allPaths = new Set([...before.files.keys(), ...after.keys()]);
   return [...allPaths]
-    .filter((path) => before.get(path) !== after.get(path))
+    .filter((path) => before.files.get(path) !== after.get(path))
     .sort((a, b) => a.localeCompare(b));
 }
 
@@ -318,6 +567,9 @@ export function qualifiedRepoPaths(changes: readonly AgentRepoPathChanges[]): st
   );
 }
 
+// 利用者の設定の色や外部の diff で形が変わると、伏せる行を見分けられず、適用もできない。
+const DIFF_ARGS = ["diff", "--no-color", "--no-ext-diff", "--no-textconv", "--unified=3"] as const;
+
 // block した変更を人が判断できるよう、対象パスごとの差分を git から取得する。
 // diff は差分ありで status 1 を返すため、0 と 1 のみ結果として採用する。
 type GitTextResult = { text: string; failure?: string };
@@ -341,7 +593,14 @@ function untrackedProtectedPaths(
   repoRoot: string,
   paths: readonly string[],
 ): { paths: ReadonlySet<string>; failure?: string } {
-  const result = gitResult(repoRoot, ["status", "--porcelain", "-z", "--", ...paths]);
+  const result = gitResult(repoRoot, [
+    "status",
+    "--porcelain",
+    "--untracked-files=all",
+    "-z",
+    "--",
+    ...paths,
+  ]);
   if (result.error || result.status !== 0) {
     return { paths: new Set(), failure: gitFailure(result) };
   }
@@ -374,7 +633,8 @@ function addedFileDiff(repoRoot: string, path: string, note: string): string {
 }
 
 // 対象パスごとの提案差分を1つのテキストにまとめる。差分を取得できないパスは、
-// 取得できなかったことが分かる注記を残し、他パスの差分は落とさない。
+// 取得できなかったことが分かる注記を残し、他パスの差分は落とさない。result は commit されるため、
+// 認証情報を含みうる値は伏せ、伏せたことを差分の前の行に書く（`exec handoff apply` もこの行を見る）。
 export function describeAgentProtectedConfigChanges(
   repoRoot: string,
   paths: readonly string[],
@@ -384,6 +644,10 @@ export function describeAgentProtectedConfigChanges(
   const t = execTranslator(locale);
   const untracked = untrackedProtectedPaths(repoRoot, paths);
   const sections: string[] = [];
+  const addDiff = (path: string, diff: string): void => {
+    const { text, redacted } = redactProtectedDiff(path, diff.trimEnd());
+    sections.push(redacted ? `# ${path}: ${t("protection.diff.redacted")}\n${text}` : text);
+  };
   for (const path of paths) {
     if (untracked.failure) {
       sections.push(
@@ -393,22 +657,22 @@ export function describeAgentProtectedConfigChanges(
     }
     if (untracked.paths.has(path)) {
       const added = addedFileDiff(repoRoot, path, t("protection.diff.untracked"));
-      sections.push(
-        added.trim() === ""
-          ? `# ${path}: ${t("protection.diff.untrackedUnreadable")}`
-          : added.trimEnd(),
-      );
+      if (added.trim() === "") {
+        sections.push(`# ${path}: ${t("protection.diff.untrackedUnreadable")}`);
+      } else {
+        addDiff(path, added);
+      }
       continue;
     }
 
-    const againstHead = gitDiffText(repoRoot, ["diff", "HEAD", "--unified=3", "--", path]);
+    const againstHead = gitDiffText(repoRoot, [...DIFF_ARGS, "HEAD", "--", path]);
     if (againstHead.text.trim() !== "") {
-      sections.push(againstHead.text.trimEnd());
+      addDiff(path, againstHead.text);
       continue;
     }
-    const workingTree = gitDiffText(repoRoot, ["diff", "--unified=3", "--", path]);
+    const workingTree = gitDiffText(repoRoot, [...DIFF_ARGS, "--", path]);
     if (workingTree.text.trim() !== "") {
-      sections.push(workingTree.text.trimEnd());
+      addDiff(path, workingTree.text);
       continue;
     }
 

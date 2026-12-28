@@ -34,6 +34,9 @@ const products = [
   { name: "admin-ui", path: resolve("/work/task/admin-ui") },
 ];
 
+// The resolved path contains `\` on Windows, so the prompt quotes it there.
+const plainPathArgument = process.platform === "win32" ? `"${products[0].path}"` : products[0].path;
+
 describe("repoEnvironmentVariableName", () => {
   it("upper-cases the name and maps hyphens to underscores", () => {
     expect(repoEnvironmentVariableName("admin-ui")).toBe("SPECDOJO_REPO_ADMIN_UI");
@@ -225,10 +228,16 @@ describe("withAgentExtraRoots for opencode", () => {
 });
 
 describe("productRepoPromptSection", () => {
-  it("is empty for single-repository tasks", () => {
-    expect(productRepoPromptSection(undefined)).toBe("");
-    expect(withProductRepoPrompt("plan body\n", [])).toBe("plan body\n");
-  });
+  it.each([undefined, []])(
+    "gives single-repository tasks guarded Git guidance (%s)",
+    (products) => {
+      const section = productRepoPromptSection(products);
+      expect(section).toContain("`npx specdojo git -- <command>`");
+      expect(section).toContain("`specdojo git -- <command>` when `npx` is not permitted");
+      expect(section).not.toContain("# Task repositories");
+      expect(withProductRepoPrompt("plan body\n", products)).toBe(`plan body\n${section}`);
+    },
+  );
 
   it("lists every product worktree with its variable and the <repo>:<path> notation", () => {
     const section = productRepoPromptSection(products);
@@ -243,9 +252,7 @@ describe("productRepoPromptSection", () => {
   it("tells how to read another repository and not to rely on uncommitted work elsewhere", () => {
     const section = productRepoPromptSection(products);
 
-    expect(section).toContain(
-      `\`npx specdojo git -- -C ${resolve("/work/task/app1")} log --oneline -5\``,
-    );
+    expect(section).toContain(`\`npx specdojo git -- -C ${plainPathArgument} log --oneline -5\``);
     expect(section).toContain("do not rely on their uncommitted changes");
   });
 });
@@ -281,20 +288,28 @@ describe("productCommitBodyPromptSection", () => {
       { name: "app1", path: "/work/task/app1" },
     ]);
 
-    // Windows のパスは `\` を含むため、引用符で囲んで示す。
-    const path = resolve("/work/task/app1");
-    const argument = path.includes("\\") ? `"${path}"` : path;
-    expect(prompt).toContain(`\`npm run build --prefix ${argument}\``);
+    expect(prompt).toContain(`\`npm run build --prefix ${plainPathArgument}\``);
     expect(prompt).toContain("why it was rejected");
     expect(prompt).toContain("`pipeline.parent_validations`");
   });
 
-  it("quotes the script path when it contains a space", () => {
-    const prompt = withProductRepoPrompt("plan body\n", [
-      { name: "app1", path: "/my work/task/app1" },
-    ]);
+  it.each(["/my work/task/app1", "/work\\task/app1"])(
+    "quotes the path %s the same way in the npm and git examples",
+    (path) => {
+      const prompt = withProductRepoPrompt("plan body\n", [{ name: "app1", path }]);
+      const quoted = `"${resolve(path)}"`;
 
-    expect(prompt).toContain(`\`npm run build --prefix "${resolve("/my work/task/app1")}"\``);
+      expect(prompt).toContain(`\`npm run build --prefix ${quoted}\``);
+      expect(prompt).toContain(`\`npx specdojo git -- -C ${quoted} log --oneline -5\``);
+    },
+  );
+
+  it("keeps environment variables for reports and literal paths for commands", () => {
+    const prompt = withProductRepoPrompt("plan body\n", products);
+
+    expect(prompt).not.toContain("via the environment variables");
+    expect(prompt).toContain("In a command you run, write the literal path");
+    expect(prompt).toContain('`npx prettier --check "$SPECDOJO_REPO_APP1/src/index.ts"`');
   });
 
   it("asks for upstream-readable bodies without register IDs or Refs lines", () => {

@@ -61,6 +61,7 @@ describe("exec run --if-busy", () => {
       expect(held).not.toBeNull();
 
       delete process.env[ROUTINE_EXEC_ENV];
+      vi.stubEnv(EXEC_QUEUE_ID_ENV, undefined);
       await runExec(["run", "--project", "test", "--plan", "missing.md", "--if-busy", "skip"]);
       expect(output.join("")).toContain("[run] skipped: exec busy");
       expect(process.exitCode).toBeUndefined();

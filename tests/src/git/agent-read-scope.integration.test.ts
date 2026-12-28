@@ -14,6 +14,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { resolveAgentReadLocation } from "../../../src/git/agent-read-scope.js";
 import { AGENT_ROLE_ENV } from "../../../src/shared/agent-role.js";
 import { gitEnvironment } from "../../../src/shared/git-environment.js";
+import { withoutGitConfigOverrides } from "../../helpers/git-environment.js";
 
 const entry = resolve("src/specdojo.ts");
 const tsxLoader = import.meta.resolve("tsx");
@@ -222,6 +223,41 @@ describe("output and pager options of a read command", () => {
   });
 });
 
+describe("files outside the work tree", () => {
+  it.each([
+    ["diff --no-index", () => ["diff", "--no-index", at("secret"), "/dev/null"]],
+    ["diff <outside path>", () => ["diff", at("secret"), "/dev/null"]],
+    ["blame --contents", () => ["blame", "--contents", at("secret"), "--", "file.txt"]],
+  ] as const)("refuses %s for an agent and leaves it to a person", (_label, args) => {
+    writeFileSync(at("secret"), "content outside\n");
+    for (const location of [[], ["-C", "../app"]]) {
+      const refused = runGit("task/project", [...location, ...args()]);
+      expect(refused.status, refused.output).toBe(1);
+      expect(refused.output).toContain("outside the work tree");
+      expect(refused.output).not.toContain("content outside");
+    }
+    expect(runGit("task/project", args(), "").stdout).toContain("content outside");
+  });
+
+  it("keeps diff with paths inside the work tree that -C selects", () => {
+    // `-C` の先の作業ツリーで判定する。打った場所から見ると外を指す。
+    const diff = runGit("task/project", [
+      ...["-C", "../../app", "diff", "--stat", "HEAD", "--"],
+      at("app/file.txt"),
+    ]);
+    expect(diff.status, diff.output).toBe(0);
+    const outside = runGit("task/project", [
+      "-C",
+      "../../app",
+      "diff",
+      "HEAD",
+      at("main/file.txt"),
+    ]);
+    expect(outside.status, outside.output).toBe(1);
+    expect(outside.output).toContain("which is outside the work tree it runs in");
+  });
+});
+
 describe("specdojo git -C for an agent", () => {
   it("reads history across repositories, including commands a person runs under the lock", () => {
     const log = runGit("task/project", ["-C", "../../app", "log", "-1", "--format=%s"]);
@@ -245,10 +281,17 @@ describe("specdojo git -C for an agent", () => {
     expect(add.output).toContain("not a read-only command");
   });
 
-  it("does not restrict -C for a person", () => {
+  it("does not restrict -C for a person, and keeps core.fsmonitor off", () => {
     const status = runGit("task/project", ["-C", "../../undeclared", "status"], "");
     expect(status.status, status.output).toBe(0);
-    // 上のテストの印が、Git が読めば実際にできることの対照。
+    // 人の環境でも、`specdojo git` が起動する Git は `core.fsmonitor` のコマンドを動かさない。
+    expect(existsSync(at("external-command-ran"))).toBe(false);
+    // 上の印が、その上書きを外した Git が読めば実際にできることの対照。
+    execFileSync("git", ["status"], {
+      cwd: at("undeclared"),
+      env: { ...gitEnvironment(), ...withoutGitConfigOverrides() },
+      stdio: "ignore",
+    });
     expect(existsSync(at("external-command-ran"))).toBe(true);
   });
 });

@@ -1,14 +1,33 @@
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
+import {
+  describeGitPointerChange,
+  gitPointerChanged,
+  gitPointerRepairHint,
+  readGitPointer,
+  refuseGitIn,
+  type GitPointerSnapshot,
+} from "../shared/git-pointer.js";
 import type { OutputLocale } from "../shared/output-locale.js";
+import {
+  isTrustedLefthookPathChange,
+  mainLefthookDigests,
+  parseLefthookHook,
+  type LefthookHook,
+} from "./lefthook-hook-path.js";
 import { execTranslator } from "./messages/index.js";
 import { gitResult } from "./worktree.js";
 
 /** Tips of `refs/heads` and `refs/tags` by full ref name; null when they could not be read. */
 type RefTips = Readonly<Record<string, string>> | null;
 
+/** Field reported when `.git` or the Git directory it names changed; Git is not run after it. */
+export const GIT_DIR_FIELD = "git-dir";
+
 export type AgentGitStateSnapshot = Readonly<{
+  /** Where `.git` points, read from files before any Git command of the snapshot. */
+  pointer: GitPointerSnapshot;
   head: string;
   localConfig: string;
   refs: RefTips;
@@ -16,6 +35,16 @@ export type AgentGitStateSnapshot = Readonly<{
   stash: ReadonlyArray<readonly [string, string]>;
   /** Digest per file of the hooks directory; null when the directory could not be resolved. */
   hooks: Readonly<Record<string, string>> | null;
+  /** Hooks (same names as `hooks`) that hold the path of a lefthook binary, with that path. */
+  lefthookHooks: Readonly<Record<string, LefthookHook>>;
+  /** Digest per platform package of the lefthook binaries in the main working tree. */
+  lefthookBinaries: Readonly<Record<string, string>>;
+  /** Worktrees the agent works in: a lefthook binary in them is never trusted. */
+  agentRoots: readonly string[];
+  /** Digest of `info/attributes` and `info/exclude`; null when the paths could not be resolved. */
+  info: Readonly<Record<string, string>> | null;
+  /** Index flag (`git ls-files -v`) per path that is assume-unchanged or skip-worktree. */
+  indexFlags: Readonly<Record<string, string>> | null;
   /** Digest only: the values of the global config are neither kept nor printed. */
   globalConfig: string;
   /** Unix seconds; reflog entries older than this were not written during the agent run. */
@@ -32,7 +61,10 @@ function commandSnapshot(repoRoot: string, args: string[]): string {
 // Variables that `git branch --track`, `git push -u` and `git remote add` write. The local config
 // is shared by every worktree, so the user or another run can write them while the agent runs.
 const TRACKING_BRANCH_VARIABLES = new Set(["remote", "merge", "rebase"]);
-const ADDED_REMOTE_VARIABLES = new Set(["url", "fetch", "tagopt", "gh-resolved"]);
+const ADDED_REMOTE_VARIABLES = new Set(["url", "fetch", "tagopt"]);
+// `gh` records which remote is the base repository, on a remote that already exists. Git itself
+// never reads the variable.
+const GH_RESOLVED_VARIABLE = "gh-resolved";
 
 type ConfigValues = ReadonlyMap<string, readonly string[]>;
 
@@ -50,26 +82,43 @@ function configValues(entries: readonly string[]): ConfigValues {
   return values;
 }
 
+type ConfigSide = { values: ConfigValues; refs: RefTips };
+
+/** Unreadable refs count as "exists", so that the stricter comparison applies. */
+function branchExists(refs: RefTips, name: string): boolean {
+  return refs === null || Object.hasOwn(refs, `refs/heads/${name}`);
+}
+
 /**
  * Whether a difference in `key` is ordinary parallel work rather than something an agent must not
- * change: a tracking branch created or deleted, or a remote added. Everything else is compared,
- * including the URL of an existing remote, push destinations, and commands run by fetch or push.
+ * change: a tracking branch created or deleted, a remote added, or the note `gh` keeps on a remote.
+ * Everything else is compared, including the URL of an existing remote, push destinations, commands
+ * run by fetch or push, and the upstream of a branch that exists before and after the agent.
  */
-function isParallelWorkChange(key: string, before: ConfigValues, after: ConfigValues): boolean {
+function isParallelWorkChange(key: string, before: ConfigSide, after: ConfigSide): boolean {
   const match = /^(branch|remote)\.(.+)\.([^.]+)$/s.exec(key);
   if (!match) return false;
-  const [, section, , variable] = match as unknown as [string, string, string, string];
+  const [, section, name, variable] = match as unknown as [string, string, string, string];
   const prefix = key.slice(0, -variable.length);
-  const present = (values: ConfigValues): boolean =>
-    [...values.keys()].some((candidate) => candidate.startsWith(prefix));
-  if (section === "remote") return !present(before) && ADDED_REMOTE_VARIABLES.has(variable);
+  const present = (side: ConfigSide): boolean =>
+    [...side.values.keys()].some((candidate) => candidate.startsWith(prefix));
+  if (section === "remote") {
+    if (variable === GH_RESOLVED_VARIABLE) return true;
+    return !present(before) && ADDED_REMOTE_VARIABLES.has(variable);
+  }
   // VS Code records the merge base after it discovers a branch created for an exec worktree.
-  if (variable === "vscode-merge-base" || !present(after)) return true;
-  return !before.has(key) && TRACKING_BRANCH_VARIABLES.has(variable);
+  if (variable === "vscode-merge-base") return true;
+  // PJR-A4ZY: only a branch created or deleted while the agent ran has its section written as a
+  // whole. A branch that stays is where `git push` and `git pull` go, so its upstream is compared.
+  if (branchExists(before.refs, name) && branchExists(after.refs, name)) return false;
+  if (!present(after)) return true;
+  return !before.values.has(key) && TRACKING_BRANCH_VARIABLES.has(variable);
 }
 
 function localConfigSnapshot(repoRoot: string): string {
-  const result = gitResult(repoRoot, ["config", "--local", "--null", "--list"]);
+  // `--includes`: values of the files the local config includes are part of what Git applies, and
+  // such a file can sit in the worktree, where an agent may edit it without running Git.
+  const result = gitResult(repoRoot, ["config", "--local", "--includes", "--null", "--list"]);
   const stdout = typeof result.stdout === "string" ? result.stdout : "";
   const stderr = typeof result.stderr === "string" ? result.stderr.trim() : "";
   if (result.status !== 0) return JSON.stringify({ status: result.status, stdout, stderr });
@@ -80,19 +129,25 @@ function localConfigSnapshot(repoRoot: string): string {
   return JSON.stringify({ status: result.status, entries });
 }
 
+type ConfigSnapshot = Pick<AgentGitStateSnapshot, "localConfig" | "refs">;
+
 /** Entries of both snapshots without the differences that parallel work makes. */
-function guardedConfigEntries(before: string, after: string): [string[], string[]] {
-  const entries = [localConfigEntries(before), localConfigEntries(after)] as const;
-  const [beforeValues, afterValues] = entries.map(configValues) as [ConfigValues, ConfigValues];
+function guardedConfigEntries(before: ConfigSnapshot, after: ConfigSnapshot): [string[], string[]] {
+  const beforeEntries = localConfigEntries(before.localConfig);
+  const afterEntries = localConfigEntries(after.localConfig);
+  const beforeSide = { values: configValues(beforeEntries), refs: before.refs };
+  const afterSide = { values: configValues(afterEntries), refs: after.refs };
   const guarded = (list: readonly string[]): string[] =>
-    list.filter((entry) => !isParallelWorkChange(configKey(entry), beforeValues, afterValues));
-  return [guarded(entries[0]), guarded(entries[1])];
+    list.filter((entry) => !isParallelWorkChange(configKey(entry), beforeSide, afterSide));
+  return [guarded(beforeEntries), guarded(afterEntries)];
 }
 
-function localConfigChanged(before: string, after: string): boolean {
-  if (before === after) return false;
+function localConfigChanged(before: ConfigSnapshot, after: ConfigSnapshot): boolean {
+  if (before.localConfig === after.localConfig) return false;
   // Without entries on both sides (the config could not be read) any difference counts.
-  if (![before, after].every((snapshot) => snapshot.includes('"entries"'))) return true;
+  const readable = (snapshot: ConfigSnapshot): boolean =>
+    snapshot.localConfig.includes('"entries"');
+  if (!readable(before) || !readable(after)) return true;
   const [guardedBefore, guardedAfter] = guardedConfigEntries(before, after);
   return JSON.stringify(guardedBefore) !== JSON.stringify(guardedAfter);
 }
@@ -131,32 +186,79 @@ function stashEntries(repoRoot: string): Array<readonly [string, string]> {
 }
 
 // Files Git can run as hooks: the hooks directory that applies to the agent's cwd (the shared
-// `.git/hooks`, or `core.hooksPath`). `*.sample` files never run. Content and the executable bit
-// are compared, not timestamps, so reinstalling the same hooks (`lefthook install`) is no change.
-function hookDigests(repoRoot: string): Record<string, string> | null {
+// `.git/hooks`, or `core.hooksPath`). Git runs a hook by its exact name, so `*.sample` files and
+// the `<name>.old` copies a hook manager leaves when it replaces a hook (lefthook) never run.
+// Content and the executable bit are compared, not timestamps, so reinstalling the same hooks
+// (`lefthook install`) is no change. The path of the lefthook binary inside a hook may change under
+// the conditions of `isTrustedLefthookPathChange`.
+const NEVER_RUN_HOOK_FILE = /\.(?:sample|old)$/u;
+
+type HookState = Pick<AgentGitStateSnapshot, "hooks" | "lefthookHooks">;
+
+function hookState(repoRoot: string): HookState {
   const path = gitStdout(repoRoot, ["rev-parse", "--git-path", "hooks"])?.trim();
-  if (!path) return null;
+  if (!path) return { hooks: null, lefthookHooks: {} };
   const directory = resolve(repoRoot, path);
   const digests: Record<string, string> = {};
+  const lefthookHooks: Record<string, LefthookHook> = {};
   let names: string[];
   try {
     names = readdirSync(directory).sort();
   } catch {
-    return digests;
+    return { hooks: digests, lefthookHooks };
   }
   for (const name of names) {
-    if (name.endsWith(".sample")) continue;
+    if (NEVER_RUN_HOOK_FILE.test(name)) continue;
     try {
       const file = join(directory, name);
       const stats = statSync(file);
       if (!stats.isFile()) continue;
       const executable = (stats.mode & 0o111) !== 0 ? "x" : "-";
-      digests[name] = `${executable}:${digest(readFileSync(file))}`;
+      const content = readFileSync(file);
+      digests[name] = `${executable}:${digest(content)}`;
+      const lefthook = parseLefthookHook(content);
+      if (lefthook) lefthookHooks[name] = lefthook;
     } catch {
       digests[name] = "unreadable";
     }
   }
+  return { hooks: digests, lefthookHooks };
+}
+
+// PJR-A4ZY: `info/attributes` and `info/exclude` are shared by every worktree and are not versioned.
+// Attributes choose the filter, diff and merge drivers Git runs; an exclude pattern hides a file
+// from `git status`, and so from the checks the runner makes before it commits. Neither a run nor
+// the runner writes them.
+const INFO_FILES = ["info/attributes", "info/exclude"] as const;
+
+function infoDigests(repoRoot: string): Record<string, string> | null {
+  const digests: Record<string, string> = {};
+  for (const name of INFO_FILES) {
+    const path = gitStdout(repoRoot, ["rev-parse", "--git-path", name])?.trim();
+    if (!path) return null;
+    try {
+      digests[name] = digest(readFileSync(resolve(repoRoot, path)));
+    } catch {
+      // A file that does not exist (or cannot be read) has no entry.
+    }
+  }
   return digests;
+}
+
+// PJR-A4ZY: the index belongs to one worktree, so parallel work does not touch it. Its
+// assume-unchanged and skip-worktree bits make Git report a changed file as unchanged, which hides
+// an edit from the checks the runner makes with `git status`. What is staged is not compared: the
+// runner stages everything itself before it commits, and reading commands refresh the index file.
+function indexFlags(repoRoot: string): Record<string, string> | null {
+  const stdout = gitStdout(repoRoot, ["ls-files", "-v", "-z"]);
+  if (stdout === null) return null;
+  const flags: Record<string, string> = {};
+  for (const entry of stdout.split("\0")) {
+    const tag = entry.slice(0, 1);
+    // `S`: skip-worktree. A lowercase tag: assume-unchanged.
+    if (tag === "S" || /^[a-z]$/u.test(tag)) flags[entry.slice(2)] = tag;
+  }
+  return flags;
 }
 
 // PJR-XAPV: VS Code rewrites the global `credential.helper` each time it reconnects to a Dev
@@ -277,16 +379,48 @@ function stashFindings(before: AgentGitStateSnapshot, after: AgentGitStateSnapsh
     .map(([oid, subject]) => `+ ${shortOid(oid)} ${subject}`);
 }
 
-function hookFindings(before: AgentGitStateSnapshot, after: AgentGitStateSnapshot): string[] {
-  if (before.hooks === null || after.hooks === null) {
-    return before.hooks === after.hooks ? [] : ["git rev-parse --git-path hooks failed"];
-  }
-  const names = [...new Set([...Object.keys(before.hooks), ...Object.keys(after.hooks)])].sort();
+type NamedValues = Readonly<Record<string, string>> | null;
+
+/** Names added (`+`), removed (`-`) or changed (`~`); `unreadable` when only one side was read. */
+function namedValueFindings(before: NamedValues, after: NamedValues, unreadable: string): string[] {
+  if (before === null || after === null) return before === after ? [] : [unreadable];
+  const earlier: Readonly<Record<string, string | undefined>> = before;
+  const later: Readonly<Record<string, string | undefined>> = after;
+  const names = [...new Set([...Object.keys(earlier), ...Object.keys(later)])].sort();
   return names.flatMap((name) => {
-    const [was, is] = [before.hooks?.[name], after.hooks?.[name]];
+    const [was, is] = [earlier[name], later[name]];
     if (was === is) return [];
     return [`${was === undefined ? "+" : is === undefined ? "-" : "~"} ${name}`];
   });
+}
+
+function hookFindings(before: AgentGitStateSnapshot, after: AgentGitStateSnapshot): string[] {
+  const unreadable = "git rev-parse --git-path hooks failed";
+  if (before.hooks === null || after.hooks === null) {
+    return namedValueFindings(before.hooks, after.hooks, unreadable);
+  }
+  const later: Record<string, string> = { ...after.hooks };
+  for (const [name, was] of Object.entries(before.hooks)) {
+    const is = later[name];
+    // The first character is the executable bit, which must not change along with the path.
+    if (is === undefined || is === was || is[0] !== was[0]) continue;
+    const pathOnly = isTrustedLefthookPathChange(
+      before.lefthookHooks[name],
+      after.lefthookHooks[name],
+      before.lefthookBinaries,
+      before.agentRoots,
+    );
+    if (pathOnly) later[name] = was;
+  }
+  return namedValueFindings(before.hooks, later, unreadable);
+}
+
+function infoFindings(before: AgentGitStateSnapshot, after: AgentGitStateSnapshot): string[] {
+  return namedValueFindings(before.info, after.info, "git rev-parse --git-path info failed");
+}
+
+function indexFindings(before: AgentGitStateSnapshot, after: AgentGitStateSnapshot): string[] {
+  return namedValueFindings(before.indexFlags, after.indexFlags, "git ls-files -v failed");
 }
 
 /** What changed outside HEAD and the local config, as lines per field (empty: unchanged). */
@@ -300,6 +434,8 @@ function sharedStateFindings(
     ["tags", tagFindings(before, after)],
     ["stash", stashFindings(before, after)],
     ["hooks", hookFindings(before, after)],
+    ["info", infoFindings(before, after)],
+    ["index", indexFindings(before, after)],
   ];
 }
 
@@ -309,8 +445,19 @@ function sharedStateFindings(
 // Git 操作も merge や親検証より前に検知する。
 // PJR-JTFM: 全 worktree が共有する branch・tag・stash・hook と global の設定も比べる。並行の run・
 // runner・人が普通に変えるものは、各 `*Findings` の基準で除く。
-export function captureAgentGitStateSnapshot(repoRoot: string): AgentGitStateSnapshot {
+// PJR-A4ZY: local config が include するファイルの値、`info/attributes`・`info/exclude`、index の
+// assume-unchanged・skip-worktree も比べる。
+// PJR-V4KJ: 複数のリポジトリの run では、agentRoots に agent が使う全 worktree を渡す。
+export function captureAgentGitStateSnapshot(
+  repoRoot: string,
+  agentRoots: readonly string[] = [repoRoot],
+): AgentGitStateSnapshot {
+  // `.git` の指す先は、Git を流す前に読む。
+  const pointer = readGitPointer(repoRoot);
+  const hooks = hookState(repoRoot);
+  const lefthookPackages = Object.values(hooks.lefthookHooks).map((hook) => hook.packageName);
   return {
+    pointer,
     head: [
       commandSnapshot(repoRoot, ["rev-parse", "--verify", "HEAD"]),
       commandSnapshot(repoRoot, ["symbolic-ref", "-q", "HEAD"]),
@@ -318,20 +465,40 @@ export function captureAgentGitStateSnapshot(repoRoot: string): AgentGitStateSna
     localConfig: localConfigSnapshot(repoRoot),
     refs: refTips(repoRoot),
     stash: stashEntries(repoRoot),
-    hooks: hookDigests(repoRoot),
+    ...hooks,
+    lefthookBinaries: mainLefthookDigests(repoRoot, lefthookPackages),
+    agentRoots,
+    info: infoDigests(repoRoot),
+    indexFlags: indexFlags(repoRoot),
     globalConfig: globalConfigDigest(repoRoot),
     capturedAt: Math.floor(Date.now() / 1000),
   };
+}
+
+/**
+ * Whether `.git` of `repoRoot`, or the `commondir`, `gitdir` or `config.worktree` of the Git
+ * directory it names, differs from the snapshot. Reads files only. A changed root is refused to
+ * every later Git command of this process, so recording the block cannot run the agent's config.
+ */
+export function agentGitPointerChanged(repoRoot: string, before: AgentGitStateSnapshot): boolean {
+  if (!gitPointerChanged(before.pointer, readGitPointer(repoRoot))) return false;
+  refuseGitIn(
+    repoRoot,
+    "the agent changed .git or the Git directory it names " +
+      `(agent-git-state-write, ${GIT_DIR_FIELD}). ${gitPointerRepairHint(repoRoot)}`,
+  );
+  return true;
 }
 
 export function changedAgentGitStateFields(
   repoRoot: string,
   before: AgentGitStateSnapshot,
 ): string[] {
+  if (agentGitPointerChanged(repoRoot, before)) return [GIT_DIR_FIELD];
   const after = captureAgentGitStateSnapshot(repoRoot);
   const changed: string[] = [];
   if (before.head !== after.head) changed.push("HEAD");
-  if (localConfigChanged(before.localConfig, after.localConfig)) changed.push("local-config");
+  if (localConfigChanged(before, after)) changed.push("local-config");
   for (const [field, lines] of sharedStateFindings(repoRoot, before, after)) {
     if (lines.length > 0) changed.push(field);
   }
@@ -357,7 +524,20 @@ export type AgentRepoGitStateChanges = {
 export function captureAgentGitStateAcrossRepos(
   repos: readonly AgentGitStateRepo[],
 ): AgentRepoGitStateSnapshot {
-  return repos.map((repo) => ({ repo, snapshot: captureAgentGitStateSnapshot(repo.root) }));
+  const roots = repos.map((repo) => repo.root);
+  return repos.map((repo) => ({ repo, snapshot: captureAgentGitStateSnapshot(repo.root, roots) }));
+}
+
+/**
+ * Repositories whose `.git` pointer changed. Call it first after an agent exits, before any other
+ * check: the other checks run Git, and Git in such a repository reads what the agent wrote.
+ */
+export function changedAgentGitPointerAcrossRepos(
+  before: AgentRepoGitStateSnapshot,
+): AgentRepoGitStateChanges[] {
+  return before
+    .filter(({ repo, snapshot }) => agentGitPointerChanged(repo.root, snapshot))
+    .map(({ repo, snapshot }) => ({ repo, before: snapshot, fields: [GIT_DIR_FIELD] }));
 }
 
 /** Changed Git state fields per repository; unchanged repositories are omitted. */
@@ -438,6 +618,14 @@ export function describeAgentGitStateChanges(
   locale?: OutputLocale,
 ): string {
   const t = execTranslator(locale);
+  // 向け直された置き場では git を流さない。ファイルから読んだ前後だけを記録する。
+  if (fields.includes(GIT_DIR_FIELD)) {
+    return [
+      t("protection.gitDir"),
+      describeGitPointerChange(before.pointer, readGitPointer(repoRoot)),
+      gitPointerRepairHint(repoRoot),
+    ].join("\n");
+  }
   const after = captureAgentGitStateSnapshot(repoRoot);
   const sections: string[] = [];
   if (fields.includes("HEAD")) {
@@ -450,10 +638,7 @@ export function describeAgentGitStateChanges(
     );
   }
   if (fields.includes("local-config")) {
-    const [guardedBefore, guardedAfter] = guardedConfigEntries(
-      before.localConfig,
-      after.localConfig,
-    );
+    const [guardedBefore, guardedAfter] = guardedConfigEntries(before, after);
     const difference = describeKeyDifference(
       guardedBefore.map(configKey),
       guardedAfter.map(configKey),
@@ -467,10 +652,15 @@ export function describeAgentGitStateChanges(
       ].join("\n"),
     );
   }
-  // hook はファイル名だけを出力し、global の設定は変化した事実だけを出力する。
+  // hook・info・index はファイル名だけを出力し、global の設定は変化した事実だけを出力する。
+  const labels: Record<string, string> = {
+    hooks: t("protection.hooks"),
+    info: t("protection.info"),
+    index: t("protection.index"),
+  };
   for (const [field, lines] of sharedStateFindings(repoRoot, before, after)) {
     if (!fields.includes(field)) continue;
-    const label = field === "hooks" ? t("protection.hooks") : `${field}:`;
+    const label = labels[field] ?? `${field}:`;
     sections.push([label, ...lines.map((line) => `  ${line}`)].join("\n"));
   }
   if (fields.includes("global-config")) sections.push(t("protection.globalConfig"));
