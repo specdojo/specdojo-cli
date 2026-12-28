@@ -12,8 +12,8 @@ specdojo:
       based_on: _BASED_ON_
   translated_from:
     locale: ja
-    source_hash: bbd4a97ad36905e78de91721f56312afb0af0395614c6b905034af9a20fa6233
-    date: "2026-12-23"
+    source_hash: 9fadab4b8a459dfbffb198be4466c04f198e434d0190390a7826ab159253201e
+    date: "2026-12-28"
 ---
 
 # _DELIVERABLE_NAME_
@@ -47,7 +47,7 @@ The following table shows, for each journey, the components and counterparts pas
 
 ## 5. Notes / future issues
 
-<!-- If there are no undecided matters, replace the table with “None”. -->
+<!-- Optional section. If there are no undecided matters, delete the whole section. Write with _UNDECIDED_ / _ASSUMPTION_. -->
 
 The following table shows the undecided matters, the affected sections and journeys, and the handling until they are decided.
 
