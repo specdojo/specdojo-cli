@@ -6,10 +6,9 @@ specdojo:
   status: draft
   recipe: specdojo:tsd-recipe
   sample: specdojo:tsd-sample
-  template: not-needed
   translated_from:
     locale: ja
-    source_hash: 6e92cdda8b1109260106c587cfce21ac679aa3c32945c2b2b2b13c3499d1cc21
+    source_hash: 54c862723d35bc95883085dd3f2a616e3d90624ac999dcaf0dc3f38d2e3690ad
     date: "2026-12-28"
 ---
 

@@ -19,7 +19,7 @@ groups:
         depends_on: []
         overview: Defines the overall structure and list of the functions realized by the system
         path: sf-index.md
-        rulebook: specdojo:sf-rulebook
+        rulebook: specdojo:sf-index-rulebook
         done_criteria:
           - text: The list of functions corresponds to the business specifications, and covers the scope
             roles: [BA]

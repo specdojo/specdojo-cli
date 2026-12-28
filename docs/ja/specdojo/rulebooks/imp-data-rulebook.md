@@ -6,7 +6,6 @@ specdojo:
   status: draft
   recipe: not-needed
   sample: specdojo:imp-data-sample
-  template: not-needed
 ---
 
 # 影響調査（データ）作成ルール

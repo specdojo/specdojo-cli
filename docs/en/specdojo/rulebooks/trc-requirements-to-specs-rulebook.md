@@ -4,11 +4,13 @@ specdojo:
   type: rulebook
   deliverable_type: project
   status: draft
+  recipe: not-needed
   sample: specdojo:trc-requirements-to-specs-sample
+  template: not-needed
   translated_from:
     locale: ja
-    source_hash: 89e3e30178afa29742ef9f2c04e6e2e71e0f71146d45365549427eb041524826
-    date: "2026-12-24"
+    source_hash: da63f8b65203dd3e67439aedae1bec17abe0e5b1123fa3f4f1db41b06ea1c2d0
+    date: "2026-12-28"
 ---
 
 # Traceability (Requirements to Specifications) Rulebook

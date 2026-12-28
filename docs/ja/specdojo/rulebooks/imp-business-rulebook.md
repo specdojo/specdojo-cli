@@ -6,7 +6,6 @@ specdojo:
   status: draft
   recipe: not-needed
   sample: specdojo:imp-business-sample
-  template: not-needed
 ---
 
 # 影響調査（業務）作成ルール

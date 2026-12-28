@@ -225,7 +225,7 @@ groups:
         kind: control
         depends_on: []
         overview: 識別済み検討項目と対応策を管理（個別課題）
-        note: sequence は4桁連番、term は件名の略称（kebab-case）
+        note: sequence は個票 ID の 4 文字（小文字）、term は件名の略称（kebab-case）
         rulebook: specdojo:pjr-rulebook
   # ── 管理台帳補助ビュー ────────────────────────────────────────────────────
   - name: 管理台帳補助ビュー
@@ -375,22 +375,22 @@ groups:
         base_path: reporting/progress-reports
         deliverables:
           - local_id: pr-progress-report
-            instance_id_pattern: pr-{yyyy}-{mm}-{dd}
+            instance_id_pattern: pr-{yyyy}-{mm}-{dd}-{nn}
             name: 進捗報告
             kind: control
             depends_on: []
             overview: 定期的な進捗状況の報告
             rulebook: specdojo:pr-rulebook
-            note: yyyy-mm-dd は報告日
+            note: yyyy-mm-dd は報告期間の終了日、nn は同日内の連番
 
       - name: 議事録
         base_path: reporting/meeting-minutes
         deliverables:
           - local_id: mm-meeting-minutes
-            instance_id_pattern: mm-{yyyy}-{mm}-{dd}
+            instance_id_pattern: mm-{yyyy}-{mm}-{dd}-{nn}
             name: 議事録
             kind: control
             depends_on: []
             overview: 会議の決定事項・アクションを記録
             rulebook: specdojo:mm-rulebook
-            note: yyyy-mm-dd は会議日
+            note: yyyy-mm-dd は会議日、nn は同日内の連番

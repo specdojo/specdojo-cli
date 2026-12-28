@@ -3,12 +3,11 @@ specdojo:
   id: specdojo:cop-rulebook
   type: rulebook
   deliverable_type: operations
-  recipe: undecided
   status: draft
   sample: specdojo:cop-sample
   translated_from:
     locale: ja
-    source_hash: 687cdb069eda35631f7b3bfff8820db639bd1648ac65df2afaf768fdfc023600
+    source_hash: f9f115c8dedcaee14f2e4c525533e305cff0a35127f044cbc76f52f5b80c5ed9
     date: "2026-12-28"
 ---
 

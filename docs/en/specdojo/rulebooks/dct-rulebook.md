@@ -5,11 +5,13 @@ specdojo:
   deliverable_type: project
   status: draft
   target_format: yaml
+  recipe: not-needed
   sample: specdojo:dct-sample
+  template: not-needed
   translated_from:
     locale: ja
-    source_hash: 3ed3b46d50416a3db51b371406eac88e17cfcebbff99ce121c85694cd12ca507
-    date: "2026-12-25"
+    source_hash: 3b40c26034a8f938b9a082850d1c6ea4aca9649f73ed15d086e4eb7acfd1f581
+    date: "2026-12-28"
 ---
 
 # Deliverable Catalog (by Domain) Rulebook
@@ -21,7 +23,7 @@ This document defines the rules for listing the `local_id`, `kind`, `depends_on`
 - The catalog concentrates on managing the metadata (IDs, types, dependencies, locations, overviews, and done criteria), and each deliverable file is authoritative for the body of the individual deliverable.
 - To prevent omissions, duplicates, and deliverables whose location is unknown, write every deliverable produced in the project in one of the domain catalogs.
 - The [[specdojo:dct-index-rulebook|Deliverables Catalog Index Rulebook]] is the SSOT for matters common to the whole catalog (how to decide the size, the classification of groups, and so on); do not redefine them in these rules or in the deliverables.
-- Structure of the kata: There is a template for each domain, `dct-<domain>-template.yaml` (`dct-<domain>-<part>-template.yaml` for a physical split), and `catalog scaffold` selects it from `domain`. `template` in the frontmatter can hold only one ID, so it is omitted in this document. This omission does not mean that the template is not yet in place; it represents the exception of using a template for each domain.
+- Structure of the kata: There is a template for each domain, `dct-<domain>-template.yaml` (`dct-<domain>-<part>-template.yaml` for a physical split), and `catalog scaffold` selects it from `domain`. `template` in the frontmatter can hold only one ID, so it is `not-needed` in this document, and the template for each domain is used.
 - Common operation: Follow the member definitions of the adopting project for role assignment, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for promotion of `status` and approval, revision and retirement, and carrying over unresolved matters. Do not restate them in this document or in the deliverables. Handle the formatting and lint of documents in the validation of the repository.
 
 ## 2. Position in the documentation
@@ -184,7 +186,7 @@ Distinguish planning deliverables by their life cycle, not by how they are gener
 
 ### 6.8. Repeated deliverables
 
-- Use fixed kebab-case that represents the family for `local_id`, and separate the rule for the instance IDs into `instance_id_pattern` (e.g. `pjr-{sequence}-{term}`, `pr-{yyyy}-{mm}-{dd}`).
+- Use fixed kebab-case that represents the family for `local_id`, and separate the rule for the instance IDs into `instance_id_pattern` (e.g. `pjr-{sequence}-{term}`, `pr-{yyyy}-{mm}-{dd}-{nn}`).
 - Write placeholders as lowercase letters enclosed in curly brackets, and join fixed words with hyphens.
 
 ### 6.9. Items specific to templates

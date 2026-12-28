@@ -8,7 +8,7 @@ specdojo:
     - specdojo:id-and-file-naming-standard
   translated_from:
     locale: ja
-    source_hash: 0288fafc0d106fc12fc4cc43e3312109101fb6b3ec928fb07d8dacc6256a0ad5
+    source_hash: 9d0dc6cfe5fd72a56f07e12284744fc978dc91a3a3be1f777889ed5b7345ddd3
     date: "2026-12-28"
 ---
 
@@ -18,10 +18,10 @@ This standard defines the rules for translating into English the documents and k
 
 ## 1. Purpose and scope of application
 
-- Target: The English versions of the documents and kata in `docs/ja/` (Markdown at the same relative path in `docs/en/`)
+- Target: The English versions of the documents and kata in `docs/ja/` (files at the same relative path in `docs/en/`, including YAML and `exec-templates` as well as Markdown)
 - Purpose: Make translations use the same terms, the same strength, and the same structure even when the person or agent who translates changes
 - Out of scope: The display and error messages of the CLI, and the project documents in `docs/ja/projects/`
-- IDs, the location of files, and how to write the version of the source: Follow `ID policy for multilingual documents (language scope)` in the [[specdojo:id-and-file-naming-standard|Document ID and File Naming Standard]]
+- IDs, the location of files, and how to write the version of the source: Follow `ID policy for multilingual documents (language scope)` in the [[specdojo:id-and-file-naming-standard|Document ID and File Naming Standard]]. For where to write the version of the source of translations of YAML and `exec-templates`, which cannot carry frontmatter, follow the [[specdojo:document-metadata-standard|Document Metadata Standard]]
 
 ## 2. Basic policy
 
@@ -113,7 +113,7 @@ Outside code blocks too, keep a value in backticks as it is even when it is Japa
 
 ## 7. Structure that must not change, and its checks
 
-Match the following structure to the source. `specdojo-docs-lint translation-structure` checks it, and reports a mismatch as an error.
+Match the following structure to the source. `specdojo-docs-lint translation-structure` checks it, and reports a mismatch as an error. This check looks only at Markdown, so check a YAML translation against the source.
 
 | Structure             | What to match                                                                                                                                            |
 | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |

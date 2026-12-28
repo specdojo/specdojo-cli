@@ -7,7 +7,6 @@ specdojo:
   target_format: markdown
   recipe: not-needed
   sample: specdojo:bes-index-sample
-  template: not-needed
 ---
 
 # 業務イベント一覧（BES Index）作成ルール
@@ -57,7 +56,7 @@ Business Event Specification Index (BES Index) Documentation Rules
 
 ## 5. 本文要件
 
-template は置かないため、以下を本文構成の基準とします。
+template を持たないため、以下を本文構成の基準とします。
 
 | 記述対象           | 必須・任意                          | 判定基準                                                                             |
 | ------------------ | ----------------------------------- | ------------------------------------------------------------------------------------ |

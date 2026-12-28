@@ -6,7 +6,6 @@ specdojo:
   status: draft
   recipe: not-needed
   sample: specdojo:mm-sample
-  template: not-needed
 ---
 
 # 議事録 作成ルール
@@ -28,6 +27,7 @@ Meeting Minutes Documentation Rulebook
 - 決定を受けて対応が要る課題・リスク・変更要求は、登録簿の個票へ起票し、議事録には個票 ID を書く。議事録の中で対応を追跡しない。
 - アクションの進み具合は進捗報告で追い、議事録はアクションの発生元として参照される。
 - 決定を訂正するときは、元の議事録を書き換えず、次の会議の議事録に訂正の決定として残す。
+- 配置はプロジェクトの `reporting/meeting-minutes/` とする。
 
 ## 3. ファイル命名・ID規則
 

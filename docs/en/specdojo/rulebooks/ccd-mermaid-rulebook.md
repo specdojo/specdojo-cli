@@ -7,13 +7,12 @@ specdojo:
   target_format: markdown
   recipe: not-needed
   sample: specdojo:ccd-sample
-  template: not-needed
   based_on:
     - specdojo:rulebook-authoring-standard
   translated_from:
     locale: ja
-    source_hash: 10c9eb1e0a0df8a8ca28bc7df6854d362f3d76e17a7c6fb0a1204c03c67e2bbc
-    date: "2026-12-24"
+    source_hash: 0b891e6accc57e7ce4a48d2631406be128dcd5f0064d8c58b875c600aa4621b8
+    date: "2026-12-28"
 ---
 
 # Conceptual Class Diagram (CCD) Rulebook Using Mermaid

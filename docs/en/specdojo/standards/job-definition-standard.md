@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 792e048891a9e0ce7df22eb03a15d5c48dc594ee63f484ae9aeb894205aa0771
-    date: "2026-12-23"
+    source_hash: 8de587e9b6149e3ae4bc7fa212789e7a254c1cee335e4090543ee2b5ac8d8d18
+    date: "2026-12-28"
 ---
 
 # Job Definition Standard
@@ -166,7 +166,7 @@ task:
   command: |
     {{specdojo}} grade run --in-place --run-id {{job_run_id}} --target kata --changed-only --project {{project_id}}
   analysis:
-    agent: claude-reporter
+    agent: sonnet-reporter
     description: |
       From the command evidence and the output of grade run, decide whether any documents are incomplete,
       what caused each failure, and whether the thresholds need revision, and report it.
@@ -174,13 +174,13 @@ task:
     - docs/ja/specdojo/rulebooks
   review:
     agent:
-      executor: claude-expert-review-executor
-      reporter: claude-reporter
+      executor: opus-review-executor
+      reporter: sonnet-reporter
 run:
   idempotency_key: "{{job_id}}:{{scheduled_at}}"
 ```
 
-This example declares a review before integration with `task.review` and designates the review agent. Whether it is started from a routine or `exec run --job` is executed manually, the output of the Run is committed in a worktree, goes through the review by `claude-expert-review-executor` and `claude-reporter`, and is integrated only when the verdict is `complete` / `complete-with-findings`. `--in-place` of `grade run` prevents grade from creating yet another worktree in an environment with `run.grade_execution: worktree`.
+This example declares a review before integration with `task.review` and designates the review agent. Whether it is started from a routine or `exec run --job` is executed manually, the output of the Run is committed in a worktree, goes through the review by `opus-review-executor` and `sonnet-reporter`, and is integrated only when the verdict is `complete` / `complete-with-findings`. `--in-place` of `grade run` prevents grade from creating yet another worktree in an environment with `run.grade_execution: worktree`.
 
 ## 6. Prohibited content
 

@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: d8d131eb1328f927ae9fca5552b2df9a253da0fd8fdfd153b9209c4fd7b6ab32
+    source_hash: a783fc778bf36211a0d69c34af2f95ef27d9e6cb255b3b7b47ae0ed60e22ef3c
     date: "2026-12-28"
 ---
 
@@ -50,10 +50,10 @@ This standard defines the branch structure, naming, direction of integration, an
 
 ### 3.1. Permanent worktrees of interactive agents
 
-For a permanent worktree in which an interactive orchestrator is started in isolation, make the branch `worktree/<name>` and the location `../worktrees/<name>`. `<name>` is one of `claude-work`, `codex-work`, `copilot-work`, `qwen-work`, and `gemma-work`.
+For a permanent worktree in which an interactive orchestrator is started in isolation, make the branch `worktree/<name>` and the location `../worktrees/<name>`. For `<name>`, use lowercase letters, digits, and hyphens, and choose a name that shows which agent it belongs to (for example, `claude-work` and `codex-work`).
 
 - `worktree/` is the namespace that represents the permanent working branches of agents. Distinguish it from `exec/`, which is created and deleted for each task, so that these branches can be listed together with `git branch --list "worktree/*"`.
-- The startup script confirms that the actual branch of an existing worktree matches `worktree/<name>`. If it does not match, do not start the agent; first check the uncommitted changes and the commits that exist only there, and then migrate.
+- The startup script confirms that the actual branch of an existing worktree matches `worktree/<name>`. If it does not match, do not start the agent; first check the uncommitted changes and the commits that exist only there, and then migrate. The startup script (`tools/worktree/open-agent-worktree.sh`) exists only in the repository of SpecDojo itself and is not included in the npm package.
 - Do not use `--worktree` of Claude Code, because it fixes the branch to `worktree-<name>` and the location to `.claude/worktrees/<name>` and cannot be aligned with the other agents. Use `git worktree add` for all agents.
 
 ### 3.2. Permanent working tree for each project

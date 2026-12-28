@@ -6,7 +6,6 @@ specdojo:
   status: draft
   recipe: not-needed
   sample: specdojo:pr-sample
-  template: not-needed
   based_on:
     - specdojo:rulebook-authoring-standard
 ---
