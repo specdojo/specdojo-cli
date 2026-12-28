@@ -1,4 +1,5 @@
 import type { Command } from "commander";
+import type { ReadDeny } from "../shared/agent-read-deny.js";
 import type { Approach } from "../shared/agent-types.js";
 import type { OutputLocale } from "../shared/output-locale.js";
 import type { RegisterEventAction } from "./events.js";
@@ -157,7 +158,10 @@ export type RegisterCommandDependencies = {
     explicitId?: string;
     fields: RegisterAddFields;
     topic: string;
-  }) => { assignedId: string; ticketFilename: string };
+    findReadDeny?: (ticketFilename: string) => ReadDeny | undefined;
+    nextCandidate?: () => string;
+    maxAttempts?: number;
+  }) => { assignedId: string; ticketFilename: string; readDeny?: ReadDeny };
   buildRegisterItemContent: (opts: {
     projectId: string;
     displayId: string;
