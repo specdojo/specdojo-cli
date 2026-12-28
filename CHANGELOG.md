@@ -66,6 +66,8 @@ SpecDojo の利用者に影響する変更を記録します。
 - 型と標準が挙げる検査のコマンドを、利用者のリポジトリで動く `npx` の形に直しました（PJR-YTRC、PJR-XZMX、PJR-QZ03）。
 - `mtp`・`opr` の template で作った文書の ID が、入口の文書と重なる、または project の名前を欠く問題を直しました（PJR-RP62、PJR-FCGR）。
 - 図の記法・進捗報告・議事録・影響調査・移行計画・設計・運用などの型で、決まりと例の食い違いを直しました（PJR-BDKR、PJR-RP62、PJR-FCGR、PJR-7FDF）。
+- `HOME` の無い Windows で、`HOMEDRIVE` と `HOMEPATH` の指すフォルダの `.gitconfig` の変化を見落としていた問題を直しました。Git の設定の変化で止まったときの案内は、run の形（worktree か in-place）に合う続け方と、記録を commit してから再開する順を示します（PJR-0YV8）。
+- 統合先で消した知らない欄が、個票の競合した統合で、古い値のまま残る問題を直しました（PJR-0YV8）。
 
 ## [0.22.4] - 2026-12-29
 
