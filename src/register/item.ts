@@ -58,6 +58,8 @@ export type PjrItem = {
   autopilot?: "approved";
   commitType?: string;
   commitScope?: string;
+  // 調べるだけの項目。run は個票と run の記録のほかを変えず、変更の範囲を持たない（PJR-65DF）。
+  readOnly?: true;
 };
 
 export type RegisterDifficulty = "hard" | "medium" | "easy";
@@ -167,6 +169,7 @@ export type RegisterItemFieldUpdates = {
   autopilot?: "approved" | typeof REMOVE_REGISTER_ITEM_FIELD;
   commit_type?: string | typeof REMOVE_REGISTER_ITEM_FIELD;
   commit_scope?: string | typeof REMOVE_REGISTER_ITEM_FIELD;
+  read_only?: true | typeof REMOVE_REGISTER_ITEM_FIELD;
 };
 
 // 日時へ移行する前の個票が持っていた日付フィールド。移行処理だけが読み書きする。
@@ -224,6 +227,7 @@ const SPECDOJO_KEY_ORDER = [
   "autopilot",
   "commit_type",
   "commit_scope",
+  "read_only",
   "approach",
   "targets",
   "sources",
@@ -427,6 +431,7 @@ export function readRegisterItemContent(
     ...(autopilot ? { autopilot } : {}),
     ...(commitType ? { commitType } : {}),
     ...(commitScope ? { commitScope } : {}),
+    ...(fields.read_only === true ? { readOnly: true as const } : {}),
   };
 
   return {
@@ -603,6 +608,7 @@ export function registerItemFieldsFromItem(item: PjrItem): RegisterItemFieldUpda
     ...(item.autopilot ? { autopilot: item.autopilot } : {}),
     ...(item.commitType ? { commit_type: item.commitType } : {}),
     ...(item.commitScope ? { commit_scope: item.commitScope } : {}),
+    ...(item.readOnly ? { read_only: true as const } : {}),
   };
 }
 

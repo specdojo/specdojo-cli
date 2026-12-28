@@ -167,6 +167,16 @@ export const ja = {
   "plan.ticket.catalogConditions":
     "成果物カタログの `done_criteria` に加え、登録簿の個票が定める次の条件も満たす。",
 
+  "plan.readOnly.lead":
+    "この項目は調べるだけと宣言されている（`read_only: true`）。調べて結果を書くだけにし、成果物・製品のファイルは変えない。この plan のほかの箇所に、対象ファイルを変更する・整形する手順があっても、こちらを優先する。",
+  "plan.readOnly.paths": "個票とこの plan に書かれた場所は、読む場所であり、変える場所ではない。",
+  "plan.readOnly.writable":
+    "書いてよいのは、この項目の個票の作業内容・対応結果と、この run の記録だけである。調べた結果は個票の対応結果（対応結果の章が無い種類の項目では result）に書く。",
+  "plan.readOnly.stop":
+    "ほかのファイルを変えると、runner が統合の前に run を止め、変えたファイルを示す。作業用のファイルはリポジトリの外に置く。",
+  "plan.readOnly.findings":
+    "変更が必要だと分かったときは、変更せず、必要な変更の内容を対応結果に書く。",
+
   "plan.autopilot.lead":
     "この個票は人が記載済みの完了条件だけを承認した。次の操作は行わない。必要になった場合は、理由を result の申し送りへ記録して異常終了する。",
   "plan.autopilot.decisions": "decision の決定、保護された設定の変更、公開・tag・push。",

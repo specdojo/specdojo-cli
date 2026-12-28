@@ -98,6 +98,7 @@ import {
   productAccessForMode,
   productAccessFromEnvironment,
   productRootsFromEnvironment,
+  READ_ONLY_ITEM_ENV,
   withAgentExtraRoots,
   withoutInheritedRepoEnvironment,
 } from "../task-repos.js";
@@ -749,6 +750,8 @@ export async function runWithRetry(
   // 保護設定・Git 状態の検査対象に加える。宣言の無い project では cwd だけになる。
   const productRoots = productRootsFromEnvironment(env);
   const productAccess = productAccessFromEnvironment(env);
+  // 調べるだけの項目の変更は、全リポジトリをまとめて段の後に検査する（PJR-65DF）。
+  const checksReviewChanges = productAccess === "read" && env[READ_ONLY_ITEM_ENV] !== "1";
   const agentRepos = [
     { root: cwd },
     ...productRoots.map((root) => ({ name: root.name, root: root.path })),
@@ -785,7 +788,7 @@ export async function runWithRetry(
       lastActor = candidate.actor;
       const protectedConfigBefore = captureAgentProtectedConfigAcrossRepos(agentRepos);
       const gitStateBefore = captureAgentGitStateAcrossRepos(agentRepos);
-      const productChangesBefore = productAccess === "read" ? productStatuses(productRoots) : [];
+      const productChangesBefore = checksReviewChanges ? productStatuses(productRoots) : [];
       const attempt = await executeAgent(
         withAgentExtraRoots(
           candidate.command,
@@ -853,10 +856,9 @@ export async function runWithRetry(
           actor: candidate.actor,
         };
       }
-      const readOnlyViolations =
-        productAccess === "read"
-          ? changedProductStatuses(productChangesBefore, productStatuses(productRoots))
-          : [];
+      const readOnlyViolations = checksReviewChanges
+        ? changedProductStatuses(productChangesBefore, productStatuses(productRoots))
+        : [];
       if (readOnlyViolations.length > 0) {
         const reason =
           rateLimitPrefix(attempt.result) +
@@ -1073,13 +1075,16 @@ export function agentEnvironment(
   executionPath: string,
   productWorktrees?: readonly ProductWorktree[],
   mode?: TaskMode,
+  readOnlyItem = false,
 ): NodeJS.ProcessEnv {
+  const access = readOnlyItem ? "read" : productAccessForMode(mode);
   return {
     ...withoutInheritedRepoEnvironment(gitEnvironment()),
     ...localConfigEnvironment(repoRoot),
     SPECDOJO_SCHEDULE_PATH: pathInsideWorktree(repoRoot, worktreePath, schedulePath),
     SPECDOJO_EXECUTION_PATH: pathInsideWorktree(repoRoot, worktreePath, executionPath),
-    ...productRepoEnvironment(worktreePath, productWorktrees, productAccessForMode(mode)),
+    ...productRepoEnvironment(worktreePath, productWorktrees, access),
+    ...(readOnlyItem ? { [READ_ONLY_ITEM_ENV]: "1" } : {}),
   };
 }
 
