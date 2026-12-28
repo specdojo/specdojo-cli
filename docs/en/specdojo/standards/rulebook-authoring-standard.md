@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 3354ecf13ccb399d3368a80858f35dad54bf79a60f6e002fb20aeaf80bda2078
+    source_hash: 0f1c44480e307c27d54473edd0ff1d2153c6fcd9a9a27999649e471e680f32dc
     date: "2026-12-28"
 ---
 
@@ -120,7 +120,7 @@ Notes:
 - For common matters, treat the higher-level document as the SSOT, and avoid duplicate descriptions.
 - Unify terms within a file, and do not bring in naming variations such as `index` / `overview`.
 - Follow “Revising and retiring documents and managing life cycle changes” in the [[specdojo:document-metadata-standard|Document Metadata Standard]] for the revision and retirement of deliverables, replacement (`supersedes`), deprecation (`deprecated`), and the requirements for describing the impact tracing to the referring items (lists, processes, data, implementation, and tests) and the Role codes in charge. Each rulebook defines the concrete targets to update and the division of roles for the deliverables of its own family.
-- For `File naming and IDs`, follow the [[specdojo:id-and-file-naming-standard|Document ID and File Naming Standard]]. Refer to `IDs of kata documents` for the IDs of kata documents, and `Mapping between document types and prefixes (updated)` for the prefixes of deliverables.
+- For `File naming and IDs`, follow the [[specdojo:id-and-file-naming-standard|Document ID and File Naming Standard]]. Refer to `IDs of kata documents` for the IDs of kata documents, and `Mapping between document types and prefixes` for the prefixes of deliverables.
 - Match the rules for the body and the examples to the format indicated by `target_format`.
 - For `target_format: yaml` / `json`, define the leading metadata fields equivalent to Frontmatter, the root keys, the required keys, and the type constraints at a level of detail that can be implemented.
 - Write undecided matters, tentative placements, and drafting instructions in the body with the common labels `_TODO_` / `_UNDECIDED_` / `_ASSUMPTION_` / `_CONTEXT_` in italics. Follow “Context markers” in the [[specdojo:document-metadata-standard|Document Metadata Standard]] for their meanings, notation, and handling.
