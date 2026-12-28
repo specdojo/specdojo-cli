@@ -378,7 +378,7 @@ agent起動時はhook由来の`GIT_DIR`などを継承せず、各trialのcwdか
 | `hooks`            | `git rev-parse --git-path hooks`の置き場にある申し送りのファイル                                                    | hookの管理ツールで入れ直す（`npx lefthook install`など）。管理外のファイルは内容を確かめて除く                                              |
 | `info`             | `git rev-parse --git-path info`の置き場にある申し送りのファイル（`attributes`・`exclude`）                          | 内容を確かめ、意図しない行を除く。元から無かったファイルは除く                                                                              |
 | `index`            | agent worktreeで`git ls-files -v`を流し、先頭が小文字（assume-unchanged）または`S`（skip-worktree）の申し送りのパス | `git update-index --no-assume-unchanged <path>`・`--no-skip-worktree <path>`で印を外し、`git status`に現れた変更を確かめる                  |
-| `global-config`    | 値を記録しないため、利用者が`git config --global --list --show-origin`                                              | 利用者が意図しない設定を`git config --global --unset`で除く                                                                                 |
+| `global-config`    | 値を記録しないため、利用者が`git config --global --list --show-origin`。確かめるまで、ほかのGitとrunを流さない      | 利用者が意図しない設定を`git config --global --unset`で除く                                                                                 |
 
 ### 2.2. blockedタスクの復帰
 

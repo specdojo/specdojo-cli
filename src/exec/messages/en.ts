@@ -263,11 +263,11 @@ export const en = {
   "protection.index":
     "index (paths whose assume-unchanged or skip-worktree flag changed; + added, - removed, ~ changed):",
   "protection.globalConfig":
-    "global-config: changed (values are neither kept nor printed; only the change is detected)",
+    "global-config: changed (values are neither kept nor printed; only the change is detected). The global config applies to Git in every repository, so the run was stopped before the other checks and this process ran Git in no repository afterwards. Other processes are not stopped: until you have inspected the config with `git config --global --list --show-origin` and removed what you did not write, do not run Git or SpecDojo.",
   "protection.gitDir":
     "git-dir (`.git` or what it points to changed, so Git was not run in this working tree):",
   "protection.sharedConfig":
-    "The shared Git config changed in a way that can choose a program Git starts, so the run was stopped before the other checks and Git was not run in this working tree. Every working tree shares the config: do not run Git in this repository until you have inspected and restored `.git/config` and `.git/info/attributes`.",
+    "The shared Git config changed in a way that can choose a program Git starts, so the run was stopped before the other checks and this process ran Git in no working tree of this repository afterwards. Every working tree shares the config, and other processes are not stopped: do not run Git in this repository until you have inspected and restored `.git/config` and `.git/info/attributes`.",
 
   "applicability.indexBuild":
     "the runner regenerates the index while preparing the worktree and before integration",

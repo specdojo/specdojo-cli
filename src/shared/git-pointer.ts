@@ -188,24 +188,54 @@ export function gitPointerRepairHint(worktreePath: string): string {
 // Roots where a changed pointer was found in this process. The runner keeps recording after a
 // block (evidence, result, state), and those steps must not reach Git in such a root.
 const refusedRoots = new Map<string, string>();
+// Common directories (real paths) whose config changed. The config, the attributes and the hooks in
+// one are read by Git in every working tree of the repository, so all of them are refused.
+const refusedCommonDirs = new Map<string, string>();
+// Set when the global config changed: it applies to Git in every repository.
+let refusedEverywhere: string | undefined;
 
 export function refuseGitIn(root: string, reason: string): void {
   refusedRoots.set(resolve(root), reason);
 }
 
-/** The reason Git is refused in `cwd` (a refused root or a path below one), else undefined. */
-export function refusedGitReason(cwd: string): string | undefined {
-  if (refusedRoots.size === 0) return undefined;
-  const target = resolve(cwd);
-  for (const [root, reason] of refusedRoots) {
-    if (target === root || target.startsWith(root + sep)) {
-      return `git was not run in ${target}: ${reason}`;
-    }
-  }
-  return undefined;
+/**
+ * Refuse Git in `root` and in every other working tree of its repository (the main one and the
+ * linked ones). Call it while `.git` of `root` is known to be unchanged: the repository is the
+ * common directory that `.git` names. When that cannot be read, only `root` is refused.
+ */
+export function refuseGitInRepository(root: string, reason: string): void {
+  refuseGitIn(root, reason);
+  const { commonDir } = readGitPointer(root);
+  if (commonDir !== "") refusedCommonDirs.set(commonDir, reason);
 }
 
-/** For tests: forget the refused roots of earlier cases. */
+/** Refuse Git in every directory for the rest of this process. */
+export function refuseGitEverywhere(reason: string): void {
+  refusedEverywhere = reason;
+}
+
+/**
+ * The reason Git is refused in `cwd`, else undefined: Git is refused everywhere, `cwd` is a refused
+ * root or a path below one, or `cwd` belongs to a refused repository. Reads files only.
+ */
+export function refusedGitReason(cwd: string): string | undefined {
+  if (refusedEverywhere === undefined && refusedRoots.size === 0 && refusedCommonDirs.size === 0) {
+    return undefined;
+  }
+  const target = resolve(cwd);
+  const refused = (reason: string): string => `git was not run in ${target}: ${reason}`;
+  if (refusedEverywhere !== undefined) return refused(refusedEverywhere);
+  for (const [root, reason] of refusedRoots) {
+    if (target === root || target.startsWith(root + sep)) return refused(reason);
+  }
+  if (refusedCommonDirs.size === 0) return undefined;
+  const reason = refusedCommonDirs.get(readGitPointer(target).commonDir);
+  return reason === undefined ? undefined : refused(reason);
+}
+
+/** For tests: forget what earlier cases refused. */
 export function clearRefusedGitRoots(): void {
   refusedRoots.clear();
+  refusedCommonDirs.clear();
+  refusedEverywhere = undefined;
 }

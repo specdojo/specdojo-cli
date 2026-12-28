@@ -2,14 +2,16 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   agentGitStateViolation,
   captureAgentGitStateSnapshot,
   changedAgentGitStateFields,
+  clearSharedGitConfigChanges,
   describeAgentGitStateChanges,
 } from "../../../src/exec/agent-git-state.js";
-import { gitEnvironment } from "../../../src/exec/worktree.js";
+import { gitEnvironment, gitResult } from "../../../src/exec/worktree.js";
+import { clearRefusedGitRoots } from "../../../src/shared/git-pointer.js";
 
 function git(cwd: string, ...args: string[]): string {
   return execFileSync("git", args, { cwd, encoding: "utf8", env: gitEnvironment() }).trim();
@@ -30,7 +32,30 @@ function createLinkedWorktree(repo: string, name: string): string {
   return worktree;
 }
 
+/** A change of the shared or the global config refuses Git for the rest of the process. */
+function forgetRefusals(): void {
+  clearRefusedGitRoots();
+  clearSharedGitConfigChanges();
+}
+
 describe("agent Git state guard", () => {
+  // Every case reads a global config of its own, never that of the user. A case that changes the
+  // global config stubs the variable again with a file of its own.
+  const isolatedHome = mkdtempSync(join(tmpdir(), "specdojo-agent-git-isolated-"));
+  const isolatedGlobalConfig = join(isolatedHome, "gitconfig");
+  writeFileSync(isolatedGlobalConfig, "", "utf8");
+
+  beforeEach(() => {
+    vi.stubEnv("GIT_CONFIG_GLOBAL", isolatedGlobalConfig);
+  });
+  afterEach(() => {
+    forgetRefusals();
+    vi.unstubAllEnvs();
+  });
+  afterAll(() => {
+    rmSync(isolatedHome, { recursive: true, force: true });
+  });
+
   it("creates fixture commits without writing identity to local config", () => {
     const repo = createRepository();
     try {
@@ -510,8 +535,13 @@ describe("agent Git state guard", () => {
           expect(fields).toEqual(["global-config"]);
           expect(description).toContain("global-config");
           expect(`${JSON.stringify(before)}\n${description}`).not.toMatch(/global-value|alias/);
+          // The global config applies to every repository, so none runs Git any more.
+          expect(gitResult(fixture.worktree, ["status"]).status).toBe(128);
+          expect(gitResult(fixture.repo, ["status"]).status).toBe(128);
+          expect(gitResult(home, ["config", "--global", "--list"]).status).toBe(128);
         });
       } finally {
+        forgetRefusals();
         vi.unstubAllEnvs();
         rmSync(home, { recursive: true, force: true });
       }
@@ -545,6 +575,7 @@ describe("agent Git state guard", () => {
           });
           return fields;
         } finally {
+          forgetRefusals();
           vi.unstubAllEnvs();
           rmSync(home, { recursive: true, force: true });
         }

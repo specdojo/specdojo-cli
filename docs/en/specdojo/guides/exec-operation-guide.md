@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 52c6b81d8cb74b14722ff6a92203cb4f811f46494fec9fedf6bb9eda30c12186
+    source_hash: 23cca719baaef94aec17a8b08634578d9f1318279c9e296ae92fb5a57e1d2a4e
     date: "2026-12-28"
 ---
 
@@ -380,7 +380,7 @@ When `fields` contains `branches`, `tags`, `stash`, `hooks`, `info`, `index`, or
 | `hooks`            | The files in the handoff, in the directory given by `git rev-parse --git-path hooks`                                                                          | Install the hooks again with the hook manager (`npx lefthook install` and so on). Check the content of an unmanaged file and remove it                                                             |
 | `info`             | The files in the handoff (`attributes`, `exclude`), in the directory given by `git rev-parse --git-path info`                                                 | Check the content and remove the unintended lines. Remove a file that did not exist before                                                                                                         |
 | `index`            | The paths in the handoff whose line in `git ls-files -v`, run in the agent worktree, starts with a lowercase letter (assume-unchanged) or `S` (skip-worktree) | Clear the flag with `git update-index --no-assume-unchanged <path>` or `--no-skip-worktree <path>`, and check the changes that appear in `git status`                                              |
-| `global-config`    | Values are not recorded, so the user checks with `git config --global --list --show-origin`                                                                   | The user removes an unintended setting with `git config --global --unset`                                                                                                                          |
+| `global-config`    | Values are not recorded, so the user checks with `git config --global --list --show-origin`. Until then, do not run other Git commands or runs                | The user removes an unintended setting with `git config --global --unset`                                                                                                                          |
 
 ### 2.2. Returning a blocked task
 

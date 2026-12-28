@@ -6,7 +6,10 @@ import {
   gitPointerChanged,
   gitPointerRepairHint,
   readGitPointer,
+  refuseGitEverywhere,
+  refusedGitReason,
   refuseGitIn,
+  refuseGitInRepository,
   type GitPointerSnapshot,
 } from "../shared/git-pointer.js";
 import type { OutputLocale } from "../shared/output-locale.js";
@@ -24,6 +27,9 @@ type RefTips = Readonly<Record<string, string>> | null;
 
 /** Field reported when `.git` or the Git directory it names changed; Git is not run after it. */
 export const GIT_DIR_FIELD = "git-dir";
+
+/** Field reported when the global config changed; Git is not run in any repository after it. */
+export const GLOBAL_CONFIG_FIELD = "global-config";
 
 export type AgentGitStateSnapshot = Readonly<{
   /** Where `.git` points, read from files before any Git command of the snapshot. */
@@ -499,9 +505,16 @@ export function captureAgentGitStateSnapshot(
 }
 
 /**
- * Whether `.git` of `repoRoot`, or the `commondir`, `gitdir` or `config.worktree` of the Git
- * directory it names, differs from the snapshot. Reads files only. A changed root is refused to
- * every later Git command of this process, so recording the block cannot run the agent's config.
+ * Whether Git must not be run in `repoRoot` any more, checked in this order:
+ *
+ * 1. `.git` of `repoRoot`, or the `commondir`, `gitdir` or `config.worktree` of the Git directory
+ *    it names, differs from the snapshot. Reads files only; Git is refused in `repoRoot`.
+ * 2. The global config differs from the snapshot. Git is refused in every repository.
+ * 3. The config that every working tree shares differs from the snapshot. Git is refused in every
+ *    working tree of the repository.
+ *
+ * The refusal holds for every later Git command of this process, so recording the block cannot run
+ * a command the agent wrote. Call it first after an agent exits, before any other check.
  */
 export function agentGitPointerChanged(repoRoot: string, before: AgentGitStateSnapshot): boolean {
   if (sharedConfigChanges.has(resolve(repoRoot))) return true;
@@ -513,7 +526,43 @@ export function agentGitPointerChanged(repoRoot: string, before: AgentGitStateSn
     );
     return true;
   }
+  if (globalGitConfigChanged(repoRoot, before)) return true;
   return sharedGitConfigChanged(repoRoot, before);
+}
+
+// Whether a global config change was found in this process. Git is refused everywhere after it, so
+// the comparison is not repeated and every repository of the run reports the field.
+let globalConfigChangeFound = false;
+
+/**
+ * Whether the global config differs from the snapshot. It applies to Git in every repository:
+ * with `core.attributesFile` and a `filter.<name>.clean`, the `git status` and `git diff` that
+ * record a block would run a command, in the same way as with the shared config. The one command
+ * used here (`git config --global --list`) starts no program the config names. After a change,
+ * Git is refused in every directory for the rest of this process.
+ */
+function globalGitConfigChanged(repoRoot: string, before: AgentGitStateSnapshot): boolean {
+  if (globalConfigChangeFound) return true;
+  // Where Git is already refused (another working tree of the repository changed the shared
+  // config), the digest would be that of the refusal, not of the config.
+  if (refusedGitReason(repoRoot) !== undefined) return false;
+  if (before.globalConfig === globalConfigDigest(repoRoot)) return false;
+  globalConfigChangeFound = true;
+  refuseGitEverywhere(
+    "the global Git config changed while the agent ran " +
+      `(agent-git-state-write, ${GLOBAL_CONFIG_FIELD}). Inspect it with ` +
+      "`git config --global --list --show-origin` and remove what you did not write " +
+      "before running git or specdojo again.",
+  );
+  return true;
+}
+
+/** Fields of a change that `agentGitPointerChanged` found in `repoRoot`. */
+function earlyChangeFields(repoRoot: string, before: AgentGitStateSnapshot): string[] {
+  const shared = sharedConfigChanges.get(resolve(repoRoot));
+  if (shared) return shared.fields;
+  if (gitPointerChanged(before.pointer, readGitPointer(repoRoot))) return [GIT_DIR_FIELD];
+  return [GLOBAL_CONFIG_FIELD];
 }
 
 /** What the check before the other Git commands read of the config every worktree shares. */
@@ -525,9 +574,10 @@ type SharedConfigChange = { fields: string[]; after: SharedConfigState };
 // the record are kept from the one reading that was made before the refusal.
 const sharedConfigChanges = new Map<string, SharedConfigChange>();
 
-/** For tests: forget the shared config changes of earlier cases. */
+/** For tests: forget the shared and global config changes of earlier cases. */
 export function clearSharedGitConfigChanges(): void {
   sharedConfigChanges.clear();
+  globalConfigChangeFound = false;
 }
 
 const ATTRIBUTES_FILE = "info/attributes";
@@ -537,8 +587,9 @@ const ATTRIBUTES_FILE = "info/attributes";
  * differs from the snapshot. Both are shared by every worktree and choose programs Git starts:
  * a `filter.<name>.clean` runs on `git status` and `git diff`, `gpg.program` on a `git log` that
  * shows signatures. The commands used here (`git config --list`, `git for-each-ref`,
- * `git rev-parse --git-path`) start none of them. A changed root is refused to every later Git
- * command of this process, like a changed `.git`.
+ * `git rev-parse --git-path`) start none of them. Every working tree of the repository is refused
+ * to every later Git command of this process: the main working tree and the other linked ones read
+ * the same config.
  */
 function sharedGitConfigChanged(repoRoot: string, before: AgentGitStateSnapshot): boolean {
   const after: SharedConfigState = {
@@ -557,7 +608,7 @@ function sharedGitConfigChanged(repoRoot: string, before: AgentGitStateSnapshot)
   if (attributesChanged) fields.push("info");
   if (fields.length === 0) return false;
   sharedConfigChanges.set(resolve(repoRoot), { fields, after });
-  refuseGitIn(
+  refuseGitInRepository(
     repoRoot,
     "the Git config that every worktree shares changed while the agent ran " +
       `(agent-git-state-write, ${fields.join(", ")}). Inspect and restore .git/config and ` +
@@ -570,9 +621,8 @@ export function changedAgentGitStateFields(
   repoRoot: string,
   before: AgentGitStateSnapshot,
 ): string[] {
-  if (agentGitPointerChanged(repoRoot, before)) {
-    return sharedConfigChanges.get(resolve(repoRoot))?.fields ?? [GIT_DIR_FIELD];
-  }
+  // The global config is compared there, before the Git commands of the snapshot below.
+  if (agentGitPointerChanged(repoRoot, before)) return earlyChangeFields(repoRoot, before);
   const after = captureAgentGitStateSnapshot(repoRoot);
   const changed: string[] = [];
   if (before.head !== after.head) changed.push("HEAD");
@@ -580,7 +630,6 @@ export function changedAgentGitStateFields(
   for (const [field, lines] of sharedStateFindings(repoRoot, before, after)) {
     if (lines.length > 0) changed.push(field);
   }
-  if (before.globalConfig !== after.globalConfig) changed.push("global-config");
   return changed;
 }
 
@@ -607,9 +656,9 @@ export function captureAgentGitStateAcrossRepos(
 }
 
 /**
- * Repositories whose `.git` pointer or shared Git config changed. Call it first after an agent
- * exits, before any other check: the other checks run Git, and Git in such a repository reads what
- * the agent wrote.
+ * Repositories whose `.git` pointer or shared Git config changed, or every repository when the
+ * global config changed. Call it first after an agent exits, before any other check: the other
+ * checks run Git, and Git reads what the agent wrote.
  */
 export function changedAgentGitPointerAcrossRepos(
   before: AgentRepoGitStateSnapshot,
@@ -619,7 +668,7 @@ export function changedAgentGitPointerAcrossRepos(
     .map(({ repo, snapshot }) => ({
       repo,
       before: snapshot,
-      fields: sharedConfigChanges.get(resolve(repo.root))?.fields ?? [GIT_DIR_FIELD],
+      fields: earlyChangeFields(repo.root, snapshot),
     }));
 }
 
@@ -727,6 +776,8 @@ export function describeAgentGitStateChanges(
       gitPointerRepairHint(repoRoot),
     ].join("\n");
   }
+  // global の設定が変わった後は、どのリポジトリでも git を流さない。変化した事実だけを記録する。
+  if (fields.includes(GLOBAL_CONFIG_FIELD)) return t("protection.globalConfig");
   // 共有の設定が変わった置き場でも git を流さない。止める前に 1 度だけ読んだ前後を記録する。
   const shared = sharedConfigChanges.get(resolve(repoRoot));
   if (shared) {
@@ -763,7 +814,6 @@ export function describeAgentGitStateChanges(
     const label = labels[field] ?? `${field}:`;
     sections.push([label, ...lines.map((line) => `  ${line}`)].join("\n"));
   }
-  if (fields.includes("global-config")) sections.push(t("protection.globalConfig"));
   return sections.join("\n");
 }
 
