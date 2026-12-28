@@ -385,6 +385,33 @@ function defaultPjrCandidate(): string {
 }
 
 // 既存 ID・不適切語ブロックリストと衝突しない PJR-ID をランダムに採番する。
+// findDeny を渡すと、該当しない候補が見つかるまで再抽選し、上限まで引いても該当するときは
+// 最初に見つかった未使用の候補と拒否理由を返す（PJR-9D8T）。
+export function pickPjrId<TDeny = never>(
+  existingIds: Iterable<string>,
+  options: {
+    findDeny?: (id: string) => TDeny | undefined;
+    nextCandidate?: () => string;
+    maxAttempts?: number;
+  } = {},
+): { id: string; deny?: TDeny } {
+  const { findDeny, nextCandidate = defaultPjrCandidate, maxAttempts = 256 } = options;
+  const existing = new Set(existingIds);
+  let fallback: { id: string; deny: TDeny } | undefined;
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    const id = nextCandidate();
+    if (!PJR_ID_RE.test(id)) continue;
+    if (existing.has(id)) continue;
+    if (PJR_ID_BLOCKLIST.has(id.slice("PJR-".length))) continue;
+    const deny = findDeny?.(id);
+    if (!deny) return { id };
+    fallback ??= { id, deny };
+    existing.add(id);
+  }
+  if (fallback) return fallback;
+  throw new Error(`Failed to generate an unused PJR-ID after ${maxAttempts} attempts`);
+}
+
 // 生成候補が既存 ID かブロックリストに一致した場合は再抽選する。nextCandidate は
 // テストで抽選列を差し込むための注入点で、既定は 32 文字セットからの一様乱択。
 export function generatePjrId(
@@ -392,15 +419,7 @@ export function generatePjrId(
   nextCandidate: () => string = defaultPjrCandidate,
   maxAttempts = 256,
 ): string {
-  const existing = new Set(existingIds);
-  for (let attempt = 0; attempt < maxAttempts; attempt++) {
-    const id = nextCandidate();
-    if (!PJR_ID_RE.test(id)) continue;
-    if (existing.has(id)) continue;
-    if (PJR_ID_BLOCKLIST.has(id.slice("PJR-".length))) continue;
-    return id;
-  }
-  throw new Error(`Failed to generate an unused PJR-ID after ${maxAttempts} attempts`);
+  return pickPjrId(existingIds, { nextCandidate, maxAttempts }).id;
 }
 
 export function formatTableRow(item: PjrDisplayItem): string {

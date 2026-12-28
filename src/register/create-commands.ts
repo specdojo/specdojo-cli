@@ -16,6 +16,7 @@ import {
   VALID_TYPES,
   VALID_COMMIT_TYPES,
   COMMIT_SCOPE_RE,
+  PJR_ID_RE,
 } from "./item.js";
 import { resolveSpecdojoTemplatePath } from "../docs/template-resolution.js";
 import { registerTemplateRoots } from "./core.js";
@@ -42,7 +43,12 @@ import {
   type RegisterMutation,
 } from "./command-options.js";
 import { specdojoRootDir } from "../shared/specdojo-config.js";
-import { assertReadableTopic, readableDerivedTopic } from "./topic-readability.js";
+import {
+  assertReadableTopic,
+  findTicketFileReadDeny,
+  printUnreadableTicketWarning,
+  readableDerivedTopic,
+} from "./topic-readability.js";
 
 export { registerUpdateCommand } from "./update-command.js";
 
@@ -236,6 +242,7 @@ export function registerCreateCommands(
   const buildAddMutation =
     (opts: OptionValues, callerDirectory: string): RegisterMutation =>
     ({ paths, assertCommitTargetsClean }) => {
+      const explicitId = opts.id?.trim() || undefined;
       const explicitTopic = opts.topic?.trim();
       let topic = explicitTopic || slugify(opts.title);
       if (!registerTopicPattern.test(topic)) {
@@ -244,14 +251,20 @@ export function registerCreateCommands(
         );
       }
       // agent が読めない名前は、明示された topic なら止め、導いた topic なら原因の語を除く。
-      const ticketName = {
+      const ticketLocation = {
         settingsRoot: specdojoRootDir(callerDirectory),
         ticketRoot: specdojoRootDir(),
         registerPath: paths.projectRegisterPath,
-        id: opts.id?.trim() || "PJR-0000",
       };
-      if (explicitTopic) assertReadableTopic(ticketName, topic);
-      else topic = readableDerivedTopic(ticketName, topic);
+      const validExplicitId = explicitId && PJR_ID_RE.test(explicitId) ? explicitId : undefined;
+      if (explicitTopic) {
+        assertReadableTopic({ ...ticketLocation, id: validExplicitId ?? "PJR-0000" }, topic);
+      } else {
+        topic = readableDerivedTopic({ ...ticketLocation, id: "PJR-0000" }, topic);
+        if (validExplicitId) {
+          topic = readableDerivedTopic({ ...ticketLocation, id: validExplicitId }, topic);
+        }
+      }
       const warnAboutDerivedTopic =
         !explicitTopic &&
         (topic !== slugify(opts.title) || derivedTopicNeedsWarning(opts.title, topic));
@@ -343,11 +356,16 @@ export function registerCreateCommands(
         registerTemplateRoots(paths.locale),
       );
 
-      const { assignedId: displayId, ticketFilename } = planRegisterItem({
+      const {
+        assignedId: displayId,
+        ticketFilename,
+        readDeny,
+      } = planRegisterItem({
         existingIds: loadRegisterItems(paths).map((view) => view.id),
-        explicitId: opts.id?.trim() || undefined,
+        explicitId,
         fields,
         topic,
+        findReadDeny: (filename) => findTicketFileReadDeny(ticketLocation, filename),
       });
       const derivedFrom = normalizeDerivedFrom(opts.from, { allowRemove: false });
       validateDerivedFrom({
@@ -417,6 +435,9 @@ export function registerCreateCommands(
             `replaced with the actual ID.\n`,
         );
         if (warnAboutDerivedTopic) printDerivedTopicWarning(topic);
+        if (readDeny) {
+          printUnreadableTicketWarning(ticketLocation, ticketFilename, displayId, readDeny);
+        }
         return { id: displayId, title: opts.title };
       }
 
@@ -443,6 +464,9 @@ export function registerCreateCommands(
         }
       }
       if (warnAboutDerivedTopic) printDerivedTopicWarning(topic);
+      if (readDeny) {
+        printUnreadableTicketWarning(ticketLocation, ticketFilename, displayId, readDeny);
+      }
       return { id: displayId, title: opts.title };
     };
 
