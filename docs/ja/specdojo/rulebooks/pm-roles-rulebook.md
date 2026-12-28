@@ -112,7 +112,7 @@ Project Role Definition Documentation Rulebook
 
 受入確認は次の順で行います。
 
-1. `pm-roles.schema.yaml` で検証します。SpecDojo 開発リポジトリでは `npm run validate:schema:file -- --schema docs/specdojo/schemas/v1/pm-roles.schema.yaml --data <対象ファイル>` の終了コード 0 を確認します。
+1. schema 適合は `npx specdojo-docs-lint yaml-schema --schema docs/specdojo/schemas/v1/pm-roles.schema.yaml --data <pm-roles.yaml のパス>` が終了コード 0 で終わることで確かめます。
 2. コードの形と重複は、`specdojo catalog validate`・strategy の生成・`--owner` の確認が検査し、合わないコードと直し方を示して止まります。組織定義の採用集合との差分なし、標準コードと上位標準の正式名称の組との差分なしは、別途照合します。
 3. WBS・Schedule の `owner`、RACI、人間・agent のメンバー定義、レビュー観点の参照を照合し、未定義コードがないことを確認します。採用判断と下流参照に差分があれば修正先を確かめ、ロール削除時は責務の移管先も確認します。
 

@@ -9,10 +9,7 @@ specdojo:
       type: project
       status: draft
       rulebook: specdojo:prj-issues-and-approach-rulebook
-      based_on:
-        - _PROJECT_ID_:prj-overview
-        - _PROJECT_ID_:prj-scope
-        - _PROJECT_ID_:prj-assumptions-constraints-dependencies
+      based_on: _BASED_ON_
       supersedes: []
 ---
 

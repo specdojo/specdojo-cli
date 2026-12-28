@@ -107,6 +107,7 @@ groups:
         kind: work
         depends_on:
           - prj-overview
+          - prj-stakeholder-register
         overview: ロール・メンバー構成の方針と設計根拠を定義
         path: pm-organization.md
         rulebook: specdojo:pm-organization-rulebook
