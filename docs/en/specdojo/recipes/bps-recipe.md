@@ -7,8 +7,8 @@ specdojo:
   sample: specdojo:bps-sample
   translated_from:
     locale: ja
-    source_hash: 6d03778f234f7cb9715eb7d193a760c41fb3f2172f96731aed55b5c8992c4c14
-    date: "2026-12-25"
+    source_hash: 10c05ca89f4641292a05a3033281fedd76c7896f10df446e4f1f66b957a1be0b
+    date: "2026-12-28"
 ---
 
 # Business Process Specification Recipe
@@ -163,5 +163,5 @@ When the content is shallow, look for claims that nothing corresponds to, in the
 - The starting point and business outcome in the opening sentence match the content of the triggers and outputs.
 - No branch breaks the path from the trigger to the business outcome or alternative outcome.
 - Each outcome in the outputs and each key exception can be checked in one of the rows of the acceptance viewpoints.
-- The filename and the `id`, `type`, and `rulebook` in the frontmatter match “File naming and IDs” and “Recommended frontmatter” in the rulebook, and `npm run lint:md` and `npm run lint:fm` pass.
+- The filename and the `id`, `type`, and `rulebook` in the frontmatter match “File naming and IDs” and “Recommended frontmatter” in the rulebook, and the Markdown notation and frontmatter checks in the `Validation` section of the [[specdojo:document-metadata-standard|Document Metadata Standard]] pass.
 - No personal information, secrets, or non-public organizational information is included.

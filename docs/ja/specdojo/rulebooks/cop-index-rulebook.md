@@ -46,7 +46,7 @@ Cutover Plan Index Documentation Rules
 | `specdojo.rulebook` | `specdojo:cop-index-rulebook`           | ○    | `title` は置かない                                                                                                                                             |
 | `specdojo.based_on` | 切替判断に直接使った作成済み成果物の ID | 任意 | 切替判断に直接使った作成済み成果物だけを記載する。範囲は [[specdojo:document-metadata-standard\|ドキュメントメタ情報標準]] の「`based_on` に書ける範囲」に従う |
 
-編集後は `npm run lint:fm` で Frontmatter を rulebook の宣言と照合する。終了コード 0 で合格とし、エラーは示された宣言値・許可キーに合わせて直す。
+編集後は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] の `バリデーション` にある Frontmatter の検査で、Frontmatter を rulebook の宣言と照合する。終了コード 0 で合格とし、エラーは示された宣言値・許可キーに合わせて直す。
 
 ## 5. 本文要件
 

@@ -7,7 +7,7 @@ specdojo:
   sample: specdojo:cop-sample
   translated_from:
     locale: ja
-    source_hash: f9f115c8dedcaee14f2e4c525533e305cff0a35127f044cbc76f52f5b80c5ed9
+    source_hash: cf1ef4fd27c38257b969ca794319e7cda101096c0bb6147936d18b4af776cfd3
     date: "2026-12-28"
 ---
 
@@ -21,7 +21,7 @@ These rules define the criteria for describing the cutover plan for each target,
 - **References to the authoritative sources and boundary of responsibilities**: `cop-index` is authoritative for the overall premises, common rules, and decision framework, and `mip-index` for the success conditions and the minimum conditions for GO/NO-GO; do not restate or contradict them in `cop-<term>`.
 - **Common operation**: Follow the member definitions of the adopting project for role assignments, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for the promotion and approval of `status` and for revision and retirement; do not rephrase them in this document or in the deliverables.
 - **Records on the day**: Record the results of the GO/NO-GO decisions in `decision` items in the project register, and the issues of the day and unresolved matters in `issue` items, with the Role code of the decision maker or the person who responds. Write only where to report and where to record in this document.
-- **Verification**: Bring the errors to 0 with `npm run lint:md` for Markdown and `npm run lint:fm` for the frontmatter. There is no machine verification of the presence and order of the required sections, so check them with a grade.
+- **Verification**: Bring the errors to 0 with the Markdown notation and frontmatter checks in the `Validation` section of the [[specdojo:document-metadata-standard|Document Metadata Standard]]. There is no machine verification of the presence and order of the required sections, so check them with a grade.
 
 ## 2. Position in the documentation
 

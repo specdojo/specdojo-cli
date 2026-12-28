@@ -42,7 +42,7 @@ Impact Analysis (Interface) Rulebook
 
 ## 4. 推奨 Frontmatter 項目
 
-共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` を正本とし、`npm run lint:fm` で検証する。
+共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` を正本とし、[[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] の `バリデーション` にある Frontmatter の検査で検証する。
 
 | 項目       | 値                                                          | 必須 | 説明                         |
 | ---------- | ----------------------------------------------------------- | ---- | ---------------------------- |

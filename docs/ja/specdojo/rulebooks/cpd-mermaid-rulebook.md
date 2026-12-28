@@ -23,7 +23,7 @@ C4 コンポーネント図を Mermaid の `flowchart` で表す記法を定め�
 - 一つの図には一つの対象コンテナを置き、クラス・関数などの実装詳細は描きません。
 - 全呼び出しの網羅ではなく、責務と依存方向を判断できる主要経路を描きます。
 - 要素名は主 rulebook の Person・Component・ストア・外部依存・関係に揃えます。
-- 構文の妥当性は `npm run lint:mermaid` で確認し、描画結果の判読は主 rulebook の「検証と合意の判定」で扱います。
+- 構文の妥当性は `npx specdojo-docs-lint mermaid` で確認し、描画結果の判読は主 rulebook の「検証と合意の判定」で扱います。
 - **共通の運用**: `status`・改訂と廃止・未決事項の引き継ぎは [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] に従います。
 
 ## 2. 推奨 Frontmatter 項目

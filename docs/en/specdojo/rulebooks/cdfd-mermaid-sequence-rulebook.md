@@ -12,8 +12,8 @@ specdojo:
     - specdojo:rulebook-authoring-standard
   translated_from:
     locale: ja
-    source_hash: 1b426b62bc3fd6ba5c0d5bc683cdbcbf0b19cd27799a503ffbda05be4b857e23
-    date: "2026-12-24"
+    source_hash: e4bd3e669197edadb9419e5f628b31585714fde42e04ee4b8baa5d16e9d2ad00
+    date: "2026-12-28"
 ---
 
 # Conceptual Data Flow Diagram (by Process Group and by Use Case, Sequence Diagram) Rulebook Using Mermaid
@@ -25,7 +25,7 @@ These are notation rules for representing the handovers of CDFDs by process grou
 - Write `sequenceDiagram` at the beginning. Make the elements drawn as vertical lines participants, and write the handovers as arrows from the top in the order in which they occur. The top-to-bottom arrangement of the arrows shows the business order.
 - Because participants in Mermaid have no node shapes, distinguish concepts only by the kinds of participants in “Participants and occurrences”.
 - The including rulebook defines the guideline for division when it is hard to follow the handovers on one screen.
-- **Common operation**: Follow the member definitions of the adopting project for roles, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for `status`, approval, revision and retirement, and carrying over unresolved matters. Check the code blocks by confirming that `npm run lint:mermaid` ends with exit code 0, and do not include this in the acceptance check of the business.
+- **Common operation**: Follow the member definitions of the adopting project for roles, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for `status`, approval, revision and retirement, and carrying over unresolved matters. Check the code blocks by confirming that `npx specdojo-docs-lint mermaid` ends with exit code 0, and do not include this in the acceptance check of the business.
 
 ## 2. Position in the documentation and term definitions
 

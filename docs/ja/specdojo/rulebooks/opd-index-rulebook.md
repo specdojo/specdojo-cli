@@ -19,7 +19,7 @@ Operations Policy and Design Index Documentation Rules
 
 - 運用の品質基準・責任分界・変更管理・復旧方針を判定可能な条件で定め、恒常運用の判断に使う文書とする。
 - 本文要件と記述ガイドで骨組み・記入基準が定まるため、別の template は不要とする。
-- **共通の運用**: 役割は適用先のメンバー定義、`status`・承認・改訂と廃止・未決事項の引き継ぎは [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] に従う。作成・改訂後は Markdown lint（`npm run lint:md`）と Frontmatter スキーマ検証（`npm run lint:fm`）を通す。
+- **共通の運用**: 役割は適用先のメンバー定義、`status`・承認・改訂と廃止・未決事項の引き継ぎは [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] に従う。作成・改訂後は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] の `バリデーション` にある Markdown の記法と Frontmatter の検査を通す。
 
 ## 2. 位置づけと用語定義
 

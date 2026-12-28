@@ -50,7 +50,7 @@ Migration Test Plan (MTP) Documentation Rules
 | `rulebook` | `specdojo:mtp-rulebook`              | ○    | 本 rulebook の ID を宣言する                                                                     |
 | `based_on` | 移行判断に直接使った作成済みの成果物 | 任意 | 直接使ったものだけを挙げる。成果物カタログに `depends_on` がある場合は、その推移閉包内に限定する |
 
-`title` は置かない。編集後は `npm run lint:fm` で Frontmatter を rulebook の宣言と照合し、`npm run lint:md` で本文の記法を確かめる。どちらも終了コード 0 で合格とし、エラーは示された宣言値・規則に合わせて直す。
+`title` は置かない。編集後は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] の `バリデーション` にある検査で、Frontmatter を rulebook の宣言と照合し、本文の記法を確かめる。どちらも終了コード 0 で合格とし、エラーは示された宣言値・規則に合わせて直す。
 
 ## 5. 本文要件
 

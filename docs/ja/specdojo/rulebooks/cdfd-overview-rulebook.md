@@ -198,7 +198,7 @@ Conceptual Data Flow Diagram Overview Documentation Rulebook
 
 ### 6.10. 完成判定
 
-`npm run lint:fm` と、採用記法に応じた `npm run lint:mermaid` または `npm run lint:d2` が終了コード 0 で終わることを前提に、次の順に業務内容を照合し、全項目が合格することを完成条件とします。
+[[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] の `バリデーション` にある Frontmatter の検査と、採用記法に応じた `npx specdojo-docs-lint mermaid` または `npx specdojo-docs-lint d2` が終了コード 0 で終わることを前提に、次の順に業務内容を照合し、全項目が合格することを完成条件とします。
 
 1. 導入文・目的・適用範囲を読み、対象業務、示す関係、対象外と詳細化先を「本文要件」と各記述ガイドの条件で特定できること。
 2. 領域表を代表ノード・詳細 CDFD 一覧と突き合わせ、「プロセス領域」の必須列・担当表記・独立領域の条件と、「ファイル命名・ID規則」の範囲の書き方を満たし、各領域が一つのグループまたは区分に属すること。グループ・区分は 8 以下であること。

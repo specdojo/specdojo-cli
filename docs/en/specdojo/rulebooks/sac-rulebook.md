@@ -9,8 +9,8 @@ specdojo:
   template: specdojo:sac-template
   translated_from:
     locale: ja
-    source_hash: 1dd1b6b7117ecce7bacd5b5f8287559bbd4f0fad3d9b1d87ce0e522614a4c689
-    date: "2026-12-23"
+    source_hash: f942fe617356690c0c21b676f1ccd9c056742a47d088ece2d2c8c2946870bb97
+    date: "2026-12-28"
 ---
 
 # System Acceptance Criteria (SAC) Rulebook
@@ -55,7 +55,7 @@ The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `deli
 | `part_of`    | Higher-level SAC                                                                 | Optional | Use when the document is split                                                                    |
 | `supersedes` | Old SAC                                                                          | Optional | Use when replacing an old SAC                                                                     |
 
-After creating or updating the document, check with the validation of the repository, such as `npm run lint:fm`, that each ID in `based_on` resolves to an existing document.
+After creating or updating the document, check with the validation of the repository, such as the frontmatter check in the `Validation` section of the [[specdojo:document-metadata-standard|Document Metadata Standard]], that each ID in `based_on` resolves to an existing document.
 
 ## 5. Content requirements
 

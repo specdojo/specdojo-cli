@@ -7,7 +7,7 @@ specdojo:
   sample: specdojo:cop-index-sample
   translated_from:
     locale: ja
-    source_hash: bfa8e7bc71497abe0e9ca752989a5fe45a8eee09e9e0e90cad19361eb1ea220d
+    source_hash: bee7a31c37e1dac53620b256fd8801b7fc570e64b800325e8646268dc37192a1
     date: "2026-12-28"
 ---
 
@@ -48,7 +48,7 @@ The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs
 | `specdojo.rulebook` | `specdojo:cop-index-rulebook`                                          | Yes      | Do not place a `title`                                                                                                                                                                     |
 | `specdojo.based_on` | IDs of created deliverables used directly for the switchover decisions | Optional | List only created deliverables used directly for the switchover decisions. Follow “Allowed range of `based_on`” in the [[specdojo:document-metadata-standard\|Document Metadata Standard]] |
 
-After editing, compare the frontmatter with the declaration of the rulebook with `npm run lint:fm`. It passes with exit code 0; correct errors to match the declared values and allowed keys shown.
+After editing, compare the frontmatter with the declaration of the rulebook with the frontmatter check in the `Validation` section of the [[specdojo:document-metadata-standard|Document Metadata Standard]]. It passes with exit code 0; correct errors to match the declared values and allowed keys shown.
 
 ## 5. Content requirements
 

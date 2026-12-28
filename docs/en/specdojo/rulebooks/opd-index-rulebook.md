@@ -9,7 +9,7 @@ specdojo:
   template: not-needed
   translated_from:
     locale: ja
-    source_hash: 611ac7af09ab41139d33324552d6a7ad143ae793540f5248eb40c7fd4942b38f
+    source_hash: 6bfcd2c2408230e549dbf79f3e342b98ab70445d097858de2a340c94c9bfd8ce
     date: "2026-12-28"
 ---
 
@@ -21,7 +21,7 @@ This rulebook defines the criteria for writing `opd-index`, the authoritative so
 
 - Define the quality criteria, demarcation of responsibilities, change management, and recovery policy of operation with conditions that can be assessed, and make the document one used for decisions in steady-state operation.
 - The content requirements and the writing guidance determine the outline and the criteria for filling it in, so a separate template is not needed.
-- **Common operation**: Follow the member definitions of the adopting project for roles, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for `status`, approval, revision and retirement, and carrying over unresolved matters. After creating or revising the document, pass the Markdown lint (`npm run lint:md`) and the frontmatter schema validation (`npm run lint:fm`).
+- **Common operation**: Follow the member definitions of the adopting project for roles, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for `status`, approval, revision and retirement, and carrying over unresolved matters. After creating or revising the document, pass the Markdown notation and frontmatter checks in the `Validation` section of the [[specdojo:document-metadata-standard|Document Metadata Standard]].
 
 ## 2. Position in the documentation and term definitions
 

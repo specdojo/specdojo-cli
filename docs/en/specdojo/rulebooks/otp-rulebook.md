@@ -7,7 +7,7 @@ specdojo:
   sample: specdojo:otp-sample
   translated_from:
     locale: ja
-    source_hash: deb4f0fda8b715a098dfe06e38aef0cd1c7289e8b338d1702c84715d537fbfa1
+    source_hash: f1fbd1e6c0d3e3a8b7692564099ff2d36d3fcd36558d159d79aff6ad6d74623d
     date: "2026-12-28"
 ---
 
@@ -42,7 +42,7 @@ The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs
 
 | Field      | Value                       | Required | Description                                                                                                                                                                                                                                                     |
 | ---------- | --------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `type`     | `operations`                | Yes      | Indicates a deliverable of operations. `npm run lint:fm` detects a mismatch with the declaration                                                                                                                                                                |
+| `type`     | `operations`                | Yes      | Indicates a deliverable of operations. The frontmatter check in the `Validation` section of the [[specdojo:document-metadata-standard\|Document Metadata Standard]] detects a mismatch with the declaration                                                     |
 | `rulebook` | `specdojo:otp-rulebook`     | Yes      | Declares the ID of this rulebook                                                                                                                                                                                                                                |
 | `based_on` | IDs of created deliverables | Optional | List only created deliverables actually used for the decisions on operations and migration (such as `otp-index`, `mip-index`, and `cop-index`). Follow “Allowed range of `based_on`” in the [[specdojo:document-metadata-standard\|Document Metadata Standard]] |
 
