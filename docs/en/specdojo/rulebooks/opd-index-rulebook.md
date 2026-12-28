@@ -9,8 +9,8 @@ specdojo:
   template: not-needed
   translated_from:
     locale: ja
-    source_hash: f9e64be38d99d6699838a1653c8e10bd4944c340e7f2d87eb900b61d3d041fbd
-    date: "2026-12-28"
+    source_hash: 81676acdc122f440ab7be171a3e91049f0eecd8cf892a52b2ef06d12f2cc328d
+    date: "2026-12-29"
 ---
 
 # Operations Policy and Design (Overall Structure) Rulebook
@@ -66,7 +66,7 @@ All sections are required. If there is no applicable operation, keep the section
 | 8       | Backup and restore policy (RTO/RPO)                                                                   | Yes      |
 | 9       | Permission and account operations (account audit and audit logs)                                      | Yes      |
 | 10      | Periodic operations policy (batches and inspections)                                                  | Yes      |
-| 11      | Inquiry handling policy (contact point, classification, and SLA)                                      | Yes      |
+| 11      | Inquiry handling policy (contact point, classification, and response targets)                         | Yes      |
 | 12      | Links to related documents (`opr-index` and others)                                                   | Yes      |
 
 ## 6. Writing guidance
