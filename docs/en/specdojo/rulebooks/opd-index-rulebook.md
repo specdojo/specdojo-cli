@@ -5,13 +5,12 @@ specdojo:
   deliverable_type: operations
   status: draft
   target_format: markdown
-  recipe: not-needed
   sample: specdojo:opd-index-sample
   template: not-needed
   translated_from:
     locale: ja
-    source_hash: f2006ce44276adb0bc6eb534f637795de413bee9b4c89bf0265677c5b9c59f56
-    date: "2026-12-23"
+    source_hash: 611ac7af09ab41139d33324552d6a7ad143ae793540f5248eb40c7fd4942b38f
+    date: "2026-12-28"
 ---
 
 # Operations Policy and Design (Overall Structure) Rulebook
@@ -21,7 +20,7 @@ This rulebook defines the criteria for writing `opd-index`, the authoritative so
 ## 1. General policy
 
 - Define the quality criteria, demarcation of responsibilities, change management, and recovery policy of operation with conditions that can be assessed, and make the document one used for decisions in steady-state operation.
-- The content requirements and the writing guidance determine the outline and the criteria for filling it in, so a separate recipe and template are not needed.
+- The content requirements and the writing guidance determine the outline and the criteria for filling it in, so a separate template is not needed.
 - **Common operation**: Follow the member definitions of the adopting project for roles, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for `status`, approval, revision and retirement, and carrying over unresolved matters. After creating or revising the document, pass the Markdown lint (`npm run lint:md`) and the frontmatter schema validation (`npm run lint:fm`).
 
 ## 2. Position in the documentation and term definitions

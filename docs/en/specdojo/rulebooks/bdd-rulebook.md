@@ -7,10 +7,9 @@ specdojo:
   target_format: yaml
   recipe: not-needed
   sample: specdojo:bdd-sample
-  template: not-needed
   translated_from:
     locale: ja
-    source_hash: af247e14f4c6a6f1897a58ce6f8f64935dc4743fa7a5f70a4304791982e58c24
+    source_hash: e9d83e3cd33cd036f33d1d64c0295c1ca24f0553617e161582b860da83cfe318
     date: "2026-12-28"
 ---
 

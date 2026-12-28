@@ -4,11 +4,10 @@ specdojo:
   type: rulebook
   deliverable_type: operations
   status: draft
-  recipe: undecided
   sample: specdojo:otp-index-sample
   translated_from:
     locale: ja
-    source_hash: 2164f81b2d363f7c62c3c54d99404f3405d3c90f3dd7a47d54cf5492608c080b
+    source_hash: 7d793c7ef872db68070ef03149920388562b70db2ef410223255f4738525ae84
     date: "2026-12-28"
 ---
 

@@ -11,6 +11,8 @@ import { runParentValidationBatch } from "./parent-validation.js";
 import { updateDistBuildFailureMarker } from "./post-integration.js";
 import { resolveProjectPaths } from "./project.js";
 import {
+  appendQueueSteps,
+  removeQueueStep,
   cancelQueue,
   createQueueRecord,
   formatQueueSummary,
@@ -21,15 +23,19 @@ import {
   queueLockPath,
   queueRecordPath,
   queueStepDisplay,
+  queueStepLaneLabel,
   runQueue,
   validateQueueId,
   writeQueueRecord,
-  type QueueOnFailure,
+  type QueueLane,
+  type QueueStepInput,
   type QueueRecord,
   type QueueStep,
   type QueueStopHooks,
   type QueueStepOutcome,
 } from "./queue.js";
+import { loadExecDefaultsConfig, resolveMaxConcurrentRuns } from "./agent-config.js";
+import { resolveExecDefaultsPath } from "./run/shared.js";
 import { execOutputLocale, execTranslator } from "./messages/index.js";
 import { acquireExecRunLock, releaseExecRunLock, ROUTINE_BUSY_SKIP_EXIT_CODE } from "./run/lock.js";
 import { isLiveLock } from "../shared/cross-process-lock.js";
@@ -86,11 +92,33 @@ async function runBuildDistStep(executionPath: string): Promise<QueueStepOutcome
   }
 }
 
-function executeQueueStep(executionPath: string) {
-  return (step: QueueStep, record: QueueRecord): Promise<QueueStepOutcome> =>
-    step.kind === "post-integration"
-      ? runBuildDistStep(executionPath)
-      : runSpecdojoStep(step.argv, record.queue_id);
+function executeQueueStep(executionPath: string, parallel: number) {
+  let primaryRunning = false;
+  return async (step: QueueStep, record: QueueRecord): Promise<QueueStepOutcome> => {
+    if (step.kind === "post-integration") return runBuildDistStep(executionPath);
+    const argv = [...step.argv];
+    const has = (option: string) =>
+      argv.some((token) => token === option || token.startsWith(`${option}=`));
+    const register = step.kind === "exec-run" && (has("--register") || has("--register-filter"));
+    let primary = false;
+    if (parallel > 1 && register) {
+      if (has("--in-place")) throw new Error("Parallel queue register steps require worktree mode");
+      if (!has("--worktree")) argv.push("--worktree");
+      if (!has("--join")) {
+        if (primaryRunning) argv.push("--join");
+        else {
+          primaryRunning = true;
+          primary = true;
+        }
+      }
+    }
+    if (parallel > 1 && !has("--if-busy")) argv.push("--if-busy", "wait");
+    try {
+      return await runSpecdojoStep(argv, record.queue_id);
+    } finally {
+      if (primary) primaryRunning = false;
+    }
+  };
 }
 
 function queueStopHooks(executionPath: string, queueId: string): QueueStopHooks {
@@ -137,58 +165,163 @@ export function registerExecQueueCommands(exec: Command): void {
       "Reserve grade / exec run / exec resume --task / post-integration steps and run them in order",
     );
 
-  // Shared by --step and --step-continue so the order of the options is the order of the steps.
-  const collected: Array<{ spec: string; onFailure: QueueOnFailure }> = [];
-  const collect = (onFailure: QueueOnFailure) => (spec: string) => {
-    collected.push({ spec, onFailure });
-    return collected;
+  // Each command keeps its own ordered input. --lane selects the defaults and steps that follow.
+  const configureSteps = (command: Command) => {
+    const steps: QueueStepInput[] = [];
+    const lanes: Record<string, QueueLane> = Object.create(null);
+    let lane: string | undefined;
+    command.option(
+      "--lane <name>",
+      "Select a lane for following steps and defaults (default: default)",
+      (value: string) => {
+        lane = validateQueueId(value);
+        return value;
+      },
+    );
+    for (const option of [
+      "executor-by",
+      "reporter-by",
+      "fallback-executor-by",
+      "fallback-reporter-by",
+      "integration-branch",
+      "on-rate-limit",
+    ]) {
+      command.option(
+        `--${option} <value>`,
+        `Default --${option} for exec run steps in the selected lane; step options override it`,
+        (value: string) => {
+          const defaults = (lanes[lane ?? "default"] ??= { defaults: [] }).defaults;
+          const key = `--${option}`;
+          // Last assignment wins; integration targets are keyed by repository.
+          for (let i = defaults.length - 2; i >= 0; i -= 2) {
+            if (
+              defaults[i] === key &&
+              (option !== "integration-branch" ||
+                defaults[i + 1].split("=")[0] === value.split("=")[0])
+            )
+              defaults.splice(i, 2);
+          }
+          defaults.push(key, value);
+          return value;
+        },
+      );
+    }
+    for (const [flag, policy] of [
+      ["step", "stop"],
+      ["step-continue", "continue"],
+    ] as const) {
+      command.option(
+        `--${flag} <spec>`,
+        policy === "stop"
+          ? "Step whose failure stops its lane"
+          : "Step whose failure allows the next step in its lane",
+        (spec: string) => {
+          steps.push({ spec, onFailure: policy, ...(lane ? { lane } : {}) });
+          return spec;
+        },
+      );
+    }
+    addProjectOptions(command);
+    return { steps, lanes };
   };
   const add = queue
     .command("add <queueId>")
-    .description("Create a queue file under execution/queues/")
+    .description("Create a queue with ordered lanes under execution/queues/")
     .option(
-      "--step <spec>",
-      'Step that stops the queue on failure (e.g. "exec run --register PJR-XXXX")',
-      collect("stop"),
+      "--parallel <n>",
+      "Maximum concurrent lanes (1..32), also capped by run.max_concurrent_runs",
+      "1",
     )
     .option(
-      "--step-continue <spec>",
-      "Step whose failure does not stop the queue",
-      collect("continue"),
+      "--on-lane-failure <policy>",
+      "Stop all lanes or continue other lanes: stop|continue",
+      "stop",
     );
-  addProjectOptions(add);
-  add.action((queueId: string, opts: { project?: string }) => {
+  const addInput = configureSteps(add);
+  add.action(
+    (queueId: string, opts: { project?: string; parallel: string; onLaneFailure: string }) => {
+      try {
+        const { executionPath } = resolveProjectPaths({ project: opts.project });
+        const path = queueRecordPath(executionPath, validateQueueId(queueId));
+        if (existsSync(path)) throw new Error(`Queue already exists: ${path}`);
+        if (opts.onLaneFailure !== "stop" && opts.onLaneFailure !== "continue")
+          throw new Error("--on-lane-failure must be stop or continue");
+        const advice = queueIdNamingAdvice(queueId);
+        if (advice) process.stderr.write(`[queue] ${advice}\n`);
+        const record = createQueueRecord({
+          queueId,
+          projectId: resolveProjectId(opts),
+          steps: addInput.steps,
+          lanes: addInput.lanes,
+          parallel: Number(opts.parallel),
+          onLaneFailure: opts.onLaneFailure,
+        });
+        writeQueueRecord(path, record);
+        process.stdout.write(`Created queue: ${path}\n`);
+        for (const step of record.steps)
+          process.stdout.write(
+            `  ${step.index}. ${queueStepLaneLabel(record, step)}[${step.on_failure}] ${queueStepDisplay(step)}\n`,
+          );
+      } catch (error) {
+        printCommandError(error);
+      }
+    },
+  );
+
+  const append = queue
+    .command("append <queueId>")
+    .description("Append steps to an unfinished queue, including while it runs");
+  const appendInput = configureSteps(append);
+  append.action(async (queueId: string, opts: { project?: string }) => {
     try {
       const { executionPath } = resolveProjectPaths({ project: opts.project });
-      const path = queueRecordPath(executionPath, validateQueueId(queueId));
-      if (existsSync(path)) throw new Error(`Queue already exists: ${path}`);
-      const advice = queueIdNamingAdvice(queueId);
-      if (advice) process.stderr.write(`[queue] ${advice}\n`);
-      const record = createQueueRecord({
-        queueId,
-        projectId: resolveProjectId(opts),
-        steps: collected,
-      });
-      writeQueueRecord(path, record);
-      process.stdout.write(`Created queue: ${path}\n`);
-      for (const step of record.steps) {
-        process.stdout.write(`  ${step.index}. [${step.on_failure}] ${queueStepDisplay(step)}\n`);
-      }
+      const record = await appendQueueSteps(
+        queueRecordPath(executionPath, validateQueueId(queueId)),
+        appendInput.steps,
+        appendInput.lanes,
+      );
+      process.stdout.write(`Appended steps: ${record.queue_id}\n`);
+    } catch (error) {
+      printCommandError(error);
+    }
+  });
+  const remove = queue
+    .command("remove <queueId> <index>")
+    .description("Remove a pending step; stable step indices are not renumbered");
+  addProjectOptions(remove);
+  remove.action(async (queueId: string, index: string, opts: { project?: string }) => {
+    try {
+      const { executionPath } = resolveProjectPaths({ project: opts.project });
+      await removeQueueStep(
+        queueRecordPath(executionPath, validateQueueId(queueId)),
+        Number(index),
+      );
+      process.stdout.write(`Removed step ${index}: ${queueId}\n`);
     } catch (error) {
       printCommandError(error);
     }
   });
 
-  const run = queue.command("run <queueId>").description("Run (or resume) a queue in order");
+  const run = queue
+    .command("run <queueId>")
+    .description("Run (or resume) ordered lanes up to their parallel limit");
   addProjectOptions(run);
   run.action(async (queueId: string, opts: { project?: string }) => {
     try {
       const { executionPath } = resolveProjectPaths({ project: opts.project });
       validateQueueId(queueId);
+      const initial = loadQueueRecord(queueRecordPath(executionPath, queueId));
+      const { schedulePath } = resolveProjectPaths({ project: opts.project });
+      const defaults = loadExecDefaultsConfig(
+        resolveExecDefaultsPath({}, schedulePath),
+        executionPath,
+      );
+      const maxParallel = resolveMaxConcurrentRuns(defaults);
       const record = await runQueue({
         recordPath: queueRecordPath(executionPath, queueId),
         lockDir: queueLockPath(executionPath, queueId),
-        execute: executeQueueStep(executionPath),
+        execute: executeQueueStep(executionPath, Math.min(initial.parallel ?? 1, maxParallel)),
+        maxParallel,
         stop: queueStopHooks(executionPath, queueId),
       });
       process.exitCode = record.state === "succeeded" ? 0 : 1;
@@ -214,7 +347,7 @@ export function registerExecQueueCommands(exec: Command): void {
         for (const step of record.steps) {
           const detail = step.summary ? ` (${step.summary})` : "";
           process.stdout.write(
-            `  ${step.index}. ${step.status} [${step.on_failure}] ${queueStepDisplay(step)}${detail}\n`,
+            `  ${step.index}. ${step.status} ${queueStepLaneLabel(record, step)}[${step.on_failure}] ${queueStepDisplay(step)}${detail}\n`,
           );
         }
         return;

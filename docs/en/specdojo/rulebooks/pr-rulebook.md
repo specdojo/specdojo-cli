@@ -6,13 +6,12 @@ specdojo:
   status: draft
   recipe: not-needed
   sample: specdojo:pr-sample
-  template: not-needed
   based_on:
     - specdojo:rulebook-authoring-standard
   translated_from:
     locale: ja
-    source_hash: 93007ee4f42f8829a58c9b9cbb788c98a84efbc8d945fe05323bca6e3033e550
-    date: "2026-12-23"
+    source_hash: ec60765ccb68bebe103aa0a2803aa5445429f6ba2b02015bce5117b28364315f
+    date: "2026-12-28"
 ---
 
 # Progress Report Rulebook

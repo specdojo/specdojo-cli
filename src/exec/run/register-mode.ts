@@ -56,6 +56,7 @@ import {
 import { resolveRegisterPostReviewAgents } from "./register-post-review.js";
 import {
   registerExecutorResumeBlocker,
+  resumeRunIntegrationBranches,
   resumeSingleRegisterItemWorktree,
 } from "./register-resume.js";
 import { runSingleRegisterItemWorktree } from "./register-worktree.js";
@@ -275,6 +276,15 @@ export async function runRegisterMode(opts: RunOpts): Promise<void> {
       if (!worktree && lookup.kind === "resumable" && lookup.target.stage !== "prepare") {
         process.stdout.write(`[dry-run]   ${item.id}: no exec worktree — not resumable\n`);
         continue;
+      }
+      if (lookup.kind === "resumable") {
+        try {
+          resumeRunIntegrationBranches(schedulePath, lookup.target, opts.integrationBranch);
+        } catch (error) {
+          const reason = error instanceof Error ? error.message : String(error);
+          process.stdout.write(`[dry-run]   ${item.id}: not resumable (${reason})\n`);
+          continue;
+        }
       }
       const blocker =
         worktree && lookup.kind === "resumable"

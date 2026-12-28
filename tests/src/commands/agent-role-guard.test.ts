@@ -16,12 +16,17 @@ import { ja } from "../../../src/shared/messages/ja.js";
 
 const agent = { [AGENT_ROLE_ENV]: "executor" };
 
-/** action を持つコマンドの経路をすべて返す。 */
+/** 自分の action を持つか。Commander に公開の問い合わせが無いため、内部の欄を見る。 */
+function hasAction(command: Command): boolean {
+  return Boolean((command as unknown as { _actionHandler?: unknown })._actionHandler);
+}
+
+/** action を持つコマンドの経路をすべて返す。`git` のように、下位のコマンドを持つ親も含む。 */
 function actionCommandPaths(program: Command): string[] {
   const paths: string[] = [];
   const visit = (command: Command): void => {
     for (const child of command.commands) {
-      if (child.commands.length === 0) paths.push(commandPath(child));
+      if (child.commands.length === 0 || hasAction(child)) paths.push(commandPath(child));
       visit(child);
     }
   };
@@ -108,6 +113,7 @@ describe("agent role guard (PJR-0ETK)", () => {
     "guarded-push",
     "push-range",
     "wait-checks",
+    "git integrate",
     "grade run",
     "grade apply",
     "kata eject",

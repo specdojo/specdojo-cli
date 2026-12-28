@@ -5,13 +5,12 @@ specdojo:
   deliverable_type: operations
   status: draft
   target_format: markdown
-  recipe: not-needed
   sample: specdojo:opr-index-sample
   template: not-needed
   translated_from:
     locale: ja
-    source_hash: b625b84b7e12e7f96e1fd6437f71fc04aabb41c475bcc07a14918efc42c96b03
-    date: "2026-12-24"
+    source_hash: 01b114304258650a065c528bd477ea4a2cede8cd17f78455a6a045cba0f774f1
+    date: "2026-12-28"
 ---
 
 # Operations Procedure (Overall Structure) Rulebook
@@ -21,7 +20,7 @@ These rules define the criteria for describing `opr-index` so that operators can
 ## 1. General policy
 
 - Make this document the authoritative source for the execution procedures and evidence, used to decide under which conditions and how to perform operations work such as inspections, incidents, and changes, and what to keep as evidence. Follow `opd-*` (`opd-index` and the separate volumes `opd-<term>`) for policy and controls.
-- The content requirements and the writing guidance fix the skeleton and the criteria for filling it in, so no separate recipe or template is needed.
+- The content requirements and the writing guidance fix the skeleton and the criteria for filling it in, so no separate template is needed.
 - **Common operation**: Follow the member definitions of the adopting project for roles, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for `status`, approval, revision and retirement, and carrying over unresolved matters. After creation and revision, pass the Markdown lint (`npm run lint:md`) and the frontmatter schema validation (`npm run lint:fm`) without errors.
 
 ## 2. Position in the documentation and term definitions

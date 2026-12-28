@@ -8,12 +8,11 @@ specdojo:
   target_format: yaml
   recipe: not-needed
   sample: specdojo:gl-sample
-  template: not-needed
   based_on:
     - specdojo:rulebook-authoring-standard
   translated_from:
     locale: ja
-    source_hash: f1ab9bdc860c5ef1ef7a774d2d0431075637ae6f1ffbfc7b4474952bf77bbe20
+    source_hash: 955cccbceff6cf90a43259dfc5aabf16ef3743791e7b81b73abaa87e98c82b90
     date: "2026-12-28"
 ---
 

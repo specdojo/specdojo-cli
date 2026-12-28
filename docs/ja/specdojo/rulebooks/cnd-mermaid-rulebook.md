@@ -5,9 +5,9 @@ specdojo:
   deliverable_type: architecture
   status: draft
   target_format: markdown
-  recipe: specdojo:cnd-recipe
-  sample: specdojo:cnd-sample
-  template: specdojo:cnd-template
+  recipe: not-needed
+  sample: not-needed
+  template: not-needed
   based_on:
     - specdojo:rulebook-authoring-standard
 ---
@@ -16,7 +16,7 @@ specdojo:
 
 C4 Container Diagram (CND) Documentation Rules using Mermaid
 
-C4 コンテナ図を Mermaid の `flowchart` で表す記法を定めます。文書の命名・メタ情報・本文要件と要素の選定は [[specdojo:cnd-rulebook|C4コンテナ図作成ルール]] に従い、完成例は対応 sample に委ねます。
+C4 コンテナ図を Mermaid の `flowchart` で表す記法を定めます。文書の命名・メタ情報・本文要件と要素の選定は [[specdojo:cnd-rulebook|C4コンテナ図作成ルール]] に従い、完成例は主 rulebook の sample に委ねます。
 
 ## 1. 全体方針
 
@@ -70,7 +70,7 @@ flowchart LR
 
 - 適用する場合は、Person に `person`、境界内の Container・Data Store に `system`、External Software System に `external` を付け、境界は実際の subgraph ID に `style` を指定します。一部のノードだけに付けません。
 - 凡例は、図の利用者が C4 の記号に不慣れな場合などに置き、同じ形状と上記の定義を使います。
-- 配色を変える場合は、対応 sample と、配色を揃える他の C4 記法の rulebook（`cxd-mermaid-rulebook`・`cpd-mermaid-rulebook`）を同時に見直します。
+- 配色を変える場合は、主 rulebook の sample と、配色を揃える他の C4 記法の rulebook（`cxd-mermaid-rulebook`・`cpd-mermaid-rulebook`）を同時に見直します。
 
 ## 6. 禁止事項
 

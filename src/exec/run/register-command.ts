@@ -4,7 +4,7 @@ import { parseProductBranchOverrides } from "../product-branches.js";
 import { resolveProjectPaths } from "../project.js";
 import { resolveSchedulerStrategy } from "../core.js";
 import { isRegisterFailureMode } from "../register.js";
-import { configuredProductRepos } from "../task-repos.js";
+import { configuredProductRepos, parseIntegrationBranchOverrides } from "../task-repos.js";
 import { runInPlaceMode } from "./in-place.js";
 import { runJobWithProjectLock } from "./job-lock.js";
 import { spawnRefresh, spawnValidate } from "./mode-shared.js";
@@ -328,10 +328,16 @@ export function registerRunCommand(exec: Command): void {
           return;
         }
         // 形式・宣言済みリポジトリ・ローカルブランチの存在を、register の状態を変える前に確かめる。
-        configuredProductRepos(
-          resolveProjectPaths({ project: opts.project }).schedulePath,
-          integrationBranches,
-        );
+        // 再開では、run に記録した統合先との照合をブランチの存在より先に行うため、形式だけを見る
+        // （残りは resumeRunIntegrationBranches が確かめる）。
+        if (opts.resume) {
+          parseIntegrationBranchOverrides(integrationBranches);
+        } else {
+          configuredProductRepos(
+            resolveProjectPaths({ project: opts.project }).schedulePath,
+            integrationBranches,
+          );
+        }
       }
       if (opts.join && !(hasRegister && opts.worktree)) {
         process.stdout.write(

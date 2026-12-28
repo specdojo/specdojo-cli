@@ -2105,6 +2105,80 @@
       "arguments": [{ "name": "queueId", "required": true, "variadic": false }],
       "options": [
         {
+          "flags": "--executor-by <value>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--executor-by",
+          "valueName": "value"
+        },
+        {
+          "flags": "--fallback-executor-by <value>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--fallback-executor-by",
+          "valueName": "value"
+        },
+        {
+          "flags": "--fallback-reporter-by <value>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--fallback-reporter-by",
+          "valueName": "value"
+        },
+        {
+          "flags": "--integration-branch <value>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--integration-branch",
+          "valueName": "value"
+        },
+        {
+          "flags": "--lane <name>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--lane",
+          "valueName": "name"
+        },
+        {
+          "flags": "--on-lane-failure <policy>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--on-lane-failure",
+          "valueName": "policy",
+          "default": "stop"
+        },
+        {
+          "flags": "--on-rate-limit <value>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--on-rate-limit",
+          "valueName": "value"
+        },
+        {
+          "flags": "--parallel <n>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--parallel",
+          "valueName": "n",
+          "default": "1"
+        },
+        {
           "flags": "--project <projectId>",
           "value": "required",
           "variadic": false,
@@ -2112,6 +2186,113 @@
           "negate": false,
           "long": "--project",
           "valueName": "projectId"
+        },
+        {
+          "flags": "--reporter-by <value>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--reporter-by",
+          "valueName": "value"
+        },
+        {
+          "flags": "--step <spec>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--step",
+          "valueName": "spec"
+        },
+        {
+          "flags": "--step-continue <spec>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--step-continue",
+          "valueName": "spec"
+        }
+      ],
+      "stability": "experimental"
+    },
+    {
+      "path": "exec queue append",
+      "aliases": [],
+      "arguments": [{ "name": "queueId", "required": true, "variadic": false }],
+      "options": [
+        {
+          "flags": "--executor-by <value>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--executor-by",
+          "valueName": "value"
+        },
+        {
+          "flags": "--fallback-executor-by <value>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--fallback-executor-by",
+          "valueName": "value"
+        },
+        {
+          "flags": "--fallback-reporter-by <value>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--fallback-reporter-by",
+          "valueName": "value"
+        },
+        {
+          "flags": "--integration-branch <value>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--integration-branch",
+          "valueName": "value"
+        },
+        {
+          "flags": "--lane <name>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--lane",
+          "valueName": "name"
+        },
+        {
+          "flags": "--on-rate-limit <value>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--on-rate-limit",
+          "valueName": "value"
+        },
+        {
+          "flags": "--project <projectId>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--project",
+          "valueName": "projectId"
+        },
+        {
+          "flags": "--reporter-by <value>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--reporter-by",
+          "valueName": "value"
         },
         {
           "flags": "--step <spec>",
@@ -2148,6 +2329,26 @@
           "long": "--msg",
           "valueName": "message"
         },
+        {
+          "flags": "--project <projectId>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--project",
+          "valueName": "projectId"
+        }
+      ],
+      "stability": "experimental"
+    },
+    {
+      "path": "exec queue remove",
+      "aliases": [],
+      "arguments": [
+        { "name": "queueId", "required": true, "variadic": false },
+        { "name": "index", "required": true, "variadic": false }
+      ],
+      "options": [
         {
           "flags": "--project <projectId>",
           "value": "required",
@@ -4331,6 +4532,58 @@
           "mandatory": false,
           "negate": false,
           "long": "--warn-unlocked"
+        }
+      ],
+      "stability": "experimental"
+    },
+    {
+      "path": "git integrate",
+      "aliases": [],
+      "arguments": [{ "name": "branch", "required": true, "variadic": false }],
+      "options": [
+        {
+          "flags": "--body <text>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--body",
+          "valueName": "text"
+        },
+        {
+          "flags": "--body-file <path>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--body-file",
+          "valueName": "path"
+        },
+        {
+          "flags": "--build",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--build"
+        },
+        {
+          "flags": "--project <id>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--project",
+          "valueName": "id"
+        },
+        {
+          "flags": "--repo <name>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--repo",
+          "valueName": "name"
         }
       ],
       "stability": "experimental"
