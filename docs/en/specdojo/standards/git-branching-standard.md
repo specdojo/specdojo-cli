@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 1cdac14670d84d78496217af6a1ec778abaff139fa92e1b61bd66f24f8f48e00
-    date: "2026-12-27"
+    source_hash: d8d131eb1328f927ae9fca5552b2df9a253da0fd8fdfd153b9209c4fd7b6ab32
+    date: "2026-12-28"
 ---
 
 # Git Branching Standard
@@ -150,11 +150,11 @@ Divide the changes that go into project `develop` into the following three layer
 
 | Layer | Kind of change                                                                                                             | Working branch                                                                                        | How it is integrated into `develop`                                                                                                                                                                   |
 | ----- | -------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1     | Changes that SpecDojo exec makes automatically per task                                                                    | `exec/<project-id>-<task-id>`                                                                         | In solo operation, the runner merges it with `--no-ff`. In multi-person operation, the runner merges it into a feature with `--no-ff`, and that feature is integrated as a review unit                |
+| 1     | Changes that SpecDojo exec makes automatically per task                                                                    | `exec/<project-id>-<task-id>`                                                                         | In solo operation, the runner integrates it as one commit. In multi-person operation, the runner integrates it into a feature as one commit, and that feature is integrated as a review unit          |
 | 2     | Implementation, settings, and normative and design documents whose content was written by a person or an interactive agent | `feature/<project-id>/<topic>`                                                                        | Merged after a review of the diff (refer to `Required conditions by scale of operation` for the method)                                                                                               |
 | 3     | Filing, closing, and status transitions in the register, and execution events of the schedule                              | Project `develop` in solo operation, and `project/<project-id>/sync/<kind>` in multi-person operation | In solo operation, committed directly. In multi-person operation, pushed to a sync branch and merged locally in one direction. It enters the remote together with a review unit of layer 1 or layer 2 |
 
-Within layer 1, for the execution of a register item (`exec run --register`), the runner creates one commit that puts the merged content on the tip of the integration destination, and moves the integration destination forward by fast-forward. Existing commits of the integration destination are not rewritten, and rebase and squash merge are not used. In cases such as when a conflict has to be resolved, it becomes a `--no-ff` merge commit (“Merge in automatic execution” in the [[specdojo:exec-worktree-guide|exec worktree Operation Guide]]).
+For executions in layer 1 (Schedule tasks, and register items of `exec run --register`), the runner creates one commit that puts the merged content on the tip of the integration destination, and moves the integration destination forward by fast-forward. Existing commits of the integration destination are not rewritten, and rebase and squash merge are not used. In cases such as when a conflict has to be resolved, it becomes a `--no-ff` merge commit (“Merge in automatic execution” in the [[specdojo:exec-worktree-guide|exec worktree Operation Guide]]).
 
 Decide the boundary between layer 2 and layer 3 by whether a prior review of the change is worthwhile. Changes in which a review can find errors, such as implementation, settings, body text, and the content of decisions, are layer 2 even when they were generated or recorded with a command. Limit layer 3 to changes that only record already determined facts of execution in the register and involve no judgment of content. When recording and content changes are included in the same piece of work, treat the whole as layer 2.
 

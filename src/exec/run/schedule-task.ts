@@ -1,6 +1,11 @@
+import { existsSync } from "node:fs";
 import { relative, resolve, sep } from "node:path";
+import { registerRefsLine } from "../../register/commit-message.js";
 import { ChangeScopeGate } from "./change-scope.js";
 import { type ExecDefaultsConfig } from "../agent-config.js";
+import { scheduleTaskLabeler, taskCommitSubject } from "../commit-message.js";
+import { execOutputLocale } from "../messages/index.js";
+import { projectMergeMessage } from "../repo-trace.js";
 import {
   enforceExecutorReportContract,
   executorStageResumeHint,
@@ -25,6 +30,8 @@ import {
   createPipelineState,
   loadPipelineResumeCheckpoint,
   pipelineStateLocation,
+  readPipelineState,
+  recordedRunFinalMessage,
   updatePipelineStage,
   writePipelineState,
   type PipelineState,
@@ -840,6 +847,14 @@ export async function runPreparedTask(
             resumeIntegration,
             mergeMessage,
           });
+          const projectSubject = taskCommitSubject(
+            `exec(${prepared.task.id}): `,
+            scheduleTaskLabeler(schedulePath, execOutputLocale())(prepared.task.id),
+          );
+          const stages =
+            pipelineStatePath && existsSync(pipelineStatePath)
+              ? readPipelineState(pipelineStatePath).stages
+              : undefined;
           const { baseCommit, outputCommit } = await mergeTaskWorktrees({
             prepared,
             context,
@@ -847,7 +862,15 @@ export async function runPreparedTask(
             schedulePath,
             executionPath,
             pipelineStatePath,
-            mergeMessage,
+            productMessage: mergeMessage,
+            projectMessage: projectMergeMessage({
+              subject: projectSubject,
+              executor: stages?.executor.actor ?? prepared.actor,
+              reporter: stages?.reporter.actor ?? "-",
+              refs: registerRefsLine(projectId, prepared.task.id),
+              summary: recordedRunFinalMessage(prepared.worktree.path, pipelineStatePath),
+            }),
+            foldMessage: projectSubject,
           });
           await runPostIntegration({
             entries: execDefaults.pipeline?.post_integration,

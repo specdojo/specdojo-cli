@@ -146,13 +146,13 @@ project/<project-id>/sync/routine         （lease の置き場。統合しな�
 
 project `develop` へ入る変更は、変更の作成主体と事前レビューの要否により次の3層へ分けます。
 
-| 層  | 変更の種類                                                    | 作業ブランチ                                                                  | `develop` への統合方法                                                                                                                        |
-| --- | ------------------------------------------------------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | SpecDojo exec が task 単位で自動実行する変更                  | `exec/<project-id>-<task-id>`                                                 | 単独運用は runner が `--no-ff` で merge する。複数人運用は runner が feature へ `--no-ff` で merge し、その feature をレビュー単位で統合する  |
-| 2   | 人または対話型 agent が内容を書いた実装、設定、規範・設計文書 | `feature/<project-id>/<topic>`                                                | 差分のレビューを経て merge する（方法は `運用規模ごとの必須条件` を参照）                                                                     |
-| 3   | register の起票・close・状態遷移と、schedule の実行のイベント | 単独運用は project `develop`、複数人運用は `project/<project-id>/sync/<kind>` | 単独運用は直接 commit する。複数人運用は sync ブランチへ push し、手元で一方向に merge する。リモートへは層1・層2のレビュー単位と一緒に入れる |
+| 層  | 変更の種類                                                    | 作業ブランチ                                                                  | `develop` への統合方法                                                                                                                         |
+| --- | ------------------------------------------------------------- | ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | SpecDojo exec が task 単位で自動実行する変更                  | `exec/<project-id>-<task-id>`                                                 | 単独運用は runner が 1 件の commit で統合する。複数人運用は runner が feature へ 1 件の commit で統合し、その feature をレビュー単位で統合する |
+| 2   | 人または対話型 agent が内容を書いた実装、設定、規範・設計文書 | `feature/<project-id>/<topic>`                                                | 差分のレビューを経て merge する（方法は `運用規模ごとの必須条件` を参照）                                                                      |
+| 3   | register の起票・close・状態遷移と、schedule の実行のイベント | 単独運用は project `develop`、複数人運用は `project/<project-id>/sync/<kind>` | 単独運用は直接 commit する。複数人運用は sync ブランチへ push し、手元で一方向に merge する。リモートへは層1・層2のレビュー単位と一緒に入れる  |
 
-層1のうち register 項目の実行（`exec run --register`）は、runner が merge 後の内容を統合先の先端に載せた 1 件の commit を作り、統合先を fast-forward で進めます。統合先の既存の commit は書き換えず、rebase と squash merge は使いません。競合の解決が要る場合などは `--no-ff` の merge commit になります（[[specdojo:exec-worktree-guide|exec worktree運用ガイド]] の「自動実行の merge」）。
+層1の実行（Schedule タスクと、`exec run --register` の register 項目）では、runner が merge 後の内容を統合先の先端に載せた 1 件の commit を作り、統合先を fast-forward で進めます。統合先の既存の commit は書き換えず、rebase と squash merge は使いません。競合の解決が要る場合などは `--no-ff` の merge commit になります（[[specdojo:exec-worktree-guide|exec worktree運用ガイド]] の「自動実行の merge」）。
 
 層2と層3の境界は、変更内容に事前レビューの価値があるかで判断します。実装、設定、本文、判断内容のようにレビューで誤りを発見できる変更は、コマンドで生成・記録した場合でも層2です。層3は、既に決まった実行事実を register へ記帳するだけで、内容の判断を伴わない変更に限定します。記帳と内容変更が同じ作業に含まれる場合は、全体を層2として扱います。
 

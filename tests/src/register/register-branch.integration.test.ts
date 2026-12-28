@@ -753,6 +753,10 @@ exit 1
     expect(
       git(remote, "show", `${EVENTS_BRANCH}:${EVENTS}/T-001/${complete.split("/").at(-1)}`),
     ).toContain('"type": "complete"');
+    // PJR-FF88: schedule から名前を読めないタスクは、ID を名前の代わりにする。
+    expect(git(remote, "log", "-1", "--pretty=%B", EVENTS_BRANCH)).toBe(
+      `docs(exec T-001): 完了: T-001\n\nExec-Event: complete\nRefs: ${PROJECT}:T-001`,
+    );
     expect(git(repo, "rev-parse", "HEAD")).toBe(head);
     expect(existsSync(join(repo, EVENTS))).toBe(false);
   });

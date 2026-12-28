@@ -384,6 +384,18 @@ export const ja = {
     "確定判断が未記入のため、判定せずに進めます: {path}。`- judgement:` に `承認` か `差し戻し` を書いてください。差し戻すつもりだった場合は、書いてから `specdojo exec reopen` でタスクを戻してください。",
   "finalize.missingResult":
     "確定用の result が無いため、確定判断を判定せずに進めます: {path}。確定の記録を残す場合は、`specdojo exec reopen` でタスクを戻し、claim し直して作られる result に確定判断を書いてください。",
+  "commit.claim": "着手: {task}",
+  "commit.note": "補足: {task}",
+  "commit.block": "中断: {task}",
+  "commit.unblock": "再開: {task}",
+  "commit.complete": "完了: {task}",
+  "commit.reopen": "差し戻し: {task}",
+  "commit.release": "着手の取り下げ: {task}",
+  "commit.cancel": "中止: {task}",
+  "commit.link": "関連付け: {task}",
+  "commit.estimate": "見積り: {task}",
+  "commit.taskLabel": "{name}（{target}）",
+  "commit.taskSeparator": "、",
   "trial.mergeInProgress":
     "{repo} で merge が進行中のため、trial を採用せずに止めました。その merge を commit するか取り消してから実行し直してください。",
 } as const satisfies SourceMessages;

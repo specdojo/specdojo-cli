@@ -25,6 +25,7 @@ import {
 import { eventsDirForProject, executionRootForProject } from "./project.js";
 import { recordJson } from "../shared/record-paths.js";
 import { eventFilePrefix, eventOrderName, eventTaskDirectoryName } from "./event-paths.js";
+import { execEventsCommitMessage, scheduleTaskLabeler } from "./commit-message.js";
 import { execOutputLocale, execTranslator } from "./messages/index.js";
 import {
   formatLockOwner,
@@ -395,6 +396,18 @@ export function writeEventFile(
 ): string {
   const target = execEventsBranchForSchedule(projectPath);
   if (!target) return writeEventToDirectory(eventsDirForProject(projectPath), event, dependencies);
+  // 題名に使うタスクの名前は、専用ブランチの lock を取る前に schedule から読む。
+  const message = execEventsCommitMessage({
+    events: [
+      {
+        taskId: event.task_id,
+        type: event.type,
+        label: scheduleTaskLabeler(projectPath, target.locale)(event.task_id),
+      },
+    ],
+    projectId: target.projectId,
+    locale: target.locale,
+  });
   return inRegisterBranchSync(target, (worktree) => {
     const execDir = join(worktree, target.eventsPath);
     const assertClaimAvailable = (exclude?: string): void => {
@@ -416,14 +429,7 @@ export function writeEventFile(
     const relativePath = repoRelative(worktree, path);
     ensureSyncWorktreeRegisterIndexes(worktree);
     gitOutput(worktree, ["add", "--", relativePath]);
-    gitOutput(worktree, [
-      "commit",
-      "--only",
-      "-m",
-      `docs(exec): ${event.type} ${event.task_id}`,
-      "--",
-      relativePath,
-    ]);
+    gitOutput(worktree, ["commit", "--only", "-m", message, "--", relativePath]);
     restoreIndexAfterPathspecCommit(worktree, [relativePath]);
     for (
       let attempt = 0;

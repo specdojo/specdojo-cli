@@ -5,6 +5,7 @@ import { readEventFilesFromDirectory } from "../../../src/exec/events.js";
 import { recordPathForRead } from "../../../src/exec/run-records.js";
 import {
   git,
+  integratedPaths,
   lastIntegrationCommit,
   PIPELINE_TEST_TIMEOUT_MS,
   PIPELINE_TEST_OPTIONS,
@@ -131,15 +132,8 @@ describe("executor / reporter pipeline resume E2E (worktree)", PIPELINE_TEST_OPT
         priorWork + "# completed after resume\n",
       );
       expect(readFileSync(join(current.repo, planRef), "utf8")).toBe(editedPlan);
-      // PJR-SX7G: exec ブランチの commit は統合の直前に 1 件へ畳まれる。直した plan はその 1 件に入る。
-      const commitLog = git(
-        current.repo,
-        "show",
-        "--name-only",
-        "--format=",
-        `${lastIntegrationCommit(current.repo)}^2`,
-      );
-      expect(commitLog).toContain(planRef);
+      // 直した plan は、統合で入る変更に含まれる。
+      expect(integratedPaths(current.repo, lastIntegrationCommit(current.repo))).toContain(planRef);
       expect(readResult(current, taskId)).toContain("status: complete");
       const state = JSON.parse(
         readFileSync(join(evidenceRunDir(current, taskId), "pipeline-state.json"), "utf8"),
@@ -248,7 +242,7 @@ describe("executor / reporter pipeline resume E2E (worktree)", PIPELINE_TEST_OPT
       // PJR-SX7G: exec ブランチの commit は 1 件へ畳まれるため、統合した plan が prepare の内容の
       // ままであることで、executor の切り替えが plan を変えていないことを確かめる。
       // git() は出力の前後の空白を落とすため、比べる側も揃える。
-      expect(git(current.repo, "show", `${lastIntegrationCommit(current.repo)}^2:${planRef}`)).toBe(
+      expect(git(current.repo, "show", `${lastIntegrationCommit(current.repo)}:${planRef}`)).toBe(
         preparedPlan.trim(),
       );
 

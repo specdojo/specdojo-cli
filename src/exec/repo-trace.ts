@@ -43,10 +43,29 @@ export function withCommitTrailers(message: string, trailers: readonly string[])
 }
 
 /**
- * Message of the project-side integration commit of a register item: the subject, an optional
- * summary of what changed (PJR-797D), then the transition, the agents, and the project-qualified
- * `Refs:` trailer.
+ * Message of the project-side integration commit of a register item or a schedule task: the
+ * subject, an optional summary of what changed (PJR-797D), then the transition, the agents, and
+ * the `Refs:` line. A linear integration is proved by `Refs:` being the last line.
  */
+export function projectMergeMessage(params: {
+  subject: string;
+  executor: string;
+  reporter: string;
+  refs: string;
+  /** Status change in the commit itself; a schedule task records its completion separately. */
+  transition?: string;
+  summary?: string;
+}): string {
+  const summary = formatCommitSummary(params.summary);
+  return (
+    `${params.subject}\n\n` +
+    (summary ? `${summary}\n\n` : "") +
+    (params.transition ? `Transition: ${params.transition}\n` : "") +
+    `Executor: ${params.executor}\nReporter: ${params.reporter}\n${params.refs}`
+  );
+}
+
+/** `projectMergeMessage` of a register item, which moves to review in the same commit. */
 export function registerProjectMergeMessage(params: {
   subject: string;
   executor: string;
@@ -55,13 +74,14 @@ export function registerProjectMergeMessage(params: {
   itemId: string;
   summary?: string;
 }): string {
-  const summary = formatCommitSummary(params.summary);
-  return (
-    `${params.subject}\n\n` +
-    (summary ? `${summary}\n\n` : "") +
-    `Transition: start → review\nExecutor: ${params.executor}\nReporter: ${params.reporter}\n` +
-    refsTrailer(params.projectId, params.itemId)
-  );
+  return projectMergeMessage({
+    subject: params.subject,
+    executor: params.executor,
+    reporter: params.reporter,
+    summary: params.summary,
+    transition: "start → review",
+    refs: refsTrailer(params.projectId, params.itemId),
+  });
 }
 
 export type ProductIntegrationTrace = {
