@@ -615,7 +615,7 @@ export function formatKataLocale(resource: Pick<KataResource, "locale" | "fallba
 }
 
 function printCommandError(error: unknown): void {
-  process.stdout.write(`${error instanceof Error ? error.message : String(error)}\n`);
+  process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
   process.exitCode = 1;
 }
 

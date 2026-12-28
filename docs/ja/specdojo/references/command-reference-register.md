@@ -302,7 +302,7 @@ kata authoring は register 専用です。Schedule の task は対象成果物�
 - `--section <章の名前> --append <text>`（または `--append-file <path>`）は、章の本文を消さずに末尾へ段落を足します。`--section-file`・`--append`・`--append-file` を混在でき、章名の列と本文指定の列をそれぞれの出現順で組にします。章の差し替え、表の行の編集、追記の順で適用し、追記同士は指定順に適用します。
 - 指した行・列・章が無いとき、`--work-row` と `--work-add` を同時に指定したとき、`--topic` と同時に指定したときは、個票を書き換えずにエラーで止まります。
 - 書き換えた表は列幅をそろえて書き、ほかの行と章は変えません。`--dry-run` は変わる行を `-`/`+` で示して書きません。変えた行や追記した章は、`action: update` の event に `field: section`（`作業内容 row 1: 状態`、`対応結果 appended` など）として記録され、`register history` で読めます。
-- `--batch` の項目では、`sections`（章の名前から置き換える本文への対応）・`appends`（章の名前から追記する本文への対応）と、`work_rows`（`no` と `title`・`owner`・`status`・`memo`）または `work_adds`（`title` と `owner`・`status`・`memo`）で同じ指定ができます。YAML の `no` キーは `"no"` と引用符で囲みます。1 項目だけでも使え、行ごとに異なる値を指定できます。
+- `--batch` の項目では、`sections`（章の名前から置き換える本文への対応）・`appends`（章の名前から追記する本文への対応）と、`work_rows`（`no` と `title`・`owner`・`status`・`memo`）または `work_adds`（`title` と `owner`・`status`・`memo`）で同じ指定ができます。行番号は `no: 1` のように書き、キーを引用符で囲んでも囲まなくても同じです。1 項目だけでも使え、行ごとに異なる値を指定できます。
 
 これらを組み合わせた更新は、1 回のコマンドで個票を更新し、event を 1 件だけ追加します。`--commit` を付けると commit も 1 件です。いずれかの章・行・列が見つからないときや引数が不正なときは、個票と event をどちらも変更せずに止まります。
 

@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: dcbc11486fce0a1d80bbaa65ef57fcfb1b76b6fd27a20f853cc16265660d29dd
+    source_hash: 2dc3f1e999996051b2cd85e207eeffd96730b54bafef07cfcd218b9425ea7b5c
     date: "2026-12-28"
 ---
 
@@ -298,7 +298,7 @@ By default, `list` displays only the types that can be ejected. `exec-template` 
 
 Supplementary files are not counted as kata in the list, and are copied together with the main file by `eject` and `install --all`. A difference only in the supplementary files is also included in `modified` of the ejected parent kata. See “Supplementary files of kata” in the [[specdojo:kata-guide|Kata Guide]] for the covered formats and details of the naming, location, and dry-run of supplementary files.
 
-`confirm` sets the `status` of kata that a person has decided to confirm to `ready`, and records that decision. It does not judge whether they may be confirmed. When you pass one or more kata names (the names without `-rulebook`), it changes the rulebook, and the recipes, samples, and templates that the rulebook declares in its frontmatter, that are `draft`. When the kata are in the product repository, it changes the working version declared in `repos`. Kata bundled with npm are out of scope. It cannot be used from the environment of an agent run (an environment that has `SPECDOJO_AGENT_ROLE`).
+`confirm` sets the `status` of kata that a person has decided to confirm to `ready`, and records that decision. It does not judge whether they may be confirmed. When you pass one or more kata names (the names without `-rulebook`), it changes the rulebook, and the recipes, samples, and templates that the rulebook declares in its frontmatter, that are `draft`. When the kata are in the product repository, it changes the working version declared in `repos`. It looks in the authoritative `docs/ja/specdojo/` first, and changes a document that is not there in the location of `kata_locale` in the settings (`docs/en/specdojo/` for `en`). Kata bundled with npm are out of scope. It cannot be used from the environment of an agent run (an environment that has `SPECDOJO_AGENT_ROLE`).
 
 If any of the following applies, it shows the reason and the file with `STOP`, changes none of the kata passed, and ends with exit code 1 (the same applies to `--dry-run`). Approval is given to the set that was passed, so it does not change only part of the set. To confirm only the rest, leave out the kata that stopped it and run it again.
 
@@ -308,9 +308,11 @@ If any of the following applies, it shows the reason and the file with `STOP`, c
 
 When the grade is not a pass, the content has changed after the grade, or a declaration is still `undecided`, it outputs `WARN` and continues.
 
-The record of the confirmation is kept in `<execution_path>/kata/confirmations/<UTC>-<random number>.json` of the project, one file per confirmation. It holds the person who confirmed, the time, the basis, the list of files, the hashes of the content before and after the change, and the warnings that were output, so searching this directory by kata name or path shows when and by whom a kata was confirmed. It does not commit. Commit the changed files and the record in their own repositories.
+The record of the confirmation is kept in `<execution_path>/kata/confirmations/<UTC>-<random number>.json` of the project, one file per confirmation. It holds the person who confirmed, the time, the basis, the list of files, the hashes of the content before and after the change, and the warnings that were output, so searching this directory by kata name or path shows when and by whom a kata was confirmed. It does not commit. Commit the changed files and the record in their own repositories. The record is written before the kata files. If the command is killed on the way, run it again with the same arguments: it changes the remaining `draft` files and creates one more record. Commit both records. To give up the confirmation, restore the changed files and delete the record.
 
-The `status` of translations is not changed, because the Japanese version is the authoritative source and translations are checked separately. Only for translations that matched their source until just before the change, `source_hash` in `translated_from` is set to match the changed source. The hashes of outdated translations are not changed.
+Errors in the arguments and settings are output to standard error. The same applies to the other `kata` commands.
+
+The `status` of a translation that has a Japanese source is not changed, because translations are checked separately. Only for translations that matched their source until just before the change, `source_hash` in `translated_from` is set to match the changed source. The hashes of outdated translations are not changed.
 
 ## 2. update
 

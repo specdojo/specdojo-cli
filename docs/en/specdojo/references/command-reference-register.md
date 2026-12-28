@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: e52db63008ead2ddc3fd8a2157fda371a567313d6c613b8207e1770787dfdf4e
+    source_hash: 492337fd8cab52ea04c73b3783422fbf1da7694485357cbac80dc8ebea6efbe7
     date: "2026-12-28"
 ---
 
@@ -304,7 +304,7 @@ The plan referred to is read by looking up the Git refs of the coordinator's reg
 - `--section <section name> --append <text>` (or `--append-file <path>`) adds a paragraph to the end of the section without deleting its body. You can mix `--section-file`, `--append`, and `--append-file`: section names and body arguments are paired in their respective order of appearance. Section replacements run first, followed by work-row edits, then appends. Appends run in their specified order.
 - When the row, column, or section pointed to does not exist, when `--work-row` and `--work-add` are specified at the same time, and when they are specified at the same time as `--topic`, it stops with an error without rewriting the ticket.
 - A rewritten table is written with aligned column widths, and the other rows and sections are not changed. `--dry-run` shows the rows that would change with `-`/`+` and does not write. The changed rows and the sections appended to are recorded in an event with `action: update` as `field: section` (such as `Work items row 1: State` and `Results appended`), and can be read with `register history`.
-- In a `--batch` item, combine `sections` (a mapping from section names to replacement bodies), `appends` (a mapping from section names to appended text), and either `work_rows` (`no`, and `title`, `owner`, `status`, and `memo`) or `work_adds` (`title`, and `owner`, `status`, and `memo`). Quote the YAML key as `"no"`. A batch may contain just one item and can assign different values to each row.
+- In a `--batch` item, combine `sections` (a mapping from section names to replacement bodies), `appends` (a mapping from section names to appended text), and either `work_rows` (`no`, and `title`, `owner`, `status`, and `memo`) or `work_adds` (`title`, and `owner`, `status`, and `memo`). Write the row number as `no: 1`; the key works the same with or without quotation marks. A batch may contain just one item and can assign different values to each row.
 
 A combined update rewrites the ticket and adds just one event in one command. With `--commit`, it also creates just one commit. If any section, row, or column is missing, or an argument is invalid, neither the ticket nor the event is changed.
 

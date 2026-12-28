@@ -10,9 +10,12 @@ import {
 
 function addCheckWaitOptions(command: Command): Command {
   return command
-    .option("--checks-timeout <seconds>", "Overall check wait timeout (default: 1800 seconds)")
-    .option("--checks-start-timeout <seconds>", "Wait for checks to appear (default: 60 seconds)")
-    .option("--checks-interval <seconds>", "Check polling interval (default: 5 seconds)");
+    .option(
+      "--checks-timeout <duration>",
+      "Overall check wait timeout, e.g. 30m; a bare number is seconds (default: 30m)",
+    )
+    .option("--checks-start-timeout <duration>", "Wait for checks to appear (default: 60s)")
+    .option("--checks-interval <duration>", "Check polling interval (default: 5s)");
 }
 
 /** The options that select what is pushed; both commands take the same ones. */
@@ -58,7 +61,7 @@ export function registerGuardedPushCommand(program: Command): void {
     .option("--dry-run", "Check and display the range without pushing (same as push-range)")
     .option(
       "--wait-checks",
-      "After a successful push, release the lock and wait for all GitHub checks; report failures immediately",
+      "After a successful push, release the lock and wait for all GitHub checks; report failures immediately (exit 7: a check failed, 8: checks could not be read)",
     )
     .action((options: GuardedPushOptions) => reportExitCode(() => runGuardedPush(options)));
 }
@@ -68,7 +71,9 @@ export function registerWaitChecksCommand(program: Command): void {
     program
       .command("wait-checks")
       .allowExcessArguments(false)
-      .description("Wait for GitHub checks on a full commit SHA without pushing or locking"),
+      .description(
+        "Wait for GitHub checks on a full commit SHA without pushing or locking (exit 7: a check failed, 8: checks could not be read)",
+      ),
   )
     .requiredOption("--project <id>", "Project whose repository settings are used")
     .option("--repo <name>", "Product repository declared in the project's repos")
