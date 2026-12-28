@@ -299,22 +299,39 @@ agent の指定は repository 共通 roster nickname（`.specdojo/agent-members.
 
 register 実行の対応内容、状態追跡、commit の扱いは [登録簿運用ガイド](../guides/register-operation-guide.md)、実行フロー全体は [exec運用ガイド](../guides/exec-operation-guide.md) を参照します。
 
+`exec run --register ... --resume` は、停止した run の `pipeline-state.json` に記録された `integration_branches` を統合先の既定値として使います。異なる `--integration-branch` を渡すと、記録と指定の両方の名前を示し、登録簿の取り込み・worktree の同期・agent の起動の前に拒否します。
+
 ### 1.3. exec queue
 
 #### 1.3.1. 何をするか
 
-`exec queue` は、grade・`exec run`（register・schedule）・統合の後の処理を混ぜた順番を予約ファイルに残し、runner が前の段の終わりを待って順に流します。予約は `<execution_path>/queues/<queue-id>.json` に残り、orchestrator のセッションが終わっても消えません。Git の管理下にあるため、記帳の commit と同じく利用者か orchestrator が commit します。
+`exec queue` は、grade・`exec run`（register・schedule）・統合の後の処理を混ぜた順番を予約ファイルに残し、runner が列ごとに前の段の終わりを待って流します。`--lane` で列を分けると、一つの予約の中で複数の列を並べて流せます。予約は `<execution_path>/queues/<queue-id>.json` に残り、orchestrator のセッションが終わっても消えません。Git の管理下にあるため、記帳の commit と同じく利用者か orchestrator が commit します。
 
 #### 1.3.2. 書式と主なオプション
 
 `Usage: specdojo exec queue [options] [command]`
 
-| コマンド                                     | 内容                                                            |
-| -------------------------------------------- | --------------------------------------------------------------- |
-| `exec queue add <queue-id> --step <spec>...` | 予約を作る。既にある ID は拒否する。ID の付け方は下を参照する   |
-| `exec queue run <queue-id>`                  | 予約を順に流す。止まった予約は止まった段から再開する            |
-| `exec queue status [queue-id]`               | 予約の一覧、または 1 件の各段の状態・終了コード・理由を表示する |
-| `exec queue cancel <queue-id> --msg <text>`  | 予約を取り消す。流れている予約は次の段を始める前に止まる        |
+| コマンド                                        | 内容                                                            |
+| ----------------------------------------------- | --------------------------------------------------------------- |
+| `exec queue add <queue-id> --step <spec>...`    | 予約を作る。既にある ID は拒否する。ID の付け方は下を参照する   |
+| `exec queue append <queue-id> --step <spec>...` | 未完了の予約へ段を足す。実行中も使える                          |
+| `exec queue remove <queue-id> <index>`          | まだ始まっていない段を外す。段番号は詰めない                    |
+| `exec queue run <queue-id>`                     | 予約を順に流す。止まった予約は止まった段から再開する            |
+| `exec queue status [queue-id]`                  | 予約の一覧、または 1 件の各段の状態・終了コード・理由を表示する |
+| `exec queue cancel <queue-id> --msg <text>`     | 予約を取り消す。流れている予約は次の段を始める前に止まる        |
+
+`add` と `append` の `--lane <name>` は、後に指定する段と既定値の列を選びます。省略時は `default` 列です。列の名前は小文字・数字・ハイフンで 64 文字以内です。既定値はその列の `exec run` の段にだけ適用し、`grade run`・`exec resume`・build には渡しません。統合先の既定値は register の段にだけ渡し、`--in-place` が無ければ `--worktree` を補います。`--by` を書いた段には executor の既定値を渡しません。
+
+| オプション                                                                | 内容                                                                        |
+| ------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `--executor-by <nickname>` / `--reporter-by <nickname>`                   | 列の executor と reporter の既定値                                          |
+| `--fallback-executor-by <nickname>` / `--fallback-reporter-by <nickname>` | 代わりに使う agent の既定値                                                 |
+| `--on-rate-limit <stop\|wait\|fallback>`                                  | 指名した agent が利用上限に達したときの方針の既定値                         |
+| `--integration-branch <repo=branch>`                                      | 列のプロダクト統合先。リポジトリごとに繰り返せる                            |
+| `add --parallel <n>`                                                      | 同時に流す列の上限（1〜32、既定 1）。`run.max_concurrent_runs` でも制限する |
+| `add --on-lane-failure <stop\|continue>`                                  | `--step` の失敗時、ほかの列も止めるか（既定 `stop`）、ほかの列を続けるか    |
+
+段の引数が列の既定値より優先します。統合先の上書きはリポジトリごとです。既定値は予約した段の argv に保存するため、`append` で既定値を変えても既に予約した段は変わりません。`append` で省略した既定値は引き継ぎます。
 
 #### 1.3.3. 例
 
@@ -327,11 +344,31 @@ specdojo exec queue run 20261206-nightly --project prj-0001
 specdojo exec queue status 20261206-nightly --project prj-0001
 ```
 
+二つの列で agent と統合先を一度ずつ指定し、実行中に段を追加・削除する例です。
+
+```bash
+specdojo exec queue add 20261228-development --project prj-0001 \
+  --parallel 2 --on-lane-failure continue \
+  --lane docs --executor-by editor --reporter-by reporter \
+  --fallback-executor-by backup --on-rate-limit fallback \
+  --integration-branch cli=feature/docs \
+  --step "exec run --register PJR-AAAA" \
+  --step "exec run --register PJR-BBBB --executor-by specialist" \
+  --lane code --executor-by coder --reporter-by reporter \
+  --integration-branch cli=feature/code \
+  --step "exec run --register PJR-CCCC"
+specdojo exec queue run 20261228-development --project prj-0001
+# 別の端末から操作する
+specdojo exec queue append 20261228-development --project prj-0001 \
+  --lane docs --step "exec run --register PJR-DDDD"
+specdojo exec queue remove 20261228-development 2 --project prj-0001
+```
+
 #### 1.3.4. 詳しい動き
 
 新しい予約の ID は `<YYYYMMDD>-<topic>`（例: `20261206-nightly`）にします。日付を頭に置くと、`queues/` のファイルが作った日の順に並びます。`exec queue add` は形に合わない ID でも予約を作り、日付を頭に付けた ID を標準エラーで案内します。既存の予約の ID はそのまま使えます。
 
-段は `--step <spec>`（失敗したら予約を止める）と `--step-continue <spec>`（失敗しても次の段へ進む）で、指定した順に並べます。`<spec>` は次の許可リストのどれかで、空白だけで区切ります。引用符とバックスラッシュは拒否し、シェルを通さず specdojo の CLI へ argv として渡します。`--project` を書かない段には予約の project を足します。
+段は `--step <spec>`（失敗したらその列を止める）と `--step-continue <spec>`（失敗しても次の段へ進む）で、指定した順に並べます。`<spec>` は次の許可リストのどれかで、空白だけで区切ります。引用符とバックスラッシュは拒否し、シェルを通さず specdojo の CLI へ argv として渡します。`--project` を書かない段には予約の project を足します。
 
 | `<spec>` の形                      | 実行する内容                                                                                                                                   |
 | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -340,7 +377,13 @@ specdojo exec queue status 20261206-nightly --project prj-0001
 | `exec resume --task <task-id> ...` | `specdojo exec resume --task <task-id> ...`。schedule のタスクの再開を列の段に置ける。`--task` が要り、`--due`・`--dry-run` は拒否する         |
 | `post-integration build-dist`      | 統合の後の処理の `build-dist`（`npm run build` の固定 argv）を、project の exec のロックを待って取ってから流す。失敗時の印も統合の後と同じ扱い |
 
-runner は自分が起動した子プロセスの終了を待ってから次の段を始めます。プロセス名の検索で待つことはしません。各段の状態（`pending`・`running`・`succeeded`・`failed`）・開始と終了の時刻・終了コードは段ごとに予約ファイルへ書きます。予約の状態は `succeeded`・`completed_with_failures`（`--step-continue` の段だけが失敗）・`stopped`（`stopped_step` と `reason` を記録）・`cancelled` のどれかで終わり、`exec queue run` は `succeeded` のときだけ終了コード 0 を返します。同じ予約は `exec/.locks/queue-<queue-id>.lock` で 1 つの runner だけが流します。runner が落ちて `running` のまま残った予約は、`status` に `running (runner not alive)` と出て、`exec queue run` で途中の段からやり直します。終わっていない予約は `exec status` の末尾の `queues:` にも 1 行ずつ出ます。`exec queue status` と `exec status` の出力を `head` などで途中で切っても、EPIPE の例外を出さずに終了コード 0 で終わります。
+同じ列では子プロセスの終了を待ってから次の段を始め、別の列は `--parallel` の範囲で並べます。並列時の register の段には `--worktree` を補い、先頭の run と `--join` run に分けて、既存の run slot・provider・親検証・状態遷移の上限とロックを使います。`--in-place` は並列の register の段で使えません。並列時に `--if-busy` が無い段には `wait` を補います。schedule や build の排他ロックは従来どおりで、並列の予約でも実処理が順番待ちになることがあります。
+
+`--on-lane-failure stop` は走っているほかの段が終わるのを待ち、次の段を始めません。`continue` は失敗した列の後続だけを止めます。`--step-continue` はその列の次の段へ進みます。停止後は同じ `exec queue run` で失敗した段と未完了の段から再開し、成功した段は繰り返しません。`exec stop --queue` と取り消しはすべての列に効きます。
+
+`append` と `remove` は段の開始・終了の保存と同じ短いロックを使います。空いている列へ足した段は、`--parallel` に余りがあれば、ほかの列の終わりを待たずに始まります。`remove` は `pending` の段だけを `removed` にし、実行中・実行済みの段は拒否します。完了済みの予約への追加・削除は拒否します。既存の version 1 の予約は変更せず使え、列と並列数の無い予約は今までどおり一列で順に流れます。
+
+runner は自分が起動した子プロセスを待ちます。プロセス名の検索で待つことはしません。各段の状態（`pending`・`running`・`succeeded`・`failed`・`removed`）・開始と終了の時刻・終了コードは段ごとに予約ファイルへ書きます。予約の状態は `succeeded`・`completed_with_failures`（`--step-continue` の段だけが失敗）・`stopped`（`stopped_step` と `reason` を記録）・`cancelled` のどれかで終わり、`exec queue run` は `succeeded` のときだけ終了コード 0 を返します。同じ予約は `exec/.locks/queue-<queue-id>.lock` で 1 つの runner だけが流します。runner が落ちて `running` のまま残った予約は、`status` に `running (runner not alive)` と出て、`exec queue run` で途中の段からやり直します。終わっていない予約は `exec status` の末尾の `queues:` にも 1 行ずつ出ます。列が 2 つ以上の予約では、`exec queue status` は各段の列名も示します。`exec queue status` と `exec status` の出力を `head` などで途中で切っても、EPIPE の例外を出さずに終了コード 0 で終わります。
 
 何も流さなかった `exec run`・`exec resume` の段は、終了コード 75 の失敗として扱い、`summary` に理由を残します。`--if-busy skip` で別の run を避けたときと、`--register-filter` で選んだ項目がすべて依存待ちだったときです。列の外で実行したときの終了コードは 0 のままです。前の run の終わりを待たせるときは `--if-busy wait` を、流れなくても次へ進めるときは `--step-continue` を使います。条件に合う項目が 1 件も無い `--register-filter` の段は成功です。
 

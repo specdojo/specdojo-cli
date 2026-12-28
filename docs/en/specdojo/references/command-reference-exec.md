@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 62461825f7f3f91b6556adfc2de0a1645c487f3197e8a9b6a0290d4f7d0c1066
+    source_hash: 9842e8ce24b2346b7e8f3bffb0bc3487836496d9c227dde5659ec9af61bbda85
     date: "2026-12-28"
 ---
 
@@ -301,22 +301,39 @@ When `--by` is specified, a single agent completes both the editing of the deliv
 
 See the [Register Operation Guide](../guides/register-operation-guide.md) for what a register execution handles, its state tracking, and the handling of commits, and the [exec Operation Guide](../guides/exec-operation-guide.md) for the whole execution flow.
 
+`exec run --register ... --resume` defaults to the `integration_branches` stored in the stopped run's `pipeline-state.json`. A different explicit `--integration-branch` is refused with both recorded and requested names before register intake, worktree synchronization, or agent startup.
+
 ### 1.3. exec queue
 
 #### 1.3.1. What it does
 
-`exec queue` keeps an order that mixes grade, `exec run` (register and schedule), and post-integration processing in a queue file, and the runner runs it in order, waiting for each stage to end before the next. The queue remains in `<execution_path>/queues/<queue-id>.json` and does not disappear when the session of the orchestrator ends. The file is managed by Git, so the user or the orchestrator commits it, as with recording commits.
+`exec queue` keeps an order that mixes grade, `exec run` (register and schedule), and post-integration processing in a queue file, and the runner waits for each stage within a lane before starting the next. Use `--lane` to run several ordered lanes within one reservation. The queue remains in `<execution_path>/queues/<queue-id>.json` and does not disappear when the session of the orchestrator ends. The file is managed by Git, so the user or the orchestrator commits it, as with recording commits.
 
 #### 1.3.2. Syntax and main options
 
 `Usage: specdojo exec queue [options] [command]`
 
-| Command                                      | Content                                                                                  |
-| -------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `exec queue add <queue-id> --step <spec>...` | Creates a queue. An ID that already exists is refused. See below for how to name the ID  |
-| `exec queue run <queue-id>`                  | Runs the queue in order. A stopped queue resumes from the stage where it stopped         |
-| `exec queue status [queue-id]`               | Shows the list of queues, or the state, exit code, and reason of each stage of one queue |
-| `exec queue cancel <queue-id> --msg <text>`  | Cancels the queue. A running queue stops before it starts the next stage                 |
+| Command                                         | Content                                                                                  |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `exec queue add <queue-id> --step <spec>...`    | Creates a queue. An ID that already exists is refused. See below for how to name the ID  |
+| `exec queue append <queue-id> --step <spec>...` | Adds stages to an unfinished queue, including while it runs                              |
+| `exec queue remove <queue-id> <index>`          | Removes a pending stage without renumbering indices                                      |
+| `exec queue run <queue-id>`                     | Runs the queue in order. A stopped queue resumes from the stage where it stopped         |
+| `exec queue status [queue-id]`                  | Shows the list of queues, or the state, exit code, and reason of each stage of one queue |
+| `exec queue cancel <queue-id> --msg <text>`     | Cancels the queue. A running queue stops before it starts the next stage                 |
+
+On `add` and `append`, `--lane <name>` selects the lane for subsequent stages and defaults. The implicit lane is `default`. Lane names use lowercase letters, digits and hyphens, up to 64 characters. Defaults apply only to `exec run` stages in that lane, not to grade, `exec resume`, or build stages. Default integration targets apply only to register stages, which also get `--worktree` unless they specify `--in-place`. A stage with `--by` does not get the default executor.
+
+| Option                                                                    | Meaning                                                                              |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `--executor-by <nickname>` / `--reporter-by <nickname>`                   | Default executor and reporter for the lane                                           |
+| `--fallback-executor-by <nickname>` / `--fallback-reporter-by <nickname>` | Default fallback agents                                                              |
+| `--on-rate-limit <stop\|wait\|fallback>`                                  | Default pinned-agent rate-limit policy                                               |
+| `--integration-branch <repo=branch>`                                      | Default product integration target; repeat per repository                            |
+| `add --parallel <n>`                                                      | Maximum concurrent lanes (1–32, default 1), also capped by `run.max_concurrent_runs` |
+| `add --on-lane-failure <stop\|continue>`                                  | Stop other lanes on a stop-stage failure (default `stop`), or let them continue      |
+
+Stage options override lane defaults; integration targets are overridden per repository. Defaults are saved in the reserved stage's argv, so changing defaults with `append` does not alter existing stages. Defaults omitted from `append` are inherited.
 
 #### 1.3.3. Examples
 
@@ -329,11 +346,31 @@ specdojo exec queue run 20261206-nightly --project prj-0001
 specdojo exec queue status 20261206-nightly --project prj-0001
 ```
 
+Set agents and integration targets once per lane, then add or remove pending stages while the queue runs:
+
+```bash
+specdojo exec queue add 20261228-development --project prj-0001 \
+  --parallel 2 --on-lane-failure continue \
+  --lane docs --executor-by editor --reporter-by reporter \
+  --fallback-executor-by backup --on-rate-limit fallback \
+  --integration-branch cli=feature/docs \
+  --step "exec run --register PJR-AAAA" \
+  --step "exec run --register PJR-BBBB --executor-by specialist" \
+  --lane code --executor-by coder --reporter-by reporter \
+  --integration-branch cli=feature/code \
+  --step "exec run --register PJR-CCCC"
+specdojo exec queue run 20261228-development --project prj-0001
+# From another terminal
+specdojo exec queue append 20261228-development --project prj-0001 \
+  --lane docs --step "exec run --register PJR-DDDD"
+specdojo exec queue remove 20261228-development 2 --project prj-0001
+```
+
 #### 1.3.4. Detailed behavior
 
 Use `<YYYYMMDD>-<topic>` (e.g. `20261206-nightly`) for the ID of a new queue. With the date at the beginning, the files in `queues/` line up in the order of the day they were created. `exec queue add` creates the queue even if the ID does not match this form, and suggests on standard error an ID with the date at the beginning. The IDs of existing queues can be used as they are.
 
-Line up the stages in the specified order with `--step <spec>` (stops the queue if it fails) and `--step-continue <spec>` (goes on to the next stage even if it fails). `<spec>` is one of the following allowlist entries, and is split only on whitespace. Quotation marks and backslashes are refused, and it is passed to the specdojo CLI as argv without going through a shell. The project of the queue is added to a stage that does not have `--project`.
+Line up the stages in the specified order with `--step <spec>` (stops its lane if it fails) and `--step-continue <spec>` (goes on to the next stage even if it fails). `<spec>` is one of the following allowlist entries, and is split only on whitespace. Quotation marks and backslashes are refused, and it is passed to the specdojo CLI as argv without going through a shell. The project of the queue is added to a stage that does not have `--project`.
 
 | Form of `<spec>`                   | What is executed                                                                                                                                                                                                                     |
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -342,7 +379,13 @@ Line up the stages in the specified order with `--step <spec>` (stops the queue 
 | `exec resume --task <task-id> ...` | `specdojo exec resume --task <task-id> ...`. The resumption of a schedule task can be placed in a stage of the queue. `--task` is required, and `--due` and `--dry-run` are refused                                                  |
 | `post-integration build-dist`      | `build-dist` of the post-integration processing (the fixed argv of `npm run build`), run after waiting for and obtaining the exec lock of the project. The marker on failure is also handled in the same way as after an integration |
 
-The runner starts the next stage after waiting for the child process it started to end. It does not wait by searching for process names. The state of each stage (`pending`, `running`, `succeeded`, or `failed`), its start and end times, and its exit code are written to the queue file stage by stage. The state of a queue ends as one of `succeeded`, `completed_with_failures` (only `--step-continue` stages failed), `stopped` (`stopped_step` and `reason` are recorded), and `cancelled`, and `exec queue run` returns exit code 0 only for `succeeded`. Only one runner runs the same queue at a time, by `exec/.locks/queue-<queue-id>.lock`. A queue that remains `running` because the runner crashed is shown as `running (runner not alive)` in `status`, and `exec queue run` redoes it from the stage in progress. Queues that have not ended are also shown one line each in `queues:` at the end of `exec status`. Even if the output of `exec queue status` or `exec status` is cut off midway with `head` or the like, it ends with exit code 0 without an EPIPE exception.
+Within each lane, the runner waits for its child process to end before starting the next stage. Different lanes run up to `--parallel`. For concurrent register stages, the runner adds `--worktree` and uses a primary run plus `--join` runs, preserving existing run slots, provider caps, parent-validation slots, and lifecycle locks. Concurrent register stages reject `--in-place`. Concurrent stages default to `--if-busy wait` when unspecified. Schedule and build stages keep their existing exclusive locks and may wait even within a concurrent queue.
+
+`--on-lane-failure stop` drains other running stages without starting new ones. `continue` blocks only the failed lane's remaining stages. `--step-continue` advances within its lane after failure. Run the same `exec queue run` command to retry failed stop-stages and unfinished work without repeating successful stages. `exec stop --queue` and cancellation affect all lanes.
+
+`append` and `remove` share a short lock with stage claims and completion writes. A stage appended to an idle lane starts without waiting for other lanes when `--parallel` has room. `remove` marks only `pending` stages as `removed`; running or finished stages are refused. Finished queues reject additions and removals. Existing version 1 files work unchanged: without lane or concurrency fields, they run sequentially as before.
+
+The runner waits for the child processes it started. It does not wait by searching for process names. The state of each stage (`pending`, `running`, `succeeded`, `failed`, or `removed`), its start and end times, and its exit code are written to the queue file stage by stage. The state of a queue ends as one of `succeeded`, `completed_with_failures` (only `--step-continue` stages failed), `stopped` (`stopped_step` and `reason` are recorded), and `cancelled`, and `exec queue run` returns exit code 0 only for `succeeded`. Only one runner runs the same queue at a time, by `exec/.locks/queue-<queue-id>.lock`. A queue that remains `running` because the runner crashed is shown as `running (runner not alive)` in `status`, and `exec queue run` redoes it from the stage in progress. Queues that have not ended are also shown one line each in `queues:` at the end of `exec status`. For a queue with two or more lanes, `exec queue status` also shows each stage's lane. Even if the output of `exec queue status` or `exec status` is cut off midway with `head` or the like, it ends with exit code 0 without an EPIPE exception.
 
 An `exec run` or `exec resume` stage that ran nothing is treated as a failure with exit code 75, and the reason is kept in `summary`. This happens when `--if-busy skip` avoided another run, and when every item selected by `--register-filter` waits for its dependencies. Outside a queue, the exit code is still 0. Use `--if-busy wait` to wait for the end of the other run, and `--step-continue` when the queue may go on even if nothing ran. A `--register-filter` stage that matches no item at all succeeds.
 
