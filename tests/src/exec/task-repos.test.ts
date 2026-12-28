@@ -239,6 +239,15 @@ describe("productRepoPromptSection", () => {
     expect(section).toContain("`SPECDOJO_REPO_ADMIN_UI`");
     expect(section).toContain("`app1:src/index.ts`");
   });
+
+  it("tells how to read another repository and not to rely on uncommitted work elsewhere", () => {
+    const section = productRepoPromptSection(products);
+
+    expect(section).toContain(
+      `\`npx specdojo git -- -C ${resolve("/work/task/app1")} log --oneline -5\``,
+    );
+    expect(section).toContain("do not rely on their uncommitted changes");
+  });
 });
 
 // PJR-3KWM・PJR-7VTQ: commit_body を false にしていないリポジトリに、本文の欄と書き方を指示する。
@@ -265,6 +274,27 @@ describe("productCommitBodyPromptSection", () => {
       withProductRepoPrompt("plan body\n", products),
     );
     expect(withProductRepoPrompt("plan body\n", products)).not.toContain("commit_bodies");
+  });
+
+  it("tells how to run a product script with its literal path", () => {
+    const prompt = withProductRepoPrompt("plan body\n", [
+      { name: "app1", path: "/work/task/app1" },
+    ]);
+
+    // Windows のパスは `\` を含むため、引用符で囲んで示す。
+    const path = resolve("/work/task/app1");
+    const argument = path.includes("\\") ? `"${path}"` : path;
+    expect(prompt).toContain(`\`npm run build --prefix ${argument}\``);
+    expect(prompt).toContain("why it was rejected");
+    expect(prompt).toContain("`pipeline.parent_validations`");
+  });
+
+  it("quotes the script path when it contains a space", () => {
+    const prompt = withProductRepoPrompt("plan body\n", [
+      { name: "app1", path: "/my work/task/app1" },
+    ]);
+
+    expect(prompt).toContain(`\`npm run build --prefix "${resolve("/my work/task/app1")}"\``);
   });
 
   it("asks for upstream-readable bodies without register IDs or Refs lines", () => {

@@ -120,6 +120,20 @@ function workspaceVolumeMounts(
   ];
 }
 
+/**
+ * Command that makes the worktree directory on the host before the container is created. Otherwise
+ * Docker makes the mount point of the volume there as root, and `exec run` on the host cannot write
+ * to it (PJR-T7VV). VS Code and `devcontainer up` both run `initializeCommand` on the host, in the
+ * repository, with sh or cmd.exe. So it uses only what both shells accept (no `mkdir -p`, no
+ * redirect), and lists each parent because mkdir of sh does not make parents. A failure must not
+ * keep the container from being created.
+ */
+function hostWorktreeDirCommand(workspaceRoot: string, worktreeDir: string): string {
+  const segments = path.posix.relative(workspaceRoot, worktreeDir).split("/");
+  const dirs = segments.map((_, index) => `"../${segments.slice(0, index + 1).join("/")}"`);
+  return `cd ${dirs[dirs.length - 1]} || mkdir ${dirs.join(" ")} || exit 0`;
+}
+
 export const DEVCONTAINER_PRESETS = ["minimal", "recommended", "full"] as const;
 export type DevcontainerPreset = (typeof DEVCONTAINER_PRESETS)[number];
 
@@ -139,7 +153,7 @@ const RECOMMENDED_VSCODE_EXTENSIONS = [
 /** The full preset of earlier versions added it. Now the user adds it (see the Kata Guide). */
 export const SLIDEV_VSCODE_EXTENSION = "antfu.slidev";
 
-const PROVIDER_VSCODE_EXTENSIONS: Readonly<Record<string, readonly string[]>> = {
+export const PROVIDER_VSCODE_EXTENSIONS: Readonly<Record<string, readonly string[]>> = {
   claude: ["anthropic.claude-code"],
   codex: ["openai.chatgpt"],
   copilot: ["github.copilot", "github.copilot-chat"],
@@ -415,6 +429,10 @@ export async function renderDevcontainerFiles(
     ),
   );
 
+  if (worktreeDir) {
+    devcontainer.initializeCommand = hostWorktreeDirCommand(workspaceRoot, worktreeDir);
+  }
+
   const postCreateScriptPath = path.join(templateDir, "post-create.sh");
   let postCreateScript = (await readFile(postCreateScriptPath, "utf8")).replace(
     POST_CREATE_WORKTREE_DIR_PLACEHOLDER,
@@ -567,7 +585,8 @@ fi`);
   }
 
   // providers の処理
-  const knownProviders = new Set(["claude", "codex", "opencode", "antigravity"]);
+  // copilot は拡張だけを持ち、mount も post-create の手順も無い。
+  const knownProviders = new Set(["claude", "codex", "opencode", "copilot", "antigravity"]);
   for (const provider of providers) {
     if (!knownProviders.has(provider)) {
       process.stdout.write(

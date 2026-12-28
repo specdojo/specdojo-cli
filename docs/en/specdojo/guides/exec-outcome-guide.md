@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 4cd6fb2758feda3414ebb02ccb3f908b41fa34d2cdbafe0945eab7c6f36013c5
-    date: "2026-12-27"
+    source_hash: aa37060bd7fa9dc1e93ebc4c1c712bb87838b0cce7aee6e8e10c0c7f8a1dd5c9
+    date: "2026-12-28"
 ---
 
 # exec Outcome Guide
@@ -83,7 +83,7 @@ The conditions under which the runner establishes that a check is not applicable
 The ranges used for the judgment are decided as follows.
 
 - Range of changes: Management records that the runner generates and updates, such as those under `exec/`, are excluded. For a rename, both before and after the change are looked at. A command of a product repository is judged only by the changes in that repository.
-- Target repository: A command that contains any of a `<repo>:<path>` argument, `--prefix <repo>` (the repository name or `path` in the settings), or `$SPECDOJO_REPO_<NAME>` / `${SPECDOJO_REPO_<NAME>}` is judged by `package.json` of that repository declared in `repos` of the target project.
+- Target repository: A command that contains any of a `<repo>:<path>` argument, `--prefix <value>` (the repository name, `path` in the settings, or the absolute path of the task worktree or `../<repo>`), or `$SPECDOJO_REPO_<NAME>` / `${SPECDOJO_REPO_<NAME>}` is judged by `package.json` of that repository declared in `repos` of the target project.
 - Target project: Decided in the order `--project <id>` of the command, the target project of the run, `current_project`.
 - Subcommands of SpecDojo: `specdojo`, `npx specdojo`, and direct startup of the source or the distributed CLI are treated as the same. They are not judged by whether the package exists.
 - When it cannot be established: When the settings cannot be read, the target project cannot be identified, or the subcommand has no defined conditions of application, whether it applies is not established. `not_run` is blocked, and `not_applicable` with a reason follows the declaration of the executor.

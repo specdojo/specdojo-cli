@@ -1,4 +1,5 @@
-import { readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { load } from "js-yaml";
@@ -1563,6 +1564,51 @@ describe("reporter structured output", () => {
         outcome: "blocked",
         block_reason: "executor validation failed or not run: npx prettier --write docs/test.md",
       });
+    });
+
+    // productRepoPromptSection が agent に案内する `--prefix` の書き方。
+    it("reads the guided --prefix forms as validations of the product repository", () => {
+      const taskDir = join(mkdtempSync(join(tmpdir(), "specdojo-prefix-")), "task-1");
+      const gitdir = join(taskDir, "gitdir");
+      mkdirSync(join(taskDir, "project"), { recursive: true });
+      mkdirSync(gitdir);
+      writeFileSync(join(taskDir, "project", ".git"), `gitdir: ${gitdir}\n`);
+      writeFileSync(join(gitdir, "HEAD"), "ref: refs/heads/exec/task-1\n");
+      const worktree = join(taskDir, "specdojo-lp");
+      const options = {
+        packageScripts: {},
+        projectId: "prj-0002",
+        specdojoConfig: productConfig,
+        productPackageManifests: {
+          "specdojo-lp": { scripts: { build: "astro build" }, dependencies: new Set<string>() },
+        },
+      };
+
+      try {
+        for (const command of [
+          `npm run build --prefix ${worktree}`,
+          `npm run build --prefix "${worktree}"`,
+          "npm run build --prefix ../specdojo-lp",
+        ]) {
+          const input = evidence();
+          input.validations = [
+            { source: "executor", command, status: "not_run", summary: "未実行" },
+          ];
+          // プロダクトの script があるので、「script がない」とは判定しない。
+          expect(mechanicallyNotApplicableReason(command, options)).toBeUndefined();
+          // 親 runner が同じリポジトリで通した検証は、満たしたものになる。
+          input.validations.push({
+            source: "runner",
+            repo: "specdojo-lp",
+            command: "npm run build",
+            status: "passed",
+            summary: "ok",
+          });
+          expect(deriveReporterFacts(input, options)).toMatchObject({ outcome: "complete" });
+        }
+      } finally {
+        rmSync(dirname(taskDir), { recursive: true, force: true });
+      }
     });
 
     it("names the product repository in the mechanical not_run reason", () => {

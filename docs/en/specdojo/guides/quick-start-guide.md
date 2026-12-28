@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 9082324b27e96ba7754c3fe51ddd4ad9cd9c62f441fe9b499158d91779c974af
-    date: "2026-12-27"
+    source_hash: 4feec57be79feb6d71efba0c4096c07ebc0227265d44f4922551548fe7669bd4
+    date: "2026-12-28"
 ---
 
 # Quick Start Guide
@@ -133,7 +133,7 @@ After it starts, a session with the orchestrator begins in the terminal.
 ```chat
 You: I've installed SpecDojo. I'd like to get this project going.
 
-Orchestrator: This repository has no project settings yet. A project ID is `prj-` followed by a number of four or more digits; I suggest `prj-0001`. The name can be any name that is easy to understand. The ID goes into the records, so it is not changed later; you can change the name in the settings at any time. Is `prj-0001` fine for the ID?
+Orchestrator: This repository has no project settings yet. A project ID is `prj-` followed by a number of four or more digits; I suggest `prj-0001`. The name can be any name that is easy to understand. The ID goes into the records, so it is not changed later; you can change the name at any time by editing the title of the member roster. Is `prj-0001` fine for the ID?
 
 You: Yes.
 
@@ -150,7 +150,7 @@ You: Yes.
 Orchestrator: I've switched to the integration branch and committed. Next, we'll set up the product repository and its branches.
 ```
 
-To change the project name, edit `name` of the project in `.specdojo/specdojo.config.json`. There is no command for changing the name, and no way to change the ID.
+The project name goes into the `title` of the human member roster, so edit it there to change the name. The roster is the file set by `members_path` in the settings (in this example, `docs/ja/projects/prj-0001/030-project-management/pm-members.yaml`). There is no command for changing the name, and no way to change the ID.
 
 #### Results and where to check them
 
@@ -162,6 +162,12 @@ To change the project name, edit `name` of the project in `.specdojo/specdojo.co
 To upgrade SpecDojo, first check the plan with `npx @specdojo/update --dry-run`, then run `npx @specdojo/update`. The tool reads the migration notices and goes through the steps in order: those run with the old version, the changes to the settings, the installation, those run with the new version, and the check of the distributed copies. It stops and guides you where a person has to do the work. Use this form for the first upgrade from 0.18.x or earlier. From 0.19.0 on, `npx specdojo update` passes its arguments to the latest version of the same tool.
 
 To check only the distributed files without upgrading, use `npx specdojo update --files-only`. With `--apply-unmodified`, copies you have not modified are updated, and files newly distributed by the new version are added, without questions. After an update, follow the guidance to restart running orchestrators and other processes, and check for remaining migrations with `npx specdojo doctor`. You can turn the notices into todos: check what would be filed with `npx specdojo notice apply --project <project-id> --dry-run`, then run it without `--dry-run`. For details, see `update` in the [[specdojo:command-reference-setup|CLI Command Reference (Setup and Settings)]].
+
+If you use the same repository in several environments (another machine, a container, CI, and so on), keep them on the same SpecDojo version. An older version may be unable to read records or commit forms created by a newer one. Check the effects of each version in the section on migration notes of the [CHANGELOG](https://github.com/specdojo/specdojo-cli/blob/main/CHANGELOG.md), which is written in Japanese. To align the versions:
+
+1. Let running runs finish.
+2. Upgrade one environment with the steps above, then commit and share the changes to `package.json`, the lockfile, and the distributed files.
+3. In the other environments, pull the changes, run `npm ci`, and confirm with `npx specdojo --version` that the version is the same.
 
 #### Collapsed commands and configuration diffs
 

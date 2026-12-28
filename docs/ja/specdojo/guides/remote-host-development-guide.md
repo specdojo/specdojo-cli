@@ -82,7 +82,8 @@ npx specdojo devcontainer scaffold --provider claude --preset recommended
 - `post-create.sh` は、volume の置き場（中身は辿らない）の持ち主をコンテナの利用者にそろえ、`package-lock.json` があって `node_modules` の volume が空のときに `npm ci` を流します。作り直しでは volume が残るため、依存を更新するときは手で `npm ci` を流します。
 - volume の中の worktree はホストから見えません。ホストの `git gc` が worktree の記録を消さないよう、`post-create.sh` はリポジトリの `gc.worktreePruneExpire` を `never` にします。
 - volume の中身は、ホストから直接 `specdojo` を動かすときには使われません。ホストではホストの `worktree_base` と `node_modules` を使います。
-- `worktree_base` を後から変えた場合や、volume を持たない以前の生成物を使っている場合は、`devcontainer scaffold --force` で作り直すか、`devcontainer.json` の `mounts` と `post-create.sh` の `WORKTREE_DIR` を合わせて直します。コンテナの作り直しの前に、ホストの `worktree_base` の下にある未統合の worktree を統合・撤去しておきます。volume の置き場を mount すると、コンテナからはホストの同じディレクトリの中身が見えなくなるためです。
+- `devcontainer.json` の `initializeCommand` は、コンテナを作る前に、`worktree_base` のディレクトリをホスト側に利用者の権限で作ります。無いままだと Docker が root で作り、ホストで直接動かした `exec run --worktree` が書き込めないためです。すでに root で作られている場合は、`exec run --worktree` と `doctor` が示す `chown` のコマンドで直します。
+- `worktree_base` を後から変えた場合や、volume を持たない以前の生成物を使っている場合は、`devcontainer scaffold --force` で作り直すか、`devcontainer.json` の `mounts`・`initializeCommand` と `post-create.sh` の `WORKTREE_DIR` を合わせて直します。コンテナの作り直しの前に、ホストの `worktree_base` の下にある未統合の worktree を統合・撤去しておきます。volume の置き場を mount すると、コンテナからはホストの同じディレクトリの中身が見えなくなるためです。
 
 コンテナ内で作成した Git worktree は絶対パスを記録します。ホスト側の親ディレクトリ名を変えて `.devcontainer/` を作り直す場合は、`--workspace-name` に以前の名前を指定し、コンテナ内のパスを維持してください。
 

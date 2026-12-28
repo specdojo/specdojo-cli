@@ -4,7 +4,30 @@ SpecDojo の利用者に影響する変更を記録します。
 
 ## [Unreleased]
 
-## [0.22.0] - 2026-12-28
+## [0.22.1] - 2026-12-28
+
+0.22.0 の不具合を直した版です。プロジェクトのデータの移行は要りません。
+
+### 移行の注意
+
+- Dev Container を使うリポジトリでは、`npx specdojo update --files-only` で `.devcontainer/devcontainer.json` に差分が出ます。取り込むと、次にコンテナを作るときから、ホスト側の worktree の置き場を利用者の権限で作ります。すでに root で作られた置き場は変わらないため、`npx specdojo doctor` が示すコマンドで直してください。取り込みは任意で、取り込まなくても今までどおり動きます（PJR-T7VV）。
+
+### 不具合修正
+
+- executor・reporter の環境の `specdojo git -- -C <path>` が、プロジェクトリポジトリと、対象 project の `repos` に宣言したリポジトリの作業ツリーを読めない問題を直しました。0.22.0 は `-C` を一律に拒むため、agent がほかのリポジトリの履歴を読めずに止まることがありました。通すのは読み取りのコマンドだけで、`external_projects` の作業ツリーと、宣言していないリポジトリは拒みます（PJR-B2PE）。
+- executor・reporter の環境の `specdojo git` で、`--` をオプションの値にした書き方（`grep -e -- --open-files-in-pager=<command>`、`diff --no-index -S -- --output=<file>` など）、`blame -- <file> --output=<file>`、数字とつなげた `grep -5O<command>` が、ファイルへの出力と外部のコマンドの起動の禁止をすり抜けていたのを直しました。これらの指定は `--` の後ろでも拒みます。`-` で始まるパスは `./` を付けて書いてください。人とオーケストレーターの環境の動きは変わりません（PJR-C17R）。
+- プロダクトリポジトリの script を流すときに、executor が agent の許可の設定で拒まれる書き方を選んで止まることがあったため、通る書き方（`npm run <script> --prefix <path>`）を案内するようにしました。この書き方で task の作業ツリーを指した検証を、そのプロダクトの検証として判定します。許可の設定は変えていません（PJR-78KN）。
+- Dev Container を作った後に、ホスト（WSL など）から直接 `exec run --worktree` を流すと、worktree の置き場が root のもので止まることがある問題に対処しました。置き場に書き込めないときは、項目を着手にする前に止まり、原因と直すコマンドを示します。`doctor` には、置き場に書き込めないときだけ `worktree base` の行が出ます（PJR-T7VV）。
+- `init --devcontainer` で copilot を選ぶと、導入の直後から `.devcontainer/devcontainer.json` の差分の注意が出て、案内のとおり更新すると Copilot の拡張が外れる問題を直しました。copilot を選んだときの「未知の provider」の注意も出なくなります（PJR-HRN6）。
+- `register renumber` と `register update --topic` が書き込みの途中で失敗したとき、個票・イベント・参照を始める前の状態に戻すようにしました。以前は新旧の個票が両方残り、原因を除いてもやり直しが断られました。戻せないファイルがあれば、そのファイルと直し方を示します（PJR-C1GB）。
+- `specdojo-onboarding` の skill とクイックスタートが、project の名前を設定の `name` で変えられると案内していたのを直しました。名前は人の名簿の `title` に入ります。skill を取り込むには `npx specdojo update --files-only` で差分を確かめてください（PJR-BWSK）。
+
+### 型と文書
+
+- 環境の準備ガイドに、Dev Container を作った後の扱い（`devcontainer-lock.json` の commit、開発サーバーのポート、新しいサイトの `package.json` の用意）を足しました（PJR-0VMB）。
+- クイックスタートに、複数の環境で SpecDojo の版をそろえる理由と手順を、exec の worktree のガイドに、1 件の commit で統合した後の途中の commit の残し方を足しました（PJR-WGPZ）。
+
+## [0.22.0] - 2026-12-27
 
 commit の履歴を読みやすくし、agent の実行の守りと、評価・review の判定を強めた版です。`register log` で、記帳を除いた変更を 1 項目 1 行で追えます。プロダクトの commit の題名は、項目の題名でなく、その回に変えた中身になります。
 

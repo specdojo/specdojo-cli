@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 9ceeaf4b21cf19d45d668dca47dd886e9924d822cc1e00555a1df92c23bf842b
-    date: "2026-12-27"
+    source_hash: b518c9391f1c9c169128d95dd1a0ea18968ae7ef0930180fbe6e92344617a424
+    date: "2026-12-28"
 ---
 
 # Always-On Host Operation Guide
@@ -84,7 +84,8 @@ The bind mount of the parent directory is slow at reading and writing files, so 
 - `post-create.sh` sets the owner of the volume locations (without descending into their content) to the user of the container, and runs `npm ci` when there is a `package-lock.json` and the volume for `node_modules` is empty. The volumes remain when the container is recreated, so run `npm ci` by hand when you update the dependencies.
 - The worktrees in the volume are not visible from the host. So that `git gc` on the host does not delete the records of the worktrees, `post-create.sh` sets `gc.worktreePruneExpire` of the repository to `never`.
 - The content of the volumes is not used when you run `specdojo` directly from the host. On the host, `worktree_base` and `node_modules` of the host are used.
-- When you change `worktree_base` later, or when you use earlier generated files that have no volumes, either recreate them with `devcontainer scaffold --force`, or correct `mounts` in `devcontainer.json` and `WORKTREE_DIR` in `post-create.sh` to match. Before recreating the container, integrate and remove the worktrees not yet integrated under `worktree_base` on the host. This is because, once a volume is mounted at that location, the content of the same directory on the host can no longer be seen from the container.
+- `initializeCommand` in `devcontainer.json` makes the `worktree_base` directory on the host with your permissions before the container is created. Without the directory, Docker makes it as root, and `exec run --worktree` run directly on the host cannot write to it. If it was already made as root, fix it with the `chown` command that `exec run --worktree` and `doctor` show.
+- When you change `worktree_base` later, or when you use earlier generated files that have no volumes, either recreate them with `devcontainer scaffold --force`, or correct `mounts` and `initializeCommand` in `devcontainer.json` and `WORKTREE_DIR` in `post-create.sh` to match. Before recreating the container, integrate and remove the worktrees not yet integrated under `worktree_base` on the host. This is because, once a volume is mounted at that location, the content of the same directory on the host can no longer be seen from the container.
 
 Git worktrees created inside the container record absolute paths. When you change the name of the parent directory on the host and recreate `.devcontainer/`, specify the previous name in `--workspace-name` and keep the path inside the container.
 

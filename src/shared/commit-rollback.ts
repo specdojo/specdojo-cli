@@ -19,9 +19,9 @@ export class CommitRolledBackError extends Error {
   }
 }
 
-type FileState = { content: Buffer; mode: number } | undefined;
+export type FileState = { content: Buffer; mode: number } | undefined;
 
-function readFileState(path: string): FileState {
+export function readFileState(path: string): FileState {
   const stat = lstatSync(path, { throwIfNoEntry: false });
   return stat ? { content: readFileSync(path), mode: stat.mode & 0o777 } : undefined;
 }
