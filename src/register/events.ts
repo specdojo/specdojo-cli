@@ -113,6 +113,27 @@ export type RegisterEventV1 = {
   approval_ref?: string;
 };
 
+// 保存済みの記帳は、新しい CLI が追加した欄も失わずに読み書きする。
+// 新規作成には引き続き RegisterEventV1 と厳格な検査を使う。
+export type StoredRegisterEventV1 = Omit<RegisterEventV1, "changes"> & {
+  changes: { field: string; from: string; to: string }[];
+};
+
+function isKnownRegisterEventField(field: string): field is RegisterEventChange["field"] {
+  return [...REGISTER_EVENT_FIELDS, "id", "section"].includes(field as RegisterEventField);
+}
+
+export function knownRegisterEvent(event: StoredRegisterEventV1): RegisterEventV1 {
+  return {
+    ...event,
+    changes: event.changes.filter((change): change is RegisterEventChange =>
+      isKnownRegisterEventField(change.field),
+    ),
+  };
+}
+
+const warnedUnknownFields = new Set<string>();
+
 export const REGISTER_EVENT_ID_RE = /^reg_[a-f0-9]{32}$/;
 export const REGISTER_ORIGIN_PROJECT_RE = /^[a-z0-9][a-z0-9-]{0,62}$/;
 export const REGISTER_ORIGIN_REPOSITORY_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/;
@@ -280,6 +301,10 @@ export function buildRegisterEvent(opts: {
 }
 
 export function validateRegisterEventShape(value: unknown, source: string): string[] {
+  return validateEventShape(value, source, false);
+}
+
+function validateEventShape(value: unknown, source: string, allowUnknownFields: boolean): string[] {
   const errors: string[] = [];
   const error = (message: string): void => {
     errors.push(`${source}: ${message}`);
@@ -330,7 +355,8 @@ export function validateRegisterEventShape(value: unknown, source: string): stri
       }
       if (
         typeof change.field !== "string" ||
-        ![...REGISTER_EVENT_FIELDS, "id", "section"].includes(change.field as RegisterEventField)
+        change.field.trim() === "" ||
+        (!allowUnknownFields && !isKnownRegisterEventField(change.field))
       ) {
         error(`changes[${index}].field is invalid`);
       }
@@ -382,6 +408,14 @@ export function validateRegisterEventShape(value: unknown, source: string): stri
 }
 
 export function readRegisterEventsFromContent(content: string, source: string): RegisterEventV1[] {
+  return readStoredRegisterEventsFromContent(content, source).map(knownRegisterEvent);
+}
+
+/** 追記・マージ用。未知の欄も保持するが、形と値の型の検査は省かない。 */
+export function readStoredRegisterEventsFromContent(
+  content: string,
+  source: string,
+): StoredRegisterEventV1[] {
   let parsed: unknown;
   try {
     parsed = load(content);
@@ -390,17 +424,28 @@ export function readRegisterEventsFromContent(content: string, source: string): 
     throw new Error(`${source}: invalid register event YAML: ${detail}`);
   }
   if (!Array.isArray(parsed)) throw new Error(`${source}: register event file must be an array`);
-  const events: RegisterEventV1[] = [];
+  const events: StoredRegisterEventV1[] = [];
   parsed.forEach((event, index) => {
-    const errors = validateRegisterEventShape(event, `${source}[${index}]`);
+    const errors = validateEventShape(event, `${source}[${index}]`, true);
     if (errors.length > 0) throw new Error(errors.join("; "));
-    events.push(event as RegisterEventV1);
+    events.push(event as StoredRegisterEventV1);
   });
+  for (const event of events) {
+    for (const change of event.changes) {
+      if (isKnownRegisterEventField(change.field)) continue;
+      const key = JSON.stringify([resolve(source), change.field]);
+      if (warnedUnknownFields.has(key)) continue;
+      warnedUnknownFields.add(key);
+      console.error(
+        `WARN: ${source}: unknown register event field ${JSON.stringify(change.field)}; omitted from display and aggregation, preserved on append`,
+      );
+    }
+  }
   return events;
 }
 
 export function serializeRegisterEvents(
-  events: readonly RegisterEventV1[],
+  events: readonly StoredRegisterEventV1[],
   eventPath?: string,
 ): string {
   const modeline = eventPath ? registerEventsSchemaModeline(eventPath) : undefined;
@@ -416,7 +461,10 @@ export function appendRegisterEvent(
   event: RegisterEventV1,
   eventPath?: string,
 ): string {
-  const events = content ? readRegisterEventsFromContent(content, "register event file") : [];
+  const source = eventPath ?? "register event file";
+  const errors = validateRegisterEventShape(event, source);
+  if (errors.length > 0) throw new Error(errors.join("; "));
+  const events = content ? readStoredRegisterEventsFromContent(content, source) : [];
   if (events.some((existing) => existing.id === event.id))
     return content ?? serializeRegisterEvents(events, eventPath);
   const previous = events.at(-1);
@@ -538,13 +586,13 @@ export function validateRegisterEventDocs(projectRegisterPath: string, timeZone:
         ticket.content,
         content,
         ticket.filename,
-        `${REGISTER_EVENTS_DIRNAME}/${entry.name}`,
+        join(eventsPath, entry.name),
         timeZone,
       ),
     );
     let events: RegisterEventV1[];
     try {
-      events = readRegisterEventsFromContent(content, entry.name);
+      events = readRegisterEventsFromContent(content, join(eventsPath, entry.name));
     } catch {
       continue;
     }
