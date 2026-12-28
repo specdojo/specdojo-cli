@@ -3,7 +3,6 @@ import { validateReferences } from "./reference-directories.js";
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, resolve } from "node:path";
-import { loadEnvFile } from "./env-file.js";
 import { isValidBranchName, validateBranchTemplate } from "./branch-template.js";
 import { expandShortPathNames } from "./comparable-path.js";
 import { hasRefspecSyntax, isReservedPreviewBranch } from "./preview-branch.js";
@@ -483,12 +482,6 @@ export function specdojoRootDir(startDir: string = process.cwd()): string {
 /** Default worktree directory beside the repository, derived from its directory name. */
 export function defaultWorktreeBase(rootDir: string = specdojoRootDir()): string {
   return `../${basename(resolve(rootDir))}-worktrees`;
-}
-
-export function loadEnv(rootDir: string = specdojoRootDir()): void {
-  // Load .env from the repository root if present. Safe if missing. Names that choose the
-  // programs Git, Node, npm or the shell start are not taken from the file (see env-file.ts).
-  loadEnvFile(resolve(rootDir, ".env"));
 }
 
 export function defaultConfigPath(rootDir: string = specdojoRootDir()): string {
@@ -980,8 +973,6 @@ function parseConfigJson(configPath: string): SpecDojoConfig {
 }
 
 export function loadConfig(configRootDir: string = specdojoRootDir()): ConfigLoadResult {
-  loadEnv(configRootDir);
-
   const configPath = defaultConfigPath(configRootDir);
   if (!existsSync(configPath)) {
     return { configPath, config: null };
@@ -1162,8 +1153,8 @@ export function readConfigUnvalidated(
 }
 
 /**
- * The shared config with the local overrides applied, without loading `.env` or warning about
- * missing repositories. For `specdojo git`, which must not alter the caller's environment.
+ * The shared config with the local overrides applied, without validating it or warning about
+ * missing repositories. For `specdojo git`.
  */
 export function readConfigWithLocal(rootDir: string): SpecDojoConfig | null {
   const shared = readConfigUnvalidated(rootDir);

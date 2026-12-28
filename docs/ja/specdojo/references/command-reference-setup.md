@@ -266,6 +266,7 @@ specdojo config scaffold --workspace --force
 | `agent settings`                                      | 読まなくなった置き場（`.specdojo/exec-agent.yaml`、exec strategy の `rate_limit_policy`）に設定が残るときだけ行を出す | 必須の不足（移す先を示す）                         |
 | `git for repos`                                       | `repos` を宣言した project があり、Git が 2.38 より古いときだけ行を出す                                               | 必須の不足（必要な版と今の版を示す）               |
 | `worktree base`                                       | project の `worktree_base` に書き込めないときだけ行を出す（Dev Container を作ったときに root で作られたなど）         | 警告（直すコマンドを示す）                         |
+| `.env`                                                | リポジトリ直下の `.env` に、`SPECDOJO_` で始まる名前か agent の CLI の API の鍵の名前があるときだけ行を出す           | 警告（名前だけを示す）                             |
 | `Git Bash`                                            | Windows。agent のコマンドを動かす Git for Windows の `bash.exe` を探す                                                | 必須の不足                                         |
 | Docker                                                | `--devcontainer`（Dev Container の中では省く）                                                                        | 必須の不足                                         |
 | Dev Container CLI                                     | `--devcontainer`（Dev Container の中では省く）                                                                        | 警告。`--tmux` も付けたときは必須の不足            |
@@ -286,6 +287,7 @@ agent の CLI の判定は次のとおりです。求めるのは、`package.jso
 
 警告の行が示す内容は次のとおりです。
 
+- `.env`: SpecDojo が取り込まない `.env` に残っている、`SPECDOJO_` の設定と API の鍵・token（`ANTHROPIC_API_KEY`・`OPENAI_API_KEY` など）の名前。要るものは `specdojo` を起動する側の環境変数へ移します。値は出しません。
 - `notice <project-id>`: 設定の各 project に当てはまる移行のお知らせ（本書の「移行のお知らせ（notice）」）。
 - `distributed files`: 配ったファイル（skill・agent 定義・`lefthook.yml` など）のうち原本と違う数と足りない新しく配るファイルの数、由来ごとの内訳（配ったまま手を加えていない・手を加えた・新しく配るがまだ無い・由来の分からない。本書の「配った写しの記録」）、`npx specdojo update --files-only`（手を加えていない写しか新しく配るファイルがあれば `--apply-unmodified` も）。無いファイルのうち、利用者が消したものと「置かない」と記録したものは数えません。残す判断の後で原本や手元が変わったものは理由と見直し方を添えて知らせます（本書の「意図して残す差分」）。
 - `inbox <project-id>`: 各 project の受信箱（`generated/pjr-inbox.md` と同じ判定）にある未仕分けの項目の件数と読み方。0 件の project は出しません。

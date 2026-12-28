@@ -7,7 +7,6 @@ import {
   getProjectSchedulePath,
   getProjectViewpointsPath,
   loadConfig,
-  loadEnv,
   specdojoRootDir,
 } from "../shared/specdojo-config.js";
 import { type ResolvedProjectPaths } from "./types.js";
@@ -27,7 +26,6 @@ export function activateResolvedProjectPaths(paths: ResolvedProjectPaths): void 
 }
 
 export function executionRootForProject(projectPath: string): string {
-  loadEnv();
   const baseDir = projectBaseDir();
 
   const envSchedulePath = process.env.SPECDOJO_SCHEDULE_PATH;
@@ -67,7 +65,6 @@ export function eventsDirForProject(projectPath: string): string {
 }
 
 export function resolveProjectPaths(opts: { project?: string }): ResolvedProjectPaths {
-  loadEnv();
   const { config, configPath } = loadConfig();
   const baseDir = specdojoRootDir();
 
