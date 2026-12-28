@@ -85,7 +85,7 @@ Project Human Member Roster Documentation Rulebook
 
 ### 6.2. 検証と合成名簿との整合
 
-- schema 適合は `npm run validate:schema:file -- --schema docs/specdojo/schemas/v1/pm-members.schema.yaml --data <pm-members.yaml のパス>` が終了コード 0 で終わることで確かめます。
+- schema 適合は `npx specdojo-docs-lint yaml-schema --schema docs/specdojo/schemas/v1/pm-members.schema.yaml --data <pm-members.yaml のパス>` が終了コード 0 で終わることで確かめます。
 - 合成後の nickname の一意性は、specdojo CLI が名簿を読み込むときに検査します。`--by` を取る exec コマンドが `Duplicate member nickname '<nickname>' across ...` で止まらなければ合格、止まれば一方の nickname を変えます。
 - `--by`・実行イベントには `members[].nickname` の登録値だけを使います。
 - `pm-members.yaml` に `type: agent` が残る場合は、`.specdojo/agent-members.yaml` へ手作業で移します。

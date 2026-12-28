@@ -12,8 +12,8 @@ specdojo:
     - specdojo:rulebook-authoring-standard
   translated_from:
     locale: ja
-    source_hash: 49813d1f23e2c40f76a7ab97228d3df17e589fcf51aa2cb90682e30a08080954
-    date: "2026-12-24"
+    source_hash: 80ff5a0ad022a21f86604e27bae15e05ced210f67947729abe6f412938930773
+    date: "2026-12-28"
 ---
 
 # Infrastructure Diagram (IFD) Rulebook Using Mermaid
@@ -45,11 +45,11 @@ This document defines the rules for agreeing on the execution environment, the n
 
 The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required.
 
-| Field                    | Value                               | Required | Description                                                                                                    |
-| ------------------------ | ----------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------- |
-| `rulebook`               | `specdojo:ifd-mermaid-rulebook`     | Yes      | Specify the ID of this rulebook                                                                                |
-| `based_on`               | Higher-level structure diagram      | Optional | The higher-level structure diagram that is the direct basis. Do not include documents that are only references |
-| `part_of` / `supersedes` | ID of the parent or the old version | Optional | Write when there is a membership or replacement relationship                                                   |
+| Field                    | Value                               | Required | Description                                                                                                                                                                                                                     |
+| ------------------------ | ----------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `rulebook`               | `specdojo:ifd-mermaid-rulebook`     | Yes      | Specify the ID of this rulebook                                                                                                                                                                                                 |
+| `based_on`               | Higher-level structure diagram      | Optional | The higher-level structure diagram that is the direct basis. Do not include documents that are only references. Follow “Allowed range of `based_on`” in the [[specdojo:document-metadata-standard\|Document Metadata Standard]] |
+| `part_of` / `supersedes` | ID of the parent or the old version | Optional | Write when there is a membership or replacement relationship                                                                                                                                                                    |
 
 ## 5. Content requirements
 

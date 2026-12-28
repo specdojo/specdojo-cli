@@ -13,8 +13,8 @@ specdojo:
   template: not-needed
   translated_from:
     locale: ja
-    source_hash: f70f49943554b938595f98d449a8705fb26b1965477ce3d62511b21a8b750afe
-    date: "2026-12-23"
+    source_hash: 3fab7e1a0ca73473d28507d70851e6cfd32bd0a1318f3263f8cff501feb70495
+    date: "2026-12-28"
 ---
 
 # Operations Policy and Design Rulebook
@@ -50,11 +50,11 @@ This rulebook defines the criteria for writing `opd-<term>`, a separate document
 
 The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required.
 
-| Field      | Value                                      | Required | Description                                                                                                                                                                                                                   |
-| ---------- | ------------------------------------------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `type`     | `operations`                               | Yes      | Shows that it is an operations deliverable                                                                                                                                                                                    |
-| `rulebook` | `specdojo:opd-rulebook`                    | Yes      | Declares the ID of this rulebook                                                                                                                                                                                              |
-| `based_on` | Deliverables used for the design decisions | Optional | List only the deliverables used directly for the design decisions on steady-state operation (for example, `nfr-*` / `sac-*` / `br-*` / `issue-*`). Handle OPRs in the navigation links of the body, and do not list them here |
+| Field      | Value                                      | Required | Description                                                                                                                                                                                                                                                                                                                                    |
+| ---------- | ------------------------------------------ | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`     | `operations`                               | Yes      | Shows that it is an operations deliverable                                                                                                                                                                                                                                                                                                     |
+| `rulebook` | `specdojo:opd-rulebook`                    | Yes      | Declares the ID of this rulebook                                                                                                                                                                                                                                                                                                               |
+| `based_on` | Deliverables used for the design decisions | Optional | List only the deliverables used directly for the design decisions on steady-state operation (for example, `nfr-*` / `sac-*` / `br-*` / `issue-*`). Handle OPRs in the navigation links of the body, and do not list them here. Follow “Allowed range of `based_on`” in the [[specdojo:document-metadata-standard\|Document Metadata Standard]] |
 
 ## 5. Content requirements
 

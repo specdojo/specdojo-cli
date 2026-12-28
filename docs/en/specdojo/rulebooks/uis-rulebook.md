@@ -12,8 +12,8 @@ specdojo:
     - specdojo:rulebook-authoring-standard
   translated_from:
     locale: ja
-    source_hash: 7ff47fc9c5cd035df65c5ff2d1444331ce50ec6bc6024e3fd03a8de048fa8a3a
-    date: "2026-12-23"
+    source_hash: 33e08df13a31d4f36061398ef7375a0bf58d7e987c394f50669dc37b2a3a216f
+    date: "2026-12-28"
 ---
 
 # UI Specification (UIS) Rulebook
@@ -44,12 +44,12 @@ These rules are for describing in a unified format the purposes that business us
 
 The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required.
 
-| Field      | Value                                                                  | Required | Description                                                                                                      |
-| ---------- | ---------------------------------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------- |
-| `type`     | `ui`                                                                   | Yes      | Represents a UI specification                                                                                    |
-| `rulebook` | `specdojo:uis-rulebook`                                                | Yes      | Declares the ID of this rulebook                                                                                 |
-| `part_of`  | The screen index it belongs to                                         | Optional | If there is no relationship, use an empty array, and do not write the ID of a document that has not been created |
-| `based_on` | IDs of the existing business processes and functions used as the basis | Optional | If there is no relationship, use an empty array, and do not write the ID of a document that has not been created |
+| Field      | Value                                                                  | Required | Description                                                                                                                                                                                                                       |
+| ---------- | ---------------------------------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`     | `ui`                                                                   | Yes      | Represents a UI specification                                                                                                                                                                                                     |
+| `rulebook` | `specdojo:uis-rulebook`                                                | Yes      | Declares the ID of this rulebook                                                                                                                                                                                                  |
+| `part_of`  | The screen index it belongs to                                         | Optional | If there is no relationship, use an empty array, and do not write the ID of a document that has not been created                                                                                                                  |
+| `based_on` | IDs of the existing business processes and functions used as the basis | Optional | If there is no relationship, use an empty array, and do not write the ID of a document that has not been created. Follow “Allowed range of `based_on`” in the [[specdojo:document-metadata-standard\|Document Metadata Standard]] |
 
 ```yaml
 ---

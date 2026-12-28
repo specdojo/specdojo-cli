@@ -82,12 +82,12 @@ ID 命名ルールは [[specdojo:id-and-file-naming-standard|ドキュメントI
 
 共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `deliverable-frontmatter.schema.yaml` を正本とします。
 
-| 項目       | 値                                            | 必須 | 説明                                         |
-| ---------- | --------------------------------------------- | ---- | -------------------------------------------- |
-| `type`     | `test`                                        | ○    | テスト戦略・方針を表す                       |
-| `rulebook` | `specdojo:tsp-index-rulebook`                 | ○    | 本 rulebook の ID を宣言する                 |
-| `part_of`  | `tsp-index`                                   | 任意 | 分割した個別方針から `tsp-index` を指定する  |
-| `based_on` | 方針の根拠となる BAC・SAC・NFR などの主要仕様 | 任意 | 主要仕様を列挙し、スコープの根拠を明確にする |
+| 項目       | 値                                            | 必須 | 説明                                                                                                                                                       |
+| ---------- | --------------------------------------------- | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`     | `test`                                        | ○    | テスト戦略・方針を表す                                                                                                                                     |
+| `rulebook` | `specdojo:tsp-index-rulebook`                 | ○    | 本 rulebook の ID を宣言する                                                                                                                               |
+| `part_of`  | `tsp-index`                                   | 任意 | 分割した個別方針から `tsp-index` を指定する                                                                                                                |
+| `based_on` | 方針の根拠となる BAC・SAC・NFR などの主要仕様 | 任意 | 主要仕様を列挙し、スコープの根拠を明確にする。範囲は [[specdojo:document-metadata-standard\|ドキュメントメタ情報標準]] の「`based_on` に書ける範囲」に従う |
 
 メタ情報は `specdojo:` 配下に置きます。
 

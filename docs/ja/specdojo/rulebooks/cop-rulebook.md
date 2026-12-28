@@ -43,11 +43,11 @@ Cutover Plan (COP) Documentation Rules
 
 共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` を正本とします。
 
-| 項目                | 値                                      | 必須 | 説明                                                                                     |
-| ------------------- | --------------------------------------- | ---- | ---------------------------------------------------------------------------------------- |
-| `specdojo.type`     | `operations`                            | ○    | -                                                                                        |
-| `specdojo.rulebook` | `specdojo:cop-rulebook`                 | ○    | `title` は置かない                                                                       |
-| `specdojo.based_on` | 切替判断に直接使った作成済み成果物の ID | 任意 | `cop-index`、`mip-index`、`dmd-*` 等の、切替判断に直接使った作成済み成果物だけを記載する |
+| 項目                | 値                                      | 必須 | 説明                                                                                                                                                                                                   |
+| ------------------- | --------------------------------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `specdojo.type`     | `operations`                            | ○    | -                                                                                                                                                                                                      |
+| `specdojo.rulebook` | `specdojo:cop-rulebook`                 | ○    | `title` は置かない                                                                                                                                                                                     |
+| `specdojo.based_on` | 切替判断に直接使った作成済み成果物の ID | 任意 | `cop-index`、`mip-index`、`dmd-*` 等の、切替判断に直接使った作成済み成果物だけを記載する。範囲は [[specdojo:document-metadata-standard\|ドキュメントメタ情報標準]] の「`based_on` に書ける範囲」に従う |
 
 ## 5. 本文要件
 

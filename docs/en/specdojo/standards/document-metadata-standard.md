@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 2ce8f6976f7184d10f600950c605b9b6457860717d61b035af7eff8d7d9808c5
-    date: "2026-12-24"
+    source_hash: 8aab2b3c89092f1275c48f90af51ba966acef078a1d91d7e5fc38e9784de54f6
+    date: "2026-12-28"
 ---
 
 # Document Metadata Standard
@@ -56,12 +56,12 @@ This standard defines the common principles for Markdown Frontmatter and for str
 | `operations`   | Operations design, procedures, production cutover, and transition to operations                                                      |
 
 - Do not use `project` as a catch-all for product specifications. `template` is the type of the template itself, not the type of the files generated from it.
-- The frontmatter check of `lint:fm` compares `specdojo.type` of Markdown deliverables and samples, and `specdojo.frontmatter_template.specdojo.type` of templates, with the declaration of the `rulebook` of each. A value that differs from the declaration (including the former `project` and `sample`) is an immediate error, and the declared replacement is shown. `rulebook: none` is excluded from the comparison.
+- The frontmatter check (`specdojo-docs-lint remark`) compares `specdojo.type` of Markdown deliverables and samples, and `specdojo.frontmatter_template.specdojo.type` of templates, with the declaration of the `rulebook` of each. A value that differs from the declaration (including the former `project` and `sample`) is an immediate error, and the declared replacement is shown. `rulebook: none` is excluded from the comparison.
 - The comparison uses the declaration of the main rulebook and does not follow `includes`. A rulebook is resolved by its full ID, and a local document with the same ID takes priority over the bundled document. A rulebook that cannot be resolved, an ambiguous one, and a missing declaration are check errors. An unqualified ID is allowed only when it can be resolved uniquely.
 - When `.specdojo/index-config.yaml` has `locales`, for rulebooks with the same logical ID, the one in the same language as the referring document takes priority; if there is none, the first language that exists in the order declared in `locales` is used. A language-neutral referring document also follows this declared order. Duplicates when `locales` is not declared, duplicates within the same language, and conflicts between a language-neutral ID and a language-specific ID are detected as ambiguous.
-- `validate:schema:yaml` (`yaml-schema --modeline`) and `validate:schema:file` compare `type` at the top level or in `x-spec-meta` of YAML deliverables and samples, and `metadata_template.type` of templates, with the declaration of the main rulebook. `specdojo-schema: none` / `validate=false` skips only the validation of the structure, not the comparison of the metadata. A flat YAML catalog template has no metadata template for the generated file, so its `type: template` is not compared.
+- `specdojo-docs-lint yaml-schema` (`--modeline` and `--schema`) compares `type` at the top level or in `x-spec-meta` of YAML deliverables and samples, and `metadata_template.type` of templates, with the declaration of the main rulebook. `specdojo-schema: none` / `validate=false` skips only the validation of the structure, not the comparison of the metadata. A flat YAML catalog template has no metadata template for the generated file, so its `type: template` is not compared.
 - The old values `domain` / `command` / `message` in YAML metadata are errors even with `rulebook: none`, and their replacements `data` / `api` / `api`, respectively, are shown. Data types in the body and event types of CloudEvents are excluded.
-- A page for displaying YAML (under `generated/`) inherits `type` at the top level or in `x-spec-meta` of the original YAML. The classification is not inferred from the file path, and a missing value is not filled in. Generated pages are also subject to the declaration comparison of `lint:fm`. However, the display page of a YAML file that has no `type`, such as a job definition or an evaluation record, is generated without deliverable Frontmatter. These display pages are exempt from the principle that Markdown requires Frontmatter; the corresponding schema and YAML validation are the authoritative sources for the structure and metadata of the authoritative YAML.
+- A page for displaying YAML (under `generated/`) inherits `type` at the top level or in `x-spec-meta` of the original YAML. The classification is not inferred from the file path, and a missing value is not filled in. Generated pages are also subject to the declaration comparison of the frontmatter check. However, the display page of a YAML file that has no `type`, such as a job definition or an evaluation record, is generated without deliverable Frontmatter. These display pages are exempt from the principle that Markdown requires Frontmatter; the corresponding schema and YAML validation are the authoritative sources for the structure and metadata of the authoritative YAML.
 - The `type` of a document that qualifies as a deliverable represents the kind of its content (such as `project` / `flow` / `data`). The `type` of a kata that does not qualify as a deliverable (such as a rulebook / recipe / template) represents its role.
 - A sample is a minimal example of a completed deliverable. In Markdown, YAML, and JSON alike, give its metadata and body the same form as the deliverable, and write in `type` the type of the deliverable that it serves as an example of. Show that it is a sample by `-sample` in the `id` and the file name (which also prevents collisions with the real document in the document index), by placing it in `samples/`, and by the `sample` declaration of the corresponding rulebook. The existing `type: sample` is kept as a compatible value in the schema, but do not use it when creating or updating a document. A Markdown or YAML sample that has a rulebook results in an error in the comparison with the declaration, so migrate it to the declared type of the deliverable.
 - `status` must be one of `draft` / `ready` / `deprecated`.
@@ -152,7 +152,7 @@ Divide placeholders into two kinds by when they are replaced.
 - In a task whose approach is `draft`, after incorporating an instruction into the body, delete the marker and the original instruction from the paragraph, and record the original instruction and where it was incorporated in the result. Leave an instruction that cannot be incorporated, and record the reason and the next action. In the executor / reporter pipeline, write the original instruction and where it was incorporated in `handoff` of the executor's report; the reporter and the runner copy them into the result.
 - In a task whose approach is `fully-guided`, do not incorporate or delete remaining instructions; record the instructions not yet incorporated and the drafting they need in the result as open questions, and hand them off to `draft`.
 - In a task whose approach is `finalize` / `bootstrap-finalize`, if an instruction not yet incorporated remains in what is to be finalized, do not approve it; send it back.
-- `remark-md-content` of `lint:fm` detects `_CONTEXT_:` at the beginning of a paragraph, except in code examples. If `specdojo.status` in the Frontmatter is `ready`, it is an error; otherwise (including when no status is specified) it is information.
+- The body structure check plugin (`@specdojo/docs-lint/remark/md-content`) detects `_CONTEXT_:` at the beginning of a paragraph, except in code examples. If `specdojo.status` in the Frontmatter is `ready`, it is an error; otherwise (including when no status is specified) it is information.
 
 ```markdown
 ## 1. Overview
@@ -368,7 +368,7 @@ Follow the common rules below for managing the changes that accompany the revisi
   - A document whose `status` is `deprecated` must not be used in `based_on` or as a reference of a new or active document. Update the references to an active higher-level document or the successor document.
 - **Impact tracing (analysis of propagation) and consequential updates of related deliverables**:
   - Identify all deliverables that refer to the document to be revised or retired (downstream), and make consequential updates from the following viewpoints.
-    - **Lists and catalogs**: In lists such as the business event list (BEL), the list of business data dictionaries, and catalogs, repoint the links in the corresponding rows to the new document, and synchronize the status (deprecated or replaced).
+    - **Lists and catalogs**: In lists such as the business event list (BES Index), the list of business data dictionaries, and catalogs, repoint the links in the corresponding rows to the new document, and synchronize the status (deprecated or replaced).
     - **Process and flow specifications**: In specifications such as the business process specification (BPS), repoint the old specification referred to in processing steps, triggers, and decisions to the new specification, and revise the completion conditions and branches.
     - **Data specifications and schemas**: Check again the consistency with the related entities, fields, and allowed values in the business data dictionary (BDD), the conceptual class diagram (CCD), and the data store specification (CDSD).
     - **Implementation code**: Identify the type definitions, domain logic, and code for publishing and subscribing to events that refer to the specification, and correct them to follow it or maintain compatibility.
@@ -384,6 +384,16 @@ Follow the common rules below for managing the changes that accompany the revisi
   - Do not leave unresolved matters, permanent risks, issues, change requests, and decisions that arise in the course of revision or retirement as undecided labels (`_TODO_`, `_UNDECIDED_`, `_ASSUMPTION_`) in the document. File them as tickets of the project register (PJR) with `register add`, record the Role code in charge, and make it possible to refer to them from the original document by item ID.
   - Set `item_type` of the ticket to `risk` for a risk, `issue` for an issue, `change-request` for a change request, `decision` for a decision, and `question` for an unresolved matter that is waiting for an answer or decision. Follow the [[specdojo:pjr-rulebook|Project Register Rulebook]] for how to write a ticket.
   - `pm-risk-register`, `pm-issue-log`, `pm-change-request-log`, and `pm-decision-log` under `controls/generated/` are views for reading that `register build` creates from the tickets. Do not write in them directly, because what you write is lost at regeneration.
+
+### 6.4. Allowed range of `based_on`
+
+In `based_on`, write only the IDs of created documents that were actually read and used as the direct basis at creation or revision. Do not write the ID of a document that has not been created, the ID of the document itself, the ID of a document with `status: deprecated`, documents that are only references, or common background context.
+
+- **When not using a deliverable catalog**: You may write the ID of any existing created document that is a direct basis as is.
+- **When using a deliverable catalog**: `specdojo catalog validate` checks the resolution and dependency range of `based_on` for `kind: work` deliverables in the catalog.
+  - When writing a deliverable listed in the deliverable catalog of the same project in `based_on`, limit it to deliverables within the range reached by following `depends_on` across the whole catalog (the transitive closure).
+  - To use a catalog deliverable of the same project outside the transitive closure as a direct basis, first add its `local_id` to `depends_on` of this item in the catalog. If adding it would make `depends_on` circular, do not write it in `based_on`; refer to it in the body instead.
+  - Existing documents not listed in the catalog of the same project (such as documents outside the catalog, tickets of register items, documents of other projects, and kata documents) are excluded from the transitive closure check, and may be written without changing `depends_on`.
 
 ## 7. Value constraints for deliverables
 
@@ -428,22 +438,22 @@ This section shows, out of the rules in each section, the descriptions that are 
 
 ## 10. Validation
 
-Run the following according to what you changed. The commands are scripts in `package.json` of the repository of SpecDojo itself.
+Run the following with `@specdojo/docs-lint` according to what you changed. Follow “Setting up document lint” in the [[specdojo:docs-editing-guide|Documentation Editing Guide]] for installation and the `.remarkrc.yaml` settings.
 
-| Target                                             | Command                                                                | What is validated                                                                                                                                                           |
-| -------------------------------------------------- | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Markdown notation                                  | `npm run lint:md`                                                      | The markdownlint rules                                                                                                                                                      |
-| Markdown Frontmatter and the structure of the body | `npm run lint:fm`                                                      | The schema corresponding to the document type (`deliverable-frontmatter.schema.yaml` for deliverables), the comparison of `type` with the rulebook, and the context markers |
-| Standalone YAML data files (all files)             | `npm run validate:schema`                                              | The schema indicated by the modeline, and the comparison of `type` with the rulebook                                                                                        |
-| Standalone YAML data files (individual files)      | `npm run validate:schema:file -- --schema <schema-path> --data <file>` | The specified schema, and the comparison of `type` with the rulebook                                                                                                        |
+| Target                                             | Command                                                                   | What is validated                                                                                                                                                           |
+| -------------------------------------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Markdown notation                                  | `npx specdojo-docs-lint markdownlint "docs/**/*.md"`                      | The markdownlint rules                                                                                                                                                      |
+| Markdown Frontmatter and the structure of the body | `npx specdojo-docs-lint remark "docs/**/*.{md,mdx}" --quiet --frail`      | The schema corresponding to the document type (`deliverable-frontmatter.schema.yaml` for deliverables), the comparison of `type` with the rulebook, and the context markers |
+| Standalone YAML data files (all files)             | `npx specdojo-docs-lint yaml-schema --modeline`                           | The schema indicated by the modeline, and the comparison of `type` with the rulebook                                                                                        |
+| Standalone YAML data files (individual files)      | `npx specdojo-docs-lint yaml-schema --schema <schema-path> --data <file>` | The specified schema, and the comparison of `type` with the rulebook                                                                                                        |
 
 - For JSON data files, validate the required fields, types, and enum values with the JSON Schema for each use or the validation contract in the implementation. Even when there is no corresponding schema, validate that the file can be read as JSON syntax.
 - The `# yaml-language-server: $schema=<schema-path>` modeline at the beginning of each YAML file is
   the authoritative source for the mapping of YAML data files to schemas. When you add a schema,
   update the modeline of the target YAML or template. For a Frontmatter schema, add the target glob
-  to `schemaRules` of `remark-frontmatter-ajv2020` in `.remarkrc.yaml`.
+  to `schemaRules` of `@specdojo/docs-lint/remark/frontmatter-ajv2020` in `.remarkrc.yaml`.
   - `docs/specdojo/schemas/v1/` (language-neutral; for YAML data files and Frontmatter): Update the modeline for YAML data files, and `schemaRules` in `.remarkrc.yaml` for Frontmatter schemas.
-  - `docs/ja/specdojo/schemas/v1/` (language-specific; for validating the structure of the Markdown body): Add the mapping between the schema and the target glob to `schemas` of `remark-md-content` in `.remarkrc.yaml`.
+  - `docs/ja/specdojo/schemas/v1/` (language-specific; for validating the structure of the Markdown body): Add the mapping between the schema and the target glob to `schemas` of `@specdojo/docs-lint/remark/md-content` in `.remarkrc.yaml`.
 - `schemaRules` in `.remarkrc.yaml` evaluates the array from the top and applies only the first schema that matches. When you add a target, place the more specific glob first.
 - Do not maintain a duplicate mapping table of YAML data files in `yaml.schemas` of `.vscode/settings.json`. The YAML extension of VS Code reads the modeline, and the CLI validation reads the same declaration.
 - For YAML that does not need schema validation, state `# specdojo-schema: none reason=<reason>` in a comment at the beginning. For YAML that needs a modeline but is excluded from validation because of placeholders before completion, such as a template, also write `# specdojo-schema: validate=false reason=template`.

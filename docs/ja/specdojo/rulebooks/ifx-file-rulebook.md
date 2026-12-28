@@ -256,7 +256,7 @@ error_handling:
 1. **一覧・正本との照合**: `ifx-index` の `spec_ref` と `x-spec-meta.id` が一致し（`ifx-index` に登録しない契約は `based_on` の参照元仕様と照合し）、`schema_ref` / `references` の参照先が実在して、`files[].required_fields` が正本の必須項目と矛盾しないことを確かめます。欠落や不一致が 1 件でもあれば不合格とし、正本に合わせて直します。
 2. **構造・書式の検証**: 次のコマンドを `<path>`（対象 YAML）で実行し、終了コード 0 を合格とします。非 0 の場合は出力された指摘を直して再実行し、解消しない指摘は登録簿へ引き継ぎます。
    - `npx prettier --check <path>`: 書式の確認（不合格時は `npx prettier --write <path>` で整形する）。
-   - `npm run validate:schema:file -- --schema <schema-path> --data <path>`: 専用スキーマがある場合の構造検証。modeline が `no-ifx-file-schema` で構造検証を省く間は実行せず、`x-spec-meta.type` と rulebook 宣言の照合を含むリポジトリ全体の `npm run validate:schema` で確かめます。
+   - `npx specdojo-docs-lint yaml-schema --schema <schema-path> --data <path>`: 専用スキーマがある場合の構造検証。modeline が `no-ifx-file-schema` で構造検証を省く間は実行せず、`x-spec-meta.type` と rulebook 宣言の照合を含むリポジトリ全体の `npx specdojo-docs-lint yaml-schema --modeline` で確かめます。
 3. **異常系の導出**: `error_handling` の 3 区分（`missing`、`malformed`、`transport_failure`）と `required_fields` から正常系・異常系の確認ケースを導出し、各ケースで継続・停止、ファイルの保持・退避、再試行・引き継ぎの期待結果が一意に決まることを確かめます。
 
 ### 8.2. 変更・廃止時の追従対象

@@ -10,8 +10,8 @@ specdojo:
   template: specdojo:prj-stakeholder-register-template
   translated_from:
     locale: ja
-    source_hash: b7978bbb2db4485a21f81d4d256b825265343f9716d355aaa5080e35a4cf5e68
-    date: "2026-12-25"
+    source_hash: 991268a331c350ce3dbcff698fc249448291e4b2df3f6955c863aa79fbc22a62
+    date: "2026-12-28"
 ---
 
 # Stakeholder Register Rulebook
@@ -52,11 +52,11 @@ This document turns the purpose, users, and expected benefits in the overview in
 
 The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required.
 
-| Field      | Value                                                                | Required | Description                                                                                                                            |
-| ---------- | -------------------------------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `type`     | `project`                                                            | Yes      | Represents a management document of the project                                                                                        |
-| `rulebook` | `specdojo:prj-stakeholder-register-rulebook`                         | Yes      | Declares the ID of this rulebook                                                                                                       |
-| `based_on` | Documents used as the direct basis, such as the overview and charter | Optional | List the direct basis, such as the overview and charter, on which the stakeholders, expectations, and matters to agree on were decided |
+| Field      | Value                                                                | Required | Description                                                                                                                                                                                                                                             |
+| ---------- | -------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`     | `project`                                                            | Yes      | Represents a management document of the project                                                                                                                                                                                                         |
+| `rulebook` | `specdojo:prj-stakeholder-register-rulebook`                         | Yes      | Declares the ID of this rulebook                                                                                                                                                                                                                        |
+| `based_on` | Documents used as the direct basis, such as the overview and charter | Optional | List the direct basis, such as the overview and charter, on which the stakeholders, expectations, and matters to agree on were decided. Follow “Allowed range of `based_on`” in the [[specdojo:document-metadata-standard\|Document Metadata Standard]] |
 
 ## 5. Content requirements
 

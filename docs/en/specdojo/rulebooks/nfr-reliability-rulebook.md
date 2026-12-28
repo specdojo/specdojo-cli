@@ -8,7 +8,7 @@ specdojo:
   sample: specdojo:nfr-reliability-sample
   translated_from:
     locale: ja
-    source_hash: 08f1eee543c7dbfcb05136edc389c5ae3d95634e0647020aa6a7a47a726ea5eb
+    source_hash: ea9ce97e51586b788740a641c622e255b83fcd674499fecfc43d6323897b4879
     date: "2026-12-28"
 ---
 
@@ -47,12 +47,12 @@ This is a document used for the criterion values of reliability and for decision
 
 The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required.
 
-| Field      | Value                               | Required | Description                                                                     |
-| ---------- | ----------------------------------- | -------- | ------------------------------------------------------------------------------- |
-| `type`     | `requirement`                       | Yes      | Shows that it is a requirement deliverable                                      |
-| `rulebook` | `specdojo:nfr-reliability-rulebook` | Yes      | Declares the ID of this rulebook                                                |
-| `part_of`  | `[nfr-index]` (array)               | Optional | Shows in an array the entry point to which it belongs as a separate volume      |
-| `based_on` | Basis documents                     | Optional | List documents that show the failure history and the importance of the business |
+| Field      | Value                               | Required | Description                                                                                                                                                                                      |
+| ---------- | ----------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `type`     | `requirement`                       | Yes      | Shows that it is a requirement deliverable                                                                                                                                                       |
+| `rulebook` | `specdojo:nfr-reliability-rulebook` | Yes      | Declares the ID of this rulebook                                                                                                                                                                 |
+| `part_of`  | `[nfr-index]` (array)               | Optional | Shows in an array the entry point to which it belongs as a separate volume                                                                                                                       |
+| `based_on` | Basis documents                     | Optional | List documents that show the failure history and the importance of the business. Follow “Allowed range of `based_on`” in the [[specdojo:document-metadata-standard\|Document Metadata Standard]] |
 
 ## 5. Content requirements
 

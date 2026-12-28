@@ -8,8 +8,8 @@ specdojo:
   sample: specdojo:cop-sample
   translated_from:
     locale: ja
-    source_hash: c1836ac62d906ef2a4ed7ae52e490afdcb0f76c155a259f97a31850e863ff326
-    date: "2026-12-25"
+    source_hash: 687cdb069eda35631f7b3bfff8820db639bd1648ac65df2afaf768fdfc023600
+    date: "2026-12-28"
 ---
 
 # Cutover Plan Rulebook
@@ -45,11 +45,11 @@ When a related document changes, or when you change a decision point, time, or p
 
 The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required.
 
-| Field               | Value                                                                  | Required | Description                                                                                                              |
-| ------------------- | ---------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `specdojo.type`     | `operations`                                                           | Yes      | -                                                                                                                        |
-| `specdojo.rulebook` | `specdojo:cop-rulebook`                                                | Yes      | Do not place a `title`                                                                                                   |
-| `specdojo.based_on` | IDs of created deliverables used directly for the switchover decisions | Optional | List only created deliverables used directly for the switchover decisions, such as `cop-index`, `mip-index`, and `dmd-*` |
+| Field               | Value                                                                  | Required | Description                                                                                                                                                                                                                               |
+| ------------------- | ---------------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `specdojo.type`     | `operations`                                                           | Yes      | -                                                                                                                                                                                                                                         |
+| `specdojo.rulebook` | `specdojo:cop-rulebook`                                                | Yes      | Do not place a `title`                                                                                                                                                                                                                    |
+| `specdojo.based_on` | IDs of created deliverables used directly for the switchover decisions | Optional | List only created deliverables used directly for the switchover decisions, such as `cop-index`, `mip-index`, and `dmd-*`. Follow “Allowed range of `based_on`” in the [[specdojo:document-metadata-standard\|Document Metadata Standard]] |
 
 ## 5. Content requirements
 

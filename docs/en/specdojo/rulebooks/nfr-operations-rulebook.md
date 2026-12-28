@@ -8,7 +8,7 @@ specdojo:
   sample: specdojo:nfr-operations-sample
   translated_from:
     locale: ja
-    source_hash: 4954b3bb2375f51aec2dcbcc48441cf6b5373de0087eea66d0528c6025e80bef
+    source_hash: 2ba82829c6c8f853f26b8b081c7b1a8ea1b040686e3953822100a3a1d5e9dbdd
     date: "2026-12-28"
 ---
 
@@ -50,12 +50,12 @@ This is a document for deciding the achievement criteria of operations, and for 
 
 The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required.
 
-| Field      | Value                              | Required | Description                                                                                               |
-| ---------- | ---------------------------------- | -------- | --------------------------------------------------------------------------------------------------------- |
-| `type`     | `requirement`                      | Yes      | Shows that it is a requirement deliverable                                                                |
-| `rulebook` | `specdojo:nfr-operations-rulebook` | Yes      | Declares the ID of this rulebook                                                                          |
-| `part_of`  | `[nfr-index]` (array)              | Optional | Shows in an array the entry point to which it belongs as a separate volume                                |
-| `based_on` | Basis documents                    | Optional | List documents that are the basis for the criterion values, such as the business hours and team structure |
+| Field      | Value                              | Required | Description                                                                                                                                                                                                                |
+| ---------- | ---------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`     | `requirement`                      | Yes      | Shows that it is a requirement deliverable                                                                                                                                                                                 |
+| `rulebook` | `specdojo:nfr-operations-rulebook` | Yes      | Declares the ID of this rulebook                                                                                                                                                                                           |
+| `part_of`  | `[nfr-index]` (array)              | Optional | Shows in an array the entry point to which it belongs as a separate volume                                                                                                                                                 |
+| `based_on` | Basis documents                    | Optional | List documents that are the basis for the criterion values, such as the business hours and team structure. Follow “Allowed range of `based_on`” in the [[specdojo:document-metadata-standard\|Document Metadata Standard]] |
 
 ## 5. Content requirements
 

@@ -9,8 +9,8 @@ specdojo:
   template: specdojo:dmd-template
   translated_from:
     locale: ja
-    source_hash: ace9c7e787b954dbcb65d5edcbf19d4b4e243a232513ad297764aebfdde117fc
-    date: "2026-12-25"
+    source_hash: f96a1637ecd077cb2e2fb13d9cdfff8a1a335ee897d35194380ffb75de0a212d
+    date: "2026-12-28"
 ---
 
 # Data Migration Design Rulebook
@@ -50,11 +50,11 @@ When you change the mapping, conversions, exclusions, or migration procedure, re
 
 The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required.
 
-| Field      | Value                         | Required | Description                                                                                                                                                   |
-| ---------- | ----------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `type`     | `data`                        | Yes      | Represents a data migration design                                                                                                                            |
-| `rulebook` | `specdojo:dmd-rulebook`       | Yes      | Declares the ID of this rulebook                                                                                                                              |
-| `based_on` | IDs of preceding deliverables | Optional | List only the IDs of deliverables that have been created and were used directly for the migration decisions (e.g. `mip-index` / `br-*` / `nfr-*` / `issue-*`) |
+| Field      | Value                         | Required | Description                                                                                                                                                                                                                                                                    |
+| ---------- | ----------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `type`     | `data`                        | Yes      | Represents a data migration design                                                                                                                                                                                                                                             |
+| `rulebook` | `specdojo:dmd-rulebook`       | Yes      | Declares the ID of this rulebook                                                                                                                                                                                                                                               |
+| `based_on` | IDs of preceding deliverables | Optional | List only the IDs of deliverables that have been created and were used directly for the migration decisions (e.g. `mip-index` / `br-*` / `nfr-*` / `issue-*`). Follow “Allowed range of `based_on`” in the [[specdojo:document-metadata-standard\|Document Metadata Standard]] |
 
 ## 5. Content requirements
 

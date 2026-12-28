@@ -12,8 +12,8 @@ specdojo:
     - specdojo:people-and-organization-definition-standard
   translated_from:
     locale: ja
-    source_hash: 54b7fb042fa34e63718c652671f18f60f8d6bc4bf3b5e80c1fae53d78589698e
-    date: "2026-12-23"
+    source_hash: 1e65b6c5860e7dd1dab300309bf74a7fe4cf0083e3e194d4b3f8b5793c5d7ff5
+    date: "2026-12-28"
 ---
 
 # Project Member Definition Rulebook
@@ -87,7 +87,7 @@ The corresponding schema takes precedence for which fields of `members[]` are re
 
 ### 6.2. Verification and consistency with the combined roster
 
-- Check conformance to the schema by confirming that `npm run validate:schema:file -- --schema docs/specdojo/schemas/v1/pm-members.schema.yaml --data <path of pm-members.yaml>` ends with exit code 0.
+- Check conformance to the schema by confirming that `npx specdojo-docs-lint yaml-schema --schema docs/specdojo/schemas/v1/pm-members.schema.yaml --data <path of pm-members.yaml>` ends with exit code 0.
 - The specdojo CLI checks the uniqueness of nicknames after combination when it loads the rosters. It is a pass if an exec command that takes `--by` does not stop with `Duplicate member nickname '<nickname>' across ...`; if it stops, change one of the nicknames.
 - Use only the registered values of `members[].nickname` in `--by` and execution events.
 - When `type: agent` remains in `pm-members.yaml`, move it manually to `.specdojo/agent-members.yaml`.

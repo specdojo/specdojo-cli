@@ -39,11 +39,11 @@ ID 命名ルールは [[specdojo:id-and-file-naming-standard|ドキュメントI
 
 共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `deliverable-frontmatter.schema.yaml` を正本とする。
 
-| 項目       | 値                                | 必須 | 説明                                 |
-| ---------- | --------------------------------- | ---- | ------------------------------------ |
-| `type`     | `test`                            | ○    | テストの契約の一覧を表す             |
-| `rulebook` | `specdojo:cbt-contracts-rulebook` | ○    | 本 rulebook の ID を宣言する         |
-| `based_on` | `cbt-policy` と、一覧に載せる正本 | ○    | 分け方の根拠と、契約の出どころを示す |
+| 項目       | 値                                | 必須 | 説明                                                                                                                                               |
+| ---------- | --------------------------------- | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`     | `test`                            | ○    | テストの契約の一覧を表す                                                                                                                           |
+| `rulebook` | `specdojo:cbt-contracts-rulebook` | ○    | 本 rulebook の ID を宣言する                                                                                                                       |
+| `based_on` | `cbt-policy` と、一覧に載せる正本 | ○    | 分け方の根拠と、契約の出どころを示す。範囲は [[specdojo:document-metadata-standard\|ドキュメントメタ情報標準]] の「`based_on` に書ける範囲」に従う |
 
 ## 5. 本文要件
 

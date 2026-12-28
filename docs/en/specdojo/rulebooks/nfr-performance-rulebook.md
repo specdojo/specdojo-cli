@@ -8,7 +8,7 @@ specdojo:
   sample: specdojo:nfr-performance-sample
   translated_from:
     locale: ja
-    source_hash: 03cf8a7f1991b4bf4768b5238762474944b42ac38891421090db1e8f48567ec9
+    source_hash: d0a2ef1f541d13c71d1a992e8a6a8870cfaa197c4a93a327ee66179e694faebb
     date: "2026-12-28"
 ---
 
@@ -47,12 +47,12 @@ Connect the verification of the NFRs to the “Quality of service” rows of `cb
 
 The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required.
 
-| Field      | Value                               | Required | Description                                                                                                               |
-| ---------- | ----------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `type`     | `requirement`                       | Yes      | Shows that it is a requirement deliverable                                                                                |
-| `rulebook` | `specdojo:nfr-performance-rulebook` | Yes      | Declares the ID of this rulebook                                                                                          |
-| `part_of`  | `[nfr-index]` (array)               | Optional | Shows in an array the entry point to which it belongs as a separate volume                                                |
-| `based_on` | Basis documents                     | Optional | List the documents used as the basis for the peak conditions (such as sales results, promotion plans, and business flows) |
+| Field      | Value                               | Required | Description                                                                                                                                                                                                                                |
+| ---------- | ----------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `type`     | `requirement`                       | Yes      | Shows that it is a requirement deliverable                                                                                                                                                                                                 |
+| `rulebook` | `specdojo:nfr-performance-rulebook` | Yes      | Declares the ID of this rulebook                                                                                                                                                                                                           |
+| `part_of`  | `[nfr-index]` (array)               | Optional | Shows in an array the entry point to which it belongs as a separate volume                                                                                                                                                                 |
+| `based_on` | Basis documents                     | Optional | List the documents used as the basis for the peak conditions (such as sales results, promotion plans, and business flows). Follow “Allowed range of `based_on`” in the [[specdojo:document-metadata-standard\|Document Metadata Standard]] |
 
 ## 5. Content requirements
 

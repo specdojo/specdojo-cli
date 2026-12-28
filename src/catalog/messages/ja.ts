@@ -24,7 +24,7 @@ export const ja = {
     "based_on '{ref}' を解決できません（プロジェクト内 deliverable にもグローバル ID にも一致しません）",
   "basedOn.self": "based_on が自分自身を参照しています",
   "basedOn.outsideClosure":
-    "based_on '{ref}' ({id}) が depends_on の推移閉包に含まれていません（根拠ドキュメントは先行成果物である必要があります）",
+    "based_on '{ref}' ({id}) が depends_on の推移閉包に含まれていません。根拠にするなら、カタログのこの項目の depends_on に '{dependency}' を足してください。足すと依存が循環するときは、based_on から外して本文で参照してください",
 
   "plan.title": "成果物カタログ判定計画（{domain}）",
   "plan.question": "domain '{domain}' の成果物インスタンスを判定する",

@@ -8,8 +8,8 @@ specdojo:
   sample: specdojo:otp-sample
   translated_from:
     locale: ja
-    source_hash: be8f6b9ff711c1b3574051fddc3979d641933924e8b59613bdfd8b50323a82de
-    date: "2026-12-24"
+    source_hash: e97aa99d36f3179dc8d5dbf3bbc21eb70406f2c6f9aebd35c16dafd42be49d82
+    date: "2026-12-28"
 ---
 
 # Operations Transition Plan Rulebook
@@ -41,11 +41,11 @@ These rules define the criteria for describing the operations transition plan fo
 
 The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required.
 
-| Field      | Value                       | Required | Description                                                                                                                                    |
-| ---------- | --------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `type`     | `operations`                | Yes      | Indicates a deliverable of operations. `npm run lint:fm` detects a mismatch with the declaration                                               |
-| `rulebook` | `specdojo:otp-rulebook`     | Yes      | Declares the ID of this rulebook                                                                                                               |
-| `based_on` | IDs of created deliverables | Optional | List only created deliverables actually used for the decisions on operations and migration (such as `otp-index`, `mip-index`, and `cop-index`) |
+| Field      | Value                       | Required | Description                                                                                                                                                                                                                                                     |
+| ---------- | --------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`     | `operations`                | Yes      | Indicates a deliverable of operations. `npm run lint:fm` detects a mismatch with the declaration                                                                                                                                                                |
+| `rulebook` | `specdojo:otp-rulebook`     | Yes      | Declares the ID of this rulebook                                                                                                                                                                                                                                |
+| `based_on` | IDs of created deliverables | Optional | List only created deliverables actually used for the decisions on operations and migration (such as `otp-index`, `mip-index`, and `cop-index`). Follow “Allowed range of `based_on`” in the [[specdojo:document-metadata-standard\|Document Metadata Standard]] |
 
 ## 5. Content requirements
 
