@@ -167,6 +167,15 @@ export async function waitForGithubChecks(
           `checks: not_authenticated; run gh auth login --hostname ${host}, then retry wait-checks`,
         );
       }
+      if (
+        result.status !== 0 &&
+        /(?:unknown|unrecognized) (?:flag|option|argument)/iu.test(result.stderr)
+      ) {
+        throw new CheckError(
+          1,
+          "checks: gh_unsupported_argument; update GitHub CLI (2.46.0 or newer), then retry wait-checks",
+        );
+      }
       if (result.error || result.status !== 0) {
         throw new CheckError(
           1,
@@ -176,35 +185,39 @@ export async function waitForGithubChecks(
       return result.stdout;
     };
     const api = (path: string, field?: string): RecordValue[] => {
-      const raw = gh([
-        "api",
-        "--hostname",
-        host,
-        "--method",
-        "GET",
-        "--paginate",
-        "--slurp",
-        `repos/${repo}/${path}`,
-      ]);
-      try {
-        const pages = JSON.parse(raw) as unknown;
-        if (!Array.isArray(pages) || pages.length === 0) throw new Error();
-        const entries = pages.flatMap((page: unknown) => list(field ? record(page)[field] : page));
-        if (
-          field &&
-          pages.some((page: unknown) => {
-            const total = record(page).total_count;
-            return typeof total === "number" && total > entries.length;
-          })
-        )
-          throw new Error(); // API search caps or incomplete pagination must not hide checks.
-        return entries;
-      } catch {
+      const entries: RecordValue[] = [];
+      let total = 0;
+      for (let page = 1; ; page++) {
+        const raw = gh([
+          "api",
+          "--hostname",
+          host,
+          "--method",
+          "GET",
+          `repos/${repo}/${path}&page=${page}`,
+        ]);
+        let items: RecordValue[];
+        try {
+          const value: unknown = JSON.parse(raw);
+          const object = field ? record(value) : undefined;
+          items = list(field ? object![field] : value);
+          if (object && typeof object.total_count === "number")
+            total = Math.max(total, object.total_count);
+        } catch {
+          throw new CheckError(
+            1,
+            "checks: malformed GitHub response; update gh and retry wait-checks",
+          );
+        }
+        entries.push(...items);
+        if (items.length < 100) break;
+      }
+      if (total > entries.length)
         throw new CheckError(
           1,
-          "checks: malformed GitHub response; update gh and retry wait-checks",
+          "checks: malformed GitHub response; incomplete pagination; retry wait-checks",
         );
-      }
+      return entries;
     };
     out(`Checks commit: ${target.commit} (${host}/${repo})`);
     gh(["auth", "status", "--hostname", host]);
@@ -325,14 +338,23 @@ export async function waitForGithubChecks(
               ]);
               out(checkLogExcerpt(log) || "Failed log unavailable; inspect the run on GitHub");
             } catch (error) {
-              if (error instanceof CheckError && [2, 4, 5].includes(error.code)) throw error;
+              if (
+                error instanceof CheckError &&
+                ([2, 4, 5].includes(error.code) ||
+                  error.message.includes("gh_unsupported_argument"))
+              )
+                throw error;
               err("Failed log unavailable; inspect the run on GitHub (logs may have expired)");
             }
           }
           if (failedJobs === 0)
             err("Failed job/step details unavailable; inspect the run on GitHub");
         } catch (error) {
-          if (error instanceof CheckError && [2, 4, 5].includes(error.code)) throw error;
+          if (
+            error instanceof CheckError &&
+            ([2, 4, 5].includes(error.code) || error.message.includes("gh_unsupported_argument"))
+          )
+            throw error;
           err("Failed job details unavailable; inspect the run on GitHub");
         }
       }

@@ -556,7 +556,7 @@ specdojo wait-checks --project prj-0001 --repo core --commit "$approved_tip"
 
 `wait-checks` は待機だけを行い、push・fetch・送信ロックの取得は行いません。`--project` と `--commit` は必須です。`--repo` と `--remote`（既定 `origin`）は送信時と同じ対象を指定します。`--commit` は完全な小文字の SHA（40 桁または 64 桁）で、`HEAD` やブランチ名は受け付けません。
 
-両方とも、指定 remote の push URL（GitHub の HTTPS または SSH、単一 URL）から host とリポジトリを決めます。fetch URL や `gh` の既定のリポジトリには依存しません。`gh` のインストールと対象 host へのログインが必要です。executor・reporter からの起動は拒否します。
+両方とも、指定 remote の push URL（GitHub の HTTPS または SSH、単一 URL）から host とリポジトリを決めます。fetch URL や `gh` の既定のリポジトリには依存しません。GitHub CLI `gh` 2.46.0 以降と対象 host へのログインが必要です。`gh api --hostname <host> --method GET` に `per_page=100` と `page` を指定して取得し、失敗ログは `gh run view --repo --attempt --job --log-failed` で読みます。未対応の引数は `gh_unsupported_argument` として更新を案内します。executor・reporter からの起動は拒否します。
 
 対象 SHA の全 Actions run・check run・context ごとの最新 commit status を、ページをたどって取得します。同じ SHA に別ブランチで付いた検査も含みます。失敗を見つけた時点で名前と結果を表示し、残りも待ちます。失敗した Actions run の完了後にジョブ・段の名前と失敗ログの末尾（最大 40 行・8000 文字）を表示します。ログを取得できないときは GitHub での確認を案内します。表示前に既知形式の認証情報・認証値の代入・Actions の `add-mask` で指定された値を伏せ字にし、子プロセスの stderr は表示しません。
 

@@ -35,7 +35,7 @@ streams:
     format: text
     encoding: UTF-8
     description: >-
-      auth status は表示せず成否だけを使う。api --method GET --paginate --slurp の JSON を解析し、
+      auth status は表示せず成否だけを使う。未対応の引数は版の更新を案内する。gh 2.46.0 以降で api --hostname --method GET に per_page=100 と page を指定して JSON を解析し、
       Actions run・check run・status・workflow・job の全ページをたどる。
       run view --attempt --job --log-failed は失敗ログとして受け取る。呼び出しごとの上限は 16 MiB。
   stderr:
