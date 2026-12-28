@@ -8907,6 +8907,59 @@
       "stability": "stable"
     },
     {
+      "path": "register show",
+      "aliases": [],
+      "arguments": [],
+      "options": [
+        {
+          "flags": "--diff",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--diff",
+          "default": false
+        },
+        {
+          "flags": "--id <PJR-ID>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": true,
+          "negate": false,
+          "long": "--id",
+          "valueName": "PJR-ID"
+        },
+        {
+          "flags": "--json",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--json",
+          "default": false
+        },
+        {
+          "flags": "--project <projectId>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--project",
+          "valueName": "projectId"
+        },
+        {
+          "flags": "--section <name>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--section",
+          "valueName": "name"
+        }
+      ],
+      "stability": "experimental"
+    },
+    {
       "path": "register start",
       "aliases": [],
       "arguments": [],

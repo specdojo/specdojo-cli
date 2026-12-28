@@ -428,13 +428,14 @@ specdojo build --only register --project <project-id>
 
 個票 Frontmatter が正本になったため、台帳全体の変更を1ファイル（旧 `pjr-index.md`）の差分で追うことはできません。台帳の変化は、目的別に次の手段で追います。
 
-| 目的                           | 手段                                 | 操作                                                                         |
-| ------------------------------ | ------------------------------------ | ---------------------------------------------------------------------------- |
-| いま台帳がどうなっているか     | 生成された一覧・派生ビュー           | `build --only register` で生成した `generated/pjr-index.md` を読む           |
-| ある期間に何が起きたか（監査） | `register history`                   | `specdojo register history --project <project-id> --since <date>`            |
-| 変更の妥当性をレビューする     | pull request の個票 Frontmatter 差分 | PR の Files changed で `project-register/pjr-*.md` の Frontmatter を確認する |
-| 1つの項目の経緯を追う          | `register history` の ID 指定        | `specdojo register history --project <project-id> --id <PJR-ID>`             |
-| 何がどう変わったかをざっと見る | `register log`                       | `specdojo register log --project <project-id> --since <date>`                |
+| 目的                                | 手段                                 | 操作                                                                         |
+| ----------------------------------- | ------------------------------------ | ---------------------------------------------------------------------------- |
+| いま台帳がどうなっているか          | 生成された一覧・派生ビュー           | `build --only register` で生成した `generated/pjr-index.md` を読む           |
+| ある期間に何が起きたか（監査）      | `register history`                   | `specdojo register history --project <project-id> --since <date>`            |
+| 変更の妥当性をレビューする          | pull request の個票 Frontmatter 差分 | PR の Files changed で `project-register/pjr-*.md` の Frontmatter を確認する |
+| 1つの項目の経緯を追う               | `register history` の ID 指定        | `specdojo register history --project <project-id> --id <PJR-ID>`             |
+| 1つの項目の個票と commit を確かめる | `register show`                      | `specdojo register show --project <project-id> --id <PJR-ID>`                |
+| 何がどう変わったかをざっと見る      | `register log`                       | `specdojo register log --project <project-id> --since <date>`                |
 
 `register log` は記帳の commit を除き、1 項目を 1 行にまとめて、結論と、変えたリポジトリの commit を示します。登録項目を作らずに直接 commit した変更は、下の「Commits without a register item」に分けて出ます。項目の選び方と commit の対応の決め方は [[specdojo:command-reference-register|CLIコマンドリファレンス（register）]] の「register log」を参照してください。
 

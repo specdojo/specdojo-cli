@@ -134,6 +134,7 @@ describe("agent role guard (PJR-0ETK)", () => {
     "register build",
     "register history",
     "register log",
+    "register show",
     "grade list",
     "where",
     "git",

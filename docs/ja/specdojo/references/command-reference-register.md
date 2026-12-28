@@ -48,6 +48,7 @@ CLI Command Reference: Register
 | `register renumber`       | 重複・衝突した PJR-ID を未使用の ID へ移す     | `specdojo register renumber --project prj-0001 --id PJR-0137 --to PJR-0140` |
 | `register history`        | 追記型 event と旧 Git 履歴から変更を再構成する | `specdojo register history --project prj-0001 --since 2026-08-01`           |
 | `register log`            | 記帳を除き、項目ごとに 1 行で変更を一覧にする  | `specdojo register log --project prj-0001 --since 2026-08-01`               |
+| `register show`           | 1 項目の最新の個票と、対応する commit を見る   | `specdojo register show --project prj-0001 --id PJR-001`                    |
 | `register branch-merge`   | 専用ブランチを現在のブランチへ一方向に取り込む | `specdojo register branch-merge --project prj-0001`                         |
 | `register branch-guard`   | 同期するファイルの直接の変更を検出する         | `specdojo register branch-guard --project prj-0001 --staged`                |
 | `register branch-check`   | 専用ブランチへ push する commit を検査する     | `specdojo register branch-check --project prj-0001 --commit <sha>`          |
@@ -479,6 +480,32 @@ specdojo register renumber --project prj-0001 --id PJR-0137 --to PJR-0140
 - 記帳かどうかは題名でなく、変えたパスで決めます。同じリポジトリの project の `project_register_path` と `execution_path` だけを変えた commit が記帳です。記帳しか無い項目の commit の欄は `-` です。merge は、merge 自身が成果物を変えたときだけ出します。
 - 項目との対応は、`Refs:`、`Refs:` のある merge が取り込んだ範囲、個票・event・実行記録のパス、題名の中の ID の順に決めます。付け替え前の ID は今の ID に読み替えます。別の project を指す `Refs:` の commit は、件数だけを数えます。
 - 終了コードは、すべて読めたら 0、読めないプロダクトリポジトリがあれば 2（残りの結果は出す）、引数や設定の誤りは 1 です。
+
+### 1.12. register show
+
+`register show --id <PJR-ID> [--project <id>] [--section <章の名前>]... [--diff] [--json]` は、1 つの項目の最新の個票と、その項目を `Refs:` で指す commit をまとめて出します。統合の前に実行の結果を確かめるときや、閉じる前に見直すときに使います。読み取り専用で、`git fetch` もしません。executor・reporter の環境でも使えます。
+
+```sh
+# 個票の全部の章と、commit・変えたファイルの一覧を見る
+specdojo register show --project prj-0001 --id PJR-0012
+
+# 完了条件と対応結果だけに絞り、差分の全文も見る
+specdojo register show --project prj-0001 --id PJR-0012 --section 完了条件 --section 対応結果 --diff
+```
+
+| オプション         | 用途                                                                                                                                 |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `--id <PJR-ID>`    | 項目の ID（必須）。小文字でもよい                                                                                                    |
+| `--section <name>` | 出す章の名前（見出し番号を除いた名前、繰り返し可）。日本語と英語のどちらの名前でもよい。省くと全部の章を出す                         |
+| `--diff`           | commit ごとの差分の全文も出す                                                                                                        |
+| `--json`           | JSON で出す。項目の値・`source`（読んだ場所）・`sections`・`repositories`（`commits` ごとに `integrated`・`branches`・`files` など） |
+
+- 個票は、`sync` が有効なら登録簿の専用ブランチから読みます。手元とリモート追跡のうち、新しい方を選びます。無効なら作業ツリーから読み、commit していない変更も出ます。どちらを読んだかは `read from:` の行と `source` に出ます。`sync` が有効でも専用ブランチが無ければ、警告して作業ツリーから読みます。
+- commit は、`repos` のプロダクトリポジトリと、プロジェクトのリポジトリ（`project` と表示）の、手元とリモート追跡の全部のブランチから古い順に出します。統合ブランチに入っていれば `in <統合ブランチ>`、入っていなければ `NOT in <統合ブランチ>; on <commit を含むブランチ>` と示します。統合ブランチは設定の `integration_branch` で、プロダクトリポジトリで省いていれば今のブランチです。見つからないときは、入っているかを判定しません。
+- 対応は commit の本文の `Refs:` だけで決めます。題名や個票のパスからは推測しません（`register log` とは違います）。付け替え前の ID を指す commit も出しますが、その ID を今は別の項目が使っていれば出しません。
+- 取り込んだだけの merge と、プロジェクトのリポジトリで登録簿と実行記録だけを変えた commit は出さず、`left out` に件数を出します。成果物も変えた commit では、登録簿と実行記録のファイルを一覧と差分から除きます。
+- 画面には、commit ごとに 30 ファイルまで出します。`--json` には全部が入ります。
+- 終了コードは、すべて読めたら 0、読めないリポジトリがあれば 2（残りの結果は出す）、無い ID・無い章・引数や設定の誤りは 1 です。無い ID では、近い ID と探し方を示します。
 
 ## 2. 関連ガイド
 

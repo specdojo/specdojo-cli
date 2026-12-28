@@ -91,7 +91,7 @@ function branchOrHead(repoRoot: string, branch: string | undefined): string {
 }
 
 /** 同じリポジトリにある全 project の登録簿と実行記録。 */
-function bookkeepingPaths(config: SpecDojoConfig): string[] {
+export function bookkeepingPaths(config: SpecDojoConfig): string[] {
   return Object.values(config.projects)
     .flatMap((project) => [getProjectRegisterPath(project), getProjectExecutionPath(project)])
     .flatMap((path) => (path ? [normalizeRepoPath(path)] : []));

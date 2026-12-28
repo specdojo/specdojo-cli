@@ -78,6 +78,7 @@ import {
 } from "./item.js";
 import { registerMaintenanceCommands } from "./maintenance-commands.js";
 import { registerBranchCommands } from "./branch-commands.js";
+import { registerShowCommand } from "./show-command.js";
 import {
   planRenumber,
   planRetopic,
@@ -873,4 +874,5 @@ export function registerRegisterCommands(program: Command): void {
   registerTriageCommand(reg, REGISTER_COMMAND_DEPENDENCIES);
   registerChangesCommand(reg);
   registerLogCommand(reg, REGISTER_COMMAND_DEPENDENCIES);
+  registerShowCommand(reg, REGISTER_COMMAND_DEPENDENCIES);
 }
