@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { Command } from "commander";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { registerItemIntakeNeeds } from "../../../src/exec/run/sync-intake.js";
+import { DeferredSyncIntake, registerItemIntakeNeeds } from "../../../src/exec/run/sync-intake.js";
 import { registerRegisterCommands } from "../../../src/register/register.js";
 import { gitEnvironment } from "../../../src/shared/git.js";
 import {
@@ -305,15 +305,20 @@ describe("register branch one-way merge into develop", () => {
 
   // Three items run in parallel until they are closed. The steps are the intakes of
   // `exec run --register A B C --worktree --parallel 3` and the bookkeeping each step publishes.
+  // `item`: an item's start takes in only what it reads (PJR-CRMQ). `run`: the intakes after the
+  // integrations are also made once, at the end of the run (PJR-KCDX).
   it.each([
-    { name: "before (every difference is taken in at every step)", reduced: false, expected: 7 },
-    { name: "after (an item's start takes in only what it reads)", reduced: true, expected: 5 },
-  ])("counts the intake merges of a parallel run: $name", async ({ reduced, expected }) => {
+    { name: "before (every difference is taken in at every step)", mode: "all", expected: 7 },
+    { name: "an item's start takes in only what it reads", mode: "item", expected: 5 },
+    { name: "the integrations share one intake at the end of the run", mode: "run", expected: 3 },
+  ] as const)("counts the intake merges of a parallel run: $name", async ({ mode, expected }) => {
     fixture();
     const base = git(repo, "rev-parse", "HEAD");
     const ids = ["0002", "0003", "0004"];
     const ticket = (id: string): string => `${REGISTER}/pjr-${id}-item.md`;
     const event = (id: string): string => `${REGISTER}/events/pjr-${id}.yaml`;
+    const deferred = new DeferredSyncIntake(PROJECT);
+    expect(deferred.applies).toBe(true);
     // register add --commit
     for (const id of ids) peerCommit(ticket(id), "open\n");
     // exec run: the intake at the start of the run
@@ -322,7 +327,7 @@ describe("register branch one-way merge into develop", () => {
     for (const id of ids) {
       mergeRegisterBranch(
         PROJECT,
-        reduced ? { needs: registerItemIntakeNeeds({ id: `PJR-${id}` }) } : {},
+        mode === "all" ? {} : { needs: registerItemIntakeNeeds({ id: `PJR-${id}` }) },
       );
       // The worktree is made from develop here: the item's own ticket is the published one.
       expect(git(repo, "show", `HEAD:${ticket(id)}`)).toBe(git(peer, "show", `HEAD:${ticket(id)}`));
@@ -332,20 +337,99 @@ describe("register branch one-way merge into develop", () => {
     for (const id of ids) {
       developCommit(`product-${id}.txt`, "result\n");
       peerCommit(ticket(id), "review\n");
-      mergeRegisterBranch(PROJECT);
-      expect(git(repo, "show", `HEAD:${ticket(id)}`)).toBe("review");
+      if (mode === "run") {
+        deferred.postpone(`PJR-${id}`);
+        expect(git(repo, "show", `HEAD:${ticket(id)}`)).toBe("open");
+      } else {
+        mergeRegisterBranch(PROJECT);
+        expect(git(repo, "show", `HEAD:${ticket(id)}`)).toBe("review");
+      }
     }
+    if (mode === "run") {
+      // A reader of the integration branch is told that the bookkeeping is behind, as before.
+      git(repo, "fetch", "origin", `${BRANCH}:${BRANCH}`);
+      expect(pendingSyncIntakeWarnings(PROJECT)).toEqual([
+        expect.stringContaining("holds bookkeeping that is not taken in yet (6 file(s): "),
+      ]);
+    }
+    // the end of the run: one intake for every integration that left its own
+    expect(deferred.flush()).toEqual(mode === "run" ? ids.map((id) => `PJR-${id}`) : []);
+    for (const id of ids) expect(git(repo, "show", `HEAD:${ticket(id)}`)).toBe("review");
+    expect(pendingSyncIntakeWarnings(PROJECT)).toEqual([]);
+    // A second flush has nothing left to take in.
+    expect(deferred.flush()).toEqual([]);
     // register close --commit, then the next intake (the next run or `register branch-merge`)
     for (const id of ids) peerCommit(ticket(id), "done\n");
     mergeRegisterBranch(PROJECT);
 
     expect(intakes()).toHaveLength(expected);
+    if (mode === "run") {
+      const subject = (items: string): string =>
+        `chore(register): merge ${BRANCH} into ${DEVELOP} (${items})`;
+      expect(intakes().reverse()).toEqual([
+        subject("PJR-0002, PJR-0003, PJR-0004"),
+        subject("PJR-0002, PJR-0003, PJR-0004"),
+        subject("PJR-0002, PJR-0003, PJR-0004"),
+      ]);
+    }
     for (const id of ids) expect(git(repo, "show", `HEAD:${ticket(id)}`)).toBe("done");
     expect(git(repo, "merge-base", "--is-ancestor", git(peer, "rev-parse", "HEAD"), "HEAD")).toBe(
       "",
     );
     await register("branch-guard", "--range", `${base}..HEAD`);
     expect(process.exitCode).toBeUndefined();
+  });
+
+  it("takes postponed bookkeeping in early when the next item depends on it", () => {
+    fixture();
+    const ticket = (id: string): string => `${REGISTER}/pjr-${id}-item.md`;
+    peerCommit(ticket("0002"), "open\n");
+    peerCommit(ticket("0003"), "open\n");
+    mergeRegisterBranch(PROJECT);
+    const deferred = new DeferredSyncIntake(PROJECT);
+    // PJR-0002 is integrated; its review waits for the end of the run.
+    peerCommit(ticket("0002"), "review\n");
+    deferred.postpone("PJR-0002");
+
+    // An unrelated item starts without an intake; one that depends on PJR-0002 reads its state.
+    mergeRegisterBranch(PROJECT, { needs: registerItemIntakeNeeds({ id: "PJR-0009" }) });
+    expect(git(repo, "show", `HEAD:${ticket("0002")}`)).toBe("open");
+    mergeRegisterBranch(PROJECT, {
+      needs: registerItemIntakeNeeds({ id: "PJR-0003", dependsOn: ["sample:PJR-0002"] }),
+    });
+    expect(git(repo, "show", `HEAD:${ticket("0002")}`)).toBe("review");
+
+    // The end of the run finds nothing left and makes no second merge.
+    expect(deferred.flush()).toEqual(["PJR-0002"]);
+    expect(intakes()).toHaveLength(2);
+  });
+
+  it("keeps the published bookkeeping and names the recovery when the last intake fails", () => {
+    fixture();
+    const path = `${REGISTER}/pjr-0002-item.md`;
+    peerCommit(path, "review\n");
+    const published = git(peer, "rev-parse", "HEAD");
+    const deferred = new DeferredSyncIntake(PROJECT);
+    deferred.postpone("PJR-0002");
+    // A register file edited directly on the integration branch stops the intake.
+    write(join(repo, `${REGISTER}/pjr-0001-base.md`), "edited on develop\n");
+    const head = git(repo, "rev-parse", "HEAD");
+
+    expect(() => deferred.flush()).toThrow(
+      /sync branch intake after the run failed[\s\S]*PJR-0002[\s\S]*register branch-merge --project sample/u,
+    );
+    expect(git(repo, "rev-parse", "HEAD")).toBe(head);
+    expect(git(repo, "ls-remote", "origin", `refs/heads/${BRANCH}`)).toContain(published);
+
+    // Once the cause is fixed, the manual intake brings the same bookkeeping in.
+    git(repo, "checkout", "--", `${REGISTER}/pjr-0001-base.md`);
+    mergeRegisterBranch(PROJECT);
+    expect(git(repo, "show", `HEAD:${path}`)).toBe("review");
+  });
+
+  it("does not put the intake off without sync", () => {
+    fixture({ enabled: false });
+    expect(new DeferredSyncIntake(PROJECT).applies).toBe(false);
   });
 
   it("tells bookkeeping that is not taken in yet when the views are rebuilt", () => {
