@@ -448,13 +448,21 @@ function tipWasIntegratedWithoutReflog(product: ProductWorktree): boolean {
 
 export type RepoIntegrationBlocker = { repo: string; message: string };
 
-type MergeTreeResult =
+export type MergeTreeResult =
   | { kind: "clean"; tree: string }
   | { kind: "conflicts"; paths: string[] }
   | { kind: "error"; detail: string };
 
+// 衝突で止まったときに、解く場所と続け方を理由へ足す（PJR-J834）。
+export function conflictResumeGuidance(target: string, worktreePath: string): string {
+  return (
+    `to continue, merge ${target} into the exec branch in ${worktreePath}, resolve the ` +
+    `conflicts, commit, and resume the run`
+  );
+}
+
 // 作業ツリーを変えずに merge の結果を求める（git 2.38 以降の `merge-tree --write-tree`）。
-function mergeTree(repoRoot: string, target: string, branch: string): MergeTreeResult {
+export function mergeTree(repoRoot: string, target: string, branch: string): MergeTreeResult {
   const result = gitResult(repoRoot, [
     "merge-tree",
     "--write-tree",
@@ -546,7 +554,12 @@ export function productMergeBlockers(product: ProductWorktree): RepoIntegrationB
 
   const merged = mergeTree(product.repoRoot, target, product.branch);
   if (merged.kind === "conflicts") {
-    blockers.push(block(`merge conflicts with ${target}: ${merged.paths.join(", ")}`));
+    blockers.push(
+      block(
+        `merge conflicts with ${target}: ${merged.paths.join(", ")}; ` +
+          conflictResumeGuidance(target, product.path),
+      ),
+    );
   } else if (merged.kind === "error") {
     blockers.push(block(`cannot check the merge into ${target}: ${merged.detail}`));
   }
@@ -610,7 +623,12 @@ export function projectMergeBlockers(params: {
   if (merged.kind === "conflicts") {
     const unexpected = merged.paths.filter((path) => !owned.has(path));
     if (unexpected.length > 0) {
-      blockers.push(block(`merge conflicts with ${target}: ${unexpected.join(", ")}`));
+      blockers.push(
+        block(
+          `merge conflicts with ${target}: ${unexpected.join(", ")}; ` +
+            conflictResumeGuidance(target, worktree.path),
+        ),
+      );
     }
   } else if (merged.kind === "error") {
     blockers.push(block(`cannot check the merge into ${target}: ${merged.detail}`));

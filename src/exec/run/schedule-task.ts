@@ -99,7 +99,9 @@ import {
   finishAlreadyMergedIntegration,
   integrationBlockReason,
   mergeTaskWorktrees,
+  recomputeTaskTranslationSources,
 } from "./schedule-integrate.js";
+import { withTranslationSourceNote } from "../translation-source-conflict.js";
 
 export { integrationBlockReason };
 
@@ -855,6 +857,12 @@ export async function runPreparedTask(
             pipelineStatePath && existsSync(pipelineStatePath)
               ? readPipelineState(pipelineStatePath).stages
               : undefined;
+          const recomputedSources = await recomputeTaskTranslationSources({
+            prepared,
+            context,
+            execDefaults,
+            pipelineStatePath,
+          });
           const { baseCommit, outputCommit } = await mergeTaskWorktrees({
             prepared,
             context,
@@ -863,13 +871,21 @@ export async function runPreparedTask(
             executionPath,
             pipelineStatePath,
             productMessage: mergeMessage,
-            projectMessage: projectMergeMessage({
-              subject: projectSubject,
-              executor: stages?.executor.actor ?? prepared.actor,
-              reporter: stages?.reporter.actor ?? "-",
-              refs: registerRefsLine(projectId, prepared.task.id),
-              summary: recordedRunFinalMessage(prepared.worktree.path, pipelineStatePath),
-            }),
+            productMergeMessage: (product) =>
+              withTranslationSourceNote(
+                mergeMessage,
+                recomputedSources.products.get(product.name) ?? [],
+              ),
+            projectMessage: withTranslationSourceNote(
+              projectMergeMessage({
+                subject: projectSubject,
+                executor: stages?.executor.actor ?? prepared.actor,
+                reporter: stages?.reporter.actor ?? "-",
+                refs: registerRefsLine(projectId, prepared.task.id),
+                summary: recordedRunFinalMessage(prepared.worktree.path, pipelineStatePath),
+              }),
+              recomputedSources.all,
+            ),
             foldMessage: projectSubject,
           });
           await runPostIntegration({

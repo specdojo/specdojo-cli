@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: b12a2179352274df590b63da63d5d6478a64a469ea79057e8e1c5f8a05ead739
+    source_hash: e9367b8ccddb90118d35d51b245aaa0e3bda505235d8231ec881b20f731e58b3
     date: "2026-12-28"
 ---
 
@@ -736,7 +736,7 @@ Whichever stage is resumed, the runner merges the latest of the integration dest
 The merge proceeds in the following order.
 
 1. In a project with the dedicated register branch (`sync`) enabled, it first merges the dedicated branch into the integration destination. Publishing the ticket at the integration stage also merges three-way based on the latest ticket.
-2. It merges the integration destination. In a project with multiple repositories, the order is the integration destination of each product in the order of declaration (`integration_branch`, or the current branch if not specified), and finally the integration destination of the project. Products already integrated (`merged` / `unchanged`) in `integrate.repos` of `pipeline-state.json` are not merged, and no merge commit is created on the exec branch. With `--resume-from executor`, however, `unchanged` products are also brought up to date, because the executor may change them.
+2. It merges the integration destination. In a project with multiple repositories, the order is the integration destination of each product in the order of declaration (`integration_branch`, or the current branch if not specified), and finally the integration destination of the project. Products already integrated (`merged` / `unchanged`) in `integrate.repos` of `pipeline-state.json` are not merged, and no merge commit is created on the exec branch. With `--resume-from executor`, however, `unchanged` products are also brought up to date, because the executor may change them. When only the lines of the version of the source (`source_hash`) conflict, it recomputes them from the merged source and continues the merge (see “Merge in automatic execution” in the [[specdojo:exec-worktree-guide|exec worktree Operation Guide]] for the conditions).
 3. It puts back the uncommitted changes of the worktree moved aside before the merge.
    - The work of the executor, including untracked files, is temporarily moved aside and put back without restoring the index. Even in the same file, if the hunks do not conflict, the changes of both the integration destination and the executor are kept.
    - The execution records of the run being resumed (the run directory and the plan and result) are excluded from what is moved aside and put back as they are.

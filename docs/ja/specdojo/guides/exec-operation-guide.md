@@ -734,7 +734,7 @@ executor のプロセス結果は、親 runner 検証を始める前に `executo
 取り込みは次の順に進みます。
 
 1. 登録簿の専用ブランチ（`sync`）を有効にした project では、先に専用ブランチを統合先へ取り込みます。統合の段の個票の公開も、最新の個票を基準に 3 方向で合わせます。
-2. 統合先を取り込みます。複数リポジトリの project では、宣言順に各プロダクトの統合先（`integration_branch`、未指定なら現在のブランチ）、最後にプロジェクトの統合先の順です。`pipeline-state.json` の `integrate.repos` で統合済み（`merged` / `unchanged`）のプロダクトは取り込まず、exec branch に merge commit を作りません。ただし `--resume-from executor` では、executor が変更し得るため `unchanged` のプロダクトにも取り込みます。
+2. 統合先を取り込みます。複数リポジトリの project では、宣言順に各プロダクトの統合先（`integration_branch`、未指定なら現在のブランチ）、最後にプロジェクトの統合先の順です。`pipeline-state.json` の `integrate.repos` で統合済み（`merged` / `unchanged`）のプロダクトは取り込まず、exec branch に merge commit を作りません。ただし `--resume-from executor` では、executor が変更し得るため `unchanged` のプロダクトにも取り込みます。翻訳元の版（`source_hash`）の行だけが競合した場合は、合わさった原文から計算し直して取り込みを続けます（条件は [[specdojo:exec-worktree-guide|exec worktree運用ガイド]] の「自動実行の merge」）。
 3. 取り込みの前に控えておいた、worktree の未コミットの変更を戻します。
    - executor の成果は、未追跡ファイルを含めて一時退避し、index を復元せず戻します。同じファイルでも hunk が競合しなければ、統合先と executor の変更を両方保持します。
    - 再開する run の実行の記録（run のディレクトリと plan・result）は、退避の対象から外し、そのまま戻します。

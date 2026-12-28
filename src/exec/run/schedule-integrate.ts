@@ -22,7 +22,7 @@ import {
   taskTargetsAtHead,
   type WorktreeOpsContext,
 } from "../worktree-ops.js";
-import { gitOutput } from "../worktree.js";
+import { gitOutput, type ProductWorktree } from "../worktree.js";
 import { repoRelative } from "../../shared/git.js";
 import { syncTaskWorktreesWithIntegrationTargets } from "../repo-integration-sync.js";
 import {
@@ -32,6 +32,11 @@ import {
   repoRelativePath,
 } from "./mode-shared.js";
 import { type PreparedTask } from "./schedule-prepare.js";
+import {
+  parentRevalidation,
+  pendingTranslationSources,
+  recomputeTranslationSourcesBeforeIntegration,
+} from "./integration-translation-sources.js";
 
 // 統合の段（schedule の task の commit・merge・統合の後の処理）。runPreparedTask の finalize から
 // 呼ぶ。run の局所の状態は書き換えず、記帳と block の判断は呼び出し側に残す。
@@ -185,6 +190,41 @@ export async function commitTaskWorktrees(params: {
   }
 }
 
+// PJR-J834: 統合先との衝突が翻訳元の版（`source_hash`）の行だけなら、統合先を取り込んで合わさった
+// 原文から計算し直し、親の検証で確かめる。統合の commit の本文に残すファイルを返す。
+export async function recomputeTaskTranslationSources(params: {
+  prepared: PreparedTask;
+  context: WorktreeOpsContext;
+  execDefaults: ExecDefaultsConfig;
+  pipelineStatePath: string | undefined;
+}): Promise<ReturnType<typeof pendingTranslationSources>> {
+  const { prepared, context, pipelineStatePath } = params;
+  const worktree = prepared.worktree;
+  await recomputeTranslationSourcesBeforeIntegration({
+    context,
+    worktree,
+    message: `exec(${prepared.task.id}): merge integration target before integration`,
+    projectOwnedPaths: [],
+    revalidate: parentRevalidation({
+      execDefaults: params.execDefaults,
+      worktree,
+      pipelineStatePath,
+    }),
+    commitProject: () =>
+      commitWorktreeChangesAsync({
+        context,
+        worktree,
+        taskId: prepared.task.id,
+        failureLogPath: integrateLogPath(pipelineStatePath),
+        productsIntegratedByCaller: true,
+        allowEditedPlan: prepared.pipelineResumeStage === "executor",
+      }),
+    record: (repo, patch) => recordRepoIntegration(pipelineStatePath, repo, patch),
+    logPath: integrateLogPath(pipelineStatePath),
+  });
+  return pendingTranslationSources({ context, worktree });
+}
+
 // PJR-P8SX: 統合の commit を非同期にしたため、統合の前後の HEAD の取得と統合を、同じ
 // process の他のタスクの統合と排他にする。
 export async function mergeTaskWorktrees(params: {
@@ -196,6 +236,8 @@ export async function mergeTaskWorktrees(params: {
   pipelineStatePath: string | undefined;
   // プロダクトの merge commit の文。
   productMessage: string;
+  // プロダクトごとに文を変えるとき（計算し直した翻訳元の版の記録を足すとき）に渡す。
+  productMergeMessage?: (product: ProductWorktree) => string;
   // プロジェクトに入る 1 件の commit の文と、その形にできないときに畳む commit の題名。
   projectMessage: string;
   foldMessage: string;
@@ -216,6 +258,7 @@ export async function mergeTaskWorktrees(params: {
     await integrateTaskRepositories({
       worktree: prepared.worktree,
       mergeMessage: productMessage,
+      productMergeMessage: params.productMergeMessage,
       checkProject: () =>
         projectMergeBlockers({
           context,

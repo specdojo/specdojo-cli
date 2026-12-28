@@ -57,7 +57,8 @@ import {
 } from "./agent-pipeline.js";
 import { expandPromptRefs } from "./agent.js";
 import { executorResumeWorktreeBlocker, stoppedInIntegration } from "./integration-resume.js";
-import { repoRelativePath } from "./mode-shared.js";
+import { integrateLogPath, repoRelativePath } from "./mode-shared.js";
+import { appendGitFailureLog } from "../../shared/git.js";
 import { readOnlyWorktreeCheck, withReadOnlyRemovedPrompt } from "./read-only-item.js";
 import {
   registerReporterManagedPaths,
@@ -743,6 +744,20 @@ export async function resumeSingleRegisterItemWorktree(
       );
     }
     syncedIntegrationTargets = synced.some((entry) => entry.status === "merged");
+    // PJR-J834: 計算し直した翻訳元の版を run の記録に残す。統合だけの再開では、続く統合の commit が
+    // この記録を含める。
+    const recomputed = synced.filter((entry) => (entry.translationSources?.length ?? 0) > 0);
+    if (target.stage === "integrate" && recomputed.length > 0) {
+      appendGitFailureLog(integrateLogPath(target.statePath), [
+        `=== ${new Date().toISOString()} translation source versions ===`,
+        ...recomputed.map(
+          (entry) =>
+            `${entry.repo}: recomputed translation source versions after merging ` +
+            `${entry.target} into the exec branch: ${entry.translationSources?.join(", ")}`,
+        ),
+        "",
+      ]);
+    }
   }
 
   if (target.stage === "integrate") {
