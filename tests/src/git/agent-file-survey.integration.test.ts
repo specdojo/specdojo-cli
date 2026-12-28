@@ -44,7 +44,9 @@ afterAll(() => {
 function outputWith(content: string, args: readonly string[]): string {
   writeFileSync(outside, content);
   const result = spawnSync("git", args, { cwd: root, env, encoding: "utf8", stdio: "pipe" });
-  return `${result.status}\n${result.stdout}\n${result.stderr}`;
+  // blame は未 commit の行に今の時刻を出す。2 回の実行が秒をまたいでも、中身の違いと取り違えない。
+  const stdout = result.stdout.replace(/\d{4}-\d\d-\d\d \d\d:\d\d:\d\d [+-]\d{4}/gu, "<time>");
+  return `${result.status}\n${stdout}\n${result.stderr}`;
 }
 
 function refusal(args: readonly string[]): string | undefined {
