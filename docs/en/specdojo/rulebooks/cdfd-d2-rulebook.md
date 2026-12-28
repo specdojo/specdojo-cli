@@ -12,8 +12,8 @@ specdojo:
     - specdojo:rulebook-authoring-standard
   translated_from:
     locale: ja
-    source_hash: 3555e8db1ef86ec15daf17ad8be9a45337afdb417be7f58bd447f3a18c7267a0
-    date: "2026-12-24"
+    source_hash: 67514dbc701f89030021bf7eb1e6adf9aa844a0d99cc3ada5a15b30669d2b8be
+    date: "2026-12-28"
 ---
 
 # Conceptual Data Flow Diagram (Overview) Rulebook Using D2
@@ -124,6 +124,12 @@ classes: {
   store_transaction: {
     shape: cylinder
   }
+  flow_purchasing: {
+    style.stroke-width: 2
+  }
+  flow_sales: {
+    style.stroke-width: 2
+  }
 }
 goods_flow: "Flow of goods" {
   class: area
@@ -131,8 +137,8 @@ goods_flow: "Flow of goods" {
   sales: "Sales\nP-03 to P-04" { class: process_sales }
   sales_record: "Sales record" { class: store_transaction }
 }
-goods_flow.purchasing -> goods_flow.sales: "Received quantity"
-goods_flow.sales -> goods_flow.sales_record: "Sales information"
+goods_flow.purchasing -> goods_flow.sales: "Received quantity" { class: flow_purchasing }
+goods_flow.sales -> goods_flow.sales_record: "Sales information" { class: flow_sales }
 ```
 
 ### 6.3. Emoji icons (optional)

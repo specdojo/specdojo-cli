@@ -7,10 +7,9 @@ specdojo:
   target_format: markdown
   recipe: not-needed
   sample: specdojo:bes-index-sample
-  template: not-needed
   translated_from:
     locale: ja
-    source_hash: 29b789ddff88acb8332c8b8e27152a0e317cd47addbd1713dbcbba9a26ea1001
+    source_hash: bd79615edd80a5acf1a1c2a64ae284a2b35336bf1667cf80206f164ab5f60066
     date: "2026-12-28"
 ---
 
@@ -59,7 +58,7 @@ The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs
 
 ## 5. Content requirements
 
-Because no template is provided, the following is the standard for the structure of the body.
+Because there is no template, the following is the standard for the structure of the body.
 
 | What is described                              | Required / optional                          | Assessment criterion                                                                                                                                     |
 | ---------------------------------------------- | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |

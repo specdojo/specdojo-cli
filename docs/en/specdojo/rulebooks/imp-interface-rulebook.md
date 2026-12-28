@@ -6,11 +6,10 @@ specdojo:
   status: draft
   recipe: not-needed
   sample: specdojo:imp-interface-sample
-  template: not-needed
   translated_from:
     locale: ja
-    source_hash: 0daeac61a31bc83827bfd08472e361fc73519d05205d603ecfd86641cf0d9f08
-    date: "2026-12-23"
+    source_hash: c7ef0184caafb6d7063b98065ae9eb91a4a0f3bb396124616827e6b523e8dc6a
+    date: "2026-12-28"
 ---
 
 # Impact Analysis (Interface) Rulebook

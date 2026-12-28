@@ -3,7 +3,6 @@ specdojo:
   id: specdojo:cop-rulebook
   type: rulebook
   deliverable_type: operations
-  recipe: undecided
   status: draft
   sample: specdojo:cop-sample
 ---

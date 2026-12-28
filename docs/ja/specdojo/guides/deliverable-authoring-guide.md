@@ -209,7 +209,7 @@ specdojo deliverable scaffold \
   --target-rulebook specdojo:tsd-rulebook
 ```
 
-`deliverable scaffold` は `--target <doc-id>` で成果物を 1 つだけ指定して雛形を作成できます。カタログにない成果物は、`--target-path` と `--target-rulebook` を添えて作成します。また、`specdojo:tsd-rulebook` のように template を持たない（`template: not-needed` と宣言された）rulebook であっても、最小構成の雛形（frontmatter、見出し、本文の `_TODO_`）が生成されます。その際、雛形 frontmatter の `type` は rulebook の `deliverable_type`（TSD の場合は `architecture`）が自動設定されるため（未宣言なら `project`）、`docs-lint` の `frontmatter-deliverable-type` 検証をそのまま通過できます。
+`deliverable scaffold` は `--target <doc-id>` で成果物を 1 つだけ指定して雛形を作成できます。カタログにない成果物は、`--target-path` と `--target-rulebook` を添えて作成します。また、`specdojo:tsd-rulebook` のように template を持たない（`template` の宣言が無い、または `not-needed` の）rulebook であっても、最小構成の雛形（frontmatter、見出し、本文の `_TODO_`）が生成されます。その際、雛形 frontmatter の `type` は rulebook の `deliverable_type`（TSD の場合は `architecture`）が自動設定されるため（未宣言なら `project`）、`docs-lint` の `frontmatter-deliverable-type` 検証をそのまま通過できます。
 
 ```bash
 # 2. 成果物に文脈を記入する（または個票の --input で渡す）

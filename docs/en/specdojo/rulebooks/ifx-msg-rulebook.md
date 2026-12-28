@@ -7,11 +7,10 @@ specdojo:
   target_format: yaml
   recipe: not-needed
   sample: specdojo:ifx-msg-sample
-  template: not-needed
   translated_from:
     locale: ja
-    source_hash: 63e15143581ba5a626d6bcfe6e0eec8f8963e5e91ee7cf6b64eb4261e7d61e58
-    date: "2026-12-23"
+    source_hash: 0bb882109a10c4648d0bec211c97547d32ebeabc3757ef5a84bc14bf9693dd14
+    date: "2026-12-28"
 ---
 
 # External Message Specification Rulebook

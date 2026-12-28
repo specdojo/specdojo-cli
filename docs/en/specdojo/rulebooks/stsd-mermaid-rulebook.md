@@ -6,14 +6,14 @@ specdojo:
   status: draft
   target_format: markdown
   recipe: not-needed
-  sample: specdojo:stsd-sample
+  sample: not-needed
   template: not-needed
   based_on:
     - specdojo:rulebook-authoring-standard
   translated_from:
     locale: ja
-    source_hash: f77cfddbe37112b3571b07763e14d2c68e61c6bf47b00e68acecc83edd62c5d7
-    date: "2026-12-24"
+    source_hash: a644ccb30ba2d1cda7a50679adedcce97f875d5c1099bbd7c1f5f42750389332
+    date: "2026-12-28"
 ---
 
 # STSD Status Transition Diagram Rulebook Using Mermaid

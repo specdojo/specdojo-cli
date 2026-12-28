@@ -7,12 +7,11 @@ specdojo:
   target_format: markdown
   recipe: not-needed
   sample: specdojo:bds-sample
-  template: not-needed
   based_on:
     - specdojo:rulebook-authoring-standard
   translated_from:
     locale: ja
-    source_hash: 38d81180c62f454225984ddd2995707059caf2b763cd4a408bd904e08bc04694
+    source_hash: 15abf8c74736e4eacec3359f375bdb8e81de03fac6b0a710021608c4b0a4def5
     date: "2026-12-28"
 ---
 

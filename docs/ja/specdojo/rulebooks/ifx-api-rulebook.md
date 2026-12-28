@@ -7,7 +7,6 @@ specdojo:
   target_format: yaml
   recipe: not-needed
   sample: specdojo:ifx-api-sample
-  template: not-needed
 ---
 
 # 外部API仕様 作成ルール

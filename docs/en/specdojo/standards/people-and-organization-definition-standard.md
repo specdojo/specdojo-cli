@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: d53b16274f168bea06db9d3361b3a833b1c861294f89552b0ae40b9bf4a20a81
+    source_hash: 3fb5e881f6983ee3fb61cf47f4136e43764edca09cf9d22efa2457255d09d478
     date: "2026-12-28"
 ---
 
@@ -211,9 +211,9 @@ The CLI validates `pm-members.yaml` and `.specdojo/agent-members.yaml`, and uses
 
 ### 6.3. `pm-raci.md`
 
-Use `pm-raci.md` in standard operation and above.
+Use `pm-raci.md` in medium-scale projects and above (“Adoption patterns by scale”).
 
-The RACI manages the division of responsibilities by deliverable, process, or main task. In minimal operation, you may omit creating the RACI when responsibilities can be judged from `owner` in the WBS or schedule alone.
+The RACI manages the division of responsibilities by deliverable, process, or main task. In a small-scale project, you may omit creating the RACI when responsibilities can be judged from `owner` in the WBS or schedule alone.
 
 | Symbol | Meaning     | Description                                 |
 | ------ | ----------- | ------------------------------------------- |
@@ -224,7 +224,7 @@ The RACI manages the division of responsibilities by deliverable, process, or ma
 
 ### 6.4. `prj-stakeholder-register.md`
 
-Use the stakeholder register in extended operation.
+Use the stakeholder register in large-scale projects.
 
 A stakeholder is different from a Role. A Role represents responsibilities and the party that decides, and a Stakeholder represents interests, expectations, concerns, and matters to agree on.
 
@@ -233,6 +233,8 @@ Do not define in the stakeholder register values to be used directly as `owner` 
 ## 7. Expanding owners into the schedule
 
 ### 7.1. Basic rules
+
+SpecDojo has no dedicated file for a WBS. A WBS item corresponds to a deliverable in the deliverable catalog (`dct-*.yaml`), and you write its `owner` in `owner_rules[].owner` of the schedule strategy (`sch-strategy-<track>.yaml`).
 
 When you create schedule tasks from a WBS item, decide the owner in the following order.
 
@@ -243,7 +245,7 @@ When you create schedule tasks from a WBS item, decide the owner in the followin
 5. If you split approval, review, or external waiting into schedule tasks, create a separate Task / Milestone whose owner is `A` or `C` in the RACI.
 6. Do not make `I` an owner in the schedule. Handle notification and sharing in the communication plan or with execution events.
 
-In minimal operation, applying only rule 1 is enough. In standard operation and above, also apply rules 2 to 6.
+In a small-scale project, applying only rule 1 is enough. In medium-scale projects and above, also apply rules 2 to 6.
 
 ### 7.2. Difference between `owner` and `--by`
 

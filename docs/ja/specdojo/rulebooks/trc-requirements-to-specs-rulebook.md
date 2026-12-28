@@ -4,7 +4,9 @@ specdojo:
   type: rulebook
   deliverable_type: project
   status: draft
+  recipe: not-needed
   sample: specdojo:trc-requirements-to-specs-sample
+  template: not-needed
 ---
 
 # トレーサビリティ（要求→仕様）作成ルール

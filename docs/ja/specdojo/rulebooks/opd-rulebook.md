@@ -5,7 +5,6 @@ specdojo:
   deliverable_type: operations
   status: draft
   target_format: markdown
-  recipe: not-needed
   sample:
     - specdojo:opd-access-control-sample
     - specdojo:opd-incident-management-sample
@@ -24,7 +23,7 @@ Operations Policy and Design (OPD) Documentation Rules
 - 本書の対象は `opd-<term>` だけとする。`opd-index` の章立てと記述基準は [[specdojo:opd-index-rulebook|運用方針・設計 全体構成 作成ルール]] を正本とし、本書では扱わない。
 - `opd-<term>` は、監視・障害対応・権限など一つの運用ドメインについて、`opd-index` の統制との差分（補足・具体化・例外）を判断するための文書とする。
 - `opd-<term>` は、`opd-index` の該当章が長くなり分冊した方が維持しやすい場合にだけ作る。分冊しない運用ドメインは `opd-index` に書く。
-- 本文要件と記述ガイドで骨組みと記入基準が定まるため、別の recipe・template は不要とする。
+- 本文要件と記述ガイドで骨組みと記入基準が定まるため、別の template は不要とする。
 - **共通の運用**: 役割は適用先のメンバー定義、`status`・承認・改訂と廃止・未決事項の引き継ぎは [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] に従う。文書の整形・lint はリポジトリの検証で扱い、運用方針の受入条件に含めない。
 
 ## 2. 位置づけ

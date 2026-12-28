@@ -4,7 +4,6 @@ specdojo:
   type: rulebook
   deliverable_type: operations
   status: draft
-  recipe: undecided
   sample: specdojo:otp-index-sample
 ---
 

@@ -12,8 +12,8 @@ specdojo:
     - specdojo:people-and-organization-definition-standard
   translated_from:
     locale: ja
-    source_hash: 65ecb3a72a683af7455bfe085dda037e7faef122d170b52ec86d39c066ce70b6
-    date: "2026-12-23"
+    source_hash: 469cc7ecbd4894b376772d8a70bc6fe456d4e96bafbb0d84ab5b1d7f098d2974
+    date: "2026-12-28"
 ---
 
 # RACI Rulebook
@@ -22,7 +22,7 @@ These criteria show the responsibility boundaries of deliverables and decisions,
 
 ## 1. General policy
 
-- Handle the responsibility boundaries of standard operation and above. For the conditions under which the RACI may be omitted in minimal operation, follow “Responsibilities by file” in the [[specdojo:people-and-organization-definition-standard|People and Organization Definition Standard]].
+- Handle the responsibility boundaries of medium-scale projects and above. For the conditions under which the RACI may be omitted in a small-scale project, follow “Responsibilities by file” in the [[specdojo:people-and-organization-definition-standard|People and Organization Definition Standard]].
 - Do not list all deliverables. Choose targets in which responsibilities can conflict, such as main deliverables, value, changes, quality exceptions, and publication.
 - The coverage condition is that the responsibility for the work, the final decision, and the necessary parties to consult can be checked for business, technology, and quality. For a viewpoint that does not apply, show the reason for omitting it, and do not add rows or unadopted roles only for the sake of checking.
 - **Common operation**: Follow the member definitions of the adopting project for role assignment, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for promotion of `status` and approval, revision and retirement, and carrying over unresolved matters to the register. Handle the formatting and lint of documents in the validation of the repository, and do not include them in the acceptance criteria of the business.

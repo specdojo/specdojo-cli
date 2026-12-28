@@ -292,7 +292,7 @@ $defs:
         description: >
           Optional ID pattern for recurring deliverable instances represented by this
           local_id. Use lowercase kebab-case literals and lowercase placeholders wrapped
-          in braces (e.g., pjr-{sequence}-{term}, pr-{yyyy}-{mm}-{dd}).
+          in braces (e.g., pjr-{sequence}-{term}, pr-{yyyy}-{mm}-{dd}-{nn}).
           The local_id remains the stable catalog and dependency key.
 
       name:
