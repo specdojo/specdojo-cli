@@ -152,6 +152,29 @@ function localConfigChanged(before: ConfigSnapshot, after: ConfigSnapshot): bool
   return JSON.stringify(guardedBefore) !== JSON.stringify(guardedAfter);
 }
 
+// Keys whose change cannot make Git start a program: the identity an agent sets by mistake, and
+// the upstream of a branch. A change to any other key is found before the other checks run Git.
+const INERT_CONFIG_KEY =
+  /^(?:user\.(?:name|email)|branch\..+\.(?:remote|merge|rebase|description))$/su;
+
+/** Whether the guarded difference is limited to keys that name no program and no file Git reads. */
+function onlyInertConfigKeysChanged(before: ConfigSnapshot, after: ConfigSnapshot): boolean {
+  const readable = (snapshot: ConfigSnapshot): boolean =>
+    snapshot.localConfig.includes('"entries"');
+  if (!readable(before) || !readable(after)) return false;
+  const [guardedBefore, guardedAfter] = guardedConfigEntries(before, after);
+  const remaining = [...guardedBefore];
+  const changed: string[] = [];
+  for (const entry of guardedAfter) {
+    const index = remaining.indexOf(entry);
+    if (index === -1) changed.push(configKey(entry));
+    else remaining.splice(index, 1);
+  }
+  changed.push(...remaining.map(configKey));
+  // Without a changed key only the order differs, which can change the value that applies.
+  return changed.length > 0 && changed.every((key) => INERT_CONFIG_KEY.test(key));
+}
+
 function gitStdout(repoRoot: string, args: string[]): string | null {
   const result = gitResult(repoRoot, args);
   return result.status === 0 && typeof result.stdout === "string" ? result.stdout : null;
@@ -481,11 +504,64 @@ export function captureAgentGitStateSnapshot(
  * every later Git command of this process, so recording the block cannot run the agent's config.
  */
 export function agentGitPointerChanged(repoRoot: string, before: AgentGitStateSnapshot): boolean {
-  if (!gitPointerChanged(before.pointer, readGitPointer(repoRoot))) return false;
+  if (sharedConfigChanges.has(resolve(repoRoot))) return true;
+  if (gitPointerChanged(before.pointer, readGitPointer(repoRoot))) {
+    refuseGitIn(
+      repoRoot,
+      "the agent changed .git or the Git directory it names " +
+        `(agent-git-state-write, ${GIT_DIR_FIELD}). ${gitPointerRepairHint(repoRoot)}`,
+    );
+    return true;
+  }
+  return sharedGitConfigChanged(repoRoot, before);
+}
+
+/** What the check before the other Git commands read of the config every worktree shares. */
+type SharedConfigState = Pick<AgentGitStateSnapshot, "localConfig" | "refs" | "info">;
+
+type SharedConfigChange = { fields: string[]; after: SharedConfigState };
+
+// Roots where the shared config changed in this process. Git is refused there, so the fields and
+// the record are kept from the one reading that was made before the refusal.
+const sharedConfigChanges = new Map<string, SharedConfigChange>();
+
+/** For tests: forget the shared config changes of earlier cases. */
+export function clearSharedGitConfigChanges(): void {
+  sharedConfigChanges.clear();
+}
+
+const ATTRIBUTES_FILE = "info/attributes";
+
+/**
+ * Whether the local config (beyond `INERT_CONFIG_KEY` and parallel work) or `info/attributes`
+ * differs from the snapshot. Both are shared by every worktree and choose programs Git starts:
+ * a `filter.<name>.clean` runs on `git status` and `git diff`, `gpg.program` on a `git log` that
+ * shows signatures. The commands used here (`git config --list`, `git for-each-ref`,
+ * `git rev-parse --git-path`) start none of them. A changed root is refused to every later Git
+ * command of this process, like a changed `.git`.
+ */
+function sharedGitConfigChanged(repoRoot: string, before: AgentGitStateSnapshot): boolean {
+  const after: SharedConfigState = {
+    localConfig: localConfigSnapshot(repoRoot),
+    refs: refTips(repoRoot),
+    info: infoDigests(repoRoot),
+  };
+  const fields: string[] = [];
+  if (localConfigChanged(before, after) && !onlyInertConfigKeysChanged(before, after)) {
+    fields.push("local-config");
+  }
+  const attributesChanged =
+    before.info === null || after.info === null
+      ? before.info !== after.info
+      : before.info[ATTRIBUTES_FILE] !== after.info[ATTRIBUTES_FILE];
+  if (attributesChanged) fields.push("info");
+  if (fields.length === 0) return false;
+  sharedConfigChanges.set(resolve(repoRoot), { fields, after });
   refuseGitIn(
     repoRoot,
-    "the agent changed .git or the Git directory it names " +
-      `(agent-git-state-write, ${GIT_DIR_FIELD}). ${gitPointerRepairHint(repoRoot)}`,
+    "the Git config that every worktree shares changed while the agent ran " +
+      `(agent-git-state-write, ${fields.join(", ")}). Inspect and restore .git/config and ` +
+      ".git/info/attributes of the repository before running git in any of its working trees.",
   );
   return true;
 }
@@ -494,7 +570,9 @@ export function changedAgentGitStateFields(
   repoRoot: string,
   before: AgentGitStateSnapshot,
 ): string[] {
-  if (agentGitPointerChanged(repoRoot, before)) return [GIT_DIR_FIELD];
+  if (agentGitPointerChanged(repoRoot, before)) {
+    return sharedConfigChanges.get(resolve(repoRoot))?.fields ?? [GIT_DIR_FIELD];
+  }
   const after = captureAgentGitStateSnapshot(repoRoot);
   const changed: string[] = [];
   if (before.head !== after.head) changed.push("HEAD");
@@ -529,15 +607,20 @@ export function captureAgentGitStateAcrossRepos(
 }
 
 /**
- * Repositories whose `.git` pointer changed. Call it first after an agent exits, before any other
- * check: the other checks run Git, and Git in such a repository reads what the agent wrote.
+ * Repositories whose `.git` pointer or shared Git config changed. Call it first after an agent
+ * exits, before any other check: the other checks run Git, and Git in such a repository reads what
+ * the agent wrote.
  */
 export function changedAgentGitPointerAcrossRepos(
   before: AgentRepoGitStateSnapshot,
 ): AgentRepoGitStateChanges[] {
   return before
     .filter(({ repo, snapshot }) => agentGitPointerChanged(repo.root, snapshot))
-    .map(({ repo, snapshot }) => ({ repo, before: snapshot, fields: [GIT_DIR_FIELD] }));
+    .map(({ repo, snapshot }) => ({
+      repo,
+      before: snapshot,
+      fields: sharedConfigChanges.get(resolve(repo.root))?.fields ?? [GIT_DIR_FIELD],
+    }));
 }
 
 /** Changed Git state fields per repository; unchanged repositories are omitted. */
@@ -609,6 +692,24 @@ function describeKeyDifference(before: readonly string[], after: readonly string
   return lines;
 }
 
+function localConfigSection(
+  before: ConfigSnapshot,
+  after: ConfigSnapshot,
+  t: ReturnType<typeof execTranslator>,
+): string {
+  const [guardedBefore, guardedAfter] = guardedConfigEntries(before, after);
+  const difference = describeKeyDifference(
+    guardedBefore.map(configKey),
+    guardedAfter.map(configKey),
+  );
+  return [
+    t("protection.localConfig"),
+    ...(difference.length > 0
+      ? difference.map((line) => `  ${line}`)
+      : [`  ${t("protection.localConfigValues")}`]),
+  ].join("\n");
+}
+
 // block した Git 状態変更を、人が判断できる形へ要約する。local config は値に資格情報を
 // 含みうるためキー名だけを出力し、値は適用者が repository 側で確認する前提にする。
 export function describeAgentGitStateChanges(
@@ -626,6 +727,19 @@ export function describeAgentGitStateChanges(
       gitPointerRepairHint(repoRoot),
     ].join("\n");
   }
+  // 共有の設定が変わった置き場でも git を流さない。止める前に 1 度だけ読んだ前後を記録する。
+  const shared = sharedConfigChanges.get(resolve(repoRoot));
+  if (shared) {
+    const sections = [t("protection.sharedConfig")];
+    if (shared.fields.includes("local-config")) {
+      sections.push(localConfigSection(before, shared.after, t));
+    }
+    if (shared.fields.includes("info")) {
+      const lines = namedValueFindings(before.info, shared.after.info, "info could not be read");
+      sections.push([t("protection.info"), ...lines.map((line) => `  ${line}`)].join("\n"));
+    }
+    return sections.join("\n");
+  }
   const after = captureAgentGitStateSnapshot(repoRoot);
   const sections: string[] = [];
   if (fields.includes("HEAD")) {
@@ -637,21 +751,7 @@ export function describeAgentGitStateChanges(
       ].join("\n"),
     );
   }
-  if (fields.includes("local-config")) {
-    const [guardedBefore, guardedAfter] = guardedConfigEntries(before, after);
-    const difference = describeKeyDifference(
-      guardedBefore.map(configKey),
-      guardedAfter.map(configKey),
-    );
-    sections.push(
-      [
-        t("protection.localConfig"),
-        ...(difference.length > 0
-          ? difference.map((line) => `  ${line}`)
-          : [`  ${t("protection.localConfigValues")}`]),
-      ].join("\n"),
-    );
-  }
+  if (fields.includes("local-config")) sections.push(localConfigSection(before, after, t));
   // hook・info・index はファイル名だけを出力し、global の設定は変化した事実だけを出力する。
   const labels: Record<string, string> = {
     hooks: t("protection.hooks"),

@@ -292,7 +292,13 @@ describe("shipped Git read permissions", () => {
     for (const name of LEFTHOOK_CONFIG_FILES) {
       expect(settings.permissions.deny).toContain(`write_file(${name})`);
     }
-    for (const name of [".husky/", ".github/actions/", ".github/copilot/"]) {
+    for (const name of [
+      ".husky/",
+      ".lefthook/",
+      ".lefthook-local/",
+      ".github/actions/",
+      ".github/copilot/",
+    ]) {
       expect(settings.permissions.deny).toContain(`write_file(${name})`);
     }
   });
