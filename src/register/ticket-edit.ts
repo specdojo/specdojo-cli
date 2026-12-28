@@ -112,6 +112,8 @@ export type TicketEditResult = {
   content: string;
   /** 記帳に残す、変えた行・節の説明。 */
   changes: string[];
+  /** 本文が変わった章の名前。commit の題名に使う。 */
+  sections: string[];
   /** `--dry-run` で示す、変わった行の差分（`-`/`+` つき）。 */
   diff: string[];
 };
@@ -229,7 +231,7 @@ export function applyWorkEdit(
     changes.push(`${sectionLabel} row ${next} added`);
   }
 
-  if (changes.length === 0) return { content, changes, diff: [] };
+  if (changes.length === 0) return { content, changes, sections: [], diff: [] };
 
   const formatted = formatTable(header, separator, rows);
   const before = location.lines;
@@ -244,7 +246,7 @@ export function applyWorkEdit(
     ...formatted,
     ...location.allLines.slice(location.end),
   ];
-  return { content: allLines.join(location.eol), changes, diff };
+  return { content: allLines.join(location.eol), changes, sections: [sectionLabel], diff };
 }
 
 /** 章の本文を消さずに、末尾へ段落を足す。章が無ければエラーにする。 */
@@ -270,10 +272,12 @@ export function applyTicketEdits(
   let current = content;
   const changes: string[] = [];
   const diff: string[] = [];
+  const sections: string[] = [];
   if (edits.work) {
     const result = applyWorkEdit(current, edits.work, locale);
     current = result.content;
     changes.push(...result.changes);
+    sections.push(...result.sections);
     diff.push(...result.diff);
   }
   for (const append of edits.appends ?? []) {
@@ -281,8 +285,9 @@ export function applyTicketEdits(
     current = result.content;
     if (result.changed) {
       changes.push(`${append.name} appended`);
+      sections.push(append.name);
       diff.push(`+ (append to ${append.name}) ${append.content.trim().split(/\r?\n/)[0] ?? ""}`);
     }
   }
-  return { content: current, changes, diff };
+  return { content: current, changes, sections, diff };
 }

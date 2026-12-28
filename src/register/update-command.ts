@@ -677,7 +677,7 @@ export function registerUpdateCommand(
           ...retopicPlan.writes.map((write) => write.path),
           registerEventFilePath(paths.projectRegisterPath, item.id),
         ]);
-        retopicPjrItem({
+        const changed = retopicPjrItem({
           paths,
           id: opts.id,
           topic,
@@ -701,10 +701,10 @@ export function registerUpdateCommand(
           actor: registerEventActor(opts, updateOperation),
           reason: opts.reason?.trim() || "",
         });
-        return { id: item.id, title: updated.title };
+        return { id: item.id, title: updated.title, changed };
       }
       assertRegisterItemCommitTargetsClean(context, view);
-      applyItemUpdate({
+      const changed = applyItemUpdate({
         paths,
         view,
         updated,
@@ -729,7 +729,7 @@ export function registerUpdateCommand(
         eventReason: opts.reason?.trim() || ticketAction || "fields updated",
         ...(approvalRef ? { approvalRef } : {}),
       });
-      return { id: item.id, title: updated.title };
+      return { id: item.id, title: updated.title, changed };
     };
 
   updateCmd.action(async (opts, command: Command) => {
