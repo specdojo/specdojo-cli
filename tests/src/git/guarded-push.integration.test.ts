@@ -92,12 +92,12 @@ describe("guarded-push with a local bare remote", () => {
           releaseLock(slot);
           commit(root, "local branch advances during wait");
           expect(target.commit).toBe(tip);
-          return 1;
+          return githubChecks.CHECKS_FAILED;
         });
       try {
         expect(
           await runGuardedPush({ project: "p", cwd: root, expect: tip, waitChecks: true }),
-        ).toBe(1);
+        ).toBe(githubChecks.CHECKS_FAILED);
         expect(wait).toHaveBeenCalledOnce();
         expect(git(remote, "rev-parse", "refs/heads/project/p/develop")).toBe(tip);
       } finally {
@@ -139,7 +139,7 @@ describe("guarded-push with a local bare remote", () => {
       writeFileSync(join(remote, "hooks/pre-receive"), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
       const wait = vi.spyOn(githubChecks, "waitForGithubChecks");
       try {
-        expect(await runGuardedPush({ project: "p", cwd: root, waitChecks: true })).not.toBe(0);
+        expect(await runGuardedPush({ project: "p", cwd: root, waitChecks: true })).toBe(1);
         expect(wait).not.toHaveBeenCalled();
       } finally {
         wait.mockRestore();

@@ -6138,31 +6138,31 @@
           "valueName": "branch"
         },
         {
-          "flags": "--checks-interval <seconds>",
+          "flags": "--checks-interval <duration>",
           "value": "required",
           "variadic": false,
           "mandatory": false,
           "negate": false,
           "long": "--checks-interval",
-          "valueName": "seconds"
+          "valueName": "duration"
         },
         {
-          "flags": "--checks-start-timeout <seconds>",
+          "flags": "--checks-start-timeout <duration>",
           "value": "required",
           "variadic": false,
           "mandatory": false,
           "negate": false,
           "long": "--checks-start-timeout",
-          "valueName": "seconds"
+          "valueName": "duration"
         },
         {
-          "flags": "--checks-timeout <seconds>",
+          "flags": "--checks-timeout <duration>",
           "value": "required",
           "variadic": false,
           "mandatory": false,
           "negate": false,
           "long": "--checks-timeout",
-          "valueName": "seconds"
+          "valueName": "duration"
         },
         {
           "flags": "--dry-run",
@@ -10620,31 +10620,31 @@
       "arguments": [],
       "options": [
         {
-          "flags": "--checks-interval <seconds>",
+          "flags": "--checks-interval <duration>",
           "value": "required",
           "variadic": false,
           "mandatory": false,
           "negate": false,
           "long": "--checks-interval",
-          "valueName": "seconds"
+          "valueName": "duration"
         },
         {
-          "flags": "--checks-start-timeout <seconds>",
+          "flags": "--checks-start-timeout <duration>",
           "value": "required",
           "variadic": false,
           "mandatory": false,
           "negate": false,
           "long": "--checks-start-timeout",
-          "valueName": "seconds"
+          "valueName": "duration"
         },
         {
-          "flags": "--checks-timeout <seconds>",
+          "flags": "--checks-timeout <duration>",
           "value": "required",
           "variadic": false,
           "mandatory": false,
           "negate": false,
           "long": "--checks-timeout",
-          "valueName": "seconds"
+          "valueName": "duration"
         },
         {
           "flags": "--commit <sha>",

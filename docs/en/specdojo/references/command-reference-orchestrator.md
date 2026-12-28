@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: f56dadcfd2af96b691b2f201db3cf1658670fb9e543dbcaa6e4e8181bbd9d558
+    source_hash: 0dc40e466a29dbfc0c29e13892e633fd5c0553c809ef607a0a0700733ab51f97
     date: "2026-12-28"
 ---
 
@@ -591,7 +591,7 @@ specdojo guarded-push --project prj-0001 --repo core --expect "$approved_tip" --
 specdojo wait-checks --project prj-0001 --repo core --commit "$approved_tip"
 ```
 
-`guarded-push --wait-checks` prints `Push succeeded: <sha>` only after a successful push, releases the push lock, then waits for GitHub checks. When the push fails, it does not start monitoring and returns Git's exit code. A monitoring failure neither reverses nor repeats a successful push. Combining it with `--dry-run` is refused.
+`guarded-push --wait-checks` prints `Push succeeded: <sha>` only after a successful push, releases the push lock, then waits for GitHub checks. When the push fails, it does not start monitoring and returns Git's exit code. A monitoring failure neither reverses nor repeats a successful push. Combining it with `--dry-run`, and specifying `--checks-*` without `--wait-checks`, are refused before the push.
 
 `wait-checks` only monitors: it does not push, fetch, or acquire the push lock. `--project` and `--commit` are required. Use the same `--repo` and `--remote` (default `origin`) as for the push. `--commit` accepts a full lowercase SHA (40 or 64 digits), not `HEAD` or a branch name.
 
@@ -599,27 +599,31 @@ Both commands select the host and repository from the specified remote's single 
 
 GitHub CLI `gh` 2.46.0 or later and authentication to the target host are required. Requests use `gh api --hostname <host> --method GET` with `per_page=100` and explicit `page` values; failed logs use `gh run view --repo --attempt --job --log-failed`. Unsupported arguments are reported as `gh_unsupported_argument` with an upgrade instruction.
 
-The commands paginate through all Actions runs, check runs, and the latest commit status per context for the SHA, including checks attached to the same SHA on other branches. They report failures as soon as they appear and continue waiting for the rest. When a failed Actions run completes, they display job and step names and the tail of the failed log (at most 40 lines and 8000 characters). If logs cannot be obtained, they direct you to GitHub. Before display, known credential formats, credential assignments, and values declared by Actions `add-mask` are redacted. Subprocess stderr is never displayed.
+The commands paginate through all Actions runs, check runs, and the latest commit status per context for the SHA, including checks attached to the same SHA on other branches. They report failures as soon as they appear and continue waiting for the rest. When a failed Actions run completes, they display job and step names and the tail of the failed log (at most 40 lines and 8000 characters). If logs cannot be obtained, they direct you to GitHub and still treat the check as failed. Before display, known credential formats, credential assignments, and values declared by Actions `add-mask` are redacted. Subprocess stderr is never displayed.
 
 After every check finishes and the same list is obtained twice consecutively, the commands print a summary and return an exit code. `success`, `neutral`, and `skipped` count as success; other conclusions, including cancellation and timeout, count as failures. Checks registered at a future time cannot be predicted; run the monitoring command again for delayed external checks.
 
-| Option                             | Meaning                                            |
-| ---------------------------------- | -------------------------------------------------- |
-| `--checks-timeout <seconds>`       | Overall wait limit; default 1800 seconds           |
-| `--checks-start-timeout <seconds>` | Limit for initial registration; default 60 seconds |
-| `--checks-interval <seconds>`      | Polling interval; default 5 seconds                |
+| Option                              | Meaning                                       |
+| ----------------------------------- | --------------------------------------------- |
+| `--checks-timeout <duration>`       | Overall wait limit; default `30m`             |
+| `--checks-start-timeout <duration>` | Limit for initial registration; default `60s` |
+| `--checks-interval <duration>`      | Polling interval; default `5s`                |
 
-Durations are integer seconds from 1 to 86400. Each gh request is also limited to the shorter of 30 seconds and the remaining overall time. Interrupting the wait with Ctrl+C does not change the commit already pushed.
+Write durations as `<positive integer><s|m|h|d>`. Without a unit, the number is in seconds. The maximum is one day (86400 seconds). Each gh request is also limited to the shorter of 30 seconds and the remaining overall time. When a single request times out, monitoring continues with the next poll until the overall limit. Interrupting the wait with Ctrl+C does not change the commit already pushed.
 
-| Exit code | Check result and next action                                                                                                                        |
-| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0         | At least one check exists and all have finished successfully                                                                                        |
-| 1         | Failed checks, network/access errors, or malformed responses. Fix the reported failure or check connectivity, repository access, and the gh version |
-| 2         | Timeout. Resume with `wait-checks` and the displayed SHA                                                                                            |
-| 3         | No checks appeared before the registration deadline and no workflows are active. Configure CI or confirm that checks are unnecessary                |
-| 4         | `gh_missing`. Install GitHub CLI and resume monitoring                                                                                              |
-| 5         | `not_authenticated`. Run `gh auth login` for the reported host and resume monitoring                                                                |
-| 6         | `not_started`. Active workflows exist but checks have not appeared. Check triggers, branch/path filters, and Actions permissions                    |
+| Exit code      | Check result and next action                                                                                                                                                                  |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0              | At least one check exists and all have finished successfully                                                                                                                                  |
+| 1, 128 or more | A failure before monitoring starts: invalid arguments or settings, a refused push range (1), or a failed push (Git's exit code). Nothing was pushed unless `Push succeeded:` is displayed     |
+| 2              | Overall timeout. Resume with `wait-checks` and the displayed SHA                                                                                                                              |
+| 3              | No checks appeared before the registration deadline and no workflows are active. Configure CI or confirm that checks are unnecessary                                                          |
+| 4              | `gh_missing`. Install GitHub CLI and resume monitoring                                                                                                                                        |
+| 5              | `not_authenticated`. Run `gh auth login` for the reported host and resume monitoring                                                                                                          |
+| 6              | `not_started`. Active workflows exist but checks have not appeared. Check triggers, branch/path filters, and Actions permissions                                                              |
+| 7              | Failed checks. Fix the reported failure                                                                                                                                                       |
+| 8              | The check results could not be obtained: a network or access error, a malformed response, or an unsupported push URL. Check connectivity, repository access, the gh version, and the push URL |
+
+When the last list obtained contains a failure, the commands end with 7 even if a timeout or a request error occurs while they wait for the remaining checks.
 
 ### 3.5. Commands that pass in the environment of the executor and reporter
 

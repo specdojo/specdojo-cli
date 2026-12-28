@@ -1,6 +1,8 @@
 import * as childProcess from "node:child_process";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  CHECKS_FAILED,
+  CHECKS_UNKNOWN,
   checkLogExcerpt,
   checkWaitTiming,
   githubRepository,
@@ -177,7 +179,7 @@ describe("GitHub check monitoring", () => {
     expect(shown()).not.toContain("private-value");
     expect(shown()).toContain("compile failed");
     await vi.advanceTimersByTimeAsync(3000);
-    expect(await result).toBe(1);
+    expect(await result).toBe(CHECKS_FAILED);
     expect(polls).toBe(4);
   });
 
@@ -236,7 +238,7 @@ describe("GitHub check monitoring", () => {
     mockGh((args) =>
       args[0] === "api" ? { status: 1, stderr: "unknown flag: --private-secret" } : undefined,
     );
-    expect(await waitForGithubChecks(target, timing)).toBe(1);
+    expect(await waitForGithubChecks(target, timing)).toBe(CHECKS_UNKNOWN);
     expect(errors()).toContain("gh_unsupported_argument");
     expect(errors()).not.toContain("private-secret");
   });
@@ -302,7 +304,7 @@ describe("GitHub check monitoring", () => {
     });
     const result = waitForGithubChecks(target, timing);
     await vi.advanceTimersByTimeAsync(1000);
-    expect(await result).toBe(1);
+    expect(await result).toBe(CHECKS_FAILED);
     expect(shown()).toContain("Compilation failed");
     expect(shown()).toContain("Vendor timeout");
     expect(shown()).not.toContain("opaque-value");
@@ -311,7 +313,7 @@ describe("GitHub check monitoring", () => {
         ? { output: JSON.stringify({ total_count: 1001, workflow_runs: [run()] }) }
         : undefined,
     );
-    expect(await waitForGithubChecks(target, timing)).toBe(1);
+    expect(await waitForGithubChecks(target, timing)).toBe(CHECKS_UNKNOWN);
     expect(errors()).toContain("malformed");
   });
 
@@ -341,7 +343,7 @@ describe("GitHub check monitoring", () => {
       );
       const result = waitForGithubChecks(target, timing);
       await vi.advanceTimersByTimeAsync(1000);
-      expect(await result).toBe(1);
+      expect(await result).toBe(CHECKS_FAILED);
     },
   );
 
@@ -349,7 +351,6 @@ describe("GitHub check monitoring", () => {
     [{ error: Object.assign(new Error("hidden"), { code: "ENOENT" }) }, 4, "gh_missing"],
     [{ status: 1 }, 5, "not_authenticated"],
     [{ status: 4 }, 5, "not_authenticated"],
-    [{ error: Object.assign(new Error("hidden"), { code: "ETIMEDOUT" }) }, 2, "timeout"],
   ] as const)("classifies gh launch/authentication failures", async (reply, code, message) => {
     mockGh(() => reply);
     expect(await waitForGithubChecks(target, timing)).toBe(code);
@@ -362,14 +363,76 @@ describe("GitHub check monitoring", () => {
     "fails closed on malformed output %s",
     async (output) => {
       mockGh((args) => (args[0] === "api" ? { output } : undefined));
-      expect(await waitForGithubChecks(target, timing)).toBe(1);
+      expect(await waitForGithubChecks(target, timing)).toBe(CHECKS_UNKNOWN);
       expect(errors()).toContain("malformed");
     },
   );
 
+  it("keeps waiting after single requests time out, and stops at the overall deadline", async () => {
+    const timedOut = { error: Object.assign(new Error("hidden"), { code: "ETIMEDOUT" }) };
+    let authCalls = 0;
+    mockGh((args, poll) => {
+      if (args[0] === "auth" && ++authCalls === 1) return timedOut;
+      return args.at(-1)?.includes("check-runs?") && poll === 2 ? timedOut : undefined;
+    });
+    let result = waitForGithubChecks(target, timing);
+    await vi.advanceTimersByTimeAsync(4000);
+    expect(await result).toBe(0);
+    expect(polls).toBe(3);
+    expect(errors()).toContain("a gh request timed out");
+
+    mockGh(() => timedOut);
+    result = waitForGithubChecks(target, timing);
+    await vi.advanceTimersByTimeAsync(10000);
+    expect(await result).toBe(2);
+    expect(errors()).toContain("checks: timeout");
+    expect(errors()).not.toContain("hidden");
+  });
+
+  it.each([
+    ["a timeout", { error: Object.assign(new Error("hidden"), { code: "ETIMEDOUT" }) }],
+    ["an authentication error", { status: 4 }],
+    ["an unsupported argument", { status: 1, stderr: "unknown flag: --log-failed" }],
+  ])("reports failed checks when the failed log ends in %s", async (_, reply) => {
+    mockGh((args) => {
+      const path = args.at(-1) ?? "";
+      if (path.includes("actions/runs?"))
+        return { output: JSON.stringify({ workflow_runs: [run("completed", "failure")] }) };
+      if (path.includes("/jobs?"))
+        return {
+          output: JSON.stringify({
+            jobs: [
+              { id: 50, name: "Build", status: "completed", conclusion: "failure", steps: [] },
+            ],
+          }),
+        };
+      return args[0] === "run" ? reply : undefined;
+    });
+    const result = waitForGithubChecks(target, timing);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(await result).toBe(CHECKS_FAILED);
+    expect(errors()).toContain("Failed log unavailable");
+  });
+
+  it("reports a known failure when the other checks do not finish in time", async () => {
+    mockGh((args) =>
+      args.at(-1)?.includes("actions/runs?")
+        ? {
+            output: JSON.stringify({
+              workflow_runs: [run("completed", "failure"), run("in_progress", null, 2)],
+            }),
+          }
+        : undefined,
+    );
+    const result = waitForGithubChecks(target, { ...timing, checksTimeout: "2s" });
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(await result).toBe(CHECKS_FAILED);
+    expect(errors()).toContain("checks: timeout");
+  });
+
   it("reports API access errors and unavailable failed logs without disclosing raw stderr", async () => {
     mockGh((args) => (args[0] === "api" ? { status: 1 } : undefined));
-    expect(await waitForGithubChecks(target, timing)).toBe(1);
+    expect(await waitForGithubChecks(target, timing)).toBe(CHECKS_UNKNOWN);
     expect(errors()).toContain("repository access");
     expect(errors()).not.toContain("never print");
     mockGh((args) => {
@@ -381,18 +444,28 @@ describe("GitHub check monitoring", () => {
     });
     const result = waitForGithubChecks(target, timing);
     await vi.advanceTimersByTimeAsync(1000);
-    expect(await result).toBe(1);
+    expect(await result).toBe(CHECKS_FAILED);
     expect(errors()).toContain("job details unavailable");
   });
 });
 
 describe("check wait inputs and redaction", () => {
-  it.each(["0", "-1", "1.5", "NaN", "1e3", "86401", "9007199254740992"])(
+  it.each(["0", "-1", "1.5", "NaN", "1e3", "86401", "9007199254740992", "0s", "2d", "1w", "m"])(
     "rejects duration %s",
     (checksTimeout) => {
-      expect(() => checkWaitTiming({ checksTimeout })).toThrow();
+      expect(() => checkWaitTiming({ checksTimeout })).toThrow("Check wait durations");
     },
   );
+  it("accepts durations with a unit and bare seconds", () => {
+    expect(
+      checkWaitTiming({ checksTimeout: "1h", checksStartTimeout: "2m", checksInterval: "10" }),
+    ).toEqual({ timeout: 3_600_000, startTimeout: 120_000, interval: 10_000 });
+    expect(checkWaitTiming({ checksTimeout: "1d", checksInterval: "15s" })).toEqual({
+      timeout: 86_400_000,
+      startTimeout: 60_000,
+      interval: 15_000,
+    });
+  });
   it.each([
     "https://user:password@github.com/owner/repo.git",
     "git@github.com:owner/repo.git",

@@ -5,7 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createProgram } from "../../../src/commands/cli-program.js";
 import { buildDashboardMarkdown, resolveDashboardPaths } from "../../../src/dashboard/dashboard.js";
 import { discoverGradeTargets } from "../../../src/grade/target-discovery.js";
+import { ejectKata } from "../../../src/kata/command.js";
 import type { KataConfirmRecord } from "../../../src/kata/confirm.js";
+import type * as RegisterCore from "../../../src/register/core.js";
 import { AGENT_ROLE_ENV } from "../../../src/shared/agent-role.js";
 import { gitOutput } from "../../../src/shared/git.js";
 import { gradeContentHash } from "../../../src/shared/grade-result.js";
@@ -19,6 +21,19 @@ import {
 } from "../../helpers/kata-confirm-fixture.js";
 
 // `kata confirm` は、型がプロダクトのリポジトリにある構成の使い捨ての Git リポジトリで、CLI の入口から動かす。
+
+/** 型のファイルを書く直前に呼ぶ。途中で落ちたときの状態を見るために使う。 */
+const writing = vi.hoisted(() => ({ before: undefined as ((path: string) => void) | undefined }));
+vi.mock("../../../src/register/core.js", async (original) => {
+  const actual = await original<typeof RegisterCore>();
+  return {
+    ...actual,
+    atomicWriteFile: (path: string, content: string | Buffer) => {
+      writing.before?.(path);
+      return actual.atomicWriteFile(path, content);
+    },
+  };
+});
 
 const originalCwd = process.cwd();
 const APPROVAL = ["--by", "alice", "--ref", "PJR-AB12"];
@@ -39,29 +54,41 @@ function readCore(path: string): string {
   return readFileSync(join(core, path), "utf8");
 }
 
-async function confirm(...args: string[]): Promise<{ output: string; exitCode: number }> {
+async function confirm(
+  ...args: string[]
+): Promise<{ output: string; errors: string; exitCode: number }> {
   let output = "";
+  let errors = "";
   const capture = (chunk: string | Uint8Array): boolean => {
     output += String(chunk);
     return true;
   };
   const stdout = vi.spyOn(process.stdout, "write").mockImplementation(capture);
-  const stderr = vi.spyOn(process.stderr, "write").mockImplementation(capture);
+  const stderr = vi.spyOn(process.stderr, "write").mockImplementation((chunk) => {
+    errors += String(chunk);
+    return capture(chunk);
+  });
   const exit = vi.spyOn(process, "exit").mockImplementation((code) => {
     throw new Error(`exit ${code}`);
   });
   process.exitCode = undefined;
   try {
     await createProgram().parseAsync(["kata", "confirm", ...args], { from: "user" });
-    return { output, exitCode: Number(process.exitCode ?? 0) };
+    return { output, errors, exitCode: Number(process.exitCode ?? 0) };
   } catch (error) {
     const code = /^exit (\d+)$/.exec(error instanceof Error ? error.message : "")?.[1];
     if (code === undefined) throw error;
-    return { output, exitCode: Number(code) };
+    return { output, errors, exitCode: Number(code) };
   } finally {
     process.exitCode = undefined;
     for (const spy of [stdout, stderr, exit]) spy.mockRestore();
   }
+}
+
+function setConfig(values: Record<string, unknown>): void {
+  const path = ".specdojo/specdojo.config.json";
+  const config = JSON.parse(readFileSync(join(project, path), "utf8")) as object;
+  writeFixtureFile(project, path, JSON.stringify({ ...config, ...values }));
 }
 
 function records(): KataConfirmRecord[] {
@@ -83,6 +110,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  writing.before = undefined;
   process.chdir(originalCwd);
   vi.unstubAllEnvs();
   rmSync(parent, { recursive: true, force: true });
@@ -258,9 +286,10 @@ describe("kata confirm", () => {
     ["text without an item", ["--by", "alice", "--ref", "review"], "must be a register item"],
     ["no basis", ["--by", "alice"], "required option '--ref <id>' not specified"],
   ])("refuses %s", async (_, args, message) => {
-    const { output, exitCode } = await confirm("widget", ...args);
+    const { output, errors, exitCode } = await confirm("widget", ...args);
 
-    expect(output).toContain(message);
+    expect(errors).toContain(message);
+    expect(output).toBe(errors);
     expect(exitCode).toBe(1);
     expect([...changedFiles(project), ...changedFiles(core)]).toEqual([]);
   });
@@ -274,12 +303,98 @@ describe("kata confirm", () => {
     expect(changedFiles(core)).toEqual([]);
   });
 
+  it("writes the record before the first document, so that no ready is left without one", async () => {
+    const recordsAtWrite: number[] = [];
+    writing.before = () => {
+      recordsAtWrite.push(records().length);
+    };
+    expect((await confirm("widget", ...APPROVAL)).exitCode).toBe(0);
+
+    // 型 4 件と、訳のハッシュ 2 件。どれを書く前にも記録がある。
+    expect(recordsAtWrite).toEqual([1, 1, 1, 1, 1, 1]);
+    expect(records()).toHaveLength(1);
+  });
+
+  it("restores the documents and removes the record when a document cannot be written", async () => {
+    let failed = false;
+    writing.before = (path) => {
+      if (failed || !path.endsWith("widget-template.md")) return;
+      failed = true;
+      throw new Error("disk full");
+    };
+    const { errors, exitCode } = await confirm("widget", ...APPROVAL);
+
+    expect(exitCode).toBe(1);
+    expect(errors).toContain("disk full");
+    expect([...changedFiles(project), ...changedFiles(core)]).toEqual([]);
+  });
+
+  it("confirms the kata of kata_locale when no Japanese source exists", async () => {
+    setConfig({ kata_locale: "en" });
+    const rulebook = "docs/en/specdojo/rulebooks/gadget-rulebook.md";
+    const sample = "docs/en/specdojo/samples/gadget-sample.md";
+    writeFixtureFile(
+      project,
+      rulebook,
+      kataMarkdown("specdojo:gadget-rulebook", "rulebook", {
+        fields: ["recipe: not-needed", "sample: specdojo:gadget-sample", "template: not-needed"],
+      }),
+    );
+    writeFixtureFile(project, sample, kataMarkdown("specdojo:gadget-sample", "data"));
+
+    const { output, exitCode } = await confirm("gadget", ...APPROVAL);
+
+    expect(output).toContain(`CONFIRMED\tgadget\t${rulebook}\tdraft -> ready`);
+    expect(output).toContain(`CONFIRMED\tgadget\t${sample}\tdraft -> ready`);
+    expect(exitCode).toBe(0);
+    for (const path of [rulebook, sample]) {
+      expect(readFileSync(join(project, path), "utf8")).toContain("status: ready");
+    }
+  });
+
+  it("confirms bundled kata ejected with kata_locale en", async () => {
+    const config = JSON.parse(
+      readFileSync(join(project, ".specdojo/specdojo.config.json"), "utf8"),
+    ) as { projects: { test: Record<string, unknown> } };
+    delete config.projects.test.repos;
+    setConfig({ ...config, kata_locale: "en" });
+    const paths = ["rulebooks/bac-rulebook.md", "samples/bac-sample.md"].map(
+      (path) => `docs/en/specdojo/${path}`,
+    );
+    for (const id of ["specdojo:bac-rulebook", "specdojo:bac-sample"]) {
+      ejectKata(id, { roots: { repositoryRoot: project } });
+    }
+    for (const path of paths) {
+      const content = readFileSync(join(project, path), "utf8");
+      writeFixtureFile(project, path, content.replace("status: ready", "status: draft"));
+    }
+
+    const { output, exitCode } = await confirm("bac", ...APPROVAL);
+
+    expect(output).toContain("Confirmed 2 file(s) by alice");
+    expect(exitCode).toBe(0);
+    for (const path of paths) {
+      expect(readFileSync(join(project, path), "utf8")).toContain("status: ready");
+    }
+  });
+
+  it("confirms only the Japanese source with kata_locale en when both exist", async () => {
+    setConfig({ kata_locale: "en" });
+    const { output, exitCode } = await confirm("widget", ...APPROVAL);
+
+    expect(exitCode).toBe(0);
+    expect(output).toContain(`CONFIRMED\twidget\tcore:${KATA}/rulebooks/widget-rulebook.md`);
+    const translation = readCore("docs/en/specdojo/rulebooks/widget-rulebook.md");
+    expect(translation).toContain("status: draft");
+    expect(translation).toContain(
+      `source_hash: ${gradeContentHash(readCore(`${KATA}/rulebooks/widget-rulebook.md`))}`,
+    );
+  });
+
   it("confirms kata that the project repository owns under its authority", async () => {
     const path = `${KATA}/rulebooks/acme/memo-rulebook.md`;
     const content = kataMarkdown("acme:memo-rulebook", "rulebook");
-    const configPath = ".specdojo/specdojo.config.json";
-    const config = JSON.parse(readFileSync(join(project, configPath), "utf8")) as object;
-    writeFixtureFile(project, configPath, JSON.stringify({ ...config, kata_authority: "acme" }));
+    setConfig({ kata_authority: "acme" });
     writeFixtureFile(project, path, content);
     writeFixtureFile(
       project,

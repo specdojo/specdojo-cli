@@ -197,7 +197,7 @@ export function registerUpdateCommand(
   updateCmd.option("--commit-scope <scope>", "Update Conventional Commits scope; use - to remove");
   updateCmd.option(
     "--read-only",
-    "Investigation only: the run changes nothing but the ticket and its run records",
+    "Investigation only: the run changes nothing but the ticket and its run records (the item cannot have an approach, targets, a target path or rulebook, or sources)",
   );
   updateCmd.option("--no-read-only", "Remove the read-only declaration");
   updateCmd.option(

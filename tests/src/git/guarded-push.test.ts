@@ -79,6 +79,17 @@ describe("guarded-push input boundary", () => {
     );
     expect(sync).not.toHaveBeenCalled();
   });
+  it.each([
+    ["--checks-timeout", { checksTimeout: "30m" }],
+    ["--checks-start-timeout", { checksStartTimeout: "60" }],
+    ["--checks-interval", { checksInterval: "5s", dryRun: true }],
+  ])("rejects %s without --wait-checks before Git starts", async (name, options) => {
+    const sync = vi.spyOn(childProcess, "spawnSync");
+    await expect(runGuardedPush({ project: "p", ...options })).rejects.toThrow(
+      `${name} requires --wait-checks`,
+    );
+    expect(sync).not.toHaveBeenCalled();
+  });
   it.each(["executor", "reporter", "", "unknown"])(
     "refuses the agent role %j before any Git process or config access",
     async (role) => {

@@ -1,6 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Command } from "commander";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { isAutopilotOnlyUpdate } from "../../../src/register/autopilot-update.js";
@@ -150,6 +158,24 @@ describe("register の読み取り専用の宣言", () => {
     expect(process.exitCode ?? 0).toBe(0);
     expect(readTicket()).toMatch(/^ {2}read_only: true$/m);
     expect(await update("--target", "my-spec")).toContain("A read-only item cannot have targets");
+  });
+
+  it.each([
+    ["--target-path", "docs/spec.md"],
+    ["--target-rulebook", "specdojo:pjr-rulebook"],
+    ["--source", "docs/spec.md"],
+  ])("%s とも、起票と更新のどちらでも記帳の前に拒否する", async (option, value) => {
+    expect(await add("--read-only", option, value)).toContain(option);
+    expect(process.exitCode).toBe(1);
+    expect(existsSync(join(registerDir, TICKET))).toBe(false);
+
+    await add("--read-only");
+    const before = readTicket();
+    expect(await update(option, value)).toContain(option);
+    expect(process.exitCode).toBe(1);
+    expect(await update("--read-only", option, value)).toContain(option);
+    expect(process.exitCode).toBe(1);
+    expect(readTicket()).toBe(before);
   });
 
   it("統合先で変わった宣言を、作業ブランチの個票へ反映する", async () => {

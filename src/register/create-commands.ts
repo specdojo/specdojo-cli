@@ -198,7 +198,7 @@ export function registerCreateCommands(
   addCmd.option("--commit-scope <scope>", "Conventional Commits scope");
   addCmd.option(
     "--read-only",
-    "Investigation only: the run changes nothing but the ticket and its run records",
+    "Investigation only: the run changes nothing but the ticket and its run records (cannot be combined with --approach, --target, --target-path, --target-rulebook, or --source)",
   );
   addCmd.option("--id <id>", "Display ID (e.g., PJR-0061); auto-incremented if omitted");
   addCmd.option(

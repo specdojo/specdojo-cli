@@ -3,7 +3,7 @@
 //
 // 複数の型を渡したときは、1 つでも止まる理由があれば何も書かない。承認は渡した組に対して与えられるため、
 // 一部だけ上げると、記録に残る確定の範囲が人の承認した範囲と食い違う。
-import { readFileSync } from "node:fs";
+import { readFileSync, rmSync } from "node:fs";
 import { join, relative } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import type { Nodes } from "mdast";
@@ -27,7 +27,7 @@ import {
   gradeContentMatches,
   readGradeResultForDocument,
 } from "../shared/grade-result.js";
-import { DEFAULT_KATA_LOCALE } from "../shared/kata-locale.js";
+import { DEFAULT_KATA_LOCALE, readKataLocale } from "../shared/kata-locale.js";
 import { parsePracticeId } from "../shared/practice-id.js";
 import { writeRecordJson } from "../shared/record-names.js";
 import {
@@ -206,10 +206,14 @@ export function remainingMarkers(content: string, path: string, kind: AuthoringK
   return found;
 }
 
-/** 正本の `docs/ja/specdojo` を先に探す。翻訳は確定の対象にしないため、正本が無いときだけ言語の置き場を見る。 */
+/**
+ * 正本の `docs/ja/specdojo` を先に探す。翻訳は確定の対象にしないため、正本が無いときだけ言語の置き場を見る。
+ * `kata eject` は `kata_locale` の置き場へ書くため、project の文書の言語と違ってもそこを探す。
+ */
 function findDocument(context: Context, id: string, kind: AuthoringKind): string | undefined {
   const extensions = kind === "rulebook" || kind === "recipe" ? ["md"] : ["md", "yaml", "yml"];
-  for (const bases of [DEFAULT_GRADE_KATA_BASES, context.bases]) {
+  const kataLocaleBases = [`docs/${readKataLocale(context.rootDir)}/specdojo`];
+  for (const bases of [DEFAULT_GRADE_KATA_BASES, context.bases, kataLocaleBases]) {
     for (const extension of extensions) {
       const path = resolveGradeKataPath(
         id,
@@ -418,18 +422,23 @@ function translationEdits(
   return changed;
 }
 
-/** Write every file, or restore the ones already written. */
-function writeAll(edits: ReadonlyMap<string, string>, finish: () => string): string {
+/**
+ * Write the record and every file, or restore the files and remove the record. The record comes
+ * first: if the process is killed on the way, no document is `ready` without a record.
+ */
+function writeAll(edits: ReadonlyMap<string, string>, writeRecord: () => string): string {
   const originals = new Map([...edits.keys()].map((path) => [path, readFileSync(path)]));
+  const recordPath = writeRecord();
   const written: string[] = [];
   try {
     for (const [path, content] of edits) {
       written.push(path);
       atomicWriteFile(path, content);
     }
-    return finish();
+    return recordPath;
   } catch (error) {
     for (const path of written) atomicWriteFile(path, originals.get(path)!);
+    rmSync(recordPath, { force: true });
     throw error;
   }
 }
@@ -527,7 +536,8 @@ export function confirmKata(
     getProjectExecutionPath(project),
     ...KATA_CONFIRMATIONS_DIRECTORY.split("/"),
   );
-  result.recordPath = writeAll(new Map([...edits, ...translations]), () =>
+  // 訳のハッシュを先に書く。途中で止まっても、やり直して原文が `ready` になれば一致する。
+  result.recordPath = writeAll(new Map([...translations, ...edits]), () =>
     writeRecordJson(directory, confirmedAt, (id: string): KataConfirmRecord => ({
       version: 1,
       id,

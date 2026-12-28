@@ -387,7 +387,7 @@ describe("register add / update --batch", () => {
     appends:
       対応結果: batch result
     work_rows:
-      - "no": 1
+      - no: 1
         status: done
         memo: implemented
       - "no": 2
@@ -409,6 +409,26 @@ describe("register add / update --batch", () => {
     expect(content).toContain("implemented");
     expect(content).toContain("documented");
     expect(content).toContain("batch result");
+  });
+
+  it("行番号のキーが引用符ありとなしの両方で書かれた行は、何も書かずに拒否する", async () => {
+    fixture(false);
+    await addWorkTicket();
+    const before = git(repo, "rev-parse", "HEAD");
+    const file = batchFile(
+      "both.yaml",
+      `items:
+  - id: PJR-AB12
+    work_rows:
+      - no: 1
+        "no": 2
+        status: done
+`,
+    );
+    await register("update", "--batch", file, "--commit");
+    expect(process.exitCode).toBe(1);
+    expect(git(repo, "rev-parse", "HEAD")).toBe(before);
+    expect(git(repo, "status", "--porcelain")).toBe("");
   });
 
   it.each([false, true])("close --complete-work を 1 commit にまとめる (sync=%s)", async (sync) => {

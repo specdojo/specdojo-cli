@@ -445,7 +445,16 @@ export async function runGuardedPush(options: GuardedPushOptions): Promise<numbe
       "--wait-checks cannot be combined with --dry-run; use wait-checks after a push",
     );
   }
-  if (options.waitChecks) checkWaitTiming(options);
+  if (options.waitChecks) {
+    checkWaitTiming(options);
+  } else {
+    const unused = [
+      options.checksTimeout !== undefined ? "--checks-timeout" : undefined,
+      options.checksStartTimeout !== undefined ? "--checks-start-timeout" : undefined,
+      options.checksInterval !== undefined ? "--checks-interval" : undefined,
+    ].filter((name) => name !== undefined);
+    if (unused.length > 0) throw new Error(`${unused.join(", ")} requires --wait-checks`);
+  }
   if (options.dryRun) return runPushRange(options);
   // Pin the checked commit and destination. Using the resolved URL avoids remote.*.push /
   // mirror / receivepack; explicit flags suppress configured tag/submodule side pushes.
