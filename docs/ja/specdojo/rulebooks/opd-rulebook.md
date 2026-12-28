@@ -29,18 +29,18 @@ Operations Policy and Design (OPD) Documentation Rules
 
 ## 2. 位置づけ
 
-| 文書           | 担う内容                                                        | 記述基準の正本                                                      |
-| -------------- | --------------------------------------------------------------- | ------------------------------------------------------------------- |
-| `opd-index`    | 恒常運用の方針と統制（SLO・責任分界・変更管理・復旧など）の正本 | [[specdojo:opd-index-rulebook\|運用方針・設計 全体構成 作成ルール]] |
-| `opd-<term>`   | 一つの運用ドメインの、`opd-index` との差分                      | 本書                                                                |
-| `opr-index` 等 | 実行手順と証跡                                                  | [[specdojo:opr-rulebook\|運用手順 作成ルール]]                      |
+| 文書           | 担う内容                                                        | 記述基準の正本                                                                                                |
+| -------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `opd-index`    | 恒常運用の方針と統制（SLO・責任分界・変更管理・復旧など）の正本 | [[specdojo:opd-index-rulebook\|運用方針・設計 全体構成 作成ルール]]                                           |
+| `opd-<term>`   | 一つの運用ドメインの、`opd-index` との差分                      | 本書                                                                                                          |
+| `opr-index` 等 | 実行手順と証跡                                                  | [[specdojo:opr-index-rulebook\|運用手順 全体構成 作成ルール]]、[[specdojo:opr-rulebook\|運用手順 作成ルール]] |
 
 - `opd-index` と `opd-<term>` で同じ統制が食い違う場合は `opd-index` を正とする。
 - `opd-index` の統制を改訂したときは、その章を差分として持つ `opd-<term>` を見直し、差分の前提が崩れていないかを確かめる。
 
 ## 3. ファイル命名・ID規則
 
-- ID は `opd-<term>`（kebab-case。例: `opd-monitoring`）とする。`<term>` は用語集の論理名キー（英小文字 kebab-case）を使う。
+- ID は `opd-<term>`（kebab-case。例: `opd-monitoring`）とする。`<term>` は対象を表す英小文字 kebab-case の名詞句とする。用語集に同じ概念の用語があれば、その呼び方に合わせる。
 - ファイル名は ID と同名の `.md` を推奨する。
 - 配置は `opd-index` と同じく [[specdojo:docs-structure-guide|ドキュメント構成ガイド]] の `docs/ja/product/090-operations/` を推奨する。
 

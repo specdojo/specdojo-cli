@@ -4,9 +4,8 @@ specdojo:
   type: rulebook
   deliverable_type: operations
   status: draft
-  recipe: not-needed
+  recipe: undecided
   sample: specdojo:otp-index-sample
-  template: not-needed
 ---
 
 # 運用切替計画（ハイパーケア含む） 作成ルール
@@ -75,7 +74,7 @@ specdojo:
 | 初期増員体制（期間・当番・SLA） | ハイパーケア期間・当番と時間帯・SLA・終了判断者が表で分かる                      |
 | 旧システムの停止/参照方針       | 停止時期・参照可否と期間・アーカイブ方針が分かる                                 |
 | 移行完了後のクローズ条件        | 測定可能な完了条件・クローズ判断者・最終報告物が分かる                           |
-| 関連ドキュメント（必須）        | 各 `otp-<term>` と前後の文書への導線がある。分冊が無ければ `（本書のみ）` と書く |
+| 関連ドキュメント                | 各 `otp-<term>` と前後の文書への導線がある。分冊が無ければ `（本書のみ）` と書く |
 
 ## 6. 記述ガイド
 

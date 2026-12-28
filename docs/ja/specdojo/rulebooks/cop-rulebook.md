@@ -3,6 +3,7 @@ specdojo:
   id: specdojo:cop-rulebook
   type: rulebook
   deliverable_type: operations
+  recipe: undecided
   status: draft
   sample: specdojo:cop-sample
 ---
@@ -36,7 +37,7 @@ Cutover Plan (COP) Documentation Rules
 ## 3. ファイル命名・ID規則
 
 - `id` は `cop-<term>`（プロジェクト固有の成果物は `<project-id>:cop-<term>`）とし、成果物カタログの宣言と一致させる（例: `cop-cutover-day`、`cop-wave1`）。
-- ファイル名は `cop-<term>.md` 等、プロジェクト内で一意にする。`<term>` は用語集の論理名キー（英小文字 kebab-case）とする。
+- ファイル名は `cop-<term>.md` 等、プロジェクト内で一意にする。`<term>` は対象を表す英小文字 kebab-case の名詞句とする。用語集に同じ概念の用語があれば、その呼び方に合わせる。
 
 ## 4. 推奨 Frontmatter 項目
 

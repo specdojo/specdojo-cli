@@ -6,7 +6,7 @@ specdojo:
   rulebook: specdojo:cop-index-rulebook
   translated_from:
     locale: ja
-    source_hash: dc8f72d22d60efddacc4636e2b6fe4f3bf82903576ee0bc16d463669b2abcb5f
+    source_hash: a6c3d2fbc92ac2ff6b604106597851961222b0f8f4507df57de8793c6b1466c4
     date: "2026-12-25"
 ---
 
@@ -46,7 +46,7 @@ The following table lists the work of the switchover day in the order it is perf
 
 | Step | Work                                                                                                                                                                                                                                       | Performed by                                    | Evidence                                                                   | Notes                                                                                                          |
 | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------- | -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| 1    | After the close of business, count the current inventory of all products, and write it on the final stocktaking sheet                                                                                                                      | Shop representative, developer                  | Final stocktaking sheet                                                    | If the counting does not finish, postpone at GO1                                                               |
+| 1    | After the close of business, count the current inventory of all products, and write it on the final stocktaking sheet                                                                                                                      | Shop representative, family user representative | Final stocktaking sheet                                                    | If the counting does not finish, postpone at GO1                                                               |
 | 2    | Copy the quantities of the final stocktaking into the inventory field of the copying sheet                                                                                                                                                 | Developer                                       | Inventory field of the copying sheet                                       | Finish within the previous day                                                                                 |
 | 3    | Update the outstanding credit balances in the copying sheet to the values of the last rows, and read them through against the original notebook                                                                                            | Developer, peer reviewer                        | Read-through marks in the copying sheet                                    | Finish within the previous day                                                                                 |
 | 4    | Write the start of the switchover work in the contact group chat of the shop                                                                                                                                                               | Developer                                       | Message about the start in the chat                                        | T+0:00                                                                                                         |
@@ -56,10 +56,10 @@ The following table lists the work of the switchover day in the order it is perf
 | 8    | Decide GO2                                                                                                                                                                                                                                 | Shop representative                             | GO2 field in the work log sheet                                            | If there are discrepancies, return to step 6                                                                   |
 | 9    | With each of the accounts of the shop representative and the family user representative, record one cash sale and one credit sale, and cancel them. Next, try to change a selling price with the account of the family user representative | Shop representative, family user representative | Photos of the screens of the operation check                               | Check that the canceled records do not affect the balance, and that the change of the selling price is refused |
 | 10   | Decide GO3, and decide on opening                                                                                                                                                                                                          | Shop representative                             | GO3 field in the work log sheet                                            | Roll back if it fails                                                                                          |
-| 11   | Open, and record the first sale in both the notebook and the system                                                                                                                                                                        | Family user representative                      | First record in the sales notebook and in the system                       | T+3:00                                                                                                         |
+| 11   | Open, and record the first sale in both the notebook and the system                                                                                                                                                                        | Shop representative                             | First record in the sales notebook and in the system                       | T+3:00                                                                                                         |
 | 12   | Do the daily closing, copy the decision results and failures to the project register, and write the end report                                                                                                                             | Shop representative, developer                  | Daily closing record, `decision` and `issue` items in the project register | T+9:00                                                                                                         |
 
-## 4. Owners and contact chain
+## 4. Owners / contact chain
 
 The following table shows the roles that act on the switchover day and the contact points for them. Personal phone numbers are placed in the internal contact list “Kinuya contact list” outside the repository, and are not written in this document.
 
@@ -131,7 +131,7 @@ The contact path is as follows.
 2. The developer isolates the cause. If it cannot be isolated in 15 minutes, the developer consults the technical mentor.
 3. The developer tells the person responsible for the switchover the severity and the prospect of recovery, and the person responsible for the switchover decides the response with the table above. When the chat cannot be used, use the landline of the shop.
 
-## 9. Announcement (user notice, downtime notice)
+## 9. Announcement (user notice / downtime notice)
 
 The following table shows what visitors are told, when, and how, and what is left as evidence that they were told. Do not write internal contacts or work procedures in the announcement.
 
@@ -144,7 +144,7 @@ Renewed announcement when the plan changes: When a postponement or rollback is d
 
 ## 10. Related documents
 
-Separate volumes: (this document only)
+Separate volume: [[specdojo:cop-sample|Cutover Plan: Import and Opening on the Switchover Day]]
 
 When a decision point, time, or step in this document changes, revise the following deliverables.
 

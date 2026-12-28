@@ -3,6 +3,7 @@ specdojo:
   id: specdojo:opr-rulebook
   type: rulebook
   deliverable_type: operations
+  recipe: undecided
   status: draft
   target_format: markdown
   sample:
@@ -16,17 +17,17 @@ specdojo:
   template: specdojo:opr-template
   translated_from:
     locale: ja
-    source_hash: 8fbefdde623084124ea0d10c02a3fab9b9b3de065f5cb5a758e6aad82f6cc23a
+    source_hash: f88934bc94deebcdfa3688afe65ba5bd7e181f99d1d58ad68308349f83d54cab
     date: "2026-12-24"
 ---
 
 # Operations Procedure Rulebook
 
-This rulebook defines the criteria for writing, in operations procedures (`opr-index` / `opr-<term>`), operations, decisions, and evidence that a third party can reproduce.
+This rulebook defines the criteria for writing, in operations procedures (`opr-<term>`), operations, decisions, and evidence that a third party can reproduce.
 
 ## 1. General policy
 
-Make `opr-index` (and `opr-<term>` as needed) the SSOT that brings together the execution procedures and the evidence rules of steady-state operation.
+This rulebook covers only `opr-<term>`. The [[specdojo:opr-index-rulebook|Operations Procedure Index Rulebook]] is authoritative for `opr-index`.
 
 - Define daily / weekly / monthly operations as reproducible procedures
 - State incident / alert handling explicitly by priority, and standardize the initial response
@@ -63,11 +64,9 @@ First response means provisional measures to prevent the impact from spreading a
 
 ## 3. File naming and IDs
 
-- Make the `id` `opr-index` or `opr-<term>` (kebab-case; for example, `opr-incident`), and in document references qualify a project document with the project, as in `<project-id>:opr-index`. Follow the [[specdojo:docs-structure-guide|Documentation Structure Guide]] for the common rules.
-- Name the file so that it is unique within the project (Japanese may be used).
-  - Examples: `運用手順.md` (Operations Procedure) / `運用手順-障害対応.md` (Operations Procedure - Incident Response)
-  - If an order is needed, a numbered prefix (for example, `opr-010-...`) may be used as an **option**
-- For `<term>`, use the logical name key in the glossary (GL) (lowercase kebab-case) (Japanese may be used for the display name in the H1 / filename).
+- Make the `id` `opr-<term>` (kebab-case; for example, `opr-incident`), and in document references qualify a project document with the project, as in `<project-id>:opr-incident`. Follow the [[specdojo:docs-structure-guide|Documentation Structure Guide]] for the common rules.
+- The recommended filename is the local part of the ID with `.md`. For Japanese filenames, follow the exception procedure in the [[specdojo:id-and-file-naming-standard|ID and File Naming Standard]].
+- Use a lowercase kebab-case noun phrase describing the target for `<term>`. If the glossary contains the same concept, follow its terminology.
 
 ## 4. Recommended frontmatter
 
@@ -92,11 +91,10 @@ The template declared in the frontmatter is the authoritative source for the ord
 
 The subsection names below show the content they cover; follow the template for the headings and table column names generated in the deliverable.
 
-### 6.1. Overview (`index` / `<term>`)
+### 6.1. Overview (`<term>`)
 
 - Show the target and purpose of the procedures in 1 to 3 lines
-- State explicitly that `opr-index` is the SSOT for the execution procedures
-- For `opr-<term>`, state explicitly in 1 line that it is “a difference from and an elaboration of `opr-index`”
+- State explicitly in 1 line that it is a difference from and an elaboration of `opr-index`
 
 ### 6.2. Scope of application and premises of the procedures
 
@@ -156,7 +154,6 @@ The subsection names below show the content they cover; follow the template for 
 
 - Always describe the navigation link to `opd-index`
 - Describe `mip-*` / `otp-*` / `cop-*` as connected information only when needed
-- Even when there are no separate documents, state `(This document only)` or `(None)` explicitly
 - For references already described in, for example, “Scope of application and premises of the procedures” (such as the technology stack and the environment configuration), satisfy the row of the table with a reference to the section title, as in `See Scope of application and premises of the procedures`, and do not restate the same link and purpose
 
 ## 7. Prohibited content

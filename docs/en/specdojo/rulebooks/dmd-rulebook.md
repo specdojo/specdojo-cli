@@ -9,7 +9,7 @@ specdojo:
   template: specdojo:dmd-template
   translated_from:
     locale: ja
-    source_hash: 4161a110c07db59897b1f7d4455a95f414efc85868532c0908175de4fcc96710
+    source_hash: ace9c7e787b954dbcb65d5edcbf19d4b4e243a232513ad297764aebfdde117fc
     date: "2026-12-25"
 ---
 
@@ -42,7 +42,7 @@ When you change the mapping, conversions, exclusions, or migration procedure, re
 
 ## 3. File naming and IDs
 
-- **Filename**: Make it `dmd-<term>.md`, and use the logical name key of the glossary (GL) for `<term>` (lowercase kebab-case, e.g. `order-data`). If there is no glossary yet, decide the key in the same form, and register that key when you create the glossary.
+- **Filename**: Make it `dmd-<term>.md`. Use a lowercase kebab-case noun phrase describing the target for `<term>` (e.g. `order-data`). If the glossary contains the same concept, follow its terminology.
 - **Document ID**: Make it `dmd-<term>` for a deliverable of the product specifications, and `<project-id>:dmd-<term>` for a deliverable specific to a project, and match it with the declaration in the deliverable catalog.
 - **Document title (H1)**: Make it `# Data Migration Design: <target name>`; the target name may be in Japanese (in a document in another language, follow [[specdojo:document-metadata-standard|Document language and substitutions]]).
 

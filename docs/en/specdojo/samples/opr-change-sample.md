@@ -10,7 +10,7 @@ specdojo:
   supersedes: []
   translated_from:
     locale: ja
-    source_hash: 99081100ef67656cd8376bd60172db3e11c86ff021a1b8f6dde615d60833db2c
+    source_hash: ea582ef0247a1995b11361d89f9f3a0547d976daf37d41ca80183ea357711241
     date: "2026-12-25"
 ---
 
@@ -162,6 +162,6 @@ The following table shows the decision criteria for the procedures of this docum
 | Procedure | [[specdojo:opr-access-control-sample\|Operations Procedure (Permissions and Accounts)]] | Change permissions and accounts                                                | Created |
 | Procedure | [[specdojo:opr-incident-sample\|Operations Procedure (Incident Response)]]              | Carry out the switching and recovery procedures when reverting leads to P1     | Created |
 | Procedure | [[specdojo:opr-backup-restore-sample\|Operations Procedure (Backup Check and Restore)]] | Check how generations of manual backups are handled, and the restore procedure | Created |
-| Plan      | (None)                                                                                  | Migration and switchover plans are not covered in the initial release          | -       |
+| Plan      | (None)                                                                                  | The procedures in this document do not refer to migration or switchover plans  | -       |
 
 If the approvers or the conditions for reverting in change management of the operations policy change, revise the table of change types, approval, and conditions for carrying them out in this document at the same time.

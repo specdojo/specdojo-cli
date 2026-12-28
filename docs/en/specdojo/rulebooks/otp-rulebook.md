@@ -3,11 +3,12 @@ specdojo:
   id: specdojo:otp-rulebook
   type: rulebook
   deliverable_type: operations
+  recipe: undecided
   status: draft
   sample: specdojo:otp-sample
   translated_from:
     locale: ja
-    source_hash: efdb2e5f974cfc22fddd7a58ed6e83902f0566fa4b643712a27f80ac06d61126
+    source_hash: be8f6b9ff711c1b3574051fddc3979d641933924e8b59613bdfd8b50323a82de
     date: "2026-12-24"
 ---
 
@@ -34,7 +35,7 @@ These rules define the criteria for describing the operations transition plan fo
 ## 3. File naming and IDs
 
 - Make the `id` `otp-<term>` (`<project-id>:otp-<term>` for a project-specific deliverable), and make it match the declaration in the deliverable catalog (e.g. `otp-hypercare`, `otp-support-desk`).
-- For the filename, follow `path` in the deliverable catalog, and make it `otp-<term>.md`. Make `<term>` the logical name key in the glossary (lowercase kebab-case), and write the Japanese display name in the H1 (in a document in another language, follow [[specdojo:document-metadata-standard|Document language and substitutions]]).
+- For the filename, follow `path` in the deliverable catalog, and make it `otp-<term>.md`. Use a lowercase kebab-case noun phrase describing the target for `<term>`. If the glossary contains the same concept, follow its terminology. Write the Japanese display name in the H1 (in a document in another language, follow [[specdojo:document-metadata-standard|Document language and substitutions]]).
 
 ## 4. Recommended frontmatter
 
@@ -62,7 +63,7 @@ Place the following 11 sections in the body in this order as `## <number>. <head
 | Initial reinforced staffing (period, duty roster, SLA) | The columns are “Period / Team structure (on duty/time slot) / SLA guideline / Decision maker / Notes”. For the period and SLA, only the differences from `otp-index`; always write the duty roster and who decides on the end                             |
 | Stop/reference policy for the old system               | When it is stopped, whether and for how long it can be referred to, the data retention and archive policy, and the contact for inquiries after it is stopped (what can be seen where)                                                                      |
 | Conditions for closing after the migration is complete | The assessment value (such as number of days or cases) and measurement method for each completion condition, who decides on closing, and the final reports (retrospective, handoff to operations, remaining issues)                                        |
-| Related documents                                      | The navigation link to `otp-index`, and the preceding and subsequent documents used in this document. Even if there are no separate volumes, write `(this document only)` and do not leave it blank                                                        |
+| Related documents                                      | The navigation link to `otp-index`, and the preceding and subsequent documents used in this document                                                                                                                                                       |
 
 ## 6. Writing guidance
 

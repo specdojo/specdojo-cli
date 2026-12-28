@@ -4,12 +4,11 @@ specdojo:
   type: rulebook
   deliverable_type: operations
   status: draft
-  recipe: not-needed
+  recipe: undecided
   sample: specdojo:cop-index-sample
-  template: not-needed
   translated_from:
     locale: ja
-    source_hash: 763e91f8bd6f2023f5a011f2be39a11f37e0125cae7ee31563a97bc5c66717d3
+    source_hash: 0b88cd74c4b898075dfe7c2c26f7279edc14586cdf5e1fe0b15f7345ca4f7570
     date: "2026-12-25"
 ---
 
@@ -61,12 +60,12 @@ Place the following 10 sections in the body in this order; all of them are requi
 | Overview (index)                                         | Shows the target and purpose of the switchover, and the systems, business operations, and work that are out of scope, in one to three lines                                                 |
 | Timeline of the day                                      | The columns are “Time (relative) / Event / Completion condition / Decision point”. Write it to the minute                                                                                   |
 | Work procedure checklist                                 | The columns are “Step / Work / Performed by / Evidence / Notes”. Write it in order                                                                                                          |
-| Owners and contact chain                                 | The columns are “Role / Owner / Contact / Notes”. Include the escalation contact. Write owners and contacts as roles and contact points                                                     |
+| Owners / contact chain                                   | The columns are “Role / Owner / Contact / Notes”. Include the escalation contact. Write owners and contacts as roles and contact points                                                     |
 | Execution conditions (conditions to complete in advance) | The conditions completed in advance, the handling when they are not met (postponement or alternative procedure), and the decision maker                                                     |
 | Switchover decision points (GO/NO-GO)                    | The columns are “Decision point / Condition / Decision maker / Handling on failure”. The handling on failure is one of rollback, postponement, or alternative procedure                     |
 | Rollback procedure                                       | The conditions for invoking it, the recovery policy (such as returning to the old system and restoring connections), and who performs each step, its evidence, and its completion condition |
 | Decisions on failure and escalation                      | The criteria for deciding on severity, SLO deviation, and the prospect of recovery, and the contact path                                                                                    |
-| Announcement (user notice, downtime notice)              | Who is notified, the means, and the timing; the downtime, range of impact, and contact for inquiries; the evidence of delivery; and the renewed announcement when the plan changes          |
+| Announcement (user notice / downtime notice)             | Who is notified, the means, and the timing; the downtime, range of impact, and contact for inquiries; the evidence of delivery; and the renewed announcement when the plan changes          |
 | Related documents                                        | The navigation links to the separate volumes and to what must be revised. If there are no separate volumes, write “(this document only)”                                                    |
 
 ## 6. Writing guidance
@@ -79,7 +78,7 @@ See the sample declared in `sample` in the frontmatter for the completed example
 - **Good example**: “T+30 minutes / Stop accepting orders in the old system / There are 0 unprocessed orders / GO1” and “GO1 / There are 0 unprocessed orders / Shop owner / Postponement (resume accepting orders in the old system)”.
 - **Bad example**: “In the morning / Switchover work / Go on when it is complete” (not to the minute, and without a decision point).
 
-### 6.2. Owners and contact chain
+### 6.2. Owners / contact chain
 
 - **Decision criterion**: Contacts are limited to the contact points of roles (a business phone or a chat channel), personal phone numbers and private addresses are placed in an internal contact list outside the repository, and only the name of that list is written.
 - **Good example**: “Person responsible for the switchover / Shop owner / Chat channel for the switchover / If not reachable, the landline of the shop”.
@@ -93,7 +92,7 @@ See the sample declared in `sample` in the frontmatter for the completed example
 
 ### 6.4. Decisions on failure and escalation
 
-- **Decision criterion**: For each severity, whether to choose continuation, rollback, or postponement can be decided from the SLO deviation and the expected time to recovery, and the contact path matches the roles in “Owners and contact chain”.
+- **Decision criterion**: For each severity, whether to choose continuation, rollback, or postponement can be decided from the SLO deviation and the expected time to recovery, and the contact path matches the roles in “Owners / contact chain”.
 - **Good example**: “Checkout is impossible for more than 15 minutes, and there is no prospect of recovery → severity high, and the person responsible for the switchover decides on the rollback”.
 - **Bad example**: “The people concerned discuss serious failures” (there is no criterion or decision maker, so it cannot be decided on the day).
 
