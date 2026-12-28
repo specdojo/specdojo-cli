@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:dss-sample
   type: architecture
-  status: draft
+  status: ready
   rulebook: specdojo:dss-rulebook
   part_of: []
   based_on:

@@ -3,7 +3,7 @@ specdojo:
   id: specdojo:stsd-rulebook
   type: rulebook
   deliverable_type: data
-  status: draft
+  status: ready
   target_format: markdown
   recipe: specdojo:stsd-recipe
   sample: specdojo:stsd-sample

@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:sac-sample
   type: requirement
-  status: draft
+  status: ready
   rulebook: specdojo:sac-rulebook
   based_on:
     - specdojo:nfr-performance-sample

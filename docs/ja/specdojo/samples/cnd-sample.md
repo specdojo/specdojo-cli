@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:cnd-sample
   type: architecture
-  status: draft
+  status: ready
   rulebook: specdojo:cnd-rulebook
   part_of: []
   based_on: []

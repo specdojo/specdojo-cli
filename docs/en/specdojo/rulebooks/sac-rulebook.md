@@ -9,7 +9,7 @@ specdojo:
   template: specdojo:sac-template
   translated_from:
     locale: ja
-    source_hash: f942fe617356690c0c21b676f1ccd9c056742a47d088ece2d2c8c2946870bb97
+    source_hash: affe4dad9069a2a7666785ec465287d7dbe9804f8ed06d116e42ef717d0625d6
     date: "2026-12-28"
 ---
 

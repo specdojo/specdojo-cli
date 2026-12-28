@@ -6,7 +6,7 @@ specdojo:
   rulebook: specdojo:prj-fact-ledger-rulebook
   translated_from:
     locale: ja
-    source_hash: 604bd76105f4c6b79cd51954ff7426a019c3f8f4f7ca3a132bff24f80cd1719e
+    source_hash: 5f357e2cdbb0aead8f587d5ddbd41a4e7bc6d90b27b7a226c9c0fdc93ddab40d
     date: "2026-12-28"
 ---
 

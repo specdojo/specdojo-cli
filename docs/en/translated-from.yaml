@@ -147,13 +147,13 @@ files:
     source_hash: eabec2d53417bc9a5b9551cd457aed1056b7b522ace0b5bf4e385609b486dbd5
     date: "2026-12-24"
   specdojo/samples/dct-sample.yaml:
-    source_hash: cd276fee29ac8d05f8937758b222d6cc3907a09ef7f937fbacf0adf5f8b0d5f6
+    source_hash: d5fb2beba6c2e42a5ac8ae32b5f5a11431a8435f404e51a67d0906436df070fd
     date: "2026-12-25"
   specdojo/samples/gl-sample.yaml:
-    source_hash: 476a97bda023b1d7400cb4454787ef1bed99d4da5e7c4039ba6c052c6964df61
+    source_hash: 19ed08fc58fb962e46fc6df39fec495270253d50e4ea8a5f325e9f4bdb43aace
     date: "2026-12-25"
   specdojo/samples/ifx-api-sample.yaml:
-    source_hash: bee28103f3d41fc84013c0110d713b94d8e13281428afe0f7c03e57191b333d5
+    source_hash: 82a24038cf9f8d4ba4c1de9faf4e4560a601f68c54c4846cdb832d00cd7c79ea
     date: "2026-12-24"
   specdojo/samples/ifx-cmd-sample.yaml:
     source_hash: 83976db109c1d79bef9780ae9800e1108d599b11144f1a5877babbc5390c17a4
@@ -165,7 +165,7 @@ files:
     source_hash: a26f89f51fa32a7cdf69447324088e15331bd1cc6b647fde78ce22e527a1cfd8
     date: "2026-12-25"
   specdojo/samples/ifx-msg-sample.yaml:
-    source_hash: 83432beba21ae4236cc0bdce97ab501e9e4e4386d40e98f74da01848e84ee00c
+    source_hash: 78f228945bc729a8f9fb74a62bb9dba73bd0135bf7168a9abe2498d774ec2b3a
     date: "2026-12-25"
   specdojo/samples/job-sequence.yaml:
     source_hash: c4093ecc66adde3d37908ce7242fe41da9524ade3914df98a988ab3e56442c61

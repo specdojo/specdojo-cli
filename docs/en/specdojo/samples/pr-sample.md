@@ -6,7 +6,7 @@ specdojo:
   rulebook: specdojo:pr-rulebook
   translated_from:
     locale: ja
-    source_hash: 0f5de26df205f3ffdaf2221154d1f692c40628b48bbc23e2736e1597076dc356
+    source_hash: 2dbac21d9d02a6bbfea9ab4befda0c380f935213c650cb41422181dc3047279c
     date: "2026-12-28"
 ---
 

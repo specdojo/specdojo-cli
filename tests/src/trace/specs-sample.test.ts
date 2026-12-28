@@ -79,11 +79,16 @@ describe("trc-requirements-to-specs-sample", () => {
       path.join(docsRoot, "samples", "trc-requirements-to-specs-sample.md"),
       "utf8",
     );
+    // sample の `id` と `status` は型としての値（`status` は型の確定で変わる）で、生成の結果とは別に決まる。
+    const sampleStatus = /^ {2}status: (?:draft|ready)$/m.exec(sample)?.[0] ?? "";
+    expect(sampleStatus).not.toBe("");
     expect(
-      outcome.content.replace(
-        "id: trc-requirements-to-specs\n",
-        "id: specdojo:trc-requirements-to-specs-sample\n",
-      ),
+      outcome.content
+        .replace(
+          "id: trc-requirements-to-specs\n",
+          "id: specdojo:trc-requirements-to-specs-sample\n",
+        )
+        .replace(/^ {2}status: draft$/m, sampleStatus),
     ).toBe(sample.replace(/\r\n/g, "\n"));
   });
 });

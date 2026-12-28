@@ -21,7 +21,7 @@ info:
 x-spec-meta:
   id: specdojo:ifx-msg-sample
   type: api
-  status: draft
+  status: ready
   rulebook: specdojo:ifx-msg-rulebook
   based_on:
     # この連携は一覧 ifx-index-sample に未掲載。採用するときは、一覧に行を足してから spec_ref を付ける。

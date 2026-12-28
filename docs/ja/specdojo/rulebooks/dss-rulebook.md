@@ -3,7 +3,7 @@ specdojo:
   id: specdojo:dss-rulebook
   type: rulebook
   deliverable_type: architecture
-  status: draft
+  status: ready
   target_format: markdown
   recipe: not-needed
   sample: specdojo:dss-sample

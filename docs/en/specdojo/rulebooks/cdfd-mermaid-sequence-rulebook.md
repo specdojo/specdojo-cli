@@ -12,7 +12,7 @@ specdojo:
     - specdojo:rulebook-authoring-standard
   translated_from:
     locale: ja
-    source_hash: e4bd3e669197edadb9419e5f628b31585714fde42e04ee4b8baa5d16e9d2ad00
+    source_hash: 11d02410c2751f39b11c54cb2eff0a01517c569778802591bbc99f457f88b5d6
     date: "2026-12-28"
 ---
 

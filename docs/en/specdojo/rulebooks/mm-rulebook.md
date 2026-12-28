@@ -8,7 +8,7 @@ specdojo:
   sample: specdojo:mm-sample
   translated_from:
     locale: ja
-    source_hash: 3217db5bd97131b2ea1b05dc1a2a2332519728ecf98608472d08fd18d6af9781
+    source_hash: ee99461d03c01786865f26ad01c93813db2fee59ab19526a3b2a4a9e3f115895
     date: "2026-12-28"
 ---
 

@@ -9,7 +9,7 @@ specdojo:
     - specdojo:tsd-index-sample
   translated_from:
     locale: ja
-    source_hash: 7975fc84fb51552d8019db13902beffa07d0c0694d2dd733f21cb51911e6e97c
+    source_hash: 15c8df5d6eebf8492cf7f3446da0252123c8d164ed407a88679786261f70a8b4
     date: "2026-12-23"
 ---
 

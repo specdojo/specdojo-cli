@@ -3,7 +3,7 @@ specdojo:
   id: specdojo:cdfd-d2-rulebook
   type: rulebook
   deliverable_type: flow
-  status: draft
+  status: ready
   target_format: markdown
   recipe: not-needed
   sample: not-needed

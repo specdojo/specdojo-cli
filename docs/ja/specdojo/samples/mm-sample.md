@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:mm-sample
   type: project
-  status: draft
+  status: ready
   rulebook: specdojo:mm-rulebook
 ---
 

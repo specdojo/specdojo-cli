@@ -4,7 +4,7 @@ type: glossary
 rulebook: specdojo:gl-rulebook
 title: 用語集（駄菓子屋きぬやの販売・在庫・つけ管理）
 locale: ja
-status: draft
+status: ready
 
 # 単一店舗の販売・在庫・つけ管理を扱う。外部システムとの連携と本格会計は対象外。
 # tm-reorder-point など領域接頭辞のない ID は参照済みの既存 ID として維持し、新規は tm-<領域>-<概念> で採番する。
