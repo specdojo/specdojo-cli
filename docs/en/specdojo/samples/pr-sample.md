@@ -6,8 +6,8 @@ specdojo:
   rulebook: specdojo:pr-rulebook
   translated_from:
     locale: ja
-    source_hash: 2dbac21d9d02a6bbfea9ab4befda0c380f935213c650cb41422181dc3047279c
-    date: "2026-12-28"
+    source_hash: 8fc297ab0fc1aa6b0027e2f9a6ee00182766e6a224b4613014b2e93d390e2991
+    date: "2026-12-29"
 ---
 
 # Kinuya Candy Shop Sales Management System Development: Progress Report (Period Ending 2026-04-19)
@@ -22,11 +22,11 @@ This is the weekly progress report for the development of the Kinuya Candy Shop 
 
 The following table maps the work completed in the period to the schedule task IDs with which the completion can be confirmed.
 
-| No. | Content                                                                                                                                                                                                                                         | Basis ID                              |
-| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
-| 1   | Finalized the proposed revision of the rules for deciding on inventory replenishment. Set the replenishment points of the 20 popular products covered by the stockout reduction (a 50% reduction in monthly stockouts).                         | `T-LAUNCH-br-stock-replenishment-010` |
-| 2   | Recorded stockouts daily on all 5 business days. The 9 stockouts of the 20 target products in the period are an interim record, and the baseline for the stockout reduction is decided from the total of the one month before operation starts. | `T-LAUNCH-opr-stockout-record-010`    |
-| 3   | Finalized the wording of the stockout alert that gives notice in the shop of products that have reached the replenishment point. It shows 3 items: product name, current inventory quantity, and replenishment point.                           | `T-LAUNCH-uis-stockout-alert-010`     |
+| No. | Content                                                                                                                                                                                                                 | Basis ID                              |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| 1   | Finalized the proposed revision of the rules for deciding on inventory replenishment. Set the replenishment points of the 20 popular products covered by the stockout reduction (a 50% reduction in monthly stockouts). | `T-LAUNCH-br-stock-replenishment-010` |
+| 2   | Finalized the procedure for recording stockouts daily. The baseline for the stockout reduction is decided from the total of the stockouts recorded with this procedure in the one month before operation starts.        | `T-LAUNCH-opr-stockout-record-010`    |
+| 3   | Finalized the wording of the stockout alert that gives notice in the shop of products that have reached the replenishment point. It shows 3 items: product name, current inventory quantity, and replenishment point.   | `T-LAUNCH-uis-stockout-alert-010`     |
 
 ## 3. Items in progress
 

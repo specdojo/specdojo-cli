@@ -36,15 +36,15 @@ groups:
             roles: [QE]
             viewpoint: vp-qe-verifiability
 
-      - local_id: cnd-_CONTAINER_
+      - local_id: cnd-_CONTEXT_NAME_
         name: C4 Container Diagram
         kind: work
         depends_on:
           - cxd-_CONTEXT_NAME_
         overview: Divides the target system into its main units of execution and deployment, and defines their relationships with users, external systems, and data stores
-        path: cnd-_CONTAINER_.md
+        path: cnd-_CONTEXT_NAME_.md
         rulebook: specdojo:cnd-rulebook
-        note: "_CONTAINER_ is the short name of the target group of containers or service (kebab-case)"
+        note: "_CONTEXT_NAME_ is the short name of the target system or context (kebab-case)"
         done_criteria:
           - text: The structure of the main containers and the data flow can be understood from the business viewpoint
             roles: [BA]
@@ -66,7 +66,7 @@ groups:
         name: C4 Component Diagram
         kind: work
         depends_on:
-          - cnd-_CONTAINER_
+          - cnd-_CONTEXT_NAME_
         overview: Decomposes the target container into its main components, and defines their dependencies on external elements
         path: cpd-_COMPONENT_.md
         rulebook: specdojo:cpd-rulebook

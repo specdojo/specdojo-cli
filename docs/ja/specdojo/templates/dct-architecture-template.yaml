@@ -36,15 +36,15 @@ groups:
             roles: [QE]
             viewpoint: vp-qe-verifiability
 
-      - local_id: cnd-_CONTAINER_
+      - local_id: cnd-_CONTEXT_NAME_
         name: C4コンテナ図
         kind: work
         depends_on:
           - cxd-_CONTEXT_NAME_
         overview: 対象システムを主要実行・配備単位に分割し、利用者・外部システム・データストアとの関係を定義する
-        path: cnd-_CONTAINER_.md
+        path: cnd-_CONTEXT_NAME_.md
         rulebook: specdojo:cnd-rulebook
-        note: "_CONTAINER_ は対象コンテナ群・サービス名の略称（kebab-case）"
+        note: "_CONTEXT_NAME_ は対象システム・文脈名の略称（kebab-case）"
         done_criteria:
           - text: 主要コンテナ構成・データフローが業務観点で理解できること
             roles: [BA]
@@ -66,7 +66,7 @@ groups:
         name: C4コンポーネント図
         kind: work
         depends_on:
-          - cnd-_CONTAINER_
+          - cnd-_CONTEXT_NAME_
         overview: 対象コンテナ内の主要コンポーネントを分解し、外部要素との依存関係を定義する
         path: cpd-_COMPONENT_.md
         rulebook: specdojo:cpd-rulebook

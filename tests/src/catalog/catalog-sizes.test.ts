@@ -91,7 +91,7 @@ const PENDING: Record<ProjectSize, string[]> = {
   large: [],
   full: [
     "cxd-_CONTEXT_NAME_",
-    "cnd-_CONTAINER_",
+    "cnd-_CONTEXT_NAME_",
     "cpd-_COMPONENT_",
     "ifd-_TERM_",
     "tsd-_TERM_",
