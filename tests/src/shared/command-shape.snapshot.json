@@ -4536,6 +4536,58 @@
       ],
       "stability": "experimental"
     },
+    {
+      "path": "git integrate",
+      "aliases": [],
+      "arguments": [{ "name": "branch", "required": true, "variadic": false }],
+      "options": [
+        {
+          "flags": "--body <text>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--body",
+          "valueName": "text"
+        },
+        {
+          "flags": "--body-file <path>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--body-file",
+          "valueName": "path"
+        },
+        {
+          "flags": "--build",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--build"
+        },
+        {
+          "flags": "--project <id>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--project",
+          "valueName": "id"
+        },
+        {
+          "flags": "--repo <name>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--repo",
+          "valueName": "name"
+        }
+      ],
+      "stability": "experimental"
+    },
     { "path": "grade", "aliases": [], "arguments": [], "options": [], "stability": "experimental" },
     {
       "path": "grade apply",
