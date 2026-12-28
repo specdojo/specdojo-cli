@@ -249,17 +249,17 @@ files:
     source_hash: ada691f64639bc6e84c1a23f702f310d31938bdeae85ce904d1410a66b7a5b06
     date: "2026-12-24"
   specdojo/templates/dct-project-management-template.yaml:
-    source_hash: 76fc1553a91d777c719920a379f4a6aefc1fd3130a159f58c9f4d56fae35e265
-    date: "2026-12-24"
+    source_hash: eac1a5b298921b92a9df67354d994aabb311ce044cb13afca7b9553e0037c4df
+    date: "2026-12-28"
   specdojo/templates/dct-system-acceptance-criteria-template.yaml:
-    source_hash: 0985b3da4c51cf1783999994e632ce850c0cbf0e89180bdaf6f41321bb6753e0
-    date: "2026-12-25"
+    source_hash: 19f15c41bcb277eefaf89ffe5825d9c734b7f0dd357f7785f9e3e46b503f6809
+    date: "2026-12-28"
   specdojo/templates/dct-system-design-template.yaml:
     source_hash: a3a925c880320aff5f0d396b78780612b613fd1131c35c5bfdee5cbe71cfe9a5
     date: "2026-12-24"
   specdojo/templates/dct-system-functions-template.yaml:
-    source_hash: ab0e00ca96f1a29e2354bd9ab48cbb608900772faf1887db95591e496e00e5fe
-    date: "2026-12-24"
+    source_hash: 964c8845094a5919e26a90a520f873a6df5b08e69e371e3577af66e3b8e776b8
+    date: "2026-12-28"
   specdojo/templates/dct-test-specs-template.yaml:
     source_hash: 4621d748dfae8a1dae716c5f235a4adaa276c73b4c37bc9d4e66571abed2f1d1
     date: "2026-12-25"

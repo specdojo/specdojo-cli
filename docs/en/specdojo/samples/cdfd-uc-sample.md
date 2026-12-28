@@ -9,8 +9,8 @@ specdojo:
   supersedes: []
   translated_from:
     locale: ja
-    source_hash: 854c54a617e69f550cc4a39de50544f514a185674dfda6944701c6ca86a9f557
-    date: "2026-12-25"
+    source_hash: e9eaac9e6495b7826b477d253c2dd829136f0fcd2eb1ee061eee1c9aa9969d49
+    date: "2026-12-28"
 ---
 
 # Conceptual Data Flow Diagram (by Use Case): From Stockout to Replenishment
@@ -195,7 +195,7 @@ display_shelf -> sales: "Goods for the shelf" { class: material_flow }
 sales -> end: "Result of taking over the goods for sale" { class: flow_sales }
 ```
 
-See “Legend (common to this product)” in the [[specdojo:cdfd-overview-sample|CDFD overview]] for the legend. The purchase record, which only purchasing reads and writes, is left to `cdfd-purchasing` and omitted from this diagram. The next diagram also uses the same representative nodes for inventory, purchasing, and sales.
+See “Legend (common to this product)” in the [[specdojo:cdfd-overview-sample|CDFD overview]] for the legend. In addition to lines of information, lines reading from data stores, and dotted lines of starting events, thick lines of the `material_flow` class draw the flow of goods in this diagram. The purchase record, which only purchasing reads and writes, is left to `cdfd-purchasing` and omitted from this diagram. The next diagram also uses the same representative nodes for inventory, purchasing, and sales.
 
 ### 5.2. Returns in exceptions
 

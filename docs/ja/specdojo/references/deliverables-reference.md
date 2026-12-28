@@ -40,10 +40,10 @@ SpecDojo で扱う成果物の種類、目的、推奨ファイル名、主な�
 | ドキュメント | 英語名称 | 推奨ファイル名 | 目的 | 主な内容 | 型 |
 | --- | --- | --- | --- | --- | --- |
 | [成果物カタログ索引](../rulebooks/dct-index-rulebook.md) | Deliverables Catalog Index | `dct-index.yaml` | プロジェクトで管理する成果物カタログの入口を示す | 成果物カタログ一覧、対象範囲、生成ビューへの導線 | [ru](../rulebooks/dct-index-rulebook.md) [sa](../samples/dct-index-sample.yaml) [te](../templates/dct-index-template.md) |
-| [成果物カタログ](../rulebooks/dct-rulebook.md) | Deliverables Catalog | `dct-<domain>.yaml` | プロジェクト成果物の一覧と配置・派生関係をYAML正本として管理する | 成果物一覧、目的、配置先、生成元、依存関係、完了条件 | [ru](../rulebooks/dct-rulebook.md) [sa](../samples/dct-sample.yaml) te:— re:— |
+| [成果物カタログ](../rulebooks/dct-rulebook.md) | Deliverables Catalog | `dct-<domain>.yaml` | プロジェクト成果物の一覧と配置・派生関係をYAML正本として管理する | 成果物一覧、目的、配置先、生成元、依存関係、完了条件 | [ru](../rulebooks/dct-rulebook.md) [sa](../samples/dct-sample.yaml) |
 | 成果物カタログ生成ビュー | Generated Deliverables Catalog View | `generated/dct-<domain>` | YAML正本から読みやすい一覧・確認用ビューを生成する | 成果物一覧、状態、担当、関連タスク、参照リンク | — |
 
-成果物カタログの template はドメイン別（`dct-<domain>-template.yaml`）にあり、`specdojo catalog scaffold` が `domain` から選びます。rulebook では 1 つに宣言できないため、`型` 列は `te:—` になります。
+成果物カタログの template はドメイン別（`dct-<domain>-template.yaml`）にあり、`specdojo catalog scaffold` が `domain` から選びます。rulebook では 1 つに宣言できず `not-needed` とするため、`型` 列には template を表示しません。
 
 ### 1.2. 立ち上げ
 
@@ -80,9 +80,9 @@ SpecDojo で扱う成果物の種類、目的、推奨ファイル名、主な�
 <!-- prettier-ignore -->
 | ドキュメント | 英語名称 | 推奨ファイル名 | 目的 | 主な内容 | 型 |
 | --- | --- | --- | --- | --- | --- |
-| [影響調査（業務）](../rulebooks/imp-business-rulebook.md) | Impact Analysis (Business) | `imp-business` | 変更要求が業務へ与える影響を整理する | 影響対象業務、変更要否、影響度、対応方針、未解決事項 | [ru](../rulebooks/imp-business-rulebook.md) [sa](../samples/imp-business-sample.md) |
-| [影響調査（データ）](../rulebooks/imp-data-rulebook.md) | Impact Analysis (Data) | `imp-data` | 変更要求がデータへ与える影響を整理する | 影響対象データ、変更要否、影響度、対応方針、未解決事項 | [ru](../rulebooks/imp-data-rulebook.md) [sa](../samples/imp-data-sample.md) |
-| [影響調査（I/F）](../rulebooks/imp-interface-rulebook.md) | Impact Analysis (Interface) | `imp-interface` | 変更要求がインターフェースへ与える影響を整理する | 影響対象I/F、変更要否、影響度、対応方針、未解決事項 | [ru](../rulebooks/imp-interface-rulebook.md) [sa](../samples/imp-interface-sample.md) |
+| [影響調査（業務）](../rulebooks/imp-business-rulebook.md) | Impact Analysis (Business) | `imp-business` | 変更要求が業務へ与える影響を整理する | 影響対象業務、変更要否、影響度、対応方針、未解決事項 | [ru](../rulebooks/imp-business-rulebook.md) [sa](../samples/imp-business-sample.md) te:— |
+| [影響調査（データ）](../rulebooks/imp-data-rulebook.md) | Impact Analysis (Data) | `imp-data` | 変更要求がデータへ与える影響を整理する | 影響対象データ、変更要否、影響度、対応方針、未解決事項 | [ru](../rulebooks/imp-data-rulebook.md) [sa](../samples/imp-data-sample.md) te:— |
+| [影響調査（I/F）](../rulebooks/imp-interface-rulebook.md) | Impact Analysis (Interface) | `imp-interface` | 変更要求がインターフェースへ与える影響を整理する | 影響対象I/F、変更要否、影響度、対応方針、未解決事項 | [ru](../rulebooks/imp-interface-rulebook.md) [sa](../samples/imp-interface-sample.md) te:— |
 | [影響調査（運用）](../rulebooks/imp-operations-rulebook.md) | Impact Analysis (Operations) | `imp-operations` | 変更要求が運用へ与える影響を整理する | 影響対象運用、変更要否、影響度、対応方針、未解決事項 | [ru](../rulebooks/imp-operations-rulebook.md) [sa](../samples/imp-operations-sample.md) |
 
 表の推奨ファイル名は、プロジェクト全体の導入・変更を調べる場合です。個別の変更要求では `050-impact-analysis/pjr-xxxx-<topic>/` に `imp-business-pjr-xxxx` の形で置き、4 種のうち要るものだけを作ります。名前の規則は [ID・ファイル命名標準](../standards/id-and-file-naming-standard.md)、文書を分ける目安は [プロジェクト登録簿 作成ルール](../rulebooks/pjr-rulebook.md) の `変更要求と影響調査` に従います。
@@ -152,8 +152,8 @@ SpecDojo で扱う成果物の種類、目的、推奨ファイル名、主な�
 <!-- prettier-ignore -->
 | ドキュメント | 英語名称 | 推奨ファイル名 | 目的 | 主な内容 | 型 |
 | --- | --- | --- | --- | --- | --- |
-| [進捗報告](../rulebooks/pr-rulebook.md) | Progress Report | `pr-<yyyy-mm-dd>-<nn>` | 定期的な進捗状況を報告する | 報告期間、完了タスク、遅延・リスク、次期予定、課題・依頼事項 | [ru](../rulebooks/pr-rulebook.md) [sa](../samples/pr-sample.md) |
-| [議事録](../rulebooks/mm-rulebook.md) | Meeting Minutes | `mm-<yyyy-mm-dd>-<nn>` | 会議の決定事項・アクションを記録する | 会議名、日時、参加者、議題、決定事項、アクションアイテム | [ru](../rulebooks/mm-rulebook.md) [sa](../samples/mm-sample.md) |
+| [進捗報告](../rulebooks/pr-rulebook.md) | Progress Report | `pr-<yyyy-mm-dd>-<nn>` | 定期的な進捗状況を報告する | 報告期間、完了タスク、遅延・リスク、次期予定、課題・依頼事項 | [ru](../rulebooks/pr-rulebook.md) [sa](../samples/pr-sample.md) te:— |
+| [議事録](../rulebooks/mm-rulebook.md) | Meeting Minutes | `mm-<yyyy-mm-dd>-<nn>` | 会議の決定事項・アクションを記録する | 会議名、日時、参加者、議題、決定事項、アクションアイテム | [ru](../rulebooks/mm-rulebook.md) [sa](../samples/mm-sample.md) te:— |
 
 #### 1.7.5. Schedule
 
@@ -243,12 +243,12 @@ flowchart
 <!-- prettier-ignore -->
 | ドキュメント | 英語名称 | 推奨ファイル名 | 目的 | 主な内容 | 型 |
 | --- | --- | --- | --- | --- | --- |
-| [[specdojo:bdd-rulebook\|業務データ辞書]] | Business Data Dictionary | `bdd-<term>.yaml` | データの意味や構造に関する共通理解を作る | 業務上の管理単位（エンティティ）とその属性（項目）の論理名・物理名・説明・制約 など | [ru](../rulebooks/bdd-rulebook.md) [sa](../samples/bdd-sample.yaml) |
-| [業務データ辞書 / 概念データストア定義](../rulebooks/cdsd-rulebook.md) | Conceptual Data Store Definition | `cdsd-<term>` | 概念データストア（業務で保持・参照する情報の集合）を一覧で定義する | データストア名、対応プロセス、内容、更新タイミング、粒度、主な用途 など | [ru](../rulebooks/cdsd-rulebook.md) [sa](../samples/cdsd-sample.md) |
+| [[specdojo:bdd-rulebook\|業務データ辞書]] | Business Data Dictionary | `bdd-<term>.yaml` | データの意味や構造に関する共通理解を作る | 業務上の管理単位（エンティティ）とその属性（項目）の論理名・物理名・説明・制約 など | [ru](../rulebooks/bdd-rulebook.md) [sa](../samples/bdd-sample.yaml) te:— |
+| [業務データ辞書 / 概念データストア定義](../rulebooks/cdsd-rulebook.md) | Conceptual Data Store Definition | `cdsd-<term>` | 概念データストア（業務で保持・参照する情報の集合）を一覧で定義する | データストア名、対応プロセス、内容、更新タイミング、粒度、主な用途 など | [ru](../rulebooks/cdsd-rulebook.md) [sa](../samples/cdsd-sample.md) te:— |
 | [業務データ辞書 / 保管場所定義](../rulebooks/sld-rulebook.md) | Storage Location Definition | `sld-<term>` | 保管場所（現物と電子データの両方の置き場）を一覧で定義する | 保管場所名、保管対象、内容・目的、関連プロセス、管理頻度 など | [ru](../rulebooks/sld-rulebook.md) [sa](../samples/sld-sample.md) |
 | [業務データ辞書 / ステータス定義](../rulebooks/stsd-rulebook.md) | Status Definition | `stsd-<term>` | 業務上のエンティティが取り得る状態と状態間の遷移を一文書で定義する | 対象、状態名、通称、意味、成立条件、管理場所、状態遷移図、イベント、遷移条件など | [ru](../rulebooks/stsd-rulebook.md) [sa](../samples/stsd-sample.md) [te](../templates/stsd-template.md) [re](../recipes/stsd-recipe.md) |
-| [業務データ辞書 / 分類一覧](../rulebooks/cdt-rulebook.md) | Code Table | `cdt-<term>` | 業務上の分類（カテゴリ、種別、区分など）を一覧で定義する | 分類定義名、種別、分類名、説明など | [ru](../rulebooks/cdt-rulebook.md) [sa](../samples/cdt-sample.md) |
-| [概念クラス図](../rulebooks/ccd-mermaid-rulebook.md) | Conceptual Class Diagram | `ccd-<term>` | 業務上のエンティティ関係を図で定義する | 商品・在庫・発注・店舗などの概念と属性、関連（継承/親子/参照） など | [ru](../rulebooks/ccd-mermaid-rulebook.md) [sa](../samples/ccd-sample.md) |
+| [業務データ辞書 / 分類一覧](../rulebooks/cdt-rulebook.md) | Code Table | `cdt-<term>` | 業務上の分類（カテゴリ、種別、区分など）を一覧で定義する | 分類定義名、種別、分類名、説明など | [ru](../rulebooks/cdt-rulebook.md) [sa](../samples/cdt-sample.md) te:— |
+| [概念クラス図](../rulebooks/ccd-mermaid-rulebook.md) | Conceptual Class Diagram | `ccd-<term>` | 業務上のエンティティ関係を図で定義する | 商品・在庫・発注・店舗などの概念と属性、関連（継承/親子/参照） など | [ru](../rulebooks/ccd-mermaid-rulebook.md) [sa](../samples/ccd-sample.md) te:— |
 
 #### 2.1.3. 業務モデル
 
@@ -257,7 +257,7 @@ flowchart
 | --- | --- | --- | --- | --- | --- |
 | [業務プロセス仕様](../rulebooks/bps-rulebook.md) | Business Process Specification | `bps-<term>` | 業務プロセスの処理内容を定義する | 業務プロセス概要、トリガー、前提、入力、処理、出力 など | [ru](../rulebooks/bps-rulebook.md) [sa:bps](../samples/bps-sample.md) [sa:kinuya-accounting-bps-monthly-journal-file](../samples/kinuya-accounting-bps-monthly-journal-file-sample.md) [sa:kinuya-accounting-bps-import-reconciliation](../samples/kinuya-accounting-bps-import-reconciliation-sample.md) [sa:kinuya-accounting-bps-advisor-report](../samples/kinuya-accounting-bps-advisor-report-sample.md) [te](../templates/bps-template.md) [re](../recipes/bps-recipe.md) |
 | [ビジネスルール](../rulebooks/br-rulebook.md) | Business Rule | `br-<term>` | 複数プロセスから参照される横断的な判断を定義する | ルール概要、入力、ルール、出力、例外 など | [ru](../rulebooks/br-rulebook.md) [sa:br](../samples/br-sample.md) [sa:kinuya-accounting-br-journal-mapping](../samples/kinuya-accounting-br-journal-mapping-sample.md) [sa:kinuya-accounting-br-monthly-import-content](../samples/kinuya-accounting-br-monthly-import-content-sample.md) [sa:kinuya-accounting-br-receivable-check](../samples/kinuya-accounting-br-receivable-check-sample.md) [te](../templates/br-template.md) [re](../recipes/br-recipe.md) |
-| [業務イベント / 業務イベント仕様 全体構成](../rulebooks/bes-index-rulebook.md) | Business Event Specification Index | `bes-index` | 業務上で発生する主要なイベントを一覧で定義する | イベントID、イベント名、何が起きたか、いつ、発生条件 など | [ru](../rulebooks/bes-index-rulebook.md) [sa](../samples/bes-index-sample.md) |
+| [業務イベント / 業務イベント仕様 全体構成](../rulebooks/bes-index-rulebook.md) | Business Event Specification Index | `bes-index` | 業務上で発生する主要なイベントを一覧で定義する | イベントID、イベント名、何が起きたか、いつ、発生条件 など | [ru](../rulebooks/bes-index-rulebook.md) [sa](../samples/bes-index-sample.md) te:— |
 | [業務イベント / 業務イベント仕様](../rulebooks/bes-rulebook.md) | Business Event Specification | `bes-<term>` | 業務上で発生する主要なイベントを個別に定義する | イベントID、イベント名、何が起きたか、いつ、発生条件 など | [ru](../rulebooks/bes-rulebook.md) [sa:bes](../samples/bes-sample.md) [sa:kinuya-accounting-bes-journal-file-issued](../samples/kinuya-accounting-bes-journal-file-issued-sample.md) [sa:kinuya-accounting-bes-import-reconciled](../samples/kinuya-accounting-bes-import-reconciled-sample.md) [sa:kinuya-accounting-bes-advisor-report-sent](../samples/kinuya-accounting-bes-advisor-report-sent-sample.md) [te](../templates/bes-template.md) [re](../recipes/bes-recipe.md) |
 
 #### 2.1.4. ユーザーインターフェースモデル
@@ -265,24 +265,24 @@ flowchart
 <!-- prettier-ignore -->
 | ドキュメント | 英語名称 | 推奨ファイル名 | 目的 | 主な内容 | 型 |
 | --- | --- | --- | --- | --- | --- |
-| [画面仕様](../rulebooks/uis-rulebook.md) | UI Specification | `uis-<term>` | 業務ユーザー視点の画面の利用目的や表示項目、操作を定義する | 画面概要、利用目的、表示項目、操作、遷移、エラー表示 など | [ru](../rulebooks/uis-rulebook.md) [sa](../samples/uis-sample.md) |
-| [CLI仕様](../rulebooks/clis-rulebook.md) | CLI Specification | `clis-<term>` | 利用者視点での CLI コマンド群の利用目的や操作の流れ、出力・エラーを定義する | 概要、利用目的、操作の流れ、操作とコマンド参照、出力・生成ファイルの要点、終了コードとエラー表示・利用者の次の手 など | [ru](../rulebooks/clis-rulebook.md) [sa](../samples/clis-sample.md) |
-| [帳票仕様](../rulebooks/bds-rulebook.md) | Business Document Specification | `bds-<term>` | 業務ユーザー視点の帳票の利用目的や表示項目を定義する | 帳票概要、利用目的、表示項目、出力タイミング など | [ru](../rulebooks/bds-rulebook.md) [sa](../samples/bds-sample.md) |
+| [画面仕様](../rulebooks/uis-rulebook.md) | UI Specification | `uis-<term>` | 業務ユーザー視点の画面の利用目的や表示項目、操作を定義する | 画面概要、利用目的、表示項目、操作、遷移、エラー表示 など | [ru](../rulebooks/uis-rulebook.md) [sa](../samples/uis-sample.md) te:— re:— |
+| [CLI仕様](../rulebooks/clis-rulebook.md) | CLI Specification | `clis-<term>` | 利用者視点での CLI コマンド群の利用目的や操作の流れ、出力・エラーを定義する | 概要、利用目的、操作の流れ、操作とコマンド参照、出力・生成ファイルの要点、終了コードとエラー表示・利用者の次の手 など | [ru](../rulebooks/clis-rulebook.md) [sa](../samples/clis-sample.md) te:— re:— |
+| [帳票仕様](../rulebooks/bds-rulebook.md) | Business Document Specification | `bds-<term>` | 業務ユーザー視点の帳票の利用目的や表示項目を定義する | 帳票概要、利用目的、表示項目、出力タイミング など | [ru](../rulebooks/bds-rulebook.md) [sa](../samples/bds-sample.md) te:— |
 
 #### 2.1.5. システム化機能
 
 <!-- prettier-ignore -->
 | ドキュメント | 英語名称 | 推奨ファイル名 | 目的 | 主な内容 | 型 |
 | --- | --- | --- | --- | --- | --- |
-| [システム化機能一覧 / 全体構成](../rulebooks/sf-index-rulebook.md) | System Functions Index | `sf-index` | システムで実現する機能の全体構成と一覧を定義する | 機能ID、機能名、概要、関連プロセス、関連仕様ID など | [ru](../rulebooks/sf-index-rulebook.md) [sa](../samples/sf-index-sample.md) |
-| [システム化機能（個別）](../rulebooks/sf-rulebook.md) | System Function | `sf-<term>` | 個別のシステム化機能の目的、業務プロセス・画面との対応、処理要件を定義する | 機能目的・概要、業務プロセス・画面との対応、入出力・前提条件、処理要件、非機能制約、操作手順・コマンド参照、検証観点 | [ru](../rulebooks/sf-rulebook.md) [sa](../samples/sf-sample.md) |
+| [システム化機能一覧 / 全体構成](../rulebooks/sf-index-rulebook.md) | System Functions Index | `sf-index` | システムで実現する機能の全体構成と一覧を定義する | 機能ID、機能名、概要、関連プロセス、関連仕様ID など | [ru](../rulebooks/sf-index-rulebook.md) [sa](../samples/sf-index-sample.md) te:— re:— |
+| [システム化機能（個別）](../rulebooks/sf-rulebook.md) | System Function | `sf-<term>` | 個別のシステム化機能の目的、業務プロセス・画面との対応、処理要件を定義する | 機能目的・概要、業務プロセス・画面との対応、入出力・前提条件、処理要件、非機能制約、操作手順・コマンド参照、検証観点 | [ru](../rulebooks/sf-rulebook.md) [sa](../samples/sf-sample.md) te:— re:— |
 
 #### 2.1.6. 用語集
 
 <!-- prettier-ignore -->
 | ドキュメント | 英語名称 | 推奨ファイル名 | 目的 | 主な内容 | 型 |
 | --- | --- | --- | --- | --- | --- |
-| [用語集](../rulebooks/gl-rulebook.md) | Glossary | `gl-<domain>.yaml` | 用語の意味を統一的に定義する | 用語、定義、別名、分類、関連用語 など | [ru](../rulebooks/gl-rulebook.md) [sa](../samples/gl-sample.yaml) |
+| [用語集](../rulebooks/gl-rulebook.md) | Glossary | `gl-<domain>.yaml` | 用語の意味を統一的に定義する | 用語、定義、別名、分類、関連用語 など | [ru](../rulebooks/gl-rulebook.md) [sa](../samples/gl-sample.yaml) te:— |
 
 ### 2.2. 外部I/F仕様
 
@@ -292,9 +292,9 @@ flowchart
 | ドキュメント | 英語名称 | 推奨ファイル名 | 目的 | 主な内容 | 型 |
 | --- | --- | --- | --- | --- | --- |
 | [外部システムI/F一覧](../rulebooks/ifx-index-rulebook.md) | External System Interface List | `ifx-index.yaml` | 外部システムとの連携を一覧(YAML)で定義する | 連携名、連携元、連携先（外部システム）、伝送方式、フォーマット、タイミング | [ru](../rulebooks/ifx-index-rulebook.md) [sa](../samples/ifx-index-sample.yaml) [te](../templates/ifx-index-template.yaml) [re](../recipes/ifx-index-recipe.md) |
-| [外部API仕様](../rulebooks/ifx-api-rulebook.md) | External API Specification | `ifx-api-<term>.yaml` | 外部システムとのAPI連携をOpenAPI形式(YAML)で定義する | エンドポイント、HTTPメソッド、リクエスト／レスポンス、ステータスコード | [ru](../rulebooks/ifx-api-rulebook.md) [sa](../samples/ifx-api-sample.yaml) |
-| [外部ファイル連携仕様](../rulebooks/ifx-file-rulebook.md) | External File Exchange Specification | `ifx-file-<term>.yaml` | 外部システムとのファイル連携をYAMLで定義する | ファイル形式、伝送方法、スケジュール、ファイル項目一覧 | [ru](../rulebooks/ifx-file-rulebook.md) [sa](../samples/ifx-file-sample.yaml) |
-| [外部メッセージ仕様](../rulebooks/ifx-msg-rulebook.md) | External Message Specification | `ifx-msg-<term>.yaml` | 他システムとのイベント／キューのメッセージ連携をAsyncAPI + CloudEvents(YAML)で定義する | チャネル名、メッセージ構造、エンドポイント、プロトコル | [ru](../rulebooks/ifx-msg-rulebook.md) [sa](../samples/ifx-msg-sample.yaml) |
+| [外部API仕様](../rulebooks/ifx-api-rulebook.md) | External API Specification | `ifx-api-<term>.yaml` | 外部システムとのAPI連携をOpenAPI形式(YAML)で定義する | エンドポイント、HTTPメソッド、リクエスト／レスポンス、ステータスコード | [ru](../rulebooks/ifx-api-rulebook.md) [sa](../samples/ifx-api-sample.yaml) te:— |
+| [外部ファイル連携仕様](../rulebooks/ifx-file-rulebook.md) | External File Exchange Specification | `ifx-file-<term>.yaml` | 外部システムとのファイル連携をYAMLで定義する | ファイル形式、伝送方法、スケジュール、ファイル項目一覧 | [ru](../rulebooks/ifx-file-rulebook.md) [sa](../samples/ifx-file-sample.yaml) te:— |
+| [外部メッセージ仕様](../rulebooks/ifx-msg-rulebook.md) | External Message Specification | `ifx-msg-<term>.yaml` | 他システムとのイベント／キューのメッセージ連携をAsyncAPI + CloudEvents(YAML)で定義する | チャネル名、メッセージ構造、エンドポイント、プロトコル | [ru](../rulebooks/ifx-msg-rulebook.md) [sa](../samples/ifx-msg-sample.yaml) te:— |
 | [外部コマンド連携仕様](../rulebooks/ifx-cmd-rulebook.md) | External Command Interface Specification | `ifx-cmd-<term>.yaml` | 外部CLIコマンドの起動契約をYAMLで定義する | コマンド名、正本参照、入出力ストリーム、入出力ファイル、副作用、終了コード、エラー処理 | [ru](../rulebooks/ifx-cmd-rulebook.md) [sa](../samples/ifx-cmd-sample.yaml) [te](../templates/ifx-cmd-template.yaml) [re](../recipes/ifx-cmd-recipe.md) |
 
 ### 2.3. アーキテクチャ
@@ -314,8 +314,8 @@ flowchart
 | ドキュメント | 英語名称 | 推奨ファイル名 | 目的 | 主な内容 | 型 |
 | --- | --- | --- | --- | --- | --- |
 | [インフラ構成図](../rulebooks/ifd-mermaid-rulebook.md) | Infrastructure Diagram | `ifd-<term>` | インフラの論理的な境界（環境 / ネットワーク / ゾーン）と、主要コンポーネント間の通信の流れを定義する | 実行環境、ネットワーク、論理ゾーン、Webアプリ、API Server、DB など | [ru](../rulebooks/ifd-mermaid-rulebook.md) [sa](../samples/ifd-sample.md) [te](../templates/ifd-template.md) [re](../recipes/ifd-recipe.md) |
-| [[specdojo:tsd-index-rulebook\|技術スタック一覧]] | Technology Stack Index | `tsd-index` | システムで採用する技術と担当責務を一覧として俯瞰し、詳細定義や設定の正本へ導く | 区分、採用技術、担当責務、版・正本、適用範囲、詳細への導線 | [ru](../rulebooks/tsd-index-rulebook.md) [sa](../samples/tsd-index-sample.md) |
-| [[specdojo:tsd-rulebook\|技術領域別 技術スタック詳細定義]] | Technology Stack Detail Definition | `tsd-<term>` | 技術領域・実行基盤ごとの構成・採用設定・導入と動作確認の手順を定義する | 対象環境・前提条件、全体構成・接続経路、採用技術・設定、導入・接続手順、動作確認、制約・トラブルシュート | [ru](../rulebooks/tsd-rulebook.md) [sa](../samples/tsd-sample.md) [re](../recipes/tsd-recipe.md) |
+| [[specdojo:tsd-index-rulebook\|技術スタック一覧]] | Technology Stack Index | `tsd-index` | システムで採用する技術と担当責務を一覧として俯瞰し、詳細定義や設定の正本へ導く | 区分、採用技術、担当責務、版・正本、適用範囲、詳細への導線 | [ru](../rulebooks/tsd-index-rulebook.md) [sa](../samples/tsd-index-sample.md) te:— |
+| [[specdojo:tsd-rulebook\|技術領域別 技術スタック詳細定義]] | Technology Stack Detail Definition | `tsd-<term>` | 技術領域・実行基盤ごとの構成・採用設定・導入と動作確認の手順を定義する | 対象環境・前提条件、全体構成・接続経路、採用技術・設定、導入・接続手順、動作確認、制約・トラブルシュート | [ru](../rulebooks/tsd-rulebook.md) [sa](../samples/tsd-sample.md) te:— [re](../recipes/tsd-recipe.md) |
 
 ### 2.4. システム設計
 
@@ -329,7 +329,7 @@ flowchart
 | [[specdojo:sysd-index-rulebook\|全体構成（リンク集）]] | System Design Index | `sysd-index` | システム設計のSSOT・派生物・変更経路への導線を1箇所に集約し、設計情報を迷子にしない | API・外部連携、データ契約・DB・移行、モジュール境界、設定・実行構成、Job・定期処理、監視・ログ・通知、ソース管理・CI の正本と派生物・変更経路 | [ru](../rulebooks/sysd-index-rulebook.md) [sa](../samples/sysd-index-sample.md) [te](../templates/sysd-index-template.md) [re](../recipes/sysd-index-recipe.md) |
 | [[specdojo:sysd-critical-flows-rulebook\|重要フロー]] | System Design Critical Flows | `sysd-critical-flows` | “読まないと事故る”フローだけを可視化し、実装・テスト・運用の共通理解を作る | 最大5フロー（冪等/補償/非同期/順序/整合性/外部I/F障害など）について、境界・永続化点・再実行性・失敗時挙動を図または箇条書きで定義 | [ru](../rulebooks/sysd-critical-flows-rulebook.md) [sa](../samples/sysd-critical-flows-sample.md) [te](../templates/sysd-critical-flows-template.md) [re](../recipes/sysd-critical-flows-recipe.md) |
 | [[specdojo:sysd-cross-cutting-policy-rulebook\|横断ルール]] | System Design Cross-cutting Policy | `sysd-cross-cutting-policy` | 実装全体に影響する共通ルールをSSOT化し、各所の実装ブレを防ぐ | エラー形式/例外分類、タイムアウト・リトライ、冪等キー、トランザクション境界、ログ/監査ログ、トレーシング、セキュリティ（認証・認可の実装原則）、バージョニング、設定の上書き階層 | [ru](../rulebooks/sysd-cross-cutting-policy-rulebook.md) [sa](../samples/sysd-cross-cutting-policy-sample.md) [te](../templates/sysd-cross-cutting-policy-template.md) [re](../recipes/sysd-cross-cutting-policy-recipe.md) |
-| [[specdojo:sysd-rulebook\|個別システム設計]] | System Design Topic | `sysd-<term>` | 特定の設計関心事や複数方式・provider を束ねる設計判断と責務境界を分冊として定義する | 目的・適用範囲、設計方針・採用理由、責務分担・境界、主要フロー、設定・I/F の SSOT 導線、失敗時・再実行・権限制約、子設計一覧（hub の場合）、検証観点 | [ru](../rulebooks/sysd-rulebook.md) |
+| [[specdojo:sysd-rulebook\|個別システム設計]] | System Design Topic | `sysd-<term>` | 特定の設計関心事や複数方式・provider を束ねる設計判断と責務境界を分冊として定義する | 目的・適用範囲、設計方針・採用理由、責務分担・境界、主要フロー、設定・I/F の SSOT 導線、失敗時・再実行・権限制約、子設計一覧（hub の場合）、検証観点 | [ru](../rulebooks/sysd-rulebook.md) sa:— |
 | [[specdojo:dss-rulebook\|デザインシステム]] | Design System Specification | `dss-<term>`（既定: `dss-common`） | GUI の見た目と操作時の表現を揃え、操作性目標を満たす設計の決まりを定める | デザイントークン、部品の使い方、レイアウトの型、状態表示、アクセシビリティ、正本への参照、検証方法 | [ru](../rulebooks/dss-rulebook.md) [sa](../samples/dss-sample.md) |
 
 DSS の成果物は `docs/ja/product/040-system-design/` へ置きます。画面ごとの目的・項目・操作・遷移は UIS、測れる操作性目標は NFR が持ちます。ワイヤーフレームは文書として保守せず、UIS と DSS から試作を作ってプロダクトのリポジトリに置きます。
@@ -357,7 +357,7 @@ DSS の成果物は `docs/ja/product/040-system-design/` へ置きます。画�
 <!-- prettier-ignore -->
 | ドキュメント | 英語名称 | 推奨ファイル名 | 目的 | 主な内容 | 型 |
 | --- | --- | --- | --- | --- | --- |
-| [非機能要件](../rulebooks/nfr-index-rulebook.md) | Non-Functional Requirements | `nfr-index` | 非機能要件を8カテゴリに分冊管理し、測定可能・検証可能な形で一元化する | 信頼性、可用性、保守性、完全性、機密性・安全性、性能、運用、操作性（各カテゴリの目的・代表指標・検証導線） | [ru](../rulebooks/nfr-index-rulebook.md) [sa](../samples/nfr-index-sample.md) te:— re:— |
+| [非機能要件](../rulebooks/nfr-index-rulebook.md) | Non-Functional Requirements | `nfr-index` | 非機能要件を8カテゴリに分冊管理し、測定可能・検証可能な形で一元化する | 信頼性、可用性、保守性、完全性、機密性・安全性、性能、運用、操作性（各カテゴリの目的・代表指標・検証導線） | [ru](../rulebooks/nfr-index-rulebook.md) [sa](../samples/nfr-index-sample.md) te:— |
 | [非機能要件 / 信頼性](../rulebooks/nfr-reliability-rulebook.md) | Non-Functional Requirements / Reliability | `nfr-reliability` | 障害抑止と誤動作防止を定義する | 故障率、平均故障間隔(MTBF)、エラー率、データ検証ルール | [ru](../rulebooks/nfr-reliability-rulebook.md) [sa](../samples/nfr-reliability-sample.md) te:— [re](../recipes/nfr-recipe.md) |
 | [非機能要件 / 可用性](../rulebooks/nfr-availability-rulebook.md) | Non-Functional Requirements / Availability | `nfr-availability` | システム稼働の継続性を定義する | 稼働率、RTO/RPO、フェイルオーバー、冗長化、バックアップ | [ru](../rulebooks/nfr-availability-rulebook.md) [sa](../samples/nfr-availability-sample.md) te:— [re](../recipes/nfr-recipe.md) |
 | [非機能要件 / 保守性](../rulebooks/nfr-maintainability-rulebook.md) | Non-Functional Requirements / Maintainability | `nfr-maintainability` | 変更容易性と復旧容易性を定義する | 平均修復時間(MTTR)、変更リードタイム、ログ粒度 | [ru](../rulebooks/nfr-maintainability-rulebook.md) [sa](../samples/nfr-maintainability-sample.md) te:— [re](../recipes/nfr-recipe.md) |
@@ -394,7 +394,7 @@ DSS の成果物は `docs/ja/product/040-system-design/` へ置きます。画�
 <!-- prettier-ignore -->
 | ドキュメント | 英語名称 | 推奨ファイル名 | 目的 | 主な内容 | 型 |
 | --- | --- | --- | --- | --- | --- |
-| [[specdojo:opd-index-rulebook\|運用方針・設計（全体構成）]] | Operations Policy and Design Index | `opd-index` | 切替後の恒常運用を「あるべき姿」として定義し、運用品質（SLO/SLA・責任分界・統制）をSSOT化する | 運用の範囲・前提／SLO・SLA・KPI／体制・責任分界（RACI・当番・エスカレーション）／監視・アラート方針（指標・閾値・通知先・初動）／障害対応方針（優先度・停止判断・周知）／変更管理（リリース・設定変更・承認・ロールバック）／バックアップ・リストア方針（RTO/RPO）／権限・アカウント運用（棚卸し・監査ログ）／定期運用方針（バッチ・点検）／問い合わせ運用方針（窓口・分類・SLA）／関連ドキュメント導線（`opr-index` 等） | [ru](../rulebooks/opd-index-rulebook.md) [sa](../samples/opd-index-sample.md) |
-| [[specdojo:opd-rulebook\|運用方針・設計（個別）]] | Operations Policy and Design | `opd-<term>` | 特定の運用ドメイン（監視・障害対応・権限など）について `opd-index` との統制の差分を分冊として定義する | 対象運用ドメインの概要、`opd-index` の該当章に対する補足・具体化・例外、`opr-index` および対象手順への導線 | [ru](../rulebooks/opd-rulebook.md) [sa:access-control](../samples/opd-access-control-sample.md) [sa:incident-management](../samples/opd-incident-management-sample.md) [sa:monitoring](../samples/opd-monitoring-sample.md) |
-| [[specdojo:opr-index-rulebook\|運用手順（全体構成）]] | Operations Procedure Runbook Index | `opr-index` | 運用作業を再現可能な手順と証跡規約として定義し、誰が実施しても同じ結果になる状態を作る | 手順適用範囲・前提／日次・週次・月次点検手順／障害対応手順（P1/P2…、切り分け、一次対応、復旧）／アラート対応手順（確認→暫定対応→恒久対応）／バックアップ確認・リストア手順（演習含む）／バッチ再実行・失敗時対応／運用変更作業（設定変更・デプロイ・ロールバック）／アカウント付与・剥奪手順／問い合わせ一次対応手順／証跡（ログ、チケット、チェックリスト、実施記録）／関連ドキュメント導線（`opd-index` 参照） | [ru](../rulebooks/opr-index-rulebook.md) [sa](../samples/opr-index-sample.md) |
+| [[specdojo:opd-index-rulebook\|運用方針・設計（全体構成）]] | Operations Policy and Design Index | `opd-index` | 切替後の恒常運用を「あるべき姿」として定義し、運用品質（SLO/SLA・責任分界・統制）をSSOT化する | 運用の範囲・前提／SLO・SLA・KPI／体制・責任分界（RACI・当番・エスカレーション）／監視・アラート方針（指標・閾値・通知先・初動）／障害対応方針（優先度・停止判断・周知）／変更管理（リリース・設定変更・承認・ロールバック）／バックアップ・リストア方針（RTO/RPO）／権限・アカウント運用（棚卸し・監査ログ）／定期運用方針（バッチ・点検）／問い合わせ運用方針（窓口・分類・SLA）／関連ドキュメント導線（`opr-index` 等） | [ru](../rulebooks/opd-index-rulebook.md) [sa](../samples/opd-index-sample.md) re:— |
+| [[specdojo:opd-rulebook\|運用方針・設計（個別）]] | Operations Policy and Design | `opd-<term>` | 特定の運用ドメイン（監視・障害対応・権限など）について `opd-index` との統制の差分を分冊として定義する | 対象運用ドメインの概要、`opd-index` の該当章に対する補足・具体化・例外、`opr-index` および対象手順への導線 | [ru](../rulebooks/opd-rulebook.md) [sa:access-control](../samples/opd-access-control-sample.md) [sa:incident-management](../samples/opd-incident-management-sample.md) [sa:monitoring](../samples/opd-monitoring-sample.md) re:— |
+| [[specdojo:opr-index-rulebook\|運用手順（全体構成）]] | Operations Procedure Runbook Index | `opr-index` | 運用作業を再現可能な手順と証跡規約として定義し、誰が実施しても同じ結果になる状態を作る | 手順適用範囲・前提／日次・週次・月次点検手順／障害対応手順（P1/P2…、切り分け、一次対応、復旧）／アラート対応手順（確認→暫定対応→恒久対応）／バックアップ確認・リストア手順（演習含む）／バッチ再実行・失敗時対応／運用変更作業（設定変更・デプロイ・ロールバック）／アカウント付与・剥奪手順／問い合わせ一次対応手順／証跡（ログ、チケット、チェックリスト、実施記録）／関連ドキュメント導線（`opd-index` 参照） | [ru](../rulebooks/opr-index-rulebook.md) [sa](../samples/opr-index-sample.md) re:— |
 | [[specdojo:opr-rulebook\|運用手順（個別）]] | Operations Procedure Runbook | `opr-<term>` | 特定の作業領域（障害・監視・バッチ・権限など）の具体手順と個別判断を分冊として定義する | `opr-index` の共通規約を前提とした対象領域の具体手順、判断分岐、完了条件、証跡要件、関連ドキュメント導線 | [ru](../rulebooks/opr-rulebook.md) [sa:access-control](../samples/opr-access-control-sample.md) [sa:backup-restore](../samples/opr-backup-restore-sample.md) [sa:batch](../samples/opr-batch-sample.md) [sa:change](../samples/opr-change-sample.md) [sa:incident](../samples/opr-incident-sample.md) [sa:monitoring](../samples/opr-monitoring-sample.md) [sa:support](../samples/opr-support-sample.md) [te](../templates/opr-template.md) re:— |

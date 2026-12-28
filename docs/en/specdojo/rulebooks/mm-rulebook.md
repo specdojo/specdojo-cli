@@ -6,11 +6,10 @@ specdojo:
   status: draft
   recipe: not-needed
   sample: specdojo:mm-sample
-  template: not-needed
   translated_from:
     locale: ja
-    source_hash: 3cc0b750e8b4b73229bb62594d8bdfa8738a662a527f6dfbb4d838db4c426f68
-    date: "2026-12-23"
+    source_hash: 3217db5bd97131b2ea1b05dc1a2a2332519728ecf98608472d08fd18d6af9781
+    date: "2026-12-28"
 ---
 
 # Meeting Minutes Rulebook
@@ -30,6 +29,7 @@ These rules define how to write meeting minutes that record what was decided in 
 - File issues, risks, and change requests that need a response after a decision as tickets of the register, and write the ticket IDs in the minutes. Do not track the response in the minutes.
 - Track the progress of actions in the progress report; the minutes are referred to as the origin of the actions.
 - When you correct a decision, do not rewrite the original minutes; leave the correction as a decision in the minutes of the next meeting.
+- Place the minutes in `reporting/meeting-minutes/` of the project.
 
 ## 3. File naming and IDs
 

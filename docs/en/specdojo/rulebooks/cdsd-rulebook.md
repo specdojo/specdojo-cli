@@ -6,10 +6,9 @@ specdojo:
   status: draft
   recipe: not-needed
   sample: specdojo:cdsd-sample
-  template: not-needed
   translated_from:
     locale: ja
-    source_hash: 4235f7acbee067814741e175267af5cf00100afb9fb6318c355315f699a1f4d9
+    source_hash: 02e597967a4a1c1e67fbce971a919021c63222e6be64a532442b8040980a50d4
     date: "2026-12-28"
 ---
 

@@ -6,7 +6,6 @@ specdojo:
   status: ready
   recipe: not-needed
   sample: specdojo:cdt-sample
-  template: not-needed
   supersedes:
     - specdojo:cld-rulebook
 ---

@@ -7,11 +7,10 @@ specdojo:
   target_format: yaml
   recipe: not-needed
   sample: specdojo:ifx-api-sample
-  template: not-needed
   translated_from:
     locale: ja
-    source_hash: 792449e95a3fbf2c32e3ef17ae482eb38fd4b3e79a1cfb1217d97a6d098d1c7f
-    date: "2026-12-23"
+    source_hash: 8d03c6e59f5a5b1305ebc2016d4e0d343d6234dfcf28f2c383afe56baff0afa8
+    date: "2026-12-28"
 ---
 
 # External API Specification Rulebook

@@ -191,7 +191,7 @@ display_shelf -> sales: "売場商品" { class: material_flow }
 sales -> end: "販売対象の引受結果" { class: flow_sales }
 ```
 
-凡例は [[specdojo:cdfd-overview-sample|全体概要]] の「凡例（本プロダクト共通）」を参照する。仕入だけが読み書きする仕入記録は `cdfd-purchasing` に委ね、本図では省く。次の図でも、在庫・仕入・販売は同じ代表ノードを使う。
+凡例は [[specdojo:cdfd-overview-sample|全体概要]] の「凡例（本プロダクト共通）」を参照する。本図は情報の線・データストアから読む線・起点イベントの点線に加え、`material_flow` class の太線で商品の流れを描く。仕入だけが読み書きする仕入記録は `cdfd-purchasing` に委ね、本図では省く。次の図でも、在庫・仕入・販売は同じ代表ノードを使う。
 
 ### 5.2. 例外時の戻り
 

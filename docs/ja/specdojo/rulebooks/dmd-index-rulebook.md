@@ -4,7 +4,6 @@ specdojo:
   type: rulebook
   deliverable_type: data
   status: draft
-  recipe: undecided
   sample: specdojo:dmd-index-sample
 ---
 

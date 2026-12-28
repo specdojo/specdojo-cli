@@ -12,8 +12,8 @@ specdojo:
     - specdojo:rulebook-authoring-standard
   translated_from:
     locale: ja
-    source_hash: 862f8ee975619d67b1e120ad8b6cb99287c7517f5b54399b5ad1755d7bfa85a3
-    date: "2026-12-24"
+    source_hash: 8996569dfd04b847737db4cc0c68e108ee7507df9a6be5dfa7450aa52e7de884
+    date: "2026-12-28"
 ---
 
 # Conceptual Data Flow Diagram (Overview) Rulebook Using Mermaid
@@ -147,7 +147,7 @@ flowchart TB
 
 - Directly after the diagram, show the reference to the common legend, the line types used, the omitted inputs and outputs and the reason, and the nodes shared with other diagrams. If there is no common legend, write “Node shapes, line types, colors, and emoji follow the default legend of `specdojo:cdfd-mermaid-rulebook`”.
 - Follow “Legend (common to this product)” in the [[specdojo:cdfd-overview-rulebook|CDFD Overview Rulebook]] for the condition for placing the common legend and the columns of the mapping table. In the common legend, write, in addition to the nodes and lines, the appearance of a `subgraph` (business grouping), where data stores are placed, and the assignment of colors to process groups. Follow the [[specdojo:cdfd-mermaid-sequence-rulebook|Mermaid Sequence Diagram Notation Rulebook]] for what is specific to sequence diagrams.
-- Because Mermaid has no mechanism that corresponds to the legend inside a diagram in D2 (`d2-legend`), write the kinds of enclosures and the line types used, which D2 puts in the legend inside the diagram, in the note directly after the diagram (e.g. “A gray enclosure is a business grouping. `-->` is information, `==>` is goods, and `-.->` is a revision”). Do not place nodes for a legend.
+- Because Mermaid does not add colors to lines, write the kinds of enclosures and the line types used in the note directly after the diagram (e.g. “A gray enclosure is a business grouping. `-->` is information, `==>` is goods, and `-.->` is a revision”). Do not place nodes for a legend inside each diagram (except the sample diagram of “Legend (common to this product)” in the CDFD overview).
 - Do not restate the assignments of the common legend, and do not use undefined assignments either. If there is no common legend, use the mapping table and “Minimal styles for a clean appearance” of this document, and do not add assignments specific to a diagram.
 - When the flow of goods is not used, write “`-->` is the flow of information or execution requests. The flow of goods is out of scope in this diagram”.
 - Follow the including rulebook for the viewpoint by which diagrams are divided and the guideline for the number of nodes. Keep the same area IDs and names between the divided diagrams.
