@@ -10,13 +10,13 @@ specdojo:
   supersedes: []
   translated_from:
     locale: ja
-    source_hash: c308a9c28610340046eab1e5ad192a907920473911e6f472c93734fd4a0d7031
+    source_hash: 1e2026c15f8a02b13b90de4ea71e0397a44e2fea79cdafb22e5b25ed470a4d4d
     date: "2026-12-23"
 ---
 
 # Kinuya Candy Shop Sales Management System: Operations Procedure (Batch Reruns)
 
-## 1. Overview
+## 1. Overview (batch)
 
 As a difference from the [[specdojo:opr-index-sample|Operations Procedure (Overall Structure)]] (`opr-index`), this document defines the detection, the rerun, and the handling on reaching the limit when the nightly backup, which is a periodic batch, failed or did not run. Its purpose is to take the backup again within the day, and to keep a state in which it is possible to go back to the previous day's closing time when a restoration is needed. Follow `opr-index` for the common conventions on evidence, priority, and approval, and the [[specdojo:opd-index-sample|Operations Policy and Design (Overall Structure)]] for the decision criteria.
 

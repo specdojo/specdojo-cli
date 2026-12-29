@@ -10,7 +10,7 @@ specdojo:
     - specdojo:rulebook-authoring-standard
   translated_from:
     locale: ja
-    source_hash: 5bfb60e678f923f897082b416e24d512f6342a392e689929e2af905ee0e4fa7a
+    source_hash: 50414219697036e36ef88e3a27b2b670183a8c555edddd4495691264303a1c78
     date: "2026-12-28"
 ---
 
@@ -49,18 +49,6 @@ The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs
 | `rulebook` | `specdojo:uis-rulebook`                                                | Yes      | Declares the ID of this rulebook                                                                                                                                                                                                  |
 | `part_of`  | The screen index it belongs to (`uis-index`)                           | Optional | If there is no relationship, use an empty array, and do not write the ID of a document that has not been created                                                                                                                  |
 | `based_on` | IDs of the existing business processes and functions used as the basis | Optional | If there is no relationship, use an empty array, and do not write the ID of a document that has not been created. Follow “Allowed range of `based_on`” in the [[specdojo:document-metadata-standard\|Document Metadata Standard]] |
-
-```yaml
----
-specdojo:
-  id: uis-sales-register
-  type: ui
-  status: draft
-  rulebook: specdojo:uis-rulebook
-  part_of: []
-  based_on: []
----
-```
 
 ## 5. Content requirements
 

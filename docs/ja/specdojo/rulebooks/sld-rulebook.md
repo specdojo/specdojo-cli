@@ -57,20 +57,6 @@ graph TD
 | `rulebook` | `specdojo:sld-rulebook`                   | ○    | 本 rulebook の ID を宣言する                                                                                                             |
 | `based_on` | 作成済み文書（対応する `cdsd-*` 等）の ID | ○    | 実際に読んで直接の根拠とした文書の ID を記載する。成果物カタログに `depends_on` がある場合はその推移閉包内に限定し、未作成文書を含めない |
 
-```yaml
----
-specdojo:
-  id: sld-specdojo
-  type: data
-  status: draft
-  rulebook: specdojo:sld-rulebook
-  based_on:
-    - cdsd-planning
-    - cdsd-execution
-    - cdsd-sharing
----
-```
-
 ## 5. 本文要件
 
 本文は次の5章構成を標準とします。
