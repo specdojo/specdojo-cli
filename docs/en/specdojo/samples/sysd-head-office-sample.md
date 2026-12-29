@@ -12,7 +12,7 @@ specdojo:
     - specdojo:sysd-cross-cutting-policy-sample
   translated_from:
     locale: ja
-    source_hash: 3f426d24cb0d28b858a7e500ad9928376ffab0c7b6e6e9db0453d7970d3b95bd
+    source_hash: 6c126953ff825850cc91902f2dea63fad84a2c4c8fa73ed711c2616591878b15
     date: "2026-12-29"
 ---
 
@@ -77,7 +77,7 @@ flowchart LR
   U -.->|Connection or permission failure| D
 ```
 
-The headquarters connection component does not write files. Even if processing stops during communication, only the records saved by sales processing remain on the terminal, so there is only one place to investigate.
+The headquarters connection component does not write files. Even if processing stops during communication, only the records saved by sales processing remain on the terminal, so there is only one place to investigate. In sales registration, sales processing saves the transaction number and the line items before it asks for the registration (`scf-001` in [[specdojo:sysd-critical-flows-sample|Sales Management System: Critical Flows]]).
 
 ## 5. List of child designs
 
@@ -104,15 +104,18 @@ Values and individual handling are placed in the following authoritative sources
 
 This section checks that the common constraints are kept in a change to any child design. If all the expected results in the following table are met, the change is regarded as conforming to the common design.
 
-| What to check                                                           | Method and steps                                                                                                                              | Expected result                                                                                                                |
-| ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| Communication with headquarters exists only in the connection component | With `npm run lint`, inspect HTTP communication from outside `src/infra/` and dependencies from the connection component on printing          | 0 violations                                                                                                                   |
-| The connection component does not change the records on the terminal    | In the integration test `tests/infra/head-office.test.ts`, send in turn to a mock headquarters that returns success, rejection, and a timeout | For every result, the transaction records and shop copies do not change between before and after the connection component runs |
-| Permission to retry is separated by integration                         | In the same integration test, cause one timeout for each of lookup and registration, and count the requests received by the mock headquarters | Lookup is resent within the limit. The registration is requested only once and is not resent automatically                     |
-| Authentication values do not remain on the terminal                     | Put a mock authentication value in the environment variable, execute both integrations, and search the displays, logs, and saved files        | Not a single occurrence of the mock authentication value is found                                                              |
+| What to check                                                           | Method and steps                                                                                                                              | Expected result                                                                                                                | Corresponding rule, specification, or requirement                             |
+| ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
+| Communication with headquarters exists only in the connection component | With `npm run lint`, inspect HTTP communication from outside `src/infra/` and dependencies from the connection component on printing          | 0 violations                                                                                                                   | “Design policy and rationale for adoption” of this document, `scp-MOD-001`    |
+| The connection component does not change the records on the terminal    | In the integration test `tests/infra/head-office.test.ts`, send in turn to a mock headquarters that returns success, rejection, and a timeout | For every result, the transaction records and shop copies do not change between before and after the connection component runs | “Division of responsibilities and boundaries” of this document, `scp-ERR-001` |
+| Permission to retry is separated by integration                         | In the same integration test, cause one timeout for each of lookup and registration, and count the requests received by the mock headquarters | Lookup is resent within the limit. The registration is requested only once and is not resent automatically                     | `scp-RET-001`, `scp-IDM-001`, `nfr-int-003` (prevention of duplicates)        |
+| Authentication values do not remain on the terminal                     | Put a mock authentication value in the environment variable, execute both integrations, and search the displays, logs, and saved files        | Not a single occurrence of the mock authentication value is found                                                              | `scp-SEC-001`, `nfr-sec-007`                                                  |
+
+The authoritative source of the requirement ID for preventing duplicates is the [[specdojo:nfr-integrity-sample|integrity requirements]], and that for the confidentiality of authentication values is the [[specdojo:nfr-security-safety-sample|security and safety requirements]].
 
 - Entry point to the whole: [[specdojo:sysd-index-sample|Sales Management CLI System Design Index (SYSD Index)]]
 - List of integrations and the other parties: [[specdojo:ifx-index-sample|External System Interface List of the Sales Management CLI]]
+- Contracts of the CLI and the stages that check them: [[specdojo:cbt-contracts-sample|Sales Management CLI Contract List]]
 - Test design and operation: `kinuya-test-index`, `kinuya-opd-monitoring`, `kinuya-opr-sale-reconciliation` (none of them created)
 
 _UNDECIDED_: How to query headquarters about a sale whose acceptance is unknown has not been decided. Until it is decided, the child design for sales registration cannot be completed, and people reconcile the applicable transactions, which stay awaiting reconciliation. The child design for product lookup is not affected.
