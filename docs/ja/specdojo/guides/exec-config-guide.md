@@ -1004,6 +1004,11 @@ providers:
 - agent の許可リスト外の変更が残っていれば、`commit-scope: integration blocked` と対象パスを標準出力と標準エラーへ出力し、commit・統合・通常の worktree 撤去を止めます。標準エラーの行は `commit-scope: integration blocked; paths=<対象パス>; <件数> non-target changes (worktree kept)` の 1 行です。対象パスと次のアクションを result の申し送り（機構名 `commit-scope`）と `integrate.log` に残し、worktree を保持します。再開時も同じ検査を適用します。human の schedule タスクは result による選択を維持します。
 - commit 対象に `ready` への昇格が含まれていれば、`ready-promotion:` と昇格したパスを標準エラーへ出力して commit を止め、昇格したパスと次のアクションを result の申し送り（機構名 `ready-promotion`）に残します。human の実行では止めません。
 - in-place で流す登録簿の run は worktree の commit を通りません。`--register-commit` で runner が commit するときは、commit の前に同じ 2 つを確かめます。範囲は register の edit と同じ規則（対象 run 以外の実行記録と、置いてよい場所の外の新規ファイル）で判定し、止めるときは `commit-scope: commit blocked; paths=<対象パス>; <件数> non-target changes (left in the working tree)` を標準エラーへ出力します。確かめるのは、agent の起動の後に生じた変更だけです。起動の前から作業ツリーにあった変更と、利用者が前から `ready` にしていた文書では止めません。止めた run は commit せず、項目を `waiting` にし、変更を作業ツリーに残します。`--register-commit` を付けない in-place の実行は、人が commit の前に差分を確かめる前提で、この確かめを行いません。
+- worktree で流す job は、親のプロセスが job の出力を commit する前に、同じ 2 つを確かめます。範囲は、Job 定義の `task.mode` で次のとおり判定します。追跡済みのファイルの変更は、review のほかでは判定しません。止めるときの標準エラーの行は worktree の commit と同じで、親は result を持たないため、理由を job run の記録（`job-run.json` の最後の試行の `reason`）に残し、worktree を保持します。run の plan・result と、`generated` の下の派生ビューは、`ready` への昇格として扱いません。
+  - `command`: register の edit と同じ場所に加え、実行記録の下と、`task.paths` が宣言するプロジェクトのリポジトリのパスの下に、新規ファイルを置けます。コマンドが起動した run の実行記録は、job の出力として扱います。
+  - `edit`: `command` と同じです。ただし、ほかの run の実行記録の変更は範囲の外です。
+  - `review`: その run の実行記録だけが範囲の中です。
+- job の出力の review が、review の記録のほかを変えたときは、同じ `commit-scope: integration blocked` の行を標準エラーへ出力し、その変更を commit に入れず、verdict を `changed-during-review` にして統合しません。理由は job run の記録の `review.reason` に残ります。
 - review の段が product のリポジトリを変えたときは、試行の終了の後に `review-product-write:` と変わったパス（`<repo>:<パス>`）を標準エラーへ出力して止め、変わったパスと次のアクションを result の申し送り（機構名 `review-product-write`）に残します。起動の前からあった変更では止めません。
 - `bootstrap` と `*-maintenance` でも、成果物カタログ・schema・文書サイトの型のメニューを一括で許可しません。これらは他の成果物や親 runner の動作へ影響するため、明示された `targets` で解決できるファイルだけを commit 対象にします。対象外なら変更せず、変更理由・対象パス・提案差分・必要な検証を個票の対応結果（register タスクの場合）と executor 報告の `handoff` に書き、対象の見直しまたは別タスクで反映します。
 - 既存の除外リスト（`plan.md` や対象 run 以外の実行記録等）は許可リストの内側でも引き続き適用します。
@@ -1099,14 +1104,14 @@ Gitを流さないのは、変化を見つけたrunと、そのrunがその後�
 
 `sync`が有効なprojectでは、止まったタスクは`doing`、登録簿の項目は`in-progress`のまま残ります。標準エラーに、残せなかった記録のコマンド（`specdojo exec block ...`または`specdojo register wait ...`）と、続けて再開するコマンド（in-placeで流した登録簿のrunでは、最初から流し直すコマンド）が、そのまま流せる形で出ます。設定を戻してから、この順に流してください。
 
-変化を見つけたrunの親のプロセスと、並行のrun・別に流した登録簿のコマンド・人の操作には引き継がれず、変わった設定のままGitを流します。並行のrunは、自分のagentが終わったときの同じ比較か、次の段落の比べ直しで止まります。worktreeで流すjobの親のプロセスは、子の終了後に自分で同じ比較をして止まります。親はresultを持たないため、止めた理由は標準エラーと、worktreeにあるjob runの記録（`job-run.json`の最後の試行の`reason`）に残します。統合の前の比べ直しで止まったときも同じです。`exec queue`・routine・watchのように、runを順に起動する側は比べないため、続く段がある場合は先に止めてください。`global-config`で止まった後は`~/.gitconfig`と`$XDG_CONFIG_HOME/git/config`の両方（`GIT_CONFIG_GLOBAL`を指定していればそのファイル）をエディタで開き、`local-config`・`info`で止まった後は`.git/config`と`.git/info/attributes`で、意図しない設定を確かめて除くまで、ほかのrunと登録簿のコマンドも含めてGitを流さないでください。
+変化を見つけたrunの親のプロセスと、並行のrun・別に流した登録簿のコマンド・人の操作には引き継がれず、変わった設定のままGitを流します。並行のrunは、自分のagentが終わったときの同じ比較か、次の段落の比べ直しで止まります。worktreeで流すjobの親のプロセスは、子の終了後に自分で同じ比較をして止まります。親はresultを持たないため、止めた理由は標準エラーと、worktreeにあるjob runの記録（`job-run.json`の最後の試行の`reason`）に残します。commitの前と統合の前の比べ直しで止まったときも同じです。`exec queue`・routine・watchのように、runを順に起動する側は比べないため、続く段がある場合は先に止めてください。`global-config`で止まった後は`~/.gitconfig`と`$XDG_CONFIG_HOME/git/config`の両方（`GIT_CONFIG_GLOBAL`を指定していればそのファイル）をエディタで開き、`local-config`・`info`で止まった後は`.git/config`と`.git/info/attributes`で、意図しない設定を確かめて除くまで、ほかのrunと登録簿のコマンドも含めてGitを流さないでください。
 
 各runは、commitと統合の直前にも、`git-dir`・`global-config`・`local-config`・`info`（`.git/info/attributes`）を比べ直します。agentを待たない処理（親検証、commitのhook、統合のロックの待ち）の間に、並行のrunのagentなどが書いた設定を、そのrunのGitが使う前に見つけるためです。比べる相手は、そのrunのプロセスが、その作業ツリーで最初のagentを起動する前に読んだ値です。後から起動するagent（reporterなど）の前に読んだ値には置き換えません。agentを起動せずにcommitや統合から再開したrunは、最初の比べ直しの時に読み、次の比べ直しから比べます。比べ直すのは、次の時点です。
 
 - commitの段の最初のGitの前と、リポジトリごとのcommitの前
 - 統合の段の最初のGitの前と、リポジトリごとの統合の前（統合のロックを取った後）
 - in-placeで流す登録簿のrunでは、`--register-commit`のcommitの前
-- worktreeで流すjobでは、統合の前
+- worktreeで流すjobでは、jobの出力のcommitの前、reviewの記録のcommitの前、統合の前
 
 止める変化と止めない変化は、agentの終了の直後の確かめと同じです。
 
@@ -1118,7 +1123,7 @@ Gitを流さないのは、変化を見つけたrunと、そのrunがその後�
 
 変化があれば、commitまたは統合を行わずに止まり、標準エラーに`agent-git-state-write:`と`fields=`、どちらの前か（`found before the commit`または`found before the integration`）を1行で示します。Gitを流さない範囲、止まったことの記録、resultの申し送りは、agentの終了の直後に見つけたときと同じです。利用者が自分で変えた設定で止まったときは、設定を戻さずに、標準エラーに出たコマンドで続けます。再開したプロセスは、その時の値を読み直して比べます。runの間にGitの設定を変える場合は、runの終わりを待つか、止まった後に再開してください。
 
-この比べ直しは、hook・branch・tag・stashと、commitや統合のGitが動いている間の変化を見ません。jobのcommit、`exec trial`、gradeの実行、手で流す`exec worktree commit`・`exec worktree merge`（比べる相手を持たない別のプロセス）も比べません。かかる時間は、1リポジトリの1回がおよそ25ミリ秒、3つのリポジトリを使う登録簿のrunの合計（12回）がおよそ0.3秒です（2026-12-29の実測）。
+この比べ直しは、hook・branch・tag・stashと、commitや統合のGitが動いている間の変化を見ません。`exec trial`、gradeの実行、手で流す`exec worktree commit`・`exec worktree merge`（比べる相手を持たない別のプロセス）も比べません。かかる時間は、1リポジトリの1回がおよそ25ミリ秒、3つのリポジトリを使う登録簿のrunの合計（12回）がおよそ0.3秒です（2026-12-29の実測）。
 
 比較より前に効く守りが2つあります。SpecDojoが起動するGitは、環境変数からの設定で`core.fsmonitor`を`false`にします。agentが共有のlocal configへこのキーを書いても、止めた理由を記録するための`git status`や`git diff`はそのコマンドを起動しません。file system monitorによる高速化は、人が使う`specdojo git`も含め、SpecDojoが起動するGitでは効きません。`diff.external`やfilterなど、コマンドを指すほかのキーは対象外で、上の、先に行う`local-config`の比較で止めます。
 

@@ -16,6 +16,7 @@ export {
   inPlaceRegisterOutOfScope,
   isCommitTargetPath,
   isRebuiltOrRootOwnedPath,
+  jobOutputOutOfScope,
   normalizeResultWhitespace,
   partitionCommitTargets,
   readyPromotedPaths,
@@ -32,7 +33,7 @@ export {
   worktreeStatusPaths,
   UncommittedChangesError,
 } from "./worktree-ops-commit.js";
-export type { CommitScope, WorktreeOpsContext } from "./worktree-ops-commit.js";
+export type { CommitScope, JobOutputKind, WorktreeOpsContext } from "./worktree-ops-commit.js";
 export {
   abortMerge,
   FOLDED_COMMITS_TRAILER,
