@@ -307,6 +307,56 @@ describe("register CLI — 個票 frontmatter への読み書き", () => {
     process.exitCode = undefined;
   });
 
+  it("nfr-sec-015: 状態を変える各コマンドは既存 event の内容と順を保って末尾へ追記する", async () => {
+    await withRepo(async ({ registerDir }) => {
+      vi.spyOn(process.stdout, "write").mockReturnValue(true);
+      for (const id of ["PJR-AB12", "PJR-CD34"]) {
+        const filename = `${id.toLowerCase()}-topic.md`;
+        const ticket = buildTicket(id, ["item_status: open", "priority: medium"]);
+        writeFileSync(join(registerDir, filename), ticket, "utf8");
+        writeInitialEvent(registerDir, id, filename, ticket);
+      }
+      const eventPath = registerEventFilePath(registerDir, "PJR-AB12");
+      const unrelatedPath = registerEventFilePath(registerDir, "PJR-CD34");
+      const unrelatedBefore = readFileSync(unrelatedPath, "utf8");
+      const transitions = [
+        { command: "start", status: "in-progress", args: [] },
+        { command: "wait", status: "waiting", args: ["--reason", "dependency"] },
+        { command: "review", status: "review", args: [] },
+        { command: "close", status: "done", args: ["--conclusion", "checked"] },
+        { command: "reopen", status: "open", args: [] },
+        { command: "reject", status: "rejected", args: ["--conclusion", "out of scope"] },
+        { command: "reopen", status: "open", args: [] },
+        { command: "defer", status: "deferred", args: [] },
+        { command: "reopen", status: "open", args: [] },
+        { command: "update", status: "open", args: ["--priority", "high"] },
+      ];
+
+      for (const { command, status, args } of transitions) {
+        const bytesBefore = readFileSync(eventPath, "utf8");
+        const eventsBefore = readEvents(registerDir, "PJR-AB12");
+
+        await runRegister([command, "--id", "PJR-AB12", "--by", "po", ...args]);
+
+        expect(process.exitCode, command).toBeUndefined();
+        const eventsAfter = readEvents(registerDir, "PJR-AB12");
+        expect(eventsAfter, command).toHaveLength(eventsBefore.length + 1);
+        expect(eventsAfter.slice(0, eventsBefore.length), command).toEqual(eventsBefore);
+        expect(readFileSync(eventPath, "utf8").startsWith(bytesBefore), command).toBe(true);
+        expect(eventsAfter.at(-1), command).toMatchObject({
+          action: command,
+          actor: "po",
+          to_status: status,
+          previous_event_id: eventsBefore.at(-1)!.id,
+        });
+        expect(readFileSync(join(registerDir, "pjr-ab12-topic.md"), "utf8"), command).toContain(
+          `item_status: ${status}`,
+        );
+        expect(readFileSync(unrelatedPath, "utf8"), command).toBe(unrelatedBefore);
+      }
+    });
+  });
+
   it("--input を繰り返して記録し、未指定で保持・一覧置換・削除・topic 同時変更を行う", async () => {
     await withRepo(async ({ registerDir }) => {
       vi.spyOn(process.stdout, "write").mockReturnValue(true);

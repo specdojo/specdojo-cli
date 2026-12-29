@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Command } from "commander";
@@ -151,6 +151,65 @@ afterEach(() => {
 });
 
 describe("exec reopen", () => {
+  it.each([
+    { command: "claim", seed: [] },
+    { command: "block", seed: ["claim"] },
+    { command: "unblock", seed: ["claim", "block"] },
+    { command: "complete", seed: ["claim"] },
+    { command: "reopen", seed: [] },
+    { command: "release", seed: ["claim"] },
+    { command: "release", seed: ["claim", "block"] },
+    { command: "cancel", seed: [] },
+  ])(
+    "nfr-sec-015: $command (seed=$seed) は既存 event を変更・削除・並べ替えない",
+    async ({ command, seed }) => {
+      const repo = setupRepository();
+      captureStdout();
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date("2027-01-01T00:00:00Z"));
+      try {
+        process.chdir(repo);
+        for (const [index, type] of seed.entries())
+          writeEvent(repo, type, TASK_B, "indie", index + 3);
+        const directory = join(repo, EVENTS_REL);
+        const before = readEventFilesFromDirectory(directory);
+        const bytesBefore = before.map(({ path }) => readFileSync(path, "utf8"));
+        const args = [
+          command,
+          "--project",
+          "test",
+          "--task",
+          command === "reopen" ? TASK_A : TASK_B,
+          "--by",
+          "indie",
+          "--msg",
+          "append-only transition",
+        ];
+
+        await runExec(args);
+
+        expect(process.exitCode).toBe(0);
+        const after = readEventFilesFromDirectory(directory);
+        expect(after).toHaveLength(before.length + 1);
+        expect(after.slice(0, before.length)).toEqual(before);
+        expect(before.map(({ path }) => readFileSync(path, "utf8"))).toEqual(bytesBefore);
+        expect(after.at(-1)?.event).toMatchObject({ type: command, by: "indie" });
+
+        // Repeating the now-invalid transition must leave both old and new records untouched.
+        const bytesAfter = after.map(({ path }) => readFileSync(path, "utf8"));
+        vi.setSystemTime(new Date("2027-01-01T00:00:01Z"));
+        await runExec(args);
+        expect(process.exitCode).toBe(1);
+        expect(readEventFilesFromDirectory(directory)).toEqual(after);
+        expect(after.map(({ path }) => readFileSync(path, "utf8"))).toEqual(bytesAfter);
+      } finally {
+        vi.useRealTimers();
+        process.chdir(originalCwd);
+        rmSync(repo, { recursive: true, force: true });
+      }
+    },
+  );
+
   it("human actor が done task の reopen event を記録する", async () => {
     const repo = setupRepository();
     const stdout = captureStdout();
