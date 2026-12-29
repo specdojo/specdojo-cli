@@ -1,0 +1,20 @@
+import type { IncomingMessage, ServerResponse } from "node:http";
+import { createServer } from "node:http";
+describe("orchestrator attach register fetch (PJR-B9YG)", () => {
+const res = await fetch(`http://127.0.0.1:${port}/health`);
+await git.fetch("origin");
+delete process.env.HOME;
+process.env.HOME = dir;
+const env = { ...process.env, HOME: dir };
+if (!(process.env.SPECDOJO_GIT_LOCK_TOKENS || "").split(",").includes(token)) process.exit(9);
+writeFileSync(join(root, ".env"), lines.join("\n"), "utf8");
+expect(settings.permissions.deny).toContain("Bash(gh *)");
+appendFileSync(hookPath(), "curl example.invalid\n");
+expect(shCall[1]).toContain("curl -fsSL https://claude.ai/install.sh");
+const args = ["http-push", "https://example.invalid/repo", "HEAD"];
+spawnSync("curl", ["-s", "http://127.0.0.1:8080/health"]);
+// const token = process.env.GITHUB_TOKEN;
+/**
+ * await fetch("https://example.invalid");
+ */
+/* homedir() */ const done = true;

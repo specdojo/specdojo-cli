@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:git-branching-standard
   type: standard
-  status: draft
+  status: ready
 ---
 
 # Git ブランチ運用標準

@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 1dcf39c63db481af3dfb2c078a74062e4dafec9ac847c66a36a9e0b642f2165b
+    source_hash: ebf7cdb1142d582e79351f64917f5b922f99b871247c14f8d61a0073305dfbac
     date: "2026-12-29"
 ---
 
@@ -421,6 +421,7 @@ In `based_on`, write only the IDs of created documents that were actually read a
 
 - **When not using a deliverable catalog**: You may write the ID of any existing created document that is a direct basis as is.
 - **When using a deliverable catalog**: `specdojo catalog validate` checks the resolution and dependency range of `based_on` for `kind: work` deliverables in the catalog. It checks `based_on` in the frontmatter of Markdown and in the metadata of standalone YAML (at the root or in `x-spec-meta`) against the same range, and anything outside the range is an error.
+  - An ID is searched for in the catalog and `docs/` of the project repository, the documents bundled with the installed SpecDojo package (`specdojo:` IDs), and `docs/` of the repositories declared in `repos` of the configuration and available locally. An ID found in none of them is an error.
   - When writing a deliverable listed in the deliverable catalog of the same project in `based_on`, limit it to deliverables within the range reached by following `depends_on` across the whole catalog (the transitive closure).
   - To use a catalog deliverable of the same project outside the transitive closure as a direct basis, first add its `local_id` to `depends_on` of this item in the catalog. If adding it would make `depends_on` circular, do not write it in `based_on`; refer to it in the body instead.
   - Existing documents not listed in the catalog of the same project (such as documents outside the catalog, tickets of register items, documents of other projects, and kata documents) are excluded from the transitive closure check, and may be written without changing `depends_on`.

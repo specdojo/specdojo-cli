@@ -31,7 +31,7 @@ SpecDojo の利用者に影響する変更を記録します。
 - 統合先との衝突が、訳の翻訳元の版の行だけのとき、`exec run` と `exec resume` が、合わさった原文から版を計算し直し、親の検証をやり直してから統合するようにしました。両側で訳が原文に合っていたときに限ります（PJR-J834）。
 - `grade prune` を足しました。廃止・削除した文書の採点の記録を一覧し、`--yes` で消します（PJR-KWE8）。
 - 運用手順の入口（`opr-index`）の template、非機能要件の 8 つの分冊で共通に使う recipe（`nfr-recipe`）、個別のシステム設計（`sysd`）の sample 2 本を足しました（PJR-HMPA、PJR-GVTC、PJR-TS6K）。
-- 型の template を、日本語版と英語版で足しました。運用 5 種、非機能要件 9 種、影響調査 3 種、業務とデータ 7 種、図・議事録・進捗報告 3 種、外部連携・画面・CLI 仕様 5 種です。`deliverable scaffold` でこれらの文書を作ると、章の見出しと記入欄のある雛形ができます。作成済みの文書は変わりません（PJR-E20X、PJR-FAD1、PJR-M5SQ、PJR-KT96、PJR-NEQ8、PJR-0EF1）。
+- 型の template を、日本語版と英語版で足しました。運用 5 種、非機能要件 9 種、影響調査 3 種、業務とデータ 7 種、図・議事録・進捗報告 3 種、外部連携・画面・CLI 仕様 5 種、システム機能と技術スタック 4 種です。`deliverable scaffold` でこれらの文書を作ると、章の見出しと記入欄のある雛形ができます。作成済みの文書は変わりません（PJR-E20X、PJR-FAD1、PJR-M5SQ、PJR-KT96、PJR-NEQ8、PJR-0EF1、PJR-JWX6）。
 - YAML の template で、生成物の先頭に出すコメントを `leading_comment_template` に書けるようにしました（PJR-0EF1）。
 - 成果物カタログの雛形の `full` に、事実台帳、オーケストレーターの運用メモ、ユースケース別の概念データフロー図、コマンドの画面仕様、個別のシステム設計、共通のデザイン、対象別の移行テスト計画・切替計画・運用移行計画を足しました（PJR-JE31）。
 - 各 run が、commit と統合の直前に、`.git`・グローバルの設定・共有の設定・`.git/info/attributes` を、最初の agent を起動する前と比べ直すようにしました。並行する run の agent などが書いた設定を、hook や filter が動く前に見つけて止まります（PJR-WNF1）。
@@ -65,6 +65,9 @@ SpecDojo の利用者に影響する変更を記録します。
 - きぬやの会計連携の sample 12 種と、システム設計の sample 2 種を、型の決まりと組の中の整合で直しました（PJR-6JZY、PJR-YVPB）。
 - `nfr-recipe` の、分冊ごとに足す列の説明を、確定済みの sample と template に合わせました（PJR-TR0Z）。
 - 全体概要ガイドの既存の道具との比較表に、複数の agent の実行を管理する道具の行を足しました（PJR-JXM6）。
+- 型の template 80 種、sample 14 種、`nfr-recipe`、標準 13 種を確定しました（`status: ready`）（PJR-66BQ）。
+- Schema 版管理標準に、`1.0.0` を出すまでの例外を足しました。直し方が機械的に決まる変更は、minor 版に限り、既存の文書が検査に落ちる変更も `v1` のまま行えます（PJR-66BQ）。
+- agent の名簿の template に `model` を足しました（PJR-05QZ）。
 
 ### 不具合修正
 
@@ -78,6 +81,7 @@ SpecDojo の利用者に影響する変更を記録します。
 - `deliverable scaffold --target` が、メタ情報を `x-spec-meta` に置く YAML のルートへ `id`・`status`・`rulebook` を書き足し、先頭のコメントを落とす問題を直しました（PJR-0EF1）。
 - 成果物カタログの雛形の用語集の `path` を `.yaml` に直しました。前の雛形で作ったカタログは、手で直してください（PJR-JE31）。
 - in-place の登録簿の run が、設定の変化で止まったことを記録できなかったときに、worktree の再開のコマンドを案内する問題を直しました（PJR-WNF1）。
+- 登録簿の一覧（`pjr-index`）から派生ビューへのリンクが開けない問題を直しました。`specdojo register build` で作り直すと反映されます（PJR-05QZ）。
 
 ## [0.22.5] - 2026-12-29
 

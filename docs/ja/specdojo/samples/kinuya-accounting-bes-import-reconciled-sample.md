@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:kinuya-accounting-bes-import-reconciled-sample
   type: requirement
-  status: draft
+  status: ready
   rulebook: specdojo:bes-rulebook
   based_on:
     - specdojo:kinuya-accounting-bps-import-reconciliation-sample

@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:nfr-maintainability-template
   type: template
-  status: draft
+  status: ready
   rulebook: specdojo:nfr-maintainability-rulebook
   frontmatter_template:
     specdojo:

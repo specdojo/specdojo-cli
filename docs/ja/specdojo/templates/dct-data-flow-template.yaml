@@ -9,7 +9,7 @@
 # を正とする。
 id: specdojo:dct-data-flow-template
 type: template
-status: draft
+status: ready
 title: 成果物カタログ（データフロー）
 rulebook: specdojo:dct-rulebook
 domain: data-flow

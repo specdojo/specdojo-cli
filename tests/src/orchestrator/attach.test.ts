@@ -905,6 +905,7 @@ function setup(
     statusPath?: string;
     fetchIntervalMs?: number;
     createFetcher?: () => AttachFetcher | undefined;
+    launch?: OrchestratorLaunch;
   } = {},
 ) {
   const pty = new FakePty();
@@ -919,7 +920,7 @@ function setup(
     startupNotice: options.startupNotice,
     check,
   };
-  const exit = runOrchestratorAttach(testLaunch, {
+  const exit = runOrchestratorAttach(options.launch ?? testLaunch, {
     provider: options.provider ?? "claude",
     notify: options.notify ?? true,
     restartOnUpdate: options.restartOnUpdate,
@@ -1006,6 +1007,48 @@ describe("runOrchestratorAttach", () => {
       await run.exit;
     },
   );
+
+  it("does not repeat the opening greeting when it restarts with --continue", async () => {
+    const withoutGreeting = ["--agent", "specdojo-orchestrator"];
+    const run = setup({
+      restartOnUpdate: true,
+      launch: {
+        ...testLaunch,
+        args: ["greeting", ...withoutGreeting],
+        argsWithoutGreeting: withoutGreeting,
+      },
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(run.ptySpawn).toHaveBeenLastCalledWith(
+      "claude",
+      ["greeting", ...withoutGreeting],
+      expect.anything(),
+    );
+    run.pty.emit(BUSY_SCREEN);
+    run.setChanges({
+      ...result([]),
+      versionUpdate: {
+        before: "0.18.0",
+        after: "0.19.0",
+        modulePath: "/new/watch.js",
+        fingerprint: "build-1",
+      },
+    });
+    await vi.advanceTimersByTimeAsync(30_000);
+    run.setChanges(result([]));
+    run.pty.emit(IDLE_SCREEN);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(run.pty.killed).toEqual(["SIGTERM"]);
+    run.pty.exit(0, 15);
+    expect(run.ptySpawn).toHaveBeenCalledTimes(2);
+    expect(run.ptySpawn).toHaveBeenLastCalledWith(
+      "claude",
+      [...withoutGreeting, "--continue"],
+      expect.anything(),
+    );
+    run.pty.exit(0);
+    await run.exit;
+  });
 
   it.each([false, true])(
     "coalesces pending builds and ignores repeated updates (%s)",

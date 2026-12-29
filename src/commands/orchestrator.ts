@@ -11,6 +11,9 @@ import { registerWatchScanCommand } from "./watch-scan.js";
 import { registerInboxTriageCommand } from "./orchestrator-inbox-triage.js";
 import { registerOrchestratorBriefCommand } from "./orchestrator-brief.js";
 
+const GREETING_OPTION_HELP =
+  "Do not pass the opening instruction that asks the agent for a short greeting and one next step";
+
 export function registerOrchestratorCommands(program: Command): void {
   const orchestrator = program
     .command("orchestrator")
@@ -32,11 +35,12 @@ export function registerOrchestratorCommands(program: Command): void {
       "--prompt-file <path>",
       "File whose content is the first instruction (codex|antigravity); on Windows the provider is told to read it",
     )
+    .option("--no-greeting", GREETING_OPTION_HELP)
     .argument("[providerArgs...]", "Provider arguments; put them after --")
     .action(
       async (
         providerArgs: string[],
-        opts: { provider: string; project?: string; promptFile?: string },
+        opts: { provider: string; project?: string; promptFile?: string; greeting?: boolean },
       ) => {
         await runOrchestratorLaunchCommand(providerArgs, opts);
       },
@@ -74,6 +78,7 @@ export function registerOrchestratorCommands(program: Command): void {
       "--restart-on-update",
       "Restart the idle agent with --continue after a specdojo update (claude|opencode)",
     )
+    .option("--no-greeting", GREETING_OPTION_HELP)
     .option("--no-notify", "Wrap the TUI in a PTY, inject nothing and fetch nothing")
     .option(
       "--no-resume-after-limit",

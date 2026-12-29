@@ -6,7 +6,7 @@
 # 契約一覧はテスト方針の「契約の分け方」と段に従って書くため、cbt-contracts は cbt-policy を前提にして同じ規模に入れる。
 id: specdojo:dct-test-specs-template
 type: template
-status: draft
+status: ready
 title: 成果物カタログ（テスト）
 rulebook: specdojo:dct-rulebook
 domain: test-specs

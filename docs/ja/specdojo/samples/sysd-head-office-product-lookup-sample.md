@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:sysd-head-office-product-lookup-sample
   type: architecture
-  status: draft
+  status: ready
   rulebook: specdojo:sysd-rulebook
   part_of:
     - specdojo:sysd-head-office-sample

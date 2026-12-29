@@ -325,6 +325,47 @@ $defs:
           When true, the runner writes an edit result from executor evidence without invoking the
           reporter agent if the outcome is complete and the executor supplied `final_message`.
           Review results, blocked outcomes, and rendering failures still use the reporter.
+      test_code_scan:
+        type: object
+        additionalProperties: false
+        description: >
+          Scan of the test-side code a run added or changed (test files, files under a test
+          directory, test runner configuration), done before any parent validation runs. It looks
+          for connections to other hosts, reads of the home directory and of credentials, and
+          commands that can send data out. Unapproved findings stop the run without running a
+          parent validation.
+        properties:
+          enabled:
+            type: boolean
+            default: true
+            description: When false, the scan is skipped.
+          approvals:
+            type: array
+            description: >
+              Files a human reviewed and allows to run despite their findings. An approval covers
+              the file at exactly the content of `sha256`; a later change needs a new approval.
+              The runner records the approval in the validations of the run.
+            items:
+              type: object
+              additionalProperties: false
+              required: [path, sha256, reason, approved_by]
+              properties:
+                path:
+                  type: string
+                  minLength: 1
+                  description: >
+                    Repository-relative path; `<repo>:<path>` for a product repository.
+                sha256:
+                  type: string
+                  pattern: "^[0-9a-f]{64}$"
+                reason:
+                  type: string
+                  pattern: "\\S"
+                approved_by:
+                  type: string
+                  pattern: "\\S"
+                approved_at:
+                  type: string
       parent_validation_concurrency:
         type: integer
         minimum: 1

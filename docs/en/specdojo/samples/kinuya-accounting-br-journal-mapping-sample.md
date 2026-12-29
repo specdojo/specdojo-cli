@@ -9,7 +9,7 @@ specdojo:
     - specdojo:kinuya-accounting-cdfd-bridge-sample
   translated_from:
     locale: ja
-    source_hash: d0d7fa6b3581907d72b041c48666ecc4fd5970616571f2dd74b874f9dee40463
+    source_hash: c742116b671ec74a5a1ea2a8b819a410943f361261be688fce3a1422f6d8a2cc
     date: "2026-12-29"
 ---
 

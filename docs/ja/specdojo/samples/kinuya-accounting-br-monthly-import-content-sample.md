@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:kinuya-accounting-br-monthly-import-content-sample
   type: rule
-  status: draft
+  status: ready
   rulebook: specdojo:br-rulebook
   based_on:
     - specdojo:kinuya-accounting-prj-fact-ledger-sample

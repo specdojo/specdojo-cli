@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:kinuya-accounting-prj-success-criteria-and-acceptance-criteria-sample
   type: project
-  status: draft
+  status: ready
   rulebook: specdojo:prj-success-criteria-and-acceptance-criteria-rulebook
   based_on:
     - specdojo:kinuya-accounting-prj-fact-ledger-sample

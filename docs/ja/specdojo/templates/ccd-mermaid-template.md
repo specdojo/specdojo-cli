@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:ccd-mermaid-template
   type: template
-  status: draft
+  status: ready
   rulebook: specdojo:ccd-mermaid-rulebook
   frontmatter_template:
     specdojo:

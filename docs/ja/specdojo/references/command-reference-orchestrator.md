@@ -46,6 +46,22 @@ specdojo orchestrator launch --provider codex \
   --prompt-file .specdojo/codex/orchestrator.md -- -m gpt-6.1-sol
 ```
 
+既定で、起動と同時に挨拶の指示を 1 行渡します。オーケストレーターは利用者の入力を待たずに、読み取りだけでプロジェクトの状況を確かめ、短い挨拶と次の一手を 1 つ話します。この 1 行は `[specdojo]` で始まり、利用者の発言ではないこと、承認や指示として扱わないことを文面で伝えます。言語は `output_locale` に従います。
+
+| provider                 | 渡し方     |
+| ------------------------ | ---------- |
+| `claude`・`codex`        | 位置引数   |
+| `antigravity`・`copilot` | `-i`       |
+| `opencode`               | `--prompt` |
+
+値をいくつでも取る引数（claude の `--disallowedTools` など）に取り込まれないよう、挨拶の指示はほかの引数より前に置きます。`--prompt-file` を付けたときは、最初の指示を 2 つに分けず、本文の後に続けて渡します。次のときは渡しません。
+
+- `--no-greeting` を付けたとき。
+- `--` の後で利用者が最初の指示を渡したとき（位置引数、`-i`・`--prompt`・`-p` など）。
+- `--` の後に前の会話を続ける引数があるとき（`--continue`・`--resume`、codex の `resume` など）。
+
+`--` の後のオプションのうち、値を取ると分かっていないものの後ろの引数は、利用者の指示とみなして渡しません。
+
 Windows では、`PATH` から provider CLI の `.exe` か npm の shim（`claude.cmd` など）を見つけて起動します。shim は `cmd.exe` を介すため、`--` の後に改行を含む引数は渡せません。
 
 Linux・macOS で provider CLI のコマンドが見つからないときは、導入のコマンドとログインの手順、`specdojo doctor` での確かめ方を示して終了コード 1 で終わります。
@@ -64,6 +80,8 @@ Claude Code、Codex、GitHub Copilot には exec と同じ追加ルート引数�
 specdojo orchestrator attach --provider claude --project prj-0001 -- \
   --agent specdojo-orchestrator
 ```
+
+起動時の挨拶の指示と `--no-greeting` は `orchestrator launch` と同じです。
 
 通知する範囲は `--notify <requests|all>` で選びます。
 
@@ -86,7 +104,7 @@ specdojo orchestrator attach --provider claude --project prj-0001 -- \
 [specdojo] specdojo 0.18.0 → 0.19.0（同じ版番号ならビルド更新）。監視を更新しました。本文（agent の指示）は会話を始め直すまで古いままです。
 ```
 
-既定では agent を起動し直しません。`--restart-on-update` を付けたときだけ、待ち受けを続けて 2 回確認してから agent を終了し、同じ引数に `--continue` を加えて起動し直します。通知は再起動後の待ち受けに届けます。このオプションは Claude・OpenCode に対応し、ほかの provider では起動前に終了コード 1 で止まります。処理中・入力中・承認確認中は起動し直しません。Claude の最下行に `↓ to manage` が出ている間（裏で shell や agent が動いている間）も、それらを止めないよう再起動と更新の通知を待ち、register の通知だけを入れます。`--no-notify`、未対応の画面、PTY を使えない環境では更新の監視と再起動も行いません。
+既定では agent を起動し直しません。`--restart-on-update` を付けたときだけ、待ち受けを続けて 2 回確認してから agent を終了し、同じ引数に `--continue` を加えて起動し直します。会話が続くため、挨拶の指示は渡し直しません。通知は再起動後の待ち受けに届けます。このオプションは Claude・OpenCode に対応し、ほかの provider では起動前に終了コード 1 で止まります。処理中・入力中・承認確認中は起動し直しません。Claude の最下行に `↓ to manage` が出ている間（裏で shell や agent が動いている間）も、それらを止めないよう再起動と更新の通知を待ち、register の通知だけを入れます。`--no-notify`、未対応の画面、PTY を使えない環境では更新の監視と再起動も行いません。
 
 `claude` では、利用上限の表示とリセットの時刻を画面から読み、上限の間は通知を止めます。リセットから 2 分たっても待ち受けのまま止まっているときだけ、次の 1 行を 1 回入れます。上限の間にたまった変化は、その後に 1 回の通知で知らせます。
 
