@@ -6,6 +6,7 @@ specdojo:
   status: ready
   recipe: specdojo:nfr-recipe
   sample: specdojo:nfr-integrity-sample
+  template: specdojo:nfr-integrity-template
 ---
 
 # 非機能要件 / 完全性 作成ルール

@@ -6,6 +6,7 @@ specdojo:
   status: ready
   recipe: not-needed
   sample: specdojo:nfr-index-sample
+  template: specdojo:nfr-index-template
 ---
 
 # 非機能要件インデックス 作成ルール

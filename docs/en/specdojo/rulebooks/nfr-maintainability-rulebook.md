@@ -6,10 +6,11 @@ specdojo:
   status: draft
   recipe: specdojo:nfr-recipe
   sample: specdojo:nfr-maintainability-sample
+  template: specdojo:nfr-maintainability-template
   translated_from:
     locale: ja
-    source_hash: 11034ae6f593b0f9acd56c4094a8394c2b4fa3c48cc69f65beda509af534304f
-    date: "2026-12-28"
+    source_hash: b04994094f6efd380eeff819f2d47f03d8f948f9b6d7f206d0e058c7d12714ff
+    date: "2026-12-29"
 ---
 
 # Non-Functional Requirements / Maintainability Rulebook

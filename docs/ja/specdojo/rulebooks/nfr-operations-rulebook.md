@@ -6,6 +6,7 @@ specdojo:
   status: ready
   recipe: specdojo:nfr-recipe
   sample: specdojo:nfr-operations-sample
+  template: specdojo:nfr-operations-template
 ---
 
 # 非機能要件 / 運用 作成ルール

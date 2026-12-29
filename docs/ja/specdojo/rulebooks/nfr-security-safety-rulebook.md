@@ -6,6 +6,7 @@ specdojo:
   status: ready
   recipe: specdojo:nfr-recipe
   sample: specdojo:nfr-security-safety-sample
+  template: specdojo:nfr-security-safety-template
 ---
 
 # 非機能要件 / 機密性・安全性 作成ルール

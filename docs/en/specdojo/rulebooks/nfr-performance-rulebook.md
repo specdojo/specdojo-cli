@@ -6,10 +6,11 @@ specdojo:
   status: draft
   recipe: specdojo:nfr-recipe
   sample: specdojo:nfr-performance-sample
+  template: specdojo:nfr-performance-template
   translated_from:
     locale: ja
-    source_hash: d7ade97f6e103385a4c8f98c3d313a2e156ec492d7fd3b89501b75510e27c615
-    date: "2026-12-28"
+    source_hash: 4c315fe04f856ffac14adfa3b3308d628e12c52f183108f0d48872c4c7bd682a
+    date: "2026-12-29"
 ---
 
 # Non-Functional Requirements / Performance Rulebook

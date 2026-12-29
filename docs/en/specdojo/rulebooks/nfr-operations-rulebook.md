@@ -6,10 +6,11 @@ specdojo:
   status: draft
   recipe: specdojo:nfr-recipe
   sample: specdojo:nfr-operations-sample
+  template: specdojo:nfr-operations-template
   translated_from:
     locale: ja
-    source_hash: 926e41e0cda2c11113e90046fcacec259f16f38c228ba008fe4857fd093e16b0
-    date: "2026-12-28"
+    source_hash: 513f46db7fad8dfe3fdde865b1f886bbdaef96a25793792ccdf63718c4a896fb
+    date: "2026-12-29"
 ---
 
 # Non-Functional Requirements / Operations Rulebook
