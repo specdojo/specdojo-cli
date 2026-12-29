@@ -6,6 +6,7 @@ specdojo:
   status: ready
   recipe: specdojo:tsd-recipe
   sample: specdojo:tsd-sample
+  template: specdojo:tsd-template
 ---
 
 # 技術領域別 技術スタック詳細定義（TSD）作成ルール

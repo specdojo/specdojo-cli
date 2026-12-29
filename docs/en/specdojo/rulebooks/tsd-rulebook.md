@@ -6,10 +6,11 @@ specdojo:
   status: draft
   recipe: specdojo:tsd-recipe
   sample: specdojo:tsd-sample
+  template: specdojo:tsd-template
   translated_from:
     locale: ja
-    source_hash: 54c862723d35bc95883085dd3f2a616e3d90624ac999dcaf0dc3f38d2e3690ad
-    date: "2026-12-28"
+    source_hash: cee2f0f8e642e9c0c5f50c8d1e4fc5961950700bece0023cede765ec2cc522b0
+    date: "2026-12-29"
 ---
 
 # Detailed Technology Stack Definition by Technology Area (TSD) Rulebook

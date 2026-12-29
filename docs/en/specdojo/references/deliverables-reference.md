@@ -7,7 +7,7 @@ specdojo:
     - docs-contents-guide
   translated_from:
     locale: ja
-    source_hash: 564c893e72a474105d87a39373cca74c8222a4b7f9b0613e5ab60a6a88917e95
+    source_hash: 0ec5febfb83067e8bc34d19773be9413f2ddcf6551e2767091cb33c35a7dd07a
     date: "2026-12-29"
 ---
 
@@ -276,8 +276,8 @@ The system functions and the glossary are shown in the same frame for the readab
 <!-- prettier-ignore -->
 | Document | English name | Recommended filename | Purpose | Main contents | Kata |
 | --- | --- | --- | --- | --- | --- |
-| [System functions index / Overall structure](../rulebooks/sf-index-rulebook.md) | System Functions Index | `sf-index` | Defines the overall structure and list of the functions realized by the system | Function ID, function name, overview, related processes, related specification IDs, and so on | [ru](../rulebooks/sf-index-rulebook.md) [sa](../samples/sf-index-sample.md) te:— re:— |
-| [System function (individual)](../rulebooks/sf-rulebook.md) | System Function | `sf-<term>` | Defines the purpose of an individual system function, its mapping to business processes and screens, and its processing requirements | Function purpose and overview, mapping to business processes and screens, inputs, outputs, and preconditions, processing requirements, non-functional constraints, operating steps and command references, verification viewpoints | [ru](../rulebooks/sf-rulebook.md) [sa](../samples/sf-sample.md) te:— re:— |
+| [System functions index / Overall structure](../rulebooks/sf-index-rulebook.md) | System Functions Index | `sf-index` | Defines the overall structure and list of the functions realized by the system | Function ID, function name, overview, related processes, related specification IDs, and so on | [ru](../rulebooks/sf-index-rulebook.md) [sa](../samples/sf-index-sample.md) [te](../templates/sf-index-template.md) re:— |
+| [System function (individual)](../rulebooks/sf-rulebook.md) | System Function | `sf-<term>` | Defines the purpose of an individual system function, its mapping to business processes and screens, and its processing requirements | Function purpose and overview, mapping to business processes and screens, inputs, outputs, and preconditions, processing requirements, non-functional constraints, operating steps and command references, verification viewpoints | [ru](../rulebooks/sf-rulebook.md) [sa](../samples/sf-sample.md) [te](../templates/sf-template.md) re:— |
 
 #### 2.1.6. Glossary
 
@@ -316,8 +316,8 @@ The system functions and the glossary are shown in the same frame for the readab
 | Document | English name | Recommended filename | Purpose | Main contents | Kata |
 | --- | --- | --- | --- | --- | --- |
 | [Infrastructure diagram](../rulebooks/ifd-mermaid-rulebook.md) | Infrastructure Diagram | `ifd-<term>` | Defines the logical boundaries of the infrastructure (environments / networks / zones) and the flow of communication between the main components | Execution environments, networks, logical zones, web apps, API servers, DBs, and so on | [ru](../rulebooks/ifd-mermaid-rulebook.md) [sa](../samples/ifd-sample.md) [te](../templates/ifd-template.md) [re](../recipes/ifd-recipe.md) |
-| [[specdojo:tsd-index-rulebook\|Technology stack index]] | Technology Stack Index | `tsd-index` | Gives a bird's-eye view, as a list, of the technologies adopted in the system and their responsibilities, and leads to the detailed definitions and the authoritative sources of the settings | Category, adopted technology, responsibility, version and authoritative source, scope of application, links to details | [ru](../rulebooks/tsd-index-rulebook.md) [sa](../samples/tsd-index-sample.md) te:— |
-| [[specdojo:tsd-rulebook\|Detailed technology stack definition by technology area]] | Technology Stack Detail Definition | `tsd-<term>` | Defines, for each technology area and execution platform, the configuration, adopted settings, and the steps for installation and operation checks | Target environment and preconditions, overall configuration and connection paths, adopted technologies and settings, installation and connection steps, operation checks, constraints and troubleshooting | [ru](../rulebooks/tsd-rulebook.md) [sa](../samples/tsd-sample.md) te:— [re](../recipes/tsd-recipe.md) |
+| [[specdojo:tsd-index-rulebook\|Technology stack index]] | Technology Stack Index | `tsd-index` | Gives a bird's-eye view, as a list, of the technologies adopted in the system and their responsibilities, and leads to the detailed definitions and the authoritative sources of the settings | Category, adopted technology, responsibility, version and authoritative source, scope of application, links to details | [ru](../rulebooks/tsd-index-rulebook.md) [sa](../samples/tsd-index-sample.md) [te](../templates/tsd-index-template.md) |
+| [[specdojo:tsd-rulebook\|Detailed technology stack definition by technology area]] | Technology Stack Detail Definition | `tsd-<term>` | Defines, for each technology area and execution platform, the configuration, adopted settings, and the steps for installation and operation checks | Target environment and preconditions, overall configuration and connection paths, adopted technologies and settings, installation and connection steps, operation checks, constraints and troubleshooting | [ru](../rulebooks/tsd-rulebook.md) [sa](../samples/tsd-sample.md) [te](../templates/tsd-template.md) [re](../recipes/tsd-recipe.md) |
 
 ### 2.4. System design
 

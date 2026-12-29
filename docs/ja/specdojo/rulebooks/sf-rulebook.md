@@ -6,6 +6,7 @@ specdojo:
   status: ready
   target_format: markdown
   sample: specdojo:sf-sample
+  template: specdojo:sf-template
 ---
 
 # システム化機能仕様 作成ルール
