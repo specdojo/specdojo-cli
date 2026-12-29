@@ -63,7 +63,8 @@ describe("English YAML templates", () => {
     expectSameStructure(load(japanese), load(translated), basename(source));
   });
 
-  it.each(SOURCES)(
+  // 対応する schema の無い型（外部標準の形式など）のテンプレートは modeline を持たないため除く。
+  it.each(SOURCES.filter((source) => readFileSync(source, "utf8").includes("$schema=")))(
     "gives the same result as the source against its declared schema (%s)",
     (source) => {
       const declared = /\$schema=(?:\.\.\/)+(\S+)/.exec(readFileSync(english(source), "utf8"))?.[1];

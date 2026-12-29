@@ -265,8 +265,8 @@ flowchart
 <!-- prettier-ignore -->
 | ドキュメント | 英語名称 | 推奨ファイル名 | 目的 | 主な内容 | 型 |
 | --- | --- | --- | --- | --- | --- |
-| [画面仕様](../rulebooks/uis-rulebook.md) | UI Specification | `uis-<term>` | 業務ユーザー視点の画面の利用目的や表示項目、操作を定義する | 画面概要、利用目的、表示項目、操作、遷移、エラー表示 など | [ru](../rulebooks/uis-rulebook.md) [sa](../samples/uis-sample.md) te:— re:— |
-| [CLI仕様](../rulebooks/clis-rulebook.md) | CLI Specification | `clis-<term>` | 利用者視点での CLI コマンド群の利用目的や操作の流れ、出力・エラーを定義する | 概要、利用目的、操作の流れ、操作とコマンド参照、出力・生成ファイルの要点、終了コードとエラー表示・利用者の次の手 など | [ru](../rulebooks/clis-rulebook.md) [sa](../samples/clis-sample.md) te:— re:— |
+| [画面仕様](../rulebooks/uis-rulebook.md) | UI Specification | `uis-<term>` | 業務ユーザー視点の画面の利用目的や表示項目、操作を定義する | 画面概要、利用目的、表示項目、操作、遷移、エラー表示 など | [ru](../rulebooks/uis-rulebook.md) [sa](../samples/uis-sample.md) [te](../templates/uis-template.md) re:— |
+| [CLI仕様](../rulebooks/clis-rulebook.md) | CLI Specification | `clis-<term>` | 利用者視点での CLI コマンド群の利用目的や操作の流れ、出力・エラーを定義する | 概要、利用目的、操作の流れ、操作とコマンド参照、出力・生成ファイルの要点、終了コードとエラー表示・利用者の次の手 など | [ru](../rulebooks/clis-rulebook.md) [sa](../samples/clis-sample.md) [te](../templates/clis-template.md) re:— |
 | [帳票仕様](../rulebooks/bds-rulebook.md) | Business Document Specification | `bds-<term>` | 業務ユーザー視点の帳票の利用目的や表示項目を定義する | 帳票概要、利用目的、表示項目、出力タイミング など | [ru](../rulebooks/bds-rulebook.md) [sa](../samples/bds-sample.md) [te](../templates/bds-template.md) |
 
 #### 2.1.5. システム化機能
@@ -292,9 +292,9 @@ flowchart
 | ドキュメント | 英語名称 | 推奨ファイル名 | 目的 | 主な内容 | 型 |
 | --- | --- | --- | --- | --- | --- |
 | [外部システムI/F一覧](../rulebooks/ifx-index-rulebook.md) | External System Interface List | `ifx-index.yaml` | 外部システムとの連携を一覧(YAML)で定義する | 連携名、連携元、連携先（外部システム）、伝送方式、フォーマット、タイミング | [ru](../rulebooks/ifx-index-rulebook.md) [sa](../samples/ifx-index-sample.yaml) [te](../templates/ifx-index-template.yaml) [re](../recipes/ifx-index-recipe.md) |
-| [外部API仕様](../rulebooks/ifx-api-rulebook.md) | External API Specification | `ifx-api-<term>.yaml` | 外部システムとのAPI連携をOpenAPI形式(YAML)で定義する | エンドポイント、HTTPメソッド、リクエスト／レスポンス、ステータスコード | [ru](../rulebooks/ifx-api-rulebook.md) [sa](../samples/ifx-api-sample.yaml) te:— |
-| [外部ファイル連携仕様](../rulebooks/ifx-file-rulebook.md) | External File Exchange Specification | `ifx-file-<term>.yaml` | 外部システムとのファイル連携をYAMLで定義する | ファイル形式、伝送方法、スケジュール、ファイル項目一覧 | [ru](../rulebooks/ifx-file-rulebook.md) [sa](../samples/ifx-file-sample.yaml) te:— |
-| [外部メッセージ仕様](../rulebooks/ifx-msg-rulebook.md) | External Message Specification | `ifx-msg-<term>.yaml` | 他システムとのイベント／キューのメッセージ連携をAsyncAPI + CloudEvents(YAML)で定義する | チャネル名、メッセージ構造、エンドポイント、プロトコル | [ru](../rulebooks/ifx-msg-rulebook.md) [sa](../samples/ifx-msg-sample.yaml) te:— |
+| [外部API仕様](../rulebooks/ifx-api-rulebook.md) | External API Specification | `ifx-api-<term>.yaml` | 外部システムとのAPI連携をOpenAPI形式(YAML)で定義する | エンドポイント、HTTPメソッド、リクエスト／レスポンス、ステータスコード | [ru](../rulebooks/ifx-api-rulebook.md) [sa](../samples/ifx-api-sample.yaml) [te](../templates/ifx-api-template.yaml) |
+| [外部ファイル連携仕様](../rulebooks/ifx-file-rulebook.md) | External File Exchange Specification | `ifx-file-<term>.yaml` | 外部システムとのファイル連携をYAMLで定義する | ファイル形式、伝送方法、スケジュール、ファイル項目一覧 | [ru](../rulebooks/ifx-file-rulebook.md) [sa](../samples/ifx-file-sample.yaml) [te](../templates/ifx-file-template.yaml) |
+| [外部メッセージ仕様](../rulebooks/ifx-msg-rulebook.md) | External Message Specification | `ifx-msg-<term>.yaml` | 他システムとのイベント／キューのメッセージ連携をAsyncAPI + CloudEvents(YAML)で定義する | チャネル名、メッセージ構造、エンドポイント、プロトコル | [ru](../rulebooks/ifx-msg-rulebook.md) [sa](../samples/ifx-msg-sample.yaml) [te](../templates/ifx-msg-template.yaml) |
 | [外部コマンド連携仕様](../rulebooks/ifx-cmd-rulebook.md) | External Command Interface Specification | `ifx-cmd-<term>.yaml` | 外部CLIコマンドの起動契約をYAMLで定義する | コマンド名、正本参照、入出力ストリーム、入出力ファイル、副作用、終了コード、エラー処理 | [ru](../rulebooks/ifx-cmd-rulebook.md) [sa](../samples/ifx-cmd-sample.yaml) [te](../templates/ifx-cmd-template.yaml) [re](../recipes/ifx-cmd-recipe.md) |
 
 ### 2.3. アーキテクチャ

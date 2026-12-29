@@ -284,3 +284,12 @@ files:
   specdojo/templates/pm-roles-template.yaml:
     source_hash: cd9d4c123bc4c77c38dcb1f5f8edfa72f23157526a26dbdc7d536bf9b7cc2943
     date: "2026-12-24"
+  specdojo/templates/ifx-api-template.yaml:
+    source_hash: 59c0ba00b3ba611953f146bfe2df6c5cd92c45c637014eebf80326833cea7039
+    date: "2026-12-29"
+  specdojo/templates/ifx-file-template.yaml:
+    source_hash: 02c2dd5e0dbc683744aad83cf78d2880910d992b663ff958e2cafb28aeae70df
+    date: "2026-12-29"
+  specdojo/templates/ifx-msg-template.yaml:
+    source_hash: 00f8231c4e3e1720c869064225d0394ff2dafe404501b4f49bb372630b778052
+    date: "2026-12-29"

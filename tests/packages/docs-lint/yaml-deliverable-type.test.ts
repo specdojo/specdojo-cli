@@ -86,6 +86,21 @@ describe("YAML deliverable metadata", () => {
     expect(check(root, { type: "template", rulebook: "team:example-rulebook" })).toEqual([]);
   });
 
+  it("checks x-spec-meta inside metadata_template for external formats", () => {
+    const root = workspace();
+    const specMeta = { type: "project", rulebook: "team:example-rulebook" };
+    const metadata = {
+      type: "template",
+      rulebook: "none",
+      metadata_template: { "x-spec-meta": specMeta },
+    };
+    expect(check(root, metadata)).toEqual([
+      expect.stringContaining("metadata_template.x-spec-meta.type"),
+    ]);
+    specMeta.type = "api";
+    expect(check(root, metadata)).toEqual([]);
+  });
+
   it("reports missing types, unresolved references, ambiguous IDs and missing declarations", () => {
     const root = workspace();
     expect(check(root, { rulebook: "team:example-rulebook" })).toEqual([

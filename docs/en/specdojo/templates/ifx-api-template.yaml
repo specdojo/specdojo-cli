@@ -1,0 +1,186 @@
+# specdojo-schema: none reason=template
+# YAML comments in this file are not output to the generated file. Write the comments for its beginning in leading_comment_template.
+id: specdojo:ifx-api-template
+type: template
+status: draft
+title: External API Specification Template
+rulebook: none
+leading_comment_template: |-
+  specdojo-schema: none reason=external-openapi
+  How to fill in: Change the HTTP method and the success response code to suit the operation. The template uses post and 201 for a registration; for an operation that sends no body, delete requestBody.
+  How to fill in: Delete a response code that does not apply to the operation, and write the reason for the omission in info.description. Also delete the schemas that are no longer used.
+  How to fill in: For an integration that needs no authentication, delete security and securitySchemes, and write so in info.description. Do not write the values of credentials.
+  _TODO_: Write the unchecked matters, who checks them, and when. Also check the structure, before ready, with a validator that supports the version of OpenAPI.
+  _UNDECIDED_: Write the open questions, and with whom and when they are decided. If there are none, delete this line.
+  _ASSUMPTION_: Write the provisional premises and where to confirm them. If there are none, delete this line.
+metadata_template:
+  x-spec-meta:
+    id: _PROJECT_ID_:_LOCAL_ID_
+    type: api
+    status: draft
+    rulebook: specdojo:ifx-api-rulebook
+    based_on: _BASED_ON_
+
+openapi: 3.0.3
+info:
+  title: _DELIVERABLE_NAME_
+  version: 1.0.0
+  description: |-
+    Overview: _DELIVERABLE_OVERVIEW_
+    Corresponding integration: _IFX_INDEX_INTERFACE_NAME_
+    Premises of the integration: _INTEGRATION_PREMISES_
+    Matters to agree on: _AGREEMENT_ITEMS_
+    Idempotency: _DUPLICATE_DETECTION_AND_RESEND_RULE_
+    Inquiry when the result is unknown: _UNKNOWN_RESULT_INQUIRY_METHOD_
+    Compatibility: Adding an optional field raises MINOR, and the receiving side ignores unknown response fields. Removing or renaming a field, making it required, or changing its meaning raises MAJOR and the version in the path.
+    Omitted response codes and reasons: _OMITTED_RESPONSE_CODES_AND_REASONS_
+    Unresolved matters: _OPEN_ITEMS_
+
+servers:
+  - url: https://example.com
+    description: "_TODO_: Write the type of the connection destination. While the actual destination is undetermined, keep the example domain."
+
+paths:
+  /v1/_RESOURCE_PATH_:
+    post:
+      operationId: _OPERATION_ID_
+      summary: _OPERATION_SUMMARY_
+      security:
+        - _SECURITY_SCHEME_NAME_: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/_REQUEST_SCHEMA_NAME_"
+      responses:
+        "201":
+          description: "_TODO_: Write what success guarantees, and the fields that the caller saves and its next action."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/_RESPONSE_SCHEMA_NAME_"
+        "400":
+          description: "_TODO_: Invalid input. Write how to identify the fields to correct and send again."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: "_TODO_: Authentication failure. Write whether re-authentication is needed, and who checks it."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: "_TODO_: Authorization failure. Write whether the request can be sent again, and where to check the permissions."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: "_TODO_: No resource. Write how to tell an incorrectly specified target from one not registered on the partner side, and the next action."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: "_TODO_: Conflict. Write the relationship with the existing registration (whether the existing ID is returned), and the condition for the caller to treat it as already registered."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/_CONFLICT_SCHEMA_NAME_"
+        "429":
+          description: "_TODO_: Usage limit. Write whether the request was accepted, and the conditions and method for waiting and retrying."
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+                minimum: 1
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: "_TODO_: Internal error. Write whether to treat it as an unknown result, whether a retry is possible, and the method of reconciliation and who does it."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+components:
+  schemas:
+    _REQUEST_SCHEMA_NAME_:
+      type: object
+      additionalProperties: false
+      required:
+        - _DUPLICATE_KEY_FIELD_NAME_
+        - _REQUEST_FIELD_NAME_
+      properties:
+        _DUPLICATE_KEY_FIELD_NAME_:
+          type: string
+          pattern: _DUPLICATE_KEY_PATTERN_
+          description: "_TODO_: Write the meaning of the field with which duplicates are judged, and which side assigns it."
+        _REQUEST_FIELD_NAME_:
+          type: _REQUEST_FIELD_TYPE_
+          description: "_TODO_: Write the meaning, unit, and range of the field. For a field for which the calculation by the partner changes depending on whether it is sent, also write which side calculates it when it is not sent."
+
+    _RESPONSE_SCHEMA_NAME_:
+      type: object
+      required:
+        - _RESULT_ID_FIELD_NAME_
+      properties:
+        _RESULT_ID_FIELD_NAME_:
+          type: string
+          description: "_TODO_: Write the meaning of the ID assigned by the partner side, and how it is used in reconciliation."
+
+    _CONFLICT_SCHEMA_NAME_:
+      type: object
+      required:
+        - code
+        - message
+        - _RESULT_ID_FIELD_NAME_
+      properties:
+        code:
+          type: string
+          enum:
+            - _CONFLICT_CODE_
+        message:
+          type: string
+        _RESULT_ID_FIELD_NAME_:
+          type: string
+          description: "_TODO_: Write that this is the ID of the existing registration. If the contract does not return it, delete this field."
+
+    ErrorResponse:
+      type: object
+      required:
+        - code
+        - message
+      properties:
+        code:
+          type: string
+          description: "_TODO_: Write the list of codes that identify the errors, or its authoritative source."
+        message:
+          type: string
+        details:
+          type: array
+          description: Invalid input fields and the reasons (returned with 400)
+          items:
+            type: object
+            required:
+              - field
+              - reason
+            properties:
+              field:
+                type: string
+                description: Location of the invalid field
+              reason:
+                type: string
+                description: "_TODO_: Write the values of the reasons why a field is invalid, and their meanings."
+
+  securitySchemes:
+    _SECURITY_SCHEME_NAME_:
+      type: _SECURITY_SCHEME_TYPE_
+      in: _CREDENTIAL_LOCATION_
+      name: _CREDENTIAL_PARAMETER_NAME_
+      description: "_TODO_: Write the method of authentication and where the credentials are managed. in and name are the fields of apiKey; for another method, replace them with the required fields of that method."

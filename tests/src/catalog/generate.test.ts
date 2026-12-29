@@ -508,6 +508,71 @@ roles:
     expect(doc.roles).toEqual([{ id: "_ROLE_ID_", project_id: "prjx" }]);
   });
 
+  describe("leading_comment_template", () => {
+    function generateYaml(leadingComment: string): { content: string; errors: string[] } {
+      writeCatalog(
+        fx,
+        `id: prjx:dct-demo
+type: project
+status: draft
+project_id: prjx
+domain: demo
+base_path: /out
+groups:
+  - deliverables:
+      - local_id: ifx-demo
+        name: 連携仕様
+        kind: work
+        overview: "1 行目\\n2 行目"
+        path: ifx-demo.yaml
+        rulebook: specdojo:ifx-demo-rulebook
+`,
+      );
+      writeRulebook(fx, "ifx-demo", "specdojo:ifx-demo-template");
+      writeFileSync(
+        path.join(fx.templatesPath, "ifx-demo-template.yaml"),
+        `# テンプレート自身のコメント
+id: specdojo:ifx-demo-template
+type: template
+status: draft
+${leadingComment}metadata_template:
+  x-spec-meta:
+    id: _PROJECT_ID_:_LOCAL_ID_
+    type: api
+body: _BODY_
+`,
+        "utf8",
+      );
+      const { errors } = run(fx);
+      const output = outPath(fx, "ifx-demo.yaml");
+      return { content: existsSync(output) ? readFileSync(output, "utf8") : "", errors };
+    }
+
+    const BODY = "x-spec-meta:\n  id: prjx:ifx-demo\n  type: api\nbody: _BODY_\n";
+
+    it("各行に # を付けて生成物の先頭へ出し、生成時プレースホルダを置換する", () => {
+      const { content, errors } = generateYaml(
+        "leading_comment_template: |-\n  specdojo-schema: none reason=external\n\n  概要: _DELIVERABLE_OVERVIEW_\n",
+      );
+      expect(errors).toEqual([]);
+      expect(content).toBe(
+        `# specdojo-schema: none reason=external\n#\n# 概要: 1 行目\n# 2 行目\n${BODY}`,
+      );
+    });
+
+    it("項目が無いテンプレートの出力にはコメントを足さない", () => {
+      expect(generateYaml("").content).toBe(BODY);
+    });
+
+    it("文字列でない値はエラーにする", () => {
+      const { content, errors } = generateYaml("leading_comment_template: [a]\n");
+      expect(errors).toEqual([
+        expect.stringContaining("leading_comment_template must be a string"),
+      ]);
+      expect(content).toBe("");
+    });
+  });
+
   it("rulebook 系統の共有テンプレートを異なる local_id の成果物へ適用する", () => {
     writeCatalog(
       fx,

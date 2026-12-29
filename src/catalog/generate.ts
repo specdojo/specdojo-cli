@@ -61,6 +61,7 @@ const TEMPLATE_OWN_META_KEYS = new Set([
   "title",
   "rulebook",
   "metadata_template",
+  "leading_comment_template",
 ]);
 
 // Product docs (docs/<lang>/product/) take a bare id; project docs are project-qualified.
@@ -267,6 +268,30 @@ function fallbackYaml(
   return dump(doc, { lineWidth: 120, noRefs: true });
 }
 
+// Comment lines for the top of the generated file. YAML comments of the template are lost when it
+// is parsed, so a template that needs them (e.g. a `specdojo-schema` directive) declares the text
+// without `#` in `leading_comment_template`.
+function expandLeadingComment(
+  templatePath: string,
+  value: unknown,
+  item: DctDeliverableItem,
+  projectId: string,
+  ids: GeneratedIds,
+): string {
+  if (value === undefined) return "";
+  if (typeof value !== "string") {
+    throw new Error(`leading_comment_template must be a string: ${templatePath}`);
+  }
+  // Expanding line by line would let a multi-line overview escape the comment, so split afterwards.
+  // The trailing newline keeps a lone `_BASED_ON_` from being expanded to an array.
+  const text = String(replaceGeneratedPlaceholders(`${value}\n`, item, projectId, ids));
+  return text
+    .trimEnd()
+    .split(/\r?\n/)
+    .map((line) => `${`# ${line}`.trimEnd()}\n`)
+    .join("");
+}
+
 // Flatten a YAML deliverable template (`metadata_template` + body, minus own-meta)
 // into its generated form, replacing catalog-derived generation placeholders.
 function expandYamlTemplate(
@@ -285,7 +310,14 @@ function expandYamlTemplate(
   );
   const merged = isRecord(metadataTemplate) ? { ...metadataTemplate, ...body } : body;
   const doc = replaceGeneratedPlaceholders(merged, item, projectId, ids);
-  return dump(doc, { lineWidth: 120, noRefs: true });
+  const comment = expandLeadingComment(
+    templatePath,
+    loaded["leading_comment_template"],
+    item,
+    projectId,
+    ids,
+  );
+  return `${comment}${dump(doc, { lineWidth: 120, noRefs: true })}`;
 }
 
 function generateContent(
@@ -477,12 +509,15 @@ function ensureFrontmatterProperties(
   if (isYaml) {
     const loaded = load(content) as Record<string, unknown> | undefined;
     const doc = loaded && typeof loaded === "object" && !Array.isArray(loaded) ? loaded : {};
-    doc.id = expected.id;
-    doc.status = expected.status;
+    // External formats (OpenAPI, AsyncAPI, ...) keep the metadata in `x-spec-meta`, not at the root.
+    const meta = isRecord(doc["x-spec-meta"]) ? doc["x-spec-meta"] : doc;
+    meta.id = expected.id;
+    meta.status = expected.status;
     if (expected.rulebook && expected.rulebook !== "undecided") {
-      doc.rulebook = expected.rulebook === "not-needed" ? "none" : expected.rulebook;
+      meta.rulebook = expected.rulebook === "not-needed" ? "none" : expected.rulebook;
     }
-    return dump(doc, { lineWidth: 120, noRefs: true });
+    const comment = /^(?:#.*\n)*/.exec(content)?.[0] ?? "";
+    return `${comment}${dump(doc, { lineWidth: 120, noRefs: true })}`;
   }
 
   const { data, body } = parseSpecdojoDocument(content);

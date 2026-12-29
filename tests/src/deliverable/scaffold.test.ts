@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { load } from "js-yaml";
 import { runGenerateTarget } from "../../../src/catalog/generate.js";
 import { registerDeliverableCommands } from "../../../src/deliverable/deliverable.js";
 
@@ -259,6 +260,78 @@ describe("deliverable scaffold single target", () => {
     expect(resultForce.written).toEqual(["out/prj-charter.md"]);
     expect(readFileSync(charterPath, "utf8")).not.toBe("existing content");
   });
+
+  const BUNDLED_CASES = ["ja", "en"].flatMap((locale) =>
+    [
+      { kind: "ifx-api", ext: "yaml", directive: "external-openapi", root: "openapi" },
+      { kind: "ifx-file", ext: "yaml", directive: "no-ifx-file-schema", root: "files" },
+      { kind: "ifx-msg", ext: "yaml", directive: "external-asyncapi", root: "asyncapi" },
+      { kind: "uis", ext: "md", directive: "", root: "" },
+      { kind: "clis", ext: "md", directive: "", root: "" },
+    ].map((entry) => ({ locale, ...entry })),
+  );
+
+  it.each(BUNDLED_CASES)(
+    "scaffolds $kind from the bundled $locale template",
+    ({ locale, kind, ext, directive, root }) => {
+      writeCatalog(
+        fx,
+        `id: prjx:dct-demo
+type: project
+status: draft
+project_id: prjx
+domain: demo
+base_path: /out
+groups:
+  - deliverables:
+      - local_id: ${kind}-orders
+        name: Orders
+        kind: work
+        depends_on: [ifx-index]
+        overview: overview-of-orders
+        path: ${kind}-orders.${ext}
+        rulebook: specdojo:${kind}-rulebook
+`,
+      );
+
+      const result = runGenerateTarget({
+        catalogPath: fx.catalogPath,
+        templatesPath: path.join(originalCwd, "docs", locale, "specdojo/templates"),
+        rulebooksPath: path.join(originalCwd, "docs", locale, "specdojo/rulebooks"),
+        repoRoot: fx.repoRoot,
+        projectId: "prjx",
+        targetId: `prjx:${kind}-orders`,
+        force: false,
+      });
+
+      expect(result.errors).toEqual([]);
+      const content = readFileSync(path.join(fx.repoRoot, `out/${kind}-orders.${ext}`), "utf8");
+      expect(content).not.toMatch(
+        /_PROJECT_ID_|_LOCAL_ID_|_DELIVERABLE_NAME_|_DELIVERABLE_OVERVIEW_|_BASED_ON_/,
+      );
+      expect(content).toContain("overview-of-orders");
+
+      if (ext === "md") {
+        expect(content).toContain(`id: prjx:${kind}-orders`);
+        expect(content).toContain("# Orders");
+        return;
+      }
+      // 宣言は先頭行に出し、メタ情報は x-spec-meta だけに置く（ルートに id などを足さない）。
+      expect(content.split("\n")[0]).toBe(`# specdojo-schema: none reason=${directive}`);
+      const doc = load(content) as Record<string, unknown>;
+      expect(doc["x-spec-meta"]).toMatchObject({
+        id: `prjx:${kind}-orders`,
+        type: "api",
+        status: "draft",
+        rulebook: `specdojo:${kind}-rulebook`,
+        based_on: ["prjx:ifx-index"],
+      });
+      expect(doc).toHaveProperty(root);
+      for (const key of ["id", "type", "status", "title", "rulebook", "leading_comment_template"]) {
+        expect(doc).not.toHaveProperty(key);
+      }
+    },
+  );
 
   it("rejects path pointing outside the repository", () => {
     writeRulebook(fx, "custom");
