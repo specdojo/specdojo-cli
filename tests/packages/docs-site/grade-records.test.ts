@@ -11,6 +11,7 @@ import {
   createGradeSummaryReader,
   createSiteDocumentSourceResolver,
   siteGradeContentHash,
+  siteGradeContentMatches,
   type GradeSummaryReader,
 } from "../../../packages/docs-site/.vitepress/grade-records.js";
 import type { StagedProductRepo } from "../../../packages/docs-site/.vitepress/product-repos.js";
@@ -19,8 +20,12 @@ import {
   encodeGradeSummary,
   type GradeSummary,
 } from "../../../packages/docs-site/.vitepress/theme/grade-summary-view.js";
-import { gradeContentHash, gradeRecheckCommand } from "../../../src/shared/grade-result.js";
-import { dump } from "../../../src/shared/yaml.js";
+import {
+  gradeContentHash,
+  gradeContentMatches,
+  gradeRecheckCommand,
+} from "../../../src/shared/grade-result.js";
+import { dump, load } from "../../../src/shared/yaml.js";
 
 const DOC_PATH = "docs/ja/product/cdfd-a.md";
 const DOC_CONTENT = "---\nspecdojo:\n  id: cdfd-a\n---\n\n# A\n";
@@ -331,6 +336,24 @@ describe("grade record content", () => {
     expect(siteGradeContentHash("a\r\n")).toBe(createHash("sha256").update("a\n").digest("hex"));
   });
 
+  it.each([
+    "---\nspecdojo: {status: draft}\n---\nbody\n",
+    "status: 'draft' # comment\nitems: [{status: draft}]\n",
+    'x-spec-meta: {status: "draft"}\nstatus: business\n',
+    "status: &state draft\nother: *state\n",
+    "status: draft\nstatus: draft\n",
+  ])("uses the CLI status comparison in the standalone site", (before) => {
+    for (const after of [
+      before.replace("draft", "ready"),
+      before.replace(/draft/g, "ready"),
+      before + "changed\n",
+    ]) {
+      expect(siteGradeContentMatches(after, gradeContentHash(before), load)).toBe(
+        gradeContentMatches(after, gradeContentHash(before)),
+      );
+    }
+  });
+
   it("marks a document changed after grading", () => {
     write(`mono/${DOC_PATH}`, `${DOC_CONTENT}\nchanged\n`);
     write(`mono/${RESULTS}/cdfd-a.yaml`, gradeYaml());
@@ -339,6 +362,17 @@ describe("grade record content", () => {
     expect(reader("mono").read("cdfd-a", JA_PAGE)?.changedAfterGrading).toBe(false);
     write(`mono/${RESULTS}/cdfd-a.yaml`, gradeYaml({ content_hash: undefined }));
     expect(reader("mono").read("cdfd-a", JA_PAGE)?.changedAfterGrading).toBe(false);
+  });
+
+  it("preserves the displayed grade when only the metadata status changes", () => {
+    const before = DOC_CONTENT.replace("specdojo:\n", "specdojo:\n  status: draft\n");
+    write(`mono/${DOC_PATH}`, before);
+    write(`mono/${RESULTS}/cdfd-a.yaml`, gradeYaml({ content_hash: gradeContentHash(before) }));
+    const summary = reader("mono").read("cdfd-a", JA_PAGE);
+    write(`mono/${DOC_PATH}`, before.replace("status: draft", "status: ready"));
+    expect(reader("mono").read("cdfd-a", JA_PAGE)).toEqual(summary);
+    write(`mono/${DOC_PATH}`, before.replace("status: draft", "status: ready") + "changed\n");
+    expect(reader("mono").read("cdfd-a", JA_PAGE)?.changedAfterGrading).toBe(true);
   });
 });
 

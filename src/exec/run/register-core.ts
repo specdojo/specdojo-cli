@@ -57,7 +57,11 @@ import { expandPromptRefs } from "./agent.js";
 import { planConventionsFiles } from "../../shared/plan-conventions.js";
 import { spawnAgentInPlace } from "./in-place.js";
 import { commitSubject, repoRelativePath, spawnSelf } from "./mode-shared.js";
-import { registerUsesSyncBranch, reportUnrecordedEvent } from "./refused-git.js";
+import {
+  refusesRecordCommit,
+  registerUsesSyncBranch,
+  reportUnrecordedEvent,
+} from "./refused-git.js";
 import { supersededRunRecordPaths } from "./superseded-records.js";
 import {
   rateLimitRecoveryReason,
@@ -300,6 +304,8 @@ export function spawnRegisterTransition(
   projectId: string | undefined,
   args: string[],
   cwd?: string,
+  // 記録を残せなかったときに示す、run を続けるオプション。省略時は worktree の再開。
+  continueOptions?: readonly string[],
 ): boolean {
   const fullArgs = ["register", ...args];
   if (projectId) fullArgs.push("--project", projectId);
@@ -311,7 +317,7 @@ export function spawnRegisterTransition(
       : registerUsesSyncBranch(id);
   if (projectId && args[0] !== "build" && synced(projectId)) fullArgs.push("--commit");
   const recorded = spawnSelf(fullArgs, cwd);
-  if (!recorded) reportUnrecordedEvent(fullArgs);
+  if (!recorded) reportUnrecordedEvent(fullArgs, continueOptions);
   return recorded;
 }
 
@@ -424,6 +430,17 @@ export function registerReporterManagedPaths(registerPaths: RegisterPaths): stri
     registerPaths.generatedPath,
     registerPaths.controlsGeneratedPath,
   ];
+}
+
+// in-place の run には再開する worktree が無いため、同じ指定で最初から流し直す。
+function inPlaceRerunOptions(opts: RunOpts, registerCommit: boolean): string[] {
+  const by = opts.by?.trim();
+  const agents = [
+    ...(by ? ["--by", by] : []),
+    ...(opts.executorBy ? ["--executor-by", opts.executorBy] : []),
+    ...(opts.reporterBy ? ["--reporter-by", opts.reporterBy] : []),
+  ];
+  return ["--in-place", ...agents, ...(registerCommit ? ["--register-commit"] : [])];
 }
 
 // register 項目1件の in-place 実行。plan 生成 → `register start` → agent 実行 → 成否を
@@ -697,16 +714,17 @@ export async function runSingleRegisterItem(
       .filter(Boolean)
       .join("; "),
   );
-  const waited = spawnRegisterTransition(projectId, [
-    "wait",
-    "--id",
-    item.id,
-    "--reason",
-    waitingReason,
-    "--by",
-    actor,
-  ]);
-  if (!waited) {
+  const rerunOptions = inPlaceRerunOptions(opts, context.registerCommit);
+  const waited = spawnRegisterTransition(
+    projectId,
+    ["wait", "--id", item.id, "--reason", waitingReason, "--by", actor],
+    undefined,
+    rerunOptions,
+  );
+  if (waited) {
+    // Git を流さないと決めた後だけ、記録がファイルにあることと続け方を出す。
+    refusesRecordCommit(repoRoot, projectId, item.id, rerunOptions);
+  } else {
     process.stderr.write(`register wait transition failed: ${item.id}\n`);
   }
   process.stdout.write(

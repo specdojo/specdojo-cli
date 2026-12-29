@@ -90,10 +90,11 @@ groups:
         kind: work
         depends_on:
           - opr-index
+          - opd-_TERM_
         overview: Defines individually the procedure for specific operations work (such as incident response, backup, and restoration)
         path: opr-_TERM_.md
         rulebook: specdojo:opr-rulebook
-        note: "_TERM_ is the short name of the target operations work (e.g. incident, backup-restore) (kebab-case)"
+        note: "_TERM_ is the short name of the target operations work (e.g. incident, backup-restore) (kebab-case). opd-_TERM_ in depends_on is the individual operations policy and design that this procedure follows. If its name differs, rewrite it to that local_id; if there is none, remove it"
         done_criteria:
           - text: The individual procedure is described at a level of detail at which it can be performed
             roles: [OPS]

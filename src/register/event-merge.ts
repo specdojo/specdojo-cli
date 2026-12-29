@@ -1,7 +1,7 @@
 // 統合 merge で登録簿の記帳ファイルが競合したときの解決処理。イベントファイルは追記型の記録なので、
 // 両側のイベントの和集合（同一 id は 1 件）を時刻順に並べ、`previous_event_id` の連鎖を張り直す。
 // 個票は exec branch 側を基準にし、統合先だけにあるイベントが変えたフィールドのうち、frontmatter の
-// 復元できる既知の値と、統合先の個票に実在する未知の値を再構築する。
+// 復元できる既知の値と、統合先の個票に実在する未知の値を再構築する。統合先が消した未知の欄は消す。
 
 import {
   isKnownRegisterEventField,
@@ -155,12 +155,16 @@ export function unionRegisterEventLogs(
   };
 }
 
+function isUnsetValue(value: string): boolean {
+  return ["", CELL_NONE, CELL_TODO].includes(value.trim());
+}
+
 // イベントの変更値を個票 frontmatter の値へ写す。本文（title / description）、状態遷移に伴う
 // フィールド（status / block_reason / conclusion / completed）、表示用に暦日へ変換された
 // registered は、イベントから元の値を復元できないため対象外とする。
 function fieldUpdateFromChange(change: RegisterEventChange): RegisterItemFieldUpdates | undefined {
   const value = change.to.trim();
-  const isUnset = value === "" || value === CELL_NONE || value === CELL_TODO;
+  const isUnset = isUnsetValue(value);
   switch (change.field) {
     case "type":
       return isUnset ? undefined : { item_type: value };
@@ -254,12 +258,22 @@ export function rebuildRegisterTicketFromEvents(
   let updates: RegisterItemFieldUpdates = {};
   const appliedFields: string[] = [];
   const unknownUpdates = new Map<string, unknown>();
+  const removedUnknownFields: string[] = [];
   const oursFields = oursTicketContent ? readSpecdojoFields(oursTicketContent) : undefined;
   for (const [field, writer] of lastWriter) {
     if (!writer.oursOnly) continue;
     if (!isKnownRegisterEventField(field)) {
       if (oursFields && Object.hasOwn(oursFields, field)) {
         unknownUpdates.set(field, oursFields[field]);
+        appliedFields.push(field);
+      } else if (
+        // 記帳の値と統合先の個票の両方が「無い」と示すときだけ消す。個票に無いだけでは、記帳と
+        // 個票で名前の違う欄（既知の欄の due と due_on のような組）かもしれない。
+        oursFields &&
+        isUnsetValue(writer.change.to) &&
+        Object.hasOwn(readSpecdojoFields(theirsTicketContent), field)
+      ) {
+        removedUnknownFields.push(field);
         appliedFields.push(field);
       }
       continue;
@@ -271,11 +285,13 @@ export function rebuildRegisterTicketFromEvents(
   }
   if (appliedFields.length === 0) return { content: theirsTicketContent, appliedFields };
   return {
-    content: unknownUpdates.size
-      ? updateSpecdojoFields(applyRegisterItemFields(theirsTicketContent, updates), (fields) => {
-          for (const [field, value] of unknownUpdates) fields[field] = value;
-        })
-      : applyRegisterItemFields(theirsTicketContent, updates),
+    content:
+      unknownUpdates.size > 0 || removedUnknownFields.length > 0
+        ? updateSpecdojoFields(applyRegisterItemFields(theirsTicketContent, updates), (fields) => {
+            for (const [field, value] of unknownUpdates) fields[field] = value;
+            for (const field of removedUnknownFields) delete fields[field];
+          })
+        : applyRegisterItemFields(theirsTicketContent, updates),
     appliedFields: appliedFields.sort(),
   };
 }

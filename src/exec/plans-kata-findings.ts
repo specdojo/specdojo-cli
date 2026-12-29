@@ -8,7 +8,7 @@ import {
 } from "../grade/targets.js";
 import { listFilesRecursive } from "../shared/fs.js";
 import {
-  gradeContentHash,
+  gradeContentMatches,
   gradeResultPathForDocument,
   readGradeResult,
   resolveGradeResultsDirectory,
@@ -56,7 +56,7 @@ export function kataCauseFindingsText(
       const path = resolveSafeMarkdownPath(result.path, root, projectId);
       if (isGeneratedGradeTarget(path, root) || isTrashedGradeTarget(path, root)) continue;
       const content = readFileSync(path, "utf8");
-      if (gradeContentHash(content) !== result.content_hash) continue;
+      if (!gradeContentMatches(content, result.content_hash)) continue;
       // Historical copies and moved documents must not resurrect superseded findings.
       if (
         resolve(gradeResultPathForDocument({ documentPath: path, project: projectId })) !==

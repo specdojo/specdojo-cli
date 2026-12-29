@@ -359,7 +359,7 @@ describe("exec run --register --worktree --resume", () => {
     });
   });
 
-  it("rejects --resume without --worktree", { timeout: 30_000 }, async () => {
+  it("rejects --resume without --worktree", async () => {
     await withRepo(async () => {
       const stdout: string[] = [];
       vi.spyOn(process.stdout, "write").mockImplementation((chunk) => {

@@ -9,9 +9,10 @@ import {
   registerConfigCommands,
   SPECDOJO_CONFIG_REFERENCE_URL,
 } from "../../../src/shared/specdojo-config.js";
-import { DEFAULT_GITIGNORE_PATTERNS } from "../../../src/shared/specdojo-gitignore.js";
-
-const GITIGNORE_HEADER = "# 依存と specdojo の生成物（specdojo config init が追記）";
+import {
+  DEFAULT_GITIGNORE_PATTERNS,
+  mergeGitignore,
+} from "../../../src/shared/specdojo-gitignore.js";
 
 // Each finally returns here before removing its directory: Windows cannot remove the current directory.
 const originalCwd = process.cwd();
@@ -294,7 +295,7 @@ describe("config init .gitignore", () => {
       await runConfigCommand(["init"]);
 
       expect(readFileSync(join(repo, ".gitignore"), "utf8")).toBe(
-        `${GITIGNORE_HEADER}\n${DEFAULT_GITIGNORE_PATTERNS.join("\n")}\n`,
+        mergeGitignore("", [...DEFAULT_GITIGNORE_PATTERNS]).content,
       );
       expect(output.join("")).toContain("Added: node_modules/");
       expect(output.join("")).toContain("Added: docs/**/generated/*");
@@ -318,7 +319,7 @@ describe("config init .gitignore", () => {
       output.length = 0;
       await runConfigCommand(["init"]);
 
-      expect(afterFirst.startsWith("node_modules/\n.specdojo/doc-index.json\n\n")).toBe(true);
+      expect(afterFirst).toContain("\n\nnode_modules/\n.specdojo/doc-index.json\n\n");
       expect(afterFirst.match(/\.specdojo\/doc-index\.json/g)).toHaveLength(1);
       expect(readFileSync(join(repo, ".gitignore"), "utf8")).toBe(afterFirst);
       expect(output.join("")).toContain("Already exists:");
@@ -369,7 +370,7 @@ describe("config init .gitignore", () => {
       await runConfigCommand(["init"]);
 
       expect(readFileSync(join(repo, ".gitignore"), "utf8")).toBe(
-        `dist/\n\n${GITIGNORE_HEADER}\n${DEFAULT_GITIGNORE_PATTERNS.join("\n")}\n`,
+        mergeGitignore("dist/\n", [...DEFAULT_GITIGNORE_PATTERNS]).content,
       );
       expect(output.join("")).toContain("Added: node_modules/");
     } finally {

@@ -229,9 +229,11 @@ export const ja = {
     "共有の Git の設定に、Git が起動するプログラムを決めうる変化があったため、ほかの確かめの前に止め、この run は、run が起動する子のプロセスも含めて、その後このリポジトリのどの作業ツリーでも git を流していない。設定は全部の作業ツリーが共有し、並行のほかの run や人の操作は止まらない。`.git/config` と `.git/info/attributes` を確かめて戻すまで、このリポジトリで git を流さないこと。",
 
   "refusedGit.notRecorded":
-    "{id}: Git の設定か `.git` が変わって Git を流さないため、`{record}` を記録できなかった。状態は前のまま変わっていない。止まった理由は、worktree の result・evidence・pipeline-state に残っている。\n  理由: {reason}\n  続け方: 変わった設定を戻してから、次の順に流す。設定を戻すまでは流さない。",
+    "{id}: Git の設定か `.git` が変わって Git を流さないため、`{record}` を記録できなかった。状態は前のまま変わっていない。止まった理由は、run の result・evidence・pipeline-state に残っている。\n  理由: {reason}\n  続け方: 変わった設定を戻してから、次の順に流す。設定を戻すまでは流さない。",
   "refusedGit.notCommitted":
-    "{id}: 記録は {root} のファイルに書いたが、Git の設定か `.git` が変わって Git を流さないため、commit していない。\n  理由: {reason}\n  続け方: 変わった設定を戻してから、`git status` で記録のファイルを確かめて commit し、再開する。",
+    "{id}: 記録は {root} のファイルに書いたが、Git の設定か `.git` が変わって Git を流さないため、commit していない。\n  理由: {reason}\n  続け方: 変わった設定を戻してから、`git status` で記録のファイルを確かめて commit し、次を流す。",
+  "refusedGit.inPlaceChanges":
+    "in-place の run は最初から流し直す。agent が書いた変更は作業ツリーに残っているので、先に残すか除くかを確かめる。`sync` が有効で個票の編集が残っているときは、要る章を `specdojo register update --section <章の名前> --section-file <ファイル> --commit` で記録し、`git restore <個票>` で戻してから流し直す。",
   "refusedGit.noNewWork":
     "Git の設定か `.git` が変わって Git を流さないため、新しいタスクを始めない。\n  理由: {reason}",
 

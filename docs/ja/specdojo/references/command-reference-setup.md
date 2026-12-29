@@ -112,10 +112,10 @@ ID だけを `pipeline.parent_validations` へ設定し、該当する script �
 provider 設定、登録簿作成の順に次のコマンドを案内します。`run.worktree_base` は実行した
 リポジトリのディレクトリ名から `../<リポジトリ名>-worktrees` として設定します。あわせて、依存の
 `node_modules/`、生成物（`generated/` 配下、`.specdojo/doc-index.json`、exec の実行ロック）、ローカル設定（`.specdojo/specdojo.local.config.json`）を除外する行を
-`.gitignore` へ追記します。既存の行は変更せず、足りない行だけを追記するため、何度実行しても結果は
+`.gitignore` へ追記します。秘密情報と手元の設定の行（`.env`、`.env.*`、`!.env.example`、`.claude/settings.local.json`、`.github/copilot/settings.local.json`）も足します。この行は、利用者の行（`!.env` や `.env*` など）の働きを変えないように、前からある行より前に置きます。`.gitignore` の除外は、すでに commit したファイルには効きません。追跡から外しても履歴には残るため、commit や push をした秘密情報は無効にして作り直してください。既存の行は変更せず、足りない行だけを足すため、何度実行しても結果は
 変わりません。`node_modules`、`/node_modules`、`**/node_modules` など同じ意味の行が既にある場合、
 `node_modules/` は追記しません。設定ファイルが既にある場合も `.gitignore` の確認だけは行います。改行をそろえる `.gitattributes` の行も同じように足りない分だけ足します。`*` の行は前からある行より前に置き、個別の指定（`*.sln text eol=crlf` など）の働きを変えません。
-追記した行と飛ばした行を表示し、追記があった場合は管理済みの `node_modules/` や生成物を
+追記した行と飛ばした行を表示し、追記があった場合は管理済みの `node_modules/`・生成物・`.env` などを
 追跡から外す手順を案内します。先に `git ls-files -ci --exclude-standard` で外す対象の一覧を確かめ、自分で管理しているファイル（`generated/` に置いた API クライアントなど）があれば `.gitignore` の末尾に `!<path>` の行を足して除外を外し、残りを `git rm -r --cached` で外します。`config init --dry-run` は設定と `.gitignore` を
 書き込まず、予定の内容だけを表示します。`specdojo.config.json` が JSON として読めないときは、`config init` と `project list` はファイルのパスと理由を 1 行で示して終了コード 1 で終わります。`config scaffold` の `--provider` には
 `claude`、`codex`、`copilot`、`opencode`、`antigravity` を指定でき、`--dry-run` と `--force` も利用できます。どの provider でも、配る skill（`specdojo-exec-in-session`・`specdojo-exec-recover`・`specdojo-close-check`・`specdojo-onboarding`・`specdojo-joining`・`specdojo-criteria-writing`・`specdojo-commit-message`）の正本を `.agents/skills/<name>/SKILL.md` へ置きます。`.agents/skills` を読まない Claude Code には、正本を読ませるラッパーを `.claude/skills/<name>/SKILL.md` へ置きます。既にあるファイルは `--force` なしでは上書きしません。生成先はリポジトリ内で、利用者の設定（user-level）の生成には対応していません。

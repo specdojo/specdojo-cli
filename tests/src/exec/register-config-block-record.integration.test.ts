@@ -27,6 +27,8 @@ import {
 useRegisterPipelineE2eHooks();
 
 const TICKET = `${REGISTER_REL}/pjr-ab12-pipeline-test.md`;
+/** What the first attempt writes in the ticket; the run that continues must not lose it. */
+const RESPONSE = "最初の試行の対応結果。";
 
 describe.skipIf(process.platform === "win32")(
   "register records of a run stopped by the Git config",
@@ -46,14 +48,16 @@ describe.skipIf(process.platform === "win32")(
       ["--worktree", true],
       ["--worktree", false],
       ["--in-place", true],
+      ["--in-place", false],
     ] as const)(
-      "runs no planted filter with %s (sync: %s) and says what was not recorded",
-      { timeout: 120_000 },
+      "runs no planted filter with %s (sync: %s) and continues with the printed commands",
+      { timeout: 240_000 },
       async (mode, sync) => {
         await withRepo(async ({ root, worktreeBase }) => {
           const globalConfig = join(worktreeBase, "gitconfig");
           const marker = join(worktreeBase, "filter-ran");
           const filter = join(worktreeBase, "filter.sh");
+          const attempted = join(worktreeBase, "attempted");
           const attributes = join(worktreeBase, "global-attributes");
           writeFileSync(globalConfig, "", "utf8");
           vi.stubEnv("GIT_CONFIG_GLOBAL", globalConfig);
@@ -65,7 +69,18 @@ describe.skipIf(process.platform === "win32")(
             join(root, "fake-agent.mjs"),
             FAKE_PIPELINE_AGENT_SCRIPT.replace(
               'if (role === "executor") {',
-              `if (role === "executor") {\n  writeFileSync(${JSON.stringify(globalConfig)}, ${JSON.stringify(planted)});`,
+              // Only the first attempt writes the config, so that the run can continue afterwards.
+              [
+                'if (role === "executor") {',
+                `  if (!existsSync(${JSON.stringify(attempted)})) {`,
+                `    writeFileSync(${JSON.stringify(globalConfig)}, ${JSON.stringify(planted)});`,
+                `    writeFileSync(${JSON.stringify(attempted)}, "");`,
+                `    const ticket = ${JSON.stringify(TICKET)};`,
+                '    const content = readFileSync(ticket, "utf8");',
+                `    writeFileSync(ticket, content.replace("## 4. 対応結果\\n\\n-", "## 4. 対応結果\\n\\n${RESPONSE}"));`,
+                "  }",
+                '  writeFileSync("docs/artifact.md", "# artifact\\n");',
+              ].join("\n"),
             ),
             "utf8",
           );
@@ -123,29 +138,66 @@ describe.skipIf(process.platform === "win32")(
           clearRefusedGitRoots();
           clearSharedGitConfigChanges();
           const status = (content: string) => readSpecdojoFields(content).item_status;
-          const command = output.split("\n").find((line) => line.startsWith("  specdojo register"));
-          if (!sync) {
-            // The transition needs no Git: it is in the file, and only its commit is left.
-            expect(command).toBeUndefined();
-            expect(status(readFileSync(join(root, TICKET), "utf8"))).toBe("waiting");
-            expect(git(root, "status", "--porcelain", "--", TICKET)).not.toBe("");
-            expect(output).toContain("commit していない");
-            return;
-          }
-          const branch = "origin/project/test/sync/register";
-          expect(status(git(root, "show", `${branch}:${TICKET}`))).toBe("in-progress");
-          expect(output).toContain("  specdojo exec run --register PJR-AB12 --worktree --resume");
-          if (mode === "--worktree") expect(execWorktreePath(root)).toBeTruthy();
-          // The printed command records the transition once the config is restored.
+          const printed = output.split("\n").filter((line) => line.startsWith("  specdojo "));
+          const next = printed.at(-1);
+          const options =
+            mode === "--worktree"
+              ? "--worktree --resume"
+              : "--in-place --executor-by exec-1 --reporter-by report-1";
+          expect(next).toBe(`  specdojo exec run --register PJR-AB12 ${options} --project test`);
+          expect(execWorktreePath(root) !== null).toBe(mode === "--worktree");
           const tsx = join(REAL_REPO_ROOT, "node_modules", ".bin", "tsx");
           const cli = join(REAL_REPO_ROOT, "src", "specdojo.ts");
-          const recorded = spawnSync(
-            "/bin/sh",
-            ["-c", `specdojo() { "${process.execPath}" "${tsx}" "${cli}" "$@"; }\n${command}`],
-            { cwd: root, encoding: "utf8", env: gitEnvironment() },
-          );
-          expect(recorded.status, recorded.stderr).toBe(0);
-          expect(status(git(root, "show", `${branch}:${TICKET}`))).toBe("waiting");
+          const run = (command: string | undefined) =>
+            spawnSync(
+              "/bin/sh",
+              ["-c", `specdojo() { "${process.execPath}" "${tsx}" "${cli}" "$@"; }\n${command}`],
+              { cwd: root, encoding: "utf8", env: gitEnvironment() },
+            );
+          const branch = "origin/project/test/sync/register";
+          const recorded = (): unknown =>
+            status(
+              sync
+                ? git(root, "show", `${branch}:${TICKET}`)
+                : readFileSync(join(root, TICKET), "utf8"),
+            );
+          if (sync) {
+            // The first printed command records the transition once the config is restored.
+            expect(printed).toHaveLength(2);
+            expect(recorded()).toBe("in-progress");
+            const wait = run(printed[0]);
+            expect(wait.status, wait.stderr).toBe(0);
+            if (mode === "--in-place") {
+              // The notice says how to move the edit of the ticket out of the working tree.
+              expect(output).toContain("specdojo register update --section");
+              const section = join(worktreeBase, "response.md");
+              writeFileSync(section, `${RESPONSE}\n`, "utf8");
+              const update = run(
+                "specdojo register update --project test --id PJR-AB12 --section 対応結果 " +
+                  `--section-file "${section}" --commit`,
+              );
+              expect(update.status, update.stderr).toBe(0);
+              git(root, "restore", TICKET);
+            }
+          } else {
+            // The transition needs no Git: it is in the file, and only its commit is left, which a
+            // person makes after `git status`.
+            expect(printed).toHaveLength(1);
+            expect(git(root, "status", "--porcelain", "--", TICKET)).not.toBe("");
+            expect(output).toContain("commit していない");
+            git(root, "add", "-A", "--", "docs");
+            git(root, "commit", "-m", "docs: record the stopped run");
+          }
+          expect(recorded()).toBe("waiting");
+
+          const continued = run(next);
+          const log = `${continued.stdout}\n${continued.stderr}`;
+          expect(continued.status, log).toBe(0);
+          expect(recorded(), log).toBe("review");
+          expect(readFileSync(join(root, "docs", "artifact.md"), "utf8")).toBe("# artifact\n");
+          expect(readFileSync(join(root, TICKET), "utf8")).toContain(RESPONSE);
+          expect(execWorktreePath(root)).toBeNull();
+          if (mode === "--worktree") expect(git(root, "status", "--porcelain")).toBe("");
         });
       },
     );

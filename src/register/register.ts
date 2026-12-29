@@ -17,12 +17,13 @@ import {
   rollBackFailedCommit,
 } from "../shared/commit-rollback.js";
 import { inlineCodeAnglePlaceholders } from "../shared/text.js";
+import type { ReadDeny } from "../shared/agent-read-deny.js";
 import type { Approach } from "../shared/agent-types.js";
 import {
   atomicWriteFile,
   buildRegisterItemContent,
   derivedTopicNeedsWarning,
-  generatePjrId,
+  pickPjrId,
   printDerivedTopicWarning,
   registerEventActor,
   registerLockActor,
@@ -200,17 +201,20 @@ export type RegisterAddFields = {
   commitScope?: string;
 };
 
-// 作成する個票ファイル名と割り当て ID を算出する純粋関数。I/O を持たず、
-// フィールド検証と ID 衝突検知だけを行う。ID を省略するとランダムに採番する。
+// 作成する個票ファイル名と割り当て ID を算出する。ID を省略するとランダムに採番し、
+// findReadDeny に当たる場合は当たらない ID を引き直す（引き直しても当たる場合と明示 ID は止めずに返す）。
 export function planRegisterItem(opts: {
   existingIds: Iterable<string>;
   explicitId?: string;
   fields: RegisterAddFields;
   // 個票ファイル名に使う topic slug。
   topic: string;
-}): { assignedId: string; ticketFilename: string } {
-  const existing = [...opts.existingIds];
-  const assignedId = opts.explicitId?.trim() || generatePjrId(existing);
+  findReadDeny?: (ticketFilename: string) => ReadDeny | undefined;
+  nextCandidate?: () => string;
+  maxAttempts?: number;
+}): { assignedId: string; ticketFilename: string; readDeny?: ReadDeny } {
+  const existing = new Set(opts.existingIds);
+  const explicitId = opts.explicitId?.trim() || undefined;
 
   validateFields({
     status: opts.fields.status,
@@ -219,14 +223,35 @@ export function planRegisterItem(opts: {
     registeredAt: opts.fields.registeredAt,
     due: opts.fields.due,
     completedAt: opts.fields.completedAt,
-    id: assignedId,
+    id: explicitId,
   });
 
-  if (existing.includes(assignedId)) {
-    throw new Error(`ID already exists in the project register: ${assignedId}`);
+  if (explicitId !== undefined) {
+    if (existing.has(explicitId)) {
+      throw new Error(`ID already exists in the project register: ${explicitId}`);
+    }
+    const ticketFilename = `${explicitId.toLowerCase()}-${opts.topic}.md`;
+    const readDeny = opts.findReadDeny?.(ticketFilename);
+    return {
+      assignedId: explicitId,
+      ticketFilename,
+      ...(readDeny ? { readDeny } : {}),
+    };
   }
 
-  return { assignedId, ticketFilename: `${assignedId.toLowerCase()}-${opts.topic}.md` };
+  const findReadDeny = opts.findReadDeny;
+  const picked = pickPjrId(existing, {
+    ...(findReadDeny
+      ? { findDeny: (id: string) => findReadDeny(`${id.toLowerCase()}-${opts.topic}.md`) }
+      : {}),
+    ...(opts.nextCandidate ? { nextCandidate: opts.nextCandidate } : {}),
+    ...(opts.maxAttempts !== undefined ? { maxAttempts: opts.maxAttempts } : {}),
+  });
+  return {
+    assignedId: picked.id,
+    ticketFilename: `${picked.id.toLowerCase()}-${opts.topic}.md`,
+    ...(picked.deny ? { readDeny: picked.deny } : {}),
+  };
 }
 
 // ================================
@@ -862,14 +887,20 @@ const REGISTER_COMMAND_DEPENDENCIES: RegisterCommandDependencies = {
   writeDerivedViews,
 };
 
-export function registerRegisterCommands(program: Command): void {
+export function registerRegisterCommands(
+  program: Command,
+  overrides?: Partial<RegisterCommandDependencies>,
+): void {
+  const dependencies = overrides
+    ? { ...REGISTER_COMMAND_DEPENDENCIES, ...overrides }
+    : REGISTER_COMMAND_DEPENDENCIES;
   const reg = program.command("register").description("Project register (pjr-index.md) commands");
-  registerCreateCommands(reg, REGISTER_COMMAND_DEPENDENCIES);
-  registerTransitionCommands(reg, REGISTER_COMMAND_DEPENDENCIES);
-  registerUpdateCommand(reg, REGISTER_COMMAND_DEPENDENCIES);
-  registerMaintenanceCommands(reg, REGISTER_COMMAND_DEPENDENCIES);
-  registerBranchCommands(reg, REGISTER_COMMAND_DEPENDENCIES);
-  registerTriageCommand(reg, REGISTER_COMMAND_DEPENDENCIES);
+  registerCreateCommands(reg, dependencies);
+  registerTransitionCommands(reg, dependencies);
+  registerUpdateCommand(reg, dependencies);
+  registerMaintenanceCommands(reg, dependencies);
+  registerBranchCommands(reg, dependencies);
+  registerTriageCommand(reg, dependencies);
   registerChangesCommand(reg);
-  registerLogCommand(reg, REGISTER_COMMAND_DEPENDENCIES);
+  registerLogCommand(reg, dependencies);
 }

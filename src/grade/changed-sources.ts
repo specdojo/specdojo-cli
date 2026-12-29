@@ -1,5 +1,11 @@
 import type { GradeResult } from "../shared/grade-result.js";
-import { loadViewpointsIfConfigured, resolveGradeSourceHashes } from "./targets.js";
+import {
+  createGradeSourceContext,
+  gradeSourceStatusMatches,
+  loadViewpointsIfConfigured,
+  resolveGradeSourceHashes,
+  resolveSafeMarkdownPath,
+} from "./targets.js";
 import { VIEWPOINTS_SOURCE_KEY } from "./viewpoints-source.js";
 
 /**
@@ -23,6 +29,8 @@ export function changedGradeSources(opts: {
     { path: subjectPath, target: result.target, project: projectId, viewpoints },
     rootDir,
   );
+  const context = createGradeSourceContext(projectId, rootDir);
+  const documentPath = resolveSafeMarkdownPath(subjectPath, rootDir, projectId);
   return Object.entries(current)
     .filter(([key, hash]) => {
       const recorded = result.source_hashes?.[key];
@@ -30,7 +38,7 @@ export function changedGradeSources(opts: {
         const rubricId = viewpoints?.grade_rubric?.id;
         return rubricId !== undefined && result.rubric !== rubricId;
       }
-      return recorded !== hash;
+      return recorded !== hash && !gradeSourceStatusMatches(key, recorded, documentPath, context);
     })
     .map(([key]) => key);
 }

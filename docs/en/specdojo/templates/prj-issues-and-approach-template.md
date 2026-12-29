@@ -9,15 +9,12 @@ specdojo:
       type: project
       status: draft
       rulebook: specdojo:prj-issues-and-approach-rulebook
-      based_on:
-        - _PROJECT_ID_:prj-overview
-        - _PROJECT_ID_:prj-scope
-        - _PROJECT_ID_:prj-assumptions-constraints-dependencies
+      based_on: _BASED_ON_
       supersedes: []
   translated_from:
     locale: ja
-    source_hash: 9b0b03649381accf58ad44e1e24d82d1cd557616ecdd1ca04e5e0175fa0d6a4e
-    date: "2026-12-23"
+    source_hash: 885863190e929ec972446151c195e53130b9bf7979137f0afcdfa317751c10cc
+    date: "2026-12-29"
 ---
 
 # Project Issues and Approach: _PROJECT_NAME_

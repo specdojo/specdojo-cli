@@ -70,6 +70,9 @@ describe("kind: generated の成果物の型の解決", () => {
 
   beforeEach(() => {
     root = mkdtempSync(join(tmpdir(), "specdojo-generated-kata-"));
+    // plan の参照は、上へたどって最初に見つかるリポジトリを基準にする。目印が無いと一時ディレクトリの
+    // 親までたどり、ほかのプロセスがそこに `.git` などを置いた間だけ、書くときと読むときの基準がずれる。
+    mkdirSync(join(root, ".git"));
     catalogPath = join(root, "catalog");
     executionPath = join(root, "execution");
     writeCatalog(catalogPath);

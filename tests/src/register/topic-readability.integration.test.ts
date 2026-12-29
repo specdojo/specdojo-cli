@@ -12,7 +12,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { registerExecCommands } from "../../../src/exec/exec.js";
-import { registerRegisterCommands } from "../../../src/register/register.js";
+import { planRegisterItem, registerRegisterCommands } from "../../../src/register/register.js";
 
 const REGISTER_REL = "docs/ja/projects/prj-0001/controls/project-register";
 const ENV_KEYS = ["SPECDOJO_PROJECT", "SPECDOJO_SCHEDULE_PATH", "SPECDOJO_EXECUTION_PATH"];
@@ -30,6 +30,11 @@ function write(path: string, content: string): void {
 function denySecretNames(): void {
   mkdirSync(join(root, ".claude"), { recursive: true });
   write(".claude/settings.json", '{ "permissions": { "deny": ["Read(./**/*secret*)"] } }\n');
+}
+
+function denyKeyNames(): void {
+  mkdirSync(join(root, ".claude"), { recursive: true });
+  write(".claude/settings.json", '{ "permissions": { "deny": ["Read(./**/*key*)"] } }\n');
 }
 
 function agentMember(nickname: string, stage: string): string[] {
@@ -175,5 +180,88 @@ describe("agent が読めない名前の個票", () => {
     expect(output.join("")).toContain("register update --project prj-0001 --id PJR-AB12 --topic");
     expect(existsSync(join(root, "agent-ran.txt"))).toBe(false);
     expect(readFileSync(ticket, "utf8")).toBe(before);
+  });
+
+  it("register add は採番後のファイル名が読み取りの拒否に当たるとき、当たらない ID を引き直す", async () => {
+    denyKeyNames();
+    const candidates = ["PJR-KEY1", "PJR-AB12"];
+    let index = 0;
+
+    await run(
+      (program) =>
+        registerRegisterCommands(program, {
+          planRegisterItem: (opts) =>
+            planRegisterItem({ ...opts, nextCandidate: () => candidates[index++] ?? "" }),
+        }),
+      ["register", "add", "--type", "todo", "--title", "項目", "--topic", "item-one"],
+    );
+
+    expect(process.exitCode).toBeUndefined();
+    expect(existsSync(join(registerDir, "pjr-key1-item-one.md"))).toBe(false);
+    expect(existsSync(join(registerDir, "pjr-ab12-item-one.md"))).toBe(true);
+    expect(output.join("")).not.toContain("Warning: agents cannot read the ticket");
+  });
+
+  it("register add は引き直しても読み取りの拒否に当たるとき、止めずに原因の規則を示して警告する", async () => {
+    denyKeyNames();
+    const candidates = ["PJR-KEY1", "PJR-KEY2"];
+    let index = 0;
+
+    await run(
+      (program) =>
+        registerRegisterCommands(program, {
+          planRegisterItem: (opts) =>
+            planRegisterItem({
+              ...opts,
+              nextCandidate: () => candidates[index++] ?? "",
+              maxAttempts: 4,
+            }),
+        }),
+      ["register", "add", "--type", "todo", "--title", "項目", "--topic", "item-one"],
+    );
+
+    expect(process.exitCode).toBeUndefined();
+    expect(existsSync(join(registerDir, "pjr-key1-item-one.md"))).toBe(true);
+    expect(output.join("")).toContain("Warning: agents cannot read the ticket");
+    expect(output.join("")).toContain('rule "./**/*key*" in .claude/settings.json');
+  });
+
+  it("register add は --id を明示したとき引き直さず、止めずに原因の規則を示して警告する", async () => {
+    denyKeyNames();
+    let draws = 0;
+
+    await run(
+      (program) =>
+        registerRegisterCommands(program, {
+          planRegisterItem: (opts) =>
+            planRegisterItem({
+              ...opts,
+              nextCandidate: () => {
+                draws += 1;
+                return "PJR-AB12";
+              },
+            }),
+        }),
+      [
+        "register",
+        "add",
+        "--type",
+        "todo",
+        "--id",
+        "PJR-KEY1",
+        "--title",
+        "項目",
+        "--topic",
+        "item-one",
+      ],
+    );
+
+    expect(process.exitCode).toBeUndefined();
+    expect(draws).toBe(0);
+    expect(existsSync(join(registerDir, "pjr-key1-item-one.md"))).toBe(true);
+    expect(existsSync(join(registerDir, "pjr-ab12-item-one.md"))).toBe(false);
+    expect(output.join("")).toContain("Warning: agents cannot read the ticket");
+    expect(output.join("")).toContain('rule "./**/*key*" in .claude/settings.json');
+    expect(output.join("")).toContain("register renumber --id PJR-KEY1");
   });
 });

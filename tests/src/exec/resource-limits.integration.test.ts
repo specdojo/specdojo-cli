@@ -29,21 +29,77 @@ import {
 // PJR-HCRH: タスク実行のシステム機能仕様（sf-task-execution）の V-13・V-14 を、CLI の実行経路で
 // 確かめる。合格の条件は「設定した上限のとおりに止まる・待つ」ことで、特定の秒数・本数ではない。
 
+/** 並んで動くはずの executor が、もう 1 件の開始を待つ上限。混んだ機械の遅れより十分に長くする。 */
+const MEET_LIMIT_MS = 90_000;
+
+function timelineLines(timelinePath: string): string[] {
+  return readFileSync(timelinePath, "utf8").split("\n").filter(Boolean);
+}
+
+function eventOf(line: string): string {
+  return line.split(" ").at(-1)!;
+}
+
 /** The most agents that ran at once, from the start / end lines in time order. */
 function maxOverlap(timelinePath: string): number {
   let active = 0;
   let max = 0;
-  for (const line of readFileSync(timelinePath, "utf8").split("\n").filter(Boolean)) {
-    active += line === "start" ? 1 : -1;
+  for (const line of timelineLines(timelinePath)) {
+    const event = eventOf(line);
+    if (event === "start") active += 1;
+    else if (event === "end") active -= 1;
     max = Math.max(max, active);
   }
   return max;
 }
 
 function starts(timelinePath: string): number {
-  return readFileSync(timelinePath, "utf8")
-    .split("\n")
-    .filter((line) => line === "start").length;
+  return timelineLines(timelinePath).filter((line) => eventOf(line) === "start").length;
+}
+
+function expectMet(timelinePath: string): void {
+  const lines = timelineLines(timelinePath);
+  expect(
+    lines.filter((line) => eventOf(line) === "alone"),
+    `the other executor did not start within ${MEET_LIMIT_MS / 1000}s, so the two did not run ` +
+      `side by side\ntimeline: ${lines.join(", ")}`,
+  ).toEqual([]);
+}
+
+/**
+ * Fake-agent snippet that records `<id> start` and `<id> end` on `timelinePath`. When `meet` is
+ * true, it waits for the other item's `start` and logs `<id> alone` if `MEET_LIMIT_MS` expires;
+ * otherwise it holds for 4s so an unexpected overlap shows up in the timeline.
+ */
+function timelineHoldSnippet({
+  timelinePath,
+  ids,
+  idExpression,
+  meet,
+}: {
+  timelinePath: string;
+  ids: readonly [string, string];
+  idExpression: string;
+  meet: boolean;
+}): string {
+  return `{
+  const { appendFileSync: appendTimeline, readFileSync: readTimeline } = await import("node:fs");
+  const id = ${idExpression};
+  const other = ${JSON.stringify(ids)}.find((candidate) => candidate !== id);
+  if (!id || !other) throw new Error("unexpected executor id: " + String(id));
+  const log = (event) => appendTimeline(${JSON.stringify(timelinePath)}, id + " " + event + "\\n", "utf8");
+  log("start");
+  process.on("exit", () => log("end"));
+  const pause = (ms) => new Promise((done) => setTimeout(done, ms));
+  if (${meet}) {
+    const met = () => readTimeline(${JSON.stringify(timelinePath)}, "utf8").includes(other + " start\\n");
+    const deadline = Date.now() + ${MEET_LIMIT_MS};
+    while (!met() && Date.now() < deadline) await pause(50);
+    if (!met()) log("alone");
+  } else {
+    await pause(4000);
+  }
+}`;
 }
 
 function edit(path: string, replace: (text: string) => string): void {
@@ -148,24 +204,35 @@ describe("resource limits of schedule tasks", PIPELINE_TEST_OPTIONS, () => {
 
   describe("provider concurrency of exec run --auto (V-14)", () => {
     // doc と deep の 2 件とも opencode（上限 1）の executor を使う構成で、--parallel 2 を流す。
-    async function runTwoTasks(extraArgs: string[]): Promise<string> {
+    async function runTwoTasks(extraArgs: string[], options: { meet: boolean }): Promise<string> {
       const target = setup();
       worktreeBase = mkdtempSync(join(tmpdir(), "specdojo-resource-limits-wt-"));
       mockSelfRunArgs();
+      const timelinePath = join(target.agentFixtureDir, "timeline");
+      writeFileSync(timelinePath, "", "utf8");
       edit(join(target.repo, "schedule", "sch-strategy-test.yaml"), (text) =>
         text.replace("proficiency: expert", "proficiency: normal"),
       );
       edit(join(target.repo, "schedule", "sch-track-test.yaml"), (text) =>
         text.replace(/ {2}- local_id: plain\n[\s\S]*$/u, ""),
       );
+      edit(join(target.repo, "fake-agent.mjs"), (text) =>
+        text.replace(
+          'if (behavior.role === "executor") {',
+          () =>
+            `if (behavior.role === "executor") {\n${timelineHoldSnippet({
+              timelinePath,
+              ids: ["doc", "deep"],
+              idExpression: "/# Edit Plan: T-TEST-(doc|deep)-/u.exec(prompt)?.[1]",
+              meet: options.meet,
+            })}`,
+        ),
+      );
       git(target.repo, "commit", "-am", "two tasks of one provider");
-      const timelinePath = join(target.agentFixtureDir, "timeline");
-      writeFileSync(timelinePath, "", "utf8");
       setBehavior(target.behaviorPath, {
         "local-gemma-executor": {
           role: "executor",
           artifactPath: "docs/test/{local_id}.md",
-          hold: { timelinePath, ms: 4_000 },
         },
       });
       await runExec([
@@ -177,16 +244,19 @@ describe("resource limits of schedule tasks", PIPELINE_TEST_OPTIONS, () => {
     }
 
     it("keeps auto-selected agents within the cap and starts the deferred task after the release", async () => {
-      const timelinePath = await runTwoTasks(["--loop"]);
+      const timelinePath = await runTwoTasks(["--loop"], { meet: false });
 
       expect(process.exitCode ?? 0).toBe(0);
       expect(starts(timelinePath)).toBe(2);
       expect(maxOverlap(timelinePath)).toBe(1);
     });
 
-    it("does not apply the cap to an explicitly named executor", async () => {
-      const timelinePath = await runTwoTasks(["--executor-by", "local-gemma-executor"]);
+    it("does not apply the cap to an explicitly named executor", { timeout: 240_000 }, async () => {
+      const timelinePath = await runTwoTasks(["--executor-by", "local-gemma-executor"], {
+        meet: true,
+      });
 
+      expectMet(timelinePath);
       expect(process.exitCode ?? 0).toBe(0);
       expect(starts(timelinePath)).toBe(2);
       expect(maxOverlap(timelinePath)).toBe(2);
@@ -194,27 +264,40 @@ describe("resource limits of schedule tasks", PIPELINE_TEST_OPTIONS, () => {
   });
 });
 
-describe("provider concurrency of register worktree runs (V-14)", PIPELINE_TEST_OPTIONS, () => {
+describe("provider concurrency of register worktree runs (V-14)", { timeout: 240_000 }, () => {
   useRegisterPipelineE2eHooks();
 
   // 2 項目の executor はどちらも opencode の exec-1、reporter は上限の無い claude。
   it.skipIf(process.platform === "win32").each([
-    { name: "queues the second executor at a cap of 1", cap: 1, expected: 1 },
-    { name: "runs both executors at once when the cap is omitted", cap: undefined, expected: 2 },
-  ])("$name", async ({ cap, expected }) => {
+    { name: "queues the second executor at a cap of 1", cap: 1, expected: 1, meet: false },
+    {
+      name: "runs both executors at once when the cap is omitted",
+      cap: undefined,
+      expected: 2,
+      meet: true,
+    },
+  ])("$name", async ({ cap, expected, meet }) => {
     await withRepo(async ({ root, worktreeBase }) => {
       vi.spyOn(process.stdout, "write").mockImplementation(() => true);
       vi.spyOn(process.stderr, "write").mockImplementation(() => true);
       const timelineDir = mkdtempSync(join(tmpdir(), "specdojo-resource-limits-timeline-"));
       const timelinePath = join(timelineDir, "timeline");
       writeFileSync(timelinePath, "", "utf8");
-      const limit = cap === undefined ? "" : `    max_concurrency: ${cap}\n`;
-      edit(join(root, ".specdojo", "exec-defaults.yaml"), (text) =>
+      if (cap !== undefined) {
+        edit(join(root, ".specdojo", "exec-defaults.yaml"), (text) =>
+          text.replace("  opencode:\n", `  opencode:\n    max_concurrency: ${cap}\n`),
+        );
+      }
+      edit(join(root, "fake-agent.mjs"), (text) =>
         text.replace(
-          /( {2}opencode:\n)( {4}command_template: ")(.*)("\n)/u,
-          (_match, head: string, key: string, command: string, tail: string) =>
-            `${head}${limit}${key}echo start >> ${timelinePath}; sleep 4; ${command}; code=$?; ` +
-            `echo end >> ${timelinePath}; exit $code${tail}`,
+          "// PJR-QQRH: exec-no-product は",
+          () =>
+            `if (role === "executor") ${timelineHoldSnippet({
+              timelinePath,
+              ids: ["PJR-AB12", "PJR-CD34"],
+              idExpression: "/PJR-(?:AB12|CD34)/u.exec(process.cwd())?.[0]",
+              meet,
+            })}\n// PJR-QQRH: exec-no-product は`,
         ),
       );
       writeFileSync(
@@ -236,6 +319,7 @@ describe("provider concurrency of register worktree runs (V-14)", PIPELINE_TEST_
           ...["--worktree", "--worktree-base", worktreeBase, "--parallel", "2"],
         ]);
 
+        if (meet) expectMet(timelinePath);
         expect(process.exitCode ?? 0).toBe(0);
         expect(starts(timelinePath)).toBe(2);
         expect(maxOverlap(timelinePath)).toBe(expected);

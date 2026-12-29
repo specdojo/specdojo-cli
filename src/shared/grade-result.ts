@@ -1,5 +1,6 @@
 import { isYamlDocument, readYamlMetadata } from "./document-metadata.js";
 import { createHash } from "node:crypto";
+import { isDeepStrictEqual } from "node:util";
 import { existsSync, readFileSync } from "node:fs";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { comparableRealPath } from "./comparable-path.js";
@@ -212,6 +213,55 @@ function isStoredFinding(value: unknown): value is StoredGradeFinding {
  */
 export function gradeContentHash(content: string): string {
   return createHash("sha256").update(normalizeLineEndings(content)).digest("hex");
+}
+
+/**
+ * Compare a grade with the current document, allowing only its metadata status to differ.
+ * Keep the stored hash format: trying the three legal statuses also reads existing results
+ * without rewriting them. Other metadata, comments, formatting and body text stay significant.
+ */
+export function gradeContentMatches(content: string, storedHash: string | undefined): boolean {
+  const normalized = normalizeLineEndings(content);
+  if (gradeContentHash(normalized) === storedHash) return true;
+  if (storedHash === undefined) return false;
+  const frontmatter = /^---\n([\s\S]*?)\n---(?:\n|$)/.exec(normalized);
+  const yaml = frontmatter?.[1] ?? normalized;
+  const offset = frontmatter ? 4 : 0;
+  try {
+    const parsed = load(yaml);
+    if (!isRecord(parsed)) return false;
+    const namespace = frontmatter
+      ? "specdojo"
+      : isRecord(parsed["x-spec-meta"])
+        ? "x-spec-meta"
+        : undefined;
+    const metadata = namespace ? parsed[namespace] : parsed;
+    if (!isRecord(metadata)) return false;
+    const statuses = ["draft", "ready", "deprecated"];
+    if (!statuses.includes(String(metadata.status))) return false;
+    // Check the candidate hash first, then parse it to prove that the token belongs to the
+    // document's status, rather than a comment, a template, an item or a YAML alias target.
+    for (const match of yaml.matchAll(/\b(?:draft|ready|deprecated)\b/g)) {
+      if (match[0] !== metadata.status) continue;
+      for (const status of statuses) {
+        if (status === metadata.status) continue;
+        const position = offset + match.index;
+        const candidate =
+          normalized.slice(0, position) + status + normalized.slice(position + match[0].length);
+        if (gradeContentHash(candidate) !== storedHash) continue;
+        const expectedMetadata = { ...metadata, status };
+        const expected = namespace
+          ? { ...parsed, [namespace]: expectedMetadata }
+          : expectedMetadata;
+        const candidateYaml =
+          yaml.slice(0, match.index) + status + yaml.slice(match.index + match[0].length);
+        if (isDeepStrictEqual(load(candidateYaml), expected)) return true;
+      }
+    }
+  } catch {
+    // Malformed or ambiguous metadata cannot establish that only the status changed.
+  }
+  return false;
 }
 
 /** CRLF と CR を LF にそろえる。 */

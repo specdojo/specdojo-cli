@@ -8,6 +8,7 @@ import { preserveStoredFindingSeverities } from "../../../src/grade/core.js";
 import {
   applyGradeFindingTranslations,
   gradeContentHash,
+  gradeContentMatches,
   gradeFindingDisplayMessage,
   gradeFindingTranslationInput,
   gradeResultPath,
@@ -47,6 +48,49 @@ function result(): GradeResult {
 }
 
 describe("grade result sidecar", () => {
+  it.each(["draft", "ready", "deprecated"])(
+    "reuses existing hashes when only status changes from %s",
+    (status) => {
+      const before = markdown.replace("status: draft", `status: ${status}`);
+      for (const next of ["draft", "ready", "deprecated"]) {
+        const after = markdown.replace("status: draft", `status: ${next}`);
+        expect(gradeContentMatches(after, gradeContentHash(before))).toBe(true);
+        expect(gradeContentMatches(`${after}\nchanged`, gradeContentHash(before))).toBe(false);
+        expect(
+          validateGradeResult(
+            { ...result(), content_hash: gradeContentHash(before) },
+            after,
+            "docs/example.md",
+          ),
+        ).toEqual([]);
+      }
+    },
+  );
+
+  it.each([
+    '---\nspecdojo: { id: example, status: "draft" }\n---\n\n# Body\n',
+    "id: example\nstatus: 'draft' # comment\nitems:\n  - status: draft\n",
+    'x-spec-meta: {id: example, status: "draft"}\nstatus: business\n',
+  ])("recognizes flow and quoted Markdown and YAML metadata: %s", (before) => {
+    const after = before.replace("draft", "ready");
+    expect(gradeContentMatches(after.replace(/\n/g, "\r\n"), gradeContentHash(before))).toBe(true);
+  });
+
+  it.each([
+    [markdown + "\nstatus: draft\n", markdown + "\nstatus: ready\n"],
+    [
+      markdown.replace("type: project", "type: draft"),
+      markdown.replace("type: project", "type: ready"),
+    ],
+    [markdown.replace("status: draft", "status: unknown"), markdown],
+    ["status: draft\nitems: [{status: draft}]\n", "status: draft\nitems: [{status: ready}]\n"],
+    ["status: &state draft\nother: *state\n", "status: &state ready\nother: *state\n"],
+    ["status: draft\n# draft\n", "status: draft\n# ready\n"],
+    ["status: draft\nstatus: draft\n", "status: ready\nstatus: draft\n"],
+  ])("does not overlook content or invalid metadata changes", (before, after) => {
+    expect(gradeContentMatches(after, gradeContentHash(before))).toBe(false);
+  });
+
   it("writes one schema-tagged YAML file per document id", async () => {
     const directory = mkdtempSync(join(tmpdir(), "specdojo-grade-result-"));
     try {

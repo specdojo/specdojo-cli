@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 45a8476eed10fb8775f6200bba11111d4dec17680a8afd2132607b22cc82451d
+    source_hash: ee4ee723161f043ea40fd1962d9cb7b8dde1487cccfb54000f25b9eedb8ec385
     date: "2026-12-29"
 ---
 
@@ -349,7 +349,7 @@ The register inbox between projects: `register add --project <another project>` 
 
 `register history` reads `events/pjr-XXXX.yaml`, and outputs the additions (`added`) and changes (`updated`) of each ticket in the order they occurred. Only for periods before events were introduced or not yet migrated, it reads the Git history, and merges it with the conventional history, which includes deletions (`removed`). An event keeps the date and time of occurrence, the actor, action, and reason, the statuses before and after the transition, and the changed fields, so the granularity is not lost even when multiple transitions are combined into one commit. What is compared is the columns of the list of register items, and `block_reason`, `approach`, `targets`, `sources`, `target_path`, `target_rulebook`, `derived_from`, and `depends_on`.
 
-When the CLI does not recognize a field name in `changes[].field`, it excludes that field from display and aggregation and continues reading. It writes a `WARN:` to standard error with the field name and event file, once per file and field name within the same process. Appending and merging preserve the values of unknown fields. Validation of other shapes, types, timestamps, and status transitions remains unchanged, and the CLI cannot write a new event with an unknown field. The write schema remains strict.
+When the CLI does not recognize a field name in `changes[].field`, it excludes that field from display and aggregation and continues reading. It writes a `WARN:` to standard error with the field name and event file, once per file and field name within the same process. Appending and merging preserve the values of unknown fields. When both the events and the ticket conflict in the integration of `exec run`, an unknown field of the ticket follows the side that changed it last in the events, and a field that the integration destination removed last is removed from the ticket too. Validation of other shapes, types, timestamps, and status transitions remains unchanged, and the CLI cannot write a new event with an unknown field. The write schema remains strict.
 
 ### 1.7. Operating the dedicated branches
 

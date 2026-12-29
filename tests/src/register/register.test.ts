@@ -183,6 +183,82 @@ describe("PJR-ID の乱数衝突救済", () => {
     expect(result.assignedId).not.toBe("PJR-0001");
     expect(result.ticketFilename).toBe(`${result.assignedId.toLowerCase()}-sample.md`);
   });
+
+  it("採番後の個票ファイル名が読み取りの拒否に当たるときは当たらない ID を引き直す", () => {
+    const deny = {
+      provider: "claude" as const,
+      source: ".claude/settings.json",
+      pattern: "./**/*key*",
+    };
+    const candidates = ["PJR-KEY1", "PJR-AB12"];
+    let index = 0;
+
+    const result = planRegisterItem({
+      existingIds: [],
+      fields: DEFAULT_ADD_FIELDS,
+      topic: "sample",
+      findReadDeny: (filename) => (filename.includes("key") ? deny : undefined),
+      nextCandidate: () => candidates[index++] ?? "",
+    });
+
+    expect(result).toEqual({
+      assignedId: "PJR-AB12",
+      ticketFilename: "pjr-ab12-sample.md",
+    });
+  });
+
+  it("引き直しても読み取りの拒否に当たるときは止めずに未使用 ID と拒否規則を返す", () => {
+    const deny = {
+      provider: "claude" as const,
+      source: ".claude/settings.json",
+      pattern: "./**/*key*",
+    };
+    const candidates = ["PJR-0001", "PJR-KEY1", "PJR-KEY2"];
+    let index = 0;
+
+    const result = planRegisterItem({
+      existingIds: ["PJR-0001"],
+      fields: DEFAULT_ADD_FIELDS,
+      topic: "sample",
+      findReadDeny: (filename) => (filename.includes("key") ? deny : undefined),
+      nextCandidate: () => candidates[index++] ?? "",
+      maxAttempts: 4,
+    });
+
+    expect(result).toEqual({
+      assignedId: "PJR-KEY1",
+      ticketFilename: "pjr-key1-sample.md",
+      readDeny: deny,
+    });
+  });
+
+  it("明示した ID が読み取りの拒否に当たるときは引き直さず拒否規則を返す", () => {
+    const deny = {
+      provider: "claude" as const,
+      source: ".claude/settings.json",
+      pattern: "./**/*key*",
+    };
+    let draws = 0;
+
+    const result = planRegisterItem({
+      existingIds: [],
+      explicitId: "PJR-KEY1",
+      fields: DEFAULT_ADD_FIELDS,
+      topic: "sample",
+      findReadDeny: (filename) => (filename.includes("key") ? deny : undefined),
+      nextCandidate: () => {
+        draws += 1;
+        return "PJR-AB12";
+      },
+    });
+
+    expect(draws).toBe(0);
+    expect(result).toEqual({
+      assignedId: "PJR-KEY1",
+      ticketFilename: "pjr-key1-sample.md",
+      readDeny: deny,
+    });
+  });
 });
 
 describe("handoff の状態の制限", () => {

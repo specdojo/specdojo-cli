@@ -11,7 +11,7 @@ import { DEFAULT_OUTPUT_LOCALE, type OutputLocale } from "../shared/output-local
 import { reviewTranslator } from "./messages/index.js";
 import type { GradeResult } from "../shared/grade-result.js";
 import {
-  gradeContentHash,
+  gradeContentMatches,
   gradeFindingDisplayMessage,
   gradeRecheckCommand,
   gradeResultPathForDocument,
@@ -86,7 +86,7 @@ export function classifyReviewGrade(opts: {
   } catch (error) {
     return { state: "unreadable", sidecarPath, reason: errorMessage(error) };
   }
-  return result.content_hash === gradeContentHash(content)
+  return gradeContentMatches(content, result.content_hash)
     ? { state: "fresh", sidecarPath, result }
     : { state: "stale", sidecarPath, result };
 }

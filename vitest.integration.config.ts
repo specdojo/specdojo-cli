@@ -10,7 +10,9 @@ export default defineConfig({
     env: TEST_GIT_ENVIRONMENT,
     setupFiles: [TEST_GIT_SETUP_FILE],
     include: ["tests/**/*.integration.test.ts"],
-    // 実 Git と子プロセスを使うため、exec run の並行実行中に親検証として走ると既定の 5 秒を超える。
-    testTimeout: 30000,
+    // 1 件で Git を 100〜200 回続けて起動するテストがあり、CPU が混むと起動ごとの待ちが積み重なる。
+    // 単独で 1〜2 秒のテストが、2026-12-28 の親の検証では最長 50 秒かかった。その約 2 倍を上限にする。
+    // 延ばす前に起動の回数を見る（GIT_TRACE2_EVENT にディレクトリを渡すと、1 起動が 1 ファイルになる）。
+    testTimeout: 90000,
   },
 });

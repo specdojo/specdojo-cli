@@ -90,10 +90,11 @@ groups:
         kind: work
         depends_on:
           - opr-index
+          - opd-_TERM_
         overview: 特定の運用作業（障害対応・バックアップ・リストア等）の手順を個別に定義する
         path: opr-_TERM_.md
         rulebook: specdojo:opr-rulebook
-        note: "_TERM_ は対象運用作業の略称（例: incident, backup-restore）（kebab-case）"
+        note: "_TERM_ は対象運用作業の略称（例: incident, backup-restore）（kebab-case）。depends_on の opd-_TERM_ は、この手順が従う個別の運用方針・設計。名前が違うときはその local_id に書き換え、無いときは外す"
         done_criteria:
           - text: 個別手順が実施可能な粒度で記述されていること
             roles: [OPS]

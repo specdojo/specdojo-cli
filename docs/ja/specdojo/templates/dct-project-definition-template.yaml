@@ -164,6 +164,7 @@ groups:
         name: プロジェクト課題と解決アプローチ
         kind: work
         depends_on:
+          - prj-overview
           - prj-scope
           - prj-assumptions-constraints-dependencies
         overview: 主要課題の特定と解決アプローチを定義
