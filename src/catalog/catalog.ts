@@ -27,9 +27,9 @@ import {
   validateDctDoc,
   validateRulebookKata,
 } from "./build.js";
-import { collectDocIndexEntries } from "../docs/doc-index.js";
 import { loadProjectRoles } from "../shared/project-roles.js";
 import { resolveGradeResultsDirectory } from "../shared/grade-result.js";
+import { knownDocumentIds } from "./known-document-ids.js";
 import {
   applyRepoPathRewrite,
   parseRepoPathMapping,
@@ -493,9 +493,7 @@ export function registerCatalogCommands(program: Command): void {
       // Cross-check: same-project based_on must be within the depends_on closure.
       // Build a fresh document-id universe so resolve-or-error does not depend on
       // a possibly-stale .specdojo/doc-index.json.
-      const knownIds = new Set(
-        Object.keys(collectDocIndexEntries(resolve(repoRoot, "docs"), repoRoot)),
-      );
+      const knownIds = knownDocumentIds(repoRoot, repoContext);
       const basedOnResult = validateBasedOn(catalogPath, repoRoot, knownIds, repoContext, locale);
       for (const err of basedOnResult.errors) {
         process.stdout.write(`ERROR: ${err}\n`);

@@ -16,6 +16,7 @@ import { readSpecdojoNamespace } from "../docs/frontmatter-namespace.js";
 import { isYamlDocument, parseYamlMetadata } from "../shared/document-metadata.js";
 import { isRepoQualifiedPath, isTrashedPath } from "../shared/catalog-paths.js";
 import { resolveRepoPathValue, type RepoResolverContext } from "../shared/repo-resolver.js";
+import type { KnownDocumentIds } from "./known-document-ids.js";
 
 export type ResolvedDeliverable = {
   item: DctDeliverableItem;
@@ -113,7 +114,7 @@ function resolveReference(
   ref: string,
   projectId: string,
   nodes: Map<string, CatalogNode>,
-  knownIds: Set<string>,
+  knownIds: KnownDocumentIds,
 ): RefResolution {
   if (ref.includes(":")) {
     if (nodes.has(ref)) {
@@ -236,14 +237,14 @@ function isDeprecatedDocument(path: string): boolean {
 // References are resolved per specdojo:id-and-file-naming-standard §5.2:
 //   - bare refs resolve to the same project first, then to a global/product id;
 //   - `<project_id>:<local_id>` and other-project refs use the explicit id.
-// `knownIds` is the universe of valid document ids (from the doc index); a
+// `knownIds` is the universe of valid document ids (see knownDocumentIds); a
 // reference that resolves to neither a catalog deliverable nor a known id is
 // reported as an error (typo detection / resolve-or-error).
 // `repoContext` declares the repositories that `<repo>:<path>` document paths resolve into.
 export function validateBasedOn(
   catalogPath: string,
   rootDir: string,
-  knownIds: Set<string>,
+  knownIds: KnownDocumentIds,
   repoContext?: Pick<RepoResolverContext, "repos" | "externalProjects">,
   locale: OutputLocale = DEFAULT_OUTPUT_LOCALE,
 ): DctValidationResult {
