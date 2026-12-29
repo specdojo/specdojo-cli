@@ -79,6 +79,13 @@ import { initTranslator, type InitTranslator } from "./messages/index.js";
 import { runDevcontainerHostScript } from "../devcontainer/host-script.js";
 import { resolveRegisterDateTimeZone } from "../register/date.js";
 import { docsSiteUrl } from "../shared/docs-site.js";
+import {
+  decidedTimeZone,
+  detectHostTimeZone,
+  devcontainerTimeZone,
+  formatTimeZoneReport,
+  hasDevcontainer,
+} from "../shared/host-time-zone.js";
 import { sharedTranslator } from "../shared/messages/index.js";
 import {
   getProjectCatalogPath,
@@ -568,7 +575,11 @@ function initialIntegrationBranch(repoRoot: string): { integration_branch?: stri
     : {};
 }
 
-function buildConfig(answers: InitAnswers, repoRoot: string): SpecDojoConfig {
+function buildConfig(
+  answers: InitAnswers,
+  repoRoot: string,
+  timeZone: string | undefined,
+): SpecDojoConfig {
   const project: SpecDojoProjectConfig = {
     base_path: `docs/ja/projects/${answers.projectId}`,
     ...initialIntegrationBranch(repoRoot),
@@ -580,6 +591,7 @@ function buildConfig(answers: InitAnswers, repoRoot: string): SpecDojoConfig {
     run: {
       ...(answers.exec ? { exec_defaults: ".specdojo/exec-defaults.yaml" } : {}),
       worktree_base: defaultWorktreeBase(repoRoot),
+      ...(timeZone ? { register_date_timezone: timeZone } : {}),
     },
   };
   return {
@@ -1305,10 +1317,18 @@ export async function runInit(
   // すでに選ばれている CLI の文の言語は上書きしない。
   const keptLocale =
     existing?.output_locale === undefined ? {} : { output_locale: existing.output_locale };
+  const createsProject = completesFirstConfig || (!existing && !answers.orchestratorOnly);
+  const projectTimeZone = createsProject ? detectHostTimeZone() : undefined;
+  const newConfig = () =>
+    buildConfig(answers, repoRoot, projectTimeZone && decidedTimeZone(projectTimeZone));
   const config: SpecDojoConfig = completesFirstConfig
-    ? { ...existing, ...buildConfig(answers, repoRoot), ...keptLocale }
-    : (existing ??
-      (answers.orchestratorOnly ? buildBootstrapConfig(answers) : buildConfig(answers, repoRoot)));
+    ? { ...existing, ...newConfig(), ...keptLocale }
+    : (existing ?? (answers.orchestratorOnly ? buildBootstrapConfig(answers) : newConfig()));
+  // .devcontainer/ を作る前に、前からあったものかを確かめておく。
+  const devcontainerExists = hasDevcontainer(repoRoot);
+  const createsDevcontainer = answers.devcontainer && !devcontainerExists;
+  const timeZone =
+    projectTimeZone ?? (createsDevcontainer ? devcontainerTimeZone(config) : undefined);
   const locale = getOutputLocale(config);
   const content = `${JSON.stringify(config, null, 2)}\n`;
   if (completesFirstConfig) {
@@ -1367,6 +1387,7 @@ export async function runInit(
       ...(wroteConfig
         ? { worktreeBase: config.projects[answers.projectId]?.run?.worktree_base }
         : {}),
+      timeZone: (timeZone && decidedTimeZone(timeZone)) ?? null,
       preset: answers.devcontainerPreset,
       providers: answers.providers,
       editors: [],
@@ -1419,6 +1440,16 @@ export async function runInit(
     runNpm: deps?.runLockfileNpm,
   });
 
+  if (timeZone) {
+    process.stdout.write(
+      formatTimeZoneReport({
+        decision: timeZone,
+        project: createsProject ? answers.projectId : undefined,
+        devcontainer: createsDevcontainer ? "created" : devcontainerExists ? "kept" : undefined,
+        locale,
+      }),
+    );
+  }
   const hasCatalogPath = !!config.projects[answers.projectId]?.catalog_path;
   const integrationBranch = missingIntegrationBranch(
     repoRoot,

@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: ac0abe92310c9b4db6e32f8f6419798a47abe59fdfb70d1698d53417ca9e5811
+    source_hash: b925b31ecd80a70700cc43bb1c6b831a58ac32d5ac3b1526798a28ddf99ed4ad
     date: "2026-12-29"
 ---
 
@@ -230,17 +230,26 @@ Change the status of a register item with commands. Give priority to commands ov
 - Record filing and completion as an “instant”, not a “date”. They are saved in `registered_at` / `completed_at` of the ticket frontmatter in RFC 3339 in UTC with second precision (e.g. `2026-08-09T14:08:51Z`), and `register add` / `register close` / `register reject` enter the execution time automatically. `register reopen` deletes `completed_at`.
 - “Registered” and “Completed” in the list are display values derived by converting the saved date and time to `run.register_date_timezone` in the config (IANA time zone name, default `UTC`). Because the ticket does not hold dates, changing the display time zone does not rewrite the records. Because IDs are random and the filing order cannot be followed from the numbering order, the registered date and time is the clue for following the filing order. When the time is unknown for a past item, do not guess the value; omit the key.
 - “Due date” (`due_on`) is not an instant but the calendar day itself in the same time zone, so it is handled as `YYYY-MM-DD`.
-- Do not make the calculation of dates and times depend on the `TZ` environment variable of the OS / container. To display and operate in Japan time, set it as follows.
+- The calculation of dates and times does not depend on the `TZ` environment variable of the OS / container; only the value in the settings is used. `init` and `config init` write the time zone of the environment that runs them in the settings of a new project. They do not write it when it is UTC or cannot be read. In a container it may be UTC, unlike your own time zone, so check the “Time zone” line on the screen.
 
-```json
-{
-  "projects": {
-    "prj-0001": {
-      "run": { "register_date_timezone": "Asia/Tokyo" }
-    }
-  }
-}
-```
+In a project without `run.register_date_timezone` in the settings, an item filed or completed between 0:00 and 8:59 in Japan time gets the date of the day before. Running `init` again does not change existing settings, so add the value with the following steps.
+
+1. Write the time zone in `.specdojo/specdojo.config.json`.
+
+   ```json
+   {
+     "projects": {
+       "prj-0001": {
+         "run": { "register_date_timezone": "Asia/Tokyo" }
+       }
+     }
+   }
+   ```
+
+2. If you use a Dev Container, add `"TZ": "Asia/Tokyo"` after `GIT_CONFIG_GLOBAL` in `containerEnv` of `.devcontainer/devcontainer.json`, so that `date` and other commands in the container use the same time zone, and rebuild the container.
+3. Rebuild the list with `npx specdojo build`. The dates of past items are also displayed in the new time zone.
+
+Status transitions and execution are handled as follows.
 
 - Status transitions do not have to be followed in order from `open` to the end. You may `close` / `reject` an item handled by a human, or an item processed on the spot by an interactive orchestrator, without going through `start`. Adding a transition afterward for a start that was not recorded at the time leaves in the event log something that did not actually happen. See `Ending without going through intermediate statuses` in the [[specdojo:pjr-rulebook|Project Register Rulebook]] for the detailed criteria.
 - When ending directly, record who handled it and by which path with `register close --by <actor> --reason "<path and basis>"`. Because it does not go through exec, no plan / result / evidence is generated, and the “Results” section in the ticket is the only record of what was done and the validation results.

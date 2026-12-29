@@ -13,6 +13,7 @@ import {
   DEFAULT_GITIGNORE_PATTERNS,
   mergeGitignore,
 } from "../../../src/shared/specdojo-gitignore.js";
+import { stubHostTimeZone } from "../../helpers/host-time-zone.js";
 
 // Each finally returns here before removing its directory: Windows cannot remove the current directory.
 const originalCwd = process.cwd();
@@ -97,6 +98,7 @@ describe("config onboarding commands", () => {
     try {
       mkdirSync(join(repo, ".git"));
       process.chdir(repo);
+      stubHostTimeZone("Asia/Tokyo");
       await runConfigCommand(["init"]);
 
       const worktreeBase = `../${basename(repo)}-worktrees`;
@@ -112,10 +114,12 @@ describe("config onboarding commands", () => {
             project_context: ["prj-overview"],
             run: {
               worktree_base: worktreeBase,
+              register_date_timezone: "Asia/Tokyo",
             },
           },
         },
       });
+      expect(output.join("")).toContain("Time zone: Asia/Tokyo");
       expect(output.join("")).toContain("app1-specdojo/");
       expect(output.join("")).toContain(worktreeBase);
       expect(output.join("")).toContain("npx specdojo config scaffold --provider <name>");

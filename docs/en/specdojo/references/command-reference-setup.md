@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 4c66e9f2174677417c26d3daa14df6cae057edd68fc4384ab022a2af1d14f226
+    source_hash: fed05d08e52df8d037bea6c9e153ad3e7da2334df0821801de3cf8ae343c3c06
     date: "2026-12-29"
 ---
 
@@ -54,6 +54,8 @@ After launching, you can create the first project, register, and human member ro
 When it creates a project and the current branch is `develop`, it writes `"integration_branch": "develop"` in the settings (also before the first commit). On any other branch, or outside a Git repository, it does not write the key, and the default `project/<project-id>/develop` is used. When that branch does not exist yet, the "Next steps" at the end tell you to create it and switch to it with `git switch -c project/<project-id>/develop` after the commit. When you pass `--nickname`, the name is also saved in `user.nickname` of the local settings, and the other values are kept. When you do not pass it and the default `owner` is used, the name is not saved.
 
 It also creates the role definitions (`pm-roles.yaml`) in the same location as the human member roster, and writes `roles_path` in the settings. The role definitions list the eight standard roles, and all of them are assigned to the first person. If `pm-roles.yaml` already exists, it is not overwritten, and only the roles in it are assigned.
+
+When it creates a project, it reads the time zone (IANA name) of the environment that runs it and writes it in `run.register_date_timezone` of the settings. `containerEnv.TZ` in the `devcontainer.json` created with `--devcontainer` gets the same value. When it reads UTC, it cannot tell your time zone from the default UTC of a container, so, as when the time zone cannot be read, it writes nothing and the default UTC stays. The screen shows the value used, or why nothing was written, and where to change it. `config init` does the same.
 
 When you run `init` or `config init --project` again with settings that already have a project, the settings are not rewritten, and the missing files are created for the project and layout in the settings (such as `base_path`, `members_path`, `roles_path`, `project_register_path`, and `catalog_path`). The target is decided in the order of `--project`, `current_project`, and the first entry in `projects`.
 
@@ -488,6 +490,8 @@ npx specdojo devcontainer scaffold --workspace-name app1-workspace
 ```
 
 When `.devcontainer/` already exists, nothing is written; specify `--force` only when you replace it. Before overwriting or generating for the first time, check the target files with `--dry-run`. The generated settings save the configuration directories of the providers in named volumes so that they remain available after the container is recreated, and do not directly mount the credentials, private keys, or `.env` of the host. The user authenticates inside the generated container when necessary; there is no automatic login.
+
+The time zone of the container (`containerEnv.TZ`) is `run.register_date_timezone` in the settings of the project. When the settings do not have it, nothing is written and the container stays in UTC. When there is no project yet, the time zone of the environment that runs the command is used (nothing is written for UTC). `update` does not suggest changing back a `TZ` you edited by hand, or adding `TZ` to a `devcontainer.json` without it.
 
 The generated `devcontainer.json` mounts the parent directory of the adopting repository on `/workspaces/<parent name>`. Other files in the parent directory are also visible from the container, so do not place files that you do not want to expose to the container in the same parent directory. The parent name can contain only alphanumeric characters, `.`, `_`, and `-`; if it contains other characters, it is an error. In that case, specify a valid name with `--workspace-name <name>` (the same applies to `specdojo init --devcontainer`). See “Generating a Dev Container (optional)” in the [[specdojo:remote-host-development-guide|Always-On Host Operation Guide]] for the reason for the mount, the settings of `safe.directory` and `shutdownAction`, and the cautions when recreating after changing the parent name.
 
