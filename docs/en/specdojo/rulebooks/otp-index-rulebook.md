@@ -7,7 +7,7 @@ specdojo:
   sample: specdojo:otp-index-sample
   translated_from:
     locale: ja
-    source_hash: 5c6e07ae16a8e61b95be04d67c8c52a2a2e528d4cffa74d1833255e96a9ea4a2
+    source_hash: 07545b76ecd629353c9cbc8e57155097899bf8f463160d8873cab16d738423db
     date: "2026-12-28"
 ---
 

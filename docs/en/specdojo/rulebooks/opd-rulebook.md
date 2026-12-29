@@ -12,7 +12,7 @@ specdojo:
   template: not-needed
   translated_from:
     locale: ja
-    source_hash: b204b91e52ed3646ccf28e780d54a3204ee73f81aa0ae185c66ce04708fc81ea
+    source_hash: a7cb18e67c7eb78268117511902173e4dfbd046d8b0d5a86b881cbfdc043e861
     date: "2026-12-28"
 ---
 

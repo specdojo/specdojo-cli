@@ -6,7 +6,7 @@ specdojo:
   rulebook: specdojo:cop-rulebook
   translated_from:
     locale: ja
-    source_hash: 944eb35f102a87bed3837842ef4fe5a7f5feee629edd8bafc87c06aa3b3c59c2
+    source_hash: d1e4703a654653b40986baac62d9c60d444ba3d4217f34015f1e63c838a5c1ab
     date: "2026-12-28"
 ---
 

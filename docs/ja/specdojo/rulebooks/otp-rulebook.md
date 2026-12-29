@@ -3,7 +3,7 @@ specdojo:
   id: specdojo:otp-rulebook
   type: rulebook
   deliverable_type: operations
-  status: draft
+  status: ready
   sample: specdojo:otp-sample
 ---
 
