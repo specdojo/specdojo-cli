@@ -16,7 +16,10 @@ content:
       roles: []
       type: agent
       provider: _AGENT_PROVIDER_
+      # command_template が {model} を使う provider では必須。command_params で解決するなら行を消す。
+      model: _AGENT_MODEL_
       mode: _AGENT_MODE_
+      # pipeline の段を受け持たない agent は行を消す。
       stage_role: _AGENT_STAGE_ROLE_
       proficiency: _AGENT_PROFICIENCY_
       priority: _AGENT_PRIORITY_
