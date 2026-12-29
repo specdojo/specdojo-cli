@@ -93,6 +93,8 @@ import {
 import {
   recordGitStateBlockAcrossRepos,
   recordProtectedConfigBlockAcrossRepos,
+  recordReviewProductWriteBlock,
+  reviewProductWriteViolation,
 } from "../protection-handoff.js";
 import {
   productRepoEnvironment,
@@ -888,9 +890,12 @@ export async function runWithRetry(
         : [];
       if (readOnlyViolations.length > 0) {
         const reason =
-          rateLimitPrefix(attempt.result) +
-          `review stage changed product repositories that are read-only: ${readOnlyViolations.join(", ")}`;
+          rateLimitPrefix(attempt.result) + reviewProductWriteViolation(readOnlyViolations);
         process.stderr.write(`blocked: ${reason}\n`);
+        reportProtectionHandoffRecord(
+          recordReviewProductWriteBlock({ resultPath, paths: readOnlyViolations, reason }),
+          resultPath,
+        );
         return {
           result: "failure",
           exitCode: 1,

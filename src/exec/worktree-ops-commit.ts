@@ -1,6 +1,13 @@
 import { isLocalExecutionRecord } from "../shared/local-execution-records.js";
 import { spawnSync } from "node:child_process";
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import {
   gitResultAsync,
@@ -33,10 +40,13 @@ import {
 } from "./plans.js";
 import { execMessagePattern, execOutputLocale, execTranslator } from "./messages/index.js";
 import {
+  commitScopeViolation,
   HANDOFF_SECTION_HEADING,
   PROTECTION_HANDOFF_MARKER,
+  readyPromotionViolation,
+  recordCommitScopeBlock,
   recordProtectedConfigBlockAcrossRepos,
-  recordProtectionHandoff,
+  recordReadyPromotionBlock,
   writtenHandoffText,
 } from "./protection-handoff.js";
 import type { OutputLocale } from "../shared/output-locale.js";
@@ -203,29 +213,56 @@ function assertNoAgentReadyPromotion(
   worktree: ExecWorktree,
   taskId: string,
   paths: string[],
+  dryRun = false,
 ): void {
   const { planRel, resultRel } = taskPaths(context, taskId, worktree.path);
   const resultContent = readWorktreeHeadFile(worktree.path, resultRel);
   if (resultContent && parseResultTaskIdentity(resultContent)?.execution === "human") {
     return;
   }
+  const promoted = readyPromotedPaths(
+    worktree.path,
+    paths.filter((relPath) => relPath !== resultRel && relPath !== planRel),
+  );
+  if (promoted.length > 0) {
+    const reason = readyPromotionViolation(promoted);
+    process.stderr.write(`blocked: ${reason}\n`);
+    if (!dryRun) {
+      recordReadyPromotionBlock({
+        resultPath: resolve(worktree.path, resultRel),
+        paths: promoted,
+        reason,
+      });
+    }
+    throw new Error(reason);
+  }
+}
+
+/**
+ * Paths under `docs/` whose working-tree `status` is "ready" while `HEAD` has another status or
+ * no such file. Shared by the commit of a worktree and the commit of an in-place register run.
+ */
+export function readyPromotedPaths(root: string, paths: readonly string[]): string[] {
   const promoted: string[] = [];
   for (const relPath of paths) {
-    if (relPath === resultRel || relPath === planRel) continue;
     if (!relPath.replaceAll("\\", "/").startsWith("docs/")) continue;
-    const absPath = resolve(worktree.path, relPath);
-    if (!existsSync(absPath)) continue; // deletion is not a promotion
+    const absPath = resolve(root, relPath);
+    if (!isRegularFile(absPath)) continue; // deletion is not a promotion
     const content = readFileSync(absPath, "utf8");
     if (deliverableStatus(content, relPath) !== "ready") continue;
-    const base = gitResult(worktree.path, ["show", `HEAD:${relPath}`]);
+    const base = gitResult(root, ["show", `HEAD:${relPath}`]);
     const baseContent =
       base.status === 0 && typeof base.stdout === "string" ? base.stdout : undefined;
     if (isAgentReadyPromotion(relPath, content, baseContent)) promoted.push(relPath);
   }
-  if (promoted.length > 0) {
-    throw new Error(
-      `Deliverable status promotion to "ready" is human-only and must not be done by an agent run: ${promoted.join(", ")}`,
-    );
+  return promoted;
+}
+
+function isRegularFile(path: string): boolean {
+  try {
+    return statSync(path).isFile();
+  } catch {
+    return false;
   }
 }
 
@@ -501,7 +538,7 @@ export function taskTargetsAtHead(
 }
 
 // `<repo>:<path>` 形式で、接頭辞がタスクのプロダクト worktree のリポジトリ名である値。
-function isProductRepoTarget(worktree: ExecWorktree, target: string): boolean {
+function isProductRepoTarget(worktree: Pick<ExecWorktree, "repos">, target: string): boolean {
   const separator = target.indexOf(":");
   if (separator <= 0) return false;
   const prefix = target.slice(0, separator);
@@ -530,6 +567,16 @@ function registerNewFileIsAllowed(
   taskId: string,
 ): (path: string) => boolean {
   const { executionRel, planRel, resultRel } = taskPaths(context, taskId, worktree.path);
+  const planContent = readWorktreeHeadFile(worktree.path, planRel);
+  const targets = (planContent ? parsePlanTaskIdentity(planContent) : null)?.targets ?? [];
+  return registerNewFilePolicy(worktree, { executionRel, resultRel, taskId, targets });
+}
+
+// worktree の commit と in-place の commit の前の確かめが共有する、新規ファイルの判定。
+function registerNewFilePolicy(
+  worktree: Pick<ExecWorktree, "path" | "repos">,
+  task: { executionRel: string; resultRel: string; taskId: string; targets: readonly string[] },
+): (path: string) => boolean {
   const topLevelDirs = zeroSeparatedPaths(worktree.path, [
     "ls-tree",
     "-d",
@@ -540,13 +587,11 @@ function registerNewFileIsAllowed(
   const allowedDirPrefixes = [
     ...REGISTER_NEW_FILE_DIR_PREFIXES,
     ...topLevelDirs,
-    ...taskRecordPrefixes(executionRel, taskId),
+    ...taskRecordPrefixes(task.executionRel, task.taskId),
   ];
-  const planContent = readWorktreeHeadFile(worktree.path, planRel);
-  const targets = (planContent ? parsePlanTaskIdentity(planContent) : null)?.targets ?? [];
   const lookup = headDocIndexLookup(worktree.path);
-  const allowedFiles = new Set<string>([resultRel]);
-  for (const target of targets) {
+  const allowedFiles = new Set<string>([task.resultRel]);
+  for (const target of task.targets) {
     const resolved = lookup(target);
     if (
       resolved &&
@@ -561,6 +606,40 @@ function registerNewFileIsAllowed(
     !path.includes("/") ||
     allowedFiles.has(path) ||
     allowedDirPrefixes.some((prefix) => path.startsWith(prefix));
+}
+
+/**
+ * Of the changes an agent made in an in-place register run, those the commit of a worktree stops
+ * on: records of other runs, and new files outside the places a register task may add files to.
+ * `paths` must not include what was dirty before the agent started or what the runner manages.
+ * `targets` come from the register item held by the runner, not from the plan in the working
+ * tree, which the agent can rewrite. Paths the worktree commit leaves out silently are not judged.
+ */
+export function inPlaceRegisterOutOfScope(params: {
+  repoRoot: string;
+  executionRel: string;
+  resultRel: string;
+  taskId: string;
+  targets: readonly string[];
+  paths: readonly string[];
+}): string[] {
+  const { repoRoot, executionRel, resultRel } = params;
+  const runPrefix = `${dirname(resultRel).replaceAll("\\", "/")}/`;
+  const judged = params.paths.filter(
+    (path) =>
+      path !== "tmp" &&
+      !path.startsWith("tmp/") &&
+      !path.startsWith(runPrefix) &&
+      !isRebuiltOrRootOwnedPath(path, executionRel),
+  );
+  const tracked = pathsTrackedAtHead(repoRoot, judged);
+  const isAllowedNewFile = registerNewFilePolicy({ path: repoRoot }, params);
+  return judged.filter(
+    (path) =>
+      isRunRecordPath(path) ||
+      isPlanOrResultRecord(path) ||
+      (!tracked.has(path) && !isAllowedNewFile(path)),
+  );
 }
 
 function pathsTrackedAtHead(worktreePath: string, paths: readonly string[]): Set<string> {
@@ -694,24 +773,17 @@ export function assertCommitScope(
     `commit-scope: integration blocked; ${outOfScope.length} non-target changes (worktree kept):\n` +
     `${outOfScope.map((path) => `  ${path}`).join("\n")}\n`;
   process.stdout.write(warning);
+  // 標準エラーと申し送りには、機構名・対象・理由を 1 行で示す。行の先頭は見張りが読む。
+  const reason = commitScopeViolation(outOfScope);
+  process.stderr.write(`${reason}\n`);
   if (!options.dryRun) {
     mkdirSync(resolve(logPath, ".."), { recursive: true });
     appendFileSync(logPath, warning, "utf8");
-    const locale = execOutputLocale();
-    const t = execTranslator(locale);
-    recordProtectionHandoff(
-      resolve(worktree.path, resultRel),
-      {
-        mechanism: "agent-commit-scope",
-        subjectLabel: t("protection.outOfScopePaths"),
-        subjects: outOfScope,
-        reason: warning.trim(),
-        evidenceLabel: t("protection.nextAction"),
-        evidenceLanguage: "text",
-        evidence: t("protection.outOfScopeAction"),
-      },
-      locale,
-    );
+    recordCommitScopeBlock({
+      resultPath: resolve(worktree.path, resultRel),
+      paths: outOfScope,
+      reason,
+    });
   }
   throw new UncommittedChangesError(outOfScope, repoRelative(worktree.path, logPath));
 }
@@ -1254,7 +1326,7 @@ function prepareWorktreeCommit(params: CommitWorktreeChangesParams): PreparedWor
     process.stdout.write("No commit-target changes.\n");
     return { outcome: { targets: [], committed: false } };
   }
-  assertNoAgentReadyPromotion(context, worktree, taskId, paths);
+  assertNoAgentReadyPromotion(context, worktree, taskId, paths, params.dryRun);
   process.stdout.write(`commit-targets:\n${paths.map((path) => `  ${path}`).join("\n")}\n`);
   if (params.dryRun) return { outcome: { targets: paths, committed: false } };
 

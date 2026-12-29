@@ -582,6 +582,30 @@ export function recordJobRunReview(
   return updated;
 }
 
+/**
+ * Keep why a guard stopped the run in the reason of its last attempt. The parent of a worktree
+ * job run has no result, so the run record is where the stop is kept. It reads and writes the
+ * file only and never runs Git, and returns false when there is no record to write to.
+ */
+export function recordJobRunStop(runPath: string, reason: string, now = new Date()): boolean {
+  try {
+    const record: unknown = JSON.parse(readFileSync(runPath, "utf8"));
+    if (!record || typeof record !== "object" || Array.isArray(record)) return false;
+    const attempts: unknown = (record as { attempts?: unknown }).attempts;
+    const last: unknown = Array.isArray(attempts) ? attempts.at(-1) : undefined;
+    if (!last || typeof last !== "object" || Array.isArray(last)) return false;
+    const attempt = last as { reason?: unknown };
+    const previous = typeof attempt.reason === "string" ? attempt.reason : "";
+    if (!previous.includes(reason)) attempt.reason = previous ? `${previous}; ${reason}` : reason;
+    (record as { updated_at?: string }).updated_at = now.toISOString();
+    writeRecordJson(runPath, record);
+    return true;
+  } catch {
+    // 記録を書けないことで、止める経路を壊さない。理由は標準エラーにも出る。
+    return false;
+  }
+}
+
 export async function materializeJobRun(opts: {
   projectId?: string;
   jobId: string;

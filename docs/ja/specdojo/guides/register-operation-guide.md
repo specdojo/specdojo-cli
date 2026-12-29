@@ -574,6 +574,8 @@ specdojo exec run --project <project-id> --register PJR-0012 PJR-0013 --worktree
 
 `--register-commit` は、登録簿の状態遷移・派生ビュー・当該IDの plan/result を runner 管理パスとして commit 対象に含めます。pre-commit hook が対象ファイルを整形した場合は、同じ commit へ収束するまで amend します。収束後も対象差分が残る場合は `incomplete` の失敗として一覧と終了コードへ反映します。既定は無効で、変更は作業ツリーに残ります。
 
+commit の前に、agent の起動の後に生じた変更について、commit の範囲の外の変更（`commit-scope:`）と `ready` への昇格（`ready-promotion:`）を確かめます。見つけたときは commit せず、理由を標準エラーと result の申し送りに残し、項目を `waiting` にします。実行前から作業ツリーにあった利用者の変更では止めません。条件は [[specdojo:exec-config-guide|exec設定ガイド]] の「commit 対象の許可リスト」を参照してください。`--register-commit` を付けない実行では確かめないため、人が commit の前に差分を確かめます。
+
 実行前に、過去の register 実行が残した未 commit の plan/result を検出した場合は、現在のIDへ暗黙に混ぜず警告します。警告されたファイルを確認・整理してから再実行してください。
 
 実行フローの詳細は [[specdojo:exec-operation-guide|exec運用ガイド]] を参照します。

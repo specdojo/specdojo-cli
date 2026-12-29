@@ -12,6 +12,7 @@ import {
   loadJobRunRecord,
   materializeJobRun,
   recordJobRunReview,
+  recordJobRunStop,
   resolveJobPaths,
   resolveJobReviewAgentNominations,
   type JobDefinition,
@@ -24,6 +25,7 @@ import {
   agentGitStateViolation,
   captureAgentGitStateAcrossRepos,
   changedAgentGitPointerAcrossRepos,
+  GitConfigChangedError,
   qualifiedGitStateFields,
 } from "../agent-git-state.js";
 import { spawnInvocation } from "../../shared/platform-spawn.js";
@@ -395,9 +397,16 @@ async function runJobWorktreeMode(opts: RunOpts): Promise<void> {
   // refusal does not reach a parent. Compare here before this process runs Git again.
   const gitStateChanges = changedAgentGitPointerAcrossRepos(gitStateBefore);
   if (gitStateChanges.length > 0) {
+    const violation = agentGitStateViolation(qualifiedGitStateFields(gitStateChanges));
+    // The parent has no result. Keep the reason in the run record, which needs no Git.
+    const recorded = recordJobRunStop(
+      resolve(worktree.path, relative(repoRoot, preview.runPath)),
+      violation,
+    );
     throw new Error(
-      `${agentGitStateViolation(qualifiedGitStateFields(gitStateChanges))}; ` +
-        `the output of job run ${preview.record.run_id} is kept uncommitted in ${worktree.path}. ` +
+      `${violation}; ` +
+        `the output of job run ${preview.record.run_id} is kept uncommitted in ${worktree.path}` +
+        `${recorded ? " and the reason is kept in its run record" : ""}. ` +
         "Restore the Git config before running git or specdojo again",
     );
   }
@@ -617,12 +626,18 @@ async function runJobWorktreeMode(opts: RunOpts): Promise<void> {
 
   const preIntegrationCommit = gitOutput(repoRoot, ["rev-parse", "HEAD"]).trim();
   if (gitOutput(worktree.path, ["rev-parse", "HEAD"]).trim() !== baseCommit) {
-    await mergeWorktreeIntoCurrent({
-      context: { repoRoot, schedulePath, executionPath },
-      worktree,
-      taskId: reviewTaskId,
-      message: `chore(routine): merge ${record.run_id}`,
-    });
+    try {
+      await mergeWorktreeIntoCurrent({
+        context: { repoRoot, schedulePath, executionPath },
+        worktree,
+        taskId: reviewTaskId,
+        message: `chore(routine): merge ${record.run_id}`,
+      });
+    } catch (error) {
+      // The comparison before the integration stopped the parent: keep why in the run record.
+      if (error instanceof GitConfigChangedError) recordJobRunStop(runPath, error.message);
+      throw error;
+    }
   }
   // Copy local diagnostics and review evidence before removing the task worktree. This also
   // keeps idempotency and checkpoint readers in the caller's clone working after integration.

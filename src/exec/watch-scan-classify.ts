@@ -107,7 +107,8 @@ const SPECIFIC_RULES: readonly Rule[] = [
   {
     category: "needs_decision",
     detail: "out_of_commit_scope",
-    pattern: /commit-scope: skipped non-target changes|\buncommitted=\d+|not committable/iu,
+    pattern:
+      /commit-scope: (?:skipped non-target changes|integration blocked|commit blocked)|\buncommitted=\d+|not committable/iu,
     nextAction: "watch.next.outOfCommitScope",
   },
   {
