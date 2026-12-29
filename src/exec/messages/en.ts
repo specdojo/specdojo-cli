@@ -245,6 +245,8 @@ export const en = {
   "protection.truncated": "(truncated at the character limit)",
   "protection.outOfScopeAction":
     "Integration was stopped and the worktree is kept. Check the changes outside the scope, and bring in the ones you need by revising targets or in another task. For files outside the scope such as the kata catalog, schemas and menus, report the reason and the proposed diff before resuming the executor.",
+  "protection.productNewDirectories":
+    "New files in new top-level directories absent from HEAD ({directories}) are outside the commit scope because the task targets do not include them either. If they are deliverables, have a person or orchestrator first commit a README or another file in those directories on the product integration branch, bring that commit into the task worktree, then resume integration. Move temporary files to tmp/ or remove unneeded files. To allow the paths before starting, declare the required files or directories as <repo>:<path> in the item's targets and start a new run.",
   "protection.outOfScopeInPlaceAction":
     "The run stopped without committing and the changes are left in the working tree. Check the changes outside the scope, remove the ones you do not need, and have a person review and commit the ones you need. Then run it again from the start with the same options.",
   "protection.promotedPaths": "Paths promoted to `ready`",

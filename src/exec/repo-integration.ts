@@ -60,6 +60,7 @@ import {
   zeroSeparated,
 } from "./repo-integration-git.js";
 import { lefthookExcludeEnvironment, type ProductCommitHooks } from "./commit-hook-skips.js";
+import { commitScopeViolation, recordCommitScopeBlock } from "./protection-handoff.js";
 
 export { PROJECT_REPO_NAME } from "./repo-integration-git.js";
 
@@ -152,6 +153,16 @@ export type ProductCommitOutcome = {
   committed: boolean;
   rootNewFiles: string[];
 };
+
+// partitionProductCommitTargets が範囲外としたパスは、HEAD に無い新規ファイルだけ。
+// 追跡済みファイルも含む未 commit 差分全体には、この説明を付けない。
+function productNewDirectoryGuidance(repo: string, outOfScope: readonly string[]): string {
+  if (outOfScope.length === 0) return "";
+  const directories = [...new Set(outOfScope.map((path) => `${repo}:${path.split("/")[0]}/`))];
+  return execTranslator(execOutputLocale())("protection.productNewDirectories", {
+    directories: directories.join(", "),
+  });
+}
 
 // commit-msg hook だけを流し、文が拒まれれば出力を、通れば null を返す（PJR-SQKP）。git は失敗した
 // hook の名前を出さないため、題名が原因の失敗を pre-commit などの失敗と分けるのに使う。文は、git が
@@ -355,7 +366,8 @@ export function commitProductWorktrees(params: {
     if (outcome.outOfScope.length > 0) {
       const warning =
         `commit-scope: skipped non-target changes (left in worktree):\n` +
-        `${outcome.outOfScope.map((path) => `  ${product.name}:${path}`).join("\n")}\n`;
+        `${outcome.outOfScope.map((path) => `  ${product.name}:${path}`).join("\n")}\n` +
+        `${productNewDirectoryGuidance(product.name, outcome.outOfScope)}\n`;
       process.stdout.write(warning);
       if (params.scopeLogPath) {
         mkdirSync(dirname(params.scopeLogPath), { recursive: true });
@@ -363,6 +375,23 @@ export function commitProductWorktrees(params: {
       }
     }
     outcomes.push(outcome);
+  }
+  const outOfScope = outcomes.flatMap((outcome) =>
+    outcome.outOfScope.map((path) => `${outcome.repo}:${path}`),
+  );
+  if (outOfScope.length > 0) {
+    const guidance = outcomes
+      .map((outcome) => productNewDirectoryGuidance(outcome.repo, outcome.outOfScope))
+      .filter(Boolean)
+      .join(" ");
+    const reason = `${commitScopeViolation(outOfScope)}; ${guidance}`;
+    process.stderr.write(`${reason}\n`);
+    recordCommitScopeBlock({
+      resultPath: params.resultPath,
+      paths: outOfScope,
+      reason,
+      nextAction: guidance,
+    });
   }
   const allProductRootNewFiles = outcomes
     .filter((outcome) => outcome.committed)
@@ -511,10 +540,15 @@ export function productMergeBlockers(product: ProductWorktree): RepoIntegrationB
   const blockers: RepoIntegrationBlocker[] = [];
   const leftover = worktreeStatusPaths(product.path).filter((path) => !isProductExcludedPath(path));
   if (leftover.length > 0) {
+    const guidance = productNewDirectoryGuidance(
+      product.name,
+      partitionProductCommitTargets(product).outOfScope,
+    );
     blockers.push(
       block(
         `uncommitted changes outside the commit scope: ` +
-          leftover.map((path) => `${product.name}:${path}`).join(", "),
+          leftover.map((path) => `${product.name}:${path}`).join(", ") +
+          (guidance ? `; ${guidance}` : ""),
       ),
     );
   }
