@@ -299,14 +299,14 @@ git push origin --delete release/<version>
 
 ### 7.3. パッチを出す
 
-マイナーは `develop` にまとめ、公開した版の不具合の修正だけをパッチで出します。ブランチの使い分けは、Git ブランチ運用標準の「マイナーとパッチのリリースのブランチ」に従います。
+マイナーは `develop` にまとめ、公開した版の不具合の修正を中心にパッチで出します。パッチに入れてよい変更とブランチの使い分けは、Git ブランチ運用標準の「マイナーとパッチのリリースのブランチ」に従います。
 
 ```sh
 git fetch origin
 git switch -c hotfix/<version> origin/main     # 例: hotfix/0.22.1
 # 修正を commit する。develop で先に直したものは git cherry-pick -x <commit> で写す
 npm version patch --no-git-tag-version
-# CHANGELOG.md に、この版の節（不具合修正だけ）を足す
+# CHANGELOG.md に、この版の節（パッチに入れた変更だけ）を足す
 npm run check:release
 git commit -am "chore(release): <version> に上げる"
 git push -u origin hotfix/<version>

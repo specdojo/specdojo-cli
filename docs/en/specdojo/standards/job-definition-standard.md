@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 8de587e9b6149e3ae4bc7fa212789e7a254c1cee335e4090543ee2b5ac8d8d18
-    date: "2026-12-28"
+    source_hash: 816a93209245151ed99c5a7b753c78f42c53959aec27a4a2e1d484f507243826
+    date: "2026-12-29"
 ---
 
 # Job Definition Standard
@@ -56,7 +56,6 @@ Do not write a description that falls under “Procedure” in the following tab
 ### 3.1. Conventions for task.description
 
 - In `task.description`, write the decisions that the agent must make and the inputs on which it bases them (command output and generated files).
-- The `task.command` of a command Job must call only one entry point (a script or the CLI), and its arguments must be resolved from the template values listed in “Basic policy”.
 - For events that the agent cannot judge, require it not to fill the gaps with guesses, but to report the observed facts and the unconfirmed range separately.
 - Describe the handling when there are 0 targets (no-op).
 
@@ -71,6 +70,7 @@ Do not write a description that falls under “Procedure” in the following tab
 
 ### 3.3. Conventions for command mode
 
+- `task.command` must call only one entry point (a script or the CLI), and its arguments must be resolved from the template values listed in “Basic policy”. Move any procedure other than assembling the arguments (selecting targets, repeating, and processing results) to the script or CLI of the entry point.
 - `task.precondition` can be used only in a command Job. The runner resolves the template values, including `job_run_id`, and then executes the precondition before saving the Run for the first time.
 - `skip_when: empty-output` treats the case as a skip when the exit code is 0 and stdout is empty after leading and trailing whitespace is removed. When an integer is specified in `skip_when`, that exit code is treated as a skip. Any other non-zero exit is treated as a failure of the precondition.
 - On a skip by the precondition, no Run, plan, result, or evidence is created, and neither the analysis reporter nor `task.command` is started. When started from a routine, `skipped` is returned to the routine, and only the routine side updates `last_run` / `last_result`.

@@ -54,7 +54,6 @@ Job Definition Standard
 ### 3.1. task.description の規約
 
 - `task.description` には、agent が下すべき判断と、判断の根拠にする入力（コマンドの出力、生成ファイル）を書く。
-- command Job の `task.command` が呼び出す入口（script または CLI）は1つに限り、その引数は「基本方針」に挙げた template 値から解決する。
 - 判断できない事象について、推測で埋めず、観測した事実と未確認範囲を分けて報告することを求める。
 - 対象が0件の場合の扱い（no-op）を記述する。
 
@@ -69,6 +68,7 @@ Job Definition Standard
 
 ### 3.3. command mode の規約
 
+- `task.command` が呼び出す入口（script または CLI）は1つに限り、その引数は「基本方針」に挙げた template 値から解決する。引数の組み立てのほかの手順（対象の選択、繰り返し、結果の加工）は、入口の script / CLI へ移す。
 - `task.precondition` は command Job だけで使用できる。runner は `job_run_id` を含む template 値を解決した後、初回の Run を保存する前に precondition を実行する。
 - `skip_when: empty-output` は終了コード 0 かつ、前後の空白を除いた stdout が空の場合に skip とする。`skip_when` に整数を指定した場合は、その終了コードを skip とする。それ以外の非 0 終了は precondition の失敗として扱う。
 - precondition による skip では Run、plan、result、evidence を作らず、analysis reporter と `task.command` も起動しない。routine 起動では routine に `skipped` を返し、routine 側だけが `last_run` / `last_result` を更新する。
