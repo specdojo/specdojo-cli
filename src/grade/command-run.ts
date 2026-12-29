@@ -3,6 +3,7 @@ import type { GradeAgentRuntime } from "../shared/agent-plan.js";
 import { warnDeprecated } from "../shared/deprecation.js";
 import {
   addGradeSelectionOptions,
+  addGradeUnionOptions,
   commandError,
   collectPathOption,
   requirePositiveInteger,
@@ -11,12 +12,14 @@ import {
 import { GradeRunIncompleteError, runGrade } from "./run.js";
 
 export function registerGradeRunCommand(grade: Command, runtime?: GradeAgentRuntime): void {
-  addGradeSelectionOptions(
-    grade
-      .command("run")
-      .description(
-        "Grade selected documents with the native single-stage pipeline; reuse run-id to resume",
-      ),
+  addGradeUnionOptions(
+    addGradeSelectionOptions(
+      grade
+        .command("run")
+        .description(
+          "Grade selected documents with the native single-stage pipeline; reuse run-id to resume",
+        ),
+    ),
   )
     .requiredOption("--run-id <id>", "Stable id for persisted selection and completed stages")
     .option("--kind <kind>", "Kata kind: rulebook, recipe, sample, template, all")
@@ -54,7 +57,6 @@ export function registerGradeRunCommand(grade: Command, runtime?: GradeAgentRunt
       "Grade independently without showing the findings of the previous grade",
     )
     .option("--max-stage-failures <count>", "Consecutive failure limit", requirePositiveInteger, 3)
-    .option("--limit <count>", "Maximum number of documents", requirePositiveInteger)
     .option("--exec-defaults <path>", "Override exec-defaults.yaml")
     .option(
       "--dry-run",
