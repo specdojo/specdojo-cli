@@ -4,10 +4,12 @@ specdojo:
   type: project
   status: draft
   rulebook: specdojo:prj-overview-rulebook
+  based_on:
+    - specdojo:kinuya-accounting-prj-fact-ledger-sample
   translated_from:
     locale: ja
-    source_hash: 0f756d01ba239b3da9c9847a1feb2a52684270a64f946767e908bedd2d4dc52f
-    date: "2026-12-24"
+    source_hash: 6813428e74c1b90c8f37a7291674e2c4bc0a935019cba9ae0c25e40c9dc830a7
+    date: "2026-12-29"
 ---
 
 # Project Overview: Kinuya Accounting Bridge
@@ -20,11 +22,11 @@ Kinuya Candy Shop is a sole proprietorship run by the shop representative alone,
 
 At present, the shop representative hands the handwritten cash book, sales book, expense book, and receipts to the tax accountant at the end of each month, and the tax accountant does the bookkeeping and files the tax return. Sales management finalizes the sales, sales on credit, and purchase amount in the daily closing, but the shop representative copies the results into the handwritten books.
 
-| Problem                                                                              | Frequency and impact                                                                                                                                                                                           |
-| ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Sales and purchases closed in sales management are copied into the handwritten books | Every business day (about 25 days a month). _ASSUMPTION_: Copying and month-end preparation take about 6 hours a month. This is replaced with the value that the shop representative measures in December 2026 |
-| The current tax accountant retires in June 2027                                      | Once only. The tax accountant who takes over requires the use of a cloud accounting service, so with the handwritten books the bookkeeping and tax return cannot be entrusted to that tax accountant           |
-| The shop still files the white tax return                                            | Every year. _ASSUMPTION_: Without double-entry books, the conditions for the 650,000 yen deduction of the blue tax return cannot be met. The conditions are checked with the successor tax accountant          |
+| Problem                                                                              | Frequency and impact                                                                                                                                                                                                                                                                                                     |
+| ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Sales and purchases closed in sales management are copied into the handwritten books | Every business day (about 25 days a month). _ASSUMPTION_: Copying and month-end preparation take about 6 hours a month (missing fact M-05 of the [[specdojo:kinuya-accounting-prj-fact-ledger-sample\|Fact Ledger]], `PJR-KA01`). This is replaced with the value that the shop representative measures in December 2026 |
+| The current tax accountant retires in June 2027                                      | Once only. The tax accountant who takes over requires the use of a cloud accounting service, so with the handwritten books the bookkeeping and tax return cannot be entrusted to that tax accountant                                                                                                                     |
+| The shop still files the white tax return                                            | Every year. _ASSUMPTION_: Without double-entry books, the conditions for the 650,000 yen deduction of the blue tax return cannot be met. The conditions are checked with the successor tax accountant                                                                                                                    |
 
 ## 2. Necessity
 
@@ -39,7 +41,7 @@ _ASSUMPTION_: The issues to address are the shop representative's work of copyin
 1. With one import a month, the journal entries for sales, sales on credit, purchases, and cash overages and shortages can be completed without retyping (checked with the imports for January to March 2027).
 2. The opening balances as of January 1, 2027 are complete, and the books continue without a break from January (checked with the finalization of the opening balances in March 2027).
 3. The successor tax accountant can use the books for 2027 for the blue tax return (checked with the tax return for 2027 in March 2028).
-4. With the monthly check report, the successor tax accountant can check that the import results and the outstanding credit balances match, without opening the books (checked with the check reports for January to March 2027).
+4. With the monthly confirmation report, the successor tax accountant can check that the import results and the outstanding credit balances match, without opening the books (checked with the confirmation reports for January to March 2027).
 
 ## 3. Guiding principles
 
@@ -52,14 +54,14 @@ _ASSUMPTION_: The issues to address are the shop representative's work of copyin
 
 - After the closing of the month is done, the shop representative can receive the journal entries of the target month for sales, sales on credit, payments received for sales on credit, purchases, and cash overages and shortages as a file in the import format, and import them into the cloud accounting service at one time.
 - The shop representative can compare the imported count and total amounts with the totals of the file, and record the reconciled closings. A closing in which an error is found can be corrected with a reversing journal entry and a correct journal entry.
-- The opening balances as of January 1, 2027 (cash, deposits, sales on credit, unpaid amounts to wholesalers, product inventory, and owner's capital) can be migrated from the handwritten books and sales management to the cloud accounting service.
-- For each month whose reconciliation is done, the shop representative can hand the successor tax accountant a check report that brings together the import results, the list of corrections, and the reconciliation result of the outstanding credit balances.
+- The opening balances as of January 1, 2027 (cash, deposits, sales on credit, unpaid amounts to wholesalers, merchandise, and owner's capital) can be migrated from the handwritten books and sales management to the cloud accounting service.
+- For each month whose reconciliation is done, the shop representative can hand the successor tax accountant a confirmation report that brings together the import results, the list of corrections, and the reconciliation result of the outstanding credit balances.
 
 The detailed scope and what is out of scope are handled in the [[specdojo:kinuya-accounting-prj-scope-sample|Project Scope]].
 
 ## 5. Expected benefits
 
-The target values are initial hypotheses. The baseline for the work is determined in December 2026, when the shop representative measures the time taken for handwritten copying and month-end preparation. After the migration, the time taken for the import, reconciliation, check report, and manual entry of payments, expenses, cash deposits, and withdrawals for the household is measured and compared, and the migration work is not included. Whether the books could be used for the blue tax return also depends on the tax system and the judgment of the successor tax accountant, so it is checked as a contribution. The finalized success assessment is managed in the [[specdojo:kinuya-accounting-prj-success-criteria-and-acceptance-criteria-sample|Success Criteria and Acceptance Criteria]].
+The target values are initial hypotheses. The baseline for the work is determined in December 2026, when the shop representative measures the time taken for handwritten copying and month-end preparation. After the migration, the time taken for the import, reconciliation, confirmation report, and manual entry of payments, expenses, cash deposits, and withdrawals for the household is measured and compared, and the migration work is not included. Whether the books could be used for the blue tax return also depends on the tax system and the judgment of the successor tax accountant, so it is checked as a contribution. The finalized success assessment is managed in the [[specdojo:kinuya-accounting-prj-success-criteria-and-acceptance-criteria-sample|Success Criteria and Acceptance Criteria]].
 
 ### 5.1. Initial-release indicators
 
@@ -67,18 +69,19 @@ In early February 2027, it is assessed whether the shop representative can creat
 
 | Viewpoint                | Indicator                                                                                                        | Target                                     | Measurement method                                                                                                                                                                                                                            |
 | ------------------------ | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Completion of the import | The count and total amounts matched in the import for January                                                    | Match (discrepancy of 0 entries and 0 yen) | The shop representative looks at the reconciliation result in the import record                                                                                                                                                               |
+| Completion of the import | The count and total amounts matched in the import for January                                                    | Match (discrepancy of 0 entries and 0 yen) | The shop representative looks at the reconciliation result in the import log                                                                                                                                                                  |
 | Retyping                 | Number of journal entries for sales and purchases for January that the shop representative entered again by hand | 0                                          | Immediately after the reconciliation, the shop representative counts the journal entries for sales and purchases for January that were entered manually in the cloud accounting service. Payments to wholesalers and expenses are not counted |
 
 ### 5.2. Short-term indicators
 
-In April 2027, it is assessed whether the work decreased and the import took root in the operation from January to March.
+In April 2027, it is assessed whether, in the operation from January to March, the work decreased, the import took root, and the books with complete opening balances have continued without a break from January.
 
-| Viewpoint            | Indicator                                                                                      | Initial target                                                     | Measurement method                                                                                                |
-| -------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
-| Work                 | Time that the shop representative spent on the accounting work of the month                    | 2 hours or less a month (revised after the baseline is determined) | The shop representative records the working time every month, and compares it with the value measured in December |
-| Meeting the due date | Number of months whose reconciliation was done by the 10th of the month following the closing  | 3 out of 3 months                                                  | Look at the reconciliation date in the import record                                                              |
-| Monthly check        | Number of months for which the check report was handed over by the 10th of the following month | 3 out of 3 months                                                  | Look at the date on which notice of the check report was given                                                    |
+| Viewpoint            | Indicator                                                                                             | Initial target                                                     | Measurement method                                                                                                |
+| -------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| Work                 | Time that the shop representative spent on the accounting work of the month                           | 2 hours or less a month (revised after the baseline is determined) | The shop representative records the working time every month, and compares it with the value measured in December |
+| Meeting the due date | Number of months whose reconciliation was done by the 10th of the month following the closing         | 3 out of 3 months                                                  | Look at the reconciliation date in the import log                                                                 |
+| Monthly check        | Number of months for which the confirmation report was handed over by the 10th of the following month | 3 out of 3 months                                                  | Look at the date on which notice of the confirmation report was given                                             |
+| Start of the books   | Date on which the opening balances, including merchandise and owner's capital, were finalized         | By March 29, 2027                                                  | Look at the date on which the opening balances were finalized in the migration record                             |
 
 ### 5.3. Medium- and long-term indicators
 
@@ -99,7 +102,7 @@ The premises that will not change in this project are as follows.
 For this project to be viable, it depends on the following conditions.
 
 - The cloud accounting service can import the journal as CSV. Only transactions of the current fiscal year can be imported, every import registers new journal entries, and registered journal entries cannot be updated by an import.
-- The successor tax accountant checks the books from January 2027 onward in the cloud accounting service, and receives the monthly check report in the folder shared between the shop and the successor tax accountant.
+- The successor tax accountant checks the books from January 2027 onward in the cloud accounting service, and receives the monthly confirmation report in the folder shared between the shop and the successor tax accountant.
 - The shop representative can take time for the import and reconciliation once a month.
 
 Responsibility for decisions, the publication policy, and the selection policy are as follows. No AI agent is used in the business operations.
@@ -108,4 +111,4 @@ Responsibility for decisions, the publication policy, and the selection policy a
 - This document is a public example, and does not contain customer names, line items of sales on credit, or actual amounts. The amounts in the text are examples marked `_ASSUMPTION_`.
 - Whether to adopt an additional request is decided against “Guiding principles” and “Criteria for deciding boundaries” in the scope.
 - The product name is not given, and is written as “cloud accounting service”.
-- _UNDECIDED_: The successor tax accountant decides the tax category to assign to transactions of a tax-exempt business during the alignment of the accounts in December 2026.
+- _UNDECIDED_: The successor tax accountant decides the tax category to assign to transactions of a tax-exempt business during the alignment of the accounts in December 2026 (missing fact M-06 of the Fact Ledger, `PJR-KA03`).

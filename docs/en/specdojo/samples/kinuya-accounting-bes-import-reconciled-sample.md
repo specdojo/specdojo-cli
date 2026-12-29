@@ -8,23 +8,21 @@ specdojo:
     - specdojo:kinuya-accounting-bps-import-reconciliation-sample
   translated_from:
     locale: ja
-    source_hash: 2d3b55dd0fab8abf216065b2ff2518dce3a6be2b669db690c97f7ee4948ccc42
-    date: "2026-12-23"
+    source_hash: 94bdec342a14dee09235b25512e95eef810c0de0975575b23c87cb527a71290e
+    date: "2026-12-29"
 ---
 
 # Business Event: The Monthly Import Was Reconciled
 
 To avoid confusing the import into the cloud accounting service with the fact that the imported result matched the file, define the fact that the shop representative reconciled the result of the import and confirmed that it matched. This definition is usable if it lets readers judge when the reconciled closings used by the next decision were established.
 
-The higher-level business event list (`bes-index-accounting`) has not been created. The corresponding event in the list will be checked when the list is created.
+_UNDECIDED_: The higher-level business event list (`bes-index-accounting`) has not been created, so this event has not been checked against the corresponding event in the list. For the time being, judge occurrences by the boundaries in “What happened” and “When it happened” of this document. When the list is created, compare this event with the corresponding event, and revise the same chapters of this document if the boundary or the point in time differs.
 
 ## 1. What happened
 
 For the result of importing one monthly journal file, the shop representative confirmed that the registered entry count, debit total, and credit total matched the file, and recorded the closings contained in the file in the import log as reconciled. One occurrence is a match in the reconciliation of one file.
 
 The state in which the import has only been run and not reconciled, and the result of checking the registration of each closing after a mismatch (duplicate registration or unregistered), are not included. When a fix file after a mismatch matches (the file for the next month; for December, a file whose target month is the same December), this event occurs for that fix file. In a month with 0 entries to include, it does not occur because there is no file to reconcile.
-
-The shop representative approves the business definition. Before the first import, for January 2027, record the approval date in the acceptance check record.
 
 ## 2. When it happened
 
@@ -52,7 +50,7 @@ The point at which the shop representative recorded the reconciled closings in t
 | Entry count and totals | The entry count, debit total, and credit total that matched                      | Always                             |
 | Reconciliation date    | The date on which the shop representative recorded the closings as reconciled    | Always                             |
 
-The file identification correlates this event with [[specdojo:kinuya-accounting-bes-journal-file-issued-sample|The Monthly Journal File Was Finalized]]. A reconciled closing is the unit that the next decision compares by the pair of closing date and version, not by the file identification. The physical format is defined in the data model (`dm-accounting`, not created).
+The file identification correlates this event with [[specdojo:kinuya-accounting-bes-journal-file-issued-sample|The Monthly Journal File Was Finalized]]. A reconciled closing is the unit that the next decision compares by the pair of closing date and version, not by the file identification. The physical format is defined in the business data dictionary (`bdd-accounting`, not created).
 
 | Confirmation example | Situation                                                                                                    | Occurrence                                            |
 | -------------------- | ------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------- |
