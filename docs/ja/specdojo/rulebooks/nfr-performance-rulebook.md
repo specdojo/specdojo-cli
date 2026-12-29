@@ -6,6 +6,7 @@ specdojo:
   status: ready
   recipe: specdojo:nfr-recipe
   sample: specdojo:nfr-performance-sample
+  template: specdojo:nfr-performance-template
 ---
 
 # 非機能要件 / 性能 作成ルール

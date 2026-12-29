@@ -6,6 +6,7 @@ specdojo:
   status: ready
   recipe: specdojo:nfr-recipe
   sample: specdojo:nfr-reliability-sample
+  template: specdojo:nfr-reliability-template
 ---
 
 # 非機能要件 / 信頼性 作成ルール

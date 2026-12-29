@@ -6,6 +6,7 @@ specdojo:
   status: ready
   recipe: specdojo:nfr-recipe
   sample: specdojo:nfr-maintainability-sample
+  template: specdojo:nfr-maintainability-template
 ---
 
 # 非機能要件 / 保守性 作成ルール

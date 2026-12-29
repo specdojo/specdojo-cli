@@ -6,10 +6,11 @@ specdojo:
   status: draft
   recipe: specdojo:nfr-recipe
   sample: specdojo:nfr-availability-sample
+  template: specdojo:nfr-availability-template
   translated_from:
     locale: ja
-    source_hash: 7d54dd3cc9f6e6674285426cf5dbf5af0b71444a686ad4a6b128e719bfa5e409
-    date: "2026-12-28"
+    source_hash: d15315850583394ca28baafc27140f13ac40f2b97780c27bca429870f924baed
+    date: "2026-12-29"
 ---
 
 # Non-Functional Requirements / Availability Rulebook
