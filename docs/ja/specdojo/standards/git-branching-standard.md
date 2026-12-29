@@ -139,6 +139,7 @@ project/<project-id>/sync/routine         （lease の置き場。統合しな�
 | `hotfix/<topic>` の作成と統合            | プロダクトリポジトリの公開した版の `main` から分岐し、`main` へ統合している。その後に `main` を `develop` へ merge している |
 
 - `exec run --worktree` と `exec worktree merge` は、実行した現在ブランチを統合先とします。実行前に、単独運用では対象 project の `develop`、複数人運用ではそこから切った feature であることを確認します。
+- 宣言したプロダクトリポジトリの統合先は、`exec run` の `--integration-branch <repo>=<branch>`、`repos[].integration_branch`、そのリポジトリで checkout しているブランチの順に決まります。`repos[].integration_branch` を書かない場合は、実行前にそのリポジトリの現在ブランチも確認します。
 - feature または exec の統合後も project の完了判断までは `develop` を保持します。
 - project `develop`、`release/<版>`、`hotfix/<topic>` から `main` への統合はレビュー単位で行います。`release/<版>` と `hotfix/<topic>` に入れてよい変更は `マイナーとパッチのリリースのブランチ` に従います。
 
