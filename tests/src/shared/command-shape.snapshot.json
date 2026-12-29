@@ -7191,6 +7191,14 @@
           "default": "30s"
         },
         {
+          "flags": "--no-greeting",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": true,
+          "long": "--no-greeting"
+        },
+        {
           "flags": "--no-notify",
           "value": "none",
           "variadic": false,
@@ -7483,6 +7491,14 @@
       "aliases": [],
       "arguments": [{ "name": "providerArgs", "required": false, "variadic": true }],
       "options": [
+        {
+          "flags": "--no-greeting",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": true,
+          "long": "--no-greeting"
+        },
         {
           "flags": "--project <projectId>",
           "value": "required",

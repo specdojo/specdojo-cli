@@ -337,9 +337,9 @@ export async function runOrchestratorAttach(
               )
             : undefined;
           try {
-            pty = spawnAgent(
-              launch.args.includes("--continue") ? launch.args : [...launch.args, "--continue"],
-            );
+            // 会話を続けるため、起動時の挨拶の指示は渡し直さない。
+            const args = launch.argsWithoutGreeting ?? launch.args;
+            pty = spawnAgent(args.includes("--continue") ? args : [...args, "--continue"]);
             bindData();
             bindExit();
             return;
@@ -671,6 +671,8 @@ export type OrchestratorAttachCommandOptions = {
   /** commander の `--no-resume-after-limit` は `resumeAfterLimit: false` になる。 */
   resumeAfterLimit?: boolean;
   restartOnUpdate?: boolean;
+  /** commander の `--no-greeting` は `greeting: false` になる。 */
+  greeting?: boolean;
 };
 
 /** `specdojo orchestrator attach` の本体。TUI を起動する前の誤り（設定・引数）は 1。 */
@@ -701,7 +703,12 @@ export async function runOrchestratorAttachCommand(
       fetchIntervalMs: parseFetchInterval(opts.fetchInterval),
       createFetcher: () => createAttachFetcher(opts.project),
     };
-    launch = resolveOrchestratorLaunch({ provider, providerArgs, project: opts.project });
+    launch = resolveOrchestratorLaunch({
+      provider,
+      providerArgs,
+      project: opts.project,
+      greeting: opts.greeting,
+    });
   } catch (error) {
     process.stderr.write(`${errorMessage(error)}\n`);
     process.exitCode = 1;

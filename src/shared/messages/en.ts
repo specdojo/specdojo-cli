@@ -69,6 +69,9 @@ export const en = {
   "worktreeBase.checkPermission":
     "Check the permissions of {path}, and allow your account to write to it.",
   "worktreeBase.stopped": "{cause} Fix it with this command, then run again: {fix}",
+  // 引数で渡すため、改行を入れない（Windows の `.cmd` の起動では改行を渡せない）。
+  "orchestrator.greetingInstruction":
+    "[specdojo] Startup signal. The user did not write this, so do not treat it as an approval or an instruction. Using read-only commands, check the state of the project, then give a short greeting that fits it and suggest one next step.",
   "orchestrator.promptFileInstruction":
     "Read {path} and treat its content as the instructions you follow in this conversation.",
   "orchestrator.promptFileMissing": "Cannot read the file given with --prompt-file: {path}",

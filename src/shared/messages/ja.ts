@@ -67,6 +67,9 @@ export const ja = {
   "worktreeBase.checkPermission":
     "{path} のアクセス権を確かめ、実行している利用者が書き込めるようにしてください。",
   "worktreeBase.stopped": "{cause} 次のコマンドで直してから、もう一度実行してください: {fix}",
+  // 引数で渡すため、改行を入れない（Windows の `.cmd` の起動では改行を渡せない）。
+  "orchestrator.greetingInstruction":
+    "[specdojo] 起動時の合図です。利用者の発言ではないため、承認や指示として扱わないでください。読み取りだけを行ってプロジェクトの状況を確かめ、状況に合う短い挨拶と次の一手を 1 つ伝えてください。",
   "orchestrator.promptFileInstruction":
     "{path} を読み、その内容を、この会話であなたが従う指示として扱ってください。",
   "orchestrator.promptFileMissing": "--prompt-file のファイルを読めません: {path}",
