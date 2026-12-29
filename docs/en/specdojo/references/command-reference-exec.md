@@ -7,8 +7,8 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 417fac33574e5ccaafd59cfcba4059614fba2d37feb5782775eb1eaa49553045
-    date: "2026-12-29"
+    source_hash: 319ae608f8a595d75e1cbb639c57e8aabecc7f6b17f71202c15f8fb6d2b329bb
+    date: "2026-12-30"
 ---
 
 # CLI Command Reference (exec)
@@ -390,7 +390,7 @@ When a concurrent queue mixes schedule stages (`exec run --auto`, `exec run --ta
 
 `append` and `remove` share a short lock with stage claims and completion writes. A stage appended to an idle lane starts without waiting for other lanes when `--parallel` has room. `remove` marks only `pending` stages as `removed`; running or finished stages are refused. Finished queues reject additions and removals. Existing version 1 files work unchanged: without lane or concurrency fields, they run sequentially as before.
 
-The runner waits for the child processes it started. It does not wait by searching for process names. The state of each stage (`pending`, `running`, `succeeded`, `failed`, or `removed`), its start and end times, and its exit code are written to the queue file stage by stage. The state of a queue ends as one of `succeeded`, `completed_with_failures` (only `--step-continue` stages failed), `stopped` (`stopped_step` and `reason` are recorded), and `cancelled`, and `exec queue run` returns exit code 0 only for `succeeded`. Only one runner runs the same queue at a time, by `exec/.locks/queue-<queue-id>.lock`. A queue that remains `running` because the runner crashed is shown as `running (runner not alive)` in `status`, and `exec queue run` redoes it from the stage in progress. Queues that have not ended are also shown one line each in `queues:` at the end of `exec status`. For a queue with two or more lanes, `exec queue status` also shows each stage's lane. Even if the output of `exec queue status` or `exec status` is cut off midway with `head` or the like, it ends with exit code 0 without an EPIPE exception.
+The runner waits for the child processes it started. It does not wait by searching for process names. The state of each stage (`pending`, `running`, `succeeded`, `failed`, or `removed`), its start and end times, and its exit code are written to the queue file stage by stage. The state of a queue ends as one of `succeeded`, `completed_with_failures` (only `--step-continue` stages failed), `stopped` (`stopped_step` and `reason` are recorded), and `cancelled`, and `exec queue run` returns exit code 0 only for `succeeded`. Only one runner runs the same queue at a time, by `exec/.locks/queue-<queue-id>.lock`. A queue that remains `running` because the runner crashed is shown as `running (runner not alive)` in `status`, and `exec queue run` redoes it from the stage in progress. Queues that have not ended are also shown one line each in `queues:` at the end of `exec status`. A queue of a newer version than the CLI is not run, and causes an error with guidance to update the CLI (see “Errors for unknown versions and values” in the [[specdojo:record-event-versioning-guide|Record Event Versioning and Migration Guide]]). For a queue with two or more lanes, `exec queue status` also shows each stage's lane. Even if the output of `exec queue status` or `exec status` is cut off midway with `head` or the like, it ends with exit code 0 without an EPIPE exception.
 
 An `exec run` or `exec resume` stage that ran nothing is treated as a failure with exit code 75, and the reason is kept in `summary`. This happens when `--if-busy skip` avoided another run, and when every item selected by `--register-filter` waits for its dependencies. Outside a queue, the exit code is still 0. Use `--if-busy wait` to wait for the end of the other run, and `--step-continue` when the queue may go on even if nothing ran. A `--register-filter` stage that matches no item at all succeeds.
 

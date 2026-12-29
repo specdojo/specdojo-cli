@@ -385,7 +385,9 @@ export function registerExecQueueCommands(exec: Command): void {
 
 /** Unfinished queues appended to `exec status`, so reservations stay visible next to tasks. */
 export function writeActiveQueueSummary(executionPath: string): void {
-  const { records } = listQueueRecords(executionPath);
+  const { records, errors } = listQueueRecords(executionPath);
+  // Say so when a queue cannot be read, instead of leaving it out as if it did not exist.
+  for (const error of errors) process.stderr.write(`WARNING: ${error}\n`);
   const active = records.filter((record) => !isQueueFinished(record));
   if (active.length === 0) return;
   process.stdout.write("\nqueues:\n");

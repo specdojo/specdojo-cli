@@ -19,11 +19,30 @@ import { EXEC_STOP_EXIT_CODE } from "./stop-request.js";
  * different lanes may run concurrently up to the configured limit.
  */
 
-export type QueueStepKind = "grade" | "exec-run" | "exec-resume" | "post-integration";
-export type QueueOnFailure = "stop" | "continue";
-export type QueueStepStatus = "pending" | "running" | "succeeded" | "failed" | "removed";
-export type QueueState =
-  "pending" | "running" | "stopped" | "succeeded" | "completed_with_failures" | "cancelled";
+/**
+ * Version of the queue record. Raise it when a key changes its meaning, type or requiredness, when
+ * a key is deleted or renamed, or when an added key is a constraint that is unsafe to ignore (an
+ * older CLI ignores unknown keys). Do not raise it for a key that is safe to ignore, or for a new
+ * value below (an older CLI refuses the record). See the record-event-versioning guide.
+ */
+const QUEUE_RECORD_VERSION = 1;
+
+const STEP_KINDS = ["grade", "exec-run", "exec-resume", "post-integration"] as const;
+const FAILURE_POLICIES = ["stop", "continue"] as const;
+const STEP_STATUSES = ["pending", "running", "succeeded", "failed", "removed"] as const;
+const QUEUE_STATES = [
+  "pending",
+  "running",
+  "stopped",
+  "succeeded",
+  "completed_with_failures",
+  "cancelled",
+] as const;
+
+export type QueueStepKind = (typeof STEP_KINDS)[number];
+export type QueueOnFailure = (typeof FAILURE_POLICIES)[number];
+export type QueueStepStatus = (typeof STEP_STATUSES)[number];
+export type QueueState = (typeof QUEUE_STATES)[number];
 
 export type QueueStep = {
   index: number;
@@ -43,7 +62,7 @@ export type QueueLane = { defaults: string[] };
 export type QueueStepInput = { spec: string; onFailure: QueueOnFailure; lane?: string };
 
 export type QueueRecord = {
-  version: 1;
+  version: typeof QUEUE_RECORD_VERSION;
   queue_id: string;
   project_id: string;
   created_at: string;
@@ -191,7 +210,7 @@ export function createQueueRecord(params: {
   validateQueueSettings(params.parallel, params.lanes);
   const now = params.now ?? new Date().toISOString();
   return {
-    version: 1,
+    version: QUEUE_RECORD_VERSION,
     queue_id: params.queueId,
     project_id: params.projectId,
     created_at: now,
@@ -371,39 +390,70 @@ function isQueueStep(value: unknown): value is QueueStep {
   return (
     isRecord(value) &&
     typeof value.index === "number" &&
-    (value.kind === "grade" ||
-      value.kind === "exec-run" ||
-      value.kind === "exec-resume" ||
-      value.kind === "post-integration") &&
+    (STEP_KINDS as readonly string[]).includes(String(value.kind)) &&
     Array.isArray(value.argv) &&
     value.argv.every((token) => typeof token === "string") &&
-    (value.on_failure === "stop" || value.on_failure === "continue") &&
-    ["pending", "running", "succeeded", "failed", "removed"].includes(String(value.status)) &&
+    (FAILURE_POLICIES as readonly string[]).includes(String(value.on_failure)) &&
+    (STEP_STATUSES as readonly string[]).includes(String(value.status)) &&
     (value.lane === undefined ||
       (typeof value.lane === "string" && QUEUE_ID_PATTERN.test(value.lane)))
   );
 }
 
+/**
+ * Name the first value this CLI does not know. New values do not raise the record version, so this
+ * is how a reader learns that a newer CLI may have written the record.
+ */
+function unknownQueueValue(value: Record<string, unknown>): string | undefined {
+  const unknown = (label: string, entry: unknown, known: readonly string[]): string | undefined =>
+    typeof entry === "string" && !known.includes(entry)
+      ? `unknown ${label} ${JSON.stringify(entry)}`
+      : undefined;
+  const state = unknown("state", value.state, QUEUE_STATES);
+  if (state || !Array.isArray(value.steps)) return state;
+  for (const step of value.steps.filter(isRecord)) {
+    const found =
+      unknown("step kind", step.kind, STEP_KINDS) ??
+      unknown("step status", step.status, STEP_STATUSES) ??
+      unknown("step on_failure", step.on_failure, FAILURE_POLICIES);
+    if (found) return found;
+  }
+  return undefined;
+}
+
 export function parseQueueRecord(value: unknown, source: string): QueueRecord {
+  // Check the version first: the rest of a newer record may have any shape.
+  if (isRecord(value) && Number.isSafeInteger(value.version)) {
+    const version = Number(value.version);
+    if (version > QUEUE_RECORD_VERSION) {
+      throw new Error(
+        `Queue record is newer than this specdojo CLI: ${source} ` +
+          `(record version ${version}, supported version ${QUEUE_RECORD_VERSION}); ` +
+          "update the specdojo CLI to read or run this queue",
+      );
+    }
+  }
   if (
     !isRecord(value) ||
-    value.version !== 1 ||
+    value.version !== QUEUE_RECORD_VERSION ||
     typeof value.queue_id !== "string" ||
     typeof value.project_id !== "string" ||
     typeof value.created_at !== "string" ||
     typeof value.updated_at !== "string" ||
-    ![
-      "pending",
-      "running",
-      "stopped",
-      "succeeded",
-      "completed_with_failures",
-      "cancelled",
-    ].includes(String(value.state)) ||
+    !(QUEUE_STATES as readonly string[]).includes(String(value.state)) ||
     !Array.isArray(value.steps) ||
     !value.steps.every(isQueueStep)
   ) {
-    throw new Error(`Invalid queue record: ${source}`);
+    const unknown =
+      isRecord(value) && value.version === QUEUE_RECORD_VERSION
+        ? unknownQueueValue(value)
+        : undefined;
+    throw new Error(
+      `Invalid queue record: ${source}` +
+        (unknown
+          ? ` (${unknown}; if a newer specdojo CLI wrote this queue, update the specdojo CLI)`
+          : ""),
+    );
   }
   validateQueueSettings(value.parallel, value.lanes);
   if (
