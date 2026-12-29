@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 1c4c980ad763470fac1cff9a1d474ec6460e074006f2e0bbbb57f328e969caf5
-    date: "2026-12-27"
+    source_hash: 678be3b8e294d318d577394fcb13a380e9e1ac93545f8e8420a8e3d394d85e2d
+    date: "2026-12-29"
 ---
 
 # Orchestrator Operation Guide
@@ -24,9 +24,8 @@ This guide explains how to use `specdojo-orchestrator`, the interactive orchestr
 
 **What to read next**
 
-- See the [[specdojo:exec-operation-guide|exec Operation Guide]] for operating task execution, the [[specdojo:register-operation-guide|Register Operation Guide]] for operating the register, and the [[specdojo:command-reference|CLI Command Reference]] for command details.
+- See the [[specdojo:exec-operation-guide|exec Operation Guide]] for operating task execution, and the [[specdojo:register-operation-guide|Register Operation Guide]] for operating the register.
 - See the [[specdojo:register-operation-guide|Register Operation Guide]] for overnight operation (`orchestrator night`), and the [[specdojo:exec-watch-guide|Execution Watch Guide]] for operating the watch (`watch-*`).
-
 - See the [[specdojo:orchestrator-skill-guide|Orchestrator Skill Guide]] for the situations in which skills are used and the steps for changing them.
 
 ## 1. Position of the orchestrator

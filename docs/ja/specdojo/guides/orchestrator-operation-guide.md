@@ -22,9 +22,8 @@ Orchestrator Operation Guide
 
 **次に読む文書**
 
-- タスク実行の運用は [[specdojo:exec-operation-guide|exec運用ガイド]]、登録簿の運用は [[specdojo:register-operation-guide|登録簿運用ガイド]]、コマンド詳細は [[specdojo:command-reference|CLIコマンドリファレンス]] を参照してください。
+- タスク実行の運用は [[specdojo:exec-operation-guide|exec運用ガイド]]、登録簿の運用は [[specdojo:register-operation-guide|登録簿運用ガイド]] を参照してください。
 - 夜間の運用（`orchestrator night`）は [[specdojo:register-operation-guide|登録簿運用ガイド]]、見張りの運用（`watch-*`）は [[specdojo:exec-watch-guide|実行の見張りガイド]] を参照してください。
-
 - skill を使う場面と変更手順は [[specdojo:orchestrator-skill-guide|オーケストレーターの skill 活用ガイド]] を参照してください。
 
 ## 1. オーケストレーターの位置づけ
