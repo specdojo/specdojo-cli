@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 956ce9ea6e5571a1b9dac2a483680167fee3bfe20306beadc361be75e41d44e0
+    source_hash: e12f9a8e511bbb36b612e8aff9652615f042b8d6775a776e755d131935987af8
     date: "2026-12-29"
 ---
 
@@ -394,6 +394,8 @@ A run stopped with `global-config`, or with `local-config` or `info`, runs no Gi
 A register run in place has no worktree to resume, so step 4 shows the command that runs the item again from the start with the same agents (`specdojo exec run --register ... --in-place`). The changes that the agent of the stopped run wrote remain in the working tree; before you run the item again, check whether to keep or remove them. With `sync` on, when an edit of the ticket remains, the run stops at the intake of the register and does not start. Record the sections you need with `specdojo register update --section <section name> --section-file <file> --commit`, put the ticket back with `git restore <ticket>`, and then run the item again.
 
 In a project with `sync` off, the stop is already recorded in the files. For a register run, standard error shows that the records are not committed, and the command for step 4. After restoring the settings, check the uncommitted records with `git status`, commit them, and continue from step 4.
+
+The same `fields` also appear at the comparison made again right before a commit and an integration, not only when an agent ends. When the line in standard error contains `found before the commit` or `found before the integration`, the settings changed between the start of the run's first agent and that commit or integration. The work of the agent remains in the worktree, and the commit or the integration was not made. Remove settings that an agent of a parallel run wrote with the steps above. For a setting you changed yourself (a change to the global config, for example), skip the revert in step 2 and do steps 3 and 4. The resumed run reads the settings as they are then and compares with them.
 
 ### 2.2. Returning a blocked task
 

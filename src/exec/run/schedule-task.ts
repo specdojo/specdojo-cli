@@ -15,6 +15,7 @@ import {
   writeExecutorEvidence,
 } from "../evidence.js";
 import { runPostIntegration } from "../post-integration.js";
+import { recordGitConfigRecheckBlock } from "../protection-handoff.js";
 import { readLaterHumanFinalizeTaskIds } from "../finalize-gate.js";
 import { reviewTaskBlockReason } from "../review-completion.js";
 import {
@@ -778,6 +779,12 @@ export async function runPreparedTask(
           status: "failed",
           completed_at: integrateFailedAt,
         }));
+        // PJR-WNF1: commit・統合の直前の比べ直しが止めたときは、見つけた欄を申し送りへ残す。
+        recordGitConfigRecheckBlock({
+          resultPath: worktreeResultPath,
+          worktree: prepared.worktree,
+          reason,
+        });
         if (worktreeResultPath)
           await updateResultStatus(worktreeResultPath, "blocked", completedAt, reason);
         spawnBlock(projectId, prepared.task.id, prepared.claimActor, reason, {

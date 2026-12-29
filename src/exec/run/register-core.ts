@@ -7,6 +7,8 @@ import { registerEventFilePath } from "../../register/events.js";
 import { displayIdFromTicketFilename } from "../../register/item.js";
 import { type PjrItem, type RegisterPaths } from "../../register/register.js";
 import { refusedGitReason } from "../../shared/git-pointer.js";
+import { assertGitConfigUnchangedSinceRunStart } from "../agent-git-state.js";
+import { recordGitConfigRecheckBlock } from "../protection-handoff.js";
 import {
   resolveAgentMember,
   specdojoRootDir,
@@ -714,33 +716,39 @@ export async function runSingleRegisterItem(
     }
     let commit = context.registerCommit ? "no-changes" : "off";
     if (context.registerCommit) {
-      const currentPaths = worktreeStatusPaths(repoRoot);
-      const runnerManaged = registerRunnerManagedPaths(
-        repoRoot,
-        registerPaths,
-        planPath,
-        resultPath,
-        currentPaths,
-        ticketPath,
-        supersededRecords,
-      );
       try {
+        // PJR-WNF1: `git status` と commit（hook・filter）の前に、Git の設定を比べ直す。
+        assertGitConfigUnchangedSinceRunStart([{ root: repoRoot }], "commit");
+        const currentPaths = worktreeStatusPaths(repoRoot);
+        const runnerManaged = registerRunnerManagedPaths(
+          repoRoot,
+          registerPaths,
+          planPath,
+          resultPath,
+          currentPaths,
+          ticketPath,
+          supersededRecords,
+        );
         const result = commitRegisterItemChanges(repoRoot, item, preexisting, runnerManaged);
         if (result.committed) commit = `committed ${result.sha}`;
       } catch (error) {
         const detail = error instanceof Error ? error.message : String(error);
         const commitReason = sanitizeRegisterConclusion(`register commit incomplete: ${detail}`);
         process.stderr.write(`run commit failed: ${item.id}: ${detail}\n`);
+        // PJR-WNF1: commit の直前の比べ直しが止めたときは、見つけた欄を申し送りへ残す。
+        recordGitConfigRecheckBlock({
+          resultPath,
+          worktree: { path: repoRoot },
+          reason: commitReason,
+        });
         if (
-          spawnRegisterTransition(projectId, [
-            "wait",
-            "--id",
-            item.id,
-            "--reason",
-            commitReason,
-            "--by",
-            actor,
-          ])
+          spawnRegisterTransition(
+            projectId,
+            ["wait", "--id", item.id, "--reason", commitReason, "--by", actor],
+            undefined,
+            // 設定の変化で止まったときに示す続け方は、in-place の流し直しにする。
+            inPlaceRerunOptions(opts, context.registerCommit),
+          )
         ) {
           transition = "waiting";
         } else {

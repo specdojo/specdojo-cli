@@ -15,6 +15,7 @@ import {
 import { hasRegisterEventTrailer } from "../register/commit-message.js";
 import { displayIdFromRegisterEventFilename, REGISTER_EVENTS_DIRNAME } from "../register/events.js";
 import { displayIdFromTicketFilename } from "../register/item.js";
+import { assertGitConfigUnchangedSinceRunStart } from "./agent-git-state.js";
 import { isGradeCheckpointPath } from "./grade-checkpoint.js";
 import { createIntegrationCommit } from "./integration-commit.js";
 import { assertNoLeftoverStagedChanges, suspendStagedChanges } from "./merge-staged-changes.js";
@@ -513,6 +514,8 @@ export async function mergeWorktreeIntoCurrent(params: {
         ...integrationLockTiming(),
       });
     }
+    // PJR-WNF1: ロックを待つ間に変わった設定も、merge（hook・filter・merge driver）の前に見つける。
+    assertGitConfigUnchangedSinceRunStart([{ root: worktree.path }], "integration");
     assertNoLeftoverStagedChanges(context.repoRoot);
     if (!params.dryRun) {
       // Canonical grades may have been refreshed in the root after branching. Release only

@@ -10,6 +10,7 @@ import {
 import {
   describeAgentGitStateChanges,
   qualifiedGitStateFields,
+  taskGitConfigChangesSinceRunStart,
   type AgentGitStateSnapshot,
   type AgentRepoGitStateChanges,
 } from "./agent-git-state.js";
@@ -327,6 +328,22 @@ export function recordGitStateBlockAcrossRepos(params: {
       .filter((section) => section.trim() !== "")
       .join("\n"),
   );
+}
+
+/**
+ * Record what the comparison before a commit or an integration found in the worktrees of a task
+ * (PJR-WNF1), as a block after an agent is recorded. False when it found nothing, which is the
+ * case for every other failure of the commit and the integration, or when no result is writable.
+ * Git is refused by then, so the record reads only what was kept when the change was found.
+ */
+export function recordGitConfigRecheckBlock(params: {
+  resultPath?: string;
+  worktree: Parameters<typeof taskGitConfigChangesSinceRunStart>[0];
+  reason: string;
+}): boolean {
+  const changes = taskGitConfigChangesSinceRunStart(params.worktree);
+  if (changes.length === 0) return false;
+  return recordGitStateBlockAcrossRepos({ ...params, changes });
 }
 
 export function recordGitStateBlock(params: {
