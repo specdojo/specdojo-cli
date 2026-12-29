@@ -2,7 +2,7 @@ import { readPlanFile } from "../../shared/plan-conventions.js";
 import { existsSync, readFileSync } from "node:fs";
 import { basename, dirname } from "node:path";
 import { isAuthoringApproach } from "../../kata/authoring.js";
-import { registerDependencyBlockReason } from "../../register/dependency.js";
+import { registerExecutionBlockReason } from "../../register/execution.js";
 import { registerEventFilePath } from "../../register/events.js";
 import { displayIdFromTicketFilename } from "../../register/item.js";
 import { type PjrItem, type RegisterPaths } from "../../register/register.js";
@@ -57,7 +57,11 @@ import { expandPromptRefs } from "./agent.js";
 import { planConventionsFiles } from "../../shared/plan-conventions.js";
 import { spawnAgentInPlace } from "./in-place.js";
 import { commitSubject, repoRelativePath, spawnSelf } from "./mode-shared.js";
-import { registerUsesSyncBranch, reportUnrecordedEvent } from "./refused-git.js";
+import {
+  refusesRecordCommit,
+  registerUsesSyncBranch,
+  reportUnrecordedEvent,
+} from "./refused-git.js";
 import { supersededRunRecordPaths } from "./superseded-records.js";
 import {
   rateLimitRecoveryReason,
@@ -300,6 +304,8 @@ export function spawnRegisterTransition(
   projectId: string | undefined,
   args: string[],
   cwd?: string,
+  // 記録を残せなかったときに示す、run を続けるオプション。省略時は worktree の再開。
+  continueOptions?: readonly string[],
 ): boolean {
   const fullArgs = ["register", ...args];
   if (projectId) fullArgs.push("--project", projectId);
@@ -311,7 +317,7 @@ export function spawnRegisterTransition(
       : registerUsesSyncBranch(id);
   if (projectId && args[0] !== "build" && synced(projectId)) fullArgs.push("--commit");
   const recorded = spawnSelf(fullArgs, cwd);
-  if (!recorded) reportUnrecordedEvent(fullArgs);
+  if (!recorded) reportUnrecordedEvent(fullArgs, continueOptions);
   return recorded;
 }
 
@@ -426,6 +432,17 @@ export function registerReporterManagedPaths(registerPaths: RegisterPaths): stri
   ];
 }
 
+// in-place の run には再開する worktree が無いため、同じ指定で最初から流し直す。
+function inPlaceRerunOptions(opts: RunOpts, registerCommit: boolean): string[] {
+  const by = opts.by?.trim();
+  const agents = [
+    ...(by ? ["--by", by] : []),
+    ...(opts.executorBy ? ["--executor-by", opts.executorBy] : []),
+    ...(opts.reporterBy ? ["--reporter-by", opts.reporterBy] : []),
+  ];
+  return ["--in-place", ...agents, ...(registerCommit ? ["--register-commit"] : [])];
+}
+
 // register 項目1件の in-place 実行。plan 生成 → `register start` → agent 実行 → 成否を
 // register の状態遷移（成功: review / 失敗: waiting）と result に反映し、成功かつ
 // registerCommit 有効なら当該IDの変更だけを commit する。ID別の結果を要約で返す。
@@ -437,15 +454,15 @@ export async function runSingleRegisterItem(
 ): Promise<RegisterItemSummary> {
   const { projectId, schedulePath, executionPath, repoRoot } = context;
   const { registerPaths, item } = resolveRegisterRunTarget(projectId, pjrId);
-  const dependencyReason = registerDependencyBlockReason(registerPaths, item);
-  if (dependencyReason)
+  const executionReason = registerExecutionBlockReason(registerPaths, item);
+  if (executionReason)
     return {
       id: item.id,
       title: item.title,
       outcome: "skipped",
       transition: "none",
       commit: "skipped",
-      reason: dependencyReason,
+      reason: executionReason,
     };
   // 状態遷移の書き込み先（登録項目の正本）。commit 対象に必ず含める。
   const ticketPath = ticketPathFromItem(item, registerPaths.projectRegisterPath);
@@ -697,16 +714,17 @@ export async function runSingleRegisterItem(
       .filter(Boolean)
       .join("; "),
   );
-  const waited = spawnRegisterTransition(projectId, [
-    "wait",
-    "--id",
-    item.id,
-    "--reason",
-    waitingReason,
-    "--by",
-    actor,
-  ]);
-  if (!waited) {
+  const rerunOptions = inPlaceRerunOptions(opts, context.registerCommit);
+  const waited = spawnRegisterTransition(
+    projectId,
+    ["wait", "--id", item.id, "--reason", waitingReason, "--by", actor],
+    undefined,
+    rerunOptions,
+  );
+  if (waited) {
+    // Git を流さないと決めた後だけ、記録がファイルにあることと続け方を出す。
+    refusesRecordCommit(repoRoot, projectId, item.id, rerunOptions);
+  } else {
     process.stderr.write(`register wait transition failed: ${item.id}\n`);
   }
   process.stdout.write(

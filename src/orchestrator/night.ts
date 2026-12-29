@@ -1,4 +1,4 @@
-import { registerDependencyBlockReason } from "../register/dependency.js";
+import { registerExecutionBlockReason } from "../register/execution.js";
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -275,7 +275,7 @@ export async function runNightOrchestrator(opts: NightOrchestratorOptions): Prom
     const dependencyItems: PjrItem[] = [];
     const selected = selectApprovedNightItems(items, Number.MAX_SAFE_INTEGER)
       .filter((item) => {
-        const reason = registerDependencyBlockReason(registerPaths, item);
+        const reason = registerExecutionBlockReason(registerPaths, item);
         if (!reason) return true;
         process.stdout.write(`[night] skipping ${item.id}: ${reason}\n`);
         dependencyItems.push(item);
@@ -303,7 +303,7 @@ export async function runNightOrchestrator(opts: NightOrchestratorOptions): Prom
     for (let offset = 0; offset < selected.length; offset += parallel) {
       const current = new Map(loadRegisterItems(registerPaths).map((view) => [view.id, view.item]));
       const wave = selected.slice(offset, offset + parallel).filter((item) => {
-        const reason = registerDependencyBlockReason(registerPaths, current.get(item.id) ?? item);
+        const reason = registerExecutionBlockReason(registerPaths, current.get(item.id) ?? item);
         if (!reason) return true;
         outcomes.push({ id: item.id, outcome: "skipped", transition: "none", reason });
         process.stdout.write(`[night] skipping ${item.id}: ${reason}\n`);

@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 2330102f95aea72e8e33874b773606e9da9edbc3ba31a4facff8765f0dc4a7f2
-    date: "2026-12-27"
+    source_hash: 1bf3aa91ceca0cfc115299e99af9e4865dcaecea06569866a1bcfb25b8280f37
+    date: "2026-12-28"
 ---
 
 # SpecDojo Configuration Reference
@@ -387,7 +387,7 @@ Specifying only an ID in the exclusion is the same as `{ "id": "<id>", "repo": "
 
 `config init` writes explicitly in `worktree_base` not the general default `../worktrees` but `../<repository-name>-worktrees`, made from the directory name of the repository in which it was run. For example, when run in `app1-specdojo/`, it is `../app1-specdojo-worktrees`.
 
-`config init` also derives, from the configured locations, the lines of `.gitignore` that exclude generated files. The default lines are `node_modules/`, `.specdojo/doc-index.json`, `docs/**/generated/*`, `!docs/**/generated/.gitkeep`, and `docs/**/execution/exec/.locks/`. When `base_path` is outside `docs/`, lines such as `<base_path>/**/generated/*` are added; when there is no `base_path`, the lines derived from each path setting are added. Paths that point outside the repository are not targets. When you run `config init` again after changing the locations, only the missing lines are appended.
+`config init` also derives, from the configured locations, the lines of `.gitignore` that exclude generated files. The default lines are `node_modules/`, `.specdojo/doc-index.json`, `docs/**/generated/*`, `!docs/**/generated/.gitkeep`, `docs/**/execution/exec/.locks/`, and others. The lines for secrets and local settings are also added (see [[specdojo:command-reference-setup|CLI Command Reference (setup and settings)]]). When `base_path` is outside `docs/`, lines such as `<base_path>/**/generated/*` are added; when there is no `base_path`, the lines derived from each path setting are added. Paths that point outside the repository are not targets. When you run `config init` again after changing the locations, only the missing lines are appended.
 
 ## 6. Keys of `repos`
 

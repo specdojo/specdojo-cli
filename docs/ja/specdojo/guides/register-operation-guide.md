@@ -115,6 +115,8 @@ specdojo register add --project customer --type todo \
 
 タイトルが日本語の場合は、内容を表す英語の `--topic` を小文字・ハイフン区切りで指定します。省略して `item` や日本語タイトル中の英単語だけが topic になった場合、`register add` は作成を続けたうえで警告します。警告後も、`register update --topic` で個票名と文書 ID を変更できます。成果物や kata（型）を作成・修正する todo では、`--approach <approach> --target <doc-id>` を指定して進め方と対象を宣言できます（詳細は [[specdojo:deliverable-authoring-guide|成果物・型の作成ガイド]] を参照してください）。
 
+agent の許可設定が読み取りを拒む名前（例: claude の `Read(./**/*secret*)` に当たる `secret` を含む topic）の個票は、agent が完了条件を読めません。`register add` と `register update --topic` は、指定した `--topic` がそうした名前になる場合は理由を示して拒み、タイトルから導いた topic からは原因の語を除きます。`exec run --register` は、起動する agent が個票を読めない場合、agent を起動する前に改名の方法を示して止まります。判定にはリポジトリの claude・opencode・antigravity の設定を使います。利用者のホームの設定は調べません。
+
 複数の項目を起票・更新するときは、項目を 1 件ずつ記帳せず `--batch <file>`（YAML）で 1 回の記帳と 1 件の commit にまとめます。起票と更新のたびに commit が増えず、履歴が記帳で埋まりません。1 件でも検査に落ちた場合はどの項目も書きません。書式は [[specdojo:command-reference-register|CLIコマンドリファレンス（register）]] の `register add --batch` を参照してください。
 
 対話で確かめた前提・制約・調査を任せる範囲は、`--input <text>` を繰り返して個票本文の `入力` 節へ記録します。完了条件は別に記載します。

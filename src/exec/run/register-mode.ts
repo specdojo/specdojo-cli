@@ -1,9 +1,16 @@
 import { registerDependencyBlockReason } from "../../register/dependency.js";
+import {
+  registerExecutionBlockReason,
+  registerUnknownFieldBlockReason,
+} from "../../register/execution.js";
 import { existsSync, readFileSync } from "node:fs";
+import { relative } from "node:path";
 import { loadRegisterItems, resolveRegisterPaths } from "../../register/register.js";
+import { describeReadDeny, findAgentReadDeny } from "../../shared/agent-read-deny.js";
 import {
   getOutputLocale,
   readConfigUnvalidated,
+  resolveAgentMember,
   specdojoRootDir,
 } from "../../shared/specdojo-config.js";
 import { unescapeMarkdownCell } from "../../shared/text.js";
@@ -67,6 +74,31 @@ import {
   type RunOpts,
 } from "./shared.js";
 
+// この実行で起動し得る agent の provider。再開で agent を指定しないときは pipeline の状態に
+// 記録した agent を使うため絞れず、undefined（すべての provider の設定を調べる）を返す。
+function registerRunProviders(
+  roster: ReturnType<typeof loadRosterForExecutionPath>,
+  opts: RunOpts,
+  execDefaults: ReturnType<typeof loadExecDefaultsConfig>,
+  postReviewAgents: ReturnType<typeof resolveRegisterPostReviewAgents> | undefined,
+): Set<string> | undefined {
+  const named = [opts.by, opts.executorBy, opts.reporterBy];
+  if (opts.resume && !named.some(Boolean)) return undefined;
+  const automatic =
+    opts.by?.trim() || opts.executorBy || opts.reporterBy
+      ? undefined
+      : resolveRegisterPipelineCommand(roster, opts, execDefaults);
+  const agents = [
+    ...[automatic, postReviewAgents].flatMap((pipeline) =>
+      pipeline ? [pipeline.executor, pipeline.reporterCandidates[0]] : [],
+    ),
+    ...[...named, opts.fallbackExecutorBy, opts.fallbackReporterBy].map((nickname) =>
+      nickname ? resolveAgentMember(roster, nickname) : undefined,
+    ),
+  ];
+  return new Set(agents.flatMap((agent) => (agent?.provider ? [agent.provider] : [])));
+}
+
 // register 項目の実行（複数ID）。in-place モードは指定順に1件ずつ直列実行し、各IDが plan/result
 // 生成・start・agent実行・review/waiting 遷移まで完結してから次へ進む。worktree モードは成果物を
 // worktree に隔離し、状態遷移を root で直列化する（--parallel で並列化可能）。失敗時は
@@ -100,7 +132,7 @@ export async function runRegisterMode(opts: RunOpts): Promise<void> {
         { ...selectionFilter, limit: undefined },
       )
         .filter((item) => {
-          const reason = registerDependencyBlockReason(registerPaths, item);
+          const reason = registerExecutionBlockReason(registerPaths, item);
           if (!reason) return true;
           process.stdout.write(`Skipping ${item.id}: ${reason}\n`);
           blockedCount += 1;
@@ -117,7 +149,24 @@ export async function runRegisterMode(opts: RunOpts): Promise<void> {
     opts.dryRun && !selectionFilter
       ? reportItemsAwaitingIntake(projectId, requestedIds)
       : new Set<string>();
-  const ids = requestedIds.filter((id) => !awaitingIntake.has(id));
+  const incompatible: RegisterItemSummary[] = [];
+  const ids = requestedIds.filter((id) => {
+    if (awaitingIntake.has(id)) return false;
+    const { registerPaths: paths, item } = resolveRegisterRunTarget(projectId, id);
+    const reason = registerUnknownFieldBlockReason(paths, item);
+    if (!reason) return true;
+    if (!selectionFilter && requestedIds.length === 1) throw new Error(reason);
+    process.stdout.write(`Skipping ${id}: ${reason}\n`);
+    incompatible.push({
+      id,
+      title: item.title,
+      outcome: "skipped",
+      transition: "none",
+      commit: "skipped",
+      reason,
+    });
+    return false;
+  });
   if (!selectionFilter) {
     for (const id of ids) {
       const target = resolveRegisterRunTarget(projectId, id);
@@ -134,7 +183,13 @@ export async function runRegisterMode(opts: RunOpts): Promise<void> {
   for (const duplicate of duplicates) {
     process.stdout.write(`Skipping duplicate register item id: ${duplicate}\n`);
   }
-  if (ids.length === 0) return;
+  if (ids.length === 0) {
+    if (incompatible.length > 0) {
+      process.stdout.write(`${formatRegisterRunSummary(incompatible)}\n`);
+      reportNothingRanToQueue();
+    }
+    return;
+  }
   const failureMode: RegisterFailureMode = opts.onFailure
     ? (opts.onFailure as RegisterFailureMode)
     : "stop";
@@ -200,6 +255,29 @@ export async function runRegisterMode(opts: RunOpts): Promise<void> {
   const postReviewAgents = opts.postReview
     ? resolveRegisterPostReviewAgents(roster, opts, execDefaults)
     : undefined;
+  // agent が個票を読めないと、完了条件を知らないまま作業する。agent の起動も状態の変更もする前に
+  // 止める（PJR-7F1M）。
+  for (const pjrId of ids) {
+    const { item, registerPaths: paths } = resolveRegisterRunTarget(projectId, pjrId);
+    const ticket = ticketPathFromItem(item, paths.projectRegisterPath);
+    if (!ticket) continue;
+    const path = relative(repoRoot, ticket).replace(/\\/gu, "/");
+    // どの provider も拒まなければ、agent を解決しない。
+    if (!findAgentReadDeny(repoRoot, path)) continue;
+    const providers = registerRunProviders(
+      roster,
+      optsForItem(pjrId),
+      execDefaults,
+      postReviewAgents,
+    );
+    const deny = findAgentReadDeny(repoRoot, path, providers);
+    if (!deny) continue;
+    throw new Error(
+      `Cannot run ${item.id}: agents cannot read the ticket ${path}: ${describeReadDeny(deny)}. ` +
+        `Rename it with \`specdojo register update --project ${projectId} --id ${item.id} ` +
+        "--topic <new-topic>`, commit the change, and run again.",
+    );
+  }
   const parallel = parseParallel(opts.parallel);
   const worktreeBase = resolveWorktreeBase(
     repoRoot,
@@ -472,6 +550,8 @@ export async function runRegisterMode(opts: RunOpts): Promise<void> {
     }
   }
 
+  summaries.push(...incompatible);
+  summaries.sort((a, b) => requestedIds.indexOf(a.id) - requestedIds.indexOf(b.id));
   process.stdout.write(`${formatRegisterRunSummary(summaries)}\n`);
   const exitCode = registerRunExitCode(summaries);
   if (exitCode !== 0) process.exitCode = exitCode;

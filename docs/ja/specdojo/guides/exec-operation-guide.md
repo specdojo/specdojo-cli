@@ -387,7 +387,9 @@ agent起動時はhook由来の`GIT_DIR`などを継承せず、各trialのcwdか
 3. 標準エラーに出た記録のコマンド（`specdojo exec block ...`または`specdojo register wait ...`）を流す。
 4. 続けて出た再開のコマンド（`specdojo exec resume --task ...`または`specdojo exec run --register ... --worktree --resume`）を流す。再開できない段で止まっていた場合は、「executor / reporter pipelineの実行と復旧」の表に従って最初からやり直す。
 
-`sync`が無効なprojectでは、止まったことはファイルに記録済みです。設定を戻した後に、commitされていない記録を`git status`で確かめてcommitし、4から続けます。
+in-placeで流した登録簿のrunには再開するworktreeがないため、4には、同じagentの指定で最初から流し直すコマンド（`specdojo exec run --register ... --in-place`）が出ます。止まったrunのagentが書いた変更は作業ツリーに残っているので、流し直す前に、残すか除くかを確かめます。`sync`が有効で個票の編集が残っていると、登録簿の取り込みで止まって始まりません。要る章を`specdojo register update --section <章の名前> --section-file <ファイル> --commit`で記録し、`git restore <個票>`で戻してから流し直します。
+
+`sync`が無効なprojectでは、止まったことはファイルに記録済みです。登録簿のrunでは、commitしていないことと4のコマンドが標準エラーに出ます。設定を戻した後に、commitされていない記録を`git status`で確かめてcommitし、4から続けます。
 
 ### 2.2. blockedタスクの復帰
 

@@ -347,7 +347,11 @@ project 間の受信箱: `register add --project <別の project>` は、起票�
 
 `register history` は `events/pjr-XXXX.yaml` を読み、個票単位の追加（`added`）と変更（`updated`）を発生順に出力します。event 導入前または未移行の期間だけ Git 履歴を読み、削除（`removed`）を含む従来の履歴と統合します。event は発生日時・actor・action・reason・遷移前後状態・変更フィールドを保持するため、複数遷移を1コミットへまとめても粒度を失いません。比較対象は登録項目一覧の列と `block_reason`、`approach`、`targets`、`sources`、`target_path`、`target_rulebook`、`derived_from`、`depends_on` です。
 
-CLI が知らない `changes[].field` の欄名は、表示・集計から外して読み込みを続けます。同じプロセスではファイルと欄名ごとに 1 回、欄名と記帳ファイルを示す `WARN:` を標準エラー出力へ出します。追記・マージでは未知の欄の値も保持します。欄名以外の形・型・時刻・状態遷移の検査は従来どおりで、CLI が未知の欄を新しく記帳することはできません。書き込み用の schema の許容範囲も変えません。
+CLI が知らない `changes[].field` の欄名は、表示・集計から外して読み込みを続けます。同じプロセスではファイルと欄名ごとに 1 回、欄名と記帳ファイルを示す `WARN:` を標準エラー出力へ出します。追記・マージでは未知の欄の値も保持します。`exec run` の統合で記帳と個票の両方が競合したときは、個票の未知の欄を、記帳で最後に変えた側に合わせます。統合先が最後に消した欄は、個票からも消えます。欄名以外の形・型・時刻・状態遷移の検査は従来どおりで、CLI が未知の欄を新しく記帳することはできません。書き込み用の schema の許容範囲も変えません。
+
+実行には欄の意味を理解する必要があります。`exec run --register`（`--resume`・`--dry-run` を含む）・`exec plan --register`・夜間の autopilot は、記帳の最新値に未知の欄が残る項目を、agent の起動前に拒否します。項目 ID・欄名・記帳ファイルと、`npm install --save-dev specdojo@latest`（グローバル導入なら `npm install -g specdojo@latest`）による更新を案内します。更新後は、その欄を認識する版で再実行してください。複数 ID の指定・`--register-filter`・夜間の実行は、その項目だけを飛ばして他の項目を続けます。後の記帳で未知の欄が空（空文字・`-`・`_TODO_`）に戻っていれば止めません。`false`・`0` などは空とはみなしません。
+
+登録簿由来の既存 plan を渡す `exec run --plan`・`exec trial run --plan` と、`exec smoke --register` も同じ検査を行います。`exec resume` は schedule 用であり、登録項目の再開には `exec run --register <ID> --worktree --resume` を使います。`exec resume --task <PJR-ID>` に未知の欄を持つ項目を渡した場合も、更新を案内して拒否します。表示・一覧・起票・更新・状態遷移・統合・同期は、この実行用の検査では止めず、従来どおり警告して続けます。この保護は 0.22.5 以降で働き、それ以前の CLI の実行は防げません。
 
 ### 1.7. 専用ブランチの操作
 

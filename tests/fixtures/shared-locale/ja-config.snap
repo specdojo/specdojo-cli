@@ -19,7 +19,12 @@ Created: <root>/.gitignore
   Added: /.vitepress/mermaid/
   Added: /.vitepress/d2/
   Added: /.vitepress/kata-staging/
-If node_modules/ or specdojo outputs are already tracked by git, first review the tracked files that match .gitignore:
+  Added: .env
+  Added: .env.*
+  Added: !.env.example
+  Added: .claude/settings.local.json
+  Added: .github/copilot/settings.local.json
+If node_modules/, specdojo outputs, or files such as .env are already tracked by git, first review the tracked files that match .gitignore:
   git ls-files -ci --exclude-standard
 If the list has files you manage yourself (such as an API client in generated/), add a !<path> line for them at the end of .gitignore and check that they are gone from the list. When everything left can be untracked, run this once and commit:
   git ls-files -ci --exclude-standard -z | xargs -0 -r git rm -r --cached --quiet
@@ -29,6 +34,13 @@ Created: <root>/.gitattributes
   Added: *.bat text eol=crlf
   Added: *.ps1 text eol=crlf
 Written: <root>/docs/pm-review-viewpoints.yaml
+
+# 秘密情報と手元の設定（specdojo config init が追記。下にある行が優先されます）
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+.github/copilot/settings.local.json
 
 # 依存と specdojo の生成物（specdojo config init が追記）
 node_modules/

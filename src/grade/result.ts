@@ -17,6 +17,7 @@ import type {
 import {
   SEVERITIES,
   gradeContentHash,
+  gradeContentMatches,
   markdownDocumentId,
   gradeDocumentId,
   resolveGradeResultsDirectory,
@@ -46,6 +47,7 @@ export type {
 export {
   SEVERITIES,
   gradeContentHash,
+  gradeContentMatches,
   markdownDocumentId,
   gradeDocumentId,
   resolveGradeResultsDirectory,
@@ -275,7 +277,7 @@ export function validateGradeResult(
       `${documentPath}: grade result target=${result.target}, expected=${expectedTarget}`,
     );
   }
-  if (result.content_hash !== gradeContentHash(documentContent)) {
+  if (!gradeContentMatches(documentContent, result.content_hash)) {
     errors.push(`${documentPath}: content changed after the last grade`);
   }
   for (const severity of SEVERITIES) {

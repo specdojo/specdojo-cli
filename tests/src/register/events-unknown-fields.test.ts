@@ -110,6 +110,49 @@ describe("unknown register event fields", () => {
     );
     expect(readSpecdojoFields(withLater.content).read_only).toBe(false);
   });
+
+  it("removes an unknown field that the merge target removed last", () => {
+    const set = event(1, [status, { field: "future_option", from: "-", to: "true" }]);
+    const remove = event(2, [{ field: "future_option", from: "true", to: "-" }]);
+    const oursOnly = new Set([remove.id]);
+    const branchTicket = ticket.replace(
+      "  priority: medium",
+      "  future_option: true\n  priority: medium",
+    );
+    const removed = rebuildRegisterTicketFromEvents(branchTicket, [set, remove], oursOnly, ticket);
+    expect(readSpecdojoFields(removed.content)).toEqual(readSpecdojoFields(ticket));
+    expect(removed.content).toContain("# PJR-0ABC Sample");
+    expect(removed.appliedFields).toEqual(["future_option"]);
+
+    // Nothing to remove on the branch.
+    expect(rebuildRegisterTicketFromEvents(ticket, [set, remove], oursOnly, ticket)).toEqual({
+      content: ticket,
+      appliedFields: [],
+    });
+  });
+
+  it("keeps an unknown field that the merge target did not remove last", () => {
+    const set = event(1, [status, { field: "future_option", from: "-", to: "true" }]);
+    const remove = event(2, [{ field: "future_option", from: "true", to: "-" }]);
+    const oursOnly = new Set([remove.id]);
+    const branchTicket = ticket.replace(
+      "  priority: medium",
+      "  future_option: true\n  priority: medium",
+    );
+    const kept = { content: branchTicket, appliedFields: [] };
+    // The branch changed it afterwards.
+    const later = event(3, [{ field: "future_option", from: "true", to: "true" }]);
+    expect(
+      rebuildRegisterTicketFromEvents(branchTicket, [set, remove, later], oursOnly, ticket),
+    ).toEqual(kept);
+    // The ticket of the merge target is not known, or the event sets a value.
+    expect(rebuildRegisterTicketFromEvents(branchTicket, [set, remove], oursOnly)).toEqual(kept);
+    const change = event(2, [{ field: "future_option", from: "true", to: "other" }]);
+    expect(rebuildRegisterTicketFromEvents(branchTicket, [set, change], oursOnly, ticket)).toEqual(
+      kept,
+    );
+  });
+
   it("filters unknown fields and warns once per file and field across repeated reads", () => {
     const warn = vi.spyOn(console, "error").mockImplementation(() => {});
     const { path } = fixture();

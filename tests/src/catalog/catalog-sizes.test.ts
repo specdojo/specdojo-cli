@@ -16,6 +16,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { registerCatalogCommands } from "../../../src/catalog/catalog.js";
 import { PROJECT_SIZES, runScaffold, type ProjectSize } from "../../../src/catalog/scaffold.js";
 import type { DctDeliverableItem, DctDoc, DctSection } from "../../../src/catalog/types.js";
+import { registerDeliverableCommands } from "../../../src/deliverable/deliverable.js";
 import { globFilesSync } from "../../../packages/docs-lint/src/glob-files.js";
 
 const CATALOG = "docs/ja/projects/prj-0001/catalog";
@@ -27,6 +28,7 @@ const ADDED: Record<ProjectSize, string[]> = {
   medium: ["prj-scope", "nfr-index"],
   large: ["sysd-index", "ifx-index", "cbt-policy", "cbt-contracts", "trc-requirements-to-specs"],
   full: [
+    "cdfd-overview",
     "bes-index",
     "tsd-index",
     "cbt-consistency",
@@ -326,7 +328,7 @@ describe("catalog scaffold --size on the screen", () => {
     );
   }
 
-  async function run(...args: string[]): Promise<string> {
+  async function runCommand(...args: string[]): Promise<string> {
     process.exitCode = 0;
     const shown: string[] = [];
     const capture = (chunk: string | Uint8Array): boolean => {
@@ -338,12 +340,17 @@ describe("catalog scaffold --size on the screen", () => {
     try {
       const program = new Command();
       registerCatalogCommands(program);
-      await program.parseAsync(["catalog", ...args], { from: "user" });
+      registerDeliverableCommands(program);
+      await program.parseAsync(args, { from: "user" });
     } finally {
       stdout.mockRestore();
       stderr.mockRestore();
     }
     return shown.join("");
+  }
+
+  function run(...args: string[]): Promise<string> {
+    return runCommand("catalog", ...args);
   }
 
   function writeIndex(size: ProjectSize): void {
@@ -382,6 +389,28 @@ describe("catalog scaffold --size on the screen", () => {
     expect(await run("scaffold")).toContain("already exists");
     expect(process.exitCode).toBe(0);
   });
+
+  // 名前を決める文書も含めて、同梱の雛形の based_on がカタログの depends_on の範囲に入る。
+  it.each(
+    PROJECT_SIZES.flatMap((size) => (["ja", "en"] as const).map((locale) => ({ size, locale }))),
+  )(
+    "creates documents whose based_on passes catalog validate ($size, $locale)",
+    async ({ size, locale }) => {
+      configure(locale);
+      const names = ["TERM", "DOMAIN", "CONTEXT_NAME", "CONTAINER", "COMPONENT"];
+      const variables = names.flatMap((name) => ["--var", `${name}=order`]);
+      const shown = await run("scaffold", "--size", size, ...variables);
+      expect(process.exitCode, shown).toBe(0);
+      writeIndex(size);
+      const created = await runCommand("deliverable", "scaffold");
+      expect(process.exitCode, created).toBe(0);
+
+      const validated = await run("validate");
+
+      expect(validated.split("\n").filter((line) => line.startsWith("ERROR"))).toEqual([]);
+      expect(process.exitCode).toBe(0);
+    },
+  );
 
   it.each([
     { locale: "ja" as const, heading: "名前を決めると作れる文書", value: "<名前>" },

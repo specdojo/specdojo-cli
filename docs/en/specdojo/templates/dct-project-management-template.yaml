@@ -107,6 +107,7 @@ groups:
         kind: work
         depends_on:
           - prj-overview
+          - prj-stakeholder-register
         overview: Defines the policy for the structure of roles and members and the rationale for the design
         path: pm-organization.md
         rulebook: specdojo:pm-organization-rulebook

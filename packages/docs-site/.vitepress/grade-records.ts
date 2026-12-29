@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, realpathSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -43,6 +44,55 @@ export function siteGradeContentHash(content: string): string {
 }
 
 type YamlParser = (source: string) => unknown;
+
+// CLI の gradeContentMatches と同じ比較。単独で配布する docs-site は CLI の実装へ依存しない。
+export function siteGradeContentMatches(
+  content: string,
+  storedHash: string | undefined,
+  parse: YamlParser,
+): boolean {
+  const normalized = content.replace(/\r\n?/g, "\n");
+  if (siteGradeContentHash(normalized) === storedHash) return true;
+  if (storedHash === undefined) return false;
+  const frontmatter = /^---\n([\s\S]*?)\n---(?:\n|$)/.exec(normalized);
+  const yaml = frontmatter?.[1] ?? normalized;
+  const offset = frontmatter ? 4 : 0;
+  try {
+    const parsed = parse(yaml);
+    if (!isRecord(parsed)) return false;
+    const namespace = frontmatter
+      ? "specdojo"
+      : isRecord(parsed["x-spec-meta"])
+        ? "x-spec-meta"
+        : undefined;
+    const metadata = namespace ? parsed[namespace] : parsed;
+    if (!isRecord(metadata)) return false;
+    const statuses = ["draft", "ready", "deprecated"];
+    if (!statuses.includes(String(metadata.status))) return false;
+    // Check the candidate hash first, then parse it to prove that the token belongs to the
+    // document's status, rather than a comment, a template, an item or a YAML alias target.
+    for (const match of yaml.matchAll(/\b(?:draft|ready|deprecated)\b/g)) {
+      if (match[0] !== metadata.status) continue;
+      for (const status of statuses) {
+        if (status === metadata.status) continue;
+        const position = offset + match.index;
+        const candidate =
+          normalized.slice(0, position) + status + normalized.slice(position + match[0].length);
+        if (siteGradeContentHash(candidate) !== storedHash) continue;
+        const expectedMetadata = { ...metadata, status };
+        const expected = namespace
+          ? { ...parsed, [namespace]: expectedMetadata }
+          : expectedMetadata;
+        const candidateYaml =
+          yaml.slice(0, match.index) + status + yaml.slice(match.index + match[0].length);
+        if (isDeepStrictEqual(parse(candidateYaml), expected)) return true;
+      }
+    }
+  } catch {
+    // Malformed or ambiguous metadata cannot establish that only the status changed.
+  }
+  return false;
+}
 
 // docs-site は YAML の package を直接の依存に持たない。直接の依存の vitepress-sidebar が使う
 // gray-matter の YAML の読み取りを借りる。vitepress-sidebar から引けないときは自分の位置から引く。
@@ -345,6 +395,7 @@ type CurrentDocument = {
 function readCurrentDocument(
   record: GradeRecord,
   source: SiteDocumentSource,
+  parse: YamlParser,
 ): CurrentDocument | undefined {
   let content: string;
   try {
@@ -362,7 +413,7 @@ function readCurrentDocument(
     lineOffset: head.split("\n").length - 1,
     isYaml,
     ...(record.contentHash !== undefined
-      ? { isUnchanged: siteGradeContentHash(content) === record.contentHash }
+      ? { isUnchanged: siteGradeContentMatches(content, record.contentHash, parse) }
       : {}),
   };
 }
@@ -409,9 +460,10 @@ function toGradeSummary(
   record: GradeRecord,
   source: SiteDocumentSource,
   locale: GradeSummaryLocale,
+  parse: YamlParser,
 ): GradeSummary {
   const rank = (finding: GradeRecordFinding): number => GRADE_SEVERITIES.indexOf(finding.severity);
-  const document = readCurrentDocument(record, source);
+  const document = readCurrentDocument(record, source, parse);
   return {
     locale,
     verdict: record.verdict,
@@ -500,7 +552,7 @@ export function createGradeSummaryReader(options: {
         if (!record || record.document !== docId) continue;
         if (!source.identities.includes(canonicalPath(path.resolve(root, record.path)))) continue;
         hasFound = true;
-        return toGradeSummary(record, source, page.locale);
+        return toGradeSummary(record, source, page.locale, yamlParser()!);
       }
       return undefined;
     },

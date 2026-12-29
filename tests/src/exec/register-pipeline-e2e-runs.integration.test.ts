@@ -143,75 +143,71 @@ describe("exec run --register executor/reporter pipeline (E2E)", () => {
     },
   );
 
-  it(
-    "resolves per-item --executor-by assignments in dry-run and rejects assignments outside the target",
-    { timeout: 30_000 },
-    async () => {
-      await withRepo(async ({ root, worktreeBase }) => {
-        writeFileSync(
-          join(root, REGISTER_REL, "pjr-cd34-pipeline-test.md"),
-          buildTicket("PJR-CD34"),
-          "utf8",
-        );
-        const ticketPath = join(root, REGISTER_REL, "pjr-ab12-pipeline-test.md");
-        writeFileSync(
-          ticketPath,
-          readFileSync(ticketPath, "utf8").replace("pipeline test item", "pipeline\\_test item"),
-          "utf8",
-        );
-        const stdout: string[] = [];
-        vi.spyOn(process.stdout, "write").mockImplementation((chunk) => {
-          stdout.push(String(chunk));
-          return true;
-        });
-        vi.spyOn(process.stderr, "write").mockImplementation(() => true);
-
-        await runExec([
-          "run",
-          "--project",
-          "test",
-          "--register",
-          "PJR-AB12",
-          "PJR-CD34",
-          "--executor-by",
-          "PJR-AB12=exec-1,PJR-CD34=exec-claude-protected-write",
-          "--reporter-by",
-          "report-1",
-          "--worktree",
-          "--worktree-base",
-          worktreeBase,
-          "--parallel",
-          "2",
-          "--dry-run",
-        ]);
-
-        const dryRunOutput = stdout.join("");
-        expect(dryRunOutput).toMatch(/PJR-AB12[\s\S]*executor: exec-1/);
-        expect(dryRunOutput).toContain("[dry-run] register item: PJR-AB12 — pipeline_test item");
-        expect(dryRunOutput).toMatch(/PJR-CD34[\s\S]*executor: exec-claude-protected-write/);
-        expect(process.exitCode ?? 0).toBe(0);
-
-        stdout.length = 0;
-        await runExec([
-          "run",
-          "--project",
-          "test",
-          "--register",
-          "PJR-AB12",
-          "--executor-by",
-          "PJR-AB12=exec-1,PJR-CD34=exec-claude-protected-write",
-          "--reporter-by",
-          "report-1",
-          "--dry-run",
-        ]);
-
-        expect(stdout.join("")).toContain(
-          "--executor-by item assignments include IDs outside the register execution target: PJR-CD34.",
-        );
-        expect(process.exitCode).toBe(1);
+  it("resolves per-item --executor-by assignments in dry-run and rejects assignments outside the target", async () => {
+    await withRepo(async ({ root, worktreeBase }) => {
+      writeFileSync(
+        join(root, REGISTER_REL, "pjr-cd34-pipeline-test.md"),
+        buildTicket("PJR-CD34"),
+        "utf8",
+      );
+      const ticketPath = join(root, REGISTER_REL, "pjr-ab12-pipeline-test.md");
+      writeFileSync(
+        ticketPath,
+        readFileSync(ticketPath, "utf8").replace("pipeline test item", "pipeline\\_test item"),
+        "utf8",
+      );
+      const stdout: string[] = [];
+      vi.spyOn(process.stdout, "write").mockImplementation((chunk) => {
+        stdout.push(String(chunk));
+        return true;
       });
-    },
-  );
+      vi.spyOn(process.stderr, "write").mockImplementation(() => true);
+
+      await runExec([
+        "run",
+        "--project",
+        "test",
+        "--register",
+        "PJR-AB12",
+        "PJR-CD34",
+        "--executor-by",
+        "PJR-AB12=exec-1,PJR-CD34=exec-claude-protected-write",
+        "--reporter-by",
+        "report-1",
+        "--worktree",
+        "--worktree-base",
+        worktreeBase,
+        "--parallel",
+        "2",
+        "--dry-run",
+      ]);
+
+      const dryRunOutput = stdout.join("");
+      expect(dryRunOutput).toMatch(/PJR-AB12[\s\S]*executor: exec-1/);
+      expect(dryRunOutput).toContain("[dry-run] register item: PJR-AB12 — pipeline_test item");
+      expect(dryRunOutput).toMatch(/PJR-CD34[\s\S]*executor: exec-claude-protected-write/);
+      expect(process.exitCode ?? 0).toBe(0);
+
+      stdout.length = 0;
+      await runExec([
+        "run",
+        "--project",
+        "test",
+        "--register",
+        "PJR-AB12",
+        "--executor-by",
+        "PJR-AB12=exec-1,PJR-CD34=exec-claude-protected-write",
+        "--reporter-by",
+        "report-1",
+        "--dry-run",
+      ]);
+
+      expect(stdout.join("")).toContain(
+        "--executor-by item assignments include IDs outside the register execution target: PJR-CD34.",
+      );
+      expect(process.exitCode).toBe(1);
+    });
+  });
 
   it(
     "resolves --executor-by/--reporter-by, runs both stages, and transitions the item to review",
@@ -606,37 +602,33 @@ describe("exec run --register executor/reporter pipeline (E2E)", () => {
     },
   );
 
-  it(
-    "rejects --register with only one of --executor-by/--reporter-by",
-    { timeout: 30_000 },
-    async () => {
-      await withRepo(async () => {
-        const stdout: string[] = [];
-        vi.spyOn(process.stdout, "write").mockImplementation((chunk) => {
-          stdout.push(String(chunk));
-          return true;
-        });
-        vi.spyOn(process.stderr, "write").mockImplementation(() => true);
-
-        // run action の catch がエラーを stdout + exitCode=1 に変換するため（他の run
-        // バリデーションエラーと同じ規約）、reject ではなくこの2点で検証する。
-        await runExec([
-          "run",
-          "--project",
-          "test",
-          "--register",
-          "PJR-AB12",
-          "--executor-by",
-          "exec-1",
-        ]);
-
-        expect(stdout.join("")).toContain(
-          "--register pipeline execution requires both --executor-by and --reporter-by, either explicitly or from the item's difficulty route.",
-        );
-        expect(process.exitCode).toBe(1);
+  it("rejects --register with only one of --executor-by/--reporter-by", async () => {
+    await withRepo(async () => {
+      const stdout: string[] = [];
+      vi.spyOn(process.stdout, "write").mockImplementation((chunk) => {
+        stdout.push(String(chunk));
+        return true;
       });
-    },
-  );
+      vi.spyOn(process.stderr, "write").mockImplementation(() => true);
+
+      // run action の catch がエラーを stdout + exitCode=1 に変換するため（他の run
+      // バリデーションエラーと同じ規約）、reject ではなくこの2点で検証する。
+      await runExec([
+        "run",
+        "--project",
+        "test",
+        "--register",
+        "PJR-AB12",
+        "--executor-by",
+        "exec-1",
+      ]);
+
+      expect(stdout.join("")).toContain(
+        "--register pipeline execution requires both --executor-by and --reporter-by, either explicitly or from the item's difficulty route.",
+      );
+      expect(process.exitCode).toBe(1);
+    });
+  });
 
   it(
     "resumes a hook-rejected merge without reverting changes added after branch creation",

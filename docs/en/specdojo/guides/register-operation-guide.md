@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 4108fa3292630c7a8bdbb391f794b5d5f421921d2a970cebbc5ff4f0e7f578b1
+    source_hash: b5b25ce8c70ff9d2f2fece26ab32a66a6f1b4043d40449c85707fc3551fed91f
     date: "2026-12-28"
 ---
 
@@ -116,6 +116,8 @@ When the other repository has a project with the same ID as the caller (for exam
 When the CLI of the other side is a version without `--origin-repository`, it warns and continues filing. In this case, an item filed from a project with the same ID does not appear in the inbox of the other side.
 
 When the title is in Japanese, specify an English `--topic` that represents the content, in lowercase and separated by hyphens. When it is omitted and the topic becomes `item` or only the English words in the Japanese title, `register add` continues creating the item and then warns. Even after the warning, you can change the ticket name and the document ID with `register update --topic`. For a todo that creates or revises a deliverable or kata, you can declare the approach and the target by specifying `--approach <approach> --target <doc-id>` (see the [[specdojo:deliverable-authoring-guide|Deliverable and Kata Authoring Guide]] for details).
+
+An agent cannot read the completion conditions in a ticket whose name its permission settings deny (for example, a topic containing `secret` under the claude rule `Read(./**/*secret*)`). `register add` and `register update --topic` reject a specified `--topic` that would give such a name and show the reason; from a topic derived from the title, they remove the words that cause it. When an agent to be launched cannot read a ticket, `exec run --register` stops before launching it and shows how to rename the ticket. The check uses the claude, opencode, and antigravity settings in the repository. It does not read settings in the user's home directory.
 
 When filing or updating multiple items, do not record them one by one; combine them into one recording operation and one commit with `--batch <file>` (YAML). This avoids a new commit for every filing and update, and keeps register commits from filling up the history. If even one item fails the check, no item is written. See `register add --batch` in the [[specdojo:command-reference-register|CLI Command Reference (register)]] for the format.
 

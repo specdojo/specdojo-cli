@@ -121,6 +121,7 @@ describe("applicableReviewCriteria", () => {
 describe("deliverableDocId", () => {
   it("既存文書では配置にかかわらず frontmatter の id を返す", () => {
     const root = mkdtempSync(join(tmpdir(), "specdojo-deliverable-doc-id-"));
+    mkdirSync(join(root, ".git"));
     const productPath = join(root, "product.md");
     const projectPath = join(root, "project.md");
 
@@ -363,7 +364,11 @@ describe("parsePlanTaskIdentity", () => {
 
 describe("plan generation (edit done_criteria goals)", () => {
   it("通常 edit plan は完了の狙いを done_criteria 箇条書きで展開し自己レビュー節を持たない", async () => {
-    const root = mkdtempSync(join(tmpdir(), "specdojo-exec-plans-"));
+    // 親にも目印がある状態で、生成と読み戻しが内側のリポジトリを基準にする。
+    const parent = mkdtempSync(join(tmpdir(), "specdojo-exec-plans-"));
+    mkdirSync(join(parent, ".git"));
+    const root = join(parent, "project");
+    mkdirSync(join(root, ".git"), { recursive: true });
     const executionPath = join(root, "execution");
     const catalogPath = join(root, "catalog");
     const rolesPath = join(root, "pm-roles.yaml");
@@ -527,7 +532,7 @@ describe("plan generation (edit done_criteria goals)", () => {
       expect(maintenancePlan).not.toContain("### プロジェクトコンテキスト");
       expect(maintenancePlan).not.toContain("_PROJECT_CONTEXT_");
     } finally {
-      rmSync(root, { recursive: true, force: true });
+      rmSync(parent, { recursive: true, force: true });
     }
   });
 });
@@ -557,6 +562,7 @@ describe("plan generation (conciseness prevention)", () => {
     ]),
   )("$mode / $approach は edit 専用の予防規則の適用範囲を守る", async ({ approach, mode }) => {
     const root = mkdtempSync(join(tmpdir(), "specdojo-conciseness-"));
+    mkdirSync(join(root, ".git"));
     const catalogPath = join(root, "catalog");
     try {
       mkdirSync(catalogPath);
@@ -617,6 +623,7 @@ describe("plan generation (rulebook includes)", () => {
   // specdojo:cdfd-rulebook が includes で宣言する Mermaid・D2 のシーケンス図記法ルールの注入を検証する。
   async function generateFullyGuidedPlan(rulebook: string | undefined): Promise<string> {
     const root = mkdtempSync(join(tmpdir(), "specdojo-exec-inc-"));
+    mkdirSync(join(root, ".git"));
     const executionPath = join(root, "execution");
     const catalogPath = join(root, "catalog");
     const rolesPath = join(root, "pm-roles.yaml");
@@ -1016,6 +1023,7 @@ describe("generateSinglePlan", () => {
 
   it("catalog_path がない project の plan では catalog 検査を条件付きで案内する", async () => {
     const root = mkdtempSync(join(tmpdir(), "specdojo-plan-without-catalog-"));
+    mkdirSync(join(root, ".git"));
     const executionPath = join(root, "execution");
 
     try {
@@ -1053,6 +1061,7 @@ describe("generateSinglePlan", () => {
 
   it("対象タスクの plan を再生成し、他の plan や index には触れない", async () => {
     const root = mkdtempSync(join(tmpdir(), "specdojo-single-plan-"));
+    mkdirSync(join(root, ".git"));
     const executionPath = join(root, "execution");
     const catalogPath = join(root, "catalog");
     const plansDir = join(executionPath, "exec", "plans");
@@ -1098,6 +1107,7 @@ describe("generateSinglePlan", () => {
 
   it("authoring approach は target 契約を表せない schedule plan では拒否する", async () => {
     const root = mkdtempSync(join(tmpdir(), "specdojo-authoring-schedule-"));
+    mkdirSync(join(root, ".git"));
     const catalogPath = join(root, "catalog");
     try {
       writeCatalog(catalogPath);
@@ -1125,6 +1135,7 @@ describe("generateSinglePlan", () => {
 
   it("maintenance 4種と bootstrap の plan に編集対象 kata のパスと existing 状態を示す", async () => {
     const root = mkdtempSync(join(tmpdir(), "specdojo-kata-targets-"));
+    mkdirSync(join(root, ".git"));
     const executionPath = join(root, "execution");
     const catalogPath = join(root, "catalog");
     const cases = [
@@ -1190,6 +1201,7 @@ describe("generateSinglePlan", () => {
 
   it("kata の未作成とパス未解決を plan 上で区別する", async () => {
     const root = mkdtempSync(join(tmpdir(), "specdojo-kata-state-"));
+    mkdirSync(join(root, ".git"));
     const executionPath = join(root, "execution");
     const catalogPath = join(root, "catalog");
 
@@ -1243,6 +1255,7 @@ describe("generateSinglePlan", () => {
     "retrofit %s plan へ実装エビデンスを展開し targets には追加しない",
     async (mode) => {
       const root = mkdtempSync(join(tmpdir(), "specdojo-retrofit-plan-"));
+      mkdirSync(join(root, ".git"));
       const executionPath = join(root, "execution");
       const catalogPath = join(root, "catalog");
       try {
@@ -1278,6 +1291,7 @@ describe("generateSinglePlan", () => {
 
   it("retrofit 対象に evidence_refs がなければ plan 生成を拒否する", async () => {
     const root = mkdtempSync(join(tmpdir(), "specdojo-retrofit-missing-"));
+    mkdirSync(join(root, ".git"));
     const executionPath = join(root, "execution");
     const catalogPath = join(root, "catalog");
     try {
@@ -1306,6 +1320,7 @@ describe("generateSinglePlan", () => {
 
   it("横断 pass は複数成果物を targets と本文へ列挙する", async () => {
     const root = mkdtempSync(join(tmpdir(), "specdojo-cross-plan-"));
+    mkdirSync(join(root, ".git"));
     const executionPath = join(root, "execution");
     const catalogPath = join(root, "catalog");
 
@@ -1343,6 +1358,7 @@ describe("generateSinglePlan", () => {
 
   it("通しで読む横断 pass は確かめることと記録の書式を plan に載せ、1 文書では生成しない", async () => {
     const root = mkdtempSync(join(tmpdir(), "specdojo-cross-check-plan-"));
+    mkdirSync(join(root, ".git"));
     const catalogPath = join(root, "catalog");
     const generate = (targetLocalIds: string[]) =>
       generateSinglePlan({
@@ -1396,6 +1412,7 @@ describe("generateSinglePlan", () => {
 
   it("stem を渡すとユニーク名でファイル・id・result 参照を出力し task_id は保持する", async () => {
     const root = mkdtempSync(join(tmpdir(), "specdojo-single-plan-"));
+    mkdirSync(join(root, ".git"));
     const executionPath = join(root, "execution");
     const catalogPath = join(root, "catalog");
     const stem = "overview-20260620t125519z-0328";
@@ -1436,6 +1453,7 @@ describe("generateSinglePlan", () => {
 
   it("plans ディレクトリが無くても作成して書き込む", async () => {
     const root = mkdtempSync(join(tmpdir(), "specdojo-single-plan-"));
+    mkdirSync(join(root, ".git"));
     const executionPath = join(root, "execution");
     const catalogPath = join(root, "catalog");
 
@@ -1465,6 +1483,7 @@ describe("generateSinglePlan", () => {
 
   it("review plan の完了条件テーブルは区切り行の直後に DC 行を出力する", async () => {
     const root = mkdtempSync(join(tmpdir(), "specdojo-single-plan-"));
+    mkdirSync(join(root, ".git"));
     const executionPath = join(root, "execution");
     const catalogPath = join(root, "catalog");
 
@@ -1513,6 +1532,7 @@ describe("generateSinglePlan", () => {
 
   it("review plan はプロジェクト差分から共通レビュー観点を解決して完了条件を選ぶ", async () => {
     const root = mkdtempSync(join(tmpdir(), "specdojo-single-plan-"));
+    mkdirSync(join(root, ".git"));
     const executionPath = join(root, "execution");
     const catalogPath = join(root, "catalog");
     const viewpointsPath = join(root, "pm-review-viewpoints.yaml");
@@ -1565,6 +1585,7 @@ describe("generateSinglePlan", () => {
 
   it("project_context は空配列で opt-out でき、context 文書自身には自己参照を出さない", async () => {
     const root = mkdtempSync(join(tmpdir(), "specdojo-single-plan-"));
+    mkdirSync(join(root, ".git"));
     const executionPath = join(root, "execution");
     const catalogPath = join(root, "catalog");
 
@@ -1639,6 +1660,7 @@ describe("execution: human results", () => {
 
   it("execution: human のタスクでは plan を生成しない", async () => {
     const root = mkdtempSync(join(tmpdir(), "specdojo-human-plan-"));
+    mkdirSync(join(root, ".git"));
     const executionPath = join(root, "execution");
     const catalogPath = join(root, "catalog");
 
@@ -1672,6 +1694,7 @@ describe("execution: human results", () => {
 
   it("finalizeResultSectionsForDeliverable は roles/viewpoint 注記付きチェックリストと確定対象を返す", () => {
     const root = mkdtempSync(join(tmpdir(), "specdojo-finalize-sections-"));
+    mkdirSync(join(root, ".git"));
     const catalogPath = join(root, "catalog");
 
     try {
@@ -1697,6 +1720,7 @@ describe("execution: human results", () => {
   it("finalizeResultSectionsForDeliverable は成果物を解決できない場合 undefined を返す", () => {
     expect(finalizeResultSectionsForDeliverable("", "overview", "finalize")).toBeUndefined();
     const root = mkdtempSync(join(tmpdir(), "specdojo-finalize-sections-"));
+    mkdirSync(join(root, ".git"));
     const catalogPath = join(root, "catalog");
 
     try {
@@ -1712,6 +1736,7 @@ describe("execution: human results", () => {
 
   it("targetDocIdsForDeliverable は成果物の project 修飾 doc id を先頭に返す", () => {
     const root = mkdtempSync(join(tmpdir(), "specdojo-targets-"));
+    mkdirSync(join(root, ".git"));
     const catalogPath = join(root, "catalog");
 
     try {

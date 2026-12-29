@@ -46,6 +46,7 @@ import {
   warnLegacyAuthoringSources,
   type RegisterMutation,
 } from "./command-options.js";
+import { assertReadableTopic } from "./topic-readability.js";
 
 // `--batch` の項目で指定する単体のオプション。`--batch` と同時に指定すると、どちらが効くか曖昧になる。
 const UPDATE_ITEM_OPTIONS = [
@@ -665,6 +666,15 @@ export function registerUpdateCommand(
             "--topic cannot be combined with --work-row, --work-add, --append or --append-file; run them as separate updates",
           );
         }
+        assertReadableTopic(
+          {
+            settingsRoot: specdojoRootDir(callerDirectory),
+            ticketRoot: specdojoRootDir(),
+            registerPath: paths.projectRegisterPath,
+            id: item.id,
+          },
+          topic,
+        );
         const retopicPlan = planRetopic(paths, opts.id, topic);
         context.assertCommitTargetsClean([
           retopicPlan.ticketRename.from,
