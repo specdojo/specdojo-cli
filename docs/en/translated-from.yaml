@@ -186,7 +186,7 @@ files:
     source_hash: 3f45e94c3747a3d5100f8e8b0e5e0ab94fcb28198ecfe842b8bfe3c7163df1fb
     date: "2026-12-25"
   specdojo/templates/agent-members-template.yaml:
-    source_hash: 89a274f4a577dd8277a011849926c94804181bc961f5e45d9eda5188ebcaf8e8
+    source_hash: 0b85f037045d7502c6a0be4e345d250823cd58a9bc6eed707adbe7caca905ac1
     date: "2026-12-24"
   specdojo/templates/bdd-template.yaml:
     source_hash: fd6e387f6353edbf0b7ac5dc50ee35ebbb982c2931fdd877b180ae7956fcf457

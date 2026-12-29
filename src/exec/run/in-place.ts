@@ -1,3 +1,4 @@
+import { assertRegisterPlanExecutable } from "../register.js";
 import { readPlanFile } from "../../shared/plan-conventions.js";
 import { spawn } from "node:child_process";
 import { AGENT_ROLE_ENV } from "../../shared/agent-role.js";
@@ -362,7 +363,9 @@ export async function runInPlaceMode(opts: RunOpts): Promise<void> {
     // Recover task identity from the plan frontmatter so the result is scaffolded
     // with complete frontmatter (id/mode/plan_ref/started_at), matching the --task
     // path. Ad-hoc plans without a task_id keep the previous no-scaffold behavior.
-    const identity = parsePlanTaskIdentity(readFileSync(planPath, "utf8"));
+    const planContent = readFileSync(planPath, "utf8");
+    assertRegisterPlanExecutable(planContent);
+    const identity = parsePlanTaskIdentity(planContent);
     if (identity) {
       slug = identity.taskId;
       planProjectId = identity.projectId;

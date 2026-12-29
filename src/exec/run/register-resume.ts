@@ -4,7 +4,7 @@ import { readPlanFile } from "../../shared/plan-conventions.js";
 import { executorStageResumeHint } from "../evidence.js";
 import { existsSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import { registerDependencyBlockReason } from "../../register/dependency.js";
+import { registerExecutionBlockReason } from "../../register/execution.js";
 import { type PjrItem, type RegisterPaths } from "../../register/register.js";
 import { loadConfig, type MemberRoster } from "../../shared/specdojo-config.js";
 import { type ExecDefaultsConfig } from "../agent-config.js";
@@ -391,15 +391,15 @@ export async function resumeSingleRegisterItemWorktree(
 ): Promise<RegisterItemSummary> {
   const { projectId, schedulePath, executionPath, repoRoot } = context;
   const { registerPaths, item } = resolveRegisterRunTarget(projectId, pjrId);
-  const dependencyReason = registerDependencyBlockReason(registerPaths, item);
-  if (dependencyReason)
+  const executionReason = registerExecutionBlockReason(registerPaths, item);
+  if (executionReason)
     return {
       id: item.id,
       title: item.title,
       outcome: "skipped",
       transition: "none",
       commit: "skipped",
-      reason: dependencyReason,
+      reason: executionReason,
     };
   const ticketPath = ticketPathFromItem(item, registerPaths.projectRegisterPath);
   requireRunnableRegisterItem(item);
@@ -664,7 +664,7 @@ export async function resumeSingleRegisterItemWorktree(
   ): Promise<RegisterItemSummary | null> => {
     const start = (): RegisterItemSummary | null => {
       const current = resolveRegisterRunTarget(projectId, pjrId);
-      const reason = registerDependencyBlockReason(current.registerPaths, current.item);
+      const reason = registerExecutionBlockReason(current.registerPaths, current.item);
       if (reason)
         return {
           id: item.id,
