@@ -36,7 +36,6 @@ permission:
     "cat *": allow
     "ls *": allow
     "grep *": allow
-    "sed -n *": allow
     "git push*": deny
     "rm -rf*": deny
     "gh *": deny

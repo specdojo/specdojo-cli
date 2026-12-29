@@ -6,7 +6,7 @@ SpecDojo の利用者に影響する変更を記録します。
 
 ### 移行の注意
 
-- `register add --read-only` または `register update --read-only` を使うと、登録簿に新しい欄が加わります。0.22.3 までの版は、その登録簿を読めずに止まります。同じ登録簿を複数の人や環境で使っている場合は、使い始める前に、全員が 0.22.4 以降へ上げてください。
+- `register add --read-only` または `register update --read-only` を使うと、登録簿に新しい欄が加わります。0.22.3 までの版は、その登録簿を読めずに止まります。0.22.4 は警告を出して読みますが、`exec run` では読み取り専用の指定に気づかず、ふつうの項目として編集を許して実行します。0.22.5 は、その項目の実行を断ります。同じ登録簿を複数の人や環境で使っている場合は、使い始める前に、全員が 0.22.5 以降へ上げてください。
 - `pm-roles.yaml` の Role code に形の誤りや重複があると、`catalog validate`・schedule の生成・`exec claim`・`exec complete` が、場所と直し方を示して止まります。レビュー観点の `role` に、`_` や `-` を含む code か 9 文字以上の code を書いていた場合も、検査でエラーになります。英大文字で始まる、英大文字と数字の 2〜8 文字に直してください（PJR-0RYK）。
 - `kata` のコマンドは、誤りを標準出力ではなく標準エラーに出します。出力を読む script は直してください。終了コードは変わりません（PJR-QTPK）。
 - schedule のイベントの commit の題名が `docs(exec <task-id>): 着手: <名前>` の形に、登録簿の `register update --commit` の既定の題名が、変えた章と欄の名前を含む形に変わりました。題名で commit を探している手順は、`Refs: <project-id>:<id>` で探す形に直してください（PJR-FF88、PJR-ESD2）。
@@ -33,6 +33,7 @@ SpecDojo の利用者に影響する変更を記録します。
 
 ### 変更
 
+- 配布する設定から、claude の `git mv` と opencode の `sed -n` の許可を外しました。`git mv` は移動先に、`sed -n` は書き込みの命令に、ファイルの編集の拒否が効かないためです。agent がファイルを移すときは、移動先へ同じ内容を書いてから元を `git rm` で消し、行の範囲は opencode の read で読みます。配置済みの設定は変わりません。反映するには、`.specdojo/claude/settings.edit.json` の `"Bash(git mv *)"` と、`.opencode/agents/` の executor の `"sed -n *": allow` の行を消してください（PJR-DNM1）。
 - Git ブランチ運用標準で、`release/<版>` を使えるようにしました。今までは `release/*` を切ることを禁止していました。入れてよい変更と `hotfix/<版>` との使い分けを書き、常設することと、公開の後も残すことは引き続き禁止します。パッチには、experimental への小さな追加と変更（利用者の移行の作業が要らないもの）も入れてよいことを書きました（PJR-VKDS）。
 - `init` と `config init --project` が、標準の 8 ロールを書いた `pm-roles.yaml` を作り、設定に `roles_path` を書いて、最初の人に 8 ロールをすべて割り当てるようにしました。今までは最初の人の `roles` が空でした。使わないロールは後で外せます。すでにある project の設定と名簿は変わりません。前の版で作った project では、設定に `roles_path` を足して `npx specdojo init --project <project-id>` を流すと `pm-roles.yaml` が作られます。名簿の `roles` は手で書き足してください（PJR-CVYM）。
 - `config init` と `init` が、`.gitignore` に秘密情報と手元の設定の除外（`.env`・`.env.*`・`!.env.example`・`.claude/settings.local.json`・`.github/copilot/settings.local.json`）も足すようにしました。前からある行より前に置くため、利用者が書いた行の働きは変わりません。導入済みのリポジトリでは、`config init` を流し直すと足されます。`.env.production` のようなファイルを commit して共有する場合は、`.gitignore` の末尾に `!<path>` の行を足してください。すでに commit したファイルには効きません（PJR-T9D1）。
