@@ -6,10 +6,11 @@ specdojo:
   status: draft
   recipe: not-needed
   sample: specdojo:mm-sample
+  template: specdojo:mm-template
   translated_from:
     locale: ja
-    source_hash: ee99461d03c01786865f26ad01c93813db2fee59ab19526a3b2a4a9e3f115895
-    date: "2026-12-28"
+    source_hash: 94cb852cba61ab1e9b23f06b5924f75744ba5d3b51954df34009bcd93fd8c84f
+    date: "2026-12-29"
 ---
 
 # Meeting Minutes Rulebook

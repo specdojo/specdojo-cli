@@ -6,6 +6,7 @@ specdojo:
   status: ready
   recipe: not-needed
   sample: specdojo:pr-sample
+  template: specdojo:pr-template
   based_on:
     - specdojo:rulebook-authoring-standard
 ---
@@ -46,7 +47,7 @@ Progress Report Documentation Rulebook
 
 ## 5. 本文要件
 
-template を持たないため、次の 5 章をこの順にすべて置く。該当がない章は削らず `なし` と書く。
+次の 5 章をこの順にすべて置く。該当がない章は削らず `なし` と書く。
 
 | 番号 | 見出し       | 必須 | 内容（要点）                                                     |
 | ---- | ------------ | ---- | ---------------------------------------------------------------- |

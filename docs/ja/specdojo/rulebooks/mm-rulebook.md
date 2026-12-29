@@ -6,6 +6,7 @@ specdojo:
   status: ready
   recipe: not-needed
   sample: specdojo:mm-sample
+  template: specdojo:mm-template
 ---
 
 # 議事録 作成ルール
