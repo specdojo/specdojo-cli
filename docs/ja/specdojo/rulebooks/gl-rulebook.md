@@ -8,6 +8,7 @@ specdojo:
   target_format: yaml
   recipe: not-needed
   sample: specdojo:gl-sample
+  template: specdojo:gl-template
   based_on:
     - specdojo:rulebook-authoring-standard
 ---

@@ -7,6 +7,7 @@ specdojo:
   target_format: markdown
   recipe: not-needed
   sample: specdojo:bds-sample
+  template: specdojo:bds-template
   based_on:
     - specdojo:rulebook-authoring-standard
 ---

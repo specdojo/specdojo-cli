@@ -1,0 +1,78 @@
+# yaml-language-server: $schema=../../../specdojo/schemas/v1/bdd.schema.yaml
+# specdojo-schema: validate=false reason=template
+# `deliverable scaffold` で作った文書にはコメントが残らない。作成後、先頭に
+# `# yaml-language-server: $schema=` と bdd.schema.yaml への相対パスの行を足す。
+id: specdojo:bdd-template
+type: template
+status: draft
+title: 業務データ辞書テンプレート
+rulebook: none
+metadata_template:
+  id: _PROJECT_ID_:_LOCAL_ID_
+  type: data
+  title: _DELIVERABLE_NAME_
+  status: draft
+  rulebook: specdojo:bdd-rulebook
+  supersedes: []
+
+# 管理単位ごとに要素を複製する。1 つ目はスタンドアロン定義、2 つ目は正本のスキーマを参照する定義の形。
+# 使わない形は削除する。用語集に対応する用語が無い項目では、glossary_term_id と related_terms を省く。
+entities:
+  # スタンドアロン定義: スキーマも型定義も無い場合に使う。fields の全項目に type を書く。
+  - logical_name: _ENTITY_LOGICAL_NAME_
+    physical_name: _ENTITY_PHYSICAL_NAME_
+    description: "_TODO_: 次の概要を基に、管理単位・含めない範囲・ほかの正本との境界を記入する: _DELIVERABLE_OVERVIEW_"
+    glossary_term_id: _ENTITY_TERM_ID_
+    related_terms:
+      - _RELATED_TERM_ID_
+    # key_fields は、fields にある physical_name で書く。複合キーは要素を足す。
+    key_fields:
+      - _KEY_FIELD_PHYSICAL_NAME_
+    fields:
+      - logical_name: _KEY_FIELD_LOGICAL_NAME_
+        physical_name: _KEY_FIELD_PHYSICAL_NAME_
+        type: _KEY_FIELD_TYPE_
+        description: "_TODO_: 何を見分ける識別子か、何をキーにしないかを記入する。"
+        # constraints は、業務上の根拠がある条件だけを残す（required / unique / min / max / pattern）。
+        constraints:
+          required: true
+          unique: true
+        example: _KEY_FIELD_EXAMPLE_
+      - logical_name: _FIELD_LOGICAL_NAME_
+        physical_name: _FIELD_PHYSICAL_NAME_
+        glossary_term_id: _FIELD_TERM_ID_
+        type: _FIELD_TYPE_
+        description: "_TODO_: 業務判断に使う意味と、混同しやすい項目との違いを記入する。"
+        # 単位が無い項目では省く。
+        unit: _FIELD_UNIT_
+        constraints:
+          required: _FIELD_REQUIRED_
+        example: _FIELD_EXAMPLE_
+      - logical_name: _ENUM_FIELD_LOGICAL_NAME_
+        physical_name: _ENUM_FIELD_PHYSICAL_NAME_
+        type: enum
+        description: "_TODO_: 何を区別する項目かを記入し、状態の遷移や業務ルールの正本を参照する。"
+        constraints:
+          required: _ENUM_FIELD_REQUIRED_
+        example: _ENUM_VALUE_
+        # 値の名前だけで意味が分かる場合は、代わりに allowed_values を使う。両方は書かない。
+        allowed_values_detailed:
+          - value: _ENUM_VALUE_
+            label: _ENUM_VALUE_BUSINESS_MEANING_
+
+  # 正本参照: スキーマが正本の場合に使う。型定義が正本の場合は schema_ref を type_ref に替える。両方は書かない。
+  - logical_name: _REFERENCED_ENTITY_LOGICAL_NAME_
+    physical_name: _REFERENCED_ENTITY_PHYSICAL_NAME_
+    description: "_TODO_: 管理単位と、業務の意味を書き足す項目を選んだ理由を記入する。"
+    schema_ref: _SCHEMA_PATH_AND_POINTER_
+    key_fields:
+      - _REFERENCED_KEY_FIELD_PHYSICAL_NAME_
+    # 正本から読み取れない業務上の意味だけを書く。type と constraints は書かない。
+    fields:
+      - logical_name: _ANNOTATED_FIELD_LOGICAL_NAME_
+        physical_name: _ANNOTATED_FIELD_PHYSICAL_NAME_
+        description: "_TODO_: 正本から読み取れない業務上の意味を記入する。"
+        # 許容値を持つ項目だけに書き、正本の値と過不足なく対応させる。
+        allowed_values_detailed:
+          - value: _SOURCE_ENUM_VALUE_
+            label: _SOURCE_ENUM_VALUE_BUSINESS_MEANING_

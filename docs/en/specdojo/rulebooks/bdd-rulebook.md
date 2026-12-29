@@ -7,10 +7,11 @@ specdojo:
   target_format: yaml
   recipe: not-needed
   sample: specdojo:bdd-sample
+  template: specdojo:bdd-template
   translated_from:
     locale: ja
-    source_hash: e9d83e3cd33cd036f33d1d64c0295c1ca24f0553617e161582b860da83cfe318
-    date: "2026-12-28"
+    source_hash: 7c7f9711342166526908caecb4ed0641f274ab3c943db0a8e43e70706d508ae8
+    date: "2026-12-29"
 ---
 
 # Business Data Dictionary Rulebook

@@ -188,6 +188,9 @@ files:
   specdojo/templates/agent-members-template.yaml:
     source_hash: 89a274f4a577dd8277a011849926c94804181bc961f5e45d9eda5188ebcaf8e8
     date: "2026-12-24"
+  specdojo/templates/bdd-template.yaml:
+    source_hash: fd6e387f6353edbf0b7ac5dc50ee35ebbb982c2931fdd877b180ae7956fcf457
+    date: "2026-12-29"
   specdojo/templates/dct-architecture-template.yaml:
     source_hash: ebf84d9080a84eb9dec6eec6dcb9662054b820894e3677c4441e0f7ab715eb18
     date: "2026-12-29"
@@ -265,6 +268,9 @@ files:
     date: "2026-12-25"
   specdojo/templates/dct-user-interface-model-template.yaml:
     source_hash: b274c5b9380d6d697b54cffceaecd0e1831b4fc8753e35582bfff7b61b6ecc54
+    date: "2026-12-29"
+  specdojo/templates/gl-template.yaml:
+    source_hash: 57e6efcedc9b56fff6ae043018172c6f4ff5881a83ec27f6b44934854432f391
     date: "2026-12-29"
   specdojo/templates/ifx-cmd-template.yaml:
     source_hash: 1836d1175ea6a18786aea431e155abe2e5ee39eb5d0158cc167bf0ae8928e9bd
