@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:opr-incident-sample
   type: operations
-  status: draft
+  status: ready
   rulebook: specdojo:opr-rulebook
   based_on:
     - specdojo:opd-incident-management-sample

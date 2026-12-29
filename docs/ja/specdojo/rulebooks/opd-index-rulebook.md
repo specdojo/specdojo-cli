@@ -3,7 +3,7 @@ specdojo:
   id: specdojo:opd-index-rulebook
   type: rulebook
   deliverable_type: operations
-  status: draft
+  status: ready
   target_format: markdown
   sample: specdojo:opd-index-sample
   template: not-needed

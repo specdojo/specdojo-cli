@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:opd-monitoring-sample
   type: operations
-  status: draft
+  status: ready
   rulebook: specdojo:opd-rulebook
   based_on: []
   supersedes: []

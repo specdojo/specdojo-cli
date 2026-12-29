@@ -3,7 +3,7 @@ specdojo:
   id: specdojo:opr-rulebook
   type: rulebook
   deliverable_type: operations
-  status: draft
+  status: ready
   target_format: markdown
   sample:
     - specdojo:opr-access-control-sample

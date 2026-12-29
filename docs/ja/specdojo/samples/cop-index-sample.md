@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:cop-index-sample
   type: operations
-  status: draft
+  status: ready
   rulebook: specdojo:cop-index-rulebook
 ---
 

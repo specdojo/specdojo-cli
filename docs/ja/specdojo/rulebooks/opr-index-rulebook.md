@@ -3,7 +3,7 @@ specdojo:
   id: specdojo:opr-index-rulebook
   type: rulebook
   deliverable_type: operations
-  status: draft
+  status: ready
   target_format: markdown
   sample: specdojo:opr-index-sample
   template: specdojo:opr-index-template

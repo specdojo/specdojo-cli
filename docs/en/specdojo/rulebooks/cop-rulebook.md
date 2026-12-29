@@ -7,7 +7,7 @@ specdojo:
   sample: specdojo:cop-sample
   translated_from:
     locale: ja
-    source_hash: 9b2bcec060641b4922f9783d4a9dc50a2f90fb63b41fc82376bcedfd35ba4438
+    source_hash: a0ecdbc376397b0b225ae63a9d63757fa727de7da6476a79d02835e34e1761ac
     date: "2026-12-29"
 ---
 
