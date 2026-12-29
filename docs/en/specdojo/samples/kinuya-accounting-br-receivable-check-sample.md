@@ -5,11 +5,12 @@ specdojo:
   status: draft
   rulebook: specdojo:br-rulebook
   based_on:
+    - specdojo:kinuya-accounting-prj-fact-ledger-sample
     - specdojo:kinuya-accounting-cdfd-bridge-sample
   translated_from:
     locale: ja
-    source_hash: 6dcfc1c3694f9ef206364bb73d9163f699dff1fb5d8da224605be00afc85692b
-    date: "2026-12-25"
+    source_hash: 0e3437092a4ffc8d4691216f6a988e76d916c84f553278dba3c27521100cab09
+    date: "2026-12-29"
 ---
 
 # Reconciliation of Outstanding Credit Balances

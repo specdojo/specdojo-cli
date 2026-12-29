@@ -5,11 +5,12 @@ specdojo:
   status: draft
   rulebook: specdojo:cdfd-overview-rulebook
   based_on:
+    - specdojo:kinuya-accounting-prj-fact-ledger-sample
     - specdojo:kinuya-accounting-prj-scope-sample
   translated_from:
     locale: ja
-    source_hash: 494d9ae533f4b36558e6a001df3836c068adce4d5bbc29809a47885d310ef559
-    date: "2026-12-24"
+    source_hash: fffec40645ea69a5a9d9887e6d6db8972b7a0475af61154d9d3f13c697cc13ba
+    date: "2026-12-29"
 ---
 
 # Conceptual Data Flow Diagram (Overview): Kinuya Accounting Bridge
@@ -22,14 +23,14 @@ As the big picture of the Kinuya accounting bridge, this document shows the four
 
 ## 2. Scope of application
 
-- The scope is the business of the shop representative of Kinuya every month from January 2027 onward, from the finalization of the daily closing on the last business day of the month to the notification of the monthly confirmation report to the successor tax accountant. It includes the business of entering and correcting the business day calendar beforehand (only the January 2027 part is prepared in the migration plan), and the business of fixing deficiencies in the account mapping table that prevent the import. A month with 0 entries to include ends normally when P-01 determines that there is nothing to import, and does not proceed to the import, reconciliation, or confirmation report.
+- The scope is the business of the shop representative of Kinuya every month from January 2027 onward, consisting of the work from the finalization of the daily closing on the last business day of the month to the notification of the monthly confirmation report to the successor tax accountant, the preparation of the business day calendar beforehand (only the January 2027 part is done in the migration plan), and the fixing of deficiencies in the account mapping table that prevent the import.
 - Out of scope are the one-time migration of the books ([[specdojo:kinuya-accounting-mip-index-sample|Migration Plan]]); the internal business of sales management, the cloud accounting service, and the successor tax accountant; the steps, branches, and handling of exceptions inside the areas (the bridge CDFD); and the definition and transitions of the import statuses (`stsd-closing-import` of the Status Definition (STSD)).
 - Listing and searching the import log is not included as an independent business flow, and is treated as an operation that supports each area.
 - AI agents are not used in the business. The division of decisions follows the premises in the [[specdojo:kinuya-accounting-prj-overview-sample|Project Overview]].
 
 ## 3. Process areas
 
-The 4 process areas are combined into 1 process group, “Bridge”, because the shop representative carries out every area for the monthly import, and the areas hand over the same closings and import log. The following table is the authoritative source for the definitions of the areas, the diagram in “Conceptual data flow (overview)” for the handovers, and the bridge CDFD for the inside. Area IDs are not renumbered when an area is added or removed, and the order of the numbers has no meaning.
+The four process areas are combined into one process group, “Bridge”, because the shop representative carries out every area for the monthly import, and the areas hand over the same closings and import log. The following table is the authoritative source for the definitions of the areas, the diagram in “Conceptual data flow (overview)” for the handovers, and the bridge CDFD for the inside. Area IDs are not renumbered when an area is added or removed, and the order of the numbers has no meaning.
 
 ### 3.1. Bridge (P-01 to P-02, P-04 to P-05)
 
@@ -59,7 +60,7 @@ Master and configuration data is reference information that is corrected with th
 | Data store | Main content |
 | --- | --- |
 | Monthly journal file | The entries of the target month in the import format, and the entry count, debit total, and credit total. Its generation sources are the daily closing results and the import log; only the reversal entries are created from previously imported files, so imported files are kept unchanged |
-| Import log | The reconciliation result of each file; whether each closing (closing date and closing version) is reconciled, a duplicate registration, or unregistered; and the number of times each entry was registered. Months that ended with nothing to import, and out-of-year corrections of which the successor tax accountant was informed |
+| Import log | The reconciliation result of each file; whether each closing (closing date and closing version) is reconciled, a duplicate registration, or unregistered; and the number of times each entry was registered. Months that ended with nothing to import, and out-of-year corrections of which the successor tax accountant was informed. _ASSUMPTION_: The status of a closing is distinguished by these three (missing fact M-01 of the [[specdojo:kinuya-accounting-prj-fact-ledger-sample\|Fact Ledger]], `PJR-KA02`) |
 | Monthly confirmation report | The entry count and totals of the target month, the list of corrections and reversals, out-of-year corrections, months with nothing to import, the reconciliation result of the outstanding credit balances, and the notification date. Its generation sources are the import log and the reconciliation of outstanding credit balances |
 
 ## 5. Conceptual data flow (overview)
@@ -157,16 +158,18 @@ bridge -> import_log: "Reconciliation result, registration results by closing an
 bridge -> advisor_report: "Monthly confirmation report" { class: flow_bridge }
 bridge -> cloud: "Journal import file" { class: flow_bridge }
 bridge -> cloud: "Accounts to add" { class: flow_bridge }
-cloud -> bridge: "Registered entry count and totals, and accounts receivable balance" { class: flow_actor }
+cloud -> bridge: "Registered entry count, totals, and descriptions, and accounts receivable balance" { class: flow_actor }
 ```
 
 The closing results of sales management enter the cloud accounting service only through the bridge. The closings up to the previous month are also read in order to find corrections made after the import and unregistered closings. The symbols follow “Legend (common to this product)”, and the line types used are `flow_bridge`, `flow_actor`, `read_flow`, and `review_flow`. The flow of goods is out of scope, and input from the shop representative, who is the owner, is omitted.
 
 ## 6. List of detailed CDFDs
 
+This document defines the boundary between the bridge and the outside, and the CDFD by process group defines the processes, order, and exceptions inside the group. The Status Definition `stsd-closing-import` (not created) is the authoritative source for the statuses of the closings and the monthly journal file.
+
 ### 6.1. CDFDs by process group
 
-This document defines the boundary between the bridge and the outside, and the following CDFD defines the processes, order, and exceptions inside the group.
+The following CDFD defines the inside of the bridge.
 
 <!-- prettier-ignore -->
 | Process group | Areas it contains | CDFD by process group |
@@ -284,9 +287,9 @@ Enclosures of business groupings, physical storage, and lines of the flow of goo
 
 ## 8. Unresolved matters
 
-Neither changes the division into areas or the diagrams in this document, so the approval of this document does not wait for them. They are decided before the import for January 2027.
+Neither changes the division into areas or the diagrams in this document. They are decided before the import for January 2027.
 
-| Open question                                                                                                                                                  | Impact                                                                                                                                                           |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| _UNDECIDED_: The definition and transitions of the import statuses. `stsd-closing-import` has not been created                                                 | “References to status transitions” in the bridge CDFD. Until it is created, the status of a closing is identified by its reconciliation result in the import log |
-| _UNDECIDED_: The tax category to assign to transactions of a tax-exempt business. The successor tax accountant decides it in the preparation for the migration | The values of the tax categories in the account mapping table. Until decided, P-01 cannot create entries                                                         |
+| Open question                                                                                                                                                                                                | Impact                                                                                                                                                           |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| _UNDECIDED_: The definition and transitions of the import statuses. `stsd-closing-import` has not been created (missing fact M-01 of the ledger, `PJR-KA02`)                                                 | “References to status transitions” in the bridge CDFD. Until it is created, the status of a closing is identified by its reconciliation result in the import log |
+| _UNDECIDED_: The tax category to assign to transactions of a tax-exempt business. The successor tax accountant decides it in the preparation for the migration (missing fact M-06 of the ledger, `PJR-KA03`) | The values of the tax categories in the account mapping table. Until decided, P-01 cannot create entries                                                         |

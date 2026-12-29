@@ -5,12 +5,13 @@ specdojo:
   status: draft
   rulebook: specdojo:br-rulebook
   based_on:
+    - specdojo:kinuya-accounting-prj-fact-ledger-sample
     - specdojo:kinuya-accounting-cdfd-bridge-sample
     - specdojo:kinuya-accounting-br-journal-mapping-sample
   translated_from:
     locale: ja
-    source_hash: c3ec10003523c82dd4bdf094243469c3927ccee5245284a541f0aeeb78816916
-    date: "2026-12-24"
+    source_hash: 51788368cfe5335f1227b9d4321e8ba66e9ed498871961423cee66ced04c2afc
+    date: "2026-12-29"
 ---
 
 # Decision on Entries to Include in the Monthly Import
@@ -96,4 +97,4 @@ If the target month is out of fiscal year under I-01, do not examine the other r
 | _ASSUMPTION_: The current fiscal year of the cloud accounting service stays at the previous year until the shop representative switches it | Shop representative      | Before the import for November 2027 | I-01, K-07, and K-08. Check it in the guidance of the cloud accounting service. If it does not hold, finish the import and fixes for December by December 31, and for what was not finished in time, inform the successor tax accountant in the same way as for out-of-year corrections, and decide whether to enter it by hand |
 | _UNDECIDED_: The form in which the successor tax accountant is informed of out-of-year corrections                                         | Successor tax accountant | December 2027                       | The recipient and form of the output of out-of-year corrections                                                                                                                                                                                                                                                                 |
 
-This document can be approved when the form of informing about out-of-year corrections is decided. The decisions up to November 2027 are not affected by this open question.
+Out-of-year corrections appear only from the target months of 2028. Until the form of informing about them is decided, this document cannot be used for the target months of 2028. The decisions up to November 2027 are not affected by the two open questions above.

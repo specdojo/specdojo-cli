@@ -8,23 +8,21 @@ specdojo:
     - specdojo:kinuya-accounting-bps-monthly-journal-file-sample
   translated_from:
     locale: ja
-    source_hash: a66f815e399e16bf178d46e0c21e3a322fed2070bb21b64e07c1303cee00478b
-    date: "2026-12-23"
+    source_hash: 836ff33fec2d91747bd3b13a2728f4ae9062969c39f006acd4f0b024ba91bfb6
+    date: "2026-12-29"
 ---
 
 # Business Event: The Monthly Journal File Was Finalized
 
 To avoid confusing a file whose entries are still being created, or a file that was created but not checked by the shop representative, with a file that may be imported, define the fact that the shop representative finalized the monthly journal file. This definition is usable if it lets readers judge whether the import reconciliation may be started.
 
-The higher-level business event list (`bes-index-accounting`) has not been created. The corresponding event in the list will be checked when the list is created.
+_UNDECIDED_: The higher-level business event list (`bes-index-accounting`) has not been created, so this event has not been checked against the corresponding event in the list. For the time being, judge occurrences by the boundaries in “What happened” and “When it happened” of this document. When the list is created, compare this event with the corresponding event, and revise the same chapters of this document if the boundary or the point in time differs.
 
 ## 1. What happened
 
 The shop representative checked the entry count, debit total, and credit total of the entries to include in the import for the target month, and finalized one monthly journal file. One occurrence is the finalization of one file for one target month.
 
 Creating the entries (S-02 and S-03 of [[specdojo:kinuya-accounting-bps-monthly-journal-file-sample|Monthly Journal File Creation]]) and importing them into the cloud accounting service ([[specdojo:kinuya-accounting-bes-import-reconciled-sample|The Monthly Import Was Reconciled]]) are not included. When no file was created because the decision was nothing to import or out of fiscal year, this event does not occur.
-
-The shop representative approves the business definition. Before the first import, for January 2027, record the approval date in the acceptance check record.
 
 ## 2. When it happened
 
@@ -55,11 +53,11 @@ The Kinuya system means the mechanism that creates the entries and records the f
 | Closings contained            | Whether each is new, a reversal, or corrected, and its closing date and version | Always                             |
 | Date and time of finalization | The point at which the shop representative finalized the file                   | Always                             |
 
-The file identification is the unit compared with the import log. Even when the same closing is contained in two files, the import log distinguishes which one was reconciled. The physical format is defined in the data model (`dm-accounting`, not created).
+The file identification is the unit compared with the import log. Even when the same closing is contained in two files, the import log distinguishes which one was reconciled. The physical format is defined in the business data dictionary (`bdd-accounting`, not created).
 
 | Confirmation example | Situation                                                                                                                   | Occurrence                                       |
 | -------------------- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
 | 1                    | The January file was finalized                                                                                              | Once                                             |
-| 2                    | The January file was finalized; an error was noticed before the reconciliation, and the file was recreated and finalized    | Twice (with different file identifications)      |
+| 2                    | The January file was finalized; an error was noticed before the import, and the file was recreated and finalized            | Twice (with different file identifications)      |
 | 3                    | An attempt was made to create the already reconciled January file again, and the result was nothing to import               | Does not occur                                   |
 | 4                    | The reconciliation of the December file did not match, and a fix file whose target month is the same December was finalized | Once more (with a different file identification) |
