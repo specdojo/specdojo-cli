@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: ed5f9708d0d35b35912dc19648690f04c2289228b72b80b332d8bf8b5e5f2161
+    source_hash: ac0abe92310c9b4db6e32f8f6419798a47abe59fdfb70d1698d53417ca9e5811
     date: "2026-12-29"
 ---
 
@@ -575,6 +575,8 @@ specdojo exec run --project <project-id> --register PJR-0012 PJR-0013 --worktree
 - To repeat on a time condition, such as a regular sweep of open items, use a routine (`rtn-*.yaml`).
 
 `--register-commit` includes the status transitions of the register, the derived views, and the plan/result of the ID in the commit as paths managed by the runner. When a pre-commit hook formats the target files, it amends until they converge into the same commit. If a target diff remains even after convergence, it is reflected in the list and exit code as an `incomplete` failure. It is disabled by default, and the changes remain in the working tree.
+
+Before the commit, it checks the changes made after the agent started for changes outside the commit scope (`commit-scope:`) and for a promotion to `ready` (`ready-promotion:`). When it finds one, it does not commit, leaves the reason on standard error and in the handoff of the result, and sets the item to `waiting`. It does not stop on changes of the user that were in the working tree before the execution. See “Allowlist of what is committed” in the [[specdojo:exec-config-guide|exec Configuration Guide]] for the conditions. An execution without `--register-commit` does not make these checks, so a person checks the diff before committing.
 
 When uncommitted plans/results left by past register executions are detected before execution, it warns instead of implicitly mixing them into the current ID. Check and organize the files warned about, and then run again.
 

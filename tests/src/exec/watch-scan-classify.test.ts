@@ -98,6 +98,19 @@ describe("classifyStall with the 2026-11-13 to 14 night", () => {
     expect(actual).toMatchObject({ category: "needs_decision", detail: "out_of_commit_scope" });
   });
 
+  it("classifies the stop lines that start with commit-scope, in a worktree and in place", () => {
+    for (const text of [
+      "commit-scope: integration blocked; paths=docs/x.md; 1 non-target changes (worktree kept)",
+      "register commit incomplete: commit-scope: commit blocked; paths=scratch/a.py; 1 non-target changes (left in the working tree)",
+    ]) {
+      const actual = classifyStall(
+        observation({ id: "PJR-SCOP", message: { source: "events/wait.json", text } }),
+      );
+
+      expect(actual).toMatchObject({ category: "needs_decision", detail: "out_of_commit_scope" });
+    }
+  });
+
   it("classifies a hook that runs newer tests than the branch as needing a target sync", () => {
     const actual = classifyStall(
       observation({

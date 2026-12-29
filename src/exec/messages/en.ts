@@ -245,6 +245,14 @@ export const en = {
   "protection.truncated": "(truncated at the character limit)",
   "protection.outOfScopeAction":
     "Integration was stopped and the worktree is kept. Check the changes outside the scope, and bring in the ones you need by revising targets or in another task. For files outside the scope such as the kata catalog, schemas and menus, report the reason and the proposed diff before resuming the executor.",
+  "protection.outOfScopeInPlaceAction":
+    "The run stopped without committing and the changes are left in the working tree. Check the changes outside the scope, remove the ones you do not need, and have a person review and commit the ones you need. Then run it again from the start with the same options.",
+  "protection.promotedPaths": "Paths promoted to `ready`",
+  "protection.readyPromotionAction":
+    "The run stopped without committing. Restore `status` before continuing. A person promotes a document to `ready` outside the agent run.",
+  "protection.reviewChangedPaths": "Product paths changed by the review stage",
+  "protection.reviewProductWriteAction":
+    "A review stage does not change product repositories. Remove the changes to the listed paths from the product repositories, then resume the executor stage of the review.",
 
   "protection.diff.statusFailed": "the diff could not be obtained (git status: {detail})",
   "protection.diff.diffFailed": "the diff could not be obtained (git diff: {detail})",

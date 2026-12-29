@@ -925,14 +925,14 @@ exec の plan は done_criteria と成果物本文から生成され、agent は
 
 provider によらず、exec の実行構造そのものが次の境界を提供します。
 
-| 対策                       | 内容                                                                                                                                          |
-| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| worktree 隔離              | agent はタスク専用 worktree 内で作業し、root の作業ツリーへ直接書き込まない                                                                   |
-| git 操作の分離             | `git add` / `commit` / `merge` は specdojo CLI が親プロセスで行い、agent には git 権限を与えない                                              |
-| Git 環境・状態ガード       | repository 固有環境を除去し、agent 前後の HEAD・local config・branch・tag・stash・hook・global config の変更を検知して block する             |
-| ready 昇格の human-only 化 | `docs/` 配下の成果物や型の `status` の `ready` への昇格を commit 時に検出し、agent 実行では block する。`tests/` などの fixture は対象外      |
-| commit 対象の除外          | plan や対象 run 以外の実行記録などを commit しない。一覧は [[specdojo:exec-worktree-guide\|exec worktree運用ガイド]] の「commit」を正本とする |
-| merge の重複ガード         | root 側の未 commit 変更と merge 対象パスが重複する場合は merge しない                                                                         |
+| 対策                       | 内容                                                                                                                                                           |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| worktree 隔離              | agent はタスク専用 worktree 内で作業し、root の作業ツリーへ直接書き込まない                                                                                    |
+| git 操作の分離             | `git add` / `commit` / `merge` は specdojo CLI が親プロセスで行い、agent には git 権限を与えない                                                               |
+| Git 環境・状態ガード       | repository 固有環境を除去し、agent 前後の HEAD・local config・branch・tag・stash・hook・global config の変更を検知して block する                              |
+| ready 昇格の human-only 化 | `docs/` 配下の成果物や型の `status` の `ready` への昇格を commit 時に検出し、agent 実行では `ready-promotion:` で block する。`tests/` などの fixture は対象外 |
+| commit 対象の除外          | plan や対象 run 以外の実行記録などを commit しない。一覧は [[specdojo:exec-worktree-guide\|exec worktree運用ガイド]] の「commit」を正本とする                  |
+| merge の重複ガード         | root 側の未 commit 変更と merge 対象パスが重複する場合は merge しない                                                                                          |
 
 コマンドの許可リストは、任意の処理の実行を防ぐ境界にはなりません。`npm run`・`npm test`・`npx vitest` などの検査のコマンドは、agent が書いたコード・テスト・script を実行します。許可リストが防ぐのは、誤操作と、コードを書かずに済む近道（`git difftool`・`--output` など）です。任意の処理に対する境界は、sandbox を持つ provider の sandbox、worktree の隔離、起動前後の比較、commit 対象の許可リストです。
 
@@ -1001,7 +1001,10 @@ providers:
 | schedule の edit（maintenance / bootstrap 系 approach） | 上記に加え、型のディレクトリ（rulebooks / recipes / samples / templates）                                                                         |
 | register の edit                                        | 除外リストに当たらない変更。除外の一覧と、新規ファイルで止まる条件は [[specdojo:exec-worktree-guide\|exec worktree運用ガイド]] の「commit」を参照 |
 
-- agent の許可リスト外の変更が残っていれば、`commit-scope: integration blocked` と対象パスを出力し、commit・統合・通常の worktree 撤去を止めます。対象パスと次のアクションを result の申し送りと `integrate.log` に残し、worktree を保持します。再開時も同じ検査を適用します。human の schedule タスクは result による選択を維持します。
+- agent の許可リスト外の変更が残っていれば、`commit-scope: integration blocked` と対象パスを標準出力と標準エラーへ出力し、commit・統合・通常の worktree 撤去を止めます。標準エラーの行は `commit-scope: integration blocked; paths=<対象パス>; <件数> non-target changes (worktree kept)` の 1 行です。対象パスと次のアクションを result の申し送り（機構名 `commit-scope`）と `integrate.log` に残し、worktree を保持します。再開時も同じ検査を適用します。human の schedule タスクは result による選択を維持します。
+- commit 対象に `ready` への昇格が含まれていれば、`ready-promotion:` と昇格したパスを標準エラーへ出力して commit を止め、昇格したパスと次のアクションを result の申し送り（機構名 `ready-promotion`）に残します。human の実行では止めません。
+- in-place で流す登録簿の run は worktree の commit を通りません。`--register-commit` で runner が commit するときは、commit の前に同じ 2 つを確かめます。範囲は register の edit と同じ規則（対象 run 以外の実行記録と、置いてよい場所の外の新規ファイル）で判定し、止めるときは `commit-scope: commit blocked; paths=<対象パス>; <件数> non-target changes (left in the working tree)` を標準エラーへ出力します。確かめるのは、agent の起動の後に生じた変更だけです。起動の前から作業ツリーにあった変更と、利用者が前から `ready` にしていた文書では止めません。止めた run は commit せず、項目を `waiting` にし、変更を作業ツリーに残します。`--register-commit` を付けない in-place の実行は、人が commit の前に差分を確かめる前提で、この確かめを行いません。
+- review の段が product のリポジトリを変えたときは、試行の終了の後に `review-product-write:` と変わったパス（`<repo>:<パス>`）を標準エラーへ出力して止め、変わったパスと次のアクションを result の申し送り（機構名 `review-product-write`）に残します。起動の前からあった変更では止めません。
 - `bootstrap` と `*-maintenance` でも、成果物カタログ・schema・文書サイトの型のメニューを一括で許可しません。これらは他の成果物や親 runner の動作へ影響するため、明示された `targets` で解決できるファイルだけを commit 対象にします。対象外なら変更せず、変更理由・対象パス・提案差分・必要な検証を個票の対応結果（register タスクの場合）と executor 報告の `handoff` に書き、対象の見直しまたは別タスクで反映します。
 - 既存の除外リスト（`plan.md` や対象 run 以外の実行記録等）は許可リストの内側でも引き続き適用します。
 - agent の mode / approach / `targets` は worktree の **agent 起動前の HEAD 側** plan（CLI が checkpoint commit した版）から読みます。agent 前後の HEAD は runner が比較し、agent 自身の commit や checkout を検知した場合は統合前に block するため、許可リストの導出は改ざん耐性があります。
@@ -1096,7 +1099,7 @@ Gitを流さないのは、変化を見つけたrunと、そのrunがその後�
 
 `sync`が有効なprojectでは、止まったタスクは`doing`、登録簿の項目は`in-progress`のまま残ります。標準エラーに、残せなかった記録のコマンド（`specdojo exec block ...`または`specdojo register wait ...`）と、続けて再開するコマンド（in-placeで流した登録簿のrunでは、最初から流し直すコマンド）が、そのまま流せる形で出ます。設定を戻してから、この順に流してください。
 
-変化を見つけたrunの親のプロセスと、並行のrun・別に流した登録簿のコマンド・人の操作には引き継がれず、変わった設定のままGitを流します。並行のrunは、自分のagentが終わったときの同じ比較か、次の段落の比べ直しで止まります。worktreeで流すjobの親のプロセスは、子の終了後に自分で同じ比較をして止まります。`exec queue`・routine・watchのように、runを順に起動する側は比べないため、続く段がある場合は先に止めてください。`global-config`で止まった後は`~/.gitconfig`と`$XDG_CONFIG_HOME/git/config`の両方（`GIT_CONFIG_GLOBAL`を指定していればそのファイル）をエディタで開き、`local-config`・`info`で止まった後は`.git/config`と`.git/info/attributes`で、意図しない設定を確かめて除くまで、ほかのrunと登録簿のコマンドも含めてGitを流さないでください。
+変化を見つけたrunの親のプロセスと、並行のrun・別に流した登録簿のコマンド・人の操作には引き継がれず、変わった設定のままGitを流します。並行のrunは、自分のagentが終わったときの同じ比較か、次の段落の比べ直しで止まります。worktreeで流すjobの親のプロセスは、子の終了後に自分で同じ比較をして止まります。親はresultを持たないため、止めた理由は標準エラーと、worktreeにあるjob runの記録（`job-run.json`の最後の試行の`reason`）に残します。統合の前の比べ直しで止まったときも同じです。`exec queue`・routine・watchのように、runを順に起動する側は比べないため、続く段がある場合は先に止めてください。`global-config`で止まった後は`~/.gitconfig`と`$XDG_CONFIG_HOME/git/config`の両方（`GIT_CONFIG_GLOBAL`を指定していればそのファイル）をエディタで開き、`local-config`・`info`で止まった後は`.git/config`と`.git/info/attributes`で、意図しない設定を確かめて除くまで、ほかのrunと登録簿のコマンドも含めてGitを流さないでください。
 
 各runは、commitと統合の直前にも、`git-dir`・`global-config`・`local-config`・`info`（`.git/info/attributes`）を比べ直します。agentを待たない処理（親検証、commitのhook、統合のロックの待ち）の間に、並行のrunのagentなどが書いた設定を、そのrunのGitが使う前に見つけるためです。比べる相手は、そのrunのプロセスが、その作業ツリーで最初のagentを起動する前に読んだ値です。後から起動するagent（reporterなど）の前に読んだ値には置き換えません。agentを起動せずにcommitや統合から再開したrunは、最初の比べ直しの時に読み、次の比べ直しから比べます。比べ直すのは、次の時点です。
 

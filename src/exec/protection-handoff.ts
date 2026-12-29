@@ -35,8 +35,13 @@ const PROTECTION_SECTION_HEADING = new RegExp(
 const EVIDENCE_MAX_LINES = 200;
 const EVIDENCE_MAX_CHARS = 8000;
 
+// 機構名は、標準エラーの行の先頭と result の申し送りで同じ文字列を使う。
 export type AgentProtectionMechanism =
-  "agent-config-write" | "agent-git-state-write" | "agent-commit-scope";
+  | "agent-config-write"
+  | "agent-git-state-write"
+  | "commit-scope"
+  | "ready-promotion"
+  | "review-product-write";
 
 export type AgentProtectionHandoff = {
   mechanism: AgentProtectionMechanism;
@@ -266,6 +271,115 @@ function recordGitStateHandoff(
       evidence: evidence(locale),
     },
     locale,
+  );
+}
+
+/** The one-line stop message of a mechanism: its name, what it found, then why it stopped. */
+export function protectionStopMessage(
+  mechanism: AgentProtectionMechanism,
+  summary: string,
+  paths: readonly string[],
+  why: string,
+): string {
+  return `${mechanism}: ${summary}; paths=${paths.join(", ")}; ${why}`;
+}
+
+/** `inPlace` is the commit of an in-place run, which has no worktree and no integration. */
+export function commitScopeViolation(paths: readonly string[], inPlace = false): string {
+  return protectionStopMessage(
+    "commit-scope",
+    inPlace ? "commit blocked" : "integration blocked",
+    paths,
+    `${paths.length} non-target changes (${inPlace ? "left in the working tree" : "worktree kept"})`,
+  );
+}
+
+export function readyPromotionViolation(paths: readonly string[]): string {
+  return protectionStopMessage(
+    "ready-promotion",
+    'status promotion to "ready" detected',
+    paths,
+    'promotion to "ready" is human-only and must not be done by an agent run',
+  );
+}
+
+export function reviewProductWriteViolation(paths: readonly string[]): string {
+  return protectionStopMessage(
+    "review-product-write",
+    "review stage changed product repositories",
+    paths,
+    "product repositories are read-only in a review stage",
+  );
+}
+
+// 対象のパスと次の操作だけを残す記録。差分は残さない（成果物の中身は result へ写さない）。
+function recordPathsHandoff(
+  params: { resultPath?: string; paths: readonly string[]; reason: string },
+  mechanism: AgentProtectionMechanism,
+  subjectKey:
+    "protection.outOfScopePaths" | "protection.promotedPaths" | "protection.reviewChangedPaths",
+  actionKey:
+    | "protection.outOfScopeAction"
+    | "protection.outOfScopeInPlaceAction"
+    | "protection.readyPromotionAction"
+    | "protection.reviewProductWriteAction",
+): boolean {
+  const locale = execOutputLocale();
+  const t = execTranslator(locale);
+  return recordProtectionHandoff(
+    params.resultPath,
+    {
+      mechanism,
+      subjectLabel: t(subjectKey),
+      subjects: params.paths,
+      reason: params.reason,
+      evidenceLabel: t("protection.nextAction"),
+      evidenceLanguage: "text",
+      evidence: t(actionKey),
+    },
+    locale,
+  );
+}
+
+/** Record changes outside the commit scope; `inPlace` selects the next action of an in-place run. */
+export function recordCommitScopeBlock(params: {
+  resultPath?: string;
+  paths: readonly string[];
+  reason: string;
+  inPlace?: boolean;
+}): boolean {
+  return recordPathsHandoff(
+    params,
+    "commit-scope",
+    "protection.outOfScopePaths",
+    params.inPlace ? "protection.outOfScopeInPlaceAction" : "protection.outOfScopeAction",
+  );
+}
+
+export function recordReadyPromotionBlock(params: {
+  resultPath?: string;
+  paths: readonly string[];
+  reason: string;
+}): boolean {
+  return recordPathsHandoff(
+    params,
+    "ready-promotion",
+    "protection.promotedPaths",
+    "protection.readyPromotionAction",
+  );
+}
+
+/** `paths` are `<repo>:<path>` of the product repositories a review stage changed. */
+export function recordReviewProductWriteBlock(params: {
+  resultPath?: string;
+  paths: readonly string[];
+  reason: string;
+}): boolean {
+  return recordPathsHandoff(
+    params,
+    "review-product-write",
+    "protection.reviewChangedPaths",
+    "protection.reviewProductWriteAction",
   );
 }
 
