@@ -351,7 +351,7 @@ The `easy` example above that uses `qwen-executor` presupposes an operation limi
 
 ### 5.3. Parent validation settings
 
-Parent validation is the validation that the parent runner executes outside the sandbox of the executor. After the executor succeeds and before the reporter starts, it executes the validations of the IDs listed in `pipeline.parent_validations`.
+Parent validation is the validation that the parent runner executes outside the sandbox of the executor. After the executor succeeds and before the reporter starts, it executes the validations of the IDs listed in `pipeline.parent_validations`. Before that, it scans the test-side code the run changed, and stops without executing the validations when it finds a dangerous operation (`Guard against changes to settings used by the parent runner and to the Git state`).
 
 #### 5.3.1. IDs that can be specified
 
@@ -1050,6 +1050,35 @@ Except for `node_modules`, replacing a protected directory, or its parent `.gith
 The runner compares file contents before and after each attempt of an agent, and if there is a diff, blocks without starting parent validation and the reporter. Before the commit of the worktree, it checks the Git status and the committed diff of the exec branch again, so it is not merged even with the exclusion list method of register or a commit by the agent itself. On a violation, it outputs `agent-config-write:` and the paths concerned to standard error. This definition cannot be lifted or extended from `exec-defaults.yaml` or the member settings.
 
 In a repository where parent validation executes code and tests, this protection cannot prevent code written by the agent from being executed. Changing tests, `src/`, `eslint.config.*`, `vitest.config.*`, and nested `package.json` files is part of the work of the agent, and parent validation executes them outside the sandbox. To prevent it, run parent validation in an isolated environment, or remove the checks that execute code from `pipeline.parent_validations`.
+
+Of that code, the runner reads and scans the test-side code before parent validation. The targets are, among the files the run added or changed, tests (`*.test.*`, `*.spec.*`), code under a test directory (`tests/`, `test/`, `__tests__/`, `__mocks__/`, `e2e/`), and the settings of the test runner (`vitest.*`, `jest.*`, `playwright.*`). When it finds the following, it stops without running any parent validation, and records the lines and reasons as the `test-code-scan` validation. A run that did not change test-side code records nothing.
+
+| Kind                                 | What it finds                                                                                                                                                                                                                                 |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Connections to other hosts           | `fetch(`, `http.request(`, `https.get(`, `net.connect(`, `new WebSocket`, and so on. Loading a package for connections (`axios`, `undici`, and so on). A call with `127.0.0.1` or `localhost` on the same line is exempt                      |
+| Reads of the home and of credentials | `homedir()` and reads of `process.env.HOME` and the like. Reads of environment variables named `TOKEN`, `SECRET`, `PASSWORD`, `API_KEY`, and so on. A file read that names `.ssh/`, `.npmrc`, `.env`, `secrets/`, and so on, on the same line |
+| Commands that can send data out      | `curl`, `wget`, `ssh`, `scp`, `nc`, `gh`, and so on in the first string of a call such as `spawn` or `exec`. `/dev/tcp/`, `npm publish`, and a `push` to a URL                                                                                |
+
+When a person has checked the code and lets it pass, add the following, which the output of the stop shows, to `.specdojo/exec-defaults.yaml` of the checkout the run starts from, and then resume. An agent cannot write `.specdojo/`, so it cannot give itself the approval. An approval covers only the file with the content of `sha256`, and a file changed afterward needs a new approval. A run that was let pass keeps who approved it and why as the `test-code-scan` validation. After the integration, the entry can be deleted.
+
+```yaml
+pipeline:
+  test_code_scan:
+    approvals:
+      - path: "cli:tests/src/shared/local-state.test.ts" # <repo>:<path> for a product repository
+        sha256: <the value in the output of the stop>
+        reason: homedir() is used only to compare path strings
+        approved_by: <the person who approved>
+```
+
+`pipeline.test_code_scan.enabled: false` turns the scan off. The scan matches the shape of each line and is not the protection itself. It cannot prevent the following.
+
+- The executor running tests inside the sandbox during its own work
+- Avoiding the scan by writing the code differently, such as joining strings, using another name, or splitting it over lines
+- What a test does through product code such as `src/`, or through helper code that was not changed
+- Sending to a Git remote, which cannot be told from a `git push` to a bare repository in a temporary directory
+
+Running parent validation in an isolated environment prevents these.
 
 Among the prohibited targets above, the following known generated files are excluded only when they also match the ignore rules of the repository. `GENERATED_PATHS` and `GENERATED_DIRECTORY_PREFIXES` in `src/exec/agent-protected-config.ts` are the authoritative source for the list.
 

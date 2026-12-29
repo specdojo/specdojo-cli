@@ -27,6 +27,7 @@ import {
   opencodeAllowCommandsConfig,
 } from "./opencode-permissions.js";
 import { resolvePostIntegrationEntries, type PostIntegrationEntry } from "./post-integration.js";
+import { resolveTestCodeScanConfig, type TestCodeScanConfig } from "./test-code-scan-gate.js";
 import { resolveWatchRemedies, type WatchRemedyConfig } from "./watch-remedy.js";
 
 // ── Types for .specdojo/exec-defaults.yaml (global + per-provider) ─────────────
@@ -157,6 +158,9 @@ export type ExecDefaultsConfig = {
     // Write the edit result from executor evidence without the reporter agent when the facts are
     // complete (PJR-T01P). Review results and blocked runs still use the reporter.
     mechanical_result?: boolean;
+    // Scan of the test code a run changed, before the parent validations execute it, and the
+    // human approvals that let a flagged file run.
+    test_code_scan?: TestCodeScanConfig;
   };
   rate_limit_detection?: RateLimitDetection;
   connection_error_detection?: ConnectionErrorDetection;
@@ -799,6 +803,7 @@ export function loadExecDefaultsConfig(
   ) {
     throw new Error("pipeline.mechanical_result in exec-defaults must be a boolean");
   }
+  resolveTestCodeScanConfig(defaults.pipeline?.test_code_scan);
   resolveRegisterExecution(defaults);
   resolveWatchRemedies(defaults.watch);
   // 統合・記帳の git 操作は src/shared/git.ts の gitResult を通るため、読み込んだ設定を

@@ -349,7 +349,7 @@ routing:
 
 ### 5.3. 親検証の設定
 
-親検証は、executor の sandbox の外で親 runner が実行する検証です。executor の成功後・reporter の起動前に、`pipeline.parent_validations` に並べた ID の検証を実行します。
+親検証は、executor の sandbox の外で親 runner が実行する検証です。executor の成功後・reporter の起動前に、`pipeline.parent_validations` に並べた ID の検証を実行します。その前に、run が変えたテストの側のコードを検査し、危険な処理があれば検証を実行せずに止まります（`親 runner が実行する設定と Git 状態の変更ガード`）。
 
 #### 5.3.1. 指定できる ID
 
@@ -1048,6 +1048,35 @@ commit 許可リストだけでは、register 由来の除外リスト方式や�
 runner は agent の各試行前後でファイル内容を比較し、差分があれば親検証と reporter を起動せず block します。worktree の commit 前には Git status と exec branch の commit 済み差分を再検査するため、register の除外リスト方式や agent 自身による commit があっても merge されません。違反時は `agent-config-write:` と対象パスを標準エラーへ出力します。この定義は `exec-defaults.yaml` や member 設定から解除・拡張できません。
 
 この保護は、親検証がコードやテストを実行するリポジトリでは、agent の書いたコードの実行を防げません。テスト・`src/`・`eslint.config.*`・`vitest.config.*`・入れ子の `package.json` は agent が変えるのが仕事の範囲で、親検証はそれを sandbox の外で実行します。防ぎたいときは、親検証を隔離した環境で動かすか、コードを実行する検査を `pipeline.parent_validations` から外します。
+
+そのうちテストの側のコードは、親検証の前に runner が読んで検査します。対象は、run が加えた・変えたファイルのうち、テスト（`*.test.*`・`*.spec.*`）、テストのディレクトリ（`tests/`・`test/`・`__tests__/`・`__mocks__/`・`e2e/`）の下のコード、テストの runner の設定（`vitest.*`・`jest.*`・`playwright.*`）です。次の処理を見つけると、親検証を 1 本も実行せずに止まり、行と理由を `test-code-scan` の検証として記録します。テストの側のコードを変えていない run では何も記録しません。
+
+| 種類                       | 見つける書き方                                                                                                                                                                                       |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 外部への通信               | `fetch(`、`http.request(`・`https.get(`、`net.connect(`、`new WebSocket` など。通信用の package（`axios`・`undici` など）の読み込み。同じ行に `127.0.0.1`・`localhost` を書いた呼び出しは対象外      |
+| ホームと認証情報の読み取り | `homedir()`、`process.env.HOME` などの読み取り。名前が `TOKEN`・`SECRET`・`PASSWORD`・`API_KEY` などの環境変数の読み取り。`.ssh/`・`.npmrc`・`.env`・`secrets/` などを同じ行で読むファイルの読み取り |
+| 外へ送れるコマンドの起動   | `spawn`・`exec` などの呼び出しの先頭の文字列にある `curl`・`wget`・`ssh`・`scp`・`nc`・`gh` など。`/dev/tcp/`、`npm publish`、URL を宛先にした `push`                                                |
+
+人が中身を確かめて通すときは、止まったときの出力にある次の形を、起動元の `.specdojo/exec-defaults.yaml` に足してから再開します。`.specdojo/` は agent が書けないため、agent は自分で許可を与えられません。承認は `sha256` の内容のファイルだけに効き、後から変えたファイルには承認し直しが要ります。通した run には、誰がどの理由で通したかが `test-code-scan` の検証として残ります。統合の後は、その項目を消して構いません。
+
+```yaml
+pipeline:
+  test_code_scan:
+    approvals:
+      - path: "cli:tests/src/shared/local-state.test.ts" # プロダクトリポジトリは <repo>:<path>
+        sha256: <止まったときの出力にある値>
+        reason: homedir() はパスの文字列の比較だけに使っている
+        approved_by: <承認した人>
+```
+
+`pipeline.test_code_scan.enabled: false` で検査を止められます。この検査は行ごとの形の照合で、守りの本体ではありません。次のものは防げません。
+
+- executor が自分の作業中に、sandbox の中でテストを実行すること
+- 文字列の連結・別名・別の行への分割など、書き方を変えて検査を避けること
+- テストが呼ぶ `src/` などの製品のコードや、変えていない補助のコードを通した処理
+- 一時ディレクトリの bare repository への `git push` と見分けられない、Git の remote への送信
+
+これらは、親検証を隔離した環境で動かすことで防ぎます。
 
 上の禁止対象のうち次の既知の生成物は、リポジトリの ignore 規則にも一致する場合だけ除外します。一覧の正本は `src/exec/agent-protected-config.ts` の `GENERATED_PATHS` と `GENERATED_DIRECTORY_PREFIXES` です。
 
