@@ -193,7 +193,7 @@ SpecDojo は利用者のログインを持たない。主体は名簿（`pm-memb
 | 判断記録         | [[prj-0001:pjr-k34b-agent-guard-responsibility-and-criteria\|PJR-K34B]] | 受け持ちの分担、守りの 4 種類、新しい抜け道への対応の基準の決定                                |
 | 判断記録         | [[prj-0001:pjr-c1bv-agent-trust-boundary\|PJR-C1BV]]                    | 決定の元の案と、今ある守りへの当てはめ                                                         |
 | セキュリティ方針 | [[sysd-cross-cutting-policy\|システム設計横断ルール]]                   | `scp-SEC-001`・`scp-SEC-002`・`scp-GIT-004` と、状態・記録の規則                               |
-| 仕様             | `sf-execution-guard`（未作成）                                          | いつ何を確かめ、何が起きたら止め、どう表示して再開できるか                                     |
+| 仕様             | [[sf-execution-guard\|システム化機能（実行の守り）]]                    | いつ何を確かめ、何が起きたら止め、どう表示して再開できるか                                     |
 | 設計             | `sysd-execution-security`（未作成）                                     | 脅威・要件・守り・テスト・コードの対応と、残る弱点                                             |
 | 設計             | [[sysd-agent-settings\|エージェント実行・共通設計]]                     | 層ごとの責務と、provider 別の権限の設定                                                        |
 | 受入条件         | `sac-security-safety`（未作成）                                         | 要件の合否の判定記録                                                                           |
