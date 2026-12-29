@@ -6,14 +6,14 @@ specdojo:
   status: draft
   target_format: yaml
   recipe: not-needed
+  template: specdojo:ifx-file-template
   sample: specdojo:ifx-file-sample
-  template: not-needed
   based_on:
     - specdojo:rulebook-authoring-standard
   translated_from:
     locale: ja
-    source_hash: 7e3b03171227259748af54a38b1bf73bee57b758553754965ff2c98a408bda48
-    date: "2026-12-24"
+    source_hash: ebbff9bd411c8a0d5d8a22d9da6ad568526284063a3f2415263b9987aaa1eb8b
+    date: "2026-12-28"
 ---
 
 # External File Exchange Specification Rulebook
@@ -258,7 +258,7 @@ error_handling:
 1. **Comparison with the list and the authoritative sources**: Check that `spec_ref` in `ifx-index` matches `x-spec-meta.id` (for a contract not registered in `ifx-index`, compare it with the referring specification in `based_on`), that the targets of `schema_ref` / `references` exist, and that `files[].required_fields` does not contradict the required fields in the authoritative source. If anything is missing or does not match, even in one place, judge it as a fail, and correct it to match the authoritative source.
 2. **Validation of the structure and format**: Run the following commands with `<path>` (the target YAML); exit code 0 is a pass. If the exit code is not 0, correct the reported problems and run the command again, and carry over problems that cannot be resolved to the register.
    - `npx prettier --check <path>`: Checks the format (on a fail, format with `npx prettier --write <path>`).
-   - `npm run validate:schema:file -- --schema <schema-path> --data <path>`: Validates the structure when there is a dedicated schema. While the modeline omits the validation of the structure with `no-ifx-file-schema`, do not run this; check with `npm run validate:schema` for the whole repository, which includes the comparison of `x-spec-meta.type` with the declaration in the rulebook.
+   - `npx specdojo-docs-lint yaml-schema --schema <schema-path> --data <path>`: Validates the structure when there is a dedicated schema. While the modeline omits the validation of the structure with `no-ifx-file-schema`, do not run this; check with `npx specdojo-docs-lint yaml-schema --modeline` for the whole repository, which includes the comparison of `x-spec-meta.type` with the declaration in the rulebook.
 3. **Deriving abnormal cases**: Derive the normal and abnormal cases to check from the three categories of `error_handling` (`missing`, `malformed`, and `transport_failure`) and `required_fields`, and check that in each case the expected results for continuing or stopping, keeping or moving aside files, and retrying or handing off are uniquely determined.
 
 ### 8.2. What to update on a change or retirement

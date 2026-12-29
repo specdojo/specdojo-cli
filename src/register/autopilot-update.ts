@@ -23,7 +23,10 @@ export function isAutopilotOnlyUpdate(opts: Record<string, unknown>): boolean {
     opts.autopilot !== undefined &&
     Object.entries(opts).every(
       ([key, value]) =>
-        value === undefined || value === false || AUTOPILOT_UPDATE_OPTION_KEYS.includes(key),
+        value === undefined ||
+        // `--no-read-only` の false は宣言を外す更新なので、指定なしと同じに扱わない。
+        (value === false && key !== "readOnly") ||
+        AUTOPILOT_UPDATE_OPTION_KEYS.includes(key),
     )
   );
 }

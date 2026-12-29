@@ -2,9 +2,10 @@
 specdojo:
   id: specdojo:kinuya-accounting-bps-advisor-report-sample
   type: flow
-  status: draft
+  status: ready
   rulebook: specdojo:bps-rulebook
   based_on:
+    - specdojo:kinuya-accounting-prj-fact-ledger-sample
     - specdojo:kinuya-accounting-cdfd-bridge-sample
     - specdojo:kinuya-accounting-br-receivable-check-sample
 ---
@@ -32,7 +33,7 @@ specdojo:
 ## 3. 前提条件
 
 - 売掛金（つけ）の開始残高が入っている。入っていなければ S-01 で止める（E-01）。
-- _ASSUMPTION_: 後継の税理士と店の共有フォルダを使える。使えなければ S-03 で止める（E-02）。
+- _ASSUMPTION_: 後継の税理士と店の共有フォルダを使える（[[specdojo:kinuya-accounting-prj-fact-ledger-sample|事実の台帳]] の足りない事実 M-15）。使えなければ S-03 で止める（E-02）。
 
 ## 4. 入力
 
@@ -67,6 +68,8 @@ S-01 が不一致でも S-02・S-03 へ進む。不一致を知らせること�
 | `E-02`  | `S-03`       | 共有フォルダに置けない                                                                                                                                                                | S-03                                 | 店主 | 資料は渡していないものとし、後継の税理士へ遅れを知らせて、共有フォルダを使えるようにする | 共有フォルダに置けたら S-03 から。使えるようにならないなら、別の渡し方を後継の税理士と決め、本書の終了点と渡したイベントの定義を直してから渡す |
 
 ## 8. 検証・受入観点
+
+次の表の入力条件を当てはめ、期待する業務成果と記録がそろえば受け入れる。
 
 | 観点               | 入力条件                                                       | 期待する業務成果                                                                   | 確認可能な記録                   |
 | ------------------ | -------------------------------------------------------------- | ---------------------------------------------------------------------------------- | -------------------------------- |

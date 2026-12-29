@@ -9,6 +9,10 @@ import {
   releaseSchedulerLock,
   type SchedulerLock,
 } from "./events.js";
+import {
+  assertGitConfigUnchangedSinceRunStart,
+  assertTaskGitConfigUnchanged,
+} from "./agent-git-state.js";
 import { createIntegrationCommit } from "./integration-commit.js";
 import { execOutputLocale, execTranslator } from "./messages/index.js";
 import type { PipelineRepoIntegrationState } from "./pipeline-state.js";
@@ -188,6 +192,8 @@ export function commitProductWorktree(
   },
 ): ProductCommitOutcome {
   const targetPaths = params.targetPaths ?? [];
+  // PJR-WNF1: 先のリポジトリの commit の hook を待つ間に変わった設定も見つける。
+  assertGitConfigUnchangedSinceRunStart([{ name: product.name, root: product.path }], "commit");
   const { targets, outOfScope } = partitionProductCommitTargets(product, targetPaths);
   const tracked = new Set(
     zeroSeparated(product.path, [
@@ -448,13 +454,21 @@ function tipWasIntegratedWithoutReflog(product: ProductWorktree): boolean {
 
 export type RepoIntegrationBlocker = { repo: string; message: string };
 
-type MergeTreeResult =
+export type MergeTreeResult =
   | { kind: "clean"; tree: string }
   | { kind: "conflicts"; paths: string[] }
   | { kind: "error"; detail: string };
 
+// 衝突で止まったときに、解く場所と続け方を理由へ足す（PJR-J834）。
+export function conflictResumeGuidance(target: string, worktreePath: string): string {
+  return (
+    `to continue, merge ${target} into the exec branch in ${worktreePath}, resolve the ` +
+    `conflicts, commit, and resume the run`
+  );
+}
+
 // 作業ツリーを変えずに merge の結果を求める（git 2.38 以降の `merge-tree --write-tree`）。
-function mergeTree(repoRoot: string, target: string, branch: string): MergeTreeResult {
+export function mergeTree(repoRoot: string, target: string, branch: string): MergeTreeResult {
   const result = gitResult(repoRoot, [
     "merge-tree",
     "--write-tree",
@@ -546,7 +560,12 @@ export function productMergeBlockers(product: ProductWorktree): RepoIntegrationB
 
   const merged = mergeTree(product.repoRoot, target, product.branch);
   if (merged.kind === "conflicts") {
-    blockers.push(block(`merge conflicts with ${target}: ${merged.paths.join(", ")}`));
+    blockers.push(
+      block(
+        `merge conflicts with ${target}: ${merged.paths.join(", ")}; ` +
+          conflictResumeGuidance(target, product.path),
+      ),
+    );
   } else if (merged.kind === "error") {
     blockers.push(block(`cannot check the merge into ${target}: ${merged.detail}`));
   }
@@ -610,7 +629,12 @@ export function projectMergeBlockers(params: {
   if (merged.kind === "conflicts") {
     const unexpected = merged.paths.filter((path) => !owned.has(path));
     if (unexpected.length > 0) {
-      blockers.push(block(`merge conflicts with ${target}: ${unexpected.join(", ")}`));
+      blockers.push(
+        block(
+          `merge conflicts with ${target}: ${unexpected.join(", ")}; ` +
+            conflictResumeGuidance(target, worktree.path),
+        ),
+      );
     }
   } else if (merged.kind === "error") {
     blockers.push(block(`cannot check the merge into ${target}: ${merged.detail}`));
@@ -640,6 +664,11 @@ export async function mergeProductIntoTarget(params: {
   failureLogPath?: string;
 }): Promise<string> {
   const { product } = params;
+  // PJR-WNF1: 統合先は同じ共有の設定を読むため、作業ツリーの読み取りと比べれば足りる。
+  assertGitConfigUnchangedSinceRunStart(
+    [{ name: product.name, root: product.path }],
+    "integration",
+  );
   const checkout = checkoutOfBranch(product.repoRoot, productIntegrationTarget(product));
   if (!checkout) return mergeProductIntoTargetUnlocked(params);
   assertNoLeftoverStagedChanges(checkout);
@@ -850,6 +879,8 @@ export async function integrateTaskRepositories(params: {
   lockPath?: string;
 }): Promise<void> {
   const products = params.worktree.repos ?? [];
+  // PJR-WNF1: 統合の前の検査（`git status` など）より先に、全リポジトリの設定を比べ直す。
+  assertTaskGitConfigUnchanged(params.worktree, "integration");
   if (products.length === 0) {
     await params.beforeProjectMerge();
     await params.mergeProject();

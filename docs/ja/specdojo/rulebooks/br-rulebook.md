@@ -6,7 +6,11 @@ specdojo:
   status: ready
   target_format: markdown
   recipe: specdojo:br-recipe
-  sample: specdojo:br-sample
+  sample:
+    - specdojo:br-sample
+    - specdojo:kinuya-accounting-br-journal-mapping-sample
+    - specdojo:kinuya-accounting-br-monthly-import-content-sample
+    - specdojo:kinuya-accounting-br-receivable-check-sample
   template: specdojo:br-template
 ---
 
@@ -39,12 +43,12 @@ BR は業務プロセスから呼び出される判断の正本である。BPS �
 
 共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と [成果物 Frontmatter schema](../../../specdojo/schemas/v1/deliverable-frontmatter.schema.yaml) を正本とする。
 
-| 項目       | 値                         | 必須 | 説明                                                                       |
-| ---------- | -------------------------- | ---- | -------------------------------------------------------------------------- |
-| `type`     | `rule`                     | ○    | 業務の判断を表す                                                           |
-| `rulebook` | `specdojo:br-rulebook`     | ○    | 適用する主 rulebook を宣言する                                             |
-| `based_on` | 判断の根拠となる先行成果物 | 任意 | 依存先が未作成の場合は本文にも未確認の範囲を残し、内容を確認済みと扱わない |
-| `part_of`  | 親ルール                   | 任意 | 親ルールへの所属がある場合だけ用いる                                       |
+| 項目       | 値                         | 必須 | 説明                                                                                                                                                                                     |
+| ---------- | -------------------------- | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`     | `rule`                     | ○    | 業務の判断を表す                                                                                                                                                                         |
+| `rulebook` | `specdojo:br-rulebook`     | ○    | 適用する主 rulebook を宣言する                                                                                                                                                           |
+| `based_on` | 判断の根拠となる先行成果物 | 任意 | 依存先が未作成の場合は本文にも未確認の範囲を残し、内容を確認済みと扱わない。範囲は [[specdojo:document-metadata-standard\|ドキュメントメタ情報標準]] の「`based_on` に書ける範囲」に従う |
+| `part_of`  | 親ルール                   | 任意 | 親ルールへの所属がある場合だけ用いる                                                                                                                                                     |
 
 ## 5. 本文要件
 

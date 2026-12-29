@@ -47,7 +47,7 @@ import {
   withProductWorktrees,
   type ProductRepo,
 } from "../task-repos.js";
-import { mergeSyncBranchesWithReport } from "./sync-intake.js";
+import { mergeSyncBranchesWithReport, registerItemIntakeNeeds } from "./sync-intake.js";
 import { currentBranch, isExecBranchMergedIntoCurrent } from "../worktree-ops.js";
 import { findExecWorktree, type ExecWorktree } from "../worktree.js";
 import {
@@ -57,7 +57,9 @@ import {
 } from "./agent-pipeline.js";
 import { expandPromptRefs } from "./agent.js";
 import { executorResumeWorktreeBlocker, stoppedInIntegration } from "./integration-resume.js";
-import { repoRelativePath } from "./mode-shared.js";
+import { integrateLogPath, repoRelativePath } from "./mode-shared.js";
+import { appendGitFailureLog } from "../../shared/git.js";
+import { readOnlyWorktreeCheck, withReadOnlyRemovedPrompt } from "./read-only-item.js";
 import {
   registerReporterManagedPaths,
   spawnRegisterTransition,
@@ -223,15 +225,31 @@ export function registerExecutorResumeBlocker(params: {
   });
 }
 
-// 登録簿の専用ブランチ（register → exec-events）を統合先へ取り込む。sync を使わない project では
-// 何もしない。取り込めない場合は理由を返し、呼び出し側は状態を変えずに再開を拒否する。
+// 再開する run の統合先を確かめる。記録と違う指定は、そのブランチが存在するかより先に、両方の名前を
+// 示して断る。続けて、宣言済みのリポジトリとローカルブランチの存在を確かめる。
+export function resumeRunIntegrationBranches(
+  schedulePath: string,
+  target: RegisterResumeTarget,
+  requested: RunOpts["integrationBranch"],
+): void {
+  configuredProductRepos(
+    schedulePath,
+    resumeIntegrationBranches(target.state.integration_branches, requested),
+  );
+}
+
+// 登録簿の専用ブランチを統合先へ取り込む。取り込むのは、再開する項目か依存先の記帳が増えている
+// ときだけで、ほかの項目の記帳と exec のイベント・routine の報告は、次に要る取り込みに回す。sync を
+// 使わない project では何もしない。取り込めない場合は理由を返し、呼び出し側は状態を変えずに再開を
+// 拒否する。
 async function intakeRegisterBranchBeforeResume(
   projectId: string,
+  item: { id: string; dependsOn?: readonly string[] },
   lifecycleLock?: AsyncLock,
 ): Promise<string | null> {
   const intake = (): string | null => {
     try {
-      mergeSyncBranchesWithReport(projectId, "resume");
+      mergeSyncBranchesWithReport(projectId, "resume", { needs: registerItemIntakeNeeds(item) });
       return null;
     } catch (error) {
       return `register branch merge failed before resume: ${error instanceof Error ? error.message : String(error)}`;
@@ -417,6 +435,13 @@ export async function resumeSingleRegisterItemWorktree(
       foundWorktree ? lookup.reason : `no exec worktree to resume for ${item.id}; ${lookup.reason}`,
     );
   const target = lookup.target;
+  // Reject a changed target before intake, lifecycle writes, sync or agent startup.
+  try {
+    resumeRunIntegrationBranches(schedulePath, target, opts.integrationBranch);
+  } catch (error) {
+    return refuse(error instanceof Error ? error.message : String(error));
+  }
+
   const executorBlocker = foundWorktree
     ? registerExecutorResumeBlocker({
         projectId,
@@ -430,7 +455,8 @@ export async function resumeSingleRegisterItemWorktree(
   // PJR-XQHG: worktree を統合先と同期する前に、登録簿の専用ブランチを統合先へ取り込む。後回しに
   // すると、waiting の間に登録簿へ入った個票の記録が exec branch に届かない。executor は古い個票を
   // 書き直し、統合の段の個票の公開が古い基準で 3 方向に合わせて衝突する。
-  const intakeFailure = await intakeRegisterBranchBeforeResume(projectId, lifecycleLock);
+  // PJR-KCDX: run の開始時に全体を取り込み済みなので、ここで要るのはこの項目と依存先の記帳だけ。
+  const intakeFailure = await intakeRegisterBranchBeforeResume(projectId, item, lifecycleLock);
   if (intakeFailure) return refuse(intakeFailure);
   if (target.stage === "prepare") {
     const artifacts = resolveRegisterResumeArtifacts({
@@ -718,6 +744,20 @@ export async function resumeSingleRegisterItemWorktree(
       );
     }
     syncedIntegrationTargets = synced.some((entry) => entry.status === "merged");
+    // PJR-J834: 計算し直した翻訳元の版を run の記録に残す。統合だけの再開では、続く統合の commit が
+    // この記録を含める。
+    const recomputed = synced.filter((entry) => (entry.translationSources?.length ?? 0) > 0);
+    if (target.stage === "integrate" && recomputed.length > 0) {
+      appendGitFailureLog(integrateLogPath(target.statePath), [
+        `=== ${new Date().toISOString()} translation source versions ===`,
+        ...recomputed.map(
+          (entry) =>
+            `${entry.repo}: recomputed translation source versions after merging ` +
+            `${entry.target} into the exec branch: ${entry.translationSources?.join(", ")}`,
+        ),
+        "",
+      ]);
+    }
   }
 
   if (target.stage === "integrate") {
@@ -822,6 +862,7 @@ export async function resumeSingleRegisterItemWorktree(
       );
     }
     const recordedResumeNotes = nextResumeNotes(target.state.resume_notes, resumeNoteEntry);
+    if (!item.readOnly) prompt = withReadOnlyRemovedPrompt(prompt);
 
     const resultScaffold = readResultFrontmatterSnapshot(worktreeResultPath);
     const outcome = await runAgentPipeline({
@@ -839,6 +880,19 @@ export async function resumeSingleRegisterItemWorktree(
       executorResumeHint: executorStageResumeHint({ kind: "register", itemId: item.id }),
       execDefaults: context.execDefaults,
       productTargetHints: registerProductTargetHints(item),
+      ...(item.readOnly
+        ? {
+            readOnlyItem: readOnlyWorktreeCheck({
+              repoRoot,
+              executionPath,
+              registerPaths,
+              item,
+              ticketPath,
+              cwd: worktree.path,
+              products: worktree.repos ?? [],
+            }),
+          }
+        : {}),
       resumedExecutor: true,
       runId: target.runId,
       initialChangeTargets: target.initialChanges,

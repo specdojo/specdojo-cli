@@ -3,7 +3,7 @@ specdojo:
   id: specdojo:sac-rulebook
   type: rulebook
   deliverable_type: requirement
-  status: draft
+  status: ready
   recipe: specdojo:sac-recipe
   sample: specdojo:sac-sample
   template: specdojo:sac-template
@@ -53,7 +53,7 @@ SAC は、システムを受け入れてよいかを判断する場面と、下�
 | `part_of`    | 上位 SAC                         | 任意 | 分割した場合に用います                                                 |
 | `supersedes` | 旧 SAC                           | 任意 | 旧 SAC を置き換える場合に用います                                      |
 
-`based_on` の各 ID が既存文書へ解決することは、作成・更新後に `npm run lint:fm` などリポジトリの検証で確認します。
+`based_on` の各 ID が既存文書へ解決することは、作成・更新後に [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] の `バリデーション` にある Frontmatter の検査などリポジトリの検証で確認します。
 
 ## 5. 本文要件
 

@@ -3,11 +3,11 @@ specdojo:
   id: specdojo:bes-index-rulebook
   type: rulebook
   deliverable_type: requirement
-  status: draft
+  status: ready
   target_format: markdown
   recipe: not-needed
   sample: specdojo:bes-index-sample
-  template: not-needed
+  template: specdojo:bes-index-template
 ---
 
 # 業務イベント一覧（BES Index）作成ルール
@@ -40,7 +40,7 @@ Business Event Specification Index (BES Index) Documentation Rules
 ### 3.1. 追加・変更・廃止の管理
 
 - 追加する行は上位文書の起点イベントと既存行に照合します。列や ID の変更の影響先は、個別 BES・BPS・BR・UI・データモデル・イベント契約・実装・テスト仕様・受入条件です。有効な参照元は後継または代替へ更新します。
-- イベント自体の廃止・置換では行を残し、イベント名に「（廃止）」を付け、発生条件に理由・時期・後継 ID（なければ代替運用）を記載します。廃止行は現行領域の網羅件数に含めず、イベント ID は再利用しません。行の存廃は本書を正とし、BES 作成ルールの行削除の選択肢は本一覧では採りません。
+- イベント自体の廃止・置換では行を残し、イベント名に「（廃止）」を付け、発生条件に理由・時期・後継 ID（なければ代替運用）を記載します。廃止行は現行領域の網羅件数に含めず、イベント ID は再利用しません。行の存廃は本書を正とします。
 - 個別 BES だけを廃止しても、出来事が存続するなら一覧の行は有効なまま保持します。詳細化表は後継仕様へ付け替えるか、一覧だけで判定できるなら詳細化の対応を外します。後継がなく詳細化がなお必要なら未決事項に残します。
 - 文書でない行 ID は Frontmatter の `supersedes` に入れず、旧行と新行の対応を本文で示します。
 
@@ -48,16 +48,16 @@ Business Event Specification Index (BES Index) Documentation Rules
 
 共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` を正本とします。
 
-| 項目         | 値                                  | 必須     | 説明                                           |
-| ------------ | ----------------------------------- | -------- | ---------------------------------------------- |
-| `type`       | `requirement`                       | ○        | 業務イベント一覧を表す                         |
-| `rulebook`   | `specdojo:bes-index-rulebook`       | ○        | 本 rulebook の ID を宣言する                   |
-| `based_on`   | 概念データフロー図（全体概要）の ID | 推奨     | 起点イベントの出典とした文書を示す             |
-| `supersedes` | 旧文書 ID の配列                    | 条件付き | 既存の業務イベント一覧を置き換える場合に用いる |
+| 項目         | 値                                  | 必須     | 説明                                                                                                                                             |
+| ------------ | ----------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `type`       | `requirement`                       | ○        | 業務イベント一覧を表す                                                                                                                           |
+| `rulebook`   | `specdojo:bes-index-rulebook`       | ○        | 本 rulebook の ID を宣言する                                                                                                                     |
+| `based_on`   | 概念データフロー図（全体概要）の ID | 推奨     | 起点イベントの出典とした文書を示す。範囲は [[specdojo:document-metadata-standard\|ドキュメントメタ情報標準]] の「`based_on` に書ける範囲」に従う |
+| `supersedes` | 旧文書 ID の配列                    | 条件付き | 既存の業務イベント一覧を置き換える場合に用いる                                                                                                   |
 
 ## 5. 本文要件
 
-template は置かないため、以下を本文構成の基準とします。
+以下を本文構成の基準とします。
 
 | 記述対象           | 必須・任意                          | 判定基準                                                                             |
 | ------------------ | ----------------------------------- | ------------------------------------------------------------------------------------ |

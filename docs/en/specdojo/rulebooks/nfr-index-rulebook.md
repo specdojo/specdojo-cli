@@ -6,11 +6,11 @@ specdojo:
   status: draft
   recipe: not-needed
   sample: specdojo:nfr-index-sample
-  template: not-needed
+  template: specdojo:nfr-index-template
   translated_from:
     locale: ja
-    source_hash: 177f3b97d21e59959e86f271d80438229c14d1840bd2fce4f07e5f0b718ccd4f
-    date: "2026-12-25"
+    source_hash: 64846e526e23d4902b90b4d3e30f07626c09c7baaf61597e85200e577e76db46
+    date: "2026-12-29"
 ---
 
 # Non-Functional Requirements Index Rulebook
@@ -23,7 +23,6 @@ This rulebook defines the rules for creating `nfr-index`, the entry point that m
 - **Level of description**: Assume that the requirements in the separate volumes are in a state in which pass or fail can be judged, and do not write implementation details.
 - **Starting point of changes**: When separate volumes are added, consolidated, retired, or revised, update `nfr-index` first.
 - **Common operation**: Follow the member definitions of the adopting project for role assignments, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for the promotion and approval of `status`, revision and retirement, and carrying over unresolved matters to the register; do not restate them in this document or in the deliverables. Handle the formatting and lint of documents in the validation of the repository, and do not include them in the business verification of the deliverable.
-- _UNDECIDED_: Whether `recipe` and `template` are needed has not been decided. After the sample is aligned with the heading structure of “Content requirements”, this is decided; the open question is whether it can be made a template shared with the NFR separate volumes. Until it is decided, base the creation on the content requirements and the sample.
 
 ## 2. Position in the documentation
 
@@ -43,11 +42,11 @@ This rulebook defines the rules for creating `nfr-index`, the entry point that m
 
 The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required.
 
-| Field      | Value                         | Required | Description                                                                       |
-| ---------- | ----------------------------- | -------- | --------------------------------------------------------------------------------- |
-| `type`     | `requirement`                 | Yes      | Shows that it is a requirement deliverable                                        |
-| `rulebook` | `specdojo:nfr-index-rulebook` | Yes      | Declares the ID of this rulebook                                                  |
-| `based_on` | Basis for defining the NFRs   | Optional | List only business specifications, architecture policies, and operations policies |
+| Field      | Value                         | Required | Description                                                                                                                                                                                        |
+| ---------- | ----------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`     | `requirement`                 | Yes      | Shows that it is a requirement deliverable                                                                                                                                                         |
+| `rulebook` | `specdojo:nfr-index-rulebook` | Yes      | Declares the ID of this rulebook                                                                                                                                                                   |
+| `based_on` | Basis for defining the NFRs   | Optional | List only business specifications, architecture policies, and operations policies. Follow “Allowed range of `based_on`” in the [[specdojo:document-metadata-standard\|Document Metadata Standard]] |
 
 ## 5. Content requirements
 
@@ -59,7 +58,7 @@ Place the following headings in the body in this fixed order.
 | 2   | Category list (8 categories)                                                  | Yes      | All 8 categories have a purpose and representative indicators                                                                         |
 | 3   | List of separate volumes (ID / reference)                                     | Yes      | The separate volume ID and reference of each category can be traced unambiguously                                                     |
 | 4   | Where to start a change (addition, consolidation or retirement, and revision) | Yes      | What to update and the completion condition are given for the addition, removal, merging, splitting, and revision of separate volumes |
-| 5   | Links to related documents (SAC/CBT/OPD/OPR/DEC)                              | Yes      | There are navigation links to the verification, operation, and decision records of each category                                      |
+| 5   | Links to related documents                                                    | Yes      | There are navigation links to the verification, operation, and decision records of each category                                      |
 
 ## 6. Writing guidance
 
@@ -85,7 +84,7 @@ Place the following headings in the body in this fixed order.
 
 ### 6.5. Links to related documents
 
-- For each category, place navigation links to the verification (SAC/CBT), operation (OPD/OPR), and decision records (DEC).
+- For each category, place navigation links to the verification (SAC/CBT), operation (OPD/OPR), and decision records.
 - Make the verification destination the “Quality of service” rows in the [[specdojo:cbt-contracts-rulebook|Contract List (Contract-Based Testing) Rulebook]], and identify them by the document ID of the authoritative source and its heading or requirement ID. Do not assign contract IDs of your own. For the requirements and criterion values, refer to the NFR, and when acceptance criteria are set, to the `sac-*`; do not copy them into the contract list.
 - Make it possible to trace to the locations of the tests that the rows show, and follow the [[specdojo:cbt-test-code-rulebook|Test Implementation (Contract-Based Testing) Rulebook]] for the names and cases of the tests and the records of the results.
 - Follow the [[specdojo:cbt-policy-rulebook|Testing Policy (Contract-Based Testing) Rulebook]] for the stages and frequency of measurement, and separate the frequencies of load tests, recovery drills, and monthly inspections. For reviews and checks of operation records by people, keep their methods and where to record them, and show the reason for not automating them in “What people check” of `cbt-policy`.

@@ -7,7 +7,7 @@ specdojo:
   target_format: markdown
   recipe: not-needed
   sample: specdojo:bds-sample
-  template: not-needed
+  template: specdojo:bds-template
   based_on:
     - specdojo:rulebook-authoring-standard
 ---
@@ -54,12 +54,12 @@ graph TD
 
 共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` を正本とします。
 
-| 項目       | 値                                                | 必須 | 説明                                         |
-| ---------- | ------------------------------------------------- | ---- | -------------------------------------------- |
-| `type`     | `ui`                                              | ○    | 本 rulebook の `deliverable_type` に対応する |
-| `rulebook` | `specdojo:bds-rulebook`                           | ○    | 本 rulebook の ID を宣言する                 |
-| `part_of`  | 所属する索引                                      | 任意 | 所属する索引がある場合に用いる               |
-| `based_on` | 根拠とした業務プロセス・業務イベント・設計書の ID | 任意 | 根拠として確認した先行成果物を示す           |
+| 項目       | 値                                                | 必須 | 説明                                                                                                                                             |
+| ---------- | ------------------------------------------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `type`     | `ui`                                              | ○    | 本 rulebook の `deliverable_type` に対応する                                                                                                     |
+| `rulebook` | `specdojo:bds-rulebook`                           | ○    | 本 rulebook の ID を宣言する                                                                                                                     |
+| `part_of`  | 所属する索引                                      | 任意 | 所属する索引がある場合に用いる                                                                                                                   |
+| `based_on` | 根拠とした業務プロセス・業務イベント・設計書の ID | 任意 | 根拠として確認した先行成果物を示す。範囲は [[specdojo:document-metadata-standard\|ドキュメントメタ情報標準]] の「`based_on` に書ける範囲」に従う |
 
 未作成の索引や接続できない根拠は「メモ / 将来課題」へ記録します。
 

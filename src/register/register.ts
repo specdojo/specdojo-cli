@@ -42,6 +42,7 @@ import {
   registerEventMessage,
   registerRefsLine,
 } from "./commit-message.js";
+import { registerBatchUpdateSubject, registerUpdateSubject } from "./update-subject.js";
 import type { OutputLocale } from "../shared/output-locale.js";
 import { registerCreateCommands, registerUpdateCommand } from "./create-commands.js";
 import type { RegisterCommandDependencies } from "./command-types.js";
@@ -79,6 +80,7 @@ import {
 } from "./item.js";
 import { registerMaintenanceCommands } from "./maintenance-commands.js";
 import { registerBranchCommands } from "./branch-commands.js";
+import { registerShowCommand } from "./show-command.js";
 import {
   planRenumber,
   planRetopic,
@@ -199,6 +201,7 @@ export type RegisterAddFields = {
   dependsOn?: string[];
   commitType?: string;
   commitScope?: string;
+  readOnly?: true;
 };
 
 // 作成する個票ファイル名と割り当て ID を算出する。ID を省略するとランダムに採番し、
@@ -282,6 +285,7 @@ type RegisterMutationResult = {
   id: string;
   title: string;
   transition?: { from: string; to: string; reason?: string };
+  changed?: readonly string[];
 };
 
 type RegisterMutationContext = {
@@ -362,17 +366,24 @@ function flatTitle(result: RegisterMutationResult): string {
 }
 
 // 状態の遷移（start・review・wait・close など）は、題名に起きたことを書き、本文に状態の変化・理由・
-// `Refs:` を入れる（PJR-797D）。ほかのコマンドは `<command> <題名>` のままにする。
+// `Refs:` を入れる（PJR-797D）。update は変えた章と欄の名前を題名に書き、ほかのコマンドは
+// `<command> <題名>` のままにする。
 // 複数の項目は見出しに ID を並べ、本文に 1 行ずつ ID と題名を書く（commitlint の行の上限に合わせて切る）。
 export function defaultRegisterCommitMessage(
   command: string,
   results: readonly RegisterMutationResult[],
   context: { projectId?: string; locale?: OutputLocale } = {},
 ): string {
+  // 変わった名前が分からない update は、ほかのコマンドと同じ形にする。
+  const names =
+    command === "update" ? [...new Set(results.flatMap((result) => result.changed ?? []))] : [];
   if (results.length === 1) {
     const result = results[0]!;
     const event = registerCommitEventOf(command, result.transition?.to);
     if (!event) {
+      if (names.length > 0) {
+        return registerUpdateSubject({ ...result, names, locale: context.locale });
+      }
       return truncateCommitLine(`docs(register ${result.id}): ${command} ${flatTitle(result)}`);
     }
     return registerEventMessage({
@@ -385,9 +396,11 @@ export function defaultRegisterCommitMessage(
       ...result.transition,
     });
   }
-  const subject = truncateCommitLine(
-    `docs(register): ${command} ${results.map((result) => result.id).join(", ")}`,
-  );
+  const ids = results.map((result) => result.id);
+  const subject =
+    names.length > 0
+      ? registerBatchUpdateSubject({ ids, names, locale: context.locale })
+      : truncateCommitLine(`docs(register): ${command} ${ids.join(", ")}`);
   const body = results.map((result) => truncateCommitLine(`- ${result.id}: ${flatTitle(result)}`));
   const trailers = registerCommitEventOf(command)
     ? [
@@ -903,4 +916,5 @@ export function registerRegisterCommands(
   registerTriageCommand(reg, dependencies);
   registerChangesCommand(reg);
   registerLogCommand(reg, dependencies);
+  registerShowCommand(reg, dependencies);
 }

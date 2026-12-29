@@ -5,15 +5,14 @@ specdojo:
   deliverable_type: ui
   status: draft
   target_format: markdown
-  recipe: not-needed
+  template: specdojo:clis-template
   sample: specdojo:clis-sample
-  template: not-needed
   based_on:
     - specdojo:rulebook-authoring-standard
   translated_from:
     locale: ja
-    source_hash: 8955656100360025e8d678e7f3913bb871ae32dde660783b473e4535d6d6a674
-    date: "2026-12-23"
+    source_hash: 8699d9681e9eb743522b3ea9612d212a234709122e711e56ff64d21d769ed3fe
+    date: "2026-12-28"
 ---
 
 # CLI Specification (CLIS) Rulebook
@@ -48,6 +47,7 @@ Follow the [[specdojo:docs-structure-guide|Documentation Structure Guide]] for t
 
 - Make the filename `clis-<feature-or-command-group-name>.md`. Example: `clis-exec-commands.md`.
 - Make the ID `clis-<kebab-case>` for a product document, `<project-id>:clis-<kebab-case>` for a project document, and one with `specdojo:` for the bundled completed example.
+- The file name `clis-index.md` and the ID `clis-index` (`<project-id>:clis-index` for a project document) are reserved for the index of the command groups; do not use them for an individual command group.
 - Make the H1 a name that identifies the target functional area, not only a command name.
 
 ## 4. Recommended frontmatter
@@ -58,7 +58,7 @@ The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs
 | ---------- | ----------------------------------------------------------------- | -------- | -------------------------------------------------- |
 | `type`     | `ui`                                                              | Yes      | Corresponds to `deliverable_type` of this rulebook |
 | `rulebook` | `specdojo:clis-rulebook`                                          | Yes      | Declares the ID of this rulebook                   |
-| `part_of`  | The index it belongs to                                           | Optional | Use it when there is an index that it belongs to   |
+| `part_of`  | The index it belongs to (`clis-index`)                            | Optional | Use it when there is an index that it belongs to   |
 | `based_on` | Business processes, system functions, and so on used as the basis | Optional | Compare it with the dependencies in the catalog    |
 
 Record in “Notes / future issues” dependencies that have not been created and the reasons why a basis cannot be connected.

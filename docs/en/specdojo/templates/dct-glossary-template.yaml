@@ -17,7 +17,7 @@ groups:
         kind: work
         depends_on: []
         overview: Defines uniformly the meanings of the terms used in the business and the system
-        path: gl-_DOMAIN_.md
+        path: gl-_DOMAIN_.yaml
         rulebook: specdojo:gl-rulebook
         note: "_DOMAIN_ is the short name of the target business area (kebab-case)"
         done_criteria:

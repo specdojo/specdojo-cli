@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:opr-batch-sample
   type: operations
-  status: draft
+  status: ready
   rulebook: specdojo:opr-rulebook
   based_on:
     - specdojo:opd-index-sample
@@ -12,7 +12,7 @@ specdojo:
 
 # 駄菓子屋きぬや 販売管理システム 運用手順（バッチ再実行）
 
-## 1. 概要
+## 1. 概要（batch）
 
 本書は [[specdojo:opr-index-sample|運用手順（全体構成）]]（`opr-index`）の差分として、定期のバッチである夜間バックアップが失敗した、または動かなかったときの検知・再実行・上限到達時の扱いを定める。当日のうちに取り直し、復元が要るときに前日の閉店時点へ戻せる状態を保つことが目的である。証跡・優先度・承認の共通規約は `opr-index`、判断基準は [[specdojo:opd-index-sample|運用方針・設計（全体構成）]] に従う。
 
@@ -190,4 +190,4 @@ _ASSUMPTION_: ホスティング環境は、データベースの変更履歴を
 | 手順 | [[specdojo:opr-monitoring-sample\|運用手順（アラート対応）]]                   | 夜間バックアップの通知を確かめ、本書の再実行へ引き継ぐ | 作成済 |
 | 手順 | [[specdojo:opr-incident-sample\|運用手順（障害対応）]]                         | P1 で紙の販売控えへ切り替え、復旧後に転記する          | 作成済 |
 | 手順 | [[specdojo:opr-backup-restore-sample\|運用手順（バックアップ確認・リストア）]] | 取り直した世代の復元演習と、P1 の復元の手順を確かめる  | 作成済 |
-| 計画 | （なし）                                                                       | 移行・切替の計画は初期リリースで扱わない               | -      |
+| 計画 | （なし）                                                                       | 本書の手順は移行・切替の計画を参照しない               | -      |

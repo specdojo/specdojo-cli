@@ -2105,6 +2105,80 @@
       "arguments": [{ "name": "queueId", "required": true, "variadic": false }],
       "options": [
         {
+          "flags": "--executor-by <value>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--executor-by",
+          "valueName": "value"
+        },
+        {
+          "flags": "--fallback-executor-by <value>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--fallback-executor-by",
+          "valueName": "value"
+        },
+        {
+          "flags": "--fallback-reporter-by <value>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--fallback-reporter-by",
+          "valueName": "value"
+        },
+        {
+          "flags": "--integration-branch <value>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--integration-branch",
+          "valueName": "value"
+        },
+        {
+          "flags": "--lane <name>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--lane",
+          "valueName": "name"
+        },
+        {
+          "flags": "--on-lane-failure <policy>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--on-lane-failure",
+          "valueName": "policy",
+          "default": "stop"
+        },
+        {
+          "flags": "--on-rate-limit <value>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--on-rate-limit",
+          "valueName": "value"
+        },
+        {
+          "flags": "--parallel <n>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--parallel",
+          "valueName": "n",
+          "default": "1"
+        },
+        {
           "flags": "--project <projectId>",
           "value": "required",
           "variadic": false,
@@ -2112,6 +2186,113 @@
           "negate": false,
           "long": "--project",
           "valueName": "projectId"
+        },
+        {
+          "flags": "--reporter-by <value>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--reporter-by",
+          "valueName": "value"
+        },
+        {
+          "flags": "--step <spec>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--step",
+          "valueName": "spec"
+        },
+        {
+          "flags": "--step-continue <spec>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--step-continue",
+          "valueName": "spec"
+        }
+      ],
+      "stability": "experimental"
+    },
+    {
+      "path": "exec queue append",
+      "aliases": [],
+      "arguments": [{ "name": "queueId", "required": true, "variadic": false }],
+      "options": [
+        {
+          "flags": "--executor-by <value>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--executor-by",
+          "valueName": "value"
+        },
+        {
+          "flags": "--fallback-executor-by <value>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--fallback-executor-by",
+          "valueName": "value"
+        },
+        {
+          "flags": "--fallback-reporter-by <value>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--fallback-reporter-by",
+          "valueName": "value"
+        },
+        {
+          "flags": "--integration-branch <value>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--integration-branch",
+          "valueName": "value"
+        },
+        {
+          "flags": "--lane <name>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--lane",
+          "valueName": "name"
+        },
+        {
+          "flags": "--on-rate-limit <value>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--on-rate-limit",
+          "valueName": "value"
+        },
+        {
+          "flags": "--project <projectId>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--project",
+          "valueName": "projectId"
+        },
+        {
+          "flags": "--reporter-by <value>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--reporter-by",
+          "valueName": "value"
         },
         {
           "flags": "--step <spec>",
@@ -2148,6 +2329,26 @@
           "long": "--msg",
           "valueName": "message"
         },
+        {
+          "flags": "--project <projectId>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--project",
+          "valueName": "projectId"
+        }
+      ],
+      "stability": "experimental"
+    },
+    {
+      "path": "exec queue remove",
+      "aliases": [],
+      "arguments": [
+        { "name": "queueId", "required": true, "variadic": false },
+        { "name": "index", "required": true, "variadic": false }
+      ],
+      "options": [
         {
           "flags": "--project <projectId>",
           "value": "required",
@@ -4335,6 +4536,58 @@
       ],
       "stability": "experimental"
     },
+    {
+      "path": "git integrate",
+      "aliases": [],
+      "arguments": [{ "name": "branch", "required": true, "variadic": false }],
+      "options": [
+        {
+          "flags": "--body <text>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--body",
+          "valueName": "text"
+        },
+        {
+          "flags": "--body-file <path>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--body-file",
+          "valueName": "path"
+        },
+        {
+          "flags": "--build",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--build"
+        },
+        {
+          "flags": "--project <id>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--project",
+          "valueName": "id"
+        },
+        {
+          "flags": "--repo <name>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--repo",
+          "valueName": "name"
+        }
+      ],
+      "stability": "experimental"
+    },
     { "path": "grade", "aliases": [], "arguments": [], "options": [], "stability": "experimental" },
     {
       "path": "grade apply",
@@ -4551,6 +4804,14 @@
       "arguments": [],
       "options": [
         {
+          "flags": "--any",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--any"
+        },
+        {
           "flags": "--changed-only",
           "value": "none",
           "variadic": false,
@@ -4579,6 +4840,14 @@
           "default": []
         },
         {
+          "flags": "--exhausted",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--exhausted"
+        },
+        {
           "flags": "--incomplete",
           "value": "none",
           "variadic": false,
@@ -4605,6 +4874,15 @@
           "negate": false,
           "long": "--kind",
           "valueName": "kind"
+        },
+        {
+          "flags": "--limit <count>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--limit",
+          "valueName": "count"
         },
         {
           "flags": "--max-findings <count>",
@@ -5083,6 +5361,41 @@
       "stability": "experimental"
     },
     {
+      "path": "grade prune",
+      "aliases": [],
+      "arguments": [],
+      "options": [
+        {
+          "flags": "--dry-run",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--dry-run",
+          "default": false
+        },
+        {
+          "flags": "--project <projectId>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--project",
+          "valueName": "projectId"
+        },
+        {
+          "flags": "--yes",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--yes",
+          "default": false
+        }
+      ],
+      "stability": "experimental"
+    },
+    {
       "path": "grade result",
       "aliases": [],
       "arguments": [],
@@ -5113,6 +5426,14 @@
       "aliases": [],
       "arguments": [],
       "options": [
+        {
+          "flags": "--any",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--any"
+        },
         {
           "flags": "--by <nickname>",
           "value": "required",
@@ -5186,6 +5507,14 @@
           "negate": false,
           "long": "--exec-defaults",
           "valueName": "path"
+        },
+        {
+          "flags": "--exhausted",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--exhausted"
         },
         {
           "flags": "--fallback-by <nickname>",
@@ -5885,6 +6214,33 @@
           "valueName": "branch"
         },
         {
+          "flags": "--checks-interval <duration>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--checks-interval",
+          "valueName": "duration"
+        },
+        {
+          "flags": "--checks-start-timeout <duration>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--checks-start-timeout",
+          "valueName": "duration"
+        },
+        {
+          "flags": "--checks-timeout <duration>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--checks-timeout",
+          "valueName": "duration"
+        },
+        {
           "flags": "--dry-run",
           "value": "none",
           "variadic": false,
@@ -5937,6 +6293,14 @@
           "negate": false,
           "long": "--repo",
           "valueName": "name"
+        },
+        {
+          "flags": "--wait-checks",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--wait-checks"
         }
       ],
       "stability": "experimental"
@@ -6495,6 +6859,50 @@
     },
     { "path": "kata", "aliases": [], "arguments": [], "options": [], "stability": "stable" },
     {
+      "path": "kata confirm",
+      "aliases": [],
+      "arguments": [{ "name": "kata", "required": true, "variadic": true }],
+      "options": [
+        {
+          "flags": "--by <name>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": true,
+          "negate": false,
+          "long": "--by",
+          "valueName": "name"
+        },
+        {
+          "flags": "--dry-run",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--dry-run",
+          "default": false
+        },
+        {
+          "flags": "--project <id>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--project",
+          "valueName": "id"
+        },
+        {
+          "flags": "--ref <id>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": true,
+          "negate": false,
+          "long": "--ref",
+          "valueName": "id"
+        }
+      ],
+      "stability": "stable"
+    },
+    {
       "path": "kata eject",
       "aliases": [],
       "arguments": [],
@@ -6824,6 +7232,14 @@
           "default": "30s"
         },
         {
+          "flags": "--no-greeting",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": true,
+          "long": "--no-greeting"
+        },
+        {
           "flags": "--no-notify",
           "value": "none",
           "variadic": false,
@@ -7116,6 +7532,14 @@
       "aliases": [],
       "arguments": [{ "name": "providerArgs", "required": false, "variadic": true }],
       "options": [
+        {
+          "flags": "--no-greeting",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": true,
+          "long": "--no-greeting"
+        },
         {
           "flags": "--project <projectId>",
           "value": "required",
@@ -7780,6 +8204,14 @@
           "valueName": "projectId"
         },
         {
+          "flags": "--read-only",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--read-only"
+        },
+        {
           "flags": "--reason <text>",
           "value": "required",
           "variadic": false,
@@ -8193,6 +8625,15 @@
           "mandatory": false,
           "negate": false,
           "long": "--commit",
+          "default": false
+        },
+        {
+          "flags": "--complete-work",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--complete-work",
           "default": false
         },
         {
@@ -8855,6 +9296,59 @@
       "stability": "stable"
     },
     {
+      "path": "register show",
+      "aliases": [],
+      "arguments": [],
+      "options": [
+        {
+          "flags": "--diff",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--diff",
+          "default": false
+        },
+        {
+          "flags": "--id <PJR-ID>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": true,
+          "negate": false,
+          "long": "--id",
+          "valueName": "PJR-ID"
+        },
+        {
+          "flags": "--json",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--json",
+          "default": false
+        },
+        {
+          "flags": "--project <projectId>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--project",
+          "valueName": "projectId"
+        },
+        {
+          "flags": "--section <name>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--section",
+          "valueName": "name"
+        }
+      ],
+      "stability": "experimental"
+    },
+    {
       "path": "register start",
       "aliases": [],
       "arguments": [],
@@ -9221,6 +9715,14 @@
           "valueName": "message"
         },
         {
+          "flags": "--no-read-only",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": true,
+          "long": "--no-read-only"
+        },
+        {
           "flags": "--owner <owner>",
           "value": "required",
           "variadic": false,
@@ -9246,6 +9748,14 @@
           "negate": false,
           "long": "--project",
           "valueName": "projectId"
+        },
+        {
+          "flags": "--read-only",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--read-only"
         },
         {
           "flags": "--reason <text>",
@@ -10195,6 +10705,78 @@
       "arguments": [{ "name": "args", "required": false, "variadic": true }],
       "options": [],
       "stability": "stable"
+    },
+    {
+      "path": "wait-checks",
+      "aliases": [],
+      "arguments": [],
+      "options": [
+        {
+          "flags": "--checks-interval <duration>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--checks-interval",
+          "valueName": "duration"
+        },
+        {
+          "flags": "--checks-start-timeout <duration>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--checks-start-timeout",
+          "valueName": "duration"
+        },
+        {
+          "flags": "--checks-timeout <duration>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--checks-timeout",
+          "valueName": "duration"
+        },
+        {
+          "flags": "--commit <sha>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": true,
+          "negate": false,
+          "long": "--commit",
+          "valueName": "sha"
+        },
+        {
+          "flags": "--project <id>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": true,
+          "negate": false,
+          "long": "--project",
+          "valueName": "id"
+        },
+        {
+          "flags": "--remote <name>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--remote",
+          "valueName": "name",
+          "default": "origin"
+        },
+        {
+          "flags": "--repo <name>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--repo",
+          "valueName": "name"
+        }
+      ],
+      "stability": "experimental"
     },
     {
       "path": "watch",

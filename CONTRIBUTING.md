@@ -28,6 +28,27 @@ SpecDojo が配るものは、利用者のリポジトリで AI agent の動き�
 
 セキュリティ上の脆弱性は、公開の Issue・Discussion・Pull Request には書かず、[SECURITY.md](SECURITY.md) に従って GitHub の非公開の脆弱性報告（[Security タブ](https://github.com/specdojo/specdojo-cli/security) の "Report a vulnerability"）から報告してください。日本語での報告も受け付けます。
 
+### 1.5. 新しい抜け道への対応の基準
+
+報告は [SECURITY.md](SECURITY.md) の対象の範囲と非公開の窓口に従います。対応は次の順に判断します。
+
+1. SpecDojo 自身の実行経路（A）、agent の許可・規則・起動の設定（B）、統合の内容と変更を隠す操作（C）、状態・昇格・result などの記録（D）のどれに当たるかを決めます。当たらなければ実行環境と利用者の受け持ちとして、手順 4 で文書への反映の要否を決めます。
+2. 次のいずれかなら「直す」の候補にします。
+   - SpecDojo 自身が流す Git・Node・hook・起動コマンドが、agent の書いた値でコマンドを実行する。利用者が親検証に選んだ検査が実行するコードは、この判定には含めません。
+   - 確かめを経ない変更が統合先に入る、または記録が偽られる。
+   - 自分または次の agent の許可が広がる。
+3. A〜D に当たっても、次のいずれかなら「文書に書く」にします。
+   - 同じ権限を、守りのないもっと簡単な経路で得られ、塞いでも結果が変わらない。
+   - 人や並行の作業の普通の操作を止めるか、確認の時間が目立って増える（目安は起動前後の確認 1 回で 1 秒）。
+   - 前提が「agent が runner と同じ権限で任意のコードを実行できる」ことだけで、比較そのものを回り込める。
+4. 既定の使い方で起きる、利用者が設定や運用で防げる、または SpecDojo が守っていると読める説明がある場合は「文書に書く」にします。既にガイドの「受け持ちの範囲」に含まれる種類なら「何もしない」とし、個別の例を足し続けません。
+
+直すときは、次も確かめます。
+
+- 同じ種類で名前を 1 つ足す直しが 2 回目になったら、列挙をやめ、種類ごとに塞ぐ設計から始めます。
+- パッチに入れるのは、手順 2 の最初の項目（SpecDojo 自身の処理によるコマンド実行）だけです。ほかは設計を見てからマイナーで入れます。
+- 同じ変更で、止めない変化と残る範囲も書きます。誤検知を避ける例外が 3 つを超えたら、作りを見直す合図とします。
+
 ## 2. 開発環境の概要
 
 開発環境（Dev Container）は、隣の `specdojo-specdojo` リポジトリにあります。`specdojo-specdojo`・`specdojo-cli`・`specdojo-vscode` を同じ親のディレクトリに並べて clone し、`specdojo-specdojo` を VS Code の Dev Container で開きます。このリポジトリだけで開発する場合は、Node.js 22.17 以上で `npm ci`（`packages/docs-lint`・`packages/docs-site` でも）を流し、図の検査には d2（`.devcontainer/install-d2.sh`）と Chromium を用意します。下の Dev Container の節は、`specdojo-specdojo` で開いた環境の説明です。
@@ -217,7 +238,7 @@ plan と result に差し込む文も、同じように表へ置きます。plan
 
 version は `develop` 上で上げます。`npm version` が作るタグは `develop` の commit を指すため、`--no-git-tag-version` を付けてタグを作らせません。`main` への直接 push は `protect-main` hook が禁止するため、Pull Request で昇格します。
 
-次のコマンドは、このリポジトリの統合ブランチ `develop` で書いています。リリースの道具 `tools/release/publish.mjs` は、現在のブランチが `develop` か `project/<id>/develop`（`<id>` は `.specdojo/specdojo.config.json` の `projects` にある ID）なら統合ブランチとして受け付けます。パッチは `hotfix/<version>` から出します（「パッチを出す」を参照）。ほかの名前のブランチから出す場合は `--develop-branch <ブランチ>` で指定します。
+次のコマンドは、このリポジトリの統合ブランチ `develop` で書いています。リリースの道具 `tools/release/publish.mjs` は、現在のブランチが `develop` か `project/<id>/develop`（`<id>` は `.specdojo/specdojo.config.json` の `projects` にある ID）なら統合ブランチとして受け付けます。公開の準備の間も `develop` の変更を続けるときは `release/<version>` から出します（「公開の準備中も develop の変更を続ける」を参照）。パッチは `hotfix/<version>` から出します（「パッチを出す」を参照）。ほかの名前のブランチから出す場合は `--develop-branch <ブランチ>` で指定します。
 
 版を上げる前に `npm run check:release` を流します。静的な検査と全件のテストに加えて、原文より古い翻訳（`specdojo index stale-translations --strict`）が 1 件でもあると失敗します。
 
@@ -267,16 +288,46 @@ git push origin v<version>
 
 1 回の push に載せるタグは 3 つまでにします。4 つ以上をまとめて push すると GitHub が push のイベントを作らず、公開の workflow が起動しません（`publish.mjs` は分けて push します）。
 
-### 7.2. パッチを出す
+### 7.2. 公開の準備中も develop の変更を続ける
 
-マイナーは `develop` にまとめ、公開した版の不具合の修正だけをパッチで出します。ブランチの使い分けは、Git ブランチ運用標準の「マイナーとパッチのリリースのブランチ」に従います。
+マイナーの公開の候補を固めている間も `develop` で次の版の変更を続けるときは、公開の準備を始めるときに `develop` から `release/<version>` を切ります。入れるのは、公開の前の不具合の直し・版の番号・変更履歴だけです。ブランチの使い分けは、Git ブランチ運用標準の「マイナーとパッチのリリースのブランチ」に従います。
+
+```sh
+git fetch origin
+git switch develop
+git merge origin/main                          # 前回昇格分の取り込み
+git switch -c release/<version> develop        # 例: release/0.23.0
+npm version minor --no-git-tag-version
+# CHANGELOG.md の未公開の節を、この版の節にする
+npm run check:release
+git commit -am "chore(release): <version> に上げる"
+git push -u origin release/<version>
+node tools/release/publish.mjs --version <version> --body <PR本文ファイル>
+```
+
+- `release/<version>` への push で、`ci` と `Onboarding`（Windows と macOS を含む）が動きます。手元の `npm run check:release` と並べて流せます。
+- 公開の前に見つかった不具合は、`release/<version>` で直して push します。`develop` で先に直したものは `git cherry-pick -x <commit>` で写します。`develop` を `release/<version>` へ merge しません。
+- `publish.mjs` は、`--version` と同じ版の `release/<version>` を `develop` と同じように扱います。先頭の commit の `ci` と `Onboarding` の成功を確かめることも同じです。版の違う `release/*` では止まります。
+- 公開まで長引き、直しを `develop` でも先に使うときは、途中で `release/<version>` を `develop` へ merge できます。`CHANGELOG.md` と版の番号が衝突したときは、`develop` 側に次の版の未公開の節を残します。
+- 公開した後、`main` を `develop` へ取り込み、`release/<version>` を消します。途中で `release/<version>` を取り込んだ場合も、この取り込みは省きません。
+
+```sh
+git switch develop
+git merge origin/main                          # CHANGELOG.md は、未公開の節の下に公開した版の節を残す
+git push origin develop
+git push origin --delete release/<version>
+```
+
+### 7.3. パッチを出す
+
+マイナーは `develop` にまとめ、公開した版の不具合の修正を中心にパッチで出します。パッチに入れてよい変更とブランチの使い分けは、Git ブランチ運用標準の「マイナーとパッチのリリースのブランチ」に従います。
 
 ```sh
 git fetch origin
 git switch -c hotfix/<version> origin/main     # 例: hotfix/0.22.1
 # 修正を commit する。develop で先に直したものは git cherry-pick -x <commit> で写す
 npm version patch --no-git-tag-version
-# CHANGELOG.md に、この版の節（不具合修正だけ）を足す
+# CHANGELOG.md に、この版の節（パッチに入れた変更だけ）を足す
 npm run check:release
 git commit -am "chore(release): <version> に上げる"
 git push -u origin hotfix/<version>
@@ -293,7 +344,7 @@ git push origin develop
 git push origin --delete hotfix/<version>
 ```
 
-### 7.3. 承認して公開する
+### 7.4. 承認して公開する
 
 workflow が成功すると、その版は staged 状態で登録されます。**利用者にはまだ届きません。** 承認は 2FA が要るため、人が行います。
 
@@ -315,7 +366,7 @@ npm stage reject <stage-id>     # 取りやめる
 
 `@specdojo/docs-lint`、`@specdojo/docs-site`、`@specdojo/update` も同じ手順です。それぞれ `docs-lint-v<version>`、`docs-site-v<version>`、`update-v<version>` のタグで起動します。
 
-### 7.4. 注意
+### 7.5. 注意
 
 - **workflow の success は公開を意味しません。** 承認するまで `npm view <package> version` は前の版を返します。
 - サイト（`deploy.yml`）は `v<version>` のタグで更新されます。新しい版の CLI が案内するページが先に開けるように、サイトの公開が成功してから npm を承認します（`publish.mjs` はこの順で進めます。手で進める場合は `gh run list --workflow deploy.yml` で成功を確かめてから承認します）。サイトが公開された後は、承認までの間を空けないでください。

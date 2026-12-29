@@ -3,7 +3,7 @@ specdojo:
   id: specdojo:dss-rulebook
   type: rulebook
   deliverable_type: architecture
-  status: draft
+  status: ready
   target_format: markdown
   recipe: not-needed
   sample: specdojo:dss-sample
@@ -42,19 +42,19 @@ GUI 共通の表現を揃え、部品・レイアウトの選択と適合確認�
 
 - 略号は `dss`、ファイル名・ローカル ID は `dss-<term>` とし、[[specdojo:id-and-file-naming-standard|ドキュメントIDおよびファイル命名標準]] に従います。
 - 複数系列から参照する共通定義の既定は `dss-common.md` / `dss-common` です。端末群等で適用範囲が独立する場合だけ `dss-store-gui` のように分けます。
-- プロダクト成果物は `docs/ja/product/040-system-design/`、プロジェクト限定なら `docs/ja/projects/<prj-id>/` 配下の成果物ドメインに置き（配置は [[specdojo:docs-structure-guide|ドキュメント構成ガイド]] に従う）、ID は `<project-id>:dss-<term>` とします。分冊時は共通定義を参照します。
+- プロダクト成果物は `docs/ja/product/040-system-design/` に置き、ID は `dss-<term>` とします。プロジェクト限定なら `docs/ja/projects/<prj-id>/` 配下の成果物ドメインに置き、ID は `<project-id>:dss-<term>` とします。配置は [[specdojo:docs-structure-guide|ドキュメント構成ガイド]] に従います。分冊時は共通定義を参照します。
 - 規則を個別に追跡する ID は、文書内で一意の `dss-<カテゴリ>-<連番>`（例: `dss-a11y-01`）とします。
 
 ## 4. 推奨 Frontmatter 項目
 
 共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` を正本とします。
 
-| 項目                  | 値                      | 必須 | 説明                           |
-| --------------------- | ----------------------- | ---- | ------------------------------ |
-| `type`                | `architecture`          | ○    | デザインシステムを表す         |
-| `rulebook`            | `specdojo:dss-rulebook` | ○    | 本 rulebook の ID を宣言する   |
-| `based_on`            | 要求・仕様の ID         | 任意 | 直接根拠とした要求・仕様を示す |
-| `relations.satisfies` | 操作性要件等の ID       | 任意 | 操作性要件等との対応に用いる   |
+| 項目                  | 値                      | 必須 | 説明                                                                                                                                         |
+| --------------------- | ----------------------- | ---- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`                | `architecture`          | ○    | デザインシステムを表す                                                                                                                       |
+| `rulebook`            | `specdojo:dss-rulebook` | ○    | 本 rulebook の ID を宣言する                                                                                                                 |
+| `based_on`            | 要求・仕様の ID         | 任意 | 直接根拠とした要求・仕様を示す。範囲は [[specdojo:document-metadata-standard\|ドキュメントメタ情報標準]] の「`based_on` に書ける範囲」に従う |
+| `relations.satisfies` | 操作性要件等の ID       | 任意 | 操作性要件等との対応に用いる                                                                                                                 |
 
 ## 5. 本文要件
 

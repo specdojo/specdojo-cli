@@ -5,27 +5,27 @@ specdojo:
   deliverable_type: architecture
   status: draft
   target_format: markdown
-  recipe: specdojo:cnd-recipe
-  sample: specdojo:cnd-sample
-  template: specdojo:cnd-template
+  recipe: not-needed
+  sample: not-needed
+  template: not-needed
   based_on:
     - specdojo:rulebook-authoring-standard
   translated_from:
     locale: ja
-    source_hash: 877256fee23a37847a92f04feeabb528fa83f429fdce96bfa0895ee6764b8372
-    date: "2026-12-24"
+    source_hash: 9fcb22abc140ecdd9d10c0142399ba5fdaeca84ddee501a7858c3df3e08789b7
+    date: "2026-12-28"
 ---
 
 # C4 Container Diagram (CND) Rulebook Using Mermaid
 
-These rules define the notation for representing a C4 container diagram with `flowchart` in Mermaid. Follow the [[specdojo:cnd-rulebook|C4 Container Diagram (CND) Rulebook]] for the naming, metadata, and content requirements of the document and for the selection of elements; the completed example is left to the corresponding sample.
+These rules define the notation for representing a C4 container diagram with `flowchart` in Mermaid. Follow the [[specdojo:cnd-rulebook|C4 Container Diagram (CND) Rulebook]] for the naming, metadata, and content requirements of the document and for the selection of elements; the completed example is left to the sample of the main rulebook.
 
 ## 1. General policy
 
 - Place one target system in one diagram, and do not draw internal structures such as components and classes.
 - Give priority to boundaries and connections that leave no room for different interpretations over the amount of detail in the diagram.
 - Align the element names with Person, Container, Data Store, External Software System, and Relationship in the main rulebook.
-- Check the validity of the syntax with `npm run lint:mermaid`, and handle the readability of the rendered result in “Verification and pre-approval check” of the main rulebook.
+- Check the validity of the syntax with `npx specdojo-docs-lint mermaid`, and handle the readability of the rendered result in “Verification and pre-approval check” of the main rulebook.
 - **Common operation**: Follow the [[specdojo:document-metadata-standard|Document Metadata Standard]] for `status`, revision and retirement, and carrying over unresolved matters.
 
 ## 2. Recommended frontmatter
@@ -72,7 +72,7 @@ flowchart LR
 
 - When you apply it, add `person` to each Person, `system` to each Container and Data Store inside the boundary, and `external` to each External Software System, and specify `style` for the boundary with the actual subgraph ID. Do not add them to only some of the nodes.
 - Place a legend, for example, when the users of the diagram are not familiar with the C4 symbols, and use the same shapes and the definitions above.
-- When you change the colors, revise at the same time the corresponding sample and the rulebooks of the other C4 notations that keep the same colors (`cxd-mermaid-rulebook`, `cpd-mermaid-rulebook`).
+- When you change the colors, revise at the same time the sample of the main rulebook and the rulebooks of the other C4 notations that keep the same colors (`cxd-mermaid-rulebook`, `cpd-mermaid-rulebook`).
 
 ## 6. Prohibited content
 

@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:sac-recipe
   type: recipe
-  status: draft
+  status: ready
   rulebook: specdojo:sac-rulebook
   sample: specdojo:sac-sample
 ---
@@ -109,7 +109,7 @@ System Acceptance Criteria (SAC) Writing Recipe
 
 ## 8. 仕上げチェック
 
-- 本文の根拠と Frontmatter の `based_on` が一致し、参照先 ID が解決できる（`npm run lint:fm` 等のリポジトリ検証で確認し、lint 自体は受入条件に含めない）。
+- 本文の根拠と Frontmatter の `based_on` が一致し、参照先 ID が解決できる（[[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] の `バリデーション` にある Frontmatter の検査などのリポジトリ検証で確認し、lint 自体は受入条件に含めない）。
 - 概要の出口条件・対応表が受入条件 ID と根拠へたどれ、既存 ID を改訂で振り直していない。
 - 未確定の値を確定済みのように期待結果へ書かず、仮置きは仮置きと明記して「メモ / 将来課題」の `_TODO_`・`_UNDECIDED_` に対応付けている。
 - 条件を合意できる状態と、試験を実施して合格した実績を区別している。

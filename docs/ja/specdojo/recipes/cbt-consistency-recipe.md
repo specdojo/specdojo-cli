@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:cbt-consistency-recipe
   type: recipe
-  status: draft
+  status: ready
   rulebook: specdojo:cbt-consistency-rulebook
   sample: specdojo:cbt-consistency-sample
 ---

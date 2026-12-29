@@ -13,12 +13,12 @@ import { dirname, join, relative } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { readAllEventFiles } from "../../../src/exec/events.js";
 import { readSpecdojoFields } from "../../../src/register/item.js";
-import { TRAILING_RECORDS_COMMIT_SUBJECT } from "../../../src/exec/trailing-records.js";
 import * as spawnSelfModule from "../../../src/shared/spawn-self.js";
 import {
   git,
   firstParentWithoutBookkeeping,
   lastIntegrationCommit,
+  parentsOf,
   uncommittedExecutionRecords,
   PIPELINE_TEST_TIMEOUT_MS,
   PIPELINE_TEST_OPTIONS,
@@ -44,6 +44,14 @@ import {
 // PJR-MR0N: resume の describe を 4 ファイルに分けた 3 つ目。
 
 usePipelineE2eHooks();
+
+// 中身のある pre-merge-commit hook があると、統合は 1 件の commit にせず merge commit で入れる。
+// merge の途中で拒まれる場合を確かめるテストで使う。
+function requireMergeCommit(repo: string): void {
+  const hook = join(repo, ".git", "hooks", "pre-merge-commit");
+  writeFileSync(hook, "#!/bin/sh\nexit 0\n", "utf8");
+  chmodSync(hook, 0o755);
+}
 
 // worktree 経路の失敗と復旧。block イベントに残した stage checkpoint から reporter だけを
 // 再開し、executor を再実行しないことを確認する。claim / complete / block は runner が
@@ -98,7 +106,16 @@ describe("executor / reporter pipeline resume E2E (worktree)", PIPELINE_TEST_OPT
     expect(process.exitCode).toBe(1);
     expect(firstParentWithoutBookkeeping(fixture.repo)).toHaveLength(firstParentBefore);
     // 失敗の後も、block のイベントと run の記録は記帳 commit に入り、root に残らない。
-    expect(git(fixture.repo, "log", "-1", "--pretty=%s")).toBe(TRAILING_RECORDS_COMMIT_SUBJECT);
+    // PJR-FF88: 記帳の題名は、最後に起きたことと、タスクの名前を言う。
+    expect(git(fixture.repo, "log", "-1", "--pretty=%B")).toBe(
+      [
+        "docs(exec T-TEST-doc-010): 中断: Local pipeline document",
+        "",
+        "Exec-Event: claim",
+        "Exec-Event: block",
+        "Refs: test:T-TEST-doc-010",
+      ].join("\n"),
+    );
     expect(uncommittedExecutionRecords(fixture.repo)).toEqual([]);
     const blockEvent = readTaskEvents(fixture, "T-TEST-doc-010").find(
       (event) => event.type === "block",
@@ -130,11 +147,13 @@ describe("executor / reporter pipeline resume E2E (worktree)", PIPELINE_TEST_OPT
     expect(git(fixture.repo, "log", "-1", "--pretty=%s", integration)).toMatch(
       /^exec\(T-TEST-doc-010\): /,
     );
-    expect(git(fixture.repo, "rev-list", "--parents", "-1", integration).split(" ")).toHaveLength(
-      3,
-    );
+    // PJR-FF88: 失敗の後の記帳 commit が同じ run の記録を先に入れたため、3 方向 merge で衝突する。
+    // 登録簿の項目と同じく、このときは 1 件にせず merge commit で入れる。
+    expect(parentsOf(fixture.repo, integration)).toHaveLength(2);
     // 統合の後に書いた complete も記帳 commit に入る。
-    expect(git(fixture.repo, "log", "-1", "--pretty=%s")).toBe(TRAILING_RECORDS_COMMIT_SUBJECT);
+    expect(git(fixture.repo, "log", "-1", "--pretty=%s")).toBe(
+      "docs(exec T-TEST-doc-010): 完了: Local pipeline document",
+    );
     expect(uncommittedExecutionRecords(fixture.repo)).toEqual([]);
     // PJR-SX7G: prepare・成果物・統合段の state の commit は畳んだ 1 件になる。再開で増えるのは
     // 畳んだ 1 件・merge commit・記帳 commit の 3 件。
@@ -181,7 +200,8 @@ describe("executor / reporter pipeline resume E2E (worktree)", PIPELINE_TEST_OPT
     expect(lastIntegrationCommit(current.repo)).toBe(rootHead);
     const result = readWorktreeResult(base, current, taskId);
     expect(result).toContain("status: blocked");
-    expect(result).toContain("agent-commit-scope");
+    expect(result).toContain("`commit-scope`");
+    expect(result).not.toContain("agent-commit-scope");
     const blockReason = readSpecdojoFields(result).block_reason;
     expect(blockReason).toContain("uncommitted=4");
     for (const path of strayPaths) {
@@ -255,6 +275,7 @@ describe("executor / reporter pipeline resume E2E (worktree)", PIPELINE_TEST_OPT
       "utf8",
     );
     chmodSync(hookPath, 0o755);
+    requireMergeCommit(fixture.repo);
 
     await runExec([
       "run",
@@ -351,6 +372,7 @@ describe("executor / reporter pipeline resume E2E (worktree)", PIPELINE_TEST_OPT
       "utf8",
     );
     chmodSync(hookPath, 0o755);
+    requireMergeCommit(fixture.repo);
 
     await runExec([
       "run",

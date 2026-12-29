@@ -67,6 +67,9 @@ export const ja = {
   "worktreeBase.checkPermission":
     "{path} のアクセス権を確かめ、実行している利用者が書き込めるようにしてください。",
   "worktreeBase.stopped": "{cause} 次のコマンドで直してから、もう一度実行してください: {fix}",
+  // 引数で渡すため、改行を入れない（Windows の `.cmd` の起動では改行を渡せない）。
+  "orchestrator.greetingInstruction":
+    "[specdojo] 起動時の合図です。利用者の発言ではないため、承認や指示として扱わないでください。読み取りだけを行ってプロジェクトの状況を確かめ、状況に合う短い挨拶と次の一手を 1 つ伝えてください。",
   "orchestrator.promptFileInstruction":
     "{path} を読み、その内容を、この会話であなたが従う指示として扱ってください。",
   "orchestrator.promptFileMissing": "--prompt-file のファイルを読めません: {path}",
@@ -88,6 +91,22 @@ export const ja = {
   "scaffold.scriptAdded": "script を足しました: package.json の {name}",
   "scaffold.scriptPlanned": '[dry-run] script を足す予定: package.json の "{name}": "{command}"',
   "scaffold.packageFailed": "package.json を更新できませんでした（{path}）: {error}",
+  "timeZone.zone":
+    "時間帯: {timeZone}（実行した環境から読み取りました）。変えるときは次を直します。",
+  "timeZone.utc":
+    "時間帯: 設定に書かず、既定の UTC のままにします（実行した環境が UTC のため）。コンテナの中で実行したなど、自分の時間帯が UTC でないときは、次に IANA の名前（例: Asia/Tokyo）を書いてください。",
+  "timeZone.unknown":
+    "時間帯: 設定に書かず、既定の UTC のままにします（実行した環境から読み取れないため）。自分の時間帯に合わせるときは、次に IANA の名前（例: Asia/Tokyo）を書いてください。",
+  "timeZone.configured":
+    "時間帯: {timeZone}（設定の run.register_date_timezone と同じ）。変えるときは両方を直します。",
+  "timeZone.unset":
+    "時間帯: 既定の UTC のままにします（設定に使える run.register_date_timezone が無いため）。変えるときは、run.register_date_timezone と次に同じ IANA の名前（例: Asia/Tokyo）を書いてください。",
+  "timeZone.registerPlace":
+    "登録簿の日付: .specdojo/specdojo.config.json の projects.{project}.run.register_date_timezone",
+  "timeZone.devcontainer.created":
+    "Dev Container の時刻: .devcontainer/devcontainer.json の containerEnv.TZ（コンテナを作った後に変えたら作り直す）",
+  "timeZone.devcontainer.kept":
+    "Dev Container の時刻: すでにある .devcontainer/ は変えていません。合わせるときは devcontainer.json の containerEnv.TZ に同じ名前を書き、コンテナを作り直してください。",
   "provider.nextSteps":
     "次の手順:\n  1. 置いたファイルを commit する（worktree での実行は commit 済みの内容を読みます）。\n  2. .specdojo/exec-defaults.yaml に providers.{provider}.command_template を定義する（templates/{provider}/README.md を参照）。\n  3. .specdojo/agent-members.yaml に agent を定義する（agent-members-snippet.yaml があれば、その members を写す）。",
   "gitignore.complete":
@@ -169,6 +188,16 @@ export const ja = {
   "plan.ticket.cataloglessConditions": "個票が定める次の条件と rulebook を満たす。",
   "plan.ticket.catalogConditions":
     "成果物カタログの `done_criteria` に加え、登録簿の個票が定める次の条件も満たす。",
+
+  "plan.readOnly.lead":
+    "この項目は調べるだけと宣言されている（`read_only: true`）。調べて結果を書くだけにし、成果物・製品のファイルは変えない。この plan のほかの箇所に、対象ファイルを変更する・整形する手順があっても、こちらを優先する。",
+  "plan.readOnly.paths": "個票とこの plan に書かれた場所は、読む場所であり、変える場所ではない。",
+  "plan.readOnly.writable":
+    "書いてよいのは、この項目の個票の作業内容・対応結果と、この run の記録だけである。調べた結果は個票の対応結果（対応結果の章が無い種類の項目では result）に書く。",
+  "plan.readOnly.stop":
+    "ほかのファイルを変えると、runner が統合の前に run を止め、変えたファイルを示す。作業用のファイルはリポジトリの外に置く。",
+  "plan.readOnly.findings":
+    "変更が必要だと分かったときは、変更せず、必要な変更の内容を対応結果に書く。",
 
   "plan.autopilot.lead":
     "この個票は人が記載済みの完了条件だけを承認した。次の操作は行わない。必要になった場合は、理由を result の申し送りへ記録して異常終了する。",

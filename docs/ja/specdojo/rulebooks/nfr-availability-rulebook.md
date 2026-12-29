@@ -3,10 +3,10 @@ specdojo:
   id: specdojo:nfr-availability-rulebook
   type: rulebook
   deliverable_type: requirement
-  status: draft
-  recipe: not-needed
+  status: ready
+  recipe: specdojo:nfr-recipe
   sample: specdojo:nfr-availability-sample
-  template: not-needed
+  template: specdojo:nfr-availability-template
 ---
 
 # 非機能要件 / 可用性 作成ルール
@@ -20,7 +20,6 @@ Non-Functional Requirements Availability Documentation Rules
 - 可用性は稼働率、許容停止時間、RTO/RPO で定量的に定義する。
 - 基準値は、重要業務時間帯と停止時の業務影響を示す根拠文書から導き、要件ごとに根拠を辿れるようにする。
 - 対象時間帯と除外条件（計画停止など）を明記し、監視と復旧判断に結びつけて要件化する。
-- **型の構成**: 本文要件・記述ガイド・完成例で作成を判断できるため、`recipe`・`template` は `not-needed` とする。
 - **共通の運用**: 役割の割り当ては適用先のメンバー定義に、`status` の昇格と承認、改訂と廃止、未決事項の登録簿への引き継ぎは [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] に従い、本書と成果物で言い直さない。文書の整形・lint はリポジトリの検証で扱い、「測定・検証方法」に含めない。
 
 ## 2. 位置づけと用語定義
@@ -45,19 +44,19 @@ NFR の検証は、[[specdojo:nfr-index-rulebook|非機能要件インデック�
 ## 3. ファイル命名・ID規則
 
 - ルールドキュメントIDは `specdojo:nfr-availability-rulebook`。
-- 生成対象ドキュメントIDは `nfr-availability` を推奨する。
-- 要件IDは `nfr-avl-<連番>` を推奨する。
+- 生成対象ドキュメントIDは `nfr-availability` とする。
+- 要件IDは `nfr-avl-<連番>` とする。廃止・統合した要件IDは欠番のまま残し、再利用しない。
 
 ## 4. 推奨 Frontmatter 項目
 
 共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` を正本とする。
 
-| 項目       | 値                                   | 必須 | 説明                                                                                             |
-| ---------- | ------------------------------------ | ---- | ------------------------------------------------------------------------------------------------ |
-| `type`     | `requirement`                        | ○    | 要件の成果物であることを表す                                                                     |
-| `rulebook` | `specdojo:nfr-availability-rulebook` | ○    | 本 rulebook の ID を宣言する                                                                     |
-| `part_of`  | `nfr-index`                          | 任意 | 分冊として属する入口を示す                                                                       |
-| `based_on` | 根拠文書                             | 任意 | 重要業務時間帯（営業時間、締め時刻）と停止時の業務影響の根拠文書を挙げ、本文の対象時間帯と揃える |
+| 項目       | 値                                   | 必須 | 説明                                                                                                                                                                                                           |
+| ---------- | ------------------------------------ | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`     | `requirement`                        | ○    | 要件の成果物であることを表す                                                                                                                                                                                   |
+| `rulebook` | `specdojo:nfr-availability-rulebook` | ○    | 本 rulebook の ID を宣言する                                                                                                                                                                                   |
+| `part_of`  | `[nfr-index]`（配列）                | 任意 | 分冊として属する入口を配列で示す                                                                                                                                                                               |
+| `based_on` | 根拠文書                             | 任意 | 重要業務時間帯（営業時間、締め時刻）と停止時の業務影響の根拠文書を挙げ、本文の対象時間帯と揃える。範囲は [[specdojo:document-metadata-standard\|ドキュメントメタ情報標準]] の「`based_on` に書ける範囲」に従う |
 
 ## 5. 本文要件
 

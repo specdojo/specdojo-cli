@@ -14,6 +14,7 @@ import {
   CELL_NONE,
   readRegisterItemContent,
   registerItemFieldsFromItem,
+  REMOVE_REGISTER_ITEM_FIELD,
 } from "../../register/item.js";
 import { registerEventMessage } from "../../register/commit-message.js";
 import { type PjrItem, type RegisterPaths } from "../../register/register.js";
@@ -277,6 +278,8 @@ export function overlayRegisterTicketLifecycle(
   if (!parsed) throw new Error(`could not parse register item: ${ticketRelPath}`);
   return applyRegisterItemFields(bodyContent, {
     ...registerItemFieldsFromItem(parsed.item),
+    // 宣言を外すと欄そのものが無くなるため、古い個票に残る宣言も消す（PJR-65DF）。
+    ...(parsed.item.readOnly ? {} : { read_only: REMOVE_REGISTER_ITEM_FIELD }),
     block_reason: parsed.blockReason === CELL_NONE ? null : parsed.blockReason,
   });
 }

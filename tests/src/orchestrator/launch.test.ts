@@ -11,6 +11,7 @@ import {
   runOrchestratorLaunch,
   type OrchestratorLaunch,
 } from "../../../src/orchestrator/launch.js";
+import { orchestratorGreetingText } from "../../../src/orchestrator/greeting.js";
 import { claudeRulePath } from "../../../src/exec/task-repos.js";
 import { platformSpawn } from "../../../src/shared/platform-spawn.js";
 import { antigravityPermissionPath, resolvedSlashPath } from "../../helpers/platform-path.js";
@@ -364,6 +365,7 @@ describe("resolveOrchestratorLaunch", () => {
       const fromEnvironment = resolveOrchestratorLaunch({
         provider: "codex",
         providerArgs: [],
+        greeting: false,
       });
       expect(fromEnvironment.args).toEqual(["--add-dir", join(root, "env-app")]);
 
@@ -371,6 +373,7 @@ describe("resolveOrchestratorLaunch", () => {
       const fromCurrent = resolveOrchestratorLaunch({
         provider: "codex",
         providerArgs: [],
+        greeting: false,
       });
       expect(fromCurrent.args).toEqual(["--add-dir", join(root, "current-app")]);
 
@@ -387,6 +390,7 @@ describe("resolveOrchestratorLaunch", () => {
       const fromFirstProject = resolveOrchestratorLaunch({
         provider: "codex",
         providerArgs: [],
+        greeting: false,
       });
       expect(fromFirstProject.args).toEqual(["--add-dir", join(root, "explicit-app")]);
     } finally {
@@ -488,6 +492,104 @@ describe("resolveOrchestratorLaunch", () => {
   );
 });
 
+describe("resolveOrchestratorLaunch greeting", () => {
+  let root: string;
+  const writeConfig = (extra: Record<string, unknown> = {}): void =>
+    writeFileSync(
+      join(root, ".specdojo", "specdojo.config.json"),
+      JSON.stringify({
+        version: 1,
+        current_project: "local",
+        projects: { local: { repos: [{ name: "app", path: "app" }] } },
+        ...extra,
+      }),
+    );
+  beforeEach(() => {
+    root = mkdtempSync(join(tmpdir(), "specdojo-orchestrator-greeting-"));
+    mkdirSync(join(root, ".specdojo"), { recursive: true });
+    mkdirSync(join(root, "app"));
+    writeConfig();
+    writeFileSync(join(root, "orchestrator.md"), "# Title\n\nBody\n");
+    delete process.env.SPECDOJO_PROJECT;
+    process.chdir(root);
+  });
+  afterEach(() => {
+    process.chdir(originalCwd);
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  const agentArgs = ["--agent", "specdojo-orchestrator"];
+  const rootArgs = ["--add-dir", "app", "--allowedTools", "Edit"];
+
+  it("passes the greeting first by default and keeps the arguments without it", () => {
+    const launch = resolveOrchestratorLaunch({ provider: "claude", providerArgs: agentArgs });
+    const greeting = orchestratorGreetingText("ja");
+    expect(launch.args.slice(0, 3)).toEqual([greeting, ...agentArgs]);
+    expect(launch.args.slice(3, 5)).toEqual(["--add-dir", join(root, "app")]);
+    expect(launch.argsWithoutGreeting).toEqual(launch.args.slice(1));
+  });
+
+  it("writes the greeting in output_locale", () => {
+    writeConfig({ output_locale: "en" });
+    const launch = resolveOrchestratorLaunch({ provider: "opencode", providerArgs: agentArgs });
+    expect(launch.args).toEqual(["--prompt", orchestratorGreetingText("en"), ...agentArgs]);
+    expect(launch.argsWithoutGreeting).toEqual(agentArgs);
+  });
+
+  it.each([
+    ["--no-greeting", { providerArgs: agentArgs, greeting: false }],
+    ["a prompt from the user", { providerArgs: [...agentArgs, "fix the build"] }],
+    ["--continue", { providerArgs: [...agentArgs, "--continue"] }],
+    ["--resume", { providerArgs: [...agentArgs, "--resume", "session-id"] }],
+  ])("does not pass the greeting with %s", (_name, options) => {
+    const launch = resolveOrchestratorLaunch({ provider: "claude", ...options });
+    expect(launch.args.slice(0, options.providerArgs.length)).toEqual(options.providerArgs);
+    expect(launch.argsWithoutGreeting).toBeUndefined();
+  });
+
+  it("does not count the values of the user's variadic options as a prompt", () => {
+    const launch = resolveOrchestratorLaunch({ provider: "claude", providerArgs: rootArgs });
+    expect(launch.args.slice(0, 5)).toEqual([orchestratorGreetingText("ja"), ...rootArgs]);
+  });
+
+  it("does not pass the greeting when codex resumes a conversation", () => {
+    const launch = resolveOrchestratorLaunch({ provider: "codex", providerArgs: ["resume"] });
+    expect(launch.args).toEqual(["resume", "--add-dir", join(root, "app")]);
+    expect(launch.argsWithoutGreeting).toBeUndefined();
+  });
+
+  it.each(["codex", "antigravity"] as const)(
+    "adds the greeting after the --prompt-file content for %s",
+    (provider) => {
+      // On Windows the prompt names the file instead of carrying its content (see below).
+      const expected = (greeting?: string): string[] => [
+        ...orchestratorPromptArguments({
+          provider,
+          promptFile: "orchestrator.md",
+          cwd: process.cwd(),
+          greeting,
+        }),
+        "--model",
+        "model",
+      ];
+      const options = {
+        provider,
+        providerArgs: ["--model", "model"],
+        promptFile: "orchestrator.md",
+      };
+      const launch = resolveOrchestratorLaunch(options);
+      const first = expected(orchestratorGreetingText("ja"));
+      expect(launch.args.slice(0, first.length)).toEqual(first);
+      expect(first.join("\n")).toContain(orchestratorGreetingText("ja"));
+      const plain = expected();
+      expect(launch.argsWithoutGreeting?.slice(0, plain.length)).toEqual(plain);
+      expect(resolveOrchestratorLaunch({ ...options, greeting: false }).args).toEqual(
+        launch.argsWithoutGreeting,
+      );
+    },
+  );
+});
+
 describe("orchestratorPromptArguments", () => {
   let root: string;
   beforeEach(() => {
@@ -495,6 +597,22 @@ describe("orchestratorPromptArguments", () => {
     writeFileSync(join(root, "orchestrator.md"), "# Title\n\nBody\n\n");
   });
   afterEach(() => rmSync(root, { recursive: true, force: true }));
+
+  it("keeps the greeting in the same single instruction", () => {
+    const options = { promptFile: "orchestrator.md", cwd: root, greeting: "greeting" };
+    expect(
+      orchestratorPromptArguments({ ...options, provider: "codex", platform: "linux" }),
+    ).toEqual(["# Title\n\nBody\n\ngreeting"]);
+    const [flag, prompt, ...rest] = orchestratorPromptArguments({
+      ...options,
+      provider: "antigravity",
+      platform: "win32",
+      locale: "en",
+    });
+    expect([flag, rest]).toEqual(["-i", []]);
+    expect(prompt).toMatch(/orchestrator\.md.* greeting$/u);
+    expect(prompt).not.toMatch(/[\r\n]/);
+  });
 
   it("passes the content like $(cat <file>) on POSIX", () => {
     const options = { promptFile: "orchestrator.md", cwd: root, platform: "linux" as const };

@@ -108,7 +108,7 @@ const RELEASE_STEPS = [
   {
     phases: ["merge", "publish"],
     lines: [
-      "  1. package.json の版・統合ブランチ（develop または project/<id>/develop）・clean 状態の確認",
+      "  1. package.json の版・PR の元のブランチ（develop、project/<id>/develop、release/<版>、hotfix/<版>）・clean 状態の確認",
     ],
   },
   {
@@ -185,6 +185,7 @@ export function formatUsage(phase = null) {
     "  --develop-branch <ブランチ>",
     "                    PR の head にする統合ブランチ。省略時は現在のブランチが develop か",
     "                    project/<id>/develop（<id> は .specdojo/specdojo.config.json の projects）か",
+    "                    release/<版>（<版> は --version と同じ。公開の準備用）か",
     "                    hotfix/<版>（<版> は --version と同じ。パッチのリリース用）なら受け付ける",
     "  --yes, -y         各段の実行前確認を省略する（npm の 2FA は省略しない）",
     "  --dry-run         GitHub・npm 等の状態を読み取り、実行予定を表示する（変更しない）",
@@ -293,7 +294,8 @@ export function parseArgs(argv) {
  * リポジトリの `develop` と、project ごとに統合ブランチを持つリポジトリの
  * `project/<id>/develop`（`<id>` は設定の projects にある ID）を受け付ける。
  * パッチは `main` から切った `hotfix/<版>` から出す。版の取り違えを防ぐため、リリースする版と
- * 一致する名前だけを受け付ける（PJR-VKB5）。
+ * 一致する名前だけを受け付ける（PJR-VKB5）。公開の準備のために `develop` から切った
+ * `release/<版>` も、同じ理由で版が一致する名前だけを受け付ける（PJR-VKDS）。
  */
 export function resolveDevelopBranch({
   currentBranch,
@@ -312,7 +314,7 @@ export function resolveDevelopBranch({
   const accepted = [
     DEVELOP_BRANCH,
     ...[...projectIds].sort().map((id) => `project/${id}/${DEVELOP_BRANCH}`),
-    ...(version ? [`hotfix/${version}`] : []),
+    ...(version ? [`release/${version}`, `hotfix/${version}`] : []),
   ];
   if (accepted.includes(currentBranch)) {
     return currentBranch;

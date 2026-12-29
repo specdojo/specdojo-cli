@@ -11,13 +11,13 @@ specdojo:
   supersedes: []
   translated_from:
     locale: ja
-    source_hash: ce3154889183651d6150b2aa55bdc94ee3087fe8af9473df7ff95ab1a364f527
+    source_hash: 05cc1199fac4e3bc6ae99bfa10b6cbf7a62c17559b1632605d815afa5c14e3c7
     date: "2026-12-25"
 ---
 
 # Kinuya Candy Shop Sales Management System: Operations Procedure (Permissions and Accounts)
 
-## 1. Overview
+## 1. Overview (access-control)
 
 This document is a difference from the [[specdojo:opr-index-sample|Operations Procedure (Overall Structure)]] (`opr-index`): it is `opr-access-control`, which elaborates the procedures for granting and revoking permissions and accounts, the account audit, and emergency access. The shop representative and the family user representative take turns using the one tablet in the shop, so its purpose is to keep a state in which it can be checked afterward who changed an outstanding credit balance or a price, when, and with which permissions. Follow the [[specdojo:opd-access-control-sample|Operations Policy and Design (Permissions and Accounts)]] for the decision criteria, and refer to `opr-index` for the common conventions on evidence, priority, and contacts.
 
@@ -167,6 +167,6 @@ The following table shows where the decision criteria for the procedures of this
 | Policy    | [[specdojo:opd-access-control-sample\|Operations Policy and Design (Permissions and Accounts)]] | Check the permission categories, the triggers for granting and revocation, the pass criteria of the account audit, and the conditions of emergency access | Created |
 | Policy    | [[specdojo:opd-index-sample\|Operations Policy and Design (Overall Structure)]]                 | Check the approver, the timing of revocation, and the retention period of the audit log                                                                   | Created |
 | Procedure | [[specdojo:opr-index-sample\|Operations Procedure (Overall Structure)]]                         | Common conventions on evidence, priority, and contacts, and the entry point to the monthly inspection                                                     | Created |
-| Plan      | (None)                                                                                          | Migration and switchover plans are not covered in the initial release                                                                                     | -       |
+| Plan      | (None)                                                                                          | The procedures in this document do not refer to migration or switchover plans                                                                             | -       |
 
 If the permission categories, the triggers, or the pass criteria of the account audit in the operations policy change, revise the applicable procedures and completion conditions in this document at the same time.

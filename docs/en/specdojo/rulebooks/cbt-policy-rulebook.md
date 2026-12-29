@@ -9,8 +9,8 @@ specdojo:
   template: specdojo:cbt-policy-template
   translated_from:
     locale: ja
-    source_hash: 1e4b02f8f46b35411f5d5f2ff4c4cfbffadb071b9d739d04d713130fafb8d099
-    date: "2026-12-24"
+    source_hash: 34249aa880348dc6f3ec65a3dd70927636852725b9743840bbb59a3312097281
+    date: "2026-12-28"
 ---
 
 # Testing Policy (Contract-Based Testing) Rulebook
@@ -65,11 +65,11 @@ Follow the [[specdojo:id-and-file-naming-standard|Document ID and File Naming St
 
 The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required.
 
-| Field      | Value                                                                                                             | Required | Description                        |
-| ---------- | ----------------------------------------------------------------------------------------------------------------- | -------- | ---------------------------------- |
-| `type`     | `test`                                                                                                            | Yes      | Represents a policy for testing    |
-| `rulebook` | `specdojo:cbt-policy-rulebook`                                                                                    | Yes      | Declares the ID of this rulebook   |
-| `based_on` | Authoritative sources of the contracts (acceptance criteria, non-functional requirements, and I/F specifications) | Optional | Shows the sources of the contracts |
+| Field      | Value                                                                                                             | Required | Description                                                                                                                                         |
+| ---------- | ----------------------------------------------------------------------------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`     | `test`                                                                                                            | Yes      | Represents a policy for testing                                                                                                                     |
+| `rulebook` | `specdojo:cbt-policy-rulebook`                                                                                    | Yes      | Declares the ID of this rulebook                                                                                                                    |
+| `based_on` | Authoritative sources of the contracts (acceptance criteria, non-functional requirements, and I/F specifications) | Optional | Shows the sources of the contracts. Follow “Allowed range of `based_on`” in the [[specdojo:document-metadata-standard\|Document Metadata Standard]] |
 
 ## 5. Content requirements
 

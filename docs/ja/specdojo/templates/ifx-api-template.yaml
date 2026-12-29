@@ -1,0 +1,186 @@
+# specdojo-schema: none reason=template
+# このファイルの YAML コメントは生成物に出ない。生成物の先頭のコメントは leading_comment_template に書く。
+id: specdojo:ifx-api-template
+type: template
+status: ready
+title: 外部API仕様テンプレート
+rulebook: none
+leading_comment_template: |-
+  specdojo-schema: none reason=external-openapi
+  記入方法: HTTP メソッドと成功の応答コードは操作に合わせて直す。雛形は登録系の post と 201 で、本文を送らない操作では requestBody を消す。
+  記入方法: 操作に該当しない応答コードは消し、省略の理由を info.description に書く。使わなくなった schemas も消す。
+  記入方法: 認証が不要な連携では security と securitySchemes を消し、その旨を info.description に書く。認証情報の値は書かない。
+  _TODO_: 未確認の事項と、確認する担当・時点を書く。OpenAPI の版に対応した検証器での構造の確認も、ready の前に行う。
+  _UNDECIDED_: 決まっていない論点と、決める相手・時点を書く。なければこの行を消す。
+  _ASSUMPTION_: 仮に置いた前提と、確認先を書く。なければこの行を消す。
+metadata_template:
+  x-spec-meta:
+    id: _PROJECT_ID_:_LOCAL_ID_
+    type: api
+    status: draft
+    rulebook: specdojo:ifx-api-rulebook
+    based_on: _BASED_ON_
+
+openapi: 3.0.3
+info:
+  title: _DELIVERABLE_NAME_
+  version: 1.0.0
+  description: |-
+    概要: _DELIVERABLE_OVERVIEW_
+    対応する連携: _IFX_INDEX_INTERFACE_NAME_
+    連携の前提: _INTEGRATION_PREMISES_
+    合意対象: _AGREEMENT_ITEMS_
+    冪等性: _DUPLICATE_DETECTION_AND_RESEND_RULE_
+    結果不明のときの照会: _UNKNOWN_RESULT_INQUIRY_METHOD_
+    互換: 任意の項目の追加は MINOR を上げ、受信側は知らない応答の項目を無視する。項目の削除・改名・必須化・意味の変更は、MAJOR とパスの版を上げる。
+    省略した応答コードと理由: _OMITTED_RESPONSE_CODES_AND_REASONS_
+    未決事項: _OPEN_ITEMS_
+
+servers:
+  - url: https://example.com
+    description: "_TODO_: 接続先の種別を書く。実の接続先が未確定の間は、例示用ドメインのままにする。"
+
+paths:
+  /v1/_RESOURCE_PATH_:
+    post:
+      operationId: _OPERATION_ID_
+      summary: _OPERATION_SUMMARY_
+      security:
+        - _SECURITY_SCHEME_NAME_: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/_REQUEST_SCHEMA_NAME_"
+      responses:
+        "201":
+          description: "_TODO_: 成功が保証する範囲と、呼び出し側が保存する項目・次の動作を書く。"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/_RESPONSE_SCHEMA_NAME_"
+        "400":
+          description: "_TODO_: 入力不正。修正して送り直す項目の見分け方を書く。"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: "_TODO_: 認証失敗。再認証の要否と、確認する担当を書く。"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: "_TODO_: 認可失敗。送り直しの可否と、権限の確認先を書く。"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: "_TODO_: リソースなし。対象の指定誤りか相手側の未登録かの見分け方と、次の動作を書く。"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: "_TODO_: 競合。既存の登録との関係（既存の ID を返すか）と、呼び出し側が登録済みとして扱う条件を書く。"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/_CONFLICT_SCHEMA_NAME_"
+        "429":
+          description: "_TODO_: 利用制限。受付の有無と、待機して再試行できる条件・方法を書く。"
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+                minimum: 1
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: "_TODO_: 内部エラー。結果不明として扱うか、再試行の可否、照合の方法と担当を書く。"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+components:
+  schemas:
+    _REQUEST_SCHEMA_NAME_:
+      type: object
+      additionalProperties: false
+      required:
+        - _DUPLICATE_KEY_FIELD_NAME_
+        - _REQUEST_FIELD_NAME_
+      properties:
+        _DUPLICATE_KEY_FIELD_NAME_:
+          type: string
+          pattern: _DUPLICATE_KEY_PATTERN_
+          description: "_TODO_: 重複の判定に使う項目の意味と、どちらが採番するかを書く。"
+        _REQUEST_FIELD_NAME_:
+          type: _REQUEST_FIELD_TYPE_
+          description: "_TODO_: 項目の意味・単位・範囲を書く。送るかどうかで相手の計算が変わる項目は、送らない場合にどちらが計算するかも書く。"
+
+    _RESPONSE_SCHEMA_NAME_:
+      type: object
+      required:
+        - _RESULT_ID_FIELD_NAME_
+      properties:
+        _RESULT_ID_FIELD_NAME_:
+          type: string
+          description: "_TODO_: 相手側が採番した ID の意味と、照合での使い方を書く。"
+
+    _CONFLICT_SCHEMA_NAME_:
+      type: object
+      required:
+        - code
+        - message
+        - _RESULT_ID_FIELD_NAME_
+      properties:
+        code:
+          type: string
+          enum:
+            - _CONFLICT_CODE_
+        message:
+          type: string
+        _RESULT_ID_FIELD_NAME_:
+          type: string
+          description: "_TODO_: 既存の登録の ID であることを書く。返さない契約では、この項目を消す。"
+
+    ErrorResponse:
+      type: object
+      required:
+        - code
+        - message
+      properties:
+        code:
+          type: string
+          description: "_TODO_: エラーを見分けるコードの一覧か、その正本を書く。"
+        message:
+          type: string
+        details:
+          type: array
+          description: 入力不正の項目と理由（400 のときに返す）
+          items:
+            type: object
+            required:
+              - field
+              - reason
+            properties:
+              field:
+                type: string
+                description: 不正な項目の位置
+              reason:
+                type: string
+                description: "_TODO_: 不正の理由の値と意味を書く。"
+
+  securitySchemes:
+    _SECURITY_SCHEME_NAME_:
+      type: _SECURITY_SCHEME_TYPE_
+      in: _CREDENTIAL_LOCATION_
+      name: _CREDENTIAL_PARAMETER_NAME_
+      description: "_TODO_: 認証の方式と、認証情報の管理元を書く。in と name は apiKey の項目で、ほかの方式では、その方式の必須の項目に置き換える。"

@@ -5,7 +5,9 @@ specdojo:
   status: draft
   rulebook: specdojo:bac-rulebook
   based_on:
+    - specdojo:kinuya-accounting-prj-fact-ledger-sample
     - specdojo:kinuya-accounting-prj-success-criteria-and-acceptance-criteria-sample
+    - specdojo:kinuya-accounting-cdfd-bridge-sample
     - specdojo:kinuya-accounting-bps-monthly-journal-file-sample
     - specdojo:kinuya-accounting-bps-import-reconciliation-sample
     - specdojo:kinuya-accounting-mip-index-sample
@@ -16,8 +18,8 @@ specdojo:
     - specdojo:kinuya-accounting-br-receivable-check-sample
   translated_from:
     locale: ja
-    source_hash: e47980ff23e808f1285c35e99c624f8698bca75dd35f59d52b5c76d5b97b730d
-    date: "2026-12-24"
+    source_hash: 6c59d9024bd6b7d64098ac221ee137761392db39fee53403939c7d8191e12d34
+    date: "2026-12-29"
 ---
 
 # Business Acceptance Criteria for the Kinuya Accounting Bridge
@@ -43,7 +45,7 @@ Define the conditions under which the business accepts that the shop representat
 Common premises: Each scenario takes the following as its premises, and only the differences and specific values are written.
 
 - The person in charge and the authority are the shop representative in all cases. The amounts are `_ASSUMPTION_` examples. The evidence is placed in the private shared folder of the shop, and customer names are not copied.
-- _ASSUMPTION_: Books for acceptance checks (a business entity separate from that of the production books) can be created in the cloud accounting service. Except for BAC-06, check with those books and a copy of sales management for acceptance checks, setting up the start state for each scenario. Do not leave entries in the production books.
+- _ASSUMPTION_: Books for acceptance checks (a business entity separate from that of the production books) can be created in the cloud accounting service (missing fact M-14 of the [[specdojo:kinuya-accounting-prj-fact-ledger-sample|Fact Ledger]]). Except for BAC-06, check with those books and a copy of sales management for acceptance checks, setting up the start state for each scenario. Do not leave entries in the production books.
 - The current fiscal year is 2027, and January has 24 business days (Sundays and January 1 to 3 are non-business days). Every account in the account mapping table has a tax category and a confirmation date by the successor tax accountant.
 - Assess the reconciliation by whether the entry count, debit total, and credit total match. If they do not match, the reconciliation event does not occur.
 
@@ -66,6 +68,8 @@ Basis (documents and item IDs of the business specifications): S-01 to S-04 of [
 - Handoff destination, content, and condition to resume: Pass the reconciled closings to the creation of the February file.
 
 #### 2.1.4. Assessment method
+
+For each row, the verifier checks the specified comparison items at the evidence location; if every row matches the expected results, BAC-01 passes.
 
 | Corresponding expected result / case ID     | Verifier                 | When to check                            | Where to observe (evidence)                                   | What to compare against                                                                                                                                 |
 | ------------------------------------------- | ------------------------ | ---------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -94,6 +98,8 @@ Basis (documents and item IDs of the business specifications): I-04 and I-07 (K-
 
 #### 2.2.4. Assessment method
 
+For each row, the verifier checks the specified comparison items at the evidence location; if every row matches the expected results, BAC-02 passes.
+
 | Corresponding expected result / case ID | Verifier            | When to check                   | Where to observe (evidence)                                         | What to compare against |
 | --------------------------------------- | ------------------- | ------------------------------- | ------------------------------------------------------------------- | ----------------------- |
 | Nothing to import, and entry count      | Shop representative | Immediately after the operation | Result of the decision, entry count in the cloud accounting service | No file, 50 entries     |
@@ -116,6 +122,8 @@ Basis (documents and item IDs of the business specifications): I-05 (K-03) of th
 - Changes in states and records: The file contains the new entries of February, and 3 reversals and 3 version 2 entries with the transaction date 2027/01/20. When the reconciliation matches, version 2 of 1/20 and the February closings become reconciled. The net amounts of 1/20 in the cloud accounting service become 21,100 yen for Sales and 42,000 yen for Purchases (both are the totals of version 2).
 
 #### 2.3.4. Assessment method
+
+For each row, the verifier checks the specified comparison items at the evidence location; if every row matches the expected results, BAC-03 passes.
 
 | Corresponding expected result / case ID | Verifier            | When to check                        | Where to observe (evidence)                                             | What to compare against                                                                                                                          |
 | --------------------------------------- | ------------------- | ------------------------------------ | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -144,6 +152,8 @@ Basis (documents and item IDs of the business specifications): S-04 and E-03 of 
 
 #### 2.4.4. Assessment method
 
+For each row, the verifier checks the specified comparison items at the evidence location; if every row matches the expected results, BAC-04 passes.
+
 | Corresponding expected result / case ID   | Verifier            | When to check                                    | Where to observe (evidence)                                           | What to compare against                                               |
 | ----------------------------------------- | ------------------- | ------------------------------------------------ | --------------------------------------------------------------------- | --------------------------------------------------------------------- |
 | Mismatch and duplicate registrations      | Shop representative | Immediately after the reconciliation of January  | Import log                                                            | 100 entries, and 24 closings as reconciled and duplicate registration |
@@ -170,6 +180,8 @@ Basis (documents and item IDs of the business specifications): S-01 and E-02 of 
 - Handoff destination, content, and condition to resume: When the confirmation date by the successor tax accountant is entered and the shop representative has added “Miscellaneous income” to the cloud accounting service, start over from the import with the same file. After starting over, 50 entries are registered exactly once.
 
 #### 2.5.4. Assessment method
+
+For each row, the verifier checks the specified comparison items at the evidence location; if every row matches the expected results, BAC-05 passes.
 
 | Corresponding expected result / case ID | Verifier            | When to check                                                            | Where to observe (evidence)                                                       | What to compare against                                                        |
 | --------------------------------------- | ------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
@@ -198,6 +210,8 @@ Basis (documents and item IDs of the business specifications): MC-01 to MC-03 (G
 
 #### 2.6.4. Assessment method
 
+For each row, the verifier checks the specified comparison items at the evidence location; if every row matches the expected results, BAC-06 passes.
+
 | Corresponding expected result / case ID     | Verifier                                      | When to check                                                                             | Where to observe (evidence)                                        | What to compare against               |
 | ------------------------------------------- | --------------------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------- |
 | 4 accounts and provisional owner's capital  | Shop representative                           | Immediately after entering the year-end balances (before the initial acceptance)          | Migration record                                                   | Migration source values, 467,400 yen  |
@@ -224,6 +238,8 @@ Basis (documents and item IDs of the business specifications): I-01 (K-05) of th
 - Handoff destination, content, and condition to resume: The shop representative informs the successor tax accountant of the correction of 2027/12/28.
 
 #### 2.7.4. Assessment method
+
+For each row, the verifier checks the specified comparison items at the evidence location; if every row matches the expected results, BAC-07 passes.
 
 | Corresponding expected result / case ID | Verifier            | When to check                      | Where to observe (evidence)                  | What to compare against                                                 |
 | --------------------------------------- | ------------------- | ---------------------------------- | -------------------------------------------- | ----------------------------------------------------------------------- |
@@ -258,6 +274,8 @@ Basis (documents and item IDs of the business specifications): S-01 to S-03 and 
 
 #### 2.8.4. Assessment method
 
+For each row, the verifier checks the specified comparison items at the evidence location; if every row matches the expected results, BAC-08 passes.
+
 | Corresponding expected result / case ID | Verifier                 | When to check                                 | Where to observe (evidence)                           | What to compare against                                                                                     |
 | --------------------------------------- | ------------------------ | --------------------------------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | BAC-08-A, BAC-08-B                      | Shop representative      | Immediately after the notification            | Monthly confirmation report                           | Entry count, totals, and reconciliation result, and the notification date is February 10 or earlier         |
@@ -286,6 +304,8 @@ Basis (documents and item IDs of the business specifications): I-03, I-06, and I
 
 #### 2.9.4. Assessment method
 
+For each row, the verifier checks the specified comparison items at the evidence location; if every row matches the expected results, BAC-09 passes.
+
 | Corresponding expected result / case ID | Verifier            | When to check                            | Where to observe (evidence)                                                      | What to compare against                                             |
 | --------------------------------------- | ------------------- | ---------------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
 | Fix file                                | Shop representative | Immediately after the finalization       | Monthly journal file                                                             | 5 entries, 90,000 yen                                               |
@@ -296,9 +316,9 @@ Basis (documents and item IDs of the business specifications): I-03, I-06, and I
 
 Do not pass a scenario on hold until its resolution condition is met, and do not substitute the passing of other scenarios for it. The shop representative records, where it is tracked, the date of the resolution and the record that was checked, and then starts the acceptance.
 
-| Open question                                                                                      | Affected scenario IDs and impact on acceptance                                                                                                                                                                         | Owner and decision maker | Decision timing and resolution condition                                                                                                                        | Where it is tracked |
-| -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
-| _UNDECIDED_: The tax category to assign to transactions of a tax-exempt business                   | All of BAC-01 to BAC-09 are on hold, because the tax categories in the file are not decided and it cannot be imported, and BAC-06 cannot pass MC-01 either                                                             | Successor tax accountant | Account alignment in December 2026. The shop representative confirms that every account in the account mapping table has a tax category and a confirmation date | Register ticket     |
-| _ASSUMPTION_: Separate books for acceptance checks can be created                                  | All except BAC-06. If they cannot be created, check only BAC-01 with the production January file, and put the others on hold                                                                                           | Shop representative      | Account alignment in December 2026. The shop representative records in the acceptance check record that the books have been created                             | Register ticket     |
-| _UNDECIDED_: The date on which the 2026 year-end accounts are finalized                            | Only merchandise, owner's capital, and the balancing (AC-07) of BAC-06 are on hold. The 4 accounts and the provisional owner's capital (AC-04) can be assessed first, and this does not prevent the initial acceptance | Current tax accountant   | The date is decided at the meeting in January 2027. Assess it when the shop representative has copied the finalized merchandise balance to the migration record | Register ticket     |
-| _UNDECIDED_: The form in which the successor tax accountant is informed of out-of-year corrections | BAC-07 is not put on hold. Assess up to the display of the out-of-year correction and the record of informing, regardless of the form                                                                                  | Successor tax accountant | By December 2027. When the form is decided, reflect it in the handoff of BAC-07                                                                                 | Register ticket     |
+| Open question                                                                                                                                                                  | Affected scenario IDs and impact on acceptance                                                                                                                                                                         | Owner and decision maker | Decision timing and resolution condition                                                                                                                        | Where it is tracked                             |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| _UNDECIDED_: The tax category to assign to transactions of a tax-exempt business (missing fact M-06 of the [[specdojo:kinuya-accounting-prj-fact-ledger-sample\|Fact Ledger]]) | All of BAC-01 to BAC-09 are on hold, because the tax categories in the file are not decided and it cannot be imported, and BAC-06 cannot pass MC-01 either                                                             | Successor tax accountant | Account alignment in December 2026. The shop representative confirms that every account in the account mapping table has a tax category and a confirmation date | Register ticket (`PJR-KA03`)                    |
+| _ASSUMPTION_: Separate books for acceptance checks can be created (missing fact M-14 of the Fact Ledger)                                                                       | All except BAC-06. If they cannot be created, check only BAC-01 with the production January file, and put the others on hold                                                                                           | Shop representative      | Account alignment in December 2026. The shop representative records in the acceptance check record that the books have been created                             | Candidate for the register (not registered yet) |
+| _UNDECIDED_: The date on which the 2026 year-end accounts are finalized (missing fact M-07 of the Fact Ledger)                                                                 | Only merchandise, owner's capital, and the balancing (AC-07) of BAC-06 are on hold. The 4 accounts and the provisional owner's capital (AC-04) can be assessed first, and this does not prevent the initial acceptance | Current tax accountant   | The date is decided at the meeting in January 2027. Assess it when the shop representative has copied the finalized merchandise balance to the migration record | Register ticket (`PJR-KA04`)                    |
+| _UNDECIDED_: The form in which the successor tax accountant is informed of out-of-year corrections (missing fact M-17 of the Fact Ledger)                                      | BAC-07 is not put on hold. Assess up to the display of the out-of-year correction and the record of informing, regardless of the form                                                                                  | Successor tax accountant | By December 2027. When the form is decided, reflect it in the handoff of BAC-07                                                                                 | Candidate for the register (not registered yet) |

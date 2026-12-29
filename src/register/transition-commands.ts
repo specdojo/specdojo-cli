@@ -14,6 +14,7 @@ import type {
 } from "./command-types.js";
 import { addOwnerMismatchOption, checkDecisionOwner } from "./owner-mismatch.js";
 import { registerWorkTableIssueMessage, registerWorkTableIssues } from "./work-table.js";
+import { applyWorkEdit, completeWorkEdit } from "./ticket-edit.js";
 
 const ID_OPTION_DESCRIPTION =
   "Item ID (PJR-XXXX); repeat or separate with commas to record several items in one commit";
@@ -83,6 +84,11 @@ export function registerTransitionCommands(
   closeCmd.option("--status <status>", "done or decided (auto from item type if omitted)");
   closeCmd.option("--conclusion <text>", "Conclusion or resolution summary");
   closeCmd.option(
+    "--complete-work",
+    "Mark all remaining work-table rows done in the same event and commit; preserves notes and still rejects unresolved _TODO_",
+    false,
+  );
+  closeCmd.option(
     "--completed <datetime>",
     "Completion date-time (RFC 3339 with time zone; defaults to now in UTC)",
   );
@@ -97,8 +103,12 @@ export function registerTransitionCommands(
       const view = loadItemForUpdate(paths, id, "require-active");
       const item = view.item;
       assertTerminalOperationAllowed(item, "close");
+      let work: ReturnType<typeof completeWorkEdit>;
       if (view.ticketPath) {
-        const issues = registerWorkTableIssues(readFileSync(view.ticketPath, "utf8"), paths.locale);
+        const content = readFileSync(view.ticketPath, "utf8");
+        work = opts.completeWork ? completeWorkEdit(content) : undefined;
+        const completed = work ? applyWorkEdit(content, work, paths.locale).content : content;
+        const issues = registerWorkTableIssues(completed, paths.locale);
         if (issues.length > 0) {
           throw new Error(
             `Cannot close ${item.id}: ${registerWorkTableIssueMessage(item.id, issues, paths.locale)}`,
@@ -155,6 +165,7 @@ export function registerTransitionCommands(
         eventAction: "close",
         eventActor,
         eventReason,
+        ...(work ? { ticketEdits: { work } } : {}),
       });
       updateTicketStatusForItem({ paths, item, targetStatus: "ready", dryRun: opts.dryRun });
       return {

@@ -6,7 +6,9 @@ specdojo:
   status: ready
   target_format: markdown
   recipe: specdojo:cdfd-overview-recipe
-  sample: specdojo:cdfd-overview-sample
+  sample:
+    - specdojo:cdfd-overview-sample
+    - specdojo:kinuya-accounting-cdfd-overview-sample
   template: specdojo:cdfd-overview-template
   includes:
     - specdojo:cdfd-mermaid-rulebook
@@ -69,11 +71,11 @@ Conceptual Data Flow Diagram Overview Documentation Rulebook
 
 共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `deliverable-frontmatter.schema.yaml` を正本とします。`id` は「ファイル命名・ID規則」の文書 ID とします。
 
-| 項目       | 値                                | 必須 | 説明                                                                                              |
-| ---------- | --------------------------------- | ---- | ------------------------------------------------------------------------------------------------- |
-| `type`     | `flow`                            | ○    | 概念データフロー図を表す                                                                          |
-| `rulebook` | `specdojo:cdfd-overview-rulebook` | ○    | 本 rulebook の ID を宣言する                                                                      |
-| `based_on` | 先行成果物の ID                   | 任意 | 目的・範囲・業務要求の直接の根拠とした先行成果物 ID。共通の参考文脈や図中要素を機械的に転記しない |
+| 項目       | 値                                | 必須 | 説明                                                                                                                                                                                                            |
+| ---------- | --------------------------------- | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`     | `flow`                            | ○    | 概念データフロー図を表す                                                                                                                                                                                        |
+| `rulebook` | `specdojo:cdfd-overview-rulebook` | ○    | 本 rulebook の ID を宣言する                                                                                                                                                                                    |
+| `based_on` | 先行成果物の ID                   | 任意 | 目的・範囲・業務要求の直接の根拠とした先行成果物 ID。共通の参考文脈や図中要素を機械的に転記しない。範囲は [[specdojo:document-metadata-standard\|ドキュメントメタ情報標準]] の「`based_on` に書ける範囲」に従う |
 
 目的と対象範囲は本文で定義します。
 
@@ -196,7 +198,7 @@ Conceptual Data Flow Diagram Overview Documentation Rulebook
 
 ### 6.10. 完成判定
 
-`npm run lint:fm` と、採用記法に応じた `npm run lint:mermaid` または `npm run lint:d2` が終了コード 0 で終わることを前提に、次の順に業務内容を照合し、全項目が合格することを完成条件とします。
+[[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] の `バリデーション` にある Frontmatter の検査と、採用記法に応じた `npx specdojo-docs-lint mermaid` または `npx specdojo-docs-lint d2` が終了コード 0 で終わることを前提に、次の順に業務内容を照合し、全項目が合格することを完成条件とします。
 
 1. 導入文・目的・適用範囲を読み、対象業務、示す関係、対象外と詳細化先を「本文要件」と各記述ガイドの条件で特定できること。
 2. 領域表を代表ノード・詳細 CDFD 一覧と突き合わせ、「プロセス領域」の必須列・担当表記・独立領域の条件と、「ファイル命名・ID規則」の範囲の書き方を満たし、各領域が一つのグループまたは区分に属すること。グループ・区分は 8 以下であること。

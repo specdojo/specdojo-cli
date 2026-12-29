@@ -52,6 +52,26 @@ export function stripSectionNumber(headingText: string): string {
   return headingText.replace(/^\d+(?:\.\d+)*\.?\s*/, "").trim();
 }
 
+export type TicketSection = { title: string; body: string };
+
+/** 個票の章（`##`）を順に、見出しの番号を除いた名前と本文に分ける。 */
+export function readTicketSections(content: string): TicketSection[] {
+  const body = content.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, "");
+  const headings = unified()
+    .use(remarkParse)
+    .parse(body)
+    .children.filter(isHeadingNode)
+    .filter((node) => node.depth <= 2);
+  return headings.flatMap((node, index) => {
+    if (node.depth !== 2) return [];
+    const end = headings[index + 1]?.position.start.offset;
+    return {
+      title: stripSectionNumber(headingTitle(body, node)),
+      body: body.slice(node.position.end.offset, end).trim(),
+    };
+  });
+}
+
 /**
  * 差し替え用ファイルを検証し、その本文を返す。
  * ファイルが存在しない・読めない場合や、中身に章の見出し（`##` 以浅）または `###` 以外の見出しが含まれる場合はエラーを投げる。
@@ -201,6 +221,54 @@ export function pairSectionOptions(
     if (file === "") throw new Error("Section file path must not be empty");
     return { name, file };
   });
+}
+
+export type SectionBodyOption = {
+  kind: "section-file" | "append" | "append-file";
+  value: string;
+};
+
+/** 章名と本文指定を、それぞれの出現順で組にする。既存の同種オプションの並べ方も保つ。 */
+export function resolveUpdateSections(
+  names: readonly string[] | undefined,
+  bodies: readonly SectionBodyOption[],
+  callerDirectory: string,
+): { sections: { name: string; content: string }[]; appends: { name: string; content: string }[] } {
+  const sectionNames = names ?? [];
+  if (sectionNames.length !== bodies.length) {
+    const flags = bodies.every((body) => body.kind === "section-file")
+      ? "--section-file"
+      : "--section-file/--append/--append-file";
+    throw new Error(
+      `--section and ${flags} must be specified together in pairs (got ${sectionNames.length} --section and ${bodies.length} ${flags === "--section-file" ? flags : "values"})`,
+    );
+  }
+  const sections: { name: string; content: string }[] = [];
+  const appends: { name: string; content: string }[] = [];
+  const replaced = new Set<string>();
+  sectionNames.forEach((rawName, index) => {
+    const name = rawName.trim();
+    if (!name) throw new Error("Section name must not be empty");
+    const body = bodies[index]!;
+    if (body.kind === "section-file") {
+      if (replaced.has(name)) {
+        throw new Error(`--section "${name}" must not be specified more than once`);
+      }
+      replaced.add(name);
+    }
+    if (body.kind !== "append" && !body.value.trim()) {
+      throw new Error("Section file path must not be empty");
+    }
+    let content: string;
+    if (body.kind === "append") {
+      validateSectionBody(body.value, "--append");
+      content = body.value;
+    } else {
+      content = validateSectionFile(body.value, callerDirectory);
+    }
+    (body.kind === "section-file" ? sections : appends).push({ name, content });
+  });
+  return { sections, appends };
 }
 
 /**

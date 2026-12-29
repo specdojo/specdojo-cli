@@ -5,12 +5,13 @@ specdojo:
   status: draft
   rulebook: specdojo:bps-rulebook
   based_on:
+    - specdojo:kinuya-accounting-prj-fact-ledger-sample
     - specdojo:kinuya-accounting-cdfd-bridge-sample
     - specdojo:kinuya-accounting-br-receivable-check-sample
   translated_from:
     locale: ja
-    source_hash: 1bfcaa006fc2d5dec8fd565ece48aac1ffeddfa967225f0533e512739c44d344
-    date: "2026-12-25"
+    source_hash: 795e729fbe37cd2d72ab1c80a2381aa4457782fb9d8797ec7d495fcadde2cf36
+    date: "2026-12-29"
 ---
 
 # Business Process: Monthly Confirmation Report for the Tax Accountant
@@ -36,7 +37,7 @@ In response to the reconciliation of the monthly import, reconcile the outstandi
 ## 3. Premises
 
 - The opening balance of accounts receivable (sales on credit) has been entered. If not, stop at S-01 (E-01).
-- _ASSUMPTION_: The folder shared between the successor tax accountant and the shop can be used. If not, stop at S-03 (E-02).
+- _ASSUMPTION_: The folder shared between the successor tax accountant and the shop can be used (missing fact M-15 of the [[specdojo:kinuya-accounting-prj-fact-ledger-sample|Fact Ledger]]). If not, stop at S-03 (E-02).
 
 ## 4. Inputs
 
@@ -71,6 +72,8 @@ Proceed to S-02 and S-03 even when S-01 is a mismatch, because reporting a misma
 | `E-02`       | `S-03`      | The report cannot be placed in the shared folder                                                                                                                                                                                                  | S-03                                                      | Shop representative | Treat the report as not delivered, notify the successor tax accountant of the delay, and make the shared folder usable         | When the report can be placed in the shared folder, resume from S-03. If the folder cannot be made usable, decide on another way of delivery with the successor tax accountant, and deliver the report after changing the end point of this document and the definition of the delivery event |
 
 ## 8. Verification and acceptance viewpoints
+
+Apply the input conditions in the following table, and accept if the expected business outcomes and records are all in place.
 
 | Viewpoint              | Input condition                                                                                                              | Expected business outcome                                                                                                                      | Verifiable record                                                   |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |

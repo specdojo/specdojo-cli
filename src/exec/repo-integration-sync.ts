@@ -3,6 +3,12 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { dirname, resolve } from "node:path";
 import { execOutputLocale, execTranslator } from "./messages/index.js";
 import { productIntegrationTarget } from "./task-repos.js";
+import {
+  resolveTranslationSourceConflicts,
+  translationSourceCommitNote,
+  type TranslationSourceAttempt,
+  type TranslationSourceResolution,
+} from "./translation-source-conflict.js";
 import { abortMerge } from "./worktree-ops.js";
 import { gitOutput, gitResult, type ExecWorktree } from "./worktree.js";
 import {
@@ -34,6 +40,8 @@ export type IntegrationTargetSync = {
   target: string;
   status: IntegrationTargetSyncStatus;
   detail?: string;
+  // PJR-J834: 翻訳元の版だけの衝突を、合わさった原文から計算し直して解いた訳のファイル。
+  translationSources?: string[];
 };
 
 function isAncestor(cwd: string, ancestor: string, descendant: string): boolean {
@@ -234,7 +242,10 @@ function stashApplyFailure(cwd: string, result: ReturnType<typeof gitResult>): s
  * without restoring the old index. Conflicts on `theirsPaths` (repository-relative) take the
  * target side and conflicts on `oursPaths` keep the exec branch side. Conflicts on `resolvedPaths`
  * write the resolver's combination of both sides (when either side deleted the file, the target
- * side is taken). Any other committed conflict aborts the merge. If restoring the stash conflicts,
+ * side is taken). PJR-J834: when every remaining conflict is on a translation source version only
+ * (`source_hash` in a translation's frontmatter or in `docs/<locale>/translated-from.yaml`), the
+ * version is recomputed from the merged source and the files are returned in `translationSources`.
+ * Any other committed conflict aborts the merge. If restoring the stash conflicts,
  * the merge commit is rolled back and the executor changes are restored on the original HEAD.
  *
  * PJR-XQHG: uncommitted changes under `runnerOwnedPaths` (the runner's records of the run, as
@@ -257,6 +268,8 @@ export function syncWorktreeWithIntegrationTarget(params: {
   // する。merge commit を作ると、その branch を統合先へ戻す統合段が tree の変わらない merge commit
   // を統合先に入れてしまう（プロダクトを変えない run の再開）。
   fastForwardWhenBehind?: boolean;
+  // false にすると、翻訳元の版だけの衝突も解かずに止まる（既定は解く）。
+  resolveTranslationSources?: boolean;
 }): IntegrationTargetSync {
   const { repo, cwd, target, message } = params;
   if (isAncestor(cwd, target, "HEAD")) return { repo, target, status: "up-to-date" };
@@ -272,6 +285,7 @@ export function syncWorktreeWithIntegrationTarget(params: {
       .filter((path) => isUnderAnyPath(path, runnerOwned) || uncommittedResolvers.has(path))
       .sort(),
   );
+  let translationSources: TranslationSourceResolution[] = [];
   let stash: StashedWorktree | undefined;
   try {
     stash = stashWorktreeChanges(cwd, repo);
@@ -337,9 +351,32 @@ export function syncWorktreeWithIntegrationTarget(params: {
       (path) => !theirs.has(path) && !ours.has(path) && !resolvers.has(path),
     );
     if (unexpected.length > 0) {
-      throw new Error(`${repo}: merge conflicts with ${target}: ${unexpected.join(", ")}`);
+      const attempt: TranslationSourceAttempt =
+        params.resolveTranslationSources === false
+          ? { kind: "unresolved", reasons: [] }
+          : resolveTranslationSourceConflicts({
+              cwd,
+              theirs: target,
+              paths: unexpected,
+              conflicted,
+            });
+      if (attempt.kind === "unresolved") {
+        throw new Error(
+          `${repo}: merge conflicts with ${target}: ${unexpected.join(", ")}` +
+            (attempt.reasons.length > 0
+              ? `; translation source versions were not recomputed: ${attempt.reasons.join("; ")}`
+              : ""),
+        );
+      }
+      translationSources = attempt.files;
+      for (const file of translationSources) {
+        writeFileSync(resolve(cwd, file.path), file.content, "utf8");
+        gitOutput(cwd, ["add", "--", file.path]);
+      }
     }
+    const recomputed = new Set(translationSources.map((file) => file.path));
     for (const path of conflicted) {
+      if (recomputed.has(path)) continue;
       const resolver = resolvers.get(path);
       if (resolver && hasPathAt(cwd, "HEAD", path) && hasPathAt(cwd, target, path)) {
         const execContent = gitOutput(cwd, ["show", `HEAD:${path}`]);
@@ -361,7 +398,15 @@ export function syncWorktreeWithIntegrationTarget(params: {
       throw new Error(`${repo}: unresolved conflicts with ${target}: ${unresolved.join(", ")}`);
     }
     // The merge is runner-internal; hooks would re-run the very checks the resume is about to run.
-    gitOutput(cwd, ["commit", "--no-verify", "-m", message]);
+    gitOutput(cwd, [
+      "commit",
+      "--no-verify",
+      "-m",
+      message,
+      ...(translationSources.length > 0
+        ? ["-m", translationSourceCommitNote(translationSources.map((file) => file.path))]
+        : []),
+    ]);
   }
 
   if (stash) {
@@ -418,7 +463,15 @@ export function syncWorktreeWithIntegrationTarget(params: {
     writeSetAsidePath(cwd, entry.path, combined);
   }
   if (stash) dropStash(cwd, stash.oid);
-  return { repo, target, status: "merged" };
+  if (translationSources.length === 0) return { repo, target, status: "merged" };
+  const recomputedPaths = translationSources.map((file) => file.path);
+  return {
+    repo,
+    target,
+    status: "merged",
+    detail: `recomputed translation source versions: ${recomputedPaths.join(", ")}`,
+    translationSources: recomputedPaths,
+  };
 }
 
 /**

@@ -98,7 +98,7 @@ git add . && git commit -m "chore: initialize SpecDojo"
 
 この時点では project・登録簿・名簿を作りません。共有の設定の `projects` は空で、ニックネームは Git 管理外の `.specdojo/specdojo.local.config.json` の `user.nickname` に保存します。選んだ provider のオーケストレーター本文・skill と起動スクリプトを配置します。
 
-オーケストレーターを起動すると、project がまだ無いことを確かめて ID と名前を聞き、`npx specdojo config init --project prj-0001 --name "LP サイト改善プロジェクト"` で設定・登録簿・人の名簿を作ります。人の名簿には保存済みのニックネームを使います。agent への委譲や開発環境は、その後の会話で必要に応じて設定します。
+オーケストレーターを起動すると、project がまだ無いことを確かめて ID と名前を聞き、`npx specdojo config init --project prj-0001 --name "LP サイト改善プロジェクト"` で設定・登録簿・人の名簿を作ります。人の名簿には保存済みのニックネームを使います。ロール定義（`pm-roles.yaml`）も作り、標準の 8 ロールをすべて最初の人に割り当てます。使わないロールは後で外せます。agent への委譲や開発環境は、その後の会話で必要に応じて設定します。
 
 project の統合ブランチ（登録簿の記帳と作業の結果を集めるブランチ）は、既定の `project/<project-id>/develop` です。`main` には土台だけを置き、オーケストレーターが project を作った後、利用者の承認を得てこのブランチを `main` から作って切り替え、project の設定をそこへ commit します。オーケストレーターは `main` に commit しません。手で作るときは、`orchestrator brief` が案内する `git switch -c project/prj-0001/develop main` を使います。
 
@@ -188,7 +188,8 @@ landing-page-specdojo/
 │   └── specdojo.config.json
 ├── docs/ja/projects/prj-0001/
 │   ├── 030-project-management/
-│   │   └── pm-members.yaml
+│   │   ├── pm-members.yaml
+│   │   └── pm-roles.yaml
 │   └── controls/
 │       └── project-register/
 │           └── generated/
@@ -723,8 +724,8 @@ npx specdojo register close \
 #### 前提
 
 - `.specdojo/specdojo.config.json` の `projects.prj-0001` に `catalog_path`（例: `010-deliverables-catalog`）、`schedule_path`、`execution_path`、`roles_path`、`members_path` が設定されていること。
-- `pm-roles.yaml` に ROLE code `BA` があり、`pm-members.yaml` の担当者（nickname `owner`）の `roles` に `BA` が割り当てられていること。利用者の承認を得て割り当て、設定の変更を commit してから進めます。
-  - `pm-members.yaml` は `init` が作ります（`roles` は空）。`pm-roles.yaml` は `deliverable scaffold` で雛形から作ります。どちらも `title`・`rulebook` が必須で、雛形から作れば入ります。
+- `pm-roles.yaml` に ROLE code `BA` があり、`pm-members.yaml` の担当者（nickname `owner`）の `roles` に `BA` が割り当てられていること。`init` と `config init` で作った project は、最初からこの状態です。
+  - 以前の版で作った project に `pm-roles.yaml` が無いときは、設定に `roles_path` を足して `npx specdojo init --project prj-0001` を流すと、`pm-roles.yaml` だけが足されます。名簿は書き換わらないため、`roles` は利用者の承認を得て書き足し、commit してから進めます。
 - epic の範囲（domain）は、カタログの雛形がある domain から選びます。雛形の無い domain では、5.2 の `exec plan` が「No catalog template found for domain」で止まります。この例では `glossary`（用語集）を使います。
 
 #### 具体的対話
@@ -736,9 +737,9 @@ npx specdojo register close \
   ・track 名: 立ち上げの launch でよろしいですか？
   ・範囲（domain）: カタログの雛形がある domain から選びます。まず用語集の glossary の 1 つでよろしいですか？
   ・予定開始日と期限: 未定なら省略できます。
-  設定（`catalog_path` など）と pm-roles.yaml が未作成の場合は、差分を示してから追加します。
+  設定（`catalog_path` など）が足りない場合は、差分を示してから追加します。
 
-あなた: track は launch、domain は glossary で、期限は 2026-12-31 です。設定と名簿の準備も進めてください。
+あなた: track は launch、domain は glossary で、期限は 2026-12-31 です。設定の準備も進めてください。
 
 オーケストレーター: epic PJR-AB12 を起票しました。続けて、子 todo としてカタログ作成と strategy 作成を起票してよろしいですか？
 ```
@@ -753,15 +754,13 @@ npx specdojo register close \
 <details>
 <summary>epic の起票コマンドと project 設定差分（クリックで展開）</summary>
 
-`projects.prj-0001` に追加する設定キーの例です。`base_path` からの相対パスで解決されます。
+`projects.prj-0001` に追加する設定キーの例です。`base_path` からの相対パスで解決されます。`members_path` と `roles_path` は `init` が書いています。
 
 ```json
 {
   "catalog_path": "010-deliverables-catalog",
   "schedule_path": "schedule",
   "execution_path": "execution",
-  "members_path": "030-project-management/pm-members.yaml",
-  "roles_path": "030-project-management/pm-roles.yaml",
   "routines_path": "routines",
   "jobs_path": "jobs"
 }
@@ -771,12 +770,6 @@ npx specdojo register close \
 # 雛形のある domain を確かめる（template の domain 項目が domain 名）
 npx specdojo kata list --kind template | grep dct-
 npx specdojo kata show specdojo:dct-glossary-template | grep '^domain:'
-
-# pm-roles.yaml を雛形から作る（pm-members.yaml は init が作成済み）
-npx specdojo deliverable scaffold --project prj-0001 --target prj-0001:pm-roles \
-  --target-path docs/ja/projects/prj-0001/030-project-management/pm-roles.yaml \
-  --target-rulebook specdojo:pm-roles-rulebook
-# 採用しないロールを pm-roles.yaml から削り、pm-members.yaml の owner の roles に BA を足す
 
 # track と範囲（domain）を持つ epic を起票する
 npx specdojo register add --type epic --title "用語集の整備" --topic launch-glossary \

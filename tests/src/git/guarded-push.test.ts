@@ -4,8 +4,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   registerGuardedPushCommand,
   registerPushRangeCommand,
+  registerWaitChecksCommand,
 } from "../../../src/commands/guarded-push.js";
-import { runGuardedPush, runPushRange } from "../../../src/git/guarded-push.js";
+import { runGuardedPush, runPushRange, runWaitChecks } from "../../../src/git/guarded-push.js";
 import { AGENT_ROLE_ENV } from "../../../src/shared/agent-role.js";
 
 vi.mock("node:child_process", async (importOriginal) => ({
@@ -71,6 +72,24 @@ describe("push-range input boundary (PJR-VDET)", () => {
 });
 
 describe("guarded-push input boundary", () => {
+  it("rejects waiting on a dry run before Git starts", async () => {
+    const sync = vi.spyOn(childProcess, "spawnSync");
+    await expect(runGuardedPush({ project: "p", dryRun: true, waitChecks: true })).rejects.toThrow(
+      "cannot be combined",
+    );
+    expect(sync).not.toHaveBeenCalled();
+  });
+  it.each([
+    ["--checks-timeout", { checksTimeout: "30m" }],
+    ["--checks-start-timeout", { checksStartTimeout: "60" }],
+    ["--checks-interval", { checksInterval: "5s", dryRun: true }],
+  ])("rejects %s without --wait-checks before Git starts", async (name, options) => {
+    const sync = vi.spyOn(childProcess, "spawnSync");
+    await expect(runGuardedPush({ project: "p", ...options })).rejects.toThrow(
+      `${name} requires --wait-checks`,
+    );
+    expect(sync).not.toHaveBeenCalled();
+  });
   it.each(["executor", "reporter", "", "unknown"])(
     "refuses the agent role %j before any Git process or config access",
     async (role) => {
@@ -96,7 +115,9 @@ describe("guarded-push input boundary", () => {
     "+feature/p/topic",
     "feature/p/topic:main",
     "feature/p/*",
+    // release/* belongs to a declared product repository only (PJR-VKDS).
     "release/1.0",
+    "release/",
     "exec/p-T1",
     "hotfix/urgent",
     "hotfix/",
@@ -114,7 +135,7 @@ describe("guarded-push input boundary", () => {
 
   it.each([
     "main",
-    "release/1.0",
+    "release/",
     "exec/p-T1",
     "feature/q/topic",
     "feature/",
@@ -141,6 +162,10 @@ describe("guarded-push input boundary", () => {
     "feature/to*",
     "+feature/topic",
     "feature/a b",
+    "release/1.0:main",
+    "+release/1.0",
+    "release/1.*",
+    "release/1.0 rc",
     "site/next:main",
     "+site/next",
     "site/ne?t",
@@ -155,6 +180,7 @@ describe("guarded-push input boundary", () => {
     "feature/topic",
     "feature/worktree-inherit-npm-link",
     "feature/p/topic",
+    "release/0.23.0",
     "hotfix/urgent",
     // A candidate preview branch; the declared repos[].preview_branch is checked after the config.
     "site/next",
@@ -241,4 +267,37 @@ describe("guarded-push input boundary", () => {
     ).rejects.toThrow();
     expect(sync).not.toHaveBeenCalled();
   });
+});
+
+describe("wait-checks input boundary", () => {
+  it.each(["executor", "reporter", "", "unknown"])(
+    "refuses role %j before accessing Git or gh",
+    async (role) => {
+      vi.stubEnv(AGENT_ROLE_ENV, role);
+      const sync = vi.spyOn(childProcess, "spawnSync");
+      await expect(
+        runWaitChecks({ project: "p", commit: "a".repeat(40), cwd: "missing" }),
+      ).rejects.toThrow("forbidden during executor/reporter");
+      expect(sync).not.toHaveBeenCalled();
+    },
+  );
+  it("requires an explicit pinned SHA and does not accept push arguments", async () => {
+    const program = new Command().exitOverride().configureOutput({ writeErr: () => undefined });
+    registerWaitChecksCommand(program);
+    expect(program.commands[0]!.helpInformation()).toContain("--commit <sha>");
+    await expect(
+      program.parseAsync(["wait-checks", "--project", "p", "--force"], { from: "user" }),
+    ).rejects.toThrow();
+  });
+  it.each(["HEAD", "main", "abcdef", "A".repeat(40), "--help"])(
+    "rejects commit %s before Git",
+    async (commit) => {
+      vi.stubEnv(AGENT_ROLE_ENV, undefined);
+      const sync = vi.spyOn(childProcess, "spawnSync");
+      await expect(runWaitChecks({ project: "p", commit })).rejects.toThrow(
+        "full lowercase commit SHA",
+      );
+      expect(sync).not.toHaveBeenCalled();
+    },
+  );
 });

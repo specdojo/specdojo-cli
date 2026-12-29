@@ -1,6 +1,11 @@
+import { existsSync } from "node:fs";
 import { relative, resolve, sep } from "node:path";
+import { registerRefsLine } from "../../register/commit-message.js";
 import { ChangeScopeGate } from "./change-scope.js";
 import { type ExecDefaultsConfig } from "../agent-config.js";
+import { scheduleTaskLabeler, taskCommitSubject } from "../commit-message.js";
+import { execOutputLocale } from "../messages/index.js";
+import { projectMergeMessage } from "../repo-trace.js";
 import {
   enforceExecutorReportContract,
   executorStageResumeHint,
@@ -10,6 +15,7 @@ import {
   writeExecutorEvidence,
 } from "../evidence.js";
 import { runPostIntegration } from "../post-integration.js";
+import { recordGitConfigRecheckBlock } from "../protection-handoff.js";
 import { readLaterHumanFinalizeTaskIds } from "../finalize-gate.js";
 import { reviewTaskBlockReason } from "../review-completion.js";
 import {
@@ -25,6 +31,8 @@ import {
   createPipelineState,
   loadPipelineResumeCheckpoint,
   pipelineStateLocation,
+  readPipelineState,
+  recordedRunFinalMessage,
   updatePipelineStage,
   writePipelineState,
   type PipelineState,
@@ -92,7 +100,9 @@ import {
   finishAlreadyMergedIntegration,
   integrationBlockReason,
   mergeTaskWorktrees,
+  recomputeTaskTranslationSources,
 } from "./schedule-integrate.js";
+import { withTranslationSourceNote } from "../translation-source-conflict.js";
 
 export { integrationBlockReason };
 
@@ -769,6 +779,12 @@ export async function runPreparedTask(
           status: "failed",
           completed_at: integrateFailedAt,
         }));
+        // PJR-WNF1: commit・統合の直前の比べ直しが止めたときは、見つけた欄を申し送りへ残す。
+        recordGitConfigRecheckBlock({
+          resultPath: worktreeResultPath,
+          worktree: prepared.worktree,
+          reason,
+        });
         if (worktreeResultPath)
           await updateResultStatus(worktreeResultPath, "blocked", completedAt, reason);
         spawnBlock(projectId, prepared.task.id, prepared.claimActor, reason, {
@@ -840,6 +856,20 @@ export async function runPreparedTask(
             resumeIntegration,
             mergeMessage,
           });
+          const projectSubject = taskCommitSubject(
+            `exec(${prepared.task.id}): `,
+            scheduleTaskLabeler(schedulePath, execOutputLocale())(prepared.task.id),
+          );
+          const stages =
+            pipelineStatePath && existsSync(pipelineStatePath)
+              ? readPipelineState(pipelineStatePath).stages
+              : undefined;
+          const recomputedSources = await recomputeTaskTranslationSources({
+            prepared,
+            context,
+            execDefaults,
+            pipelineStatePath,
+          });
           const { baseCommit, outputCommit } = await mergeTaskWorktrees({
             prepared,
             context,
@@ -847,7 +877,23 @@ export async function runPreparedTask(
             schedulePath,
             executionPath,
             pipelineStatePath,
-            mergeMessage,
+            productMessage: mergeMessage,
+            productMergeMessage: (product) =>
+              withTranslationSourceNote(
+                mergeMessage,
+                recomputedSources.products.get(product.name) ?? [],
+              ),
+            projectMessage: withTranslationSourceNote(
+              projectMergeMessage({
+                subject: projectSubject,
+                executor: stages?.executor.actor ?? prepared.actor,
+                reporter: stages?.reporter.actor ?? "-",
+                refs: registerRefsLine(projectId, prepared.task.id),
+                summary: recordedRunFinalMessage(prepared.worktree.path, pipelineStatePath),
+              }),
+              recomputedSources.all,
+            ),
+            foldMessage: projectSubject,
           });
           await runPostIntegration({
             entries: execDefaults.pipeline?.post_integration,

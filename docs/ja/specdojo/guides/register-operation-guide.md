@@ -228,17 +228,26 @@ specdojo register close --id PJR-AB12 --by <受け取った主体>
 - 起票と完了は「日付」ではなく「瞬間」として記録します。個票 Frontmatter の `registered_at` / `completed_at` に UTC の RFC 3339・秒精度（例: `2026-08-09T14:08:51Z`）で保存し、`register add` / `register close` / `register reject` が実行時刻を自動記入します。`register reopen` は `completed_at` を削除します。
 - 一覧の「登録日」「完了日」は、保存した日時を config の `run.register_date_timezone`（IANA タイムゾーン名、既定 `UTC`）へ変換して導出する表示値です。個票側に日付を持たないため、表示タイムゾーンを変えても記録は書き換わりません。ID が乱数化され採番順から起票順を追えないため、登録日時は起票順を辿る手がかりになります。過去の項目で時刻が不明な場合は値を推測せず、キーを省略します。
 - 「期限」（`due_on`）は瞬間ではなく同タイムゾーン上の暦日そのものなので、`YYYY-MM-DD` のまま扱います。
-- 日時の計算は OS / コンテナの `TZ` 環境変数に依存させません。日本時間で表示・運用する場合は次のように設定します。
+- 日時の計算は OS / コンテナの `TZ` 環境変数に依存させず、設定の値だけを使います。`init` と `config init` は、新しく作る project の設定に、実行した環境の時間帯を書きます。UTC のときと読み取れないときは書きません。コンテナの中で実行すると、手元の時間帯と違って UTC になることがあるため、画面に出る「時間帯」の行を確かめてください。
 
-```json
-{
-  "projects": {
-    "prj-0001": {
-      "run": { "register_date_timezone": "Asia/Tokyo" }
-    }
-  }
-}
-```
+設定に `run.register_date_timezone` が無い project では、日本時間の 0:00〜8:59 に起票・完了した項目の日付が前の日になります。すでにある設定は `init` を流し直しても変わらないため、次の手順で足します。
+
+1. `.specdojo/specdojo.config.json` に時間帯を書きます。
+
+   ```json
+   {
+     "projects": {
+       "prj-0001": {
+         "run": { "register_date_timezone": "Asia/Tokyo" }
+       }
+     }
+   }
+   ```
+
+2. Dev Container を使う場合は、コンテナの `date` なども同じ時間帯になるよう、`.devcontainer/devcontainer.json` の `containerEnv` の `GIT_CONFIG_GLOBAL` の次に `"TZ": "Asia/Tokyo"` を足し、コンテナを作り直します。
+3. `npx specdojo build` で一覧を作り直します。過去の項目の日付も、新しい時間帯で表示されます。
+
+状態遷移と実行の扱いは次のとおりです。
 
 - 状態遷移は `open` から終端まで順に辿る必要はありません。人が対応した項目や、対話型 orchestrator がその場で処理した項目は、`start` を経ずに `close` / `reject` して構いません。着手を記録していない時点の遷移を後から補うと、実際には起きていない事実がイベントログに残ります。詳しい基準は [[specdojo:pjr-rulebook|プロジェクト登録簿 作成ルール]] の `中間状態を経ない終端` を参照します。
 - 直接終端させる場合は、誰がどの経路で対応したかを `register close --by <actor> --reason "<経路と根拠>"` で残します。exec 経由でないため plan / result / evidence が生成されず、実施内容と検証結果は個票の対応結果が唯一の記録になります。
@@ -307,9 +316,10 @@ specdojo register close \
 - 題名が 100 文字を超える場合は、タイトルの末尾を `…` に置き換えます。起きたことは先頭にあるため、必ず題名に残ります。
 - 本文には、状態の変化（`Status: <前> → <後>`）、理由（`Reason:`、指定した場合）、記帳の種類（`Register-Event: <event>`）、追跡キー（`Refs: <project-id>:<ID>`）を 1 行ずつ入れます。`exec run --register` の成功の commit は、その前に実行の要点（executor の最終メッセージ）を入れます。要点にある `Refs:` や `Register-Event:` などの記録用の行は取り除き、`Status:` や `Reason:` などで始まる行は箇条書きにして、runner が書く行と区別します。
 - 複数の項目を 1 回で遷移させる場合の題名は `docs(register): <command> <ID の並び>` のままで、本文の末尾に `Register-Event:` と `Refs:` の行が加わります。
-- `add`・`update` などの遷移でないコマンドの題名は `docs(register <ID>): <command> <title>` のままです。`-m` / `--message` で指定した場合は、指定したメッセージを使います。
-- `sync` を有効にした project の worktree モードの `exec run --register` は、対応結果の転記と `review` への遷移を、専用ブランチの 1 件の commit（上の表の「`exec run --register` の成功」）にまとめます。in-place モードは、対応結果の転記（`exec(register): publish response for <file>`）と `review` を別の commit にします。`start` は、ほかの利用者の二重の着手を防ぐため、実行の前に単独の commit として専用ブランチへ送ります。
-- worktree モードの runner は、対応結果を送るまでの間、個票の編集を worktree の Git の管理領域に退避します。退避した後に runner が落ちた場合は、再開のときに個票へ戻すか、新しい編集と 3 方向で合わせます。合わせられないときは、今の個票を上書きせずに両方を残して止まり、それぞれの場所と、消すファイルを表示します。必要な内容を今の個票へ写し、表示されたファイルを消してから再開してください。
+- `update` の題名は、変えた章と欄の名前を先頭に置きます（例: `docs(register <ID>): 完了条件・作業内容を更新: <title>`）。トピックの変更は「トピック」と書きます。100 文字を超える場合はタイトルの末尾を切ります。名前が多くて入らない場合は、後ろの名前を「`ほか <n> 件`」にまとめます。`--batch` は、全項目で変えた名前に ID の並びを続けます（`docs(register): 優先度・担当を更新: <ID の並び>`）。
+- `add` などのその他のコマンドの題名は `docs(register <ID>): <command> <title>` です。以前の `update` の commit も同じ形です。`-m` / `--message` で指定した場合は、どのコマンドも指定したメッセージを使います。
+- `sync` を有効にした project の `exec run --register` は、対応結果の転記と `review` への遷移を、専用ブランチの 1 件の commit にまとめます。題名は、worktree モードでは上の表の「`exec run --register` の成功」、in-place モードでは `review` です。遷移が失敗したときは、対応結果を作業ツリーの個票へ戻すため、対応結果だけ・遷移だけが公開されることはありません。`start` は、ほかの利用者の二重の着手を防ぐため、実行の前に単独の commit として専用ブランチへ送ります。
+- runner は、対応結果を送るまでの間、個票の編集を Git の管理領域（worktree モードでは項目の worktree、in-place モードでは作業ツリー）に退避します。退避した後に runner が落ちた場合は、再開や次の実行のときに個票へ戻すか、新しい編集と 3 方向で合わせます。合わせられないときは、今の個票を上書きせずに両方を残して止まり、それぞれの場所と、消すファイルを表示します。必要な内容を今の個票へ写し、表示されたファイルを消してから再開してください。
 - 以前の題名（`docs(register <ID>): start <title>`、`exec(register <ID>): wait`、`exec(register): publish response for <file>` など）の commit は履歴に残ります。文書の履歴から記帳の commit を除く処理は、以前の題名と `Register-Event:` の行のどちらでも記帳と判定します。
 
 ### 2.2. 個票の作成
@@ -428,13 +438,14 @@ specdojo build --only register --project <project-id>
 
 個票 Frontmatter が正本になったため、台帳全体の変更を1ファイル（旧 `pjr-index.md`）の差分で追うことはできません。台帳の変化は、目的別に次の手段で追います。
 
-| 目的                           | 手段                                 | 操作                                                                         |
-| ------------------------------ | ------------------------------------ | ---------------------------------------------------------------------------- |
-| いま台帳がどうなっているか     | 生成された一覧・派生ビュー           | `build --only register` で生成した `generated/pjr-index.md` を読む           |
-| ある期間に何が起きたか（監査） | `register history`                   | `specdojo register history --project <project-id> --since <date>`            |
-| 変更の妥当性をレビューする     | pull request の個票 Frontmatter 差分 | PR の Files changed で `project-register/pjr-*.md` の Frontmatter を確認する |
-| 1つの項目の経緯を追う          | `register history` の ID 指定        | `specdojo register history --project <project-id> --id <PJR-ID>`             |
-| 何がどう変わったかをざっと見る | `register log`                       | `specdojo register log --project <project-id> --since <date>`                |
+| 目的                                | 手段                                 | 操作                                                                         |
+| ----------------------------------- | ------------------------------------ | ---------------------------------------------------------------------------- |
+| いま台帳がどうなっているか          | 生成された一覧・派生ビュー           | `build --only register` で生成した `generated/pjr-index.md` を読む           |
+| ある期間に何が起きたか（監査）      | `register history`                   | `specdojo register history --project <project-id> --since <date>`            |
+| 変更の妥当性をレビューする          | pull request の個票 Frontmatter 差分 | PR の Files changed で `project-register/pjr-*.md` の Frontmatter を確認する |
+| 1つの項目の経緯を追う               | `register history` の ID 指定        | `specdojo register history --project <project-id> --id <PJR-ID>`             |
+| 1つの項目の個票と commit を確かめる | `register show`                      | `specdojo register show --project <project-id> --id <PJR-ID>`                |
+| 何がどう変わったかをざっと見る      | `register log`                       | `specdojo register log --project <project-id> --since <date>`                |
 
 `register log` は記帳の commit を除き、1 項目を 1 行にまとめて、結論と、変えたリポジトリの commit を示します。登録項目を作らずに直接 commit した変更は、下の「Commits without a register item」に分けて出ます。項目の選び方と commit の対応の決め方は [[specdojo:command-reference-register|CLIコマンドリファレンス（register）]] の「register log」を参照してください。
 
@@ -527,7 +538,7 @@ specdojo register history --project <project-id> --since 2026-08-01 --json
 | `todo`           | commit ベース（exec review） | exec `review` → `close`                  | -                        |
 | 全 type 共通     | PR ベース                    | `develop → main` 昇格                    | リポジトリ管理者         |
 
-- 承認方式は既定 commit とし、PR を強制するのは `develop → main` 昇格 / `change-request` 承認 / 不可逆・高リスク・framework schema 破壊的変更（`todo` / `issue` / `decision` の一部）の 3 ケースに限定します。判定条件は [[specdojo:git-branching-standard|Git ブランチ運用標準]] の `承認ゲートと PR 強制条件` を正本とします。
+- 承認方式は既定 commit とし、PR を強制するのは `develop → main` 昇格 / `change-request` 承認 / 不可逆・高リスク・framework schema 破壊的変更（`todo` / `issue` / `decision` の一部）の 3 ケースに限定します。判定条件は [[specdojo:git-branching-standard|Git ブランチ運用標準]] の `承認ゲートと PR 強制条件` を正本とします。単独運用で独立した承認者がいない間の `develop → main` 昇格だけは、同標準の `単独運用でのmainへの昇格` の条件を満たせば本人の確認で進められます。
 - 承認者ロール（RACI の A）は pm-raci と整合させ、`change-request` は変更承認権限者（PO/CCB）、`decision` / `question` は当該領域の意思決定者・回答権限者を割り当てます。
 - commit ベースの承認は、`decision` / `question` 個票の承認節（決定者・決定日 / 回答者・回答日）で承認者と承認日を残します。PR 承認の手順、承認者の強制、証跡の書き戻しは `PO 留保事項の PR 承認運用` を参照します。
 
@@ -571,6 +582,8 @@ specdojo exec run --project <project-id> --register PJR-0012 PJR-0013 --worktree
 - open な項目の定期スイープなど、時刻条件で繰り返す場合は routine（`rtn-*.yaml`）を使います。
 
 `--register-commit` は、登録簿の状態遷移・派生ビュー・当該IDの plan/result を runner 管理パスとして commit 対象に含めます。pre-commit hook が対象ファイルを整形した場合は、同じ commit へ収束するまで amend します。収束後も対象差分が残る場合は `incomplete` の失敗として一覧と終了コードへ反映します。既定は無効で、変更は作業ツリーに残ります。
+
+commit の前に、agent の起動の後に生じた変更について、commit の範囲の外の変更（`commit-scope:`）と `ready` への昇格（`ready-promotion:`）を確かめます。見つけたときは commit せず、理由を標準エラーと result の申し送りに残し、項目を `waiting` にします。実行前から作業ツリーにあった利用者の変更では止めません。条件は [[specdojo:exec-config-guide|exec設定ガイド]] の「commit 対象の許可リスト」を参照してください。`--register-commit` を付けない実行では確かめないため、人が commit の前に差分を確かめます。
 
 実行前に、過去の register 実行が残した未 commit の plan/result を検出した場合は、現在のIDへ暗黙に混ぜず警告します。警告されたファイルを確認・整理してから再実行してください。
 
@@ -763,7 +776,8 @@ specdojo register branch-push --project prj-0001
 専用ブランチは develop へ一方向に取り込みます。develop（や feature）の作業の前に `specdojo register branch-merge --project <project-id>` を実行してください。取り込みの merge の commit は、通常の PR で develop へ入ります。文書サイトも取り込んだ個票を読みます。
 
 - `exec run --register`、`exec run --task`・`--auto`、`exec resume`、`exec cycle`、`exec plan` は、個票やタスクを読む前に自動で取り込みます。`--auto --loop` は次の回を始めるたびにも取り込みます。起票した直後の項目も、先に `register branch-merge` を流さずに実行できます。
-- worktree 実行（`exec run --register --worktree`）は、さらに再開の前と成功後（post-review の前）にも取り込みます。項目ごとの worktree を作る前は、その項目か依存先の記帳が増えたときだけ取り込み、ほかの項目の記帳は成功後の取り込みでまとめて入れます。
+- worktree 実行（`exec run --register --worktree`）は、項目ごとの worktree を作る前と再開の前に、その項目か依存先の記帳が増えたときだけ取り込みます。成功した統合の後の取り込みは、run の終わりに 1 回だけ行い、その run で統合した項目の記帳をまとめて入れます。post-review を使う run は、post-review が統合先の個票を読むため、統合のたびに取り込みます。
+- run の途中は、統合した項目の `review` と対応結果が専用ブランチにだけあり、統合先の個票は run の終わりの取り込みまで前の状態のままです。途中で確かめるときは `register branch-merge` を実行します。run の終わりの取り込みに失敗したときは、終了コード 1 で原因を示します。項目は統合済みで、記帳は専用ブランチに残るため、原因を直して `register branch-merge` を実行します。
 - 取り込みの merge commit の題名は、取り込んだ記帳の項目を挙げます。取り込み忘れは、登録簿のビューの作り直しと統合ブランチの `guarded-push` が警告します。
 - 自動の取り込みに失敗したとき（衝突、staged の変更、オフラインなど）は、何も始めずに終了コード 1 で止まります。表示された原因を直し、`register branch-merge` で確かめてから、同じコマンドをもう一度実行します。
 - ほかのコマンドの範囲と、取り込みを飛ばす場合は [[specdojo:command-reference-register|CLIコマンドリファレンス（register）]] の「register branch-merge」を参照してください。
@@ -796,7 +810,7 @@ specdojo register branch-refresh --project prj-0001
 
 schedule の同期処理が busy になった場合は、処理の終了後にコマンドを再実行してください。
 
-schedule の claim・complete なども、`execution_path/exec/events/` のイベントだけを exec-events のブランチの専用 worktree へ commit・push します。イベントの読み取りもそのブランチを参照し、既に claim されたタスクへの claim を拒否します。
+schedule の claim・complete なども、`execution_path/exec/events/` のイベントだけを exec-events のブランチの専用 worktree へ commit・push します。イベントの読み取りもそのブランチを参照し、既に claim されたタスクへの claim を拒否します。commit の題名の形は [[specdojo:schedule-operation-guide|Schedule実行運用ガイド]] の「実行記録の記帳」を参照してください。
 
 `exec run --register` も、start・review・waiting と post-review の close を register のブランチへ commit・push します。executor は従来どおり実行中の worktree で個票を編集し、runner が検証後・exec の commit 前にその編集を専用ブランチへ転送します。転送は最新を取得し、状態欄を専用ブランチの値に揃えて本文を三方向でマージします。重ならない編集は両方保持し、競合や push の失敗では元の編集を残して停止します。失敗した run の未検証の本文は転送せず、再開用 worktree に保持します。exec の commit には個票・イベントを含めません。run の記録・grade・成果物は元の実行経路に残ります。
 

@@ -11,13 +11,13 @@ specdojo:
   supersedes: []
   translated_from:
     locale: ja
-    source_hash: ee74ea664896b429d72a5690863a968f786c382dd629b94fc262718154f6e01b
+    source_hash: 8db9fe6b70d2896d0269fc9abe03dc18746f6fcee25ce9da9c8d947354acfa46
     date: "2026-12-23"
 ---
 
 # Kinuya Candy Shop Sales Management System Operations Procedure (Alert Handling)
 
-## 1. Overview
+## 1. Overview (monitoring)
 
 This document states the differences from the [[specdojo:opr-index-sample|Operations Procedure (Overall Structure)]] (`opr-index`) and makes it concrete, and defines the procedures from receiving a monitoring notification to finishing the check, interim response, and permanent response. The purpose is to make it possible to notice a stop of the hosting environment or a failure of the nightly backup during business or before opening. After noticing, `OPS` and the shopkeeper on duty go on to the switch to paper shop copies of sales or to a new capture with the same decisions, before records of over-the-counter sales, inventory, and credit are missed. Follow `opd-index` for the monitoring targets and thresholds, and the [[specdojo:opd-monitoring-sample|Operations Policy and Design (Monitoring)]] for the sources of measurement, the means of notification, and the time limits of the initial action; this document describes only the procedures. Follow `opr-index` for the common conventions on evidence, priority, and approval.
 
@@ -141,6 +141,6 @@ The following table shows the decision criteria for this document, and where the
 | Procedure | [[specdojo:opr-index-sample\|Operations Procedure (Overall Structure)]]                       | Document that the differences are stated from. Common conventions on evidence, priority, and approval, and the incident response procedures | Created |
 | Procedure | [[specdojo:opr-incident-sample\|Operations Procedure (Incident Response)]]                    | Switch to paper shop copies in P1, and copy them into the system after recovery                                                             | Created |
 | Procedure | [[specdojo:opr-batch-sample\|Operations Procedure (Batch Reruns)]]                            | Take again the nightly backup handed off in P2                                                                                              | Created |
-| Plan      | (None)                                                                                        | Plans for migration and switchover are not covered in the initial release                                                                   | -       |
+| Plan      | (None)                                                                                        | The procedures in this document do not refer to migration or switchover plans                                                               | -       |
 
 If the thresholds, means of notification, or time limits of the initial action in the operations policy change, revise the time limits and completion conditions in “Alert handling procedures” of this document at the same time.

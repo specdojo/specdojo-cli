@@ -6,11 +6,11 @@ specdojo:
   status: draft
   recipe: not-needed
   sample: specdojo:imp-data-sample
-  template: not-needed
+  template: specdojo:imp-data-template
   translated_from:
     locale: ja
-    source_hash: 4ff13e5cc671c6a75b6d02d0700133c48fa49031de170e62ab2a57aa8a150ca2
-    date: "2026-12-24"
+    source_hash: 617e846d91c27a0c6e292441ed3dcfd82cdd8e4d4cfd1d613fd30e570159587c
+    date: "2026-12-29"
 ---
 
 # Impact Analysis (Data) Rulebook
@@ -46,15 +46,15 @@ Separate the document IDs and filenames by the situation in which the impact is 
 
 The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required.
 
-| Field      | Value                                                                                          | Required | Description                             |
-| ---------- | ---------------------------------------------------------------------------------------------- | -------- | --------------------------------------- |
-| `type`     | `project`                                                                                      | Yes      | Type of the impact analysis deliverable |
-| `rulebook` | `specdojo:imp-data-rulebook`                                                                   | Yes      | Declares the ID of this rulebook        |
-| `based_on` | ID of the created impact analysis (business), and ID of the ticket of the input change request | Yes      | Lists the direct basis of this document |
+| Field      | Value                                                                                                                                                     | Required | Description                             |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | --------------------------------------- |
+| `type`     | `project`                                                                                                                                                 | Yes      | Type of the impact analysis deliverable |
+| `rulebook` | `specdojo:imp-data-rulebook`                                                                                                                              | Yes      | Declares the ID of this rulebook        |
+| `based_on` | ID of the created impact analysis (business), and ID of the ticket of the input change request. If there is neither, ID of the document used as the basis | Yes      | Lists the direct basis of this document |
 
 - Write the ticket of the change request with its formal ID including the topic (`<project-id>:pjr-xxxx-<topic>`; `<project-id>:` may be omitted within the same project). Do not use `pjr-xxxx` without the topic, because the document index cannot resolve it. In the body, write `PJR-XXXX`.
 - For the impact analysis (business), write the document for the same situation as this document: `<project-id>:imp-business` for the whole project, and `<project-id>:imp-business-pjr-xxxx` of the same change request for an individual change request. If it has not been created, write only the ticket.
-- When there is no input ticket in the situation of the whole project, write only `<project-id>:imp-business`, and show that ID in the body as well, in place of the ID of the change request.
+- When there is no input ticket in the situation of the whole project, write only `<project-id>:imp-business`, and show that ID in the body as well, in place of the ID of the change request. If the impact analysis (business) has not been created either, write the ID of the project definition document that is the basis of the range of the change (e.g. `<project-id>:prj-scope`), and show that ID in the body in the same way. When you use a catalog, first add that document to `depends_on` of `imp-data`, and keep `based_on` within the transitive closure.
 
 ## 5. Content requirements
 

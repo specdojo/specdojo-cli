@@ -3,11 +3,10 @@ specdojo:
   id: specdojo:sf-index-rulebook
   type: rulebook
   deliverable_type: requirement
-  status: draft
+  status: ready
   target_format: markdown
-  recipe: not-needed
   sample: specdojo:sf-index-sample
-  template: not-needed
+  template: specdojo:sf-index-template
 ---
 
 # システム化機能一覧（全体構成）作成ルール

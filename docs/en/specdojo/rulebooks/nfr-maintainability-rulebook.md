@@ -4,13 +4,13 @@ specdojo:
   type: rulebook
   deliverable_type: requirement
   status: draft
-  recipe: not-needed
+  recipe: specdojo:nfr-recipe
   sample: specdojo:nfr-maintainability-sample
-  template: not-needed
+  template: specdojo:nfr-maintainability-template
   translated_from:
     locale: ja
-    source_hash: b0efb993112584d8aea65c95961c379768c26fb9a5a50036c4363f28514c5640
-    date: "2026-12-25"
+    source_hash: b04994094f6efd380eeff819f2d47f03d8f948f9b6d7f206d0e058c7d12714ff
+    date: "2026-12-29"
 ---
 
 # Non-Functional Requirements / Maintainability Rulebook
@@ -22,7 +22,6 @@ This rulebook defines the rules for creating `nfr-maintainability`, which define
 - Write maintainability as requirements in which the time and effort taken for changes and incident response can be judged with indicators and thresholds. Write the work efficiency to be achieved, not how it is implemented.
 - Do not leave the core requirements of maintainability (isolating a failure, rolling back, and applying a minor change) unresolved. Do not fill in by guessing the thresholds that the user decides; leave them as `_UNDECIDED_`.
 - **Common operation**: Follow the member definitions of the adopting project for role assignments, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for the promotion and approval of `status`, revision and retirement, and carrying over unresolved matters to the register; do not restate them in this document or in the deliverables. Handle the formatting and lint of documents in the validation of the repository, and do not include them in “Measurement and verification methods”.
-- _UNDECIDED_: Whether `recipe` and `template` are needed has not been decided. After the sample is aligned with the structure of “Content requirements”, this is decided; the open question is whether the same structure can be made a template shared by the NFR separate volumes.
 
 ## 2. Position in the documentation and term definitions
 
@@ -53,19 +52,19 @@ This is a document for deciding the thresholds of the efficiency of changes and 
 ## 3. File naming and IDs
 
 - Follow the [[specdojo:docs-structure-guide|Documentation Structure Guide]] for the location and filename, and make the document ID `nfr-maintainability`.
-- Make requirement IDs `nfr-mnt-<sequence number>` (3 digits, e.g. `nfr-mnt-001`). Do not reuse the sequence numbers of IDs that were retired or merged.
+- Make requirement IDs `nfr-mnt-<sequence number>` (3 digits, e.g. `nfr-mnt-001`). Leave the numbers of retired or merged requirement IDs as gaps, and do not reuse them.
 - When you retire or revise a requirement ID, make the consequential updates in the same change to the descriptions in the `sac-*`, the relevant rows of `cbt-contracts` and their tests, and the `opr-*` that refer to that ID.
 
 ## 4. Recommended frontmatter
 
 The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required.
 
-| Field      | Value                                   | Required | Description                                                                                                             |
-| ---------- | --------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `type`     | `requirement`                           | Yes      | Make it the same value as `deliverable_type` of this document (`lint:fm` compares them)                                 |
-| `rulebook` | `specdojo:nfr-maintainability-rulebook` | Yes      | Declares the ID of this rulebook                                                                                        |
-| `part_of`  | `nfr-index`                             | Optional | Shows the entry point to which it belongs as a separate volume                                                          |
-| `based_on` | IDs of created documents                | Optional | Write the IDs of created documents that were actually read as the basis for the level of monitoring, logs, and runbooks |
+| Field      | Value                                   | Required | Description                                                                                                                                                                                                                              |
+| ---------- | --------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`     | `requirement`                           | Yes      | Make it the same value as `deliverable_type` of this document (`lint:fm` compares them)                                                                                                                                                  |
+| `rulebook` | `specdojo:nfr-maintainability-rulebook` | Yes      | Declares the ID of this rulebook                                                                                                                                                                                                         |
+| `part_of`  | `[nfr-index]` (array)                   | Optional | Shows in an array the entry point to which it belongs as a separate volume                                                                                                                                                               |
+| `based_on` | IDs of created documents                | Optional | Write the IDs of created documents that were actually read as the basis for the level of monitoring, logs, and runbooks. Follow “Allowed range of `based_on`” in the [[specdojo:document-metadata-standard\|Document Metadata Standard]] |
 
 ## 5. Content requirements
 
@@ -77,9 +76,9 @@ Place the following sections in `nfr-maintainability` in this **fixed order**. U
 | 2   | Scope of application and premises    | Yes      | The target system, hours, roles in charge of maintenance work, platforms that measurement is premised on, and what is out of scope are all there |
 | 3   | List of maintainability requirements | Yes      | All requirements are in the 5 standard columns, and pass / fail can be judged unambiguously from the criteria                                    |
 | 4   | Measurement and verification methods | Yes      | All requirement IDs have a measurement method, an assessment timing, and who judges                                                              |
-| 5   | Links to related documents           | Yes      | There are navigation links to the documents in the table of “Position in the documentation” (except `nfr-index`)                                 |
+| 5   | Links to related documents           | Yes      | There are navigation links to the documents in the table of “Position in the documentation”                                                      |
 
-- Make the columns of “List of maintainability requirements” `id` / `Content` / `Indicator` / `Criterion` / `Notes`, in this order.
+- Make the columns of “List of maintainability requirements” `Requirement ID` / `Content` / `Indicator` / `Criterion` / `Notes`, in this order.
 - Make the columns of “Measurement and verification methods” `Requirement ID` / `Measurement method` / `Assessment timing` / `Judged by`, in this order.
 
 ## 6. Writing guidance

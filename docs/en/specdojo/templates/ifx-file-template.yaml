@@ -1,0 +1,73 @@
+# specdojo-schema: none reason=template
+# YAML comments in this file are not output to the generated file. Write the comments for its beginning in leading_comment_template.
+id: specdojo:ifx-file-template
+type: template
+status: draft
+title: External File Exchange Specification Template
+rulebook: none
+leading_comment_template: |-
+  specdojo-schema: none reason=no-ifx-file-schema
+  How to fill in: Duplicate the element of files for each file exchanged. For a single file, change files to file, and make it an object instead of an array.
+  How to fill in: When there is an authoritative source for the structure, keep schema_ref, required_fields, and schema.references, and delete schema.fields. When there is none, do the opposite.
+  How to fill in: For a format other than JSON, replace schema.json with the syntax settings for the format. Use csv or tsv (delimiter, header, quote, encoding, line_ending) for CSV or TSV, and xml (root_element, namespace, encoding, xsd_ref) for XML.
+  How to fill in: In error_handling, write action directly under each category for a single file, and separate the keys by target when the handling differs by target.
+  _TODO_: Write the unchecked matters, who checks them, and when. If there are none, delete this line.
+  _UNDECIDED_: Write the open questions, and what must be decided to resolve them. If there are none, delete this line.
+  _ASSUMPTION_: Write the provisional premises and where to confirm them. If there are none, delete this line.
+metadata_template:
+  x-spec-meta:
+    id: _PROJECT_ID_:_LOCAL_ID_
+    type: api
+    status: draft
+    title: _DELIVERABLE_NAME_
+    rulebook: specdojo:ifx-file-rulebook
+    based_on: _BASED_ON_
+
+files:
+  - name: _FILE_NAME_
+    naming_rule: _FILE_NAMING_RULE_
+    location: _FILE_LOCATION_
+    description: "_TODO_: Based on the following overview, write the role of this file and a summary of the data stored in it: _DELIVERABLE_OVERVIEW_"
+    writer: _WRITER_AND_WRITE_TRIGGER_
+    reader: _READER_AND_PURPOSE_OF_USE_
+    format: _FILE_FORMAT_
+    encoding: UTF-8
+    schema_ref: _AUTHORITATIVE_SCHEMA_PATH_
+    required_fields:
+      - _REQUIRED_FIELD_NAME_
+
+source: _SOURCE_SYSTEM_
+target: _TARGET_SYSTEM_
+direction: _DIRECTION_
+format: _FILE_FORMAT_
+timing: _EXCHANGE_TRIGGER_OR_SCHEDULE_
+
+transport:
+  method: _TRANSPORT_METHOD_
+  endpoint: _TRANSPORT_ENDPOINT_
+  frequency: _TRANSPORT_FREQUENCY_
+  atomic_write: "_TODO_: Write the policy for preventing conflicts and reads in the middle of writing. If they do not need to be prevented, delete this field."
+
+schema:
+  json:
+    root_type: _JSON_ROOT_TYPE_
+    content_type: application/json
+    encoding: UTF-8
+  references:
+    _SCHEMA_REFERENCE_KEY_: _AUTHORITATIVE_SCHEMA_PATH_
+  fields:
+    - name: _FIELD_NAME_
+      type: _FIELD_TYPE_
+      description: "_TODO_: Write the meaning and unit of the field. Add constraints if the range, length, or format is constrained, and add mapping if the correspondence with a CSV column or a JSON position is needed."
+      required: _FIELD_REQUIRED_
+
+error_handling:
+  missing:
+    _FILE_KEY_:
+      action: "_TODO_: Write the condition for detecting that the file is missing, whether to continue or stop, and the recovery procedure and who does it. Separate the first run from a re-execution if the handling differs."
+  malformed:
+    _FILE_KEY_:
+      action: "_TODO_: Write, for when invalid syntax, required fields, or types are detected, whether to continue or stop, whether to keep or move the damaged file, whether to retry, and where it is handed over."
+  transport_failure:
+    _FAILURE_KEY_:
+      action: "_TODO_: Write, for when the transmission or saving fails, whether to retry (with the interval and upper limit) or stop immediately, the condition for preventing double processing, and the recovery procedure."

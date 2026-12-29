@@ -203,6 +203,8 @@ async function inferDevcontainerOptions(repoRoot: string): Promise<InferredDevco
     ollama,
     cron,
     tmux: existsSync(path.join(devcontainerDir, "tmux.conf")),
+    // 時間帯は利用者が決める値のため、書いてあればそのまま残し、無ければ足す差分を出さない。
+    timeZone: typeof containerEnv.TZ === "string" ? containerEnv.TZ : null,
     keepSlidevExtension,
   };
 }
@@ -316,6 +318,8 @@ async function renderStableDevcontainer(
       worktreeBase: devcontainerWorktreeBase(config, STABLE_REPO_ROOT),
       locale: getOutputLocale(config),
       suppressWorktreeWarning: true,
+      // TZ を手で足した写しを、前の版で「残す」とした判断も有効なままにする。
+      timeZone: null,
     }),
   );
 }

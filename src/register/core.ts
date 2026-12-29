@@ -629,6 +629,7 @@ export function buildRegisterItemContent(opts: {
       ...(opts.fields.dependsOn ? { dependsOn: opts.fields.dependsOn } : {}),
       ...(opts.fields.commitType ? { commitType: opts.fields.commitType } : {}),
       ...(opts.fields.commitScope ? { commitScope: opts.fields.commitScope } : {}),
+      ...(opts.fields.readOnly ? { readOnly: opts.fields.readOnly } : {}),
     }),
   );
 }

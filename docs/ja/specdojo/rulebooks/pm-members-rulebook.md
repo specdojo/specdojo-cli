@@ -61,7 +61,7 @@ Project Human Member Roster Documentation Rulebook
 | `members` | ○    | 人間 member の配列                    |
 | `rules`   | 任意 | 名簿利用時の project 固有の運用ルール |
 
-`members[]` の必須性は対応 schema を優先します。上位の人と組織の定義標準では任意の `roles` も、本形式では必須かつ 1 件以上です。schema は `[]` を通しますが、`[]` は上位標準で汎用 agent 用と定義されており、人間 member には使いません。
+`members[]` の必須性は対応 schema を優先します。`roles` は、上位の人と組織の定義標準と同じく、必須かつ 1 件以上です。schema は `[]` を通しますが、`[]` は上位標準で汎用 agent 用と定義されており、人間 member には使いません。
 
 | フィールド           | 必須 | 内容                                                     |
 | -------------------- | ---- | -------------------------------------------------------- |
@@ -85,7 +85,7 @@ Project Human Member Roster Documentation Rulebook
 
 ### 6.2. 検証と合成名簿との整合
 
-- schema 適合は `npm run validate:schema:file -- --schema docs/specdojo/schemas/v1/pm-members.schema.yaml --data <pm-members.yaml のパス>` が終了コード 0 で終わることで確かめます。
+- schema 適合は `npx specdojo-docs-lint yaml-schema --schema docs/specdojo/schemas/v1/pm-members.schema.yaml --data <pm-members.yaml のパス>` が終了コード 0 で終わることで確かめます。
 - 合成後の nickname の一意性は、specdojo CLI が名簿を読み込むときに検査します。`--by` を取る exec コマンドが `Duplicate member nickname '<nickname>' across ...` で止まらなければ合格、止まれば一方の nickname を変えます。
 - `--by`・実行イベントには `members[].nickname` の登録値だけを使います。
 - `pm-members.yaml` に `type: agent` が残る場合は、`.specdojo/agent-members.yaml` へ手作業で移します。

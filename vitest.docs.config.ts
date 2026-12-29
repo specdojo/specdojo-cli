@@ -14,6 +14,9 @@ export default defineConfig({
     include: [
       "tests/docs/specdojo/schemas/*.test.ts",
       "tests/docs/specdojo/english-docs-japanese.test.ts",
+      "tests/docs/specdojo/documented-lint-commands.integration.test.ts",
+      "tests/docs/specdojo/gl-rulebook-commands.integration.test.ts",
+      "tests/docs/specdojo/shared-recipe.test.ts",
       "tests/docs/specdojo/shipped-doc-links.test.ts",
       "tests/docs/specdojo/translations.test.ts",
       "tests/packages/docs-lint/deliverable-type.test.ts",

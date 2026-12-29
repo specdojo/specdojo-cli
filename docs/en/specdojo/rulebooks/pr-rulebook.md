@@ -6,13 +6,13 @@ specdojo:
   status: draft
   recipe: not-needed
   sample: specdojo:pr-sample
-  template: not-needed
+  template: specdojo:pr-template
   based_on:
     - specdojo:rulebook-authoring-standard
   translated_from:
     locale: ja
-    source_hash: 93007ee4f42f8829a58c9b9cbb788c98a84efbc8d945fe05323bca6e3033e550
-    date: "2026-12-23"
+    source_hash: 8f830c77b74cff482a240348352f23350cc5e156c366a93f533aeaaeb928a65a
+    date: "2026-12-29"
 ---
 
 # Progress Report Rulebook
@@ -49,7 +49,7 @@ The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `deli
 
 ## 5. Content requirements
 
-There is no template, so include all of the following 5 sections in this order. Do not remove a section that has nothing to report; write `None`.
+Include all of the following 5 sections in this order. Do not remove a section that has nothing to report; write `None`.
 
 | Number | Heading           | Required | Content (key points)                                                                                              |
 | ------ | ----------------- | -------- | ----------------------------------------------------------------------------------------------------------------- |

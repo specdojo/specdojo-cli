@@ -742,6 +742,13 @@ export type ProductAccess = "write" | "read";
 /** Set to `read` in the agent environment when product worktrees must not be written. */
 export const PRODUCT_ACCESS_ENV = "SPECDOJO_REPO_ACCESS";
 
+/**
+ * Set to `1` for an item declared read-only (PJR-65DF). Its product worktrees are read-only like
+ * those of a review stage, but the runner checks the changes of every repository together after the
+ * stage, so the review-stage check does not apply.
+ */
+export const READ_ONLY_ITEM_ENV = "SPECDOJO_REPO_READ_ONLY_ITEM";
+
 /** review の段は読み取りだけでプロダクトの worktree を渡す。 */
 export function productAccessForMode(mode: string | undefined): ProductAccess {
   return mode === "review" ? "read" : "write";

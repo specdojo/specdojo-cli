@@ -1,0 +1,81 @@
+# yaml-language-server: $schema=../../../specdojo/schemas/v1/bdd.schema.yaml
+# specdojo-schema: validate=false reason=template
+# YAML comments in this file are not output to the generated file. Write the comments for its beginning in leading_comment_template.
+id: specdojo:bdd-template
+type: template
+status: draft
+title: Business Data Dictionary Template
+rulebook: none
+leading_comment_template: |-
+  yaml-language-server: $schema=https://docs.specdojo.org/schemas/v1/bdd.schema.yaml
+metadata_template:
+  id: _PROJECT_ID_:_LOCAL_ID_
+  type: data
+  title: _DELIVERABLE_NAME_
+  status: draft
+  rulebook: specdojo:bdd-rulebook
+  supersedes: []
+
+# Duplicate the element for each management unit. The first is the form of a standalone definition, and the second
+# is the form of a definition that refers to an authoritative schema. Delete the form you do not use.
+# Omit glossary_term_id and related_terms where the glossary has no corresponding term.
+entities:
+  # Standalone definition: Use it when there is neither a schema nor a type definition. Write type in every item of fields.
+  - logical_name: _ENTITY_LOGICAL_NAME_
+    physical_name: _ENTITY_PHYSICAL_NAME_
+    description: "_TODO_: Based on the following overview, write the management unit, the range not included, and the boundary with other authoritative sources: _DELIVERABLE_OVERVIEW_"
+    glossary_term_id: _ENTITY_TERM_ID_
+    related_terms:
+      - _RELATED_TERM_ID_
+    # Write key_fields with the physical_name in fields. For a composite key, add elements.
+    key_fields:
+      - _KEY_FIELD_PHYSICAL_NAME_
+    fields:
+      - logical_name: _KEY_FIELD_LOGICAL_NAME_
+        physical_name: _KEY_FIELD_PHYSICAL_NAME_
+        type: _KEY_FIELD_TYPE_
+        description: "_TODO_: Write what the identifier tells apart, and what is not used as the key."
+        # In constraints, keep only the conditions that have a business basis (required / unique / min / max / pattern).
+        constraints:
+          required: true
+          unique: true
+        example: _KEY_FIELD_EXAMPLE_
+      - logical_name: _FIELD_LOGICAL_NAME_
+        physical_name: _FIELD_PHYSICAL_NAME_
+        glossary_term_id: _FIELD_TERM_ID_
+        type: _FIELD_TYPE_
+        description: "_TODO_: Write the meaning used for business decisions, and the difference from fields that are easily confused with it."
+        # Omit it for a field without a unit.
+        unit: _FIELD_UNIT_
+        constraints:
+          required: _FIELD_REQUIRED_
+        example: _FIELD_EXAMPLE_
+      - logical_name: _ENUM_FIELD_LOGICAL_NAME_
+        physical_name: _ENUM_FIELD_PHYSICAL_NAME_
+        type: enum
+        description: "_TODO_: Write what the field distinguishes, and refer to the authoritative source for status transitions and business rules."
+        constraints:
+          required: _ENUM_FIELD_REQUIRED_
+        example: _ENUM_VALUE_
+        # When the names of the values alone make the meaning clear, use allowed_values instead. Do not write both.
+        allowed_values_detailed:
+          - value: _ENUM_VALUE_
+            label: _ENUM_VALUE_BUSINESS_MEANING_
+
+  # Reference to an authoritative source: Use it when a schema is the authoritative source. When a type definition is
+  # the authoritative source, replace schema_ref with type_ref. Do not write both.
+  - logical_name: _REFERENCED_ENTITY_LOGICAL_NAME_
+    physical_name: _REFERENCED_ENTITY_PHYSICAL_NAME_
+    description: "_TODO_: Write the management unit, and the reason for choosing the fields whose business meaning is added."
+    schema_ref: _SCHEMA_PATH_AND_POINTER_
+    key_fields:
+      - _REFERENCED_KEY_FIELD_PHYSICAL_NAME_
+    # Write only the business meaning that cannot be read from the authoritative source. Do not write type or constraints.
+    fields:
+      - logical_name: _ANNOTATED_FIELD_LOGICAL_NAME_
+        physical_name: _ANNOTATED_FIELD_PHYSICAL_NAME_
+        description: "_TODO_: Write the business meaning that cannot be read from the authoritative source."
+        # Write it only for a field that has allowed values, and map it to the values of the authoritative source with none missing or extra.
+        allowed_values_detailed:
+          - value: _SOURCE_ENUM_VALUE_
+            label: _SOURCE_ENUM_VALUE_BUSINESS_MEANING_

@@ -11,6 +11,7 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { type PjrItem, type RegisterPaths } from "../../register/register.js";
 import { loadConfig } from "../../shared/specdojo-config.js";
+import { assertTaskGitConfigUnchanged } from "../agent-git-state.js";
 import { integrationCommitSkipHooks, productCommitHooks } from "../commit-hook-skips.js";
 import {
   readPipelineState,
@@ -19,6 +20,7 @@ import {
   recordedRunFinalMessage,
 } from "../pipeline-state.js";
 import { integratedCommitRange, runPostIntegration } from "../post-integration.js";
+import { recordGitConfigRecheckBlock } from "../protection-handoff.js";
 import { appendGitFailureLog } from "../../shared/git.js";
 import { namesStagedBackup } from "../merge-staged-changes.js";
 import {
@@ -72,6 +74,7 @@ import {
   repoRelativePath,
 } from "./mode-shared.js";
 import { spawnRegisterTransition, type RegisterRunContext } from "./register-core.js";
+import { readOnlyReasonMaxLength, readOnlyWorktreeCheck } from "./read-only-item.js";
 import { runRegisterPostReview } from "./register-post-review.js";
 import {
   commitRegisterStateAsync,
@@ -80,6 +83,12 @@ import {
   registerWaitSummary,
 } from "./register-state.js";
 import { downgradeUnfilledResult } from "./schedule-prepare.js";
+import { withTranslationSourceNote } from "../translation-source-conflict.js";
+import {
+  parentRevalidation,
+  pendingTranslationSources,
+  recomputeTranslationSourcesBeforeIntegration,
+} from "./integration-translation-sources.js";
 import { type AsyncLock, type RunOpts, type RunResult } from "./shared.js";
 
 type FinalizeRegisterWorktreeParams = {
@@ -237,16 +246,27 @@ async function integrateRegisterWorktreeRun(
     baseCommit: string,
     outputCommit: string,
   ): RegisterItemSummary | DeferredCleanup<RegisterItemSummary> => {
-    try {
-      // Intake must succeed before removing the worktree needed for integration resume.
-      mergeRegisterBranch(projectId);
-    } catch (error) {
-      return blockedInReview(error, "register intake failed");
+    // PJR-KCDX: review への遷移は専用ブランチにある。統合先の個票を今読むのは post-review だけ
+    // なので、それが無ければ取り込みを run の終わりの 1 回にまとめる。統合先の個票は変わらない
+    // ため、派生ビューの作り直しもその取り込みの後に回す。
+    const intakeDeferred = !context.postReview && context.deferredIntake?.applies === true;
+    const rebuildViews = (): void => {
+      if (!intakeDeferred) rebuildRootRegisterViews(projectId, item.id);
+    };
+    if (intakeDeferred) {
+      context.deferredIntake?.postpone(item.id);
+    } else {
+      try {
+        // Intake must succeed before removing the worktree needed for integration resume.
+        mergeRegisterBranch(projectId);
+      } catch (error) {
+        return blockedInReview(error, "register intake failed");
+      }
     }
     const worktreeTaskId = qualifyTaskId(projectId, item.id);
     const cleanupLock = tryAcquireWorktreeCleanupLock(executionPath, worktreeTaskId, actor);
     if (!cleanupLock) {
-      rebuildRootRegisterViews(projectId, item.id);
+      rebuildViews();
       return blockedInReview(
         new Error(worktreeCleanupInProgressReason(worktreeTaskId)),
         "integrate cleanup failed",
@@ -263,12 +283,12 @@ async function integrateRegisterWorktreeRun(
       async (outcome) => {
         if (!outcome.ok) {
           if (!(outcome.error instanceof WorktreeRemovedBranchDeletionError)) {
-            rebuildRootRegisterViews(projectId, item.id);
+            rebuildViews();
             return blockedInReview(outcome.error, "integrate cleanup failed");
           }
           process.stderr.write(`Warning: ${outcome.error.message}; run exec worktree prune.\n`);
         }
-        rebuildRootRegisterViews(projectId, item.id);
+        rebuildViews();
         const reviewed = await postReview(baseCommit, outputCommit);
         if (reviewed) return reviewed;
         const sha = outputCommit.slice(0, 12);
@@ -295,12 +315,33 @@ async function integrateRegisterWorktreeRun(
       item.id,
       stem,
     ).log("integrate.log");
-  const { result: effectiveResult, unfilledBlock } = downgradeUnfilledResult(
+  const { result: filledResult, unfilledBlock } = downgradeUnfilledResult(
     agentResult,
     worktreeResultPath,
     "edit",
     params.resultScaffold,
   );
+  // PJR-65DF: 調べるだけの項目は、統合の直前にもう一度確かめる。reporter や単独の agent の変更、
+  // 統合だけの再開で残っていた変更をここで止める。統合済みの撤去のやり直しは対象にしない。
+  // 対応結果は、統合の再開では退避中のことがあるため、executor の段を持たない単独の agent だけ見る。
+  const readOnlyCheck =
+    item.readOnly &&
+    filledResult === "success" &&
+    !(params.resumedIntegration && isExecBranchMergedIntoCurrent({ context: wtContext, worktree }))
+      ? readOnlyWorktreeCheck({
+          repoRoot,
+          executionPath,
+          registerPaths,
+          item,
+          ticketPath,
+          cwd: worktree.path,
+          products: worktree.repos ?? [],
+        })
+      : undefined;
+  const readOnlyFailure =
+    readOnlyCheck?.changesFailure() ??
+    (params.pipelineStatePath ? undefined : readOnlyCheck?.responseFailure());
+  const effectiveResult: RunResult = readOnlyFailure ? "failure" : filledResult;
 
   if (effectiveResult === "success") {
     // A prior integration attempt may have completed the merge and failed only while removing the
@@ -415,9 +456,28 @@ async function integrateRegisterWorktreeRun(
     let pendingResponse: string | undefined;
     // 記帳の commit の本文に入れる、executor の報告の要約。
     const runSummary = recordedRunFinalMessage(worktree.path, params.pipelineStatePath);
+    const commitProjectWorktree = (productRootNewFiles: string[] = []) =>
+      commitWorktreeChangesAsync({
+        context: wtContext,
+        worktree,
+        taskId: stem,
+        message: subject,
+        scopeLogPath,
+        failureLogPath: integrateLogPath(params.pipelineStatePath),
+        productsIntegratedByCaller: true,
+        productRootNewFiles,
+        allowEditedPlan: params.resumedExecutor === true,
+        skipHooks: integrationCommitSkipHooks({
+          pipeline: context.execDefaults.pipeline,
+          worktreePath: worktree.path,
+          pipelineStatePath: params.pipelineStatePath,
+        }),
+      });
     try {
       const productNames = (worktree.repos ?? []).map((product) => product.name);
       try {
+        // PJR-WNF1: commit の段の最初の Git より前に、全リポジトリの設定を比べ直す。
+        assertTaskGitConfigUnchanged(worktree, "commit");
         assertCommitScope(wtContext, worktree, stem, {
           scopeLogPath,
           allowEditedPlan: params.resumedExecutor === true,
@@ -443,22 +503,7 @@ async function integrateRegisterWorktreeRun(
         );
         // PJR-797D: 個票の対応結果は退避し、review への遷移と同じ commit で専用ブランチへ載せる。
         pendingResponse = stageRegisterTicketResponse(projectId, worktree.path, worktreeTicketPath);
-        await commitWorktreeChangesAsync({
-          context: wtContext,
-          worktree,
-          taskId: stem,
-          message: subject,
-          scopeLogPath,
-          failureLogPath: integrateLogPath(params.pipelineStatePath),
-          productsIntegratedByCaller: true,
-          productRootNewFiles,
-          allowEditedPlan: params.resumedExecutor === true,
-          skipHooks: integrationCommitSkipHooks({
-            pipeline: context.execDefaults.pipeline,
-            worktreePath: worktree.path,
-            pipelineStatePath: params.pipelineStatePath,
-          }),
-        });
+        await commitProjectWorktree(productRootNewFiles);
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         const repo =
@@ -478,6 +523,25 @@ async function integrateRegisterWorktreeRun(
         });
       }
 
+      // PJR-J834: 統合先との衝突が翻訳元の版（`source_hash`）の行だけなら、統合先を取り込んで
+      // 合わさった原文から計算し直し、親の検証で確かめてから統合へ進む。
+      await recomputeTranslationSourcesBeforeIntegration({
+        context: wtContext,
+        worktree,
+        message: `exec(register ${item.id}): merge integration target before integration`,
+        projectOwnedPaths: bookkeepingPaths,
+        revalidate: parentRevalidation({
+          execDefaults: context.execDefaults,
+          worktree,
+          pipelineStatePath: params.pipelineStatePath,
+        }),
+        commitProject: () => commitProjectWorktree(),
+        record: (repo, patch) => recordRepoIntegration(params.pipelineStatePath, repo, patch),
+        logPath: integrateLogPath(params.pipelineStatePath),
+      });
+      // 再開の前の取り込みで計算し直したものも含めて、統合の commit の本文に残す。
+      const recomputedSources = pendingTranslationSources({ context: wtContext, worktree });
+
       let executor = actor;
       let reporter = "-";
       if (params.pipelineStatePath && existsSync(params.pipelineStatePath)) {
@@ -485,14 +549,17 @@ async function integrateRegisterWorktreeRun(
         executor = state.stages.executor.actor ?? executor;
         reporter = state.stages.reporter.actor ?? reporter;
       }
-      const mergeMessage = registerProjectMergeMessage({
-        subject,
-        executor,
-        reporter,
-        projectId,
-        itemId: item.id,
-        summary: runSummary,
-      });
+      const mergeMessage = withTranslationSourceNote(
+        registerProjectMergeMessage({
+          subject,
+          executor,
+          reporter,
+          projectId,
+          itemId: item.id,
+          summary: runSummary,
+        }),
+        recomputedSources.all,
+      );
       // 専用ブランチでは、対応結果の転記と review への遷移を 1 件の commit にする（PJR-797D）。
       // 遷移の後で止まった run の再開では、同じ遷移を二重に記録しない。
       const syncReviewArgs = resolveRegisterBranchTarget(projectId)
@@ -520,7 +587,11 @@ async function integrateRegisterWorktreeRun(
         await integrateTaskRepositories({
           worktree,
           mergeMessage,
-          productMergeMessage: (product) => productMessage(product, "merge"),
+          productMergeMessage: (product) =>
+            withTranslationSourceNote(
+              productMessage(product, "merge"),
+              recomputedSources.products.get(product.name) ?? [],
+            ),
           checkProject: () =>
             projectMergeBlockers({
               context: wtContext,
@@ -639,6 +710,8 @@ async function integrateRegisterWorktreeRun(
         status: "failed",
         completed_at: integrateFailedAt,
       }));
+      // PJR-WNF1: commit・統合の直前の比べ直しが止めたときは、見つけた欄を申し送りへ残す。
+      recordGitConfigRecheckBlock({ resultPath: worktreeResultPath, worktree, reason });
       await updateResultStatus(worktreeResultPath, "blocked", completedAt, reason);
       process.stdout.write(`  Blocked: ${item.id} (worktree kept: ${worktree.path})\n`);
       const scopeError = error instanceof UncommittedChangesError;
@@ -658,22 +731,24 @@ async function integrateRegisterWorktreeRun(
   }
 
   // 失敗 / rate limit: worktree は保持し（調査・再開のため）、waiting へ遷移する。
-  const baseReason = params.runnerBlockReason
-    ? params.runnerBlockReason
+  const runnerBlockReason = readOnlyFailure ?? params.runnerBlockReason;
+  const baseReason = runnerBlockReason
+    ? runnerBlockReason
     : unfilledBlock
       ? "agent exited 0 but result is incomplete or its frontmatter differs from the scaffold (treated as blocked)"
       : agentResult === "rate_limit"
         ? "rate limit reached"
         : extractBlockReason(params.stderr);
   const reason = [baseReason, params.transitionReason].filter(Boolean).join("; ");
+  const reasonMaxLength = readOnlyReasonMaxLength(reason);
   await updateResultStatus(
     worktreeResultPath,
     "blocked",
     completedAt,
-    sanitizeRegisterConclusion(reason),
+    sanitizeRegisterConclusion(reason, reasonMaxLength),
   );
   process.stdout.write(
     `run failed: ${item.id} (status: waiting; worktree kept: ${worktree.path})\n`,
   );
-  return waitSummary(reason);
+  return waitSummary(reason, reasonMaxLength);
 }

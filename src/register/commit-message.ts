@@ -9,6 +9,9 @@ import { registerTranslator } from "./messages/index.js";
 /** Body line that marks a register bookkeeping commit and names its event. */
 export const REGISTER_EVENT_TRAILER = "Register-Event";
 
+/** Body line that marks a commit recording schedule exec events (PJR-FF88). */
+export const EXEC_EVENT_TRAILER = "Exec-Event";
+
 /** commitlint の header-max-length・body-max-line-length（どちらも 100）に合わせる。 */
 export const REGISTER_COMMIT_LINE_MAX = 100;
 
@@ -65,7 +68,7 @@ function flat(text: string): string {
 }
 
 // UTF-16 の長さ（commitlint と同じ数え方）で切る。サロゲートの組は割らない。
-function truncate(text: string, limit: number): string {
+export function truncateCommitText(text: string, limit: number): string {
   if (text.length <= limit) return text;
   if (limit <= 1) return "…".slice(0, Math.max(0, limit));
   let kept = "";
@@ -90,7 +93,7 @@ export function registerEventSubject(params: {
   const prefix = `${params.type ?? "docs"}(register ${params.id}): `;
   const room = REGISTER_COMMIT_LINE_MAX - prefix.length - translate(key, { title: "" }).length;
   // 題名の無い項目でも、ID で何の項目かが分かる題名にする。
-  const title = truncate(flat(params.title) || params.id, Math.max(1, room));
+  const title = truncateCommitText(flat(params.title) || params.id, Math.max(1, room));
   return `${prefix}${translate(key, { title })}`;
 }
 
@@ -99,6 +102,7 @@ export function registerEventSubject(params: {
 const MACHINE_LINE_KEYS = [
   "Refs",
   REGISTER_EVENT_TRAILER,
+  EXEC_EVENT_TRAILER,
   "Integrated-Exec-Commit",
   "Folded-Exec-Commits",
 ] as const;
@@ -213,7 +217,7 @@ export function formatCommitSummary(
 }
 
 function trailerLine(key: string, value: string): string {
-  return truncate(`${key}: ${flat(value)}`, REGISTER_COMMIT_LINE_MAX);
+  return truncateCommitText(`${key}: ${flat(value)}`, REGISTER_COMMIT_LINE_MAX);
 }
 
 /** `Refs: <project-id>:<item-id>`; without a project id the item id alone. */

@@ -7,11 +7,11 @@ specdojo:
   target_format: markdown
   recipe: not-needed
   sample: specdojo:bes-index-sample
-  template: not-needed
+  template: specdojo:bes-index-template
   translated_from:
     locale: ja
-    source_hash: de4b4c6c86a57ebd02cd04aa307de35c6fc92d21a154880916800c60d4053d88
-    date: "2026-12-24"
+    source_hash: af1ce155ec39edd98536ae5a976413391dea5e88ff7066e7adbad763b74e5d5e
+    date: "2026-12-29"
 ---
 
 # Business Event List (BES Index) Rulebook
@@ -42,7 +42,7 @@ The list is the entry point from which BPS, UI, event processing, and test desig
 ### 3.1. Managing additions, changes, and retirement
 
 - Compare a row to be added with the starting events in the higher-level document and with the existing rows. A change to columns or IDs affects the individual BES, BPS, BR, UI, data model, event contracts, implementation, test specifications, and acceptance criteria. Update the valid referring documents so that they point to the successor or the alternative.
-- When the event itself is retired or replaced, keep the row, add “(retired)” to the event name, and state in the conditions for occurrence the reason, the time, and the successor ID (or the alternative operation if there is none). Do not include retired rows in the completeness count of the current areas, and do not reuse event IDs. This document is authoritative for whether rows are kept or removed; the row deletion option in the BES rulebook is not adopted in this list.
+- When the event itself is retired or replaced, keep the row, add “(retired)” to the event name, and state in the conditions for occurrence the reason, the time, and the successor ID (or the alternative operation if there is none). Do not include retired rows in the completeness count of the current areas, and do not reuse event IDs. This document is authoritative for whether rows are kept or removed.
 - Even if only the individual BES is retired, keep the row of the list valid as long as the occurrence continues to exist. In the detailing table, switch to the successor specification, or remove the detailing correspondence if the event can be judged from the list alone. If there is no successor and detailing is still needed, leave it in the unresolved matters.
 - Do not put row IDs, which are not documents, in `supersedes` of the frontmatter; show the correspondence between the old and new rows in the body.
 
@@ -50,16 +50,16 @@ The list is the entry point from which BPS, UI, event processing, and test desig
 
 The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required.
 
-| Field        | Value                                             | Required    | Description                                                  |
-| ------------ | ------------------------------------------------- | ----------- | ------------------------------------------------------------ |
-| `type`       | `requirement`                                     | Yes         | Represents a business event list                             |
-| `rulebook`   | `specdojo:bes-index-rulebook`                     | Yes         | Declares the ID of this rulebook                             |
-| `based_on`   | ID of the conceptual data flow diagram (overview) | Recommended | Shows the document used as the source of the starting events |
-| `supersedes` | Array of old document IDs                         | Conditional | Used when an existing business event list is replaced        |
+| Field        | Value                                             | Required    | Description                                                                                                                                                                   |
+| ------------ | ------------------------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`       | `requirement`                                     | Yes         | Represents a business event list                                                                                                                                              |
+| `rulebook`   | `specdojo:bes-index-rulebook`                     | Yes         | Declares the ID of this rulebook                                                                                                                                              |
+| `based_on`   | ID of the conceptual data flow diagram (overview) | Recommended | Shows the document used as the source of the starting events. Follow “Allowed range of `based_on`” in the [[specdojo:document-metadata-standard\|Document Metadata Standard]] |
+| `supersedes` | Array of old document IDs                         | Conditional | Used when an existing business event list is replaced                                                                                                                         |
 
 ## 5. Content requirements
 
-Because no template is provided, the following is the standard for the structure of the body.
+The following is the standard for the structure of the body.
 
 | What is described                              | Required / optional                          | Assessment criterion                                                                                                                                     |
 | ---------------------------------------------- | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |

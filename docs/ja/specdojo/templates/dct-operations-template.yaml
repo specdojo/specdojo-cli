@@ -3,7 +3,7 @@
 # Template: operations deliverables catalog
 id: specdojo:dct-operations-template
 type: template
-status: draft
+status: ready
 title: 成果物カタログ（運用）
 rulebook: specdojo:dct-rulebook
 domain: operations

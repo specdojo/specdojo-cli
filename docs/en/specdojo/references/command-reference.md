@@ -7,8 +7,8 @@ specdojo:
     - command-reference-guide
   translated_from:
     locale: ja
-    source_hash: d4a41d9f8732871f7998c8772097b08054a953710e78d00ac82889058d8306ec
-    date: "2026-12-27"
+    source_hash: d60bd5c52228cc1425854190914766da2e93d3f4b1842e3d8ef338b3f2b091b9
+    date: "2026-12-28"
 ---
 
 # CLI Command Reference
@@ -17,7 +17,7 @@ This document describes the main commands of the `specdojo` CLI, limited to thei
 
 **Scope**
 
-- The main commands of the `specdojo` CLI (init / config / project / doctor / kata / playbook / catalog / deliverable / schedule / register / exec / job / agent / orchestrator / coordinator / grade / index / watch / build / where / routine / devcontainer / git / guarded-push / push-range / update / notice / test-docs / trace)
+- The main commands of the `specdojo` CLI (init / config / project / doctor / kata / playbook / catalog / deliverable / schedule / register / exec / job / agent / orchestrator / coordinator / grade / index / watch / build / where / routine / devcontainer / git / guarded-push / push-range / wait-checks / update / notice / test-docs / trace)
 
 **What you can look up here**
 
@@ -136,8 +136,10 @@ Tests confirm that this table matches `commandStability` in `src/shared/command-
 | `playbook`            | experimental |
 | `project`             | experimental |
 | `push-range`          | experimental |
+| `wait-checks`         | experimental |
 | `register changes`    | experimental |
 | `register log`        | experimental |
+| `register show`       | experimental |
 | `routine`             | experimental |
 | `schedule`            | experimental |
 | `test-docs`           | experimental |
@@ -161,7 +163,7 @@ The use, execution examples, and main options of each command are written in one
 | Maintenance of records and workspaces | `exec worktree`, `exec archive`, `exec shorten-run-dirs`, `exec move-events`                                                 | [[specdojo:command-reference-exec#_4-maintenance-of-records-and-workspaces\|CLI Command Reference (exec): Maintenance of records and workspaces]] |
 | Deprecated and internal               | `exec scaffold`, `agent`                                                                                                     | [[specdojo:command-reference-exec#_5-deprecated-and-internal\|CLI Command Reference (exec): Deprecated and internal]]                             |
 | grade                                 | `grade`                                                                                                                      | [[specdojo:command-reference-grade\|CLI Command Reference (grade)]]                                                                               |
-| Orchestrator                          | `orchestrator`, `coordinator`, `git`, `guarded-push`, `push-range`                                                           | [[specdojo:command-reference-orchestrator\|CLI Command Reference (Orchestrator)]]                                                                 |
+| Orchestrator                          | `orchestrator`, `coordinator`, `git`, `guarded-push`, `push-range`, `wait-checks`                                            | [[specdojo:command-reference-orchestrator\|CLI Command Reference (Orchestrator)]]                                                                 |
 
 ## 3. Related guides
 

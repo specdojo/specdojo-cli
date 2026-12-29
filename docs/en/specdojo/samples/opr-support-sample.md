@@ -10,13 +10,13 @@ specdojo:
   supersedes: []
   translated_from:
     locale: ja
-    source_hash: a71a8a385a7c42fe446eb48632c79e6424f2d4b6c8251bb8f834881ad5da8e74
+    source_hash: 5b9abedd354d4ed8eda77bb57f3cda1e2fee7e617213cabbf809a7dd265937ad
     date: "2026-12-25"
 ---
 
 # Kinuya Candy Shop Sales Management System Operations Procedure (First Response to Inquiries)
 
-## 1. Overview
+## 1. Overview (support)
 
 This document is the procedure from accepting an inquiry that arrives at operations / release management (`OPS`: Operations / Release Manager) from the shopkeeper on duty of the Kinuya Candy Shop sales management system (the shop representative or the family user representative) to answering it or handing it off. This document states the differences from the [[specdojo:opr-index-sample|Operations Procedure (Overall Structure)]] (`opr-index`) and makes it concrete, and it follows `opr-index` for the conventions on evidence, priority, and approval. The purpose is that, even on days when the shop representative is absent, the shopkeeper on duty from the family can get an answer within the day when unsure about an operation, and can continue recording. In addition, repeated questions are accumulated in the operation notes in the shop, which supports the key performance indicator (KPI) “recording continues on 90% or more of the business days”. Follow the inquiry handling policy in the [[specdojo:opd-index-sample|Operations Policy and Design (Overall Structure)]] for the contact point, classification, and response targets; this document describes only the procedures.
 
@@ -143,6 +143,6 @@ The following table shows the decision criteria for the procedures in this docum
 | Procedure | [[specdojo:opr-incident-sample\|Operations Procedure (Incident Response)]]              | Switch to paper shop copies of sales in P1                                                                            | Created |
 | Procedure | [[specdojo:opr-access-control-sample\|Operations Procedure (Permissions and Accounts)]] | Move a request about permissions to a request for granting, changing the category, or revoking                        | Created |
 | Procedure | [[specdojo:opr-change-sample\|Operations Procedure (Operational Changes)]]              | Move a request for a bulk change of the product master or prices to “Operational change work”                         | Created |
-| Plan      | (None)                                                                                  | Plans for migration and switchover are not covered in the initial release                                             | -       |
+| Plan      | (None)                                                                                  | The procedures in this document do not refer to migration or switchover plans                                         | -       |
 
 If the inquiry handling policy in the operations policy, or the priority or contacts in `opr-index`, change, revise the table in “Classification and response targets” of this document and the completion condition at the same time.

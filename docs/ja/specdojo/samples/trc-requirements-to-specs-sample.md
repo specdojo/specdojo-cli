@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:trc-requirements-to-specs-sample
   type: project
-  status: draft
+  status: ready
   rulebook: specdojo:trc-requirements-to-specs-rulebook
   based_on:
     - req-2026-r1

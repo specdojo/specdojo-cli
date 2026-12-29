@@ -2,7 +2,7 @@
 id: prj-1234:pm-members
 type: project
 status: draft
-title: Example メンバー名簿
+title: 'メンバー定義: Example'
 rulebook: specdojo:pm-members-rulebook
 version: 1
 project_id: prj-1234
@@ -10,7 +10,15 @@ members:
   - nickname: alice
     display_name: Alice
     email: null
-    roles: []
+    roles:
+      - PO
+      - PM
+      - BA
+      - ARC
+      - DEV
+      - QE
+      - UX
+      - OPS
     type: human
     persona: final-decision-maker
     scheduler_strategy: critical-first

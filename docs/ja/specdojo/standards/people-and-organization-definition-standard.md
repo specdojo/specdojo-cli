@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:people-and-organization-definition-standard
   type: standard
-  status: draft
+  status: ready
 ---
 
 # 人と組織の定義標準
@@ -101,38 +101,41 @@ SpecDojo では、プロジェクト規模にかかわらず、次の標準ロ�
 - RACI または承認責任を分ける必要がある。
 - Schedule の `owner` として使う必要がある。
 
+### 3.2. 独自のロールを足す
+
+標準ロールで表せない責務は、プロジェクトの独自のロールとして `pm-roles.yaml` に足す。足した Role code は、標準ロールと同じく、名簿の `roles`、成果物カタログの `done_criteria.roles`、Schedule と登録簿の `owner`、`--owner`、レビュー観点の `role` に使える。
+
+| 決めること       | ルール                                                                                                 |
+| ---------------- | ------------------------------------------------------------------------------------------------------ |
+| 使える文字と長さ | 英大文字で始まり、英大文字と数字だけの 2〜8 文字（例: `SEC`、`DATA2`）。記号と小文字は使えない         |
+| 大文字と小文字   | 定義は大文字だけで書く。`--owner` と `SPECDOJO_OWNER` に渡した値は、大文字にそろえてから照合する       |
+| 標準との重なり   | 標準の Role code は標準ロールだけを指す。独自のロールには別の code を付け、同じ code を 2 回書かない   |
+| 定義していない値 | `pm-roles.yaml` に無い code は、標準ロールを除いて使えない。CLI は使える code と直し方を示して止まる   |
+| 外した標準ロール | Schedule の戦略の `owner` には、`pm-roles.yaml` に書いた code だけを使える。外した標準ロールは使えない |
+
+`pm-roles.yaml` が無いプロジェクトで使えるのは、標準ロールだけである。設定に `roles_path` が無いプロジェクトでは、CLI は Schedule の戦略の `owner` を照合しないため、人が確かめる。
+
 ## 4. 規模別の採用パターン
 
 規模別の推奨ロール構成は次のとおりである。各 Role の責務と兼務の扱いは「標準ロール」に従う。
 
-| Role code          | 小規模   | 中規模 | 大規模 |
-| ------------------ | -------- | ------ | ------ |
-| `PO`               | 必須     | 必須   | 必須   |
-| `PM`               | 原則省略 | 推奨   | 必須   |
-| `BA`, `ARC`, `QE`  | 任意     | 推奨   | 必須   |
-| `DEV`, `UX`, `OPS` | 原則省略 | 必要時 | 必要時 |
+| Role code               | 小規模 | 中規模 | 大規模 |
+| ----------------------- | ------ | ------ | ------ |
+| `PO`                    | 必須   | 必須   | 必須   |
+| `PM`, `BA`, `ARC`, `QE` | 任意   | 推奨   | 必須   |
+| `DEV`, `UX`, `OPS`      | 任意   | 必要時 | 必要時 |
 
-「任意」「必要時」「原則省略」のロールは、その責務を分けたい場合に追加する。
+小規模の「任意」のロールは、導入のときは採用して始め、使わなければ外してよい。「必要時」のロールは、その責務を分けたい場合に採用する。
 
 ### 4.1. 小規模プロジェクト
 
-個人プロジェクト、初期検証、AI 支援中心の小規模プロジェクトでは、ロールを最小限にする。
+個人プロジェクト、初期検証、AI 支援中心の小規模プロジェクトでは、標準の 8 ロールをすべて採用し、最初の 1 人が全部を兼務して始める。`init` はこの形で `pm-roles.yaml` と `pm-members.yaml` を作る。
 
-たとえば、次のような構成で開始してよい（`pm-roles.yaml` の `roles` の抜粋）。
+- 使わないと分かったロールは、後で外してよい。外すときは「標準ロール」を参照してその責務を担うロールを決め、`pm-roles.yaml` と名簿の `roles` の両方から消す。
+- `pm-organization.md` がまだ無い間は、`pm-roles.yaml` の 8 ロールを採用集合として扱う。`pm-organization.md` を作るときに採否を決め、`pm-roles.yaml` をそれに合わせる。
+- 人が増えたときは、新しい人に、その人が担うロールだけを割り当てる。同じロールを最初の人から外すか、2 人で持つかは、そのときに選ぶ。
 
-```yaml
-roles:
-  - code: PO
-    name: Project Owner
-  - code: BA
-    name: Business Analyst
-  - code: ARC
-    name: Architect
-  - code: QE
-    name: Quality Engineer
-```
-
-この場合、`PM` 責務は `PO` が兼務する。兼務していても、Schedule の `owner` には作業の性質に近い Role code を書く。
+兼務していても、Schedule の `owner` には作業の性質に近い Role code を書く。
 
 例:
 
@@ -166,7 +169,7 @@ tasks:
 | 用語        | 意味                                                             | 代表例                               |
 | ----------- | ---------------------------------------------------------------- | ------------------------------------ |
 | Role        | 責務・判断権限・専門性を表す論理的な役割                         | Business Analyst                     |
-| Role code   | Role を表す短い識別子                                            | `PO`, `PM`, `BA`, `ARC`, `DEV`, `QE` |
+| Role code   | Role を表す短い識別子。形は「独自のロールを足す」に従う          | `PO`, `PM`, `BA`, `ARC`, `DEV`, `QE` |
 | Member      | 実際に作業または支援する主体。人間または agent                   | `po`, `ba-agent`                     |
 | nickname    | CLI や実行ログで使う Member の安定識別子                         | `ba-agent`                           |
 | `roles`     | Member が対応する Role code のリスト                             | `roles: [PO, PM, OPS]`               |
@@ -189,17 +192,7 @@ tasks:
 
 ### 6.1. `pm-organization.md`
 
-本標準にある Role、Member、Task owner、Executor、RACI の共通定義は再掲しない。`pm-organization.md` には、対象プロジェクトでの採用判断、使用可能な `owner`、見直し条件など、プロジェクト固有の最小限の内容だけを書く。
-
-記載する内容:
-
-| 項目               | 内容                                                    |
-| ------------------ | ------------------------------------------------------- |
-| 採用ロール         | プロジェクトで使用する Role code とプロジェクトでの扱い |
-| 未採用ロール       | 採用しない Role code と代替方針                         |
-| 使用可能な `owner` | Schedule の `owner` に使える Role code                  |
-| 関連ドキュメント   | `pm-members.yaml`、`pm-raci.md`、本標準への参照         |
-| 見直し条件         | 採用ロールを見直すプロジェクト固有のトリガー            |
+本標準にある Role、Member、Task owner、Executor、RACI の共通定義は再掲しない。`pm-organization.md` には、対象プロジェクトでの採用判断、使用可能な `owner`、見直し条件など、プロジェクト固有の内容だけを書く。書く項目は、[[specdojo:pm-organization-rulebook|組織定義 作成ルール]] の「本文要件」に従う。
 
 ### 6.2. `pm-members.yaml`
 
@@ -207,9 +200,9 @@ CLI は `pm-members.yaml` と `.specdojo/agent-members.yaml` を検証・合成�
 
 ### 6.3. `pm-raci.md`
 
-`pm-raci.md` は、標準運用以上で使用する。
+`pm-raci.md` は、中規模以上のプロジェクトで使用する（「規模別の採用パターン」）。
 
-RACI は、成果物、プロセス、または主要タスク単位の責任分担を管理する。最小運用では、WBS または Schedule の `owner` だけで責務を判断できる場合、RACI の作成を省略してよい。
+RACI は、成果物、プロセス、または主要タスク単位の責任分担を管理する。小規模では、WBS または Schedule の `owner` だけで責務を判断できる場合、RACI の作成を省略してよい。
 
 | 記号 | 意味        | 説明                     |
 | ---- | ----------- | ------------------------ |
@@ -220,7 +213,7 @@ RACI は、成果物、プロセス、または主要タスク単位の責任分
 
 ### 6.4. `prj-stakeholder-register.md`
 
-ステークホルダー登録簿は、拡張運用で使用する。
+ステークホルダー登録簿は、大規模プロジェクトで使用する。
 
 ステークホルダーは、Role とは異なる。Role は責務と判断主体を表し、Stakeholder は利害、期待、懸念、合意対象を表す。
 
@@ -229,6 +222,8 @@ RACI は、成果物、プロセス、または主要タスク単位の責任分
 ## 7. Schedule への担当展開
 
 ### 7.1. 基本ルール
+
+SpecDojo に WBS の専用ファイルはない。WBS Item は成果物カタログ（`dct-*.yaml`）の成果物にあたり、その `owner` は Schedule の戦略（`sch-strategy-<track>.yaml`）の `owner_rules[].owner` に書く。
 
 WBS Item から Schedule Task を作る際は、以下の順で担当を決める。
 
@@ -239,7 +234,7 @@ WBS Item から Schedule Task を作る際は、以下の順で担当を決め�
 5. 承認、レビュー、外部待ちを Schedule Task として分割する場合は、RACI の `A` または `C` を owner にした別 Task / Milestone を作る。
 6. `I` は Schedule の owner にはしない。通知・共有はコミュニケーション計画または実行イベントで扱う。
 
-最小運用では 1 のみでよい。標準運用以上では 2 から 6 も適用する。
+小規模では 1 のみでよい。中規模以上では 2 から 6 も適用する。
 
 ### 7.2. `owner` と `--by` の違い
 
@@ -276,20 +271,44 @@ Agent は実行支援者であり、人間の判断や説明責任を代替し�
 
 ファイルごとの確認手順は、「ファイル別の責務」に挙げる rulebook に従う。
 
-| ルール                                                                                                            | 確かめ方                                                                                  |
-| ----------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| Schedule の `owner` は、`pm-organization.md` で採用し `pm-roles.yaml` に転記した Role code でなければならない     | CLI が strategy の生成時に `pm-roles.yaml` と照合する。採用判断と転記の一致は人が照合する |
-| 1 つの Schedule Task に複数の `owner` を書かない。複数 Role の実作業が必要な場合はタスクを分割する                | 単一の値であることは schema が検査する。分割の要否は人が判断する                          |
-| `members[].roles` は `pm-roles.yaml` に存在する Role code のリストとし、人間は 1 件以上とする。agent は `[]` も可 | キーの有無と表記形式は名簿の schema が検査する。存在と件数は人が照合する                  |
-| nickname は、人間と agent の名簿を通して一意でなければならない                                                    | CLI が名簿の読み込み時に検査する                                                          |
-| RACI の列に使う Role code は、`pm-organization.md` に存在しなければならない                                       | 人が照合する                                                                              |
-| WBS の `owner` と Schedule の `owner` は、原則として同じ Role code を使う                                         | 人が照合する                                                                              |
+| ルール                                                                                                            | 確かめ方                                                                                                                           |
+| ----------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Schedule の `owner` は、`pm-organization.md` で採用し `pm-roles.yaml` に転記した Role code でなければならない     | `roles_path` を設定したプロジェクトでは、CLI が strategy の生成時に `pm-roles.yaml` と照合する。採用判断と転記の一致は人が照合する |
+| `pm-roles.yaml` の Role code は、決めた形に合い、ファイルの中で一意でなければならない                             | CLI が `catalog validate`、strategy の生成、`--owner` の確認で検査する                                                             |
+| 成果物カタログの `done_criteria.roles` は、標準ロールか `pm-roles.yaml` にある Role code でなければならない       | CLI が `catalog validate` で照合する                                                                                               |
+| 1 つの Schedule Task に複数の `owner` を書かない。複数 Role の実作業が必要な場合はタスクを分割する                | 単一の値であることは schema が検査する。分割の要否は人が判断する                                                                   |
+| `members[].roles` は `pm-roles.yaml` に存在する Role code のリストとし、人間は 1 件以上とする。agent は `[]` も可 | 表記形式は名簿の schema が、先頭のロールは CLI が claim の時に検査する。残りは人が照合する                                         |
+| nickname は、人間と agent の名簿を通して一意でなければならない                                                    | CLI が名簿の読み込み時に検査する                                                                                                   |
+| RACI の列に使う Role code は、`pm-organization.md` に存在しなければならない                                       | 人が照合する                                                                                                                       |
+| WBS の `owner` と Schedule の `owner` は、原則として同じ Role code を使う                                         | 人が照合する                                                                                                                       |
 
 ## 10. 最小構成例
 
-小規模プロジェクトでは、まず次の構成だけで運用してよい。
+小規模プロジェクトでは、まず次の構成だけで運用してよい。導入のときは 8 ロールを 1 人が兼務する。
 
-`pm-organization.md` では、採用ロールと未採用ロールをプロジェクト固有の判断として記載する。共通の Role 定義や `owner` / `roles` / `--by` の説明は本標準を参照する。採用した Role code（この例では `PO`, `PM`, `BA`, `OPS`）は `pm-roles.yaml` に転記する。
+`pm-roles.yaml`（`roles` の抜粋）:
+
+```yaml
+roles:
+  - code: PO
+    name: Project Owner
+  - code: PM
+    name: Project Manager
+  - code: BA
+    name: Business Analyst
+  - code: ARC
+    name: Architect
+  - code: DEV
+    name: Developer
+  - code: QE
+    name: Quality Engineer
+  - code: UX
+    name: UX / Documentation Designer
+  - code: OPS
+    name: Operations / Release Manager
+```
+
+使わないロールを外すなど採否を決めるときに `pm-organization.md` を作り、採用ロールと未採用ロールをプロジェクト固有の判断として記載する。
 
 `pm-members.yaml`:
 
@@ -304,7 +323,7 @@ project_id: prj-0001
 members:
   - nickname: po
     display_name: Project Owner
-    roles: [PO, PM, OPS]
+    roles: [PO, PM, BA, ARC, DEV, QE, UX, OPS]
     type: human
 ```
 
@@ -334,7 +353,18 @@ tasks:
     owner: BA
 ```
 
-## 11. 見直し条件
+## 11. 禁止事項
+
+| 禁止事項                                                                          | 理由                                                       |
+| --------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| Schedule の `owner` に個人名、member nickname、agent 名、stakeholder ID を書く    | 責務と実行主体が混ざり、主責任ロールを特定できなくなるため |
+| `pm-members.yaml` で member の対応ロールを `owner` と表記する（正しくは `roles`） | タスクの主責任ロールと区別できなくなるため                 |
+| `pm-members.yaml` の nickname を履歴記録後に変更する                              | 実行ログの参照先が不明になるため                           |
+| agent に最終承認責任を持たせる                                                    | agent は人間の判断や説明責任を代替しないため               |
+| 兼務を理由に RACI の責務境界を曖昧にする                                          | 判断と作業の区別が失われるため                             |
+| 公開文書に不要な個人名、私用メールアドレス、非公開組織情報を書く                  | 個人情報や機密情報の漏えいになるため                       |
+
+## 12. 見直し条件
 
 People / Organization 定義は、以下のタイミングで見直す。
 
@@ -353,14 +383,3 @@ People / Organization 定義は、以下のタイミングで見直す。
 
 - 人間: 既存の member を残し、新しい nickname の member を追加する。
 - agent: 新しい nickname の member を登録する。旧 nickname は、`aliases` で新しい nickname へつなぐか、旧 member を `disabled: true` で残す。
-
-## 12. 禁止事項
-
-| 禁止事項                                                                          | 理由                                                       |
-| --------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| Schedule の `owner` に個人名、member nickname、agent 名、stakeholder ID を書く    | 責務と実行主体が混ざり、主責任ロールを特定できなくなるため |
-| `pm-members.yaml` で member の対応ロールを `owner` と表記する（正しくは `roles`） | タスクの主責任ロールと区別できなくなるため                 |
-| `pm-members.yaml` の nickname を履歴記録後に変更する                              | 実行ログの参照先が不明になるため                           |
-| agent に最終承認責任を持たせる                                                    | agent は人間の判断や説明責任を代替しないため               |
-| 兼務を理由に RACI の責務境界を曖昧にする                                          | 判断と作業の区別が失われるため                             |
-| 公開文書に不要な個人名、私用メールアドレス、非公開組織情報を書く                  | 個人情報や機密情報の漏えいになるため                       |

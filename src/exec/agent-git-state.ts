@@ -535,7 +535,7 @@ export function captureAgentGitStateSnapshot(
   const reader = workingTreeReader(repoRoot);
   const hooks = hookState(repoRoot);
   const lefthookPackages = Object.values(hooks.lefthookHooks).map((hook) => hook.packageName);
-  return {
+  const snapshot: AgentGitStateSnapshot = {
     pointer,
     head: [
       commandSnapshot(repoRoot, ["rev-parse", "--verify", "HEAD"]),
@@ -552,16 +552,37 @@ export function captureAgentGitStateSnapshot(
     globalConfig: globalConfigDigest(repoRoot, reader),
     capturedAt: Math.floor(Date.now() / 1000),
   };
+  rememberRunConfigBaseline(repoRoot, snapshot);
+  return snapshot;
 }
 
 /** What the check before the other Git commands read of the config every worktree shares. */
 type SharedConfigState = Pick<AgentGitStateSnapshot, "localConfig" | "refs" | "info">;
+
+// PJR-WNF1: the state as it was when this process first read it in a working tree, which is before
+// the first agent of a run starts there. A run compares `.git`, the global config and the shared
+// config with it again right before it commits and integrates: an agent of another run, or anything
+// else, can write the config while this run waits for no agent (parent validations, hooks, locks),
+// and the comparison after an agent misses that. The first reading is kept for the life of the
+// process, so a later agent's snapshot, taken after such a change, does not replace it.
+const runConfigBaselines = new Map<string, AgentGitStateSnapshot>();
+
+function rememberRunConfigBaseline(repoRoot: string, baseline: AgentGitStateSnapshot): void {
+  const root = resolve(repoRoot);
+  // A reading made while Git is refused holds no config to compare with.
+  if (runConfigBaselines.has(root) || refusedGitReason(repoRoot) !== undefined) return;
+  runConfigBaselines.set(root, baseline);
+}
+
+/** When the change was made: while an agent ran, or since the first reading of the run. */
+type ChangeWindow = "agent" | "run";
 
 type EarlyChange = {
   /** In the order `git-dir`, `global-config`, `local-config`, `info`. */
   fields: string[];
   /** Set when the shared config changed. */
   shared?: SharedConfigState;
+  window: ChangeWindow;
 };
 
 // Roots where `agentGitPointerChanged` found a change in this process. Git is refused there, so the
@@ -575,6 +596,15 @@ let globalConfigChangeFound = false;
 export function clearSharedGitConfigChanges(): void {
   earlyChanges.clear();
   globalConfigChangeFound = false;
+  runConfigBaselines.clear();
+}
+
+const CHANGED_SINCE_RUN_START = "changed after this run read it before its first agent";
+
+/** The part of a refusal's reason that says when the change was made. */
+function changeWindowText(window: ChangeWindow, fields: string): string {
+  const when = window === "agent" ? "changed while the agent ran" : CHANGED_SINCE_RUN_START;
+  return `${when} (agent-git-state-write, ${fields})`;
 }
 
 /**
@@ -593,7 +623,11 @@ export function clearSharedGitConfigChanges(): void {
  * recording the block cannot run a command the agent wrote. Call it first after an agent exits,
  * before any other check.
  */
-export function agentGitPointerChanged(repoRoot: string, before: AgentGitStateSnapshot): boolean {
+export function agentGitPointerChanged(
+  repoRoot: string,
+  before: AgentGitStateSnapshot,
+  window: ChangeWindow = "agent",
+): boolean {
   const root = resolve(repoRoot);
   if (earlyChanges.has(root)) return true;
 
@@ -615,28 +649,28 @@ export function agentGitPointerChanged(repoRoot: string, before: AgentGitStateSn
     ...(shared?.fields ?? []),
   ];
   if (fields.length === 0) return false;
-  earlyChanges.set(root, { fields, ...(shared ? { shared: shared.after } : {}) });
+  earlyChanges.set(root, { fields, ...(shared ? { shared: shared.after } : {}), window });
 
   if (pointerChanged) {
     refuseGitIn(
       repoRoot,
-      "the agent changed .git or the Git directory it names " +
-        `(agent-git-state-write, ${GIT_DIR_FIELD}). ${gitPointerRepairHint(repoRoot)}`,
+      `.git or the Git directory it names ${changeWindowText(window, GIT_DIR_FIELD)}. ` +
+        gitPointerRepairHint(repoRoot),
     );
   }
   if (globalConfigChangeFound) {
     refuseGitEverywhere(
-      "the global Git config changed while the agent ran " +
-        `(agent-git-state-write, ${GLOBAL_CONFIG_FIELD}). Inspect ~/.gitconfig and ` +
-        "$XDG_CONFIG_HOME/git/config (~/.config/git/config), or the file GIT_CONFIG_GLOBAL " +
-        "names, and remove what you did not write before running git or specdojo again.",
+      `the global Git config ${changeWindowText(window, GLOBAL_CONFIG_FIELD)}. Inspect ` +
+        "~/.gitconfig and $XDG_CONFIG_HOME/git/config (~/.config/git/config), or the file " +
+        "GIT_CONFIG_GLOBAL names, and remove what you did not write before running git or " +
+        "specdojo again.",
     );
   }
   if (shared) {
     const reason =
-      "the Git config that every worktree shares changed while the agent ran " +
-      `(agent-git-state-write, ${shared.fields.join(", ")}). Inspect and restore .git/config and ` +
-      ".git/info/attributes of the repository before running git in any of its working trees.";
+      "the Git config that every worktree shares " +
+      `${changeWindowText(window, shared.fields.join(", "))}. Inspect and restore .git/config ` +
+      "and .git/info/attributes of the repository before running git in any of its working trees.";
     if (!pointerChanged) refuseGitIn(repoRoot, reason);
     // The directory of the snapshot, not the one a changed `.git` names now.
     if (before.pointer.commonDir !== "") refuseGitInCommonDir(before.pointer.commonDir, reason);
@@ -742,6 +776,94 @@ export function changedAgentGitPointerAcrossRepos(
       before: snapshot,
       fields: earlyChangeFields(repo.root),
     }));
+}
+
+/** Thrown when the Git config differs from what the run read before its first agent. */
+export class GitConfigChangedError extends Error {
+  readonly changes: readonly AgentRepoGitStateChanges[];
+
+  constructor(message: string, changes: readonly AgentRepoGitStateChanges[]) {
+    super(message);
+    this.name = "GitConfigChangedError";
+    this.changes = changes;
+  }
+}
+
+/** The project worktree of a task and its product worktrees, as the repositories to compare. */
+type TaskWorktrees = { path: string; repos?: ReadonlyArray<{ name: string; path: string }> };
+
+function taskRepos(worktree: TaskWorktrees): AgentGitStateRepo[] {
+  return [
+    { root: worktree.path },
+    ...(worktree.repos ?? []).map((product) => ({ name: product.name, root: product.path })),
+  ];
+}
+
+/**
+ * What the comparison before a commit or an integration found in `repos`, in the form the record
+ * of a block takes. Empty when it found nothing there (a change found after an agent is not it).
+ */
+export function gitConfigChangesSinceRunStart(
+  repos: readonly AgentGitStateRepo[],
+): AgentRepoGitStateChanges[] {
+  return repos.flatMap((repo) => {
+    const root = resolve(repo.root);
+    const before = runConfigBaselines.get(root);
+    if (before === undefined || earlyChanges.get(root)?.window !== "run") return [];
+    return [{ repo, before, fields: earlyChangeFields(root) }];
+  });
+}
+
+/** The same for the worktrees of a task. */
+export function taskGitConfigChangesSinceRunStart(
+  worktree: TaskWorktrees,
+): AgentRepoGitStateChanges[] {
+  return gitConfigChangesSinceRunStart(taskRepos(worktree));
+}
+
+/**
+ * Stop before `step` (a commit or an integration) when `.git`, the global config or the shared
+ * config of a working tree in `repos` differs from the first reading this process made there (see
+ * `runConfigBaselines`). The comparison is the one made first after an agent exits, so the same
+ * differences count and the same ones do not (parallel work, the reconnect of VS Code, `user.name`,
+ * `user.email` and the upstream of a branch). Git is refused as it is there, which also keeps the
+ * record of the stop from running a command of the changed config.
+ *
+ * A working tree without a reading (a resumed run that starts no agent) is read now, and compared
+ * from the next call on.
+ */
+export function assertGitConfigUnchangedSinceRunStart(
+  repos: readonly AgentGitStateRepo[],
+  step: "commit" | "integration",
+): void {
+  const known = new Set(earlyChanges.keys());
+  for (const { root } of repos) {
+    const baseline = runConfigBaselines.get(resolve(root));
+    if (baseline !== undefined) agentGitPointerChanged(root, baseline, "run");
+    // Reading it remembers it.
+    else if (isDirectory(root)) captureAgentGitStateSnapshot(root);
+  }
+  const changes = gitConfigChangesSinceRunStart(repos);
+  if (changes.length === 0) return;
+  const message =
+    `agent-git-state-write: Git config ${CHANGED_SINCE_RUN_START}; ` +
+    `fields=${qualifiedGitStateFields(changes).join(", ")}; found before the ${step}, which was ` +
+    "not made, and git is not run any more. If you made the change yourself, resume the run: the " +
+    "process that resumes it compares with the config as it is then. Otherwise remove what you " +
+    "did not write before running git or specdojo again";
+  // Once per finding: the later steps of the same run meet the same change.
+  if (changes.some((change) => !known.has(resolve(change.repo.root)))) {
+    process.stderr.write(`blocked: ${message}\n`);
+  }
+  throw new GitConfigChangedError(message, changes);
+}
+
+/** The same for the worktrees of a task. */
+export function assertTaskGitConfigUnchanged(
+  worktree: TaskWorktrees,
+  step: "commit" | "integration",
+): void {
+  assertGitConfigUnchangedSinceRunStart(taskRepos(worktree), step);
 }
 
 /** Changed Git state fields per repository; unchanged repositories are omitted. */

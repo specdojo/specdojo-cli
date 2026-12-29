@@ -22,7 +22,14 @@ export interface TranslationStalenessOptions {
   docsDir?: string;
 }
 
-const DEFAULT_SOURCE_LOCALE = "ja";
+export const DEFAULT_SOURCE_LOCALE = "ja";
+
+/** 翻訳元の版として記録する、原文の SHA-256。 */
+export function translationSourceHash(source: string): string {
+  // Windows の CRLF の checkout でも、LF で記録したハッシュと比べられるよう改行をそろえる。
+  return createHash("sha256").update(source.replace(/\r\n?/g, "\n")).digest("hex");
+}
+
 const INDEX_CONFIG_REL = ".specdojo/index-config.yaml";
 
 export function loadLocales(repoRoot: string): string[] {
@@ -83,10 +90,7 @@ function classify(
   ) {
     return { ...base, status: "missing-translated-from" };
   }
-  // Windows の CRLF の checkout でも、LF で記録したハッシュと比べられるよう改行をそろえる。
-  const currentHash = createHash("sha256")
-    .update(readFileSync(join(repoRoot, source), "utf8").replace(/\r\n?/g, "\n"))
-    .digest("hex");
+  const currentHash = translationSourceHash(readFileSync(join(repoRoot, source), "utf8"));
   return { ...base, status: sourceHash === currentHash ? "fresh" : "stale" };
 }
 

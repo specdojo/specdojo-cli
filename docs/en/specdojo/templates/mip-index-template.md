@@ -14,8 +14,8 @@ specdojo:
       supersedes: []
   translated_from:
     locale: ja
-    source_hash: d430905c9acd9c57fccbaf4a1f408c66ec93120f4cee98f61fc33d3b384dee80
-    date: "2026-12-23"
+    source_hash: 57ee79042b30c00c3426ba4cf56cede2e40880bb72d3154becad799b07464f27
+    date: "2026-12-28"
 ---
 
 # Migration Plan: Overview (_TARGET_NAME_)
@@ -63,13 +63,13 @@ _TODO_: Write the minimum conditions for GO with the item names in the table abo
 
 ## 6. Team structure and roles (including the GO decision)
 
-| Role                     | Owner                  | Part in the migration  |
-| ------------------------ | ---------------------- | ---------------------- |
-| Performing the migration | _EXECUTION_OWNER_      | _EXECUTION_DUTY_       |
-| Comparison               | _RECONCILIATION_OWNER_ | _RECONCILIATION_DUTY_  |
-| GO/NO-GO decision        | _DECISION_OWNER_       | _REFERENCED_CRITERIA_  |
-| Post-migration support   | _POST_MIGRATION_OWNER_ | _POST_MIGRATION_DUTY_  |
-| Escalation contact       | _ESCALATION_CONTACT_   | _ESCALATION_CONDITION_ |
+| Role                     | Owner                  | Responsibility        | Contact/decision                     |
+| ------------------------ | ---------------------- | --------------------- | ------------------------------------ |
+| Performing the migration | _EXECUTION_OWNER_      | _EXECUTION_DUTY_      | _EXECUTION_CONTACT_OR_DECISION_      |
+| Comparison               | _RECONCILIATION_OWNER_ | _RECONCILIATION_DUTY_ | _RECONCILIATION_CONTACT_OR_DECISION_ |
+| GO/NO-GO decision        | _DECISION_OWNER_       | _REFERENCED_CRITERIA_ | _POSTPONEMENT_DECISION_              |
+| Post-migration support   | _POST_MIGRATION_OWNER_ | _POST_MIGRATION_DUTY_ | _POST_MIGRATION_CONTACT_OR_DECISION_ |
+| Escalation contact       | _ESCALATION_CONTACT_   | _ESCALATION_DUTY_     | _ESCALATION_CONDITION_               |
 
 ## 7. Migration risks and countermeasures
 
@@ -91,13 +91,13 @@ _TODO_: Write the conditions for invoking the rollback and the recovery policy.
 
 ## 9. Post-migration hypercare policy
 
-| Item                        | Policy                   |
-| --------------------------- | ------------------------ |
-| Monitoring period           | _HYPERCARE_PERIOD_       |
-| Team structure              | _HYPERCARE_TEAM_         |
-| Range of the response       | _HYPERCARE_SCOPE_        |
-| Contact point/SLA guideline | _CONTACT_AND_SLA_        |
-| Old system                  | _LEGACY_SYSTEM_HANDLING_ |
+| Item                          | Policy                        |
+| ----------------------------- | ----------------------------- |
+| Monitoring period             | _HYPERCARE_PERIOD_            |
+| Team structure                | _HYPERCARE_TEAM_              |
+| Range of the response         | _HYPERCARE_SCOPE_             |
+| Contact point/response target | _CONTACT_AND_RESPONSE_TARGET_ |
+| Old system                    | _LEGACY_SYSTEM_HANDLING_      |
 
 Related documents:
 

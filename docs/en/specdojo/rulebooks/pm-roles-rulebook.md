@@ -12,8 +12,8 @@ specdojo:
     - specdojo:people-and-organization-definition-standard
   translated_from:
     locale: ja
-    source_hash: f2a19179bdf09b012415c2f64bbf1a77046729c8e7aa930d9ddb8a2ea0e0359e
-    date: "2026-12-23"
+    source_hash: 0ae82b15cb3cd298cd7a3ed0d52e73556ff37431983545d147a02a84f636dbb1
+    date: "2026-12-29"
 ---
 
 # Role Definition Rulebook
@@ -63,12 +63,12 @@ Because this is a standalone YAML file, place the metadata fields at the top lev
 
 The template in the frontmatter is the authoritative source for the skeleton, and the corresponding schema for the structure and types.
 
-| Key                    | Required / optional | Purpose and content requirements                                                                                                  |
-| ---------------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `roles`                | Required            | Array of all adopted codes. It includes `PO`, and the codes are unique. It matches the adopted set in the organization definition |
-| `roles[].code`         | Required            | Identifier that connects the downstream `owner`, RACI, and member definitions                                                     |
-| `roles[].name`         | Required            | Identifies the responsibility by the formal name in the higher-level standard                                                     |
-| `roles[].project_note` | Optional            | Project-specific handling. Omit it when there is nothing to add                                                                   |
+| Key                    | Required / optional | Purpose and content requirements                                                                                                       |
+| ---------------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `roles`                | Required            | Array of all adopted codes. It includes `PO`, and the codes are unique. It matches the adopted set in the organization definition      |
+| `roles[].code`         | Required            | Identifier that connects the downstream `owner`, RACI, and member definitions                                                          |
+| `roles[].name`         | Required            | The formal name in the higher-level standard for a standard code; a name that expresses the responsibility for a project-specific role |
+| `roles[].project_note` | Optional            | Project-specific handling. Omit it when there is nothing to add                                                                        |
 
 ## 6. Writing guidance
 
@@ -82,7 +82,7 @@ When a catalog is used, limit `based_on` to the transitive closure of the depend
 
 ### 6.2. Adoption range of `roles`
 
-Do not confuse the adopted set with its subset of usable `owner` values. For the listing order, the definition order of the higher-level standard is recommended.
+Do not confuse the adopted set with its subset of usable `owner` values. For the listing order, the definition order of the higher-level standard is recommended. Right after introduction, while there is no organization definition yet, the adopted set is all eight standard roles; when you create the organization definition, match the set to its adoption decisions.
 
 | Decision point                              | Good example                                                            | Bad example                                                       |
 | ------------------------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------- |
@@ -91,12 +91,14 @@ Do not confuse the adopted set with its subset of usable `owner` values. For the
 
 ### 6.3. `roles[].code` and `roles[].name`
 
-Limit `code` to the standard codes in the schema: `PO`, `PM`, `BA`, `ARC`, `DEV`, `QE`, `UX`, and `OPS`. Map `name` to the formal names in the People and Organization Definition Standard, and do not replace it with a person in charge or a job title.
+In `code`, write a standard code (`PO`, `PM`, `BA`, `ARC`, `DEV`, `QE`, `UX`, or `OPS`) or the code of a project-specific role adopted in the organization definition. The shape of a code and the handling of overlap with the standard codes follow “Add project-specific roles” in the People and Organization Definition Standard. Map `name` of a standard code to the formal name in the same standard, and give a project-specific role a `name` that expresses its responsibility. Do not replace either with a person in charge or a job title.
 
-| Decision point | Good example                                         | Bad example                       |
-| -------------- | ---------------------------------------------------- | --------------------------------- |
-| Identifier     | Use `code: PM` with the same notation downstream too | Use `code: project-manager-agent` |
-| Formal name    | `name: Project Manager`                              | `name: Head of Development`       |
+| Decision point        | Good example                                         | Bad example                                    |
+| --------------------- | ---------------------------------------------------- | ---------------------------------------------- |
+| Identifier            | Use `code: PM` with the same notation downstream too | Use `code: project-manager-agent`              |
+| Formal name           | `name: Project Manager`                              | `name: Head of Development`                    |
+| Project-specific role | `code: SEC`, `name: Security Engineer`               | Write `code: Sec` or `code: SEC-OPS`           |
+| Standard code         | Give a project-specific responsibility a new `code`  | Reuse `code: QE` for a role with other meaning |
 
 ### 6.4. `roles[].project_note`
 
@@ -112,8 +114,8 @@ Describe in one line project-specific handling, such as the focus of a responsib
 
 Carry out the acceptance check in the following order.
 
-1. Validate with `pm-roles.schema.yaml`. In the SpecDojo development repository, check that `npm run validate:schema:file -- --schema docs/specdojo/schemas/v1/pm-roles.schema.yaml --data <target-file>` ends with exit code 0.
-2. The uniqueness of whole array elements in the schema cannot detect every duplicate code, so separately check that there are no duplicate codes, that the codes match the adopted set in the organization definition, and that the code and formal name pairs match those in the higher-level standard.
+1. Check conformance to the schema by confirming that `npx specdojo-docs-lint yaml-schema --schema docs/specdojo/schemas/v1/pm-roles.schema.yaml --data <path of pm-roles.yaml>` ends with exit code 0.
+2. `specdojo catalog validate`, the generation of the strategy, and the check of `--owner` check the shape of the codes and duplicates, and stop with the code that does not fit and how to fix it. Separately check that the codes match the adopted set in the organization definition, and that the pairs of a standard code and its formal name match those in the higher-level standard.
 3. Compare the references in `owner` of the WBS and schedule, the RACI, the human and agent member definitions, and the viewpoints, and confirm that there are no undefined codes. If the adoption decisions and the downstream references differ, check which to correct; when a role is deleted, also check where its responsibilities are transferred.
 
 | Decision point         | Good example                                                                                        | Bad example                                                      |

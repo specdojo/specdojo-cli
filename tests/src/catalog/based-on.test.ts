@@ -135,6 +135,27 @@ describe("validateBasedOn", () => {
     expect(result.errors[0]).toContain("based_on 'b' (prj-test:b)");
   });
 
+  it("範囲の外のエラーは、depends_on に足す local_id と循環するときの扱いを示す", () => {
+    const { catalogPath } = setup([
+      dct("dct-a", [
+        { local_id: "a" },
+        { local_id: "b", depends_on: ["a"] },
+        { local_id: "c", depends_on: ["a"], based_on: ["prj-test:b"] },
+      ]),
+    ]);
+
+    const ja = validateBasedOn(catalogPath, rootDir, new Set());
+    const en = validateBasedOn(catalogPath, rootDir, new Set(), undefined, "en");
+
+    expect(ja.errors).toHaveLength(1);
+    expect(ja.errors[0]).toContain("c: based_on 'prj-test:b' (prj-test:b)");
+    expect(ja.errors[0]).toContain("この項目の depends_on に 'b' を足してください");
+    expect(ja.errors[0]).toContain("based_on から外して本文で参照してください");
+    expect(en.errors).toHaveLength(1);
+    expect(en.errors[0]).toContain("add 'b' to depends_on of this item in the catalog");
+    expect(en.errors[0]).toContain("remove it from based_on and refer to it in the body");
+  });
+
   it("別ファイルの同一プロジェクト依存もプロジェクト全体の閉包で解決する", () => {
     const { catalogPath } = setup([
       dct("dct-base", [{ local_id: "overview" }]),
@@ -213,6 +234,93 @@ describe("validateBasedOn", () => {
 
     expect(result.ok).toBe(false);
     expect(result.errors[0]).toContain("自分自身");
+  });
+});
+
+describe("validateBasedOn with standalone YAML documents", () => {
+  // `b` depends on `a`; `c` lies outside b's closure. Only b's document is YAML.
+  function setupYaml(content: string, path = "b.yaml"): { catalogPath: string } {
+    const result = setup([
+      dct("dct-a", [
+        { local_id: "a" },
+        { local_id: "b", depends_on: ["a"], path },
+        { local_id: "c", depends_on: ["a"] },
+      ]),
+    ]);
+    writeFileSync(join(rootDir, "docs", path), content, "utf8");
+    return result;
+  }
+
+  const rootMetadata = (basedOn: string, id = "prj-test:b"): string =>
+    `id: ${id}\ntype: project\nstatus: draft\nbased_on: ${basedOn}\nitems: []\n`;
+  const extensionMetadata = (basedOn: string): string =>
+    [
+      "openapi: 3.1.0",
+      "x-spec-meta:",
+      "  id: prj-test:b",
+      "  type: api",
+      "  status: draft",
+      `  based_on: ${basedOn}`,
+      "paths: {}",
+      "",
+    ].join("\n");
+
+  const locations = [
+    { where: "the root", content: rootMetadata, path: "b.yaml" },
+    { where: "the root of a .yml file", content: rootMetadata, path: "b.yml" },
+    { where: "x-spec-meta", content: extensionMetadata, path: "b.yaml" },
+  ];
+
+  it.each(locations)("accepts based_on inside the closure in $where", ({ content, path }) => {
+    const { catalogPath } = setupYaml(content('["prj-test:a"]'), path);
+
+    const result = validateBasedOn(catalogPath, rootDir, new Set());
+
+    expect(result).toEqual({ ok: true, errors: [], warnings: [] });
+  });
+
+  it.each(locations)(
+    "reports the document, the reference and the fix for $where",
+    ({ content, path }) => {
+      const { catalogPath } = setupYaml(content('["prj-test:c"]'), path);
+
+      const ja = validateBasedOn(catalogPath, rootDir, new Set());
+      const en = validateBasedOn(catalogPath, rootDir, new Set(), undefined, "en");
+
+      expect(ja.ok).toBe(false);
+      expect(ja.errors).toHaveLength(1);
+      expect(ja.errors[0]).toContain("b: based_on 'prj-test:c' (prj-test:c)");
+      expect(ja.errors[0]).toContain("この項目の depends_on に 'c' を足してください");
+      expect(en.errors[0]).toContain("add 'c' to depends_on of this item in the catalog");
+    },
+  );
+
+  it("applies the same resolution rules as Markdown", () => {
+    const { catalogPath } = setupYaml(rootMetadata("[external-standard, ghost-ref, b]"));
+
+    const result = validateBasedOn(catalogPath, rootDir, new Set(["external-standard"]));
+
+    expect(result.errors).toEqual([
+      expect.stringContaining("based_on 'ghost-ref' を解決できません"),
+      expect.stringContaining("based_on が自分自身を参照しています"),
+    ]);
+  });
+
+  it("skips a YAML document whose id belongs to another namespace", () => {
+    const { catalogPath } = setupYaml(rootMetadata("[c, ghost-ref]", "specdojo:b-sample"));
+
+    expect(validateBasedOn(catalogPath, rootDir, new Set()).ok).toBe(true);
+  });
+
+  it("warns that based_on is not checked when the YAML cannot be read", () => {
+    const { catalogPath } = setupYaml("id: [broken\n");
+
+    const result = validateBasedOn(catalogPath, rootDir, new Set());
+
+    expect(result.ok).toBe(true);
+    expect(result.warnings).toEqual([
+      expect.stringContaining("YAML を読めないため based_on を検証できません (docs/b.yaml)"),
+    ]);
   });
 });
 

@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: f5a778dd9f89a844d63bd738ce52bfb1ae2d9ad563021a9fa8bf4a39748cfbeb
-    date: "2026-12-23"
+    source_hash: 37dcf678774df23ca55fdc62ef46732caf8d02e79130167b4e471536ff848563
+    date: "2026-12-28"
 ---
 
 # Sample Authoring Standard
@@ -16,6 +16,7 @@ This standard defines the structure, writing rules, prohibited content, and main
 ## 1. Scope of application
 
 - Target: All `*-sample.(md|yaml|json)` directly under `docs/ja/specdojo/samples/` and under `docs/ja/specdojo/samples/<authority>/`
+- Out of scope: `job-sequence.yaml`, the example of a Job definition. It has no corresponding rulebook, and it is copied and used as is as a definition whose `id` and file name must be the same, so place it in the same location without `-sample`. Do not place any other out-of-scope file there
 - Purpose: Unify the structure and writing quality of samples, and provide minimal completed examples from which readers can check the level of detail, the writing style, and how to write tables
 - Primary basis: The corresponding rulebook directly under `docs/ja/specdojo/rulebooks/` or under `docs/ja/specdojo/rulebooks/<authority>/`. When `template` in the Frontmatter of the rulebook declares a full ID, also use that template as the authoritative source for the skeleton of the heading order, tables, and entry fields
 - Authoritative source for the Frontmatter conventions: [document-metadata-standard.md](document-metadata-standard.md)
@@ -125,10 +126,28 @@ Manage the names of people only in this ledger of shared characters and in story
 - Do not write in the body the assignment of roles that create, check, or approve the document (e.g. “ARC is in charge of the structure proposal, and BA checks it”), or progress such as the range of approval, reservations, and sending back. Track approvals and reservations in the register ticket. This rule does not apply when the document deals with roles as its content, such as the RACI, the team structure, user contact points, and who is in charge of business operations.
 - Do not stop at ambiguous words such as “appropriately” and “sufficiently”; write descriptions that readers can assess.
 - Write a link when the file exists, and put the name in backticks as a placeholder when it does not.
-- Before a table, write in one sentence what the table maps to what, or what is checked and what must be satisfied for acceptance.
+- Before a mapping table, write in one sentence what the table maps to what; before a check-and-accept table, write in one sentence what is checked and what must be satisfied for acceptance. Tell which tables fall under these with `Tables that need one sentence before them`. This is not required for other tables.
 - Use words for the column names and viewpoints of a table with which readers do not have to guess the content. Do not use the terms of a neighboring specification as headings as they are.
 
-### 6.1. Examples of the sentence before a table and of column names
+### 6.1. Tables that need one sentence before them
+
+Only the following two kinds are covered. Tell them apart by what readers learn from each row of the table, not by the names of the subsection or the columns.
+
+| Kind                   | How to tell                                                                                                                                                                                                  | Examples of tables that fall under it                                                                                                                             |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Mapping table          | Each row links two or more things that were decided separately, and shows which corresponds to which                                                                                                         | Statuses of a neighboring specification and storage locations, business events and individual specifications, verification targets and requirements               |
+| Check-and-accept table | Each row names something to check, and the results decide whether to pass, accept, or finalize. A table falls under this whether the pass criteria are in its columns, in another table, or in the body text | Acceptance criteria, assessment methods of scenarios, verification and acceptance viewpoints, measurement and verification methods of non-functional requirements |
+
+The following tables do not fall under these.
+
+- Lists of items with explanations (such as inputs, outputs, data, undecided matters, and lists of documents with their references)
+- Tables that decide the requirements or rules themselves, and examples of applying a rule
+- Tables that arrange work in the order of steps or time. Even with a column of completion conditions, a table does not fall under these if it only shows whether the work has ended
+- Tables in the samples of documents that a `specdojo` command generates. Do not add a sentence, because the generated form is itself the model
+
+Place the sentence in the paragraph directly before the table. When tables of the same kind continue in each subsection, the sentence may be written only once at the beginning of the parent section.
+
+### 6.2. Examples of the sentence before a table and of column names
 
 - Good example (mapping table): “The neighboring specifications define the records and the statuses of products, and this document decides only where to place them. The following table shows in which storage location of this document each record and status of the neighboring specifications is found.” The column names are “What that specification decides” and “Correspondence with the storage locations of this document”.
 - Good example (check table): “Check that the storage locations in this document and the decisions on whether something may be deleted do not conflict with the neighboring specifications and can be used in actual situations. Perform the following steps before finalization, and the document may be finalized once all pass criteria are met.” The column name for the viewpoints is “What to confirm”, and each row is written as a sentence, such as “Every record and status has a place to be stored”.
@@ -153,7 +172,7 @@ The rules on headings and section numbers are shown in `Principles of structure`
 ## 9. Maintenance rules
 
 - When `Content requirements` of the corresponding rulebook or the skeleton of the template change, update the section structure and required tables of the sample to follow them.
-- When `Shared sample context` is updated, check the consistency with the related existing samples and `.github/instructions/sample.instructions.md`.
-- When you add or rename a sample, update the `sample` declaration in the Frontmatter of the corresponding rulebook (follow `Frontmatter conventions` in the [[specdojo:rulebook-authoring-standard|Rulebook Authoring Standard]] for how to write it).
-- After creating or changing a sample, run `npm run lint:md` and `npm run lint:fm` for Markdown, and `npm run validate:schema:yaml` for YAML. Follow `Validation` in the [[specdojo:document-metadata-standard|Document Metadata Standard]] for the validation of JSON, and the last section (final checks) of `.github/instructions/sample.instructions.md` for the items to check after creating Markdown.
+- When `Shared sample context` is updated, check the consistency with the related existing samples.
+- When you add or rename a sample, update the `sample` declaration in the Frontmatter of the corresponding rulebook (follow `Frontmatter conventions` in the [[specdojo:rulebook-authoring-standard|Rulebook Authoring Standard]] for how to write it). Also declare the samples that create a series of documents on one theme, and list them after the default example in the `sample` array.
+- After creating or changing a sample, follow `Validation` in the [[specdojo:document-metadata-standard|Document Metadata Standard]] and run the checks for the format (Markdown, YAML, or JSON).
 - Align tables with the `SpecDojo: Format Markdown Table` command as necessary.

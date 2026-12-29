@@ -6,11 +6,11 @@ specdojo:
   status: draft
   recipe: not-needed
   sample: specdojo:imp-interface-sample
-  template: not-needed
+  template: specdojo:imp-interface-template
   translated_from:
     locale: ja
-    source_hash: 0daeac61a31bc83827bfd08472e361fc73519d05205d603ecfd86641cf0d9f08
-    date: "2026-12-23"
+    source_hash: 76c54bf10ee4132e7945a51d611c3d6b90770013f2cc72d603c7f311dd0b6739
+    date: "2026-12-29"
 ---
 
 # Impact Analysis (Interface) Rulebook
@@ -45,17 +45,17 @@ Separate the document IDs and filenames by the situation in which the impact is 
 
 ## 4. Recommended frontmatter
 
-The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required; validate them with `npm run lint:fm`.
+The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required; validate them with the frontmatter check in the `Validation` section of the [[specdojo:document-metadata-standard|Document Metadata Standard]].
 
-| Field      | Value                                                                                          | Required | Description                             |
-| ---------- | ---------------------------------------------------------------------------------------------- | -------- | --------------------------------------- |
-| `type`     | `project`                                                                                      | Yes      | Type of the impact analysis deliverable |
-| `rulebook` | `specdojo:imp-interface-rulebook`                                                              | Yes      | Declares the ID of this rulebook        |
-| `based_on` | ID of the ticket of the input change request, and ID of the created impact analysis (business) | Yes      | Lists the direct basis of this document |
+| Field      | Value                                                                                                                                                     | Required | Description                             |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | --------------------------------------- |
+| `type`     | `project`                                                                                                                                                 | Yes      | Type of the impact analysis deliverable |
+| `rulebook` | `specdojo:imp-interface-rulebook`                                                                                                                         | Yes      | Declares the ID of this rulebook        |
+| `based_on` | ID of the ticket of the input change request, and ID of the created impact analysis (business). If there is neither, ID of the document used as the basis | Yes      | Lists the direct basis of this document |
 
 - Write the ticket of the change request with its formal ID including the topic (`<project-id>:pjr-xxxx-<topic>`; `<project-id>:` may be omitted within the same project). Do not use `pjr-xxxx` without the topic, because the document index cannot resolve it. In the body, write `PJR-XXXX`.
 - For the impact analysis (business), write the document for the same situation as this document: `<project-id>:imp-business` for the whole project, and `<project-id>:imp-business-pjr-xxxx` of the same change request for an individual change request. If it has not been created, write only the ticket.
-- When there is no input ticket in the situation of the whole project, write only `<project-id>:imp-business`, and show that ID in the body as well, in place of the ID of the change request.
+- When there is no input ticket in the situation of the whole project, write only `<project-id>:imp-business`, and show that ID in the body as well, in place of the ID of the change request. If the impact analysis (business) has not been created either, write the ID of the project definition document that is the basis of the range of the change (e.g. `<project-id>:prj-scope`), and show that ID in the body in the same way. When you use a catalog, first add that document to `depends_on` of `imp-interface`, and keep `based_on` within the transitive closure.
 
 ## 5. Content requirements
 

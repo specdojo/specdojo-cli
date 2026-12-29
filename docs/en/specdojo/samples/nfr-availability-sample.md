@@ -11,8 +11,8 @@ specdojo:
     - specdojo:prj-assumptions-constraints-dependencies-sample
   translated_from:
     locale: ja
-    source_hash: 729d01700033bd7902058532f06befed8e799d7f7beec01449a648ca5ee316b6
-    date: "2026-12-25"
+    source_hash: f81538d51638459ca89b72989dbaba63fe5ff835eaafcebe97e3952875307706
+    date: "2026-12-28"
 ---
 
 # Kinuya Candy Shop Sales Management System Availability Requirements
@@ -56,6 +56,8 @@ A requirement whose criterion is undetermined is `_UNDECIDED_`, and the handling
 | `nfr-avl-004`  | Over-the-counter sales from immediately after noticing that recording is impossible until recording resumes | Copying omissions of transactions made during a stop | _ASSUMPTION_: 0                                                                                                                                                                                                                                                                                                          | Sales do not stop during a stop, so the paper shop copies are the only record                                                                                          | Paper shop copies of the sale are always kept on hand in the shop. After recovery, the number and amount of the shop copies are reconciled with the registered records (incident response of the operations procedures)                                                                            |
 
 ## 4. Measurement and verification methods
+
+The following table shows, for each requirement, what is measured, how it is measured, and when it is judged. Pass or fail is decided by the criteria in “List of availability requirements”; for a requirement whose pass criteria are in the table or below it, follow those criteria.
 
 | Requirement ID | Method of calculation and measurement                                                                                                                                                                                                                                                                                 | Measurement period        | Assessment timing                                                                                    | Where to record                                                                                    |
 | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |

@@ -98,6 +98,9 @@ export type LogCommit = {
 const RECORD = "\u001e";
 const FIELD = "\u001f";
 
+/** `parseLogCommits` が読む `git log --format` の形。 */
+export const LOG_COMMIT_FORMAT = `${RECORD}%H${FIELD}%P${FIELD}%cI${FIELD}%s${FIELD}%b${FIELD}`;
+
 export function parseLogCommits(output: string): LogCommit[] {
   const commits: LogCommit[] = [];
   for (const record of output.split(RECORD)) {
@@ -116,12 +119,7 @@ export function parseLogCommits(output: string): LogCommit[] {
 
 function readLogCommits(source: RegisterLogRepoSource): LogCommit[] {
   return parseLogCommits(
-    gitOutput(source.repoRoot, [
-      "log",
-      `--format=${RECORD}%H${FIELD}%P${FIELD}%cI${FIELD}%s${FIELD}%b${FIELD}`,
-      source.ref,
-      "--",
-    ]),
+    gitOutput(source.repoRoot, ["log", `--format=${LOG_COMMIT_FORMAT}`, source.ref, "--"]),
   );
 }
 
@@ -218,7 +216,7 @@ export function mergedSideCommits(
   return [];
 }
 
-function isUnder(path: string, directory: string): boolean {
+export function isUnder(path: string, directory: string): boolean {
   return path.startsWith(`${directory}/`);
 }
 

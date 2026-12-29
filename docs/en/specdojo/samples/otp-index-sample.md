@@ -9,8 +9,8 @@ specdojo:
     - specdojo:cop-index-sample
   translated_from:
     locale: ja
-    source_hash: 7dbfa53ee3239d4369c20d9089bd5ad3770fb97ed56c9f51ba1d9df2357bc5ba
-    date: "2026-12-25"
+    source_hash: d1d46d4d2f5e736f17936c207e9d2bc546840656ff697ad377f1eb367decab1d
+    date: "2026-12-28"
 ---
 
 # Operations Transition Plan: Overview (Kinuya Candy Shop Sales Management System)
@@ -67,7 +67,7 @@ The following table shows, for each daily procedure that changes with the switch
 
 - Reception hours and channel: During business hours, the shopkeeper receives inquiries directly in the shop, and tells the shop representative. After the close of business and on non-business days, they are received in the contact group chat of the shop.
 - First response: The shop representative receives them during business hours, and the developer after the close of business; they explain unclear points of operation and accept errors in the records. The shopkeeper cancels and re-records errors of the same day before the daily closing, and only the shop representative makes corrections after the daily closing.
-- Priority classification: The following table shows how inquiries and problems are classified, and by when and to whom they are escalated.
+- Priority classification: The following table shows how inquiries and problems are classified, and by when and to whom they are escalated. This classification is used from the start of parallel recording until closing, and is switched to the priorities in `opd-index` after closing.
 
 | Priority | Criterion for the classification                                            | Example                                                                    | Escalation condition                                                                                          | Escalation contact             |
 | -------- | --------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------ |
@@ -86,11 +86,11 @@ The shop representative takes command, and decides whether to continue business 
 | Recovery | Isolate the cause and fix it. If data is corrupted, return to the backup of the day decided by the shop representative                              | Developer (recovery), shopkeeper or shop representative (check of recording)                      | The shopkeeper or the shop representative could record and cancel one sale and one credit entry |
 | Report   | Add the sales written in the notebooks during the incident to the system, and write the cause and recurrence prevention in the daily closing record | Shopkeeper or shop representative (adding the sales), developer (cause and recurrence prevention) | The shop representative read the report, and decided to return to normal recording              |
 
-## 8. Initial reinforced staffing (period, duty roster, SLA)
+## 8. Initial reinforced staffing (period, duty roster, response targets)
 
 As in `mip-index`, hypercare is 2 weeks from the switch of the authoritative source, and the 1 week of parallel recording before it is also handled in the same table of the team structure. The following table shows, for each period, who is at the shop when, how quickly they respond, and who decides on the end.
 
-| Period                                              | Team structure (on duty/time slot)                                                                                                                                                   | SLA guideline                                                                                                  | Decision maker      | Notes                                                                                   |
+| Period                                              | Team structure (on duty/time slot)                                                                                                                                                   | Response target                                                                                                | Decision maker      | Notes                                                                                   |
 | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- | ------------------- | --------------------------------------------------------------------------------------- |
 | The 1 week of parallel recording                    | During business hours, 2 people, the shop representative and the family user representative, do the shopkeeping. The developer attends the daily closing after the close of business | For P1, after being contacted, the developer does the first isolation by the close of business of the same day | Shop representative | Follow GO4 in `mip-index` for the decision on the switch of the authoritative source    |
 | 2 weeks from the switch of the authoritative source | During business hours, 1 shopkeeper. The developer attends the daily closing after the close of business, and at the weekend the shop operations advisor asks about difficulties     | For both P1 and P2, the developer responds by the daily closing after the close of business of the same day    | Shop representative | The shop representative decides on an extension when the closing conditions are not met |
@@ -112,12 +112,13 @@ The operations transition may be ended when all of the following conditions are 
 
 After the close of business on the day 2 weeks after the switch of the authoritative source, the shop representative makes the closing decision by looking at the daily closing records and the records of hypercare inquiries. If any condition is not met, extend hypercare by 1 week, and make the same decision again. The final report is a 1-page hypercare end report, which summarizes the number of incidents and inquiries during the period, the trend of the discrepancies in the daily closing, and the remaining issues and their next owner. With this report, hand off to the operation of `opr-index`.
 
-## 11. Related documents (required)
+## 11. Related documents
 
 - `otp-hypercare`: Duty roster for the hypercare period and how inquiries are recorded
 - `mip-index`: Migration plan (parallel recording, the decision point for the switch of the authoritative source, and the hypercare policy)
-- `cop-index`: Cutover plan (procedure for the import and operation check in the morning of the switchover day)
+- `cop-index`, `cop-cutover-day`: Cutover plan (decision points of the switchover day, and the procedure for the import and operation check in the morning)
 - `dmd-index`: Data migration design (retention period of the old notebooks)
+- `opd-index`: Operations policy (retention period of backups, and priorities after closing)
 - `opr-index`: Operations procedure (authoritative source for the daily procedures after closing)
 - `opr-sales`: Procedure for recording over-the-counter sales
 - `opr-credit`: Procedure for checking outstanding credit balances

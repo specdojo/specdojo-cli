@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:cbt-contracts-recipe
   type: recipe
-  status: draft
+  status: ready
   rulebook: specdojo:cbt-contracts-rulebook
   sample: specdojo:cbt-contracts-sample
 ---
@@ -147,7 +147,7 @@ Contract-Based Testing Contracts Writing Recipe
 | 観点           | 良い例                                                                                     | 悪い例                                                   |
 | -------------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------- |
 | 契約の名詞句   | 「同じ取引 ID の再送」（正本の応答コードに当たる名詞句）                                   | 「API まわり」（どの約束か分からない）                   |
-| 正本の箇所     | 「売上登録 API `createSale` の `409`」                                                     | 「要件定義書」（箇所がない）                             |
+| 正本の箇所     | `` [[ifx-api-sales\|売上登録 API]] `createSale` の `409` ``                                | 「要件定義書」（箇所がない）                             |
 | 階層の分け方   | 印刷の結果 JSON の形は構文、exit 0 が印字完了を示すことは振る舞いで別の行                  | 印刷コマンドの約束をまとめて 1 行にする                  |
 | 確かめること   | 「登録済みの取引 ID を送ると、登録せずに 409 で既存の `sale_id` を返す」                   | 「409 のときの全パターンが正しく動く」                   |
 | 目標値の扱い   | 「判定方法のとおり測った P95 が合格基準以内」                                              | 「P95 が 2 秒以内（100 件・10 並列・ウォームアップ後）」 |

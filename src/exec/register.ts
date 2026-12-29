@@ -19,7 +19,10 @@ import { sharedTranslator } from "../shared/messages/index.js";
 import type { OutputLocale } from "../shared/output-locale.js";
 import { resolveExecTemplate, resolvePlanTemplate } from "../shared/plan-templates.js";
 import { parsePracticeId } from "../shared/practice-id.js";
-import { validateRegisterApproachTargets } from "../register/approach.js";
+import {
+  assertReadOnlyWithoutTargets,
+  validateRegisterApproachTargets,
+} from "../register/approach.js";
 import {
   resolveAuthoringSources,
   type ResolvedAuthoringSource,
@@ -181,6 +184,8 @@ export function requireRunnableRegisterItem(item: PjrItem): RegisterTaskCategory
       `Register item ${item.id} has terminal status "${item.status}". Use "register reopen" first.`,
     );
   }
+  // 手で書いた個票でも、変更の対象の宣言と「調べるだけ」が両方ある項目は流さない。
+  if (item.readOnly) assertReadOnlyWithoutTargets(item);
   return category;
 }
 
@@ -476,6 +481,25 @@ function registerCompletionConditions(
   return item.description && item.description !== "_TODO_"
     ? escapeMarkdownInline(item.description)
     : `- ${sharedTranslator(locale)("plan.ticket.noConditions")}`;
+}
+
+/**
+ * 調べるだけの項目の案内（PJR-65DF）。雛形を置き換えたプロジェクトでも plan に出るよう、専用の
+ * 置き場所を増やさず、どの雛形にもある説明の後ろに足す。宣言の無い項目では空になる。
+ */
+function registerReadOnlyNotice(item: PjrItem, locale: OutputLocale): string {
+  if (!item.readOnly) return "";
+  const t = sharedTranslator(locale);
+  return [
+    "",
+    "",
+    t("plan.readOnly.lead"),
+    "",
+    `- ${t("plan.readOnly.paths")}`,
+    `- ${t("plan.readOnly.writable")}`,
+    `- ${t("plan.readOnly.stop")}`,
+    `- ${t("plan.readOnly.findings")}`,
+  ].join("\n");
 }
 
 function registerAutopilotConstraints(item: PjrItem, locale: OutputLocale): string {
@@ -822,9 +846,9 @@ export async function generateRegisterPlan(opts: {
     // そのまま埋め込むと HTML / 強調記号として誤解釈されるため、Markdown 用に保護する。
     _PJR_TITLE_: escapeMarkdownInline(item.title),
     _PJR_DESCRIPTION_:
-      item.description && item.description !== "_TODO_"
+      (item.description && item.description !== "_TODO_"
         ? escapeMarkdownInline(item.description)
-        : "-",
+        : "-") + registerReadOnlyNotice(item, locale),
     _PJR_TYPE_: item.type,
     _PJR_PRIORITY_: item.priority,
     _PJR_OWNER_: item.owner,

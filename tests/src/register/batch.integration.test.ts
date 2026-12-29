@@ -281,7 +281,9 @@ describe("register add / update --batch", () => {
 
     expect(process.exitCode).toBeUndefined();
     expect(Number(git(repo, "rev-list", "--count", "HEAD"))).toBe(before + 1);
-    expect(git(repo, "log", "-1", "--format=%s")).toBe("docs(register): update PJR-AB12, PJR-CD34");
+    expect(git(repo, "log", "-1", "--format=%s")).toBe(
+      "docs(register): 完了条件・優先度・担当を更新: PJR-AB12, PJR-CD34",
+    );
     const first = readFileSync(join(repo, REGISTER, "pjr-ab12-first-item.md"), "utf8");
     const second = readFileSync(join(repo, REGISTER, "pjr-cd34-second-item.md"), "utf8");
     expect(first).toContain("replaced first");
@@ -306,6 +308,174 @@ describe("register add / update --batch", () => {
 
     expect(process.exitCode).toBe(1);
   });
+
+  async function addWorkTicket(): Promise<void> {
+    await register(
+      "add",
+      "--id",
+      "PJR-AB12",
+      "--type",
+      "todo",
+      "--title",
+      "batch target",
+      "--topic",
+      "batch-target",
+      "--section",
+      "作業内容",
+      "--section-file",
+      batchFile(
+        "work.md",
+        [
+          "| No | 作業 | 担当 | 状態 | メモ |",
+          "| --- | --- | --- | --- | --- |",
+          "| 1 | 実装 | DEV | open | keep this note |",
+          "| 2 | 文書 | DEV | open | - |",
+        ].join("\n"),
+      ),
+      "--commit",
+    );
+    expect(process.exitCode).toBeUndefined();
+  }
+
+  it.each([false, true])(
+    "複数章と作業行の混在 update を 1 件の commit にまとめる (sync=%s)",
+    async (sync) => {
+      fixture(sync);
+      await addWorkTicket();
+      const ref = sync ? REGISTER_BRANCH : "HEAD";
+      const before = Number(git(repo, "rev-list", "--count", ref));
+      await register(
+        "update",
+        "--id",
+        "PJR-AB12",
+        "--section",
+        "完了条件",
+        "--section-file",
+        batchFile("criteria.md", "checked\n"),
+        "--section",
+        "対応結果",
+        "--append",
+        "batch result",
+        "--work-row",
+        "1,2",
+        "--work-status",
+        "done",
+        "--commit",
+      );
+      expect(process.exitCode).toBeUndefined();
+      expect(Number(git(repo, "rev-list", "--count", ref))).toBe(before + 1);
+      const content = git(repo, "show", `${ref}:${REGISTER}/pjr-ab12-batch-target.md`);
+      expect(content).toContain("checked");
+      expect(content).toContain("batch result");
+      expect(content).toContain("keep this note");
+      expect(content).not.toMatch(/\| open +\|/);
+      if (sync) expect(git(remote, "rev-parse", ref)).toBe(git(repo, "rev-parse", ref));
+    },
+  );
+
+  it("1 項目の YAML でも章と追記と異なる列値の複数行を 1 commit で更新する", async () => {
+    fixture(false);
+    await addWorkTicket();
+    const before = Number(git(repo, "rev-list", "--count", "HEAD"));
+    await register(
+      "update",
+      "--batch",
+      batchFile(
+        "edit.yaml",
+        `items:
+  - id: PJR-AB12
+    sections:
+      完了条件: checked
+    appends:
+      対応結果: batch result
+    work_rows:
+      - no: 1
+        status: done
+        memo: implemented
+      - "no": 2
+        status: done
+        memo: documented
+`,
+      ),
+      "--commit",
+    );
+    expect(
+      process.exitCode,
+      vi
+        .mocked(process.stderr.write)
+        .mock.calls.map((call) => String(call[0]))
+        .join(""),
+    ).toBeUndefined();
+    expect(Number(git(repo, "rev-list", "--count", "HEAD"))).toBe(before + 1);
+    const content = readFileSync(join(repo, REGISTER, "pjr-ab12-batch-target.md"), "utf8");
+    expect(content).toContain("implemented");
+    expect(content).toContain("documented");
+    expect(content).toContain("batch result");
+  });
+
+  it("行番号のキーが引用符ありとなしの両方で書かれた行は、何も書かずに拒否する", async () => {
+    fixture(false);
+    await addWorkTicket();
+    const before = git(repo, "rev-parse", "HEAD");
+    const file = batchFile(
+      "both.yaml",
+      `items:
+  - id: PJR-AB12
+    work_rows:
+      - no: 1
+        "no": 2
+        status: done
+`,
+    );
+    await register("update", "--batch", file, "--commit");
+    expect(process.exitCode).toBe(1);
+    expect(git(repo, "rev-parse", "HEAD")).toBe(before);
+    expect(git(repo, "status", "--porcelain")).toBe("");
+  });
+
+  it.each([false, true])("close --complete-work を 1 commit にまとめる (sync=%s)", async (sync) => {
+    fixture(sync);
+    await addWorkTicket();
+    const ref = sync ? REGISTER_BRANCH : "HEAD";
+    const before = Number(git(repo, "rev-list", "--count", ref));
+    await register("close", "--id", "PJR-AB12", "--complete-work", "--commit");
+    expect(process.exitCode).toBeUndefined();
+    expect(Number(git(repo, "rev-list", "--count", ref))).toBe(before + 1);
+    const content = git(repo, "show", `${ref}:${REGISTER}/pjr-ab12-batch-target.md`);
+    expect(content).toContain("item_status: done");
+    expect(content).toContain("keep this note");
+    expect(content).not.toMatch(/\| open +\|/);
+  });
+
+  it.each(["missing-section", "missing-row"])(
+    "混在 update の一部が不在なら commit と全ファイルを変えない: %s",
+    async (failure) => {
+      fixture(false);
+      await addWorkTicket();
+      const before = git(repo, "rev-parse", "HEAD");
+      await register(
+        "update",
+        "--id",
+        "PJR-AB12",
+        "--section",
+        "完了条件",
+        "--section-file",
+        batchFile("criteria.md", "changed\n"),
+        "--section",
+        failure === "missing-section" ? "不在" : "対応結果",
+        "--append",
+        "x",
+        "--work-row",
+        failure === "missing-row" ? "1,9" : "1,2",
+        "--work-status",
+        "done",
+        "--commit",
+      );
+      expect(process.exitCode).toBe(1);
+      expect(git(repo, "rev-parse", "HEAD")).toBe(before);
+      expect(git(repo, "status", "--porcelain")).toBe("");
+    },
+  );
 
   it("records a batch as one commit on the register branch of a sync project", async () => {
     fixture(true);

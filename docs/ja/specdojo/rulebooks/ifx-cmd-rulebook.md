@@ -3,7 +3,7 @@ specdojo:
   id: specdojo:ifx-cmd-rulebook
   type: rulebook
   deliverable_type: api
-  status: draft
+  status: ready
   target_format: yaml
   recipe: specdojo:ifx-cmd-recipe
   sample: specdojo:ifx-cmd-sample
@@ -39,17 +39,17 @@ External Command Interface Specification Documentation Rules
 
 独立 YAML のため、メタ情報をルートに置く。メタ情報と雛形自身のメタ情報は、[[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] の「独立 YAML データファイルのメタ情報」と「生成物メタ情報雛形（`metadata_template`）」に従い、キーと型の詳細は `ifx-cmd.schema.yaml` に従う。成果物の項目は、雛形では `metadata_template` 内に置く。
 
-| 項目                         | 値                          | 必須 | 説明                                             |
-| ---------------------------- | --------------------------- | ---- | ------------------------------------------------ |
-| `id`                         | -                           | ○    | -                                                |
-| `type`                       | `api`                       | ○    | -                                                |
-| `title`                      | 表示名                      | ○    | 対象と実行目的を識別する                         |
-| `status`                     | -                           | ○    | -                                                |
-| `rulebook`                   | `specdojo:ifx-cmd-rulebook` | ○    | 本 rulebook の ID を宣言する                     |
-| `based_on`                   | 作成根拠の ID               | 任意 | 作成根拠。`command.reference` と区別する         |
-| `command.reference`          | 起動方法の正本参照          | ○    | 起動方法の正本参照。`based_on` と区別する        |
-| `version`                    | 版                          | 任意 | 呼び出し契約の改版を表す                         |
-| `command.version_constraint` | CLI の対応バージョン        | 任意 | CLI の対応バージョンを表す。`version` と区別する |
+| 項目                         | 値                               | 必須 | 説明                                             |
+| ---------------------------- | -------------------------------- | ---- | ------------------------------------------------ |
+| `id`                         | -                                | ○    | -                                                |
+| `type`                       | `api`（雛形自身は `template`）   | ○    | -                                                |
+| `title`                      | 表示名                           | ○    | 対象と実行目的を識別する                         |
+| `status`                     | `draft` / `ready` / `deprecated` | ○    | -                                                |
+| `rulebook`                   | `specdojo:ifx-cmd-rulebook`      | ○    | 本 rulebook の ID を宣言する                     |
+| `based_on`                   | 作成根拠の ID                    | 任意 | 作成根拠。`command.reference` と区別する         |
+| `command.reference`          | 起動方法の正本参照               | ○    | 起動方法の正本参照。`based_on` と区別する        |
+| `version`                    | 版                               | 任意 | 呼び出し契約の改版を表す                         |
+| `command.version_constraint` | CLI の対応バージョン             | 任意 | CLI の対応バージョンを表す。`version` と区別する |
 
 ## 5. 本文要件
 
@@ -66,7 +66,7 @@ External Command Interface Specification Documentation Rules
 | `execution`      | 必須                           | 作業ディレクトリ、時間・並列実行・ネットワークの制約、冪等性の成立条件または保証できない理由                                   |
 | `error_handling` | 必須                           | 再試行の対象と上限・待機方式、タイムアウト、出力解析失敗、認証失敗に対する個別の処置                                           |
 
-`arguments` は既存仕様との後方互換性のための定義である。新規作成・改訂では引数表を持たず、`command.reference` と入出力の契約へ一本化する。
+`arguments` は既存仕様との後方互換性のための定義である。既存仕様では、`kind` に `argument` / `option` / `positional`、`value_source` に `literal` / `generated` / `config` / `secret` / `user_input` を使う。新規作成・改訂では引数表を持たず、`command.reference` と入出力の契約へ一本化する。
 
 ## 6. 記述ガイド
 

@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:dmd-template
   type: template
-  status: draft
+  status: ready
   rulebook: specdojo:dmd-rulebook
   frontmatter_template:
     specdojo:
@@ -15,7 +15,7 @@ specdojo:
       supersedes: []
 ---
 
-# _DELIVERABLE_NAME_
+# データ移行設計: _TARGET_NAME_
 
 ## 1. 概要（_TERM_）
 

@@ -13,7 +13,7 @@ specdojo:
         - _PROJECT_ID_:pjr-index
   translated_from:
     locale: ja
-    source_hash: b893b80c971fd4ae56a99eba25373647922e790e41544fdf421ed893b4754087
+    source_hash: 90eab2bf06f1b5d063eaa5c9faa00527d0762684b506d34810c26f39aa6b4d7a
     date: "2026-12-23"
 ---
 

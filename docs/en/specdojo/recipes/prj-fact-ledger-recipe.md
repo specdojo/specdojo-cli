@@ -7,7 +7,7 @@ specdojo:
   sample: specdojo:kinuya-accounting-prj-fact-ledger-sample
   translated_from:
     locale: ja
-    source_hash: d3aa146675131870e3142e72bf79ca753a1a3d570ca0066186c23969bb20378f
+    source_hash: 3c9d8879d3dfcb6f412e2d6b9b6292f7a15ecbc9ad3745321f73cc3057b08232
     date: "2026-12-25"
 ---
 

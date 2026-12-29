@@ -12,8 +12,8 @@ specdojo:
     - specdojo:rulebook-authoring-standard
   translated_from:
     locale: ja
-    source_hash: 3555e8db1ef86ec15daf17ad8be9a45337afdb417be7f58bd447f3a18c7267a0
-    date: "2026-12-24"
+    source_hash: 2f83365c6a3c39943a4206692ba36795baf463bb4fa15fab49a7fe4f6e04cbed
+    date: "2026-12-28"
 ---
 
 # Conceptual Data Flow Diagram (Overview) Rulebook Using D2
@@ -27,7 +27,7 @@ These are notation rules for representing the processes, events, data stores, ex
 - Assign one meaning to one symbol, so that processes, events, data stores, and external parties can be distinguished by node shape alone.
 - Distinguish the flow of information, the flow of goods, revisions, and starting events by line thickness and dotted lines, and label every edge with a noun that represents its content.
 - Distinguish the concepts needed for business agreement by shape and line type, and make color a supporting expression that follows “Rules for colors and lines”. Do not use physical names or detailed operations.
-- **Common operation**: Follow the member definitions of the adopting project for roles, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for `status`, approval, revision and retirement, and carrying over unresolved matters. Check the syntax of code blocks by confirming that `npm run lint:d2`, which covers the D2 code blocks of the whole repository, ends with exit code 0, and do not include this in the acceptance check of the business. If it fails, correct the code block in the file and line shown in the output, and run it again. To check rendering, the orchestrator runs the build of the documentation site (`npm run docs:build`).
+- **Common operation**: Follow the member definitions of the adopting project for roles, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for `status`, approval, revision and retirement, and carrying over unresolved matters. Check the syntax of code blocks by confirming that `npx specdojo-docs-lint d2`, which covers the D2 code blocks of the whole repository, ends with exit code 0, and do not include this in the acceptance check of the business. If it fails, correct the code block in the file and line shown in the output, and run it again. To check rendering, the orchestrator runs the build of the documentation site (`npx specdojo-docs-site build .`).
 
 | Concept                                   | D2 expression                                                                                                                                                   | Display example                                                                  |
 | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
@@ -124,6 +124,12 @@ classes: {
   store_transaction: {
     shape: cylinder
   }
+  flow_purchasing: {
+    style.stroke-width: 2
+  }
+  flow_sales: {
+    style.stroke-width: 2
+  }
 }
 goods_flow: "Flow of goods" {
   class: area
@@ -131,8 +137,8 @@ goods_flow: "Flow of goods" {
   sales: "Sales\nP-03 to P-04" { class: process_sales }
   sales_record: "Sales record" { class: store_transaction }
 }
-goods_flow.purchasing -> goods_flow.sales: "Received quantity"
-goods_flow.sales -> goods_flow.sales_record: "Sales information"
+goods_flow.purchasing -> goods_flow.sales: "Received quantity" { class: flow_purchasing }
+goods_flow.sales -> goods_flow.sales_record: "Sales information" { class: flow_sales }
 ```
 
 ### 6.3. Emoji icons (optional)

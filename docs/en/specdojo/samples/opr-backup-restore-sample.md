@@ -10,13 +10,13 @@ specdojo:
   supersedes: []
   translated_from:
     locale: ja
-    source_hash: 863471e733d4bdc789a353e7ee82beb2dec4e429557f98b0464aa9c4c5c83cec
+    source_hash: 7a883305470f734a5af774bd120457f8599c9eae10e0214995ab11587c04aeae
     date: "2026-12-23"
 ---
 
 # Kinuya Candy Shop Sales Management System: Operations Procedure (Backup Check and Restore)
 
-## 1. Overview
+## 1. Overview (backup-restore)
 
 This document, `opr-backup-restore`, defines the procedures for checking the nightly backup of the Kinuya Candy Shop sales management system, restoring it when records are lost, and checking in a monthly drill that it can be restored. This document is a difference from and an elaboration of the [[specdojo:opr-index-sample|Operations Procedure (Overall Structure)]] (`opr-index`), and follows `opr-index` for the common conventions on evidence, priority, and escalation. Its purpose is to recover the records of sales, inventory, and sales on credit up to the previous day's closing time even if something goes wrong with the tablet or the authoritative source of the records, so that the records of business days are not interrupted. If the outstanding credit balances are lost, credit settlement with regular customers becomes impossible, so every drill checks that the records of sales on credit can also be restored. The procedures are carried out by the shopkeeper on duty, development (`DEV`: Developer), and operations / release management (`OPS`: Operations / Release Manager), and the person responsible for the project (`PO`: Project Owner) decides how to handle the results of restorations and drills.
 
@@ -165,4 +165,4 @@ The following table shows the decision criteria for the procedures of this docum
 | Procedure   | [[specdojo:opr-incident-sample\|Operations Procedure (Incident Response)]]              | Switch to paper shop copies during the restoration, and copy them back after the restoration | Created |
 | Requirement | [[specdojo:nfr-availability-sample\|Availability Requirements]]                         | Check the start and end points of the RTO and RPO and their provisional assessment           | Created |
 | Procedure   | [[specdojo:opr-access-control-sample\|Operations Procedure (Permissions and Accounts)]] | Redo the permissions taken back by the restoration                                           | Created |
-| Plan        | (None)                                                                                  | Migration and switchover plans are not covered in the initial release                        | -       |
+| Plan        | (None)                                                                                  | The procedures in this document do not refer to migration or switchover plans                | -       |

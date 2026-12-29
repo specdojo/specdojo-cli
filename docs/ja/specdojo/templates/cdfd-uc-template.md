@@ -2,10 +2,10 @@
 specdojo:
   id: specdojo:cdfd-uc-template
   type: template
-  status: draft
+  status: ready
   frontmatter_template:
     specdojo:
-      id: cdfd-uc-_TOPIC_
+      id: _LOCAL_ID_
       type: flow
       status: draft
       rulebook: specdojo:cdfd-uc-rulebook

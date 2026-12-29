@@ -48,6 +48,7 @@ CLI Command Reference: Register
 | `register renumber`       | 重複・衝突した PJR-ID を未使用の ID へ移す     | `specdojo register renumber --project prj-0001 --id PJR-0137 --to PJR-0140` |
 | `register history`        | 追記型 event と旧 Git 履歴から変更を再構成する | `specdojo register history --project prj-0001 --since 2026-08-01`           |
 | `register log`            | 記帳を除き、項目ごとに 1 行で変更を一覧にする  | `specdojo register log --project prj-0001 --since 2026-08-01`               |
+| `register show`           | 1 項目の最新の個票と、対応する commit を見る   | `specdojo register show --project prj-0001 --id PJR-001`                    |
 | `register branch-merge`   | 専用ブランチを現在のブランチへ一方向に取り込む | `specdojo register branch-merge --project prj-0001`                         |
 | `register branch-guard`   | 同期するファイルの直接の変更を検出する         | `specdojo register branch-guard --project prj-0001 --staged`                |
 | `register branch-check`   | 専用ブランチへ push する commit を検査する     | `specdojo register branch-check --project prj-0001 --commit <sha>`          |
@@ -92,6 +93,7 @@ CLI Command Reference: Register
 | `--source <ref>`                           | kata authoring の手本を指定（繰り返し可、`update` では `-` で削除）                                          | `add` / `update`                     |
 | `--commit-type <type>`                     | Conventional Commits の type を指定（`update` は `-` で削除）                                                | `add` / `update`                     |
 | `--commit-scope <scope>`                   | Conventional Commits の scope を指定（`update` は `-` で削除）                                               | `add` / `update`                     |
+| `--read-only` / `--no-read-only`           | 調べるだけで変えない項目だと宣言する / 宣言を外す（`--no-read-only` は `update` だけ）                       | `add` / `update`                     |
 | `--topic <slug>`                           | 個票ファイル名と文書 ID の論点部分を指定・更新する                                                           | `add` / `update`                     |
 | `--section <name>`                         | 差し替える個票の章の名前（見出し番号を除いた名前、繰り返し可）                                               | `add` / `update`                     |
 | `--section-file <path>`                    | 組になる章の本文を含む Markdown ファイルのパス（繰り返し可）                                                 | `add` / `update`                     |
@@ -117,7 +119,7 @@ CLI Command Reference: Register
 
 `--registered` / `--completed` にはタイムゾーン付きの RFC 3339 値（`2026-08-09T14:08:51Z` または `2026-08-09T23:08:51+09:00`）を指定し、保存時に UTC へ正規化します。タイムゾーンを含まない値は解釈が実行環境に依存するため受け付けません。期限（`--due`）は瞬間ではなく暦日のため `YYYY-MM-DD` のままです。
 
-記帳系コマンドの `--commit` は、register の worktree 実行と同じ project の `register lifecycle` 枠を取得してから、記帳、`register build` 相当の検証・派生ビュー再生成、pathspec を限定した commit を行います。commit 対象はコマンドが新たに変更した個票・event・参照文書だけで、開始前からあるほかの変更を含めません。対象個票・event・参照文書に開始前の未 commit 変更がある場合は、既存差分との混在を避けるため記帳前に停止します。既定件名は `docs(register PJR-XXXX): <command> <title>` です。状態遷移（`start`・`review`・`wait`・`close`・`reject`・`defer`・`reopen`）の既定件名は、起きたことを先頭に置く形（例: `docs(register PJR-XXXX): 確認待ち: <title>`）で、本文に `Status:`・`Reason:`・`Register-Event:`・`Refs:` の行が入ります（一覧は [[specdojo:register-operation-guide|登録簿運用ガイド]] の「記帳の commit の題名と本文」）。どちらも `-m` / `--message` により上書きできます。`git commit -m` と同じく `-m` は繰り返せ、各値を空行で区切った段落にします（1 つ目が件名、2 つ目以降が本文）。commit が hook などで失敗・中断した場合は、そのコマンドが変えたファイルと途中の commit だけを始める前へ戻し、git と hook の指摘（ファイル・行・規則など、最大 20 行）と戻したファイルを標準エラー出力へ書いて、終了コード 1 で終わります。戻せなかった場合は、確かめるファイルと直し方を示します。commit の hook が整形して stage したファイルは、commit の後に index から HEAD へ戻し、staged のまま残しません。schedule の task の統合も同じ枠を取るため、記帳の commit の途中に始まった統合は、記帳の staged のファイルで失敗せずに commit の終わりを待ちます。`--dry-run --commit` は変更予定だけを表示し、枠の取得と commit は行いません。`--commit` では、項目ごとの書き込みのたびに派生ビューを作り直さず、commit の前の 1 回の再生成にまとめます。この再生成の検証と派生ビューは、個票の読み込みを 1 回で共有します。
+記帳系コマンドの `--commit` は、register の worktree 実行と同じ project の `register lifecycle` 枠を取得してから、記帳、`register build` 相当の検証・派生ビュー再生成、pathspec を限定した commit を行います。commit 対象はコマンドが新たに変更した個票・event・参照文書だけで、開始前からあるほかの変更を含めません。対象個票・event・参照文書に開始前の未 commit 変更がある場合は、既存差分との混在を避けるため記帳前に停止します。既定件名は `docs(register PJR-XXXX): <command> <title>` です。`update` の既定件名は変えた章と欄の名前が分かる形（例: `docs(register PJR-XXXX): 完了条件・作業内容を更新: <title>`）です。状態遷移（`start`・`review`・`wait`・`close`・`reject`・`defer`・`reopen`）の既定件名は、起きたことを先頭に置く形（例: `docs(register PJR-XXXX): 確認待ち: <title>`）で、本文に `Status:`・`Reason:`・`Register-Event:`・`Refs:` の行が入ります（一覧は [[specdojo:register-operation-guide|登録簿運用ガイド]] の「記帳の commit の題名と本文」）。どちらも `-m` / `--message` により上書きできます。`git commit -m` と同じく `-m` は繰り返せ、各値を空行で区切った段落にします（1 つ目が件名、2 つ目以降が本文）。commit が hook などで失敗・中断した場合は、そのコマンドが変えたファイルと途中の commit だけを始める前へ戻し、git と hook の指摘（ファイル・行・規則など、最大 20 行）と戻したファイルを標準エラー出力へ書いて、終了コード 1 で終わります。戻せなかった場合は、確かめるファイルと直し方を示します。commit の hook が整形して stage したファイルは、commit の後に index から HEAD へ戻し、staged のまま残しません。schedule の task の統合も同じ枠を取るため、記帳の commit の途中に始まった統合は、記帳の staged のファイルで失敗せずに commit の終わりを待ちます。`--dry-run --commit` は変更予定だけを表示し、枠の取得と commit は行いません。`--commit` では、項目ごとの書き込みのたびに派生ビューを作り直さず、commit の前の 1 回の再生成にまとめます。この再生成の検証と派生ビューは、個票の読み込みを 1 回で共有します。
 
 一覧・派生ビューの「登録日」「完了日」は、保存した日時を config の `run.register_date_timezone`（IANA タイムゾーン名、既定 `UTC`）へ変換して導出する表示値です。
 
@@ -134,6 +136,14 @@ CLI Command Reference: Register
 `--commit-type <type>` と `--commit-scope <scope>` は、個票 Frontmatter の `commit_type` と `commit_scope` に Conventional Commits の type と scope を記録します。`update` では未指定なら保持し、`-` で削除します。`commit_type` に指定できる値は Conventional Commits の type（`feat`・`fix`・`docs`・`refactor`・`test`・`chore`・`perf`・`build`・`ci`・`style`・`revert`）です。`commit_scope` は英小文字・数字・ハイフン（`^[a-z0-9][a-z0-9-]*$`）を指定します。register の worktree 実行は、解決した値をプロダクトリポジトリの作業ブランチ名と commit・merge のメッセージのテンプレートにある `{type}`・`{scope}` へ入れます。SpecDojo の記録のリポジトリの記帳には使いません。
 
 `commit_type` を省いた項目の type は利用時に設定と既定対応から解決し、個票へは書き込みません。優先順位・既定対応・テンプレートの書き方は [[specdojo:specdojo-config-reference|設定リファレンス]] の「`repos`のキー」を参照してください。
+
+`--read-only` は、調べて個票に書くだけで、ほかのファイルを変えない項目だと宣言し、個票 Frontmatter に `read_only: true` を記録します。文書やコードを読んで判定する項目に付けます。`update` では未指定なら保持し、`--no-read-only` で外します。変える対象を表す `--approach`・`--target`・`--target-path`・`--target-rulebook`・`--source` とは一緒に使えず、記帳の前に拒否します。宣言した項目の `exec run --register` は次のように動きます。
+
+- 個票に書いたパスを変更の範囲と読みません。同じ場所を書いたほかの項目の run を待たず、待たせもしません。
+- プロダクトの変更が無いことを理由に止まりません。
+- 個票の「対応結果」（`change-request` は「実施追跡」の実施結果）が書かれていないときは、`read-only item did not write the results in its ticket` の理由で止まり、項目を `waiting` にします。対象は `todo`・`issue`・`change-request` です。
+- agent が個票とこの項目の run の記録のほかのファイルを変えたときは、統合の前に `read-only item changed files outside its ticket and run records` の理由で止まり、変えたファイルを示します（最大 50 件と残りの件数。プロダクトのファイルは `<repo>:<path>` の形）。変更を戻して再開するか、変える必要がある項目なら `register update --id <id> --no-read-only --commit` で宣言を外してから再開します。
+- plan と agent への案内に、調べるだけで変えないことと、書いてよいファイルが入ります。
 
 `--approach` を指定すると、個票 Frontmatter に進め方と対象を書きます。`--target` に指定する対象は、進め方ごとに次のとおりです。
 
@@ -182,7 +192,7 @@ type は `epic` / `todo` / `question` / `risk` / `issue` / `change-request` / `d
 
 `register add --batch <file>` と `register update --batch <file>` は、複数の項目を 1 回の記帳（ロックと `register build`）と 1 件の commit にまとめます。`<file>` は YAML で、`items` に項目を並べます。書式は次のとおりで、schema に合わない場合は全件分の不備をまとめて報告して何も書きません。
 
-- 共通のキー: `title`、`description`、`topic`、`priority`、`difficulty`、`owner`、`due`、`start_on`、`track`、`domain`、`approach`、`target`、`source`、`target_path`、`target_rulebook`、`commit_type`、`commit_scope`、`from`、`depends_on`、`input`、`id`。`domain`・`target`・`source`・`from`・`depends_on`・`input` は文字列の配列です。
+- 共通のキー: `title`、`description`、`topic`、`priority`、`difficulty`、`owner`、`due`、`start_on`、`track`、`domain`、`approach`、`target`、`source`、`target_path`、`target_rulebook`、`commit_type`、`commit_scope`、`read_only`、`from`、`depends_on`、`input`、`id`。`domain`・`target`・`source`・`from`・`depends_on`・`input` は文字列の配列、`read_only` は真偽値で、`update` の `false` は宣言を外します。
 - `sections`: 章名（番号を除く）を key、本文（`###` 以外の見出しを含まない Markdown）を値にする対応表。`add` では起票時の章、`update` では章の置き換えになります。
 - `add` の項目は `type` と `title` が必須で、`status` 以外の単体指定と同じ既定値が付きます。`update` の項目は `id` が必須で、同じ `id` の重複は拒否します。`update` だけ `conclusion`・`block_reason`・`autopilot` を書けます。
 - 同じ batch の別項目は参照できません（`depends_on` と `from` が同じ batch の `id` を指すとエラー）。先に起票してから参照します。
@@ -241,7 +251,7 @@ specdojo register add --project prj-0001 --batch tmp/items.yaml --commit \
 
 外部 project への `register add` で `--section` と `--section-file` を使う場合、相手側の SpecDojo は 0.10.0 以上である必要があります。`--section-file` の相対パスは、呼び出し元の cwd から解決します。組の数・ファイル・相手の版は呼び出し元が、章名は相手の CLI が相手の template に照らして確かめます。どれかに不備があれば、相手の登録簿に何も書かずにエラーで止まります。
 
-外部 project への `register add` で `--target-path`・`--target-rulebook` を使う場合は 0.4.7 以上、`--commit-type`・`--commit-scope` を使う場合は 0.6.0 以上が相手側に必要です。古い相手には、必要な版を示して起票の前に止まります。値の検査は相手の CLI が行い、`--target-path` は相手のリポジトリからの相対パスとして扱います。
+外部 project への `register add` で `--target-path`・`--target-rulebook` を使う場合は 0.4.7 以上、`--commit-type`・`--commit-scope` を使う場合は 0.6.0 以上、`--read-only` を使う場合は 0.23.0 以上が相手側に必要です。古い相手には、必要な版を示して起票の前に止まります。値の検査は相手の CLI が行い、`--target-path` は相手のリポジトリからの相対パスとして扱います。
 
 外部 project への `register add --batch` は `--commit` と相手側の SpecDojo 0.12.0 以上が必要です。呼び出し元で YAML を検証し、各項目の `from` と `depends_on` の対象の別名を実 project ID に直して一括委譲します。相手側で 1 件の commit にまとめ、`-m` の `{id}` を全項目の ID に置き換えます。
 
@@ -287,12 +297,21 @@ kata authoring は register 専用です。Schedule の task は対象成果物�
 
 `register update` は、個票の「作業内容」の表の行と章の末尾への追記も扱えます。表の列は見出しの名前（`No`・`作業`・`担当`・`状態`・`メモ`。英語の個票は `Work item`・`Owner`・`State`・`Notes`）で探すため、列の並びが違っても使えます。セルの中の `\|` は列の区切りとして扱いません。
 
-- `--work-row <No>` は指した行を更新します。列は `--work-title`・`--work-owner`・`--work-status`・`--work-memo` で指定し、少なくとも 1 つが必要です。
+- `--work-row <No>` は指した行を更新します。繰り返しまたはカンマ区切り（`--work-row 1,2 --work-row 3`）で複数の行を指定でき、列の値は全行に同じものを使います。列は `--work-title`・`--work-owner`・`--work-status`・`--work-memo` で指定し、少なくとも 1 つが必要です。空や重複の No は拒否します。
 - `--work-add <作業>` は表の末尾へ行を足します。No は既存の最大の No の次で、`--work-owner`・`--work-status`（既定は `open`）・`--work-memo`（既定は `-`）を同時に指定できます。
-- `--section <章の名前> --append <text>`（または `--append-file <path>`）は、章の本文を消さずに末尾へ段落を足します。`--section-file`（丸ごとの差し替え）とは同時に指定できません。
+- `--section <章の名前> --append <text>`（または `--append-file <path>`）は、章の本文を消さずに末尾へ段落を足します。`--section-file`・`--append`・`--append-file` を混在でき、章名の列と本文指定の列をそれぞれの出現順で組にします。章の差し替え、表の行の編集、追記の順で適用し、追記同士は指定順に適用します。
 - 指した行・列・章が無いとき、`--work-row` と `--work-add` を同時に指定したとき、`--topic` と同時に指定したときは、個票を書き換えずにエラーで止まります。
 - 書き換えた表は列幅をそろえて書き、ほかの行と章は変えません。`--dry-run` は変わる行を `-`/`+` で示して書きません。変えた行や追記した章は、`action: update` の event に `field: section`（`作業内容 row 1: 状態`、`対応結果 appended` など）として記録され、`register history` で読めます。
-- `--batch` の項目では、`work_rows`（`no` と `title`・`owner`・`status`・`memo`）、`work_adds`（`title` と `owner`・`status`・`memo`）、`appends`（章の名前から追記する本文への対応）で同じ指定ができます。
+- `--batch` の項目では、`sections`（章の名前から置き換える本文への対応）・`appends`（章の名前から追記する本文への対応）と、`work_rows`（`no` と `title`・`owner`・`status`・`memo`）または `work_adds`（`title` と `owner`・`status`・`memo`）で同じ指定ができます。行番号は `no: 1` のように書き、キーを引用符で囲んでも囲まなくても同じです。1 項目だけでも使え、行ごとに異なる値を指定できます。
+
+これらを組み合わせた更新は、1 回のコマンドで個票を更新し、event を 1 件だけ追加します。`--commit` を付けると commit も 1 件です。いずれかの章・行・列が見つからないときや引数が不正なときは、個票と event をどちらも変更せずに止まります。
+
+```sh
+specdojo register update --project prj-0001 --id PJR-AB12 \
+  --section 完了条件 --section-file tmp/new-criteria.md \
+  --section 対応結果 --append-file tmp/result-note.md \
+  --work-row 1,2,3 --work-status done --commit
+```
 
 ```sh
 specdojo register update --project prj-0001 --id PJR-AB12 \
@@ -321,6 +340,13 @@ specdojo register update --project prj-0001 --id PJR-AB12 \
 ```
 
 ### 1.3. register start / wait / review / close / reject / defer / reopen
+
+`register close --complete-work` は、作業内容の表の残る行をまとめて `done` にしてから close の検査を行い、表の変更と状態遷移を同じ event・commit に含めます。メモと既存の `done` 行は保持し、複数の `--id` では全項目に適用します。作業を確認した場合だけ明示してください。省略時は従来どおり、理由のない未完了行があれば止まります。`_TODO_` の残る行や、No・状態の列がない表、空・重複の No、列数の合わない行は、一括完了を指定しても書き込まずに拒否します。表がない個票では行を変更しません。`--dry-run` は変更する行を表示し、個票と event を書きません。
+
+```sh
+specdojo register close --project prj-0001 --id PJR-AB12 \
+  --complete-work --conclusion "全作業を確認済み" --commit
+```
 
 `item_type: note` の `open` は継続して更新できる記録を表します。使い終わった note は `register close --id <id> --conclusion <text>` で `done` にします。`--conclusion` は必須で、移した先または古くなった理由を書きます。`--status` を省いた場合も `done` になり、`decided` など他の状態や結論の省略は終了コード 1 で拒否します。`register reject` / `register defer` も終了コード 1 で拒否し、使い終わった note は close で done にするよう案内します。`register build` の状態別一覧では done の note は open の一覧から外れ、必要になれば `register reopen` で `open` に戻せます。対応・回答・判断が必要な場合は `todo` / `question` / `decision` など目的に合う別の `item_type` で起票します。本文の追記や修正には `register update` を使用できます。
 
@@ -378,14 +404,15 @@ CLI が知らない `changes[].field` の欄名は、表示・集計から外し
 
 同期が有効な project では、次のコマンドがタスクや個票を読む前に、同じ取り込みを自動で行います。
 
-| コマンド                                                    | 取り込む時点                                                                                                     |
-| ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `exec run --register`（in-place）                           | 実行の開始時                                                                                                     |
-| `exec run --register --worktree`（`--resume` を含む）       | 実行の開始時、項目ごとの worktree の作成前（その項目か依存先の記帳が増えたときだけ）、再開の前、成功した統合の後 |
-| `exec run --task`・`exec run --auto`（`--parallel` を含む） | 実行の開始時。`--loop` ではさらに次の回を始めるたび                                                              |
-| `exec resume`・`exec cycle`・`exec plan`                    | 開始時                                                                                                           |
+| コマンド                                                    | 取り込む時点                                                                                                 |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `exec run --register`（in-place）                           | 実行の開始時                                                                                                 |
+| `exec run --register --worktree`（`--resume` を含む）       | 実行の開始時、項目ごとの worktree の作成前と再開の前（その項目か依存先の記帳が増えたときだけ）、run の終わり |
+| `exec run --task`・`exec run --auto`（`--parallel` を含む） | 実行の開始時。`--loop` ではさらに次の回を始めるたび                                                          |
+| `exec resume`・`exec cycle`・`exec plan`                    | 開始時                                                                                                       |
 
-- 項目ごとの worktree の作成前は、その項目と `depends_on` の項目の個票・イベント、または項目を特定できないファイルが増えたときだけ取り込みます。並行するほかの項目の記帳、exec のイベント、routine の報告は見送り（`left ... for a later intake`）、成功した統合の後か次の取り込みでまとめて入ります。項目自身の個票は、常に公開済みの最新の内容で worktree に入ります。
+- 項目ごとの worktree の作成前と再開の前は、その項目と `depends_on` の項目の個票・イベント、または項目を特定できないファイルが増えたときだけ取り込みます。並行するほかの項目の記帳、exec のイベント、routine の報告は見送り（`left ... for a later intake`）、run の終わりか次の取り込みでまとめて入ります。項目自身の個票は、常に公開済みの最新の内容で worktree に入ります。
+- 成功した統合の後の取り込みは、run の終わりに 1 回だけ行います（統合のたびに `left the sync branch intake of <ID> for the end of the run` を出力します）。それまで、統合した項目の `review` と対応結果は専用ブランチにだけあります。post-review を使う run は、統合のたびに取り込みます。run の終わりの取り込みに失敗したときは、終了コード 1 で原因と `register branch-merge` の案内を示します。項目の統合と専用ブランチの記帳は、そのまま残ります。
 - 統合ブランチに取り込んでいない記帳が手元の専用ブランチ（ローカルとリモート追跡の ref）にあると、登録簿のビューの作り直し（`build --only register`）と、統合ブランチの `guarded-push`（`--dry-run` を含む）が `Warning: ... holds bookkeeping that is not taken in yet` を標準エラー出力に出します。処理は止めません。fetch はしないため、ほかの利用者が公開したばかりの記帳は対象外です。統合ブランチを `main` へ昇格する前にも `register branch-merge` を実行してください。
 - 失敗したときは、agent の起動も claim もせずに終了コード 1 で止まり、原因と直し方を示します。リモートへ届かないときも同じです。`--loop` の 2 回目以降で失敗したときは、新しいタスクを始めず、実行中のタスクの終了を待って止まります。
 - 取り込みに関係しない未 commit の変更は、そのまま残します。
@@ -476,6 +503,32 @@ specdojo register renumber --project prj-0001 --id PJR-0137 --to PJR-0140
 - 記帳かどうかは題名でなく、変えたパスで決めます。同じリポジトリの project の `project_register_path` と `execution_path` だけを変えた commit が記帳です。記帳しか無い項目の commit の欄は `-` です。merge は、merge 自身が成果物を変えたときだけ出します。
 - 項目との対応は、`Refs:`、`Refs:` のある merge が取り込んだ範囲、個票・event・実行記録のパス、題名の中の ID の順に決めます。付け替え前の ID は今の ID に読み替えます。別の project を指す `Refs:` の commit は、件数だけを数えます。
 - 終了コードは、すべて読めたら 0、読めないプロダクトリポジトリがあれば 2（残りの結果は出す）、引数や設定の誤りは 1 です。
+
+### 1.12. register show
+
+`register show --id <PJR-ID> [--project <id>] [--section <章の名前>]... [--diff] [--json]` は、1 つの項目の最新の個票と、その項目を `Refs:` で指す commit をまとめて出します。統合の前に実行の結果を確かめるときや、閉じる前に見直すときに使います。読み取り専用で、`git fetch` もしません。executor・reporter の環境でも使えます。
+
+```sh
+# 個票の全部の章と、commit・変えたファイルの一覧を見る
+specdojo register show --project prj-0001 --id PJR-0012
+
+# 完了条件と対応結果だけに絞り、差分の全文も見る
+specdojo register show --project prj-0001 --id PJR-0012 --section 完了条件 --section 対応結果 --diff
+```
+
+| オプション         | 用途                                                                                                                                 |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `--id <PJR-ID>`    | 項目の ID（必須）。小文字でもよい                                                                                                    |
+| `--section <name>` | 出す章の名前（見出し番号を除いた名前、繰り返し可）。日本語と英語のどちらの名前でもよい。省くと全部の章を出す                         |
+| `--diff`           | commit ごとの差分の全文も出す                                                                                                        |
+| `--json`           | JSON で出す。項目の値・`source`（読んだ場所）・`sections`・`repositories`（`commits` ごとに `integrated`・`branches`・`files` など） |
+
+- 個票は、`sync` が有効なら登録簿の専用ブランチから読みます。手元とリモート追跡のうち、新しい方を選びます。無効なら作業ツリーから読み、commit していない変更も出ます。どちらを読んだかは `read from:` の行と `source` に出ます。`sync` が有効でも専用ブランチが無ければ、警告して作業ツリーから読みます。
+- commit は、`repos` のプロダクトリポジトリと、プロジェクトのリポジトリ（`project` と表示）の、手元とリモート追跡の全部のブランチから古い順に出します。統合ブランチに入っていれば `in <統合ブランチ>`、入っていなければ `NOT in <統合ブランチ>; on <commit を含むブランチ>` と示します。統合ブランチは設定の `integration_branch` で、プロダクトリポジトリで省いていれば今のブランチです。見つからないときは、入っているかを判定しません。
+- 対応は commit の本文の `Refs:` だけで決めます。題名や個票のパスからは推測しません（`register log` とは違います）。付け替え前の ID を指す commit も出しますが、その ID を今は別の項目が使っていれば出しません。
+- 取り込んだだけの merge と、プロジェクトのリポジトリで登録簿と実行記録だけを変えた commit は出さず、`left out` に件数を出します。成果物も変えた commit では、登録簿と実行記録のファイルを一覧と差分から除きます。
+- 画面には、commit ごとに 30 ファイルまで出します。`--json` には全部が入ります。
+- 終了コードは、すべて読めたら 0、読めないリポジトリがあれば 2（残りの結果は出す）、無い ID・無い章・引数や設定の誤りは 1 です。無い ID では、近い ID と探し方を示します。
 
 ## 2. 関連ガイド
 

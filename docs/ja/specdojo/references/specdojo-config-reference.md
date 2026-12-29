@@ -184,20 +184,20 @@ Claude Code・Copilot・OpenCode の編集拒否は provider のファイルツ�
 
 `projects.<project-id>` に指定するキーです。`base_path` 以外の表中のパスは、`base_path` があればそこからの相対パス、無ければリポジトリルートからの相対パスとして解決します。
 
-| キー                    | 既定値                                               | 主な役割                                                       | 必要とする主なコマンド                                       |
-| ----------------------- | ---------------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------ |
-| `base_path`             | リポジトリルート                                     | project 文書に共通するパス接頭辞                               | project に紐づく各コマンド                                   |
-| `project_register_path` | なし                                                 | 個票、event、登録簿の配置先                                    | `register *`、`exec plan/run --register`                     |
-| `catalog_path`          | なし                                                 | `dct-*.yaml` と生成ビューの配置先                              | `catalog *`、`deliverable scaffold`、catalog を使う grade 等 |
-| `schedule_path`         | `schedule`                                           | strategy、track、Schedule の配置先                             | `schedule *`、schedule 対象の `exec *`                       |
-| `execution_path`        | `execution`                                          | plan、result、実行状態、grade / job run の配置先               | `exec *`、`grade *`、`job *`、`dashboard build`              |
-| `timeline_path`         | `timeline`                                           | 非推奨。旧 timeline の互換読み込み・生成物の配置先             | 旧 `timeline *` と範囲解決の互換処理                         |
-| `members_path`          | なし                                                 | 人間と対応 Role code を定義する `pm-members.yaml`              | actor 検証、owner 検証、合成名簿の project 側入力            |
-| `roles_path`            | なし                                                 | role 定義ファイルの配置先                                      | `schedule strategy generate`、owner を解決する `exec plan`   |
-| `viewpoints_path`       | なし                                                 | review / grade 観点ファイルの配置先                            | `grade *`、review plan、`config scaffold --viewpoints`       |
-| `routines_path`         | なし                                                 | `rtn-*.yaml` と routine 状態の配置先                           | `routine *`、routine を集約する `dashboard build`            |
-| `jobs_path`             | なし                                                 | `job-*.yaml` の配置先                                          | `job *`、`exec run --job`                                    |
-| `playbook_path`         | `030-project-management/pm-orchestrator-playbook.md` | オーケストレーター運用メモのファイル（`base_path` からの相対） | `where playbook`、`playbook scaffold`                        |
+| キー                    | 既定値                                               | 主な役割                                                       | 必要とする主なコマンド                                                                              |
+| ----------------------- | ---------------------------------------------------- | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `base_path`             | リポジトリルート                                     | project 文書に共通するパス接頭辞                               | project に紐づく各コマンド                                                                          |
+| `project_register_path` | なし                                                 | 個票、event、登録簿の配置先                                    | `register *`、`exec plan/run --register`                                                            |
+| `catalog_path`          | なし                                                 | `dct-*.yaml` と生成ビューの配置先                              | `catalog *`、`deliverable scaffold`、catalog を使う grade 等                                        |
+| `schedule_path`         | `schedule`                                           | strategy、track、Schedule の配置先                             | `schedule *`、schedule 対象の `exec *`                                                              |
+| `execution_path`        | `execution`                                          | plan、result、実行状態、grade / job run の配置先               | `exec *`、`grade *`、`job *`、`dashboard build`                                                     |
+| `timeline_path`         | `timeline`                                           | 非推奨。旧 timeline の互換読み込み・生成物の配置先             | 旧 `timeline *` と範囲解決の互換処理                                                                |
+| `members_path`          | なし                                                 | 人間と対応 Role code を定義する `pm-members.yaml`              | actor 検証、owner 検証、合成名簿の project 側入力                                                   |
+| `roles_path`            | なし                                                 | role 定義ファイルの配置先。未設定なら標準ロールだけを使える    | `schedule strategy generate`、`catalog validate`、`exec` の `--owner`、owner を解決する `exec plan` |
+| `viewpoints_path`       | なし                                                 | review / grade 観点ファイルの配置先                            | `grade *`、review plan、`config scaffold --viewpoints`                                              |
+| `routines_path`         | なし                                                 | `rtn-*.yaml` と routine 状態の配置先                           | `routine *`、routine を集約する `dashboard build`                                                   |
+| `jobs_path`             | なし                                                 | `job-*.yaml` の配置先                                          | `job *`、`exec run --job`                                                                           |
+| `playbook_path`         | `030-project-management/pm-orchestrator-playbook.md` | オーケストレーター運用メモのファイル（`base_path` からの相対） | `where playbook`、`playbook scaffold`                                                               |
 
 `schedule_path` と `execution_path` は解決時の既定値があります。ただし `schedule` コマンドや一括 `build` の対象判定ではキーの明示が必要なため、catalog から Schedule と exec へ進む構成では省略しないでください。
 
@@ -227,6 +227,7 @@ Claude Code・Copilot・OpenCode の編集拒否は provider のファイルツ�
 | `run`                | `{}`                           | agent 実行、worktree、登録日の表示に関する project 単位の設定です。                                                                                 |
 | `repos`              | なし                           | project のタスクが変更するプロダクトリポジトリの宣言です。詳細は「`repos`のキー」を参照してください。                                               |
 | `evidence`           | なし                           | 成果物の根拠（`evidence_refs`）のハッシュから除く置き場です。詳細は「`evidence` のキー」を参照してください。                                        |
+| `finalize`           | なし                           | 人の確定のタスクの完了を、承認と読み取れなければ止めるかを選びます。詳細は「`finalize` のキー」を参照してください。                                 |
 | `coordinator`        | なし                           | この project を統括の project とし、管理する project を宣言します。詳細は「`coordinator` と `coordinated_by` のキー」を参照してください。           |
 | `coordinated_by`     | なし                           | この project を管理する統括の project を宣言します。詳細は「`coordinator` と `coordinated_by` のキー」を参照してください。                          |
 
@@ -324,19 +325,43 @@ routine ごとの取り合いは定義の `policy.lease`（既定 `true`）で�
 - 設定を足す・変えると、除く範囲が変わったディレクトリの根拠はハッシュが変わり、実装が同じでも `trace stale` の一覧に出ます。baseline の取り直し方は [[specdojo:command-reference-deliverables|CLIコマンドリファレンス（成果物と計画）]] の「trace stale / trace confirm」を参照してください。
 - 知らないキー、配列でない値、空・絶対パス・リポジトリの外へ出るパス、リポジトリのルート、宣言していないリポジトリ名、glob（`*`・`?`）、同じパスの重複は、設定の読み込みでエラーになります。環境ごとにハッシュが変わらないよう、ローカル設定には書けません。
 
+### 4.5. `finalize` のキー
+
+`projects.<project-id>.finalize.require_approval` は、人の確定のタスク（`execution: human` で、`approach` が `finalize` か `bootstrap-finalize`）の完了を、確定用の result の確定判断が承認と読み取れるときだけ記録するかを選びます。
+
+```json
+{
+  "finalize": { "require_approval": true }
+}
+```
+
+| 確定用の result の状態         | 既定（`false`）        | `true` |
+| ------------------------------ | ---------------------- | ------ |
+| 確定判断が承認                 | 完了を記録する         | 同じ   |
+| 確定判断が差し戻し             | 止める                 | 同じ   |
+| 確定判断が読み取れない語       | 警告して完了を記録する | 止める |
+| 確定判断が未記入（雛形のまま） | 警告して完了を記録する | 止める |
+| result が無い                  | 警告して完了を記録する | 止める |
+
+- 止めるときは、`exec complete` が完了を記録せず、理由と直し方を示して終了コード 1 で終わります。`--force` でも記録しません。
+- 承認・差し戻しと読み取る語は [[specdojo:exec-human-finalize-standard|Human Finalize 実行標準]] の「本文」に従います。
+- 人の確定でないタスクの完了は、この設定で変わりません。
+- 既定を `false` にしているのは、確定用の result を書かずに完了を記録してきた project の流れを変えないためです。企業や公共の重要な成果物のように、承認の記録なしに完了させたくない project で `true` にします。
+- `true`・`false` 以外の値と知らないキーは、設定の読み込みでエラーになります。環境ごとに判定が変わらないよう、ローカル設定には書けません。
+
 ## 5. `run`のキー
 
 `projects.<project-id>.run` に指定します。これらのパスは `base_path` の影響を受けず、リポジトリルート基準です。
 
-| キー                          | 既定値         | 役割・利用箇所                                                                                                                                                                                                                                                                      |
-| ----------------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `exec_defaults`               | なし           | provider、権限、リトライなどを定義する exec defaults ファイルです。agent を起動する `exec run` が参照します。                                                                                                                                                                       |
-| `agent_config`                | なし           | `exec_defaults` の旧キーです。互換目的でのみ利用し、新しい設定では `exec_defaults` を使います。                                                                                                                                                                                     |
-| `parent_validations`          | `[]`           | この project だけで追加する親 runner の検証です。`exec_defaults` の `pipeline.parent_validations` の後ろへ指定順に加えます。                                                                                                                                                        |
-| `parent_validations_exclude`  | `[]`           | 共有の `pipeline.parent_validations` から除外する ID と実行先の組です。除外後に `parent_validations` を追記します。                                                                                                                                                                 |
-| `worktree_base`               | `../worktrees` | `exec run --worktree` / `--auto` と `exec trial` が作る worktree の親です。リポジトリ外を指定します。同期ブランチの専用 worktree も既定でその下の `.sync/` に置きます。                                                                                                             |
-| `inherit_linked_dependencies` | `true`         | 主の作業ツリーで npm link などの symlink・junction になっている依存を、`npm ci` の後に link 先の公開されるファイル一式の写しで worktree へ引き継ぎます。`false` では lock の公開版のままです。詳細は [[specdojo:exec-worktree-guide\|exec worktree運用ガイド]] を参照してください。 |
-| `register_date_timezone`      | `UTC`          | 登録簿の「登録日」「完了日」を日時から暦日へ変換する IANA タイムゾーン名です。例は `Asia/Tokyo` です。                                                                                                                                                                              |
+| キー                          | 既定値         | 役割・利用箇所                                                                                                                                                                                                                                                                                                                                                 |
+| ----------------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `exec_defaults`               | なし           | provider、権限、リトライなどを定義する exec defaults ファイルです。agent を起動する `exec run` が参照します。                                                                                                                                                                                                                                                  |
+| `agent_config`                | なし           | `exec_defaults` の旧キーです。互換目的でのみ利用し、新しい設定では `exec_defaults` を使います。                                                                                                                                                                                                                                                                |
+| `parent_validations`          | `[]`           | この project だけで追加する親 runner の検証です。`exec_defaults` の `pipeline.parent_validations` の後ろへ指定順に加えます。                                                                                                                                                                                                                                   |
+| `parent_validations_exclude`  | `[]`           | 共有の `pipeline.parent_validations` から除外する ID と実行先の組です。除外後に `parent_validations` を追記します。                                                                                                                                                                                                                                            |
+| `worktree_base`               | `../worktrees` | `exec run --worktree` / `--auto` と `exec trial` が作る worktree の親です。リポジトリ外を指定します。同期ブランチの専用 worktree も既定でその下の `.sync/` に置きます。                                                                                                                                                                                        |
+| `inherit_linked_dependencies` | `true`         | 主の作業ツリーで npm link などの symlink・junction になっている依存を、`npm ci` の後に link 先の公開されるファイル一式の写しで worktree へ引き継ぎます。`false` では lock の公開版のままです。詳細は [[specdojo:exec-worktree-guide\|exec worktree運用ガイド]] を参照してください。                                                                            |
+| `register_date_timezone`      | `UTC`          | 登録簿の「登録日」「完了日」を日時から暦日へ変換する IANA タイムゾーン名です。例は `Asia/Tokyo` です。`init` と `config init` は、新しい project に実行した環境の時間帯を書きます（UTC のときと読み取れないときは書きません）。すでにある設定への足し方は [[specdojo:register-operation-guide\|登録簿運用ガイド]] の「状態遷移とコマンド」を参照してください。 |
 
 `exec_defaults` のファイルには、provider ごとの `providers.<provider>.agent_timeout_seconds` で agent の CLI の 1 回の起動の時間の上限（秒）を書けます。未指定なら上限はありません。上限に達すると、runner は CLI のプロセスグループを SIGTERM、10 秒後に SIGKILL で止め、run を block にして理由にこのキーを残します。書き方と動きは [[specdojo:exec-config-guide|exec設定ガイド]] の「exec-defaults」を参照してください。
 

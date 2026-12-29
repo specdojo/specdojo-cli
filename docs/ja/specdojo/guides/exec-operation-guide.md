@@ -230,6 +230,8 @@ register の worktree 実行（同じ run の `--parallel` と別 run の `--joi
 
 `generated/` 配下と project repo で Git が無視するパス（派生一覧など）は、明示対象も含めて除外します。Git の判定に失敗した場合は `generated/` 以外の候補を残します。生成 plan の共通文に加え、項目固有の本文でも「保護された設定は変えない」「`CHANGELOG.md` は変えず」のように変更しないと明示した節のパスは除外します。同じ文の別の節や別の条件に書かれた変更対象と、明示した `targets` / `target_path` は残します。
 
+個票に `read_only: true` を持つ項目（`register add --read-only` で宣言した、調べるだけの項目）は、本文のパスを範囲に含めません。ほかの項目を待たず、待たせず、`--unknown-scope serialize` でも直列化しません。文書やコードを読むだけの項目が、読む場所を個票に書いたために待ち合わせになるときは、パスの記法を外さずにこの宣言を付けます。
+
 範囲が空、または対象 doc ID の一部を解決できない場合は不明として扱います。`--unknown-scope parallel`（既定）は推定できた範囲だけで重複を判断し、不明部分は従来どおり並列を許可します。`--unknown-scope serialize` は、不明な項目を他の項目と直列化します。たとえば `exec run --auto --parallel 2 --unknown-scope serialize` で指定します。`--if-busy` は project / join 枠の待機方針であり、この範囲待ちとは別です。dry-run は範囲を予約しません。
 
 待機時は `[scope] waiting: <項目> — <先行項目>: <重複範囲>` を出力し、`execution_path/exec/.locks/change-scopes/waits.jsonl` に日時・両項目・理由を追記します。起動できた項目は生成 plan の「変更範囲による実行待ち」にも記録し、統合して残します。schedule の非 loop 実行は従来どおり最大 `--parallel` 件を実行し、重複する項目の準備を前の統合後へ遅らせます。
@@ -390,6 +392,8 @@ agent起動時はhook由来の`GIT_DIR`などを継承せず、各trialのcwdか
 in-placeで流した登録簿のrunには再開するworktreeがないため、4には、同じagentの指定で最初から流し直すコマンド（`specdojo exec run --register ... --in-place`）が出ます。止まったrunのagentが書いた変更は作業ツリーに残っているので、流し直す前に、残すか除くかを確かめます。`sync`が有効で個票の編集が残っていると、登録簿の取り込みで止まって始まりません。要る章を`specdojo register update --section <章の名前> --section-file <ファイル> --commit`で記録し、`git restore <個票>`で戻してから流し直します。
 
 `sync`が無効なprojectでは、止まったことはファイルに記録済みです。登録簿のrunでは、commitしていないことと4のコマンドが標準エラーに出ます。設定を戻した後に、commitされていない記録を`git status`で確かめてcommitし、4から続けます。
+
+同じ`fields`は、agentの終了の時だけでなく、commitと統合の直前の比べ直しでも出ます。標準エラーの行に`found before the commit`または`found before the integration`があれば、runの最初のagentの起動から、そのcommitまたは統合までの間に設定が変わっています。agentの成果はworktreeに残り、commitまたは統合はされていません。並行のrunのagentが書いた設定は、上の手順で除きます。自分で変えた設定（global configの変更など）なら、2で戻さずに3と4を行います。再開したrunは、その時の設定を読み直して比べます。
 
 ### 2.2. blockedタスクの復帰
 
@@ -627,7 +631,7 @@ YAML の表示のページ（同じ階層の `generated/<名前>.md`）は git �
 `test-unit`・`test-integration` に `related: true` を設定した場合（[[specdojo:exec-config-guide|exec設定ガイド]] の `pipeline.parent_validations`）、親検証は変更に関係するテストだけを流すため、依存を辿れない見逃しが統合先に入り得ます。流さなかったテストは evidence の `test_selection.omitted_tests` で確かめられます。全件は次のとおり run の外で流し、失敗したら原因の run を `test_selection` で探して直します。
 
 1. 夜間: 統合先の checkout で `npm run test:integration` を流します（単体テストも含めるなら `npm test`）。routine や cron など定期の実行に載せ、結果を朝に確かめます。
-2. リリースの前: `npm run check:release` を流し、全件が通ってからリリースの手順へ進みます。`related: true` を設定していない場合も同じです。
+2. リリースの前: 全件のテストと検査（SpecDojo 本体のリポジトリでは `npm run check:release`）を流し、全件が通ってからリリースの手順へ進みます。`related: true` を設定していない場合も同じです。
 
 reporter で止まったタスクは、同じ claim のまま reporter だけを再開できます。再開時は `pipeline-state.json` と executor evidence の task ID / run ID の一致を確認し、一致しない場合や欠損している場合は evidence を再利用せず、新しい run として executor から実行し直します。保存済みの親検証をそのまま使うか流し直すかは、[[specdojo:exec-outcome-guide|exec結果の判定・再開ガイド]] の「reporter の再開と親検証」を正本とします。
 
@@ -743,7 +747,7 @@ executor のプロセス結果は、親 runner 検証を始める前に `executo
 取り込みは次の順に進みます。
 
 1. 登録簿の専用ブランチ（`sync`）を有効にした project では、先に専用ブランチを統合先へ取り込みます。統合の段の個票の公開も、最新の個票を基準に 3 方向で合わせます。
-2. 統合先を取り込みます。複数リポジトリの project では、宣言順に各プロダクトの統合先（`integration_branch`、未指定なら現在のブランチ）、最後にプロジェクトの統合先の順です。`pipeline-state.json` の `integrate.repos` で統合済み（`merged` / `unchanged`）のプロダクトは取り込まず、exec branch に merge commit を作りません。ただし `--resume-from executor` では、executor が変更し得るため `unchanged` のプロダクトにも取り込みます。
+2. 統合先を取り込みます。複数リポジトリの project では、宣言順に各プロダクトの統合先（`integration_branch`、未指定なら現在のブランチ）、最後にプロジェクトの統合先の順です。`pipeline-state.json` の `integrate.repos` で統合済み（`merged` / `unchanged`）のプロダクトは取り込まず、exec branch に merge commit を作りません。ただし `--resume-from executor` では、executor が変更し得るため `unchanged` のプロダクトにも取り込みます。翻訳元の版（`source_hash`）の行だけが競合した場合は、合わさった原文から計算し直して取り込みを続けます（条件は [[specdojo:exec-worktree-guide|exec worktree運用ガイド]] の「自動実行の merge」）。
 3. 取り込みの前に控えておいた、worktree の未コミットの変更を戻します。
    - executor の成果は、未追跡ファイルを含めて一時退避し、index を復元せず戻します。同じファイルでも hunk が競合しなければ、統合先と executor の変更を両方保持します。
    - 再開する run の実行の記録（run のディレクトリと plan・result）は、退避の対象から外し、そのまま戻します。

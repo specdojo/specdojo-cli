@@ -81,6 +81,9 @@ const ADDED: Record<ProjectSize, string[]> = {
     "mm-meeting-minutes",
     "sysd-critical-flows",
     "sysd-cross-cutting-policy",
+    "prj-fact-ledger",
+    "pm-orchestrator-playbook",
+    "dss-common",
   ],
 };
 
@@ -90,8 +93,14 @@ const PENDING: Record<ProjectSize, string[]> = {
   medium: ["sf-_TERM_", "uis-_TERM_", "bac-_TERM_"],
   large: [],
   full: [
-    "cxd-_CONTEXT_",
-    "cnd-_CONTAINER_",
+    "cdfd-uc-_TOPIC_",
+    "clis-_COMMAND_GROUP_",
+    "mtp-_REHEARSAL_TARGET_",
+    "cop-_CUTOVER_TARGET_",
+    "otp-_OPERATIONS_TARGET_",
+    "sysd-_TERM_",
+    "cxd-_CONTEXT_NAME_",
+    "cnd-_CONTEXT_NAME_",
     "cpd-_COMPONENT_",
     "ifd-_TERM_",
     "tsd-_TERM_",
@@ -397,7 +406,10 @@ describe("catalog scaffold --size on the screen", () => {
     "creates documents whose based_on passes catalog validate ($size, $locale)",
     async ({ size, locale }) => {
       configure(locale);
-      const names = ["TERM", "DOMAIN", "CONTEXT_NAME", "CONTAINER", "COMPONENT"];
+      const names = [
+        ...["TERM", "DOMAIN", "CONTEXT_NAME", "COMPONENT", "TOPIC", "COMMAND_GROUP"],
+        ...["REHEARSAL_TARGET", "CUTOVER_TARGET", "OPERATIONS_TARGET"],
+      ];
       const variables = names.flatMap((name) => ["--var", `${name}=order`]);
       const shown = await run("scaffold", "--size", size, ...variables);
       expect(process.exitCode, shown).toBe(0);

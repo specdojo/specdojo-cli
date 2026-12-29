@@ -66,7 +66,7 @@ main
 以降の `git push` は、人が手で push する手順です。対話型オーケストレーターは `git push` を使わず、次のコマンドで送ります。
 
 - project のブランチ: `specdojo guarded-push --project <project-id>`。送れるのは project の統合ブランチと `feature/<project-id>/*` だけです。
-- プロダクトリポジトリのブランチ: 上記に `--repo <name>` を足します。`feature/<topic>` と `hotfix/*` も送れます。`repos[].preview_branch` を宣言していれば、統合ブランチの先端をその公開用のブランチへ送れます。
+- プロダクトリポジトリのブランチ: 上記に `--repo <name>` を足します。`feature/<topic>`・`release/*`・`hotfix/*` も送れます。`repos[].preview_branch` を宣言していれば、統合ブランチの先端をその公開用のブランチへ送れます。
 - 登録簿などの同期専用ブランチ: `specdojo register branch-push`。
 
 先に、同じ引数の `specdojo push-range` で送るブランチ・remote・commit の範囲と件数を示し、送るたびに利用者の承認を得ます。詳細は [[specdojo:orchestrator-operation-guide|オーケストレーター運用ガイド]] と [[specdojo:command-reference-orchestrator|CLIコマンドリファレンス（オーケストレーター）]] の guarded-push 節と push-range 節を参照してください。
@@ -210,13 +210,13 @@ runner は worktree の準備、agent 実行、commit、統合、状態更新を
 
 | 場合                                           | 増える commit                                                                    |
 | ---------------------------------------------- | -------------------------------------------------------------------------------- |
-| Schedule タスクの成功（再開後の成功を含む）    | task ごとに `--no-ff` の merge commit 1 件                                       |
+| Schedule タスクの成功（再開後の成功を含む）    | task ごとに、親が 1 つの統合の commit 1 件（fast-forward で進む）                |
 | register 項目の成功（再開後の成功を含む）      | 項目ごとに、親が 1 つの統合の commit 1 件（fast-forward で進む）                 |
 | register 項目の失敗                            | `waiting` への遷移と記録をまとめた `wait` commit 1 件。worktree は再開のため残る |
 | Schedule の run の終わり                       | runner が書いた記録をまとめた記帳の commit。記録がなければ増えない               |
-| `sync` を有効にした project の register の実行 | 上記に加えて、sync ブランチの取り込みの merge commit                             |
+| `sync` を有効にした project の register の実行 | 上記に加えて、sync ブランチの取り込みの merge commit（run の終わりに 1 件）      |
 
-runner は統合の直前に exec ブランチの途中の commit を 1 件へ畳みます。register 項目は、畳んだ内容を統合先の先端に載せた 1 件の commit として入れ、merge commit を作りません（競合の解決が要る場合などは merge commit になります）。統合先の既存の commit は書き換えず、rebase と squash merge は使いません。subject の形、畳み方、失敗時の扱いは [[specdojo:exec-worktree-guide|exec worktree運用ガイド]] の「merge」、記帳の commit は [[specdojo:schedule-operation-guide|Schedule実行運用ガイド]] の「実行記録の記帳」を参照してください。
+runner は、exec ブランチの途中の commit をまとめ、統合先の先端に載せた 1 件の commit として入れます。Schedule タスクと register 項目のどちらも、merge commit を作りません（競合の解決が要る場合などは merge commit になります）。統合先の既存の commit は書き換えず、rebase と squash merge は使いません。subject の形、畳み方、失敗時の扱いは [[specdojo:exec-worktree-guide|exec worktree運用ガイド]] の「merge」、記帳の commit は [[specdojo:schedule-operation-guide|Schedule実行運用ガイド]] の「実行記録の記帳」を参照してください。
 
 段階ごとに確認する場合は [[specdojo:exec-worktree-guide|exec worktree運用ガイド]] の分割手順を使います。`worktree merge` も現在ブランチを統合先にするため、直前に統合先を再確認します。
 
@@ -288,11 +288,11 @@ git -C ../app1 push -u origin feature/prj-0001/login
 
 取り込みは手元の現在ブランチへの merge で、人の承認は要りません。GitHub の自動 merge は使いません。
 
-| 場面                                                                                                     | 取り込み方                                                                                                                       |
-| -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `exec run --register --worktree`（`--resume` を含む）                                                    | 始めるとき、項目ごとの worktree を作る前（再開の前）、成功した統合の後に自動で取り込む。始めるときに失敗したら何も始めずに止まる |
-| in-place の `exec run --register`、`exec run --task`・`--auto`、`exec resume`・`exec cycle`・`exec plan` | 始めるときに自動で取り込む。`--loop` は次の回を始めるたびにも取り込む。失敗したら何も始めずに止まる                              |
-| `exec run` の `--deliverable`・`--plan`・`--job`、`develop` や feature の作業                            | 始める前に `register branch-merge` を自分で実行する                                                                              |
+| 場面                                                                                                     | 取り込み方                                                                                                                   |
+| -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `exec run --register --worktree`（`--resume` を含む）                                                    | 始めるとき、項目ごとの worktree を作る前（再開の前）、run の終わりに自動で取り込む。始めるときに失敗したら何も始めずに止まる |
+| in-place の `exec run --register`、`exec run --task`・`--auto`、`exec resume`・`exec cycle`・`exec plan` | 始めるときに自動で取り込む。`--loop` は次の回を始めるたびにも取り込む。失敗したら何も始めずに止まる                          |
+| `exec run` の `--deliverable`・`--plan`・`--job`、`develop` や feature の作業                            | 始める前に `register branch-merge` を自分で実行する                                                                          |
 
 ```bash
 git branch --show-current
@@ -346,7 +346,7 @@ project の変更が受入可能になったら、次の順序で `main` への�
 3. project 全体に、「mainの更新を取り込む」に示した検査を実行します。
 4. project register、exec result、未解決事項を確認します。
 5. project `develop` から `main` への Pull Request を作成します。
-6. レビューと CI が成功した後、merge commit を作る方式で統合します。squash merge と rebase merge は選びません。
+6. レビューと CI が成功した後、merge commit を作る方式で統合します。squash merge と rebase merge は選びません。単独運用で独立した承認者がいない間は、レビューの代わりに「独立した承認者がいない期間を扱う」の本人の確認で進めます。
 
 Pull Request の head はリモートの `develop` です。作成前に、手元の `develop` に未 push の commit が残っていないことを確かめ、リモートの先端 SHA を記録します。次の `<promoted-develop-sha>` にはこの値を使います。
 
@@ -411,7 +411,7 @@ gh pr create --base project/prj-0001/develop --title "PJR-XXXX schema 破壊的�
 
 `CODEOWNERS` は PR の base branch にあるファイルが評価されます。保護ルールを有効にする前に、`.github/CODEOWNERS` を `main` と保護対象の `project/<project-id>/develop` へ反映し、指定した user または team にリポジトリへの明示的な write 権限があることを確認します。
 
-リポジトリ管理者は、`Settings` → `General` の Pull Requests で「Allow merge commits」だけを有効にします。続いて `Settings` → `Branches` で、`main` と `project/<project-id>/develop` に次の branch protection rule を設定します。`develop` は、単独運用の間は設定を省けます。
+リポジトリ管理者は、`Settings` → `General` の Pull Requests で「Allow merge commits」だけを有効にします。続いて `Settings` → `Branches` で、`main` と `project/<project-id>/develop` に次の branch protection rule を設定します。`develop` は、単独運用の間は設定を省けます。独立した承認者がいない間の `main` の承認の設定は、「独立した承認者がいない期間を扱う」に従います。
 
 | 設定                                                             | 値                                                   |
 | ---------------------------------------------------------------- | ---------------------------------------------------- |
@@ -434,16 +434,26 @@ ruleset を使う場合も同等の条件を設定します。
 設定後、管理者は次を確認します。
 
 1. `main` を base にした PR で `<code-owner>`（`CODEOWNERS` に指定した user または team）が Code Owner として review request される。
-2. `main` と `project/<project-id>/develop` のどちらを base にした PR も、未承認、作成者自身の操作だけ、古い承認、未成功の必須 CI の各状態では merge できない。
+2. `main` と `project/<project-id>/develop` のどちらを base にした PR も、未承認、作成者自身の操作だけ、古い承認、未成功の必須 CI の各状態では merge できない。`main` の承認の必須を外している間は、未成功の必須 CI の状態だけを確認する。
 3. 管理者を含む誰も、`main` と `project/<project-id>/develop` へ直接 push できない。
 4. exec の成果を含む feature の PR にも、ほかの PR と同じ条件が適用される。
 5. `sync` を有効にした project では、`specdojo register branch-push --project <project-id>` による sync ブランチへの push が止まらない。
 
 ### 7.2. 独立した承認者がいない期間を扱う
 
-PR の作成者と独立した Code Owner がいない場合、PR 強制 3 ケースは「承認待ち」とし、作成者自身の approve や管理者権限による merge を承認として記録しません。独立した承認者が参加して approve するまで merge と承認対象チケットの close を保留します。
+PR の作成者と独立した Code Owner がいない間は、PR 強制 3 ケースのうち `main` への昇格と、残りの 2 ケースで扱いが違います。
 
-緊急対応でも保護の例外は設けません。承認者を確保できない場合は、対象、理由、影響、次に承認を依頼する相手を project register に記録し、承認を待ちます。
+`main` への昇格は、単独運用に限り、本人の確認で進められます。条件は [[specdojo:git-branching-standard|Git ブランチ運用標準]] の「単独運用でのmainへの昇格」を正本とし、GitHub では次の順に行います。
+
+1. `main` の保護で「Require approvals」と「Require review from Code Owners」だけを外します。Pull Request の必須、必須の検査、force-push と削除の禁止、「Do not allow bypassing the above settings」は残します。
+2. 必須の検査がすべて合格したことを確かめます。
+3. 昇格する本人が、変更範囲・検証結果・未解決事項を確認し、確認した日と一緒に「本人の確認」として Pull Request に残します。agent の確認では代えません。
+4. 「Create a merge commit」で統合します。
+5. 独立した承認者が加わったら、手順 1 で外した 2 つの設定を戻します。次の昇格からは、作成者以外の承認を必須にします。
+
+残りの 2 ケース（`change-request` の承認と、不可逆・高リスク・framework schema の破壊的変更）は「承認待ち」とし、作成者自身の approve や管理者権限による merge を承認として記録しません。独立した承認者が参加して approve するまで merge と承認対象チケットの close を保留します。
+
+緊急対応でも保護を迂回しません。残りの 2 ケースで承認者を確保できない場合は、対象、理由、影響、次に承認を依頼する相手を project register に記録し、承認を待ちます。
 
 ## 8. 複数projectを並行する
 
@@ -545,6 +555,18 @@ git -C ../app1 switch -c hotfix/fix-crash main
 # 修正を commit した後、オーケストレーターは範囲を示し、承認を得て送る（approved_tip は表示された Tip の SHA）
 specdojo push-range --project prj-0001 --repo core --branch hotfix/fix-crash
 specdojo guarded-push --project prj-0001 --repo core --branch hotfix/fix-crash --expect "$approved_tip"
+```
+
+マイナーの公開の準備の間も `develop` で次の版の変更を続けるときは、公開の準備を始めるときにプロダクトリポジトリの `develop` から `release/<版>` を切ります。公開の前の不具合の直し、版の番号、変更履歴だけを入れ、`main` への Pull Request で取り込んで版を付けます。公開した後に `main` を `develop` へ merge し、`release/<版>` を消します。入れてよい変更と `hotfix/<版>` との使い分けは、[[specdojo:git-branching-standard|Git ブランチ運用標準]] の「マイナーとパッチのリリースのブランチ」に従います。
+
+```bash
+git -C ../app1 switch -c release/0.23.0 develop
+# 直しと版の番号を commit した後、オーケストレーターは範囲を示し、承認を得て送る
+specdojo push-range --project prj-0001 --repo core --branch release/0.23.0
+specdojo guarded-push --project prj-0001 --repo core --branch release/0.23.0 --expect "$approved_tip"
+# 公開した後、main を develop へ取り込む。release/0.23.0 の削除は人が行う
+git -C ../app1 switch develop
+git -C ../app1 merge origin/main
 ```
 
 ## 11. 作業前後のチェックリスト

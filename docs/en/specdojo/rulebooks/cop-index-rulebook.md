@@ -4,13 +4,12 @@ specdojo:
   type: rulebook
   deliverable_type: operations
   status: draft
-  recipe: not-needed
   sample: specdojo:cop-index-sample
-  template: not-needed
+  template: specdojo:cop-index-template
   translated_from:
     locale: ja
-    source_hash: 763e91f8bd6f2023f5a011f2be39a11f37e0125cae7ee31563a97bc5c66717d3
-    date: "2026-12-25"
+    source_hash: b556915030766981c7cdab9c2da4be4d9bb7f2c4399cd793e147cc757753b0f3
+    date: "2026-12-29"
 ---
 
 # Cutover Plan (Production Switchover Procedure) Rulebook
@@ -20,7 +19,8 @@ These rules define the criteria for describing `cop-index`, the overall SSOT of 
 ## 1. General policy
 
 - **Level of description**: Write at a level of detail at which, on the day, the times, decisions, rollback, and contacts can be decided by looking only at this document and its separate volumes.
-- **Relationship with the separate volumes**: Even when there are separate volumes (`cop-<term>`), `cop-index` is authoritative for the overall premises and the decision framework, and the separate volumes are limited to target-specific procedures.
+- **Relationship with the separate volumes**: Even when there are separate volumes (`cop-<term>`), `cop-index` is authoritative for the overall premises and the decision framework. In the timeline of the day, the work procedure, and the rollback procedure, write only the events and decision points that span the targets, and satisfy target-specific work with a reference to the separate volume. Write in this document the decision conditions, owners, contacts, execution conditions, decisions on failure, and announcements that are common to multiple targets. When there are no separate volumes, write everything in this document.
+- **Reference for the times**: Decide in this document the reference for the relative times (the point in time that T refers to) and their format, and use the same reference and format in the separate volumes.
 - **Handoff of the decisions and issues of the day**: The decision maker of each decision point copies the results of the GO/NO-GO decisions and the invocation of the rollback to `decision` items in the project register, and the failures of the day and the remaining work to `issue` items, by the report that the switchover has ended. Write in this document the items they are copied to, and do not add the decision results.
 - **Common operation**: Follow the member definitions of the adopting project for role assignments, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for the promotion and approval of `status` and for revision and retirement; do not rephrase them in this document or in the deliverables.
 
@@ -44,13 +44,13 @@ When a related document changes, or when you change a decision point, time, or p
 
 The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required.
 
-| Field               | Value                                                                  | Required | Description                                                               |
-| ------------------- | ---------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------- |
-| `specdojo.type`     | `operations`                                                           | Yes      | -                                                                         |
-| `specdojo.rulebook` | `specdojo:cop-index-rulebook`                                          | Yes      | Do not place a `title`                                                    |
-| `specdojo.based_on` | IDs of created deliverables used directly for the switchover decisions | Optional | List only created deliverables used directly for the switchover decisions |
+| Field               | Value                                                                  | Required | Description                                                                                                                                                                                |
+| ------------------- | ---------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `specdojo.type`     | `operations`                                                           | Yes      | -                                                                                                                                                                                          |
+| `specdojo.rulebook` | `specdojo:cop-index-rulebook`                                          | Yes      | Do not place a `title`                                                                                                                                                                     |
+| `specdojo.based_on` | IDs of created deliverables used directly for the switchover decisions | Optional | List only created deliverables used directly for the switchover decisions. Follow “Allowed range of `based_on`” in the [[specdojo:document-metadata-standard\|Document Metadata Standard]] |
 
-After editing, compare the frontmatter with the declaration of the rulebook with `npm run lint:fm`. It passes with exit code 0; correct errors to match the declared values and allowed keys shown.
+After editing, compare the frontmatter with the declaration of the rulebook with the frontmatter check in the `Validation` section of the [[specdojo:document-metadata-standard|Document Metadata Standard]]. It passes with exit code 0; correct errors to match the declared values and allowed keys shown.
 
 ## 5. Content requirements
 
@@ -61,12 +61,12 @@ Place the following 10 sections in the body in this order; all of them are requi
 | Overview (index)                                         | Shows the target and purpose of the switchover, and the systems, business operations, and work that are out of scope, in one to three lines                                                 |
 | Timeline of the day                                      | The columns are “Time (relative) / Event / Completion condition / Decision point”. Write it to the minute                                                                                   |
 | Work procedure checklist                                 | The columns are “Step / Work / Performed by / Evidence / Notes”. Write it in order                                                                                                          |
-| Owners and contact chain                                 | The columns are “Role / Owner / Contact / Notes”. Include the escalation contact. Write owners and contacts as roles and contact points                                                     |
+| Owners / contact chain                                   | The columns are “Role / Owner / Contact / Notes”. Include the escalation contact. Write owners and contacts as roles and contact points                                                     |
 | Execution conditions (conditions to complete in advance) | The conditions completed in advance, the handling when they are not met (postponement or alternative procedure), and the decision maker                                                     |
 | Switchover decision points (GO/NO-GO)                    | The columns are “Decision point / Condition / Decision maker / Handling on failure”. The handling on failure is one of rollback, postponement, or alternative procedure                     |
 | Rollback procedure                                       | The conditions for invoking it, the recovery policy (such as returning to the old system and restoring connections), and who performs each step, its evidence, and its completion condition |
 | Decisions on failure and escalation                      | The criteria for deciding on severity, SLO deviation, and the prospect of recovery, and the contact path                                                                                    |
-| Announcement (user notice, downtime notice)              | Who is notified, the means, and the timing; the downtime, range of impact, and contact for inquiries; the evidence of delivery; and the renewed announcement when the plan changes          |
+| Announcement (user notice / downtime notice)             | Who is notified, the means, and the timing; the downtime, range of impact, and contact for inquiries; the evidence of delivery; and the renewed announcement when the plan changes          |
 | Related documents                                        | The navigation links to the separate volumes and to what must be revised. If there are no separate volumes, write “(this document only)”                                                    |
 
 ## 6. Writing guidance
@@ -79,7 +79,7 @@ See the sample declared in `sample` in the frontmatter for the completed example
 - **Good example**: “T+30 minutes / Stop accepting orders in the old system / There are 0 unprocessed orders / GO1” and “GO1 / There are 0 unprocessed orders / Shop owner / Postponement (resume accepting orders in the old system)”.
 - **Bad example**: “In the morning / Switchover work / Go on when it is complete” (not to the minute, and without a decision point).
 
-### 6.2. Owners and contact chain
+### 6.2. Owners / contact chain
 
 - **Decision criterion**: Contacts are limited to the contact points of roles (a business phone or a chat channel), personal phone numbers and private addresses are placed in an internal contact list outside the repository, and only the name of that list is written.
 - **Good example**: “Person responsible for the switchover / Shop owner / Chat channel for the switchover / If not reachable, the landline of the shop”.
@@ -93,7 +93,7 @@ See the sample declared in `sample` in the frontmatter for the completed example
 
 ### 6.4. Decisions on failure and escalation
 
-- **Decision criterion**: For each severity, whether to choose continuation, rollback, or postponement can be decided from the SLO deviation and the expected time to recovery, and the contact path matches the roles in “Owners and contact chain”.
+- **Decision criterion**: For each severity, whether to choose continuation, rollback, or postponement can be decided from the SLO deviation and the expected time to recovery, and the contact path matches the roles in “Owners / contact chain”.
 - **Good example**: “Checkout is impossible for more than 15 minutes, and there is no prospect of recovery → severity high, and the person responsible for the switchover decides on the rollback”.
 - **Bad example**: “The people concerned discuss serious failures” (there is no criterion or decision maker, so it cannot be decided on the day).
 
@@ -105,9 +105,10 @@ See the sample declared in `sample` in the frontmatter for the completed example
 
 ## 7. Prohibited content
 
-| Prohibited content                                                            | Reason                                                                             |
-| ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| Not writing the timeline of the day to the minute                             | Because it cannot be ensured that it can be executed                               |
-| Omitting the conditions for invoking the rollback or its procedure            | Because no decision can be made on failure                                         |
-| Not writing the announcement, or mixing internal-only information into it     | Because it leads to confusion among users and leaks of information                 |
-| Making the decision conditions contradict `mip-index` or the separate volumes | Because the SSOT breaks down, and people refer to different information on the day |
+| Prohibited content                                                                 | Reason                                                                                        |
+| ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Not writing the timeline of the day to the minute                                  | Because it cannot be ensured that it can be executed                                          |
+| Omitting the conditions for invoking the rollback or its procedure                 | Because no decision can be made on failure                                                    |
+| Not writing the announcement, or mixing internal-only information into it          | Because it leads to confusion among users and leaks of information                            |
+| Making the decision conditions contradict `mip-index` or the separate volumes      | Because the SSOT breaks down, and people refer to different information on the day            |
+| Also writing target-specific work in this document when there are separate volumes | Because only one of them gets corrected, and people refer to different information on the day |

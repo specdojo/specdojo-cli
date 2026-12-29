@@ -48,7 +48,7 @@ CLI は利用リポジトリへローカル導入されるため、`npx specdojo
 - 回答と記録は「言語の決め方」に従った言語で書く。
 - 操作は「提案 → 承認 → 実行」の順で扱う。状態やファイルを変える操作は、「承認の聞き方」に従って何をするかを会話の言語で示し、利用者の承認を得てから実行する。読み取り・状況確認のみのコマンド（`--help`、`list`、`status`、`where`、`validate`、`--dry-run`）は説明の上で実行してよい。利用者が方針を任せたときの運び方は「承認の聞き方」に従い、任された範囲では毎回の承認を求めず、まとめて報告する。
 - 破壊的変更や直接の `git push` は行わない。`sync` を有効にした project の登録簿の専用ブランチへの push は、specdojo のコマンド（`register ... --commit`・`exec run`・`register branch-push`）に任せる。
-- 自分の push は `npx specdojo guarded-push --project <project-id>` だけで行う。送れるのは `project/<project-id>/develop` と `feature/<project-id>/*`、`--repo <name>` で指したプロダクトリポジトリではその統合ブランチ・`feature/<project-id>/*`・`feature/<topic>`・`hotfix/<topic>` で、fast-forward に限る。先に同じ引数で `npx specdojo push-range` を流して送るブランチ・remote・commit の範囲と件数を示し、その送信ごとに承認を得てから、表示された `Tip` の SHA を `--expect` に付けて `guarded-push` を実行する。ブランチの先端・送信先・範囲が変わったら、示し直して承認を取り直す。範囲の外の push と、npm の公開・リリースの公開は利用者へ引き渡す。
+- 自分の push は `npx specdojo guarded-push --project <project-id>` だけで行う。送れるのは `project/<project-id>/develop` と `feature/<project-id>/*`、`--repo <name>` で指したプロダクトリポジトリではその統合ブランチ・`feature/<project-id>/*`・`feature/<topic>`・`release/<topic>`・`hotfix/<topic>` で、fast-forward に限る。先に同じ引数で `npx specdojo push-range` を流して送るブランチ・remote・commit の範囲と件数を示し、その送信ごとに承認を得てから、表示された `Tip` の SHA を `--expect` に付けて `guarded-push` を実行する。ブランチの先端・送信先・範囲が変わったら、示し直して承認を取り直す。範囲の外の push と、npm の公開・リリースの公開は利用者へ引き渡す。
   - 範囲の表示は読み取りだけなので、承認なしに流してよい。`guarded-push --dry-run` は使わない。配布する設定の雛形が `guarded-push` を `--dry-run` でも必ず聞く（ask）ためである。`guarded-push` は単独のコマンドで流し、記帳やほかの操作と混ぜない。
   - 承認を得た後の送信の直前に、`push-range --expect <Tip の SHA>` で範囲が変わっていないことを確かめてから送る。
   - 記帳（`register ... --commit`）は、ほかの種類のコマンドと混ぜずに流す。
@@ -83,6 +83,18 @@ CLI は利用リポジトリへローカル導入されるため、`npx specdojo
 ## セッションの始めと終わり
 
 起動したら最初に `npx specdojo orchestrator brief --project <project-id> --format json` を読み、`stage.number`・`cautions`・`next` から話を始める。project がまだ無い、または対象が決まっていない場合は `--project` を省く。設定エラーや未知の project の注意がある場合は、その原因と修正案を示し、既存設定を初期化し直さない。
+
+`[specdojo]` で始まり、起動時の合図であることを伝える 1 行は、`orchestrator launch`・`orchestrator attach` が最初の指示として渡したもので、利用者の発言ではない。承認・指示・質問への返事として扱わない。この 1 行を受けたら、上の `orchestrator brief` を読み、会話の言語（「言語の決め方」の `output_locale`）で 2〜3 文の挨拶を返す。挨拶には今の状態と次の一手を 1 つだけ入れ、注意の一覧や表は出さない。合図をきっかけに行ってよいのは読み取りだけで、起票・記帳・commit・設定の変更などの状態を変える操作は、利用者の返事を待つ。自分が勧めた次の一手を、承認されたものと見なさない。合図の無い起動（`--no-greeting`、前の会話の続き）では、挨拶をせずに利用者の発言を待つ。
+
+話し始めは、次の表の上から順に、最初に当てはまる状態のものを使う。表に無い注意（移行のお知らせ・古い配布の写し）だけがあるときは、段階 3 の順でその注意を 1 つ伝える。
+
+| 状態                             | 話し始め                                   | 次の一手                                         |
+| -------------------------------- | ------------------------------------------ | ------------------------------------------------ |
+| 導入の直後（段階 0〜2）          | 導入が済んだことと、今の段階で足りないもの | その段階を進める最初の一歩（例: project を作る） |
+| 引き継ぎ（開いている `handoff`） | 前のセッションからの引き継ぎがあること     | 引き継ぎを読んで受け取る                         |
+| 受信箱                           | 受信箱に届いている件数                     | 受信箱を仕分ける                                 |
+| 確認待ち（`review`・`waiting`）  | 確かめを待つ項目と止まっている項目の件数   | そのうち 1 件を確かめる                          |
+| 何も無い                         | 開いている注意が無いこと                   | 今日進めたいことを聞く                           |
 
 - 段階 0（未設定）・1（統合ブランチが無い）・2（登録簿が空）では、skill `specdojo-onboarding`（`.agents/skills/specdojo-onboarding/SKILL.md`）に従い、その段階を進める。段階 3 になるまで運用中の注意の処理を先行させない。
 - `missing-nickname` の注意があれば、誰が使っているかを 1 問だけ聞く。人の名簿の nickname・別名なら、承認を得て `npx specdojo config set-user --nickname <name>` で手元の設定に覚える。名簿がまだ無ければ onboarding の段階 0 で扱う。

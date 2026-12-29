@@ -35,10 +35,15 @@ function shippedMarkdown(): string[] {
 }
 
 // コードブロックとインラインコードの中は記法の説明であり、リンクではない。
-function linkableText(file: string): string {
-  return readFileSync(join(repoRoot, file), "utf8")
+// コードスパンは、開きと同じ数のバッククォートで閉じる（中に、数の違うバッククォートを書ける）。
+function withoutCode(markdown: string): string {
+  return markdown
     .replace(/^(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\1[^\n]*$/gmu, "")
-    .replace(/`[^`\n]*`/gu, "");
+    .replace(/(?<!`)(`+)(?!`)[^\n]*?(?<!`)\1(?!`)/gu, "");
+}
+
+function linkableText(file: string): string {
+  return withoutCode(readFileSync(join(repoRoot, file), "utf8"));
 }
 
 function productDocIds(): Set<string> {
@@ -103,6 +108,14 @@ describe("links of the shipped documents after the repository split", () => {
 
     expect(externalProjects).toEqual(new Set(["prj-0001", "prj-0002"]));
     expect(findings).toEqual([]);
+  });
+
+  it("ignores wikilinks only inside code spans closed by the same number of backticks", () => {
+    expect(withoutCode("a `[[single]]` b [[outside]] c")).toBe("a  b [[outside]] c");
+    expect(withoutCode("a `` [[double\\|x]] `code` `` b [[outside]] c")).toBe("a  b [[outside]] c");
+    expect(withoutCode("`a` [[between]] ``b``")).toBe(" [[between]] ");
+    expect(withoutCode("`` [[unclosed]] `")).toBe("`` [[unclosed]] `");
+    expect(withoutCode("`open\n[[next-line]]\nclose`")).toContain("[[next-line]]");
   });
 
   it("detects a relative link into the project documents", () => {

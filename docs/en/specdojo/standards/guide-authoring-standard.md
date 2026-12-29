@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 5f48e7911f51446ce9ec91ad99c9491048199a7e558c5089a105d7ba5354fe12
-    date: "2026-12-24"
+    source_hash: c80fec28be50c23cd2eae06ca3f14c0fc26202b0f77c92e7d3256f038985b2ee
+    date: "2026-12-29"
 ---
 
 # Guide Authoring Standard
@@ -35,7 +35,7 @@ Directly under the purpose and overview and before the first `##` heading, place
 | -------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | Audience                               | The roles and positions that read this guide (who the document is for)                          |
 | What you will learn from this document | The range of knowledge and information for decisions that readers have when they finish reading |
-| What to read next                      | The direct subsequent documents to proceed to right after this guide (2 to 3 documents)         |
+| What to read next                      | The direct subsequent documents to proceed to right after this guide (2 to 4 documents)         |
 
 ```markdown
 **Audience**
@@ -53,7 +53,9 @@ Directly under the purpose and overview and before the first `##` heading, place
 ```
 
 - In “What to read next”, write only the direct successors of the guide (refer to `Prohibited content` for the prohibition of cross-cutting lists by purpose).
-- [guide-content.schema.yaml](../../../ja/specdojo/schemas/v1/guide-content.schema.yaml) is the SSOT for the machine validation of the English name, the introduction blocks, and the prohibition of horizontal rules; validate with `npm run lint:fm`.
+- Count the items of “What to read next” by the number of documents. You may write several documents on one line, and the number of bullet lines does not matter.
+- After the three blocks, you may optionally add blocks in the same format (e.g. `What this document does not cover`, `Terms used in this document`).
+- [guide-content.schema.yaml](../schemas/v1/guide-content.schema.yaml) is the SSOT for the machine validation of the English name, the introduction blocks, and the prohibition of horizontal rules; validate with the check of the Frontmatter and the body structure in `Validation` of the [[specdojo:document-metadata-standard|Document Metadata Standard]].
 
 ## 4. Frontmatter conventions
 
@@ -81,7 +83,7 @@ specdojo:
 ## 5. Principles of structure
 
 - A guide has no fixed standard section structure; organize the sections by theme.
-- Make the purpose, the intended readers, and the premises readable at the beginning (the H1 and the overview).
+- Show the purpose and the premises in the overview. Write the intended readers in the `Introduction blocks`.
 - Show procedures as numbered lists, and accompany operations and settings with concrete items such as commands and configuration examples.
 - When a section becomes long, divide it with subheadings (`###`) by theme.
 
@@ -91,12 +93,8 @@ specdojo:
 - Write procedures at a level of detail that readers can reproduce, and state the premises and results.
 - Use the concrete items needed for operation, such as screenshots, commands, configuration examples, and screen names.
 - Keep terms consistent with the corresponding standard / rulebook, and do not bring in naming variations.
-- Present one or more sets of column definitions for a recommended table (e.g. operation, purpose, procedure, cautions).
-- Write undecided matters, tentative placements, and drafting instructions in the body with the common labels in italics (follow `Context markers` in the [[specdojo:document-metadata-standard|Document Metadata Standard]] for the notation and handling).
-  - `_TODO_`: A matter that a human or generative AI needs to check, add to, or correct later
-  - `_UNDECIDED_`: A matter that is undecided because the decision has not been made, not because information is lacking
-  - `_ASSUMPTION_`: A premise or hypothesis tentatively placed at this point
-  - `_CONTEXT_:`: An instruction for drafting
+- Place information to be compared side by side, such as comparisons, correspondences, and distinctions, in a table.
+- Write undecided matters, tentative placements, and drafting instructions in the body with the common labels `_TODO_` / `_UNDECIDED_` / `_ASSUMPTION_` / `_CONTEXT_` in italics. Follow `Context markers` in the [[specdojo:document-metadata-standard|Document Metadata Standard]] for their meanings, notation, and handling.
 - Write a link when the file exists, and put the name in backticks as a placeholder when it does not.
 
 ## 7. Prohibited content

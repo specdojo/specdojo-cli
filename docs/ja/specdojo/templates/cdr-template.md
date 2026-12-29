@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:cdr-template
   type: template
-  status: draft
+  status: ready
   frontmatter_template:
     applyTo: _APPLY_TO_
     specdojo:

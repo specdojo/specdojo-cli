@@ -73,7 +73,7 @@ async function fixture(fn: (root: string) => void | Promise<void>) {
   writeFileSync(join(root, "register/pjr-cd34-test.md"), ticket("PJR-CD34"));
   writeFileSync(
     join(root, "register/events/pjr-ab12.yaml"),
-    serializeRegisterEvents([event(1, "read_only", "true")]),
+    serializeRegisterEvents([event(1, "future_rule", "true")]),
   );
   process.chdir(root);
   try {
@@ -111,7 +111,7 @@ describe("register execution compatibility", () => {
       readRegisterEventsFromContent(readFileSync(path, "utf8"), path);
       const reason = registerUnknownFieldBlockReason(registerPaths, item)!;
       expect(reason).toContain("PJR-AB12");
-      expect(reason).toContain('"read_only"');
+      expect(reason).toContain('"future_rule"');
       expect(reason).toContain("pjr-ab12.yaml");
       expect(reason).toContain("npm install --save-dev specdojo@latest");
       expect(reason).toContain("npm install -g specdojo@latest");
@@ -129,13 +129,13 @@ describe("register execution compatibility", () => {
         vi.spyOn(console, "error").mockImplementation(() => {});
         const { registerPaths, item } = resolveRegisterRunTarget("test", "PJR-AB12");
         expect(registerUnknownFieldBlockReason(registerPaths, item)).toBeDefined();
-        const events = [event(1, "read_only", "true"), event(2, "read_only", empty)];
+        const events = [event(1, "future_rule", "true"), event(2, "future_rule", empty)];
         writeFileSync("register/events/pjr-ab12.yaml", serializeRegisterEvents(events));
         expect(registerUnknownFieldBlockReason(registerPaths, item)).toBeUndefined();
         expect(() => assertRegisterPlanExecutable(plan)).not.toThrow();
-        events.push(event(3, "read_only", "false"), event(4, "another_field", "0"));
+        events.push(event(3, "future_rule", "false"), event(4, "another_field", "0"));
         writeFileSync("register/events/pjr-ab12.yaml", serializeRegisterEvents(events));
-        expect(registerUnknownFieldBlockReason(registerPaths, item)).toContain('"read_only"');
+        expect(registerUnknownFieldBlockReason(registerPaths, item)).toContain('"future_rule"');
         expect(registerUnknownFieldBlockReason(registerPaths, item)).toContain('"another_field"');
       }),
   );
@@ -162,10 +162,10 @@ describe("register execution compatibility", () => {
         ...event(2, "title", "Renamed"),
         changes: [{ field: "title", from: "Test", to: "Renamed" }],
       });
-      expect(next).toContain("read_only");
+      expect(next).toContain("future_rule");
       writeFileSync(path, next);
       const { registerPaths, item } = resolveRegisterRunTarget("test", "PJR-AB12");
-      expect(registerUnknownFieldBlockReason(registerPaths, item)).toContain('"read_only"');
+      expect(registerUnknownFieldBlockReason(registerPaths, item)).toContain('"future_rule"');
     }));
 
   it.each([
@@ -184,7 +184,7 @@ describe("register execution compatibility", () => {
         id: "PJR-AB12",
         outcome: "skipped",
         transition: "none",
-        reason: expect.stringContaining('"read_only"'),
+        reason: expect.stringContaining('"future_rule"'),
       });
       expect(existsSync(join(root, "execution"))).toBe(false);
       expect(readFileSync("register/pjr-ab12-test.md", "utf8")).toBe(ticket("PJR-AB12"));
@@ -197,7 +197,7 @@ describe("register execution compatibility", () => {
       fixture(async () => {
         await expect(
           runRegisterMode({ project: "test", register: ["PJR-AB12"], dryRun } as RunOpts),
-        ).rejects.toThrow('"read_only"');
+        ).rejects.toThrow('"future_rule"');
         await expect(
           runRegisterMode({
             project: "test",
@@ -206,7 +206,7 @@ describe("register execution compatibility", () => {
             resume: true,
             worktree: true,
           } as RunOpts),
-        ).rejects.toThrow('"read_only"');
+        ).rejects.toThrow('"future_rule"');
       }),
   );
 
@@ -249,23 +249,23 @@ describe("register execution compatibility", () => {
           executionPath: join(root, "execution"),
           stem: "test",
         }),
-      ).rejects.toThrow('"read_only"');
-      expect(() => assertRegisterPlanExecutable(plan)).toThrow('"read_only"');
+      ).rejects.toThrow('"future_rule"');
+      expect(() => assertRegisterPlanExecutable(plan)).toThrow('"future_rule"');
       expect(() =>
         assertRegisterPlanExecutable(
           plan.replace("task_id: PJR-AB12", "task_id: PJR-AB12-post-review"),
         ),
-      ).toThrow('"read_only"');
+      ).toThrow('"future_rule"');
       expect(() =>
         assertRegisterPlanExecutable(plan.replace("origin: register", "origin: schedule")),
       ).not.toThrow();
       await expect(
         runResumeMode({ project: "test", task: "PJR-AB12", dryRun: true } as RunOpts),
-      ).rejects.toThrow('"read_only"');
+      ).rejects.toThrow('"future_rule"');
       writeFileSync("plan.md", plan);
       await expect(
         runInPlaceMode({ project: "test", plan: "plan.md", dryRun: true } as RunOpts),
-      ).rejects.toThrow('"read_only"');
+      ).rejects.toThrow('"future_rule"');
       const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
       const program = new Command();
       registerExecTrialCommands(program.command("exec"));
@@ -286,7 +286,7 @@ describe("register execution compatibility", () => {
         ],
         { from: "user" },
       );
-      expect(stderr.mock.calls.flat().join("")).toContain('"read_only"');
+      expect(stderr.mock.calls.flat().join("")).toContain('"future_rule"');
       expect(process.exitCode).toBe(1);
     }));
 
@@ -306,7 +306,7 @@ describe("register execution compatibility", () => {
         by: "specdojo-orchestrator",
         dryRun: true,
       });
-      expect(stderr.mock.calls.flat().join("")).toContain('"read_only"');
+      expect(stderr.mock.calls.flat().join("")).toContain('"future_rule"');
       expect(process.exitCode).toBe(1);
       expect(readFileSync("register/pjr-ab12-test.md", "utf8")).toBe(ticket("PJR-AB12"));
     }));
@@ -335,7 +335,7 @@ describe("register execution compatibility", () => {
         "utf8",
       );
       expect(report).toContain("| PJR-AB12 | skipped | none |");
-      expect(report).toContain("read_only");
+      expect(report).toContain("future_rule");
       expect(report).toContain("specdojo@latest");
       expect(report).toContain("| PJR-CD34 | success | review |");
       expect(readFileSync("register/pjr-ab12-test.md", "utf8")).toBe(ticket("PJR-AB12"));
@@ -349,7 +349,7 @@ describe("register execution compatibility", () => {
         serializeRegisterEvents([event(1, "title", "Test")]),
       );
       writeFileSync("register/pjr-ef56-test.md", ticket("PJR-EF56"));
-      const newlyBlocked = serializeRegisterEvents([event(1, "read_only", "true")]);
+      const newlyBlocked = serializeRegisterEvents([event(1, "future_rule", "true")]);
       const wrapper = join(root, "cli.mjs");
       writeFileSync(
         wrapper,
@@ -375,7 +375,7 @@ console.log("  " + id + "  success  transition=review  commit=off");
         "utf8",
       );
       expect(report).toContain("| PJR-CD34 | skipped | none |");
-      expect(report).toContain("read_only");
+      expect(report).toContain("future_rule");
       expect(report).toContain("| PJR-EF56 | success | review |");
       expect(process.exitCode).toBeUndefined();
     }));

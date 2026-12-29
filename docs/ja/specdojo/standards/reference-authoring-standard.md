@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:reference-authoring-standard
   type: standard
-  status: draft
+  status: ready
   based_on:
     - specdojo:document-metadata-standard
     - specdojo:id-and-file-naming-standard
@@ -16,11 +16,10 @@ SpecDojo のリファレンス文書を、一貫して検索・参照できる�
 
 ## 1. 目的と適用範囲
 
-本標準は `docs/ja/specdojo/references/` 配下の `*-reference.md` と、1 つのリファレンスを分けた分割版（`*-reference-<区分>.md`）に適用します。分割版にも、導入ブロックを含む本標準の規定をすべて適用します。
-
-リファレンスは、成果物、コマンド、設定項目などを一覧・比較・確認するための文書です。読者が特定の項目を素早く引けることを目的とし、背景から順に理解させる guide や、遵守事項を定める standard とは役割を分けます。
-
-exec plan が型の適用で基準にするのは rulebook / recipe / sample / template の 4 種です。本標準の `reference` は文書種別であり、exec plan が参照する資料種別を追加・変更するものではありません。
+- 対象: `docs/ja/specdojo/references/` 配下の `*-reference.md` と、1 つのリファレンスを分けた分割版（`*-reference-<区分>.md`）。分割版にも、導入ブロックを含む本標準の規定をすべて適用する
+- 目的: 成果物、コマンド、設定項目などを一覧・比較・確認でき、読者が特定の項目を素早く引ける文書を提供する
+- 位置づけ: 背景から順に理解させる guide や、遵守事項を定める standard とは役割を分ける
+- 型の適用との関係: exec plan が型の適用で基準にするのは rulebook / recipe / sample / template の 4 種である。本標準の `reference` は文書種別であり、exec plan が参照する資料種別を追加・変更しない
 
 ## 2. 基本方針
 
@@ -42,7 +41,7 @@ specdojo:
 ```
 
 - `type` は必ず `reference` とする。
-- ファイル名は原則としてlocal-idと一致させ、完全IDは `specdojo:*`、local-idは `*-reference` で終える。
+- ファイル名はlocal-idと一致させ、完全IDは `specdojo:*`、local-idは `*-reference` で終える。
 - 分割版のlocal-idは `<親のlocal-id>-<区分>`（例: `command-reference-grade`）とし、`part_of` に親の完全IDを書く。
 - 置換前の文書がある場合は、`supersedes` に旧IDを記録する。
 
@@ -83,7 +82,7 @@ CLI Command Reference
 - CLI 全体の流れは [[specdojo:waza-guide|技の全体ガイド]] を参照してください。
 ```
 
-英語名・導入ブロック・水平線禁止の機械検証は [reference-content.schema.yaml](../schemas/v1/reference-content.schema.yaml) を SSOT とし、`npm run lint:fm` で検証します。
+英語名・導入ブロック・水平線禁止の機械検証は [reference-content.schema.yaml](../schemas/v1/reference-content.schema.yaml) を SSOT とし、[[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] の `バリデーション` にある Frontmatter と本文の構成の検査で検証します。
 
 ## 5. 本文構成
 
@@ -94,19 +93,19 @@ CLI Command Reference
 - 複数の類似項目を扱う場合は、比較に必要な観点を同じ列で示す。
 - 参照先が多い場合は、対象領域ごとに見出しを分け、見出しだけで探せるようにする。
 
-## 6. 更新と正本の管理
-
-- 正本となる規約、スキーマ、CLI の公開インターフェースを変更したときは、対応するリファレンスも同じ変更で見直す。
-- リファレンスの追加・移動・改名時は、次をすべて更新する。改名の手順は [[specdojo:id-and-file-naming-standard|ドキュメントIDおよびファイル命名標準]] の `IDの変更・置換ルール` に従う。
-  - リンク元: 対象のリファレンスを参照する文書のリンク
-  - VitePress サイドバー: `packages/docs-site/.vitepress/sidebar-config.ts` の「リファレンス」の項目
-  - 文書インデックス: `specdojo build --only index` で再生成する
-- リファレンスを廃止するときは直接削除せず、[[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] の `文書の改訂・廃止とライフサイクル変更管理` に従う。
-
-## 7. 禁止事項
+## 6. 禁止事項
 
 - リファレンスにしか存在しない値や規則を追加しない（例: スキーマにない許容値を比較表に書き足す。正本と照合できなくなるため、必要なら先に正本を更新する）。
 - guide が扱う背景、判断基準、手順を書き写さず、その guide へのリンクだけを置く（例: guide にある番号付き手順を再掲する。片方だけが更新されて食い違うため）。
 - 生成元または更新責任を明記せずに、生成物の静的な複製を掲載しない（例: 出どころを書かずにコマンドの出力一覧を貼る。最新かどうかを確認できないため）。
 - 導入ブロックの3ブロックを省略しない。ラベル名を変えない。順序を入れ替えない（読者が対象範囲と参照先を同じ位置で確認できなくなるため）。
 - 本文中で水平線（`---` など）をセクション区切りに使用しない（話題の区切りは見出しで表すため）。
+
+## 7. 更新と正本の管理
+
+- 正本となる規約、スキーマ、CLI の公開インターフェースを変更したときは、対応するリファレンスも同じ変更で見直す。
+- リファレンスの追加・移動・改名時は、次をすべて更新する。改名の手順は [[specdojo:id-and-file-naming-standard|ドキュメントIDおよびファイル命名標準]] の `IDの変更・置換ルール` に従う。
+  - リンク元: 対象のリファレンスを参照する文書のリンク
+  - 文書インデックス: `specdojo build --only index` で再生成する
+  - VitePress サイドバー（SpecDojo 本体リポジトリだけで行う）: `packages/docs-site/.vitepress/sidebar-config.ts` の「リファレンス」の項目
+- リファレンスを廃止するときは直接削除せず、[[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] の `文書の改訂・廃止とライフサイクル変更管理` に従う。

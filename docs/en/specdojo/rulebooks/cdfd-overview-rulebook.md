@@ -6,7 +6,9 @@ specdojo:
   status: draft
   target_format: markdown
   recipe: specdojo:cdfd-overview-recipe
-  sample: specdojo:cdfd-overview-sample
+  sample:
+    - specdojo:cdfd-overview-sample
+    - specdojo:kinuya-accounting-cdfd-overview-sample
   template: specdojo:cdfd-overview-template
   includes:
     - specdojo:cdfd-mermaid-rulebook
@@ -15,8 +17,8 @@ specdojo:
     - specdojo:rulebook-authoring-standard
   translated_from:
     locale: ja
-    source_hash: 68742f3d0a14fe8d66b95f6b8a7a22d2c02d0cf6b7e921530d2902cbe5b1ec31
-    date: "2026-12-23"
+    source_hash: e6905b92c848b946b6ff0adf19d7c56c6d26ea53a75d77ba1918d211f7f3f70f
+    date: "2026-12-28"
 ---
 
 # Conceptual Data Flow Diagram (Overview) Rulebook
@@ -71,11 +73,11 @@ The detailed CDFDs inherit the area IDs, group names or category names, and data
 
 The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required. Make `id` the document ID in “File naming and IDs”.
 
-| Field      | Value                             | Required | Description                                                                                                                                                                                 |
-| ---------- | --------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `type`     | `flow`                            | Yes      | Represents a conceptual data flow diagram                                                                                                                                                   |
-| `rulebook` | `specdojo:cdfd-overview-rulebook` | Yes      | Declares the ID of this rulebook                                                                                                                                                            |
-| `based_on` | IDs of preceding deliverables     | Optional | The IDs of the preceding deliverables used as the direct basis for the purpose, scope, and business needs. Do not mechanically copy common background documents or elements in the diagrams |
+| Field      | Value                             | Required | Description                                                                                                                                                                                                                                                                                                  |
+| ---------- | --------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `type`     | `flow`                            | Yes      | Represents a conceptual data flow diagram                                                                                                                                                                                                                                                                    |
+| `rulebook` | `specdojo:cdfd-overview-rulebook` | Yes      | Declares the ID of this rulebook                                                                                                                                                                                                                                                                             |
+| `based_on` | IDs of preceding deliverables     | Optional | The IDs of the preceding deliverables used as the direct basis for the purpose, scope, and business needs. Do not mechanically copy common background documents or elements in the diagrams. Follow “Allowed range of `based_on`” in the [[specdojo:document-metadata-standard\|Document Metadata Standard]] |
 
 Define the purpose and the scope in the body.
 
@@ -198,7 +200,7 @@ Create the section only when a boundary, name, responsibility, decision maker, o
 
 ### 6.10. Judging completion
 
-On the premise that `npm run lint:fm`, and `npm run lint:mermaid` or `npm run lint:d2` according to the adopted notation, end with exit code 0, compare the business content in the following order. The done criteria require all items to pass.
+On the premise that the frontmatter check in the `Validation` section of the [[specdojo:document-metadata-standard|Document Metadata Standard]], and `npx specdojo-docs-lint mermaid` or `npx specdojo-docs-lint d2` according to the adopted notation, end with exit code 0, compare the business content in the following order. The done criteria require all items to pass.
 
 1. Read the opening sentence, the purpose, and the scope of application, and check that the target business operations, the relationships to show, what is out of scope, and where it is detailed can be identified under the conditions in “Content requirements” and each part of the writing guidance.
 2. Compare the area tables with the representative nodes and the list of detailed CDFDs, and check that they meet the required columns, the way of writing owners, and the conditions for independent areas in “Process areas”, and the way of writing ranges in “File naming and IDs”, and that each area belongs to one group or category. Check that there are 8 or fewer groups or categories.

@@ -603,11 +603,12 @@ describe("kata commands", () => {
       "status",
       "eject",
       "install",
+      "confirm",
     ]);
     for (const command of kata?.commands ?? []) {
       expect(command.options.some((option) => option.long === "--dry-run")).toBe(true);
       expect(command.helpInformation().includes("--dry-run")).toBe(
-        ["eject", "install"].includes(command.name()),
+        ["eject", "install", "confirm"].includes(command.name()),
       );
     }
   });

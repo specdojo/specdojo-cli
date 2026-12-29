@@ -23,7 +23,7 @@ TSP に基づき、受入テストカタログの全体概要 `atc-index` に記
 - 受入の条件は BAC・SAC に実装より先に書き、受入テストはその ID を tag に付けます。Gherkin は使いません。どの要求項目を受入テストで確かめるかは、本書の対象の表で決めます。
 - 顧客・利用部門が合意できる粒度で、対象外、受入全体の合格基準、判定の流れを明示します。
 - `tsp-index` を根拠に、対象の分割、観点と条件の採用、環境前提、証跡を定義します。
-- **共通の運用**: 役割の割り当ては適用先のメンバー定義に、`status`・承認・改訂と廃止・未決事項の登録簿への引き継ぎは [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] に従います。文書の Frontmatter・Markdown の形式は `npm run lint:fm`・`npm run lint:md` が終了コード 0 になることで確認し、業務の受入確認に含めません。
+- **共通の運用**: 役割の割り当ては適用先のメンバー定義に、`status`・承認・改訂と廃止・未決事項の登録簿への引き継ぎは [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] に従います。文書の Frontmatter・Markdown の形式は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] の `バリデーション` にある Frontmatter と Markdown の記法の検査が終了コード 0 になることで確認し、業務の受入確認に含めません。
 
 ## 2. 位置づけ
 
@@ -51,7 +51,7 @@ flowchart BT
 
 - ファイル名は `atc-index.md`、対象別は `atc-<term>.md` を基本とし、配置は成果物カタログと一致させます。
 - 文書 ID はプロジェクト固有なら `<project-id>:atc-index`、プロダクト仕様なら `atc-index` とし、カタログの宣言に合わせます。対象別も同じ修飾方針で `atc-<term>` とします。
-- `<term>` は用語集（GL）の論理名キー（英小文字 kebab-case）とし、日本語の表示名は本文の H1 に記載します。
+- `<term>` は対象を表す英小文字 kebab-case の名詞句とする。用語集に同じ概念の用語があれば、その呼び方に合わせる。日本語の表示名は本文の H1 に記載する。
 
 ## 4. 推奨 Frontmatter 項目
 

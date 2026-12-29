@@ -42,6 +42,7 @@ import { isUnstartedScopeReservation } from "./change-scope-state.js";
 import {
   ChangeScopeGate,
   inferChangeScope,
+  readOnlyChangeScope,
   parseUnknownScopePolicy,
   scopePlanMetadata,
   type ChangeScopeLease,
@@ -59,11 +60,13 @@ import {
 import { resolveRegisterPostReviewAgents } from "./register-post-review.js";
 import {
   registerExecutorResumeBlocker,
+  resumeRunIntegrationBranches,
   resumeSingleRegisterItemWorktree,
 } from "./register-resume.js";
 import { runSingleRegisterItemWorktree } from "./register-worktree.js";
+import { rebuildRootRegisterViews } from "./register-state.js";
 import { refusesNewWork } from "./refused-git.js";
-import { reportItemsAwaitingIntake } from "./sync-intake.js";
+import { DeferredSyncIntake, reportItemsAwaitingIntake } from "./sync-intake.js";
 import {
   configuredWorktreeBase,
   parseParallel,
@@ -302,6 +305,15 @@ export async function runRegisterMode(opts: RunOpts): Promise<void> {
         process.stdout.write(`[dry-run]   ${item.id}: no exec worktree — not resumable\n`);
         continue;
       }
+      if (lookup.kind === "resumable") {
+        try {
+          resumeRunIntegrationBranches(schedulePath, lookup.target, opts.integrationBranch);
+        } catch (error) {
+          const reason = error instanceof Error ? error.message : String(error);
+          process.stdout.write(`[dry-run]   ${item.id}: not resumable (${reason})\n`);
+          continue;
+        }
+      }
       const blocker =
         worktree && lookup.kind === "resumable"
           ? registerExecutorResumeBlocker({
@@ -403,6 +415,7 @@ export async function runRegisterMode(opts: RunOpts): Promise<void> {
     postReview: !!opts.postReview,
     worktree: useWorktree,
     worktreeBase,
+    ...(useWorktree ? { deferredIntake: new DeferredSyncIntake(projectId) } : {}),
   };
 
   // An agent that changed the Git config stops the items that have not started, whatever
@@ -447,16 +460,18 @@ export async function runRegisterMode(opts: RunOpts): Promise<void> {
     const planPath = findRunRecord(executionPath, "plan", pjrId);
     const plan = planPath && existsSync(planPath) ? readFileSync(planPath, "utf8") : "";
     const metadata = scopePlanMetadata(plan);
-    const scope = inferChangeScope({
-      targets: [...new Set([...(item.targets ?? []), ...(metadata.targets ?? [])])],
-      approach: item.approach ?? metadata.approach,
-      targetPath: item.targetPath,
-      text: [ticket && existsSync(ticket) ? readFileSync(ticket, "utf8") : "", plan],
-      projectId,
-      repoRoot,
-      catalogPath: context.catalogPath,
-      schedulePath,
-    });
+    const scope = item.readOnly
+      ? readOnlyChangeScope()
+      : inferChangeScope({
+          targets: [...new Set([...(item.targets ?? []), ...(metadata.targets ?? [])])],
+          approach: item.approach ?? metadata.approach,
+          targetPath: item.targetPath,
+          text: [ticket && existsSync(ticket) ? readFileSync(ticket, "utf8") : "", plan],
+          projectId,
+          repoRoot,
+          catalogPath: context.catalogPath,
+          schedulePath,
+        });
     let lease: ChangeScopeLease | undefined;
     let integrated = false;
     let prepared = false;
@@ -515,44 +530,66 @@ export async function runRegisterMode(opts: RunOpts): Promise<void> {
       )
     : undefined;
 
-  if (useWorktree && parallel > 1) {
-    // 並列実行: 成果物は worktree ごとに隔離し、状態遷移は lifecycleLock で直列化する。
-    // stop 指定でも実行中の項目は完走し、未着手の残りだけを skipped にする。
-    const queue = [...ids];
-    const byId = new Map<string, RegisterItemSummary>();
-    let stop = false;
-    await runCompletionDrivenWorkerPool<string, RegisterItemSummary>({
-      maxParallel: parallel,
-      fillSlots: (openSlots) =>
-        stop || queue.length === 0 || stopsForRefusedGit() ? [] : queue.splice(0, openSlots),
-      runItem: (pjrId) => runItem(pjrId, lifecycleLock),
-      onSettled: (pjrId, summary) => {
-        byId.set(pjrId, summary);
-        if (summary.outcome === "failure" && failureMode === "stop") {
-          stop = true;
-          return { stop: true };
-        }
-      },
-    });
-    for (const pjrId of ids) summaries.push(byId.get(pjrId) ?? skippedSummary(pjrId));
-  } else {
-    let stopped = false;
-    for (const pjrId of ids) {
-      if (stopped || stopsForRefusedGit()) {
-        summaries.push(skippedSummary(pjrId));
-        continue;
-      }
-      const summary = useWorktree
-        ? await runItem(pjrId, lifecycleLock)
-        : await runSingleRegisterItem(context, optsForItem(pjrId), pjrId);
-      summaries.push(summary);
-      if (summary.outcome === "failure" && failureMode === "stop") stopped = true;
+  // PJR-KCDX: 成功した統合が見送った sync ブランチの取り込みを、run の終わりに 1 回で行う。項目の
+  // 途中で例外が出ても、統合済みの項目の記帳を統合先へ入れてから抜ける。
+  let intakeFailure: string | undefined;
+  const flushDeferredIntake = async (): Promise<void> => {
+    const flush = (): void => {
+      const waiting = context.deferredIntake?.flush() ?? [];
+      if (waiting.length > 0) rebuildRootRegisterViews(projectId, waiting.join(", "));
+    };
+    try {
+      if (lifecycleLock) await lifecycleLock.runExclusive(flush);
+      else flush();
+    } catch (error) {
+      intakeFailure = error instanceof Error ? error.message : String(error);
+      process.stderr.write(`${intakeFailure}\n`);
     }
+  };
+
+  try {
+    if (useWorktree && parallel > 1) {
+      // 並列実行: 成果物は worktree ごとに隔離し、状態遷移は lifecycleLock で直列化する。
+      // stop 指定でも実行中の項目は完走し、未着手の残りだけを skipped にする。
+      const queue = [...ids];
+      const byId = new Map<string, RegisterItemSummary>();
+      let stop = false;
+      await runCompletionDrivenWorkerPool<string, RegisterItemSummary>({
+        maxParallel: parallel,
+        fillSlots: (openSlots) =>
+          stop || queue.length === 0 || stopsForRefusedGit() ? [] : queue.splice(0, openSlots),
+        runItem: (pjrId) => runItem(pjrId, lifecycleLock),
+        onSettled: (pjrId, summary) => {
+          byId.set(pjrId, summary);
+          if (summary.outcome === "failure" && failureMode === "stop") {
+            stop = true;
+            return { stop: true };
+          }
+        },
+      });
+      for (const pjrId of ids) summaries.push(byId.get(pjrId) ?? skippedSummary(pjrId));
+    } else {
+      let stopped = false;
+      for (const pjrId of ids) {
+        if (stopped || stopsForRefusedGit()) {
+          summaries.push(skippedSummary(pjrId));
+          continue;
+        }
+        const summary = useWorktree
+          ? await runItem(pjrId, lifecycleLock)
+          : await runSingleRegisterItem(context, optsForItem(pjrId), pjrId);
+        summaries.push(summary);
+        if (summary.outcome === "failure" && failureMode === "stop") stopped = true;
+      }
+    }
+  } finally {
+    await flushDeferredIntake();
   }
 
   summaries.push(...incompatible);
   summaries.sort((a, b) => requestedIds.indexOf(a.id) - requestedIds.indexOf(b.id));
   process.stdout.write(`${formatRegisterRunSummary(summaries)}\n`);
+  if (intakeFailure) process.exitCode = 1;
   const exitCode = registerRunExitCode(summaries);
   if (exitCode !== 0) process.exitCode = exitCode;
   // A dependency may have changed while the items waited for the lock.

@@ -3,7 +3,7 @@
 # Template: glossary deliverables catalog
 id: specdojo:dct-glossary-template
 type: template
-status: draft
+status: ready
 title: 成果物カタログ（用語集）
 rulebook: specdojo:dct-rulebook
 domain: glossary
@@ -17,7 +17,7 @@ groups:
         kind: work
         depends_on: []
         overview: 業務・システムで使用する用語の意味を統一的に定義する
-        path: gl-_DOMAIN_.md
+        path: gl-_DOMAIN_.yaml
         rulebook: specdojo:gl-rulebook
         note: "_DOMAIN_ は対象業務領域の略称（kebab-case）"
         done_criteria:

@@ -5,12 +5,13 @@ specdojo:
   status: draft
   rulebook: specdojo:bps-rulebook
   based_on:
+    - specdojo:kinuya-accounting-prj-fact-ledger-sample
     - specdojo:kinuya-accounting-cdfd-bridge-sample
     - specdojo:kinuya-accounting-br-monthly-import-content-sample
   translated_from:
     locale: ja
-    source_hash: edbde137c235824f43cb2ca34035aeb3287e11f704c619644d5e7fcd0fe5b911
-    date: "2026-12-24"
+    source_hash: 48c6ca3e0d8d0265cc02276f8b8671d377695cfc6451cab51478b41a389fe451
+    date: "2026-12-29"
 ---
 
 # Business Process: Import Reconciliation
@@ -58,7 +59,7 @@ In response to the finalization of the monthly journal file, import it into the 
 
 If S-02 is a match, finish with S-03. If it is a mismatch, do not perform S-03, and finish with S-04.
 
-The results in S-04 are as follows. If the same file contains both the reversal and the corrected entries of the same closing, assign a result to each.
+The results in S-04 are as follows. If the same file contains both the reversal and the corrected entries of the same closing, assign a result to each. _ASSUMPTION_: Telling the closings apart by these three results is provisional, and is checked with the shop representative before those of January 2027 are passed (missing fact M-01 of the [[specdojo:kinuya-accounting-prj-fact-ledger-sample|Fact Ledger]], `PJR-KA02`).
 
 - **Reconciled**: Every entry of the closing is registered at least once.
 - **Duplicate registration**: An entry with the same description is registered two or more times. Add its category and the number of times. If all the entries are present, record both this and reconciled. Do not determine which registration came later, because the content is the same whichever is regarded as the second.
@@ -83,6 +84,8 @@ In either case, if the target month is December, start the monthly journal file 
 | `E-04`       | `S-01`      | The import failed partway, and the registered entry count and totals cannot be obtained | S-02 to S-04                           | Shop representative | Before importing again, check in the cloud accounting service whether the entries of this file were registered, and record it in the work record | If 0 entries are registered, resume from S-01 with the same file. If even one entry is registered, do not import again; read the entry count and totals and proceed to S-02. For a partial registration, record the unregistered categories in S-04                                                   |
 
 ## 8. Verification and acceptance viewpoints
+
+Apply the input conditions in the following table, and accept if the expected business outcomes and records are all in place.
 
 | Viewpoint                                          | Input condition                                                                                                                                                                                     | Expected business outcome                                                                                                                                                                                                                          | Verifiable record                                             |
 | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |

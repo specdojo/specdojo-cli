@@ -85,7 +85,7 @@ review では次を入力として扱います。確認に用いる文書は rev
 - `disabled` は共通項目または追加項目を解決結果から除外します。同じキーの upsert と無効化は同時に宣言できません。
 - 解決順序は「共通正本 → プロジェクト upsert → `disabled`」で固定です。
 
-標準ロールは PO、PM、BA、ARC、DEV、QE、UX、OPS です。独自ロールを使うプロジェクトは、その Role code を `pm-roles.yaml` に定義したうえで、同じ role の `viewpoints` と `role_viewpoint_sets` をプロジェクト差分へ追加します。既存の全量形式は互換入力として読み込めますが、`config scaffold --viewpoints` が新規生成するのは差分形式です。
+標準ロールは PO、PM、BA、ARC、DEV、QE、UX、OPS です。独自ロールを使うプロジェクトは、その Role code を [[specdojo:people-and-organization-definition-standard|人と組織の定義標準]] の「独自のロールを足す」の形で `pm-roles.yaml` に定義したうえで、同じ role の `viewpoints` と `role_viewpoint_sets` をプロジェクト差分へ追加します。既存の全量形式は互換入力として読み込めますが、`config scaffold --viewpoints` が新規生成するのは差分形式です。
 
 ## 2. grade が評価する観点
 
@@ -536,5 +536,5 @@ review を完了とするには、次を満たします。
 - `blocker` と `major` の未解決指摘が 0 件です。
 - `complete-with-findings` で完了した review に残る finding が、PO により許容または対応済みと判断されています。
 - 関連する PJR がある場合、対応方針、担当 Role code、期限が記録されています。
-- `npm run -s lint:md`、必要な YAML schema 検証、生成物再作成など、対象成果物に必要な機械検証が完了しています。
+- Markdown の検査（`npx specdojo-docs-lint markdownlint "docs/**/*.md"`）、必要な YAML schema 検証、生成物再作成など、対象成果物に必要な機械検証が完了しています。
 - 最終承認、公開可否判断、説明責任を人間の `PO` が担っています。

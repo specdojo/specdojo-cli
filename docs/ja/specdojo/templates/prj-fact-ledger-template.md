@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:prj-fact-ledger-template
   type: template
-  status: draft
+  status: ready
   rulebook: specdojo:prj-fact-ledger-rulebook
   frontmatter_template:
     specdojo:

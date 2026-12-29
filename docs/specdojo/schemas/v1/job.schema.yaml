@@ -139,7 +139,7 @@ $defs:
         $ref: "#/$defs/pathScope"
       agent:
         description: >
-          Nicknames of the pm-members.yaml agents the Job delegates to. Takes
+          Nicknames of the agent-members.yaml agents the Job delegates to. Takes
           precedence over capabilities/proficiency based auto selection. With
           reporter the Run executes as an executor/reporter pipeline; without it
           the executor runs alone and fills the Run result itself.

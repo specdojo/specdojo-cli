@@ -12,8 +12,8 @@ specdojo:
     - specdojo:people-and-organization-definition-standard
   translated_from:
     locale: ja
-    source_hash: 54b7fb042fa34e63718c652671f18f60f8d6bc4bf3b5e80c1fae53d78589698e
-    date: "2026-12-23"
+    source_hash: 5c9ab378a8c3651b9d8c996459657a717660f4f23ddc0972a4f4b47b1f6d9bb5
+    date: "2026-12-29"
 ---
 
 # Project Member Definition Rulebook
@@ -63,7 +63,7 @@ Because the file is standalone YAML, put the metadata fields at the root. `docs/
 | `members` | Yes      | Array of human members                                       |
 | `rules`   | Optional | Operating rules specific to the project for using the roster |
 
-The corresponding schema takes precedence for which fields of `members[]` are required. Although `roles` is optional in the higher-level People and Organization Definition Standard, it is required in this format, with one or more entries. The schema passes `[]`, but the higher-level standard defines `[]` as being for general-purpose agents, so do not use it for a human member.
+The corresponding schema takes precedence for which fields of `members[]` are required. As in the higher-level People and Organization Definition Standard, `roles` is required, with one or more entries. The schema passes `[]`, but the higher-level standard defines `[]` as being for general-purpose agents, so do not use it for a human member.
 
 | Field                | Required | Content                                                                                             |
 | -------------------- | -------- | --------------------------------------------------------------------------------------------------- |
@@ -87,7 +87,7 @@ The corresponding schema takes precedence for which fields of `members[]` are re
 
 ### 6.2. Verification and consistency with the combined roster
 
-- Check conformance to the schema by confirming that `npm run validate:schema:file -- --schema docs/specdojo/schemas/v1/pm-members.schema.yaml --data <path of pm-members.yaml>` ends with exit code 0.
+- Check conformance to the schema by confirming that `npx specdojo-docs-lint yaml-schema --schema docs/specdojo/schemas/v1/pm-members.schema.yaml --data <path of pm-members.yaml>` ends with exit code 0.
 - The specdojo CLI checks the uniqueness of nicknames after combination when it loads the rosters. It is a pass if an exec command that takes `--by` does not stop with `Duplicate member nickname '<nickname>' across ...`; if it stops, change one of the nicknames.
 - Use only the registered values of `members[].nickname` in `--by` and execution events.
 - When `type: agent` remains in `pm-members.yaml`, move it manually to `.specdojo/agent-members.yaml`.

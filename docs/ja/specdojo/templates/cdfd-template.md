@@ -5,7 +5,7 @@ specdojo:
   status: ready
   frontmatter_template:
     specdojo:
-      id: cdfd-_GROUP_ID_
+      id: _LOCAL_ID_
       type: flow
       status: draft
       rulebook: specdojo:cdfd-rulebook

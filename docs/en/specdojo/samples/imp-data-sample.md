@@ -7,12 +7,10 @@ specdojo:
   based_on:
     - specdojo:imp-business-sample
     - prj-0001:pjr-c4a1-barcode-checkout-and-discount
-  part_of:
-    - prj-0001
   translated_from:
     locale: ja
-    source_hash: 1ca0e88112c28634e760149641043d3ec4abaeb8b6b66945774eda982babc45f
-    date: "2026-12-24"
+    source_hash: 27dac77d0d8f041b557fba54fa81a292b026fec83583017bdeef1d727172d9e0
+    date: "2026-12-28"
 ---
 
 # Impact Analysis (Data) Sample

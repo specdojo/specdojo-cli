@@ -3,7 +3,7 @@ specdojo:
   id: specdojo:mtp-rulebook
   type: rulebook
   deliverable_type: test
-  status: draft
+  status: ready
   recipe: specdojo:mtp-recipe
   sample: specdojo:mtp-sample
   template: specdojo:mtp-template
@@ -38,7 +38,7 @@ Migration Test Plan (MTP) Documentation Rules
 
 - `id` のローカル部分は `mtp-index` または `mtp-<term>`（kebab-case。例: `mtp-cutover-rehearsal`）とし、成果物カタログの宣言と一致させる。
 - ファイル名は `mtp-index.md` / `mtp-<term>.md` を推奨する。`id` とファイル名は独立であり、プロジェクト内で一意であればファイル名の変更は許容する。
-- `<term>` は用語集（GL）の論理名キー（英小文字 kebab-case）を用いる。表示名は H1 で日本語を使用してよい。
+- `<term>` は対象を表す英小文字 kebab-case の名詞句とする。用語集に同じ概念の用語があれば、その呼び方に合わせる。表示名は H1 で日本語を使用してよい。
 
 ## 4. 推奨 Frontmatter 項目
 
@@ -50,7 +50,7 @@ Migration Test Plan (MTP) Documentation Rules
 | `rulebook` | `specdojo:mtp-rulebook`              | ○    | 本 rulebook の ID を宣言する                                                                     |
 | `based_on` | 移行判断に直接使った作成済みの成果物 | 任意 | 直接使ったものだけを挙げる。成果物カタログに `depends_on` がある場合は、その推移閉包内に限定する |
 
-`title` は置かない。編集後は `npm run lint:fm` で Frontmatter を rulebook の宣言と照合し、`npm run lint:md` で本文の記法を確かめる。どちらも終了コード 0 で合格とし、エラーは示された宣言値・規則に合わせて直す。
+`title` は置かない。編集後は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] の `バリデーション` にある検査で、Frontmatter を rulebook の宣言と照合し、本文の記法を確かめる。どちらも終了コード 0 で合格とし、エラーは示された宣言値・規則に合わせて直す。
 
 ## 5. 本文要件
 

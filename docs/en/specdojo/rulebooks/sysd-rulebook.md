@@ -6,15 +6,17 @@ specdojo:
   status: draft
   target_format: markdown
   recipe: not-needed
-  sample: not-needed
+  sample:
+    - specdojo:sysd-head-office-product-lookup-sample
+    - specdojo:sysd-head-office-sample
   template: not-needed
   based_on:
     - specdojo:rulebook-authoring-standard
     - specdojo:tsd-rulebook
   translated_from:
     locale: ja
-    source_hash: 7d109f5087e1f833a92bc2741e1db7411e3fc955b5f7d7b1128a8bd6139e8bdd
-    date: "2026-12-23"
+    source_hash: c65484818210449a62285aa5f9ea88e5fdeb635797eaba3a6f0626875e79e600
+    date: "2026-12-29"
 ---
 
 # System Design Topic (SYSD) Rulebook
@@ -47,12 +49,12 @@ This rulebook defines the structure, responsibilities, constraints, and verifica
 
 The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required.
 
-| Field      | Value                                                      | Required      | Description                                                                      |
-| ---------- | ---------------------------------------------------------- | ------------- | -------------------------------------------------------------------------------- |
-| `type`     | `architecture`                                             | Yes           | Type of the design deliverable                                                   |
-| `rulebook` | `specdojo:sysd-rulebook`                                   | Yes           | Declares the ID of this rulebook                                                 |
-| `part_of`  | ID of the hub                                              | Child designs | Refers to the ID of the hub, and must match the list of child designs in the hub |
-| `based_on` | IDs of the deliverables used directly for design decisions | Optional      | Shows the IDs of the deliverables used directly for design decisions             |
+| Field      | Value                                                      | Required      | Description                                                                                                                                                                           |
+| ---------- | ---------------------------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`     | `architecture`                                             | Yes           | Type of the design deliverable                                                                                                                                                        |
+| `rulebook` | `specdojo:sysd-rulebook`                                   | Yes           | Declares the ID of this rulebook                                                                                                                                                      |
+| `part_of`  | ID of the hub                                              | Child designs | Refers to the ID of the hub, and must match the list of child designs in the hub                                                                                                      |
+| `based_on` | IDs of the deliverables used directly for design decisions | Optional      | Shows the IDs of the deliverables used directly for design decisions. Follow “Allowed range of `based_on`” in the [[specdojo:document-metadata-standard\|Document Metadata Standard]] |
 
 ## 5. Content requirements
 

@@ -1,5 +1,5 @@
 import { normalizeRegisterInput } from "./input.js";
-import { pairSectionOptions, validateSectionBody, validateSectionFile } from "./section.js";
+import { resolveUpdateSections, type SectionBodyOption } from "./section.js";
 import {
   validateWorkEdit,
   workEditFromOptions,
@@ -21,7 +21,10 @@ import {
 } from "./item.js";
 import type { RegisterCommandDependencies } from "./command-types.js";
 import type { RegisterBatchSection } from "./batch.js";
-import { validateRegisterApproachTargetsForProject } from "./approach.js";
+import {
+  assertReadOnlyWithoutTargets,
+  validateRegisterApproachTargetsForProject,
+} from "./approach.js";
 import { isAutopilotOnlyUpdate } from "./autopilot-update.js";
 import { checkAutopilotApproval, parseApprovalRef } from "../coordinator/approval.js";
 import { delegateExternalRegisterUpdate } from "./external-project.js";
@@ -74,6 +77,7 @@ const UPDATE_ITEM_OPTIONS = [
   "dependsOn",
   "commitType",
   "commitScope",
+  "readOnly",
   "topic",
   "section",
   "sectionFile",
@@ -192,6 +196,11 @@ export function registerUpdateCommand(
   );
   updateCmd.option("--commit-scope <scope>", "Update Conventional Commits scope; use - to remove");
   updateCmd.option(
+    "--read-only",
+    "Investigation only: the run changes nothing but the ticket and its run records (the item cannot have an approach, targets, a target path or rulebook, or sources)",
+  );
+  updateCmd.option("--no-read-only", "Remove the read-only declaration");
+  updateCmd.option(
     "--topic <topic>",
     "Update the topic slug in the ticket filename and document ID",
   );
@@ -203,15 +212,19 @@ export function registerUpdateCommand(
   );
   updateCmd.option(
     "--append <text>",
-    "Text appended to the end of the paired --section body without removing it (repeatable; cannot be combined with --section-file)",
+    "Text appended to the paired --section (repeatable; may mix with --section-file and --append-file)",
     collectTarget,
   );
   updateCmd.option(
     "--append-file <path>",
-    "Markdown file appended to the end of the paired --section body (repeatable; cannot be combined with --section-file)",
+    "Markdown file appended to the paired --section (repeatable; may mix with --section-file and --append)",
     collectTarget,
   );
-  updateCmd.option("--work-row <no>", t("option.workRow"));
+  updateCmd.option(
+    "--work-row <no>",
+    `${t("option.workRow")} (repeatable or comma-separated; column values apply to all rows)`,
+    collectTarget,
+  );
   updateCmd.option("--work-add <title>", t("option.workAdd"));
   updateCmd.option("--work-title <text>", t("option.workTitle"));
   updateCmd.option("--work-owner <owner>", t("option.workOwner"));
@@ -221,8 +234,16 @@ export function registerUpdateCommand(
   updateCmd.option("--reason <text>", "Reason recorded in the append-only register event");
   updateCmd.option("--dry-run", "Print change without writing", false);
   addRegisterCommitOptions(updateCmd);
+  const sectionBodies: SectionBodyOption[] = [];
+  for (const kind of ["section-file", "append", "append-file"] as const) {
+    updateCmd.on(`option:${kind}`, (value: string) => sectionBodies.push({ kind, value }));
+  }
   const buildUpdateMutation =
-    (opts: OptionValues, callerDirectory: string): RegisterMutation =>
+    (
+      opts: OptionValues,
+      callerDirectory: string,
+      bodies: readonly SectionBodyOption[] = [],
+    ): RegisterMutation =>
     (context) => {
       const { paths } = context;
       const view = loadItemForUpdate(paths, opts.id);
@@ -251,6 +272,7 @@ export function registerUpdateCommand(
         "dependsOn",
         "commitType",
         "commitScope",
+        "readOnly",
         "topic",
         "section",
         "sectionFile",
@@ -308,7 +330,7 @@ export function registerUpdateCommand(
       }
       if (!hasUpdates) {
         throw new Error(
-          "At least one field option must be specified (--track, --domain, --title, --description, --priority, --difficulty, --owner, --due, --start-on, --conclusion, --block-reason, --autopilot, --approach, --target, --source, --input, --from, --depends-on, --commit-type, --commit-scope, --topic, --section, --section-file, --append, --append-file, --work-row, --work-add)",
+          "At least one field option must be specified (--track, --domain, --title, --description, --priority, --difficulty, --owner, --due, --start-on, --conclusion, --block-reason, --autopilot, --approach, --target, --source, --input, --from, --depends-on, --commit-type, --commit-scope, --read-only, --no-read-only, --topic, --section, --section-file, --append, --append-file, --work-row, --work-add)",
         );
       }
 
@@ -353,36 +375,11 @@ export function registerUpdateCommand(
           `Invalid topic: "${topic}". Must use lowercase letters, numbers, and single hyphens`,
         );
       }
-      // 組の数の不一致・空の値・同じ章の重複は、ファイルを読む前（記帳の前）に止める。
-      // `--append` / `--append-file` を使うとき、`--section` は追記先の章を指す（差し替えの組にしない）。
-      const hasAppendOption = opts.append !== undefined || opts.appendFile !== undefined;
-      const appendUpdates: { name: string; content: string }[] = [];
-      if (hasAppendOption) {
-        if (opts.sectionFile !== undefined) {
-          throw new Error("--section-file cannot be combined with --append or --append-file");
-        }
-        if (opts.append !== undefined && opts.appendFile !== undefined) {
-          throw new Error("--append and --append-file cannot be specified together");
-        }
-        const names: string[] = opts.section ?? [];
-        const values: string[] = opts.append ?? opts.appendFile;
-        if (names.length !== values.length) {
-          throw new Error(
-            `--section and --append/--append-file must be specified together in pairs (got ${names.length} --section and ${values.length} values)`,
-          );
-        }
-        names.forEach((rawName, index) => {
-          const name = rawName.trim();
-          const value = values[index] ?? "";
-          if (name === "") throw new Error("Section name must not be empty");
-          if (opts.append !== undefined) {
-            validateSectionBody(value, "--append");
-            appendUpdates.push({ name, content: value });
-          } else {
-            appendUpdates.push({ name, content: validateSectionFile(value, callerDirectory) });
-          }
-        });
-      }
+      const { sections: cliSections, appends: appendUpdates } = resolveUpdateSections(
+        opts.section,
+        bodies,
+        callerDirectory,
+      );
       appendUpdates.push(...((opts.appendContents as RegisterBatchSection[] | undefined) ?? []));
       const workEdit: WorkEdit | undefined =
         (opts.workEdit as WorkEdit | undefined) ?? workEditFromOptions(opts);
@@ -394,21 +391,8 @@ export function registerUpdateCommand(
               ...(appendUpdates.length > 0 ? { appends: appendUpdates } : {}),
             }
           : undefined;
-      const sectionPairs = hasAppendOption
-        ? []
-        : pairSectionOptions(opts.section, opts.sectionFile);
-      const seenSectionNames = new Set<string>();
-      for (const pair of sectionPairs) {
-        if (seenSectionNames.has(pair.name)) {
-          throw new Error(`--section "${pair.name}" must not be specified more than once`);
-        }
-        seenSectionNames.add(pair.name);
-      }
       const sectionUpdates = [
-        ...sectionPairs.map((pair) => ({
-          name: pair.name,
-          content: validateSectionFile(pair.file, callerDirectory),
-        })),
+        ...cliSections,
         ...((opts.sectionContents as RegisterBatchSection[] | undefined) ?? []),
       ];
       const sectionAction =
@@ -535,6 +519,13 @@ export function registerUpdateCommand(
           validateTargetsWithoutApproach: opts.target !== undefined || opts.source !== undefined,
         });
       }
+      const nextReadOnly: boolean = opts.readOnly ?? item.readOnly ?? false;
+      if (
+        nextReadOnly &&
+        (opts.readOnly !== undefined || opts.approach !== undefined || opts.target !== undefined)
+      ) {
+        assertReadOnlyWithoutTargets({ approach: nextApproach, targets: nextTargets });
+      }
       const shouldUpdateTargets =
         opts.target !== undefined ||
         (authoring && opts.source !== undefined && (item.targets?.length ?? 0) > 1);
@@ -588,6 +579,9 @@ export function registerUpdateCommand(
               commit_scope: commitScope === "-" ? REMOVE_REGISTER_ITEM_FIELD : commitScope,
             }
           : {}),
+        ...(opts.readOnly !== undefined
+          ? { read_only: nextReadOnly ? (true as const) : REMOVE_REGISTER_ITEM_FIELD }
+          : {}),
       };
 
       const track = opts.track === undefined ? item.track : opts.track.trim();
@@ -625,6 +619,8 @@ export function registerUpdateCommand(
       if (opts.difficulty === "-") delete updated.difficulty;
       if (opts.commitType === "-") delete updated.commitType;
       if (commitScope === "-") delete updated.commitScope;
+      if (nextReadOnly) updated.readOnly = true;
+      else delete updated.readOnly;
       if (opts.autopilot !== undefined) {
         if (opts.autopilot === "-") delete updated.autopilot;
         else updated.autopilot = "approved";
@@ -681,7 +677,7 @@ export function registerUpdateCommand(
           ...retopicPlan.writes.map((write) => write.path),
           registerEventFilePath(paths.projectRegisterPath, item.id),
         ]);
-        retopicPjrItem({
+        const changed = retopicPjrItem({
           paths,
           id: opts.id,
           topic,
@@ -705,10 +701,10 @@ export function registerUpdateCommand(
           actor: registerEventActor(opts, updateOperation),
           reason: opts.reason?.trim() || "",
         });
-        return { id: item.id, title: updated.title };
+        return { id: item.id, title: updated.title, changed };
       }
       assertRegisterItemCommitTargetsClean(context, view);
-      applyItemUpdate({
+      const changed = applyItemUpdate({
         paths,
         view,
         updated,
@@ -733,7 +729,7 @@ export function registerUpdateCommand(
         eventReason: opts.reason?.trim() || ticketAction || "fields updated",
         ...(approvalRef ? { approvalRef } : {}),
       });
-      return { id: item.id, title: updated.title };
+      return { id: item.id, title: updated.title, changed };
     };
 
   updateCmd.action(async (opts, command: Command) => {
@@ -760,6 +756,10 @@ export function registerUpdateCommand(
       printCommandError(error);
       return;
     }
-    await runRegisterMutation("update", opts, buildUpdateMutation(opts, callerDirectory));
+    await runRegisterMutation(
+      "update",
+      opts,
+      buildUpdateMutation(opts, callerDirectory, sectionBodies),
+    );
   });
 }

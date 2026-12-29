@@ -153,7 +153,7 @@ specdojo:
 
 This document is the project register of the project prj-0001.
 
-It lists what has to be managed while the project is in progress, such as todos, questions, risks, issues, change requests, decisions, and notes.
+It lists what has to be managed while the project is in progress, such as epics, todos, questions, risks, issues, change requests, decisions, notes, and handoffs.
 
 Follow [[specdojo:pjr-rulebook]] for the writing rules, the definitions of the fields, and the definitions of type, status, and priority.
 See [[specdojo:register-operation-guide]] for how to use the register, such as deciding whether to register an item, status transitions, and creating tickets.
@@ -183,10 +183,10 @@ Each `pjr-XXXX-<topic>.md` is the authoritative source, and the derived views fo
 
 ### 2.1. Auxiliary lists in the register
 
-- [[pjr-views-by-status|Ledger View (by Status)]]
-- [[pjr-views-by-priority|Ledger View (by Priority)]]
-- [[pjr-views-by-owner|Ledger View (by Owner)]]
-- [[pjr-derived-items|Derivation of Register Items]]
+- [[prj-0001:pjr-views-by-status|Ledger View (by Status)]]
+- [[prj-0001:pjr-views-by-priority|Ledger View (by Priority)]]
+- [[prj-0001:pjr-views-by-owner|Ledger View (by Owner)]]
+- [[prj-0001:pjr-derived-items|Derivation of Register Items]]
 - [[prj-0001:pjr-dependent-items|Execution Dependencies of Register Items]]
 - [[prj-0001:pjr-epic-items|Child Items by Epic]]
 - [[prj-0001:pjr-handoffs|List of Handoffs]]
@@ -194,10 +194,10 @@ Each `pjr-XXXX-<topic>.md` is the authoritative source, and the derived views fo
 
 ### 2.2. Derived management views of all controls
 
-- [[pm-risk-register|Risk Register]]
-- [[pm-issue-log|Issue Log]]
-- [[pm-change-request-log|Change Request Log]]
-- [[pm-decision-log|Decision Log]]
+- [[prj-0001:pm-risk-register|Risk Register]]
+- [[prj-0001:pm-issue-log|Issue Log]]
+- [[prj-0001:pm-change-request-log|Change Request Log]]
+- [[prj-0001:pm-decision-log|Decision Log]]
 
 ===== pjr-views-by-owner.md
 ---

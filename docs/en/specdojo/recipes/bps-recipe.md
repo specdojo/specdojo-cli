@@ -7,8 +7,8 @@ specdojo:
   sample: specdojo:bps-sample
   translated_from:
     locale: ja
-    source_hash: 6d03778f234f7cb9715eb7d193a760c41fb3f2172f96731aed55b5c8992c4c14
-    date: "2026-12-25"
+    source_hash: 8dcf3fa828c922fb98fbecddd7b9dea7484a2ce7fc9d14d266fc97a49c07cd04
+    date: "2026-12-28"
 ---
 
 # Business Process Specification Recipe
@@ -32,14 +32,14 @@ This recipe shows how to work a flow that leads from a common starting point to 
 
 ## 3. Overall procedure
 
-1. List the pairs of starting point and business outcome from the CDFD, and choose the pairs for which to create a BPS in light of “General policy” in the rulebook. If there is more than one pair that changes independently, divide the document. As soon as you decide to divide it, give each document a name that represents its business outcome. Dividing it later means reassigning IDs and references.
+1. List the pairs of starting point and business outcome from the CDFD, and create a BPS for the pairs for which whether to start, the handoffs between the people in charge, or the handling of exceptions cannot be decided from the description in the CDFD alone. Do not create one for a pair for which the CDFD is enough, or for work that is done only once, such as a migration. If there is more than one pair that changes independently, divide the document. As soon as you decide to divide it, give each document a name that represents its business outcome. Dividing it later means reassigning IDs and references.
 2. Write the outputs (business outcomes) first. Unless the end is decided, the range of the processing and where to draw the line for exceptions cannot be decided.
 3. Write the triggers and premises, and decide where the flow goes when they do not hold.
 4. Line up the processing in the normal order, and give each step an input, output, and completion condition. Create the input table from what the processing uses.
 5. Write the exceptions and alternative paths. Until the processing is lined up, the steps that detect them and the points at which to resume cannot be decided.
 6. Create the verification and acceptance viewpoints from the outputs and from each exception path.
 7. Write the opening sentence and overview last. Writing them after the outcome and boundaries are decided keeps them from being a rephrasing of the body.
-8. When a reference that had not been created becomes available, align the BPS with it following “When a reference does not exist yet” in the rulebook.
+8. For a reference that has not been created, put the planned ID in inline code as a placeholder. When the reference becomes available, compare the BPS with it and correct the BPS, treating the reference as the authoritative source; then replace the placeholder ID with a link, and remove the corresponding unresolved matter. If the business flow turns out to be the correct side, correct the reference first.
 
 ## 4. Writing each section
 
@@ -104,7 +104,7 @@ Questions:
 Tips:
 
 - Ask the people in charge of the business about “situations in which you were stuck because you could not finalize”. Do not create exceptions from a list of internal errors or logs.
-- Even if no exceptions are found, do not invent them. Follow “Exceptions and alternative paths” in the rulebook for the range to check and how to write the conclusion.
+- Even if no exceptions are found, do not invent them. Keep the section, and write the range you checked (the normal case, conditional processing, missing input, and failure to finalize the output) and the conclusion that there are no exceptions that change the business outcome.
 
 ### 4.6. Verification and acceptance viewpoints
 
@@ -163,5 +163,5 @@ When the content is shallow, look for claims that nothing corresponds to, in the
 - The starting point and business outcome in the opening sentence match the content of the triggers and outputs.
 - No branch breaks the path from the trigger to the business outcome or alternative outcome.
 - Each outcome in the outputs and each key exception can be checked in one of the rows of the acceptance viewpoints.
-- The filename and the `id`, `type`, and `rulebook` in the frontmatter match “File naming and IDs” and “Recommended frontmatter” in the rulebook, and `npm run lint:md` and `npm run lint:fm` pass.
+- The filename is `bps-<term>.md`; in the frontmatter, `id` is `bps-<term>`, `type` is `flow`, and `rulebook` is `specdojo:bps-rulebook`; and the Markdown notation and frontmatter checks in the `Validation` section of the [[specdojo:document-metadata-standard|Document Metadata Standard]] pass.
 - No personal information, secrets, or non-public organizational information is included.

@@ -41,6 +41,7 @@ function itemSchema(kind: RegisterBatchKind): Record<string, unknown> {
       kind === "add" ? { enum: [...VALID_DIFFICULTIES] } : { enum: [...VALID_DIFFICULTIES, "-"] },
     commit_type:
       kind === "add" ? { enum: [...VALID_COMMIT_TYPES] } : { enum: [...VALID_COMMIT_TYPES, "-"] },
+    read_only: { type: "boolean" },
     sections: { type: "object", additionalProperties: { type: "string" } },
   };
   for (const key of STRING_KEYS) properties[key] = { type: "string", minLength: 1 };
@@ -121,6 +122,21 @@ function normalizeDates(value: unknown): unknown {
   return value;
 }
 
+// YAML 1.1 は引用符の無いキー `no` を真偽値と読み、キーの名前を "false" にする。行番号のキーへ戻す。
+// 両方のキーがある行は、どちらの番号か決められないため、そのまま schema の検査で落とす。
+function restoreRowNumberKeys(data: unknown): void {
+  const items = (data as { items?: unknown } | null | undefined)?.items;
+  if (!Array.isArray(items)) return;
+  for (const item of items as ({ work_rows?: unknown } | null)[]) {
+    if (!Array.isArray(item?.work_rows)) continue;
+    item.work_rows = item.work_rows.map((row: unknown) => {
+      if (typeof row !== "object" || row === null || !("false" in row) || "no" in row) return row;
+      const { false: no, ...rest } = row as Record<string, unknown>;
+      return { no, ...rest };
+    });
+  }
+}
+
 function camelCase(key: string): string {
   return key.replace(/_([a-z])/g, (_match, letter: string) => letter.toUpperCase());
 }
@@ -144,6 +160,7 @@ export function loadRegisterBatch(
   let data: unknown;
   try {
     data = normalizeDates(load(source));
+    restoreRowNumberKeys(data);
   } catch (error) {
     throw new Error(`Invalid YAML in batch file ${file}: ${(error as Error).message}`, {
       cause: error,

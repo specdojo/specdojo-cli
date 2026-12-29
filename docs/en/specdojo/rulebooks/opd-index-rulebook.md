@@ -5,13 +5,12 @@ specdojo:
   deliverable_type: operations
   status: draft
   target_format: markdown
-  recipe: not-needed
   sample: specdojo:opd-index-sample
-  template: not-needed
+  template: specdojo:opd-index-template
   translated_from:
     locale: ja
-    source_hash: f2006ce44276adb0bc6eb534f637795de413bee9b4c89bf0265677c5b9c59f56
-    date: "2026-12-23"
+    source_hash: 389feb495611359131ade161aff8d3462bd982a470901994624e8ecebeec2b18
+    date: "2026-12-29"
 ---
 
 # Operations Policy and Design (Overall Structure) Rulebook
@@ -21,8 +20,8 @@ This rulebook defines the criteria for writing `opd-index`, the authoritative so
 ## 1. General policy
 
 - Define the quality criteria, demarcation of responsibilities, change management, and recovery policy of operation with conditions that can be assessed, and make the document one used for decisions in steady-state operation.
-- The content requirements and the writing guidance determine the outline and the criteria for filling it in, so a separate recipe and template are not needed.
-- **Common operation**: Follow the member definitions of the adopting project for roles, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for `status`, approval, revision and retirement, and carrying over unresolved matters. After creating or revising the document, pass the Markdown lint (`npm run lint:md`) and the frontmatter schema validation (`npm run lint:fm`).
+- The template declared in the frontmatter is the authoritative source for the order of headings, the columns of the tables, and the outline of the entry fields, and this rulebook defines the acceptance criteria of each section and the criteria for filling it in.
+- **Common operation**: Follow the member definitions of the adopting project for roles, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for `status`, approval, revision and retirement, and carrying over unresolved matters. After creating or revising the document, pass the Markdown notation and frontmatter checks in the `Validation` section of the [[specdojo:document-metadata-standard|Document Metadata Standard]].
 
 ## 2. Position in the documentation and term definitions
 
@@ -67,7 +66,7 @@ All sections are required. If there is no applicable operation, keep the section
 | 8       | Backup and restore policy (RTO/RPO)                                                                   | Yes      |
 | 9       | Permission and account operations (account audit and audit logs)                                      | Yes      |
 | 10      | Periodic operations policy (batches and inspections)                                                  | Yes      |
-| 11      | Inquiry handling policy (contact point, classification, and SLA)                                      | Yes      |
+| 11      | Inquiry handling policy (contact point, classification, and response targets)                         | Yes      |
 | 12      | Links to related documents (`opr-index` and others)                                                   | Yes      |
 
 ## 6. Writing guidance
@@ -79,7 +78,7 @@ All sections are required. If there is no applicable operation, keep the section
 - For recovery, show the RTO/RPO and how often restoration is verified.
 - In permission and account operations, show the frequency of the account audit, the approvers of granting and revocation, and the retention period of the audit logs.
 - In the periodic operations policy, show the cycle, the handling on failure, and the verifier for each batch and inspection.
-- In the inquiry handling policy, show the contact point, the classification of inquiries, and the response target for each class (SLA).
+- In the inquiry handling policy, show the contact point, the classification of inquiries, and the response target for each class. Call only targets agreed with external parties an SLA.
 - In the related links, include `opr-index` and the separate documents, and if there are no separate documents, say so.
 
 ## 7. Prohibited content

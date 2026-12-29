@@ -3,10 +3,10 @@ specdojo:
   id: specdojo:stsd-mermaid-rulebook
   type: rulebook
   deliverable_type: data
-  status: draft
+  status: ready
   target_format: markdown
   recipe: not-needed
-  sample: specdojo:stsd-sample
+  sample: not-needed
   template: not-needed
   based_on:
     - specdojo:rulebook-authoring-standard

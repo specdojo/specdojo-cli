@@ -4,13 +4,13 @@ specdojo:
   type: rulebook
   deliverable_type: requirement
   status: draft
-  recipe: not-needed
+  recipe: specdojo:nfr-recipe
   sample: specdojo:nfr-usability-sample
-  template: not-needed
+  template: specdojo:nfr-usability-template
   translated_from:
     locale: ja
-    source_hash: bfe07c0dbcb034d771a5b8d4500471dd357eef4f0c4e9cb38c0628e24f2c313f
-    date: "2026-12-25"
+    source_hash: a2cd912083f28c53a53a80e551fa565d11089ee090415db528c8b0f3f4e2087a
+    date: "2026-12-29"
 ---
 
 # Non-Functional Requirements / Usability Rulebook
@@ -32,18 +32,18 @@ For the verification of NFRs, follow “Links to related documents” in the [[s
 
 ## 3. File naming and IDs
 
-- Make the ID of the document to generate `nfr-usability` for a product document, and `<project-id>:nfr-usability` for a project document, and match the declaration in the catalog.
-- `nfr-usb-<sequence>` (3 digits) is recommended for requirement IDs.
+- Make the document ID `nfr-usability`. Because it is a product document, do not add a namespace.
+- Make requirement IDs `nfr-usb-<sequence>` (3 digits). Leave the numbers of retired or merged requirement IDs as gaps, and do not reuse them.
 
 ## 4. Recommended frontmatter
 
 The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required.
 
-| Field      | Value                                                         | Required | Description                                                                                                                   |
-| ---------- | ------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `type`     | `requirement`                                                 | Yes      | Shows that it is a requirements deliverable                                                                                   |
-| `rulebook` | `specdojo:nfr-usability-rulebook`                             | Yes      | Declares the ID of this rulebook                                                                                              |
-| `part_of`  | `nfr-index` (`<project-id>:nfr-index` for a project document) | Optional | Shows the entry point to which it belongs as a separate document. In a project document, qualify it in the same way as the ID |
+| Field      | Value                             | Required | Description                                                                  |
+| ---------- | --------------------------------- | -------- | ---------------------------------------------------------------------------- |
+| `type`     | `requirement`                     | Yes      | Shows that it is a requirements deliverable                                  |
+| `rulebook` | `specdojo:nfr-usability-rulebook` | Yes      | Declares the ID of this rulebook                                             |
+| `part_of`  | `[nfr-index]` (array)             | Optional | Shows in an array the entry point to which it belongs as a separate document |
 
 ## 5. Content requirements
 
@@ -57,7 +57,7 @@ Use the following headings in a **fixed order**.
 | 4   | Measurement and verification methods   | Yes      | Every requirement ID has a measurement method, an assessment timing, and an assessor                                            |
 | 5   | Links to related documents             | Yes      | There are navigation links to `nfr-index`, `sac-*`, `cbt-contracts`, and `uis-*`                                                |
 
-Make the 5 standard columns of “List of usability requirements” `id` / `Description` / `Indicator` / `Criterion` / `Notes`, in this order. Write the `Criterion` as a number with a unit, or as a coverage condition (`100%`), and narrow down the target users and target operations in `Notes`. For a rate indicator, write the denominator (the number of operations, tasks, or users) and how to count it in `Indicator` or `Notes`.
+Make the 5 standard columns of “List of usability requirements” `Requirement ID` / `Description` / `Indicator` / `Criterion` / `Notes`, in this order. Write the `Criterion` as a number with a unit, or as a coverage condition (`100%`), and narrow down the target users and target operations in `Notes`. For a rate indicator, write the denominator (the number of operations, tasks, or users) and how to count it in `Indicator` or `Notes`.
 
 ## 6. Writing guidance
 
@@ -82,7 +82,7 @@ For the whole picture of the completed example, see the sample declared in `samp
 ### 6.4. Measurement and verification methods
 
 - **Decision criterion**: For each requirement ID, the means of measurement (usability test, aggregation of operation logs, or review), conditions such as the number of participants, the assessment timing, and the assessor are clear.
-- **Good example**: “`nfr-usb-001` / Usability test (5 new users × main tasks) / Acceptance test before release / UX and QA”
+- **Good example**: “`nfr-usb-001` / Usability test (5 new users × main tasks) / Acceptance test before release / BA and QE”
 - **Bad example**: “Check with a user survey.” (It is not clear which requirement is assessed against which criterion.)
 
 ### 6.5. Links to related documents

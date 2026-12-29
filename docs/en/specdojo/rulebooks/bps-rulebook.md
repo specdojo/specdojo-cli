@@ -6,12 +6,16 @@ specdojo:
   status: draft
   target_format: markdown
   recipe: specdojo:bps-recipe
-  sample: specdojo:bps-sample
+  sample:
+    - specdojo:bps-sample
+    - specdojo:kinuya-accounting-bps-monthly-journal-file-sample
+    - specdojo:kinuya-accounting-bps-import-reconciliation-sample
+    - specdojo:kinuya-accounting-bps-advisor-report-sample
   template: specdojo:bps-template
   translated_from:
     locale: ja
-    source_hash: acfbacd1557f9f906b67e561a92bd5f9252984918534fd9ab29b83d12d7fa554
-    date: "2026-12-25"
+    source_hash: 87583d8df969c6da8480e28882fbda435b100917d2c4f2c516ea09981607c071
+    date: "2026-12-28"
 ---
 
 # Business Process Specification Rulebook
@@ -140,16 +144,16 @@ The template declared in the frontmatter is the authoritative source for the ord
 - Compare the areas, process IDs, names, main inputs and outputs, and data store names with the CDFD, and check the required and conditional requirements in “Content requirements”.
 - Trace all steps in order from the trigger through the branches, exceptions, and points at which to resume, and confirm that there are no breaks from the start to the business outcome or alternative outcome.
 - Apply the input conditions of the normal, conditional, and key exception cases; it passes if the outcomes and records match the expected results in “Verification and acceptance viewpoints”.
-- Check the format with `npm run lint:md` (format of headings and tables) and `npm run lint:fm` (comparison of the frontmatter with the rulebook declaration). Do not include the format checks in the acceptance check of the business.
+- Check the format with the checks in the `Validation` section of the [[specdojo:document-metadata-standard|Document Metadata Standard]] for Markdown notation (format of headings and tables) and frontmatter (comparison with the rulebook declaration). Do not include the format checks in the acceptance check of the business.
 
 ## 7. Prohibited content
 
-| Prohibited content                                                                                                                                                                                                  | Reason                                                                                                                                                          |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Mixing multiple process areas in one BPS, or putting independent starting points or business outcomes together in one document merely “because they are related”                                                    | Because one document covers a flow that belongs to one process area and has a common starting point and business outcome                                        |
-| Adding, removing, or renaming process areas, process IDs, or data store names of the CDFD only in the BPS                                                                                                           | Because the CDFD is the authoritative source against which areas, process IDs, inputs and outputs, and data store names are compared                            |
-| Duplicating the decision formulas of the BR, the event contracts of the BES, the data definitions of the BDD and CDSD, or the status definitions and transition tables of the STSD                                  | Because the corresponding specifications are the authoritative sources for business rules, business events, status definitions, and data definitions            |
-| Writing the processing steps as the order of clicks on a screen, a sequence of CLI commands, the order of API calls, or the order of calls to classes and functions                                                 | -                                                                                                                                                               |
-| Writing physical tables, physical columns, SQL, detailed API items, implementation classes, or log messages                                                                                                         | -                                                                                                                                                               |
-| Leaving the owner, completion condition, branch destination, or condition to resume blank, or settling for expressions that cannot be judged, such as “process appropriately” and “complete if there is no problem” | To use a level of detail at which the people in charge of the business can confirm the start conditions, decisions, responsibilities, and completion conditions |
-| Treating normal non-start conditions as key exceptions, or exhaustively listing internal errors that do not change the business outcome                                                                             | Because key exceptions are limited to those that change the business outcome or subsequent processing                                                           |
+| Prohibited content                                                                                                                                                                                                  | Reason                                                                                                                                                                                                                        |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Mixing multiple process areas in one BPS, or putting independent starting points or business outcomes together in one document merely “because they are related”                                                    | Because one document covers a flow that belongs to one process area and has a common starting point and business outcome                                                                                                      |
+| Adding, removing, or renaming process areas, process IDs, or data store names of the CDFD only in the BPS                                                                                                           | Because the CDFD is the authoritative source against which areas, process IDs, inputs and outputs, and data store names are compared                                                                                          |
+| Duplicating the decision formulas of the BR, the event contracts of the BES, the data definitions of the BDD and CDSD, or the status definitions and transition tables of the STSD                                  | Because the corresponding specifications are the authoritative sources for business rules, business events, status definitions, and data definitions                                                                          |
+| Writing the processing steps as the order of clicks on a screen, a sequence of CLI commands, the order of API calls, or the order of calls to classes and functions                                                 | Because the processing steps show the processing from the business viewpoint, and should not change when the screens or implementation change                                                                                 |
+| Writing physical tables, physical columns, SQL, detailed API items, implementation classes, or log messages                                                                                                         | Because the design documents and the implementation are the authoritative sources for the details of the physical design and implementation, and the people in charge of the business do not need them for their confirmation |
+| Leaving the owner, completion condition, branch destination, or condition to resume blank, or settling for expressions that cannot be judged, such as “process appropriately” and “complete if there is no problem” | To use a level of detail at which the people in charge of the business can confirm the start conditions, decisions, responsibilities, and completion conditions                                                               |
+| Treating normal non-start conditions as key exceptions, or exhaustively listing internal errors that do not change the business outcome                                                                             | Because key exceptions are limited to those that change the business outcome or subsequent processing                                                                                                                         |

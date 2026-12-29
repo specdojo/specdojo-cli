@@ -6,8 +6,8 @@ specdojo:
   rulebook: specdojo:sf-index-rulebook
   translated_from:
     locale: ja
-    source_hash: 26dcc5c32c4a18cf0e6d27b2b0ac60286aafedb330a27a348f9b8ad48cba0750
-    date: "2026-12-24"
+    source_hash: 47a355fc78c0d969add4e49aa5ecfe6300911e048584002c716c52ae9de0246b
+    date: "2026-12-28"
 ---
 
 # Kinuya Candy Shop: System Functions Index
@@ -27,7 +27,7 @@ Do not assume that all the functions in the index are included in the initial re
 
 ## 2. Function structure
 
-The divisions of the business process areas follow the [[specdojo:cdfd-overview-sample|Conceptual Data Flow Diagram (Overview)]]. Recording received goods (`P-02`) updates the inventory quantity, so it is included in the inventory area, not in purchasing.
+The divisions of the business process areas follow the [[specdojo:cdfd-overview-sample|Conceptual Data Flow Diagram (Overview)]]. Recording received goods (`P-02`) updates the inventory quantity, so it is included in the inventory area, not in purchasing. Credit sales (`P-04`) handle the same credit limits and balances as the registration and settlement of regular customers, so they are included in the credit area, not in sales.
 
 | Function area | Abbreviation | Business process area  | System responsibility                                                                                                                       | Decisions left to humans                                                                                                                                     |
 | ------------- | ------------ | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |

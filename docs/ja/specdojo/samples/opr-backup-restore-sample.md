@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:opr-backup-restore-sample
   type: operations
-  status: draft
+  status: ready
   rulebook: specdojo:opr-rulebook
   based_on:
     - specdojo:opd-index-sample
@@ -12,7 +12,7 @@ specdojo:
 
 # 駄菓子屋きぬや 販売管理システム 運用手順（バックアップ確認・リストア）
 
-## 1. 概要
+## 1. 概要（backup-restore）
 
 本書 `opr-backup-restore` は、駄菓子屋きぬや 販売管理システムの夜間バックアップを確かめ、記録が失われたときに復元し、月次の演習で復元できることを確かめる手順を定める。本書は [[specdojo:opr-index-sample|運用手順（全体構成）]]（`opr-index`）の差分・具体化であり、証跡・優先度・エスカレーションの共通規約は `opr-index` に従う。目的は、タブレットや記録の正本に異常が起きても、販売・在庫・つけの記録を前日の閉店時点まで取り戻し、営業日の記録を途切れさせないことである。つけ残高を失うと常連客との精算ができなくなるため、つけの記録を含めて戻せることを演習ごとに確かめる。手順を行うのは店番担当・開発（`DEV`: Developer）・運用／リリース管理（`OPS`: Operations / Release Manager）で、復元と演習の結果の扱いはプロジェクト責任者（`PO`: Project Owner）が決める。
 
@@ -161,4 +161,4 @@ _ASSUMPTION_: 失う営業日の範囲を受け入れるかは、前日の締め
 | 手順 | [[specdojo:opr-incident-sample\|運用手順（障害対応）]]               | 復元の間に紙の販売控えへ切り替え、復元後に転記する           | 作成済 |
 | 要件 | [[specdojo:nfr-availability-sample\|可用性要件]]                     | RTO・RPO の起点・終点と暫定の判定を確かめる                  | 作成済 |
 | 手順 | [[specdojo:opr-access-control-sample\|運用手順（権限・アカウント）]] | 復元で戻った権限をやり直す                                   | 作成済 |
-| 計画 | （なし）                                                             | 移行・切替の計画は初期リリースで扱わない                     | -      |
+| 計画 | （なし）                                                             | 本書の手順は移行・切替の計画を参照しない                     | -      |

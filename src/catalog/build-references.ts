@@ -13,8 +13,10 @@ import { isDctCatalogFileName } from "./types.js";
 import { DEFAULT_OUTPUT_LOCALE, type OutputLocale } from "../shared/output-locale.js";
 import { catalogTranslator, type CatalogTranslator } from "./messages/index.js";
 import { readSpecdojoNamespace } from "../docs/frontmatter-namespace.js";
-import { isRepoQualifiedPath } from "../shared/catalog-paths.js";
+import { isYamlDocument, parseYamlMetadata } from "../shared/document-metadata.js";
+import { isRepoQualifiedPath, isTrashedPath } from "../shared/catalog-paths.js";
 import { resolveRepoPathValue, type RepoResolverContext } from "../shared/repo-resolver.js";
+import type { KnownDocumentIds } from "./known-document-ids.js";
 
 export type ResolvedDeliverable = {
   item: DctDeliverableItem;
@@ -112,7 +114,7 @@ function resolveReference(
   ref: string,
   projectId: string,
   nodes: Map<string, CatalogNode>,
-  knownIds: Set<string>,
+  knownIds: KnownDocumentIds,
 ): RefResolution {
   if (ref.includes(":")) {
     if (nodes.has(ref)) {
@@ -130,13 +132,15 @@ function resolveReference(
   return { kind: "unresolved" };
 }
 
-// Reads the document id and based_on list from a deliverable document's frontmatter.
-// Returns null when the document file does not exist.
+// Reads the document id and based_on list from a deliverable document: the frontmatter of
+// Markdown, or the root (`x-spec-meta` for external formats) of a standalone YAML file.
+// Returns null when the document file does not exist; throws when the YAML cannot be parsed.
 function readBasedOn(docFsPath: string): { id: string | undefined; basedOn: string[] } | null {
   if (!existsSync(docFsPath)) return null;
   const content = readFileSync(docFsPath, "utf8");
-  // based_on は Markdown frontmatter の `specdojo:` 名前空間配下にある。
-  const metadata = readSpecdojoNamespace(content);
+  const metadata = isYamlDocument(docFsPath)
+    ? (parseYamlMetadata(content) ?? {})
+    : readSpecdojoNamespace(content);
   const id = typeof metadata.id === "string" ? metadata.id : undefined;
   const based = metadata.based_on;
   if (!Array.isArray(based)) return { id, basedOn: [] };
@@ -184,6 +188,47 @@ function locateDocument(
   }
 }
 
+// Warns about catalog items that point at a deprecated or trashed document, whatever their kind.
+export function validateDeprecatedDocuments(
+  catalogPath: string,
+  rootDir: string,
+  repoContext?: Pick<RepoResolverContext, "repos" | "externalProjects">,
+  locale: OutputLocale = DEFAULT_OUTPUT_LOCALE,
+): DctValidationResult {
+  const t = catalogTranslator(locale);
+  const warnings: string[] = [];
+
+  for (const node of buildCatalogGraph(catalogPath).values()) {
+    const path = node.resolvedDocPath;
+    if (!path) continue;
+    let isDeprecated = isTrashedPath(path);
+    if (!isDeprecated) {
+      const location = locateDocument(path, rootDir, repoContext, t);
+      if (location.kind === "file" && /\.(md|ya?ml)$/i.test(location.path)) {
+        isDeprecated = isDeprecatedDocument(location.path);
+      }
+    }
+    if (isDeprecated) {
+      warnings.push(
+        `${node.filePath}: ${node.localId}: ${t("validate.deprecatedDocument", { path })}`,
+      );
+    }
+  }
+  return { ok: true, errors: [], warnings };
+}
+
+function isDeprecatedDocument(path: string): boolean {
+  if (!existsSync(path)) return false;
+  try {
+    const content = readFileSync(path, "utf8");
+    if (/\.md$/i.test(path)) return readSpecdojoNamespace(content).status === "deprecated";
+    return parseYamlMetadata(content)?.status === "deprecated";
+  } catch {
+    // Unreadable metadata says nothing about the status.
+    return false;
+  }
+}
+
 // Validates the invariant: every same-project catalog deliverable referenced in
 // a document's based_on must lie within that deliverable's transitive depends_on
 // closure (project-global). A basis document must be produced before the document
@@ -192,14 +237,14 @@ function locateDocument(
 // References are resolved per specdojo:id-and-file-naming-standard §5.2:
 //   - bare refs resolve to the same project first, then to a global/product id;
 //   - `<project_id>:<local_id>` and other-project refs use the explicit id.
-// `knownIds` is the universe of valid document ids (from the doc index); a
+// `knownIds` is the universe of valid document ids (see knownDocumentIds); a
 // reference that resolves to neither a catalog deliverable nor a known id is
 // reported as an error (typo detection / resolve-or-error).
 // `repoContext` declares the repositories that `<repo>:<path>` document paths resolve into.
 export function validateBasedOn(
   catalogPath: string,
   rootDir: string,
-  knownIds: Set<string>,
+  knownIds: KnownDocumentIds,
   repoContext?: Pick<RepoResolverContext, "repos" | "externalProjects">,
   locale: OutputLocale = DEFAULT_OUTPUT_LOCALE,
 ): DctValidationResult {
@@ -220,7 +265,15 @@ export function validateBasedOn(
       warnings.push(`${where}: ${t("basedOn.unresolvedRepository", { path, reason })}`);
       continue;
     }
-    const doc = readBasedOn(location.path);
+    let doc: ReturnType<typeof readBasedOn>;
+    try {
+      doc = readBasedOn(location.path);
+    } catch (error) {
+      // The schema check reports broken YAML; here, only tell that based_on was not checked.
+      const reason = (error instanceof Error ? error.message : String(error)).split("\n")[0] ?? "";
+      warnings.push(`${where}: ${t("basedOn.unreadable", { path, reason })}`);
+      continue;
+    }
     if (doc === null) {
       warnings.push(`${where}: ${t("basedOn.documentNotFound", { path })}`);
       continue;
@@ -243,7 +296,11 @@ export function validateBasedOn(
         continue;
       }
       if (!closure.has(resolution.fullId)) {
-        errors.push(`${where}: ${t("basedOn.outsideClosure", { ref, id: resolution.fullId })}`);
+        // depends_on は同じ project の local_id で書くため、足す値として local_id を示す。
+        const dependency = nodes.get(resolution.fullId)?.localId ?? ref;
+        errors.push(
+          `${where}: ${t("basedOn.outsideClosure", { ref, id: resolution.fullId, dependency })}`,
+        );
       }
     }
   }

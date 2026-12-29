@@ -6,11 +6,11 @@ specdojo:
   status: draft
   recipe: not-needed
   sample: specdojo:tsd-index-sample
-  template: not-needed
+  template: specdojo:tsd-index-template
   translated_from:
     locale: ja
-    source_hash: 66fc968370ab6e9b2d568cc6fca3b52d4e2a4e5ff614bb3858980e317e955a41
-    date: "2026-12-23"
+    source_hash: 094b8ba974a91faff2134ff15958c1aec0e3b1c60d2d59423aecb524368d0b9b
+    date: "2026-12-29"
 ---
 
 # Technology Stack Index (TSD Index) Rulebook
@@ -46,13 +46,13 @@ specdojo:
 
 The [[specdojo:document-metadata-standard|Document Metadata Standard]] and the frontmatter schema of deliverables (`deliverable-frontmatter.schema.yaml`) are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required.
 
-| Field        | Value                                                                        | Required | Description                                                         |
-| ------------ | ---------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------- |
-| `type`       | `architecture`                                                               | Yes      | Type of the design deliverable                                      |
-| `rulebook`   | `specdojo:tsd-index-rulebook`                                                | Yes      | Declares the ID of this rulebook                                    |
-| `part_of`    | Array of IDs of the architecture documents it belongs to                     | Optional | Specify an array of IDs of the architecture documents it belongs to |
-| `based_on`   | Array of IDs of the designs and adoption decisions that are the direct basis | Optional | Specify the direct basis as an array of IDs                         |
-| `supersedes` | Array of IDs of the old indexes that it replaces                             | Optional | Specify when there is an old index that it replaces                 |
+| Field        | Value                                                                        | Required | Description                                                                                                                                                  |
+| ------------ | ---------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `type`       | `architecture`                                                               | Yes      | Type of the design deliverable                                                                                                                               |
+| `rulebook`   | `specdojo:tsd-index-rulebook`                                                | Yes      | Declares the ID of this rulebook                                                                                                                             |
+| `part_of`    | Array of IDs of the architecture documents it belongs to                     | Optional | Specify an array of IDs of the architecture documents it belongs to                                                                                          |
+| `based_on`   | Array of IDs of the designs and adoption decisions that are the direct basis | Optional | Specify the direct basis as an array of IDs. Follow “Allowed range of `based_on`” in the [[specdojo:document-metadata-standard\|Document Metadata Standard]] |
+| `supersedes` | Array of IDs of the old indexes that it replaces                             | Optional | Specify when there is an old index that it replaces                                                                                                          |
 
 ## 5. Content requirements
 

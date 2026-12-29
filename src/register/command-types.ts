@@ -50,6 +50,7 @@ export type RegisterAddFields = {
   dependsOn?: string[];
   commitType?: string;
   commitScope?: string;
+  readOnly?: true;
 };
 
 export type BuildScope = "register" | "controls" | "all";
@@ -82,6 +83,8 @@ export type RegisterMutationResult = {
   title: string;
   /** 状態の遷移の中身。記帳の commit の題名と本文に使う（PJR-797D）。 */
   transition?: { from: string; to: string; reason?: string };
+  /** update で変えた章と欄の名前。記帳の commit の題名に使う。 */
+  changed?: readonly string[];
 };
 
 export type RegisterMutationContext = {
@@ -137,7 +140,7 @@ export type RegisterCommandDependencies = {
     view: RegisterItemView,
   ) => void;
   assertTerminalOperationAllowed: (item: PjrItem, command: "close" | "reject" | "defer") => void;
-  applyItemUpdate: (opts: ApplyItemUpdateOptions) => void;
+  applyItemUpdate: (opts: ApplyItemUpdateOptions) => string[];
   updateTicketStatusForItem: (opts: {
     paths: RegisterPaths;
     item: PjrItem;
@@ -183,7 +186,7 @@ export type RegisterCommandDependencies = {
     sections?: readonly { name: string; content: string }[];
     actor?: string;
     reason?: string;
-  }) => void;
+  }) => string[];
   parseHistoryIds: (values: string[] | undefined) => string[] | undefined;
   repoRelativePathspec: (repoRoot: string, target: string) => string;
   planRenumber: (paths: RegisterPaths, fromId: string, toId: string) => RenumberPlan;

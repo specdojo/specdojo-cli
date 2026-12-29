@@ -3,10 +3,10 @@ specdojo:
   id: specdojo:nfr-usability-rulebook
   type: rulebook
   deliverable_type: requirement
-  status: draft
-  recipe: not-needed
+  status: ready
+  recipe: specdojo:nfr-recipe
   sample: specdojo:nfr-usability-sample
-  template: not-needed
+  template: specdojo:nfr-usability-template
 ---
 
 # 非機能要件 / 操作性 作成ルール
@@ -30,18 +30,18 @@ NFR の検証は、[[specdojo:nfr-index-rulebook|非機能要件インデック�
 
 ## 3. ファイル命名・ID規則
 
-- 生成対象ドキュメント ID は、プロダクト文書なら `nfr-usability`、プロジェクト文書なら `<project-id>:nfr-usability` とし、カタログの宣言に合わせる。
-- 要件 ID は `nfr-usb-<連番>`（3 桁）を推奨する。
+- 文書 ID は `nfr-usability` とする。プロダクト文書のため名前空間を付けない。
+- 要件 ID は `nfr-usb-<連番>`（3 桁）とする。廃止・統合した要件 ID は欠番のまま残し、再利用しない。
 
 ## 4. 推奨 Frontmatter 項目
 
 共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` を正本とします。
 
-| 項目       | 値                                                         | 必須 | 説明                                                                 |
-| ---------- | ---------------------------------------------------------- | ---- | -------------------------------------------------------------------- |
-| `type`     | `requirement`                                              | ○    | 要件の成果物であることを表す                                         |
-| `rulebook` | `specdojo:nfr-usability-rulebook`                          | ○    | 本 rulebook の ID を宣言する                                         |
-| `part_of`  | `nfr-index`（プロジェクト文書は `<project-id>:nfr-index`） | 任意 | 分冊として属する入口を示す。プロジェクト文書では ID と同じく修飾する |
+| 項目       | 値                                | 必須 | 説明                             |
+| ---------- | --------------------------------- | ---- | -------------------------------- |
+| `type`     | `requirement`                     | ○    | 要件の成果物であることを表す     |
+| `rulebook` | `specdojo:nfr-usability-rulebook` | ○    | 本 rulebook の ID を宣言する     |
+| `part_of`  | `[nfr-index]`（配列）             | 任意 | 分冊として属する入口を配列で示す |
 
 ## 5. 本文要件
 
@@ -55,7 +55,7 @@ NFR の検証は、[[specdojo:nfr-index-rulebook|非機能要件インデック�
 | 4    | 測定・検証方法       | ○    | 全要件 ID に測定方法・判定タイミング・判定者がある             |
 | 5    | 関連ドキュメント導線 | ○    | `nfr-index`・`sac-*`・`cbt-contracts`・`uis-*` への導線がある  |
 
-「操作性要件一覧」の標準 5 列は `id` / `内容` / `指標` / `基準` / `備考` の順とする。`基準` は数値と単位、または網羅条件（`100%`）で書き、`備考` に対象利用者・対象操作を絞り込む。率の指標は、分母（操作回数・タスク数・利用者数のどれか）と数え方を `指標` または `備考` に書く。
+「操作性要件一覧」の標準 5 列は `要件ID` / `内容` / `指標` / `基準` / `備考` の順とする。`基準` は数値と単位、または網羅条件（`100%`）で書き、`備考` に対象利用者・対象操作を絞り込む。率の指標は、分母（操作回数・タスク数・利用者数のどれか）と数え方を `指標` または `備考` に書く。
 
 ## 6. 記述ガイド
 
@@ -80,7 +80,7 @@ NFR の検証は、[[specdojo:nfr-index-rulebook|非機能要件インデック�
 ### 6.4. 測定・検証方法
 
 - **判断基準**: 要件 ID ごとに、測定手段（ユーザビリティテスト・操作ログ集計・レビュー）と被験者数などの条件、判定の時期と判定者が分かること。
-- **良い例**: 「`nfr-usb-001` ／ ユーザビリティテスト（新任 5 名×主要タスク） ／ リリース前受入試験 ／ UX・QA」
+- **良い例**: 「`nfr-usb-001` ／ ユーザビリティテスト（新任 5 名×主要タスク） ／ リリース前受入試験 ／ BA・QE」
 - **悪い例**: 「利用者アンケートで確認する。」（どの要件をどの基準で判定するか分からない）
 
 ### 6.5. 関連ドキュメント導線

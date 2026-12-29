@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: ad2085ea66320fa301b9e1afbdd683bb4cfbc404815d8a76ce98ca4429e4e933
-    date: "2026-12-27"
+    source_hash: d80b4aa32adbbfc78fdaf341e000300eb9f06f748c1210033d4b090d3bff0555
+    date: "2026-12-28"
 ---
 
 # Review Guide
@@ -87,7 +87,7 @@ The common authoritative source for viewpoints is the [[specdojo:pm-review-viewp
 - `disabled` excludes common items or added items from the resolved result. Upserting and disabling the same key cannot be declared at the same time.
 - The resolution order is fixed as “common authoritative source → project upsert → `disabled`”.
 
-The standard roles are PO, PM, BA, ARC, DEV, QE, UX, and OPS. A project that uses its own role defines the Role code in `pm-roles.yaml`, and then adds `viewpoints` and `role_viewpoint_sets` for the same role to the project differences. The existing full format can be read as compatible input, but what `config scaffold --viewpoints` newly generates is the difference format.
+The standard roles are PO, PM, BA, ARC, DEV, QE, UX, and OPS. A project that uses its own role defines the Role code in `pm-roles.yaml` in the shape given in “Add project-specific roles” of the [[specdojo:people-and-organization-definition-standard|People and Organization Definition Standard]], and then adds `viewpoints` and `role_viewpoint_sets` for the same role to the project differences. The existing full format can be read as compatible input, but what `config scaffold --viewpoints` newly generates is the difference format.
 
 ## 2. Viewpoints that grade evaluates
 
@@ -538,5 +538,5 @@ To make a deliverable the completed version or a candidate for `ready`, all of t
 - There are 0 unresolved findings of `blocker` and `major`.
 - The findings that remain in a review completed with `complete-with-findings` have been judged by the PO to be acceptable or already handled.
 - When there is a related PJR, the response, the Role code of the owner, and the due date are recorded.
-- The machine validation necessary for the target deliverable, such as `npm run -s lint:md`, the necessary YAML schema validation, and the regeneration of generated files, is completed.
+- The machine validation necessary for the target deliverable, such as the Markdown check (`npx specdojo-docs-lint markdownlint "docs/**/*.md"`), the necessary YAML schema validation, and the regeneration of generated files, is completed.
 - A human `PO` bears final approval, the decision on whether to publish, and accountability.

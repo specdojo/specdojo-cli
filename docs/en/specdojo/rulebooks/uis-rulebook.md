@@ -5,15 +5,14 @@ specdojo:
   deliverable_type: ui
   status: draft
   target_format: markdown
-  recipe: not-needed
+  template: specdojo:uis-template
   sample: specdojo:uis-sample
-  template: not-needed
   based_on:
     - specdojo:rulebook-authoring-standard
   translated_from:
     locale: ja
-    source_hash: 7ff47fc9c5cd035df65c5ff2d1444331ce50ec6bc6024e3fd03a8de048fa8a3a
-    date: "2026-12-23"
+    source_hash: be04e302ed86d406f97d0557c5a235fb1560e6d16ab55efb248bd1f783068699
+    date: "2026-12-28"
 ---
 
 # UI Specification (UIS) Rulebook
@@ -38,30 +37,19 @@ These rules are for describing in a unified format the purposes that business us
 
 - The file name is `uis-<term>.md`, where `<term>` is a lowercase kebab-case name that expresses the screen (example: `uis-sales-register.md`).
 - Use `uis-<term>` for the document ID of a product document and `<project-id>:uis-<term>` for that of a project document, and make it match the declaration in the deliverable catalog. The bundled completed example is `specdojo:uis-sample`.
+- The file name `uis-index.md` and the ID `uis-index` (`<project-id>:uis-index` for a project document) are reserved for the index of the screens; do not use them for an individual screen.
 - Write the screen name in the H1. Follow the [[specdojo:docs-structure-guide|Documentation Structure Guide]] for the common principles of naming.
 
 ## 4. Recommended frontmatter
 
 The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required.
 
-| Field      | Value                                                                  | Required | Description                                                                                                      |
-| ---------- | ---------------------------------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------- |
-| `type`     | `ui`                                                                   | Yes      | Represents a UI specification                                                                                    |
-| `rulebook` | `specdojo:uis-rulebook`                                                | Yes      | Declares the ID of this rulebook                                                                                 |
-| `part_of`  | The screen index it belongs to                                         | Optional | If there is no relationship, use an empty array, and do not write the ID of a document that has not been created |
-| `based_on` | IDs of the existing business processes and functions used as the basis | Optional | If there is no relationship, use an empty array, and do not write the ID of a document that has not been created |
-
-```yaml
----
-specdojo:
-  id: uis-sales-register
-  type: ui
-  status: draft
-  rulebook: specdojo:uis-rulebook
-  part_of: []
-  based_on: []
----
-```
+| Field      | Value                                                                  | Required | Description                                                                                                                                                                                                                       |
+| ---------- | ---------------------------------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`     | `ui`                                                                   | Yes      | Represents a UI specification                                                                                                                                                                                                     |
+| `rulebook` | `specdojo:uis-rulebook`                                                | Yes      | Declares the ID of this rulebook                                                                                                                                                                                                  |
+| `part_of`  | The screen index it belongs to (`uis-index`)                           | Optional | If there is no relationship, use an empty array, and do not write the ID of a document that has not been created                                                                                                                  |
+| `based_on` | IDs of the existing business processes and functions used as the basis | Optional | If there is no relationship, use an empty array, and do not write the ID of a document that has not been created. Follow “Allowed range of `based_on`” in the [[specdojo:document-metadata-standard\|Document Metadata Standard]] |
 
 ## 5. Content requirements
 

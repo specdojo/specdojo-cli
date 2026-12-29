@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:bps-sample
   type: flow
-  status: draft
+  status: ready
   rulebook: specdojo:bps-rulebook
 ---
 

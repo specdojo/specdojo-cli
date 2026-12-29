@@ -6,11 +6,11 @@ specdojo:
   status: draft
   recipe: not-needed
   sample: specdojo:cdsd-sample
-  template: not-needed
+  template: specdojo:cdsd-template
   translated_from:
     locale: ja
-    source_hash: 5728826180778cba517f113e8df6d0ae1d344cb765fb0c23a37371cff2448572
-    date: "2026-12-24"
+    source_hash: 2e3cc2318e8c9d3ca388fe517206f105afd634c1cf328d3010a99e49c24bb9f1
+    date: "2026-12-29"
 ---
 
 # Conceptual Data Store Definition Rulebook
@@ -33,12 +33,12 @@ These rules define the criteria for defining the management units, uses, and res
 ## 3. File naming and IDs
 
 - Make the filename `cdsd-<term>.md`, and make `<term>` a kebab-case name that represents the target business domain. Combine the content in units on whose management boundaries the readers can agree, such as a process group.
-- Make the document ID of a project deliverable `<project-id>:cdsd-<term>`. An example is `prj-0001:cdsd-execution`. Identify each data store in the document uniquely by name, and do not mix different management units that have the same name.
+- Make the document ID `cdsd-<term>` for a deliverable of the product specifications and `<project-id>:cdsd-<term>` (example: `prj-0001:cdsd-execution`) for a project-specific deliverable, and make it match the declaration in the deliverable catalog. Identify each data store in the document uniquely by name, and do not mix different management units that have the same name.
 - Follow the [[specdojo:docs-structure-guide|Documentation Structure Guide]] for the location, and resolve it from the `base_path` of the catalog and the `path` of the deliverable. The basic location is under the data model of the business specifications; do not change the path in an existing catalog by guessing.
 
 ## 4. Recommended frontmatter
 
-The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required; place the metadata under `specdojo:`. Place the display name in an H1 that makes the target domain clear, and when you also write a `title`, make its meaning match the H1.
+The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required; place the metadata under `specdojo:`. Place the display name in an H1 that makes the target domain clear.
 
 | Field      | Value                                         | Required | Description                                                                                                                                                                                                                                                    |
 | ---------- | --------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -81,7 +81,7 @@ Make the trigger concrete in the update timing, such as “Event (at checkout fi
 
 ### 5.3. Tracing to related specifications
 
-- Identify by document ID the related BDD, CCD, glossary, process specifications, CDFD, and applicable storage location list (SLL). Map which of the name, content, level of detail, inputs and outputs, and place of management is compared. It is not necessary to create, for form's sake, a kind of related document that does not exist.
+- Identify by document ID the related BDD, CCD, glossary, process specifications, CDFD, and applicable storage location list (SLD). Map which of the name, content, level of detail, inputs and outputs, and place of management is compared. It is not necessary to create, for form's sake, a kind of related document that does not exist.
 - When a schema, type, implementation, or reference is the authoritative source, make the referenced documents, such as the BDD, traceable, and check the sources of input and destinations of output, including external systems, and the constraints on updates. Do not duplicate the details of structures as definitions of the CDSD itself.
 - When a related document is not yet in place, leave in “Matters to confirm and impact of changes” the basis that is missing and the range that can be decided at present. Do not use a dependency that is not yet in place as an implicit reason for excluding a target row.
 
@@ -100,7 +100,7 @@ For schema validation of the referenced data, use the procedure defined by the a
 ### 5.5. Unresolved matters, changes, and publication decisions
 
 - For undecided management boundaries, levels of detail, and responsibility for updates, and for gaps or contradictions in the basis, show the open question, the business impact, and the interim handling in “Matters to confirm and impact of changes”.
-- When a name, use, or level of detail changes, identify the impact on the BDD, CCD, glossary, process specifications, and SLL; the schemas, types, generation processing, and commands; and the acceptance criteria of the documents that refer to it and the existing records.
+- When a name, use, or level of detail changes, identify the impact on the BDD, CCD, glossary, process specifications, and SLD; the schemas, types, generation processing, and commands; and the acceptance criteria of the documents that refer to it and the existing records.
 
 ## 6. Writing guidance
 
@@ -118,9 +118,9 @@ If the correspondence between a business name and a formal identifier is needed,
 
 ## 7. Prohibited content
 
-| Prohibited content                                                                                                                                                                     | Reason                                                            |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| Representing what is managed only by an abbreviation or physical name, without showing its business meaning or where it is defined                                                     | -                                                                 |
-| Excluding a target in the catalog without writing it down, or treating an undecided level of detail or responsibility for updates as decided                                           | -                                                                 |
-| Duplicating all fields, types, allowed values, status transitions, command syntax, or detailed paths from the authoritative source and maintaining them twice                          | Because it duplicates the maintenance of the authoritative source |
-| Confusing derived or reference information with an authoritative source, and passing it to subsequent design while the generation source or the person in charge of updates is unknown | -                                                                 |
+| Prohibited content                                                                                                                                                                     | Reason                                                                                                                                               |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Representing what is managed only by an abbreviation or physical name, without showing its business meaning or where it is defined                                                     | Because the people in charge of the business cannot tell what is managed, and cannot trace where it is defined                                       |
+| Excluding a target in the catalog without writing it down, or treating an undecided level of detail or responsibility for updates as decided                                           | Because the omission goes unnoticed, and subsequent design proceeds on boundaries that have not been decided                                         |
+| Duplicating all fields, types, allowed values, status transitions, command syntax, or detailed paths from the authoritative source and maintaining them twice                          | Because it duplicates the maintenance of the authoritative source                                                                                    |
+| Confusing derived or reference information with an authoritative source, and passing it to subsequent design while the generation source or the person in charge of updates is unknown | Because information that should be regenerated is edited directly, and when an inconsistency occurs, what to correct and who corrects it are unknown |

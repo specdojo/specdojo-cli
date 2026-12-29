@@ -16,7 +16,10 @@ content:
       roles: []
       type: agent
       provider: _AGENT_PROVIDER_
+      # Required for a provider whose command_template uses {model}. Delete if command_params resolves it.
+      model: _AGENT_MODEL_
       mode: _AGENT_MODE_
+      # Delete for an agent that takes no pipeline stage.
       stage_role: _AGENT_STAGE_ROLE_
       proficiency: _AGENT_PROFICIENCY_
       priority: _AGENT_PRIORITY_

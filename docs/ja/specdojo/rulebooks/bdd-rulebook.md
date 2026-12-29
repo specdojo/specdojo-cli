@@ -7,7 +7,7 @@ specdojo:
   target_format: yaml
   recipe: not-needed
   sample: specdojo:bdd-sample
-  template: not-needed
+  template: specdojo:bdd-template
 ---
 
 # 業務データ辞書 作成ルール
@@ -186,7 +186,7 @@ Business Data Dictionary (BDD) Documentation Rules
 #### 6.5.1. 個別の構造検証
 
 ```bash
-npm run validate:schema:file -- --schema docs/specdojo/schemas/v1/bdd.schema.yaml --data <対象YAMLファイルパス>
+npx specdojo-docs-lint yaml-schema --schema docs/specdojo/schemas/v1/bdd.schema.yaml --data <対象YAMLファイルパス>
 ```
 
 - **合格条件**: 対象ファイルが `valid` と表示され、終了コード 0 となること。

@@ -7,6 +7,8 @@ import { registerEventFilePath } from "../../register/events.js";
 import { displayIdFromTicketFilename } from "../../register/item.js";
 import { type PjrItem, type RegisterPaths } from "../../register/register.js";
 import { refusedGitReason } from "../../shared/git-pointer.js";
+import { assertGitConfigUnchangedSinceRunStart } from "../agent-git-state.js";
+import { recordGitConfigRecheckBlock } from "../protection-handoff.js";
 import {
   resolveAgentMember,
   specdojoRootDir,
@@ -52,16 +54,27 @@ import { formatGitResultFailure, gitOutput, gitResult } from "../worktree.js";
 import { runAgentPipeline } from "./agent-pipeline.js";
 import { literalPathspecs } from "../../shared/git.js";
 import { resolveRegisterBranchTarget } from "../../shared/register-branch.js";
-import { isSyncedRegisterPath, publishRegisterTicket } from "./register-sync.js";
+import { isSyncedRegisterPath, transitionWithRegisterTicketResponse } from "./register-sync.js";
+import { type DeferredSyncIntake } from "./sync-intake.js";
 import { expandPromptRefs } from "./agent.js";
 import { planConventionsFiles } from "../../shared/plan-conventions.js";
 import { spawnAgentInPlace } from "./in-place.js";
 import { commitSubject, repoRelativePath, spawnSelf } from "./mode-shared.js";
 import {
+  readOnlyInPlaceCheck,
+  readOnlyReasonMaxLength,
+  withReadOnlyItemPrompt,
+} from "./read-only-item.js";
+import {
   refusesRecordCommit,
   registerUsesSyncBranch,
   reportUnrecordedEvent,
 } from "./refused-git.js";
+import {
+  assertInPlaceRegisterCommitGuards,
+  InPlaceCommitGuardError,
+  readyDocsBeforeAgent,
+} from "./register-inplace-guards.js";
 import { supersededRunRecordPaths } from "./superseded-records.js";
 import {
   rateLimitRecoveryReason,
@@ -341,6 +354,9 @@ export type RegisterRunContext = {
   // worktree モードでは成果物を worktree に隔離し、状態遷移は root で直列化する。
   worktree: boolean;
   worktreeBase: string;
+  // PJR-KCDX: 成功した統合のたびの sync ブランチの取り込みを、run の終わりの 1 回にまとめる。
+  // 渡さない呼び出し（項目を 1 件だけ統合する処理など）は、これまでどおり統合のたびに取り込む。
+  deferredIntake?: DeferredSyncIntake;
 };
 
 // 成功したIDの実行によって生じた変更だけを1コミットにまとめる。開始前スナップショット
@@ -484,6 +500,8 @@ export async function runSingleRegisterItem(
 
   // ID単位 commit のため、この項目が変更を生じる前の作業ツリー状態を記録する。
   const preexisting = context.registerCommit ? worktreeStatusPaths(repoRoot) : [];
+  // commit の前の確かめで、利用者が前から `ready` にしていた文書を agent の昇格と数えない。
+  const readyBefore = readyDocsBeforeAgent(repoRoot, preexisting);
   const residue = context.registerCommit ? selectRegisterRunArtifactResidue(preexisting) : [];
   if (residue.length > 0) {
     process.stderr.write(
@@ -539,6 +557,18 @@ export async function runSingleRegisterItem(
   let exitCode: number;
   let pipelineBlockReason: string | undefined;
   let transitionReason: string | undefined;
+  // PJR-65DF: 利用者の未コミットの変更を agent の変更と数えないよう、agent の起動前の状態を控える。
+  const readOnlyItem = item.readOnly
+    ? readOnlyInPlaceCheck({
+        repoRoot,
+        executionPath,
+        registerPaths,
+        item,
+        ticketPath,
+        cwd: repoRoot,
+        products: configuredProductCheckouts(schedulePath),
+      })
+    : undefined;
   if (pipelineAgents) {
     process.stdout.write(`Running ${item.id} in place (executor/reporter pipeline)\n`);
     const pipelineOutcome = await runAgentPipeline({
@@ -556,6 +586,7 @@ export async function runSingleRegisterItem(
       registerPaths: registerReporterManagedPaths(registerPaths),
       execDefaults: context.execDefaults,
       productTargetHints: registerProductTargetHints(item),
+      ...(readOnlyItem ? { readOnlyItem } : {}),
       productWorktrees: configuredProductCheckouts(schedulePath),
       providerConcurrencyGate: context.providerConcurrencyGate,
       executorRateLimitOptions: opts.executorBy
@@ -589,7 +620,7 @@ export async function runSingleRegisterItem(
     process.stdout.write(`Running ${item.id} in place: ${command}\n`);
     const spawned = await spawnAgentInPlace(
       command,
-      prompt,
+      withReadOnlyItemPrompt(prompt, item.readOnly === true),
       repoRoot,
       schedulePath,
       executionPath,
@@ -616,13 +647,15 @@ export async function runSingleRegisterItem(
     );
   }
 
-  if (effectiveExit === 0) {
-    try {
-      await publishRegisterTicket(projectId, repoRoot, ticketPath);
-    } catch (error) {
-      effectiveExit = 1;
-      blockReason = `register response sync failed: ${error instanceof Error ? error.message : String(error)}`;
-    }
+  // reporter と単独の agent の変更もここで検査する。pipeline の executor は段の中で検査済み。
+  const readOnlyFailure =
+    effectiveExit === 0
+      ? (readOnlyItem?.changesFailure() ?? readOnlyItem?.responseFailure())
+      : undefined;
+  if (readOnlyFailure) {
+    effectiveExit = 1;
+    blockReason = readOnlyFailure;
+    process.stdout.write(`run blocked: ${item.id} (${readOnlyFailure})\n`);
   }
 
   await updateResultStatus(
@@ -632,19 +665,49 @@ export async function runSingleRegisterItem(
     blockReason,
   );
 
+  // PJR-KCDX: 専用ブランチでは、対応結果の転記と review への遷移を 1 件の commit にする。遷移が
+  // 失敗したときは、対応結果を作業ツリーの個票へ戻し、どちらか片方だけが公開されないようにする。
+  // 対応結果を載せた遷移の失敗は、これまでの転記の失敗と同じく waiting にする。
+  let reviewed = false;
+  if (effectiveExit === 0) {
+    const response = { carried: false };
+    try {
+      reviewed = await transitionWithRegisterTicketResponse(
+        projectId,
+        repoRoot,
+        ticketPath,
+        (responseArgs) => {
+          response.carried = responseArgs.length > 0;
+          return spawnRegisterTransition(projectId, [
+            "review",
+            "--id",
+            item.id,
+            "--by",
+            actor,
+            ...(transitionReason ? ["--reason", transitionReason] : []),
+            ...(response.carried ? ["--skip-if-review", ...responseArgs] : []),
+          ]);
+        },
+      );
+      if (!reviewed && response.carried) {
+        effectiveExit = 1;
+        blockReason =
+          "register response sync failed: the review transition that carries the ticket response " +
+          "failed; the response is kept in the ticket of the working tree";
+      }
+    } catch (error) {
+      effectiveExit = 1;
+      blockReason = `register response sync failed: ${error instanceof Error ? error.message : String(error)}`;
+    }
+    if (effectiveExit !== 0) {
+      await updateResultStatus(resultPath, "blocked", new Date().toISOString(), blockReason);
+    }
+  }
+
   if (effectiveExit === 0) {
     let transition: RegisterItemTransition = "review";
     let reason: string | undefined;
-    if (
-      !spawnRegisterTransition(projectId, [
-        "review",
-        "--id",
-        item.id,
-        "--by",
-        actor,
-        ...(transitionReason ? ["--reason", transitionReason] : []),
-      ])
-    ) {
+    if (!reviewed) {
       process.stderr.write(`register review transition failed: ${item.id}\n`);
       transition = "none";
       reason = "register review transition failed";
@@ -660,33 +723,56 @@ export async function runSingleRegisterItem(
     }
     let commit = context.registerCommit ? "no-changes" : "off";
     if (context.registerCommit) {
-      const currentPaths = worktreeStatusPaths(repoRoot);
-      const runnerManaged = registerRunnerManagedPaths(
-        repoRoot,
-        registerPaths,
-        planPath,
-        resultPath,
-        currentPaths,
-        ticketPath,
-        supersededRecords,
-      );
       try {
+        // PJR-WNF1: `git status` と commit（hook・filter）の前に、Git の設定を比べ直す。
+        assertGitConfigUnchangedSinceRunStart([{ root: repoRoot }], "commit");
+        const currentPaths = worktreeStatusPaths(repoRoot);
+        const runnerManaged = registerRunnerManagedPaths(
+          repoRoot,
+          registerPaths,
+          planPath,
+          resultPath,
+          currentPaths,
+          ticketPath,
+          supersededRecords,
+        );
+        // worktree の commit の前と同じに、範囲の外の変更と `ready` への昇格を確かめる。
+        assertInPlaceRegisterCommitGuards({
+          repoRoot,
+          executionPath,
+          resultPath,
+          taskId: item.id,
+          targets: item.targets ?? [],
+          ticketPath,
+          preexisting,
+          readyBefore,
+          currentPaths,
+          runnerManaged,
+        });
         const result = commitRegisterItemChanges(repoRoot, item, preexisting, runnerManaged);
         if (result.committed) commit = `committed ${result.sha}`;
       } catch (error) {
         const detail = error instanceof Error ? error.message : String(error);
         const commitReason = sanitizeRegisterConclusion(`register commit incomplete: ${detail}`);
         process.stderr.write(`run commit failed: ${item.id}: ${detail}\n`);
+        // 守りが止めた run の result は、完了でなく止まった記録にする。
+        if (error instanceof InPlaceCommitGuardError) {
+          await updateResultStatus(resultPath, "blocked", new Date().toISOString(), commitReason);
+        }
+        // PJR-WNF1: commit の直前の比べ直しが止めたときは、見つけた欄を申し送りへ残す。
+        recordGitConfigRecheckBlock({
+          resultPath,
+          worktree: { path: repoRoot },
+          reason: commitReason,
+        });
         if (
-          spawnRegisterTransition(projectId, [
-            "wait",
-            "--id",
-            item.id,
-            "--reason",
-            commitReason,
-            "--by",
-            actor,
-          ])
+          spawnRegisterTransition(
+            projectId,
+            ["wait", "--id", item.id, "--reason", commitReason, "--by", actor],
+            undefined,
+            // 設定の変化で止まったときに示す続け方は、in-place の流し直しにする。
+            inPlaceRerunOptions(opts, context.registerCommit),
+          )
         ) {
           transition = "waiting";
         } else {
@@ -713,6 +799,7 @@ export async function runSingleRegisterItem(
     [blockReason ?? `agent exited with non-zero code (exit ${exitCode})`, transitionReason]
       .filter(Boolean)
       .join("; "),
+    readOnlyReasonMaxLength(blockReason ?? ""),
   );
   const rerunOptions = inPlaceRerunOptions(opts, context.registerCommit);
   const waited = spawnRegisterTransition(

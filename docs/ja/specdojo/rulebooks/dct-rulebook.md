@@ -3,9 +3,11 @@ specdojo:
   id: specdojo:dct-rulebook
   type: rulebook
   deliverable_type: project
-  status: draft
+  status: ready
   target_format: yaml
+  recipe: not-needed
   sample: specdojo:dct-sample
+  template: not-needed
 ---
 
 # 成果物カタログ（ドメイン別）作成ルール
@@ -19,7 +21,7 @@ Deliverables Catalog (Domain) Documentation Rulebook
 - カタログはメタ情報（ID・種別・依存・配置先・概要・完了条件）の管理に専念し、個別成果物の本文は各成果物ファイルを正とする。
 - 漏れ・重複・所在不明を防ぐため、プロジェクトで発生するすべての成果物をいずれかのドメインカタログに記載する。
 - カタログ全体に共通する事項（規模の決め方、グループ分類など）は [[specdojo:dct-index-rulebook|成果物カタログ（インデックス）作成ルール]] を SSOT とし、本ルールと成果物で再定義しない。
-- 型の構成: テンプレートはドメインごとの `dct-<domain>-template.yaml`（物理分割時は `dct-<domain>-<part>-template.yaml`）で、`catalog scaffold` が `domain` から選ぶ。frontmatter の `template` は 1 つの ID しか持てないため、本書では省略する。この省略は未整備ではなく、ドメイン別テンプレートを使う例外を表す。
+- 型の構成: テンプレートはドメインごとの `dct-<domain>-template.yaml`（物理分割時は `dct-<domain>-<part>-template.yaml`）で、`catalog scaffold` が `domain` から選ぶ。frontmatter の `template` は 1 つの ID しか持てないため `not-needed` とし、ドメイン別テンプレートを使う。
 - 共通の運用: 役割の割り当ては適用先のメンバー定義に、`status` の昇格と承認、改訂と廃止、未決事項の引き継ぎは [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] に従い、本書と成果物で言い直さない。文書の整形・lint はリポジトリの検証で扱う。
 
 ## 2. 位置づけ
@@ -56,7 +58,7 @@ flowchart LR
 
 ## 4. 推奨 Frontmatter 項目
 
-共通の項目（`id`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] を正本とする。YAML 成果物のため、メタ情報はファイル先頭のトップレベルキーとして記載する（`id` の例: `prj-0001:dct-project-definition`）。
+共通の項目（`id`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] を正本とする。`status` は `draft` / `ready` / `deprecated` のいずれかとする。YAML 成果物のため、メタ情報はファイル先頭のトップレベルキーとして記載する（`id` の例: `prj-0001:dct-project-definition`）。
 
 | 項目         | 値                                   | 必須           | 説明                                           |
 | ------------ | ------------------------------------ | -------------- | ---------------------------------------------- |
@@ -115,11 +117,11 @@ flowchart LR
 
 ### 5.5. `done_criteria[]`（完了条件）
 
-| フィールド  | 必須 | 内容                                                                                |
-| ----------- | ---- | ----------------------------------------------------------------------------------- |
-| `text`      | ○    | 成果物が満たすべき検証可能な条件                                                    |
-| `roles`     | ○    | 条件を確認するロールコード配列（`PO`・`PM`・`BA`・`ARC`・`DEV`・`QE`・`UX`・`OPS`） |
-| `viewpoint` | ○    | 主たるレビュー観点 ID（`pm-review-viewpoints.yaml` の `vp-*`）                      |
+| フィールド  | 必須 | 内容                                                                          |
+| ----------- | ---- | ----------------------------------------------------------------------------- |
+| `text`      | ○    | 成果物が満たすべき検証可能な条件                                              |
+| `roles`     | ○    | 条件を確認するロールコード配列。標準ロールか `pm-roles.yaml` に定義したロール |
+| `viewpoint` | ○    | 主たるレビュー観点 ID（`pm-review-viewpoints.yaml` の `vp-*`）                |
 
 ## 6. 記述ガイド
 
@@ -182,7 +184,7 @@ flowchart LR
 
 ### 6.8. 反復成果物
 
-- `local_id` にはファミリーを表す固定の kebab-case を使い、実体 ID の規則は `instance_id_pattern` に分ける（例: `pjr-{sequence}-{term}`、`pr-{yyyy}-{mm}-{dd}`）。
+- `local_id` にはファミリーを表す固定の kebab-case を使い、実体 ID の規則は `instance_id_pattern` に分ける（例: `pjr-{sequence}-{term}`、`pr-{yyyy}-{mm}-{dd}-{nn}`）。
 - プレースホルダは小文字を波括弧で囲み、固定語はハイフンで連結する。
 
 ### 6.9. テンプレート固有項目

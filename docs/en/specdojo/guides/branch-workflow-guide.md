@@ -7,8 +7,8 @@ specdojo:
     - specdojo:git-branching-standard
   translated_from:
     locale: ja
-    source_hash: e589c5ab00e6a79ce88d58443680174a39a62f408f87ff9dac63603e3bfd7343
-    date: "2026-12-27"
+    source_hash: 601193b275922a3f5e2c5bb84ba88cfbabb1461869784a0aee504f65198e442f
+    date: "2026-12-28"
 ---
 
 # Branch Workflow Guide
@@ -68,7 +68,7 @@ Some steps depend on the scale of operation.
 The `git push` commands below are steps that a person runs by hand. An interactive orchestrator does not use `git push`; it sends branches with the following commands.
 
 - Project branches: `specdojo guarded-push --project <project-id>`. It can send only the integration branch of the project and `feature/<project-id>/*`.
-- Branches of a product repository: add `--repo <name>` to the command above. It can also send `feature/<topic>` and `hotfix/*`. If `repos[].preview_branch` is declared, it can send the tip of the integration branch to that branch for publication.
+- Branches of a product repository: add `--repo <name>` to the command above. It can also send `feature/<topic>`, `release/*`, and `hotfix/*`. If `repos[].preview_branch` is declared, it can send the tip of the integration branch to that branch for publication.
 - Branches used only for synchronization, such as those of the register: `specdojo register branch-push`.
 
 First use `specdojo push-range` with the same arguments to show the branch to send, the remote, and the range and number of commits, and obtain the user's approval for every push. See the [[specdojo:orchestrator-operation-guide|Orchestrator Operation Guide]] and the guarded-push and push-range sections of the [[specdojo:command-reference-orchestrator|CLI Command Reference (Orchestrator)]] for details.
@@ -212,13 +212,13 @@ The runner prepares the worktree, runs the agent, commits, integrates, and updat
 
 | Case                                                    | Commits added                                                                                                            |
 | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Success of a Schedule task (including after resuming)   | One `--no-ff` merge commit per task                                                                                      |
+| Success of a Schedule task (including after resuming)   | One integration commit with a single parent per task (it moves forward by fast-forward)                                  |
 | Success of a register item (including after resuming)   | One integration commit with a single parent per item (it moves forward by fast-forward)                                  |
 | Failure of a register item                              | One `wait` commit that contains the transition to `waiting` and the records. The worktree remains so that you can resume |
 | End of a Schedule run                                   | A recording commit that contains the records the runner wrote. Nothing is added if there are no records                  |
-| Register execution in a project where `sync` is enabled | In addition to the above, the merge commits that merge the sync branches                                                 |
+| Register execution in a project where `sync` is enabled | In addition to the above, the merge commit that merges the sync branches (one at the end of the run)                     |
 
-Just before integration, the runner squashes the intermediate commits of the exec branch into one. For a register item, it puts the squashed content on the tip of the integration destination as one commit and does not create a merge commit (it becomes a merge commit in cases such as when a conflict has to be resolved). Existing commits of the integration destination are not rewritten, and rebase and squash merge are not used. For the form of the subject, how commits are squashed, and how failures are handled, see “merge” in the [[specdojo:exec-worktree-guide|exec worktree Operation Guide]]. For recording commits, see “Recording execution records” in the [[specdojo:schedule-operation-guide|Schedule Execution Operation Guide]].
+The runner combines the intermediate commits of the exec branch and puts them on the tip of the integration destination as one commit. It does not create a merge commit for either a Schedule task or a register item (it becomes a merge commit in cases such as when a conflict has to be resolved). Existing commits of the integration destination are not rewritten, and rebase and squash merge are not used. For the form of the subject, how commits are squashed, and how failures are handled, see “merge” in the [[specdojo:exec-worktree-guide|exec worktree Operation Guide]]. For recording commits, see “Recording execution records” in the [[specdojo:schedule-operation-guide|Schedule Execution Operation Guide]].
 
 To check each step as you go, use the step-by-step procedure in the [[specdojo:exec-worktree-guide|exec worktree Operation Guide]]. `worktree merge` also uses the current branch as the integration destination, so recheck the integration destination just before running it.
 
@@ -290,11 +290,11 @@ This subsection applies only to projects where `projects.<project-id>.sync.enabl
 
 Merging them means merging into your local current branch, and needs no human approval. Do not use the automatic merge of GitHub.
 
-| Situation                                                                                                    | How the branches are merged                                                                                                                                                                                        |
-| ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `exec run --register --worktree` (including `--resume`)                                                      | Merged automatically at the start, before the worktree of each item is created (before resuming), and after a successful integration. If the merge at the start fails, the command stops without starting anything |
-| In-place `exec run --register`, `exec run --task` and `--auto`, `exec resume`, `exec cycle`, and `exec plan` | Merged automatically at the start. With `--loop`, also merged each time the next round starts. If the merge fails, the command stops without starting anything                                                     |
-| `--deliverable`, `--plan`, and `--job` of `exec run`, and work on `develop` or a feature                     | Run `register branch-merge` yourself before starting                                                                                                                                                               |
+| Situation                                                                                                    | How the branches are merged                                                                                                                                                                               |
+| ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `exec run --register --worktree` (including `--resume`)                                                      | Merged automatically at the start, before the worktree of each item is created (before resuming), and at the end of the run. If the merge at the start fails, the command stops without starting anything |
+| In-place `exec run --register`, `exec run --task` and `--auto`, `exec resume`, `exec cycle`, and `exec plan` | Merged automatically at the start. With `--loop`, also merged each time the next round starts. If the merge fails, the command stops without starting anything                                            |
+| `--deliverable`, `--plan`, and `--job` of `exec run`, and work on `develop` or a feature                     | Run `register branch-merge` yourself before starting                                                                                                                                                      |
 
 ```bash
 git branch --show-current
@@ -348,7 +348,7 @@ When the changes of the project are ready for acceptance, prepare the integratio
 3. Run the checks shown in “Merging updates from main” on the whole project.
 4. Check the project register, the exec results, and the unresolved matters.
 5. Create a Pull Request from project `develop` to `main`.
-6. After the review and CI succeed, integrate with the method that creates a merge commit. Do not choose squash merge or rebase merge.
+6. After the review and CI succeed, integrate with the method that creates a merge commit. Do not choose squash merge or rebase merge. While there is no independent approver in solo operation, proceed with the check by the person themselves in “Handling a period without an independent approver” instead of the review.
 
 The head of the Pull Request is the remote `develop`. Before creating it, confirm that no unpushed commit remains in your local `develop`, and write down the SHA of the remote tip. Use this value for `<promoted-develop-sha>` below.
 
@@ -413,7 +413,7 @@ gh pr create --base project/prj-0001/develop --title "PJR-XXXX breaking schema c
 
 GitHub evaluates the `CODEOWNERS` file that is in the base branch of the PR. Before enabling the protection rules, bring `.github/CODEOWNERS` into `main` and into the `project/<project-id>/develop` to protect, and confirm that the specified users or teams have explicit write permission on the repository.
 
-The repository administrator enables only “Allow merge commits” under Pull Requests in `Settings` → `General`. Then, in `Settings` → `Branches`, set the following branch protection rule on `main` and `project/<project-id>/develop`. The setting for `develop` may be omitted while in solo operation.
+The repository administrator enables only “Allow merge commits” under Pull Requests in `Settings` → `General`. Then, in `Settings` → `Branches`, set the following branch protection rule on `main` and `project/<project-id>/develop`. The setting for `develop` may be omitted while in solo operation. For the approval settings of `main` while there is no independent approver, follow “Handling a period without an independent approver”.
 
 | Setting                                                          | Value                                                                                 |
 | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
@@ -436,16 +436,26 @@ If you use a ruleset, set equivalent conditions.
 After setting these up, the administrator confirms the following.
 
 1. In a PR with `main` as its base, a review is requested from `<code-owner>` (the user or team specified in `CODEOWNERS`) as Code Owner.
-2. A PR whose base is either `main` or `project/<project-id>/develop` cannot be merged in any of these states: not approved, acted on only by its author, approved only before the latest commits, or with required CI that has not succeeded.
+2. A PR whose base is either `main` or `project/<project-id>/develop` cannot be merged in any of these states: not approved, acted on only by its author, approved only before the latest commits, or with required CI that has not succeeded. While the requirement for approval on `main` is removed, confirm only the state with required CI that has not succeeded.
 3. Nobody, including administrators, can push directly to `main` or `project/<project-id>/develop`.
 4. The same conditions apply to a PR of a feature that contains the results of exec as to any other PR.
 5. In a project where `sync` is enabled, pushing to the sync branches with `specdojo register branch-push --project <project-id>` is not blocked.
 
 ### 7.2. Handling a period without an independent approver
 
-When there is no Code Owner independent of the author of the PR, treat the three cases that enforce a PR as “waiting for approval”, and do not record approval by the PR author or a merge using administrator privileges as approval. Hold the merge and the close of the ticket to be approved until an independent approver joins and approves.
+While there is no Code Owner independent of the author of the PR, the promotion to `main` is handled differently from the other two of the three cases that enforce a PR.
 
-Do not make an exception to the protection even for an emergency response. If you cannot secure an approver, record the target, the reason, the impact, and whom to ask for approval next in the project register, and wait for approval.
+A promotion to `main` may proceed with the check by the person themselves, only in solo operation. “Promotion to main in solo operation” in the [[specdojo:git-branching-standard|Git Branching Standard]] is the authoritative source for the conditions; on GitHub, perform the following in order.
+
+1. In the protection of `main`, remove only “Require approvals” and “Require review from Code Owners”. Keep the Pull Request requirement, the required checks, the prohibition of force pushes and deletions, and “Do not allow bypassing the above settings”.
+2. Confirm that all required checks have passed.
+3. The person who promotes checks the scope of changes, the validation results, and the unresolved matters, and leaves this in the Pull Request as a “check by the person themselves” together with the date of the check. Do not substitute a check by an agent.
+4. Integrate with “Create a merge commit”.
+5. When an independent approver joins, restore the two settings removed in step 1. From the next promotion, require approval by someone other than the author.
+
+Treat the remaining two cases (approval of a `change-request`, and irreversible changes, high-risk changes, or breaking changes to the framework schema) as “waiting for approval”, and do not record approval by the PR author or a merge using administrator privileges as approval. Hold the merge and the close of the ticket to be approved until an independent approver joins and approves.
+
+Do not bypass the protection even for an emergency response. If you cannot secure an approver in the remaining two cases, record the target, the reason, the impact, and whom to ask for approval next in the project register, and wait for approval.
 
 ## 8. Working on multiple projects in parallel
 
@@ -547,6 +557,18 @@ git -C ../app1 switch -c hotfix/fix-crash main
 # After committing the fix, the orchestrator shows the range, obtains approval, and sends it (approved_tip is the SHA displayed in Tip)
 specdojo push-range --project prj-0001 --repo core --branch hotfix/fix-crash
 specdojo guarded-push --project prj-0001 --repo core --branch hotfix/fix-crash --expect "$approved_tip"
+```
+
+To continue the changes for the next version on `develop` while you prepare the publication of a minor release, cut `release/<version>` from `develop` of the product repository when you start preparing the publication. Put only fixes for bugs found before publication, the version number, and the changelog there, bring it into `main` with a Pull Request, and assign a version. After publication, merge `main` into `develop` and delete `release/<version>`. Follow “Branches for minor and patch releases” in the [[specdojo:git-branching-standard|Git Branching Standard]] for the changes allowed and for when to use `hotfix/<version>` instead.
+
+```bash
+git -C ../app1 switch -c release/0.23.0 develop
+# After committing the fixes and the version number, the orchestrator shows the range, obtains approval, and sends it
+specdojo push-range --project prj-0001 --repo core --branch release/0.23.0
+specdojo guarded-push --project prj-0001 --repo core --branch release/0.23.0 --expect "$approved_tip"
+# After publication, bring main into develop. A person deletes release/0.23.0
+git -C ../app1 switch develop
+git -C ../app1 merge origin/main
 ```
 
 ## 11. Checklist before and after work

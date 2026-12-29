@@ -16,7 +16,7 @@ import {
   buildGradeSubmissionFromAnalysis,
   gradeAnalysisParseFailure,
 } from "./apply.js";
-import { type GradeTarget, type GradeTargetFilters } from "./core.js";
+import { type GradeSelectionOptions, type GradeTarget, type GradeTargetFilters } from "./core.js";
 import {
   describeEditorMatch,
   findDocumentEditors,
@@ -33,7 +33,7 @@ import {
 import { writeGradePlans } from "./plan.js";
 import { setGradeRecordRoot } from "./record-root.js";
 import { gradeContentHash, gradeFindingCount, readGradeResultForDocument } from "./result.js";
-import { discoverGradeTargets } from "./target-discovery.js";
+import { discoverGradeTargets, selectGradeDocuments } from "./target-discovery.js";
 import { CrossProcessMutex } from "../shared/cross-process-lock.js";
 import { registerLifecyclePoolPath } from "../register/lifecycle-lock.js";
 import { commitGradePaths } from "./commit.js";
@@ -54,38 +54,38 @@ import {
   workingRelativePath,
 } from "./targets.js";
 
-export type GradeRunOptions = GradeTargetFilters & {
-  target: GradeTarget;
-  project?: string;
-  paths?: string[];
-  kata?: string[];
-  kind?: string;
-  runId: string;
-  by?: string | string[];
-  /** Maximum evaluation workers; repeated by entries assign workers in order. */
-  parallel?: number;
-  /** Grader that takes over a worker when its primary grader hits a rate limit. */
-  fallbackBy?: string;
-  workDir?: string;
-  isolatePipelineState?: boolean;
-  ifBusy?: "fail" | "wait";
-  commit?: boolean;
-  reference?: string;
-  /** Kata only: compare each document with the same-kind prj-overview document. */
-  referencePerKind?: boolean;
-  embedDocuments?: boolean;
-  /** Grade independently: neither show nor carry over the findings of the previous grade. */
-  withoutPreviousFindings?: boolean;
-  maxStageFailures?: number;
-  limit?: number;
-  dryRun?: boolean;
-  execDefaultsPath?: string;
-  /**
-   * Where to grade. Omitted follows `run.grade_execution` in exec-defaults, then in-place.
-   * Worktree runs always commit on the worktree branch and integrate once at the end.
-   */
-  execution?: GradeExecution;
-};
+export type GradeRunOptions = GradeTargetFilters &
+  GradeSelectionOptions & {
+    target: GradeTarget;
+    project?: string;
+    paths?: string[];
+    kata?: string[];
+    kind?: string;
+    runId: string;
+    by?: string | string[];
+    /** Maximum evaluation workers; repeated by entries assign workers in order. */
+    parallel?: number;
+    /** Grader that takes over a worker when its primary grader hits a rate limit. */
+    fallbackBy?: string;
+    workDir?: string;
+    isolatePipelineState?: boolean;
+    ifBusy?: "fail" | "wait";
+    commit?: boolean;
+    reference?: string;
+    /** Kata only: compare each document with the same-kind prj-overview document. */
+    referencePerKind?: boolean;
+    embedDocuments?: boolean;
+    /** Grade independently: neither show nor carry over the findings of the previous grade. */
+    withoutPreviousFindings?: boolean;
+    maxStageFailures?: number;
+    dryRun?: boolean;
+    execDefaultsPath?: string;
+    /**
+     * Where to grade. Omitted follows `run.grade_execution` in exec-defaults, then in-place.
+     * Worktree runs always commit on the worktree branch and integrate once at the end.
+     */
+    execution?: GradeExecution;
+  };
 
 type DocumentRun = {
   path: string;
@@ -102,7 +102,13 @@ type DocumentRun = {
 
 /** Reruns of one document after its agent output could not be read (PJR-3AZS). */
 export const GRADE_PARSE_RETRY_LIMIT = 1;
-type RunState = { version: 1; request: string; documents: DocumentRun[] };
+type RunState = {
+  version: 1;
+  request: string;
+  documents: DocumentRun[];
+  /** Selected documents at the consecutive failure limit, reported again when the run resumes. */
+  exhausted?: string[];
+};
 
 /**
  * A run that stopped with documents left ungraded. Callers such as scheduled jobs tell a
@@ -323,7 +329,7 @@ async function runGradeUnlocked(
   const maxFailures = opts.maxStageFailures ?? 3;
   if (!Number.isSafeInteger(maxFailures) || maxFailures < 1)
     throw new Error("Invalid --max-stage-failures");
-  if (opts.limit !== undefined && (!Number.isSafeInteger(opts.limit) || opts.limit < 1))
+  if (opts.limit !== undefined && (!Number.isSafeInteger(opts.limit) || opts.limit < 0))
     throw new Error("Invalid --limit");
   if (opts.referencePerKind && opts.target !== "kata")
     throw new Error("--reference-per-kind is only valid for kata");
@@ -376,12 +382,14 @@ async function runGradeUnlocked(
     }
   } else {
     let paths: string[];
+    let exhausted: string[] = [];
     if (documentsByKata) {
       const flattened = Array.from(documentsByKata.values()).flat();
       paths = Array.from(new Set(flattened));
     } else {
-      paths = discoverGradeTargets({ ...opts, project: projectId });
-      if (opts.limit !== undefined) paths = paths.slice(0, opts.limit);
+      const selection = selectGradeDocuments({ ...opts, project: projectId });
+      exhausted = selection.exhausted;
+      paths = selection.selected.filter((path) => !exhausted.includes(path));
     }
     state = {
       version: 1,
@@ -391,8 +399,12 @@ async function runGradeUnlocked(
         fingerprint: "",
         status: "pending",
       })),
+      ...(exhausted.length > 0
+        ? { exhausted: exhausted.map((path) => repoRelativePath(path)) }
+        : {}),
     };
   }
+  for (const path of state.exhausted ?? []) process.stdout.write(`retry exhausted: ${path}\n`);
   const criteria =
     opts.target === "deliverable"
       ? resolveDeliverableDoneCriteria(
@@ -468,7 +480,14 @@ async function runGradeUnlocked(
         );
     }
   }
-  if (state.documents.length === 0) return { documents: [] };
+  if (state.documents.length === 0) {
+    if (opts.any) {
+      process.stdout.write(`grade run: no documents to grade run_id=${opts.runId}\n`);
+      // Keep the empty selection too, so that the same run id does not select again.
+      if (!opts.dryRun) writeState(statePath, state);
+    }
+    return { documents: [] };
+  }
   const hasPending = state.documents.some((document) => document.status !== "complete");
   const requestedActors = Array.isArray(opts.by) ? opts.by : [opts.by];
   if (requestedActors.length === 0 || requestedActors.some((by) => by !== undefined && !by.trim()))

@@ -7,11 +7,11 @@ specdojo:
   target_format: yaml
   recipe: not-needed
   sample: specdojo:bdd-sample
-  template: not-needed
+  template: specdojo:bdd-template
   translated_from:
     locale: ja
-    source_hash: ad2ae2d236147b72e031009cc80658dc14b4e09944ec727795a7f17a251473cf
-    date: "2026-12-24"
+    source_hash: 7c7f9711342166526908caecb4ed0641f274ab3c943db0a8e43e70706d508ae8
+    date: "2026-12-29"
 ---
 
 # Business Data Dictionary Rulebook
@@ -188,7 +188,7 @@ Judge a business data dictionary YAML that has been created or revised by the ma
 #### 6.5.1. Individual structure validation
 
 ```bash
-npm run validate:schema:file -- --schema docs/specdojo/schemas/v1/bdd.schema.yaml --data <target-yaml-file-path>
+npx specdojo-docs-lint yaml-schema --schema docs/specdojo/schemas/v1/bdd.schema.yaml --data <target-yaml-file-path>
 ```
 
 - **Pass criterion**: The target file is displayed as `valid`, and the exit code is 0.

@@ -5,9 +5,8 @@ specdojo:
   deliverable_type: requirement
   status: ready
   target_format: markdown
-  recipe: not-needed
   sample: specdojo:sf-sample
-  template: not-needed
+  template: specdojo:sf-template
 ---
 
 # システム化機能仕様 作成ルール

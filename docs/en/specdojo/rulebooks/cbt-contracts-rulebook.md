@@ -9,8 +9,8 @@ specdojo:
   template: specdojo:cbt-contracts-template
   translated_from:
     locale: ja
-    source_hash: 4d52ee4ae22094bb7d89edda5c81d71ed38cef78412e3fd4b14cfd059f4ce0ae
-    date: "2026-12-24"
+    source_hash: d8a97499026fd95d2ae25c5d5d4b2d1ace82da5a0ae391a25d7be761c8090b27
+    date: "2026-12-28"
 ---
 
 # Contract List (Contract-Based Testing) Rulebook
@@ -41,11 +41,11 @@ Follow the [[specdojo:id-and-file-naming-standard|Document ID and File Naming St
 
 The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required.
 
-| Field      | Value                                                       | Required | Description                                                              |
-| ---------- | ----------------------------------------------------------- | -------- | ------------------------------------------------------------------------ |
-| `type`     | `test`                                                      | Yes      | Represents a list of the contracts of tests                              |
-| `rulebook` | `specdojo:cbt-contracts-rulebook`                           | Yes      | Declares the ID of this rulebook                                         |
-| `based_on` | `cbt-policy`, and the authoritative sources put in the list | Yes      | Shows the basis of the way of dividing, and the sources of the contracts |
+| Field      | Value                                                       | Required | Description                                                                                                                                                                               |
+| ---------- | ----------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`     | `test`                                                      | Yes      | Represents a list of the contracts of tests                                                                                                                                               |
+| `rulebook` | `specdojo:cbt-contracts-rulebook`                           | Yes      | Declares the ID of this rulebook                                                                                                                                                          |
+| `based_on` | `cbt-policy`, and the authoritative sources put in the list | Yes      | Shows the basis of the way of dividing, and the sources of the contracts. Follow “Allowed range of `based_on`” in the [[specdojo:document-metadata-standard\|Document Metadata Standard]] |
 
 ## 5. Content requirements
 
@@ -80,10 +80,10 @@ The check that counts requirements without a test uses only the items marked `Po
 | Contract           | Write what the contract is about, as a noun phrase in the terms of the authoritative source                                                                                                                                                                             |
 | Own or counterpart | `Own` or `Counterpart`. Follow “How to divide contracts” of the testing policy                                                                                                                                                                                          |
 | Layer              | Exactly one of `Syntax`, `Behavior`, `Synchronization`, and `Quality of service`                                                                                                                                                                                        |
-| Source of truth    | ID of the authoritative document, and the heading or requirement ID in it                                                                                                                                                                                               |
+| Source of truth    | The authoritative document, and the heading or requirement ID in it. Write the document as a wikilink of its ID; for a document that is not bundled and cannot be a wikilink, write its filename or ID in the first code span. Write the location after the document    |
 | What to verify     | A summary in a form in which pass or fail can be decided by one proposition. Put concrete values in the test code                                                                                                                                                       |
 | Stage              | Of the stages of the testing policy, the one in which this contract is checked. For a quality of service contract, add how often it is run in parentheses. Make the frequency of a contract measured during operation the assessment timing in the authoritative source |
-| Test location      | File or directory of the test. For a contract checked by people, the record file that keeps the procedure and results. Put the tests of one contract together in one place                                                                                              |
+| Test location      | File or directory of the test. For a contract checked by people, the record file that keeps the procedure and results. Put the tests of one contract together in one place, and write it in one code span                                                               |
 
 - Make one row one contract. If the same item of the authoritative source has promises of multiple layers, divide the rows by layer.
 - Make a contract checked by people one row of the same table as well; leave the reason for not automating it to “What people check” of the testing policy, and how to write the record to “Records of tests performed by people” in [[specdojo:cbt-test-code-rulebook|Test Implementation]]. When people check only some of the conditions, divide those conditions into the row of a separate contract.
@@ -113,9 +113,9 @@ See the sample declared in `sample` of the frontmatter for the overall picture o
 - **Bad example (subsection)**: Line up all contracts in one table, or divide them into a subsection of own contracts and a subsection of counterpart contracts (the pairs of the same interface are separated).
 - Decision criterion: Decide by whether readers can trace, from each row alone, which part of the authoritative source is checked, and which test in which stage to look at to know pass or fail.
 - Candidates for what to verify are normal results; how it responds to invalid inputs, permissions, nonexistence, expiration, and conflicts; status transitions and the order of calls; error codes and the issuing of events; persistence and the consistency of references; timeouts, resending, and idempotency; failures partway through and cancellation; propagation of permissions and separation of data; audit records and monitoring alerts; recovery; and target values such as response time. List only those written in the authoritative source.
-- **Good example**: “Result JSON of printing / Counterpart / Syntax / Print command integration specification `streams.stdout` / The result JSON conforms to the structure of ‘Result’ in `receipt-print-reference` / Counterpart contract tests / `tests/contract/receipt-print/`”
-- **Good example (contract checked by people)**: “Reporting that paper has run out / Counterpart / Behavior / `1` of `exit_codes` in the print command integration specification / When paper runs out after sending starts, it returns exit code 1 and does not report that printing is complete / Counterpart contract tests / `records/manual-tests/receipt-print-paper-out.md`”
-- **Good example (contract measured during operation)**: “Copying of transactions made during a stop / Own / Quality of service / Availability requirements `nfr-avl-004` / The copying omissions found by reconciling the shop copies with the records by the method in the authoritative source meet the criterion / Scenario contract tests (per stop) / `records/manual-tests/availability/nfr-avl-004.md`”
+- **Good example**: “Result JSON of printing / Counterpart / Syntax / `` [[ifx-cmd-receipt-print\|Print command integration specification]] `streams.stdout` `` / The result JSON conforms to the structure of ‘Result’ in `receipt-print-reference` / Counterpart contract tests / `tests/contract/receipt-print/`”
+- **Good example (contract checked by people)**: “Reporting that paper has run out / Counterpart / Behavior / `` [[ifx-cmd-receipt-print\|Print command integration specification]] `1` of `exit_codes` `` / When paper runs out after sending starts, it returns exit code 1 and does not report that printing is complete / Counterpart contract tests / `records/manual-tests/receipt-print-paper-out.md`”
+- **Good example (contract measured during operation)**: “Copying of transactions made during a stop / Own / Quality of service / `` [[nfr-availability\|Availability requirements]] `nfr-avl-004` `` / The copying omissions found by reconciling the shop copies with the records by the method in the authoritative source meet the criterion / Scenario contract tests (per stop) / `records/manual-tests/availability/nfr-avl-004.md`”
 - **Bad example**: “Around checkout / - / - / The requirements definition document / It works correctly / Unit tests / `tests/`” (there is neither a layer nor a location in the authoritative source, and neither pass or fail nor the location can be decided)
 
 ### 6.2. Pairs that do not apply
@@ -127,7 +127,7 @@ See the sample declared in `sample` of the frontmatter for the overall picture o
 ### 6.3. Population for the checks and out of scope
 
 - Decision criterion: For each requirement item, is it clear whether it is checked, was excluded, or has not been decided yet, and for those excluded, can it be traced what protects them instead?
-- **Good example**: In the table of the population, “`sac-checkout` / `SAC-PERF-03` / Excluded / Checking the outstanding credit balance is not among the operations of this CLI”, and in out of scope, “`SAC-PERF-03` of `sac-checkout` / As in the population for the checks / The contract list of customer management”
+- **Good example**: In the table of the population, “`[[sac-checkout\|Checkout acceptance criteria]]` / `SAC-PERF-03` / Excluded / Checking the outstanding credit balance is not among the operations of this CLI”, and in out of scope, “`` [[sac-checkout\|Checkout acceptance criteria]] `SAC-PERF-03` `` / As in the population for the checks / The contract list of customer management”
 - **Bad example**: “Some non-functional requirements are out of scope” (it is unclear which items, and what protects them instead)
 
 ## 7. Prohibited content

@@ -143,6 +143,7 @@ describe("CLI generation verb taxonomy", () => {
       "result",
       "state",
       "run",
+      "prune",
     ]);
     const apply = program.commands
       .find((command) => command.name() === "grade")
@@ -169,7 +170,7 @@ describe("CLI generation verb taxonomy", () => {
       expect(subcommandNames(program, "grade")).toContain(name);
       expect(visible(find("grade"))).not.toContain(name);
     }
-    expect(visible(find("grade"))).toEqual(expect.arrayContaining(["list", "run"]));
+    expect(visible(find("grade"))).toEqual(expect.arrayContaining(["list", "run", "prune"]));
     for (const name of ["trial", "slots", "scheduler"]) {
       expect(subcommandNames(program, "exec")).toContain(name);
       expect(visible(find("exec"))).not.toContain(name);

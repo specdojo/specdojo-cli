@@ -3,7 +3,7 @@ specdojo:
   id: specdojo:cbt-policy-rulebook
   type: rulebook
   deliverable_type: test
-  status: draft
+  status: ready
   recipe: specdojo:cbt-policy-recipe
   sample: specdojo:cbt-policy-sample
   template: specdojo:cbt-policy-template
@@ -63,11 +63,11 @@ ID 命名ルールは [[specdojo:id-and-file-naming-standard|ドキュメントI
 
 共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `deliverable-frontmatter.schema.yaml` を正本とする。
 
-| 項目       | 値                                           | 必須 | 説明                         |
-| ---------- | -------------------------------------------- | ---- | ---------------------------- |
-| `type`     | `test`                                       | ○    | テストの方針を表す           |
-| `rulebook` | `specdojo:cbt-policy-rulebook`               | ○    | 本 rulebook の ID を宣言する |
-| `based_on` | 契約の正本（受入条件・非機能要件・I/F 仕様） | 任意 | 契約の出どころを示す         |
+| 項目       | 値                                           | 必須 | 説明                                                                                                                               |
+| ---------- | -------------------------------------------- | ---- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `type`     | `test`                                       | ○    | テストの方針を表す                                                                                                                 |
+| `rulebook` | `specdojo:cbt-policy-rulebook`               | ○    | 本 rulebook の ID を宣言する                                                                                                       |
+| `based_on` | 契約の正本（受入条件・非機能要件・I/F 仕様） | 任意 | 契約の出どころを示す。範囲は [[specdojo:document-metadata-standard\|ドキュメントメタ情報標準]] の「`based_on` に書ける範囲」に従う |
 
 ## 5. 本文要件
 

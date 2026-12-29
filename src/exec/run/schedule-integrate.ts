@@ -1,5 +1,6 @@
 import { relative, sep } from "node:path";
 import { type ExecDefaultsConfig } from "../agent-config.js";
+import { assertTaskGitConfigUnchanged } from "../agent-git-state.js";
 import { integrationCommitSkipHooks, productCommitHooks } from "../commit-hook-skips.js";
 import { integratedCommitRange, runPostIntegration } from "../post-integration.js";
 import { integratedRepoNames, type PipelineState } from "../pipeline-state.js";
@@ -22,7 +23,7 @@ import {
   taskTargetsAtHead,
   type WorktreeOpsContext,
 } from "../worktree-ops.js";
-import { gitOutput } from "../worktree.js";
+import { gitOutput, type ProductWorktree } from "../worktree.js";
 import { repoRelative } from "../../shared/git.js";
 import { syncTaskWorktreesWithIntegrationTargets } from "../repo-integration-sync.js";
 import {
@@ -32,6 +33,11 @@ import {
   repoRelativePath,
 } from "./mode-shared.js";
 import { type PreparedTask } from "./schedule-prepare.js";
+import {
+  parentRevalidation,
+  pendingTranslationSources,
+  recomputeTranslationSourcesBeforeIntegration,
+} from "./integration-translation-sources.js";
 
 // 統合の段（schedule の task の commit・merge・統合の後の処理）。runPreparedTask の finalize から
 // 呼ぶ。run の局所の状態は書き換えず、記帳と block の判断は呼び出し側に残す。
@@ -125,6 +131,8 @@ export async function commitTaskWorktrees(params: {
   } = params;
   const productNames = (prepared.worktree.repos ?? []).map((product) => product.name);
   try {
+    // PJR-WNF1: commit の段の最初の Git より前に、全リポジトリの設定を比べ直す。
+    assertTaskGitConfigUnchanged(prepared.worktree, "commit");
     // PJR-DF5Z: 統合だけの再試行では、commit の hook が worktree を作った時点の古い土台で走り、
     // 統合先で直した fixture に届かず同じ失敗を繰り返す。commit の前に統合先を取り込む。
     // 取り込みの衝突は、ファイル名を含むメッセージで統合の失敗として止める。
@@ -185,6 +193,41 @@ export async function commitTaskWorktrees(params: {
   }
 }
 
+// PJR-J834: 統合先との衝突が翻訳元の版（`source_hash`）の行だけなら、統合先を取り込んで合わさった
+// 原文から計算し直し、親の検証で確かめる。統合の commit の本文に残すファイルを返す。
+export async function recomputeTaskTranslationSources(params: {
+  prepared: PreparedTask;
+  context: WorktreeOpsContext;
+  execDefaults: ExecDefaultsConfig;
+  pipelineStatePath: string | undefined;
+}): Promise<ReturnType<typeof pendingTranslationSources>> {
+  const { prepared, context, pipelineStatePath } = params;
+  const worktree = prepared.worktree;
+  await recomputeTranslationSourcesBeforeIntegration({
+    context,
+    worktree,
+    message: `exec(${prepared.task.id}): merge integration target before integration`,
+    projectOwnedPaths: [],
+    revalidate: parentRevalidation({
+      execDefaults: params.execDefaults,
+      worktree,
+      pipelineStatePath,
+    }),
+    commitProject: () =>
+      commitWorktreeChangesAsync({
+        context,
+        worktree,
+        taskId: prepared.task.id,
+        failureLogPath: integrateLogPath(pipelineStatePath),
+        productsIntegratedByCaller: true,
+        allowEditedPlan: prepared.pipelineResumeStage === "executor",
+      }),
+    record: (repo, patch) => recordRepoIntegration(pipelineStatePath, repo, patch),
+    logPath: integrateLogPath(pipelineStatePath),
+  });
+  return pendingTranslationSources({ context, worktree });
+}
+
 // PJR-P8SX: 統合の commit を非同期にしたため、統合の前後の HEAD の取得と統合を、同じ
 // process の他のタスクの統合と排他にする。
 export async function mergeTaskWorktrees(params: {
@@ -194,7 +237,13 @@ export async function mergeTaskWorktrees(params: {
   schedulePath: string;
   executionPath: string;
   pipelineStatePath: string | undefined;
-  mergeMessage: string;
+  // プロダクトの merge commit の文。
+  productMessage: string;
+  // プロダクトごとに文を変えるとき（計算し直した翻訳元の版の記録を足すとき）に渡す。
+  productMergeMessage?: (product: ProductWorktree) => string;
+  // プロジェクトに入る 1 件の commit の文と、その形にできないときに畳む commit の題名。
+  projectMessage: string;
+  foldMessage: string;
 }): Promise<{ baseCommit: string; outputCommit: string }> {
   const {
     prepared,
@@ -203,13 +252,16 @@ export async function mergeTaskWorktrees(params: {
     schedulePath,
     executionPath,
     pipelineStatePath,
-    mergeMessage,
+    productMessage,
+    projectMessage,
+    foldMessage,
   } = params;
   return withTaskIntegrationLock(async () => {
     const integrationBase = gitOutput(repoRoot, ["rev-parse", "HEAD"]).trim();
     await integrateTaskRepositories({
       worktree: prepared.worktree,
-      mergeMessage,
+      mergeMessage: productMessage,
+      productMergeMessage: params.productMergeMessage,
       checkProject: () =>
         projectMergeBlockers({
           context,
@@ -238,9 +290,11 @@ export async function mergeTaskWorktrees(params: {
           context,
           worktree: prepared.worktree,
           taskId: prepared.task.id,
-          message: mergeMessage,
-          // prepare の checkpoint・成果物・統合段の state の commit を 1 件に畳む（PJR-SX7G）。
-          foldMessage: mergeMessage,
+          // PJR-FF88: 登録簿の項目と同じく、統合先の先端に載せた 1 件の commit で入れる。
+          // その形にできないときは、exec ブランチの commit を畳んで merge commit で入れる。
+          linear: true,
+          message: projectMessage,
+          foldMessage,
           releaseRootPaths: prepared.checkpointPaths,
           // 失敗・延期の後の記帳 commit が root の作業コピーを先に統合ブランチへ入れている
           // 場合、同じ run の記録は両側の追加として競合する。exec branch 側を最新とする。

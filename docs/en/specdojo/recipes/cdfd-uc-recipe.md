@@ -7,7 +7,7 @@ specdojo:
   sample: specdojo:cdfd-uc-sample
   translated_from:
     locale: ja
-    source_hash: 663f468c4cd1110711e684b9dbdcd4b3027d2dfc41ca1d6ddf8378cfb5aba84e
+    source_hash: c656dd6464081ee6caccfb820375b7c54e8ca96686816b0ea2a8dbbd7190a961
     date: "2026-12-23"
 ---
 

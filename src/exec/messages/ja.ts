@@ -205,6 +205,14 @@ export const ja = {
   "protection.truncated": "(文字数上限で切り詰め)",
   "protection.outOfScopeAction":
     "worktree を保持して統合を停止した。対象外の変更を確認し、必要な変更は targets の見直しまたは別タスクで取り込む。型のカタログ・schema・メニューなどの対象外ファイルは、変更理由と提案差分を報告してから executor を再開する。",
+  "protection.outOfScopeInPlaceAction":
+    "commit せずに止め、変更は作業ツリーに残した。対象外の変更を確認し、要らない変更は除き、要る変更は人が確かめて commit する。その後、同じ指定で最初から流し直す。",
+  "protection.promotedPaths": "`ready` へ昇格したパス",
+  "protection.readyPromotionAction":
+    "commit せずに止めた。`status` を元へ戻してから続ける。`ready` への昇格は、人が agent の実行の外で行う。",
+  "protection.reviewChangedPaths": "review の段が変えた product のパス",
+  "protection.reviewProductWriteAction":
+    "review の段は product のリポジトリを変えない。示したパスの変更を product のリポジトリから除いてから、review の executor の段を再開する。",
 
   "protection.diff.statusFailed": "差分を取得できませんでした（git status: {detail}）",
   "protection.diff.diffFailed": "差分を取得できませんでした（git diff: {detail}）",
@@ -391,6 +399,22 @@ export const ja = {
     "同期で使った stash {stash} を消せませんでした。変更は作業ツリーへ戻してあります。`git stash list --format='%gd %H'` で番号を確かめ、`git stash drop` で消してください。",
   "finalize.unreadableJudgement":
     "確定判断「{value}」は承認とも差し戻しとも読み取れなかったため、判定せずに進めます: {path}。`- judgement:` には `承認` か `差し戻し` だけを書き、理由は備考に書いてください。差し戻すつもりだった場合は、書き直してから `specdojo exec reopen` でタスクを戻してください。",
+  "finalize.unfilledJudgement":
+    "確定判断が未記入のため、判定せずに進めます: {path}。`- judgement:` に `承認` か `差し戻し` を書いてください。差し戻すつもりだった場合は、書いてから `specdojo exec reopen` でタスクを戻してください。",
+  "finalize.missingResult":
+    "確定用の result が無いため、確定判断を判定せずに進めます: {path}。確定の記録を残す場合は、`specdojo exec reopen` でタスクを戻し、claim し直して作られる result に確定判断を書いてください。",
+  "commit.claim": "着手: {task}",
+  "commit.note": "補足: {task}",
+  "commit.block": "中断: {task}",
+  "commit.unblock": "再開: {task}",
+  "commit.complete": "完了: {task}",
+  "commit.reopen": "差し戻し: {task}",
+  "commit.release": "着手の取り下げ: {task}",
+  "commit.cancel": "中止: {task}",
+  "commit.link": "関連付け: {task}",
+  "commit.estimate": "見積り: {task}",
+  "commit.taskLabel": "{name}（{target}）",
+  "commit.taskSeparator": "、",
   "trial.mergeInProgress":
     "{repo} で merge が進行中のため、trial を採用せずに止めました。その merge を commit するか取り消してから実行し直してください。",
 } as const satisfies SourceMessages;

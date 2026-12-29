@@ -4,9 +4,15 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   applyProtectionHandoff,
+  commitScopeViolation,
   PROTECTION_HANDOFF_MARKER,
+  readyPromotionViolation,
+  recordCommitScopeBlock,
   recordProtectionHandoff,
+  recordReadyPromotionBlock,
+  recordReviewProductWriteBlock,
   renderProtectionHandoff,
+  reviewProductWriteViolation,
   truncateProtectionEvidence,
   type AgentProtectionHandoff,
 } from "../../../src/exec/protection-handoff.js";
@@ -281,5 +287,91 @@ describe("recordProtectionHandoff", () => {
 
     expect(recordProtectionHandoff(undefined, CONFIG_HANDOFF)).toBe(false);
     expect(recordProtectionHandoff(join(root, "missing-result.md"), CONFIG_HANDOFF)).toBe(false);
+  });
+});
+
+describe("stops that record the paths and the next action", () => {
+  function resultFile(content: string): string {
+    const root = mkdtempSync(join(tmpdir(), "specdojo-protection-handoff-"));
+    roots.push(root);
+    const resultPath = join(root, "result.md");
+    writeFileSync(resultPath, content, "utf8");
+    return resultPath;
+  }
+
+  it("starts each stop line with the mechanism name, then the paths, then the reason", () => {
+    expect(commitScopeViolation(["a.md", "b.md"])).toBe(
+      "commit-scope: integration blocked; paths=a.md, b.md; 2 non-target changes (worktree kept)",
+    );
+    expect(commitScopeViolation(["a.md"], true)).toBe(
+      "commit-scope: commit blocked; paths=a.md; 1 non-target changes (left in the working tree)",
+    );
+    expect(readyPromotionViolation(["docs/d.md"])).toBe(
+      'ready-promotion: status promotion to "ready" detected; paths=docs/d.md; ' +
+        'promotion to "ready" is human-only and must not be done by an agent run',
+    );
+    expect(reviewProductWriteViolation(["app:src/a.ts"])).toBe(
+      "review-product-write: review stage changed product repositories; paths=app:src/a.ts; " +
+        "product repositories are read-only in a review stage",
+    );
+  });
+
+  it("names the same mechanism in the handoff as in the stop line", () => {
+    const cases = [
+      {
+        mechanism: "commit-scope",
+        reason: commitScopeViolation(["scratch/a.py"], true),
+        record: (resultPath: string, reason: string) =>
+          recordCommitScopeBlock({ resultPath, paths: ["scratch/a.py"], reason, inPlace: true }),
+        path: "scratch/a.py",
+      },
+      {
+        mechanism: "ready-promotion",
+        reason: readyPromotionViolation(["docs/d.md"]),
+        record: (resultPath: string, reason: string) =>
+          recordReadyPromotionBlock({ resultPath, paths: ["docs/d.md"], reason }),
+        path: "docs/d.md",
+      },
+      {
+        mechanism: "review-product-write",
+        reason: reviewProductWriteViolation(["app:src/a.ts"]),
+        record: (resultPath: string, reason: string) =>
+          recordReviewProductWriteBlock({ resultPath, paths: ["app:src/a.ts"], reason }),
+        path: "app:src/a.ts",
+      },
+    ];
+    for (const { mechanism, reason, record, path } of cases) {
+      expect(reason.startsWith(`${mechanism}: `)).toBe(true);
+      const resultPath = resultFile(REVIEW_RESULT);
+
+      expect(record(resultPath, reason)).toBe(true);
+
+      const result = readFileSync(resultPath, "utf8");
+      expect(result).toContain(PROTECTION_HANDOFF_MARKER);
+      expect(result).toContain(`\`${mechanism}\``);
+      expect(result).toContain(`\`${path}\``);
+      expect(result).toContain(reason.replaceAll("`", "'"));
+    }
+  });
+
+  it("keeps the agent handoff and replaces an earlier automatic record", () => {
+    const resultPath = resultFile(editResult("agent が書いた申し送り。"));
+
+    recordReadyPromotionBlock({
+      resultPath,
+      paths: ["docs/old.md"],
+      reason: readyPromotionViolation(["docs/old.md"]),
+    });
+    recordReadyPromotionBlock({
+      resultPath,
+      paths: ["docs/d.md"],
+      reason: readyPromotionViolation(["docs/d.md"]),
+    });
+
+    const result = readFileSync(resultPath, "utf8");
+    expect(result).toContain("agent が書いた申し送り。");
+    expect(result).toContain("`docs/d.md`");
+    expect(result).not.toContain("docs/old.md");
+    expect(result.split(PROTECTION_HANDOFF_MARKER)).toHaveLength(2);
   });
 });

@@ -9,8 +9,9 @@ import { getProjectRepos, loadConfig, requireRepoRoot } from "../shared/specdojo
 import { hasRefspecSyntax, isReservedPreviewBranch } from "../shared/preview-branch.js";
 import { pendingSyncIntakeWarnings } from "../shared/register-merge.js";
 import { gitExecutionPath, runGitChild } from "./git.js";
+import { checkWaitTiming, waitForGithubChecks, type CheckWaitOptions } from "./github-checks.js";
 
-export type GuardedPushOptions = {
+export type GuardedPushOptions = CheckWaitOptions & {
   project: string;
   /** Declared product repository (`projects.<id>.repos[].name`); omitted means the project repository. */
   repo?: string;
@@ -23,11 +24,18 @@ export type GuardedPushOptions = {
   remote?: string;
   expect?: string;
   dryRun?: boolean;
+  waitChecks?: boolean;
   cwd?: string;
 };
 
 /** Options of the read-only range display; there is no option that turns it into a push. */
-export type PushRangeOptions = Omit<GuardedPushOptions, "dryRun">;
+export type PushRangeOptions = Omit<
+  GuardedPushOptions,
+  "dryRun" | "waitChecks" | keyof CheckWaitOptions
+>;
+
+export type WaitChecksOptions = Pick<GuardedPushOptions, "project" | "repo" | "remote" | "cwd"> &
+  CheckWaitOptions & { commit: string };
 
 /** What the shared checks settled: the commit, the destination ref and the resolved push URL. */
 type CheckedPush = { root: string; endpoint: string; ref: string; tip: string };
@@ -51,12 +59,16 @@ function isProductFeatureTopic(project: string, branch: string): boolean {
   return hasTopic(branch, "feature/") && !topic.includes("/") && topic !== project;
 }
 
-/** Branches pushed under their own name: integration, project feature, product feature/hotfix. */
+/**
+ * Branches pushed under their own name: integration, project feature, and for a product
+ * repository feature, release (cut from `develop` to prepare a release, PJR-VKDS) and hotfix.
+ */
 function isOrdinaryBranch(project: string, branch: string, isProductRepo: boolean): boolean {
   return (
     integrationBranchShapes(project).includes(branch) ||
     hasTopic(branch, `feature/${project}/`) ||
     (isProductRepo && isProductFeatureTopic(project, branch)) ||
+    (isProductRepo && hasTopic(branch, "release/")) ||
     (isProductRepo && hasTopic(branch, "hotfix/"))
   );
 }
@@ -69,8 +81,9 @@ function assertNoRefspecSyntax(branch: string): void {
 /**
  * Shape check that runs before Git and the config: the integration branch (`develop` or
  * `project/<project-id>/develop`), `feature/<project-id>/<topic>`, and for a product repository
- * `feature/<topic>` and `hotfix/<topic>`. `main`, `release/*`, `exec/*` and other projects'
- * `feature/<project-id>/<topic>` branches never match. A product repository may also name a
+ * `feature/<topic>`, `release/<topic>` and `hotfix/<topic>`. `main`, `exec/*`, `release/*` of the
+ * project repository and other projects' `feature/<project-id>/<topic>` branches never match. A
+ * product repository may also name a
  * candidate preview branch outside the reserved families; it is checked against
  * `repos[].preview_branch` once the config is read (PJR-J0WP).
  */
@@ -286,10 +299,10 @@ function newBranchRange(
  * under the same lifecycle lock. `push-range`, `guarded-push --dry-run` and `guarded-push` all go
  * through here, so that the range a person approves is the range that is pushed (PJR-VDET).
  */
-async function withCheckedRange(
+async function withCheckedRange<T>(
   options: PushRangeOptions,
-  next: (checked: CheckedPush) => Promise<number>,
-): Promise<number> {
+  next: (checked: CheckedPush) => Promise<T>,
+): Promise<T> {
   // Check before even resolving cwd/config/locks, and before the first Git process.
   if (Object.hasOwn(process.env, AGENT_ROLE_ENV)) {
     throw new Error("guarded-push is forbidden during executor/reporter execution");
@@ -427,12 +440,28 @@ export async function runPushRange(options: PushRangeOptions): Promise<number> {
 }
 
 export async function runGuardedPush(options: GuardedPushOptions): Promise<number> {
+  if (options.waitChecks && options.dryRun) {
+    throw new Error(
+      "--wait-checks cannot be combined with --dry-run; use wait-checks after a push",
+    );
+  }
+  if (options.waitChecks) {
+    checkWaitTiming(options);
+  } else {
+    const unused = [
+      options.checksTimeout !== undefined ? "--checks-timeout" : undefined,
+      options.checksStartTimeout !== undefined ? "--checks-start-timeout" : undefined,
+      options.checksInterval !== undefined ? "--checks-interval" : undefined,
+    ].filter((name) => name !== undefined);
+    if (unused.length > 0) throw new Error(`${unused.join(", ")} requires --wait-checks`);
+  }
   if (options.dryRun) return runPushRange(options);
   // Pin the checked commit and destination. Using the resolved URL avoids remote.*.push /
   // mirror / receivepack; explicit flags suppress configured tag/submodule side pushes.
   // Ordinary Git/server fast-forward checks reject concurrent incompatible remote updates.
-  return withCheckedRange(options, async ({ root, endpoint, ref, tip }) =>
-    runGitChild(
+  const { code, pushed } = await withCheckedRange(options, async (checked) => {
+    const { root, endpoint, ref, tip } = checked;
+    const status = await runGitChild(
       [
         "--no-replace-objects",
         "push",
@@ -445,6 +474,32 @@ export async function runGuardedPush(options: GuardedPushOptions): Promise<numbe
       ],
       root,
       true,
-    ),
+    );
+    return { code: status, pushed: status === 0 ? checked : undefined };
+  });
+  // The lifecycle mutex has been released before starting any GitHub request or sleep.
+  if (code !== 0 || !pushed || !options.waitChecks) return code;
+  process.stdout.write(`Push succeeded: ${pushed.tip}\n`);
+  return waitForGithubChecks({ ...pushed, commit: pushed.tip }, options);
+}
+
+/** Resume monitoring without fetching, pushing or acquiring a lifecycle lock. */
+export async function runWaitChecks(options: WaitChecksOptions): Promise<number> {
+  if (Object.hasOwn(process.env, AGENT_ROLE_ENV)) {
+    throw new Error("wait-checks is forbidden during executor/reporter execution");
+  }
+  if (!COMMIT_ID.test(options.commit))
+    throw new Error("wait-checks --commit requires a full lowercase commit SHA");
+  if (!/^[a-z0-9][a-z0-9-]*$/u.test(options.project))
+    throw new Error("wait-checks requires an explicit project ID");
+  const remote = options.remote ?? "origin";
+  if (!/^[a-zA-Z0-9][a-zA-Z0-9._/-]*$/u.test(remote))
+    throw new Error("wait-checks requires a named remote");
+  checkWaitTiming(options);
+  const projectRoot = git(options.cwd ?? process.cwd(), ["rev-parse", "--show-toplevel"]);
+  const target = resolvePushTarget(projectRoot, options);
+  return waitForGithubChecks(
+    { root: target.root, endpoint: pushEndpoint(target.root, remote), commit: options.commit },
+    options,
   );
 }

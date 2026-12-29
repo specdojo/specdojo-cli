@@ -3,11 +3,10 @@ specdojo:
   id: specdojo:opd-index-rulebook
   type: rulebook
   deliverable_type: operations
-  status: draft
+  status: ready
   target_format: markdown
-  recipe: not-needed
   sample: specdojo:opd-index-sample
-  template: not-needed
+  template: specdojo:opd-index-template
 ---
 
 # 運用方針・設計 全体構成 作成ルール
@@ -19,8 +18,8 @@ Operations Policy and Design Index Documentation Rules
 ## 1. 全体方針
 
 - 運用の品質基準・責任分界・変更管理・復旧方針を判定可能な条件で定め、恒常運用の判断に使う文書とする。
-- 本文要件と記述ガイドで骨組み・記入基準が定まるため、別の recipe・template は不要とする。
-- **共通の運用**: 役割は適用先のメンバー定義、`status`・承認・改訂と廃止・未決事項の引き継ぎは [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] に従う。作成・改訂後は Markdown lint（`npm run lint:md`）と Frontmatter スキーマ検証（`npm run lint:fm`）を通す。
+- 見出しの順序・表の列・記入欄の骨組みは Frontmatter で宣言した template を正本とし、本書は各章の受入条件と記入基準を定める。
+- **共通の運用**: 役割は適用先のメンバー定義、`status`・承認・改訂と廃止・未決事項の引き継ぎは [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] に従う。作成・改訂後は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] の `バリデーション` にある Markdown の記法と Frontmatter の検査を通す。
 
 ## 2. 位置づけと用語定義
 
@@ -65,7 +64,7 @@ Operations Policy and Design Index Documentation Rules
 | 8   | バックアップ・リストア方針（RTO/RPO）              | ○    |
 | 9   | 権限・アカウント運用（棚卸し・監査ログ）           | ○    |
 | 10  | 定期運用方針（バッチ・点検）                       | ○    |
-| 11  | 問い合わせ運用方針（窓口・分類・SLA）              | ○    |
+| 11  | 問い合わせ運用方針（窓口・分類・応答目標）         | ○    |
 | 12  | 関連ドキュメント導線（`opr-index` 等）             | ○    |
 
 ## 6. 記述ガイド
@@ -77,7 +76,7 @@ Operations Policy and Design Index Documentation Rules
 - 復旧は RTO/RPO と復元の検証頻度を示す。
 - 権限・アカウント運用は、棚卸しの頻度、付与・剥奪の承認者、監査ログの保管期間を示す。
 - 定期運用方針は、バッチ・点検ごとの周期・失敗時の扱い・確認者を示す。
-- 問い合わせ運用方針は、窓口、問い合わせの分類、分類ごとの応答目標（SLA）を示す。
+- 問い合わせ運用方針は、窓口、問い合わせの分類、分類ごとの応答目標を示す。外部と合意した目標だけを SLA と呼ぶ。
 - 関連導線は `opr-index` と分冊を含め、分冊がない場合もその旨を示す。
 
 ## 7. 禁止事項

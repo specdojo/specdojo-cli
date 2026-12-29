@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:git-branching-standard
   type: standard
-  status: draft
+  status: ready
 ---
 
 # Git ブランチ運用標準
@@ -24,7 +24,7 @@ Git Branching Standard
 - 各プロジェクトは `project/<project-id>/develop` を中核の統合ブランチとし、そのプロジェクトの feature と exec の分岐元・統合先を一つにします。
 - 人が管理する feature、SpecDojo が管理する exec、対話型 agent の常設 worktree を名前空間とライフサイクルで分離します。
 - 統合方向を固定し、task ブランチから `main` へ直接変更が流入する経路を作りません。
-- 決まりは特定のホスティングサービスに依存しない言葉で書きます。「レビュー単位」は、作成者以外がレビューし、検査の合格を確かめてから merge する変更のまとまりを指します（GitHub では Pull Request）。設定の手順は [[specdojo:branch-workflow-guide|ブランチワークフローガイド]] を参照してください。
+- 決まりは特定のホスティングサービスに依存しない言葉で書きます。「レビュー単位」は、作成者以外がレビューし、検査の合格を確かめてから merge する変更のまとまりを指します（GitHub では Pull Request）。レビュー単位で作成者以外のレビューを省けるのは、`単独運用でのmainへの昇格` の条件を満たす昇格だけです。設定の手順は [[specdojo:branch-workflow-guide|ブランチワークフローガイド]] を参照してください。
 
 ## 3. ブランチの種類と命名
 
@@ -35,22 +35,23 @@ Git Branching Standard
 | feature          | `feature/<project-id>/<topic>`                  | ○             | 対象 project の `develop` | 対象 project の `develop`                                               | 人               |
 | exec             | `exec/<project-id>-<task-id>`                   | ○             | 実行時の統合先            | 単独運用は対象 project の `develop`。複数人運用はそこから切った feature | SpecDojo CLI     |
 | sync             | `project/<project-id>/sync/<kind>`              | 複数人運用で○ | `develop`                 | `develop`（一方向。lease は統合しない）                                 | SpecDojo CLI     |
+| release          | `release/<版>`                                  | 任意          | `develop`                 | `main`。公開の後に `main` を `develop` へ merge する                    | プロダクト管理者 |
 | hotfix           | `hotfix/<topic>`                                | 任意          | `main`                    | `main` と `develop`                                                     | プロダクト管理者 |
 
 - `<project-id>` は対象プロジェクトの ID と一致させます。
 - プロジェクト統合ブランチの名前は `projects.<project-id>.integration_branch` で決めます（省略時は `project/<project-id>/develop`）。名前の選び方は `別リポジトリ構成のブランチ` に従います。
-- `release/*` は使いません。`develop` を `main` へ取り込み、`main` の上で版を付けます。
-- `<topic>` は英小文字、数字、ハイフンを使い、変更の目的を識別できる名前にします。パッチのリリース用の `hotfix` だけは、出す版をそのまま使います（例: `hotfix/0.22.1`）。
+- `release/<版>` は、プロダクトリポジトリでマイナーの公開の準備をする間だけ使います。常設のブランチにはしません。切らない場合は `develop` を `main` へ取り込みます。どちらの場合も、`main` の上で版を付けます。
+- `<topic>` は英小文字、数字、ハイフンを使い、変更の目的を識別できる名前にします。`release` と、パッチのリリース用の `hotfix` だけは、出す版をそのまま使います（例: `release/0.23.0`、`hotfix/0.22.1`）。
 - `<task-id>` は対象 schedule task の ID から機械的に導出します。
 - sync ブランチは、複数人運用で記帳を共有するための専用ブランチです。`<kind>` は `register`・`exec-events`・`routine` と、routine の報告を公開する `routine-reports` で、将来ほかのものを共有するときは `sync/` の下に足します。以前の設定 `register_sync` が使った 1 本の `project/<project-id>/register` は 0.19.0 で廃止しました。移し替えは [[specdojo:register-operation-guide|登録簿運用ガイド]] に従います。置くもの、書き手、統合の有無は `developへ入る3層の変更経路` と `運用規模ごとの必須条件` に従います。
 - 新規作成する feature には project ID を含めます。既存の `feature/<topic>` は進行中の作業が完了するまで使用できます。ただし、別リポジトリ構成のプロダクトリポジトリでは `feature/<topic>` を新規にも使えます。
 
 ### 3.1. 対話型 agent の常設 worktree
 
-対話型オーケストレーターを隔離して起動する常設 worktree は、ブランチを `worktree/<name>`、配置を `../worktrees/<name>` とします。`<name>` は `claude-work`、`codex-work`、`copilot-work`、`qwen-work`、`gemma-work` のいずれかです。
+対話型オーケストレーターを隔離して起動する常設 worktree は、ブランチを `worktree/<name>`、配置を `../worktrees/<name>` とします。`<name>` は英小文字、数字、ハイフンを使い、どの agent のものか分かる名前にします（例: `claude-work`、`codex-work`）。
 
 - `worktree/` は常設の agent 作業ブランチを表す名前空間です。task ごとに作成・削除する `exec/` と区別し、`git branch --list "worktree/*"` で一括列挙できるようにします。
-- 起動スクリプトは、既存 worktree の実際のブランチが `worktree/<name>` と一致することを確認します。不一致の場合は agent を起動せず、先に未コミット変更と独自 commit を確認して移行します。
+- 起動スクリプトは、既存 worktree の実際のブランチが `worktree/<name>` と一致することを確認します。不一致の場合は agent を起動せず、先に未コミット変更と独自 commit を確認して移行します。起動スクリプト（`tools/worktree/open-agent-worktree.sh`）は SpecDojo 本体のリポジトリにだけあり、npm package には含まれません。
 - Claude Code の `--worktree` は、ブランチを `worktree-<name>`、配置を `.claude/worktrees/<name>` に固定して他の agent と揃えられないため使用しません。全 agent で `git worktree add` を使用します。
 
 ### 3.2. project ごとの常設の作業ツリー
@@ -66,32 +67,48 @@ Git Branching Standard
 
 プロジェクトリポジトリとプロダクトリポジトリを分けた構成（[[specdojo:docs-structure-guide|ドキュメント構成ガイド]] の「別リポジトリ構成」）では、プロジェクトリポジトリを `main` で始め、`main` には共通の土台（SpecDojo の導入と、project を作る前の初期設定）だけを置きます。project の統合ブランチは既定の `project/<project-id>/develop` とし、`main` から分けます。プロダクトリポジトリは `develop` 1 本を推奨します。プロダクト側にブランチの決まり（GitHub flow など）がある場合は、推奨よりその決まりを優先し、決まりに合う統合先を `repos[].integration_branch` で宣言します。
 
-| リポジトリ                         | 統合ブランチ                                                                             | 作業ブランチ                                                                                                                  |
-| ---------------------------------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| プロジェクトリポジトリ             | project ごとの `project/<project-id>/develop`（既定。設定に書かない）。`main` から分ける | `feature/<project-id>/<topic>`・`exec/<project-id>-<task-id>`・`project/<project-id>/sync/<kind>`                             |
-| プロダクトリポジトリ（推奨の構成） | `develop`。`repos[].integration_branch: "develop"` で宣言する                            | `feature/<project-id>/<topic>`・`feature/<topic>`（exec の既定の作業ブランチも同じ形）・公開後の急ぎの修正の `hotfix/<topic>` |
+| リポジトリ                         | 統合ブランチ                                                                             | 作業ブランチ                                                                                                                                               |
+| ---------------------------------- | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| プロジェクトリポジトリ             | project ごとの `project/<project-id>/develop`（既定。設定に書かない）。`main` から分ける | `feature/<project-id>/<topic>`・`exec/<project-id>-<task-id>`・`project/<project-id>/sync/<kind>`                                                          |
+| プロダクトリポジトリ（推奨の構成） | `develop`。`repos[].integration_branch: "develop"` で宣言する                            | `feature/<project-id>/<topic>`・`feature/<topic>`（exec の既定の作業ブランチも同じ形）・公開の準備の `release/<版>`・公開後の急ぎの修正の `hotfix/<topic>` |
 
 - `main` への最初の commit（土台）は利用者が行います。対話型オーケストレーターは `main` に commit せず、利用者の承認を得て統合ブランチを作って切り替え、project の設定をそこへ commit します。
 - 2 つ目以降の project も `main` から分けます。`git switch -c project/<project-id>/develop main` で統合ブランチを作り、その上で `specdojo config init --project <project-id>` を実行して commit します。run を並べて実行するときは、`project ごとの常設の作業ツリー` に従って作業ツリーを分けます。ほかの project の統合ブランチからは分けません。その project の途中の記録が入るためです。
 - `develop` 1 本で運用しているリポジトリ（`git init -b develop` で始めたもの）は、そのまま使えます。`init` と `config init` は、`develop` の上で作った project の設定に `"integration_branch": "develop"` を書きます。project を足すときは、足す側の設定にも同じ値を書いて共有します。この構成では、足した project が前の project の記録を含み、同じブランチを 2 つの作業ツリーで開けないため、project ごとに run を並べて実行できません。project ごとのブランチへの移行は必須としません。
-- プロダクトリポジトリの `feature/<topic>` と `hotfix/<topic>` を除き、作業ブランチと sync ブランチの名前には project ID を残します。変更の所属と記帳の書き先を project ごとに分けるためです。プロダクトリポジトリでは、SpecDojo exec も既定で `feature/<topic>`（topic は個票のファイル名から取る）を作業ブランチにします。手で作った同じ名前のブランチがあると exec は開始前に止まるため、topic を変えるか `repos[].branch_template` で名前の形を変えます（[[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]] の「`repos`のキー」）。
-- `hotfix/<topic>` は公開した版の `main` から切り、`main` へレビュー単位で取り込んで版を付けた後、`develop` へも merge します。プロジェクトリポジトリでは切りません。
+- プロダクトリポジトリの `feature/<topic>`・`release/<版>`・`hotfix/<topic>` を除き、作業ブランチと sync ブランチの名前には project ID を残します。変更の所属と記帳の書き先を project ごとに分けるためです。プロダクトリポジトリでは、SpecDojo exec も既定で `feature/<topic>`（topic は個票のファイル名から取る）を作業ブランチにします。手で作った同じ名前のブランチがあると exec は開始前に止まるため、topic を変えるか `repos[].branch_template` で名前の形を変えます（[[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]] の「`repos`のキー」）。
+- `hotfix/<topic>` は公開した版の `main` から切り、`main` へレビュー単位で取り込んで版を付けた後、`develop` へも merge します。`release/<版>` と `hotfix/<topic>` は、プロジェクトリポジトリでは切りません。使い分けは `マイナーとパッチのリリースのブランチ` に従います。
 - 同じリポジトリにプロダクトと project を置く構成（同一リポジトリ構成）でも、project ごとの `project/<project-id>/develop` を使います。
 
 ### 3.4. マイナーとパッチのリリースのブランチ
 
-プロダクトの版を、まとめて出すマイナーと、不具合の修正だけを出すパッチに分けるときは、次の 2 つを使い分けます。常設の統合ブランチは `develop` の 1 本のままにします。
+プロダクトの版を、まとめて出すマイナーと、不具合の修正を中心に出すパッチに分けるときは、次の 2 つを使い分けます。常設の統合ブランチは `develop` の 1 本のままにします。
 
-| 出すもの | ブランチ                             | 入れる変更                                                   |
-| -------- | ------------------------------------ | ------------------------------------------------------------ |
-| マイナー | `develop`                            | 新機能、動きの変更、利用者の移行の作業が要る変更             |
-| パッチ   | `hotfix/<版>`（例: `hotfix/0.22.1`） | 公開した版の不具合の修正だけ。利用者の移行の作業が要らない物 |
+| 項目                | `release/<版>`（例: `release/0.23.0`）                  | `hotfix/<版>`（例: `hotfix/0.22.1`）                                                                                        |
+| ------------------- | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| 出すもの            | マイナー                                                | パッチ                                                                                                                      |
+| 切る時点            | 公開の準備を始めるとき                                  | パッチを出すと決めたとき                                                                                                    |
+| 切る元              | `develop`                                               | 公開した版の `main`                                                                                                         |
+| 入れてよい変更      | 公開の前の不具合の直し、版の番号、変更履歴              | 公開した版の不具合の修正と、experimental への小さな追加・変更（どちらも利用者の移行の作業が要らない物）、版の番号、変更履歴 |
+| 入れない変更        | 新機能、動きの変更。`develop` で次の版へ入れる          | 未公開の変更。`develop` を merge しない                                                                                     |
+| `main` への取り込み | レビュー単位で昇格し、`main` の上で版を付ける           | 同じ                                                                                                                        |
+| 公開の後            | `main` を `develop` へ merge し、その後にブランチを消す | 同じ                                                                                                                        |
+
+マイナーのブランチ（`release/<版>`）は次のように使います。
+
+- マイナーに入れる変更（新機能、動きの変更、利用者の移行の作業が要る変更）は `develop` にまとめます。公開の準備を始めるときに `develop` から `release/<版>` を切ると、その後に `develop` へ入れた変更は次の版に入ります。公開の候補を固めている間も、`develop` で次の版の変更を続けられます。
+- 公開の準備の間に `develop` の変更を止められるときは、`release/<版>` を切らずに `develop` から昇格できます。
+- 公開の前に見つかった不具合は、`release/<版>` で直します。先に `develop` で直した修正を入れるときは、その commit だけを `git cherry-pick -x` で写します。`develop` を `release/<版>` へ merge しません。次の版の変更が混ざるためです。
+- 公開した後、`main` を `develop` へ merge します。`release/<版>` での直し、版の番号、変更履歴は、この merge で `develop` へ入ります。その後に `release/<版>` を消します。次のマイナーでは、`develop` から切り直します。
+- 公開まで長引き、`release/<版>` での直しを `develop` でも先に使いたいときは、途中で `release/<版>` を `develop` へ merge できます。向きはこの一方向だけです。版の番号と変更履歴が衝突したときは、`develop` 側に次の版の未公開の節を残します。途中で取り込んだ場合も、公開の後の `main` から `develop` への merge は省きません。昇格の merge commit を `develop` の祖先にするためです。
+
+パッチのブランチ（`hotfix/<版>`）は次のように使います。
 
 - パッチのブランチは、出すと決めた時点で `main` から切ります。1 つの版に複数の修正をまとめられます。`develop` からは切りません。未公開の変更が混ざるためです。
+- 不具合の修正のほかに入れてよいのは、experimental の機能への小さな追加と変更で、利用者の移行の作業が要らないものだけです。変更履歴に書きます。安定度の区分と、変更をどの版で出すかは、[[specdojo:command-reference|CLIコマンドリファレンス]] の「安定度の区分（stable / experimental）」に従います。それだけのためにパッチを出すことは勧めません。
 - 公開した版にもある不具合は、先にパッチのブランチで直します。`main` へ取り込んで公開した後、`main` を `develop` へ merge します。同じ直しを 2 回書かないためです。
 - 先に `develop` で直した修正をパッチにも入れるときは、その commit だけを `git cherry-pick -x` でパッチのブランチへ写します。`develop` を merge しません。
 - `develop` への取り込みを終えたら、パッチのブランチを消します。次のパッチは、新しい `main` から切り直します。
-- 公開した版に無い不具合（`develop` で入れたもの）は、`develop` で直します。
+- 公開した版に無い不具合（`develop` で入れたもの）は、`develop` で直します。マイナーの公開の準備中にその版で見つかったものは、`release/<版>` で直します。
 - パッチ用の常設のブランチは作りません。取り込み忘れで `develop` とずれやすいためです。前のメジャーの保守と次のメジャーの開発を並べる時期になったら、常設のブランチを足すかを決めます。
 
 ## 4. 分岐・統合の規範
@@ -111,29 +128,32 @@ project/<project-id>/sync/routine-reports ──(一方向 merge)──> project
 project/<project-id>/sync/routine         （lease の置き場。統合しない）
 ```
 
-| 操作                                     | 判定基準                                                                                                             |
-| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| project `develop` の作成                 | `main` の確認済み commit から分岐している                                                                            |
-| feature の作成と統合                     | 対象 project の `develop` の commit から分岐し、その `develop` に統合している。別 project や `main` へ直接統合しない |
-| exec の作成と統合                        | 対象 project の `develop`、または複数人運用ではそこから切った feature から分岐し、同じブランチに統合している         |
-| project `develop` の `main` への統合     | 必要な検証とレビューが成功し、変更範囲と未解決事項を確認している                                                     |
-| `main` の project `develop` への取り込み | 共有中の `develop` の履歴を書き換えず、merge で取り込んでいる                                                        |
+| 操作                                     | 判定基準                                                                                                                    |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| project `develop` の作成                 | `main` の確認済み commit から分岐している                                                                                   |
+| feature の作成と統合                     | 対象 project の `develop` の commit から分岐し、その `develop` に統合している。別 project や `main` へ直接統合しない        |
+| exec の作成と統合                        | 対象 project の `develop`、または複数人運用ではそこから切った feature から分岐し、同じブランチに統合している                |
+| project `develop` の `main` への統合     | 必要な検証とレビュー（`単独運用でのmainへの昇格` に当たる間は本人の確認）が成功し、変更範囲と未解決事項を確認している       |
+| `main` の project `develop` への取り込み | 共有中の `develop` の履歴を書き換えず、merge で取り込んでいる                                                               |
+| `release/<版>` の作成と統合              | プロダクトリポジトリの `develop` から分岐し、`main` へ統合している。公開の後に `main` を `develop` へ merge している        |
+| `hotfix/<topic>` の作成と統合            | プロダクトリポジトリの公開した版の `main` から分岐し、`main` へ統合している。その後に `main` を `develop` へ merge している |
 
 - `exec run --worktree` と `exec worktree merge` は、実行した現在ブランチを統合先とします。実行前に、単独運用では対象 project の `develop`、複数人運用ではそこから切った feature であることを確認します。
+- 宣言したプロダクトリポジトリの統合先は、`exec run` の `--integration-branch <repo>=<branch>`、`repos[].integration_branch`、そのリポジトリで checkout しているブランチの順に決まります。`repos[].integration_branch` を書かない場合は、実行前にそのリポジトリの現在ブランチも確認します。
 - feature または exec の統合後も project の完了判断までは `develop` を保持します。
-- project `develop` から `main` への統合はレビュー単位で行います。
+- project `develop`、`release/<版>`、`hotfix/<topic>` から `main` への統合はレビュー単位で行います。`release/<版>` と `hotfix/<topic>` に入れてよい変更は `マイナーとパッチのリリースのブランチ` に従います。
 
 ### 4.1. developへ入る3層の変更経路
 
 project `develop` へ入る変更は、変更の作成主体と事前レビューの要否により次の3層へ分けます。
 
-| 層  | 変更の種類                                                    | 作業ブランチ                                                                  | `develop` への統合方法                                                                                                                        |
-| --- | ------------------------------------------------------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | SpecDojo exec が task 単位で自動実行する変更                  | `exec/<project-id>-<task-id>`                                                 | 単独運用は runner が `--no-ff` で merge する。複数人運用は runner が feature へ `--no-ff` で merge し、その feature をレビュー単位で統合する  |
-| 2   | 人または対話型 agent が内容を書いた実装、設定、規範・設計文書 | `feature/<project-id>/<topic>`                                                | 差分のレビューを経て merge する（方法は `運用規模ごとの必須条件` を参照）                                                                     |
-| 3   | register の起票・close・状態遷移と、schedule の実行のイベント | 単独運用は project `develop`、複数人運用は `project/<project-id>/sync/<kind>` | 単独運用は直接 commit する。複数人運用は sync ブランチへ push し、手元で一方向に merge する。リモートへは層1・層2のレビュー単位と一緒に入れる |
+| 層  | 変更の種類                                                    | 作業ブランチ                                                                  | `develop` への統合方法                                                                                                                         |
+| --- | ------------------------------------------------------------- | ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | SpecDojo exec が task 単位で自動実行する変更                  | `exec/<project-id>-<task-id>`                                                 | 単独運用は runner が 1 件の commit で統合する。複数人運用は runner が feature へ 1 件の commit で統合し、その feature をレビュー単位で統合する |
+| 2   | 人または対話型 agent が内容を書いた実装、設定、規範・設計文書 | `feature/<project-id>/<topic>`                                                | 差分のレビューを経て merge する（方法は `運用規模ごとの必須条件` を参照）                                                                      |
+| 3   | register の起票・close・状態遷移と、schedule の実行のイベント | 単独運用は project `develop`、複数人運用は `project/<project-id>/sync/<kind>` | 単独運用は直接 commit する。複数人運用は sync ブランチへ push し、手元で一方向に merge する。リモートへは層1・層2のレビュー単位と一緒に入れる  |
 
-層1のうち register 項目の実行（`exec run --register`）は、runner が merge 後の内容を統合先の先端に載せた 1 件の commit を作り、統合先を fast-forward で進めます。統合先の既存の commit は書き換えず、rebase と squash merge は使いません。競合の解決が要る場合などは `--no-ff` の merge commit になります（[[specdojo:exec-worktree-guide|exec worktree運用ガイド]] の「自動実行の merge」）。
+層1の実行（Schedule タスクと、`exec run --register` の register 項目）では、runner が merge 後の内容を統合先の先端に載せた 1 件の commit を作り、統合先を fast-forward で進めます。統合先の既存の commit は書き換えず、rebase と squash merge は使いません。競合の解決が要る場合などは `--no-ff` の merge commit になります（[[specdojo:exec-worktree-guide|exec worktree運用ガイド]] の「自動実行の merge」）。
 
 層2と層3の境界は、変更内容に事前レビューの価値があるかで判断します。実装、設定、本文、判断内容のようにレビューで誤りを発見できる変更は、コマンドで生成・記録した場合でも層2です。層3は、既に決まった実行事実を register へ記帳するだけで、内容の判断を伴わない変更に限定します。記帳と内容変更が同じ作業に含まれる場合は、全体を層2として扱います。
 
@@ -167,6 +187,7 @@ exec に流す `todo` の個票と実行に必要な記帳は、実行前に pro
 | 条件                                        | 単独運用                                                                                                                                                        | 複数人・複数 actor 運用                                                                                                                                         |
 | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 層1・層2の統合レビュー                      | 層1は不要。層2は、作成者と独立した承認者が参加していない期間は、ローカルの差分確認と `--no-ff` merge をレビュー単位の代替にできる。リモートの有無では判断しない | レビュー単位を必須とする                                                                                                                                        |
+| `main` への昇格の承認                       | 独立した承認者がいない間は、`単独運用でのmainへの昇格` の条件を満たせば本人の確認で昇格できる                                                                   | 作成者以外の 1 名以上の承認を必須とする                                                                                                                         |
 | project `develop` のサーバー側の保護        | 省略できる                                                                                                                                                      | 必須。下記の条件をサーバー側で強制する                                                                                                                          |
 | sync ブランチ                               | 必須ではない。層3の記帳を project `develop` へ直接 commit してよい                                                                                              | 必須。層3の記帳に使う。直接の push は各 sync ブランチの範囲に限る                                                                                               |
 | feature を切る前の project `develop` の同期 | リモートを使わない場合は省略できる                                                                                                                              | 必須。リモートの `develop` を取り込み、手元だけにある commit が sync ブランチの取り込みとリモートの取り込みの merge だけであることを確認してから feature を切る |
@@ -190,7 +211,7 @@ exec に流す `todo` の個票と実行に必要な記帳は、実行前に pro
 
 ### 4.3. developからmainへの昇格方式
 
-project `develop` から `main` への昇格は、`develop` の先端を第2 parent とする merge commit を必ず作ります。ローカルで再現する場合は `git merge --no-ff`、ホスティングサービス上で統合する場合は merge commit を作る方式を選びます。squash merge、rebase merge、一時ブランチでの rebase / cherry-pick、特定 commit の除外は、元の `develop` との祖先関係を記録しないため使用しません。
+project `develop` から `main` への昇格は、`develop` の先端を第2 parent とする merge commit を必ず作ります。ローカルで再現する場合は `git merge --no-ff`、ホスティングサービス上で統合する場合は merge commit を作る方式を選びます。squash merge、rebase merge、一時ブランチでの rebase / cherry-pick、特定 commit の除外は、元の `develop` との祖先関係を記録しないため使用しません。`release/<版>` または `hotfix/<topic>` から昇格するときも、そのブランチの先端を第2 parent とする同じ方式を使い、公開の後に `main` を `develop` へ merge します。
 
 この方式で「まとめる」対象は物理的な commit 数ではなく、`main` の first-parent 履歴です。`develop` の細かな commit は監査と `register history` のために DAG へ保持し、プロダクト変更を追うときは次の表示を正規の履歴とします。
 
@@ -216,6 +237,17 @@ git log --first-parent --oneline main
 
 昇格を行う担当者は、merge の向きが逆にならないよう次を確認します。`main` を checkout した状態で `develop` を merge する、またはレビュー単位の統合先を `main`、統合元を `develop` として merge commit を作る方式を選びます。
 
+#### 4.3.2. 単独運用でのmainへの昇格
+
+作成者と独立した承認者が参加していない単独運用の間は、次の条件をすべて守れば、作成者以外の承認がなくても本人の確認で `main` へ昇格できます。`release/<版>` と `hotfix/<topic>` からの昇格も同じです。
+
+- **merge commit**: `developからmainへの昇格方式` に従い、レビュー単位を merge commit で統合します。
+- **必須の検査の合格**: 必須の検査がすべて合格してから統合します。検査の必須は外しません。
+- **本人の確認**: 昇格する人が、変更範囲・検証結果・未解決事項を確認し、確認した日と一緒にレビュー単位へ残します。作成者以外の承認とは区別し、「本人の確認」と書きます。agent の確認では代えません。
+- **承認者が加わったら戻す**: 独立した承認者が加わった時点で、作成者以外の 1 名以上の承認を必須に戻します。次の昇格からは本人の確認では昇格できません。
+
+外せるのは `main` のサーバー側の保護のうち承認の必須だけです。直接の push、force-push、ブランチの削除の禁止は続けます。複数人・複数 actor 運用と、`承認ゲートと PR 強制条件` の残りの 2 ケースには、この条件を使いません。
+
 ## 5. 同期・履歴・保護
 
 - `main` と共有中の project `develop` では force-push と履歴を書き換える rebase を禁止します。
@@ -223,7 +255,7 @@ git log --first-parent --oneline main
 - `main` の更新は、少なくとも `main` への昇格の前と、昇格後も project `develop` を使い続けるときの次の作業の前に、project `develop` へ merge します。
 - feature worktree は対象 project の `develop` を明示的なベースとして同期します。
 - 複数プロジェクトを並行する場合、main worktree の現在ブランチによるベース自動判定だけに依存せず、対象 project の `develop` を指定します。
-- `main` は運用規模によらずサーバー側で保護し、直接の push を禁止し、レビュー単位と最低 1 名の承認、必須の検査の合格を merge 条件にします。複数人・複数 actor 運用で強制する条件は `運用規模ごとの必須条件` に従います。
+- `main` は運用規模によらずサーバー側で保護し、直接の push を禁止し、レビュー単位と最低 1 名の承認、必須の検査の合格を merge 条件にします。承認の必須だけは、`単独運用でのmainへの昇格` に当たる間は外せます。複数人・複数 actor 運用で強制する条件は `運用規模ごとの必須条件` に従います。
 - リポジトリの統合方式は merge commit を作る方式だけを許可します。`main` では `developからmainへの昇格方式` を守るため、統合ブランチでは sync ブランチとの祖先関係を保つためです。祖先関係が失われると、`register branch-guard` が取り込んだ記帳を直接の変更とみなします。
 - 承認者はパスごとに宣言し、その承認をサーバー側で必須にします（GitHub では `CODEOWNERS` と Code Owners のレビュー必須の設定）。`main` はリポジトリ管理者、各 project の承認対象は当該 project の承認権限者（PO / CCB）を割り当てます。
 
@@ -244,20 +276,20 @@ SpecDojo 本体のリポジトリでは、入口が `tools/protect-main-push.mjs
 
 ### 5.2. 対話型オーケストレーターの push の範囲
 
-対話型オーケストレーターは `git push` を使わず、`specdojo guarded-push` で次のブランチだけを送ります。`main`・`release/*`・`exec/*`・sync ブランチ・タグ・他 project の作業ブランチは送りません。sync ブランチは `register branch-push` などの SpecDojo のコマンドが送ります。
+対話型オーケストレーターは `git push` を使わず、`specdojo guarded-push` で次のブランチだけを送ります。`main`・`exec/*`・sync ブランチ・タグ・他 project の作業ブランチと、プロジェクトリポジトリの `release/*`・`hotfix/*` は送りません。sync ブランチは `register branch-push` などの SpecDojo のコマンドが送ります。
 
 送る前に `specdojo push-range` でブランチ・remote・commit の範囲と件数を示し、送るたびに利用者の承認を得ます。手順は [[specdojo:orchestrator-operation-guide|オーケストレーター運用ガイド]] を参照してください。
 
-| 送り先                                          | 送れるブランチ                                                                                                          |
-| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| プロジェクトリポジトリ                          | 設定した統合ブランチ（`develop` または `project/<project-id>/develop`）、`feature/<project-id>/<topic>`                 |
-| 宣言したプロダクトリポジトリ（`--repo <name>`） | `repos[].integration_branch`（省略時は `develop`）、`feature/<project-id>/<topic>`、`feature/<topic>`、`hotfix/<topic>` |
+| 送り先                                          | 送れるブランチ                                                                                                                             |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| プロジェクトリポジトリ                          | 設定した統合ブランチ（`develop` または `project/<project-id>/develop`）、`feature/<project-id>/<topic>`                                    |
+| 宣言したプロダクトリポジトリ（`--repo <name>`） | `repos[].integration_branch`（省略時は `develop`）、`feature/<project-id>/<topic>`、`feature/<topic>`、`release/<topic>`、`hotfix/<topic>` |
 
 統合ブランチを直接送るのは単独運用に限ります。複数人・複数 actor 運用では feature だけを送り、統合ブランチへはレビュー単位で入れます。
 
 統合ブランチの名前が `develop` と `project/<project-id>/develop` のどちらでもない設定では送りません。プロダクトリポジトリの `feature/<topic>` の `<topic>` は `/` を含まない 1 段の名前に限り、project ID と同じ名前は除きます。`feature/<other-project-id>/<topic>` を他 project の作業ブランチとして送らないためです。
 
-プロダクトリポジトリが `repos[].preview_branch`（例: 文書サイトの開発中の版を出す `site/next`）を宣言している場合に限り、そのリポジトリの統合ブランチの先端を公開用のブランチへも送れます。リモートの公開用のブランチが統合ブランチの祖先である fast-forward だけを許し、統合ブランチ以外を元にした送信は送りません。stable（タグ・`main`）の公開は引き続き利用者が行います。
+プロダクトリポジトリが `repos[].preview_branch`（例: 文書サイトの開発中の版を出す `site/next`）を宣言している場合に限り、そのリポジトリの統合ブランチの先端を公開用のブランチへも送れます。`release/*` は公開用のブランチとして宣言できません。リモートの公開用のブランチが統合ブランチの祖先である fast-forward だけを許し、統合ブランチ以外を元にした送信は送りません。stable（タグ・`main`）の公開は引き続き利用者が行います。
 
 ## 6. ブランチの完了・削除
 
@@ -266,6 +298,7 @@ SpecDojo 本体のリポジトリでは、入口が `tools/protect-main-push.mjs
 | feature           | 変更が project `develop` に統合され、未退避の作業がない                                      | レビュー中、競合解消中、未統合 commit がある    |
 | exec              | SpecDojo の結果が実行時の統合先に統合され、task の記録が完了した                             | block 中、再実行予定、未commit変更が残っている  |
 | project `develop` | project の変更が `main` に統合され、追加対応と監査上の保持理由がない                         | project が進行中、リリース後対応が残っている    |
+| release           | 変更が `main` に統合され、公開の後の `main` が `develop` に merge されている                 | 公開の準備中、どちらかに未統合の commit がある  |
 | hotfix            | 変更が `main` と `develop` の両方に統合されている                                            | どちらかに未統合の commit がある                |
 | sync              | `sync` の利用をやめ、lease 以外の記帳が `develop` に統合され、ほかの利用者も設定を切り替えた | `sync` を有効にしている間（常設）               |
 | `worktree/<name>` | その agent の常設 worktree を廃止し、未commit変更と未統合の独自 commit がない                | その agent を常設 worktree で起動する間（常設） |
@@ -295,7 +328,7 @@ SpecDojo 本体のリポジトリでは、入口が `tools/protect-main-push.mjs
 
 - 上記以外の承認（`decision` / `risk` / `question` / `issue` / `todo` の通常運用）は commit ベースで残し、PR を正式承認の証跡にすることを必須にしません。schedule 上の計画済みタスクによる成果物更新や日常の agent commit も、正式承認ゲートの対象外です。
 - PR 承認を強制しない理由は、可逆性（記録のみか実装を伴うか）、職務分離（自己承認の回避が platform 強制でなくても成立するか）、自動化整合（承認ゲートを自動 `exec → develop` の内側に置かない）の 3 点で判断します。
-- 3 ケースに該当する承認は自己承認をカウントせず、作成者と承認者を分離します。承認事実（承認者・承認日・対象差分）は PR で担保し、決定内容の SSOT はチケット個票に恒久保持します。
+- 3 ケースに該当する承認は自己承認をカウントせず、作成者と承認者を分離します。`develop → main` 昇格だけは、`単独運用でのmainへの昇格` の条件を満たせば、承認の代わりに本人の確認で進められます。承認事実（承認者・承認日・対象差分）は PR で担保し、決定内容の SSOT はチケット個票に恒久保持します。
 
 ## 9. commit メッセージ規約
 
@@ -307,18 +340,19 @@ SpecDojo 本体のリポジトリでは、入口が `tools/protect-main-push.mjs
 
 ## 10. 禁止事項
 
-| 禁止事項                                                                                          | 理由                                               |
-| ------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| feature / exec を `main` へ直接統合する                                                           | project 単位の検証・レビューを迂回するため         |
-| 別 project の `develop` へ統合する                                                                | 変更の所属と追跡先が不明になるため                 |
-| `main` または共有中の `develop` を force-pushする                                                 | 他の branch と worktree の比較起点を破壊するため   |
-| `develop → main` 昇格で squash / rebase merge を使う                                              | `develop` の祖先関係と Git fallback 履歴を失うため |
-| 統合先を確認せず `exec worktree merge` を実行する                                                 | 現在ブランチがそのまま統合先になるため             |
-| 未commit変更を確認せず worktree または branch を削除する                                          | 成果物と result を失う可能性があるため             |
-| `feature/<project-id>` という終端ブランチを作る                                                   | 同名を親に持つ feature 階層を作成できなくなるため  |
-| `release/*` を切る                                                                                | `develop` と `main` の間に統合点が増えるため       |
-| runner による exec の自動統合に承認ゲートを課す（複数人運用で統合に使うレビュー単位は当たらない） | 自動実行を止め、承認境界を過剰に内側へ広げるため   |
-| PR 強制 3 ケースの承認を作成者が自己承認する                                                      | 職務分離が崩れ、承認の実効性が失われるため         |
+| 禁止事項                                                                                            | 理由                                               |
+| --------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| feature / exec を `main` へ直接統合する                                                             | project 単位の検証・レビューを迂回するため         |
+| 別 project の `develop` へ統合する                                                                  | 変更の所属と追跡先が不明になるため                 |
+| `main` または共有中の `develop` を force-pushする                                                   | 他の branch と worktree の比較起点を破壊するため   |
+| `develop → main` 昇格で squash / rebase merge を使う                                                | `develop` の祖先関係と Git fallback 履歴を失うため |
+| 統合先を確認せず `exec worktree merge` を実行する                                                   | 現在ブランチがそのまま統合先になるため             |
+| 未commit変更を確認せず worktree または branch を削除する                                            | 成果物と result を失う可能性があるため             |
+| `feature/<project-id>` という終端ブランチを作る                                                     | 同名を親に持つ feature 階層を作成できなくなるため  |
+| `release/*` を常設する、または公開の後も残す                                                        | `develop` と `main` の間に統合点が増えるため       |
+| `develop` を `release/<版>` または `hotfix/<版>` へ merge する                                      | 公開する版に次の版の変更が混ざるため               |
+| runner による exec の自動統合に承認ゲートを課す（複数人運用で統合に使うレビュー単位は当たらない）   | 自動実行を止め、承認境界を過剰に内側へ広げるため   |
+| PR 強制 3 ケースの承認を作成者が自己承認する（`単独運用でのmainへの昇格` の本人の確認は当たらない） | 職務分離が崩れ、承認の実効性が失われるため         |
 
 ## 11. 運用・見直しルール
 

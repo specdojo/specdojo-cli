@@ -3,11 +3,10 @@ specdojo:
   id: specdojo:uis-rulebook
   type: rulebook
   deliverable_type: ui
-  status: draft
+  status: ready
   target_format: markdown
-  recipe: not-needed
+  template: specdojo:uis-template
   sample: specdojo:uis-sample
-  template: not-needed
   based_on:
     - specdojo:rulebook-authoring-standard
 ---
@@ -36,30 +35,19 @@ User Interface Specification (UIS) Authoring Rule
 
 - ファイル名は `uis-<term>.md` とし、`<term>` は画面を表す英小文字の kebab-case とします（例: `uis-sales-register.md`）。
 - 文書 ID はプロダクトの文書で `uis-<term>`、プロジェクトの文書で `<project-id>:uis-<term>` とし、成果物カタログの宣言と一致させます。同梱の完成例は `specdojo:uis-sample` とします。
+- ファイル名 `uis-index.md` と ID `uis-index`（プロジェクトの文書では `<project-id>:uis-index`）は画面の索引用に予約し、個別の画面には使いません。
 - H1 には画面名を書きます。命名の共通原則は [[specdojo:docs-structure-guide|ドキュメント構成ガイド]] に従います。
 
 ## 4. 推奨 Frontmatter 項目
 
 共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` を正本とします。
 
-| 項目       | 値                                          | 必須 | 説明                                                 |
-| ---------- | ------------------------------------------- | ---- | ---------------------------------------------------- |
-| `type`     | `ui`                                        | ○    | 画面仕様を表す                                       |
-| `rulebook` | `specdojo:uis-rulebook`                     | ○    | 本 rulebook の ID を宣言する                         |
-| `part_of`  | 所属する画面索引                            | 任意 | 関係がなければ空配列にし、未作成の文書 ID を書かない |
-| `based_on` | 根拠とした作成済みの業務プロセス・機能の ID | 任意 | 関係がなければ空配列にし、未作成の文書 ID を書かない |
-
-```yaml
----
-specdojo:
-  id: uis-sales-register
-  type: ui
-  status: draft
-  rulebook: specdojo:uis-rulebook
-  part_of: []
-  based_on: []
----
-```
+| 項目       | 値                                          | 必須 | 説明                                                                                                                                                               |
+| ---------- | ------------------------------------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `type`     | `ui`                                        | ○    | 画面仕様を表す                                                                                                                                                     |
+| `rulebook` | `specdojo:uis-rulebook`                     | ○    | 本 rulebook の ID を宣言する                                                                                                                                       |
+| `part_of`  | 所属する画面索引（`uis-index`）             | 任意 | 関係がなければ空配列にし、未作成の文書 ID を書かない                                                                                                               |
+| `based_on` | 根拠とした作成済みの業務プロセス・機能の ID | 任意 | 関係がなければ空配列にし、未作成の文書 ID を書かない。範囲は [[specdojo:document-metadata-standard\|ドキュメントメタ情報標準]] の「`based_on` に書ける範囲」に従う |
 
 ## 5. 本文要件
 

@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: ec572d927bdea1d5d74148c187809f366e72d16078174d29848bb37293125db4
-    date: "2026-12-27"
+    source_hash: b073fe41dbf3d7c6b4642ffb138c7d1877fce30564e687ea9ab7a89452a11a83
+    date: "2026-12-28"
 ---
 
 # plan/result Life Cycle Guide
@@ -113,6 +113,7 @@ Records outside runs are also placed by the same rule as execution records (`<UT
 | Failure of a routine         | `routines/failures/<routine-id>/<UTC>-<random number>.json`      | History of failed times. `run_id` is the same as the file name                                                                                         | `<routine-id>/<UUID>.json`                                                                 |
 | Stop record                  | `exec/stops/<target>/<UTC>-<random number>.json`                 | Target, reason, and stop time of `exec stop`                                                                                                           | `exec/stops/<UTC>-<target>.json`                                                           |
 | Event of the watch           | `watch/events/<UTC>-<random number>[-<sequence number>].json`    | One event (such as `stalled`, `cleared`, and `paused`)                                                                                                 | `watch/watch-events.jsonl` (appended one per line)                                         |
+| Confirmation of kata         | `kata/confirmations/<UTC>-<random number>.json`                  | Person, time, basis, and files confirmed with `kata confirm`                                                                                           | None                                                                                       |
 | Exec queue                   | `queues/<queue ID>.json`                                         | Stages and state of the queue                                                                                                                          | IDs from before the naming of IDs are also used as they are                                |
 
 - `<target>` is `project`, `track-<name>`, `queue-<ID>`, or `grade-<run ID>`.

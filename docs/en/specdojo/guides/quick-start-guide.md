@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: db293c91e299ecd1b6e0a8c9a7aa767e147e0870142412cd30a20717d3afdeed
+    source_hash: f89de1e0a27b3525ac0e58d96c446a8800a1d1e3d55dd30e9703341971f2d2ca
     date: "2026-12-28"
 ---
 
@@ -100,7 +100,7 @@ Your nickname [owner]: owner
 
 No project, register, or member list is created at this point. `projects` in the shared settings is empty, and your nickname is saved as `user.nickname` in `.specdojo/specdojo.local.config.json`, which Git does not track. `init` places the orchestrator instructions, the skills, and the start scripts for the provider you chose.
 
-When you start the orchestrator, it sees that there is no project yet, asks for the project ID and name, and creates the settings, the register, and the list of people with `npx specdojo config init --project prj-0001 --name "Landing page improvements"`. The list of people uses your saved nickname. Delegation to agents and the development environment are set up later in the conversation, when you need them.
+When you start the orchestrator, it sees that there is no project yet, asks for the project ID and name, and creates the settings, the register, and the list of people with `npx specdojo config init --project prj-0001 --name "Landing page improvements"`. The list of people uses your saved nickname. It also creates the role definitions (`pm-roles.yaml`), and assigns all eight standard roles to the first person. You can remove the roles you do not use later. Delegation to agents and the development environment are set up later in the conversation, when you need them.
 
 The integration branch of the project (the branch that collects register entries and the results of the work) is the default `project/<project-id>/develop`. `main` holds only the foundation. After the orchestrator creates the project, it asks for your approval, creates this branch from `main`, switches to it, and commits the project settings there. The orchestrator does not commit to `main`. To create the branch by hand, use `git switch -c project/prj-0001/develop main`, which `orchestrator brief` shows.
 
@@ -190,7 +190,8 @@ landing-page-specdojo/
 │   └── specdojo.config.json
 ├── docs/ja/projects/prj-0001/
 │   ├── 030-project-management/
-│   │   └── pm-members.yaml
+│   │   ├── pm-members.yaml
+│   │   └── pm-roles.yaml
 │   └── controls/
 │       └── project-register/
 │           └── generated/
@@ -725,8 +726,8 @@ The flow is:
 #### Prerequisites
 
 - `catalog_path` (for example `010-deliverables-catalog`), `schedule_path`, `execution_path`, `roles_path`, and `members_path` are set under `projects.prj-0001` in `.specdojo/specdojo.config.json`.
-- `pm-roles.yaml` has the ROLE code `BA`, and `BA` is assigned to `roles` of the person in `pm-members.yaml` (nickname `owner`). Assign it with the user's approval, and commit the settings change before you continue.
-  - `init` creates `pm-members.yaml` (with empty `roles`). `pm-roles.yaml` is created from the template with `deliverable scaffold`. Both require `title` and `rulebook`, which are filled in when you create them from the template.
+- `pm-roles.yaml` has the ROLE code `BA`, and `BA` is assigned to `roles` of the person in `pm-members.yaml` (nickname `owner`). A project created with `init` or `config init` starts in this state.
+  - If a project created with an earlier version has no `pm-roles.yaml`, add `roles_path` to the settings and run `npx specdojo init --project prj-0001`; only `pm-roles.yaml` is added. The member list is not rewritten, so add the `roles` with the user's approval, and commit before you continue.
 - Choose the epic's scope (domain) from the domains that have a catalog template. For a domain without a template, `exec plan` in 5.2 stops with "No catalog template found for domain". This example uses `glossary`.
 
 #### Conversation
@@ -738,9 +739,9 @@ Orchestrator: First, file an epic for each track. The epic is the source of trut
   - Track name: is launch, for the launch, fine?
   - Scope (domain): choose from the domains that have a catalog template. Shall we start with just glossary?
   - Planned start date and due date: you can leave them out if undecided.
-  If the settings (such as `catalog_path`) and pm-roles.yaml are not created yet, I'll show the diff before adding them.
+  If any settings (such as `catalog_path`) are missing, I'll show the diff before adding them.
 
-You: Track launch, domain glossary, and due 2026-12-31. Please also prepare the settings and the member list.
+You: Track launch, domain glossary, and due 2026-12-31. Please also prepare the settings.
 
 Orchestrator: Filed epic PJR-AB12. May I go on and file the catalog creation and the strategy creation as child todos?
 ```
@@ -755,15 +756,13 @@ Orchestrator: Filed epic PJR-AB12. May I go on and file the catalog creation and
 <details>
 <summary>Commands to file the epic, and the project settings diff (click to expand)</summary>
 
-Example settings keys to add under `projects.prj-0001`. They are resolved relative to `base_path`.
+Example settings keys to add under `projects.prj-0001`. They are resolved relative to `base_path`. `init` has already written `members_path` and `roles_path`.
 
 ```json
 {
   "catalog_path": "010-deliverables-catalog",
   "schedule_path": "schedule",
   "execution_path": "execution",
-  "members_path": "030-project-management/pm-members.yaml",
-  "roles_path": "030-project-management/pm-roles.yaml",
   "routines_path": "routines",
   "jobs_path": "jobs"
 }
@@ -773,12 +772,6 @@ Example settings keys to add under `projects.prj-0001`. They are resolved relati
 # Check which domains have a template (the template's domain field is the domain name)
 npx specdojo kata list --kind template | grep dct-
 npx specdojo kata show specdojo:dct-glossary-template | grep '^domain:'
-
-# Create pm-roles.yaml from the template (init has already created pm-members.yaml)
-npx specdojo deliverable scaffold --project prj-0001 --target prj-0001:pm-roles \
-  --target-path docs/ja/projects/prj-0001/030-project-management/pm-roles.yaml \
-  --target-rulebook specdojo:pm-roles-rulebook
-# Remove the roles you do not adopt from pm-roles.yaml, and add BA to roles of owner in pm-members.yaml
 
 # File an epic with a track and a scope (domain)
 npx specdojo register add --type epic --title "Prepare the glossary" --topic launch-glossary \

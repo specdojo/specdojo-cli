@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 15419e73902425f2ffa443f78c9ff1cff5ed5762845b13a941b3cd9e2aaf2bec
+    source_hash: b12ac9aba6e21a0b61fe0dd89212ac1425bb680f9a09dc6610984ab61abf7158
     date: "2026-12-28"
 ---
 
@@ -106,8 +106,13 @@ The following conditions apply to every execution of schedule, register, and Job
 
 The following two are checked only in the pipelines of register and Job, and do not apply to schedule tasks.
 
-- An edit without product changes: Although the item targets a product repository, the worktree of that product has neither uncommitted changes nor commits on the exec branch. A product repository is regarded as a target when `<repo>:<path>` appears in `targets` of the plan or `target_path` / `targets` of the ticket, or when the body of a plan without an approach refers to `<repo>:<path>`. `block_reason` starts with `no product changes in <repo>`, and it also appears in the summary of the runner and in `warnings (no product changes):` at the end of `exec status`.
+- An edit without product changes: Although the item targets a product repository, the worktree of that product has neither uncommitted changes nor commits on the exec branch. A product repository is regarded as a target when `<repo>:<path>` appears in `targets` of the plan or `target_path` / `targets` of the ticket, or when the body of a plan without an approach refers to `<repo>:<path>`. `block_reason` starts with `no product changes in <repo>`, and it also appears in the summary of the runner and in `warnings (no product changes):` at the end of `exec status`. It does not apply to a register item declared as investigation only (`read_only: true` in the ticket).
 - An edit with a refusal by tool permissions: The output of the executor (excluding the inside of the report tag) contains `deny` of a permission rule of opencode, `Permission to use ... has been denied` of Claude Code, or the like. `Permission denied` of the shell is not a target.
+
+For a register item declared as investigation only (`read_only: true` in the ticket), the following two are also checked, both in worktree execution and in in-place execution.
+
+- Changes other than the ticket and the run records: The agent changed or committed, in the worktree of the project or a product, a file other than the ticket of the item, the records of the register, and the run records of the item. This is checked after the executor and the reporter, and immediately before the integration in worktree execution. `block_reason` starts with `read-only item changed files outside its ticket and run records`, and shows up to 50 of the changed files. In in-place execution, changes that existed before the run started are not counted.
+- Results not written: `_TODO_` remains in the results of the ticket of a `todo`, `issue`, or `change-request`, or the section has no text. `block_reason` starts with `read-only item did not write the results in its ticket`.
 
 The state of a stopped run is as follows.
 

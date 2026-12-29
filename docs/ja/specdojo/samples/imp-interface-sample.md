@@ -2,13 +2,11 @@
 specdojo:
   id: specdojo:imp-interface-sample
   type: project
-  status: draft
+  status: ready
   rulebook: specdojo:imp-interface-rulebook
   based_on:
     - specdojo:imp-business-sample
     - prj-0001:pjr-c4a1-barcode-checkout-and-discount
-  part_of:
-    - prj-0001
 ---
 
 # 影響調査（I/F）サンプル
@@ -22,7 +20,7 @@ specdojo:
 - 本書では判断しない事項: 各 I/F の送受信項目の定義と応答コードの扱い（各 I/F 仕様で決める）、店舗端末内の取引記録・設定ファイル（CLI 仕様の入出力で扱う）。
 - 対象期間: 2026-05-01（I/F 影響の判定開始）〜2026-06-07（切替後 1 週間の連携結果を本部と確かめ終える日）。
 
-_ASSUMPTION_: 新しい I/F で連携を始める日（切替日）を、影響調査（データ）・影響調査（テスト）と同じリリース予定日 2026-06-01 とする。
+_ASSUMPTION_: 新しい I/F で連携を始める日（切替日）を、影響調査（データ）と同じリリース予定日 2026-06-01 とする。
 
 ## 2. 変更要求の概要
 

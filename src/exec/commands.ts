@@ -18,8 +18,7 @@ import {
 import { formatLocalConfigLines } from "../shared/local-config.js";
 import {
   DEFAULT_EVENT_MESSAGES,
-  KNOWN_OWNER_LABELS,
-  KNOWN_OWNER_LABELS_TEXT,
+  knownOwnerLabelsForOpts,
   addCommonAddOptions,
   addCompletionOwnerOptions,
   addForceOption,
@@ -65,8 +64,9 @@ import { noProductChangeWarnings } from "./executor-outcome-checks.js";
 import { proxyCompletionBlockReason } from "./completion-owner.js";
 import {
   scheduledFinalizeCompletionBlockReason,
-  scheduledUnreadableJudgementNotice,
+  scheduledFinalizeJudgementNotice,
 } from "./finalize-gate.js";
+import { finalizeRequiresApproval } from "../shared/finalize-config.js";
 import { registerExecHandoffCommands } from "./handoff.js";
 import {
   archivePlan,
@@ -200,12 +200,15 @@ export function registerExecCommands(program: Command): void {
         );
         if (!allowed.ok) return allowed;
         // 確定用の result が差し戻しなら、確定のタスクを完了にしない（PJR-7TJR）。--force でも外さない。
+        // `finalize.require_approval` の project では、承認と読み取れないときも同じく完了にしない。
         const { schedulePath, executionPath } = resolveProjectContext(opts);
+        const { config } = loadConfig();
         const reason = scheduledFinalizeCompletionBlockReason({
           schedulePath,
           executionPath,
           schedule,
           taskId,
+          requireApproval: finalizeRequiresApproval(config?.projects[resolveProjectId(opts)]),
         });
         if (reason) return { ok: false, reason };
         // 人が行うタスクの agent による代行は、理由が無ければ記録しない（PJR-NM1Q）。
@@ -219,12 +222,12 @@ export function registerExecCommands(program: Command): void {
           recordedByRunner: !!opts.recordedByRunner,
         });
         if (proxyReason) return { ok: false, reason: proxyReason };
-        const notice = scheduledUnreadableJudgementNotice({
+        const notice = scheduledFinalizeJudgementNotice({
           schedulePath,
           executionPath,
           schedule,
           taskId,
-          locale: getOutputLocale(loadConfig().config),
+          locale: getOutputLocale(config),
         });
         if (notice) process.stderr.write(`WARN: ${notice}\n`);
         return allowed;
@@ -649,11 +652,11 @@ export function registerExecCommands(program: Command): void {
 
       // Collect all valid owner labels for this actor.
       // Single-role actors use claimOwner; multi-role actors (e.g. indie) check every role.
+      const knownOwnerLabels = knownOwnerLabelsForOpts(opts);
       const actorAllRoles =
         findRosterMember(roster, actor)
           ?.roles?.map((r) => r.trim().toUpperCase())
-          .filter((r) => KNOWN_OWNER_LABELS.includes(r as (typeof KNOWN_OWNER_LABELS)[number])) ??
-        [];
+          .filter((r) => knownOwnerLabels.has(r)) ?? [];
       const ownerCandidates =
         actorAllRoles.length > 1 ? actorAllRoles : claimOwner ? [claimOwner] : [];
 
@@ -719,7 +722,7 @@ export function registerExecCommands(program: Command): void {
           );
         } else if (ready.length > 0 && !allowOwnerMismatch) {
           process.stdout.write(
-            `No ready task assigned to owner ${claimOwner}. Use --owner <${KNOWN_OWNER_LABELS_TEXT}>, SPECDOJO_OWNER, or --allow-owner-mismatch.\n`,
+            `No ready task assigned to owner ${claimOwner}. Use --owner <${[...knownOwnerLabels].join("|")}>, SPECDOJO_OWNER, or --allow-owner-mismatch.\n`,
           );
         } else {
           process.stdout.write("No ready task to claim.\n");

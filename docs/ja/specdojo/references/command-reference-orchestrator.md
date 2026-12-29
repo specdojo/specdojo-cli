@@ -11,11 +11,11 @@ specdojo:
 
 CLI Command Reference: Orchestrator
 
-`orchestrator`・`coordinator`・`git`・`guarded-push`・`push-range` の用途、代表例、主要オプションを説明します。
+`orchestrator`・`coordinator`・`git`・`guarded-push`・`push-range`・`wait-checks` の用途、代表例、主要オプションを説明します。
 
 **対象範囲**
 
-- `orchestrator`・`coordinator`・`git`・`guarded-push`・`push-range` の各コマンド
+- `orchestrator`・`coordinator`・`git`・`guarded-push`・`push-range`・`wait-checks` の各コマンド
 
 **ここで引けるもの**
 
@@ -46,6 +46,22 @@ specdojo orchestrator launch --provider codex \
   --prompt-file .specdojo/codex/orchestrator.md -- -m gpt-6.1-sol
 ```
 
+既定で、起動と同時に挨拶の指示を 1 行渡します。オーケストレーターは利用者の入力を待たずに、読み取りだけでプロジェクトの状況を確かめ、短い挨拶と次の一手を 1 つ話します。この 1 行は `[specdojo]` で始まり、利用者の発言ではないこと、承認や指示として扱わないことを文面で伝えます。言語は `output_locale` に従います。
+
+| provider                 | 渡し方     |
+| ------------------------ | ---------- |
+| `claude`・`codex`        | 位置引数   |
+| `antigravity`・`copilot` | `-i`       |
+| `opencode`               | `--prompt` |
+
+値をいくつでも取る引数（claude の `--disallowedTools` など）に取り込まれないよう、挨拶の指示はほかの引数より前に置きます。`--prompt-file` を付けたときは、最初の指示を 2 つに分けず、本文の後に続けて渡します。次のときは渡しません。
+
+- `--no-greeting` を付けたとき。
+- `--` の後で利用者が最初の指示を渡したとき（位置引数、`-i`・`--prompt`・`-p` など）。
+- `--` の後に前の会話を続ける引数があるとき（`--continue`・`--resume`、codex の `resume` など）。
+
+`--` の後のオプションのうち、値を取ると分かっていないものの後ろの引数は、利用者の指示とみなして渡しません。
+
 Windows では、`PATH` から provider CLI の `.exe` か npm の shim（`claude.cmd` など）を見つけて起動します。shim は `cmd.exe` を介すため、`--` の後に改行を含む引数は渡せません。
 
 Linux・macOS で provider CLI のコマンドが見つからないときは、導入のコマンドとログインの手順、`specdojo doctor` での確かめ方を示して終了コード 1 で終わります。
@@ -64,6 +80,8 @@ Claude Code、Codex、GitHub Copilot には exec と同じ追加ルート引数�
 specdojo orchestrator attach --provider claude --project prj-0001 -- \
   --agent specdojo-orchestrator
 ```
+
+起動時の挨拶の指示と `--no-greeting` は `orchestrator launch` と同じです。
 
 通知する範囲は `--notify <requests|all>` で選びます。
 
@@ -86,7 +104,7 @@ specdojo orchestrator attach --provider claude --project prj-0001 -- \
 [specdojo] specdojo 0.18.0 → 0.19.0（同じ版番号ならビルド更新）。監視を更新しました。本文（agent の指示）は会話を始め直すまで古いままです。
 ```
 
-既定では agent を起動し直しません。`--restart-on-update` を付けたときだけ、待ち受けを続けて 2 回確認してから agent を終了し、同じ引数に `--continue` を加えて起動し直します。通知は再起動後の待ち受けに届けます。このオプションは Claude・OpenCode に対応し、ほかの provider では起動前に終了コード 1 で止まります。処理中・入力中・承認確認中は起動し直しません。Claude の最下行に `↓ to manage` が出ている間（裏で shell や agent が動いている間）も、それらを止めないよう再起動と更新の通知を待ち、register の通知だけを入れます。`--no-notify`、未対応の画面、PTY を使えない環境では更新の監視と再起動も行いません。
+既定では agent を起動し直しません。`--restart-on-update` を付けたときだけ、待ち受けを続けて 2 回確認してから agent を終了し、同じ引数に `--continue` を加えて起動し直します。会話が続くため、挨拶の指示は渡し直しません。通知は再起動後の待ち受けに届けます。このオプションは Claude・OpenCode に対応し、ほかの provider では起動前に終了コード 1 で止まります。処理中・入力中・承認確認中は起動し直しません。Claude の最下行に `↓ to manage` が出ている間（裏で shell や agent が動いている間）も、それらを止めないよう再起動と更新の通知を待ち、register の通知だけを入れます。`--no-notify`、未対応の画面、PTY を使えない環境では更新の監視と再起動も行いません。
 
 `claude` では、利用上限の表示とリセットの時刻を画面から読み、上限の間は通知を止めます。リセットから 2 分たっても待ち受けのまま止まっているときだけ、次の 1 行を 1 回入れます。上限の間にたまった変化は、その後に 1 回の通知で知らせます。
 
@@ -500,6 +518,43 @@ specdojo git -- -C ../cli log --oneline -5
 
 `specdojo git --project <id> --warn-unlocked` は pre-commit 用の警告チェックです。選択 project の primary / join run が実行中で、Git に渡された token が有効な lifecycle ロックと一致しない場合に警告します。commit は止めません。runner と `specdojo git` は保持中の token を Git 子プロセスへ渡すため警告対象になりません。新規の lefthook scaffold はこのチェックを含みます。既存リポジトリでは pre-commit への追加が必要です。生の Git コマンドや別 project のロックとは直列化されません。
 
+#### 3.1.1. git integrate（作業ブランチの取り込み）
+
+```bash
+# プロダクトリポジトリ core の feature/update-api を、core の統合ブランチへ取り込み、組み立て直す
+specdojo git integrate feature/update-api --project prj-0001 --repo core --body-file tmp/merge-body.txt --build
+# プロジェクトリポジトリの統合ブランチへ取り込む
+specdojo git integrate feature/prj-0001/update-guide --project prj-0001
+```
+
+手元の作業ブランチを、手元の統合ブランチへ `--no-ff` で取り込みます。題名は常に `Merge branch '<ブランチ>' into <統合先>` です。統合先は、プロジェクトリポジトリでは `projects.<id>.integration_branch`（省略時は `project/<id>/develop`）、`--repo` のリポジトリでは `repos[].integration_branch`（省略時はそのリポジトリの今のブランチ。`exec run` の統合先と同じ決め方）です。push はせず、設定にあっても今のブランチであっても `main`・`master`・`exec/*`・`project/<id>/sync/*` へは取り込みません。`repos[].integration_branch` が無く detached HEAD のときは止まります。
+
+| オプション           | 内容                                                                                                                      |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `--project <id>`     | 設定とロックに使う project。省略時の選び方は `specdojo git` と同じ                                                        |
+| `--repo <name>`      | `projects.<id>.repos` に宣言したプロダクトリポジトリ。省略時はプロジェクトリポジトリ                                      |
+| `--body <text>`      | 題名の下に置く本文。`--body-file` とは併用できない                                                                        |
+| `--body-file <path>` | 本文を読むファイル                                                                                                        |
+| `--build`            | 取り込んだ後に `npm run build` を流す。`--repo` のリポジトリで、`repos[].setup.build` が `false` でないときだけ指定できる |
+
+`exec-lifecycle` ロックを取り（runner の統合中は待ちます）、次を確かめてから取り込みます。満たさないときは、何も変えずに止まります。
+
+- 対象の作業ツリーが統合ブランチにいて、未コミットの変更・未追跡のファイル・途中の merge などが無い。
+- 本体の作業ツリーを使いうる run（register の worktree の run 以外）が動いていない。
+- 取り込むブランチが手元にある。`exec/*` は runner が、`project/<id>/sync/*` は `register branch-merge` が取り込むため、受け付けない。
+
+衝突や hook の失敗で止まったときは、原因（衝突したファイル、または hook の失敗の行）を示し、始める前の状態に戻します。hook が書き換えたファイルなどで `git merge --abort` だけでは戻せないときは、差分を Git ディレクトリの `specdojo-integrate-<時刻>.patch` に控えてから戻します。hook が作った未追跡のファイルは消さず、名前を示します。
+
+取り込みは統合先の作業ツリーでの merge で行うため、worktree で動いているほかの run は止まりません。`git fetch . <元>:<先>` や `git branch -f` で統合ブランチを外から進めると、動いている run が `agent-git-state-write` で止まります。
+
+| 終了コード | 意味                                                                            |
+| ---------- | ------------------------------------------------------------------------------- |
+| 0          | 取り込んだ。すでに取り込み済みで、何もしなかったときも含む                      |
+| 1          | 取り込んでいない。表示した原因を直して、もう一度流す                            |
+| 2          | 取り込んだが、`--build` の組み立てが失敗した。直してから `npm run build` を流す |
+
+executor・reporter の環境では拒否します。
+
 ### 3.2. guarded-push（範囲を守る push）
 
 ```bash
@@ -514,7 +569,7 @@ specdojo guarded-push --project prj-0001 --repo core --branch site/next --expect
 
 `--project <id>` は必須です。`--branch` の既定は現在のブランチ、`--remote` の既定は `origin` です。ローカルと送信先のブランチ名は同じで、project の統合ブランチ（`projects.<id>.integration_branch`、省略時は `project/<id>/develop`）または `feature/<id>/*` のみを通します。統合ブランチの名前は `develop` か `project/<id>/develop` に限り、設定がほかの名前なら送りません。main、`release/*`、`exec/*`、他 project、同期専用ブランチ、タグ、任意の refspec は拒否します。
 
-`--repo <name>` は、`projects.<id>.repos` に宣言したプロダクトリポジトリのブランチを送ります。そのリポジトリの `repos[].integration_branch`（省略時は `develop`）、`feature/<id>/*`、`feature/<topic>`、`hotfix/*` を通し、`--branch` の既定はそのリポジトリの現在のブランチです。宣言していない名前は拒否します。ロックは `--project` の project のものを使います。ブランチの範囲の規範は [[specdojo:git-branching-standard|Git ブランチ運用標準]] の「対話型オーケストレーターの push の範囲」を参照してください。`--force`・`--force-with-lease`・`--all`・`--mirror`・`--delete` を含む任意の Git 引数は受け付けません。detached HEAD では `--branch` が必要です。
+`--repo <name>` は、`projects.<id>.repos` に宣言したプロダクトリポジトリのブランチを送ります。そのリポジトリの `repos[].integration_branch`（省略時は `develop`）、`feature/<id>/*`、`feature/<topic>`、`release/*`、`hotfix/*` を通し、`--branch` の既定はそのリポジトリの現在のブランチです。宣言していない名前は拒否します。ロックは `--project` の project のものを使います。ブランチの範囲の規範は [[specdojo:git-branching-standard|Git ブランチ運用標準]] の「対話型オーケストレーターの push の範囲」を参照してください。`--force`・`--force-with-lease`・`--all`・`--mirror`・`--delete` を含む任意の Git 引数は受け付けません。detached HEAD では `--branch` が必要です。
 
 `--repo <name>` で `--branch` にそのリポジトリの `repos[].preview_branch`（例: `site/next`）を指定すると、公開用のブランチへの送信になります。送る元はローカルの統合ブランチの先端で、送り先は同じ remote の公開用のブランチです。リモートの公開用のブランチが統合ブランチの先端の祖先である fast-forward（まだ無ければ新規作成）だけを送り、巻き戻しや分岐は送りません。`--from <branch>` で送る元を明示できますが、統合ブランチ以外を指定すると止まります。`--from` は公開用のブランチへの送信でだけ使え、ほかの送信と `--repo` なしでは拒否します。`preview_branch` を宣言していないリポジトリ、宣言と違う名前、project のリポジトリ（`--repo` なし）では、公開用のブランチは範囲の外です。表示には送る元の行（`Source: <統合ブランチ> <commit>`）が加わり、`--expect` は送る元の先端と照合します。
 
@@ -543,18 +598,59 @@ specdojo push-range --project prj-0001 --repo core --branch site/next
 
 remote への読み取りと object の fetch を伴い、利用者の Git の認証を使います。executor・reporter の環境では、`guarded-push` と同じく拒否します。
 
-### 3.4. executor・reporter の環境で通すコマンド
+### 3.4. GitHub の検査を待つ（wait-checks）
+
+```bash
+# 承認済みの SHA を送った後、検査の終わりまで待つ
+specdojo guarded-push --project prj-0001 --repo core --expect "$approved_tip" --wait-checks
+# 送信せず、同じ SHA の待機だけをやり直す
+specdojo wait-checks --project prj-0001 --repo core --commit "$approved_tip"
+```
+
+`guarded-push --wait-checks` は、push が成功した場合だけ `Push succeeded: <sha>` を表示し、送信ロックを解放して GitHub の検査を待ちます。push が失敗した場合は待機を起動せず、Git の終了コードを返します。待機の失敗によって、成功済みの push を取り消したり再送したりしません。`--dry-run` との併用と、`--wait-checks` なしの `--checks-*` の指定は、送信の前に拒否します。
+
+`wait-checks` は待機だけを行い、push・fetch・送信ロックの取得は行いません。`--project` と `--commit` は必須です。`--repo` と `--remote`（既定 `origin`）は送信時と同じ対象を指定します。`--commit` は完全な小文字の SHA（40 桁または 64 桁）で、`HEAD` やブランチ名は受け付けません。
+
+両方とも、指定 remote の push URL（GitHub の HTTPS または SSH、単一 URL）から host とリポジトリを決めます。fetch URL や `gh` の既定のリポジトリには依存しません。GitHub CLI `gh` 2.46.0 以降と対象 host へのログインが必要です。認証は起動する側の環境で設定します。SpecDojo は `.env` を読みません。`gh api --hostname <host> --method GET` に `per_page=100` と `page` を指定して取得し、失敗ログは `gh run view --repo --attempt --job --log-failed` で読みます。未対応の引数は `gh_unsupported_argument` として更新を案内します。executor・reporter からの起動は拒否します。
+
+対象 SHA の全 Actions run・check run・context ごとの最新 commit status を、ページをたどって取得します。同じ SHA に別ブランチで付いた検査も含み、別ブランチの成功で失敗を除外しません。指定 SHA 全体の失敗を見落とさないためです。失敗を見つけた時点で名前と結果を表示し、残りも待ちます。失敗した Actions run の完了後にジョブ・段の名前と失敗ログの末尾（最大 40 行・8000 文字）を表示します。ログを取得できないときは GitHub での確認を案内し、検査の失敗として扱い続けます。表示前に既知形式の認証情報・認証値の代入・Actions の `add-mask` で指定された値を伏せ字にし、子プロセスの stderr は表示しません。
+
+全件が終わり、同じ一覧を連続 2 回取得したら結果一覧と終了コードを返します。`success`・`neutral`・`skipped` は成功扱いで、`cancelled`・`timed_out` などのほかの結論は失敗扱いです。ただし、同じ workflow ID・同じブランチの最新実行が、取り消された実行より大きい run number で `success` になっている場合は、古い `cancelled` と、その check suite に属する `cancelled` の check run を失敗から除外します。push と pull request のイベントが異なる場合もこの条件で判定します。対応する実行を確認できない取り消しや、`failure`（Runner の割り当て失敗を含む）は除外しません。将来の時刻に登録される検査までは予測できないため、遅い外部検査がある場合は待機だけを再実行してください。
+
+| オプション                          | 内容                                   |
+| ----------------------------------- | -------------------------------------- |
+| `--checks-timeout <duration>`       | 待機全体の上限。既定 `30m`             |
+| `--checks-start-timeout <duration>` | 最初の検査の登録を待つ上限。既定 `60s` |
+| `--checks-interval <duration>`      | 取得の間隔。既定 `5s`                  |
+
+時間は `<正の整数><s|m|h|d>` で書きます。単位を省くと秒です。上限は 1 日（86400 秒）です。各 `gh` 呼び出しにも 30 秒と全体の残り時間の短い方を上限にします。要求の失敗や 1 回の呼び出しの時間切れは、指定した取得間隔で再試行します。取得の周回が連続 3 回失敗したら終了コード 8 で止まり、一覧の取得を完了した周回があれば連続回数をリセットします。全体の時間切れが先なら終了コード 2 です。再試行後は完了した同じ一覧を改めて連続 2 回取得します。未認証・`gh` が無い・引数の誤り・応答形式の異常は再試行せず止まります。待機中に Ctrl+C で終了しても送信済みの commit は変わりません。
+
+| 終了コード  | 検査の結果と次の行動                                                                                                                             |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 0           | 検査が 1 つ以上あり、全件終了・成功                                                                                                              |
+| 1、128 以上 | 待機を始める前の失敗。引数や設定の誤り、送信範囲の検査の拒否（1）か、push の失敗（Git の終了コード）。`Push succeeded:` が出ていなければ、未送信 |
+| 2           | 待機全体の時間切れ。表示した SHA で `wait-checks` を再実行する                                                                                   |
+| 3           | 登録待ちの上限まで検査が無く、有効な workflow も無い。CI を設定するか検査不要かを確認する                                                        |
+| 4           | `gh_missing`。GitHub CLI を導入して待機を再実行する                                                                                              |
+| 5           | `not_authenticated`。案内した host へ `gh auth login` して待機を再実行する                                                                       |
+| 6           | `not_started`。有効な workflow があるが検査が未登録。起動条件・branch/path filter・Actions の権限を確認する                                      |
+| 7           | 検査の失敗。表示した失敗を直す                                                                                                                   |
+| 8           | 検査の結果を取得できない。通信・権限・応答形式の異常か、対応しない push URL。接続・リポジトリの権限・`gh` の版・push URL を確認する              |
+
+最後に取得した一覧に失敗があるときは、残りの検査を待つ間に時間切れや取得の異常が起きても、7 で終わります。
+
+### 3.5. executor・reporter の環境で通すコマンド
 
 runner は exec と trial の executor・reporter を起動するときに `SPECDOJO_AGENT_ROLE` を渡します。この変数がある環境では、CLI は次の一覧にあるコマンドだけを通し、ほかのコマンドは処理を始める前に終了コード 1 で拒否します。拒否する文には、agent の環境であることと、commit・状態遷移・push は agent の終了後に runner が行うことを書きます。変数が無い人とオーケストレーターの操作は変わりません。
 
 - `exec`: `validate`（`--commit` を除く）・`status`・`slots`・`refresh`・`queue status`・`worktree status`・`trial status`
-- `register`: `build`・`history`・`log`・`branch-guard`・`branch-check`
+- `register`: `build`・`history`・`log`・`show`・`branch-guard`・`branch-check`
 - `catalog`: `validate`・`build`・`plan validate`・`plan prompt`・`plan scaffold`・`scaffold`
 - `schedule`: `strategy generate`・`build`
 - `index`: `build`・`kata-column`・`lookup`・`replace`・`history`・`stale-translations`
 - `trace`: `specs`・`stale`・`touched`
 - `test-docs`: `generate`（`--commit` を除く）・`collect`・`stamp`
-- `grade`: `list`・`validate`・`result`
+- `grade`: `list`・`validate`・`result`・`prune`（`--yes` を除く）
 - `kata`: `list`・`show`・`status`
 - `routine`: `validate`・`list`・`status`
 - `job`: `validate`・`list`・`checkpoint show`

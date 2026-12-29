@@ -3,7 +3,7 @@ specdojo:
   id: specdojo:cdfd-d2-rulebook
   type: rulebook
   deliverable_type: flow
-  status: draft
+  status: ready
   target_format: markdown
   recipe: not-needed
   sample: not-needed
@@ -25,7 +25,7 @@ D2 で CDFD のプロセス・イベント・データストア・外部主体�
 - 一つの記号へ一つの意味を割り当て、ノード形状だけでプロセス、イベント、データストア、外部主体を区別できるようにします。
 - 情報の流れ・物の流れ・見直し・起点のイベントは線の太さと点線で区別し、すべてのエッジへ内容を表す名詞形のラベルを付けます。
 - 業務上の合意に必要な概念を形状と線種で区別し、色は「色と線の決まり」に従う補助表現とします。物理名や詳細な操作は使いません。
-- **共通の運用**: 役割は適用先のメンバー定義に、`status`・承認・改訂と廃止・未決事項の引き継ぎは [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] に従います。コードブロックの構文は、リポジトリ全体の D2 コードブロックを対象に `npm run lint:d2` が終了コード 0 になることで確かめ、業務の受入確認に含めません。失敗した場合は出力に示されたファイルと行のコードブロックを直して再実行します。描画の確認は文書サイトのビルド（`npm run docs:build`）をオーケストレーターが流します。
+- **共通の運用**: 役割は適用先のメンバー定義に、`status`・承認・改訂と廃止・未決事項の引き継ぎは [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] に従います。コードブロックの構文は、リポジトリ全体の D2 コードブロックを対象に `npx specdojo-docs-lint d2` が終了コード 0 になることで確かめ、業務の受入確認に含めません。失敗した場合は出力に示されたファイルと行のコードブロックを直して再実行します。描画の確認は文書サイトのビルド（`npx specdojo-docs-site build .`）をオーケストレーターが流します。
 
 | 概念                 | D2 表現                                                                                                             | 表示例                                                             |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
@@ -122,6 +122,12 @@ classes: {
   store_transaction: {
     shape: cylinder
   }
+  flow_purchasing: {
+    style.stroke-width: 2
+  }
+  flow_sales: {
+    style.stroke-width: 2
+  }
 }
 goods_flow: "商品の流れ" {
   class: area
@@ -129,8 +135,8 @@ goods_flow: "商品の流れ" {
   sales: "販売\nP-03〜P-04" { class: process_sales }
   sales_record: "販売記録" { class: store_transaction }
 }
-goods_flow.purchasing -> goods_flow.sales: "入荷数量"
-goods_flow.sales -> goods_flow.sales_record: "販売情報"
+goods_flow.purchasing -> goods_flow.sales: "入荷数量" { class: flow_purchasing }
+goods_flow.sales -> goods_flow.sales_record: "販売情報" { class: flow_sales }
 ```
 
 ### 6.3. 絵文字アイコン（任意）

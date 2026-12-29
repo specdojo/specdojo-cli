@@ -57,6 +57,8 @@ CLI Command Reference: Exec
 
 `exec claim`・`release`・`block`・`unblock`・`complete`・`reopen`・`cancel` などの記帳コマンドの `--by` は、名簿の人と agent に加え、`register` と同じ予約 actor（`SpecDojo`・`specdojo-orchestrator`・`night-orchestrator`）を受け付けます。`coordinator-orchestrator` は実行の主体にならないため、`exec` の `--by` では拒否します。予約 actor で記帳した event も `exec refresh`・`exec status` はそのまま読みます。名簿にも予約 actor にもない名前は、記帳の前にエラーで止まります。`reopen` と `--take-over` は人の actor に限ります。
 
+`exec claim` と `exec scheduler` の `--owner`（と環境変数 `SPECDOJO_OWNER`、名簿の先頭のロール）には、標準ロールか `roles_path` のロール定義（`pm-roles.yaml`）にある Role code を渡します。大文字にそろえてから照合し、どちらにも無い code は、使える code と直し方を示して止まります。ロール定義の code が形に合わないときも止まります。
+
 `exec complete` は、`--by` の主体をタスクの担当と照合します。`--dry-run` でも同じ照合をします。
 
 - 担当のロールとの不一致: タスクの `owner` のロールを `--by` の主体が名簿で持たないとき、標準エラー出力に `WARN:` を出します。記録は止めず、終了コードも変えません。意図した記録では `--allow-owner-mismatch` を付けると、警告を出さず、event の `msg` の末尾に `(--allow-owner-mismatch: owner PO)` の形で残します。予約 actor の扱いと照合しない担当は `register close` と同じです（[[specdojo:command-reference-register|CLIコマンドリファレンス（register）]]）。名簿の agent が `execution: agent` のタスクを完了にするときは照合しません。
@@ -126,39 +128,39 @@ plan を生成して agent を実行します。Schedule のタスク、登録�
 
 主要オプション:
 
-| オプション                              | 用途                                                                                                                    | 対象                                                                                                |
-| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `--task <task-id>`                      | 対象タスクを指定する                                                                                                    | 状態遷移系 / `run` / `plan`                                                                         |
-| `--by <actor>`                          | 実行 actor / agent の nickname を指定する（手動ターゲットの agent 選択も兼ねる）                                        | 状態遷移系 / `run` / `resume` / `worktree agent`                                                    |
-| `--exec-defaults <path>`                | 読む exec-defaults を指定する。旧 `--agent-config` は非推奨（併用時はこちらを優先）                                     | `run`                                                                                               |
-| `--edit-by <nickname>`                  | `--auto` バッチで edit タスクに使う agent nickname                                                                      | `run --auto` / `resume`                                                                             |
-| `--review-by <nickname>`                | `--auto` の review タスク、または register の統合後 review に使う agent nickname                                        | `run --auto` / `run --register --post-review` / `resume`                                            |
-| `--strategy <name>`                     | 選択戦略を切り替える（`critical-first` 既定 / Ready になった順の `fifo`）                                               | `scheduler` / `run --auto`                                                                          |
-| `--auto` / `--loop`                     | Ready タスクを自動選択する / Ready がなくなるまで繰り返す                                                               | `run`                                                                                               |
-| `--track <track>`                       | `--auto` の選択を 1 つの track に限定する。存在しない track は claim 前にエラー。省略時は全 track が対象                | `run --auto`（`--parallel` / `--loop` / `--dry-run` と併用可能）                                    |
-| `--parallel <n>`                        | 同時に走らせる agent 数の上限を指定する                                                                                 | `run --auto` / register の worktree モード                                                          |
-| `--unknown-scope <parallel\|serialize>` | 推定できない変更範囲の扱い。既定は `parallel`。重複が分かる項目はどちらでも統合後まで順番待ちにする                     | `run --auto` / register の worktree モード                                                          |
-| `--worktree`                            | worktree に隔離して実行する                                                                                             | `run --task` / `run --register` / `run --job`                                                       |
-| `--in-place`                            | register 項目を現在の作業ツリーで実行する（`run.register_execution` を上書き）                                          | `run --register`                                                                                    |
-| `--track-state`                         | claim / complete の状態イベントを記録する                                                                               | `run --task`                                                                                        |
-| `--archive-on-success`                  | 非推奨・無作用。指定しなくても実行記録は通常の run ディレクトリに残る                                                   | `run`                                                                                               |
-| `--register <PJR-ID>`                   | 登録簿の項目を指定する（`run` は空白・カンマ区切りで複数可、`plan` は 1 件だけ。場所の既定は `run.register_execution`） | `run` / `plan`                                                                                      |
-| `--register-filter`                     | 登録簿項目を type / priority / status / limit の条件で決定論的に選ぶ                                                    | `run`                                                                                               |
-| `--register-commit`                     | 成功したIDごとに、その実行で生じた変更を1コミットにまとめる（worktree モードでは常に commit のため無視）                | `run --register`                                                                                    |
-| `--post-review`                         | worktree 統合後に完了 review を行い、todo / issue を verdict に応じて close または waiting にする                       | `run --register --worktree`                                                                         |
-| `--on-failure <stop\|continue>`         | 途中失敗時に残りのIDを停止するか継続するか（既定は `stop`）                                                             | `run --register`                                                                                    |
-| `--branch <repo>=<name>`                | run ごとのプロダクト作業ブランチ名（繰り返し可）を指定する                                                              | register の worktree モード                                                                         |
-| `--integration-branch <repo>=<branch>`  | run ごとのプロダクトリポジトリの統合先（繰り返し可）を指定する                                                          | register の worktree モード                                                                         |
-| `--resume`                              | run が止まった段（executor / reporter / 統合）を既存 worktree と checkpoint で再開する                                  | register の worktree モード                                                                         |
-| `--resume-from executor`                | reporter 段か、未統合の統合段で止まった run を、既存成果を保持したまま executor 段から再開する                          | register の worktree モード（`--resume` と併用）、schedule の `resume --task`（`--due` と併用不可） |
-| `--resume-note <text>`                  | executor から再開する前に、run の plan の共通規約の参照の前へ再開の指示を足す（繰り返し可）                             | `run --register <PJR-ID> --resume --resume-from executor`（ID は1件）                               |
-| `--force-restart`                       | 再開可能な run の成果があっても、worktree を退避せずに破棄して項目全体を再実行する                                      | register の worktree モード                                                                         |
-| `--join`                                | 実行中の register worktree 実行の終了を待たずに合流して並行実行する（上限は `run.max_concurrent_runs`）                 | register の worktree モード                                                                         |
-| `--executor-by <nickname>`              | executor 段の agent。register では `PJR-ID=nickname,...` による項目別指定も可能                                         | `run --auto` / `resume` / `run --register` / `run --plan` / `run --deliverable`                     |
-| `--reporter-by <nickname>`              | executor/reporter パイプラインの reporter 段に使う agent nickname                                                       | `run --auto` / `resume` / `run --register` / `run --plan` / `run --deliverable`                     |
-| `--on-rate-limit <action>`              | 指名した agent の上限時の扱い。`stop` / `wait` / `fallback`                                                             | `run` / `resume`                                                                                    |
-| `--fallback-executor-by <name>`         | rate limit の `fallback` または接続不能時に executor 段を1回だけ引き継ぐ agent                                          | `run` / `resume`                                                                                    |
-| `--fallback-reporter-by <name>`         | rate limit の `fallback` または接続不能時に reporter 段を1回だけ引き継ぐ agent                                          | `run` / `resume`                                                                                    |
+| オプション                              | 用途                                                                                                                                                                       | 対象                                                                                                |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `--task <task-id>`                      | 対象タスクを指定する                                                                                                                                                       | 状態遷移系 / `run` / `plan`                                                                         |
+| `--by <actor>`                          | 実行 actor / agent の nickname を指定する（手動ターゲットの agent 選択も兼ねる）                                                                                           | 状態遷移系 / `run` / `resume` / `worktree agent`                                                    |
+| `--exec-defaults <path>`                | 読む exec-defaults を指定する。旧 `--agent-config` は非推奨（併用時はこちらを優先）                                                                                        | `run`                                                                                               |
+| `--edit-by <nickname>`                  | `--auto` バッチで edit タスクに使う agent nickname                                                                                                                         | `run --auto` / `resume`                                                                             |
+| `--review-by <nickname>`                | `--auto` の review タスク、または register の統合後 review に使う agent nickname                                                                                           | `run --auto` / `run --register --post-review` / `resume`                                            |
+| `--strategy <name>`                     | 選択戦略を切り替える（`critical-first` 既定 / Ready になった順の `fifo`）                                                                                                  | `scheduler` / `run --auto`                                                                          |
+| `--auto` / `--loop`                     | Ready タスクを自動選択する / Ready がなくなるまで繰り返す                                                                                                                  | `run`                                                                                               |
+| `--track <track>`                       | `--auto` の選択を 1 つの track に限定する。存在しない track は claim 前にエラー。省略時は全 track が対象                                                                   | `run --auto`（`--parallel` / `--loop` / `--dry-run` と併用可能）                                    |
+| `--parallel <n>`                        | 同時に走らせる agent 数の上限を指定する                                                                                                                                    | `run --auto` / register の worktree モード                                                          |
+| `--unknown-scope <parallel\|serialize>` | 推定できない変更範囲の扱い。既定は `parallel`。重複が分かる項目はどちらでも統合後まで順番待ちにする                                                                        | `run --auto` / register の worktree モード                                                          |
+| `--worktree`                            | worktree に隔離して実行する                                                                                                                                                | `run --task` / `run --register` / `run --job`                                                       |
+| `--in-place`                            | register 項目を現在の作業ツリーで実行する（`run.register_execution` を上書き）                                                                                             | `run --register`                                                                                    |
+| `--track-state`                         | claim / complete の状態イベントを記録する                                                                                                                                  | `run --task`                                                                                        |
+| `--archive-on-success`                  | 非推奨・無作用。指定しなくても実行記録は通常の run ディレクトリに残る                                                                                                      | `run`                                                                                               |
+| `--register <PJR-ID>`                   | 登録簿の項目を指定する（`run` は空白・カンマ区切りで複数可、`plan` は 1 件だけ。場所の既定は `run.register_execution`）                                                    | `run` / `plan`                                                                                      |
+| `--register-filter`                     | 登録簿項目を type / priority / status / limit の条件で決定論的に選ぶ                                                                                                       | `run`                                                                                               |
+| `--register-commit`                     | 成功したIDごとに、その実行で生じた変更を1コミットにまとめる。commit の前に、範囲の外の変更と `ready` への昇格を確かめて止める（worktree モードでは常に commit のため無視） | `run --register`                                                                                    |
+| `--post-review`                         | worktree 統合後に完了 review を行い、todo / issue を verdict に応じて close または waiting にする                                                                          | `run --register --worktree`                                                                         |
+| `--on-failure <stop\|continue>`         | 途中失敗時に残りのIDを停止するか継続するか（既定は `stop`）                                                                                                                | `run --register`                                                                                    |
+| `--branch <repo>=<name>`                | run ごとのプロダクト作業ブランチ名（繰り返し可）を指定する                                                                                                                 | register の worktree モード                                                                         |
+| `--integration-branch <repo>=<branch>`  | run ごとのプロダクトリポジトリの統合先（繰り返し可）を指定する                                                                                                             | register の worktree モード                                                                         |
+| `--resume`                              | run が止まった段（executor / reporter / 統合）を既存 worktree と checkpoint で再開する                                                                                     | register の worktree モード                                                                         |
+| `--resume-from executor`                | reporter 段か、未統合の統合段で止まった run を、既存成果を保持したまま executor 段から再開する                                                                             | register の worktree モード（`--resume` と併用）、schedule の `resume --task`（`--due` と併用不可） |
+| `--resume-note <text>`                  | executor から再開する前に、run の plan の共通規約の参照の前へ再開の指示を足す（繰り返し可）                                                                                | `run --register <PJR-ID> --resume --resume-from executor`（ID は1件）                               |
+| `--force-restart`                       | 再開可能な run の成果があっても、worktree を退避せずに破棄して項目全体を再実行する                                                                                         | register の worktree モード                                                                         |
+| `--join`                                | 実行中の register worktree 実行の終了を待たずに合流して並行実行する（上限は `run.max_concurrent_runs`）                                                                    | register の worktree モード                                                                         |
+| `--executor-by <nickname>`              | executor 段の agent。register では `PJR-ID=nickname,...` による項目別指定も可能                                                                                            | `run --auto` / `resume` / `run --register` / `run --plan` / `run --deliverable`                     |
+| `--reporter-by <nickname>`              | executor/reporter パイプラインの reporter 段に使う agent nickname                                                                                                          | `run --auto` / `resume` / `run --register` / `run --plan` / `run --deliverable`                     |
+| `--on-rate-limit <action>`              | 指名した agent の上限時の扱い。`stop` / `wait` / `fallback`                                                                                                                | `run` / `resume`                                                                                    |
+| `--fallback-executor-by <name>`         | rate limit の `fallback` または接続不能時に executor 段を1回だけ引き継ぐ agent                                                                                             | `run` / `resume`                                                                                    |
+| `--fallback-reporter-by <name>`         | rate limit の `fallback` または接続不能時に reporter 段を1回だけ引き継ぐ agent                                                                                             | `run` / `resume`                                                                                    |
 
 #### 1.2.3. 例
 
@@ -271,7 +273,8 @@ agent の指定は repository 共通 roster nickname（`.specdojo/agent-members.
 - merge と commit（worktree モード）
   - 成果物の変更を隔離し、状態遷移（`start` / `review` / `waiting`）を直列化したうえで、成功時に merge back します。
   - 統合では、exec branch の途中の commit（`start` の checkpoint・成果物・`review` など）を、統合先の先端を親にした 1 件の commit にまとめ、統合先を fast-forward で進めます。成功した 1 回の実行で統合先に入る commit は 1 件です。競合の解決が要る場合などは、従来どおり畳んだ 1 件と merge commit の 2 件になります（[[specdojo:exec-worktree-guide|exec worktree運用ガイド]] の「自動実行の merge」を参照）。
-  - schedule のタスクの worktree 実行（`--auto`・`--track`・`--task`）は、途中の commit を 1 件へ畳んで merge commit を作ります（統合先に入る commit は 2 件。[[specdojo:exec-worktree-guide|exec worktree運用ガイド]] の `merge` を参照）。
+  - 統合先との競合が翻訳元の版（訳の `translated_from.source_hash` と `docs/<locale>/translated-from.yaml` の値）の行だけの場合は、runner が統合先を exec branch へ取り込み、合わさった原文から計算し直して、親の検証をやり直してから統合します。原文や訳の本文、ほかのファイルの競合では、競合したファイルと続け方を示して止まります（条件と記録は [[specdojo:exec-worktree-guide|exec worktree運用ガイド]] の「自動実行の merge」を参照）。
+  - schedule のタスクの worktree 実行（`--auto`・`--track`・`--task`）も同じ形で、統合先に入る commit は 1 件です。完了などのイベントは、統合の後に別の commit で記帳します（題名の形は [[specdojo:schedule-operation-guide|Schedule実行運用ガイド]] の「実行記録の記帳」を参照）。
 - 統合後の review
   - `--post-review` または `run.register_post_review: true` を指定すると、merge back の後に完了判定を行い、todo / issue を自動 close できます。
 - 並列の指定
@@ -279,7 +282,7 @@ agent の指定は repository 共通 roster nickname（`.specdojo/agent-members.
 
 `--branch <repo>=<name>` は、register の worktree モードでプロダクトの作業ブランチ名を上書きします。たとえば `specdojo exec run --project prj-0001 --register PJR-0012 --worktree --branch app1=feature/login` と指定します。複数のリポジトリにはオプションを繰り返します。宣言にないリポジトリ、同じリポジトリの重複、空の値、不正な Git ブランチ名は拒否します。別項目のブランチや、手で作った同じ名前のブランチと重なると start 前に停止するため、topic を変えるか、この指定か、`repos[].branch_template` で解消します。自動の連番は付けません。SpecDojo の記帳用のブランチには適用しません。`--resume` では記録済みの名前を使うため指定の繰り返しは不要で、別名への変更は拒否します。
 
-`sync.enabled: true` の場合、`exec run --register` の start・review・waiting と post-review の close は register のブランチへ commit・push します。executor の個票編集は検証後に取り置き、exec の commit には個票・イベントを含めません。worktree モードでは、取り置いた編集を `review` への遷移と同じ 1 件の commit で専用ブランチへ送るため、専用ブランチに積む commit は成功した 1 回の実行で start と review の 2 件です（in-place モードは転記と review を別の commit にします）。専用ブランチの commit は統合の後の取り込みの merge commit 1 件で統合先へ入るため、統合先で作る commit は成功した 1 回の実行で 2 件です。題名と本文の形は [[specdojo:register-operation-guide|登録簿運用ガイド]] の「記帳の commit の題名と本文」を参照してください。同期の失敗では編集を保持して停止します。設定・復旧は [[specdojo:register-operation-guide|登録簿運用ガイド]] を参照してください。未設定の場合は従来動作です。
+`sync.enabled: true` の場合、`exec run --register` の start・review・waiting と post-review の close は register のブランチへ commit・push します。executor の個票編集は検証後に取り置き、exec の commit には個票・イベントを含めません。取り置いた編集は `review` への遷移と同じ 1 件の commit で専用ブランチへ送るため、専用ブランチに積む commit は成功した 1 項目につき start と review の 2 件です（in-place モードも同じです）。遷移が失敗したときは、編集を作業ツリーの個票へ戻します。worktree モードでは、専用ブランチの commit は run の終わりの取り込みの merge commit 1 件で統合先へ入るため、統合先で作る commit は、項目ごとの統合の 1 件と、run につき取り込みの 1 件です（post-review を使う run は、取り込みが項目ごとに 1 件です）。題名と本文の形は [[specdojo:register-operation-guide|登録簿運用ガイド]] の「記帳の commit の題名と本文」を参照してください。同期の失敗では編集を保持して停止します。設定・復旧は [[specdojo:register-operation-guide|登録簿運用ガイド]] を参照してください。未設定の場合は従来動作です。
 
 プロダクトの作業ブランチ名の既定値は `feature/{topic}` です。`repos[].branch_template` に GitHub flow の `{type}/{topic}`、以前の既定の `exec/{project}-{id}` などを設定できます。commit と merge commit の形の既定と、以前の形へ戻す設定は [[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]] の「`repos`のキー」を参照してください。統合の形は `repos[].integration_strategy` の `merge`（既定）・`ff`・`branch-only` で選びます。`ff` は早送りできるときだけ統合し、分岐していれば停止します。自動の rebase や同期 merge は行いません。
 
@@ -291,7 +294,7 @@ agent の指定は repository 共通 roster nickname（`.specdojo/agent-members.
 
 `--resume-note <text>` は、`--resume --resume-from executor` で戻すときに、再開の指示を run の plan へ足します。指示の中の山括弧を含む語（`reporter-attempt-<n>` など）は、自動でインラインコードに囲みます。`--resume-from executor` を伴わない指定、`--register` の ID が 1 件でない指定、`--register-filter` との併用、空の文字列は、register の状態を変える前にエラーで止めます。
 
-再開に必要な記録が足りない場合と、再開前の統合先の取り込みが競合した場合は、register の状態と worktree の成果を変えずに終了コード 1 で止まります。再開可能な成果が残っている項目を `--resume` なしで実行した場合も、未統合の成果を守るために止まります。破棄して最初からやり直す場合は `--force-restart` を指定します。段の決まり方、evidence の再利用、統合先の取り込み、状況別の扱いは [[specdojo:exec-operation-guide|exec運用ガイド]] の「register実行の再開」を参照してください。
+再開に必要な記録が足りない場合と、再開前の統合先の取り込みが競合した場合は、register の状態と worktree の成果を変えずに終了コード 1 で止まります。翻訳元の版の行だけの競合は、計算し直して再開を続けます。再開可能な成果が残っている項目を `--resume` なしで実行した場合も、未統合の成果を守るために止まります。破棄して最初からやり直す場合は `--force-restart` を指定します。段の決まり方、evidence の再利用、統合先の取り込み、状況別の扱いは [[specdojo:exec-operation-guide|exec運用ガイド]] の「register実行の再開」を参照してください。
 
 `.specdojo/exec-defaults.yaml` の `pipeline.post_integration` を設定すると、worktree 実行（register・schedule・job）の統合の commit の後に、親 runner が exec のロックを持ったまま固定の処理を流します。指定できる ID は `build-dist`（`npm run build`）だけで、各要素は `{ id, paths }` です。統合の commit の差分（削除と名前の変更の前後を含む）が `paths` の glob に当たるときだけ実行します。失敗しても統合は戻さず、`dist/.specdojo-build-failed` を置いて次の `exec` を dist-freshness の判定で止めます。成功すると印を消します。結果（`passed` / `failed` / `skipped`）は run の記録の `post-integration.log`（JSON Lines）と標準出力の `[post-integration]` 行に残り、統合段の再開では記録済みの処理を繰り返しません。設定の書き方は [exec設定ガイド](../guides/exec-config-guide.md) を参照します。
 
@@ -299,22 +302,39 @@ agent の指定は repository 共通 roster nickname（`.specdojo/agent-members.
 
 register 実行の対応内容、状態追跡、commit の扱いは [登録簿運用ガイド](../guides/register-operation-guide.md)、実行フロー全体は [exec運用ガイド](../guides/exec-operation-guide.md) を参照します。
 
+`exec run --register ... --resume` は、停止した run の `pipeline-state.json` に記録された `integration_branches` を統合先の既定値として使います。異なる `--integration-branch` を渡すと、記録と指定の両方の名前を示し、登録簿の取り込み・worktree の同期・agent の起動の前に拒否します。
+
 ### 1.3. exec queue
 
 #### 1.3.1. 何をするか
 
-`exec queue` は、grade・`exec run`（register・schedule）・統合の後の処理を混ぜた順番を予約ファイルに残し、runner が前の段の終わりを待って順に流します。予約は `<execution_path>/queues/<queue-id>.json` に残り、orchestrator のセッションが終わっても消えません。Git の管理下にあるため、記帳の commit と同じく利用者か orchestrator が commit します。
+`exec queue` は、grade・`exec run`（register・schedule）・統合の後の処理を混ぜた順番を予約ファイルに残し、runner が列ごとに前の段の終わりを待って流します。`--lane` で列を分けると、一つの予約の中で複数の列を並べて流せます。予約は `<execution_path>/queues/<queue-id>.json` に残り、orchestrator のセッションが終わっても消えません。Git の管理下にあるため、記帳の commit と同じく利用者か orchestrator が commit します。
 
 #### 1.3.2. 書式と主なオプション
 
 `Usage: specdojo exec queue [options] [command]`
 
-| コマンド                                     | 内容                                                            |
-| -------------------------------------------- | --------------------------------------------------------------- |
-| `exec queue add <queue-id> --step <spec>...` | 予約を作る。既にある ID は拒否する。ID の付け方は下を参照する   |
-| `exec queue run <queue-id>`                  | 予約を順に流す。止まった予約は止まった段から再開する            |
-| `exec queue status [queue-id]`               | 予約の一覧、または 1 件の各段の状態・終了コード・理由を表示する |
-| `exec queue cancel <queue-id> --msg <text>`  | 予約を取り消す。流れている予約は次の段を始める前に止まる        |
+| コマンド                                        | 内容                                                            |
+| ----------------------------------------------- | --------------------------------------------------------------- |
+| `exec queue add <queue-id> --step <spec>...`    | 予約を作る。既にある ID は拒否する。ID の付け方は下を参照する   |
+| `exec queue append <queue-id> --step <spec>...` | 未完了の予約へ段を足す。実行中も使える                          |
+| `exec queue remove <queue-id> <index>`          | まだ始まっていない段を外す。段番号は詰めない                    |
+| `exec queue run <queue-id>`                     | 予約を順に流す。止まった予約は止まった段から再開する            |
+| `exec queue status [queue-id]`                  | 予約の一覧、または 1 件の各段の状態・終了コード・理由を表示する |
+| `exec queue cancel <queue-id> --msg <text>`     | 予約を取り消す。流れている予約は次の段を始める前に止まる        |
+
+`add` と `append` の `--lane <name>` は、後に指定する段と既定値の列を選びます。省略時は `default` 列です。列の名前は小文字・数字・ハイフンで 64 文字以内です。既定値はその列の `exec run` の段にだけ適用し、`grade run`・`exec resume`・build には渡しません。統合先の既定値は register の段にだけ渡し、`--in-place` が無ければ `--worktree` を補います。`--by` を書いた段には executor の既定値を渡しません。
+
+| オプション                                                                | 内容                                                                        |
+| ------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `--executor-by <nickname>` / `--reporter-by <nickname>`                   | 列の executor と reporter の既定値                                          |
+| `--fallback-executor-by <nickname>` / `--fallback-reporter-by <nickname>` | 代わりに使う agent の既定値                                                 |
+| `--on-rate-limit <stop\|wait\|fallback>`                                  | 指名した agent が利用上限に達したときの方針の既定値                         |
+| `--integration-branch <repo=branch>`                                      | 列のプロダクト統合先。リポジトリごとに繰り返せる                            |
+| `add --parallel <n>`                                                      | 同時に流す列の上限（1〜32、既定 1）。`run.max_concurrent_runs` でも制限する |
+| `add --on-lane-failure <stop\|continue>`                                  | `--step` の失敗時、ほかの列も止めるか（既定 `stop`）、ほかの列を続けるか    |
+
+段の引数が列の既定値より優先します。統合先の上書きはリポジトリごとです。既定値は予約した段の argv に保存するため、`append` で既定値を変えても既に予約した段は変わりません。`append` で省略した既定値は引き継ぎます。
 
 #### 1.3.3. 例
 
@@ -327,11 +347,31 @@ specdojo exec queue run 20261206-nightly --project prj-0001
 specdojo exec queue status 20261206-nightly --project prj-0001
 ```
 
+二つの列で agent と統合先を一度ずつ指定し、実行中に段を追加・削除する例です。
+
+```bash
+specdojo exec queue add 20261228-development --project prj-0001 \
+  --parallel 2 --on-lane-failure continue \
+  --lane docs --executor-by editor --reporter-by reporter \
+  --fallback-executor-by backup --on-rate-limit fallback \
+  --integration-branch cli=feature/docs \
+  --step "exec run --register PJR-AAAA" \
+  --step "exec run --register PJR-BBBB --executor-by specialist" \
+  --lane code --executor-by coder --reporter-by reporter \
+  --integration-branch cli=feature/code \
+  --step "exec run --register PJR-CCCC"
+specdojo exec queue run 20261228-development --project prj-0001
+# 別の端末から操作する
+specdojo exec queue append 20261228-development --project prj-0001 \
+  --lane docs --step "exec run --register PJR-DDDD"
+specdojo exec queue remove 20261228-development 2 --project prj-0001
+```
+
 #### 1.3.4. 詳しい動き
 
 新しい予約の ID は `<YYYYMMDD>-<topic>`（例: `20261206-nightly`）にします。日付を頭に置くと、`queues/` のファイルが作った日の順に並びます。`exec queue add` は形に合わない ID でも予約を作り、日付を頭に付けた ID を標準エラーで案内します。既存の予約の ID はそのまま使えます。
 
-段は `--step <spec>`（失敗したら予約を止める）と `--step-continue <spec>`（失敗しても次の段へ進む）で、指定した順に並べます。`<spec>` は次の許可リストのどれかで、空白だけで区切ります。引用符とバックスラッシュは拒否し、シェルを通さず specdojo の CLI へ argv として渡します。`--project` を書かない段には予約の project を足します。
+段は `--step <spec>`（失敗したらその列を止める）と `--step-continue <spec>`（失敗しても次の段へ進む）で、指定した順に並べます。`<spec>` は次の許可リストのどれかで、空白だけで区切ります。引用符とバックスラッシュは拒否し、シェルを通さず specdojo の CLI へ argv として渡します。`--project` を書かない段には予約の project を足します。
 
 | `<spec>` の形                      | 実行する内容                                                                                                                                   |
 | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -340,7 +380,15 @@ specdojo exec queue status 20261206-nightly --project prj-0001
 | `exec resume --task <task-id> ...` | `specdojo exec resume --task <task-id> ...`。schedule のタスクの再開を列の段に置ける。`--task` が要り、`--due`・`--dry-run` は拒否する         |
 | `post-integration build-dist`      | 統合の後の処理の `build-dist`（`npm run build` の固定 argv）を、project の exec のロックを待って取ってから流す。失敗時の印も統合の後と同じ扱い |
 
-runner は自分が起動した子プロセスの終了を待ってから次の段を始めます。プロセス名の検索で待つことはしません。各段の状態（`pending`・`running`・`succeeded`・`failed`）・開始と終了の時刻・終了コードは段ごとに予約ファイルへ書きます。予約の状態は `succeeded`・`completed_with_failures`（`--step-continue` の段だけが失敗）・`stopped`（`stopped_step` と `reason` を記録）・`cancelled` のどれかで終わり、`exec queue run` は `succeeded` のときだけ終了コード 0 を返します。同じ予約は `exec/.locks/queue-<queue-id>.lock` で 1 つの runner だけが流します。runner が落ちて `running` のまま残った予約は、`status` に `running (runner not alive)` と出て、`exec queue run` で途中の段からやり直します。終わっていない予約は `exec status` の末尾の `queues:` にも 1 行ずつ出ます。`exec queue status` と `exec status` の出力を `head` などで途中で切っても、EPIPE の例外を出さずに終了コード 0 で終わります。
+同じ列では子プロセスの終了を待ってから次の段を始め、別の列は `--parallel` の範囲で並べます。並列時の register の段には `--worktree` を補い、先頭の run と `--join` run に分けて、既存の run slot・provider・親検証・状態遷移の上限とロックを使います。`--in-place` は並列の register の段で使えません。並列時に `--if-busy` が無い段には `wait` を補います。schedule や build の排他ロックは従来どおりで、並列の予約でも実処理が順番待ちになることがあります。
+
+並列の予約に schedule の段（`exec run --auto`・`exec run --task`・`exec resume --task`）や `post-integration build-dist` を混ぜると、その段は project の exec のロックを排他で取れるまで、上限なく待ちます。register の段は先頭の run と `--join` run でロックを分け合うため、ほかの列の register の段が入れ替わりで続く間は、排他の段は始まりません。排他の段を先に流したい場合は、register の段と別の予約にするか、同じ列で register の段の前に置きます。待たせたくない schedule の段には `--if-busy fail` か `--if-busy skip` を書きます。どちらも busy なら段を失敗として記録し（`skip` で何も流れなかった段も成功に数えません）、その列は `--on-lane-failure` と `--step-continue` に従います。
+
+`--on-lane-failure stop` は走っているほかの段が終わるのを待ち、次の段を始めません。`continue` は失敗した列の後続だけを止めます。`continue` では、走る段が残る間は予約の状態を `running` のままにして `stopped_step` と `reason` だけを先に記録し、走る段が無くなったときに `stopped` にします。`--step-continue` はその列の次の段へ進みます。停止後は同じ `exec queue run` で失敗した段と未完了の段から再開し、成功した段は繰り返しません。`exec stop --queue` と取り消しはすべての列に効きます。
+
+`append` と `remove` は段の開始・終了の保存と同じ短いロックを使います。空いている列へ足した段は、`--parallel` に余りがあれば、ほかの列の終わりを待たずに始まります。`remove` は `pending` の段だけを `removed` にし、実行中・実行済みの段は拒否します。完了済みの予約への追加・削除は拒否します。既存の version 1 の予約は変更せず使え、列と並列数の無い予約は今までどおり一列で順に流れます。
+
+runner は自分が起動した子プロセスを待ちます。プロセス名の検索で待つことはしません。各段の状態（`pending`・`running`・`succeeded`・`failed`・`removed`）・開始と終了の時刻・終了コードは段ごとに予約ファイルへ書きます。予約の状態は `succeeded`・`completed_with_failures`（`--step-continue` の段だけが失敗）・`stopped`（`stopped_step` と `reason` を記録）・`cancelled` のどれかで終わり、`exec queue run` は `succeeded` のときだけ終了コード 0 を返します。同じ予約は `exec/.locks/queue-<queue-id>.lock` で 1 つの runner だけが流します。runner が落ちて `running` のまま残った予約は、`status` に `running (runner not alive)` と出て、`exec queue run` で途中の段からやり直します。終わっていない予約は `exec status` の末尾の `queues:` にも 1 行ずつ出ます。列が 2 つ以上の予約では、`exec queue status` は各段の列名も示します。`exec queue status` と `exec status` の出力を `head` などで途中で切っても、EPIPE の例外を出さずに終了コード 0 で終わります。
 
 何も流さなかった `exec run`・`exec resume` の段は、終了コード 75 の失敗として扱い、`summary` に理由を残します。`--if-busy skip` で別の run を避けたときと、`--register-filter` で選んだ項目がすべて依存待ちだったときです。列の外で実行したときの終了コードは 0 のままです。前の run の終わりを待たせるときは `--if-busy wait` を、流れなくても次へ進めるときは `--step-continue` を使います。条件に合う項目が 1 件も無い `--register-filter` の段は成功です。
 

@@ -10,13 +10,13 @@ specdojo:
   supersedes: []
   translated_from:
     locale: ja
-    source_hash: fe10f8ae7f1ac28ec0eda4085f786ab17fa5483b8784abba9e7d8e136ed60f9d
+    source_hash: 019b97fc14e0613283b4614acf2a0d84fa1fb3416000533de75e31939d3fdaa6
     date: "2026-12-25"
 ---
 
 # Kinuya Candy Shop Sales Management System Operations Procedure (Incident Response)
 
-## 1. Overview
+## 1. Overview (incident)
 
 This document is the separate volume that makes “Incident response procedures” of the [[specdojo:opr-index-sample|Operations Procedure (Overall Structure)]] (`opr-index`) concrete, and it follows `opr-index` for the conventions on evidence, priority, and approval. For when recording over-the-counter sales, credit, and inventory in the Kinuya Candy Shop sales management system has stopped, it defines the procedures and evidence for the isolation, the switch to paper shop copies of sales, the copying and reconciliation after recovery, and the reporting that the shopkeeper on duty, `OPS`, and `DEV` perform. The purpose is that, even on days when the shop representative is absent, the shopkeeper on duty from the family keeps recording with the same decisions without stopping business, and that no errors in outstanding credit balances and no missed entries remain. Follow the [[specdojo:opd-incident-management-sample|Operations Policy and Design (Incident Response)]] for the conditions that determine the priority and for the decision makers on stopping and switching; this document describes only the procedures.
 
@@ -174,6 +174,6 @@ The following table shows how the decision criteria for the procedures in this d
 | Policy    | [[specdojo:opd-access-control-sample\|Operations Policy and Design (Permissions and Accounts)]] | Check the emergency permissions for correcting records in the recovery from P1                                        | Created |
 | Procedure | [[specdojo:opr-index-sample\|Operations Procedure (Overall Structure)]]                         | Document that the differences are stated from. Check the procedures for inspections, alerts, restoration, and changes | Created |
 | Procedure | [[specdojo:opr-access-control-sample\|Operations Procedure (Permissions and Accounts)]]         | Check the procedure for raising the category to emergency permissions in the recovery from P1 and returning it        | Created |
-| Plan      | (None)                                                                                          | Plans for migration and switchover are not covered in the initial release                                             | -       |
+| Plan      | (None)                                                                                          | The procedures in this document do not refer to migration or switchover plans                                         | -       |
 
 If an operation different from this document was performed in a P1 incident, `OPS` writes the difference in the incident record when reporting after recovery, and revises the relevant procedure in this document at the next monthly inspection. If the priority conditions or decision makers in the operations policy change, revise the tables in “Incident response procedures” and the table of the decisions on stopping and switching at the same time.

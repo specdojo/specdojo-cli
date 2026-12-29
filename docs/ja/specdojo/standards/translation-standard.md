@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:translation-standard
   type: standard
-  status: draft
+  status: ready
   based_on:
     - specdojo:standard-authoring-standard
     - specdojo:id-and-file-naming-standard
@@ -16,10 +16,10 @@ Translation Standard
 
 ## 1. 目的・適用範囲
 
-- 対象: `docs/ja/` の文書と型の英語版（`docs/en/` の同じ相対パスの Markdown）
+- 対象: `docs/ja/` の文書と型の英語版（`docs/en/` の同じ相対パスのファイル。Markdown のほか、YAML と `exec-templates` を含む）
 - 目的: 訳す人や agent が替わっても、同じ語・同じ強さ・同じ構造の訳になるようにする
 - 対象外: CLI の表示とエラーの文、`docs/ja/projects/` のプロジェクト文書
-- ID・ファイルの置き場所・翻訳元の版の書き方: [[specdojo:id-and-file-naming-standard|ドキュメントIDおよびファイル命名標準]] の `多言語文書のID方針（言語スコープ）` に従う
+- ID・ファイルの置き場所・翻訳元の版の書き方: [[specdojo:id-and-file-naming-standard|ドキュメントIDおよびファイル命名標準]] の `多言語文書のID方針（言語スコープ）` に従う。frontmatter に書けない YAML と `exec-templates` の翻訳元の版を書く場所は、[[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] に従う
 
 ## 2. 基本方針
 
@@ -111,7 +111,7 @@ wikilink は ID を変えず、`|` の後の表示名だけを訳す。
 
 ## 7. 変えない構造と検査
 
-次の構造は原文と一致させる。`specdojo-docs-lint translation-structure` が確かめ、食い違いを error にする。
+次の構造は原文と一致させる。`specdojo-docs-lint translation-structure` が確かめ、食い違いを error にする。この検査が見るのは Markdown だけのため、YAML の訳は原文と突き合わせて確かめる。
 
 | 構造           | 一致させる内容                                                                          |
 | -------------- | --------------------------------------------------------------------------------------- |
@@ -132,6 +132,8 @@ wikilink は ID を変えず、`|` の後の表示名だけを訳す。
 | 章・表の行・リンク・例を、訳しやすさのために統合・省略する | 原文と突き合わせられず、更新された箇所を追えなくなるため |
 | 必須・禁止の規則を `should`・`may` で弱める、またはその逆  | 同じ型から異なる成果物ができるため                       |
 | 訳を直さずに `source_hash` だけを今の原文に合わせる        | 古い訳が新しい訳として扱われるため                       |
+
+例外として、原文の変更が Frontmatter の `status` だけで、直前まで `source_hash` が原文と同じだった訳は、訳を直さずに `source_hash` を今の原文に合わせてよい（`specdojo kata confirm` はこの場合だけ自動で合わせる）。
 
 ## 9. 運用ルール
 

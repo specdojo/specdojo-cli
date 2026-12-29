@@ -10,13 +10,13 @@ specdojo:
   supersedes: []
   translated_from:
     locale: ja
-    source_hash: 99081100ef67656cd8376bd60172db3e11c86ff021a1b8f6dde615d60833db2c
+    source_hash: 0ad391c03e83a5bc615286eaaffa2bc218e491d7058b9a7c74f510b9a8b6a4b6
     date: "2026-12-25"
 ---
 
 # Kinuya Candy Shop Sales Management System: Operations Procedure (Operational Changes)
 
-## 1. Overview
+## 1. Overview (change)
 
 This document is `opr-change`, which elaborates the operational change work of the [[specdojo:opr-index-sample|Operations Procedure (Overall Structure)]] (`opr-index`), and follows `opr-index` for the conventions on evidence, priority, and approval. It covers updates of the app version, bulk changes of the product master and prices, and display corrections in the Kinuya Candy Shop sales management system. With the procedures of this document, these changes can be applied without stopping the recording of sales, inventory, and sales on credit on the next business day, and can be reverted before opening if there is a problem. For the approvers of changes and the criteria for reverting, follow change management in the [[specdojo:opd-index-sample|Operations Policy and Design (Overall Structure)]]; this document describes only the procedures.
 
@@ -162,6 +162,6 @@ The following table shows the decision criteria for the procedures of this docum
 | Procedure | [[specdojo:opr-access-control-sample\|Operations Procedure (Permissions and Accounts)]] | Change permissions and accounts                                                | Created |
 | Procedure | [[specdojo:opr-incident-sample\|Operations Procedure (Incident Response)]]              | Carry out the switching and recovery procedures when reverting leads to P1     | Created |
 | Procedure | [[specdojo:opr-backup-restore-sample\|Operations Procedure (Backup Check and Restore)]] | Check how generations of manual backups are handled, and the restore procedure | Created |
-| Plan      | (None)                                                                                  | Migration and switchover plans are not covered in the initial release          | -       |
+| Plan      | (None)                                                                                  | The procedures in this document do not refer to migration or switchover plans  | -       |
 
 If the approvers or the conditions for reverting in change management of the operations policy change, revise the table of change types, approval, and conditions for carrying them out in this document at the same time.

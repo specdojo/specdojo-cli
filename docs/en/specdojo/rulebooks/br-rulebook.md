@@ -6,12 +6,16 @@ specdojo:
   status: draft
   target_format: markdown
   recipe: specdojo:br-recipe
-  sample: specdojo:br-sample
+  sample:
+    - specdojo:br-sample
+    - specdojo:kinuya-accounting-br-journal-mapping-sample
+    - specdojo:kinuya-accounting-br-monthly-import-content-sample
+    - specdojo:kinuya-accounting-br-receivable-check-sample
   template: specdojo:br-template
   translated_from:
     locale: ja
-    source_hash: 31b7b1dc3afe2a529c996176403a9988fc64d41fa04a4d36dd2a9bbd8f87b39b
-    date: "2026-12-24"
+    source_hash: cbd320a57443a0bd604125978d1acc626cb3ab4c409c4353d465c8b1c036af49
+    date: "2026-12-28"
 ---
 
 # Business Rule Rulebook
@@ -41,12 +45,12 @@ When there are multiple decision purposes that can be approved and changed indep
 
 The [[specdojo:document-metadata-standard|Document Metadata Standard]] and the [deliverable frontmatter schema](../../../specdojo/schemas/v1/deliverable-frontmatter.schema.yaml) are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required.
 
-| Field      | Value                                                      | Required | Description                                                                                                                         |
-| ---------- | ---------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `type`     | `rule`                                                     | Yes      | Represents a business decision                                                                                                      |
-| `rulebook` | `specdojo:br-rulebook`                                     | Yes      | Declares the main rulebook applied                                                                                                  |
-| `based_on` | Preceding deliverables that are the basis for the decision | Optional | When a dependency has not been created yet, also leave the unconfirmed range in the body, and do not treat its content as confirmed |
-| `part_of`  | Parent rule                                                | Optional | Use only when the rule belongs to a parent rule                                                                                     |
+| Field      | Value                                                      | Required | Description                                                                                                                                                                                                                                          |
+| ---------- | ---------------------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`     | `rule`                                                     | Yes      | Represents a business decision                                                                                                                                                                                                                       |
+| `rulebook` | `specdojo:br-rulebook`                                     | Yes      | Declares the main rulebook applied                                                                                                                                                                                                                   |
+| `based_on` | Preceding deliverables that are the basis for the decision | Optional | When a dependency has not been created yet, also leave the unconfirmed range in the body, and do not treat its content as confirmed. Follow “Allowed range of `based_on`” in the [[specdojo:document-metadata-standard\|Document Metadata Standard]] |
+| `part_of`  | Parent rule                                                | Optional | Use only when the rule belongs to a parent rule                                                                                                                                                                                                      |
 
 ## 5. Content requirements
 

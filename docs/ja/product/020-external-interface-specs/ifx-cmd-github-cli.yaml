@@ -9,63 +9,39 @@ based_on:
   - specdojo:exec-config-guide
   - ifx-cmd-git-cli
 
-# 現状の確認結果（根拠: src と .devcontainer の grep、exec設定ガイド）。
-# - SpecDojo の src は gh を起動しない。GitHub を含むリモートとの push・fetch は git で行い、操作・相手・条件は
-#   ifx-cmd-git-cli の side_effects を正とする。
-# - gh は devcontainer へ導入され（src/devcontainer/scaffold.ts の apt パッケージ gh、.devcontainer/devcontainer.json）、
-#   認証状態は named volume の /home/node/.config/gh に永続化される。
-# - 使う主体と許す範囲は authentication.secret_source を正とする。
-# よって本契約は、SpecDojo が呼び出す実装の記述ではなく、現行の利用境界と未決の方針を記す。
-# PR 作成・同期などの書き込み操作を SpecDojo が実行する契約は未決で、推測で埋めない。
-# 検証: npm run validate:schema:file -- --schema docs/specdojo/schemas/v1/ifx-cmd.schema.yaml --data docs/ja/product/020-external-interface-specs/ifx-cmd-github-cli.yaml
-#
-# PATH-07 の論点（ifd-specdojo の GitHub 接続の経路・認証・失敗後の保持範囲）の整理:
-# 1. 経路: 履歴の転送は git が受け持つ。sync を有効にした project の専用ブランチは SpecDojo が自動で
-#    push・fetch し、統合ブランチなどは利用者の承認を得て specdojo guarded-push で送る。gh は人と
-#    オーケストレーターが状態の読み取りに使う。PR 作成などの書き込みを SpecDojo が担うかは _UNDECIDED_。
-# 2. 認証: gh は自身のログイン状態（cli_profile）、git は利用者の Git の認証を使う。
-#    トークン種別・権限範囲（スコープ）の標準は _UNDECIDED_。
-# 3. 失敗後の保持範囲: gh の失敗はローカルの履歴・作業ツリー・worktree を変更しない。git の push・fetch の
-#    失敗後に残るものは ifx-cmd-git-cli の authentication_failure_action を正とする。
-#    受付結果が不明なときは共有完了扱いにせず、リモート状態を照合してから再実行する。
-#
-# 未決事項の解消（ready にする条件）。判断者は PO、確認は ARC・DEV・QE、進行は PM。
-# - gh の書き込みの扱い・認証スコープの決定（ARC が選択肢と影響を整理 → PO が承認）。gh の実行を加えるときは、
-#   呼び出しの実装、exec 設定、ifx-cmd-git-cli への影響を DEV が洗い出す。追跡は PJR-CJMN。
-# - timeout_seconds・max_parallel は SpecDojo が gh を起動しない現行では設定する場所がない。
-#   起動の実装を決める時に ARC が値を決め、QE が未認証・権限不足・接続失敗・対象なしの期待結果を
-#   起動テストへ反映する。それまで自動実行は行わず、人が中断・照合する。
-# - 終了コードの公式表との照合は DEV が行い、結果を本書の exit_codes へ反映する。
-# - 未決の記号は _UNDECIDED_ に統一する。改訂時の問い合わせ先は ARC。
+# 正本: src/git/github-checks.ts、src/git/guarded-push.ts。
+# push・fetch の契約は ifx-cmd-git-cli。ここでは送信後の検査の読み取りを扱う。
+# PR 作成などの書き込みを SpecDojo が担うかは引き続き未決（PJR-CJMN）。
 
 command:
   executable: gh（PATH から解決する）
   purpose: >-
-    GitHub 上の共有状態（PR・workflow run・release）を gh の読み取りで確認する。
-    成功後はリモートの状態が stdout に返り、ローカルのリポジトリは変わらない。
-    書き込み（PR 作成・更新など）の実行は現行では SpecDojo の機能ではなく、_UNDECIDED_ とする。
+    guarded-push --wait-checks と wait-checks が、指定 commit の Actions run・check run・
+    context ごとの最新 commit status の完了を待つ。失敗を即時に知らせ、残りも待つ。
+    Actions run の失敗時はジョブ・段の名前と失敗ログを取得する。書き込みは行わない。
   reference: >-
-    gh の公式リファレンスを正本とし、本書へ引数表を転載しない。実行を許す範囲は
-    [[specdojo:exec-config-guide|exec設定ガイド]] の「agent 権限とプロンプトインジェクション対策」を参照する。
-    導入は src/devcontainer/scaffold.ts と .devcontainer/devcontainer.json、認証状態の永続化は
-    named volume（/home/node/.config/gh）とする。
+    https://cli.github.com/manual/gh_api 、https://cli.github.com/manual/gh_run_view 、
+    https://cli.github.com/manual/gh_help_exit-codes を公式の引数・終了コードの正本とする。
+    利用者向けの引数と終了コードは
+    [[specdojo:command-reference-orchestrator|CLIコマンドリファレンス（オーケストレーター）]] を参照する。
   shell: false
 
 streams:
   stdin:
     mode: none
     format: text
-    description: 現行の利用では stdin を使わない。
+    description: ignore。GH_PROMPT_DISABLED=1 を渡し、対話的な認証を待たない。
   stdout:
     format: text
     encoding: UTF-8
     description: >-
-      gh の出力（一覧・詳細の表示、--json 指定時は JSON）。SpecDojo の実装は解析しないため、
-      形式は呼び出した人またはオーケストレーターが指定する。
+      auth status は表示せず成否だけを使う。未対応の引数は版の更新を案内する。gh 2.46.0 以降で api --hostname --method GET に per_page=100 と page を指定して JSON を解析し、
+      Actions run・check run・status・workflow・job の全ページをたどる。
+      run view --attempt --job --log-failed は失敗ログとして受け取る。呼び出しごとの上限は 16 MiB。
   stderr:
     format: text
     encoding: UTF-8
-    description: 診断・認証要求・接続失敗の文面。SpecDojo は解析しない。
+    description: パイプで受け取るが生の値は表示・保存せず、終了コードと起動失敗を固定の診断へ変換する。
 
 files:
   inputs:
@@ -77,10 +53,9 @@ files:
 side_effects:
   - 読み取りの利用では、ローカルのファイルとリモートの状態を変更しない
   - GitHub API の利用枠を消費する（上限は GitHub 側の契約・設定に従う。具体値は _UNDECIDED_）
-  - 人が書き込み操作（PR 作成・更新、workflow 実行など）を実行すると、GitHub 上の共有状態を変更する
+  - push 成功後に送信ロックを解放してから gh を起動する。wait-checks はロックを取得しない
 
-# SpecDojo が gh を起動する実装はないため、終了コードは gh の仕様に従う。
-# 公式の終了コード表との照合は未実施で、細分の識別は _UNDECIDED_。
+# gh 自体のコード。SpecDojo が返す検査の終了コードとは区別する。
 exit_codes:
   - code: 0
     meaning: gh が正常終了した。共有操作の受付・反映の成否は stdout とリモート状態で別に確認する
@@ -88,14 +63,18 @@ exit_codes:
     retryable: false
   - code: 1
     meaning: >-
-      gh の失敗全般（接続失敗、認証拒否、権限不足、対象なし）。原因の細分は gh のメッセージを人が確認する。
-      SpecDojo が分類して自動分岐する実装はない
-    category: permanent_failure
-    retryable: false
+      一般的な失敗。auth status の失敗は未認証、引数の誤りは版の更新として即時に案内する。
+      それ以外の要求の失敗は連続 3 周回まで再試行し、続く場合は接続・権限・版の確認を案内する。
+      生の stderr は表示しない
+    category: transient_failure
+    retryable: true
+  - code: 2
+    meaning: gh のキャンセル。検査の成功として扱わず、要求の失敗として連続回数の上限まで再試行する
+    category: transient_failure
+    retryable: true
   - code: 4
     meaning: >-
-      gh が認証を要する操作で未認証と報告する値（gh の仕様。実測・公式表との照合は未了のため _UNDECIDED_）。
-      再ログインが必要
+      未認証。対象 host への gh auth login と、同じ SHA の待機の再実行を案内する
     category: authentication_error
     retryable: false
 
@@ -109,35 +88,46 @@ authentication:
     gh が認証状態を管理し、開発コンテナの named volume に永続化する。SpecDojo は認証値を起動引数・stdin・
     環境変数へ注入しない。agent には共有された GitHub 認証を使わせない（executor・review executor・
     reporter は全 gh と git push を deny する）。対話型オーケストレーターには読み取り（PR・workflow run・release）だけを
-    許し、書き込みと gh api は拒む。書き込みは人が実行する。
+    許し、直接の書き込みと gh api は拒む。本実装から起動する api は GET に固定する。
+    push URL から host と owner/repo を決め、api の --hostname とパス、run view の --repo に渡す。
+    Actions・Checks・Commit statuses の読み取り権限が必要。書き込みは人が実行する。
   log_policy: >-
-    コマンド引数・stdout・stderr に秘密値を含めない。GitHub のトークン（ghp_ などの形式）は
-    evidence と実行ログの保存前に伏せ字化される。対象と保存境界は
-    [[specdojo:exec-outcome-guide|exec結果の判定・再開ガイド]] の「ログの保存と秘匿」を参照する。
+    auth status の stdout、全呼び出しの stderr、spawn の生エラーは表示・保存しない。
+    失敗ログは制御文字を除去し、Actions の add-mask の値、既知形式の認証情報と認証値の代入を
+    伏せ字にしてから末尾 40 行・8000 文字以内へ切る。名前・状態も表示前に伏せ字にする。
 
 execution:
-  working_directory: 対象リポジトリのルート（gh がリポジトリを推定する場合）。指定の標準は _UNDECIDED_
-  timeout_seconds: _UNDECIDED_
+  working_directory: 対象リポジトリのルート。push URL と完全な SHA で対象を固定する
+  timeout_seconds: 30
   network_required: true
-  max_parallel: _UNDECIDED_
+  max_parallel: 1
   idempotency:
-    guaranteed: false
+    guaranteed: true
     condition: >-
-      読み取りは同じ入力で同じ状態を返すが、リモートの状態は変わり得る。書き込みの冪等性は、
-      対象操作を定めるまで保証できない。結果を確認する前に重複する共有操作を先行させない。
+      読み取りだけで再送しない。リモートの検査状態は時間によって変わる。
+      全件が完了した同じ一覧を連続 2 回取得して終了する。将来の検査登録は予測しない。
+      別ブランチの同じ SHA の検査も含める。同じ workflow ID・ブランチの最新 run が
+      より大きい run number で success のときだけ、古い cancelled とその check suite の
+      cancelled check run を失敗から除外する。failure は除外しない。
 
 error_handling:
   retry:
-    on_categories: []
-    # 再試行の自動化は実装がなく、上限・待機方式は未決のまま置く。
-    max_attempts: _UNDECIDED_
-    backoff: 未定（自動再試行しない。_UNDECIDED_）
+    on_categories:
+      - transient_failure
+    max_attempts: 3
+    backoff: >-
+      要求の失敗・1 呼び出しの時間切れは取得間隔で再試行し、連続 3 周回の失敗で止める。
+      全一覧を取得できた周回で回数をリセットする。再試行で完了一覧の連続一致もリセットする。
+      未認証・gh なし・引数の誤り・応答形式の異常は再試行しない。
   timeout_action: >-
-    現行は gh を起動する実装がなく、上限・終了処置は未決定（_UNDECIDED_）。人が実行する場合は
-    ターミナルで中断でき、ローカルの履歴と作業ツリーは変わらない。リモートの状態は gh の読み取りで確認する。
+    1 呼び出しは 30 秒と待機全体の残り時間の短い方が上限。子プロセスを終了し、連続失敗と全体の上限までは
+    次の取得で続ける。全体の上限に達したら、同じ SHA での wait-checks を案内する。全体の既定上限は 1800 秒、
+    検査の初回登録待ちは既定 60 秒で、登録なしと有効 workflow なしを区別する。
+    push 成功の表示と検査の診断を分け、push のやり直しは起動しない。
   malformed_output_action: >-
-    SpecDojo は gh の出力を解析しないため、共通の処置はない（_UNDECIDED_）。--json の出力を解析する実装を
-    加える場合は、解析失敗で共有完了扱いにせず、リモート状態を照合する方針を定める。
+    JSON、配列、識別子、状態、対象 SHA を検証し、想定外なら固定の診断で終了する。
+    失敗ログ・ジョブ詳細だけの取得失敗（時間切れと未認証を含む）では検査の失敗を維持し、
+    GitHub での確認を案内する。
   authentication_failure_action: >-
-    自動再試行しない。利用者が gh を再ログインし、権限範囲を確認する。
-    認証拒否や権限不足は共有完了扱いにしない。リモートの状態とローカルの記録を照合し、復旧と再開の判断を作業担当が行う。
+    自動でログイン・再送しない。対象 host への gh auth login と権限の確認を案内する。
+    gh が無いときは導入を案内する。ローカルの履歴・作業ツリーは変更しない。

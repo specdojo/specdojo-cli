@@ -3,9 +3,8 @@ specdojo:
   id: specdojo:opd-rulebook
   type: rulebook
   deliverable_type: operations
-  status: draft
+  status: ready
   target_format: markdown
-  recipe: not-needed
   sample:
     - specdojo:opd-access-control-sample
     - specdojo:opd-incident-management-sample
@@ -24,23 +23,23 @@ Operations Policy and Design (OPD) Documentation Rules
 - 本書の対象は `opd-<term>` だけとする。`opd-index` の章立てと記述基準は [[specdojo:opd-index-rulebook|運用方針・設計 全体構成 作成ルール]] を正本とし、本書では扱わない。
 - `opd-<term>` は、監視・障害対応・権限など一つの運用ドメインについて、`opd-index` の統制との差分（補足・具体化・例外）を判断するための文書とする。
 - `opd-<term>` は、`opd-index` の該当章が長くなり分冊した方が維持しやすい場合にだけ作る。分冊しない運用ドメインは `opd-index` に書く。
-- 本文要件と記述ガイドで骨組みと記入基準が定まるため、別の recipe・template は不要とする。
+- 本文要件と記述ガイドで骨組みと記入基準が定まるため、別の template は不要とする。
 - **共通の運用**: 役割は適用先のメンバー定義、`status`・承認・改訂と廃止・未決事項の引き継ぎは [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] に従う。文書の整形・lint はリポジトリの検証で扱い、運用方針の受入条件に含めない。
 
 ## 2. 位置づけ
 
-| 文書           | 担う内容                                                        | 記述基準の正本                                                      |
-| -------------- | --------------------------------------------------------------- | ------------------------------------------------------------------- |
-| `opd-index`    | 恒常運用の方針と統制（SLO・責任分界・変更管理・復旧など）の正本 | [[specdojo:opd-index-rulebook\|運用方針・設計 全体構成 作成ルール]] |
-| `opd-<term>`   | 一つの運用ドメインの、`opd-index` との差分                      | 本書                                                                |
-| `opr-index` 等 | 実行手順と証跡                                                  | [[specdojo:opr-rulebook\|運用手順 作成ルール]]                      |
+| 文書           | 担う内容                                                        | 記述基準の正本                                                                                                |
+| -------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `opd-index`    | 恒常運用の方針と統制（SLO・責任分界・変更管理・復旧など）の正本 | [[specdojo:opd-index-rulebook\|運用方針・設計 全体構成 作成ルール]]                                           |
+| `opd-<term>`   | 一つの運用ドメインの、`opd-index` との差分                      | 本書                                                                                                          |
+| `opr-index` 等 | 実行手順と証跡                                                  | [[specdojo:opr-index-rulebook\|運用手順 全体構成 作成ルール]]、[[specdojo:opr-rulebook\|運用手順 作成ルール]] |
 
 - `opd-index` と `opd-<term>` で同じ統制が食い違う場合は `opd-index` を正とする。
 - `opd-index` の統制を改訂したときは、その章を差分として持つ `opd-<term>` を見直し、差分の前提が崩れていないかを確かめる。
 
 ## 3. ファイル命名・ID規則
 
-- ID は `opd-<term>`（kebab-case。例: `opd-monitoring`）とする。`<term>` は用語集の論理名キー（英小文字 kebab-case）を使う。
+- ID は `opd-<term>`（kebab-case。例: `opd-monitoring`）とする。`<term>` は対象を表す英小文字 kebab-case の名詞句とする。用語集に同じ概念の用語があれば、その呼び方に合わせる。
 - ファイル名は ID と同名の `.md` を推奨する。
 - 配置は `opd-index` と同じく [[specdojo:docs-structure-guide|ドキュメント構成ガイド]] の `docs/ja/product/090-operations/` を推奨する。
 
@@ -48,11 +47,11 @@ Operations Policy and Design (OPD) Documentation Rules
 
 共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` を正本とします。
 
-| 項目       | 値                       | 必須 | 説明                                                                                                                                 |
-| ---------- | ------------------------ | ---- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `type`     | `operations`             | ○    | 運用の成果物であることを表す                                                                                                         |
-| `rulebook` | `specdojo:opd-rulebook`  | ○    | 本 rulebook の ID を宣言する                                                                                                         |
-| `based_on` | 設計判断に利用した成果物 | 任意 | 恒常運用の設計判断に直接利用した成果物（例: `nfr-*` / `sac-*` / `br-*` / `issue-*`）だけを列挙する。OPR は本文の導線で扱い、載せない |
+| 項目       | 値                       | 必須 | 説明                                                                                                                                                                                                                                                            |
+| ---------- | ------------------------ | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`     | `operations`             | ○    | 運用の成果物であることを表す                                                                                                                                                                                                                                    |
+| `rulebook` | `specdojo:opd-rulebook`  | ○    | 本 rulebook の ID を宣言する                                                                                                                                                                                                                                    |
+| `based_on` | 設計判断に利用した成果物 | 任意 | 恒常運用の設計判断に直接利用した成果物（例: `nfr-*` / `sac-*` / `br-*` と、登録簿の個票 `pjr-*`）だけを列挙する。OPR は本文の導線で扱い、載せない。範囲は [[specdojo:document-metadata-standard\|ドキュメントメタ情報標準]] の「`based_on` に書ける範囲」に従う |
 
 ## 5. 本文要件
 

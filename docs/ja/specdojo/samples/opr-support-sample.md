@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:opr-support-sample
   type: operations
-  status: draft
+  status: ready
   rulebook: specdojo:opr-rulebook
   based_on:
     - specdojo:opd-index-sample
@@ -12,7 +12,7 @@ specdojo:
 
 # 駄菓子屋きぬや 販売管理システム 運用手順（問い合わせ一次対応）
 
-## 1. 概要
+## 1. 概要（support）
 
 本書は、駄菓子屋きぬや 販売管理システムの店番担当（店主代表・家族利用者代表）から運用／リリース管理（`OPS`: Operations / Release Manager）に届く問い合わせを、受け付けてから回答または引き継ぐまでの手順である。本書は [[specdojo:opr-index-sample|運用手順（全体構成）]]（`opr-index`）の差分・具体化であり、証跡・優先度・承認の規約は `opr-index` に従う。目的は、店主代表が不在の日も、家族の店番担当が操作に迷ったときに当日中に答えを得て記録を続けられるようにすることである。あわせて、同じ質問を店内の操作メモに蓄え、「営業日の 90% 以上で記録を継続」の重要業績評価指標（KPI）を支える。窓口・分類・応答の目標は [[specdojo:opd-index-sample|運用方針・設計（全体構成）]] の問い合わせ運用方針に従い、本書は手順だけを書く。
 
@@ -139,6 +139,6 @@ specdojo:
 | 手順 | [[specdojo:opr-incident-sample\|運用手順（障害対応）]]               | P1 で紙の販売控えへ切り替える                        | 作成済 |
 | 手順 | [[specdojo:opr-access-control-sample\|運用手順（権限・アカウント）]] | 権限の依頼を付与・区分の変更・剥奪の申請へ移す       | 作成済 |
 | 手順 | [[specdojo:opr-change-sample\|運用手順（運用変更）]]                 | 商品マスタ・価格の一括変更の依頼を運用変更作業へ移す | 作成済 |
-| 計画 | （なし）                                                             | 移行・切替の計画は初期リリースで扱わない             | -      |
+| 計画 | （なし）                                                             | 本書の手順は移行・切替の計画を参照しない             | -      |
 
 運用方針の問い合わせ運用方針や `opr-index` の優先度・連絡先が変わった場合は、本書の「分類と応答の目標」の表と完了条件を同時に見直す。

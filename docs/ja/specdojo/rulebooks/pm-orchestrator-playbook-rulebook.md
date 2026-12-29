@@ -3,7 +3,7 @@ specdojo:
   id: specdojo:pm-orchestrator-playbook-rulebook
   type: rulebook
   deliverable_type: project
-  status: draft
+  status: ready
   target_format: markdown
   recipe: not-needed
   sample: specdojo:pm-orchestrator-playbook-sample

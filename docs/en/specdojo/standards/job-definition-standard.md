@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 792e048891a9e0ce7df22eb03a15d5c48dc594ee63f484ae9aeb894205aa0771
-    date: "2026-12-23"
+    source_hash: c2cf4b18d3abfa477a2be3545979174877dbf16a4e0650e85de5e9593109730f
+    date: "2026-12-29"
 ---
 
 # Job Definition Standard
@@ -56,7 +56,6 @@ Do not write a description that falls under “Procedure” in the following tab
 ### 3.1. Conventions for task.description
 
 - In `task.description`, write the decisions that the agent must make and the inputs on which it bases them (command output and generated files).
-- The `task.command` of a command Job must call only one entry point (a script or the CLI), and its arguments must be resolved from the template values listed in “Basic policy”.
 - For events that the agent cannot judge, require it not to fill the gaps with guesses, but to report the observed facts and the unconfirmed range separately.
 - Describe the handling when there are 0 targets (no-op).
 
@@ -71,6 +70,7 @@ Do not write a description that falls under “Procedure” in the following tab
 
 ### 3.3. Conventions for command mode
 
+- `task.command` must call only one entry point (a script or the CLI), and its arguments must be resolved from the template values listed in “Basic policy”. Move any procedure other than assembling the arguments (selecting targets, repeating, and processing results) to the script or CLI of the entry point.
 - `task.precondition` can be used only in a command Job. The runner resolves the template values, including `job_run_id`, and then executes the precondition before saving the Run for the first time.
 - `skip_when: empty-output` treats the case as a skip when the exit code is 0 and stdout is empty after leading and trailing whitespace is removed. When an integer is specified in `skip_when`, that exit code is treated as a skip. Any other non-zero exit is treated as a failure of the precondition.
 - On a skip by the precondition, no Run, plan, result, or evidence is created, and neither the analysis reporter nor `task.command` is started. When started from a routine, `skipped` is returned to the routine, and only the routine side updates `last_run` / `last_result`.
@@ -166,7 +166,7 @@ task:
   command: |
     {{specdojo}} grade run --in-place --run-id {{job_run_id}} --target kata --changed-only --project {{project_id}}
   analysis:
-    agent: claude-reporter
+    agent: sonnet-reporter
     description: |
       From the command evidence and the output of grade run, decide whether any documents are incomplete,
       what caused each failure, and whether the thresholds need revision, and report it.
@@ -174,13 +174,13 @@ task:
     - docs/ja/specdojo/rulebooks
   review:
     agent:
-      executor: claude-expert-review-executor
-      reporter: claude-reporter
+      executor: opus-review-executor
+      reporter: sonnet-reporter
 run:
   idempotency_key: "{{job_id}}:{{scheduled_at}}"
 ```
 
-This example declares a review before integration with `task.review` and designates the review agent. Whether it is started from a routine or `exec run --job` is executed manually, the output of the Run is committed in a worktree, goes through the review by `claude-expert-review-executor` and `claude-reporter`, and is integrated only when the verdict is `complete` / `complete-with-findings`. `--in-place` of `grade run` prevents grade from creating yet another worktree in an environment with `run.grade_execution: worktree`.
+This example declares a review before integration with `task.review` and designates the review agent. Whether it is started from a routine or `exec run --job` is executed manually, the output of the Run is committed in a worktree, goes through the review by `opus-review-executor` and `sonnet-reporter`, and is integrated only when the verdict is `complete` / `complete-with-findings`. `--in-place` of `grade run` prevents grade from creating yet another worktree in an environment with `run.grade_execution: worktree`.
 
 ## 6. Prohibited content
 

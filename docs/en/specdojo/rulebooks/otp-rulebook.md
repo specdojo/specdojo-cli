@@ -5,10 +5,11 @@ specdojo:
   deliverable_type: operations
   status: draft
   sample: specdojo:otp-sample
+  template: specdojo:otp-template
   translated_from:
     locale: ja
-    source_hash: efdb2e5f974cfc22fddd7a58ed6e83902f0566fa4b643712a27f80ac06d61126
-    date: "2026-12-24"
+    source_hash: b15c2c7603f1a8b3092bb21f6c9ae4af6f72a9f18abfb88d6cd95d352ffa1ec1
+    date: "2026-12-29"
 ---
 
 # Operations Transition Plan Rulebook
@@ -18,51 +19,51 @@ These rules define the criteria for describing the operations transition plan fo
 ## 1. General policy
 
 - **Purpose and scope of application**: Create an `otp-<term>` for each operations area, site, group of systems, or operations domain, and define the target-specific content, such as the monitoring targets, contact points, duty roster, and procedure differences.
-- **References to the authoritative sources and boundary of responsibilities**: `otp-index` is authoritative for the common policy on the hypercare period, SLA, priority classification, and closing conditions. In `otp-<term>`, do not restate the common policy; write only target-specific additions and the differences that override the common policy (with reasons).
+- **References to the authoritative sources and boundary of responsibilities**: `otp-index` is authoritative for the common policy on the hypercare period, response targets, priority classification, and closing conditions. In `otp-<term>`, do not restate the common policy; write only target-specific additions and the differences that override the common policy (with reasons).
 - **Common operation**: Follow the member definitions of the adopting project for role assignments, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for the promotion and approval of `status`, revision and retirement, and carrying unresolved matters over to the register; do not rephrase them in this document or in the deliverables.
 
 ## 2. Position in the documentation
 
-| Deliverable               | Relationship with `otp-<term>`                                                                                                          |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `otp-index`               | Takes the common policy on the period, SLA, priority classification, and closing conditions from it, and describes only the differences |
-| `mip-index`               | Takes the success conditions and hypercare policy from it                                                                               |
-| `cop-index`, `cop-<term>` | Takes over after the switchover procedure of the day (runbook) is complete                                                              |
-| `mtp-index`, `mtp-<term>` | Has the monitoring and procedures confirmed in the rehearsal as its premise                                                             |
-| `dmd-index`, `dmd-<term>` | Takes the premises for retaining and querying old data from them                                                                        |
+| Deliverable               | Relationship with `otp-<term>`                                                                                                                       |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `otp-index`               | Takes the common policy on the period, response targets, priority classification, and closing conditions from it, and describes only the differences |
+| `mip-index`               | Takes the success conditions and hypercare policy from it                                                                                            |
+| `cop-index`, `cop-<term>` | Takes over after the switchover procedure of the day (runbook) is complete                                                                           |
+| `mtp-index`, `mtp-<term>` | Has the monitoring and procedures confirmed in the rehearsal as its premise                                                                          |
+| `dmd-index`, `dmd-<term>` | Takes the premises for retaining and querying old data from them                                                                                     |
 
 ## 3. File naming and IDs
 
 - Make the `id` `otp-<term>` (`<project-id>:otp-<term>` for a project-specific deliverable), and make it match the declaration in the deliverable catalog (e.g. `otp-hypercare`, `otp-support-desk`).
-- For the filename, follow `path` in the deliverable catalog, and make it `otp-<term>.md`. Make `<term>` the logical name key in the glossary (lowercase kebab-case), and write the Japanese display name in the H1 (in a document in another language, follow [[specdojo:document-metadata-standard|Document language and substitutions]]).
+- For the filename, follow `path` in the deliverable catalog, and make it `otp-<term>.md`. Use a lowercase kebab-case noun phrase describing the target for `<term>`. If the glossary contains the same concept, follow its terminology. Write the Japanese display name in the H1 (in a document in another language, follow [[specdojo:document-metadata-standard|Document language and substitutions]]).
 
 ## 4. Recommended frontmatter
 
 The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required.
 
-| Field      | Value                       | Required | Description                                                                                                                                    |
-| ---------- | --------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `type`     | `operations`                | Yes      | Indicates a deliverable of operations. `npm run lint:fm` detects a mismatch with the declaration                                               |
-| `rulebook` | `specdojo:otp-rulebook`     | Yes      | Declares the ID of this rulebook                                                                                                               |
-| `based_on` | IDs of created deliverables | Optional | List only created deliverables actually used for the decisions on operations and migration (such as `otp-index`, `mip-index`, and `cop-index`) |
+| Field      | Value                       | Required | Description                                                                                                                                                                                                                                                     |
+| ---------- | --------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`     | `operations`                | Yes      | Indicates a deliverable of operations. The frontmatter check in the `Validation` section of the [[specdojo:document-metadata-standard\|Document Metadata Standard]] detects a mismatch with the declaration                                                     |
+| `rulebook` | `specdojo:otp-rulebook`     | Yes      | Declares the ID of this rulebook                                                                                                                                                                                                                                |
+| `based_on` | IDs of created deliverables | Optional | List only created deliverables actually used for the decisions on operations and migration (such as `otp-index`, `mip-index`, and `cop-index`). Follow “Allowed range of `based_on`” in the [[specdojo:document-metadata-standard\|Document Metadata Standard]] |
 
 ## 5. Content requirements
 
 Place the following 11 sections in the body in this order as `## <number>. <heading>`; all of them are required. For items that follow the common policy of `otp-index`, do not restate the value, and write “Follow `otp-index`”; write the value and the reason only when overriding it.
 
-| Section                                                | Purpose and acceptance criteria                                                                                                                                                                                                                            |
-| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Overview (`<term>`)                                    | Shows in 1 to 3 lines the purpose of stabilizing operations, the scope (operations area, team, service), and what is out of scope (the range left to other documents, such as `cop-*` for the procedures of the day and `otp-index` for the common policy) |
-| Monitoring/alerts                                      | The columns are “Monitoring target / Indicator/threshold / Notification destination / Initial action rule / Notes”. In the initial action rule, write the deadline for the first response and the escalation condition                                     |
-| Backup/restore                                         | The frequency, storage location, and retention period; the person responsible for restores, the procedure (a reference is allowed), and the completion criterion (integrity check). RTO/RPO are optional                                                   |
-| Permission/account migration                           | The differences between old and new permissions, the migration timing and the handling on the switchover day, and how to verify access with the main roles. Granting of emergency permissions only when applicable                                         |
-| Changes to operations procedures                       | The columns are “Procedure / Old / New / Reason for the change / Impact / Reference”. Place the detailed procedure in the reference                                                                                                                        |
-| Contact for inquiries/first response                   | The contact point, reception hours, channel, range of the first response, and escalation condition. For the priority classification, only the differences from `otp-index`                                                                                 |
-| Incident response flow                                 | The flow of decision, contact, recovery, and reporting; the escalation contact and decision criteria (severity, range of impact, prospect of recovery); and the chain of command in a serious incident                                                     |
-| Initial reinforced staffing (period, duty roster, SLA) | The columns are “Period / Team structure (on duty/time slot) / SLA guideline / Decision maker / Notes”. For the period and SLA, only the differences from `otp-index`; always write the duty roster and who decides on the end                             |
-| Stop/reference policy for the old system               | When it is stopped, whether and for how long it can be referred to, the data retention and archive policy, and the contact for inquiries after it is stopped (what can be seen where)                                                                      |
-| Conditions for closing after the migration is complete | The assessment value (such as number of days or cases) and measurement method for each completion condition, who decides on closing, and the final reports (retrospective, handoff to operations, remaining issues)                                        |
-| Related documents                                      | The navigation link to `otp-index`, and the preceding and subsequent documents used in this document. Even if there are no separate volumes, write `(this document only)` and do not leave it blank                                                        |
+| Section                                                             | Purpose and acceptance criteria                                                                                                                                                                                                                            |
+| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Overview (`<term>`)                                                 | Shows in 1 to 3 lines the purpose of stabilizing operations, the scope (operations area, team, service), and what is out of scope (the range left to other documents, such as `cop-*` for the procedures of the day and `otp-index` for the common policy) |
+| Monitoring/alerts                                                   | The columns are “Monitoring target / Indicator/threshold / Notification destination / Initial action rule / Notes”. In the initial action rule, write the deadline for the first response and the escalation condition                                     |
+| Backup/restore                                                      | The frequency, storage location, and retention period; the person responsible for restores, the procedure (a reference is allowed), and the completion criterion (integrity check). RTO/RPO are optional                                                   |
+| Permission/account migration                                        | The differences between old and new permissions, the migration timing and the handling on the switchover day, and how to verify access with the main roles. Granting of emergency permissions only when applicable                                         |
+| Changes to operations procedures                                    | The columns are “Procedure / Old / New / Reason for the change / Impact / Reference”. Place the detailed procedure in the reference                                                                                                                        |
+| Contact for inquiries/first response                                | The contact point, reception hours, channel, range of the first response, and escalation condition. For the priority classification, only the differences from `otp-index`                                                                                 |
+| Incident response flow                                              | The flow of decision, contact, recovery, and reporting; the escalation contact and decision criteria (severity, range of impact, prospect of recovery); and the chain of command in a serious incident                                                     |
+| Initial reinforced staffing (period, duty roster, response targets) | The columns are “Period / Team structure (on duty/time slot) / Response target / Decision maker / Notes”. For the period and response targets, only the differences from `otp-index`; always write the duty roster and who decides on the end              |
+| Stop/reference policy for the old system                            | When it is stopped, whether and for how long it can be referred to, the data retention and archive policy, and the contact for inquiries after it is stopped (what can be seen where)                                                                      |
+| Conditions for closing after the migration is complete              | The assessment value (such as number of days or cases) and measurement method for each completion condition, who decides on closing, and the final reports (retrospective, handoff to operations, remaining issues)                                        |
+| Related documents                                                   | The navigation link to `otp-index`, and the preceding and subsequent documents used in this document                                                                                                                                                       |
 
 ## 6. Writing guidance
 
@@ -70,9 +71,9 @@ See the sample declared in `sample` in the frontmatter for the completed example
 
 ### 6.1. Differences from the common policy
 
-- **Decision criterion**: For each item of the period, SLA, priority classification, and closing conditions, it can be read that it is either “Follow `otp-index`” or “the overriding value and the reason”.
-- **Good example**: “Follow `otp-index` for the SLA. However, because a stop during business has a large impact on the register in the shop, the first response for P1 is shortened to 15 minutes”.
-- **Bad example**: Copy the whole table of the same period and SLA as `otp-index` (when the common policy is revised, one of them is left behind).
+- **Decision criterion**: For each item of the period, response targets, priority classification, and closing conditions, it can be read that it is either “Follow `otp-index`” or “the overriding value and the reason”.
+- **Good example**: “Follow `otp-index` for the response targets. However, because a stop during business has a large impact on the register in the shop, the first response for P1 is shortened to 15 minutes”.
+- **Bad example**: Copy the whole table of the same period and response targets as `otp-index` (when the common policy is revised, one of them is left behind).
 
 ### 6.2. Monitoring and decisions during an incident
 

@@ -6,7 +6,7 @@ specdojo:
   status: ready
   recipe: specdojo:tsd-recipe
   sample: specdojo:tsd-sample
-  template: not-needed
+  template: specdojo:tsd-template
 ---
 
 # 技術領域別 技術スタック詳細定義（TSD）作成ルール
@@ -48,12 +48,12 @@ Technology Stack Detail Definition (TSD) Documentation Rules
 
 共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` を正本とする。
 
-| 項目       | 値                                  | 必須 | 説明                                                                                       |
-| ---------- | ----------------------------------- | ---- | ------------------------------------------------------------------------------------------ |
-| `type`     | `architecture`                      | ○    | 設計の成果物の種別                                                                         |
-| `rulebook` | `specdojo:tsd-rulebook`             | ○    | 本 rulebook の ID を宣言する                                                               |
-| `part_of`  | 所属する `tsd-index` などの ID 配列 | 任意 | 所属する `tsd-index` などの ID 配列を推奨する                                              |
-| `based_on` | 上位設計や基盤定義                  | 任意 | 構成・設定の直接の根拠がある場合に示す。接続設定・利用手順の分冊では前提の基盤文書を含める |
+| 項目       | 値                                  | 必須 | 説明                                                                                                                                                                                                     |
+| ---------- | ----------------------------------- | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`     | `architecture`                      | ○    | 設計の成果物の種別                                                                                                                                                                                       |
+| `rulebook` | `specdojo:tsd-rulebook`             | ○    | 本 rulebook の ID を宣言する                                                                                                                                                                             |
+| `part_of`  | 所属する `tsd-index` などの ID 配列 | 任意 | 所属する `tsd-index` などの ID 配列を推奨する                                                                                                                                                            |
+| `based_on` | 上位設計や基盤定義                  | 任意 | 構成・設定の直接の根拠がある場合に示す。接続設定・利用手順の分冊では前提の基盤文書を含める。範囲は [[specdojo:document-metadata-standard\|ドキュメントメタ情報標準]] の「`based_on` に書ける範囲」に従う |
 
 ## 5. 本文要件
 

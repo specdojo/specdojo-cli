@@ -8,12 +8,10 @@ specdojo:
     - prj-0001:pjr-c4a1-barcode-checkout-and-discount
     - specdojo:imp-business-sample
     - specdojo:imp-data-sample
-  part_of:
-    - prj-0001
   translated_from:
     locale: ja
-    source_hash: dbf7ccc6c7f8b5c66d63aefb9be7ea522cb90bf59a80cf90756c08eeaf00c3d3
-    date: "2026-12-23"
+    source_hash: 39bf4fd7a643a62e8727153748a0661cd9de7cd3a7f5861f85ed714d983caaba
+    date: "2026-12-28"
 ---
 
 # Impact Analysis (Operations) Sample
@@ -61,9 +59,9 @@ The 4 viewpoints of operational quality (monitoring, controls, and audit), incid
 | Operational load                                      | Work beyond the upper limit of what the shopkeeper can handle is added                     | The procedure grows within the upper limit                                                       | The work does not change                      |
 | Impact on users                                       | Visitors cannot be checked out                                                             | An announcement or explanation to visitors is needed                                             | The checkout visitors receive does not change |
 
-Aggregation rule: The highest of the assessments by viewpoint is the degree of impact of the row. The following table shows the number of rows in “Detailed impact list” for each degree of impact, and the main target operations.
+Aggregation rule: The highest of the assessments by viewpoint is the degree of impact of the row. The following table shows the number of rows in “Detailed impact list” for each degree of impact, and the main affected operations.
 
-| Degree of impact | Count | Main target operations                         | Priority response |
+| Degree of impact | Count | Main affected operations                       | Priority response |
 | ---------------- | ----- | ---------------------------------------------- | ----------------- |
 | High             | 2     | Monitoring operation, First response to alerts | Needed            |
 | Medium           | 1     | Daily closing operation                        | Needed            |
@@ -102,7 +100,7 @@ The re-evaluation conditions for the deferral and the alternative are as follows
 
 For each open question that lacks information needed for operational decisions, the following table shows the impact on the decision, the interim handling, the decision deadline, and the owner.
 
-| Open question                                                   | Missing information                                                             | Impact on operational decisions                                                                                                                                                                     | Interim handling                                                                                                | Decision deadline | Owner | Register item copied to |
+| Open question                                                   | Missing information                                                             | Impact on decisions and responses                                                                                                                                                                   | Interim handling                                                                                                | Decision deadline | Owner | Register item copied to |
 | --------------------------------------------------------------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ----------------- | ----- | ----------------------- |
 | Upper limit of the time to the start of the first response      | How often the shopkeeper can check the warnings on the screen between checkouts | Until this is decided, neither the done criteria of the first response to alerts nor the success condition can be judged, and the conclusion from the standpoint of operations cannot be determined | Assess the degree of impact with “noticed by the close of business of the day” as the minimum                   | 2026-05-15        | `PO`  | `PJR-P4Q1` (`question`) |
 | Number of barcode matching failures at which a warning is shown | Measured number of matching failures in the week after the switchover           | If there are too many warnings, they exceed the upper limit of what the shopkeeper can handle, and the assessment of the operational load may rise from medium to high                              | Show a warning for each failure, and only leave a record without stopping checkout                              | 2026-06-08        | `OPS` | `PJR-P4R1` (`risk`)     |

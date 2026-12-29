@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:cbt-consistency-template
   type: template
-  status: draft
+  status: ready
   rulebook: specdojo:cbt-consistency-rulebook
   frontmatter_template:
     specdojo:

@@ -10,8 +10,8 @@ specdojo:
   template: specdojo:ifx-cmd-template
   translated_from:
     locale: ja
-    source_hash: 3e71658cfb24ef32b54ef2cd903abbabc0e5b91c5ddde97a2be0ef5420456c31
-    date: "2026-12-23"
+    source_hash: baa33fda43400b711640ce9d5af5e5e88c5b433fc688b8c59b6604c49e2e39ba
+    date: "2026-12-28"
 ---
 
 # External Command Integration Specification Rulebook
@@ -44,9 +44,9 @@ Because the file is standalone YAML, place the metadata at the root. For the met
 | Field                        | Value                                                       | Required | Description                                                                                 |
 | ---------------------------- | ----------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------- |
 | `id`                         | -                                                           | Yes      | -                                                                                           |
-| `type`                       | `api`                                                       | Yes      | -                                                                                           |
+| `type`                       | `api` (`template` for the template itself)                  | Yes      | -                                                                                           |
 | `title`                      | Display name                                                | Yes      | Identifies the target and the purpose of execution                                          |
-| `status`                     | -                                                           | Yes      | -                                                                                           |
+| `status`                     | `draft` / `ready` / `deprecated`                            | Yes      | -                                                                                           |
 | `rulebook`                   | `specdojo:ifx-cmd-rulebook`                                 | Yes      | Declares the ID of this rulebook                                                            |
 | `based_on`                   | IDs of the basis of creation                                | Optional | The basis of creation. Distinguish it from `command.reference`                              |
 | `command.reference`          | Reference to the authoritative source of the startup method | Yes      | Reference to the authoritative source of the startup method. Distinguish it from `based_on` |
@@ -68,7 +68,7 @@ Because the file is standalone YAML, place the metadata at the root. For the met
 | `execution`      | Required                                                     | The working directory, the constraints on time, parallel execution, and the network, and the conditions under which idempotency holds or the reason why it cannot be guaranteed                                                             |
 | `error_handling` | Required                                                     | What is retried, the upper limit, and how to wait, and the individual handling of a timeout, a failure to parse the output, and an authentication failure                                                                                   |
 
-`arguments` is a definition for backward compatibility with existing specifications. When you newly create or revise a specification, do not have an argument table, and unify it into `command.reference` and the input/output contract.
+`arguments` is a definition for backward compatibility with existing specifications. Existing specifications use `argument` / `option` / `positional` for `kind`, and `literal` / `generated` / `config` / `secret` / `user_input` for `value_source`. When you newly create or revise a specification, do not have an argument table, and unify it into `command.reference` and the input/output contract.
 
 ## 6. Writing guidance
 

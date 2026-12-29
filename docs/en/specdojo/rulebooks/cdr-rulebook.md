@@ -10,8 +10,8 @@ specdojo:
   template: specdojo:cdr-template
   translated_from:
     locale: ja
-    source_hash: 8bb75ba6837df804bef9ca8c5979cee7d5e642ee873a8e1dc2b0673f339ceaff
-    date: "2026-12-23"
+    source_hash: bd438b0605270056999694bd32861576a9d67a642fa6c8e594730812e4a481e8
+    date: "2026-12-28"
 ---
 
 # Coding Conventions (Instructions for Agents) Rulebook
@@ -42,12 +42,12 @@ These rules define the requirements for the authoritative source for each langua
 
 Follow the [[specdojo:document-metadata-standard|Document Metadata Standard]] for the common required fields, types, and reference format. Place `applyTo` of Copilot at the top level, and the SpecDojo fields under `specdojo:`.
 
-| Field               | Value                                                                                                   | Required    | Description                                                                   |
-| ------------------- | ------------------------------------------------------------------------------------------------------- | ----------- | ----------------------------------------------------------------------------- |
-| `specdojo.type`     | `architecture`                                                                                          | Yes         | Represents coding conventions                                                 |
-| `specdojo.rulebook` | `specdojo:cdr-rulebook`                                                                                 | Yes         | Declares the ID of this rulebook                                              |
-| `applyTo`           | The glob to apply to (e.g. `"{src,tests}/**/*.ts"`)                                                     | Yes         | Declares the range in which Copilot reads the authoritative source            |
-| `specdojo.based_on` | An array of the IDs of the premises, such as `tsd-index`, `tsd-<term>`, and `sysd-cross-cutting-policy` | Recommended | Shows the technology selection and cross-cutting policy that are the premises |
+| Field               | Value                                                                                                   | Required    | Description                                                                                                                                                                                    |
+| ------------------- | ------------------------------------------------------------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `specdojo.type`     | `architecture`                                                                                          | Yes         | Represents coding conventions                                                                                                                                                                  |
+| `specdojo.rulebook` | `specdojo:cdr-rulebook`                                                                                 | Yes         | Declares the ID of this rulebook                                                                                                                                                               |
+| `applyTo`           | The glob to apply to (e.g. `"{src,tests}/**/*.ts"`)                                                     | Yes         | Declares the range in which Copilot reads the authoritative source                                                                                                                             |
+| `specdojo.based_on` | An array of the IDs of the premises, such as `tsd-index`, `tsd-<term>`, and `sysd-cross-cutting-policy` | Recommended | Shows the technology selection and cross-cutting policy that are the premises. Follow “Allowed range of `based_on`” in the [[specdojo:document-metadata-standard\|Document Metadata Standard]] |
 
 ## 5. Content requirements
 

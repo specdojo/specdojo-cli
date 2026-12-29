@@ -3,10 +3,9 @@ specdojo:
   id: specdojo:dmd-index-rulebook
   type: rulebook
   deliverable_type: data
-  status: draft
-  recipe: not-needed
+  status: ready
   sample: specdojo:dmd-index-sample
-  template: not-needed
+  template: specdojo:dmd-index-template
 ---
 
 # データ移行設計（インデックス）作成ルール
@@ -20,7 +19,6 @@ Data Migration Design Index Documentation Rules
 - 共通方針を正本とし、対象別の詳細は `dmd-<term>` に委譲する。
 - 再実行で同一結果となる条件と検証の合否を定義する。
 - **共通の運用**: 役割は適用先のメンバー定義、`status`・承認・改訂と廃止・未決事項の引き継ぎは [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] に従う。整形・lint はリポジトリの検証で扱う。
-- _UNDECIDED_: `recipe`・`template` の要否は未判断である（template は PJR-WYTX で扱う）。判断までは「本文要件」を作成時の構成の正とし、ready 化前に解消する。
 
 ## 2. 位置づけ
 
@@ -55,7 +53,7 @@ Data Migration Design Index Documentation Rules
 | `run_id` 規約（命名/採番/記録/参照方法）          | 命名・採番方法、ログ/投入データ/照合レポートの関連付け                     |
 | 検証の共通方針（種別/基準/証跡/保管）             | 件数/サンプル/重要値の照合手順、差分0または許容差εと理由、証跡保管先・命名 |
 | 対象一覧（スコープ/非対象/担当/対応ドキュメント） | 対象/非対象/担当/対応DMDの一覧と `mip-index` との整合                      |
-| 関連ドキュメント（必須）                          | 各 `dmd-<term>` への導線。分冊がなければ「（本書のみ）」と明記             |
+| 関連ドキュメント                                  | 各 `dmd-<term>` への導線。分冊がなければ「（本書のみ）」と明記             |
 
 ## 6. 記述ガイド
 
@@ -83,7 +81,7 @@ Data Migration Design Index Documentation Rules
 
 ## 7. 禁止事項
 
-| 禁止事項                                                            | 理由                                                           |
-| ------------------------------------------------------------------- | -------------------------------------------------------------- |
-| 個別の変換仕様・実行手順を `dmd-<term>` と重複記載する              | 共通方針を正本とし、対象別の詳細は `dmd-<term>` に委譲するため |
-| 対象/非対象・対応DMDの導線、`run_id` 規約、検証共通方針を欠落させる | -                                                              |
+| 禁止事項                                                            | 理由                                                                             |
+| ------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| 個別の変換仕様・実行手順を `dmd-<term>` と重複記載する              | 共通方針を正本とし、対象別の詳細は `dmd-<term>` に委譲するため                   |
+| 対象/非対象・対応DMDの導線、`run_id` 規約、検証共通方針を欠落させる | 対象別の `dmd-<term>` が、範囲・再実行の条件・検証の合否をそろえる基準を失うため |

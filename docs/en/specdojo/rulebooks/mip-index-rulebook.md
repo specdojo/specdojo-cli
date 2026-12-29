@@ -5,12 +5,14 @@ specdojo:
   deliverable_type: project
   status: draft
   recipe: specdojo:mip-index-recipe
-  sample: specdojo:mip-index-sample
+  sample:
+    - specdojo:mip-index-sample
+    - specdojo:kinuya-accounting-mip-index-sample
   template: specdojo:mip-index-template
   translated_from:
     locale: ja
-    source_hash: d0971d4662b0cf76725562c8312d1541d25e7b7da1c931744e60b9b69488f889
-    date: "2026-12-23"
+    source_hash: 8c802601c062853abbf69ceaf9fa32a8ed3c6bd266f639fff5abeb5c26d73b6b
+    date: "2026-12-28"
 ---
 
 # Migration Plan Rulebook
@@ -59,11 +61,11 @@ In a small migration, downstream deliverables that meet the following conditions
 
 The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required.
 
-| Field      | Value                                                                   | Required | Description                                                                                                                                                                                                                                                                                                           |
-| ---------- | ----------------------------------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `type`     | `project`                                                               | Yes      | Indicates a management document of the project                                                                                                                                                                                                                                                                        |
-| `rulebook` | `specdojo:mip-index-rulebook`                                           | Yes      | Declares the ID of this rulebook                                                                                                                                                                                                                                                                                      |
-| `based_on` | Created upstream deliverables used directly for the migration decisions | Optional | Examples: `prj-scope`, which decided what is in and out of scope; `nfr-*` (availability, integrity, and operations), the basis for the allowed downtime and tolerance; `bac-*` and `sac-*`, the criteria for acceptance; and `opd-index`, which defines the configuration and operations of the migration destination |
+| Field      | Value                                                                   | Required | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ---------- | ----------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `type`     | `project`                                                               | Yes      | Indicates a management document of the project                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `rulebook` | `specdojo:mip-index-rulebook`                                           | Yes      | Declares the ID of this rulebook                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `based_on` | Created upstream deliverables used directly for the migration decisions | Optional | Examples: `prj-scope`, which decided what is in and out of scope; `nfr-*` (availability, integrity, and operations), the basis for the allowed downtime and tolerance; `bac-*` and `sac-*`, the criteria for acceptance; and `opd-index`, which defines the configuration and operations of the migration destination. When the deliverable catalog has `depends_on`, limit them to those within its transitive closure. To use a deliverable outside that range as a basis, first add it to `depends_on` of the catalog |
 
 Write the document name “Migration Plan: Overview (target name)” in the H1.
 
@@ -81,7 +83,7 @@ Place the following 9 sections in the body in this order; all of them are requir
 | Team structure and roles (including the GO decision)                       | The division of performing the migration, comparison, switchover decisions, and post-migration support; who decides on GO/NO-GO and the success conditions they refer to; and the escalation contact                                                |
 | Migration risks and countermeasures                                        | The columns are “Risk / Impact / Countermeasure / Detection/decision”. For serious risks, write the role that decides and the time of the decision                                                                                                  |
 | Cutover overview (timeline of the day / decision points / rollback policy) | The columns are “Time (relative) / Event / Completion condition / Decision point / Handling on failure”, together with the conditions for invoking the rollback and the recovery policy. Delegate the detailed procedure to `cop-*`                 |
-| Post-migration hypercare policy                                            | The monitoring period, team structure, range of the response, contact point, and SLA guideline; the handling of the old system (reference period/stop/archive); and the navigation links to `dmd-*`, `mtp-*`, `cop-*`, and `otp-*`                  |
+| Post-migration hypercare policy                                            | The monitoring period, team structure, range of the response, contact point, and response target; the handling of the old system (reference period/stop/archive); and the navigation links to `dmd-*`, `mtp-*`, `cop-*`, and `otp-*`                |
 
 ## 6. Writing guidance
 

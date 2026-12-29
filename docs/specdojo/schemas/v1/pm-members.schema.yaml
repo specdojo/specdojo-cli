@@ -53,7 +53,8 @@ properties:
 $defs:
   RoleLabel:
     type: string
-    pattern: "^[A-Z]{2,4}$"
+    description: "Role code: a standard code or a code defined in pm-roles.yaml."
+    pattern: "^[A-Z][A-Z0-9]{1,7}$"
   HumanMember:
     type: object
     additionalProperties: false

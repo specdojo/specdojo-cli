@@ -15,16 +15,20 @@ export const ja = {
   "validate.reExportOnly":
     "evidence_refs path contains only re-exports (re-export だけ): {path}; reference the implementation body",
 
+  "validate.deprecatedDocument":
+    "廃止した文書を指しています ({path})。項目を外すか、後継の文書に直してください",
+
   "basedOn.missingCheckout":
     'リポジトリ "{repo}" が手元にありません（{root} に解決）。clone するか、SpecDojo の設定の repos の path を直してください',
   "basedOn.unresolvedRepository":
     "based_on を検証する文書のリポジトリを解決できません ({path}): {reason}",
   "basedOn.documentNotFound": "based_on を検証する文書が見つかりません ({path})",
+  "basedOn.unreadable": "YAML を読めないため based_on を検証できません ({path}): {reason}",
   "basedOn.unresolved":
     "based_on '{ref}' を解決できません（プロジェクト内 deliverable にもグローバル ID にも一致しません）",
   "basedOn.self": "based_on が自分自身を参照しています",
   "basedOn.outsideClosure":
-    "based_on '{ref}' ({id}) が depends_on の推移閉包に含まれていません（根拠ドキュメントは先行成果物である必要があります）",
+    "based_on '{ref}' ({id}) が depends_on の推移閉包に含まれていません。根拠にするなら、カタログのこの項目の depends_on に '{dependency}' を足してください。足すと依存が循環するときは、based_on から外して本文で参照してください",
 
   "plan.title": "成果物カタログ判定計画（{domain}）",
   "plan.question": "domain '{domain}' の成果物インスタンスを判定する",

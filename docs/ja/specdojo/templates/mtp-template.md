@@ -2,16 +2,14 @@
 specdojo:
   id: specdojo:mtp-template
   type: template
-  status: draft
+  status: ready
   frontmatter_template:
     specdojo:
-      id: _PROJECT_ID_:mtp-index
+      id: _PROJECT_ID_:_LOCAL_ID_
       type: test
       status: draft
       rulebook: specdojo:mtp-rulebook
-      based_on:
-        - _PROJECT_ID_:mip-index
-        - _PROJECT_ID_:dmd-index
+      based_on: _BASED_ON_
       supersedes: []
 ---
 
@@ -19,7 +17,7 @@ specdojo:
 
 ## 1. 概要（index）
 
-_TODO_: 何を移行し、何をリハーサルで事前に確かめるかを 1〜3 行で記述する。`mtp-<term>` では対象に含むもの・含まないものも書く。
+_TODO_: 何を移行し、何をリハーサルで事前に確かめるかを 1〜3 行で記述する。`mtp-<term>` では、見出しの `index` を `<term>` に替え、対象に含むもの・含まないものも書く。
 
 ## 2. リハーサル回数とスケジュール
 
@@ -45,11 +43,11 @@ _TODO_: 環境と前提設定、データセット ID、初期化と後始末、
 
 ## 6. 差異発生時の扱い（許容/修正/再実行）
 
-| 区分     | 扱い   | 判定者 | 転記先 |
-| -------- | ------ | ------ | ------ |
-| 許容差内 | _TODO_ | _TODO_ | _TODO_ |
-| 許容差超 | _TODO_ | _TODO_ | _TODO_ |
-| 重大障害 | _TODO_ | _TODO_ | _TODO_ |
+| 区分     | 扱い   | 判定者 | 管理記録への転記 |
+| -------- | ------ | ------ | ---------------- |
+| 許容差内 | _TODO_ | _TODO_ | _TODO_           |
+| 許容差超 | _TODO_ | _TODO_ | _TODO_           |
+| 重大障害 | _TODO_ | _TODO_ | _TODO_           |
 
 _TODO_: 再実行の上限（回数と期限）と判定者を記述する。
 
@@ -67,4 +65,4 @@ _TODO_: 判定者、参照する証跡、GO・条件付き GO・NO-GO の判断�
 
 ## 9. 関連ドキュメント
 
-- _TODO_: `mtp-<term>` への導線を `[[doc-id]]` 形式で記述する。分冊がなければ `（本書のみ）` と書く。
+- _TODO_: `mtp-index` では各 `mtp-<term>` へ、`mtp-<term>` では `mtp-index` への導線を `[[doc-id]]` 形式で記述する。分冊がなければ `（本書のみ）` と書く。

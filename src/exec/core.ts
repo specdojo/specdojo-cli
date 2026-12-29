@@ -3,8 +3,16 @@ import { existsSync } from "node:fs";
 import { isAbsolute, relative, resolve } from "node:path";
 import { ALLOW_OWNER_MISMATCH_FLAG } from "../register/owner-mismatch.js";
 import {
+  loadProjectRoles,
+  requireProjectRoles,
+  STANDARD_ROLE_CODES,
+  unknownRoleMessage,
+  type ProjectRoles,
+} from "../shared/project-roles.js";
+import {
   assertValidExecActor,
   getOutputLocale,
+  getProjectRolesPath,
   loadConfig,
   loadMemberRoster,
   specdojoRootDir,
@@ -53,8 +61,8 @@ import type { Approach, ExecEventType, SchedulerStrategy, TaskMode } from "./typ
 import { discardStaleExecWorktree } from "./worktree-ops.js";
 import { checkReleaseWithRunSafety, recordClaimRun, type ReleaseCheck } from "./release-safety.js";
 
-export const KNOWN_OWNER_LABELS = ["PO", "PM", "BA", "ARC", "DEV", "QE", "UX", "OPS"] as const;
-export const KNOWN_OWNER_LABELS_TEXT = KNOWN_OWNER_LABELS.join("|");
+// Standard Role codes. A project adds its own codes in pm-roles.yaml (see loadProjectRolesForOpts).
+export const STANDARD_OWNER_LABELS_TEXT = STANDARD_ROLE_CODES.join("|");
 
 const KNOWN_APPROACHES = [
   "draft",
@@ -170,7 +178,7 @@ export function addOwnerOptions(cmd: Command): Command {
   return cmd
     .option(
       "--owner <owner>",
-      `Planned owner label for assignment checks (${KNOWN_OWNER_LABELS_TEXT}; defaults to SPECDOJO_OWNER, roster owner, or actor)`,
+      `Planned owner label for assignment checks (${STANDARD_OWNER_LABELS_TEXT}, or a Role code defined in pm-roles.yaml; defaults to SPECDOJO_OWNER, roster owner, or actor)`,
     )
     .option("--allow-owner-mismatch", "Allow claiming a task assigned to a different owner", false);
 }
@@ -258,6 +266,24 @@ export function resolveProjectId(opts: { project?: string }): string {
   );
 }
 
+function projectRolesPathForOpts(opts: { project?: string }): string | undefined {
+  const { config } = loadConfig();
+  const project = config?.projects[resolveProjectId(opts)];
+  const rolesPath = project ? getProjectRolesPath(project) : undefined;
+  return rolesPath ? resolve(specdojoRootDir(), rolesPath) : undefined;
+}
+
+// Role codes the project accepts as an owner: the standard codes plus the codes defined in
+// pm-roles.yaml. Stops when pm-roles.yaml holds a malformed or duplicate code.
+export function loadProjectRolesForOpts(opts: { project?: string }): ProjectRoles {
+  return requireProjectRoles(projectRolesPathForOpts(opts));
+}
+
+// Same set for messages and filters that must not stop on a broken pm-roles.yaml.
+export function knownOwnerLabelsForOpts(opts: { project?: string }): Set<string> {
+  return loadProjectRoles(projectRolesPathForOpts(opts)).known;
+}
+
 export function findRosterMember(roster: ReturnType<typeof loadRosterForOpts>, actor: string) {
   return roster?.members.find((member) => member.nickname === actor) ?? null;
 }
@@ -273,11 +299,13 @@ export function resolveForceOverride(
 }
 
 export function resolveClaimOwner(
-  opts: { owner?: string },
+  opts: { owner?: string; project?: string },
   actor: string,
   roster: ReturnType<typeof loadRosterForOpts> = null,
   taskOwner?: string,
+  projectRoles: ProjectRoles = loadProjectRolesForOpts(opts),
 ): string {
+  const known = projectRoles.known;
   const cliOwner = typeof opts.owner === "string" ? opts.owner.trim().toUpperCase() : "";
   const envOwner =
     typeof process.env.SPECDOJO_OWNER === "string"
@@ -291,9 +319,7 @@ export function resolveClaimOwner(
           .find(
             (r) =>
               r.trim().toUpperCase() === taskOwner.toUpperCase() &&
-              KNOWN_OWNER_LABELS.includes(
-                r.trim().toUpperCase() as (typeof KNOWN_OWNER_LABELS)[number],
-              ),
+              known.has(r.trim().toUpperCase()),
           )
           ?.trim()
           .toUpperCase() ?? "")
@@ -303,20 +329,15 @@ export function resolveClaimOwner(
       ? rosterMemberRoles[0].trim().toUpperCase()
       : "";
 
-  if (cliOwner && !KNOWN_OWNER_LABELS.includes(cliOwner as (typeof KNOWN_OWNER_LABELS)[number])) {
-    throw new Error(`Invalid --owner value: ${cliOwner}. Use one of: ${KNOWN_OWNER_LABELS_TEXT}.`);
+  if (cliOwner && !known.has(cliOwner)) {
+    throw new Error(unknownRoleMessage("--owner value", cliOwner, projectRoles));
   }
-  if (envOwner && !KNOWN_OWNER_LABELS.includes(envOwner as (typeof KNOWN_OWNER_LABELS)[number])) {
-    throw new Error(
-      `Invalid SPECDOJO_OWNER value: ${envOwner}. Use one of: ${KNOWN_OWNER_LABELS_TEXT}.`,
-    );
+  if (envOwner && !known.has(envOwner)) {
+    throw new Error(unknownRoleMessage("SPECDOJO_OWNER value", envOwner, projectRoles));
   }
-  if (
-    rosterOwner &&
-    !KNOWN_OWNER_LABELS.includes(rosterOwner as (typeof KNOWN_OWNER_LABELS)[number])
-  ) {
+  if (rosterOwner && !known.has(rosterOwner)) {
     throw new Error(
-      `Invalid roster owner for actor ${actor}: ${rosterOwner}. Use one of: ${KNOWN_OWNER_LABELS_TEXT}.`,
+      unknownRoleMessage(`roster owner for actor ${actor}`, rosterOwner, projectRoles),
     );
   }
 

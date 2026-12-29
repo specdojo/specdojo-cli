@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: d52a7a24aabda3c08d4b5a252aa779cbc494b3463277131389845a00c153cc54
+    source_hash: e12f9a8e511bbb36b612e8aff9652615f042b8d6775a776e755d131935987af8
     date: "2026-12-29"
 ---
 
@@ -232,6 +232,8 @@ Words in the body that are only a top-level directory such as `docs/` or `src/`,
 
 Paths under `generated/` and paths that Git ignores in the project repo (such as derived lists) are excluded even when they are explicit targets. When the judgment by Git fails, the candidates other than `generated/` are kept. In addition to the common text of the generated plan, paths in a clause in the body specific to the item that states explicitly that they are not changed, as in “do not change protected settings” or “do not change `CHANGELOG.md`, and”, are also excluded. Targets of changes written in another clause of the same sentence or in another condition, and explicit `targets` / `target_path`, are kept.
 
+For an item with `read_only: true` in its ticket (an item declared with `register add --read-only` that only investigates), the paths in the body are not included in the range. It neither waits for other items nor makes them wait, and is not serialized even with `--unknown-scope serialize`. When an item that only reads documents or code would wait because its ticket names the places to read, add this declaration instead of removing the path notation.
+
 When the range is empty or some of the target doc IDs cannot be resolved, it is treated as unknown. `--unknown-scope parallel` (default) judges the overlap only by the range that could be estimated, and permits parallel execution of the unknown part as before. `--unknown-scope serialize` serializes an unknown item with other items. Specify it, for example, as `exec run --auto --parallel 2 --unknown-scope serialize`. `--if-busy` is the waiting policy for the project / join slots and is separate from this waiting for a range. dry-run does not reserve ranges.
 
 When waiting, it outputs `[scope] waiting: <item> — <preceding item>: <overlapping range>`, and appends the date and time, both items, and the reason to `execution_path/exec/.locks/change-scopes/waits.jsonl`. For an item that could be started, it is also recorded in “Waiting for execution due to the range of changes” of the generated plan, which is integrated and kept. Non-loop execution of schedule executes at most `--parallel` tasks as before, and delays the preparation of an overlapping item until after the previous integration.
@@ -392,6 +394,8 @@ A run stopped with `global-config`, or with `local-config` or `info`, runs no Gi
 A register run in place has no worktree to resume, so step 4 shows the command that runs the item again from the start with the same agents (`specdojo exec run --register ... --in-place`). The changes that the agent of the stopped run wrote remain in the working tree; before you run the item again, check whether to keep or remove them. With `sync` on, when an edit of the ticket remains, the run stops at the intake of the register and does not start. Record the sections you need with `specdojo register update --section <section name> --section-file <file> --commit`, put the ticket back with `git restore <ticket>`, and then run the item again.
 
 In a project with `sync` off, the stop is already recorded in the files. For a register run, standard error shows that the records are not committed, and the command for step 4. After restoring the settings, check the uncommitted records with `git status`, commit them, and continue from step 4.
+
+The same `fields` also appear at the comparison made again right before a commit and an integration, not only when an agent ends. When the line in standard error contains `found before the commit` or `found before the integration`, the settings changed between the start of the run's first agent and that commit or integration. The work of the agent remains in the worktree, and the commit or the integration was not made. Remove settings that an agent of a parallel run wrote with the steps above. For a setting you changed yourself (a change to the global config, for example), skip the revert in step 2 and do steps 3 and 4. The resumed run reads the settings as they are then and compares with them.
 
 ### 2.2. Returning a blocked task
 
@@ -629,7 +633,7 @@ The display pages of YAML (`generated/<name>.md` at the same level) are not mana
 When `related: true` is set for `test-unit` and `test-integration` (`pipeline.parent_validations` in the [[specdojo:exec-config-guide|exec Configuration Guide]]), parent validation runs only the tests related to the change, so an oversight whose dependency cannot be traced may get into the integration destination. You can check the tests that were not run in `test_selection.omitted_tests` of the evidence. Run all of them outside the run as follows; if one fails, find the run that caused it with `test_selection` and fix it.
 
 1. At night: Run `npm run test:integration` in the checkout of the integration destination (`npm test` if you also include unit tests). Put it on regular execution such as a routine or cron, and check the results in the morning.
-2. Before a release: Run `npm run check:release`, and proceed to the release steps after all of them pass. The same applies when `related: true` is not set.
+2. Before a release: Run all the tests and checks (`npm run check:release` in the repository of SpecDojo itself), and proceed to the release steps after all of them pass. The same applies when `related: true` is not set.
 
 A task that stopped at the reporter can be resumed for the reporter only, with the same claim. At resumption, it confirms that the task ID / run ID of `pipeline-state.json` and the executor evidence match; when they do not match or are missing, it does not reuse the evidence and executes again from the executor as a new run. “Resuming the reporter and parent validation” in the [[specdojo:exec-outcome-guide|exec Outcome Guide]] is the source of truth for whether the saved parent validations are used as they are or run again.
 
@@ -745,7 +749,7 @@ Whichever stage is resumed, the runner merges the latest of the integration dest
 The merge proceeds in the following order.
 
 1. In a project with the dedicated register branch (`sync`) enabled, it first merges the dedicated branch into the integration destination. Publishing the ticket at the integration stage also merges three-way based on the latest ticket.
-2. It merges the integration destination. In a project with multiple repositories, the order is the integration destination of each product in the order of declaration (`integration_branch`, or the current branch if not specified), and finally the integration destination of the project. Products already integrated (`merged` / `unchanged`) in `integrate.repos` of `pipeline-state.json` are not merged, and no merge commit is created on the exec branch. With `--resume-from executor`, however, `unchanged` products are also brought up to date, because the executor may change them.
+2. It merges the integration destination. In a project with multiple repositories, the order is the integration destination of each product in the order of declaration (`integration_branch`, or the current branch if not specified), and finally the integration destination of the project. Products already integrated (`merged` / `unchanged`) in `integrate.repos` of `pipeline-state.json` are not merged, and no merge commit is created on the exec branch. With `--resume-from executor`, however, `unchanged` products are also brought up to date, because the executor may change them. When only the lines of the version of the source (`source_hash`) conflict, it recomputes them from the merged source and continues the merge (see “Merge in automatic execution” in the [[specdojo:exec-worktree-guide|exec worktree Operation Guide]] for the conditions).
 3. It puts back the uncommitted changes of the worktree moved aside before the merge.
    - The work of the executor, including untracked files, is temporarily moved aside and put back without restoring the index. Even in the same file, if the hunks do not conflict, the changes of both the integration destination and the executor are kept.
    - The execution records of the run being resumed (the run directory and the plan and result) are excluded from what is moved aside and put back as they are.

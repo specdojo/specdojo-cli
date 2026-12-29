@@ -71,6 +71,7 @@ import {
   runConfiguredParentValidationBatch,
   runWithRetry,
 } from "./agent.js";
+import { withReadOnlyItemPrompt, type ReadOnlyItemCheck } from "./read-only-item.js";
 import type {
   AgentRunCandidate,
   PinnedRateLimitRunOptions,
@@ -495,6 +496,11 @@ export async function runAgentPipeline(params: {
   productCommitSubjects?: readonly ProductCommitSubjectRequest[];
   /** Language of those bodies and subjects per product repository (PJR-5VSS). */
   productCommitLanguages?: readonly ProductCommitLanguageRequest[];
+  /**
+   * Set for a register item declared read-only (PJR-65DF): the agent is told to change nothing,
+   * unchanged products are not a failure, and changed files or missing ticket results are.
+   */
+  readOnlyItem?: ReadOnlyItemCheck;
 }): Promise<{
   exitCode: 0 | 1;
   runResult: RunResult;
@@ -515,6 +521,7 @@ export async function runAgentPipeline(params: {
     resultPath,
     execDefaults,
   } = params;
+  const readOnly = params.readOnlyItem !== undefined;
   const startedAt = new Date().toISOString();
   const runId = isRunRecordPath(params.planPath)
     ? recordStem(params.planPath)
@@ -563,6 +570,7 @@ export async function runAgentPipeline(params: {
     executionPath,
     params.productWorktrees,
     params.mode,
+    readOnly,
   );
   // PJR-FGKB: a lower-bound path the earlier attempt created and that was removed before resume
   // has nothing left to account for; drop it and record the exclusion in the evidence.
@@ -577,18 +585,21 @@ export async function runAgentPipeline(params: {
   const repoPrompt = withProductRepoPrompt(
     buildExecutorPrompt(planPrompt, execDefaults.pipeline?.parent_validations, {
       mode: params.mode ?? "edit",
+      ...(readOnly ? { readOnly } : {}),
       resumed: params.resumedExecutor,
       ...(params.resumedExecutor ? { existingChanges: worktreeStatusPaths(cwd) } : {}),
       ...(params.resumedExecutor ? { initialChangeTargets: resumedCoverage.targets } : {}),
       ...(params.resumedExecutor ? { resumeHandoff: params.resumeHandoff ?? [] } : {}),
     }),
     params.productWorktrees,
-    params.productCommitBodies,
+    readOnly ? undefined : params.productCommitBodies,
   );
-  const executorPrompt = withProductCommitLanguagePrompt(
-    withProductCommitSubjectPrompt(repoPrompt, params.productCommitSubjects),
-    params.productCommitLanguages,
-  );
+  const executorPrompt = readOnly
+    ? withReadOnlyItemPrompt(repoPrompt, true)
+    : withProductCommitLanguagePrompt(
+        withProductCommitSubjectPrompt(repoPrompt, params.productCommitSubjects),
+        params.productCommitLanguages,
+      );
   const changesBeforeAttempt = snapshotWorktreeChanges(cwd, params.productWorktrees);
   const runExecutor = () =>
     runWithRetry(
@@ -644,9 +655,12 @@ export async function runAgentPipeline(params: {
   // targeted product repository left unchanged. The evidence is marked incomplete so resume
   // selects the executor stage, as with the approach contract.
   // PJR-B0TV: an edit executor that exited 0 without changes or a final message did nothing.
+  // PJR-65DF: a read-only item changes no product, so its targets are not checked. Changed files
+  // are reported before anything else: nothing of such a run may be integrated.
   const outcomeFailure =
     outcome.result === "success" && !completionFailure && !coverageFailure
-      ? (emptyExecutorRunFailure({
+      ? (params.readOnlyItem?.changesFailure() ??
+        emptyExecutorRunFailure({
           mode: params.mode,
           evidence: recorded.evidence,
           stderr: outcome.stderr,
@@ -657,10 +671,11 @@ export async function runAgentPipeline(params: {
           output: `${outcome.stdout}\n${outcome.stderr}`,
           planPath: params.planPath,
           planPrompt,
-          productWorktrees: params.productWorktrees ?? [],
+          productWorktrees: readOnly ? [] : (params.productWorktrees ?? []),
           hints: params.productTargetHints ?? [],
           resumeHint: params.executorResumeHint ?? DEFAULT_EXECUTOR_RESUME_HINT,
-        }))
+        }) ??
+        params.readOnlyItem?.responseFailure())
       : undefined;
   if (outcomeFailure) {
     recorded.evidence.completion_status = "incomplete";

@@ -15,8 +15,8 @@ specdojo:
       supersedes: []
   translated_from:
     locale: ja
-    source_hash: db590dc949b0621bb960b3def788367e4750450450f4eb1891a6570213fcbcfb
-    date: "2026-12-23"
+    source_hash: b6376f5b55ffb7d6fa02148a9a83cda7c6c3d31954619f947fb54a4beacbdcfa
+    date: "2026-12-28"
 ---
 
 # _DELIVERABLE_NAME_
@@ -126,7 +126,7 @@ _TODO_: Fill in the conditions for judging the result of each row as Pass / Fail
 | When absent or failing     | `_STORE_OR_EXTERNAL_RELATIONSHIP_` | `_UNAVAILABLE_OR_FAILED_RESULT_`        |
 | When the result is unknown | `_STORE_OR_EXTERNAL_RELATIONSHIP_` | `_UNKNOWN_RESULT_AND_RETAINED_RECORDS_` |
 
-_TODO_: According to “Verification and pre-approval check” in the rulebook, compare the rendered diagram with the definition tables, the relationship table, and this table, and fill in the check result (match, mismatch, or not judged yet, and the reason) for each of the scope and paths, the elements and boundaries, and the integration targets.
+_TODO_: According to “Verification and pre-approval check” in the rulebook, compare the rendered diagram with the definition tables, the relationship table, and this table, and correct any mismatch. Fill in only the paths that are unconfirmed or not judged yet in “Notes / future issues”, with the reason and the restrictions on subsequent work.
 
 ## 5. Notes / future issues
 

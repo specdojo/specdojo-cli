@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:cnd-template
   type: template
-  status: draft
+  status: ready
   rulebook: specdojo:cnd-rulebook
   frontmatter_template:
     specdojo:
@@ -122,7 +122,7 @@ _TODO_: 各行の結果を Pass / Fail / 未判定のどれと判定するかの
 | 不在・失敗時 | `_STORE_OR_EXTERNAL_RELATIONSHIP_` | `_UNAVAILABLE_OR_FAILED_RESULT_`        |
 | 結果不明時   | `_STORE_OR_EXTERNAL_RELATIONSHIP_` | `_UNKNOWN_RESULT_AND_RETAINED_RECORDS_` |
 
-_TODO_: rulebook の「検証・承認前の確認」に従い、描画した図と定義表・関係表・本表を照合し、範囲と経路・要素と境界・結合対象ごとの確認結果（一致・不一致・未判定と理由）を記入する。
+_TODO_: rulebook の「検証・承認前の確認」に従い、描画した図と定義表・関係表・本表を照合し、不一致は修正する。未確認・未判定の経路だけを、理由と後続作業の制限とともに「メモ / 将来課題」へ記入する。
 
 ## 5. メモ / 将来課題
 

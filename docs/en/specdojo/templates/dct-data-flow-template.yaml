@@ -60,3 +60,26 @@ groups:
           - text: The business flows to be tested can be identified
             roles: [QE]
             viewpoint: vp-qe-verifiability
+
+      - local_id: cdfd-uc-_TOPIC_
+        name: Conceptual Data Flow Diagram (Use Case)
+        kind: work
+        depends_on:
+          - cdfd-overview
+        overview: For one business operation that spans several process groups, defines the order between groups and the handover conditions
+        path: cdfd-uc-_TOPIC_.md
+        rulebook: specdojo:cdfd-uc-rulebook
+        note: "_TOPIC_ is the short name of the use case or flow line selected in cdfd-overview (kebab-case)"
+        done_criteria:
+          - text: The flow from the start to the end of the use case, and the information and physical items handed over, can be checked from the business viewpoint
+            roles: [BA]
+            viewpoint: vp-ba-requirements-completeness
+          - text: What is in scope and out of scope, and the outcome of the business operation, can be approved
+            roles: [PO]
+            viewpoint: vp-po-purpose-alignment
+          - text: The boundaries of responsibility of the participating processes and the data stores used can be identified
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: It can be checked that no handover conditions or return destinations on exceptions are missing
+            roles: [QE]
+            viewpoint: vp-qe-omissions-consistency

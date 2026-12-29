@@ -5,15 +5,15 @@ specdojo:
   deliverable_type: architecture
   status: draft
   target_format: markdown
-  recipe: specdojo:cxd-recipe
-  sample: specdojo:cxd-sample
-  template: specdojo:cxd-template
+  recipe: not-needed
+  sample: not-needed
+  template: not-needed
   based_on:
     - specdojo:rulebook-authoring-standard
   translated_from:
     locale: ja
-    source_hash: fecae59be106d9e8ce7f7cd294ab0758d2248f06db623bbf36e304f2fa9aa0b7
-    date: "2026-12-24"
+    source_hash: da4cb90ab37937fe19b2e050715c49ad7366095c1cb193a0e260e51bcab5055d
+    date: "2026-12-28"
 ---
 
 # C4 Context Diagram Rulebook Using Mermaid
@@ -33,12 +33,12 @@ This is a kata for notation, so no table is placed here. Make the `rulebook` of 
 
 ## 3. Mapping between C4 elements and Mermaid symbols
 
-| C4 element                                  | Shape and notation                                                                                                                                                                     | Class      | Color (recommended)                 |
-| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ----------------------------------- |
-| Person (people / roles)                     | Rectangle `[]`. Represent the business role in short Japanese (in a document in another language, follow [[specdojo:document-metadata-standard\|Document language and substitutions]]) | `person`   | Warm colors                         |
-| Software System (target system)             | Rounded rectangle `()`. System name, plus a short supplementary note if necessary                                                                                                      | `system`   | Cool colors (leading role)          |
-| External Software System (external systems) | Rectangle `[]`. Represent it with the common name of the external system                                                                                                               | `external` | Achromatic colors (supporting role) |
-| System Boundary                             | `subgraph boundary["..."] ... end`                                                                                                                                                     | `style`    | Dashed frame, no fill               |
+| C4 element                                  | Shape and notation                                                                                                                                                                                                          | Class      | Color (recommended)                 |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ----------------------------------- |
+| Person (people / roles)                     | Rectangle `[]`. Write `👤` and a half-width space, followed by the business role in short Japanese (in a document in another language, follow [[specdojo:document-metadata-standard\|Document language and substitutions]]) | `person`   | Warm colors                         |
+| Software System (target system)             | Rounded rectangle `()`. System name, plus a short supplementary note if necessary                                                                                                                                           | `system`   | Cool colors (leading role)          |
+| External Software System (external systems) | Rectangle `[]`. Represent it with the common name of the external system. Do not add `👤`                                                                                                                                   | `external` | Achromatic colors (supporting role) |
+| System Boundary                             | `subgraph boundary["..."] ... end`                                                                                                                                                                                          | `style`    | Dashed frame, no fill               |
 
 - Inside the boundary, place only one node, the target system.
 - Use `<br>` for line breaks in display labels, and prevent them from becoming long.

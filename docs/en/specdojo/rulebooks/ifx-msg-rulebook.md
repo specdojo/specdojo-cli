@@ -6,12 +6,12 @@ specdojo:
   status: draft
   target_format: yaml
   recipe: not-needed
+  template: specdojo:ifx-msg-template
   sample: specdojo:ifx-msg-sample
-  template: not-needed
   translated_from:
     locale: ja
-    source_hash: 63e15143581ba5a626d6bcfe6e0eec8f8963e5e91ee7cf6b64eb4261e7d61e58
-    date: "2026-12-23"
+    source_hash: 2ec88fceeeadc1cc641b02d15d5c5ae78c522e04958d152cb24ad95dfdb552d0
+    date: "2026-12-28"
 ---
 
 # External Message Specification Rulebook

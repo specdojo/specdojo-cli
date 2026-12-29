@@ -8,7 +8,7 @@
 # SpecDojo 本体のプロジェクトを表さない。
 id: specdojo:dct-sample
 type: project
-status: draft
+status: ready
 title: 成果物カタログ（プロジェクト定義）
 rulebook: specdojo:dct-rulebook
 part_of:

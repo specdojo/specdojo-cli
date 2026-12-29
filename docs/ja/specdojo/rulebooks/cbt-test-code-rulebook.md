@@ -3,7 +3,7 @@ specdojo:
   id: specdojo:cbt-test-code-rulebook
   type: rulebook
   deliverable_type: test
-  status: draft
+  status: ready
   recipe: specdojo:cbt-test-code-recipe
   sample: specdojo:cbt-test-code-sample
   template: specdojo:cbt-test-code-template
@@ -68,6 +68,8 @@ ID 命名ルールは [[specdojo:id-and-file-naming-standard|ドキュメントI
   - 外から見える約束に当たる不具合は、先に正本へ書き足し、契約一覧の行のテストにする。
 - 要求の ID の tag: シナリオの契約のテストにだけ付ける。ほかの段は照合先の行で正本と結ぶ。書式と検査の意味は本書を正本とする。
   - 書式: `@req:<要求文書ID>:<項目ID>`（例: `@req:bac-checkout:BAC-01`）。`@req:` を省いた形と空白区切りは `specdojo test-docs generate` が読めない。
+  - 要求文書 ID: `specdojo.id` から `<project-id>:` や `specdojo:` を除いた短い ID で書く（例: `prj-0001:bac-checkout` は `bac-checkout`）。短い ID が重なる文書は、道具の設定の `requirements[].id` で別の ID を決め、tag にもその ID を書く。
+  - 下位の項目: 項目 ID の後ろに足し、`@req:<要求文書ID>:<項目ID>:<下位の項目ID>` と書く（例: `@req:bac-checkout:BAC-01:C-01`）。
   - 付け方: 要求ごとに 1 つ付ける。tag を持たない道具では、同じ文字列を annotation に書く。別の表やコメントは対応の根拠にしない。人が行うテストは、記録の「対象」に要求文書 ID と項目 ID を書く。
   - 数え方: 下位の項目（例: `BAC-01` の `C-01`）は上位の項目への対応とする。人が確かめる行は、記録のファイルを対応するテストとする。
   - 判定: 存在しない要求文書・項目を指すものは失敗にする。存在するが契約一覧の検査の母集団にない要求を指すものは、母集団の外の参照として分ける。母集団の要求にシナリオの契約のテストも記録もなければ、テストの無い要求とする。

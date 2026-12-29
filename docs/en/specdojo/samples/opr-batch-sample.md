@@ -10,13 +10,13 @@ specdojo:
   supersedes: []
   translated_from:
     locale: ja
-    source_hash: bb1146a3da92793776d251bb639f1ee541f062b01acb3dac5e25f977f8e939f1
+    source_hash: a3dd69360941f4d10e5b80e907271f100ea07513f7e3df1cb4339db08ceb3fc2
     date: "2026-12-23"
 ---
 
 # Kinuya Candy Shop Sales Management System: Operations Procedure (Batch Reruns)
 
-## 1. Overview
+## 1. Overview (batch)
 
 As a difference from the [[specdojo:opr-index-sample|Operations Procedure (Overall Structure)]] (`opr-index`), this document defines the detection, the rerun, and the handling on reaching the limit when the nightly backup, which is a periodic batch, failed or did not run. Its purpose is to take the backup again within the day, and to keep a state in which it is possible to go back to the previous day's closing time when a restoration is needed. Follow `opr-index` for the common conventions on evidence, priority, and approval, and the [[specdojo:opd-index-sample|Operations Policy and Design (Overall Structure)]] for the decision criteria.
 
@@ -194,4 +194,4 @@ The following table shows the decision criteria of this document, and the proced
 | Procedure | [[specdojo:opr-monitoring-sample\|Operations Procedure (Alert Handling)]]               | Check the nightly backup notification, and hand it off to the rerun in this document            | Created |
 | Procedure | [[specdojo:opr-incident-sample\|Operations Procedure (Incident Response)]]              | Switch to paper shop copies in a P1 incident, and copy them back after recovery                 | Created |
 | Procedure | [[specdojo:opr-backup-restore-sample\|Operations Procedure (Backup Check and Restore)]] | Check the restoration drill for generations taken again, and the restoration procedure for P1   | Created |
-| Plan      | (None)                                                                                  | Migration and switchover plans are not covered in the initial release                           | -       |
+| Plan      | (None)                                                                                  | The procedures in this document do not refer to migration or switchover plans                   | -       |

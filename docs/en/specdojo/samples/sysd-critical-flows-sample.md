@@ -9,8 +9,8 @@ specdojo:
   based_on: []
   translated_from:
     locale: ja
-    source_hash: 6e7c7f056e132a13ef5aaaf11845f577413a551b3a411ec8e7a75d740f0ff6dc
-    date: "2026-12-25"
+    source_hash: d2f46332d55f7d9eab41773c407b8ee04de582f77644475eea55e2aa8d8123d9
+    date: "2026-12-28"
 ---
 
 # Kinuya Candy Shop Sales Management System: Critical Flows
@@ -151,7 +151,7 @@ The detection conditions in the table above are event conditions of this example
 
 ### 5.1. Authoritative sources and impact of changes
 
-None of the fictional reference names are bundled, and they are not shown as an existing implementation or automated tests.
+None of the fictional reference names are bundled, and they are not shown as an existing implementation or automated tests. The following table maps each flow to the references for its implementation and settings, the contracts to revise on a change, and the operation documents.
 
 | Flow ID | Unique reference to the implementation and settings                                                                                                                                                                                                                                                     | Contracts, schemas, generated files, CLI, and compatibility at a change                                                                                                                                                                                                         | Navigation links to operations and decisions                    |
 | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
@@ -160,7 +160,7 @@ None of the fictional reference names are bundled, and they are not shown as an 
 
 ### 5.2. Handover to verification
 
-The verification IDs in the following table are manual scenarios defined within this example, not evidence of execution. QE prepares the acceptance and print destinations for testing together with DEV, and carries out the scenarios only with fictional transactions. The internal boundaries of saving and display, and the boundaries with the external contracts for headquarters and printing, are separated by the categories of the contract list. Deciding the automated test files, commands, and schema checks is passed to SU-02, and the CLI, which is not bundled, is not treated as executable.
+The verification IDs in the following table are manual scenarios defined within this example, not evidence of execution. QE prepares the acceptance and print destinations for testing together with DEV, and carries out the scenarios only with fictional transactions. The internal boundaries of saving and display, and the boundaries with the external contracts for headquarters and printing, are separated by the categories of the contract list. Deciding the automated test files, commands, and schema checks is passed to SU-02, and the CLI, which is not bundled, is not treated as executable. Reproduce the target conditions of each row; it passes if the expected results are observed, and fails if it falls under the failure judgment.
 
 | Verification ID / flow / acceptance criterion ID | Existing place to check and how to execute                                                                                                               | Target condition                                                                                                              | Expected result and judgment of failure                                                                                                                                                                                                                                                         | Check status and where gaps are resolved                                                                                                                                                                        |
 | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

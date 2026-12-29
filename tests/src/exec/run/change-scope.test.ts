@@ -22,6 +22,7 @@ import {
   inferChangeScope,
   normalizeScopePath,
   parseUnknownScopePolicy,
+  readOnlyChangeScope,
   scopeOverlap,
   type ChangeScopeLease,
 } from "../../../../src/exec/run/change-scope.js";
@@ -941,6 +942,36 @@ describe("change scope reservations", () => {
     const resumed = await gate.acquire("PJR-ED0K", known("src/exec/run.ts"));
     await resumed.finish(true);
     remember(await gate.acquire("PJR-1GCD", known("src/exec/run.ts")));
+  });
+
+  // PJR-65DF
+  it.each(["parallel", "serialize"] as const)(
+    "runs a read-only item beside overlapping, unknown and unintegrated work (%s)",
+    async (policy) => {
+      const gate = new ChangeScopeGate(root, policy);
+      remember(await gate.acquire("PJR-READ", readOnlyChangeScope()));
+      const writer = remember(await gate.acquire("PJR-ED0K", known("src/exec/run.ts")));
+      const second = remember(await gate.acquire("PJR-REA2", readOnlyChangeScope()));
+      expect(writer.waits).toEqual([]);
+      expect(second.waits).toEqual([]);
+      // The same item still runs only once at a time.
+      expect(await gate.tryAcquire("PJR-READ", readOnlyChangeScope())).toBeNull();
+      await writer.finish(false);
+      leases = leases.filter((lease) => lease !== writer);
+      const third = remember(await gate.acquire("PJR-REA3", readOnlyChangeScope()));
+      expect(third.waits).toEqual([]);
+      await expect(gate.acquire("PJR-1GCD", known("src/exec/run.ts"))).rejects.toThrow(
+        /unintegrated PJR-ED0K/,
+      );
+    },
+  );
+
+  it("does not inherit the scope of a run made before the read-only declaration", async () => {
+    const gate = new ChangeScopeGate(root);
+    await (await gate.acquire("PJR-READ", known("src/exec/run.ts"))).finish(false);
+    await (await gate.acquire("PJR-READ", readOnlyChangeScope())).finish(false);
+    remember(await gate.acquire("PJR-1GCD", known("src/exec/run.ts")));
+    remember(await gate.acquire("PJR-READ", readOnlyChangeScope()));
   });
 
   it("releases a reservation and its lock when preparation fails", async () => {

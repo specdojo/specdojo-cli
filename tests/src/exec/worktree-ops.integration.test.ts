@@ -1598,14 +1598,25 @@ describe("exec worktree ops", () => {
     // Agent creates a deliverable already promoted to ready (ready is a human-only gate).
     writeFile(join(worktree.path, "docs", "d.yaml"), "id: d\ntype: spec\nstatus: ready\n");
 
+    const stderr = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
     expect(() => commitWorktreeChanges({ context: fixture.context, worktree, taskId })).toThrow(
-      /promotion to "ready" is human-only.*docs\/d\.yaml/,
+      /^ready-promotion: .*; paths=docs\/d\.yaml; promotion to "ready" is human-only/,
     );
 
     // Nothing was committed: the worktree HEAD is still the prepare checkpoint.
     expect(git(worktree.path, "log", "-1", "--pretty=%s")).toBe(
       `exec(${taskId}): prepare execution`,
     );
+    // The mechanism, the path and the reason reach standard error and the handoff of the result.
+    expect(stderr.mock.calls.map(([message]) => String(message)).join("")).toMatch(
+      /^blocked: ready-promotion: .*paths=docs\/d\.yaml/m,
+    );
+    const result = readFileSync(
+      join(worktree.path, taskRecordPaths("execution", taskId).result),
+      "utf8",
+    );
+    expect(result).toContain("`ready-promotion`");
+    expect(result).toContain("`docs/d.yaml`");
   });
 
   it("blocks committing with a notation reason when the result violates markdownlint", async () => {
@@ -2228,11 +2239,21 @@ describe("exec worktree ops", () => {
     writeFile(join(worktree.path, otherRunPlan), "# other run plan edited by agent\n");
     const scopeLogPath = join(worktree.path, currentRecords.directory, "integrate.log");
     const stdout = vi.spyOn(process.stdout, "write").mockImplementation(() => true);
+    const stderr = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
     const before = git(worktree.path, "rev-parse", "HEAD");
 
     expect(() =>
       commitWorktreeChanges({ context: fixture.context, worktree, taskId: stem, scopeLogPath }),
     ).toThrow(/uncommitted=2;/);
+    // The stop also reaches standard error as one line that starts with the mechanism name,
+    // and the handoff of the result names the same mechanism.
+    const stopLine = stderr.mock.calls.map(([message]) => String(message)).join("");
+    expect(stopLine).toMatch(/^commit-scope: integration blocked; paths=.*; 2 non-target changes/m);
+    expect(stopLine).toContain(legacyPlan);
+    expect(stopLine).toContain(otherRunPlan);
+    const handoff = readFileSync(join(worktree.path, currentRecords.result), "utf8");
+    expect(handoff).toContain("`commit-scope`");
+    expect(handoff).not.toContain("agent-commit-scope");
     const log = readFileSync(scopeLogPath, "utf8");
     expect(log).toContain("commit-scope: integration blocked;");
     expect(log).toContain(`  ${legacyPlan}`);
@@ -2380,7 +2401,7 @@ describe("exec worktree ops", () => {
     writeFile(join(worktree.path, "tmp", "test-schema.yaml"), "id: tmp\nstatus: ready\n");
 
     expect(() => commitWorktreeChanges({ context: fixture.context, worktree, taskId })).toThrow(
-      /promotion to "ready" is human-only.*: docs\/d\.yaml$/,
+      /^ready-promotion: .*; paths=docs\/d\.yaml; promotion to "ready" is human-only/,
     );
   });
 

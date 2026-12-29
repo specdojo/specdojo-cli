@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: b5b25ce8c70ff9d2f2fece26ab32a66a6f1b4043d40449c85707fc3551fed91f
-    date: "2026-12-28"
+    source_hash: b925b31ecd80a70700cc43bb1c6b831a58ac32d5ac3b1526798a28ddf99ed4ad
+    date: "2026-12-29"
 ---
 
 # Register Operation Guide
@@ -230,17 +230,26 @@ Change the status of a register item with commands. Give priority to commands ov
 - Record filing and completion as an “instant”, not a “date”. They are saved in `registered_at` / `completed_at` of the ticket frontmatter in RFC 3339 in UTC with second precision (e.g. `2026-08-09T14:08:51Z`), and `register add` / `register close` / `register reject` enter the execution time automatically. `register reopen` deletes `completed_at`.
 - “Registered” and “Completed” in the list are display values derived by converting the saved date and time to `run.register_date_timezone` in the config (IANA time zone name, default `UTC`). Because the ticket does not hold dates, changing the display time zone does not rewrite the records. Because IDs are random and the filing order cannot be followed from the numbering order, the registered date and time is the clue for following the filing order. When the time is unknown for a past item, do not guess the value; omit the key.
 - “Due date” (`due_on`) is not an instant but the calendar day itself in the same time zone, so it is handled as `YYYY-MM-DD`.
-- Do not make the calculation of dates and times depend on the `TZ` environment variable of the OS / container. To display and operate in Japan time, set it as follows.
+- The calculation of dates and times does not depend on the `TZ` environment variable of the OS / container; only the value in the settings is used. `init` and `config init` write the time zone of the environment that runs them in the settings of a new project. They do not write it when it is UTC or cannot be read. In a container it may be UTC, unlike your own time zone, so check the “Time zone” line on the screen.
 
-```json
-{
-  "projects": {
-    "prj-0001": {
-      "run": { "register_date_timezone": "Asia/Tokyo" }
-    }
-  }
-}
-```
+In a project without `run.register_date_timezone` in the settings, an item filed or completed between 0:00 and 8:59 in Japan time gets the date of the day before. Running `init` again does not change existing settings, so add the value with the following steps.
+
+1. Write the time zone in `.specdojo/specdojo.config.json`.
+
+   ```json
+   {
+     "projects": {
+       "prj-0001": {
+         "run": { "register_date_timezone": "Asia/Tokyo" }
+       }
+     }
+   }
+   ```
+
+2. If you use a Dev Container, add `"TZ": "Asia/Tokyo"` after `GIT_CONFIG_GLOBAL` in `containerEnv` of `.devcontainer/devcontainer.json`, so that `date` and other commands in the container use the same time zone, and rebuild the container.
+3. Rebuild the list with `npx specdojo build`. The dates of past items are also displayed in the new time zone.
+
+Status transitions and execution are handled as follows.
 
 - Status transitions do not have to be followed in order from `open` to the end. You may `close` / `reject` an item handled by a human, or an item processed on the spot by an interactive orchestrator, without going through `start`. Adding a transition afterward for a start that was not recorded at the time leaves in the event log something that did not actually happen. See `Ending without going through intermediate statuses` in the [[specdojo:pjr-rulebook|Project Register Rulebook]] for the detailed criteria.
 - When ending directly, record who handled it and by which path with `register close --by <actor> --reason "<path and basis>"`. Because it does not go through exec, no plan / result / evidence is generated, and the “Results” section in the ticket is the only record of what was done and the validation results.
@@ -309,9 +318,10 @@ The recording commits that `--commit` of a status transition and `exec run --reg
 - When the subject exceeds 100 characters, the end of the title is replaced with `…`. What happened is at the start, so it always stays in the subject.
 - The body holds, one per line, the change of status (`Status: <before> → <after>`), the reason (`Reason:`, when specified), the kind of recording (`Register-Event: <event>`), and the trace key (`Refs: <project-id>:<ID>`). The commit for the success of `exec run --register` puts the main points of the execution (the final message of the executor) before them. Record lines in the main points, such as `Refs:` and `Register-Event:`, are removed, and lines that start with `Status:`, `Reason:`, and so on become list items, so that they are distinct from the lines the runner writes.
 - When multiple items are moved in one operation, the subject stays `docs(register): <command> <list of IDs>`, and the `Register-Event:` and `Refs:` lines are added at the end of the body.
-- The subject of commands that are not transitions, such as `add` and `update`, stays `docs(register <ID>): <command> <title>`. When you specify `-m` / `--message`, the specified message is used.
-- `exec run --register` in worktree mode in a project where `sync` is enabled combines the transfer of the response and the transition to `review` into one commit on the dedicated branch (“Success of `exec run --register`” in the table above). In-place mode puts the transfer of the response (`exec(register): publish response for <file>`) and `review` in separate commits. `start` is sent to the dedicated branch as a commit of its own before the execution, to prevent other users from starting the same item twice.
-- The runner in worktree mode sets the edits to the ticket aside in the Git administrative area of the worktree until the response is sent. When the runner died after setting them aside, the resumption puts them back into the ticket, or merges them three-way with the new edits. When they cannot be merged, it stops without overwriting the current ticket, keeps both, and shows where each one is and which file to delete. Copy what you need into the current ticket, delete the file shown, and then resume.
+- The subject of `update` puts the names of the changed sections and fields first (for example, `docs(register <ID>): updated Done criteria, Work items: <title>`). A change of the topic is written as “topic”. When the subject exceeds 100 characters, the end of the title is cut. When the names are too many to fit, the later ones are combined into “`and <n> more`”. With `--batch`, the names changed across all items are followed by the list of IDs (`docs(register): updated priority, owner: <list of IDs>`).
+- The subject of other commands such as `add` is `docs(register <ID>): <command> <title>`. Earlier `update` commits have the same form. When you specify `-m` / `--message`, the specified message is used for any command.
+- `exec run --register` in a project where `sync` is enabled combines the transfer of the response and the transition to `review` into one commit on the dedicated branch. The subject is “Success of `exec run --register`” in the table above in worktree mode, and `review` in in-place mode. When the transition fails, the response is put back into the ticket of the working tree, so neither the response alone nor the transition alone is published. `start` is sent to the dedicated branch as a commit of its own before the execution, to prevent other users from starting the same item twice.
+- The runner sets the edits to the ticket aside in the Git administrative area (of the worktree of the item in worktree mode, of the working tree in in-place mode) until the response is sent. When the runner died after setting them aside, the resumption or the next execution puts them back into the ticket, or merges them three-way with the new edits. When they cannot be merged, it stops without overwriting the current ticket, keeps both, and shows where each one is and which file to delete. Copy what you need into the current ticket, delete the file shown, and then resume.
 - Commits with the earlier subjects (such as `docs(register <ID>): start <title>`, `exec(register <ID>): wait`, and `exec(register): publish response for <file>`) remain in the history. The processing that excludes recording commits from the history of a document judges a commit as recording from either the earlier subjects or the `Register-Event:` line.
 
 ### 2.2. Creating a ticket
@@ -436,6 +446,7 @@ Because the ticket frontmatter has become the authoritative source, changes to t
 | What happened in a certain period (audit) | `register history`                                 | `specdojo register history --project <project-id> --since <date>`               |
 | Review the validity of changes            | Diff of the ticket frontmatter in the pull request | Check the frontmatter of `project-register/pjr-*.md` in Files changed of the PR |
 | Follow the history of one item            | `register history` with an ID                      | `specdojo register history --project <project-id> --id <PJR-ID>`                |
+| Check the ticket and commits of one item  | `register show`                                    | `specdojo register show --project <project-id> --id <PJR-ID>`                   |
 | Look over what changed and how            | `register log`                                     | `specdojo register log --project <project-id> --since <date>`                   |
 
 `register log` leaves out the bookkeeping commits, puts each item in one line, and shows its conclusion and the commits of the repositories that changed. Changes committed directly without a register item are listed apart, under “Commits without a register item”. See “register log” in the [[specdojo:command-reference-register|CLI Command Reference (register)]] for how items are selected and how commits are matched to them.
@@ -529,7 +540,7 @@ Proceed with approval along the status transitions of the register. Send it for 
 | `todo`              | commit-based (exec review) | exec `review` → `close`                                                      | -                                             |
 | Common to all types | PR-based                   | Promotion `develop → main`                                                   | Repository administrator                      |
 
-- Make commit the default approval method, and limit enforcing a PR to three cases: promotion `develop → main` / approval of a `change-request` / irreversible changes, high-risk changes, or breaking changes to the framework schema (some `todo` / `issue` / `decision`). `Approval gates and conditions for enforcing a PR` in the [[specdojo:git-branching-standard|Git Branching Standard]] is the authoritative source for the assessment conditions.
+- Make commit the default approval method, and limit enforcing a PR to three cases: promotion `develop → main` / approval of a `change-request` / irreversible changes, high-risk changes, or breaking changes to the framework schema (some `todo` / `issue` / `decision`). `Approval gates and conditions for enforcing a PR` in the [[specdojo:git-branching-standard|Git Branching Standard]] is the authoritative source for the assessment conditions. Only the promotion `develop → main`, while there is no independent approver in solo operation, may proceed with the check by the person themselves when the conditions of `Promotion to main in solo operation` in the same standard are met.
 - Align the approver roles (A in RACI) with pm-raci: assign the person authorized to approve changes (PO/CCB) to `change-request`, and the decision maker or the person authorized to answer in the area concerned to `decision` / `question`.
 - For commit-based approval, leave the approver and the approval date in the approval section of the `decision` / `question` ticket (person who decided and date of decision / person who answered and date of answer). See `PR approval for matters reserved for the PO` for the steps of PR approval, enforcing approvers, and writing back the evidence.
 
@@ -573,6 +584,8 @@ specdojo exec run --project <project-id> --register PJR-0012 PJR-0013 --worktree
 - To repeat on a time condition, such as a regular sweep of open items, use a routine (`rtn-*.yaml`).
 
 `--register-commit` includes the status transitions of the register, the derived views, and the plan/result of the ID in the commit as paths managed by the runner. When a pre-commit hook formats the target files, it amends until they converge into the same commit. If a target diff remains even after convergence, it is reflected in the list and exit code as an `incomplete` failure. It is disabled by default, and the changes remain in the working tree.
+
+Before the commit, it checks the changes made after the agent started for changes outside the commit scope (`commit-scope:`) and for a promotion to `ready` (`ready-promotion:`). When it finds one, it does not commit, leaves the reason on standard error and in the handoff of the result, and sets the item to `waiting`. It does not stop on changes of the user that were in the working tree before the execution. See “Allowlist of what is committed” in the [[specdojo:exec-config-guide|exec Configuration Guide]] for the conditions. An execution without `--register-commit` does not make these checks, so a person checks the diff before committing.
 
 When uncommitted plans/results left by past register executions are detected before execution, it warns instead of implicitly mixing them into the current ID. Check and organize the files warned about, and then run again.
 
@@ -765,7 +778,8 @@ You do not need to run `npm ci` in the dedicated worktree. The pre-commit entry 
 Merge the dedicated branches into develop in one direction. Before working on develop (or a feature), run `specdojo register branch-merge --project <project-id>`. The merge commit goes into develop through a normal PR. The documentation site also reads the merged tickets.
 
 - `exec run --register`, `exec run --task` / `--auto`, `exec resume`, `exec cycle`, and `exec plan` merge automatically before reading tickets or tasks. `--auto --loop` also merges each time it starts the next round. You can also execute an item just filed without running `register branch-merge` first.
-- Worktree execution (`exec run --register --worktree`) also merges before resuming and after success (before post-review). Before creating the worktree of each item, it merges only when the records of that item or of an item it depends on have increased, and the records of other items go in together with the merge after success.
+- Worktree execution (`exec run --register --worktree`) merges before creating the worktree of each item and before resuming, only when the records of that item or of an item it depends on have increased. The merge after a successful integration is made once, at the end of the run, and brings in the records of the items integrated in that run together. A run that uses post-review merges after each integration, because post-review reads the ticket at the integration destination.
+- During the run, the `review` and the response of an integrated item are only on the dedicated branch, and the ticket at the integration destination stays in its earlier state until the merge at the end of the run. Run `register branch-merge` to check an item during the run. When the merge at the end of the run fails, the command shows the cause with exit code 1. The items are integrated and the records remain on the dedicated branch, so fix the cause and run `register branch-merge`.
 - The subject of the merge commit names the items of the merged records. A forgotten merge is warned about when the register views are rebuilt and by `guarded-push` of the integration branch.
 - When the automatic merge fails (because of a conflict, staged changes, being offline, and so on), it stops with exit code 1 without starting anything. Fix the cause shown, confirm with `register branch-merge`, and then run the same command again.
 - See “register branch-merge” in the [[specdojo:command-reference-register|CLI Command Reference (register)]] for the range of other commands and for skipping the merge.
@@ -798,7 +812,7 @@ Locks are separate for each dedicated branch. The locks that each operation take
 
 When the synchronization of schedule is busy, run the command again after the processing ends.
 
-claim, complete, and so on of schedule also commit and push only the events in `execution_path/exec/events/` to the dedicated worktree of the exec-events branch. Reading events also refers to that branch, and a claim on a task already claimed is refused.
+claim, complete, and so on of schedule also commit and push only the events in `execution_path/exec/events/` to the dedicated worktree of the exec-events branch. Reading events also refers to that branch, and a claim on a task already claimed is refused. For the form of the commit subject, see “Recording execution records” in the [[specdojo:schedule-operation-guide|Schedule Execution Operation Guide]].
 
 `exec run --register` also commits and pushes start, review, waiting, and the close of post-review to the register branch. The executor edits the ticket in the running worktree as before, and the runner transfers the edits to the dedicated branch after validation and before the commit of exec. The transfer obtains the latest state, aligns the status fields with the values on the dedicated branch, and merges the body three-way. Edits that do not overlap are both kept, and on a conflict or push failure it stops, leaving the original edits. The unvalidated body of a failed run is not transferred and is kept in the worktree for resuming. The commit of exec does not include tickets and events. The run records, grade, and deliverables remain on the original execution path.
 

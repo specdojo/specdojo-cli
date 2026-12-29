@@ -30,6 +30,16 @@ export type GradeTargetFilters = {
   standardChanged?: boolean;
 };
 
+/** How `grade list` and `grade run` combine the conditions of GradeTargetFilters. */
+export type GradeSelectionOptions = {
+  /** Select documents that meet at least one condition instead of all of them. */
+  any?: boolean;
+  /** With `any`: also select documents at the consecutive failure limit, which are not graded. */
+  exhausted?: boolean;
+  /** Maximum number of selected documents; 0 means no limit. */
+  limit?: number;
+};
+
 export type GradePipelineState = {
   version: 1;
   project_id: string;

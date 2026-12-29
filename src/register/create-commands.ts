@@ -22,7 +22,10 @@ import { resolveSpecdojoTemplatePath } from "../docs/template-resolution.js";
 import { registerTemplateRoots } from "./core.js";
 import type { RegisterAddFields, RegisterCommandDependencies } from "./command-types.js";
 import type { RegisterBatchSection } from "./batch.js";
-import { validateRegisterApproachTargetsForProject } from "./approach.js";
+import {
+  assertReadOnlyWithoutTargets,
+  validateRegisterApproachTargetsForProject,
+} from "./approach.js";
 import { normalizeDependsOn, validateRegisterDependencies } from "./dependency.js";
 import { normalizeDerivedFrom, validateDerivedFrom } from "./derivation.js";
 import { delegateExternalRegisterAdd } from "./external-project.js";
@@ -75,6 +78,7 @@ const ADD_ITEM_OPTIONS = [
   "dependsOn",
   "commitType",
   "commitScope",
+  "readOnly",
   "id",
   "topic",
   "section",
@@ -198,6 +202,10 @@ export function registerCreateCommands(
     `Conventional Commits type: ${VALID_COMMIT_TYPES.join(" | ")}`,
   );
   addCmd.option("--commit-scope <scope>", "Conventional Commits scope");
+  addCmd.option(
+    "--read-only",
+    "Investigation only: the run changes nothing but the ticket and its run records (cannot be combined with --approach, --target, --target-path, --target-rulebook, or --source)",
+  );
   addCmd.option("--id <id>", "Display ID (e.g., PJR-0061); auto-incremented if omitted");
   addCmd.option(
     "--topic <topic>",
@@ -307,6 +315,9 @@ export function registerCreateCommands(
         ...(explicitSources !== undefined ? { sources: explicitSources } : {}),
         validateTargetsWithoutApproach: opts.target !== undefined || opts.source !== undefined,
       });
+      if (opts.readOnly) {
+        assertReadOnlyWithoutTargets({ approach: opts.approach, targets: rawTargets });
+      }
 
       const track = opts.track?.trim();
       validateRegisterStartOn(opts.type, opts.startOn, true);
@@ -338,6 +349,7 @@ export function registerCreateCommands(
         ...(sources !== undefined ? { sources } : {}),
         ...(opts.commitType !== undefined ? { commitType: opts.commitType } : {}),
         ...(commitScope !== undefined ? { commitScope } : {}),
+        ...(opts.readOnly ? { readOnly: true as const } : {}),
       };
       const templatePath = resolveSpecdojoTemplatePath(
         `pjr-${opts.type}-template.md`,

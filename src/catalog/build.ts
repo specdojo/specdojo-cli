@@ -39,7 +39,11 @@ import {
   isDctTemplateCatalog,
   renderCatalogTemplateBody,
 } from "./build-render.js";
-import { collectResolvedDeliverables, validateBasedOn } from "./build-references.js";
+import {
+  collectResolvedDeliverables,
+  validateBasedOn,
+  validateDeprecatedDocuments,
+} from "./build-references.js";
 import {
   resolveSpecdojoPath,
   resolveSpecdojoPathIfExists,
@@ -676,6 +680,8 @@ function validateEvidenceRefs(
 // not warn. When omitted, resolution falls back to same-file local_ids only.
 // When viewpoints is provided, each done_criteria[].viewpoint must exist there and be usable
 // for grading a deliverable; when omitted, viewpoints are not checked.
+// When knownRoles is provided, each done_criteria[].roles entry must be one of them (the standard
+// Role codes plus the codes of pm-roles.yaml); when omitted, roles are not checked.
 export function validateDctDoc(
   doc: DctDoc,
   filePath: string,
@@ -684,6 +690,7 @@ export function validateDctDoc(
   repoContext?: Pick<RepoResolverContext, "repos" | "externalProjects">,
   viewpoints?: CatalogViewpoints,
   locale: OutputLocale = DEFAULT_OUTPUT_LOCALE,
+  knownRoles?: ReadonlySet<string>,
 ): DctValidationResult {
   const errors: string[] = [];
   const warnings: string[] = [];
@@ -781,6 +788,21 @@ export function validateDctDoc(
               errors.push(`${filePath}: ${item.local_id}: kind:work requires done_criteria`);
             }
           }
+          if (knownRoles && Array.isArray(item.done_criteria)) {
+            const unknown = new Set<string>();
+            for (const criterion of item.done_criteria) {
+              for (const role of Array.isArray(criterion?.roles) ? criterion.roles : []) {
+                if (typeof role === "string" && !knownRoles.has(role)) unknown.add(role);
+              }
+            }
+            for (const role of unknown) {
+              errors.push(
+                `${filePath}: ${item.local_id}: done_criteria role '${role}' is not a standard ` +
+                  `Role code and is not defined in pm-roles.yaml; fix the code, or add the role ` +
+                  `to pm-roles.yaml (known: ${[...knownRoles].join(", ")})`,
+              );
+            }
+          }
           if (viewpoints && Array.isArray(item.done_criteria)) {
             const gradedAsDeliverable = isDeliverableGradedPath(
               resolveDeliverablePath(
@@ -840,7 +862,7 @@ export function validateDctDoc(
   return { ok: errors.length === 0, errors, warnings };
 }
 
-export { collectResolvedDeliverables, validateBasedOn };
+export { collectResolvedDeliverables, validateBasedOn, validateDeprecatedDocuments };
 export type { ResolvedDeliverable } from "./build-references.js";
 
 function validateDctIndexStructure(doc: DctIndexDoc, filePath: string): DctValidationResult {

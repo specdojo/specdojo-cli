@@ -4,13 +4,12 @@ specdojo:
   type: rulebook
   deliverable_type: operations
   status: draft
-  recipe: not-needed
   sample: specdojo:otp-index-sample
-  template: not-needed
+  template: specdojo:otp-index-template
   translated_from:
     locale: ja
-    source_hash: 5eccf9ec834218cb894812b5e5e1a7b7c69e6ee6f16843c8601964e61ee05aae
-    date: "2026-12-23"
+    source_hash: 242415ee87de254e040874ccf125550a8631e9655161aa093feaf91fffc7ed3c
+    date: "2026-12-29"
 ---
 
 # Operations Transition Plan (Including Hypercare) Rulebook
@@ -19,7 +18,7 @@ This document defines the rules for creating `otp-index` (the entry point and co
 
 ## 1. General policy
 
-- Make `otp-index` the entry point that defines the common policy and the basis for decisions (monitoring, contact points, initial reinforced staffing, and closing conditions) that apply until operations after the switchover are stable. “Initial reinforced staffing” in this document refers to the duty roster and SLA of the hypercare period.
+- Make `otp-index` the entry point that defines the common policy and the basis for decisions (monitoring, contact points, initial reinforced staffing, and closing conditions) that apply until operations after the switchover are stable. “Initial reinforced staffing” in this document refers to the duty roster and response targets of the hypercare period. Response targets are internal guidelines for response and recovery, and are distinguished from an SLA, which is a promise to external parties.
 - Delegate the operational details of each target to `otp-<term>`, and write only the common operation and the navigation links in `otp-index`.
 - **Common operation**: Follow the member definitions of the adopting project for role assignments, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for the promotion and approval of `status`, revision and retirement, and carrying unresolved matters over to the register; do not rephrase them in this document or in the deliverables.
 
@@ -43,47 +42,35 @@ This document defines the rules for creating `otp-index` (the entry point and co
 
 The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required.
 
-| Field      | Value                         | Required | Description                                                                                 |
-| ---------- | ----------------------------- | -------- | ------------------------------------------------------------------------------------------- |
-| `type`     | `operations`                  | Yes      | Indicates a deliverable of operations                                                       |
-| `rulebook` | `specdojo:otp-index-rulebook` | Yes      | Declares the ID of this rulebook                                                            |
-| `based_on` | IDs of created documents      | Optional | List the IDs of created documents actually read and used as the basis (such as `cop-index`) |
-
-```yaml
----
-specdojo:
-  id: prj-0001:otp-index
-  type: operations
-  status: draft
-  rulebook: specdojo:otp-index-rulebook
-  based_on:
-    - prj-0001:cop-index
----
-```
+| Field      | Value                         | Required | Description                                                                                                                                                                                                  |
+| ---------- | ----------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `type`     | `operations`                  | Yes      | Indicates a deliverable of operations                                                                                                                                                                        |
+| `rulebook` | `specdojo:otp-index-rulebook` | Yes      | Declares the ID of this rulebook                                                                                                                                                                             |
+| `based_on` | IDs of created documents      | Optional | List the IDs of created documents actually read and used as the basis (such as `cop-index`). Follow “Allowed range of `based_on`” in the [[specdojo:document-metadata-standard\|Document Metadata Standard]] |
 
 ## 5. Content requirements
 
 All of the following 11 sections are required in the body.
 
-| Section                                                | Acceptance criteria                                                                                                                                           |
-| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Overview (index)                                       | Shows the purpose of stabilizing operations and the scope of application in 1 to 3 lines, and makes it clear that the details are in `otp-<term>`             |
-| Monitoring/alerts                                      | The indicator, threshold, notification destination, and initial action rule for each monitoring target are clear from a table                                 |
-| Backup/restore                                         | The frequency, storage location, retention period, and person responsible for restores are clear                                                              |
-| Permission/account migration                           | The differences between old and new permissions, the migration timing, and the verification method are clear                                                  |
-| Changes to operations procedures                       | For each procedure, the old, the new, the reason for the change, the impact, and the reference are clear from a table                                         |
-| Contact for inquiries/first response                   | The reception hours, channel, priority classification, and escalation condition are clear                                                                     |
-| Incident response flow                                 | The flow of decision, contact, recovery, and reporting, and the chain of command are clear                                                                    |
-| Initial reinforced staffing (period, duty roster, SLA) | The hypercare period, who is on duty in which time slot, the SLA, and who decides on the end are clear from a table                                           |
-| Stop/reference policy for the old system               | When it is stopped, whether and for how long it can be referred to, and the archive policy are clear                                                          |
-| Conditions for closing after the migration is complete | The measurable completion conditions, who decides on closing, and the final reports are clear                                                                 |
-| Related documents (required)                           | There are navigation links to each `otp-<term>` and to the preceding and subsequent documents. If there are no separate volumes, write `(this document only)` |
+| Section                                                             | Acceptance criteria                                                                                                                                           |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Overview (index)                                                    | Shows the purpose of stabilizing operations and the scope of application in 1 to 3 lines, and makes it clear that the details are in `otp-<term>`             |
+| Monitoring/alerts                                                   | The indicator, threshold, notification destination, and initial action rule for each monitoring target are clear from a table                                 |
+| Backup/restore                                                      | The frequency, storage location, retention period, and person responsible for restores are clear                                                              |
+| Permission/account migration                                        | The differences between old and new permissions, the migration timing, and the verification method are clear                                                  |
+| Changes to operations procedures                                    | For each procedure, the old, the new, the reason for the change, the impact, and the reference are clear from a table                                         |
+| Contact for inquiries/first response                                | The reception hours, channel, priority classification, and escalation condition are clear                                                                     |
+| Incident response flow                                              | The flow of decision, contact, recovery, and reporting, and the chain of command are clear                                                                    |
+| Initial reinforced staffing (period, duty roster, response targets) | The hypercare period, who is on duty in which time slot, the response targets, and who decides on the end are clear from a table                              |
+| Stop/reference policy for the old system                            | When it is stopped, whether and for how long it can be referred to, and the archive policy are clear                                                          |
+| Conditions for closing after the migration is complete              | The measurable completion conditions, who decides on closing, and the final reports are clear                                                                 |
+| Related documents                                                   | There are navigation links to each `otp-<term>` and to the preceding and subsequent documents. If there are no separate volumes, write `(this document only)` |
 
 ## 6. Writing guidance
 
 See the sample declared in `sample` in the frontmatter for the completed example as a whole. Follow the decision criteria below in each section.
 
-- **Separate facts and assumptions**: Do not mix agreed values (period, SLA, thresholds) and provisional values. Mark provisional ones with `_ASSUMPTION_`, and ones not agreed on with `_UNDECIDED_`.
+- **Separate facts and assumptions**: Do not mix agreed values (period, response targets, thresholds) and provisional values. Mark provisional ones with `_ASSUMPTION_`, and ones not agreed on with `_UNDECIDED_`.
 - **Write the decision maker**: For the escalation contact, the end of hypercare, and closing, write the role that decides in the section.
 - **Write with thresholds and deadlines**: Write with numbers, times, and counts, not “early” or “depending on the situation”.
 
@@ -95,10 +82,10 @@ See the sample declared in `sample` in the frontmatter for the completed example
 
 ## 7. Prohibited content
 
-| Prohibited content                                                                | Reason                                                                                                                                                           |
-| --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Duplicating individual operational details that must be delegated to `otp-<term>` | Because they disagree with the separate volumes, and one of them is left behind at a revision                                                                    |
-| Leaving any of monitoring, contact points, SLA, or closing conditions undefined   | Because the start and end of hypercare and the first response cannot be decided                                                                                  |
-| Not having navigation links to `otp-<term>`                                       | Because the details of each target cannot be reached from this document, which is the entry point                                                                |
-| Writing long, implementation-dependent procedures or code in the body             | Because it becomes duplicate maintenance with the runbooks and procedure documents                                                                               |
-| Writing names of individuals, phone numbers, or personal email addresses          | Because the document cannot be published or distributed, and revisions are missed at personnel changes. Write role names and the channel names of contact points |
+| Prohibited content                                                                           | Reason                                                                                                                                                           |
+| -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Duplicating individual operational details that must be delegated to `otp-<term>`            | Because they disagree with the separate volumes, and one of them is left behind at a revision                                                                    |
+| Leaving any of monitoring, contact points, response targets, or closing conditions undefined | Because the start and end of hypercare and the first response cannot be decided                                                                                  |
+| Not having navigation links to `otp-<term>`                                                  | Because the details of each target cannot be reached from this document, which is the entry point                                                                |
+| Writing long, implementation-dependent procedures or code in the body                        | Because it becomes duplicate maintenance with the runbooks and procedure documents                                                                               |
+| Writing names of individuals, phone numbers, or personal email addresses                     | Because the document cannot be published or distributed, and revisions are missed at personnel changes. Write role names and the channel names of contact points |

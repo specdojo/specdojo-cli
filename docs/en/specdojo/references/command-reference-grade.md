@@ -7,8 +7,8 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 42e7131bb0079d8aaa36fb13dc167800c1f304c4bb6d41ded31d9c3fbe090cd5
-    date: "2026-12-28"
+    source_hash: a5a1819332877eec0b626cddae3457b4638424386891471adb7513b7159776d0
+    date: "2026-12-29"
 ---
 
 # CLI Command Reference (grade)
@@ -36,10 +36,11 @@ The documents that can be evaluated are Markdown and YAML (`.yaml` and `.yml`). 
 
 The authoritative source of the evaluation records is saved in YAML sidecars. For a document in this repository, it is `<execution_path>/grade/results/<document-id>.yaml`; for a document in a repository declared in `project.repos`, it is `<execution_path>/grade/results/<repo-name>/<document-id>.yaml`. In the filename, `:` in the ID is replaced with `.`, and `<repo-name>` is `repos[].name` (the same name as in `--source <repo>:<path>`). Even when documents with the same ID are in different repositories, the save destinations and the loading of previous results are separated. `grade plan`, `apply`, the resumption of `run`, the display, validation, and translation of results, and the dashboard use this location. When a deliverable in the catalog is `<repo>:<path>`, the document found is also read in that repository, and the result is recorded in the same per-repository save destination. `--path` also accepts `<repo>:<path>`. The existing results of this repository can be read in their previous location. Results of product repositories saved directly under the old location are not reused automatically; re-evaluate the documents to create per-repository results.
 
-| Command      | Use                                                                             |
-| ------------ | ------------------------------------------------------------------------------- |
-| `grade list` | Outputs the paths of the selected documents, one per line, without saving plans |
-| `grade run`  | Performs evaluation and applying for each document, and resumes the same run    |
+| Command       | Use                                                                                         |
+| ------------- | ------------------------------------------------------------------------------------------- |
+| `grade list`  | Outputs the paths of the selected documents, one per line, without saving plans             |
+| `grade run`   | Performs evaluation and applying for each document, and resumes the same run                |
+| `grade prune` | Lists the records of deprecated or renamed documents, and removes them after you check them |
 
 The following commands are internal commands that `grade run`, the runner, jobs, and the orchestrator call as components. They are not shown in the list of the help, but calls to them work as before.
 
@@ -65,7 +66,7 @@ Documents under a declared `project.repos` can be specified from the project rep
 
 `--target` is `kata` or `deliverable`. `--path` can be specified repeatedly and targets only the explicitly specified documents. However, generated documents whose path elements include `generated`, and documents moved aside whose path elements include `trash`, are excluded from the automatic search, and are rejected as an input error even when explicitly specified with `--path`. `--changed-only` compares `content_hash` in the grade result sidecar with the SHA-256 of the whole current deliverable file. `grade apply` updates only the sidecar, so writing the evaluation record does not itself make the deliverable count as changed.
 
-If only the document’s own status changes between `draft`, `ready`, and `deprecated`, the previous grade is reused. This is `specdojo.status` in Markdown frontmatter, or the root `status` or `x-spec-meta.status` in YAML. The rule applies to deliverable confirmation and manual edits, without rewriting existing sidecars. The `content_hash` format stays the same; comparison tries replacing only the status value. Changes to the body, other metadata, statuses inside templates or items, comments, and formatting are still detected. The same comparison applies to `--unreviewed`, result validation, reuse before review, lists, and summaries. Status-only changes to individual comparison-source files, dependencies, rulebooks, and authoring standards also do not trigger grading again. Catalog entries and aggregate schedule-directory hashes retain their existing comparison, as do the rules for excluding deprecated documents.
+If only the document’s own status changes between `draft`, `ready`, and `deprecated`, the previous grade is reused. This is `specdojo.status` in Markdown frontmatter, or the root `status` or `x-spec-meta.status` in YAML. The rule applies to `kata confirm`, deliverable confirmation, and manual edits, without rewriting existing sidecars. The `content_hash` format stays the same; comparison tries replacing only the status value. Changes to the body, other metadata, statuses inside templates or items, comments, and formatting are still detected. The same comparison applies to `--unreviewed`, result validation, reuse before review, lists, and summaries. Status-only changes to individual comparison-source files, dependencies, rulebooks, and authoring standards also do not trigger grading again. Catalog entries and aggregate schedule-directory hashes retain their existing comparison, as do the rules for excluding deprecated documents.
 
 With `--target kata`, documents with `status: deprecated` (including kata in YAML) are not selected unless they are named with `--path` or `--kata`. This is because deprecated kata are not used as models and are not corrected. Specifying only `--kind`, or narrowing such as `--changed-only` and `--verdict`, does not count as naming. If any document was left out, one line on standard error shows the count before narrowing and how to name the documents. When leaving out deprecated documents results in 0 targets, it is a success.
 
@@ -99,7 +100,20 @@ A sidecar without `source_hashes` (an evaluation from before the recording of co
 
 `--rubric-outdated` selects documents for which `rubric` in the grade result sidecar differs from `grade_rubric.id` in the resolved viewpoint definitions (the default is `grade-rubric-v3`). A result with an empty `rubric` is selected as an old version, because the version it was graded with cannot be confirmed. Documents without a sidecar are not selected; `--ungraded` handles them. For this reason, using it with `--ungraded` is an input error. Results of different versions have different categories and viewpoints, so their scores cannot be compared. When the rubric is revised, use this condition to list the results of the old version and evaluate them again. The number of output lines of `grade list --rubric-outdated` is the number of documents for which a result of the old version remains. If the viewpoint definitions have no `grade_rubric.id`, the command ends with an input error.
 
-You can narrow the documents by their saved assessment results: with `--verdict <pass|needs-work|fail>` to those with that latest verdict, with `--min-score <score>` to those whose overall score is at or above the specified value, and with `--max-findings <count>` to those whose total number of findings of all severities is at or below the specified count. Specify the score as an integer from 0 to 100. `--ungraded` selects only documents for which there is no grade result sidecar, and `--incomplete` selects only documents for which the evaluation of the same body with the configured number of stages is not complete and the consecutive failure limit has not been reached. `--unreviewed` selects, among the documents to which no schedule task is assigned, only those that have not been evaluated or for which `content_hash` in the grade result sidecar does not match the current content. The schedule is read from `schedule_path` in the settings. If there is no schedule, documents are treated as not assigned; if there is a schedule that cannot be read, the command outputs the file name and the reason, and stops. Several selection conditions are applied by AND, and can also be used with `--path` and `--changed-only`. Using `--ungraded` with any of `--verdict`, `--min-score`, and `--max-findings`, which presuppose a saved grade, is an input error. `grade list` is a machine-readable entry point for using these selection rules without generating plans or updating documents, and outputs only repository-relative paths to standard output in lexicographic order. The caller of periodic re-evaluation lists the changed, not evaluated, incomplete-stage, and old-rubric documents separately and takes the union.
+You can narrow the documents by their saved assessment results: with `--verdict <pass|needs-work|fail>` to those with that latest verdict, with `--min-score <score>` to those whose overall score is at or above the specified value, and with `--max-findings <count>` to those whose total number of findings of all severities is at or below the specified count. Specify the score as an integer from 0 to 100. `--ungraded` selects only documents for which there is no grade result sidecar, and `--incomplete` selects only documents for which the evaluation of the same body with the configured number of stages is not complete and the consecutive failure limit has not been reached. `--unreviewed` selects, among the documents to which no schedule task is assigned, only those that have not been evaluated or for which `content_hash` in the grade result sidecar does not match the current content. The schedule is read from `schedule_path` in the settings. If there is no schedule, documents are treated as not assigned; if there is a schedule that cannot be read, the command outputs the file name and the reason, and stops. Several selection conditions are applied by AND, and can also be used with `--path` and `--changed-only`. Using `--ungraded` with any of `--verdict`, `--min-score`, and `--max-findings`, which presuppose a saved grade, is an input error. `grade list` is a machine-readable entry point for using these selection rules without generating plans or updating documents, and outputs only repository-relative paths to standard output in lexicographic order.
+
+With the following options, `grade list` and `grade run` accept a union of conditions and a maximum number of documents. With the same options, both select the same documents. A periodic re-evaluation that selects the changed, not evaluated, incomplete-stage, and old-rubric documents together can do so in one call with these options.
+
+| Option            | Behavior                                                                                                                                                                                                                                                                                                                                                                 |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `--any`           | Selects the documents that meet at least one of the specified conditions among `--changed-only`, `--dependency-changed`, `--rulebook-changed`, `--unreviewed`, `--ungraded`, `--incomplete`, `--rubric-outdated`, and `--standard-changed`. When no condition is specified, it selects everything in the range                                                           |
+| `--exhausted`     | Used with `--any`; also adds to the selection the documents that have reached the consecutive failure limit (those that `grade state --exhausted` returns). `grade list` outputs them in the same form as the other documents. `grade run` does not evaluate them, reports `retry exhausted: <path>`, and does not change the exit code. It cannot be used with `--kata` |
+| `--limit <count>` | Narrows the selection to the specified number of documents from the beginning. 0 means no limit. Documents added by `--exhausted` are also counted                                                                                                                                                                                                                       |
+
+- With `--any`, `--path`, `--kata`, `--kind`, and `--doc-type` still specify the range, and the union is taken within that range. Using it with `--verdict`, `--min-score`, or `--max-findings` is an input error. `--ungraded` and `--rubric-outdated` can be used together only with `--any`.
+- The order with `--any` is the byte order of the output paths (the same as `LC_ALL=C sort`). Documents of declared repositories (`../<repo>/...`) come before `docs/...` of this repository. `--limit` applies to this order.
+- When neither `--path` nor `--doc-type` is specified, `--exhausted` also adds documents that are not selected automatically, such as deprecated kata, if they have reached the limit.
+- With `--kata`, `--limit` is an input error for `grade list`. `grade run` evaluates all the kata specified with `--kata` and does not apply `--limit`.
 
 ### 1.2. grade list
 
@@ -110,6 +124,9 @@ specdojo grade list --target deliverable --changed-only --project prj-0001
 specdojo grade list --target deliverable --standard-changed --project prj-0001 | wc -l
 # Count the documents for which a result graded with a rubric other than the current one remains
 specdojo grade list --target kata --rubric-outdated --project prj-0001 | wc -l
+# Select up to 15 kata that are changed, not evaluated, stage incomplete, or old rubric, or that have reached the consecutive failure limit
+specdojo grade list --target kata --project prj-0001 \
+  --any --changed-only --ungraded --incomplete --rubric-outdated --exhausted --limit 15
 ```
 
 ### 1.3. grade run
@@ -142,11 +159,14 @@ specdojo grade run --target deliverable --project prj-0001 --changed-only --run-
 # Evaluate up to 10 guides and similar documents whose body has changed or that have not been evaluated
 specdojo grade run --target deliverable --project prj-0001 --run-id framework-docs \
   --doc-type guide,standard,reference,philosophy --changed-only --limit 10
+# Evaluate up to 10 deliverables that are changed, not evaluated, stage incomplete, or old rubric, and only report those that have reached the limit
+specdojo grade run --target deliverable --project prj-0001 --run-id nightly-recheck \
+  --any --changed-only --ungraded --incomplete --rubric-outdated --exhausted --limit 10
 ```
 
 #### 1.3.1. Running and resuming an evaluation (grade run)
 
-`--run-id` of `grade run` is required. The selected documents and their completion status are saved in `execution_path/grade/generated/runs/<run-id>/run.json`, and re-execution with the same arguments does not apply completed documents again. The selection is fixed the first time, so a run can be resumed even if `--changed-only` drops a document from the selection during execution. When the content of a target, the viewpoints, the done criteria, the comparison sources, or the arguments have changed, or when a saved result has been replaced, use a new run ID. When resuming, only `--parallel` can be changed, without changing `--by` (as long as it is at least the number of specified graders). The save destination can be changed with `--work-dir`. `--limit` limits the number of documents selected the first time.
+`--run-id` of `grade run` is required. The selected documents and their completion status are saved in `execution_path/grade/generated/runs/<run-id>/run.json`, and re-execution with the same arguments does not apply completed documents again. The selection is fixed the first time, so a run can be resumed even if `--changed-only` drops a document from the selection during execution. When the content of a target, the viewpoints, the done criteria, the comparison sources, or the arguments have changed, or when a saved result has been replaced, use a new run ID. When resuming, only `--parallel` can be changed, without changing `--by` (as long as it is at least the number of specified graders). The save destination can be changed with `--work-dir`. `--limit` limits the number of documents selected the first time. The documents reported by `--exhausted` are also fixed the first time, and are reported on every re-execution. When there are no documents to evaluate with `--any`, the command outputs `grade run: no documents to grade run_id=<run-id>` and ends with exit code 0.
 
 `--isolate-pipeline-state` separates the retry state of each document from the shared `<execution_path>/grade/pipeline/` into `pipeline/` of the run's save destination. When `--work-dir` is also used, it is placed under that directory. The shared state is not used in the decision to resume; the number of consecutive failures and the retry limit are also managed only within the run, and the shared state is not updated or deleted. With the same arguments and run ID, the run resumes from the failed stage, and after success only its own state is deleted. The grade that a Schedule runs before review always specifies this option, so that updates of a failure state do not change the checkpoints of other runs. The separated state is not included in the shared state lists of `grade state --exhausted` and `grade list --incomplete`. The save destinations of the authoritative evaluation records and the done criteria details, and the exclusive control of grade per project, do not change.
 
@@ -435,6 +455,33 @@ exit "$grade_status"
 ```
 
 The status, elapsed seconds, verdict, score, number of findings, executor, reporter, reference, and number of consecutive failures of each stage can be checked in `results.tsv` in the same directory. A normal failure of the agent or apply stops the processing of the document at that stage, keeps the preceding stages that succeeded, and is retried from the same stage the next time. The default limit of consecutive failures is 3, and can be changed with `--max-stage-failures`. A document that has reached the limit is removed from the targets of processing, but is included in `results.tsv` as a `retry_exhausted` row, so that the reporter can prompt human action.
+
+### 1.10. grade prune
+
+`grade prune` cleans up the evaluation records (`grade/results/`, `grade/criteria/`, and `grade/pipeline/`) left behind by deprecating, deleting, or renaming documents. By default (`--dry-run` is the same) it only lists them, and it removes them only with `--yes`. It does not commit after removing, so check the diff and commit it yourself. `--yes` is refused in the environment of an executor or reporter.
+
+```bash
+specdojo grade prune --project prj-0001        # check the list
+specdojo grade prune --project prj-0001 --yes  # remove the listed records
+```
+
+The records to be removed are written to standard output as the reason, the record file, and the recorded document path, separated by tabs.
+
+| Reason       | State                                                                                                                             |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| `missing`    | There is no document at the recorded place, and no document with the same ID in the current checkout or the declared repositories |
+| `deprecated` | The document has `status: deprecated` or is under `trash`                                                                         |
+
+The following records are not removed; they are written to standard error with `kept:`.
+
+| Reason                 | State                                                                                                                                                |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `moved`                | A valid document with the same ID is at another place. The next evaluation cleans it up (see “When the location of a document has changed”)          |
+| `other-checkout`       | The document exists only on another branch or work tree. A document deleted in the current history that remains on a branch behind it is not counted |
+| `repository-not-found` | The repository is not available locally, or is not declared in `repos`                                                                               |
+| `unreadable`           | The record cannot be read                                                                                                                            |
+
+Branches that have not been fetched cannot be checked, so bring in the branches you need before removing records.
 
 ## 2. Related guides
 

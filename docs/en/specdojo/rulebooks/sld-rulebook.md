@@ -12,7 +12,7 @@ specdojo:
     - specdojo:rulebook-authoring-standard
   translated_from:
     locale: ja
-    source_hash: a36c02e16d8d5ca4e7fedf8d7cd1c538978f18043fe8c65ff5edd52f718a38eb
+    source_hash: 2f6f9bb2aee1531ed07bf08033cec81774279b0dc1431f406ae9e1e189ee3101
     date: "2026-12-22"
 ---
 
@@ -58,20 +58,6 @@ The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs
 | `type`     | `data`                                                                | Yes      | Type of the storage location list deliverable                                                                                                                                                                             |
 | `rulebook` | `specdojo:sld-rulebook`                                               | Yes      | Declares the ID of this rulebook                                                                                                                                                                                          |
 | `based_on` | IDs of documents already created (such as the corresponding `cdsd-*`) | Yes      | Write the IDs of the documents actually read and used as the direct basis. When the deliverable catalog has `depends_on`, limit them to those within its transitive closure, and do not include documents not yet created |
-
-```yaml
----
-specdojo:
-  id: sld-specdojo
-  type: data
-  status: draft
-  rulebook: specdojo:sld-rulebook
-  based_on:
-    - cdsd-planning
-    - cdsd-execution
-    - cdsd-sharing
----
-```
 
 ## 5. Content requirements
 

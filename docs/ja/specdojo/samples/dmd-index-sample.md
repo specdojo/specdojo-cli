@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:dmd-index-sample
   type: data
-  status: draft
+  status: ready
   rulebook: specdojo:dmd-index-rulebook
 ---
 
@@ -63,7 +63,7 @@ specdojo:
 | 非対象 | 仕入ノート         | 仕入ノート → -                            | -                 | -    | -                 | 仕入先との連携が初期リリースの対象外で、移行先に記録先がない   |
 | 非対象 | つけ販売の明細     | 常連客ノート（つけ欄の明細） → -          | -                 | -    | -                 | 移行後の請求には残高だけを使うため。明細はノートで参照する     |
 
-## 6. 関連ドキュメント（必須）
+## 6. 関連ドキュメント
 
 - `dmd-item-data`: 商品台帳の書き写し方と取り込み
 - `dmd-stock-data`: 最終棚卸の記入表から在庫への取り込み

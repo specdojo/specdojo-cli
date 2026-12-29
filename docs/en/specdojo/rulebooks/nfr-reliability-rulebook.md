@@ -4,13 +4,13 @@ specdojo:
   type: rulebook
   deliverable_type: requirement
   status: draft
-  recipe: not-needed
+  recipe: specdojo:nfr-recipe
   sample: specdojo:nfr-reliability-sample
-  template: not-needed
+  template: specdojo:nfr-reliability-template
   translated_from:
     locale: ja
-    source_hash: 7720338b77d0443c3076d50d86c8f92f0b12065928a70fa232208cd0363274cc
-    date: "2026-12-25"
+    source_hash: b0b4a71e9fe6d4f1f11580b483621c0fc667ee86d3b295a069ca7d4ee56c8aa3
+    date: "2026-12-29"
 ---
 
 # Non-Functional Requirements / Reliability Rulebook
@@ -22,7 +22,6 @@ This rulebook defines the rules for creating `nfr-reliability`, which defines re
 - State the target, condition, indicator, and criterion of each requirement explicitly, and make it possible to judge pass or fail.
 - Write quality criteria to be met as a result, not design or implementation procedures.
 - **Common operation**: Follow the member definitions of the adopting project for role assignments, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for the promotion and approval of `status`, revision and retirement, and carrying over unresolved matters to the register; do not restate them in this document or in the deliverables. Handle the formatting and lint of documents in the validation of the repository, and do not include them in “Measurement and verification methods”.
-- **Composition of the kata**: Because the content requirements, writing guidance, and completed example are enough to decide how to create the deliverable, make `recipe` and `template` `not-needed`.
 
 ## 2. Position in the documentation
 
@@ -30,30 +29,31 @@ Connect the verification of the NFRs to the “Quality of service” rows of `cb
 
 This is a document used for the criterion values of reliability and for decisions on failures, and it connects to the following documents.
 
-| Document                                 | Relationship                                                                                                                                                               | Navigation link from the body |
-| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
-| `nfr-index`                              | The entry point to all the NFRs. This document belongs to it as a separate volume through `part_of`                                                                        | Required                      |
-| `nfr-availability`                       | The authoritative source for allowable stops and RTO/RPO. When you change the recovery objectives of failures that automatic recovery cannot handle, revise both documents | Required                      |
-| `sac-*` / `cbt-contracts`                | The acceptance criteria of the reliability requirements, and the index to the quality of service contracts and tests                                                       | Required                      |
-| `opd-*` / `opr-*`                        | The operations policy and procedures at a failure                                                                                                                          | Required                      |
-| `decision` items in the project register | Design decisions on the criterion values and exclusion conditions                                                                                                          | Optional                      |
+| Document                                 | Relationship                                                                                                                                                               | Navigation link from the body             |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| `nfr-index`                              | The entry point to all the NFRs. This document belongs to it as a separate volume through `part_of`                                                                        | Required                                  |
+| `nfr-availability`                       | The authoritative source for allowable stops and RTO/RPO. When you change the recovery objectives of failures that automatic recovery cannot handle, revise both documents | Required                                  |
+| `sac-*`                                  | The acceptance criteria of the reliability requirements                                                                                                                    | Required when acceptance criteria are set |
+| `cbt-contracts`                          | The index to the quality of service contracts and tests                                                                                                                    | Required                                  |
+| `opd-*` / `opr-*`                        | The operations policy and procedures at a failure                                                                                                                          | Required                                  |
+| `decision` items in the project register | Design decisions on the criterion values and exclusion conditions                                                                                                          | Optional                                  |
 
 ## 3. File naming and IDs
 
 - Make the location `docs/ja/product/060-non-functional-requirements/nfr-reliability.md`, following the [[specdojo:docs-structure-guide|Documentation Structure Guide]].
 - Make the document ID `nfr-reliability`. Because it is a product document, do not add a namespace.
-- Make requirement IDs `nfr-rel-<sequence number>` (e.g. `nfr-rel-001`).
+- Make requirement IDs `nfr-rel-<sequence number>` (e.g. `nfr-rel-001`). Leave the numbers of retired or merged requirement IDs as gaps, and do not reuse them.
 
 ## 4. Recommended frontmatter
 
 The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required.
 
-| Field      | Value                               | Required | Description                                                                     |
-| ---------- | ----------------------------------- | -------- | ------------------------------------------------------------------------------- |
-| `type`     | `requirement`                       | Yes      | Shows that it is a requirement deliverable                                      |
-| `rulebook` | `specdojo:nfr-reliability-rulebook` | Yes      | Declares the ID of this rulebook                                                |
-| `part_of`  | `nfr-index`                         | Optional | Shows the entry point to which it belongs as a separate volume                  |
-| `based_on` | Basis documents                     | Optional | List documents that show the failure history and the importance of the business |
+| Field      | Value                               | Required | Description                                                                                                                                                                                      |
+| ---------- | ----------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `type`     | `requirement`                       | Yes      | Shows that it is a requirement deliverable                                                                                                                                                       |
+| `rulebook` | `specdojo:nfr-reliability-rulebook` | Yes      | Declares the ID of this rulebook                                                                                                                                                                 |
+| `part_of`  | `[nfr-index]` (array)               | Optional | Shows in an array the entry point to which it belongs as a separate volume                                                                                                                       |
+| `based_on` | Basis documents                     | Optional | List documents that show the failure history and the importance of the business. Follow “Allowed range of `based_on`” in the [[specdojo:document-metadata-standard\|Document Metadata Standard]] |
 
 ## 5. Content requirements
 
@@ -81,7 +81,7 @@ Place the following heading structure in `nfr-reliability` in this **fixed order
 
 ### 6.3. List of reliability requirements
 
-- Make the columns of the table `id` / `Content` / `Indicator` / `Criterion` / `Notes`.
+- Make the columns of the table `Requirement ID` / `Content` / `Indicator` / `Criterion` / `Notes`.
 - Examples of indicators are the failure rate (the percentage of failed processing and abnormal terminations), MTBF (mean time between failures), and the processing success rate including retries.
 - For indicators of percentages, define the numerator and denominator (the target processing and the aggregation period), and judge by whether pass/fail can be judged unambiguously from the criterion alone.
 - Good example: “Failure rate = number of failed checkout processings ÷ total number of checkout processings (monthly), 0.1% or less”.

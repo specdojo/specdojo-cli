@@ -1,0 +1,118 @@
+# specdojo-schema: none reason=template
+# YAML comments in this file are not output to the generated file. Write the comments for its beginning in leading_comment_template.
+id: specdojo:ifx-msg-template
+type: template
+status: draft
+title: External Message Specification Template
+rulebook: none
+leading_comment_template: |-
+  specdojo-schema: none reason=external-asyncapi
+  How to fill in: The direction is set to subscribe (the application publishes, and users subscribe). When the application receives, replace it with publish.
+  How to fill in: If the connection destination is undetermined, delete servers or keep the example domain. Do not write an actual connection destination or credentials.
+  How to fill in: The format is set to the structured mode of CloudEvents. In the binary mode, make contentType the format of data, and write the mapping of the headers in description of the message.
+  _TODO_: Write the unchecked matters, who checks them, and when. Also check the structure, before ready, with a validator that supports the version of AsyncAPI.
+  _UNDECIDED_: Write the open questions, and with whom and when they are decided. If there are none, delete this line.
+  _ASSUMPTION_: Write the provisional premises and where to confirm them. If there are none, delete this line.
+metadata_template:
+  x-spec-meta:
+    id: _PROJECT_ID_:_LOCAL_ID_
+    type: api
+    status: draft
+    rulebook: specdojo:ifx-msg-rulebook
+    based_on: _BASED_ON_
+
+asyncapi: 2.6.0
+info:
+  title: _DELIVERABLE_NAME_
+  version: 1.0.0
+  description: |-
+    Overview: _DELIVERABLE_OVERVIEW_
+    Corresponding integration: _IFX_INDEX_INTERFACE_NAME_
+    Publisher: _PUBLISHER_
+    Subscriber: _SUBSCRIBER_
+    Delivery guarantee: _DELIVERY_GUARANTEE_
+    Range in which the order is guaranteed: _ORDER_GUARANTEE_RANGE_
+    Handling of duplicates, reversed order, and missing events: _DUPLICATE_ORDER_AND_LOSS_HANDLING_
+    Resending: _RESEND_CONDITION_AND_LIMIT_
+    Relationship among the formats: `contentType` and `defaultContentType`, the default for the whole file, are `application/cloudevents+json`, and the format of `data` (`datacontenttype`) is `application/json`.
+    Compatibility: Adding an optional `data` field raises MINOR of `info.version`, and the subscriber ignores unknown fields. A change that breaks compatibility raises MAJOR and the version in `type`.
+    Unresolved matters: _OPEN_ITEMS_
+
+defaultContentType: application/cloudevents+json
+
+servers:
+  _SERVER_NAME_:
+    url: _PROTOCOL_://example.com
+    protocol: _PROTOCOL_
+    description: "_TODO_: Write the type of the connection destination."
+
+channels:
+  _CHANNEL_NAME_:
+    description: |-
+      Trigger of occurrence: _EVENT_TRIGGER_
+      Publisher: _PUBLISHER_
+      Subscriber: _SUBSCRIBER_
+    subscribe:
+      message:
+        $ref: "#/components/messages/_EVENT_NAME_"
+
+components:
+  messages:
+    _EVENT_NAME_:
+      name: _EVENT_NAME_
+      title: _EVENT_TITLE_
+      contentType: application/cloudevents+json
+      payload:
+        $ref: "#/components/schemas/_ENVELOPE_SCHEMA_NAME_"
+
+  schemas:
+    _ENVELOPE_SCHEMA_NAME_:
+      type: object
+      required:
+        - specversion
+        - type
+        - source
+        - id
+        - time
+        - datacontenttype
+        - data
+      properties:
+        specversion:
+          type: string
+          enum: ["1.0"]
+        type:
+          type: string
+          enum: [_EVENT_TYPE_WITH_VERSION_]
+        source:
+          type: string
+          format: uri-reference
+          examples: [_EVENT_SOURCE_URI_REFERENCE_]
+        id:
+          type: string
+          description: Event ID (unique in combination with `source`)
+        time:
+          type: string
+          format: date-time
+        datacontenttype:
+          type: string
+          enum: ["application/json"]
+        subject:
+          type: string
+          description: "_TODO_: Write the meaning of the string that identifies the target. If it is not used, delete this field."
+          examples: [_SUBJECT_EXAMPLE_]
+        data:
+          $ref: "#/components/schemas/_DATA_SCHEMA_NAME_"
+
+    _DATA_SCHEMA_NAME_:
+      type: object
+      required:
+        - _TARGET_ID_FIELD_NAME_
+        - _DATA_FIELD_NAME_
+      properties:
+        _TARGET_ID_FIELD_NAME_:
+          type: string
+          pattern: _TARGET_ID_PATTERN_
+          description: "_TODO_: Write the meaning of the field that identifies the target, and the authoritative source of its definition."
+        _DATA_FIELD_NAME_:
+          type: _DATA_FIELD_TYPE_
+          description: "_TODO_: Write the meaning and unit of the field. For a number, also add the lower limit (minimum), so that the subscriber can judge invalid values."

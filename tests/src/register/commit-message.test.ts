@@ -13,9 +13,80 @@ import {
 
 describe("defaultRegisterCommitMessage", () => {
   it("keeps the command subject for commands that are not transitions", () => {
-    expect(defaultRegisterCommitMessage("update", [{ id: "PJR-AAAA", title: "題名  A" }])).toBe(
+    expect(defaultRegisterCommitMessage("rename", [{ id: "PJR-AAAA", title: "題名  A" }])).toBe(
+      "docs(register PJR-AAAA): rename 題名 A",
+    );
+    // 変わった名前が分からない update も同じ形にする。
+    expect(defaultRegisterCommitMessage("update", [{ id: "PJR-AAAA", title: "題名 A" }])).toBe(
       "docs(register PJR-AAAA): update 題名 A",
     );
+  });
+
+  it.each([
+    ["ja", "docs(register PJR-AAAA): 完了条件・作業内容を更新: 題名 A"],
+    ["en", "docs(register PJR-AAAA): updated 完了条件, 作業内容: 題名 A"],
+  ] as const)("names what an update changed before the item title in %s", (locale, subject) => {
+    const results = [{ id: "PJR-AAAA", title: "題名  A", changed: ["完了条件", "作業内容"] }];
+
+    expect(defaultRegisterCommitMessage("update", results, { locale })).toBe(subject);
+  });
+
+  it("cuts a long item title and keeps what an update changed", () => {
+    const subject = defaultRegisterCommitMessage("update", [
+      { id: "PJR-AAAA", title: "長い題名".repeat(40), changed: ["完了条件", "優先度"] },
+    ]);
+
+    expect(subject).toHaveLength(100);
+    expect(subject.startsWith("docs(register PJR-AAAA): 完了条件・優先度を更新: 長い題名")).toBe(
+      true,
+    );
+    expect(subject.endsWith("…")).toBe(true);
+  });
+
+  it.each([
+    ["ja", /: 章0・.+ほか\d+件を更新: 長い題名/],
+    ["en", /: updated 章0, .+ and \d+ more: 長い題名/],
+  ] as const)("counts the names that do not fit in %s", (locale, pattern) => {
+    const changed = Array.from({ length: 30 }, (_, index) => `章${index}`);
+    const subject = defaultRegisterCommitMessage(
+      "update",
+      [{ id: "PJR-AAAA", title: "長い題名".repeat(40), changed }],
+      { locale },
+    );
+
+    expect(subject.length).toBeLessThanOrEqual(100);
+    expect(subject).toMatch(pattern);
+  });
+
+  it.each([
+    [["長".repeat(120)], /: 長+…を更新: 題名 A$/],
+    [["長".repeat(120), "担当"], /: 長+…ほか1件を更新: 題名 A$/],
+  ])("cuts a name that does not fit by itself", (changed, pattern) => {
+    const subject = defaultRegisterCommitMessage("update", [
+      { id: "PJR-AAAA", title: "題名 A", changed },
+    ]);
+
+    expect(subject.length).toBeLessThanOrEqual(100);
+    expect(subject).toMatch(pattern);
+  });
+
+  it("names every change of a batch once and keeps at least two IDs", () => {
+    const changed = Array.from({ length: 30 }, (_, index) => `章${index}`);
+    const results = Array.from({ length: 12 }, (_, index) => ({
+      id: `PJR-${String(index).padStart(4, "0")}`,
+      title: "題名",
+      changed,
+    }));
+
+    const [subject] = defaultRegisterCommitMessage("update", results).split("\n");
+    const [short] = defaultRegisterCommitMessage("update", [
+      { id: "PJR-AAAA", title: "A", changed: ["担当"] },
+      { id: "PJR-BBBB", title: "B", changed: ["担当", "期限"] },
+    ]).split("\n");
+
+    expect(subject!.length).toBeLessThanOrEqual(100);
+    expect(subject).toContain("件を更新: PJR-0000, PJR-0001");
+    expect(short).toBe("docs(register): 担当・期限を更新: PJR-AAAA, PJR-BBBB");
   });
 
   // PJR-797D: 遷移の題名は起きたことを書き、本文に状態の変化・理由・Refs を入れる。

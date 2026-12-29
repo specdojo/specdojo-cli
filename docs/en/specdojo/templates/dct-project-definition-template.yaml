@@ -16,11 +16,34 @@ base_path: /docs/ja/projects/_PROJECT_ID_/020-project-definition
 
 groups:
   - deliverables:
+      - local_id: prj-fact-ledger
+        name: Fact Ledger
+        kind: work
+        depends_on: []
+        overview: Writes out the facts of the subject and the missing facts, together with their sources, before a set of documents is created
+        path: prj-fact-ledger.md
+        rulebook: specdojo:prj-fact-ledger-rulebook
+        note: Remove this item when only one document is created or when all the necessary facts are in existing documents
+        done_criteria:
+          - text: The business facts, the kinds and statuses of the subject, the classification of work, and the conditions and exceptions match how the business actually works
+            roles: [BA]
+            viewpoint: vp-ba-requirements-completeness
+          - text: The scope of the subject and the missing facts that people need to decide can be identified
+            roles: [PO]
+            viewpoint: vp-po-decision-readiness
+          - text: The facts that neighboring systems hold, what they can hand over, and what they cannot do can be identified
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: The same thing can be confirmed for each fact by going to its source
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+
       - local_id: prj-overview
         min_size: small
         name: Project Overview
         kind: work
-        depends_on: []
+        depends_on:
+          - prj-fact-ledger
         overview: Defines the purpose, background, and goals of the project
         path: prj-overview.md
         rulebook: specdojo:prj-overview-rulebook

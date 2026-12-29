@@ -5,13 +5,12 @@ specdojo:
   deliverable_type: requirement
   status: draft
   target_format: markdown
-  recipe: not-needed
   sample: specdojo:sf-sample
-  template: not-needed
+  template: specdojo:sf-template
   translated_from:
     locale: ja
-    source_hash: 09d53cda57e7872c32d1e923248e14e9b916e98a1a16b83f416d7e3033265434
-    date: "2026-12-23"
+    source_hash: c9d6dcee6e49ca5a83985a664a5e23b951647e2ca626fa56cdacbf019e5f87a2
+    date: "2026-12-29"
 ---
 
 # System Function Specification Rulebook

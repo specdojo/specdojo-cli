@@ -7,8 +7,8 @@ specdojo:
     - documentation-philosophy
   translated_from:
     locale: ja
-    source_hash: 991149da66c8af6e0ebd32f52d0db56fbda462331095630aadcf7a8e2d4ff149
-    date: "2026-12-26"
+    source_hash: bff3faae4b8d11bacb72bcdd1676d803b917eaf017a1ac93a10a9d2d6114806a
+    date: "2026-12-28"
 ---
 
 # SpecDojo Philosophy
@@ -28,7 +28,7 @@ This document presents comprehension debt, which is the central problem that Spe
 
 **What to read next**
 
-- See the [Documentation Structure Guide](../guides/docs-structure-guide.md) for the classification and location of documents, and the [Document Metadata Standard](../standards/document-metadata-standard.md) for the rules on metadata.
+- See the [Documentation Structure Guide](../guides/docs-structure-guide.md) for the classification and location of documents.
 - See the [[specdojo:kata-guide|Kata Guide]], the [[specdojo:waza-guide|Waza Guide]], and the [[specdojo:ryu-guide|Ryu Guide]] for how to use Kata, Waza, and Ryu respectively.
 
 ## 1. The problem SpecDojo solves: comprehension debt

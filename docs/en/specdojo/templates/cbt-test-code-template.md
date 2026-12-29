@@ -12,8 +12,8 @@ specdojo:
       based_on: _BASED_ON_
   translated_from:
     locale: ja
-    source_hash: e09b1d7f59c3344e2a518508eadc14b93f53bba50096b0d9a4adef75a9bce482
-    date: "2026-12-23"
+    source_hash: 935569fee218688d0853021a2a56ba4059debfddf47bd758fa34893d8f6804c4
+    date: "2026-12-28"
 ---
 
 # _DELIVERABLE_NAME_
@@ -111,7 +111,7 @@ For each row of the contract list checked by people, put one file in _TODO_ (the
 
 ## 8. Notes / future issues
 
-<!-- If there are no undecided matters, replace the table with “None”. -->
+<!-- Optional section. If there are no undecided matters, delete the whole section. Write with _UNDECIDED_ / _ASSUMPTION_. -->
 
 The following table shows the undecided matters, the affected sections, and the handling until they are decided.
 

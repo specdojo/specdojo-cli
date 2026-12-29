@@ -6,11 +6,11 @@ specdojo:
   status: draft
   recipe: specdojo:tsd-recipe
   sample: specdojo:tsd-sample
-  template: not-needed
+  template: specdojo:tsd-template
   translated_from:
     locale: ja
-    source_hash: 28246d0a3d73c1fa2c970dd3628d56696aef571b1bfdf653eae4a3e62b007aea
-    date: "2026-12-23"
+    source_hash: cee2f0f8e642e9c0c5f50c8d1e4fc5961950700bece0023cede765ec2cc522b0
+    date: "2026-12-29"
 ---
 
 # Detailed Technology Stack Definition by Technology Area (TSD) Rulebook
@@ -50,12 +50,12 @@ specdojo:
 
 The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required.
 
-| Field      | Value                                                      | Required | Description                                                                                                                                                                               |
-| ---------- | ---------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `type`     | `architecture`                                             | Yes      | Type of the design deliverable                                                                                                                                                            |
-| `rulebook` | `specdojo:tsd-rulebook`                                    | Yes      | Declares the ID of this rulebook                                                                                                                                                          |
-| `part_of`  | Array of IDs such as that of the `tsd-index` it belongs to | Optional | An array of IDs such as that of the `tsd-index` it belongs to is recommended                                                                                                              |
-| `based_on` | Higher-level design or platform definition                 | Optional | Specify when there is a direct basis for the structure or settings. In a separate document for connection settings or usage procedures, include the platform document that it presupposes |
+| Field      | Value                                                      | Required | Description                                                                                                                                                                                                                                                                                                |
+| ---------- | ---------------------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`     | `architecture`                                             | Yes      | Type of the design deliverable                                                                                                                                                                                                                                                                             |
+| `rulebook` | `specdojo:tsd-rulebook`                                    | Yes      | Declares the ID of this rulebook                                                                                                                                                                                                                                                                           |
+| `part_of`  | Array of IDs such as that of the `tsd-index` it belongs to | Optional | An array of IDs such as that of the `tsd-index` it belongs to is recommended                                                                                                                                                                                                                               |
+| `based_on` | Higher-level design or platform definition                 | Optional | Specify when there is a direct basis for the structure or settings. In a separate document for connection settings or usage procedures, include the platform document that it presupposes. Follow “Allowed range of `based_on`” in the [[specdojo:document-metadata-standard\|Document Metadata Standard]] |
 
 ## 5. Content requirements
 

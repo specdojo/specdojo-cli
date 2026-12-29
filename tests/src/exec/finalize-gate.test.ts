@@ -6,10 +6,10 @@ import { dump } from "js-yaml";
 import {
   finalizeCompletionBlockReason,
   finalizeJudgement,
+  finalizeJudgementNotice,
   laterHumanFinalizeTaskIds,
   readLaterHumanFinalizeTaskIds,
   scheduledFinalizeCompletionBlockReason,
-  unreadableJudgementNotice,
   type FinalizeTaskKind,
 } from "../../../src/exec/finalize-gate.js";
 import { scaffoldResultPath } from "../../../src/exec/results.js";
@@ -302,26 +302,50 @@ describe("finalizeCompletionBlockReason", () => {
     const params = { taskId: "T-A-140", kind: HUMAN_FINALIZE, resultPath };
 
     expect(finalizeCompletionBlockReason(params)).toBeUndefined();
-    expect(unreadableJudgementNotice({ ...params, locale: "ja" })).toContain(
+    expect(finalizeJudgementNotice({ ...params, locale: "ja" })).toContain(
       `確定判断「差し戻し不要、承認」は承認とも差し戻しとも読み取れなかった`,
     );
-    expect(unreadableJudgementNotice({ ...params, locale: "en" })).toContain(resultPath);
+    expect(finalizeJudgementNotice({ ...params, locale: "en" })).toContain(resultPath);
   });
 
-  it.each(["承認", "差し戻し", "_TODO_（承認 / 差し戻し）", ""])(
+  it.each(["_TODO_（承認 / 差し戻し）", "_TODO_ (approve / send back)", ""])(
+    "gives a notice, not a stop, for the unfilled judgement %j",
+    async (value) => {
+      await writeFile(resultPath, `- judgement: ${value}\n`, "utf8");
+      const params = { taskId: "T-A-140", kind: HUMAN_FINALIZE, resultPath };
+
+      expect(finalizeCompletionBlockReason(params)).toBeUndefined();
+      expect(finalizeJudgementNotice({ ...params, locale: "ja" })).toBe(
+        `確定判断が未記入のため、判定せずに進めます: ${resultPath}。` +
+          "`- judgement:` に `承認` か `差し戻し` を書いてください。差し戻すつもりだった場合は、" +
+          "書いてから `specdojo exec reopen` でタスクを戻してください。",
+      );
+      expect(finalizeJudgementNotice({ ...params, locale: "en" })).toContain(
+        `The judgement is not filled in, so it was not checked: ${resultPath}.`,
+      );
+    },
+  );
+
+  it("gives a notice, not a stop, when the result is missing", () => {
+    const params = { taskId: "T-A-140", kind: HUMAN_FINALIZE, resultPath };
+
+    expect(finalizeCompletionBlockReason(params)).toBeUndefined();
+    expect(finalizeJudgementNotice({ ...params, locale: "ja" })).toContain(
+      `確定用の result が無いため、確定判断を判定せずに進めます: ${resultPath}。`,
+    );
+    expect(finalizeJudgementNotice({ ...params, locale: "en" })).toContain(
+      `The finalize result is missing, so the judgement was not checked: ${resultPath}.`,
+    );
+  });
+
+  it.each(["承認", "approve", "差し戻し", "send back"])(
     "gives no notice for the judgement %j",
     async (value) => {
       await writeFile(resultPath, `- judgement: ${value}\n`, "utf8");
 
-      expect(unreadableJudgementNotice({ kind: HUMAN_FINALIZE, resultPath })).toBeUndefined();
+      expect(finalizeJudgementNotice({ kind: HUMAN_FINALIZE, resultPath })).toBeUndefined();
     },
   );
-
-  it("does not stop the completion when the result is missing", () => {
-    expect(
-      finalizeCompletionBlockReason({ taskId: "T-A-140", kind: HUMAN_FINALIZE, resultPath }),
-    ).toBeUndefined();
-  });
 
   it.each([
     { execution: "agent", approach: "finalize" },
@@ -330,7 +354,97 @@ describe("finalizeCompletionBlockReason", () => {
   ] as const)("does not read the result of a task that is %j", async (kind) => {
     await writeFile(resultPath, "- judgement: 差し戻し\n", "utf8");
 
-    expect(finalizeCompletionBlockReason({ taskId: "T-A-010", kind, resultPath })).toBeUndefined();
+    for (const requireApproval of [false, true]) {
+      const params = { taskId: "T-A-010", kind, resultPath, requireApproval };
+      expect(finalizeCompletionBlockReason(params)).toBeUndefined();
+    }
+    expect(finalizeJudgementNotice({ kind, resultPath })).toBeUndefined();
+    expect(
+      finalizeJudgementNotice({ kind, resultPath: path.join(dir, "missing.md") }),
+    ).toBeUndefined();
+  });
+
+  describe("with requireApproval", () => {
+    const strict = (): Parameters<typeof finalizeCompletionBlockReason>[0] => ({
+      taskId: "T-A-140",
+      kind: HUMAN_FINALIZE,
+      resultPath,
+      requireApproval: true,
+    });
+
+    it.each(["承認", "承認（留保付き）", "approve", "Approved."])(
+      "lets the approval %j complete",
+      async (value) => {
+        await writeFile(resultPath, `- judgement: ${value}\n`, "utf8");
+
+        expect(finalizeCompletionBlockReason(strict())).toBeUndefined();
+      },
+    );
+
+    it.each(["差し戻し", "差し戻し: 根拠が無い", "send back", "sent back: missing evidence"])(
+      "stops the send back %j with the same reason as without it",
+      async (value) => {
+        await writeFile(resultPath, `- judgement: ${value}\n`, "utf8");
+
+        expect(finalizeCompletionBlockReason(strict())).toBe(
+          finalizeCompletionBlockReason({ ...strict(), requireApproval: false }),
+        );
+        expect(finalizeCompletionBlockReason(strict())).toContain(
+          `finalize result records the judgement as sent back: ${resultPath}`,
+        );
+      },
+    );
+
+    it.each([
+      "差し戻し不要、承認",
+      "承認します。ただし根拠は後で足す",
+      "send back is not needed",
+      "approve after the fix",
+      "OK",
+    ])("stops the judgement %j, which is not read", async (value) => {
+      await writeFile(resultPath, `- judgement: ${value}\n`, "utf8");
+
+      const actual = finalizeCompletionBlockReason(strict());
+
+      expect(actual).toContain(
+        `finalize result has the judgement "${value}", which is not read as approved, and this ` +
+          `project completes a finalize task only when the judgement is approved ` +
+          `(finalize.require_approval): ${resultPath}`,
+      );
+      expect(actual).toContain("; fix=write only `承認` or `approve` after `- judgement:`");
+      expect(actual).toContain("; need=run `specdojo exec complete --task T-A-140` again");
+      expect(actual).toContain("`specdojo exec block --task T-A-140`");
+    });
+
+    it.each(["", "_TODO_（承認 / 差し戻し）", "_TODO_ (approve / send back)"])(
+      "stops the unfilled judgement %j",
+      async (value) => {
+        await writeFile(resultPath, `- judgement: ${value}\n`, "utf8");
+
+        const actual = finalizeCompletionBlockReason(strict());
+
+        expect(actual).toContain(`finalize result has no judgement, and this project`);
+        expect(actual).toContain("; fix=write only `承認` or `approve` after `- judgement:`");
+      },
+    );
+
+    it("stops a result without the judgement line", async () => {
+      await writeFile(resultPath, "## 5. 備考\n\n承認する。\n", "utf8");
+
+      expect(finalizeCompletionBlockReason(strict())).toContain("finalize result has no judgement");
+    });
+
+    it("stops when the result is missing", () => {
+      const actual = finalizeCompletionBlockReason(strict());
+
+      expect(actual).toContain(
+        `finalize result is missing, and this project completes a finalize task only when the ` +
+          `judgement is approved (finalize.require_approval): ${resultPath}`,
+      );
+      expect(actual).toContain("; fix=create the finalize result by releasing the task with");
+      expect(actual).toContain("`specdojo exec release --task T-A-140`");
+      expect(actual).toContain("; need=run `specdojo exec complete --task T-A-140` again");
+    });
   });
 });
 

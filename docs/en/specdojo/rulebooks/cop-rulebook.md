@@ -5,10 +5,11 @@ specdojo:
   deliverable_type: operations
   status: draft
   sample: specdojo:cop-sample
+  template: specdojo:cop-template
   translated_from:
     locale: ja
-    source_hash: 24298fd2f01edeccf19cf2afc567de28231a5adcbd1a3ce3f9e0b65b4652982a
-    date: "2026-12-25"
+    source_hash: 106a312222cfedf2047a1307d3698c6aed8fbf2bee3240de4f4de944738800ea
+    date: "2026-12-29"
 ---
 
 # Cutover Plan Rulebook
@@ -18,10 +19,11 @@ These rules define the criteria for describing the cutover plan for each target,
 ## 1. General policy
 
 - **Purpose and scope of application**: When there are multiple targets (waves, areas, sites, or groups of systems), create a `cop-<term>` for each target. Define the timeline of the day, the work procedure, the decision points (GO/NO-GO), the rollback, the contact chain, and the announcement at a target-specific level of detail.
-- **References to the authoritative sources and boundary of responsibilities**: `cop-index` is authoritative for the overall premises, common rules, and decision framework, and `mip-index` for the success conditions and the minimum conditions for GO/NO-GO; do not restate or contradict them in `cop-<term>`.
+- **References to the authoritative sources and boundary of responsibilities**: `cop-index` is authoritative for the overall premises, common rules, and decision framework, and `mip-index` for the success conditions and the minimum conditions for GO/NO-GO; do not restate or contradict them in `cop-<term>`. `cop-index` holds the events and decision points that span the targets, and the decision conditions, owners, contacts, execution conditions, decisions on failure, and announcements that are common to multiple targets; in `cop-<term>`, write only target-specific work and additions.
+- **Reference for the times**: Follow `cop-index` for the reference for the relative times (the point in time that T refers to) and their format.
 - **Common operation**: Follow the member definitions of the adopting project for role assignments, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for the promotion and approval of `status` and for revision and retirement; do not rephrase them in this document or in the deliverables.
 - **Records on the day**: Record the results of the GO/NO-GO decisions in `decision` items in the project register, and the issues of the day and unresolved matters in `issue` items, with the Role code of the decision maker or the person who responds. Write only where to report and where to record in this document.
-- **Verification**: Bring the errors to 0 with `npm run lint:md` for Markdown and `npm run lint:fm` for the frontmatter. There is no machine verification of the presence and order of the required sections, so check them with a grade.
+- **Verification**: Bring the errors to 0 with the Markdown notation and frontmatter checks in the `Validation` section of the [[specdojo:document-metadata-standard|Document Metadata Standard]]. There is no machine verification of the presence and order of the required sections, so check them with a grade.
 
 ## 2. Position in the documentation
 
@@ -38,21 +40,21 @@ When a related document changes, or when you change a decision point, time, or p
 ## 3. File naming and IDs
 
 - Make the `id` `cop-<term>` (`<project-id>:cop-<term>` for a project-specific deliverable), and make it match the declaration in the deliverable catalog (e.g. `cop-cutover-day`, `cop-wave1`).
-- Make the filename unique within the project, such as `cop-<term>.md`. Make `<term>` the logical name key in the glossary (lowercase kebab-case).
+- Make the filename unique within the project, such as `cop-<term>.md`. Use a lowercase kebab-case noun phrase describing the target for `<term>`. If the glossary contains the same concept, follow its terminology.
 
 ## 4. Recommended frontmatter
 
 The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required.
 
-| Field               | Value                                                                  | Required | Description                                                                                                              |
-| ------------------- | ---------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `specdojo.type`     | `operations`                                                           | Yes      | -                                                                                                                        |
-| `specdojo.rulebook` | `specdojo:cop-rulebook`                                                | Yes      | Do not place a `title`                                                                                                   |
-| `specdojo.based_on` | IDs of created deliverables used directly for the switchover decisions | Optional | List only created deliverables used directly for the switchover decisions, such as `cop-index`, `mip-index`, and `dmd-*` |
+| Field               | Value                                                                  | Required | Description                                                                                                                                                                                                                               |
+| ------------------- | ---------------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `specdojo.type`     | `operations`                                                           | Yes      | -                                                                                                                                                                                                                                         |
+| `specdojo.rulebook` | `specdojo:cop-rulebook`                                                | Yes      | Do not place a `title`                                                                                                                                                                                                                    |
+| `specdojo.based_on` | IDs of created deliverables used directly for the switchover decisions | Optional | List only created deliverables used directly for the switchover decisions, such as `cop-index`, `mip-index`, and `dmd-*`. Follow “Allowed range of `based_on`” in the [[specdojo:document-metadata-standard\|Document Metadata Standard]] |
 
 ## 5. Content requirements
 
-Place the following 10 sections in the body in this order; all of them are required.
+Place the following 10 sections in the body in this order; all of them are required. For content that is the same as in `cop-index`, do not restate the values; write “Follow `cop-index`”. For the decision points of `cop-index`, write in the timeline of the day the time and number that show their place in the work, write in the switchover decision points the evidence checked for the target, and follow `cop-index` for the conditions.
 
 | Section                                                  | Content and acceptance criteria                                                                                                                                                                                                                   |
 | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -71,8 +73,8 @@ Place the following 10 sections in the body in this order; all of them are requi
 
 ### 6.1. Timeline of the day and decision points
 
-- **Decision criterion**: The time, conditions, and handling on failure of each decision point match between the timeline and the table of decision points, and anyone who looks at the conditions reaches the same pass/fail decision.
-- **Good example**: “T-60m / Load into the new DB / Load log OK / GO3” and “GO3 / The number of loaded records matches the number of extracted records, and there are 0 mismatches in the comparison report / PO / Rollback (invalidate the loaded data, continue with the old system)”.
+- **Decision criterion**: The time, conditions, and handling on failure of each decision point match between the timeline and the table of decision points, and anyone who looks at the conditions reaches the same pass/fail decision. For the decision points of `cop-index`, the time and number also match `cop-index`.
+- **Good example**: “T-60 minutes / Load into the new DB / Load log OK / GO3” and “GO3 / The number of loaded records matches the number of extracted records, and there are 0 mismatches in the comparison report / PO / Rollback (invalidate the loaded data, continue with the old system)”. For a decision point of `cop-index`, “GO2 / Follow `cop-index`. Check with the comparison sheet of inventory quantities / Follow `cop-index` / Follow `cop-index`”.
 - **Bad example**: “In the morning / Switchover work / Go on when it is complete” and “GO3 / The loading has no problems” (not to the minute, and without a basis for the decision).
 
 ### 6.2. Owners and announcement

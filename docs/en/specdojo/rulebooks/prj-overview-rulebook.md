@@ -6,12 +6,14 @@ specdojo:
   status: draft
   target_format: markdown
   recipe: specdojo:prj-overview-recipe
-  sample: specdojo:prj-overview-sample
+  sample:
+    - specdojo:prj-overview-sample
+    - specdojo:kinuya-accounting-prj-overview-sample
   template: specdojo:prj-overview-template
   translated_from:
     locale: ja
-    source_hash: c9efed4728f7ad170bad6db380e823224a48409c1cfb421ee0ebca58c17dc78d
-    date: "2026-12-25"
+    source_hash: d6807f78b59842069ef01e05157e35c4d7523268d1d34edd9f290b02d6f0c74c
+    date: "2026-12-28"
 ---
 
 # Project Overview Rulebook
@@ -151,7 +153,7 @@ This section is the authoritative source for the responsibility boundary with su
 ### 6.10. Checking metadata and following up on revisions
 
 - Place all the frontmatter fields under the `specdojo:` namespace.
-- After you create or update the document, run `npm run lint:fm` and `npm run lint:md`, and check that there are 0 errors. `lint:fm` also compares whether `type` matches the `deliverable_type` (`project`) of this rulebook.
+- After you create or update the document, run the frontmatter and Markdown notation checks in the `Validation` section of the [[specdojo:document-metadata-standard|Document Metadata Standard]], and check that there are 0 errors. The frontmatter check also compares whether `type` matches the `deliverable_type` (`project`) of this rulebook.
 - Make a revision of the hypotheses, expected benefits, or premises a revision of the same document. Follow “Document revision and retirement, and life cycle change management” in the [[specdojo:document-metadata-standard|Document Metadata Standard]] for the procedure and the role codes in charge; the PO takes on the decision to replace a document, and the PM takes on filing the consequential updates.
 - When the content of this document changes because of a change along the way, correct the text to the content after the change, and do not include the history or a list of changes. Keep the record of the change where “Scope change policy” in the [[specdojo:prj-scope-rulebook|Project Scope Rulebook]] specifies.
 - When you revise this document, check that the summaries and references in `prj-stakeholder-register`, `prj-charter`, `prj-scope`, and `prj-success-criteria-and-acceptance-criteria`, which refer to it, do not contradict the revised content.

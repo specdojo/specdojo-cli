@@ -217,6 +217,22 @@ await program.parseAsync(["register", "add", "--type", "todo", "--title", "Inter
     },
   );
 
+  it.each([
+    [["--section", "概要", "--append", "追記"], "概要を更新"],
+    [["--priority", "low", "--due", "2026-12-31"], "優先度・期限を更新"],
+    [["--topic", "renamed"], "トピックを更新"],
+  ])("update %j の題名に変えた章と欄の名前を書く", async (args, changes) => {
+    vi.spyOn(process.stdout, "write").mockReturnValue(true);
+    root = await createRepository();
+
+    await runRegister(["update", "--id", "PJR-AB12", ...args, "--commit"]);
+
+    expect(process.exitCode).toBeUndefined();
+    expect(git(root, "log", "-1", "--format=%s")).toBe(
+      `docs(register PJR-AB12): ${changes}: ライフサイクル枠を確認する`,
+    );
+  });
+
   it.each(["unstaged", "staged", "partially-staged"])(
     "コマンドが変更した個票と event だけを commit し、開始前の %s 変更を残す",
     async (state) => {
@@ -247,7 +263,7 @@ await program.parseAsync(["register", "add", "--type", "todo", "--title", "Inter
       ]);
 
       expect(git(root, "log", "-1", "--format=%s")).toBe(
-        "docs(register PJR-AB12): update ライフサイクル枠を確認する",
+        "docs(register PJR-AB12): 担当を更新: ライフサイクル枠を確認する",
       );
       expect(git(root, "show", "--name-only", "--format=", "HEAD").split("\n").sort()).toEqual([
         `${REGISTER_REL}/events/pjr-ab12.yaml`,

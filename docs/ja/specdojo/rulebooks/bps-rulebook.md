@@ -3,10 +3,14 @@ specdojo:
   id: specdojo:bps-rulebook
   type: rulebook
   deliverable_type: flow
-  status: draft
+  status: ready
   target_format: markdown
   recipe: specdojo:bps-recipe
-  sample: specdojo:bps-sample
+  sample:
+    - specdojo:bps-sample
+    - specdojo:kinuya-accounting-bps-monthly-journal-file-sample
+    - specdojo:kinuya-accounting-bps-import-reconciliation-sample
+    - specdojo:kinuya-accounting-bps-advisor-report-sample
   template: specdojo:bps-template
 ---
 
@@ -138,7 +142,7 @@ BPS は、一つの流れの開始可否、処理の責任、業務成果、例�
 - CDFD と領域・プロセス ID・名称・主要入出力・データストア名を照合し、「本文要件」の必須要件と条件付き要件を確認します。
 - トリガーから全ステップの分岐・例外・再開先を順にたどり、開始から業務成果または代替成果まで途切れないことを確認します。
 - 正常系・条件付き・主要例外の入力条件を当てはめ、成果と記録が「検証・受入観点」の期待結果に一致すれば合格とします。
-- 形式は `npm run lint:md`（見出し・表の書式）と `npm run lint:fm`（Frontmatter と rulebook 宣言の照合）で確かめます。形式の検査は業務の受入確認に含めません。
+- 形式は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] の `バリデーション` にある Markdown の記法（見出し・表の書式）と Frontmatter（rulebook 宣言との照合）の検査で確かめます。形式の検査は業務の受入確認に含めません。
 
 ## 7. 禁止事項
 
@@ -147,7 +151,7 @@ BPS は、一つの流れの開始可否、処理の責任、業務成果、例�
 | 複数のプロセス領域を一つの BPS に混在させたり、独立した起点または業務成果を「関連するから」という理由だけで一文書にまとめたりする  | 一文書は、一つのプロセス領域に属し共通の起点と業務成果を持つ流れを扱うため       |
 | CDFD のプロセス領域、プロセス ID、データストア名を BPS だけで追加、削除、改名する                                                  | CDFD が領域・プロセス ID・入出力・データストア名を照合する正本であるため         |
 | BR の判断式、BES のイベント契約、BDD・CDSD のデータ定義、STSD の状態定義・遷移表を複製する                                         | ビジネスルール、業務イベント、状態定義、データ定義は対応する仕様を正本とするため |
-| 処理ステップを画面のクリック順、CLI コマンド列、API 呼び出し順、クラスや関数の呼び出し順として記載する                             | -                                                                                |
-| 物理テーブル、物理カラム、SQL、詳細 API 項目、実装クラス、ログ文言を記載する                                                       | -                                                                                |
+| 処理ステップを画面のクリック順、CLI コマンド列、API 呼び出し順、クラスや関数の呼び出し順として記載する                             | 処理ステップは業務観点の処理を示し、画面や実装の変更では変わらないようにするため |
+| 物理テーブル、物理カラム、SQL、詳細 API 項目、実装クラス、ログ文言を記載する                                                       | 物理設計と実装の詳細は設計書と実装を正本とし、業務担当者の確認に要らないため     |
 | 担当、完了条件、分岐先、再開条件を空欄にしたり、「適切に処理する」「問題がなければ完了」のような判定不能な表現だけで済ませたりする | 業務担当者が開始条件、判断、責任、完了条件を確認できる粒度にするため             |
 | 正常な非起動条件を主要例外として扱ったり、業務成果を変えない内部エラーを網羅的に列挙したりする                                     | 主要例外は、業務成果または後続処理を変えるものに限定するため                     |

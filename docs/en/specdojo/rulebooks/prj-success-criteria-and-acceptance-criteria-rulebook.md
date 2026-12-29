@@ -6,12 +6,14 @@ specdojo:
   status: draft
   target_format: markdown
   recipe: specdojo:prj-success-criteria-and-acceptance-criteria-recipe
-  sample: specdojo:prj-success-criteria-and-acceptance-criteria-sample
+  sample:
+    - specdojo:prj-success-criteria-and-acceptance-criteria-sample
+    - specdojo:kinuya-accounting-prj-success-criteria-and-acceptance-criteria-sample
   template: specdojo:prj-success-criteria-and-acceptance-criteria-template
   translated_from:
     locale: ja
-    source_hash: a5349aee0a4a749a2b9eaa8ab3d5860758e775c3e0ccdd1ec1d91006ba213bbc
-    date: "2026-12-23"
+    source_hash: 690fd3c1f7d18d1a3ccacb76b9fcdfcb172cc511c70d6b0ebaf06cca558c1b05
+    date: "2026-12-28"
 ---
 
 # Success Criteria and Acceptance Criteria Rulebook

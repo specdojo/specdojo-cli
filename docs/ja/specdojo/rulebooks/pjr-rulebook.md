@@ -58,34 +58,35 @@ Project Register Documentation Rules
 
 共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `deliverable-frontmatter.schema.yaml` を正本とする。
 
-| 項目              | 値                                        | 必須        | 説明                                                                                     |
-| ----------------- | ----------------------------------------- | ----------- | ---------------------------------------------------------------------------------------- |
-| `type`            | `project`                                 | ○           | 文書種別                                                                                 |
-| `rulebook`        | `specdojo:pjr-rulebook`                   | ○           | 本 rulebook の ID を宣言する                                                             |
-| `part_of`         | `<project-id>:pjr-index` を要素に持つ配列 | ○           | 所属する一覧                                                                             |
-| `item_type`       | 登録項目の分類                            | ○           | 登録項目の分類                                                                           |
-| `track`           | track の識別子                            | epic で必須 | epic が担う track。ほかの `item_type` では指定しない                                     |
-| `domains`         | domain の文字列配列                       | 任意        | epic が対象とする domain。ほかの `item_type` では指定しない                              |
-| `item_status`     | 処理状態                                  | ○           | 登録項目の処理状態                                                                       |
-| `priority`        | 優先度                                    | ○           | 対応優先度                                                                               |
-| `difficulty`      | 作業難易度                                | 任意        | agent 振り分け用の作業難易度。省略時は agent を自動で選ぶ                                |
-| `owner`           | 主担当者または役割                        | 任意        | 主担当者または役割                                                                       |
-| `registered_at`   | 起票日時                                  | 任意        | 起票日時                                                                                 |
-| `due_on`          | 日付                                      | 任意        | 対応期限または判断期限                                                                   |
-| `start_on`        | 日付                                      | 任意        | epic の予定開始日。ほかの `item_type` では指定しない                                     |
-| `completed_at`    | 日時                                      | 条件        | 完了・却下・決定日時                                                                     |
-| `block_reason`    | 理由                                      | 任意        | `waiting` へ遷移した直近の理由                                                           |
-| `conclusion`      | 結論要約                                  | 任意        | 終端時の結論要約                                                                         |
-| `derived_from`    | 登録項目 ID の配列                        | 任意        | 起票の元になった登録項目                                                                 |
-| `depends_on`      | 登録項目 ID の配列                        | 任意        | 実行前に完了しているべき先行の登録項目                                                   |
-| `approach`        | 進め方                                    | 任意        | 対象を作成・修正するときの進め方                                                         |
-| `target_path`     | リポジトリ相対パス                        | 任意        | カタログなしで作成する成果物のパス                                                       |
-| `target_rulebook` | rulebook ID                               | 任意        | 対象成果物の rulebook ID                                                                 |
-| `targets`         | doc id のリスト                           | 任意        | 変更対象文書の doc id リスト                                                             |
-| `sources`         | 文書 ID・パスの配列                       | 任意        | `*-authoring` で手本にする読み取り専用の文書・ファイル。ほかの `approach` では指定しない |
-| `autopilot`       | `approved`                                | 任意        | 記載済みの完了条件での夜間 queue 実行の承認。省略時は夜間 queue に入れない               |
-| `commit_type`     | Conventional Commits の type              | 任意        | 項目から作る commit の type。省略時は `item_type` と設定から決める                       |
-| `commit_scope`    | Conventional Commits の scope             | 任意        | 項目から作る commit の scope。該当がなければ省略する                                     |
+| 項目              | 値                                        | 必須        | 説明                                                                                                                                                            |
+| ----------------- | ----------------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`            | `project`                                 | ○           | 文書種別                                                                                                                                                        |
+| `rulebook`        | `specdojo:pjr-rulebook`                   | ○           | 本 rulebook の ID を宣言する                                                                                                                                    |
+| `part_of`         | `<project-id>:pjr-index` を要素に持つ配列 | ○           | 所属する一覧                                                                                                                                                    |
+| `item_type`       | 登録項目の分類                            | ○           | 登録項目の分類                                                                                                                                                  |
+| `track`           | track の識別子                            | epic で必須 | epic が担う track。ほかの `item_type` では指定しない                                                                                                            |
+| `domains`         | domain の文字列配列                       | 任意        | epic が対象とする domain。ほかの `item_type` では指定しない                                                                                                     |
+| `item_status`     | 処理状態                                  | ○           | 登録項目の処理状態                                                                                                                                              |
+| `priority`        | 優先度                                    | ○           | 対応優先度                                                                                                                                                      |
+| `difficulty`      | 作業難易度                                | 任意        | agent 振り分け用の作業難易度。省略時は agent を自動で選ぶ                                                                                                       |
+| `owner`           | 主担当者または役割                        | 任意        | 主担当者または役割                                                                                                                                              |
+| `registered_at`   | 起票日時                                  | 任意        | 起票日時                                                                                                                                                        |
+| `due_on`          | 日付                                      | 任意        | 対応期限または判断期限                                                                                                                                          |
+| `start_on`        | 日付                                      | 任意        | epic の予定開始日。ほかの `item_type` では指定しない                                                                                                            |
+| `completed_at`    | 日時                                      | 条件        | 完了・却下・決定日時                                                                                                                                            |
+| `block_reason`    | 理由                                      | 任意        | `waiting` へ遷移した直近の理由                                                                                                                                  |
+| `conclusion`      | 結論要約                                  | 任意        | 終端時の結論要約                                                                                                                                                |
+| `derived_from`    | 登録項目 ID の配列                        | 任意        | 起票の元になった登録項目                                                                                                                                        |
+| `depends_on`      | 登録項目 ID の配列                        | 任意        | 実行前に完了しているべき先行の登録項目                                                                                                                          |
+| `approach`        | 進め方                                    | 任意        | 対象を作成・修正するときの進め方                                                                                                                                |
+| `target_path`     | リポジトリ相対パス                        | 任意        | カタログなしで作成する成果物のパス                                                                                                                              |
+| `target_rulebook` | rulebook ID                               | 任意        | 対象成果物の rulebook ID                                                                                                                                        |
+| `targets`         | doc id のリスト                           | 任意        | 変更対象文書の doc id リスト                                                                                                                                    |
+| `sources`         | 文書 ID・パスの配列                       | 任意        | `*-authoring` で手本にする読み取り専用の文書・ファイル。ほかの `approach` では指定しない                                                                        |
+| `autopilot`       | `approved`                                | 任意        | 記載済みの完了条件での夜間 queue 実行の承認。省略時は夜間 queue に入れない                                                                                      |
+| `commit_type`     | Conventional Commits の type              | 任意        | 項目から作る commit の type。省略時は `item_type` と設定から決める                                                                                              |
+| `commit_scope`    | Conventional Commits の scope             | 任意        | 項目から作る commit の scope。該当がなければ省略する                                                                                                            |
+| `read_only`       | `true`                                    | 任意        | 調べるだけで、個票のほかのファイルを変えない項目の宣言。変える項目では省略し、`approach`・`targets`・`target_path`・`target_rulebook`・`sources` とは併記しない |
 
 ## 4. 本文要件
 

@@ -6,8 +6,8 @@ specdojo:
   rulebook: specdojo:dmd-index-rulebook
   translated_from:
     locale: ja
-    source_hash: f690862baa9b7656982d00cca249c2c290dc67f3b0341b0e3e1b2d28f7983a69
-    date: "2026-12-24"
+    source_hash: d892f2ba9dff04f68e352ba406d2a4f7f7102227c29ff9a988e95e55e1600209
+    date: "2026-12-28"
 ---
 
 # Data Migration Design (Overall Structure): Kinuya Candy Shop Sales Management System
@@ -67,7 +67,7 @@ The targets and what is out of scope are taken from the “Data” and “Out of
 | Out of scope | Purchase notebook                               | Purchase notebook → -                                                         | -                           | -     | -                 | Integration with suppliers is out of scope of the initial release, and the migration destination has nowhere to record it |
 | Out of scope | Line items of credit sales                      | Regular customer notebook (line items of the credit field) → -                | -                           | -     | -                 | Only the balance is used for billing after the migration. The line items are looked up in the notebook                    |
 
-## 6. Related documents (required)
+## 6. Related documents
 
 - `dmd-item-data`: How to copy and import the product ledger
 - `dmd-stock-data`: Import from the entry sheet of the final stocktaking into the inventory

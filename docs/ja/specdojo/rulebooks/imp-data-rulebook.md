@@ -3,10 +3,10 @@ specdojo:
   id: specdojo:imp-data-rulebook
   type: rulebook
   deliverable_type: project
-  status: draft
+  status: ready
   recipe: not-needed
   sample: specdojo:imp-data-sample
-  template: not-needed
+  template: specdojo:imp-data-template
 ---
 
 # 影響調査（データ）作成ルール
@@ -44,15 +44,15 @@ Impact Analysis (Data) Rulebook
 
 共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` を正本とする。
 
-| 項目       | 値                                                          | 必須 | 説明                         |
-| ---------- | ----------------------------------------------------------- | ---- | ---------------------------- |
-| `type`     | `project`                                                   | ○    | 影響調査の成果物の種別       |
-| `rulebook` | `specdojo:imp-data-rulebook`                                | ○    | 本 rulebook の ID を宣言する |
-| `based_on` | 作成済みの影響調査（業務）の ID と、入力の変更要求の個票 ID | ○    | 本書の直接の根拠を列挙する   |
+| 項目       | 値                                                                                               | 必須 | 説明                         |
+| ---------- | ------------------------------------------------------------------------------------------------ | ---- | ---------------------------- |
+| `type`     | `project`                                                                                        | ○    | 影響調査の成果物の種別       |
+| `rulebook` | `specdojo:imp-data-rulebook`                                                                     | ○    | 本 rulebook の ID を宣言する |
+| `based_on` | 作成済みの影響調査（業務）の ID と、入力の変更要求の個票 ID。どちらもなければ根拠にした文書の ID | ○    | 本書の直接の根拠を列挙する   |
 
 - 変更要求の個票は、topic まで含む正式な ID（`<project-id>:pjr-xxxx-<topic>`。同じプロジェクトでは `<project-id>:` を省ける）で書く。topic のない `pjr-xxxx` は文書の索引で解決できないため使わない。本文では `PJR-XXXX` と書く。
 - 影響調査（業務）は、本書と同じ場面の文書を書く。プロジェクト全体では `<project-id>:imp-business`、個別の変更要求では同じ変更要求の `<project-id>:imp-business-pjr-xxxx` とし、作成していなければ個票だけを書く。
-- プロジェクト全体の場面で入力の個票がないときは `<project-id>:imp-business` だけを書き、本文でも変更要求の ID の代わりにその ID を示す。
+- プロジェクト全体の場面で入力の個票がないときは `<project-id>:imp-business` だけを書き、本文でも変更要求の ID の代わりにその ID を示す。影響調査（業務）も作成していないときは、変更の範囲の根拠にしたプロジェクト定義の文書の ID（例: `<project-id>:prj-scope`）を書き、本文でも同じようにその ID を示す。カタログを使う場合は、先にその文書を `imp-data` の `depends_on` へ加え、`based_on` を推移閉包の中に収める。
 
 ## 5. 本文要件
 

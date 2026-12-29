@@ -12,8 +12,8 @@ specdojo:
     - specdojo:rulebook-authoring-standard
   translated_from:
     locale: ja
-    source_hash: 2464883e56f344f8af3e8c4e9e6198012f77a2559cc7a0408364094c9f86337d
-    date: "2026-12-23"
+    source_hash: 970cda484c3161c11e2a9881aeb190932132082f4794a1838565ea4790423590
+    date: "2026-12-28"
 ---
 
 # Design System (DSS) Rulebook
@@ -44,19 +44,19 @@ Do not maintain wireframes for each screen; place prototypes made from the UIS a
 
 - The abbreviation is `dss`, and the filename and local ID are `dss-<term>`; follow the [[specdojo:id-and-file-naming-standard|Document ID and File Naming Standard]].
 - The default for common definitions referred to from multiple series is `dss-common.md` / `dss-common`. Only when the scope of application is independent, for example by group of devices, divide them as in `dss-store-gui`.
-- Place a product deliverable in `docs/ja/product/040-system-design/`; if it is limited to a project, place it in the deliverable domain under `docs/ja/projects/<prj-id>/` (follow the [[specdojo:docs-structure-guide|Documentation Structure Guide]] for the location), and make the ID `<project-id>:dss-<term>`. When you split it into volumes, refer to the common definitions.
+- Place a product deliverable in `docs/ja/product/040-system-design/`, and make the ID `dss-<term>`. If it is limited to a project, place it in the deliverable domain under `docs/ja/projects/<prj-id>/`, and make the ID `<project-id>:dss-<term>`. Follow the [[specdojo:docs-structure-guide|Documentation Structure Guide]] for the location. When you split it into volumes, refer to the common definitions.
 - Make the ID for tracing each rule individually `dss-<category>-<number>`, unique within the document (e.g. `dss-a11y-01`).
 
 ## 4. Recommended frontmatter
 
 The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required.
 
-| Field                 | Value                                      | Required | Description                                                          |
-| --------------------- | ------------------------------------------ | -------- | -------------------------------------------------------------------- |
-| `type`                | `architecture`                             | Yes      | Represents a design system                                           |
-| `rulebook`            | `specdojo:dss-rulebook`                    | Yes      | Declares the ID of this rulebook                                     |
-| `based_on`            | IDs of needs and specifications            | Optional | Shows the needs and specifications that are the direct basis         |
-| `relations.satisfies` | IDs of usability requirements and the like | Optional | Used for the correspondence with usability requirements and the like |
+| Field                 | Value                                      | Required | Description                                                                                                                                                                   |
+| --------------------- | ------------------------------------------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`                | `architecture`                             | Yes      | Represents a design system                                                                                                                                                    |
+| `rulebook`            | `specdojo:dss-rulebook`                    | Yes      | Declares the ID of this rulebook                                                                                                                                              |
+| `based_on`            | IDs of needs and specifications            | Optional | Shows the needs and specifications that are the direct basis. Follow “Allowed range of `based_on`” in the [[specdojo:document-metadata-standard\|Document Metadata Standard]] |
+| `relations.satisfies` | IDs of usability requirements and the like | Optional | Used for the correspondence with usability requirements and the like                                                                                                          |
 
 ## 5. Content requirements
 

@@ -51,10 +51,14 @@ CLI Command Reference: Setup and Configuration
 
 project を作るとき、今のブランチが `develop` なら、設定に `"integration_branch": "develop"` を書きます（最初の commit の前でも同じ）。ほかのブランチや Git のリポジトリでない場所では書かず、既定の `project/<project-id>/develop` を使います。このブランチがまだ無いとき、最後の「次の手順」は、commit の後に `git switch -c project/<project-id>/develop` で作って切り替えることを案内します。`--nickname` を渡すと、その名前をローカル設定の `user.nickname` にも保存し、ほかの値は残します。渡さずに既定の `owner` を使ったときは保存しません。
 
-既に project がある設定で `init` か `config init --project` を流し直すと、設定は書き換えず、設定にある project と配置（`base_path`・`members_path`・`project_register_path`・`catalog_path` など）で足りないファイルを作ります。対象は `--project`、`current_project`、`projects` の先頭の順で決めます。
+人の名簿と同じ場所にロール定義（`pm-roles.yaml`）も作り、設定に `roles_path` を書きます。ロール定義には標準の 8 ロールを書き、最初の人にすべて割り当てます。`pm-roles.yaml` がすでにあれば上書きせず、そこにあるロールだけを割り当てます。
+
+project を作るとき、実行した環境の時間帯（IANA の名前）を読み、設定の `run.register_date_timezone` に書きます。`--devcontainer` で作る `devcontainer.json` の `containerEnv.TZ` も同じ値にします。UTC と読めたときは、コンテナの既定の UTC と区別できないため、読み取れないときと同じく書かずに既定の UTC のままとします。使った値か書かなかった理由と、変える場所を画面に示します。`config init` も同じです。
+
+既に project がある設定で `init` か `config init --project` を流し直すと、設定は書き換えず、設定にある project と配置（`base_path`・`members_path`・`roles_path`・`project_register_path`・`catalog_path` など）で足りないファイルを作ります。対象は `--project`、`current_project`、`projects` の先頭の順で決めます。
 
 - `--project` の値が設定に無い場合は、何も書く前に止まり、設定にある project と直し方を表示します。project を増やすときは、先に設定の `projects` に足します。
-- `members_path` か `project_register_path` が設定に無ければ、名簿か登録簿は作らず、足りないキーを表示します。`--catalog` を付けて `catalog_path` が無ければ、何も書く前に止まります。
+- `members_path`・`roles_path`・`project_register_path` のうち設定に無いものは、対応する名簿・ロール定義・登録簿を作らず、足りないキーを表示します。`--catalog` を付けて `catalog_path` が無ければ、何も書く前に止まります。
 - 設定ファイルを JSON として読めないか `projects` が無い場合も、何も書く前に止まります。
 - 保存済みの `user.nickname` が人の名簿に無ければ、`config set-user --nickname <name>` で選び直すか名簿に足すように案内します。`--nickname` の名前が人の名簿に無ければ、保存せずに警告を出して続けます。
 
@@ -322,13 +326,14 @@ rulebook / standard / recipe / sample / template は、設定の `kata_locale` �
 
 project の `repos` に SpecDojo 本体のリポジトリ（型のディレクトリを持つリポジトリ）を宣言すると、利用リポジトリと package のあいだに本体の作業版を挟み、公開前の型を npm 同梱版より優先します。`kata list` の `SOURCE` 列は `repo:<name>` になり、`kata eject` と `kata install` は作業版を利用リポジトリへコピーします。exec plan は作業版を `<repo>:<path>` で参照し、型の保守の plan はその値を `targets` にします。grade は利用リポジトリと作業版の型を評価対象・参考資料にし、npm 同梱の型は使いません。npm 同梱の型（`node_modules/specdojo`）を対象にする保守の plan は作成を止めます。宣言できる本体のリポジトリは 1 つです。
 
-| コマンド         | 用途                                             | 例                                               |
-| ---------------- | ------------------------------------------------ | ------------------------------------------------ |
-| `kata list`      | kata を解決元と eject 可否つきで一覧表示         | `specdojo kata list --all`                       |
-| `kata show <id>` | 解決順序に従って kata の内容を表示               | `specdojo kata show specdojo:pjr-rulebook`       |
-| `kata status`    | 参照中 / eject 済みと package 原本との差分を表示 | `specdojo kata status --kind template`           |
-| `kata eject`     | package の kata と付属ファイルを正準パスへコピー | `specdojo kata eject --id specdojo:pjr-rulebook` |
-| `kata install`   | eject 可能な全種別を利用リポジトリへコピー       | `specdojo kata install --all --dry-run`          |
+| コマンド                 | 用途                                             | 例                                                        |
+| ------------------------ | ------------------------------------------------ | --------------------------------------------------------- |
+| `kata list`              | kata を解決元と eject 可否つきで一覧表示         | `specdojo kata list --all`                                |
+| `kata show <id>`         | 解決順序に従って kata の内容を表示               | `specdojo kata show specdojo:pjr-rulebook`                |
+| `kata status`            | 参照中 / eject 済みと package 原本との差分を表示 | `specdojo kata status --kind template`                    |
+| `kata eject`             | package の kata と付属ファイルを正準パスへコピー | `specdojo kata eject --id specdojo:pjr-rulebook`          |
+| `kata install`           | eject 可能な全種別を利用リポジトリへコピー       | `specdojo kata install --all --dry-run`                   |
+| `kata confirm <kata...>` | 人が確定した型を `ready` に上げて記録する        | `specdojo kata confirm cxd br --by <name> --ref PJR-XXXX` |
 
 主要オプション:
 
@@ -336,7 +341,9 @@ project の `repos` に SpecDojo 本体のリポジトリ（型のディレク�
 | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `--kind <kind>`  | `list` / `show` / `status` を対象種別で絞る                                                                                                              |
 | `--project <id>` | `repos` から本体の作業版を探す project を指定する。省略時は `SPECDOJO_PROJECT`、`current_project` の順に使う                                             |
-| `--dry-run`      | `eject` / `install` でコピー予定だけを表示する                                                                                                           |
+| `--dry-run`      | `eject` / `install` でコピー予定だけを表示する。`confirm` では上げるファイルと止まる理由だけを表示する                                                   |
+| `--by <name>`    | `confirm` で必須。確定を判断した人。名簿の人（`type: human`）に限る                                                                                      |
+| `--ref <id>`     | `confirm` で必須。判断の根拠になる登録簿の項目（`PJR-XXXX`）                                                                                             |
 | `--force`        | `eject` / `install --all` で既存ファイルを上書きする                                                                                                     |
 | `--all`          | `list` で eject できない `exec-template` / `schema` も表示する。`install` では rulebook / standard / recipe / sample / template の全ファイルを対象にする |
 
@@ -351,6 +358,22 @@ project の `repos` に SpecDojo 本体のリポジトリ（型のディレク�
 付属ファイルは一覧の kata に数えず、`eject`・`install --all` で本体と一緒にコピーします。
 付属ファイルだけの差分も、eject 済みの親 kata の `modified` に含めます。対象形式と付属ファイルの
 命名・配置・dry-run の詳細は [[specdojo:kata-guide|型の活用ガイド]] の「kata の付属ファイル」を参照してください。
+
+`confirm` は、人が確定すると決めた型の `status` を `ready` に上げ、その判断を記録します。確定してよいかの判断はしません。型の名前（`-rulebook` を除いた名前）を 1 つ以上渡すと、rulebook と、rulebook が Frontmatter で宣言する recipe・sample・template のうち `draft` のものを上げます。型がプロダクトのリポジトリにあるときは、`repos` で宣言した作業版を変えます。正本の `docs/ja/specdojo/` を先に探し、そこに無い文書は、設定の `kata_locale` の置き場（`en` なら `docs/en/specdojo/`）のものを変えます。npm 同梱の型は対象外です。agent の実行の環境（`SPECDOJO_AGENT_ROLE` がある環境）からは使えません。
+
+次のどれかがあると、理由とファイルを `STOP` で示し、渡した型を 1 つも上げずに終了コード 1 で終わります（`--dry-run` も同じ）。承認は渡した組に対するものなので、一部だけを上げることはしません。残りだけを確定するときは、止まった型を外して渡し直します。
+
+- 段落か箇条書きの先頭に `_CONTEXT_:` が残っている。rulebook では、`_UNDECIDED_:` と `_TODO_:` も型そのものの未決として止める。recipe・sample・template の `_UNDECIDED_` と `_TODO_` は、例の内容や記入欄なので止めない。コードの中と、文の途中の目印は数えない。
+- `status` が `draft` でも `ready` でもない（廃止した型など）。
+- 宣言したファイルが無い、宣言とファイルの ID が違う、または名前の規則に合うファイルが宣言に無い。
+
+採点が合格でない、採点の後に内容が変わった、宣言が `undecided` のままである場合は、`WARN` を出して続けます。
+
+確定の記録は、project の `<execution_path>/kata/confirmations/<UTC>-<乱数>.json` に 1 回 1 ファイルで残します。確定した人・時刻・根拠・ファイルの一覧・変更の前後の内容のハッシュ・出した警告を持つので、型の名前やパスでこのディレクトリを検索すると、いつ誰が確定したかを引けます。commit はしません。変わったファイルと記録を、それぞれのリポジトリで commit してください。記録は型のファイルより先に書きます。途中で強制終了したときは、同じ引数で流し直すと残りの `draft` を上げ、記録をもう 1 件作ります。両方の記録を commit してください。確定をやめるときは、上がったファイルを戻し、記録を消します。
+
+引数と設定の誤りは標準エラー出力に出します。`kata` のほかのコマンドも同じです。
+
+日本語の正本がある翻訳の `status` は変えません。翻訳は別に確かめるためです。直前まで原文と合っていた翻訳だけは、`translated_from` の `source_hash` を変更後の原文に合わせます。古くなっている翻訳のハッシュは変えません。
 
 ## 2. update
 
@@ -465,6 +488,8 @@ npx specdojo notice apply --project prj-0001 --commit
 | `register-sync-removal-0-19`    | 0.19.0 〜 | 設定の project に `register_sync` がある                                                                                                                                                                                                       | 0.18.0 に戻し、全 clone で `register branch-push` を流して公開してから `register branch-merge` で統合ブランチへ取り込む。`sync` の 2 本を統合ブランチから作り、設定を `sync` に書き換えてから 0.19.0 に上げる                                                                                   |
 | `legacy-agent-settings-0-19`    | 0.19.0 〜 | `.specdojo/exec-agent.yaml` がある                                                                                                                                                                                                             | 値を `.specdojo/exec-defaults.yaml` へ移して古いファイルを消す。`exec-strategy-*.yaml` の `rate_limit_policy` は `doctor` の `agent settings` の行に従う                                                                                                                                        |
 | `yaml-modeline-schema-url-0-19` | 0.19.0 〜 | リポジトリに `docs/specdojo/schemas/v1` が無く、project の `base_path` の下の YAML に、`specdojo/schemas/v1/` の schema を相対パスで指す modeline がある                                                                                       | 移行スクリプト（`node_modules/specdojo/dist/migrations/migrate-schema-modelines.js`）で、modeline を公開 URL に書き替える。先に `--dry-run` で対象と件数を確かめる                                                                                                                              |
+| `glossary-status-required-0-23` | 0.23.0 〜 | `docs/` か project の `base_path` の下に、ルートに `status` の無い用語集（`type: glossary` の YAML）がある                                                                                                                                     | ルートに `status: draft` を足す（人が確定した用語集だけは `ready`）。プロダクトリポジトリの用語集は判定に入らないため、手順で確かめる                                                                                                                                                           |
+| `yaml-based-on-check-0-23`      | 0.23.0 〜 | 設定に `catalog_path` があり、`docs/` の下に、ルートか `x-spec-meta` に空でない `based_on` を持つ YAML がある（範囲の外を指すかは判定しない）                                                                                                  | `specdojo catalog validate` を流し、`based_on` のエラーが出た文書を、カタログの `depends_on` へ足すか `based_on` から外して直す                                                                                                                                                                 |
 
 ## 3. devcontainer
 
@@ -522,6 +547,8 @@ npx specdojo devcontainer scaffold --workspace-name app1-workspace
 ```
 
 `.devcontainer/` が既に存在する場合は何も書き込まず、置き換える場合だけ `--force` を指定します。上書き前や初回生成前は `--dry-run` で対象ファイルを確認してください。生成設定は provider の設定ディレクトリを名前付きボリュームへ保存してコンテナ再作成後も利用できるようにし、ホストの認証情報・秘密鍵・`.env` を直接マウントしません。認証は生成したコンテナ内で利用者が必要なときに行い、自動ログインはしません。
+
+コンテナの時間帯（`containerEnv.TZ`）には、project の設定の `run.register_date_timezone` を使います。設定に無ければ書かず、コンテナは UTC のままです。project がまだ無ければ、実行した環境の時間帯を使います（UTC のときは書きません）。`update` は、手で変えた `TZ` を戻す差分も、`TZ` の無い `devcontainer.json` に足す差分も出しません。
 
 生成する `devcontainer.json` は、利用リポジトリの親ディレクトリを `/workspaces/<親名>` へマウントします。親ディレクトリ内のほかのファイルもコンテナから見えるため、コンテナへ公開しないファイルは同じ親ディレクトリに置かないでください。親名に使えるのは英数字・`.`・`_`・`-` だけで、ほかの文字を含む場合はエラーにします。その場合は `--workspace-name <name>` で有効な名前を指定します（`specdojo init --devcontainer` でも同じ）。マウントの理由、`safe.directory` と `shutdownAction` の設定、親名を変えて作り直すときの注意は、[[specdojo:remote-host-development-guide|常時稼働ホスト運用ガイド]] の「Dev Container を生成する（任意）」を参照してください。
 

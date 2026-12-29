@@ -201,4 +201,8 @@ export const en = {
   "plan.headings.finish": "## 4. How to finish",
   "plan.headings.abort": "## 5. When to end abnormally",
   "plan.target": "- `document`: `{path}`",
+
+  "prune.found":
+    "grade prune: {count} record(s) can be removed, {kept} kept. Check the list, then run with --yes to remove them",
+  "prune.removed": "grade prune: removed {count} record(s) ({kept} kept)",
 } as const satisfies TranslatedMessages<typeof ja>;

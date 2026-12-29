@@ -3,7 +3,7 @@ specdojo:
   id: specdojo:cbt-consistency-rulebook
   type: rulebook
   deliverable_type: test
-  status: draft
+  status: ready
   recipe: specdojo:cbt-consistency-recipe
   sample: specdojo:cbt-consistency-sample
   template: specdojo:cbt-consistency-template
@@ -39,11 +39,11 @@ ID 命名ルールは [[specdojo:id-and-file-naming-standard|ドキュメントI
 
 共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `deliverable-frontmatter.schema.yaml` を正本とする。
 
-| 項目       | 値                                                 | 必須 | 説明                                     |
-| ---------- | -------------------------------------------------- | ---- | ---------------------------------------- |
-| `type`     | `test`                                             | ○    | 契約の整合の段の確かめ方を表す           |
-| `rulebook` | `specdojo:cbt-consistency-rulebook`                | ○    | 本 rulebook の ID を宣言する             |
-| `based_on` | `cbt-policy`・`cbt-contracts` と、突き合わせる正本 | ○    | 関門の既定と、突き合わせの出どころを示す |
+| 項目       | 値                                                 | 必須 | 説明                                                                                                                                                   |
+| ---------- | -------------------------------------------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `type`     | `test`                                             | ○    | 契約の整合の段の確かめ方を表す                                                                                                                         |
+| `rulebook` | `specdojo:cbt-consistency-rulebook`                | ○    | 本 rulebook の ID を宣言する                                                                                                                           |
+| `based_on` | `cbt-policy`・`cbt-contracts` と、突き合わせる正本 | ○    | 関門の既定と、突き合わせの出どころを示す。範囲は [[specdojo:document-metadata-standard\|ドキュメントメタ情報標準]] の「`based_on` に書ける範囲」に従う |
 
 ## 5. 本文要件
 

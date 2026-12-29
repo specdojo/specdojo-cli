@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:cbt-smoke-sample
   type: test
-  status: draft
+  status: ready
   rulebook: specdojo:cbt-smoke-rulebook
   based_on:
     - specdojo:cbt-policy-sample

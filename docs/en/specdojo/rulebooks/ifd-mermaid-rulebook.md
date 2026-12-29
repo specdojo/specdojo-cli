@@ -12,8 +12,8 @@ specdojo:
     - specdojo:rulebook-authoring-standard
   translated_from:
     locale: ja
-    source_hash: 49813d1f23e2c40f76a7ab97228d3df17e589fcf51aa2cb90682e30a08080954
-    date: "2026-12-24"
+    source_hash: beacd401c017c21ec6ad31a6e00c4c1eaf80d0a1f04af47f326e1e6731965b00
+    date: "2026-12-28"
 ---
 
 # Infrastructure Diagram (IFD) Rulebook Using Mermaid
@@ -45,11 +45,11 @@ This document defines the rules for agreeing on the execution environment, the n
 
 The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required.
 
-| Field                    | Value                               | Required | Description                                                                                                    |
-| ------------------------ | ----------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------- |
-| `rulebook`               | `specdojo:ifd-mermaid-rulebook`     | Yes      | Specify the ID of this rulebook                                                                                |
-| `based_on`               | Higher-level structure diagram      | Optional | The higher-level structure diagram that is the direct basis. Do not include documents that are only references |
-| `part_of` / `supersedes` | ID of the parent or the old version | Optional | Write when there is a membership or replacement relationship                                                   |
+| Field                    | Value                               | Required | Description                                                                                                                                                                                                                     |
+| ------------------------ | ----------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `rulebook`               | `specdojo:ifd-mermaid-rulebook`     | Yes      | Specify the ID of this rulebook                                                                                                                                                                                                 |
+| `based_on`               | Higher-level structure diagram      | Optional | The higher-level structure diagram that is the direct basis. Do not include documents that are only references. Follow “Allowed range of `based_on`” in the [[specdojo:document-metadata-standard\|Document Metadata Standard]] |
+| `part_of` / `supersedes` | ID of the parent or the old version | Optional | Write when there is a membership or replacement relationship                                                                                                                                                                    |
 
 ## 5. Content requirements
 
@@ -73,7 +73,7 @@ The template is the authoritative source for the skeleton. The following are the
 - Give each path label an ID and the purpose of the communication, and do not use only a protocol name. When you use different line types, define them in the legend.
 - When you omit a relay and draw a single line, explain the relay and the reachability conditions near the diagram, so that it is not misread as a direct connection.
 - For colors, unify the classification of roles with `classDef`. When crossings get in the way of decisions, split the range, and map the shared elements and path IDs.
-- Checking the diagram: Check the syntax of all Mermaid blocks in the “Infrastructure diagram (Mermaid)” section with `npm run lint:mermaid`, and check in a rendered preview that the display names, path labels, and frame names can be read, and that the containment of the frames matches “Definitions of placement and boundaries”.
+- Checking the diagram: Check the syntax of all Mermaid blocks in the “Infrastructure diagram (Mermaid)” section with `npx specdojo-docs-lint mermaid`, and check in a rendered preview that the display names, path labels, and frame names can be read, and that the containment of the frames matches “Definitions of placement and boundaries”.
 
 ## 6. Writing guidance
 

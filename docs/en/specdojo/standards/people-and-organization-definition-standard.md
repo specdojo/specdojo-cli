@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: fd583d0ed921bda810ae473871a0f83d961c41a773cc5da304ecb45cf2779ea0
-    date: "2026-12-23"
+    source_hash: 1e055aedec1a0174e9adaa1930eadaddb2af15547df10799a1ae54a96eb9fafa
+    date: "2026-12-29"
 ---
 
 # People and Organization Definition Standard
@@ -103,38 +103,41 @@ The guidelines for adding a role are as follows.
 - The RACI or the responsibility for approval needs to be separated.
 - It needs to be used as `owner` in the schedule.
 
+### 3.2. Add project-specific roles
+
+Add a responsibility that the standard roles cannot express to `pm-roles.yaml` as a project-specific role. Like a standard role, the added Role code can be used in `roles` of the rosters, `done_criteria.roles` of the deliverables catalog, `owner` in the schedule and the register, `--owner`, and `role` of the review viewpoints.
+
+| What to decide            | Rule                                                                                                                                         |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Characters and length     | 2 to 8 characters of upper-case letters and digits only, starting with an upper-case letter (e.g. `SEC`, `DATA2`). No symbols, no lower case |
+| Upper and lower case      | Write definitions in upper case only. A value given to `--owner` or `SPECDOJO_OWNER` is changed to upper case before it is compared          |
+| Overlap with the standard | A standard Role code means the standard role only. Give a project-specific role another code, and do not write the same code twice           |
+| Undefined values          | A code that is not in `pm-roles.yaml` cannot be used, except for the standard roles. The CLI stops and shows the usable codes and the fix    |
+| Removed standard roles    | `owner` in the schedule strategy can use only the codes written in `pm-roles.yaml`. A removed standard role cannot be used                   |
+
+A project without `pm-roles.yaml` can use the standard roles only. In a project whose configuration has no `roles_path`, the CLI does not compare `owner` in the schedule strategy, so a human checks it.
+
 ## 4. Adoption patterns by scale
 
 The recommended role structures by scale are as follows. Follow “Standard roles” for the responsibilities of each Role and the handling of holding multiple roles.
 
-| Role code          | Small scale       | Medium scale   | Large scale    |
-| ------------------ | ----------------- | -------------- | -------------- |
-| `PO`               | Required          | Required       | Required       |
-| `PM`               | Omitted as a rule | Recommended    | Required       |
-| `BA`, `ARC`, `QE`  | Optional          | Recommended    | Required       |
-| `DEV`, `UX`, `OPS` | Omitted as a rule | When necessary | When necessary |
+| Role code               | Small scale | Medium scale   | Large scale    |
+| ----------------------- | ----------- | -------------- | -------------- |
+| `PO`                    | Required    | Required       | Required       |
+| `PM`, `BA`, `ARC`, `QE` | Optional    | Recommended    | Required       |
+| `DEV`, `UX`, `OPS`      | Optional    | When necessary | When necessary |
 
-Add a role marked “Optional”, “When necessary”, or “Omitted as a rule” when you want to separate its responsibilities.
+At small scale, start with the “Optional” roles adopted when you introduce SpecDojo, and you may remove the ones you do not use. Adopt a role marked “When necessary” when you want to separate its responsibilities.
 
 ### 4.1. Small-scale projects
 
-In an individual project, an initial verification, or a small-scale project centered on AI support, keep roles to a minimum.
+In an individual project, an initial verification, or a small-scale project centered on AI support, start by adopting all eight standard roles, with the first person holding all of them. `init` creates `pm-roles.yaml` and `pm-members.yaml` in this form.
 
-For example, you may start with the following structure (an excerpt of `roles` in `pm-roles.yaml`).
+- You may later remove a role that turns out not to be used. When you remove it, decide which role takes on its responsibilities by referring to “Standard roles”, and delete it from both `pm-roles.yaml` and `roles` in the rosters.
+- While `pm-organization.md` does not exist yet, treat the eight roles in `pm-roles.yaml` as the adopted set. Decide which roles to adopt when you create `pm-organization.md`, and match `pm-roles.yaml` to it.
+- When a person joins, assign to the new person only the roles that person takes on. Choose at that time whether to remove those roles from the first person or let both hold them.
 
-```yaml
-roles:
-  - code: PO
-    name: Project Owner
-  - code: BA
-    name: Business Analyst
-  - code: ARC
-    name: Architect
-  - code: QE
-    name: Quality Engineer
-```
-
-In this case, `PO` also takes on the responsibilities of `PM`. Even when one person holds multiple roles, write in `owner` of the schedule the Role code closest to the nature of the work.
+Even when one person holds multiple roles, write in `owner` of the schedule the Role code closest to the nature of the work.
 
 Example:
 
@@ -168,7 +171,7 @@ In a large-scale project, using the documents listed in “Responsibilities by f
 | Term        | Meaning                                                                                      | Typical examples                                 |
 | ----------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------ |
 | Role        | A logical role that represents responsibilities, decision authority, and expertise           | Business Analyst                                 |
-| Role code   | A short identifier that represents a Role                                                    | `PO`, `PM`, `BA`, `ARC`, `DEV`, `QE`             |
+| Role code   | A short identifier that represents a Role. Its shape follows “Add project-specific roles”    | `PO`, `PM`, `BA`, `ARC`, `DEV`, `QE`             |
 | Member      | A party that actually does or supports the work. A human or an agent                         | `po`, `ba-agent`                                 |
 | nickname    | The stable identifier of a Member used in the CLI and execution logs                         | `ba-agent`                                       |
 | `roles`     | The list of Role codes that a Member corresponds to                                          | `roles: [PO, PM, OPS]`                           |
@@ -191,17 +194,7 @@ In a large-scale project, using the documents listed in “Responsibilities by f
 
 ### 6.1. `pm-organization.md`
 
-Do not restate the common definitions of Role, Member, Task owner, Executor, and RACI that are given in this standard. Write in `pm-organization.md` only the minimum content specific to the project, such as the adoption decisions in the target project, the `owner` values that can be used, and the revision triggers.
-
-What to write:
-
-| Item                            | Content                                                              |
-| ------------------------------- | -------------------------------------------------------------------- |
-| Adopted roles                   | The Role codes used in the project and their handling in the project |
-| Roles not adopted               | The Role codes that are not adopted and the alternative policy       |
-| `owner` values that can be used | The Role codes that can be used as `owner` in the schedule           |
-| Related documents               | References to `pm-members.yaml`, `pm-raci.md`, and this standard     |
-| Revision triggers               | Project-specific triggers for revising the adopted roles             |
+Do not restate the common definitions of Role, Member, Task owner, Executor, and RACI that are given in this standard. Write in `pm-organization.md` only the content specific to the project, such as the adoption decisions in the target project, the `owner` values that can be used, and the revision triggers. Follow “Content requirements” in the [[specdojo:pm-organization-rulebook|Organization Definition Rulebook]] for the items to write.
 
 ### 6.2. `pm-members.yaml`
 
@@ -209,9 +202,9 @@ The CLI validates `pm-members.yaml` and `.specdojo/agent-members.yaml`, and uses
 
 ### 6.3. `pm-raci.md`
 
-Use `pm-raci.md` in standard operation and above.
+Use `pm-raci.md` in medium-scale projects and above (“Adoption patterns by scale”).
 
-The RACI manages the division of responsibilities by deliverable, process, or main task. In minimal operation, you may omit creating the RACI when responsibilities can be judged from `owner` in the WBS or schedule alone.
+The RACI manages the division of responsibilities by deliverable, process, or main task. In a small-scale project, you may omit creating the RACI when responsibilities can be judged from `owner` in the WBS or schedule alone.
 
 | Symbol | Meaning     | Description                                 |
 | ------ | ----------- | ------------------------------------------- |
@@ -222,7 +215,7 @@ The RACI manages the division of responsibilities by deliverable, process, or ma
 
 ### 6.4. `prj-stakeholder-register.md`
 
-Use the stakeholder register in extended operation.
+Use the stakeholder register in large-scale projects.
 
 A stakeholder is different from a Role. A Role represents responsibilities and the party that decides, and a Stakeholder represents interests, expectations, concerns, and matters to agree on.
 
@@ -231,6 +224,8 @@ Do not define in the stakeholder register values to be used directly as `owner` 
 ## 7. Expanding owners into the schedule
 
 ### 7.1. Basic rules
+
+SpecDojo has no dedicated file for a WBS. A WBS item corresponds to a deliverable in the deliverable catalog (`dct-*.yaml`), and you write its `owner` in `owner_rules[].owner` of the schedule strategy (`sch-strategy-<track>.yaml`).
 
 When you create schedule tasks from a WBS item, decide the owner in the following order.
 
@@ -241,7 +236,7 @@ When you create schedule tasks from a WBS item, decide the owner in the followin
 5. If you split approval, review, or external waiting into schedule tasks, create a separate Task / Milestone whose owner is `A` or `C` in the RACI.
 6. Do not make `I` an owner in the schedule. Handle notification and sharing in the communication plan or with execution events.
 
-In minimal operation, applying only rule 1 is enough. In standard operation and above, also apply rules 2 to 6.
+In a small-scale project, applying only rule 1 is enough. In medium-scale projects and above, also apply rules 2 to 6.
 
 ### 7.2. Difference between `owner` and `--by`
 
@@ -278,20 +273,44 @@ An agent supports execution; it does not replace human decisions or accountabili
 
 Follow the rulebooks listed in “Responsibilities by file” for the check procedure for each file.
 
-| Rule                                                                                                                                           | How to check                                                                                                                         |
-| ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `owner` in the schedule must be a Role code adopted in `pm-organization.md` and copied to `pm-roles.yaml`                                      | The CLI compares it with `pm-roles.yaml` when generating the strategy. A human checks that the adoption decisions and the copy match |
-| Do not write more than one `owner` in one schedule task. Split the task when the actual work of several Roles is needed                        | The schema checks that the value is single. A human decides whether to split the task                                                |
-| `members[].roles` must be a list of Role codes that exist in `pm-roles.yaml`, with at least one for a human. `[]` is also allowed for an agent | The schema of the roster checks whether the key exists and its notation. A human checks that the codes exist and how many there are  |
-| A nickname must be unique across the rosters of humans and agents                                                                              | The CLI checks it when loading the rosters                                                                                           |
-| A Role code used in a column of the RACI must exist in `pm-organization.md`                                                                    | A human checks it                                                                                                                    |
-| As a rule, use the same Role code for `owner` in the WBS and `owner` in the schedule                                                           | A human checks it                                                                                                                    |
+| Rule                                                                                                                                           | How to check                                                                                                                                                              |
+| ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `owner` in the schedule must be a Role code adopted in `pm-organization.md` and copied to `pm-roles.yaml`                                      | In a project that sets `roles_path`, the CLI compares it with `pm-roles.yaml` when generating the strategy. A human checks that the adoption decisions and the copy match |
+| A Role code in `pm-roles.yaml` must have the decided shape and be unique in the file                                                           | The CLI checks it in `catalog validate`, when generating the strategy, and when checking `--owner`                                                                        |
+| `done_criteria.roles` of the deliverables catalog must be a standard role or a Role code in `pm-roles.yaml`                                    | The CLI compares it in `catalog validate`                                                                                                                                 |
+| Do not write more than one `owner` in one schedule task. Split the task when the actual work of several Roles is needed                        | The schema checks that the value is single. A human decides whether to split the task                                                                                     |
+| `members[].roles` must be a list of Role codes that exist in `pm-roles.yaml`, with at least one for a human. `[]` is also allowed for an agent | The schema of the roster checks the notation, and the CLI checks the first role at claim time. A human checks the rest                                                    |
+| A nickname must be unique across the rosters of humans and agents                                                                              | The CLI checks it when loading the rosters                                                                                                                                |
+| A Role code used in a column of the RACI must exist in `pm-organization.md`                                                                    | A human checks it                                                                                                                                                         |
+| As a rule, use the same Role code for `owner` in the WBS and `owner` in the schedule                                                           | A human checks it                                                                                                                                                         |
 
 ## 10. Minimal configuration example
 
-In a small-scale project, you may first operate with only the following configuration.
+In a small-scale project, you may first operate with only the following configuration. When you introduce SpecDojo, one person holds all eight roles.
 
-In `pm-organization.md`, write the adopted roles and the roles not adopted as project-specific decisions. Refer to this standard for the common Role definitions and the explanation of `owner` / `roles` / `--by`. Copy the adopted Role codes (`PO`, `PM`, `BA`, and `OPS` in this example) to `pm-roles.yaml`.
+`pm-roles.yaml` (an excerpt of `roles`):
+
+```yaml
+roles:
+  - code: PO
+    name: Project Owner
+  - code: PM
+    name: Project Manager
+  - code: BA
+    name: Business Analyst
+  - code: ARC
+    name: Architect
+  - code: DEV
+    name: Developer
+  - code: QE
+    name: Quality Engineer
+  - code: UX
+    name: UX / Documentation Designer
+  - code: OPS
+    name: Operations / Release Manager
+```
+
+Create `pm-organization.md` when you decide which roles to adopt, for example when you remove the roles you do not use, and write the adopted roles and the roles not adopted as project-specific decisions.
 
 `pm-members.yaml`:
 
@@ -306,7 +325,7 @@ project_id: prj-0001
 members:
   - nickname: po
     display_name: Project Owner
-    roles: [PO, PM, OPS]
+    roles: [PO, PM, BA, ARC, DEV, QE, UX, OPS]
     type: human
 ```
 
@@ -336,7 +355,18 @@ tasks:
     owner: BA
 ```
 
-## 11. Revision triggers
+## 11. Prohibited content
+
+| Prohibited content                                                                                                      | Reason                                                                                                         |
+| ----------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Writing a person's name, a member nickname, an agent name, or a stakeholder ID in `owner` of the schedule               | Responsibilities and executing parties get mixed, and the primary responsible role can no longer be identified |
+| Writing the roles a member corresponds to as `owner` in `pm-members.yaml` (`roles` is correct)                          | They can no longer be distinguished from the primary responsible role of a task                                |
+| Changing a nickname in `pm-members.yaml` after it has been recorded in the history                                      | It becomes unclear whom the execution logs refer to                                                            |
+| Giving an agent the final responsibility for approval                                                                   | An agent does not replace human decisions or accountability                                                    |
+| Blurring the responsibility boundaries of the RACI because someone holds multiple roles                                 | The distinction between decisions and work is lost                                                             |
+| Writing unnecessary personal names, private email addresses, or non-public organization information in public documents | It leaks personal or confidential information                                                                  |
+
+## 12. Revision triggers
 
 Revisit the People / Organization definitions at the following times.
 
@@ -355,14 +385,3 @@ When you are asked to change a nickname that exists in execution logs, respond a
 
 - Human: Keep the existing member, and add a member with the new nickname.
 - Agent: Register a member with the new nickname. Either link the old nickname to the new one with `aliases`, or keep the old member with `disabled: true`.
-
-## 12. Prohibited content
-
-| Prohibited content                                                                                                      | Reason                                                                                                         |
-| ----------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Writing a person's name, a member nickname, an agent name, or a stakeholder ID in `owner` of the schedule               | Responsibilities and executing parties get mixed, and the primary responsible role can no longer be identified |
-| Writing the roles a member corresponds to as `owner` in `pm-members.yaml` (`roles` is correct)                          | They can no longer be distinguished from the primary responsible role of a task                                |
-| Changing a nickname in `pm-members.yaml` after it has been recorded in the history                                      | It becomes unclear whom the execution logs refer to                                                            |
-| Giving an agent the final responsibility for approval                                                                   | An agent does not replace human decisions or accountability                                                    |
-| Blurring the responsibility boundaries of the RACI because someone holds multiple roles                                 | The distinction between decisions and work is lost                                                             |
-| Writing unnecessary personal names, private email addresses, or non-public organization information in public documents | It leaks personal or confidential information                                                                  |

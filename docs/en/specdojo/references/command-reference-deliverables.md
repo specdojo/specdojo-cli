@@ -7,8 +7,8 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: a977c337f7487ee7fdb32dc53382b56bdf14dd9c5dd630ebd559ea5d34962115
-    date: "2026-12-25"
+    source_hash: e78f612408e0ccfdde84e45133aeb5ed53dd155c2715d702ea8d683e1f9f6284
+    date: "2026-12-29"
 ---
 
 # CLI Command Reference (Deliverables and Planning)
@@ -81,6 +81,10 @@ specdojo catalog scaffold \
 ### 1.2. catalog validate
 
 `catalog validate` compares `done_criteria[].viewpoint` of each deliverable with the viewpoint definitions of the project (the result of resolving the inheritance of `viewpoints_path`; the common viewpoint definitions if it is not set). A viewpoint that is not in the viewpoint definitions is an error, and the file, the `local_id`, and the viewpoint ID are shown. For items graded as deliverables, a viewpoint whose `grade_targets` does not include `deliverable` (e.g. `vp-qe-kata-conformance`, which has `grade_targets: [kata]`) is also an error, because it cannot be used in grading deliverables. A viewpoint that omits `grade_targets` passes. Items in the locations of kata (`rulebooks`, `recipes`, `samples`, and `templates` in `docs/ja/specdojo/`) and items of `trash` are not graded as deliverables, so only the existence of the viewpoint is checked. In a project that specifies `viewpoints_path` but has no such file, the viewpoint check is skipped and one warning is shown.
+
+When a deliverable item points to a document with `status: deprecated` or under `trash`, a warning shows the file, the `local_id`, and the path (the exit code does not change).
+
+`done_criteria[].roles` is compared with the Role codes of the standard roles and of the role definition of `roles_path` (`pm-roles.yaml`). A code that is in neither is an error, and the file, the `local_id`, and the usable codes are shown. A code in the role definition that does not have the decided shape, or the same code written twice, is also an error that shows the place and how to fix it. See “Add project-specific roles” in the [[specdojo:people-and-organization-definition-standard|People and Organization Definition Standard]] for the shape of a code.
 
 ### 1.3. catalog rewrite-repo-paths
 

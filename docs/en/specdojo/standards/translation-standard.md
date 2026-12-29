@@ -8,8 +8,8 @@ specdojo:
     - specdojo:id-and-file-naming-standard
   translated_from:
     locale: ja
-    source_hash: fd3e4e49c1ef8490f40f8efea57ff6b9460c080d6b246b06bb52db4fbd57a57b
-    date: "2026-12-23"
+    source_hash: b0a8747e69f4c2a84cda9482f723a097c3756a3c615b81f7dfc6b977aa38ed54
+    date: "2026-12-28"
 ---
 
 # Translation Standard
@@ -18,10 +18,10 @@ This standard defines the rules for translating into English the documents and k
 
 ## 1. Purpose and scope of application
 
-- Target: The English versions of the documents and kata in `docs/ja/` (Markdown at the same relative path in `docs/en/`)
+- Target: The English versions of the documents and kata in `docs/ja/` (files at the same relative path in `docs/en/`, including YAML and `exec-templates` as well as Markdown)
 - Purpose: Make translations use the same terms, the same strength, and the same structure even when the person or agent who translates changes
 - Out of scope: The display and error messages of the CLI, and the project documents in `docs/ja/projects/`
-- IDs, the location of files, and how to write the version of the source: Follow `ID policy for multilingual documents (language scope)` in the [[specdojo:id-and-file-naming-standard|Document ID and File Naming Standard]]
+- IDs, the location of files, and how to write the version of the source: Follow `ID policy for multilingual documents (language scope)` in the [[specdojo:id-and-file-naming-standard|Document ID and File Naming Standard]]. For where to write the version of the source of translations of YAML and `exec-templates`, which cannot carry frontmatter, follow the [[specdojo:document-metadata-standard|Document Metadata Standard]]
 
 ## 2. Basic policy
 
@@ -113,7 +113,7 @@ Outside code blocks too, keep a value in backticks as it is even when it is Japa
 
 ## 7. Structure that must not change, and its checks
 
-Match the following structure to the source. `specdojo-docs-lint translation-structure` checks it, and reports a mismatch as an error.
+Match the following structure to the source. `specdojo-docs-lint translation-structure` checks it, and reports a mismatch as an error. This check looks only at Markdown, so check a YAML translation against the source.
 
 | Structure             | What to match                                                                                                                                            |
 | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -134,6 +134,8 @@ Terms are reported as warnings. When a heading or a column name of a table match
 | Merging or omitting sections, table rows, links, or examples to make translation easier | The translation can no longer be compared with the source, and updated parts can no longer be traced |
 | Weakening a required or prohibited rule with `should` or `may`, or the reverse          | Different deliverables would be created from the same kata                                           |
 | Matching only `source_hash` to the current source without correcting the translation    | An old translation would be treated as a new one                                                     |
+
+As an exception, when the only change in the source is `status` in the frontmatter and `source_hash` matched the source until just before the change, you may match `source_hash` to the current source without correcting the translation (`specdojo kata confirm` does this automatically only in this case).
 
 ## 9. Maintenance rules
 

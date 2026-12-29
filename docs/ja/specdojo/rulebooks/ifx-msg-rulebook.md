@@ -3,11 +3,11 @@ specdojo:
   id: specdojo:ifx-msg-rulebook
   type: rulebook
   deliverable_type: api
-  status: draft
+  status: ready
   target_format: yaml
   recipe: not-needed
+  template: specdojo:ifx-msg-template
   sample: specdojo:ifx-msg-sample
-  template: not-needed
 ---
 
 # 外部メッセージ仕様 作成ルール

@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:opr-change-sample
   type: operations
-  status: draft
+  status: ready
   rulebook: specdojo:opr-rulebook
   based_on:
     - specdojo:opd-index-sample
@@ -12,7 +12,7 @@ specdojo:
 
 # 駄菓子屋きぬや 販売管理システム 運用手順（運用変更）
 
-## 1. 概要
+## 1. 概要（change）
 
 本書は [[specdojo:opr-index-sample|運用手順（全体構成）]]（`opr-index`）の運用変更作業を具体化する `opr-change` であり、証跡・優先度・承認の規約は `opr-index` に従う。対象は、駄菓子屋きぬや 販売管理システムのアプリの版の更新、商品マスタと価格の一括変更、表示の修正である。本書の手順で、これらの変更を翌営業日の販売・在庫・つけの記録を止めずに適用し、問題があれば開店前に戻せるようにする。変更の承認者と戻す条件の基準は [[specdojo:opd-index-sample|運用方針・設計（全体構成）]] の変更管理に従い、本書は手順だけを書く。
 
@@ -158,6 +158,6 @@ _ASSUMPTION_: P1 の復旧に要る緊急の変更でも、データの形が変
 | 手順 | [[specdojo:opr-access-control-sample\|運用手順（権限・アカウント）]]           | 権限・アカウントの変更を行う                       | 作成済 |
 | 手順 | [[specdojo:opr-incident-sample\|運用手順（障害対応）]]                         | 戻しで P1 になった場合の切替と復旧の手順を行う     | 作成済 |
 | 手順 | [[specdojo:opr-backup-restore-sample\|運用手順（バックアップ確認・リストア）]] | 手動バックアップの世代の扱いと復元の手順を確かめる | 作成済 |
-| 計画 | （なし）                                                                       | 移行・切替の計画は初期リリースで扱わない           | -      |
+| 計画 | （なし）                                                                       | 本書の手順は移行・切替の計画を参照しない           | -      |
 
 運用方針の変更管理の承認者や戻す条件が変わった場合は、本書の変更種別と承認・実施条件の表を同時に見直す。

@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:template-authoring-standard
   type: standard
-  status: draft
+  status: ready
 ---
 
 # Template 記述標準
@@ -27,14 +27,19 @@ Template Authoring Standard
 - テンプレートの骨組みを rulebook 本文へ転載しない。
 - テンプレート自身のメタ情報は実値で記述する。`id` は同梱なら `specdojo:<prefix>-template`、利用者作成なら `<kata_authority>:<prefix>-template`、`type` は `template` とする。`status` は新規作成時に `draft` とし、以後は文書の状態に合わせる。
 - Markdown テンプレートは、自身のメタ情報を `specdojo:` 名前空間配下に置き、生成物の Frontmatter を `specdojo:` 配下の `frontmatter_template` フィールドに `specdojo:` ラッパー込みで記述する（[document-metadata-standard.md](document-metadata-standard.md) の `テンプレート自身のメタ情報と生成物 Frontmatter の分離`）。
+- `frontmatter_template` には、実値か、生成の時に置き換わるプレースホルダ（`プレースホルダ規約` の予約済みの 5 つと、ほかのコマンド専用の名前）だけを書く。生成の時に決まらない任意の項目は書かない（値が置き換わらずに残り、生成した直後の文書が Frontmatter の検査に通らないため）。
+  - 例外: rulebook が必須とし、生成の時に決まらない項目（例: `cdr-template` の `applyTo`）は、記入プレースホルダで置く。
 - YAML テンプレートは、自身のメタ情報（`id` / `type` / `status` / `title` / `rulebook`）をトップレベルに置き、生成物のメタ情報をトップレベルの `metadata_template` フィールドに記述する（[document-metadata-standard.md](document-metadata-standard.md) の `生成物メタ情報雛形（metadata_template）`）。
-- 例外として YAML catalog テンプレート（`dct-*`）は `metadata_template` を使わず、`title` / `rulebook` などの生成物側の値をトップレベルに平坦に記述する。
+- 例外として、次のテンプレートは `metadata_template` を使わない。
+  - YAML catalog テンプレート（`dct-*`）: `title` / `rulebook` などの生成物側の値をトップレベルに平坦に記述する。
+  - 生成物がメタ情報を持たない設定ファイルのテンプレート（`agent-members-template.yaml`）: 生成物の中身を `content` の下に記述する。
 - YAML テンプレートの先頭には、対応 schema の modeline と `# specdojo-schema: validate=false reason=template` を置く（[document-metadata-standard.md](document-metadata-standard.md) の `バリデーション`）。
 
 ## 3. プレースホルダ規約
 
 - プレースホルダは前後をアンダースコアで囲む大文字スネークケース（例: `_TASK_ID_`、`_DELIVERABLE_NAME_`）で記述する。
-- 未記入や後続作業を表す箇所は共通ラベル `_TODO_` を使う。生成後に判断待ちや仮置きが残り得る記入欄には、`_UNDECIDED_` / `_ASSUMPTION_` を使い分けて置ける。ラベルの意味は [[specdojo:standard-authoring-standard|Standard 記述標準]] の `記述ガイド` に従う。
+- 共通ラベル（`_TODO_` / `_UNDECIDED_` / `_ASSUMPTION_` / `_CONTEXT_`）と同じ名前を、埋める値のプレースホルダに使わない（未記入の印や下書きへの指示と読み違えるため。例: 文脈名は `_CONTEXT_NAME_` とする）。
+- 未記入や後続作業を表す箇所は共通ラベル `_TODO_` を使う。生成後に判断待ちや仮置きが残り得る記入欄には、`_UNDECIDED_` / `_ASSUMPTION_` を使い分けて置ける。ラベルの意味は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] の `文脈の目印` に従う。
 - プレースホルダ名は、見出し・列名・補足コメントと合わせて読めば、埋める対象が一つに決まる名称にする（良い例: `_RISK_TITLE_`。悪い例: 説明のない `_VALUE_`）。1 テンプレート内で意味を統一する。
 - 固定値（変更しない記述）はプレースホルダにせず、そのまま記述する。
 
@@ -48,6 +53,18 @@ Template Authoring Standard
 | `_DELIVERABLE_OVERVIEW_` | `deliverables[].overview`                     |
 | `_BASED_ON_`             | `depends_on` の依存先を文書 ID に解決した配列 |
 
+次のコマンドは、専用のテンプレートに限って、表の名前も置き換える。
+
+| コマンド            | 専用のテンプレート                     | 置き換わる名前                                                                                 |
+| ------------------- | -------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `catalog build`     | `dct-index-template.md`                | `_PROJECT_ID_`、`_STATUS_`                                                                     |
+| `register add`      | `pjr-<item_type>-template.md`          | `_PROJECT_ID_`、`_PJR_DOCUMENT_ID_`、`_PJR-XXXX_`、`_<ITEM_TYPE>_TITLE_`（例: `_TODO_TITLE_`） |
+| `playbook scaffold` | `pm-orchestrator-playbook-template.md` | `_PROJECT_ID_`、`_PROJECT_NAME_`                                                               |
+
+- `_STATUS_` と `_PJR_DOCUMENT_ID_` は、ほかのテンプレートで記入プレースホルダの名前に使わない。
+- `_PJR-XXXX_` は大文字スネークケースの例外とする。`register add` が置き換える既存の名前だけに認め、ハイフンを含む名前を新しく足さない。
+- 専用のテンプレート以外では、表の名前は置き換わらない。`_PROJECT_NAME_` や `_RISK_TITLE_` をほかのテンプレートに書いた場合は、記入プレースホルダとして残る。
+
 | 記法                           | 用途                                                                      | 例                        |
 | ------------------------------ | ------------------------------------------------------------------------- | ------------------------- |
 | `_UPPER_SNAKE_`                | 埋めるべき可変項目（記入プレースホルダ）                                  | `_RISK_TITLE_`            |
@@ -55,7 +72,7 @@ Template Authoring Standard
 | `_UNDECIDED_` / `_ASSUMPTION_` | 判断待ち・仮置きを示す共通ラベル                                          | `_UNDECIDED_: _TODO_`     |
 | `_PROJECT_ID_` 等              | `deliverable scaffold` が置換する予約済み生成時プレースホルダ             | `_PROJECT_ID_:_LOCAL_ID_` |
 | `frontmatter_template`         | 生成物 Frontmatter 雛形（Markdown 成果物テンプレート自身 Frontmatter 内） | —                         |
-| `metadata_template`            | 生成物メタ情報雛形（YAML テンプレートのトップレベル。`dct-*` を除く）     | —                         |
+| `metadata_template`            | 生成物メタ情報雛形（YAML テンプレートのトップレベル。例外を除く）         | —                         |
 
 ### 3.1. 他のプレースホルダ記法との使い分け
 
@@ -86,14 +103,14 @@ Template Authoring Standard
 
 ## 6. 禁止事項
 
-- 実在のプロジェクト固有データや個人情報・機密情報を雛形に埋め込まない。
-- 見出し・列名・補足コメントを合わせて読んでも、埋める対象が決まらないプレースホルダを残さない。
-- `プレースホルダ規約` の記法一覧にない独自記法を、共通ルール未定義のまま追加しない。
-- テンプレート本文に実装詳細（SQL 全文、具体クラス名、詳細 API 設計）を書かない。
+- 実在のプロジェクト固有データや個人情報・機密情報を雛形に埋め込まない（雛形から作るすべての成果物へ写るため）。
+- 見出し・列名・補足コメントを合わせて読んでも、埋める対象が決まらないプレースホルダを残さない（書く人によって埋める内容が変わるため）。
+- `プレースホルダ規約` の記法一覧にない独自記法を、共通ルール未定義のまま追加しない（生成処理が置き換えず、読み手も未記入かどうかを見分けられないため）。
+- テンプレート本文に実装詳細（SQL 全文、具体クラス名、詳細 API 設計）を書かない（同じ rulebook 系統の成果物で共有できなくなるため）。
 
 ## 7. 運用ルール
 
 - 対応成果物の rulebook 本文要件や schema が変わった場合は、テンプレートの構成・キーを追従させる。
 - プレースホルダ名を変更する場合は、対応する recipe / 生成処理との整合を確認する。
-- 作成・変更後は、Markdown テンプレートなら `npm run lint:md` と `npm run lint:fm`、YAML テンプレートなら `npm run validate:schema:yaml` を実行する。YAML テンプレートは `validate=false` により構造の検証が省略されるため、キーと schema の整合は目視で確認する。
+- 作成・変更後は、[[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] の `バリデーション` に従い、形式（Markdown・YAML）に応じた検査を実行する。YAML テンプレートは `validate=false` により構造の検証が省略されるため、キーと schema の整合は目視で確認する。
 - 表は必要に応じて `SpecDojo: Format Markdown Table` コマンドで揃える。

@@ -6,7 +6,7 @@ specdojo:
   status: ready
   recipe: not-needed
   sample: specdojo:tsd-index-sample
-  template: not-needed
+  template: specdojo:tsd-index-template
 ---
 
 # 技術スタック一覧（TSD Index）作成ルール
@@ -44,13 +44,13 @@ Technology Stack Index (TSD Index) Documentation Rules
 
 共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と成果物の Frontmatter スキーマ（`deliverable-frontmatter.schema.yaml`）を正本とする。
 
-| 項目         | 値                                       | 必須 | 説明                                       |
-| ------------ | ---------------------------------------- | ---- | ------------------------------------------ |
-| `type`       | `architecture`                           | ○    | 設計の成果物の種別                         |
-| `rulebook`   | `specdojo:tsd-index-rulebook`            | ○    | 本 rulebook の ID を宣言する               |
-| `part_of`    | 所属するアーキテクチャ文書の ID 配列     | 任意 | 所属するアーキテクチャ文書の ID 配列を記す |
-| `based_on`   | 直接の根拠となる設計・採用判断の ID 配列 | 任意 | 直接の根拠を ID 配列で記す                 |
-| `supersedes` | 置き換える旧一覧の ID 配列               | 任意 | 置き換える旧一覧がある場合に記す           |
+| 項目         | 値                                       | 必須 | 説明                                                                                                                                     |
+| ------------ | ---------------------------------------- | ---- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`       | `architecture`                           | ○    | 設計の成果物の種別                                                                                                                       |
+| `rulebook`   | `specdojo:tsd-index-rulebook`            | ○    | 本 rulebook の ID を宣言する                                                                                                             |
+| `part_of`    | 所属するアーキテクチャ文書の ID 配列     | 任意 | 所属するアーキテクチャ文書の ID 配列を記す                                                                                               |
+| `based_on`   | 直接の根拠となる設計・採用判断の ID 配列 | 任意 | 直接の根拠を ID 配列で記す。範囲は [[specdojo:document-metadata-standard\|ドキュメントメタ情報標準]] の「`based_on` に書ける範囲」に従う |
+| `supersedes` | 置き換える旧一覧の ID 配列               | 任意 | 置き換える旧一覧がある場合に記す                                                                                                         |
 
 ## 5. 本文要件
 

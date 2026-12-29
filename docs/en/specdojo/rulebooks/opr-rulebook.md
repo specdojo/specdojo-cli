@@ -16,17 +16,17 @@ specdojo:
   template: specdojo:opr-template
   translated_from:
     locale: ja
-    source_hash: 8fbefdde623084124ea0d10c02a3fab9b9b3de065f5cb5a758e6aad82f6cc23a
-    date: "2026-12-24"
+    source_hash: bfb9989b9d4a4629a70dfa3040cb1b3fe1229923bf218b44b0a84c872cf2a34b
+    date: "2026-12-28"
 ---
 
 # Operations Procedure Rulebook
 
-This rulebook defines the criteria for writing, in operations procedures (`opr-index` / `opr-<term>`), operations, decisions, and evidence that a third party can reproduce.
+This rulebook defines the criteria for writing, in operations procedures (`opr-<term>`), operations, decisions, and evidence that a third party can reproduce.
 
 ## 1. General policy
 
-Make `opr-index` (and `opr-<term>` as needed) the SSOT that brings together the execution procedures and the evidence rules of steady-state operation.
+This rulebook covers only `opr-<term>`. The [[specdojo:opr-index-rulebook|Operations Procedure Index Rulebook]] is authoritative for `opr-index`.
 
 - Define daily / weekly / monthly operations as reproducible procedures
 - State incident / alert handling explicitly by priority, and standardize the initial response
@@ -37,7 +37,7 @@ Make `opr-index` (and `opr-<term>` as needed) the SSOT that brings together the 
 
 ### 1.1. Policy for dividing index / term
 
-- Make `opr-index` the entry point, and place in it the common conventions for evidence, work approval, priority, escalation, and the format of procedures
+- Make `opr-index` the entry point, and place in it the common conventions for evidence, work approval, priority, and escalation
 - Add `opr-<term>` when a domain such as incidents, monitoring, batches, permissions, inquiries, or changes stands on its own
 - In a separate document, refer to the common conventions, and describe the specific procedures and individual decisions that make up the difference
 
@@ -63,21 +63,19 @@ First response means provisional measures to prevent the impact from spreading a
 
 ## 3. File naming and IDs
 
-- Make the `id` `opr-index` or `opr-<term>` (kebab-case; for example, `opr-incident`), and in document references qualify a project document with the project, as in `<project-id>:opr-index`. Follow the [[specdojo:docs-structure-guide|Documentation Structure Guide]] for the common rules.
-- Name the file so that it is unique within the project (Japanese may be used).
-  - Examples: `運用手順.md` (Operations Procedure) / `運用手順-障害対応.md` (Operations Procedure - Incident Response)
-  - If an order is needed, a numbered prefix (for example, `opr-010-...`) may be used as an **option**
-- For `<term>`, use the logical name key in the glossary (GL) (lowercase kebab-case) (Japanese may be used for the display name in the H1 / filename).
+- Make the `id` `opr-<term>` (kebab-case; for example, `opr-incident`), and in document references qualify a project document with the project, as in `<project-id>:opr-incident`. Follow the [[specdojo:docs-structure-guide|Documentation Structure Guide]] for the common rules.
+- The recommended filename is the local part of the ID with `.md`. For Japanese filenames, follow the exception procedure in the [[specdojo:id-and-file-naming-standard|ID and File Naming Standard]].
+- Use a lowercase kebab-case noun phrase describing the target for `<term>`. If the glossary contains the same concept, follow its terminology.
 
 ## 4. Recommended frontmatter
 
 The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required.
 
-| Field      | Value                                         | Required | Description                                                                                                       |
-| ---------- | --------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------- |
-| `type`     | `operations`                                  | Yes      | Shows that it is an operations deliverable                                                                        |
-| `rulebook` | `specdojo:opr-rulebook`                       | Yes      | Declares the ID of this rulebook                                                                                  |
-| `based_on` | Deliverables used for decisions on procedures | Optional | List only the deliverables used directly for decisions on procedures (for example, `opd-*` / `nfr-*` / `issue-*`) |
+| Field      | Value                                         | Required | Description                                                                                                                                                                                                                                                 |
+| ---------- | --------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`     | `operations`                                  | Yes      | Shows that it is an operations deliverable                                                                                                                                                                                                                  |
+| `rulebook` | `specdojo:opr-rulebook`                       | Yes      | Declares the ID of this rulebook                                                                                                                                                                                                                            |
+| `based_on` | Deliverables used for decisions on procedures | Optional | List only the deliverables used directly for decisions on procedures (for example, `opd-*` / `nfr-*`, and `pjr-*` tickets in the register). Follow “Allowed range of `based_on`” in the [[specdojo:document-metadata-standard\|Document Metadata Standard]] |
 
 ## 5. Content requirements
 
@@ -92,11 +90,10 @@ The template declared in the frontmatter is the authoritative source for the ord
 
 The subsection names below show the content they cover; follow the template for the headings and table column names generated in the deliverable.
 
-### 6.1. Overview (`index` / `<term>`)
+### 6.1. Overview (`<term>`)
 
 - Show the target and purpose of the procedures in 1 to 3 lines
-- State explicitly that `opr-index` is the SSOT for the execution procedures
-- For `opr-<term>`, state explicitly in 1 line that it is “a difference from and an elaboration of `opr-index`”
+- State explicitly in 1 line that it is a difference from and an elaboration of `opr-index`
 
 ### 6.2. Scope of application and premises of the procedures
 
@@ -156,16 +153,15 @@ The subsection names below show the content they cover; follow the template for 
 
 - Always describe the navigation link to `opd-index`
 - Describe `mip-*` / `otp-*` / `cop-*` as connected information only when needed
-- Even when there are no separate documents, state `(This document only)` or `(None)` explicitly
 - For references already described in, for example, “Scope of application and premises of the procedures” (such as the technology stack and the environment configuration), satisfy the row of the table with a reference to the section title, as in `See Scope of application and premises of the procedures`, and do not restate the same link and purpose
 
 ## 7. Prohibited content
 
-| Prohibited content                                                        | Reason                                                                                  |
-| ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| Omitting the procedures by priority (such as P1/P2)                       | The initial response in an incident cannot be standardized                              |
-| Leaving the evidence requirements (logs / tickets / checklists) undefined | Auditability and traceability are lost                                                  |
-| Leaving the approval and rollback conditions of change work unwritten     | The controls on changes break down                                                      |
-| Not writing backup checks and restore drills as procedures                | Recoverability cannot be verified                                                       |
-| Defining operations procedures of its own that contradict the OPD         | The policy and the procedures become inconsistent, which harms the quality of operation |
-| Pasting long command sequences or whole configurations into the body      | Managing differences breaks down (move them to an appendix / link)                      |
+| Prohibited content                                                                                                            | Reason                                                                                  |
+| ----------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| In a separate document that covers incident response, omitting the procedures by priority (such as P1/P2)                     | The initial response in an incident cannot be standardized                              |
+| In a separate document that covers work procedures, leaving the evidence requirements (logs / tickets / checklists) undefined | Auditability and traceability are lost                                                  |
+| In a separate document that covers operational changes, leaving the approval and rollback conditions unwritten                | The controls on changes break down                                                      |
+| In a separate document that covers backup and restore, not writing backup checks and restore drills as procedures             | Recoverability cannot be verified                                                       |
+| Defining operations procedures of its own that contradict the OPD                                                             | The policy and the procedures become inconsistent, which harms the quality of operation |
+| Pasting long command sequences or whole configurations into the body                                                          | Managing differences breaks down (move them to an appendix / link)                      |

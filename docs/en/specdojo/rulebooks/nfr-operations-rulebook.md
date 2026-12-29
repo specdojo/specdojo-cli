@@ -4,13 +4,13 @@ specdojo:
   type: rulebook
   deliverable_type: requirement
   status: draft
-  recipe: not-needed
+  recipe: specdojo:nfr-recipe
   sample: specdojo:nfr-operations-sample
-  template: not-needed
+  template: specdojo:nfr-operations-template
   translated_from:
     locale: ja
-    source_hash: 6e0059295d3600f8b6a8784d406659938094c51689653f020493b9dfd83b7725
-    date: "2026-12-25"
+    source_hash: 513f46db7fad8dfe3fdde865b1f886bbdaef96a25793792ccdf63718c4a896fb
+    date: "2026-12-29"
 ---
 
 # Non-Functional Requirements / Operations Rulebook
@@ -22,7 +22,6 @@ This rulebook defines the rules for creating `nfr-operations`, which defines ope
 - Define operations as requirements for which pass or fail can be judged, covering the ability to monitor, notification, the conditions for manual intervention, and the ability to recover.
 - Write in this document only the operational results to be met (achievement criteria). Place the means of achieving them (the selection and settings of monitoring products and notification tools) in `opd-*`, and the execution procedures in `opr-*`.
 - **Common operation**: Follow the member definitions of the adopting project for role assignments, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for the promotion and approval of `status`, revision and retirement, and carrying over unresolved matters to the register; do not restate them in this document or in the deliverables. Handle the formatting and lint of documents in the validation of the repository, and do not include them in “Measurement and verification methods”.
-- **Composition of the kata**: Because the content requirements, writing guidance, and completed example are enough to decide how to create the deliverable, make `recipe` and `template` `not-needed`.
 
 ## 2. Position in the documentation
 
@@ -46,18 +45,18 @@ This is a document for deciding the achievement criteria of operations, and for 
 
 - Make the location `docs/ja/product/060-non-functional-requirements/nfr-operations.md`, following the [[specdojo:docs-structure-guide|Documentation Structure Guide]].
 - Make the document ID `nfr-operations`. Because it is a product document, do not add a namespace.
-- Make requirement IDs `nfr-ops-<sequence number>` (e.g. `nfr-ops-001`), and do not leave gaps in the numbers.
+- Make requirement IDs `nfr-ops-<sequence number>` (e.g. `nfr-ops-001`). Leave the numbers of retired or merged requirement IDs as gaps, and do not reuse them.
 
 ## 4. Recommended frontmatter
 
 The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required.
 
-| Field      | Value                              | Required | Description                                                                                               |
-| ---------- | ---------------------------------- | -------- | --------------------------------------------------------------------------------------------------------- |
-| `type`     | `requirement`                      | Yes      | Shows that it is a requirement deliverable                                                                |
-| `rulebook` | `specdojo:nfr-operations-rulebook` | Yes      | Declares the ID of this rulebook                                                                          |
-| `part_of`  | `[nfr-index]` (array)              | Optional | Shows in an array the entry point to which it belongs as a separate volume                                |
-| `based_on` | Basis documents                    | Optional | List documents that are the basis for the criterion values, such as the business hours and team structure |
+| Field      | Value                              | Required | Description                                                                                                                                                                                                                |
+| ---------- | ---------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`     | `requirement`                      | Yes      | Shows that it is a requirement deliverable                                                                                                                                                                                 |
+| `rulebook` | `specdojo:nfr-operations-rulebook` | Yes      | Declares the ID of this rulebook                                                                                                                                                                                           |
+| `part_of`  | `[nfr-index]` (array)              | Optional | Shows in an array the entry point to which it belongs as a separate volume                                                                                                                                                 |
+| `based_on` | Basis documents                    | Optional | List documents that are the basis for the criterion values, such as the business hours and team structure. Follow “Allowed range of `based_on`” in the [[specdojo:document-metadata-standard\|Document Metadata Standard]] |
 
 ## 5. Content requirements
 

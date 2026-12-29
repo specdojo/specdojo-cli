@@ -210,6 +210,8 @@ docs/ja/projects/<project-id>/
     │       └── plans/                    # 1文書単位の評価plan
     │           ├── kata/                 # Kata評価plan
     │           └── deliverable/          # 成果物評価plan
+    ├── kata/                             # 型の管理の記録
+    │   └── confirmations/                # 型の確定の記録（kata confirm 1 回 = 1 ファイル）
     └── generated/                        # 自動生成成果物
 ```
 

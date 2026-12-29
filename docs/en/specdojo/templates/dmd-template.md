@@ -15,11 +15,11 @@ specdojo:
       supersedes: []
   translated_from:
     locale: ja
-    source_hash: 41358dd6f02250b1e9185b1d77415c3dacfe7f6c1d33235dbb42c0687a708e88
-    date: "2026-12-23"
+    source_hash: a0459a900ea3fcbe022f8028d50f3bcd7b3e35e4c9afe257a8cae441093b6cab
+    date: "2026-12-28"
 ---
 
-# _DELIVERABLE_NAME_
+# Data Migration Design: _TARGET_NAME_
 
 ## 1. Overview (_TERM_)
 

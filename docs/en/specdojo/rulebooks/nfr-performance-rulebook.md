@@ -4,13 +4,13 @@ specdojo:
   type: rulebook
   deliverable_type: requirement
   status: draft
-  recipe: not-needed
+  recipe: specdojo:nfr-recipe
   sample: specdojo:nfr-performance-sample
-  template: not-needed
+  template: specdojo:nfr-performance-template
   translated_from:
     locale: ja
-    source_hash: e9b9b0b1db698e9e2a9c701855c1772f333ddb408802901ce1d0ecf309753ef4
-    date: "2026-12-25"
+    source_hash: 4c315fe04f856ffac14adfa3b3308d628e12c52f183108f0d48872c4c7bd682a
+    date: "2026-12-29"
 ---
 
 # Non-Functional Requirements / Performance Rulebook
@@ -23,18 +23,18 @@ This rulebook defines the rules for creating `nfr-performance`, which defines pe
 - State the load conditions (concurrent connections, RPS, amount of data, and hours) and their basis explicitly, so that the measurement can be reproduced.
 - Evaluate with percentiles such as P95/P99 in preference to averages.
 - **Common operation**: Follow the member definitions of the adopting project for role assignments, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for the promotion and approval of `status`, revision and retirement, and carrying over unresolved matters to the register; do not restate them in this document or in the deliverables. Handle the formatting and lint of documents in the validation of the repository, and do not include them in “Measurement and verification methods”.
-- _UNDECIDED_: Whether `recipe` and `template` are needed has not been decided. The sample is aligned with the sections in “Content requirements”. Deciding whether they are needed is a prerequisite for making this document `ready`.
 
 ## 2. Position in the documentation
 
 Connect the verification of the NFRs to the “Quality of service” rows of `cbt-contracts` and the tests of those rows, following “Links to related documents” in the [[specdojo:nfr-index-rulebook|Non-Functional Requirements Index Rulebook]].
 
-| Document                                 | Relationship                                                                                                         | Navigation link from the body |
-| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
-| `nfr-index`                              | The entry point to all the NFRs. This document belongs to it as a separate volume through `part_of`                  | Required                      |
-| `sac-*` / `cbt-contracts`                | The acceptance criteria of the performance requirements, and the index to the quality of service contracts and tests | Required                      |
-| `opd-*`                                  | The monitoring thresholds during operation                                                                           | Required                      |
-| `decision` items in the project register | Design decisions that set the criterion values, load conditions, and means of measurement                            | Optional                      |
+| Document                                 | Relationship                                                                                        | Navigation link from the body             |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| `nfr-index`                              | The entry point to all the NFRs. This document belongs to it as a separate volume through `part_of` | Required                                  |
+| `sac-*`                                  | The acceptance criteria of the performance requirements                                             | Required when acceptance criteria are set |
+| `cbt-contracts`                          | The index to the quality of service contracts and tests                                             | Required                                  |
+| `opd-*`                                  | The monitoring thresholds during operation                                                          | Required                                  |
+| `decision` items in the project register | Design decisions that set the criterion values, load conditions, and means of measurement           | Optional                                  |
 
 - When you change a criterion value or load condition, revise the acceptance criteria in `sac-*`, the relevant rows of `cbt-contracts` and the load conditions of their tests, and the monitoring thresholds in `opd-*`.
 
@@ -42,18 +42,18 @@ Connect the verification of the NFRs to the “Quality of service” rows of `cb
 
 - Make the location `docs/ja/product/060-non-functional-requirements/nfr-performance.md`, following the [[specdojo:docs-structure-guide|Documentation Structure Guide]].
 - Make the document ID `nfr-performance`. Because it is a product document, do not add a namespace.
-- Make requirement IDs `nfr-perf-<sequence number>` (e.g. `nfr-perf-001`), and do not leave gaps in the numbers.
+- Make requirement IDs `nfr-perf-<sequence number>` (e.g. `nfr-perf-001`). Leave the numbers of retired or merged requirement IDs as gaps, and do not reuse them.
 
 ## 4. Recommended frontmatter
 
 The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required.
 
-| Field      | Value                               | Required | Description                                                                                                               |
-| ---------- | ----------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `type`     | `requirement`                       | Yes      | Shows that it is a requirement deliverable                                                                                |
-| `rulebook` | `specdojo:nfr-performance-rulebook` | Yes      | Declares the ID of this rulebook                                                                                          |
-| `part_of`  | `nfr-index`                         | Optional | Shows the entry point to which it belongs as a separate volume                                                            |
-| `based_on` | Basis documents                     | Optional | List the documents used as the basis for the peak conditions (such as sales results, promotion plans, and business flows) |
+| Field      | Value                               | Required | Description                                                                                                                                                                                                                                |
+| ---------- | ----------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `type`     | `requirement`                       | Yes      | Shows that it is a requirement deliverable                                                                                                                                                                                                 |
+| `rulebook` | `specdojo:nfr-performance-rulebook` | Yes      | Declares the ID of this rulebook                                                                                                                                                                                                           |
+| `part_of`  | `[nfr-index]` (array)               | Optional | Shows in an array the entry point to which it belongs as a separate volume                                                                                                                                                                 |
+| `based_on` | Basis documents                     | Optional | List the documents used as the basis for the peak conditions (such as sales results, promotion plans, and business flows). Follow “Allowed range of `based_on`” in the [[specdojo:document-metadata-standard\|Document Metadata Standard]] |
 
 ## 5. Content requirements
 

@@ -33,6 +33,7 @@ import {
   legacyKataKindDirectory,
   warnLegacyAuthoredKata,
 } from "./authoring.js";
+import { confirmKata, formatKataConfirm } from "./confirm.js";
 
 export const KATA_RESOURCE_KINDS = [
   "rulebook",
@@ -614,7 +615,7 @@ export function formatKataLocale(resource: Pick<KataResource, "locale" | "fallba
 }
 
 function printCommandError(error: unknown): void {
-  process.stdout.write(`${error instanceof Error ? error.message : String(error)}\n`);
+  process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
   process.exitCode = 1;
 }
 
@@ -633,7 +634,9 @@ function warnReadOnlyDryRun(command: string): void {
 }
 
 export function registerKataCommands(program: Command): void {
-  const kata = program.command("kata").description("Inspect and copy SpecDojo kata resources");
+  const kata = program
+    .command("kata")
+    .description("Inspect, copy, and confirm SpecDojo kata resources");
 
   kata
     .command("list")
@@ -742,6 +745,37 @@ export function registerKataCommands(program: Command): void {
         })) {
           printCopyResult(result, opts.dryRun);
         }
+      } catch (error) {
+        printCommandError(error);
+      }
+    });
+
+  kata
+    .command("confirm")
+    .description(
+      "Record a person's decision to confirm kata: set the draft rulebook, recipe, samples, and template to ready (all of the given kata, or none)",
+    )
+    .argument("<kata...>", "Exact kata names (for example: cxd br)")
+    .requiredOption("--by <name>", "Person who decided (a human in the members roster)")
+    .requiredOption("--ref <id>", "Register item with the basis of the decision (PJR-XXXX)")
+    .option("--project <id>", "Project that keeps the record and declares the kata repository")
+    .option("--dry-run", "List the files to change and the reasons to stop without writing", false)
+    .action((names: string[], opts) => {
+      try {
+        const result = confirmKata({
+          names,
+          by: opts.by,
+          ref: opts.ref,
+          project: opts.project,
+          dryRun: opts.dryRun,
+        });
+        process.stdout.write(
+          formatKataConfirm(result, {
+            dryRun: opts.dryRun,
+            displayRecord: (path) => normalizeRelativePath(relative(specdojoRootDir(), path)),
+          }),
+        );
+        if (result.stops.length > 0) process.exitCode = 1;
       } catch (error) {
         printCommandError(error);
       }

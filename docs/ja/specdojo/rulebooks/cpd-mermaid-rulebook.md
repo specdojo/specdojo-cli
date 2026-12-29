@@ -3,11 +3,11 @@ specdojo:
   id: specdojo:cpd-mermaid-rulebook
   type: rulebook
   deliverable_type: architecture
-  status: draft
+  status: ready
   target_format: markdown
-  recipe: specdojo:cpd-recipe
-  sample: specdojo:cpd-sample
-  template: specdojo:cpd-template
+  recipe: not-needed
+  sample: not-needed
+  template: not-needed
   based_on:
     - specdojo:rulebook-authoring-standard
 ---
@@ -16,14 +16,14 @@ specdojo:
 
 C4 Component Diagram (CPD) Documentation Rules using Mermaid
 
-C4 コンポーネント図を Mermaid の `flowchart` で表す記法を定めます。文書の命名・メタ情報・本文要件とコンポーネントの分割は [[specdojo:cpd-rulebook|CPD 作成ルール]] に従い、完成例は対応 sample に委ねます。
+C4 コンポーネント図を Mermaid の `flowchart` で表す記法を定めます。文書の命名・メタ情報・本文要件とコンポーネントの分割は [[specdojo:cpd-rulebook|CPD 作成ルール]] に従い、完成例は主 rulebook の sample に委ねます。
 
 ## 1. 全体方針
 
 - 一つの図には一つの対象コンテナを置き、クラス・関数などの実装詳細は描きません。
 - 全呼び出しの網羅ではなく、責務と依存方向を判断できる主要経路を描きます。
 - 要素名は主 rulebook の Person・Component・ストア・外部依存・関係に揃えます。
-- 構文の妥当性は `npm run lint:mermaid` で確認し、描画結果の判読は主 rulebook の「検証と合意の判定」で扱います。
+- 構文の妥当性は `npx specdojo-docs-lint mermaid` で確認し、描画結果の判読は主 rulebook の「検証と合意の判定」で扱います。
 - **共通の運用**: `status`・改訂と廃止・未決事項の引き継ぎは [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] に従います。
 
 ## 2. 推奨 Frontmatter 項目
@@ -69,7 +69,7 @@ flowchart LR
 
 - 適用する場合は、Person に `person`、境界内の Component・Data Store に `system`、境界外のコンテナ・ストア・外部システムに `external` を付け、境界は実際の subgraph ID に `style` を指定します。一部のノードだけに付けません。
 - 凡例は、図の利用者が C4 の記号に不慣れな場合などに置き、同じ形状と上記の定義を使います。
-- 配色を変える場合は、対応 sample と、配色を揃える他の C4 記法の rulebook（`cxd-mermaid-rulebook`・`cnd-mermaid-rulebook`）を同時に見直します。
+- 配色を変える場合は、主 rulebook の sample と、配色を揃える他の C4 記法の rulebook（`cxd-mermaid-rulebook`・`cnd-mermaid-rulebook`）を同時に見直します。
 
 ## 6. 禁止事項
 

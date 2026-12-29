@@ -1,0 +1,57 @@
+# yaml-language-server: $schema=../../../specdojo/schemas/v1/gl.schema.yaml
+# specdojo-schema: validate=false reason=template
+# このファイルの YAML コメントは生成物に出ない。生成物の先頭のコメントは leading_comment_template に書く。
+id: specdojo:gl-template
+type: template
+status: ready
+title: 用語集テンプレート
+rulebook: none
+leading_comment_template: |-
+  yaml-language-server: $schema=https://docs.specdojo.org/schemas/v1/gl.schema.yaml
+metadata_template:
+  id: _PROJECT_ID_:_LOCAL_ID_
+  type: glossary
+  rulebook: specdojo:gl-rulebook
+  title: _DELIVERABLE_NAME_
+  # 定義を書く言語（ja / en など）。
+  locale: _LOCALE_
+  status: draft
+
+# 用語ごとに要素を複製する。用語 ID は `tm-` に領域と概念をハイフンでつないで続け、
+# プロジェクトのほかの用語集とも重ならないようにする。id・term・definition 以外は、要る項目だけを残す。
+# 用語の status は、意味・境界・呼び方の合意が済んだら official にする。
+terms:
+  # 分類に使う代表の用語。対象範囲と、共通の用語・ほかの領域の用語の正本を注記に書く。
+  - id: _CATEGORY_TERM_ID_
+    term: _CATEGORY_TERM_NAME_
+    englishName: _CATEGORY_ENGLISH_NAME_
+    definition: "_TODO_: ほかの概念との境界が分かる定義を一文で記入する。"
+    notes: "_TODO_: 次の概要を基に、用語集の対象範囲と、共通の用語・ほかの領域の用語の正本を記入する: _DELIVERABLE_OVERVIEW_"
+    status: candidate
+
+  - id: _TERM_ID_
+    # 利用者が画面・ガイドなどで目にする呼び方。言い換えや以前の表記は aliases に書く。
+    term: _TERM_NAME_
+    # 固有名詞と SpecDojo の概念の名前を除き、小文字で書く。
+    englishName: _TERM_ENGLISH_NAME_
+    aliases:
+      - _TERM_ALIAS_
+    definition: "_TODO_: ほかの概念との境界が分かる定義を一文で記入する。"
+    notes: "_TODO_: 前提・例外・使う文脈を記入する。定義は繰り返さない。未合意の場合は、論点と利用への影響も記入する。"
+    # category と relatedTerms には、この用語集にある用語 ID だけを書く。
+    category: _CATEGORY_TERM_ID_
+    relatedTerms:
+      - _RELATED_TERM_ID_
+    # 根拠の文書へのリンク、schema のパスと定義名、URL のいずれか。
+    source: _TERM_SOURCE_
+    status: candidate
+    example: _TERM_USAGE_EXAMPLE_
+
+  - id: _RELATED_TERM_ID_
+    term: _RELATED_TERM_NAME_
+    englishName: _RELATED_TERM_ENGLISH_NAME_
+    definition: "_TODO_: ほかの概念との境界が分かる定義を一文で記入する。"
+    category: _CATEGORY_TERM_ID_
+    relatedTerms:
+      - _TERM_ID_
+    status: candidate

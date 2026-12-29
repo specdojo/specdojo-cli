@@ -22,6 +22,7 @@ import {
   type RegisterItemFieldUpdates,
 } from "./item.js";
 import { findRegisterItem, loadRegisterItems, writeDerivedViews } from "./views.js";
+import { registerUpdatedNames } from "./update-subject.js";
 
 // 更新対象の登録項目を解決する。個票ファイルが無い項目は、書き込み先（正本）が無いため
 // 更新できない。移行が済んでいない旧項目に当たった場合は、個票化を促して中断する。
@@ -89,7 +90,7 @@ export function applyItemUpdate(opts: {
   eventReason: string;
   /** autopilot を approved にした根拠の計画（update の event だけに残す）。 */
   approvalRef?: string;
-}): void {
+}): string[] {
   const ticketPath = opts.view.ticketPath;
   if (!ticketPath) {
     throw new Error(`Item ${opts.view.id} has no ticket file to update`);
@@ -130,7 +131,7 @@ export function applyItemUpdate(opts: {
     }
     lines.push(formatRegisterItemFields(updates));
     process.stdout.write(`${lines.join("\n")}\n`);
-    return;
+    return [];
   }
 
   const beforeContent = readFileSync(ticketPath, "utf8");
@@ -169,7 +170,7 @@ export function applyItemUpdate(opts: {
   });
   if (!event) {
     process.stdout.write(`Unchanged: ${ticketPath} (${opts.updated.id})\n`);
-    return;
+    return [];
   }
   const eventWrite = prepareRegisterEventFile(
     opts.paths.projectRegisterPath,
@@ -184,6 +185,11 @@ export function applyItemUpdate(opts: {
   for (const view of writeDerivedViews(opts.paths, "all")) {
     process.stdout.write(`Generated: ${view.path}\n`);
   }
+  return registerUpdatedNames(
+    [...sectionResult.changedNames, ...(editResult?.sections ?? [])],
+    event.changes,
+    opts.paths.locale,
+  );
 }
 
 // ================================

@@ -9,7 +9,7 @@ specdojo:
     - specdojo:cbt-contracts-sample
   translated_from:
     locale: ja
-    source_hash: 0a3ef67797a668a2e29069e400476f6e63162b34b403f4aee0d67dd76e33004f
+    source_hash: 80054902bc029a0aa5803dc19b6a5c6d8ab9a45eed82d8b92e471e47ba50c1bd
     date: "2026-12-25"
 ---
 

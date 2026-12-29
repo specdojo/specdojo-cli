@@ -82,7 +82,8 @@ export const ja = {
     "{os} で tmux のセッションを始めるか、続きに入る: bash {script}（抜けるときは Ctrl-b d）。",
   "environment.thisMachine": "このマシン",
 
-  "members.title": "{project} メンバー名簿",
+  "members.title": "メンバー定義: {project}",
+  "roles.title": "ロール定義: {project}",
 
   "catalog.title": "{project} 成果物カタログ",
   "catalog.group": "成果物",

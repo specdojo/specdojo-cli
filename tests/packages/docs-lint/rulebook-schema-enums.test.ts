@@ -1,7 +1,8 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { load } from "../../../packages/docs-lint/src/yaml.js";
 import {
   collectStringEnums,
   findReadyRulebookSchemaPairs,
@@ -108,4 +109,22 @@ describe("rulebook schema enum coverage", () => {
       lintRulebookSchemaEnums("Use `report` here.", schema, paths.rulebook, paths.schema),
     ).toHaveLength(0);
   });
+
+  // The command checks a rulebook only once it is ready, so a gap in a draft appears too late.
+  it.each(["ja", "en"])(
+    "covers the enums of the ifx-cmd rulebook while it is a draft (%s)",
+    (l) => {
+      const rulebook = `docs/${l}/specdojo/rulebooks/ifx-cmd-rulebook.md`;
+      const schema = "docs/specdojo/schemas/v1/ifx-cmd.schema.yaml";
+
+      expect(
+        lintRulebookSchemaEnums(
+          readFileSync(rulebook, "utf8"),
+          load(readFileSync(schema, "utf8")),
+          rulebook,
+          schema,
+        ),
+      ).toEqual([]);
+    },
+  );
 });

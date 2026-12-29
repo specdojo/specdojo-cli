@@ -21,7 +21,7 @@ info:
 x-spec-meta:
   id: specdojo:ifx-api-sample
   type: api
-  status: draft
+  status: ready
   rulebook: specdojo:ifx-api-rulebook
   based_on:
     - specdojo:ifx-index-sample

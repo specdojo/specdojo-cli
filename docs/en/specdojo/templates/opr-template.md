@@ -5,7 +5,7 @@ specdojo:
   status: draft
   frontmatter_template:
     specdojo:
-      id: _LOCAL_ID_
+      id: _PROJECT_ID_:_LOCAL_ID_
       type: operations
       status: draft
       rulebook: specdojo:opr-rulebook
@@ -13,15 +13,15 @@ specdojo:
       supersedes: []
   translated_from:
     locale: ja
-    source_hash: 2d9f418e9a6207f3600592702176d99835f162a98f698d81fec2bb91af005f86
-    date: "2026-12-23"
+    source_hash: 2d357d07aa974489e38ed55adef5133b20c25efed446e17b5eca40e4237a43bc
+    date: "2026-12-28"
 ---
 
 # _DELIVERABLE_NAME_
 
-## 1. Overview
+## 1. Overview (_TODO_)
 
-_TODO_: Based on `_DELIVERABLE_OVERVIEW_`, describe the operations work covered and the results that this procedure makes reproducible. For `opr-<term>`, state explicitly which common conventions of `opr-index` it refers to and what the document elaborates. If a value is unresolved in the operations policy, show how it is handled in the procedures until it is decided, and the affected sections.
+_TODO_: Put the `<term>` part of the document ID in the parentheses of the heading. Based on `_DELIVERABLE_OVERVIEW_`, describe the operations work covered and the results that this procedure makes reproducible. State explicitly which common conventions of `opr-index` it refers to and what the document elaborates. If a value is unresolved in the operations policy, show how it is handled in the procedures until it is decided, and the affected sections.
 
 _TODO_: In `opr-<term>`, do not omit sections that have no applicable work; write one of `None`, `See opr-index`, or `Out of scope of this document`, together with the reason.
 
@@ -98,4 +98,4 @@ _TODO_: Describe the classification of inquiries, the first response, referring 
 | Policy | _TODO_: `opd-index` (`opd-<term>` as needed) | _TODO_  | _TODO_ |
 | _TODO_ | _TODO_                                       | _TODO_  | _TODO_ |
 
-_TODO_: Always keep the navigation link to `opd-index`. Add rows for `mip-*` / `otp-*` / `cop-*` only when needed. If there are no separate documents, write `(This document only)` or `(None)`. For references already described in, for example, “Scope of application and premises of the procedures”, use a reference to the section title and do not restate them.
+_TODO_: Always keep the navigation link to `opd-index`. Add rows for `mip-*` / `otp-*` / `cop-*` only when needed. For references already described in, for example, “Scope of application and premises of the procedures”, use a reference to the section title and do not restate them.

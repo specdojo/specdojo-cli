@@ -3,10 +3,12 @@ specdojo:
   id: specdojo:sysd-rulebook
   type: rulebook
   deliverable_type: architecture
-  status: draft
+  status: ready
   target_format: markdown
   recipe: not-needed
-  sample: not-needed
+  sample:
+    - specdojo:sysd-head-office-product-lookup-sample
+    - specdojo:sysd-head-office-sample
   template: not-needed
   based_on:
     - specdojo:rulebook-authoring-standard
@@ -45,12 +47,12 @@ System Design Topic Documentation Rulebook
 
 共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` を正本とする。
 
-| 項目       | 値                              | 必須   | 説明                                       |
-| ---------- | ------------------------------- | ------ | ------------------------------------------ |
-| `type`     | `architecture`                  | ○      | 設計の成果物の種別                         |
-| `rulebook` | `specdojo:sysd-rulebook`        | ○      | 本 rulebook の ID を宣言する               |
-| `part_of`  | hub の ID                       | 子設計 | hub の ID を参照して子設計一覧と一致させる |
-| `based_on` | 設計判断へ直接利用した成果物 ID | 任意   | 設計判断へ直接利用した成果物 ID を示す     |
+| 項目       | 値                              | 必須   | 説明                                                                                                                                                 |
+| ---------- | ------------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`     | `architecture`                  | ○      | 設計の成果物の種別                                                                                                                                   |
+| `rulebook` | `specdojo:sysd-rulebook`        | ○      | 本 rulebook の ID を宣言する                                                                                                                         |
+| `part_of`  | hub の ID                       | 子設計 | hub の ID を参照して子設計一覧と一致させる                                                                                                           |
+| `based_on` | 設計判断へ直接利用した成果物 ID | 任意   | 設計判断へ直接利用した成果物 ID を示す。範囲は [[specdojo:document-metadata-standard\|ドキュメントメタ情報標準]] の「`based_on` に書ける範囲」に従う |
 
 ## 5. 本文要件
 

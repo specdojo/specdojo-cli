@@ -7,17 +7,17 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: d3fa4beef84f5daa8c85b6e01b654acd08f33eaae47996e3f582195abf65df7f
-    date: "2026-12-28"
+    source_hash: 3ac0c4b689e61ab296b7efd55b99a51d5157c02035e9c02452dd1384936983cf
+    date: "2026-12-29"
 ---
 
 # CLI Command Reference (Orchestrator)
 
-This document describes the uses, typical examples, and main options of `orchestrator`, `coordinator`, `git`, `guarded-push`, and `push-range`.
+This document describes the uses, typical examples, and main options of `orchestrator`, `coordinator`, `git`, `guarded-push`, `push-range`, and `wait-checks`.
 
 **Scope**
 
-- The commands `orchestrator`, `coordinator`, `git`, `guarded-push`, and `push-range`
+- The commands `orchestrator`, `coordinator`, `git`, `guarded-push`, `push-range`, and `wait-checks`
 
 **What you can look up here**
 
@@ -48,6 +48,22 @@ specdojo orchestrator launch --provider codex \
   --prompt-file .specdojo/codex/orchestrator.md -- -m gpt-6.1-sol
 ```
 
+By default, one line that asks for a greeting is passed at startup. Without waiting for input from the user, the orchestrator checks the state of the project with reading only, then gives a short greeting and suggests one next step. The line begins with `[specdojo]` and says in its text that the user did not write it and that it must not be treated as an approval or an instruction. Its language follows `output_locale`.
+
+| provider                 | How it is passed    |
+| ------------------------ | ------------------- |
+| `claude`, `codex`        | Positional argument |
+| `antigravity`, `copilot` | `-i`                |
+| `opencode`               | `--prompt`          |
+
+The greeting instruction is placed before the other arguments, so that an option that takes any number of values (such as `--disallowedTools` of claude) does not take it in. With `--prompt-file`, the first instruction is not split in two: the greeting instruction follows the body. It is not passed in the following cases.
+
+- When `--no-greeting` is given.
+- When the user passes a first instruction after `--` (a positional argument, `-i`, `--prompt`, `-p`, and so on).
+- When an argument that continues a previous conversation is after `--` (`--continue`, `--resume`, `resume` of codex, and so on).
+
+An argument that follows an option after `--` that is not known to take a value is regarded as an instruction from the user, and the greeting instruction is not passed.
+
 On Windows, the `.exe` or the npm shim (such as `claude.cmd`) of the provider CLI is found in `PATH` and started. A shim goes through `cmd.exe`, so arguments that contain line breaks cannot be passed after `--`.
 
 When the command of the provider CLI is not found on Linux or macOS, the launcher shows the command for installing it, the login step, and how to check with `specdojo doctor`, and ends with exit code 1.
@@ -66,6 +82,8 @@ For Claude Code, Codex, and GitHub Copilot, the same additional root arguments a
 specdojo orchestrator attach --provider claude --project prj-0001 -- \
   --agent specdojo-orchestrator
 ```
+
+The greeting instruction at startup and `--no-greeting` are the same as in `orchestrator launch`.
 
 Choose the range to notify with `--notify <requests|all>`.
 
@@ -88,7 +106,7 @@ Every `--interval`, the child process of the watch compares the version in `pack
 [specdojo] specdojo 0.18.0 → 0.19.0 (a new build if the version is the same). The watch has been updated. The agent instructions stay old until you start a new conversation.
 ```
 
-By default, the agent is not restarted. Only when `--restart-on-update` is specified, the agent is ended after it has been confirmed twice in a row that it is waiting for input, and is started again with the same arguments plus `--continue`. The notification is delivered when the restarted agent is waiting for input. This option supports Claude and OpenCode; with other providers, the command stops with exit code 1 before starting. The agent is not restarted while it is processing, while the user is typing, or during an approval confirmation. While `↓ to manage` is shown on the bottom line of Claude (while shells or agents are running in the background), the restart and the update notification also wait so as not to stop them, and only the notifications of the register are injected. With `--no-notify`, on an unsupported screen, and in an environment where a PTY cannot be used, neither the watch for updates nor the restart is performed.
+By default, the agent is not restarted. Only when `--restart-on-update` is specified, the agent is ended after it has been confirmed twice in a row that it is waiting for input, and is started again with the same arguments plus `--continue`. The conversation continues, so the greeting instruction is not passed again. The notification is delivered when the restarted agent is waiting for input. This option supports Claude and OpenCode; with other providers, the command stops with exit code 1 before starting. The agent is not restarted while it is processing, while the user is typing, or during an approval confirmation. While `↓ to manage` is shown on the bottom line of Claude (while shells or agents are running in the background), the restart and the update notification also wait so as not to stop them, and only the notifications of the register are injected. With `--no-notify`, on an unsupported screen, and in an environment where a PTY cannot be used, neither the watch for updates nor the restart is performed.
 
 For `claude`, the display of the usage limit and the time of the reset are read from the screen, and notifications are stopped during the limit. Only when the TUI is still stopped waiting for input 2 minutes after the reset, the following line is injected once. The changes that accumulated during the limit are then conveyed in one notification.
 
@@ -502,6 +520,43 @@ Uncommitted content in other working trees is the unfinished state of another pe
 
 `specdojo git --project <id> --warn-unlocked` is a warning check for pre-commit. It warns when a primary / join run of the selected project is running and the token passed to Git does not match the valid lifecycle lock. It does not stop the commit. The runner and `specdojo git` pass the token they hold to the Git child process, so they are not targets of the warning. A new lefthook scaffold includes this check. In an existing repository, it must be added to pre-commit. It is not serialized with raw Git commands or with the locks of other projects.
 
+#### 3.1.1. git integrate (integrating a work branch)
+
+```bash
+# Integrate feature/update-api of the product repository core into its integration branch, and rebuild
+specdojo git integrate feature/update-api --project prj-0001 --repo core --body-file tmp/merge-body.txt --build
+# Integrate into the integration branch of the project repository
+specdojo git integrate feature/prj-0001/update-guide --project prj-0001
+```
+
+This command integrates a local work branch into the local integration branch with `--no-ff`. The subject is always `Merge branch '<branch>' into <target>`. The target is `projects.<id>.integration_branch` (`project/<id>/develop` when omitted) for the project repository, and `repos[].integration_branch` (the current branch of that repository when omitted, chosen in the same way as the integration target of `exec run`) for the repository of `--repo`. It does not push, and does not merge into `main`, `master`, `exec/*`, or `project/<id>/sync/*`, whether the settings name them or they are checked out. Without `repos[].integration_branch`, it stops on a detached HEAD.
+
+| Option               | Description                                                                                                                                  |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--project <id>`     | The project whose settings and lock are used. When omitted, it is selected in the same way as for `specdojo git`                             |
+| `--repo <name>`      | A product repository declared in `projects.<id>.repos`. When omitted, the project repository                                                 |
+| `--body <text>`      | The body placed below the subject. It cannot be used together with `--body-file`                                                             |
+| `--body-file <path>` | The file from which the body is read                                                                                                         |
+| `--build`            | Runs `npm run build` after the integration. It can be specified only for a repository of `--repo` whose `repos[].setup.build` is not `false` |
+
+It acquires the `exec-lifecycle` lock (waiting while the runner integrates), and checks the following before the integration. When a condition is not met, it stops without changing anything.
+
+- The target working tree is on the integration branch, and has no uncommitted changes, untracked files, or unfinished operation such as a merge.
+- No run that may use the main working tree (a run other than a register run in a worktree) is active.
+- The branch to integrate exists locally. `exec/*` and `project/<id>/sync/*` are not accepted, because the runner and `register branch-merge` integrate them respectively.
+
+When it stops because of a conflict or a hook failure, it shows the cause (the files in conflict, or the line of the hook failure) and returns to the state before the start. When `git merge --abort` alone cannot do so, for example because a hook rewrote files, it saves the differences to `specdojo-integrate-<time>.patch` in the Git directory first. Untracked files created by a hook are not deleted, and their names are shown.
+
+The integration is a merge in the working tree of the target, so other runs working in worktrees do not stop. Moving the integration branch from outside with `git fetch . <source>:<target>` or `git branch -f` stops active runs with `agent-git-state-write`.
+
+| Exit code | Meaning                                                                                         |
+| --------- | ----------------------------------------------------------------------------------------------- |
+| 0         | Integrated. This includes the case where the branch was already integrated and nothing was done |
+| 1         | Not integrated. Fix the displayed cause and run it again                                        |
+| 2         | Integrated, but the build of `--build` failed. Fix it, and then run `npm run build`             |
+
+It is refused in the environment of the executor and reporter.
+
 ### 3.2. guarded-push (push within a guarded range)
 
 ```bash
@@ -516,7 +571,7 @@ specdojo guarded-push --project prj-0001 --repo core --branch site/next --expect
 
 `--project <id>` is required. The default of `--branch` is the current branch, and the default of `--remote` is `origin`. The local branch and the destination branch have the same name, and only the integration branch of the project (`projects.<id>.integration_branch`, or `project/<id>/develop` when omitted) or `feature/<id>/*` passes. The name of the integration branch is limited to `develop` or `project/<id>/develop`; if the settings have another name, nothing is sent. main, `release/*`, `exec/*`, other projects, branches dedicated to synchronization, tags, and arbitrary refspecs are refused.
 
-`--repo <name>` sends a branch of a product repository declared in `projects.<id>.repos`. `repos[].integration_branch` of that repository (`develop` when omitted), `feature/<id>/*`, `feature/<topic>`, and `hotfix/*` pass, and the default of `--branch` is the current branch of that repository. A name that is not declared is refused. The lock used is that of the project in `--project`. See “Push range of the interactive orchestrator” in the [[specdojo:git-branching-standard|Git Branching Standard]] for the norm on the range of branches. Arbitrary Git arguments, including `--force`, `--force-with-lease`, `--all`, `--mirror`, and `--delete`, are not accepted. With a detached HEAD, `--branch` is required.
+`--repo <name>` sends a branch of a product repository declared in `projects.<id>.repos`. `repos[].integration_branch` of that repository (`develop` when omitted), `feature/<id>/*`, `feature/<topic>`, `release/*`, and `hotfix/*` pass, and the default of `--branch` is the current branch of that repository. A name that is not declared is refused. The lock used is that of the project in `--project`. See “Push range of the interactive orchestrator” in the [[specdojo:git-branching-standard|Git Branching Standard]] for the norm on the range of branches. Arbitrary Git arguments, including `--force`, `--force-with-lease`, `--all`, `--mirror`, and `--delete`, are not accepted. With a detached HEAD, `--branch` is required.
 
 When you specify `repos[].preview_branch` of that repository (e.g. `site/next`) in `--branch` with `--repo <name>`, it becomes a send to the branch for publication. The source is the tip of the local integration branch, and the destination is the branch for publication on the same remote. Only a fast-forward, in which the branch for publication on the remote is an ancestor of the tip of the integration branch (or a new creation if it does not exist yet), is sent; a rewind or a divergence is not sent. You can state the source explicitly with `--from <branch>`, but specifying anything other than the integration branch stops the command. `--from` can be used only for a send to the branch for publication, and is refused for other sends and without `--repo`. For a repository that does not declare `preview_branch`, for a name different from the declaration, and for the project repository (without `--repo`), a branch for publication is outside the range. A line for the source (`Source: <integration branch> <commit>`) is added to the display, and `--expect` is compared with the tip of the source.
 
@@ -545,18 +600,61 @@ Its name is separate from `guarded-push` so that permission settings that always
 
 It reads from the remote and fetches objects, using the Git authentication of the user. It is refused in the environment of the executor and reporter, as `guarded-push` is.
 
-### 3.4. Commands that pass in the environment of the executor and reporter
+### 3.4. Waiting for GitHub checks (wait-checks)
+
+```bash
+# Send the approved SHA, then wait for checks to finish
+specdojo guarded-push --project prj-0001 --repo core --expect "$approved_tip" --wait-checks
+# Resume waiting for the same SHA without sending again
+specdojo wait-checks --project prj-0001 --repo core --commit "$approved_tip"
+```
+
+`guarded-push --wait-checks` prints `Push succeeded: <sha>` only after a successful push, releases the push lock, then waits for GitHub checks. When the push fails, it does not start monitoring and returns Git's exit code. A monitoring failure neither reverses nor repeats a successful push. Combining it with `--dry-run`, and specifying `--checks-*` without `--wait-checks`, are refused before the push.
+
+`wait-checks` only monitors: it does not push, fetch, or acquire the push lock. `--project` and `--commit` are required. Use the same `--repo` and `--remote` (default `origin`) as for the push. `--commit` accepts a full lowercase SHA (40 or 64 digits), not `HEAD` or a branch name.
+
+Both commands select the host and repository from the specified remote's single push URL (GitHub HTTPS or SSH), independently of its fetch URL or gh's default repository. Install `gh` and log in to that host first. Calls from executors and reporters are refused.
+
+GitHub CLI `gh` 2.46.0 or later and authentication to the target host are required. Configure authentication in the calling environment. SpecDojo does not read `.env` files. Requests use `gh api --hostname <host> --method GET` with `per_page=100` and explicit `page` values; failed logs use `gh run view --repo --attempt --job --log-failed`. Unsupported arguments are reported as `gh_unsupported_argument` with an upgrade instruction.
+
+The commands paginate through all Actions runs, check runs, and the latest commit status per context for the SHA, including checks attached to the same SHA on other branches. Success on another branch never excludes a failure, so that failures for the specified SHA are not missed. They report failures as soon as they appear and continue waiting for the rest. When a failed Actions run completes, they display job and step names and the tail of the failed log (at most 40 lines and 8000 characters). If logs cannot be obtained, they direct you to GitHub and still treat the check as failed. Before display, known credential formats, credential assignments, and values declared by Actions `add-mask` are redacted. Subprocess stderr is never displayed.
+
+After every check finishes and the same list is obtained twice consecutively, the commands print a summary and return an exit code. `success`, `neutral`, and `skipped` count as success; other conclusions, including `cancelled` and `timed_out`, count as failures. An exception applies when the latest run with the same workflow ID and branch has a larger run number than a cancelled run and concludes with `success`: the older `cancelled` run and cancelled check runs belonging to its check suite are excluded from failures. This also covers runs triggered by different push and pull request events. Cancellations without a verified replacement and `failure` results (including runner acquisition failures) remain failures. Checks registered at a future time cannot be predicted; run the monitoring command again for delayed external checks.
+
+| Option                              | Meaning                                       |
+| ----------------------------------- | --------------------------------------------- |
+| `--checks-timeout <duration>`       | Overall wait limit; default `30m`             |
+| `--checks-start-timeout <duration>` | Limit for initial registration; default `60s` |
+| `--checks-interval <duration>`      | Polling interval; default `5s`                |
+
+Write durations as `<positive integer><s|m|h|d>`. Without a unit, the number is in seconds. The maximum is one day (86400 seconds). Each gh request is also limited to the shorter of 30 seconds and the remaining overall time. Request failures and individual request timeouts are retried at the configured polling interval. Three consecutive failed polling rounds stop monitoring with exit code 8; a fully fetched snapshot resets the counter. If the overall timeout is reached first, the exit code is 2. After a retry, two consecutive matching complete snapshots are required again. Authentication failures, a missing `gh`, invalid arguments, and malformed responses stop monitoring without retries. Interrupting the wait with Ctrl+C does not change the commit already pushed.
+
+| Exit code      | Check result and next action                                                                                                                                                                  |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0              | At least one check exists and all have finished successfully                                                                                                                                  |
+| 1, 128 or more | A failure before monitoring starts: invalid arguments or settings, a refused push range (1), or a failed push (Git's exit code). Nothing was pushed unless `Push succeeded:` is displayed     |
+| 2              | Overall timeout. Resume with `wait-checks` and the displayed SHA                                                                                                                              |
+| 3              | No checks appeared before the registration deadline and no workflows are active. Configure CI or confirm that checks are unnecessary                                                          |
+| 4              | `gh_missing`. Install GitHub CLI and resume monitoring                                                                                                                                        |
+| 5              | `not_authenticated`. Run `gh auth login` for the reported host and resume monitoring                                                                                                          |
+| 6              | `not_started`. Active workflows exist but checks have not appeared. Check triggers, branch/path filters, and Actions permissions                                                              |
+| 7              | Failed checks. Fix the reported failure                                                                                                                                                       |
+| 8              | The check results could not be obtained: a network or access error, a malformed response, or an unsupported push URL. Check connectivity, repository access, the gh version, and the push URL |
+
+When the last list obtained contains a failure, the commands end with 7 even if a timeout or a request error occurs while they wait for the remaining checks.
+
+### 3.5. Commands that pass in the environment of the executor and reporter
 
 The runner passes `SPECDOJO_AGENT_ROLE` when it starts the executor and reporter of exec and trial. In an environment that has this variable, the CLI lets only the commands in the following list pass, and refuses the other commands with exit code 1 before starting any processing. The refusal message states that the call comes from the environment of an agent, and that the runner performs commits, state transitions, and pushes after the agent exits. The operations of a person and an orchestrator, which do not have the variable, do not change.
 
 - `exec`: `validate` (except `--commit`), `status`, `slots`, `refresh`, `queue status`, `worktree status`, `trial status`
-- `register`: `build`, `history`, `log`, `branch-guard`, `branch-check`
+- `register`: `build`, `history`, `log`, `show`, `branch-guard`, `branch-check`
 - `catalog`: `validate`, `build`, `plan validate`, `plan prompt`, `plan scaffold`, `scaffold`
 - `schedule`: `strategy generate`, `build`
 - `index`: `build`, `kata-column`, `lookup`, `replace`, `history`, `stale-translations`
 - `trace`: `specs`, `stale`, `touched`
 - `test-docs`: `generate` (except `--commit`), `collect`, `stamp`
-- `grade`: `list`, `validate`, `result`
+- `grade`: `list`, `validate`, `result`, `prune` (except `--yes`)
 - `kata`: `list`, `show`, `status`
 - `routine`: `validate`, `list`, `status`
 - `job`: `validate`, `list`, `checkpoint show`

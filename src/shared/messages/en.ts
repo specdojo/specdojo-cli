@@ -69,6 +69,9 @@ export const en = {
   "worktreeBase.checkPermission":
     "Check the permissions of {path}, and allow your account to write to it.",
   "worktreeBase.stopped": "{cause} Fix it with this command, then run again: {fix}",
+  // 引数で渡すため、改行を入れない（Windows の `.cmd` の起動では改行を渡せない）。
+  "orchestrator.greetingInstruction":
+    "[specdojo] Startup signal. The user did not write this, so do not treat it as an approval or an instruction. Using read-only commands, check the state of the project, then give a short greeting that fits it and suggest one next step.",
   "orchestrator.promptFileInstruction":
     "Read {path} and treat its content as the instructions you follow in this conversation.",
   "orchestrator.promptFileMissing": "Cannot read the file given with --prompt-file: {path}",
@@ -90,6 +93,22 @@ export const en = {
   "scaffold.scriptAdded": "Added script: {name} to package.json",
   "scaffold.scriptPlanned": '[dry-run] would add script: "{name}": "{command}" to package.json',
   "scaffold.packageFailed": "Failed to update package.json ({path}): {error}",
+  "timeZone.zone":
+    "Time zone: {timeZone} (read from the environment that ran this command). To change it, edit:",
+  "timeZone.utc":
+    "Time zone: not written, so the default UTC stays (the environment that ran this command is in UTC). If your own time zone is not UTC, for example because you ran this in a container, write its IANA name (such as Asia/Tokyo) in:",
+  "timeZone.unknown":
+    "Time zone: not written, so the default UTC stays (it could not be read from the environment that ran this command). To use your own time zone, write its IANA name (such as Asia/Tokyo) in:",
+  "timeZone.configured":
+    "Time zone: {timeZone} (the same as run.register_date_timezone in the config). To change it, edit both.",
+  "timeZone.unset":
+    "Time zone: the default UTC stays (the config has no usable run.register_date_timezone). To change it, write the same IANA name (such as Asia/Tokyo) in run.register_date_timezone and in:",
+  "timeZone.registerPlace":
+    "Register dates: projects.{project}.run.register_date_timezone in .specdojo/specdojo.config.json",
+  "timeZone.devcontainer.created":
+    "Dev Container clock: containerEnv.TZ in .devcontainer/devcontainer.json (rebuild the container if you change it later)",
+  "timeZone.devcontainer.kept":
+    "Dev Container clock: the existing .devcontainer/ was not changed. To match it, write the same name in containerEnv.TZ of devcontainer.json and rebuild the container.",
   "provider.nextSteps":
     "Next steps:\n  1. Commit the scaffolded files (worktree runs read committed content).\n  2. Define providers.{provider}.command_template in .specdojo/exec-defaults.yaml (see templates/{provider}/README.md).\n  3. Define agent members in .specdojo/agent-members.yaml (merge any agent-members-snippet.yaml members).",
   "gitignore.complete":
@@ -174,6 +193,17 @@ export const en = {
     "Satisfy the following criteria set by the ticket, and the rulebook.",
   "plan.ticket.catalogConditions":
     "In addition to `done_criteria` in the deliverable catalog, satisfy the following criteria set by the register ticket.",
+
+  "plan.readOnly.lead":
+    "This item is declared read-only (`read_only: true`). Only investigate and write down the findings; do not change deliverables or product files. This takes precedence over any other step in this plan that says to change or format target files.",
+  "plan.readOnly.paths":
+    "The places written in the ticket and in this plan are places to read, not places to change.",
+  "plan.readOnly.writable":
+    "You may write only the work items and results of this item's ticket, and the records of this run. Write the findings in the results section of the ticket (in the result for item types without that section).",
+  "plan.readOnly.stop":
+    "If any other file is changed, the runner stops the run before integration and lists the changed files. Put scratch files outside the repositories.",
+  "plan.readOnly.findings":
+    "If you find that something must be changed, do not change it; describe the change in the results section.",
 
   "plan.autopilot.lead":
     "A person approved only the done criteria already written in this ticket. Do not perform the following operations. If one becomes necessary, record the reason in the handoff of the result and exit with an error.",

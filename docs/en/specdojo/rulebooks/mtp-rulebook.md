@@ -9,8 +9,8 @@ specdojo:
   template: specdojo:mtp-template
   translated_from:
     locale: ja
-    source_hash: fbdefd8e7a5dec1713818cb71fc17aeabda79bca8a308636f7f172ecab16dd4a
-    date: "2026-12-25"
+    source_hash: 657fbd8efeb66150eb88a556779c5ed379bf71a59e89b6878e2a81600e4789df
+    date: "2026-12-28"
 ---
 
 # Migration Test Plan Rulebook
@@ -40,7 +40,7 @@ The migration test plan (`mtp-index` / `mtp-<term>`) is a document for checking 
 
 - Make the local part of the `id` `mtp-index` or `mtp-<term>` (kebab-case, e.g. `mtp-cutover-rehearsal`), and make it match the declaration in the deliverable catalog.
 - `mtp-index.md` / `mtp-<term>.md` is recommended for the filename. The `id` and the filename are independent, and the filename may be changed as long as it is unique within the project.
-- Use the logical name key in the glossary (GL) for `<term>` (lowercase kebab-case). The display name in the H1 may be in Japanese.
+- Use a lowercase kebab-case noun phrase describing the target for `<term>`. If the glossary contains the same concept, follow its terminology. The display name in the H1 may be in Japanese.
 
 ## 4. Recommended frontmatter
 
@@ -52,7 +52,7 @@ The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `deli
 | `rulebook` | `specdojo:mtp-rulebook`                                        | Yes      | Declares the ID of this rulebook                                                                                                |
 | `based_on` | Created deliverables used directly for the migration decisions | Optional | List only those used directly. When the deliverable catalog has `depends_on`, limit them to those within its transitive closure |
 
-Do not place a `title`. After editing, compare the frontmatter with the declaration of the rulebook with `npm run lint:fm`, and check the notation of the body with `npm run lint:md`. Both pass with exit code 0; correct errors to match the declared values and rules shown.
+Do not place a `title`. After editing, compare the frontmatter with the declaration of the rulebook and check the notation of the body, using the checks in the `Validation` section of the [[specdojo:document-metadata-standard|Document Metadata Standard]]. Both pass with exit code 0; correct errors to match the declared values and rules shown.
 
 ## 5. Content requirements
 

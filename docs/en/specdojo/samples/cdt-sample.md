@@ -8,8 +8,8 @@ specdojo:
     - specdojo:cld-sample
   translated_from:
     locale: ja
-    source_hash: d66e10197ebea7ddc130b9d67db3edd29ec0988a5fe2606ae1fe208f56454840
-    date: "2026-12-23"
+    source_hash: 18697f12d20d8ccda38391569e2b477bdf9cd0a639a3f54277feb6d1852ee3ca
+    date: "2026-12-28"
 ---
 
 # Product Category
@@ -113,6 +113,8 @@ For a product that combines a sweet and a toy, the shop representative checks th
 For example, the shop representative can register “Small portions” as a shelf label expression for products that can be handed out in small amounts, but it is not a required tag. The absence of a tag does not affect the selection of the product category or the handling category.
 
 ## 4. Relationships with related specifications
+
+The following table shows, for each related specification, which part of the classification in this document it corresponds to and what to check when you make a change.
 
 | Related specification                                                                           | Relationship with the classification and what to check on a change                                                                                                                                                                                                                                                                                                                                                         |
 | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

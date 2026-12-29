@@ -5,7 +5,6 @@ specdojo:
   deliverable_type: operations
   status: draft
   target_format: markdown
-  recipe: not-needed
   sample:
     - specdojo:opd-access-control-sample
     - specdojo:opd-incident-management-sample
@@ -13,8 +12,8 @@ specdojo:
   template: not-needed
   translated_from:
     locale: ja
-    source_hash: 3434e9c2194c63a71fc09206f95793446b060044d1867539a8dddade2a585f81
-    date: "2026-12-23"
+    source_hash: a7cb18e67c7eb78268117511902173e4dfbd046d8b0d5a86b881cbfdc043e861
+    date: "2026-12-28"
 ---
 
 # Operations Policy and Design Rulebook
@@ -26,23 +25,23 @@ This rulebook defines the criteria for writing `opd-<term>`, a separate document
 - This document covers only `opd-<term>`. The [[specdojo:opd-index-rulebook|Operations Policy and Design (Overall Structure) Rulebook]] is the authoritative source for the section structure and writing criteria of `opd-index`, which this document does not cover.
 - Make `opd-<term>` a document for deciding, for one operations domain such as monitoring, incident response, or permissions, on the differences (additions, elaborations, and exceptions) from the controls of `opd-index`.
 - Create `opd-<term>` only when the applicable section of `opd-index` becomes long and is easier to maintain as a separate document. For operations domains that are not separated, write them in `opd-index`.
-- The content requirements and the writing guidance determine the outline and the criteria for filling it in, so a separate recipe and template are not needed.
+- The content requirements and the writing guidance determine the outline and the criteria for filling it in, so a separate template is not needed.
 - **Common operation**: Follow the member definitions of the adopting project for roles, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for `status`, approval, revision and retirement, and carrying over unresolved matters. Handle the formatting and lint of documents in the validation of the repository, and do not include them in the acceptance criteria of the operations policy.
 
 ## 2. Position in the documentation
 
-| Document               | What it covers                                                                                                                                              | Authoritative source for the writing criteria                                              |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `opd-index`            | Authoritative source for the policy and controls of steady-state operation (such as SLOs, demarcation of responsibilities, change management, and recovery) | [[specdojo:opd-index-rulebook\|Operations Policy and Design (Overall Structure) Rulebook]] |
-| `opd-<term>`           | Differences from `opd-index` for one operations domain                                                                                                      | This document                                                                              |
-| `opr-index` and others | Execution procedures and evidence                                                                                                                           | [[specdojo:opr-rulebook\|Operations Procedure Rulebook]]                                   |
+| Document               | What it covers                                                                                                                                              | Authoritative source for the writing criteria                                                                                  |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `opd-index`            | Authoritative source for the policy and controls of steady-state operation (such as SLOs, demarcation of responsibilities, change management, and recovery) | [[specdojo:opd-index-rulebook\|Operations Policy and Design (Overall Structure) Rulebook]]                                     |
+| `opd-<term>`           | Differences from `opd-index` for one operations domain                                                                                                      | This document                                                                                                                  |
+| `opr-index` and others | Execution procedures and evidence                                                                                                                           | [[specdojo:opr-index-rulebook\|Operations Procedure Index Rulebook]], [[specdojo:opr-rulebook\|Operations Procedure Rulebook]] |
 
 - If the same control differs between `opd-index` and `opd-<term>`, treat `opd-index` as authoritative.
 - When you revise a control in `opd-index`, revisit each `opd-<term>` that has that section as a difference, and check that the premises of the difference still hold.
 
 ## 3. File naming and IDs
 
-- Make the ID `opd-<term>` (kebab-case; for example, `opd-monitoring`). For `<term>`, use the logical name key in the glossary (lowercase kebab-case).
+- Make the ID `opd-<term>` (kebab-case; for example, `opd-monitoring`). Use a lowercase kebab-case noun phrase describing the target for `<term>`. If the glossary contains the same concept, follow its terminology.
 - The recommended filename is the ID with `.md`.
 - As with `opd-index`, the recommended location is `docs/ja/product/090-operations/` in the [[specdojo:docs-structure-guide|Documentation Structure Guide]].
 
@@ -50,11 +49,11 @@ This rulebook defines the criteria for writing `opd-<term>`, a separate document
 
 The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required.
 
-| Field      | Value                                      | Required | Description                                                                                                                                                                                                                   |
-| ---------- | ------------------------------------------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `type`     | `operations`                               | Yes      | Shows that it is an operations deliverable                                                                                                                                                                                    |
-| `rulebook` | `specdojo:opd-rulebook`                    | Yes      | Declares the ID of this rulebook                                                                                                                                                                                              |
-| `based_on` | Deliverables used for the design decisions | Optional | List only the deliverables used directly for the design decisions on steady-state operation (for example, `nfr-*` / `sac-*` / `br-*` / `issue-*`). Handle OPRs in the navigation links of the body, and do not list them here |
+| Field      | Value                                      | Required | Description                                                                                                                                                                                                                                                                                                                                                             |
+| ---------- | ------------------------------------------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`     | `operations`                               | Yes      | Shows that it is an operations deliverable                                                                                                                                                                                                                                                                                                                              |
+| `rulebook` | `specdojo:opd-rulebook`                    | Yes      | Declares the ID of this rulebook                                                                                                                                                                                                                                                                                                                                        |
+| `based_on` | Deliverables used for the design decisions | Optional | List only the deliverables used directly for the design decisions on steady-state operation (for example, `nfr-*` / `sac-*` / `br-*`, and `pjr-*` tickets in the register). Handle OPRs in the navigation links of the body, and do not list them here. Follow “Allowed range of `based_on`” in the [[specdojo:document-metadata-standard\|Document Metadata Standard]] |
 
 ## 5. Content requirements
 

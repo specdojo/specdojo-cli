@@ -30,6 +30,7 @@ import { MAX_CHANGE_FILES } from "./evidence.js";
 import { redactRecordText, registerTaskRecordPaths } from "../shared/record-paths.js";
 import type { RelatedTestKind, RelatedTestSelection } from "./related-tests.js";
 import { buildTestDependencyGraph, selectRelatedTests } from "./related-tests.js";
+import { TEST_CODE_SCAN_VALIDATION_ID } from "./test-code-scan.js";
 import { PROJECT_REPO_WORKTREE_DIRNAME, REPO_NAME_PATTERN } from "../shared/specdojo-config.js";
 import { npmExecutable, platformSpawn, platformSpawnOptions } from "../shared/platform-spawn.js";
 
@@ -79,7 +80,8 @@ export type ParentValidationProcessResult = {
 
 export type ParentValidationFailureOutput = ParentValidationProcessResult & {
   // `yaml-pages` は親の検証の前の表示のページの作り直しの失敗を表す（PJR-TF6F）。
-  id: ParentValidationId | "yaml-pages";
+  // `test-code-scan` は親の検証の前のテストのコードの検査で止めたことを表す。
+  id: ParentValidationId | "yaml-pages" | typeof TEST_CODE_SCAN_VALIDATION_ID;
   repo?: string;
   label: string;
 };
@@ -472,7 +474,7 @@ export function matchesParentValidationPaths(path: string, patterns: readonly st
 
 // evidence の変更一覧は、プロジェクトの変更を相対パス、プロダクトの変更を `<repo>:<path>`、
 // 名前の変更を `old -> new` で記録する。割り当てたリポジトリの相対パスへ戻して照合する。
-function changedPathsForRepo(
+export function changedPathsForRepo(
   changedPaths: readonly string[],
   repo: string,
   productRepos: readonly string[],
@@ -790,6 +792,9 @@ const TIMED_OUT_SUMMARY_PATTERN =
 
 function failedValidationReasonLabel(validation: EvidenceValidation): string {
   const label = recordedParentValidationLabel(validation);
+  if (validation.id === TEST_CODE_SCAN_VALIDATION_ID) {
+    return `${label} (changed test code needs a human review; no parent validation was run)`;
+  }
   const timedOut = TIMED_OUT_SUMMARY_PATTERN.exec(validation.summary)?.[1];
   return timedOut ? `${label} (${timedOut})` : label;
 }
@@ -1077,8 +1082,14 @@ export function hasRecordedParentValidations(
 ): boolean {
   // Compare `<repo>:<id>` pairs so a changed repository assignment re-runs the validations.
   const expectedLabels = parentValidationLabels(configuredEntries);
+  // 承認で通したテストのコードの検査の記録は、設定した検証の並びに含めない。
   const recordedLabels = validations
-    .filter((validation) => validation.source === "runner" && typeof validation.id === "string")
+    .filter(
+      (validation) =>
+        validation.source === "runner" &&
+        typeof validation.id === "string" &&
+        validation.id !== TEST_CODE_SCAN_VALIDATION_ID,
+    )
     .map(recordedParentValidationLabel);
   return (
     recordedLabels.length === expectedLabels.length &&

@@ -6,13 +6,13 @@ specdojo:
   status: draft
   recipe: not-needed
   sample: specdojo:cdt-sample
-  template: not-needed
+  template: specdojo:cdt-template
   supersedes:
     - specdojo:cld-rulebook
   translated_from:
     locale: ja
-    source_hash: b4d53aa3ff6036060cdb6adb4d5806dcd26e5b112f44de1be0ae4c1c451e567e
-    date: "2026-12-23"
+    source_hash: fe7cafc4e6b38e33fe2506ebcd92dfc942d424fbefcec668c78504393c3409e4
+    date: "2026-12-29"
 ---
 
 # Code Table Rulebook

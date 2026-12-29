@@ -5,13 +5,12 @@ specdojo:
   deliverable_type: requirement
   status: draft
   target_format: markdown
-  recipe: not-needed
   sample: specdojo:sf-index-sample
-  template: not-needed
+  template: specdojo:sf-index-template
   translated_from:
     locale: ja
-    source_hash: a3e5bca25b786d9c176082a5a19a384034b7643890af4edadeb800d51a4adb05
-    date: "2026-12-23"
+    source_hash: fab772bc4969d290c352864e9fe29ff7a91ed8b775249847cb46a827de05b8f7
+    date: "2026-12-29"
 ---
 
 # System Functions Index Rulebook
