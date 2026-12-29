@@ -100,7 +100,7 @@ SpecDojo で扱う成果物の種類、目的、推奨ファイル名、主な�
 | ドキュメント | 英語名称 | 推奨ファイル名 | 目的 | 主な内容 | 型 |
 | --- | --- | --- | --- | --- | --- |
 | [移行計画](../rulebooks/mip-index-rulebook.md) | Migration Plan | `mip-index` | 変更対象の移行方針と全体計画を定義し、切替リスクを管理する | 移行範囲、移行方式、体制、スケジュール、リスクと対策 | [ru](../rulebooks/mip-index-rulebook.md) [sa:mip-index](../samples/mip-index-sample.md) [sa:kinuya-accounting-mip-index](../samples/kinuya-accounting-mip-index-sample.md) [te](../templates/mip-index-template.md) [re](../recipes/mip-index-recipe.md) |
-| [[specdojo:dmd-index-rulebook\|データ移行設計（全体構成）]] | Data Migration Design Index | `dmd-index` | データ移行の共通方針・`run_id` 規約・検証方針を定義し、対象別設計へ導く | 移行対象範囲、抽出方式、`run_id`・冪等性規約、共通検証方針、対象別導線 | [ru](../rulebooks/dmd-index-rulebook.md) [sa](../samples/dmd-index-sample.md) te:— re:— |
+| [[specdojo:dmd-index-rulebook\|データ移行設計（全体構成）]] | Data Migration Design Index | `dmd-index` | データ移行の共通方針・`run_id` 規約・検証方針を定義し、対象別設計へ導く | 移行対象範囲、抽出方式、`run_id`・冪等性規約、共通検証方針、対象別導線 | [ru](../rulebooks/dmd-index-rulebook.md) [sa](../samples/dmd-index-sample.md) [te](../templates/dmd-index-template.md) re:— |
 | [[specdojo:dmd-rulebook\|データ移行設計（対象別）]] | Data Migration Design | `dmd-<term>` | データ領域・データセットごとの旧→新移行と整合性検証を定義する | 移行対象データ、抽出・除外条件、変換・マッピング、検証基準、ロールバック方針 | [ru](../rulebooks/dmd-rulebook.md) [sa:dmd](../samples/dmd-sample.md) [sa:kinuya-accounting-dmd-opening-balance](../samples/kinuya-accounting-dmd-opening-balance-sample.md) [te](../templates/dmd-template.md) [re](../recipes/dmd-recipe.md) |
 | [移行テスト計画（リハーサル計画）](../rulebooks/mtp-rulebook.md) | Migration Test Plan | `mtp-index`, `mtp-<term>` | 移行リハーサルの実施計画を定義し、切替前に妥当性を検証する | テスト範囲、シナリオ、環境、判定基準、是正計画 | [ru](../rulebooks/mtp-rulebook.md) [sa](../samples/mtp-sample.md) [te](../templates/mtp-template.md) [re](../recipes/mtp-recipe.md) |
 | [[specdojo:cop-index-rulebook\|カットオーバー計画（全体構成）]] | Cutover Plan Index | `cop-index` | 本番切替の全体前提・判断体系・ロールバック方針を定義し、停止時間と障害リスクを最小化する | 切替範囲・前提、全体タイムライン、GO/NO-GO 判定体系、エスカレーション、切戻し方針 | [ru](../rulebooks/cop-index-rulebook.md) [sa](../samples/cop-index-sample.md) [te](../templates/cop-index-template.md) re:— |
@@ -243,11 +243,11 @@ flowchart
 <!-- prettier-ignore -->
 | ドキュメント | 英語名称 | 推奨ファイル名 | 目的 | 主な内容 | 型 |
 | --- | --- | --- | --- | --- | --- |
-| [[specdojo:bdd-rulebook\|業務データ辞書]] | Business Data Dictionary | `bdd-<term>.yaml` | データの意味や構造に関する共通理解を作る | 業務上の管理単位（エンティティ）とその属性（項目）の論理名・物理名・説明・制約 など | [ru](../rulebooks/bdd-rulebook.md) [sa](../samples/bdd-sample.yaml) te:— |
-| [業務データ辞書 / 概念データストア定義](../rulebooks/cdsd-rulebook.md) | Conceptual Data Store Definition | `cdsd-<term>` | 概念データストア（業務で保持・参照する情報の集合）を一覧で定義する | データストア名、対応プロセス、内容、更新タイミング、粒度、主な用途 など | [ru](../rulebooks/cdsd-rulebook.md) [sa](../samples/cdsd-sample.md) te:— |
+| [[specdojo:bdd-rulebook\|業務データ辞書]] | Business Data Dictionary | `bdd-<term>.yaml` | データの意味や構造に関する共通理解を作る | 業務上の管理単位（エンティティ）とその属性（項目）の論理名・物理名・説明・制約 など | [ru](../rulebooks/bdd-rulebook.md) [sa](../samples/bdd-sample.yaml) [te](../templates/bdd-template.yaml) |
+| [業務データ辞書 / 概念データストア定義](../rulebooks/cdsd-rulebook.md) | Conceptual Data Store Definition | `cdsd-<term>` | 概念データストア（業務で保持・参照する情報の集合）を一覧で定義する | データストア名、対応プロセス、内容、更新タイミング、粒度、主な用途 など | [ru](../rulebooks/cdsd-rulebook.md) [sa](../samples/cdsd-sample.md) [te](../templates/cdsd-template.md) |
 | [業務データ辞書 / 保管場所定義](../rulebooks/sld-rulebook.md) | Storage Location Definition | `sld-<term>` | 保管場所（現物と電子データの両方の置き場）を一覧で定義する | 保管場所名、保管対象、内容・目的、関連プロセス、管理頻度 など | [ru](../rulebooks/sld-rulebook.md) [sa](../samples/sld-sample.md) |
 | [業務データ辞書 / ステータス定義](../rulebooks/stsd-rulebook.md) | Status Definition | `stsd-<term>` | 業務上のエンティティが取り得る状態と状態間の遷移を一文書で定義する | 対象、状態名、通称、意味、成立条件、管理場所、状態遷移図、イベント、遷移条件など | [ru](../rulebooks/stsd-rulebook.md) [sa](../samples/stsd-sample.md) [te](../templates/stsd-template.md) [re](../recipes/stsd-recipe.md) |
-| [業務データ辞書 / 分類一覧](../rulebooks/cdt-rulebook.md) | Code Table | `cdt-<term>` | 業務上の分類（カテゴリ、種別、区分など）を一覧で定義する | 分類定義名、種別、分類名、説明など | [ru](../rulebooks/cdt-rulebook.md) [sa](../samples/cdt-sample.md) te:— |
+| [業務データ辞書 / 分類一覧](../rulebooks/cdt-rulebook.md) | Code Table | `cdt-<term>` | 業務上の分類（カテゴリ、種別、区分など）を一覧で定義する | 分類定義名、種別、分類名、説明など | [ru](../rulebooks/cdt-rulebook.md) [sa](../samples/cdt-sample.md) [te](../templates/cdt-template.md) |
 | [概念クラス図](../rulebooks/ccd-mermaid-rulebook.md) | Conceptual Class Diagram | `ccd-<term>` | 業務上のエンティティ関係を図で定義する | 商品・在庫・発注・店舗などの概念と属性、関連（継承/親子/参照） など | [ru](../rulebooks/ccd-mermaid-rulebook.md) [sa](../samples/ccd-sample.md) [te](../templates/ccd-mermaid-template.md) |
 
 #### 2.1.3. 業務モデル
@@ -257,7 +257,7 @@ flowchart
 | --- | --- | --- | --- | --- | --- |
 | [業務プロセス仕様](../rulebooks/bps-rulebook.md) | Business Process Specification | `bps-<term>` | 業務プロセスの処理内容を定義する | 業務プロセス概要、トリガー、前提、入力、処理、出力 など | [ru](../rulebooks/bps-rulebook.md) [sa:bps](../samples/bps-sample.md) [sa:kinuya-accounting-bps-monthly-journal-file](../samples/kinuya-accounting-bps-monthly-journal-file-sample.md) [sa:kinuya-accounting-bps-import-reconciliation](../samples/kinuya-accounting-bps-import-reconciliation-sample.md) [sa:kinuya-accounting-bps-advisor-report](../samples/kinuya-accounting-bps-advisor-report-sample.md) [te](../templates/bps-template.md) [re](../recipes/bps-recipe.md) |
 | [ビジネスルール](../rulebooks/br-rulebook.md) | Business Rule | `br-<term>` | 複数プロセスから参照される横断的な判断を定義する | ルール概要、入力、ルール、出力、例外 など | [ru](../rulebooks/br-rulebook.md) [sa:br](../samples/br-sample.md) [sa:kinuya-accounting-br-journal-mapping](../samples/kinuya-accounting-br-journal-mapping-sample.md) [sa:kinuya-accounting-br-monthly-import-content](../samples/kinuya-accounting-br-monthly-import-content-sample.md) [sa:kinuya-accounting-br-receivable-check](../samples/kinuya-accounting-br-receivable-check-sample.md) [te](../templates/br-template.md) [re](../recipes/br-recipe.md) |
-| [業務イベント / 業務イベント仕様 全体構成](../rulebooks/bes-index-rulebook.md) | Business Event Specification Index | `bes-index` | 業務上で発生する主要なイベントを一覧で定義する | イベントID、イベント名、何が起きたか、いつ、発生条件 など | [ru](../rulebooks/bes-index-rulebook.md) [sa](../samples/bes-index-sample.md) te:— |
+| [業務イベント / 業務イベント仕様 全体構成](../rulebooks/bes-index-rulebook.md) | Business Event Specification Index | `bes-index` | 業務上で発生する主要なイベントを一覧で定義する | イベントID、イベント名、何が起きたか、いつ、発生条件 など | [ru](../rulebooks/bes-index-rulebook.md) [sa](../samples/bes-index-sample.md) [te](../templates/bes-index-template.md) |
 | [業務イベント / 業務イベント仕様](../rulebooks/bes-rulebook.md) | Business Event Specification | `bes-<term>` | 業務上で発生する主要なイベントを個別に定義する | イベントID、イベント名、何が起きたか、いつ、発生条件 など | [ru](../rulebooks/bes-rulebook.md) [sa:bes](../samples/bes-sample.md) [sa:kinuya-accounting-bes-journal-file-issued](../samples/kinuya-accounting-bes-journal-file-issued-sample.md) [sa:kinuya-accounting-bes-import-reconciled](../samples/kinuya-accounting-bes-import-reconciled-sample.md) [sa:kinuya-accounting-bes-advisor-report-sent](../samples/kinuya-accounting-bes-advisor-report-sent-sample.md) [te](../templates/bes-template.md) [re](../recipes/bes-recipe.md) |
 
 #### 2.1.4. ユーザーインターフェースモデル
@@ -267,7 +267,7 @@ flowchart
 | --- | --- | --- | --- | --- | --- |
 | [画面仕様](../rulebooks/uis-rulebook.md) | UI Specification | `uis-<term>` | 業務ユーザー視点の画面の利用目的や表示項目、操作を定義する | 画面概要、利用目的、表示項目、操作、遷移、エラー表示 など | [ru](../rulebooks/uis-rulebook.md) [sa](../samples/uis-sample.md) te:— re:— |
 | [CLI仕様](../rulebooks/clis-rulebook.md) | CLI Specification | `clis-<term>` | 利用者視点での CLI コマンド群の利用目的や操作の流れ、出力・エラーを定義する | 概要、利用目的、操作の流れ、操作とコマンド参照、出力・生成ファイルの要点、終了コードとエラー表示・利用者の次の手 など | [ru](../rulebooks/clis-rulebook.md) [sa](../samples/clis-sample.md) te:— re:— |
-| [帳票仕様](../rulebooks/bds-rulebook.md) | Business Document Specification | `bds-<term>` | 業務ユーザー視点の帳票の利用目的や表示項目を定義する | 帳票概要、利用目的、表示項目、出力タイミング など | [ru](../rulebooks/bds-rulebook.md) [sa](../samples/bds-sample.md) te:— |
+| [帳票仕様](../rulebooks/bds-rulebook.md) | Business Document Specification | `bds-<term>` | 業務ユーザー視点の帳票の利用目的や表示項目を定義する | 帳票概要、利用目的、表示項目、出力タイミング など | [ru](../rulebooks/bds-rulebook.md) [sa](../samples/bds-sample.md) [te](../templates/bds-template.md) |
 
 #### 2.1.5. システム化機能
 
@@ -282,7 +282,7 @@ flowchart
 <!-- prettier-ignore -->
 | ドキュメント | 英語名称 | 推奨ファイル名 | 目的 | 主な内容 | 型 |
 | --- | --- | --- | --- | --- | --- |
-| [用語集](../rulebooks/gl-rulebook.md) | Glossary | `gl-<domain>.yaml` | 用語の意味を統一的に定義する | 用語、定義、別名、分類、関連用語 など | [ru](../rulebooks/gl-rulebook.md) [sa](../samples/gl-sample.yaml) te:— |
+| [用語集](../rulebooks/gl-rulebook.md) | Glossary | `gl-<domain>.yaml` | 用語の意味を統一的に定義する | 用語、定義、別名、分類、関連用語 など | [ru](../rulebooks/gl-rulebook.md) [sa](../samples/gl-sample.yaml) [te](../templates/gl-template.yaml) |
 
 ### 2.2. 外部I/F仕様
 

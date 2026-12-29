@@ -7,6 +7,7 @@ specdojo:
   target_format: yaml
   recipe: not-needed
   sample: specdojo:bdd-sample
+  template: specdojo:bdd-template
 ---
 
 # 業務データ辞書 作成ルール

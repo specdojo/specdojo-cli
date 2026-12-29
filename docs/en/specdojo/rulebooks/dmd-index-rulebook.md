@@ -5,10 +5,11 @@ specdojo:
   deliverable_type: data
   status: draft
   sample: specdojo:dmd-index-sample
+  template: specdojo:dmd-index-template
   translated_from:
     locale: ja
-    source_hash: 8108db993cc7397bfe4583c2ce1d1f08b253c34c89ead1ca99252cedb78fba16
-    date: "2026-12-28"
+    source_hash: 75c0c59f95211d7e6dac2eed01f1e07d67eaec9643ff94e7b57f5c8915d977fe
+    date: "2026-12-29"
 ---
 
 # Data Migration Design Index Rulebook

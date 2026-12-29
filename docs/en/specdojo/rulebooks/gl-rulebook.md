@@ -8,12 +8,13 @@ specdojo:
   target_format: yaml
   recipe: not-needed
   sample: specdojo:gl-sample
+  template: specdojo:gl-template
   based_on:
     - specdojo:rulebook-authoring-standard
   translated_from:
     locale: ja
-    source_hash: e779162f3ec626fe987abb5f4f05edd2bcb3da0afa26f43595e740a43cc62b19
-    date: "2026-12-28"
+    source_hash: 1b2c9d9a99897f4d0d6cbabdb9206569201df9e2e95711e7eb3a839c30a5c31a
+    date: "2026-12-29"
 ---
 
 # Glossary Rulebook

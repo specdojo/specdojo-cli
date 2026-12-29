@@ -7,12 +7,13 @@ specdojo:
   target_format: markdown
   recipe: not-needed
   sample: specdojo:bds-sample
+  template: specdojo:bds-template
   based_on:
     - specdojo:rulebook-authoring-standard
   translated_from:
     locale: ja
-    source_hash: 15abf8c74736e4eacec3359f375bdb8e81de03fac6b0a710021608c4b0a4def5
-    date: "2026-12-28"
+    source_hash: e4049d202b4f819608d1f33f160735979e61185866481e21440d251957f572de
+    date: "2026-12-29"
 ---
 
 # Business Document Specification (BDS) Rulebook

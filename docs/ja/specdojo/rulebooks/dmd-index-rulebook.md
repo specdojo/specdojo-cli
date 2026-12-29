@@ -5,6 +5,7 @@ specdojo:
   deliverable_type: data
   status: ready
   sample: specdojo:dmd-index-sample
+  template: specdojo:dmd-index-template
 ---
 
 # データ移行設計（インデックス）作成ルール

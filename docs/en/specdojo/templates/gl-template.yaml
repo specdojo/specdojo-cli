@@ -1,0 +1,56 @@
+# yaml-language-server: $schema=../../../specdojo/schemas/v1/gl.schema.yaml
+# specdojo-schema: validate=false reason=template
+# Comments do not remain in a document created with `deliverable scaffold`. After creating it, add at the beginning
+# a line of `# yaml-language-server: $schema=` and the relative path to gl.schema.yaml.
+id: specdojo:gl-template
+type: template
+status: draft
+title: Glossary Template
+rulebook: none
+metadata_template:
+  id: _PROJECT_ID_:_LOCAL_ID_
+  type: glossary
+  rulebook: specdojo:gl-rulebook
+  title: _DELIVERABLE_NAME_
+  # The language in which the definitions are written (such as ja / en).
+  locale: _LOCALE_
+  status: draft
+
+# Duplicate the element for each term. For the term ID, write `tm-` followed by the area and the concept joined with a hyphen,
+# and make it unique across the other glossaries of the project as well. Except for id, term, and definition, keep only the items you need.
+# Make the status of a term official once its meaning, boundary, and name have been agreed on.
+terms:
+  # The representative term used for classification. Write the scope, and the authoritative sources of common terms and of terms in other areas, in the notes.
+  - id: _CATEGORY_TERM_ID_
+    term: _CATEGORY_TERM_NAME_
+    englishName: _CATEGORY_ENGLISH_NAME_
+    definition: "_TODO_: Write in one sentence a definition that makes the boundary with other concepts clear."
+    notes: "_TODO_: Based on the following overview, write the scope of the glossary, and the authoritative sources of common terms and of terms in other areas: _DELIVERABLE_OVERVIEW_"
+    status: candidate
+
+  - id: _TERM_ID_
+    # The name that users see on screens, in guides, and so on. Write rephrasings and former notations in aliases.
+    term: _TERM_NAME_
+    # Write it in lowercase, except for proper nouns and the names of SpecDojo concepts.
+    englishName: _TERM_ENGLISH_NAME_
+    aliases:
+      - _TERM_ALIAS_
+    definition: "_TODO_: Write in one sentence a definition that makes the boundary with other concepts clear."
+    notes: "_TODO_: Write the premises, exceptions, and context of use. Do not repeat the definition. If it has not been agreed on, also write the open question and the impact on use."
+    # In category and relatedTerms, write only term IDs that are in this glossary.
+    category: _CATEGORY_TERM_ID_
+    relatedTerms:
+      - _RELATED_TERM_ID_
+    # One of a link to the document that is the basis, the path and definition name of a schema, or a URL.
+    source: _TERM_SOURCE_
+    status: candidate
+    example: _TERM_USAGE_EXAMPLE_
+
+  - id: _RELATED_TERM_ID_
+    term: _RELATED_TERM_NAME_
+    englishName: _RELATED_TERM_ENGLISH_NAME_
+    definition: "_TODO_: Write in one sentence a definition that makes the boundary with other concepts clear."
+    category: _CATEGORY_TERM_ID_
+    relatedTerms:
+      - _TERM_ID_
+    status: candidate

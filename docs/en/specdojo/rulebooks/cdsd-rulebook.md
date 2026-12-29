@@ -6,10 +6,11 @@ specdojo:
   status: draft
   recipe: not-needed
   sample: specdojo:cdsd-sample
+  template: specdojo:cdsd-template
   translated_from:
     locale: ja
-    source_hash: 65f038efea7da4fb0f5a157c6161ab4c9cf693d6e739b88717e9a9308d59b300
-    date: "2026-12-28"
+    source_hash: 2e3cc2318e8c9d3ca388fe517206f105afd634c1cf328d3010a99e49c24bb9f1
+    date: "2026-12-29"
 ---
 
 # Conceptual Data Store Definition Rulebook

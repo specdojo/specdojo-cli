@@ -6,6 +6,7 @@ specdojo:
   status: ready
   recipe: not-needed
   sample: specdojo:cdsd-sample
+  template: specdojo:cdsd-template
 ---
 
 # 概念データストア定義 作成ルール
