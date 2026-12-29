@@ -162,8 +162,8 @@ files:
     source_hash: c9e8b46a94b3e3382da914acea8bb0ee0fe32fccd8e095f2150186e4e004d996
     date: "2026-12-24"
   specdojo/samples/ifx-index-sample.yaml:
-    source_hash: a26f89f51fa32a7cdf69447324088e15331bd1cc6b647fde78ce22e527a1cfd8
-    date: "2026-12-25"
+    source_hash: 2fd6f8d278ad6043bf32b3f4f28a5b3f9879ecfb6ecb60413e0e9e85ebd1982c
+    date: "2026-12-29"
   specdojo/samples/ifx-msg-sample.yaml:
     source_hash: 78f228945bc729a8f9fb74a62bb9dba73bd0135bf7168a9abe2498d774ec2b3a
     date: "2026-12-25"
@@ -189,7 +189,7 @@ files:
     source_hash: 0b85f037045d7502c6a0be4e345d250823cd58a9bc6eed707adbe7caca905ac1
     date: "2026-12-24"
   specdojo/templates/bdd-template.yaml:
-    source_hash: fd6e387f6353edbf0b7ac5dc50ee35ebbb982c2931fdd877b180ae7956fcf457
+    source_hash: b6f811132e0db615a8cd876fb772032e4db7a39e8e5233162b1f52e6fb5f7bef
     date: "2026-12-29"
   specdojo/templates/dct-architecture-template.yaml:
     source_hash: ebf84d9080a84eb9dec6eec6dcb9662054b820894e3677c4441e0f7ab715eb18
@@ -270,7 +270,7 @@ files:
     source_hash: b274c5b9380d6d697b54cffceaecd0e1831b4fc8753e35582bfff7b61b6ecc54
     date: "2026-12-29"
   specdojo/templates/gl-template.yaml:
-    source_hash: 57e6efcedc9b56fff6ae043018172c6f4ff5881a83ec27f6b44934854432f391
+    source_hash: 522150221912da2e363d337d3ccf738d1224a3838db09e6ede8157db4e26bb01
     date: "2026-12-29"
   specdojo/templates/ifx-cmd-template.yaml:
     source_hash: 1836d1175ea6a18786aea431e155abe2e5ee39eb5d0158cc167bf0ae8928e9bd

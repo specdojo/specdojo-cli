@@ -8,7 +8,7 @@ specdojo:
     - specdojo:kinuya-accounting-prj-fact-ledger-sample
   translated_from:
     locale: ja
-    source_hash: 6813428e74c1b90c8f37a7291674e2c4bc0a935019cba9ae0c25e40c9dc830a7
+    source_hash: 487bc56740e60decef7bf23369e4c8cf9dddfa8f6890fddf4c22a5c90d8be6ac
     date: "2026-12-29"
 ---
 
@@ -26,7 +26,7 @@ At present, the shop representative hands the handwritten cash book, sales book,
 | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Sales and purchases closed in sales management are copied into the handwritten books | Every business day (about 25 days a month). _ASSUMPTION_: Copying and month-end preparation take about 6 hours a month (missing fact M-05 of the [[specdojo:kinuya-accounting-prj-fact-ledger-sample\|Fact Ledger]], `PJR-KA01`). This is replaced with the value that the shop representative measures in December 2026 |
 | The current tax accountant retires in June 2027                                      | Once only. The tax accountant who takes over requires the use of a cloud accounting service, so with the handwritten books the bookkeeping and tax return cannot be entrusted to that tax accountant                                                                                                                     |
-| The shop still files the white tax return                                            | Every year. _ASSUMPTION_: Without double-entry books, the conditions for the 650,000 yen deduction of the blue tax return cannot be met. The conditions are checked with the successor tax accountant                                                                                                                    |
+| The shop still files the white tax return                                            | Every year. _ASSUMPTION_: Without double-entry books, the conditions for the 650,000 yen deduction of the blue tax return cannot be met. The conditions are checked with the successor tax accountant (missing fact M-13 of the Fact Ledger)                                                                             |
 
 ## 2. Necessity
 

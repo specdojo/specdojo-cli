@@ -31,11 +31,12 @@ interfaces:
       If the product is not registered, the shopkeeper on duty corrects the code. On a connection failure, a timeout, or a rejected authentication, the CLI stops without adding a line item.
       The shopkeeper on duty checks the connection, the developer checks the authentication and permissions, and after recovery the shopkeeper on duty adds the product to the same transaction.
     spec_ref: TBD
-    # _TODO_: Work on the detailed contract has not started. DEV defines the contract for the connection, authentication and permissions, and responses
-    # in `ifx-api-kinuya-products.yaml`, and compares it with ARC in the contract review.
+    # _TODO_: Work on the detailed contract has not started. DEV defines the contract for requests and responses in the authoritative
+    # source `contracts/products.openapi.yaml`, puts the navigation links to it and the demarcation of responsibilities for the connection,
+    # authentication, and permissions in the I/F specification `ifx-api-kinuya-products.yaml`, and compares them with ARC in the contract review.
     # BA (the developer) checks with the shopkeeper on duty the procedure for comparing products and unit prices, and
     # QE (the peer reviewer) checks that no line item is added when the product is not registered or communication fails.
-    # DEV gets the contract and the expected results ready before the external integration test of the product lookup starts, and replaces `spec_ref` with the ID of the contract.
+    # DEV gets the contract and the expected results ready before the external integration test of the product lookup starts, and replaces `spec_ref` with the ID of the I/F specification.
     # Until they are ready, put the acceptance of the path for adding products on hold. The requests to PM to register work are gathered in the comment at the end.
 
   # Pass the sales result of the same transaction, and receive the acceptance result. Success of the product lookup does not mean success of the checkout.

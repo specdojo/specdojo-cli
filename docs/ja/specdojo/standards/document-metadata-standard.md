@@ -241,7 +241,7 @@ YAML catalog（`dct-*`）を除く独立 YAML データファイルのテンプ�
 - 生成時に置換する値には生成時プレースホルダ（本標準 `生成時プレースホルダと記入プレースホルダ`）を使う。
 - 生成処理は、`metadata_template` の生成時プレースホルダを置換した内容をトップレベルに平坦化して出力し、続けて本文キー（テンプレート自身のメタ情報 `id` / `type` / `status` / `title` / `rulebook` と、`metadata_template`・`leading_comment_template` を除いたトップレベルキー）を出力する。テンプレート自身のメタ情報は出力しない。
 - 生成物のメタ情報を `x-spec-meta` に置く形式（`ifx-*` 等）では、`metadata_template` の直下に `x-spec-meta` を置き、その中にメタ項目を記述する。
-- テンプレートの YAML コメントは生成物に出力されない。生成物の先頭にコメントが要る場合は、任意項目 `leading_comment_template` に、行頭の `#` を除いた文を文字列で記述する。生成処理は生成時プレースホルダを置換し、各行に `#` を付けて、`metadata_template` の内容より前に出力する。
+- テンプレートの YAML コメントは生成物に出力されない。生成物の先頭にコメントが要る場合は、任意項目 `leading_comment_template` に、行頭の `#` を除いた文を文字列で記述する。生成処理は生成時プレースホルダを置換し、各行に `#` を付けて、`metadata_template` の内容より前に出力する。同梱の schema を指す `yaml-language-server` の宣言は公開 URL（`https://docs.specdojo.org/schemas/v1/` 配下）で書く。生成処理は、出力先のリポジトリにその schema があれば、出力先からの相対パスに直す。
 - 対応する schema の無い型のテンプレートは、テンプレート自身の先頭に `# specdojo-schema: none reason=template` を置き、生成物の先頭の宣言は `leading_comment_template` に記述する。
 
 ```yaml

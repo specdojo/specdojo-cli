@@ -5,12 +5,13 @@ specdojo:
   status: draft
   rulebook: specdojo:bps-rulebook
   based_on:
+    - specdojo:kinuya-accounting-prj-fact-ledger-sample
     - specdojo:kinuya-accounting-cdfd-bridge-sample
     - specdojo:kinuya-accounting-br-receivable-check-sample
   translated_from:
     locale: ja
-    source_hash: 2a51f5ac0e8bc7e728fda3234f9d7a704dcb25be19a220390cba24d5dd7d0567
-    date: "2026-12-28"
+    source_hash: 795e729fbe37cd2d72ab1c80a2381aa4457782fb9d8797ec7d495fcadde2cf36
+    date: "2026-12-29"
 ---
 
 # Business Process: Monthly Confirmation Report for the Tax Accountant
@@ -36,7 +37,7 @@ In response to the reconciliation of the monthly import, reconcile the outstandi
 ## 3. Premises
 
 - The opening balance of accounts receivable (sales on credit) has been entered. If not, stop at S-01 (E-01).
-- _ASSUMPTION_: The folder shared between the successor tax accountant and the shop can be used. If not, stop at S-03 (E-02).
+- _ASSUMPTION_: The folder shared between the successor tax accountant and the shop can be used (missing fact M-15 of the [[specdojo:kinuya-accounting-prj-fact-ledger-sample|Fact Ledger]]). If not, stop at S-03 (E-02).
 
 ## 4. Inputs
 

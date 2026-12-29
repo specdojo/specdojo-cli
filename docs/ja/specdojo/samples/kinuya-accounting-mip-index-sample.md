@@ -5,6 +5,7 @@ specdojo:
   status: ready
   rulebook: specdojo:mip-index-rulebook
   based_on:
+    - specdojo:kinuya-accounting-prj-fact-ledger-sample
     - specdojo:kinuya-accounting-prj-scope-sample
     - specdojo:kinuya-accounting-prj-success-criteria-and-acceptance-criteria-sample
 ---
@@ -20,7 +21,9 @@ specdojo:
 - 移行先は、クラウド会計サービスの本番の帳簿とする。今の会計年度を 2027 年にしてから開始残高を入れる。
 - 帳簿の開始日（2027 年 1 月 1 日）は動かさない。2026 年分の帳簿と申告は、今の税理士が手書きの帳面のまま行う。
 - 停止許容時間は 0 とする。店の営業も販売管理の締めも、移行のために止めない。
-- 2026 年分の決算の商品残高は、今の税理士が決算を確定するまで分からない。確定は遅くとも 2026 年分の申告の期限（2027 年 3 月 15 日）までとする。
+- 2026 年分の決算の商品残高は、今の税理士が決算を確定するまで分からない。_UNDECIDED_: 確定する日は、2027 年 1 月の打ち合わせで今の税理士と決める（[[specdojo:kinuya-accounting-prj-fact-ledger-sample|事実の台帳]] の足りない事実 M-07、`PJR-KA04`）。遅くとも 2026 年分の申告の期限（2027 年 3 月 15 日）までとする。
+- _UNDECIDED_: 免税事業者の取引に付ける税区分は、2026 年 12 月までに後継の税理士が決める（事実の台帳の足りない事実 M-06、`PJR-KA03`）。決まるまで、開始残高の入力と 1 月分の仕訳ファイルの作成を始めない。
+- _ASSUMPTION_: 年末の問屋への未払は、手書きの経費帳と問屋の請求書から合計する（事実の台帳の足りない事実 M-12）。2026 年 12 月 31 日の締めの前までに店主に確かめる。
 - 作業は店主ひとりの手入力で行う。作業量の見積は [[specdojo:kinuya-accounting-dmd-opening-balance-sample|データ移行設計]] の「性能/所要時間見積」に従う。
 - 顧客名とつけの明細は、クラウド会計サービスにも移行の記録にも写さない。
 - _ASSUMPTION_: 開始残高は入れ直すと前の値が置き換わる。確かめ方と、置き換わらない場合の扱いは、データ移行設計の「移行手順（手動/バッチ/ツール）」に従う。

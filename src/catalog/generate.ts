@@ -20,6 +20,7 @@ import { deliverableDocId, resolveDeliverableByDocId } from "./document-target.j
 import { validateDeliverableTargetPath } from "../register/deliverable-target.js";
 import { isRepoQualifiedPath } from "../shared/catalog-paths.js";
 import { DEFAULT_OUTPUT_LOCALE, type OutputLocale } from "../shared/output-locale.js";
+import { rewriteSchemaModeline } from "../shared/schema-modeline.js";
 import { catalogTranslator } from "./messages/index.js";
 import {
   repoResolverContextForProject,
@@ -489,7 +490,7 @@ export function runGenerate(opts: {
         );
         if (!dryRun) {
           mkdirSync(dirname(outputPath), { recursive: true });
-          writeFileSync(outputPath, content, "utf8");
+          writeDeliverable(outputPath, content);
         }
         written.push(resolvedPath);
       } catch (err) {
@@ -499,6 +500,12 @@ export function runGenerate(opts: {
   }
 
   return { written, skipped, errors };
+}
+
+/** Bundled templates declare a schema by its published URL; prefer the local copy if present. */
+function writeDeliverable(outputPath: string, content: string): void {
+  const output = isYamlPath(outputPath) ? rewriteSchemaModeline(content, outputPath) : content;
+  writeFileSync(outputPath, output, "utf8");
 }
 
 function ensureFrontmatterProperties(
@@ -675,7 +682,7 @@ export function runGenerateTarget(opts: GenerateTargetOptions): {
 
     if (!dryRun) {
       mkdirSync(dirname(outputPath), { recursive: true });
-      writeFileSync(outputPath, content, "utf8");
+      writeDeliverable(outputPath, content);
     }
     written.push(resolvedPath);
   } catch (err) {

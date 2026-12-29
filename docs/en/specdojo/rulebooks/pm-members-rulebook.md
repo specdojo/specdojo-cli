@@ -12,8 +12,8 @@ specdojo:
     - specdojo:people-and-organization-definition-standard
   translated_from:
     locale: ja
-    source_hash: 1e65b6c5860e7dd1dab300309bf74a7fe4cf0083e3e194d4b3f8b5793c5d7ff5
-    date: "2026-12-28"
+    source_hash: 5c9ab378a8c3651b9d8c996459657a717660f4f23ddc0972a4f4b47b1f6d9bb5
+    date: "2026-12-29"
 ---
 
 # Project Member Definition Rulebook
@@ -63,7 +63,7 @@ Because the file is standalone YAML, put the metadata fields at the root. `docs/
 | `members` | Yes      | Array of human members                                       |
 | `rules`   | Optional | Operating rules specific to the project for using the roster |
 
-The corresponding schema takes precedence for which fields of `members[]` are required. Although `roles` is optional in the higher-level People and Organization Definition Standard, it is required in this format, with one or more entries. The schema passes `[]`, but the higher-level standard defines `[]` as being for general-purpose agents, so do not use it for a human member.
+The corresponding schema takes precedence for which fields of `members[]` are required. As in the higher-level People and Organization Definition Standard, `roles` is required, with one or more entries. The schema passes `[]`, but the higher-level standard defines `[]` as being for general-purpose agents, so do not use it for a human member.
 
 | Field                | Required | Content                                                                                             |
 | -------------------- | -------- | --------------------------------------------------------------------------------------------------- |
