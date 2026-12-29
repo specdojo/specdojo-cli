@@ -6,6 +6,7 @@ specdojo:
   status: ready
   recipe: not-needed
   sample: specdojo:tsd-index-sample
+  template: specdojo:tsd-index-template
 ---
 
 # 技術スタック一覧（TSD Index）作成ルール

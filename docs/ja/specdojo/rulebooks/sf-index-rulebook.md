@@ -6,6 +6,7 @@ specdojo:
   status: ready
   target_format: markdown
   sample: specdojo:sf-index-sample
+  template: specdojo:sf-index-template
 ---
 
 # システム化機能一覧（全体構成）作成ルール

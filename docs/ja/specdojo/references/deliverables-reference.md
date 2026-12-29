@@ -274,8 +274,8 @@ flowchart
 <!-- prettier-ignore -->
 | ドキュメント | 英語名称 | 推奨ファイル名 | 目的 | 主な内容 | 型 |
 | --- | --- | --- | --- | --- | --- |
-| [システム化機能一覧 / 全体構成](../rulebooks/sf-index-rulebook.md) | System Functions Index | `sf-index` | システムで実現する機能の全体構成と一覧を定義する | 機能ID、機能名、概要、関連プロセス、関連仕様ID など | [ru](../rulebooks/sf-index-rulebook.md) [sa](../samples/sf-index-sample.md) te:— re:— |
-| [システム化機能（個別）](../rulebooks/sf-rulebook.md) | System Function | `sf-<term>` | 個別のシステム化機能の目的、業務プロセス・画面との対応、処理要件を定義する | 機能目的・概要、業務プロセス・画面との対応、入出力・前提条件、処理要件、非機能制約、操作手順・コマンド参照、検証観点 | [ru](../rulebooks/sf-rulebook.md) [sa](../samples/sf-sample.md) te:— re:— |
+| [システム化機能一覧 / 全体構成](../rulebooks/sf-index-rulebook.md) | System Functions Index | `sf-index` | システムで実現する機能の全体構成と一覧を定義する | 機能ID、機能名、概要、関連プロセス、関連仕様ID など | [ru](../rulebooks/sf-index-rulebook.md) [sa](../samples/sf-index-sample.md) [te](../templates/sf-index-template.md) re:— |
+| [システム化機能（個別）](../rulebooks/sf-rulebook.md) | System Function | `sf-<term>` | 個別のシステム化機能の目的、業務プロセス・画面との対応、処理要件を定義する | 機能目的・概要、業務プロセス・画面との対応、入出力・前提条件、処理要件、非機能制約、操作手順・コマンド参照、検証観点 | [ru](../rulebooks/sf-rulebook.md) [sa](../samples/sf-sample.md) [te](../templates/sf-template.md) re:— |
 
 #### 2.1.6. 用語集
 
@@ -314,8 +314,8 @@ flowchart
 | ドキュメント | 英語名称 | 推奨ファイル名 | 目的 | 主な内容 | 型 |
 | --- | --- | --- | --- | --- | --- |
 | [インフラ構成図](../rulebooks/ifd-mermaid-rulebook.md) | Infrastructure Diagram | `ifd-<term>` | インフラの論理的な境界（環境 / ネットワーク / ゾーン）と、主要コンポーネント間の通信の流れを定義する | 実行環境、ネットワーク、論理ゾーン、Webアプリ、API Server、DB など | [ru](../rulebooks/ifd-mermaid-rulebook.md) [sa](../samples/ifd-sample.md) [te](../templates/ifd-template.md) [re](../recipes/ifd-recipe.md) |
-| [[specdojo:tsd-index-rulebook\|技術スタック一覧]] | Technology Stack Index | `tsd-index` | システムで採用する技術と担当責務を一覧として俯瞰し、詳細定義や設定の正本へ導く | 区分、採用技術、担当責務、版・正本、適用範囲、詳細への導線 | [ru](../rulebooks/tsd-index-rulebook.md) [sa](../samples/tsd-index-sample.md) te:— |
-| [[specdojo:tsd-rulebook\|技術領域別 技術スタック詳細定義]] | Technology Stack Detail Definition | `tsd-<term>` | 技術領域・実行基盤ごとの構成・採用設定・導入と動作確認の手順を定義する | 対象環境・前提条件、全体構成・接続経路、採用技術・設定、導入・接続手順、動作確認、制約・トラブルシュート | [ru](../rulebooks/tsd-rulebook.md) [sa](../samples/tsd-sample.md) te:— [re](../recipes/tsd-recipe.md) |
+| [[specdojo:tsd-index-rulebook\|技術スタック一覧]] | Technology Stack Index | `tsd-index` | システムで採用する技術と担当責務を一覧として俯瞰し、詳細定義や設定の正本へ導く | 区分、採用技術、担当責務、版・正本、適用範囲、詳細への導線 | [ru](../rulebooks/tsd-index-rulebook.md) [sa](../samples/tsd-index-sample.md) [te](../templates/tsd-index-template.md) |
+| [[specdojo:tsd-rulebook\|技術領域別 技術スタック詳細定義]] | Technology Stack Detail Definition | `tsd-<term>` | 技術領域・実行基盤ごとの構成・採用設定・導入と動作確認の手順を定義する | 対象環境・前提条件、全体構成・接続経路、採用技術・設定、導入・接続手順、動作確認、制約・トラブルシュート | [ru](../rulebooks/tsd-rulebook.md) [sa](../samples/tsd-sample.md) [te](../templates/tsd-template.md) [re](../recipes/tsd-recipe.md) |
 
 ### 2.4. システム設計
 

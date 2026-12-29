@@ -6,10 +6,11 @@ specdojo:
   status: draft
   target_format: markdown
   sample: specdojo:sf-sample
+  template: specdojo:sf-template
   translated_from:
     locale: ja
-    source_hash: 4c0d6621f0f03b932f9d052782cf06c929b81438a3a206596b374ac9f7ed3ffb
-    date: "2026-12-28"
+    source_hash: c9d6dcee6e49ca5a83985a664a5e23b951647e2ca626fa56cdacbf019e5f87a2
+    date: "2026-12-29"
 ---
 
 # System Function Specification Rulebook
