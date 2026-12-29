@@ -305,7 +305,7 @@ flowchart
 | ドキュメント | 英語名称 | 推奨ファイル名 | 目的 | 主な内容 | 型 |
 | --- | --- | --- | --- | --- | --- |
 | [C4コンテキスト図](../rulebooks/cxd-rulebook.md) | C4 Context Diagram | `cxd-<context>` | 対象システムと「境界外」の人・外部システムとの関係を俯瞰的に定義する | ユーザー、外部システム、本システムの関係図 | [ru](../rulebooks/cxd-rulebook.md) [sa](../samples/cxd-sample.md) [te](../templates/cxd-template.md) [re](../recipes/cxd-recipe.md) |
-| [C4コンテナ図](../rulebooks/cnd-rulebook.md) | C4 Container Diagram | `cnd-<container>` | 対象システムを主要実行/配備単位に分割し、利用者・外部システム・データストアとの関係を定義する | Webアプリ、API、バッチ、DB、メッセージ基盤など | [ru](../rulebooks/cnd-rulebook.md) [sa](../samples/cnd-sample.md) [te](../templates/cnd-template.md) [re](../recipes/cnd-recipe.md) |
+| [C4コンテナ図](../rulebooks/cnd-rulebook.md) | C4 Container Diagram | `cnd-<context>` | 対象システムを主要実行/配備単位に分割し、利用者・外部システム・データストアとの関係を定義する | Webアプリ、API、バッチ、DB、メッセージ基盤など | [ru](../rulebooks/cnd-rulebook.md) [sa](../samples/cnd-sample.md) [te](../templates/cnd-template.md) [re](../recipes/cnd-recipe.md) |
 | [C4コンポーネント図](../rulebooks/cpd-rulebook.md) | C4 Component Diagram | `cpd-<component>` | 対象コンテナ内の主要コンポーネントに分解し、外部要素との関係を定義 | 人/ロール、対象コンテナ境界、DB、外部システムなど、と主要コンポーネントとの依存関係 | [ru](../rulebooks/cpd-rulebook.md) [sa](../samples/cpd-sample.md) [te](../templates/cpd-template.md) [re](../recipes/cpd-recipe.md) |
 
 #### 2.3.2. インフラ・技術選定（実行基盤）

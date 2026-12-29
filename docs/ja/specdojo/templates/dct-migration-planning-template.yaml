@@ -79,7 +79,7 @@ groups:
         overview: データ領域・データセットごとの旧→新移行と整合性検証を定義する
         path: dmd-_TERM_.md
         rulebook: specdojo:dmd-rulebook
-        note: "_TERM_ は対象データの名前（用語集の論理名キー。kebab-case）"
+        note: "_TERM_ は対象データを表す名詞句（kebab-case）。用語集に同じ概念の用語があれば、その呼び方に合わせる"
         done_criteria:
           - text: 対象データの範囲・マッピング・除外条件が業務観点で確認できること
             roles: [BA]
@@ -117,6 +117,26 @@ groups:
             roles: [QE]
             viewpoint: vp-qe-verifiability
 
+      - local_id: mtp-_REHEARSAL_TARGET_
+        name: 移行テスト計画（対象別）
+        kind: work
+        depends_on:
+          - mtp-index
+        overview: 対象ごとのリハーサルの範囲・日程・検証観点を定義する
+        path: mtp-_REHEARSAL_TARGET_.md
+        rulebook: specdojo:mtp-rulebook
+        note: "_REHEARSAL_TARGET_ は対象を表す名詞句（kebab-case）。原則は mtp-index にまとめ、ウェーブ分割・責任分界・対象の独立性が高い場合だけ足す"
+        done_criteria:
+          - text: 対象に含むもの・含まないものと、業務シナリオが業務観点で確認できること
+            roles: [BA]
+            viewpoint: vp-ba-business-value
+          - text: テスト環境・データ準備と、全体日程との関係が識別できること
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: 対象固有の観点・合否基準から、リハーサルの合否を判定できること
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+
       - local_id: cop-index
         name: カットオーバー計画（本番切替手順）
         kind: work
@@ -143,6 +163,32 @@ groups:
             roles: [OPS]
             viewpoint: vp-ops-operability
 
+      - local_id: cop-_CUTOVER_TARGET_
+        name: カットオーバー計画（対象別）
+        kind: work
+        depends_on:
+          - cop-index
+        overview: ウェーブ・領域・システム群ごとの当日切替手順を分単位で定義する
+        path: cop-_CUTOVER_TARGET_.md
+        rulebook: specdojo:cop-rulebook
+        note: "_CUTOVER_TARGET_ は切替の対象を表す名詞句（例: wave1）（kebab-case）。対象が複数に分かれる場合に足す"
+        done_criteria:
+          - text: 停止時間・影響範囲と、利用者への周知が業務観点で確認できること
+            roles: [BA]
+            viewpoint: vp-ba-business-value
+          - text: 対象固有の GO/NO-GO の条件と、失敗時の扱いを承認できること
+            roles: [PO]
+            viewpoint: vp-po-decision-readiness
+          - text: 作業手順・ロールバック手順の技術的正確性が確認できること
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: 判定ポイントの条件と証跡から、合否を判定できること
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+          - text: 当日のタイムライン・実施者・連絡系統に従って作業できること
+            roles: [OPS]
+            viewpoint: vp-ops-operability
+
       - local_id: otp-index
         name: 運用切替計画（ハイパーケア含む）
         kind: work
@@ -165,5 +211,28 @@ groups:
             roles: [QE]
             viewpoint: vp-qe-verifiability
           - text: 運用体制・手順・ハイパーケア終了条件が確認できること
+            roles: [OPS]
+            viewpoint: vp-ops-operability
+
+      - local_id: otp-_OPERATIONS_TARGET_
+        name: 運用切替計画（対象別）
+        kind: work
+        depends_on:
+          - otp-index
+        overview: 運用領域・拠点・システム群ごとの運用移管と初期体制の差分を定義する
+        path: otp-_OPERATIONS_TARGET_.md
+        rulebook: specdojo:otp-rulebook
+        note: "_OPERATIONS_TARGET_ は運用切替の対象を表す名詞句（例: support-desk）（kebab-case）"
+        done_criteria:
+          - text: 運用手順の変更点と問合せ窓口が業務観点で確認できること
+            roles: [BA]
+            viewpoint: vp-ba-business-value
+          - text: 権限・バックアップ・旧システムの停止の扱いが識別できること
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: クローズ条件の判定値と測定方法から、完了を判定できること
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+          - text: 監視・当番・障害対応の対象固有の体制で運用を始められること
             roles: [OPS]
             viewpoint: vp-ops-operability

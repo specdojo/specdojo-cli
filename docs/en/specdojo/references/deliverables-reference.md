@@ -7,7 +7,7 @@ specdojo:
     - docs-contents-guide
   translated_from:
     locale: ja
-    source_hash: c6748be48ad4ba33bc9031e516d6f923430f0947ef5763e62fe37bf89a0a2c39
+    source_hash: 8d9e55d61a09e916189aba85194d66159ed9671b476fb930e9edcf989565d06b
     date: "2026-12-29"
 ---
 
@@ -307,7 +307,7 @@ The system functions and the glossary are shown in the same frame for the readab
 | Document | English name | Recommended filename | Purpose | Main contents | Kata |
 | --- | --- | --- | --- | --- | --- |
 | [C4 context diagram](../rulebooks/cxd-rulebook.md) | C4 Context Diagram | `cxd-<context>` | Defines, from a bird's-eye view, the relationships between the target system and the people and external systems “outside the boundary” | Diagram of the relationships among users, external systems, and this system | [ru](../rulebooks/cxd-rulebook.md) [sa](../samples/cxd-sample.md) [te](../templates/cxd-template.md) [re](../recipes/cxd-recipe.md) |
-| [C4 container diagram](../rulebooks/cnd-rulebook.md) | C4 Container Diagram | `cnd-<container>` | Divides the target system into its main units of execution / deployment, and defines their relationships with users, external systems, and data stores | Web apps, APIs, batches, DBs, messaging platforms, and so on | [ru](../rulebooks/cnd-rulebook.md) [sa](../samples/cnd-sample.md) [te](../templates/cnd-template.md) [re](../recipes/cnd-recipe.md) |
+| [C4 container diagram](../rulebooks/cnd-rulebook.md) | C4 Container Diagram | `cnd-<context>` | Divides the target system into its main units of execution / deployment, and defines their relationships with users, external systems, and data stores | Web apps, APIs, batches, DBs, messaging platforms, and so on | [ru](../rulebooks/cnd-rulebook.md) [sa](../samples/cnd-sample.md) [te](../templates/cnd-template.md) [re](../recipes/cnd-recipe.md) |
 | [C4 component diagram](../rulebooks/cpd-rulebook.md) | C4 Component Diagram | `cpd-<component>` | Decomposes a target container into its main components, and defines their relationships with external elements | Dependencies between the main components and people / roles, the target container boundary, DBs, external systems, and so on | [ru](../rulebooks/cpd-rulebook.md) [sa](../samples/cpd-sample.md) [te](../templates/cpd-template.md) [re](../recipes/cpd-recipe.md) |
 
 #### 2.3.2. Infrastructure and technology selection (execution platform)

@@ -98,6 +98,16 @@ groups:
             roles: [QE]
             viewpoint: vp-qe-verifiability
 
+      # This document keeps being added to and rewritten during operation, so do not make it subject to schedule expansion (work).
+      - local_id: pm-orchestrator-playbook
+        name: Orchestrator Playbook
+        kind: control
+        depends_on: []
+        overview: Lets the interactive orchestrator carry over project-specific operating procedures and decision know-how
+        path: pm-orchestrator-playbook.md
+        rulebook: specdojo:pm-orchestrator-playbook-rulebook
+        note: Remove this item in a project that does not use the interactive orchestrator
+
   # ── Organization structure ──────────────────────────────────────────────────
   - name: Organization structure
     base_path: 030-project-management

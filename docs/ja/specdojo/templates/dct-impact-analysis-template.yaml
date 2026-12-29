@@ -21,7 +21,8 @@ groups:
       - local_id: imp-business
         name: 影響調査（業務）
         kind: work
-        depends_on: []
+        depends_on:
+          - prj-scope
         overview: 導入・変更が業務へ与える影響を整理
         path: imp-business.md
         rulebook: specdojo:imp-business-rulebook

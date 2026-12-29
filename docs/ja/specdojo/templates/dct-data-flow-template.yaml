@@ -60,3 +60,26 @@ groups:
           - text: テスト対象業務フローが識別できること
             roles: [QE]
             viewpoint: vp-qe-verifiability
+
+      - local_id: cdfd-uc-_TOPIC_
+        name: 概念データフロー図（ユースケース別）
+        kind: work
+        depends_on:
+          - cdfd-overview
+        overview: 複数のプロセスグループをまたぐ一つの業務について、グループ間の順序と引き渡し条件を定義する
+        path: cdfd-uc-_TOPIC_.md
+        rulebook: specdojo:cdfd-uc-rulebook
+        note: "_TOPIC_ は cdfd-overview で選んだユースケースまたは系統の略称（kebab-case）"
+        done_criteria:
+          - text: ユースケースの開始から終了までの流れと、受け渡す情報・物が業務観点で確認できること
+            roles: [BA]
+            viewpoint: vp-ba-requirements-completeness
+          - text: 対象と対象外、業務の成果を承認できること
+            roles: [PO]
+            viewpoint: vp-po-purpose-alignment
+          - text: 参加するプロセスの責務の境界と、使うデータストアが識別できること
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: 引き渡しの条件と例外時の戻り先に漏れがないことを確認できること
+            roles: [QE]
+            viewpoint: vp-qe-omissions-consistency
