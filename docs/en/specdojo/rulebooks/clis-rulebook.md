@@ -5,12 +5,13 @@ specdojo:
   deliverable_type: ui
   status: draft
   target_format: markdown
+  template: specdojo:clis-template
   sample: specdojo:clis-sample
   based_on:
     - specdojo:rulebook-authoring-standard
   translated_from:
     locale: ja
-    source_hash: 45772caab1a80ec3ec2928379793e01a95ef89b250f040873eb5d9a88e71c91b
+    source_hash: 8699d9681e9eb743522b3ea9612d212a234709122e711e56ff64d21d769ed3fe
     date: "2026-12-28"
 ---
 

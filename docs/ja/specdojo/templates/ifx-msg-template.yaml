@@ -1,0 +1,118 @@
+# specdojo-schema: none reason=template
+# このファイルの YAML コメントは生成物に出ない。生成物の先頭のコメントは leading_comment_template に書く。
+id: specdojo:ifx-msg-template
+type: template
+status: draft
+title: 外部メッセージ仕様テンプレート
+rulebook: none
+leading_comment_template: |-
+  specdojo-schema: none reason=external-asyncapi
+  記入方法: 向きは subscribe（アプリケーションが発行し、利用者が購読する）を置いている。アプリケーションが受け取る場合は publish に替える。
+  記入方法: 接続先が未確定なら servers を消すか、例示用ドメインのままにする。実の接続先・認証情報は書かない。
+  記入方法: 形式は CloudEvents の structured モードで置いている。binary モードでは contentType を data の形式にし、ヘッダーの対応をメッセージの description に書く。
+  _TODO_: 未確認の事項と、確認する担当・時点を書く。AsyncAPI の版に対応した検証器での構造の確認も、ready の前に行う。
+  _UNDECIDED_: 決まっていない論点と、決める相手・時点を書く。なければこの行を消す。
+  _ASSUMPTION_: 仮に置いた前提と、確認先を書く。なければこの行を消す。
+metadata_template:
+  x-spec-meta:
+    id: _PROJECT_ID_:_LOCAL_ID_
+    type: api
+    status: draft
+    rulebook: specdojo:ifx-msg-rulebook
+    based_on: _BASED_ON_
+
+asyncapi: 2.6.0
+info:
+  title: _DELIVERABLE_NAME_
+  version: 1.0.0
+  description: |-
+    概要: _DELIVERABLE_OVERVIEW_
+    対応する連携: _IFX_INDEX_INTERFACE_NAME_
+    発行者: _PUBLISHER_
+    購読者: _SUBSCRIBER_
+    配信の保証: _DELIVERY_GUARANTEE_
+    順序の保証の範囲: _ORDER_GUARANTEE_RANGE_
+    重複・順序の逆転・欠落の扱い: _DUPLICATE_ORDER_AND_LOSS_HANDLING_
+    再送: _RESEND_CONDITION_AND_LIMIT_
+    形式の関係: `contentType` と、ファイル全体の既定の `defaultContentType` は `application/cloudevents+json`、`data` の形式（`datacontenttype`）は `application/json` とする。
+    互換: 任意の `data` 項目の追加は `info.version` の MINOR を上げ、購読者は知らない項目を無視する。互換を壊す変更は、MAJOR と `type` の版を上げる。
+    未決事項: _OPEN_ITEMS_
+
+defaultContentType: application/cloudevents+json
+
+servers:
+  _SERVER_NAME_:
+    url: _PROTOCOL_://example.com
+    protocol: _PROTOCOL_
+    description: "_TODO_: 接続先の種別を書く。"
+
+channels:
+  _CHANNEL_NAME_:
+    description: |-
+      発生の契機: _EVENT_TRIGGER_
+      発行者: _PUBLISHER_
+      購読者: _SUBSCRIBER_
+    subscribe:
+      message:
+        $ref: "#/components/messages/_EVENT_NAME_"
+
+components:
+  messages:
+    _EVENT_NAME_:
+      name: _EVENT_NAME_
+      title: _EVENT_TITLE_
+      contentType: application/cloudevents+json
+      payload:
+        $ref: "#/components/schemas/_ENVELOPE_SCHEMA_NAME_"
+
+  schemas:
+    _ENVELOPE_SCHEMA_NAME_:
+      type: object
+      required:
+        - specversion
+        - type
+        - source
+        - id
+        - time
+        - datacontenttype
+        - data
+      properties:
+        specversion:
+          type: string
+          enum: ["1.0"]
+        type:
+          type: string
+          enum: [_EVENT_TYPE_WITH_VERSION_]
+        source:
+          type: string
+          format: uri-reference
+          examples: [_EVENT_SOURCE_URI_REFERENCE_]
+        id:
+          type: string
+          description: イベントID（`source` との組で一意）
+        time:
+          type: string
+          format: date-time
+        datacontenttype:
+          type: string
+          enum: ["application/json"]
+        subject:
+          type: string
+          description: "_TODO_: 対象を識別する文字列の意味を書く。使わなければ、この項目を消す。"
+          examples: [_SUBJECT_EXAMPLE_]
+        data:
+          $ref: "#/components/schemas/_DATA_SCHEMA_NAME_"
+
+    _DATA_SCHEMA_NAME_:
+      type: object
+      required:
+        - _TARGET_ID_FIELD_NAME_
+        - _DATA_FIELD_NAME_
+      properties:
+        _TARGET_ID_FIELD_NAME_:
+          type: string
+          pattern: _TARGET_ID_PATTERN_
+          description: "_TODO_: 対象を識別する項目の意味と、定義の正本を書く。"
+        _DATA_FIELD_NAME_:
+          type: _DATA_FIELD_TYPE_
+          description: "_TODO_: 項目の意味と単位を書く。数値では下限（minimum）も足し、購読者が不正値を判定できるようにする。"

@@ -5,6 +5,7 @@ specdojo:
   deliverable_type: ui
   status: ready
   target_format: markdown
+  template: specdojo:uis-template
   sample: specdojo:uis-sample
   based_on:
     - specdojo:rulebook-authoring-standard

@@ -6,6 +6,7 @@ specdojo:
   status: ready
   target_format: yaml
   recipe: not-needed
+  template: specdojo:ifx-msg-template
   sample: specdojo:ifx-msg-sample
 ---
 

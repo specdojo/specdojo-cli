@@ -6,10 +6,11 @@ specdojo:
   status: draft
   target_format: yaml
   recipe: not-needed
+  template: specdojo:ifx-api-template
   sample: specdojo:ifx-api-sample
   translated_from:
     locale: ja
-    source_hash: 479817951d0a1c89b78c86cebe8445205866c21d2052074e227881454136b23e
+    source_hash: 078ed96d0e416075a47bf521ae7f76974d4937105208fc4a030f057a6a675dc2
     date: "2026-12-28"
 ---
 

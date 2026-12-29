@@ -6,12 +6,13 @@ specdojo:
   status: draft
   target_format: yaml
   recipe: not-needed
+  template: specdojo:ifx-file-template
   sample: specdojo:ifx-file-sample
   based_on:
     - specdojo:rulebook-authoring-standard
   translated_from:
     locale: ja
-    source_hash: ea683994752af7b74e1765c113926ecdb78065678f7f7ae04b43a07a5982107a
+    source_hash: ebbff9bd411c8a0d5d8a22d9da6ad568526284063a3f2415263b9987aaa1eb8b
     date: "2026-12-28"
 ---
 

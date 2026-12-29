@@ -6,6 +6,7 @@ specdojo:
   status: ready
   target_format: yaml
   recipe: not-needed
+  template: specdojo:ifx-file-template
   sample: specdojo:ifx-file-sample
   based_on:
     - specdojo:rulebook-authoring-standard

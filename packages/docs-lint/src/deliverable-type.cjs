@@ -145,12 +145,14 @@ function createDeliverableTypeChecker(workspaceRoot) {
     const isTemplate = metadata?.type === "template";
     const target = isTemplate
       ? isYaml
-        ? metadata.metadata_template
+        ? yamlMetadata(metadata.metadata_template)
         : metadata.frontmatter_template?.specdojo
       : metadata;
     const field = isYaml
       ? isTemplate
-        ? "metadata_template.type"
+        ? isRecord(metadata.metadata_template?.["x-spec-meta"])
+          ? "metadata_template.x-spec-meta.type"
+          : "metadata_template.type"
         : isExternal
           ? "x-spec-meta.type"
           : "type"

@@ -7,7 +7,7 @@ specdojo:
     - docs-contents-guide
   translated_from:
     locale: ja
-    source_hash: 99de972c1254baf743bae5415092d829d951bce2665d0b5f2f6131edef5d15dd
+    source_hash: 564c893e72a474105d87a39373cca74c8222a4b7f9b0613e5ab60a6a88917e95
     date: "2026-12-29"
 ---
 
@@ -267,8 +267,8 @@ The system functions and the glossary are shown in the same frame for the readab
 <!-- prettier-ignore -->
 | Document | English name | Recommended filename | Purpose | Main contents | Kata |
 | --- | --- | --- | --- | --- | --- |
-| [UI specification](../rulebooks/uis-rulebook.md) | UI Specification | `uis-<term>` | Defines the purpose of use, display items, and operations of a screen from the business user's point of view | Screen overview, purpose of use, display items, operations, transitions, error display, and so on | [ru](../rulebooks/uis-rulebook.md) [sa](../samples/uis-sample.md) te:— re:— |
-| [CLI specification](../rulebooks/clis-rulebook.md) | CLI Specification | `clis-<term>` | Defines, from the user's point of view, the purpose of use, operation flow, and output and errors of a group of CLI commands | Overview, purpose of use, operation flow, operations and command references, key points of output and generated files, exit codes, error display, and the user's next step, and so on | [ru](../rulebooks/clis-rulebook.md) [sa](../samples/clis-sample.md) te:— re:— |
+| [UI specification](../rulebooks/uis-rulebook.md) | UI Specification | `uis-<term>` | Defines the purpose of use, display items, and operations of a screen from the business user's point of view | Screen overview, purpose of use, display items, operations, transitions, error display, and so on | [ru](../rulebooks/uis-rulebook.md) [sa](../samples/uis-sample.md) [te](../templates/uis-template.md) re:— |
+| [CLI specification](../rulebooks/clis-rulebook.md) | CLI Specification | `clis-<term>` | Defines, from the user's point of view, the purpose of use, operation flow, and output and errors of a group of CLI commands | Overview, purpose of use, operation flow, operations and command references, key points of output and generated files, exit codes, error display, and the user's next step, and so on | [ru](../rulebooks/clis-rulebook.md) [sa](../samples/clis-sample.md) [te](../templates/clis-template.md) re:— |
 | [Business document specification](../rulebooks/bds-rulebook.md) | Business Document Specification | `bds-<term>` | Defines the purpose of use and display items of a business document from the business user's point of view | Document overview, purpose of use, display items, output timing, and so on | [ru](../rulebooks/bds-rulebook.md) [sa](../samples/bds-sample.md) [te](../templates/bds-template.md) |
 
 #### 2.1.5. System functions
@@ -294,9 +294,9 @@ The system functions and the glossary are shown in the same frame for the readab
 | Document | English name | Recommended filename | Purpose | Main contents | Kata |
 | --- | --- | --- | --- | --- | --- |
 | [External system interface list](../rulebooks/ifx-index-rulebook.md) | External System Interface List | `ifx-index.yaml` | Defines the integrations with external systems as a list (YAML) | Integration name, source, destination (external system), transmission method, format, timing | [ru](../rulebooks/ifx-index-rulebook.md) [sa](../samples/ifx-index-sample.yaml) [te](../templates/ifx-index-template.yaml) [re](../recipes/ifx-index-recipe.md) |
-| [External API specification](../rulebooks/ifx-api-rulebook.md) | External API Specification | `ifx-api-<term>.yaml` | Defines API integration with external systems in OpenAPI format (YAML) | Endpoints, HTTP methods, requests / responses, status codes | [ru](../rulebooks/ifx-api-rulebook.md) [sa](../samples/ifx-api-sample.yaml) te:— |
-| [External file exchange specification](../rulebooks/ifx-file-rulebook.md) | External File Exchange Specification | `ifx-file-<term>.yaml` | Defines file exchange with external systems in YAML | File format, transmission method, schedule, list of file fields | [ru](../rulebooks/ifx-file-rulebook.md) [sa](../samples/ifx-file-sample.yaml) te:— |
-| [External message specification](../rulebooks/ifx-msg-rulebook.md) | External Message Specification | `ifx-msg-<term>.yaml` | Defines event / queue message integration with other systems in AsyncAPI + CloudEvents (YAML) | Channel names, message structure, endpoints, protocols | [ru](../rulebooks/ifx-msg-rulebook.md) [sa](../samples/ifx-msg-sample.yaml) te:— |
+| [External API specification](../rulebooks/ifx-api-rulebook.md) | External API Specification | `ifx-api-<term>.yaml` | Defines API integration with external systems in OpenAPI format (YAML) | Endpoints, HTTP methods, requests / responses, status codes | [ru](../rulebooks/ifx-api-rulebook.md) [sa](../samples/ifx-api-sample.yaml) [te](../templates/ifx-api-template.yaml) |
+| [External file exchange specification](../rulebooks/ifx-file-rulebook.md) | External File Exchange Specification | `ifx-file-<term>.yaml` | Defines file exchange with external systems in YAML | File format, transmission method, schedule, list of file fields | [ru](../rulebooks/ifx-file-rulebook.md) [sa](../samples/ifx-file-sample.yaml) [te](../templates/ifx-file-template.yaml) |
+| [External message specification](../rulebooks/ifx-msg-rulebook.md) | External Message Specification | `ifx-msg-<term>.yaml` | Defines event / queue message integration with other systems in AsyncAPI + CloudEvents (YAML) | Channel names, message structure, endpoints, protocols | [ru](../rulebooks/ifx-msg-rulebook.md) [sa](../samples/ifx-msg-sample.yaml) [te](../templates/ifx-msg-template.yaml) |
 | [External command integration specification](../rulebooks/ifx-cmd-rulebook.md) | External Command Interface Specification | `ifx-cmd-<term>.yaml` | Defines the invocation contract of external CLI commands in YAML | Command name, reference to the authoritative source, input and output streams, input and output files, side effects, exit codes, error handling | [ru](../rulebooks/ifx-cmd-rulebook.md) [sa](../samples/ifx-cmd-sample.yaml) [te](../templates/ifx-cmd-template.yaml) [re](../recipes/ifx-cmd-recipe.md) |
 
 ### 2.3. Architecture
