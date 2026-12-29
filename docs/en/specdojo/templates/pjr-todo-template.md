@@ -16,7 +16,7 @@ specdojo:
       priority: medium
   translated_from:
     locale: ja
-    source_hash: 3d45bac5385731bdab43c94f2c9846ce7ed9f5ae0f320d6c45a20de236a679d9
+    source_hash: 9d80f15baa3dd5d9ac0eabd7e09a85710b2bb8d897521606cdde02505fb24433
     date: "2026-12-23"
 ---
 

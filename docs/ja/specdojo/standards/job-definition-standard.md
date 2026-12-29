@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:job-definition-standard
   type: standard
-  status: draft
+  status: ready
 ---
 
 # Job 定義標準

@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:nfr-security-safety-template
   type: template
-  status: draft
+  status: ready
   rulebook: specdojo:nfr-security-safety-rulebook
   frontmatter_template:
     specdojo:

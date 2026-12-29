@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:nfr-availability-template
   type: template
-  status: draft
+  status: ready
   rulebook: specdojo:nfr-availability-rulebook
   frontmatter_template:
     specdojo:

@@ -12,7 +12,7 @@ specdojo:
     - specdojo:sysd-cross-cutting-policy-sample
   translated_from:
     locale: ja
-    source_hash: 6c126953ff825850cc91902f2dea63fad84a2c4c8fa73ed711c2616591878b15
+    source_hash: 2982328ba39dc50d845e6a101a12b5d07e6e0d881ed4a52570688c5797c7021b
     date: "2026-12-29"
 ---
 

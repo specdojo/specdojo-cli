@@ -12,7 +12,7 @@ specdojo:
       rulebook: specdojo:ccd-mermaid-rulebook
   translated_from:
     locale: ja
-    source_hash: d6856a28628aab580d598ed77b2788e6b4fcfba6c0179e17e4f6953930d33061
+    source_hash: c48867815f1b9f00ef079eee3d3943cb76cf5a6510da28b95389f7916de05c7c
     date: "2026-12-29"
 ---
 

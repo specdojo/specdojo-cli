@@ -8,7 +8,7 @@ specdojo:
     - specdojo:kinuya-accounting-bps-monthly-journal-file-sample
   translated_from:
     locale: ja
-    source_hash: 836ff33fec2d91747bd3b13a2728f4ae9062969c39f006acd4f0b024ba91bfb6
+    source_hash: 865e6f4862777d7570323309b8b8129578b908b4961645c8fbbcdbd7b3c36ddf
     date: "2026-12-29"
 ---
 

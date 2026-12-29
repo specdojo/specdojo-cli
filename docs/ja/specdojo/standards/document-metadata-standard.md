@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:document-metadata-standard
   type: standard
-  status: draft
+  status: ready
 ---
 
 # ドキュメントメタ情報標準

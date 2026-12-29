@@ -3,7 +3,7 @@
 # Template: user interface model deliverables catalog
 id: specdojo:dct-user-interface-model-template
 type: template
-status: draft
+status: ready
 title: 成果物カタログ（ユーザーインターフェースモデル）
 rulebook: specdojo:dct-rulebook
 domain: user-interface-model

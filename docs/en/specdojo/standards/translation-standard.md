@@ -8,7 +8,7 @@ specdojo:
     - specdojo:id-and-file-naming-standard
   translated_from:
     locale: ja
-    source_hash: 9d0dc6cfe5fd72a56f07e12284744fc978dc91a3a3be1f777889ed5b7345ddd3
+    source_hash: b0a8747e69f4c2a84cda9482f723a097c3756a3c615b81f7dfc6b977aa38ed54
     date: "2026-12-28"
 ---
 

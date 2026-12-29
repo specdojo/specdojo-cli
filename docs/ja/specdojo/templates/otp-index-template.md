@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:otp-index-template
   type: template
-  status: draft
+  status: ready
   rulebook: specdojo:otp-index-rulebook
   frontmatter_template:
     specdojo:

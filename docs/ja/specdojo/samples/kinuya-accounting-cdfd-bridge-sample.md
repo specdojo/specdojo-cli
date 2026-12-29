@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:kinuya-accounting-cdfd-bridge-sample
   type: flow
-  status: draft
+  status: ready
   rulebook: specdojo:cdfd-rulebook
   based_on:
     - specdojo:kinuya-accounting-prj-fact-ledger-sample

@@ -10,7 +10,7 @@ specdojo:
     - specdojo:kinuya-accounting-prj-scope-sample
   translated_from:
     locale: ja
-    source_hash: 9bf985aa37987e8311679b3ecae7ad7371b6deae0b15276d8410011013be2320
+    source_hash: 4baea821bc56a21724328c0cbcc4adcfa8719a03107356bec5a4dea8bf81c39f
     date: "2026-12-29"
 ---
 

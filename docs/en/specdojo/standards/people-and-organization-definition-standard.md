@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 1d5f4cfd7cdbd3caf279268bf0deaba5555a072c252907346bc132a586da6b0e
+    source_hash: 1e055aedec1a0174e9adaa1930eadaddb2af15547df10799a1ae54a96eb9fafa
     date: "2026-12-29"
 ---
 
@@ -355,7 +355,18 @@ tasks:
     owner: BA
 ```
 
-## 11. Revision triggers
+## 11. Prohibited content
+
+| Prohibited content                                                                                                      | Reason                                                                                                         |
+| ----------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Writing a person's name, a member nickname, an agent name, or a stakeholder ID in `owner` of the schedule               | Responsibilities and executing parties get mixed, and the primary responsible role can no longer be identified |
+| Writing the roles a member corresponds to as `owner` in `pm-members.yaml` (`roles` is correct)                          | They can no longer be distinguished from the primary responsible role of a task                                |
+| Changing a nickname in `pm-members.yaml` after it has been recorded in the history                                      | It becomes unclear whom the execution logs refer to                                                            |
+| Giving an agent the final responsibility for approval                                                                   | An agent does not replace human decisions or accountability                                                    |
+| Blurring the responsibility boundaries of the RACI because someone holds multiple roles                                 | The distinction between decisions and work is lost                                                             |
+| Writing unnecessary personal names, private email addresses, or non-public organization information in public documents | It leaks personal or confidential information                                                                  |
+
+## 12. Revision triggers
 
 Revisit the People / Organization definitions at the following times.
 
@@ -374,14 +385,3 @@ When you are asked to change a nickname that exists in execution logs, respond a
 
 - Human: Keep the existing member, and add a member with the new nickname.
 - Agent: Register a member with the new nickname. Either link the old nickname to the new one with `aliases`, or keep the old member with `disabled: true`.
-
-## 12. Prohibited content
-
-| Prohibited content                                                                                                      | Reason                                                                                                         |
-| ----------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Writing a person's name, a member nickname, an agent name, or a stakeholder ID in `owner` of the schedule               | Responsibilities and executing parties get mixed, and the primary responsible role can no longer be identified |
-| Writing the roles a member corresponds to as `owner` in `pm-members.yaml` (`roles` is correct)                          | They can no longer be distinguished from the primary responsible role of a task                                |
-| Changing a nickname in `pm-members.yaml` after it has been recorded in the history                                      | It becomes unclear whom the execution logs refer to                                                            |
-| Giving an agent the final responsibility for approval                                                                   | An agent does not replace human decisions or accountability                                                    |
-| Blurring the responsibility boundaries of the RACI because someone holds multiple roles                                 | The distinction between decisions and work is lost                                                             |
-| Writing unnecessary personal names, private email addresses, or non-public organization information in public documents | It leaks personal or confidential information                                                                  |

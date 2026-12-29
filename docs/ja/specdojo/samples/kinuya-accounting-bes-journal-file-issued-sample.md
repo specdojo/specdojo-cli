@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:kinuya-accounting-bes-journal-file-issued-sample
   type: requirement
-  status: draft
+  status: ready
   rulebook: specdojo:bes-rulebook
   based_on:
     - specdojo:kinuya-accounting-bps-monthly-journal-file-sample

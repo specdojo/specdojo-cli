@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:kinuya-accounting-prj-overview-sample
   type: project
-  status: draft
+  status: ready
   rulebook: specdojo:prj-overview-rulebook
   based_on:
     - specdojo:kinuya-accounting-prj-fact-ledger-sample

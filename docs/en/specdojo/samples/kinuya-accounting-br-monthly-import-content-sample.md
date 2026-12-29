@@ -10,7 +10,7 @@ specdojo:
     - specdojo:kinuya-accounting-br-journal-mapping-sample
   translated_from:
     locale: ja
-    source_hash: 51788368cfe5335f1227b9d4321e8ba66e9ed498871961423cee66ced04c2afc
+    source_hash: 372eee642402bdd8d4326537aeb184def2709f018a16604056191cab7d55d8eb
     date: "2026-12-29"
 ---
 

@@ -11,7 +11,7 @@ specdojo:
       rulebook: specdojo:pjr-rulebook
   translated_from:
     locale: ja
-    source_hash: 54ac924df95604917a8a741c4231a8344c73b025a4cfb144c575b675167e88e0
+    source_hash: ce23809a9e65e4332eb17219236635ef0acdaecce43d9dcb44cfc1f2c01cb4e3
     date: "2026-12-29"
 ---
 

@@ -3,7 +3,7 @@
 # Template: system functions deliverables catalog
 id: specdojo:dct-system-functions-template
 type: template
-status: draft
+status: ready
 title: 成果物カタログ（システム化機能）
 rulebook: specdojo:dct-rulebook
 domain: system-functions
