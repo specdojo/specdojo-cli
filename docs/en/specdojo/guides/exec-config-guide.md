@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: f5e532b9a8c61ea564e8c403c65bf6cc089fbb356648f111cefe024afe71b47a
+    source_hash: 31ae70e11aef35e8633b64e81fdd184192d61dbead1f2e2a1891c49908ebb4df
     date: "2026-12-29"
 ---
 
@@ -886,7 +886,7 @@ The steps for moving from one part to two parts are as follows. `.specdojo/` is 
 
 ### 7.3. Commands permitted to the edit executor of claude
 
-`claude -p` cannot ask for approval, so commands that need approval are refused. Whether bare read-only `git` commands outside allow pass automatically depends on the Claude Code version and its checks; use `specdojo git --`. In addition to `Edit(**)`, the distributed `settings.edit.json` permits `npm run`, `npm test`, `npx prettier`, `npx markdownlint-cli2`, `npx markdownlint`, `npx eslint`, `npx tsc`, `npx vitest`, `npx slidev`, and `specdojo`. It also permits `git status`, and `git rm` and `git mv` for deletions and moves that remain in the diff. Read diffs and history with `npx specdojo git -- <command>` for `diff`, `log`, `show`, and `grep`. In an agent environment, `specdojo git` refuses file output and starting external programs. `-r`, `-f`, `--force`, and `--cached` of `git rm`, `-f` and `--force` of `git mv`, `git push`, and `gh` are refused because deny takes priority. `git reset`, `git checkout`, `git commit`, and `rm` are refused because they are not in allow.
+`claude -p` cannot ask for approval, so commands that need approval are refused. Whether bare read-only `git` commands outside allow pass automatically depends on the Claude Code version and its checks; use `specdojo git --`. In addition to `Edit(**)`, the distributed `settings.edit.json` permits `npm run`, `npm test`, `npx prettier`, `npx markdownlint-cli2`, `npx markdownlint`, `npx eslint`, `npx tsc`, `npx vitest`, `npx slidev`, and `specdojo`. It also permits `git status`, and `git rm` for deletions that remain in the diff. It does not permit `git mv`, because the Edit deny rules do not apply to the destination. To move a file, write the same content to the destination and then remove the original with `git rm`; Git treats it as a rename when the content is the same. The user moves files whose content cannot be written as text (such as images), or many files at once, outside an agent run. Read diffs and history with `npx specdojo git -- <command>` for `diff`, `log`, `show`, and `grep`. In an agent environment, `specdojo git` refuses file output and starting external programs. `-r`, `-f`, `--force`, and `--cached` of `git rm`, `-f` and `--force` of `git mv`, `git push`, and `gh` are refused because deny takes priority. `git reset`, `git checkout`, `git commit`, and `rm` are refused because they are not in allow.
 
 `settings.edit.json` has `CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR=1` in `env`. Even when the executor runs a check with `cd <product worktree>`, the working location of Bash returns to the worktree of the project at the next call. Without this, rules with relative paths, such as `Edit(**)` and `Edit(.specdojo/**)` of deny, are matched from the location after `cd`, and Edit on a ticket in the worktree of the project is refused.
 
@@ -906,7 +906,7 @@ See “Common structural measures” for the limits of command allowlists.
 
 ### 7.4. Commands permitted to the edit executor of opencode
 
-The executor of opencode refuses commands not in `permission.bash` of `templates/opencode/agents/opencode-executor.md`. The distributed definition permits `git status` and `specdojo git --`, `npm run`, `npm test`, `npx prettier`, `npx markdownlint`, `npx markdownlint-cli2`, `npx eslint`, `npx tsc`, `npx vitest`, `npx ajv`, `npx specdojo`, and `specdojo`, and also `git rm` limited to under `docs/`, `src/`, and `tests/`. It does not permit `git rm -r`, `-f`, or `--force`, `git push`, `rm -rf`, or `gh`.
+The executor of opencode refuses commands not in `permission.bash` of `templates/opencode/agents/opencode-executor.md`. The distributed definition permits `git status` and `specdojo git --`, `npm run`, `npm test`, `npx prettier`, `npx markdownlint`, `npx markdownlint-cli2`, `npx eslint`, `npx tsc`, `npx vitest`, `npx ajv`, `npx specdojo`, and `specdojo`, and also `git rm` limited to under `docs/`, `src/`, and `tests/`. To read a range of lines, use the read tool of opencode instead of `sed`. `sed -n` is not permitted, because a script can write to a file or start a command. It does not permit `git rm -r`, `-f`, or `--force`, `git push`, `rm -rf`, or `gh`.
 
 Write validation commands that differ per repository in `providers.opencode.allow_commands`, in the same form `Bash(<command> *)` as for claude. They are added before the startup command of edit mode as the environment variable `OPENCODE_CONFIG_CONTENT`, which contains allow rules for `permission.bash` of the agent to be started, so they remain even when `.opencode/agents/` is applied again. The rules are lined up after `"*": deny` of the definition, and only the added commands pass. The global `OPENCODE_PERMISSION` is not used, because it is lined up before `"*": deny` of the definition and has no effect. They are combined into one value with the permission of additional directories (`OPENCODE_CONFIG_CONTENT`), and both are kept. They are not added to review and report modes.
 

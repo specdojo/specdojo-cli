@@ -884,7 +884,7 @@ members:
 
 ### 7.3. claude の edit executor に許すコマンド
 
-`claude -p` は承認を求められないため、承認が必要なコマンドは拒まれます。allow に無い素の `git` の読み取りを自動で通すかは Claude Code の版や判定によるため、`specdojo git --` を使います。配布する `settings.edit.json` は `Edit(**)` に加え、`npm run`・`npm test`・`npx prettier`・`npx markdownlint-cli2`・`npx markdownlint`・`npx eslint`・`npx tsc`・`npx vitest`・`npx slidev`・`specdojo` を許します。`git status` と、差分に残る削除・移動の `git rm`・`git mv` も許します。`git diff`・`git log`・`git show`・`git grep` は `npx specdojo git -- <command>` で読みます。`specdojo git` は agent の環境で、ファイルへの出力と外部のコマンドの起動を拒みます。`git rm` の `-r`・`-f`・`--force`・`--cached`、`git mv` の `-f`・`--force`、`git push`、`gh` は deny が優先して拒みます。`git reset`・`git checkout`・`git commit`・`rm` は allow に無いため拒まれます。
+`claude -p` は承認を求められないため、承認が必要なコマンドは拒まれます。allow に無い素の `git` の読み取りを自動で通すかは Claude Code の版や判定によるため、`specdojo git --` を使います。配布する `settings.edit.json` は `Edit(**)` に加え、`npm run`・`npm test`・`npx prettier`・`npx markdownlint-cli2`・`npx markdownlint`・`npx eslint`・`npx tsc`・`npx vitest`・`npx slidev`・`specdojo` を許します。`git status` と、差分に残る削除の `git rm` も許します。`git mv` は、移動先に Edit の拒否が効かないため許しません。ファイルを移すときは、移動先へ同じ内容を書いてから元を `git rm` で消します。内容が同じなら、Git は改名として扱います。内容を書き写せないファイル（画像など）や、まとまった数の移動は、利用者が agent の実行の外で行います。`git diff`・`git log`・`git show`・`git grep` は `npx specdojo git -- <command>` で読みます。`specdojo git` は agent の環境で、ファイルへの出力と外部のコマンドの起動を拒みます。`git rm` の `-r`・`-f`・`--force`・`--cached`、`git mv` の `-f`・`--force`、`git push`、`gh` は deny が優先して拒みます。`git reset`・`git checkout`・`git commit`・`rm` は allow に無いため拒まれます。
 
 `settings.edit.json` は `env` に `CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR=1` を持ちます。executor が `cd <プロダクトの worktree>` で検査を流しても、Bash の作業場所は次の呼び出しで project の worktree に戻ります。これがないと `Edit(**)` や deny の `Edit(.specdojo/**)` などの相対パスの規則が `cd` 後の場所から照合され、project の worktree の個票への Edit が拒まれます。
 
@@ -904,7 +904,7 @@ providers:
 
 ### 7.4. opencode の edit executor に許すコマンド
 
-opencode の executor は `templates/opencode/agents/opencode-executor.md` の `permission.bash` に無いコマンドを拒みます。配布する定義は、`git status` と `specdojo git --`、`npm run`・`npm test`、`npx prettier`・`npx markdownlint`・`npx markdownlint-cli2`・`npx eslint`・`npx tsc`・`npx vitest`・`npx ajv`・`npx specdojo`、`specdojo` に加え、`docs/`・`src/`・`tests/` の下に限った `git rm` を許します。`git rm -r`・`-f`・`--force`、`git push`、`rm -rf`、`gh` は許しません。
+opencode の executor は `templates/opencode/agents/opencode-executor.md` の `permission.bash` に無いコマンドを拒みます。配布する定義は、`git status` と `specdojo git --`、`npm run`・`npm test`、`npx prettier`・`npx markdownlint`・`npx markdownlint-cli2`・`npx eslint`・`npx tsc`・`npx vitest`・`npx ajv`・`npx specdojo`、`specdojo` に加え、`docs/`・`src/`・`tests/` の下に限った `git rm` を許します。行の範囲を読むときは、`sed` ではなく opencode の read を使います。`sed -n` は、スクリプトの書き方によってファイルへの書き込みやコマンドの起動ができるため許しません。`git rm -r`・`-f`・`--force`、`git push`、`rm -rf`、`gh` は許しません。
 
 リポジトリごとに違う検証コマンドは、`providers.opencode.allow_commands` に claude と同じ `Bash(<command> *)` の形で書きます。edit mode の起動コマンドの前に、起動する agent の `permission.bash` へ allow 規則を入れた環境変数 `OPENCODE_CONFIG_CONTENT` として足されるため、`.opencode/agents/` を当て直しても残ります。規則は定義の `"*": deny` より後ろに並び、足したコマンドだけが通ります。global の `OPENCODE_PERMISSION` は定義の `"*": deny` より前に並んで効かないため使いません。追加ディレクトリの許可（`OPENCODE_CONFIG_CONTENT`）とは 1 つの値に混ぜて保ちます。review・report mode には足しません。
 
