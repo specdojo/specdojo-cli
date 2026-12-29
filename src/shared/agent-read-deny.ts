@@ -80,7 +80,7 @@ function globSource(glob: string, anyDepth: string, segment: string): string {
       index += 1;
     } else if (glob[index] === "*") source += segment;
     else if (glob[index] === "?") source += segment === ".*" ? "." : "[^/]";
-    else source += glob[index]!.replace(/[.+^${}()|[\]\\]/u, "\\$&");
+    else source += glob[index]!.replace(/[.+^${}()|[\]\\]/gu, "\\$&");
   }
   return source;
 }

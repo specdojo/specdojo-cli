@@ -1,3 +1,5 @@
+import { registerUnknownFieldBlockReason } from "../register/execution.js";
+import { readSpecdojoNamespace } from "../docs/frontmatter-namespace.js";
 import { TICKET_HEADING, ticketHeadingRegex } from "../register/ticket-headings.js";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, extname, join, relative, resolve } from "node:path";
@@ -363,6 +365,18 @@ export function resolveRegisterRunTarget(projectId: string, pjrId: string): Regi
   return { registerPaths, item: view.item };
 }
 
+// Existing register plans must not bypass the check performed during plan generation.
+export function assertRegisterPlanExecutable(content: string): void {
+  const fields = readSpecdojoNamespace(content);
+  if (fields.origin !== "register" || typeof fields.task_id !== "string") return;
+  if (typeof fields.project_id !== "string" || !fields.project_id)
+    throw new Error("Register plan requires project_id to verify execution compatibility.");
+  const itemId = normalizePjrId(fields.task_id.replace(/-post-review$/u, ""));
+  const { registerPaths, item } = resolveRegisterRunTarget(fields.project_id, itemId);
+  const blocker = registerUnknownFieldBlockReason(registerPaths, item);
+  if (blocker) throw new Error(blocker);
+}
+
 // 登録簿の個票列（`[label](./file.md)` 形式）から個票の絶対パスを取り出す。
 // 個票なし（`-`）やリンク以外の値は null を返す。
 export function ticketPathFromItem(item: PjrItem, projectRegisterPath: string): string | null {
@@ -612,6 +626,8 @@ export async function generateRegisterPlan(opts: {
   outPath?: string;
 }): Promise<{ planPath: string; category: RegisterTaskCategory }> {
   const { item } = opts;
+  const blocker = registerUnknownFieldBlockReason(opts.registerPaths, item);
+  if (blocker) throw new Error(blocker);
   const category = requireRunnableRegisterItem(item);
   const ticketPath = ticketPathFromItem(item, opts.registerPaths.projectRegisterPath);
 

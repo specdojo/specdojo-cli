@@ -1,3 +1,4 @@
+import { registerUnknownFieldBlockReason } from "../register/execution.js";
 import type { Command } from "commander";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -163,6 +164,8 @@ function checkTickets(paths: RegisterPaths, id: string, targets: readonly string
       throw new Error(`Target ${target} must be review or done; actual=${view.item.status}`);
   }
   const view = loadItemForUpdate(paths, id);
+  const blocker = registerUnknownFieldBlockReason(paths, view.item);
+  if (blocker) throw new Error(blocker);
   if (!["done", "open", "review"].includes(view.item.status))
     throw new Error(
       `Smoke item ${id} must be done, open or review; actual=${view.item.status}. Resolve or resume the existing run first.`,
@@ -186,6 +189,7 @@ export async function runExecSmoke(opts: SmokeOptions): Promise<void> {
     const paths = resolveRegisterPaths(opts);
     const project = paths.projectId;
     const executionPath = paths.executionPath!;
+    const view = checkTickets(paths, id, targets);
     const projectPaths = resolveProjectPaths({ project });
     const defaults = loadExecDefaultsConfig(
       resolveExecDefaultsPath({}, projectPaths.schedulePath),
@@ -195,7 +199,6 @@ export async function runExecSmoke(opts: SmokeOptions): Promise<void> {
     const { executor } = resolveRegisterPipelineCommand(roster, opts, defaults);
     const actor = executor.actor;
     const by = registerEventActor({ project, by: opts.by });
-    const view = checkTickets(paths, id, targets);
     readEvents(paths, id);
     const locale = execOutputLocale();
     const t = execTranslator(locale);

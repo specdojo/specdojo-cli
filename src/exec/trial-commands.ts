@@ -1,3 +1,4 @@
+import { assertRegisterPlanExecutable } from "./register.js";
 import { readPlanFile } from "../shared/plan-conventions.js";
 import { copyFileSync, existsSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
@@ -328,6 +329,7 @@ async function runTrials(opts: TrialRunOptions): Promise<void> {
   const planPath = resolve(opts.plan);
   if (!existsSync(planPath)) throw new Error(`Plan not found: ${planPath}`);
   const planContent = readPlanFile(planPath);
+  assertRegisterPlanExecutable(planContent);
   const identity = parsePlanTaskIdentity(planContent);
   if (!identity)
     throw new Error("Trial plan must have SpecDojo task_id/mode/project_id frontmatter.");
