@@ -74,6 +74,23 @@ function commitFixOnTarget(root: string): void {
   git(root, "commit", "-m", "fix on the integration target");
 }
 
+function prepareAgentToFixArtifact(root: string): void {
+  // 統合先の直しを受け取った再開では、executor が成果物を書き換える。
+  const agentPath = join(root, "fake-agent.mjs");
+  const original = '"# executor artifact\\n"';
+  const agent = readFileSync(agentPath, "utf8");
+  expect(agent).toContain(original);
+  writeFileSync(
+    agentPath,
+    agent.replace(
+      original,
+      () => `existsSync(${JSON.stringify(FIX_NAME)}) ? "# executor fixed\\n" : ${original}`,
+    ),
+    "utf8",
+  );
+  git(root, "commit", "-m", "make the agent fix the artifact", "--", "fake-agent.mjs");
+}
+
 // 1 回目の run を、統合先の merge commit を hook で拒んで統合の段で止める。
 async function stopInIntegration(root: string, worktreeBase: string): Promise<string> {
   const allowMerge = rejectMergeCommit(root);
@@ -88,26 +105,128 @@ async function stopInIntegration(root: string, worktreeBase: string): Promise<st
 }
 
 describe("exec run --register --resume --resume-from executor after a failed integration", () => {
+  it(
+    "resumes recorded actors without fallbacks when both configured defaults match",
+    { timeout: 180_000 },
+    async () => {
+      await withRepo(async ({ root, worktreeBase }) => {
+        const output = captureOutput();
+        const defaultsPath = join(root, ".specdojo/exec-defaults.yaml");
+        writeFileSync(
+          defaultsPath,
+          readFileSync(defaultsPath, "utf8") +
+            "rate_limit_policy:\n" +
+            "  on_non_critical: { action: skip }\n" +
+            "  on_critical:\n    action: try_next\n    on_exhausted: block\n" +
+            "    retry: { max_attempts: 1, initial_wait_seconds: 1, backoff_multiplier: 2, max_wait_seconds: 1 }\n" +
+            "  pinned:\n    action: fallback\n" +
+            "    fallback_executor_by: exec-1\n    fallback_reporter_by: report-1\n",
+        );
+        git(
+          root,
+          "commit",
+          "-m",
+          "configure default fallbacks",
+          "--",
+          ".specdojo/exec-defaults.yaml",
+        );
+        prepareAgentToFixArtifact(root);
+        await stopInIntegration(root, worktreeBase);
+        commitFixOnTarget(root);
+        output.length = 0;
+
+        // Leave the stage flags unset so the resume uses the actors in pipeline state.
+        await runExec([
+          "run",
+          "--project",
+          "test",
+          "--register",
+          "PJR-CD34",
+          "--worktree",
+          "--worktree-base",
+          worktreeBase,
+          "--resume",
+          "--resume-from",
+          "executor",
+          "--resume-note",
+          "正本を先に直す",
+        ]);
+
+        expect(process.exitCode ?? 0, output.join("")).toBe(0);
+        for (const stage of ["executor", "reporter"]) {
+          expect(output.join("")).toContain(`Ignoring configured ${stage} fallback`);
+        }
+        const { path, state } = readState(root);
+        expect(state.stages.executor.actor).toBe("exec-1");
+        expect(state.stages.reporter.actor).toBe("report-1");
+        expect(state.stages.integrate?.status).toBe("succeeded");
+        expect(readFileSync(join(root, ARTIFACT_NAME), "utf8")).toBe("# executor fixed\n");
+        expect(state.resume_notes?.flatMap((entry) => entry.notes)).toEqual(["正本を先に直す"]);
+        expect(
+          readFileSync(join(dirname(path), "plan.md"), "utf8").match(/正本を先に直す/g),
+        ).toHaveLength(1);
+      });
+    },
+  );
+
+  it.each(["executor", "reporter"] as const)(
+    "rejects invalid %s fallbacks before adding a resume note, then adds it once on retry",
+    { timeout: 180_000 },
+    async (stage) => {
+      await withRepo(async ({ root, worktreeBase }) => {
+        const output = captureOutput();
+        prepareAgentToFixArtifact(root);
+        const worktree = await stopInIntegration(root, worktreeBase);
+        commitFixOnTarget(root);
+        const { path: statePath } = readState(worktree);
+        const planPath = join(dirname(statePath), "plan.md");
+        const snapshot = (): string[] => [
+          readFileSync(planPath, "utf8"),
+          readFileSync(statePath, "utf8"),
+          readFileSync(join(root, TICKET_REL), "utf8"),
+        ];
+        const before = snapshot();
+        const args = [
+          ...registerArgs(worktreeBase),
+          "--resume",
+          "--resume-from",
+          "executor",
+          "--resume-note",
+          "再開時の追加の指示",
+        ];
+        for (const [name, reason] of [
+          [stage === "executor" ? "exec-1" : "report-1", "must differ from the pinned agent"],
+          ["missing-agent", `--fallback-${stage}-by`],
+          [stage === "executor" ? "report-1" : "exec-1", `must have stage_role: ${stage}`],
+        ] as const) {
+          output.length = 0;
+          await runExec([...args, `--fallback-${stage}-by`, name]);
+          expect(process.exitCode, output.join("")).toBe(1);
+          expect(output.join("")).toContain(reason);
+          expect(snapshot()).toEqual(before);
+        }
+
+        await runExec(args);
+
+        expect(process.exitCode ?? 0, output.join("")).toBe(0);
+        const { path, state } = readState(root);
+        expect(state.stages.integrate?.status).toBe("succeeded");
+        expect(readFileSync(join(root, ARTIFACT_NAME), "utf8")).toBe("# executor fixed\n");
+        expect(state.resume_notes?.flatMap((entry) => entry.notes)).toEqual(["再開時の追加の指示"]);
+        expect(
+          readFileSync(join(dirname(path), "plan.md"), "utf8").match(/再開時の追加の指示/g),
+        ).toHaveLength(1);
+      });
+    },
+  );
+
   it.each([
     { name: "without a note", notes: [] as string[] },
     { name: "with a note", notes: ["正本を先に直す"] },
   ])("re-runs the executor on the kept work $name", { timeout: 180_000 }, async ({ notes }) => {
     await withRepo(async ({ root, worktreeBase }) => {
       const output = captureOutput();
-      // 統合先の直しを受け取った再開では、executor が成果物を書き換える。
-      const agentPath = join(root, "fake-agent.mjs");
-      const original = '"# executor artifact\\n"';
-      const agent = readFileSync(agentPath, "utf8");
-      expect(agent).toContain(original);
-      writeFileSync(
-        agentPath,
-        agent.replace(
-          original,
-          () => `existsSync(${JSON.stringify(FIX_NAME)}) ? "# executor fixed\\n" : ${original}`,
-        ),
-        "utf8",
-      );
-      git(root, "commit", "-m", "make the agent fix the artifact", "--", "fake-agent.mjs");
+      prepareAgentToFixArtifact(root);
 
       const worktree = await stopInIntegration(root, worktreeBase);
       expect(readFileSync(join(worktree, ARTIFACT_NAME), "utf8")).toBe("# executor artifact\n");

@@ -464,7 +464,7 @@ describe("exec run --register executor/reporter pipeline (E2E)", () => {
     ["--worktree", "executor", true],
     ["--in-place", "executor", true],
   ] as const)(
-    "rejects %s with a routed fallback matching the pinned %s before any run artifacts (later item: %s)",
+    "rejects %s with an explicit fallback matching the pinned %s before any run artifacts (later item: %s)",
     { timeout: 120_000 },
     async (executionMode, stage, laterItem) => {
       await withRepo(async ({ root, worktreeBase }) => {
@@ -522,6 +522,8 @@ describe("exec run --register executor/reporter pipeline (E2E)", () => {
               : "exec-2",
           "--reporter-by",
           "report-1",
+          `--fallback-${stage}-by`,
+          stage === "executor" ? "exec-1" : "report-1",
           executionMode,
           "--worktree-base",
           worktreeBase,
