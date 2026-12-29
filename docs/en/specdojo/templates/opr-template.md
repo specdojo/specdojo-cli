@@ -13,15 +13,15 @@ specdojo:
       supersedes: []
   translated_from:
     locale: ja
-    source_hash: af1a48c07d56b0cc195cbdddddd168715e0491611a81cdcb924730016611d66d
+    source_hash: 4b3ce6e6fad2405a878247b33df04bd51a790d1fd456403139c4c34667582cff
     date: "2026-12-28"
 ---
 
 # _DELIVERABLE_NAME_
 
-## 1. Overview
+## 1. Overview (_TODO_)
 
-_TODO_: Based on `_DELIVERABLE_OVERVIEW_`, describe the operations work covered and the results that this procedure makes reproducible. State explicitly which common conventions of `opr-index` it refers to and what the document elaborates. If a value is unresolved in the operations policy, show how it is handled in the procedures until it is decided, and the affected sections.
+_TODO_: Put the `<term>` part of the document ID in the parentheses of the heading. Based on `_DELIVERABLE_OVERVIEW_`, describe the operations work covered and the results that this procedure makes reproducible. State explicitly which common conventions of `opr-index` it refers to and what the document elaborates. If a value is unresolved in the operations policy, show how it is handled in the procedures until it is decided, and the affected sections.
 
 _TODO_: In `opr-<term>`, do not omit sections that have no applicable work; write one of `None`, `See opr-index`, or `Out of scope of this document`, together with the reason.
 

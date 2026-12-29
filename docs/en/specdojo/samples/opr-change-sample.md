@@ -10,13 +10,13 @@ specdojo:
   supersedes: []
   translated_from:
     locale: ja
-    source_hash: ea582ef0247a1995b11361d89f9f3a0547d976daf37d41ca80183ea357711241
+    source_hash: ee29663f4df656c866512faab3318d95e51d7e8206b1b3228a06309f2c64ebfa
     date: "2026-12-25"
 ---
 
 # Kinuya Candy Shop Sales Management System: Operations Procedure (Operational Changes)
 
-## 1. Overview
+## 1. Overview (change)
 
 This document is `opr-change`, which elaborates the operational change work of the [[specdojo:opr-index-sample|Operations Procedure (Overall Structure)]] (`opr-index`), and follows `opr-index` for the conventions on evidence, priority, and approval. It covers updates of the app version, bulk changes of the product master and prices, and display corrections in the Kinuya Candy Shop sales management system. With the procedures of this document, these changes can be applied without stopping the recording of sales, inventory, and sales on credit on the next business day, and can be reverted before opening if there is a problem. For the approvers of changes and the criteria for reverting, follow change management in the [[specdojo:opd-index-sample|Operations Policy and Design (Overall Structure)]]; this document describes only the procedures.
 

@@ -48,18 +48,6 @@ User Interface Specification (UIS) Authoring Rule
 | `part_of`  | 所属する画面索引（`uis-index`）             | 任意 | 関係がなければ空配列にし、未作成の文書 ID を書かない                                                                                                               |
 | `based_on` | 根拠とした作成済みの業務プロセス・機能の ID | 任意 | 関係がなければ空配列にし、未作成の文書 ID を書かない。範囲は [[specdojo:document-metadata-standard\|ドキュメントメタ情報標準]] の「`based_on` に書ける範囲」に従う |
 
-```yaml
----
-specdojo:
-  id: uis-sales-register
-  type: ui
-  status: draft
-  rulebook: specdojo:uis-rulebook
-  part_of: []
-  based_on: []
----
-```
-
 ## 5. 本文要件
 
 章は次の順で構成します。任意章を省略した場合は番号を詰めます。

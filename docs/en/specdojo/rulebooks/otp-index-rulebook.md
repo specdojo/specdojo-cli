@@ -7,7 +7,7 @@ specdojo:
   sample: specdojo:otp-index-sample
   translated_from:
     locale: ja
-    source_hash: 840dddde1b24ecdc7bf07c167aab3d486f185660858e77fcf88e5333b5f7cb9f
+    source_hash: 5c6e07ae16a8e61b95be04d67c8c52a2a2e528d4cffa74d1833255e96a9ea4a2
     date: "2026-12-28"
 ---
 
@@ -46,18 +46,6 @@ The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs
 | `type`     | `operations`                  | Yes      | Indicates a deliverable of operations                                                                                                                                                                        |
 | `rulebook` | `specdojo:otp-index-rulebook` | Yes      | Declares the ID of this rulebook                                                                                                                                                                             |
 | `based_on` | IDs of created documents      | Optional | List the IDs of created documents actually read and used as the basis (such as `cop-index`). Follow “Allowed range of `based_on`” in the [[specdojo:document-metadata-standard\|Document Metadata Standard]] |
-
-```yaml
----
-specdojo:
-  id: prj-0001:otp-index
-  type: operations
-  status: draft
-  rulebook: specdojo:otp-index-rulebook
-  based_on:
-    - prj-0001:cop-index
----
-```
 
 ## 5. Content requirements
 
