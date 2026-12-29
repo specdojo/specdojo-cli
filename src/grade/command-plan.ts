@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { type Command } from "commander";
-import { discoverGradeTargets } from "./target-discovery.js";
+import { discoverGradeTargets, selectGradeDocuments } from "./target-discovery.js";
 import { writeGradePlans } from "./plan.js";
 import { notApplicableFindingNotes } from "./previous-findings.js";
 import {
@@ -20,6 +20,7 @@ import { errorSummary } from "../shared/text.js";
 import { gradeTranslator } from "./messages/index.js";
 import {
   addGradeSelectionOptions as addSelection,
+  addGradeUnionOptions,
   commandError,
   requireTarget,
 } from "./command-shared.js";
@@ -41,13 +42,23 @@ function recheckLine(path: string, project?: string): string | undefined {
 }
 
 export function registerGradePlanCommands(grade: Command): void {
-  addSelection(
-    grade.command("list").description("Print selected document paths without writing grade plans"),
+  addGradeUnionOptions(
+    addSelection(
+      grade
+        .command("list")
+        .description("Print selected document paths without writing grade plans"),
+    ),
   )
     .option("--kind <kind>", "Kata kind: rulebook, recipe, sample, template, all")
     .action((options) => {
       try {
-        const paths = discoverGradeTargets({
+        // grade run evaluates every document of the named kata, so a shorter list would differ.
+        if (options.limit && options.kata.length > 0)
+          throw new Error("--limit cannot be combined with --kata");
+        const { selected: paths } = selectGradeDocuments({
+          any: options.any,
+          exhausted: options.exhausted,
+          limit: options.limit,
           target: requireTarget(options.target),
           project: options.project,
           paths: options.path,

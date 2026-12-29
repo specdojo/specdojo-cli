@@ -98,7 +98,20 @@ CLI Command Reference: Grade
 
 `--rubric-outdated` は、grade result サイドカーの `rubric` が、解決済みの観点定義にある `grade_rubric.id`（既定は `grade-rubric-v3`）と異なる文書を選びます。`rubric` が空の結果は、どの版で付けたか確かめられないため旧版として選びます。サイドカーがない文書は選ばず、`--ungraded` が扱います。そのため `--ungraded` との併用は入力エラーです。版の異なる結果は category と観点の構成が違い、score を比べられません。ルーブリックを改めたときは、この条件で旧版の結果を列挙して評価し直します。`grade list --rubric-outdated` の出力行数が、旧版の結果が残る文書の件数です。観点定義に `grade_rubric.id` がない場合は入力エラーとして終了します。
 
-保存済みの判定結果では、`--verdict <pass|needs-work|fail>` で最新 verdict、`--min-score <score>` で総合 score が指定値以上、`--max-findings <count>` で全 severity の finding 合計が指定件数以下の文書に絞れます。score は 0 から 100 の整数で指定します。`--ungraded` は grade result サイドカーが存在しない文書だけ、`--incomplete` は同じ本文に対する設定済み段数の評価が未完了で連続失敗上限に達していない文書だけを選びます。`--unreviewed` は schedule タスクが割り当てられていない文書のうち、未評価または grade result サイドカーの `content_hash` が現在の内容と一致しない文書だけを選びます。schedule は設定の `schedule_path` から読みます。schedule がなければ割り当てなしとして扱い、読めない schedule があればファイル名と理由を出して止まります。複数の選択条件は AND で適用され、`--path` や `--changed-only` とも併用できます。保存済み grade を前提とする `--verdict`、`--min-score`、`--max-findings` のいずれかと `--ungraded` の併用は入力エラーです。`grade list` はこの選択規則を plan の生成や文書更新なしで利用するための機械可読な入口で、標準出力にはリポジトリ相対パスだけを辞書順で出力します。定期再評価の呼び出し側は変更済み、未評価、段未完了、旧 rubric を別々に列挙して和集合を取ります。
+保存済みの判定結果では、`--verdict <pass|needs-work|fail>` で最新 verdict、`--min-score <score>` で総合 score が指定値以上、`--max-findings <count>` で全 severity の finding 合計が指定件数以下の文書に絞れます。score は 0 から 100 の整数で指定します。`--ungraded` は grade result サイドカーが存在しない文書だけ、`--incomplete` は同じ本文に対する設定済み段数の評価が未完了で連続失敗上限に達していない文書だけを選びます。`--unreviewed` は schedule タスクが割り当てられていない文書のうち、未評価または grade result サイドカーの `content_hash` が現在の内容と一致しない文書だけを選びます。schedule は設定の `schedule_path` から読みます。schedule がなければ割り当てなしとして扱い、読めない schedule があればファイル名と理由を出して止まります。複数の選択条件は AND で適用され、`--path` や `--changed-only` とも併用できます。保存済み grade を前提とする `--verdict`、`--min-score`、`--max-findings` のいずれかと `--ungraded` の併用は入力エラーです。`grade list` はこの選択規則を plan の生成や文書更新なしで利用するための機械可読な入口で、標準出力にはリポジトリ相対パスだけを辞書順で出力します。
+
+`grade list` と `grade run` は、次のオプションで条件の和集合と件数の上限を指定できます。同じ指定なら、両者は同じ文書を選びます。変更済み・未評価・段未完了・旧 rubric をまとめて選ぶ定期の再評価は、この指定で 1 回の呼び出しにできます。
+
+| オプション        | 動き                                                                                                                                                                                                                                                                        |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--any`           | `--changed-only`・`--dependency-changed`・`--rulebook-changed`・`--unreviewed`・`--ungraded`・`--incomplete`・`--rubric-outdated`・`--standard-changed` のうち、指定した条件のどれかに当たる文書を選びます。条件を 1 つも指定しなければ、範囲の全件を選びます               |
+| `--exhausted`     | `--any` と一緒に指定し、連続失敗の上限に達した文書（`grade state --exhausted` が返す文書）も選択に加えます。`grade list` はほかの文書と同じ形で出力します。`grade run` は評価せずに `retry exhausted: <path>` と報告し、終了コードを変えません。`--kata` とは併用できません |
+| `--limit <count>` | 選択の先頭から指定した件数までに絞ります。0 は上限なしです。`--exhausted` で加わった文書も件数に数えます                                                                                                                                                                    |
+
+- `--any` でも、`--path`・`--kata`・`--kind`・`--doc-type` は範囲の指定として働き、その範囲の中で和集合を取ります。`--verdict`・`--min-score`・`--max-findings` との併用は入力エラーです。`--ungraded` と `--rubric-outdated` は、`--any` を付けたときだけ併用できます。
+- `--any` の並びは、出力するパスのバイト順（`LC_ALL=C sort` と同じ）です。宣言したリポジトリの文書（`../<repo>/...`）は、本リポジトリの `docs/...` より前に並びます。`--limit` はこの並びに適用します。
+- `--exhausted` は、`--path` も `--doc-type` も指定しないとき、非推奨の型など自動では選ばない文書も、上限に達していれば加えます。
+- `--kata` を指定した `grade list` では、`--limit` は入力エラーです。`grade run` は `--kata` で指定した型をすべて評価し、`--limit` を適用しません。
 
 ### 1.2. grade list
 
@@ -109,6 +122,9 @@ specdojo grade list --target deliverable --changed-only --project prj-0001
 specdojo grade list --target deliverable --standard-changed --project prj-0001 | wc -l
 # 現在の rubric 以外で付けた結果が残る文書を数える
 specdojo grade list --target kata --rubric-outdated --project prj-0001 | wc -l
+# 変更済み・未評価・段未完了・旧 rubric のどれかに当たる型と、連続失敗の上限に達した型を、最大 15 件選ぶ
+specdojo grade list --target kata --project prj-0001 \
+  --any --changed-only --ungraded --incomplete --rubric-outdated --exhausted --limit 15
 ```
 
 ### 1.3. grade run
@@ -141,11 +157,14 @@ specdojo grade run --target deliverable --project prj-0001 --changed-only --run-
 # guide などのうち本文が変わったものと未評価のものを、最大 10 件評価する
 specdojo grade run --target deliverable --project prj-0001 --run-id framework-docs \
   --doc-type guide,standard,reference,philosophy --changed-only --limit 10
+# 変更済み・未評価・段未完了・旧 rubric のどれかに当たる成果物を最大 10 件評価し、上限に達した成果物は報告だけにする
+specdojo grade run --target deliverable --project prj-0001 --run-id nightly-recheck \
+  --any --changed-only --ungraded --incomplete --rubric-outdated --exhausted --limit 10
 ```
 
 #### 1.3.1. 評価の実行と再開（grade run）
 
-`grade run` の `--run-id` は必須です。選択文書と完了状況を `execution_path/grade/generated/runs/<run-id>/run.json` へ保存し、同じ引数での再実行では完了済み文書を再適用しません。選択は初回に固定するため、`--changed-only` で実行中に文書が選択から外れても再開できます。対象内容、観点、完了条件、突き合わせ先、引数が変わった場合や保存済み結果が置き換わった場合は、新しい run ID を使います。再開時は `--by` を変えずに `--parallel` だけを変更できます（評価役の指定数以上に限ります）。`--work-dir` で保存先を変更できます。`--limit` は初回の選択件数を制限します。
+`grade run` の `--run-id` は必須です。選択文書と完了状況を `execution_path/grade/generated/runs/<run-id>/run.json` へ保存し、同じ引数での再実行では完了済み文書を再適用しません。選択は初回に固定するため、`--changed-only` で実行中に文書が選択から外れても再開できます。対象内容、観点、完了条件、突き合わせ先、引数が変わった場合や保存済み結果が置き換わった場合は、新しい run ID を使います。再開時は `--by` を変えずに `--parallel` だけを変更できます（評価役の指定数以上に限ります）。`--work-dir` で保存先を変更できます。`--limit` は初回の選択件数を制限します。`--exhausted` で報告する文書も初回に固定し、再実行のたびに報告します。`--any` で評価する文書がないときは `grade run: no documents to grade run_id=<run-id>` と出し、終了コード 0 で終わります。
 
 `--isolate-pipeline-state` は、文書別の再試行状態を共有の `<execution_path>/grade/pipeline/` から run 保存先の `pipeline/` へ分離します。`--work-dir` を併用すればその配下になります。再開判定では共有 state を使わず、連続失敗回数と再試行上限も run 内だけで管理し、共有 state の更新・削除は行いません。同じ引数と run ID なら失敗段から再開し、成功後は自分の state だけを削除します。Schedule の review 前の grade はこのオプションを常に指定し、他 run の checkpoint を失敗状態の更新で変更しません。分離した状態は `grade state --exhausted` や `grade list --incomplete` の共有状態一覧には含めません。正本の評価結果と完了条件詳細の保存先、および project 単位の grade 排他制御は変わりません。
 
