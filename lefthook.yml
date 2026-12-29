@@ -61,7 +61,9 @@ pre-commit:
 
     test:
       glob: "{src/**,tests/**,docs/ja/specdojo/templates/**,docs/ja/specdojo/exec-templates/**,docs/en/specdojo/templates/**,docs/en/specdojo/exec-templates/**,vitest.config.*}"
-      run: npm test
+      # 型の文書だけの commit では、その文書を読むテストだけを流す。迷う変更は全件を流す（PJR-GBBN）。
+      # GitHub の検査と check:release は、今までどおり全件を流す。
+      run: node --import tsx tools/test-for-commit.mjs
 
     # *-build 系は generated/ 配下を出力するが、generated/ は gitignore 済みの生成物
     # （VitePress build 前段の docs:generate で再生成する）。ここでは再生成のみ行い、
