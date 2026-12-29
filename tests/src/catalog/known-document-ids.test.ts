@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { validateBasedOn } from "../../../src/catalog/build.js";
 import { knownDocumentIds } from "../../../src/catalog/known-document-ids.js";
 import type { DctValidationResult } from "../../../src/catalog/types.js";
@@ -135,4 +135,30 @@ describe("knownDocumentIds", () => {
     expect(known.has("specdojo:flow-guide")).toBe(true);
     expect(() => known.has("cdfd-sales")).toThrow(/Duplicate document ID "cdfd-sales"/);
   });
+});
+
+// A linked development checkout has its own config, whose problems are not those of the project.
+it("does not report the config of the package it takes the bundled documents from", () => {
+  write(
+    join(packageRoot, ".specdojo/specdojo.config.json"),
+    JSON.stringify({
+      version: 1,
+      projects: { "prj-other": { base_path: "docs/ja/projects/prj-other" } },
+      external_projects: { "prj-missing": { path: "../missing", project_id: "prj-missing" } },
+    }),
+  );
+  const output: string[] = [];
+  const capture = (chunk: unknown): boolean => output.push(String(chunk)) > 0;
+  const spies = [
+    vi.spyOn(process.stderr, "write").mockImplementation(capture),
+    vi.spyOn(process.stdout, "write").mockImplementation(capture),
+    vi.spyOn(console, "warn").mockImplementation(capture),
+    vi.spyOn(console, "error").mockImplementation(capture),
+  ];
+  try {
+    expect(knownDocumentIds(root, repoContext, packageRoot).has("specdojo:flow-guide")).toBe(true);
+  } finally {
+    for (const spy of spies) spy.mockRestore();
+  }
+  expect(output.join("")).toBe("");
 });

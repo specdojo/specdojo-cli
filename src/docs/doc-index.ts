@@ -491,7 +491,9 @@ export function collectDocIndex(
   const roots = { ...resourceRoots, repositoryRoot: resourceRoots.repositoryRoot ?? repoRoot };
   const bundledCollector: IdCollector = new Map();
   const workingCollector: IdCollector = new Map();
-  const workingKataRepo = resolveWorkingKataRepository(roots);
+  // 本体リポジトリを探すと repoRoot の設定を読み、その警告が画面に出る。使わないときは探さない。
+  const workingKataRepo =
+    options.includeBundledKata === false ? null : resolveWorkingKataRepository(roots);
   const keepSpecdojoKataOnly = (collector: IdCollector): void => {
     for (const id of collector.keys()) {
       try {
