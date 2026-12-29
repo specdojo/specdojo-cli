@@ -149,9 +149,10 @@ const KNOWN_HTML_TAGS: ReadonlySet<string> = new Set([
 // コメント（`<!-- -->`）・DOCTYPE（`<!...>`）は tag ではないためマッチしない。
 function extractTagNames(htmlValue: string): string[] {
   const names: string[] = [];
+  const withoutComments = htmlValue.replace(/<!--[\s\S]*?(?:-->|$)/g, "");
   const tagPattern = /<\/?([a-zA-Z][a-zA-Z0-9-]*)/g;
   let match: RegExpExecArray | null;
-  while ((match = tagPattern.exec(htmlValue)) !== null) {
+  while ((match = tagPattern.exec(withoutComments)) !== null) {
     names.push(match[1]);
   }
   return names;
