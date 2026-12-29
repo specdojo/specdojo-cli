@@ -583,6 +583,49 @@ describe.each([
   });
 });
 
+describe.each([
+  ["CLI", evaluateNoticeCondition],
+  ["updater", evaluateUpdaterCondition],
+] as const)("0.23.0 migration notices (%s)", (_name, evaluate) => {
+  function applies(id: string, target: NoticeProject): boolean {
+    const { all, any } = loadNotices(repositoryRoot).find((item) => item.id === id)!.applies_when;
+    return all
+      ? all.every((condition) => evaluate(condition, target))
+      : any!.some((condition) => evaluate(condition, target));
+  }
+
+  const terms = "terms:\n  - id: tm-a\n    term: A\n    definition: a\n    status: official\n";
+
+  it.each([
+    ["no status at the root", `id: gl-a\ntype: glossary\n${terms}`, true],
+    ["CRLF", `id: gl-a\ntype: "glossary" # t\n${terms}`.replaceAll("\n", "\r\n"), true],
+    ["a commented status", `# x\n# status: draft\ntype: glossary\n${terms}`, true],
+    ["status before type", `status: draft\ntype: glossary\n${terms}`, false],
+    ["status after type", `type: glossary\nlocale: ja\nstatus: draft\n${terms}`, false],
+    ["another type", `id: x\ntype: data\n${terms}`, false],
+  ])("shows the glossary notice only without a root status: %s", (_case, content, expected) => {
+    write("docs/ja/product/gl-a.yaml", content);
+
+    expect(applies("glossary-status-required-0-23", project())).toBe(expected);
+  });
+
+  it.each([
+    ["a list at the root", "id: a\nbased_on:\n  - prj-0001:b\n", true],
+    ["a list without indentation", "id: a\nbased_on: # why\n- prj-0001:b\n", true],
+    ["a flow list", "id: a\nbased_on: [b]\n", true],
+    ["x-spec-meta", "openapi: 3.1.0\nx-spec-meta:\n  id: a\n\n  based_on:\n    - b\n", true],
+    ["an empty list", "id: a\nbased_on: []\n", false],
+    ["another nested key", "id: a\nitems:\n  based_on:\n    - b\n", false],
+    ["after x-spec-meta", "x-spec-meta:\n  id: a\nitems:\n  based_on: [b]\n", false],
+  ])("shows the based_on notice for %s: %#", (_case, content, expected) => {
+    write("docs/prj-0001/a.yaml", content);
+    const withCatalog = project({ catalog_path: "catalog" });
+
+    expect(applies("yaml-based-on-check-0-23", withCatalog)).toBe(expected);
+    expect(applies("yaml-based-on-check-0-23", project())).toBe(false);
+  });
+});
+
 describe("modeline migration notice", () => {
   it.each([
     "# yaml-language-server: $schema=../../specdojo/schemas/v1/notice.schema.yaml\nx: 1\n",

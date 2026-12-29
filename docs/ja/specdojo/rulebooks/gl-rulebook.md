@@ -60,8 +60,6 @@ Glossary Documentation Rules
 | `locale`   | `ja` / `en` など                 | ○    | 定義の言語                   |
 | `status`   | `draft` / `ready` / `deprecated` | ○    | 文書成熟度                   |
 
-`status` は schema の `required` に含まれないが、[[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] が全種別で必須とするため記載する。
-
 構造検査は `npx specdojo-docs-lint yaml-schema --schema docs/specdojo/schemas/v1/gl.schema.yaml --data <対象.yaml>`、参照検査は `npx specdojo-docs-lint glossary-references <対象.yaml>`。ともにエラーなし・終了コード 0 を確認する。modeline は `# yaml-language-server: $schema=<相対パス>`。
 
 参照検査が扱うのはファイル内の ID 重複と参照先の存在だけで、BDD・BR の参照は検査しない。業務の受入確認では用語集を横断して ID の一意性・翻訳以外の概念重複を照合し、参照元で意味と呼び方が一致すれば合格とする。
