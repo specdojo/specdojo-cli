@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 5b3d3013db4740ad38a0d19391ab5f8aa7652e4300701c85e5db68afd404708b
-    date: "2026-12-26"
+    source_hash: 00a2f84efb921c0ce302821009bc5a770e012f3f60f891e631aa72c2055ec387
+    date: "2026-12-29"
 ---
 
 # Schema Versioning Standard
@@ -62,7 +62,7 @@ Raise the version to `v2` for a change that falls under any of the following (mu
 ### 3.4. Rewriting references to `$schema`
 
 - In YAML data files, rewrite the reference in the modeline from `v1` to `v2`. Cover both relative paths and published URLs, and make a published URL `https://docs.specdojo.org/schemas/v2/<name>.schema.yaml`.
-- For Markdown, reassign the globs of the documents to be migrated to the `v2` schemas in `schemaRules` (frontmatter) and in `schemas` of `remark-md-content` (body structure) in `.remarkrc.yaml`. `schemaRules` uses only the first rule that matches, so while old documents remain, place the more specific `v2` globs first.
+- For Markdown, reassign the globs of the documents to be migrated to the `v2` schemas in `schemaRules` of `@specdojo/docs-lint/remark/frontmatter-ajv2020` (frontmatter) and in `schemas` of `@specdojo/docs-lint/remark/md-content` (body structure) in `.remarkrc.yaml`. `schemaRules` uses only the first rule that matches, so while old documents remain, place the more specific `v2` globs first.
 - Also align to the same version the settings for VS Code (`yaml.schemas` that the `devcontainer` scaffold writes) and the schemas that point to other schemas with `$ref`.
 - In SpecDojo itself, also cover the hard-coded schema paths and published URLs in `src/`, `packages/docs-lint/src/`, and `templates/` (the schemas to load, and the modelines of the YAML to generate) and `validate:schema:*` in `package.json`. Also look for places that assemble the path from separate parts, such as `"schemas", "v1"`.
 - For rewriting on the user side, do what can be corrected mechanically with a migration tool placed in `dist/migrations/` of the distribution, and write what cannot in `steps` of the migration notice. Write an executable step in `run` of the notice, an operation on configuration keys in `edit_config`, and a step that a human performs in `manual`, so that the update tool `@specdojo/update` can handle them as a plan.

@@ -60,7 +60,7 @@ Schema Versioning Standard
 ### 3.4. `$schema` の参照の書き替え
 
 - YAML データファイルは、modeline の参照を `v1` から `v2` へ書き替える。相対パスと公開 URL の両方を対象にし、公開 URL は `https://docs.specdojo.org/schemas/v2/<name>.schema.yaml` にする。
-- Markdown は、`.remarkrc.yaml` の `schemaRules`（frontmatter）と `remark-md-content` の `schemas`（本文構成）で、移行する文書の glob を `v2` の schema へ付け替える。`schemaRules` は最初に一致した規則だけを使うため、旧文書が残る間は、限定的な `v2` の glob を先に置く。
+- Markdown は、`.remarkrc.yaml` の `@specdojo/docs-lint/remark/frontmatter-ajv2020` の `schemaRules`（frontmatter）と `@specdojo/docs-lint/remark/md-content` の `schemas`（本文構成）で、移行する文書の glob を `v2` の schema へ付け替える。`schemaRules` は最初に一致した規則だけを使うため、旧文書が残る間は、限定的な `v2` の glob を先に置く。
 - VS Code 用の設定（`devcontainer` の scaffold が書く `yaml.schemas`）と、`$ref` で他の schema を指す schema も同じ版へ揃える。
 - SpecDojo 本体では、`src/`・`packages/docs-lint/src/`・`templates/` にある schema のパスと公開 URL の直書き（読み込む schema と、生成する YAML の modeline）と、`package.json` の `validate:schema:*` も対象にする。`"schemas", "v1"` のようにパスを分けて組み立てる箇所も探す。
 - 利用者側の書き替えは、機械的に直せるものは配布物の `dist/migrations/` に置く移行の道具で行い、できないものは移行のお知らせの `steps` に書く。実行可能な段はお知らせの `run` に、設定のキー操作は `edit_config` に、人が行う段は `manual` に書き、更新の道具 `@specdojo/update` が計画として扱えるようにする。
