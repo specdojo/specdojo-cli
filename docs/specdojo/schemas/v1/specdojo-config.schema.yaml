@@ -458,6 +458,10 @@ $defs:
           keeps the published versions installed from package-lock.json.
         type: boolean
       register_date_timezone:
+        description: >-
+          IANA time zone name used to derive the calendar dates of the register from the recorded
+          UTC date-times (for example, Asia/Tokyo). Defaults to UTC. init and config init write the
+          time zone of the environment for a new project unless it is UTC or cannot be read.
         type: string
   CommitTypeMap:
     type: object

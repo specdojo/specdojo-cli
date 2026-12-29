@@ -53,6 +53,8 @@ project を作るとき、今のブランチが `develop` なら、設定に `"i
 
 人の名簿と同じ場所にロール定義（`pm-roles.yaml`）も作り、設定に `roles_path` を書きます。ロール定義には標準の 8 ロールを書き、最初の人にすべて割り当てます。`pm-roles.yaml` がすでにあれば上書きせず、そこにあるロールだけを割り当てます。
 
+project を作るとき、実行した環境の時間帯（IANA の名前）を読み、設定の `run.register_date_timezone` に書きます。`--devcontainer` で作る `devcontainer.json` の `containerEnv.TZ` も同じ値にします。UTC と読めたときは、コンテナの既定の UTC と区別できないため、読み取れないときと同じく書かずに既定の UTC のままとします。使った値か書かなかった理由と、変える場所を画面に示します。`config init` も同じです。
+
 既に project がある設定で `init` か `config init --project` を流し直すと、設定は書き換えず、設定にある project と配置（`base_path`・`members_path`・`roles_path`・`project_register_path`・`catalog_path` など）で足りないファイルを作ります。対象は `--project`、`current_project`、`projects` の先頭の順で決めます。
 
 - `--project` の値が設定に無い場合は、何も書く前に止まり、設定にある project と直し方を表示します。project を増やすときは、先に設定の `projects` に足します。
@@ -545,6 +547,8 @@ npx specdojo devcontainer scaffold --workspace-name app1-workspace
 ```
 
 `.devcontainer/` が既に存在する場合は何も書き込まず、置き換える場合だけ `--force` を指定します。上書き前や初回生成前は `--dry-run` で対象ファイルを確認してください。生成設定は provider の設定ディレクトリを名前付きボリュームへ保存してコンテナ再作成後も利用できるようにし、ホストの認証情報・秘密鍵・`.env` を直接マウントしません。認証は生成したコンテナ内で利用者が必要なときに行い、自動ログインはしません。
+
+コンテナの時間帯（`containerEnv.TZ`）には、project の設定の `run.register_date_timezone` を使います。設定に無ければ書かず、コンテナは UTC のままです。project がまだ無ければ、実行した環境の時間帯を使います（UTC のときは書きません）。`update` は、手で変えた `TZ` を戻す差分も、`TZ` の無い `devcontainer.json` に足す差分も出しません。
 
 生成する `devcontainer.json` は、利用リポジトリの親ディレクトリを `/workspaces/<親名>` へマウントします。親ディレクトリ内のほかのファイルもコンテナから見えるため、コンテナへ公開しないファイルは同じ親ディレクトリに置かないでください。親名に使えるのは英数字・`.`・`_`・`-` だけで、ほかの文字を含む場合はエラーにします。その場合は `--workspace-name <name>` で有効な名前を指定します（`specdojo init --devcontainer` でも同じ）。マウントの理由、`safe.directory` と `shutdownAction` の設定、親名を変えて作り直すときの注意は、[[specdojo:remote-host-development-guide|常時稼働ホスト運用ガイド]] の「Dev Container を生成する（任意）」を参照してください。
 

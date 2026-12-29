@@ -2,6 +2,12 @@
 import { type Command, Option } from "commander";
 import { tmpdir } from "node:os";
 import { isSamePlace } from "./comparable-path.js";
+import {
+  decidedTimeZone,
+  detectHostTimeZone,
+  formatTimeZoneReport,
+  hasDevcontainer,
+} from "./host-time-zone.js";
 import { formatConfigShow } from "./local-config.js";
 import { setLocalUserNickname } from "./local-user-config.js";
 import { ensureMarkdownlintConfig } from "./markdownlint-config.js";
@@ -170,6 +176,8 @@ export function registerConfigCommands(
           return;
         }
         const worktreeBase = defaultWorktreeBase();
+        const timeZoneDecision = detectHostTimeZone();
+        const timeZone = decidedTimeZone(timeZoneDecision);
         const template: SpecDojoConfig = {
           version: 1,
           current_project: "prj-0001",
@@ -180,6 +188,7 @@ export function registerConfigCommands(
               project_context: ["prj-overview"],
               run: {
                 worktree_base: worktreeBase,
+                ...(timeZone ? { register_date_timezone: timeZone } : {}),
               },
             },
           },
@@ -191,6 +200,14 @@ export function registerConfigCommands(
           process.stdout.write(`Created: ${configPath}\n`);
         }
         writeGitignoreForConfig(template, dryRun);
+        process.stdout.write(
+          formatTimeZoneReport({
+            decision: timeZoneDecision,
+            project: "prj-0001",
+            devcontainer: hasDevcontainer(rootDir) ? "kept" : undefined,
+            locale: "en",
+          }),
+        );
         if (dryRun) return;
         process.stdout.write(
           "Next steps:\n" +
