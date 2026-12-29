@@ -575,7 +575,7 @@ function registerNewFileIsAllowed(
 // worktree の commit と in-place の commit の前の確かめが共有する、新規ファイルの判定。
 function registerNewFilePolicy(
   worktree: Pick<ExecWorktree, "path" | "repos">,
-  task: { executionRel: string; resultRel: string; taskId: string; targets: readonly string[] },
+  task: { executionRel: string; resultRel?: string; taskId: string; targets: readonly string[] },
 ): (path: string) => boolean {
   const topLevelDirs = zeroSeparatedPaths(worktree.path, [
     "ls-tree",
@@ -590,7 +590,7 @@ function registerNewFilePolicy(
     ...taskRecordPrefixes(task.executionRel, task.taskId),
   ];
   const lookup = headDocIndexLookup(worktree.path);
-  const allowedFiles = new Set<string>([task.resultRel]);
+  const allowedFiles = new Set<string>(task.resultRel ? [task.resultRel] : []);
   for (const target of task.targets) {
     const resolved = lookup(target);
     if (
@@ -639,6 +639,69 @@ export function inPlaceRegisterOutOfScope(params: {
       isRunRecordPath(path) ||
       isPlanOrResultRecord(path) ||
       (!tracked.has(path) && !isAllowedNewFile(path)),
+  );
+}
+
+/** What a job runs: a command, or an agent task in edit or review mode. */
+export type JobOutputKind = "command" | "edit" | "review";
+
+/**
+ * Of the changes a worktree job run left for the runner to commit, those outside its commit scope.
+ * `paths` must not include the local execution records, which never enter a commit. The judgement
+ * is the one of a register task (new files only in the places `registerNewFilePolicy` allows),
+ * with what a job adds to it:
+ *
+ * - `command` and `edit`: a new file may also be under the execution records and under the places
+ *   the job declares in `task.paths`. Changes to tracked files are not judged.
+ * - `edit`: a record of another run is outside the scope, as in a register task. A command starts
+ *   runs of its own, so their records are its output.
+ * - `review`: only the records of the run are inside the scope.
+ *
+ * `declaredPaths` and `targets` come from the job definition the runner read before the run, not
+ * from the run record in the working tree, which the job can rewrite. A `<repo>:<path>` entry
+ * names a product repository and allows nothing here.
+ */
+export function jobOutputOutOfScope(params: {
+  worktreePath: string;
+  executionRel: string;
+  runId: string;
+  kind: JobOutputKind;
+  declaredPaths: readonly string[];
+  targets: readonly string[];
+  paths: readonly string[];
+}): string[] {
+  const { worktreePath, executionRel, kind } = params;
+  const judged = params.paths.filter(
+    (path) =>
+      path !== "tmp" && !path.startsWith("tmp/") && !isRebuiltOrRootOwnedPath(path, executionRel),
+  );
+  if (kind === "review") {
+    const allowed = taskRecordPrefixes(executionRel, params.runId);
+    return judged.filter((path) => !allowed.some((prefix) => path.startsWith(prefix)));
+  }
+  const declared = params.declaredPaths
+    .filter((path) => !/^[^/]+:/.test(path))
+    .map((path) =>
+      path
+        .replaceAll("\\", "/")
+        .replace(/^(?:\.\/)+/, "")
+        .replace(/\/+$/, ""),
+    )
+    .filter(Boolean);
+  const isDeclared = (path: string) =>
+    declared.some((entry) => entry === "." || path === entry || path.startsWith(`${entry}/`));
+  const tracked = pathsTrackedAtHead(worktreePath, judged);
+  const isAllowedByPolicy = registerNewFilePolicy(
+    { path: worktreePath },
+    { executionRel, taskId: params.runId, targets: params.targets },
+  );
+  return judged.filter(
+    (path) =>
+      (kind === "edit" && (isRunRecordPath(path) || isPlanOrResultRecord(path))) ||
+      (!tracked.has(path) &&
+        !isAllowedByPolicy(path) &&
+        !path.startsWith(`${executionRel}/`) &&
+        !isDeclared(path)),
   );
 }
 
