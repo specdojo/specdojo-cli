@@ -5,6 +5,7 @@ specdojo:
   status: ready
   rulebook: specdojo:bps-rulebook
   based_on:
+    - specdojo:kinuya-accounting-prj-fact-ledger-sample
     - specdojo:kinuya-accounting-cdfd-bridge-sample
     - specdojo:kinuya-accounting-br-receivable-check-sample
 ---
@@ -32,7 +33,7 @@ specdojo:
 ## 3. 前提条件
 
 - 売掛金（つけ）の開始残高が入っている。入っていなければ S-01 で止める（E-01）。
-- _ASSUMPTION_: 後継の税理士と店の共有フォルダを使える。使えなければ S-03 で止める（E-02）。
+- _ASSUMPTION_: 後継の税理士と店の共有フォルダを使える（[[specdojo:kinuya-accounting-prj-fact-ledger-sample|事実の台帳]] の足りない事実 M-15）。使えなければ S-03 で止める（E-02）。
 
 ## 4. 入力
 

@@ -1,12 +1,13 @@
 # yaml-language-server: $schema=../../../specdojo/schemas/v1/gl.schema.yaml
 # specdojo-schema: validate=false reason=template
-# Comments do not remain in a document created with `deliverable scaffold`. After creating it, add at the beginning
-# a line of `# yaml-language-server: $schema=` and the relative path to gl.schema.yaml.
+# YAML comments in this file are not output to the generated file. Write the comments for its beginning in leading_comment_template.
 id: specdojo:gl-template
 type: template
 status: draft
 title: Glossary Template
 rulebook: none
+leading_comment_template: |-
+  yaml-language-server: $schema=https://docs.specdojo.org/schemas/v1/gl.schema.yaml
 metadata_template:
   id: _PROJECT_ID_:_LOCAL_ID_
   type: glossary

@@ -10,7 +10,7 @@ specdojo:
     - specdojo:kinuya-accounting-prj-scope-sample
   translated_from:
     locale: ja
-    source_hash: 4baea821bc56a21724328c0cbcc4adcfa8719a03107356bec5a4dea8bf81c39f
+    source_hash: bfb70bc5d0d826e96ed5fc060522323bb88f0085486f2d95a64e787e68a483bd
     date: "2026-12-29"
 ---
 
@@ -63,7 +63,7 @@ The verifier checks whether use of the bridge may start, by the pass criteria an
 For every condition, the verifier keeps the result and date in the acceptance check record. The evidence is placed in the nonpublic shared folder of the shop, and customer names and line items of sales on credit are not copied into it. Only the reference to where the evidence is stored and the result are kept in public documents.
 
 1. For AC-04, following the decision points in the [[specdojo:kinuya-accounting-mip-index-sample|Migration Plan]], assess the accounts and tax categories in December 2026, and the year-end balances in early January 2027.
-2. Assess AC-01, AC-02, and AC-03 in this order in early February 2027. Assess AC-01 and AC-02 with the data for January. Because there is no file for February yet, check AC-03 with a copy of sales management in which one January closing has been corrected and the February closings have been entered, and with books for the acceptance check that are separate from the production books.
+2. Assess AC-01, AC-02, and AC-03 in this order in early February 2027. Assess AC-01 and AC-02 with the data for January. Because there is no file for February yet, check AC-03 with a copy of sales management in which one January closing has been corrected and the February closings have been entered, and with books for the acceptance check that are separate from the production books. _ASSUMPTION_: That these books can be created is provisional (missing fact M-14 of the [[specdojo:kinuya-accounting-prj-fact-ledger-sample|Fact Ledger]]).
 3. Assess AC-05 and AC-06 by February 10, 2027.
 4. If any of AC-01 to AC-03, AC-05, and AC-06 is rejected, the shop representative corrects the cause, and assesses the same condition ID again after the reconciliation for the next month. Correct the incorrect journal entries that were imported with the file for the next month, and do not create a fix file for the same month. For AC-01, when the reconciliation of the file for the next month matches, regard the discrepancy for January as resolved. For a rejection of AC-04, follow the handling on failure in “Success conditions and acceptance criteria” of the Migration Plan.
 5. If all the required conditions pass, the shop representative approves initial acceptance.

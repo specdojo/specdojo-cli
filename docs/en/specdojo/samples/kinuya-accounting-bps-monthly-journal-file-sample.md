@@ -5,13 +5,14 @@ specdojo:
   status: draft
   rulebook: specdojo:bps-rulebook
   based_on:
+    - specdojo:kinuya-accounting-prj-fact-ledger-sample
     - specdojo:kinuya-accounting-cdfd-bridge-sample
     - specdojo:kinuya-accounting-br-journal-mapping-sample
     - specdojo:kinuya-accounting-br-monthly-import-content-sample
   translated_from:
     locale: ja
-    source_hash: 7e3818815bbbd6b8c27b8dfdbdd2f9f2c8cc97e5135de1889bdc45bb89505eda
-    date: "2026-12-28"
+    source_hash: 060545fa1ddb66cb4a47c6c2a63b0824ca63d127ea0ae4a02ef8580b0c57ca5c
+    date: "2026-12-29"
 ---
 
 # Business Process: Monthly Journal File Creation
@@ -43,7 +44,7 @@ In T-02, decide once more with the same December as the target month. If fixes a
 
 - The target month falls within the current fiscal year of the cloud accounting service. If not, do not start (E-03).
 - The previous month has ended with a reconciliation result (including a mismatch) or a record of nothing to import, and no imported file remains to be reconciled. If not, do not start, and finish the reconciliation first. For January 2027, the first month, there is no previous month that must have ended.
-- Every account in the account mapping table has a confirmation date by the successor tax accountant. If not, do not start.
+- Every account in the account mapping table has a tax category and a confirmation date by the successor tax accountant. If not, do not start. _UNDECIDED_: The successor tax accountant decides the tax category to assign to transactions of a tax-exempt business by December 2026 (missing fact M-06 of the [[specdojo:kinuya-accounting-prj-fact-ledger-sample|Fact Ledger]], `PJR-KA03`).
 - The business day calendar for the target month has been entered (P-01-04 of the bridge; the January 2027 part is prepared in the migration plan). If not, the shop representative enters it before starting.
 - If a non-business day after the last business day (for a month with no business days, any non-business day of the month) had any of sales, credit payments received, or purchases, the closing of that day is also finalized. If not, start after it is finalized, because the month-end outstanding credit balances are compared including this closing.
 

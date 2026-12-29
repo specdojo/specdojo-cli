@@ -1,12 +1,13 @@
 # yaml-language-server: $schema=../../../specdojo/schemas/v1/gl.schema.yaml
 # specdojo-schema: validate=false reason=template
-# `deliverable scaffold` で作った文書にはコメントが残らない。作成後、先頭に
-# `# yaml-language-server: $schema=` と gl.schema.yaml への相対パスの行を足す。
+# このファイルの YAML コメントは生成物に出ない。生成物の先頭のコメントは leading_comment_template に書く。
 id: specdojo:gl-template
 type: template
 status: ready
 title: 用語集テンプレート
 rulebook: none
+leading_comment_template: |-
+  yaml-language-server: $schema=https://docs.specdojo.org/schemas/v1/gl.schema.yaml
 metadata_template:
   id: _PROJECT_ID_:_LOCAL_ID_
   type: glossary

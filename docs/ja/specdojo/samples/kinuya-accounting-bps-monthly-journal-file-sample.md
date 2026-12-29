@@ -5,6 +5,7 @@ specdojo:
   status: ready
   rulebook: specdojo:bps-rulebook
   based_on:
+    - specdojo:kinuya-accounting-prj-fact-ledger-sample
     - specdojo:kinuya-accounting-cdfd-bridge-sample
     - specdojo:kinuya-accounting-br-journal-mapping-sample
     - specdojo:kinuya-accounting-br-monthly-import-content-sample
@@ -39,7 +40,7 @@ T-02 では、同じ 12 月を対象月としてもう一度判定する。直�
 
 - 対象月が、クラウド会計サービスの今の会計年度に入る。入らなければ開始しない（E-03）。
 - 前の月が、照合結果（不一致を含む）か対象なしの記録で終わっており、取り込んだファイルに照合の残りが無い。終わっていなければ開始せず、照合を先に終える。最初の 2027 年 1 月分には、終えるべき前の月が無い。
-- 勘定科目対応表のすべての科目に、後継の税理士の確認日がある。無ければ開始しない。
+- 勘定科目対応表のすべての科目に、税区分と後継の税理士の確認日がある。無ければ開始しない。_UNDECIDED_: 免税事業者の取引に付ける税区分は、2026 年 12 月までに後継の税理士が決める（[[specdojo:kinuya-accounting-prj-fact-ledger-sample|事実の台帳]] の足りない事実 M-06、`PJR-KA03`）。
 - 対象月の営業日の暦が入っている（橋渡しの P-01-04。2027 年 1 月分は移行計画で用意する）。無ければ店主が入れてから開始する。
 - 最終営業日より後の休業日（営業日の無い月は、その月のすべての休業日）に売上・つけの入金・仕入のどれかがあれば、その日の締めも確定している。確定していなければ、確定してから開始する。月末のつけ残高を、この締めも含めて照らすためである。
 

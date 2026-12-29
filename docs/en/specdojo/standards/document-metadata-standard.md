@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 41a67e0c60b0415d9302f1126479c8b5d4161079ff57a935e3c813182407c97f
+    source_hash: ebf7cdb1142d582e79351f64917f5b922f99b871247c14f8d61a0073305dfbac
     date: "2026-12-29"
 ---
 
@@ -243,7 +243,7 @@ A template for a standalone YAML data file other than a YAML catalog (`dct-*`), 
 - Use generation-time placeholders for values to be replaced at generation (`Generation-time placeholders and fill-in placeholders` in this standard).
 - The generation process outputs the content of `metadata_template`, with its generation-time placeholders replaced, flattened to the top level, and then outputs the body keys (the top-level keys other than the metadata of the template itself, `id` / `type` / `status` / `title` / `rulebook`, and `metadata_template` and `leading_comment_template`). It does not output the metadata of the template itself.
 - For a format that puts the metadata of the generated file in `x-spec-meta` (such as `ifx-*`), place `x-spec-meta` directly under `metadata_template`, and describe the metadata fields in it.
-- YAML comments of the template are not output to the generated file. When the generated file needs comments at the beginning, write the text as a string, without the `#` at the beginning of each line, in the optional field `leading_comment_template`. The generation process replaces the generation-time placeholders, adds `#` to each line, and outputs the lines before the content of `metadata_template`.
+- YAML comments of the template are not output to the generated file. When the generated file needs comments at the beginning, write the text as a string, without the `#` at the beginning of each line, in the optional field `leading_comment_template`. The generation process replaces the generation-time placeholders, adds `#` to each line, and outputs the lines before the content of `metadata_template`. Write a `yaml-language-server` declaration that points to a bundled schema with its public URL (under `https://docs.specdojo.org/schemas/v1/`). If the schema exists in the output repository, the generation process changes the URL to the relative path from the generated file.
 - In a template of a type that has no corresponding schema, place `# specdojo-schema: none reason=template` at the beginning of the template itself, and describe the declaration at the beginning of the generated file in `leading_comment_template`.
 
 ```yaml
