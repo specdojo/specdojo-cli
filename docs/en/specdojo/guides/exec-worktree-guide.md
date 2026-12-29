@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: ac2494be5b6042e1be413c55242d2e8cfb3af4fe5cd78ef69c237f72c0d09cfd
-    date: "2026-12-28"
+    source_hash: 28fab6250ab89fdcd0b68de0ca9b908a9ced8a0d6c1b153a22838ba524073534
+    date: "2026-12-30"
 ---
 
 # exec worktree Operation Guide
@@ -249,6 +249,10 @@ When changes remain in `execution/runs/` other than the target run (including th
 In addition to the exclusions in the table above, as a measure against prompt injection, what is committed is narrowed with an allowlist per mode, and the commit and integration are stopped if changes outside the allowlist remain. For the permitted paths, and the output and record location at a stop, see “Allowlist of what is committed” in the [[specdojo:exec-config-guide|exec Configuration Guide]].
 
 A task derived from the register (`origin: register`) does not use the allowlist, and commits the diff of the working tree with only the exclusions in the table above applied. For new files that are not in HEAD, it commits those placed in the top level of the repository, known deliverable directories (`docs/`, `src/`, `tests/`, `tools/`, `scripts/`, and `packages/`), top-level directories tracked in HEAD, the result and evidence of the target task, and the deliverables resolved from `targets` of the plan. Files under `tmp/` are always excluded from what is committed. New files placed in any other untracked directory are subject to the stop guard above. When a new file added at the top level is committed, it is listed as “files added at the top level” in the integration log and in the handoff of the result. Changes and deletions of existing files, and human work (`execution: human`), are committed as before. The check for promotion to `ready` applies only to the paths to be committed, so `ready` in a temporary file under `tmp/` does not stop the integration.
+
+Before creating deliverables in a new top-level directory of a product repository, declare the files in the item's `targets`, for example `app1:presentations/deck.md`. If multiple files are needed, `app1:presentations/` allows files under that directory. Permission stays limited to the named repository and path, and `tmp/` remains excluded. The check uses `targets` checkpointed at HEAD before the agent starts; editing only the plan in the task worktree does not extend permission.
+
+If a run stops after creating files in an undeclared new top-level directory, stderr, the integration error, `integrate.log`, and the result handoff explain the cause and recovery. For required deliverables, have a person or orchestrator commit a README or another file in that directory on the product integration branch, bring that commit into the task worktree, then resume integration. Git does not track empty directories. Move temporary files to `tmp/` or remove unneeded files. To retry with paths declared in advance, update the item and start a new run.
 
 ### 2.5. merge
 

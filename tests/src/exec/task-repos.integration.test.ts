@@ -957,6 +957,114 @@ describe("multi-repository task worktrees", () => {
     expect(blockers).toEqual([]);
   });
 
+  it("explains new product directories in stderr, the integration error, log and handoff", async () => {
+    const fixture = setup();
+    const worktree = await prepare(fixture);
+    const [app1, app2] = worktree.repos!;
+    const originalHeads = worktree.repos!.map((product) =>
+      git(product.repoRoot, "rev-parse", productIntegrationTarget(product)),
+    );
+    writeFile(join(app1!.path, "presentations", "deck.md"), "# Deck\n");
+    writeFile(join(app1!.path, "presentations", "notes.md"), "# Notes\n");
+    writeFile(join(app2!.path, "assets", "cover.svg"), "<svg/>\n");
+    const scopeLogPath = join(fixture.parent, "integrate.log");
+    const resultPath = join(fixture.parent, "result.md");
+    writeFile(resultPath, "# Edit Result\n\n## 3. 申し送り\n\n- 特になし\n");
+    const stderr = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
+    let stopLine: string;
+    try {
+      const outcomes = commitProductWorktrees({
+        worktree,
+        message: "add deliverables",
+        scopeLogPath,
+        resultPath,
+      });
+      expect(outcomes.map((outcome) => outcome.committed)).toEqual([false, false]);
+      stopLine = stderr.mock.calls.map(([chunk]) => String(chunk)).join("");
+    } finally {
+      stderr.mockRestore();
+    }
+    expect(stopLine).toMatch(/^commit-scope: integration blocked;/);
+    const log = readFileSync(scopeLogPath, "utf8");
+    const handoff = readFileSync(resultPath, "utf8");
+    for (const text of [stopLine, log, handoff]) {
+      expect(text).toContain("app1:presentations/deck.md");
+      expect(text).toContain("app2:assets/cover.svg");
+      expect(text).toContain("HEAD にない新しい最上位のフォルダ（app1:presentations/）");
+      expect(text).toContain("HEAD にない新しい最上位のフォルダ（app2:assets/）");
+      expect(text).toContain("統合先ブランチにそのフォルダの README などを先に commit");
+      expect(text).toContain("その commit を task worktree に取り込んでから統合を再開");
+      expect(text).toContain("tmp/ へ移す");
+    }
+    await expect(integrateFixture(fixture, worktree)).rejects.toThrow(
+      /HEAD にない新しい最上位のフォルダ（app1:presentations\/）.*README.*統合を再開/,
+    );
+    expect(
+      worktree.repos!.map((product) =>
+        git(product.repoRoot, "rev-parse", productIntegrationTarget(product)),
+      ),
+    ).toEqual(originalHeads);
+    expect(readFileSync(join(app1!.path, "presentations", "deck.md"), "utf8")).toBe("# Deck\n");
+    expect(readFileSync(join(app2!.path, "assets", "cover.svg"), "utf8")).toBe("<svg/>\n");
+  });
+
+  it.each([
+    { target: "app1:presentations/", allowed: ["presentations/deck.md", "presentations/notes.md"] },
+    { target: "app1:presentations/deck.md", allowed: ["presentations/deck.md"] },
+  ])(
+    "keeps product new-file permissions limited to the declared $target",
+    async ({ target, allowed }) => {
+      const fixture = setup();
+      const worktree = await prepare(fixture);
+      const [app1, app2] = worktree.repos!;
+      for (const product of [app1!, app2!]) {
+        writeFile(join(product.path, "presentations", "deck.md"), "# Deck\n");
+        writeFile(join(product.path, "presentations", "notes.md"), "# Notes\n");
+      }
+      writeFile(join(app1!.path, "presentations-extra", "scratch.md"), "# Scratch\n");
+      writeFile(join(app1!.path, "tmp", "scratch.md"), "# Temporary\n");
+      const outcomes = commitProductWorktrees({
+        worktree,
+        message: "add declared deliverables",
+        targets: [target, "app1:tmp/"],
+      });
+      expect(outcomes[0]!.targets).toEqual(allowed);
+      expect(outcomes[0]!.outOfScope).toEqual([
+        "presentations-extra/scratch.md",
+        ...(allowed.length === 1 ? ["presentations/notes.md"] : []),
+      ]);
+      expect(outcomes[1]!.targets).toEqual([]);
+      expect(outcomes[1]!.outOfScope).toEqual(["presentations/deck.md", "presentations/notes.md"]);
+      expect(git(app1!.path, "status", "--porcelain", "-uall")).toContain("?? tmp/scratch.md");
+    },
+  );
+
+  it("allows a new product directory after bringing its tracked README into the task worktree", async () => {
+    const fixture = setup();
+    const worktree = await prepare(fixture);
+    const app1 = worktree.repos![0]!;
+    writeFile(join(app1.path, "presentations", "deck.md"), "# Deck\n");
+    expect(productMergeBlockers(app1)[0]!.message).toContain("新しい最上位のフォルダ");
+
+    writeFile(join(app1.repoRoot, "presentations", "README.md"), "# Presentations\n");
+    git(app1.repoRoot, "add", "presentations/README.md");
+    git(app1.repoRoot, "commit", "-m", "prepare presentations directory");
+    syncTaskWorktreesWithIntegrationTargets({
+      worktree,
+      projectTarget: git(fixture.repo, "branch", "--show-current"),
+      message: "bring in prepared directory",
+    });
+    const outcomes = commitProductWorktrees({ worktree, message: "add presentation" });
+    expect(outcomes[0]).toMatchObject({
+      committed: true,
+      targets: ["presentations/deck.md"],
+      outOfScope: [],
+    });
+    expect(productMergeBlockers(app1)).toEqual([]);
+    await integrateFixture(fixture, worktree);
+    expect(readFileSync(join(app1.repoRoot, "presentations", "deck.md"), "utf8")).toBe("# Deck\n");
+  });
+
   it("commits branch-only products, merges other products, records the handoff and retains the branch after cleanup", async () => {
     const fixture = setup();
     fixture.products[0]!.integrationStrategy = "branch-only";
