@@ -98,6 +98,16 @@ groups:
             roles: [QE]
             viewpoint: vp-qe-verifiability
 
+      # 運用の中で書き足し・書き直しを続ける文書のため、スケジュール展開の対象（work）にしない。
+      - local_id: pm-orchestrator-playbook
+        name: オーケストレーター運用メモ
+        kind: control
+        depends_on: []
+        overview: 対話型オーケストレーターがプロジェクト固有の運用手順・判断知見を引き継ぐ
+        path: pm-orchestrator-playbook.md
+        rulebook: specdojo:pm-orchestrator-playbook-rulebook
+        note: 対話型オーケストレーターを使わないプロジェクトでは外す
+
   # ── 組織体制 ──────────────────────────────────────────────────────────────
   - name: 組織体制
     base_path: 030-project-management

@@ -79,3 +79,49 @@ groups:
           - text: 監視・トレーシング・セキュリティの運用観点が確認できること
             roles: [OPS]
             viewpoint: vp-ops-operability
+
+      - local_id: sysd-_TERM_
+        name: システム設計（個別）
+        kind: work
+        depends_on:
+          - sysd-index
+        overview: 特定の設計関心事や複数方式・provider を束ねる設計判断と責務境界を定義する
+        path: sysd-_TERM_.md
+        rulebook: specdojo:sysd-rulebook
+        note: "_TERM_ は対象の設計関心事の略称（kebab-case）"
+        done_criteria:
+          - text: 設計方針の採用理由と、コンポーネント・人・外部システムの責務の境界が識別できること
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: 主要フローと、設定・インターフェースの正本の所在を実装の参照として使えること
+            roles: [DEV]
+            viewpoint: vp-dev-implementation-readiness
+          - text: 失敗時・再実行・権限の制約から検証観点が識別できること
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+
+      - local_id: dss-common
+        name: デザインシステム
+        kind: work
+        depends_on:
+          - nfr-usability
+        overview: GUI の見た目と操作時の表現を揃え、操作性目標を満たす設計の決まりを定める
+        path: dss-common.md
+        rulebook: specdojo:dss-rulebook
+        note: GUI のないプロダクトでは外す。端末群などで適用範囲が独立するときだけ dss-<term> を足す
+        done_criteria:
+          - text: 部品・レイアウト・状態の見せ方の規則が、利用者の課題と操作性目標に対応していること
+            roles: [UX]
+            viewpoint: vp-ux-readability
+          - text: トークン・部品の正本の所在と、試作・実装への適用方法が識別できること
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: 規則ごとの検証方法から、画面が適合しているかを判定できること
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+          - text: 部品とレイアウトを選ぶ基準として、画面の実装で参照できること
+            roles: [DEV]
+            viewpoint: vp-dev-implementation-readiness
+
+  # コーディング規約（cdr）は、local_id が言語名で始まり、使う言語が決まるまで書けないため、雛形に載せない。
+  # 作るときは、cdr-rulebook の「ファイル命名・ID規則」に従って、グループと成果物を足す。

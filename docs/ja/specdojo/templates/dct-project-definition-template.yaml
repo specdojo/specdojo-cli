@@ -16,11 +16,34 @@ base_path: /docs/ja/projects/_PROJECT_ID_/020-project-definition
 
 groups:
   - deliverables:
+      - local_id: prj-fact-ledger
+        name: 事実の台帳
+        kind: work
+        depends_on: []
+        overview: 文書の一式を作る前に、題材の事実と足りない事実を出どころとともに書き出す
+        path: prj-fact-ledger.md
+        rulebook: specdojo:prj-fact-ledger-rulebook
+        note: 作る文書が 1 件だけのときや、必要な事実がすべて既存の文書にあるときは外す
+        done_criteria:
+          - text: 事業の事実・対象の種類と状態・仕事の区別・条件と例外が、業務の実態と合っていること
+            roles: [BA]
+            viewpoint: vp-ba-requirements-completeness
+          - text: 題材の範囲と、人が決める必要のある足りない事実が識別できること
+            roles: [PO]
+            viewpoint: vp-po-decision-readiness
+          - text: 隣のシステムが持つ事実・渡せるものと、できないことが識別できること
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: 事実ごとに、出どころにあたって同じことを確かめられること
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+
       - local_id: prj-overview
         min_size: small
         name: プロジェクト概要
         kind: work
-        depends_on: []
+        depends_on:
+          - prj-fact-ledger
         overview: プロジェクトの目的・背景・ゴールを定義
         path: prj-overview.md
         rulebook: specdojo:prj-overview-rulebook

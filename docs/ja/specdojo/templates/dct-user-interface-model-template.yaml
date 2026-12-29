@@ -37,6 +37,32 @@ groups:
             roles: [UX]
             viewpoint: vp-ux-readability
 
+      - local_id: clis-_COMMAND_GROUP_
+        name: CLI仕様
+        kind: work
+        depends_on:
+          - sf-index
+        overview: 利用者視点での CLI コマンド群の利用目的や操作の流れ、出力・エラーを定義する
+        path: clis-_COMMAND_GROUP_.md
+        rulebook: specdojo:clis-rulebook
+        note: "_COMMAND_GROUP_ は対象の機能またはコマンド群の略称（kebab-case）"
+        done_criteria:
+          - text: 利用目的・操作の流れ・入力と出力の要点・利用者の次の手が業務観点で記述されていること
+            roles: [BA]
+            viewpoint: vp-ba-requirements-completeness
+          - text: コマンド群のスコープと利用フローを承認できること
+            roles: [PO]
+            viewpoint: vp-po-purpose-alignment
+          - text: コマンド体系の設計の入力として参照できること
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: 終了コードごとの判断と回復の操作から、テストの対象が識別できること
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+          - text: 利用者が操作を選び、結果を判断しやすい表現・構成になっていること
+            roles: [UX]
+            viewpoint: vp-ux-readability
+
       - local_id: bds-_TERM_
         name: 帳票仕様
         kind: work
