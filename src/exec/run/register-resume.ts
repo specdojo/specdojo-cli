@@ -833,6 +833,22 @@ export async function resumeSingleRegisterItemWorktree(
     );
     if (reporter.kind === "error") return refuse(reporter.message);
 
+    // Validate recovery options before beginning the resume or appending --resume-note.
+    const executorRateLimitOptions = resolvePinnedRateLimitRunOptions(
+      opts,
+      context.execDefaults,
+      context.roster,
+      "executor",
+      executor.candidate,
+    );
+    const reporterRateLimitOptions = resolvePinnedRateLimitRunOptions(
+      opts,
+      context.execDefaults,
+      context.roster,
+      "reporter",
+      reporter.candidate,
+    );
+
     // PJR-SQKP: 対応結果を退避した直後に runner が落ちた run では、個票が HEAD に戻ったままになる。
     // executor が前の対応結果の続きを書けるよう、登録簿の状態を変える前に個票へ戻す。
     try {
@@ -910,20 +926,8 @@ export async function resumeSingleRegisterItemWorktree(
         : {}),
       ...(integrationBranchOverrides ? { integrationBranchOverrides } : {}),
       ...(recordedResumeNotes.length > 0 ? { resumeNotes: recordedResumeNotes } : {}),
-      executorRateLimitOptions: resolvePinnedRateLimitRunOptions(
-        opts,
-        context.execDefaults,
-        context.roster,
-        "executor",
-        executor.candidate,
-      ),
-      reporterRateLimitOptions: resolvePinnedRateLimitRunOptions(
-        opts,
-        context.execDefaults,
-        context.roster,
-        "reporter",
-        reporter.candidate,
-      ),
+      executorRateLimitOptions,
+      reporterRateLimitOptions,
     });
 
     return finalizeRegisterWorktreeRun({

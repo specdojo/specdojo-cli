@@ -239,6 +239,8 @@ specdojo exec run --project prj-0001 --job job-weekly-report --input period=2026
 
 指名した agent の rate limit は既定では `stop` です。`wait` は provider の reset / retry-after、次に `rate_limit_policy.cooldown_seconds` を使い、`rate_limit_policy.pinned.max_wait_seconds`（既定8時間）以内なら同じ段を同じ agent で再開します。`fallback` は対応する fallback flag または `rate_limit_policy.pinned.fallback_executor_by` / `fallback_reporter_by` の agent へ1回だけ切り替えます。fallback 未指定時と fallback agent も上限になった場合は停止します。CLI が `exec-defaults.yaml` より優先します。待機中は project の実行ロックを保持します。
 
+設定の既定 fallback（provider 別設定・`routing` を含む）が、alias の解決後にその段の agent と同じ場合は、1 行の案内を出して fallback なしで進めます（再開時は記録済み agent と比較）。`fallback` は `stop` になり、`stop`・`wait` は維持します。CLI の fallback flag で同じ agent を明示した場合は、エラーで停止します。
+
 `connection_error_detection` に一致する接続不能は `--on-rate-limit` の値とは独立して扱い、対応する fallback flag または設定上の fallback agent があれば1回だけ切り替えます。fallback 未指定時は通常の失敗として停止し、同じ agent の再開待ちは行いません。切替元・切替先・時刻・原因は rate limit の切替と同じ pipeline state、evidence、result の経路へ記録します。
 
 agent の指定は repository 共通 roster nickname（`.specdojo/agent-members.yaml`）へ一本化します。手動ターゲット（`--task` / `--register` など）では `--by <nickname>`、`--auto` バッチでは mode 別に `--edit-by` / `--review-by` を使い、バッチ起動は `--auto` に一本化します。解決の優先順位は「単体指定（`--by`）＞ mode 別指定（`--edit-by` / `--review-by`）＞ 自動選択」です。
@@ -293,6 +295,8 @@ agent の指定は repository 共通 roster nickname（`.specdojo/agent-members.
 `--resume` は register の worktree モードの pipeline 専用で、途中で止まった最新の run を、既存 worktree と未コミット成果を保ったまま止まった段から再開します。再開する段は `pipeline-state.json` の記録で決まります。親検証や統合の失敗を成果物側で直すときは `--resume-from executor` を併用し、reporter 段か統合段で止まった run を executor 段へ戻します。統合に成功済みまたは一部のリポジトリを統合済みの run、統合段で止まって worktree が merge の途中の run、`--resume` を伴わない指定、`executor` 以外の値は拒否します。
 
 `--resume-note <text>` は、`--resume --resume-from executor` で戻すときに、再開の指示を run の plan へ足します。指示の中の山括弧を含む語（`reporter-attempt-<n>` など）は、自動でインラインコードに囲みます。`--resume-from executor` を伴わない指定、`--register` の ID が 1 件でない指定、`--register-filter` との併用、空の文字列は、register の状態を変える前にエラーで止めます。
+
+executor・reporter の fallback の指定も、指示を plan へ足す前に検査します。同じ agent の明示指定、存在しない agent、段の役割が違う agent で停止した場合は指示が追記されず、指定を直して再試行しても同じ指示が二重に入りません。
 
 再開に必要な記録が足りない場合と、再開前の統合先の取り込みが競合した場合は、register の状態と worktree の成果を変えずに終了コード 1 で止まります。翻訳元の版の行だけの競合は、計算し直して再開を続けます。再開可能な成果が残っている項目を `--resume` なしで実行した場合も、未統合の成果を守るために止まります。破棄して最初からやり直す場合は `--force-restart` を指定します。段の決まり方、evidence の再利用、統合先の取り込み、状況別の扱いは [[specdojo:exec-operation-guide|exec運用ガイド]] の「register実行の再開」を参照してください。
 

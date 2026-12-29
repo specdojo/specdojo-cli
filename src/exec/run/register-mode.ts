@@ -219,7 +219,7 @@ export async function runRegisterMode(opts: RunOpts): Promise<void> {
       : routed;
   };
   // Validate every item's effective stages and recovery before creating any worktree or changing
-  // register state. CLI overrides can make a routed fallback identical to the primary agent.
+  // register state. An explicitly selected fallback cannot be the primary agent.
   if (!opts.resume) {
     for (const pjrId of ids) {
       const itemOpts = optsForItem(pjrId);
