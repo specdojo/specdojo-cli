@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: ee4ee723161f043ea40fd1962d9cb7b8dde1487cccfb54000f25b9eedb8ec385
+    source_hash: 756997a096c75c541d7ec85049544d35c7e0825cf6ecc1ca5e57ed7c2e786cbf
     date: "2026-12-29"
 ---
 
@@ -350,6 +350,10 @@ The register inbox between projects: `register add --project <another project>` 
 `register history` reads `events/pjr-XXXX.yaml`, and outputs the additions (`added`) and changes (`updated`) of each ticket in the order they occurred. Only for periods before events were introduced or not yet migrated, it reads the Git history, and merges it with the conventional history, which includes deletions (`removed`). An event keeps the date and time of occurrence, the actor, action, and reason, the statuses before and after the transition, and the changed fields, so the granularity is not lost even when multiple transitions are combined into one commit. What is compared is the columns of the list of register items, and `block_reason`, `approach`, `targets`, `sources`, `target_path`, `target_rulebook`, `derived_from`, and `depends_on`.
 
 When the CLI does not recognize a field name in `changes[].field`, it excludes that field from display and aggregation and continues reading. It writes a `WARN:` to standard error with the field name and event file, once per file and field name within the same process. Appending and merging preserve the values of unknown fields. When both the events and the ticket conflict in the integration of `exec run`, an unknown field of the ticket follows the side that changed it last in the events, and a field that the integration destination removed last is removed from the ticket too. Validation of other shapes, types, timestamps, and status transitions remains unchanged, and the CLI cannot write a new event with an unknown field. The write schema remains strict.
+
+Execution requires understanding what the fields mean. `exec run --register` (including `--resume` and `--dry-run`), `exec plan --register`, and night autopilot refuse an item before starting an agent if the latest event values still contain an unknown field. The refusal identifies the item ID, field names, and event file, and explains how to update with `npm install --save-dev specdojo@latest` (or `npm install -g specdojo@latest` for a global installation). Retry with a version that recognizes the fields. Multiple IDs, `--register-filter`, and night runs skip only the affected items and continue the others. A field cleared by a later event to an empty string, `-`, or `_TODO_` does not block execution. Values such as `false` and `0` are not empty.
+
+`exec run --plan` and `exec trial run --plan` with an existing register-origin plan, and `exec smoke --register`, apply the same check. `exec resume` is for schedule tasks; resume register items with `exec run --register <ID> --worktree --resume`. Passing an item with unknown fields to `exec resume --task <PJR-ID>` also refuses it with update guidance. Display, listing, filing, updates, status transitions, integration, and synchronization continue with the existing warnings, without this execution check. This protection applies from 0.22.5 onward and cannot prevent execution by earlier CLIs.
 
 ### 1.7. Operating the dedicated branches
 

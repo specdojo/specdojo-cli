@@ -6,7 +6,7 @@ import { executorStageResumeHint } from "../evidence.js";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { isAuthoringApproach } from "../../kata/authoring.js";
-import { registerDependencyBlockReason } from "../../register/dependency.js";
+import { registerExecutionBlockReason } from "../../register/execution.js";
 import {
   loadConfig,
   resolveAgentMember,
@@ -134,15 +134,15 @@ export async function runSingleRegisterItemWorktree(
   const { projectId, schedulePath, executionPath, repoRoot, worktreeBase } = context;
   const wtContext = { repoRoot, schedulePath, executionPath };
   const { registerPaths, item } = resolveRegisterRunTarget(projectId, pjrId);
-  const dependencyReason = registerDependencyBlockReason(registerPaths, item);
-  if (dependencyReason)
+  const executionReason = registerExecutionBlockReason(registerPaths, item);
+  if (executionReason)
     return {
       id: item.id,
       title: item.title,
       outcome: "skipped",
       transition: "none",
       commit: "skipped",
-      reason: dependencyReason,
+      reason: executionReason,
     };
   // 状態遷移の書き込み先（登録項目の正本）。commit 対象に必ず含める。
   const ticketPath = ticketPathFromItem(item, registerPaths.projectRegisterPath);
@@ -218,7 +218,7 @@ export async function runSingleRegisterItemWorktree(
     }
     // Recheck after acquiring the lifecycle lock: dependencies may change while waiting.
     const current = resolveRegisterRunTarget(projectId, pjrId);
-    const reason = registerDependencyBlockReason(current.registerPaths, current.item);
+    const reason = registerExecutionBlockReason(current.registerPaths, current.item);
     if (reason)
       return {
         id: item.id,
