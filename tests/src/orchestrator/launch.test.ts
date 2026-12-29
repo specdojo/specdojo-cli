@@ -558,21 +558,36 @@ describe("resolveOrchestratorLaunch greeting", () => {
     expect(launch.argsWithoutGreeting).toBeUndefined();
   });
 
-  it.each([
-    ["codex", (prompt: string) => [prompt, "--model", "model"]],
-    ["antigravity", (prompt: string) => ["-i", prompt, "--model", "model"]],
-  ] as const)("adds the greeting after the --prompt-file content for %s", (provider, expected) => {
-    const body = "# Title\n\nBody";
-    const options = { provider, providerArgs: ["--model", "model"], promptFile: "orchestrator.md" };
-    const launch = resolveOrchestratorLaunch(options);
-    const first = expected(`${body}\n\n${orchestratorGreetingText("ja")}`);
-    expect(launch.args.slice(0, first.length)).toEqual(first);
-    const plain = expected(body);
-    expect(launch.argsWithoutGreeting?.slice(0, plain.length)).toEqual(plain);
-    expect(resolveOrchestratorLaunch({ ...options, greeting: false }).args).toEqual(
-      launch.argsWithoutGreeting,
-    );
-  });
+  it.each(["codex", "antigravity"] as const)(
+    "adds the greeting after the --prompt-file content for %s",
+    (provider) => {
+      // On Windows the prompt names the file instead of carrying its content (see below).
+      const expected = (greeting?: string): string[] => [
+        ...orchestratorPromptArguments({
+          provider,
+          promptFile: "orchestrator.md",
+          cwd: process.cwd(),
+          greeting,
+        }),
+        "--model",
+        "model",
+      ];
+      const options = {
+        provider,
+        providerArgs: ["--model", "model"],
+        promptFile: "orchestrator.md",
+      };
+      const launch = resolveOrchestratorLaunch(options);
+      const first = expected(orchestratorGreetingText("ja"));
+      expect(launch.args.slice(0, first.length)).toEqual(first);
+      expect(first.join("\n")).toContain(orchestratorGreetingText("ja"));
+      const plain = expected();
+      expect(launch.argsWithoutGreeting?.slice(0, plain.length)).toEqual(plain);
+      expect(resolveOrchestratorLaunch({ ...options, greeting: false }).args).toEqual(
+        launch.argsWithoutGreeting,
+      );
+    },
+  );
 });
 
 describe("orchestratorPromptArguments", () => {
