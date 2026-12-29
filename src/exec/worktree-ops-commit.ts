@@ -23,6 +23,7 @@ import {
   qualifiedRepoPaths,
   type AgentRepoPathChanges,
 } from "./agent-protected-config.js";
+import { assertGitConfigUnchangedSinceRunStart } from "./agent-git-state.js";
 import { readSpecdojoNamespace } from "../docs/frontmatter-namespace.js";
 import {
   deliverableDocPath,
@@ -1196,6 +1197,8 @@ function assertTaskCommitSucceeded(
 
 function prepareWorktreeCommit(params: CommitWorktreeChangesParams): PreparedWorktreeCommit {
   const { context, worktree, taskId, allowEditedPlan } = params;
+  // PJR-WNF1: この先の `git status`・`git add`・commit は filter と hook を起動する。
+  assertGitConfigUnchangedSinceRunStart([{ root: worktree.path }], "commit");
   assertNoAgentProtectedConfigChanges(context, worktree, taskId);
   if (!params.productsIntegratedByCaller) assertNoPendingProductChanges(worktree);
   assertCommitScope(context, worktree, taskId, params);

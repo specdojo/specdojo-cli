@@ -1096,7 +1096,26 @@ Gitを流さないのは、変化を見つけたrunと、そのrunがその後�
 
 `sync`が有効なprojectでは、止まったタスクは`doing`、登録簿の項目は`in-progress`のまま残ります。標準エラーに、残せなかった記録のコマンド（`specdojo exec block ...`または`specdojo register wait ...`）と、続けて再開するコマンド（in-placeで流した登録簿のrunでは、最初から流し直すコマンド）が、そのまま流せる形で出ます。設定を戻してから、この順に流してください。
 
-変化を見つけたrunの親のプロセスと、並行のrun・別に流した登録簿のコマンド・人の操作には引き継がれず、変わった設定のままGitを流します。並行のrunは、自分のagentが終わったときの同じ比較で止まりますが、agentを待たない処理（親検証・commit・統合）の途中では気づきません。worktreeで流すjobの親のプロセスは、子の終了後に自分で同じ比較をして止まります。`exec queue`・routine・watchのように、runを順に起動する側は比べないため、続く段がある場合は先に止めてください。`global-config`で止まった後は`~/.gitconfig`と`$XDG_CONFIG_HOME/git/config`の両方（`GIT_CONFIG_GLOBAL`を指定していればそのファイル）をエディタで開き、`local-config`・`info`で止まった後は`.git/config`と`.git/info/attributes`で、意図しない設定を確かめて除くまで、ほかのrunと登録簿のコマンドも含めてGitを流さないでください。
+変化を見つけたrunの親のプロセスと、並行のrun・別に流した登録簿のコマンド・人の操作には引き継がれず、変わった設定のままGitを流します。並行のrunは、自分のagentが終わったときの同じ比較か、次の段落の比べ直しで止まります。worktreeで流すjobの親のプロセスは、子の終了後に自分で同じ比較をして止まります。`exec queue`・routine・watchのように、runを順に起動する側は比べないため、続く段がある場合は先に止めてください。`global-config`で止まった後は`~/.gitconfig`と`$XDG_CONFIG_HOME/git/config`の両方（`GIT_CONFIG_GLOBAL`を指定していればそのファイル）をエディタで開き、`local-config`・`info`で止まった後は`.git/config`と`.git/info/attributes`で、意図しない設定を確かめて除くまで、ほかのrunと登録簿のコマンドも含めてGitを流さないでください。
+
+各runは、commitと統合の直前にも、`git-dir`・`global-config`・`local-config`・`info`（`.git/info/attributes`）を比べ直します。agentを待たない処理（親検証、commitのhook、統合のロックの待ち）の間に、並行のrunのagentなどが書いた設定を、そのrunのGitが使う前に見つけるためです。比べる相手は、そのrunのプロセスが、その作業ツリーで最初のagentを起動する前に読んだ値です。後から起動するagent（reporterなど）の前に読んだ値には置き換えません。agentを起動せずにcommitや統合から再開したrunは、最初の比べ直しの時に読み、次の比べ直しから比べます。比べ直すのは、次の時点です。
+
+- commitの段の最初のGitの前と、リポジトリごとのcommitの前
+- 統合の段の最初のGitの前と、リポジトリごとの統合の前（統合のロックを取った後）
+- in-placeで流す登録簿のrunでは、`--register-commit`のcommitの前
+- worktreeで流すjobでは、統合の前
+
+止める変化と止めない変化は、agentの終了の直後の確かめと同じです。
+
+| runの間の変化                                                                                                                                   | 比べ直しの動き                                                    |
+| ----------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| 並行のrunの普通の操作（worktreeとbranchの作成・削除、追跡branchの設定、remoteの追加）と、`gh`・VS Codeが書く値、VS Codeのつなぎ直し             | 止めない                                                          |
+| 利用者による共有のlocal configの`user.name`・`user.email`と、branchのupstream（`branch.<name>.remote`・`merge`・`rebase`・`description`）の変更 | 止めない。commitは変わった後の値で行う                            |
+| 利用者によるglobal configの変更と、共有のlocal configのほかのキー・`.git/info/attributes`の変更                                                 | 止める。agentが書いた設定と見分けられないため、誰の変更でも止める |
+
+変化があれば、commitまたは統合を行わずに止まり、標準エラーに`agent-git-state-write:`と`fields=`、どちらの前か（`found before the commit`または`found before the integration`）を1行で示します。Gitを流さない範囲、止まったことの記録、resultの申し送りは、agentの終了の直後に見つけたときと同じです。利用者が自分で変えた設定で止まったときは、設定を戻さずに、標準エラーに出たコマンドで続けます。再開したプロセスは、その時の値を読み直して比べます。runの間にGitの設定を変える場合は、runの終わりを待つか、止まった後に再開してください。
+
+この比べ直しは、hook・branch・tag・stashと、commitや統合のGitが動いている間の変化を見ません。jobのcommit、`exec trial`、gradeの実行、手で流す`exec worktree commit`・`exec worktree merge`（比べる相手を持たない別のプロセス）も比べません。かかる時間は、1リポジトリの1回がおよそ25ミリ秒、3つのリポジトリを使う登録簿のrunの合計（12回）がおよそ0.3秒です（2026-12-29の実測）。
 
 比較より前に効く守りが2つあります。SpecDojoが起動するGitは、環境変数からの設定で`core.fsmonitor`を`false`にします。agentが共有のlocal configへこのキーを書いても、止めた理由を記録するための`git status`や`git diff`はそのコマンドを起動しません。file system monitorによる高速化は、人が使う`specdojo git`も含め、SpecDojoが起動するGitでは効きません。`diff.external`やfilterなど、コマンドを指すほかのキーは対象外で、上の、先に行う`local-config`の比較で止めます。
 
