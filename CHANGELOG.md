@@ -4,6 +4,8 @@ SpecDojo の利用者に影響する変更を記録します。
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-12-29
+
 ### 移行の注意
 
 - `register add --read-only` または `register update --read-only` を使うと、登録簿に新しい欄が加わります。0.22.3 までの版は、その登録簿を読めずに止まります。0.22.4 は警告を出して読みますが、`exec run` では読み取り専用の指定に気づかず、ふつうの項目として編集を許して実行します。0.22.5 は、その項目の実行を断ります。同じ登録簿を複数の人や環境で使っている場合は、使い始める前に、全員が 0.22.5 以降へ上げてください。
@@ -15,6 +17,11 @@ SpecDojo の利用者に影響する変更を記録します。
 - 英語版の型の `status` は、人が確定したことを表しません。確定の正は日本語版です。
 - run の間に、グローバルの Git の設定や、リポジトリの共有の設定（`user.name`・`user.email`・branch の upstream を除く）を自分で変えると、その run は commit または統合の前で止まります。設定を戻さずに、標準エラーに出たコマンドで再開できます（PJR-WNF1）。
 - 範囲の外の変更・`ready` への昇格・review の段のプロダクトの変更で止めたときの文が変わりました。result の申し送りの機構名 `agent-commit-scope` は `commit-scope` になります。これらの文字列を読む道具は直してください（PJR-Q8WC）。
+- 用語集（`type: glossary` の YAML）は、文書の `status` が必須になりました。`status` の無い用語集は schema の検査でエラーになります。ルートに `status: draft`（人が確定した用語集は `ready`）を 1 行足してください。用語ごとの `status` とは別の項目です。`status` の無い用語集があると、移行のお知らせ `glossary-status-required-0-23` が出ます（PJR-SMXC）。
+- `catalog validate` が、YAML の文書の `based_on` も、Markdown と同じ範囲で検査してエラーにするようになりました。版を上げたら `npx specdojo catalog validate --project <project-id>` を流し、範囲の外と出たものは、エラーが示す `local_id` をカタログのその項目の `depends_on` に足してください。足すと依存が循環するときは、`based_on` から外します。対象になりうるリポジトリには、移行のお知らせ `yaml-based-on-check-0-23` が出ます（PJR-SMXC）。
+- worktree で流す job（`task.review` を宣言した job と、`--worktree` で起動した job）は、出力を commit する前に、範囲の外の変更・`ready` への昇格・Git の設定の変化を確かめ、あれば止まります。理由は標準エラーと `job-run.json` の最後の試行の `reason` に残ります。リポジトリに無かった最上位のディレクトリへ新しいファイルを書く job は、Job 定義の `task.paths` にそのパスを書いてください。`review` の job は、その run の実行記録のほかを変えると止まります（PJR-XSE3）。
+- 親の検証の前に、run が変えたテストのコードを検査し、外部への通信、ホームの下や認証情報の読み取り、外へ送れるコマンドの起動を見つけると止まります。必要なテストは、人が `.specdojo/exec-defaults.yaml` の `pipeline.test_code_scan.approvals` に書くと通せます。`enabled: false` で検査を止められます（PJR-B229）。
+- `orchestrator launch` と `attach` が、起動と同時に、agent へ短い挨拶を求める指示を 1 行渡します。agent が 1 回動くため、その分の利用枠を使います。要らないときは `--no-greeting` を付けてください（PJR-22J4）。
 
 ### 追加
 
@@ -37,6 +44,10 @@ SpecDojo の利用者に影響する変更を記録します。
 - 各 run が、commit と統合の直前に、`.git`・グローバルの設定・共有の設定・`.git/info/attributes` を、最初の agent を起動する前と比べ直すようにしました。並行する run の agent などが書いた設定を、hook や filter が動く前に見つけて止まります（PJR-WNF1）。
 - in-place の登録簿の run に `--register-commit` を付けたとき、commit の前に、agent が生じさせた範囲の外の変更と `ready` への昇格を確かめて止めるようにしました。実行の前からあった利用者の変更では止めません（PJR-Q8WC）。
 - `ready` への昇格、review の段によるプロダクトの変更で止めたとき、対象のパスと次の操作を result の申し送りに残すようにしました。job の親が止めたときの理由は、job の実行の記録に残ります（PJR-Q8WC）。
+- オーケストレーターを起動すると、agent がプロジェクトの状況を読み、2〜3 文の挨拶と次の一手を 1 つ話すようにしました。前の会話の続きと、自分で最初の指示を渡した起動では話しません。`--no-greeting` で止められます（PJR-22J4）。
+- 親の検証の前に、run が変えたテストの危険な処理を見つけて止める検査を足しました。文字列の組み立てなどで検査を避ける書き方は防げません（PJR-B229）。
+- `grade list` と `grade run` に、条件のどれかに当たる文書を選ぶ `--any` と、連続失敗の上限に達した文書も選ぶ `--exhausted` を足しました。`grade list` も `--limit` を受け付け、どちらも 0 を上限なしと読みます（PJR-B3QG）。
+- 実行の守りの受入条件を足し、設定ガイドに、SpecDojo と利用者の受け持ちと、使い方ごとに用意する環境を書きました。`SECURITY.md` に報告の対象と対象外、`CONTRIBUTING.md` に新しい抜け道への対応の基準があります（PJR-0PN1）。
 
 ### 変更
 
@@ -68,6 +79,9 @@ SpecDojo の利用者に影響する変更を記録します。
 - 型の template 80 種、sample 14 種、`nfr-recipe`、標準 13 種を確定しました（`status: ready`）（PJR-66BQ）。
 - Schema 版管理標準に、`1.0.0` を出すまでの例外を足しました。直し方が機械的に決まる変更は、minor 版に限り、既存の文書が検査に落ちる変更も `v1` のまま行えます（PJR-66BQ）。
 - agent の名簿の template に `model` を足しました（PJR-05QZ）。
+- `init` と `config init` が、新しい project の設定に、実行した環境の時間帯を `run.register_date_timezone` として書くようにしました。`init --devcontainer` と `devcontainer scaffold` は、同じ時間帯を `devcontainer.json` の `containerEnv.TZ` に書きます。今までは既定の UTC のままで、日本時間の朝 9 時前に起票・完了した項目の日付が、一覧で前の日になっていました。UTC の環境と読み取れない環境では書かず、変え方を画面に示します。導入済みの設定は変わりません。合わせ方は登録簿運用ガイドにあります（PJR-NEPT）。
+- job の出力の review が review の記録のほかを変えたときの理由の文が、`commit-scope: integration blocked; paths=<対象パス>; …` になり、標準エラーにも出ます。統合しない動きは変わりません（PJR-XSE3）。
+- 業務データ辞書と用語集の template から作った文書の先頭に、schema の宣言行が出るようにしました（PJR-VDDJ）。
 
 ### 不具合修正
 
@@ -82,6 +96,9 @@ SpecDojo の利用者に影響する変更を記録します。
 - 成果物カタログの雛形の用語集の `path` を `.yaml` に直しました。前の雛形で作ったカタログは、手で直してください（PJR-JE31）。
 - in-place の登録簿の run が、設定の変化で止まったことを記録できなかったときに、worktree の再開のコマンドを案内する問題を直しました（PJR-WNF1）。
 - 登録簿の一覧（`pjr-index`）から派生ビューへのリンクが開けない問題を直しました。`specdojo register build` で作り直すと反映されます（PJR-05QZ）。
+- executor が報告の `completion_status` に `completed` と書いたとき、終わった作業が未完了として止まる問題を直しました。知らない値は未完了のままで、書かれた値と使える値を理由に示します（PJR-D9SZ）。
+- `catalog validate` が、SpecDojo に同梱のガイドや標準と、宣言したリポジトリの文書を指す `based_on` を「解決できません」と誤る問題を直しました（PJR-SMXC）。
+- きぬやの会計連携とシステム設計の sample で、台帳の ID・契約の正本・テストの置き場の食い違いを直しました（PJR-VDDJ）。
 
 ## [0.22.5] - 2026-12-29
 
