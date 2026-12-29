@@ -202,7 +202,7 @@ SpecDojo の実装・運用に共通する制約と受入条件の正本であ�
 - **Rule（MUST）**:
   - agent・子プロセス・親検証・テストへ repository 固有の Git 環境を継承しない。
   - commit と Git 設定変更は親 runner が担う。
-  - agent 起動前後の HEAD・共有 local config・branch・tag・stash・hook・global config に検知された差分があれば後続段階へ進めない。runner 自身の表示用 metadata と、並行の作業が普通に変えるものは除外する。除外の基準と残る範囲は [[specdojo:exec-config-guide|exec設定ガイド]] の「親 runner が実行する設定と Git 状態の変更ガード」を正本とする。global config は値を記録・表示しない。
+  - agent 起動前後の HEAD・共有 local config・branch・tag・stash・hook・global config に検知された差分があれば後続段階へ進めない。runner 自身の表示用 metadata と、並行の作業が普通に変えるものは除外する。除外の基準と残る範囲は [[sysd-execution-security|実行の守りの設計]] の「Git の環境と状態の比較の細目」を正本とする。global config は値を記録・表示しない。
   - fixture の identity はプロセス環境に限定し、local config へ書かない。
 - **Rationale（意図）**: 別 repository を操作するつもりの Git 呼出しが実 repository を変更する事故を防ぐ。
 - **Scope（適用範囲）**: 全 agent 起動経路、親検証、Vitest worker。shell / npm script の直接 Git 起動は TypeScript 静的検査の範囲外であり、呼出し境界で隔離する。
