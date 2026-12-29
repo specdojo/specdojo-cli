@@ -6,6 +6,7 @@ specdojo:
   status: ready
   recipe: not-needed
   sample: specdojo:imp-interface-sample
+  template: specdojo:imp-interface-template
 ---
 
 # 影響調査（I/F）作成ルール

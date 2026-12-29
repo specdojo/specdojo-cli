@@ -6,6 +6,7 @@ specdojo:
   status: ready
   recipe: not-needed
   sample: specdojo:imp-data-sample
+  template: specdojo:imp-data-template
 ---
 
 # 影響調査（データ）作成ルール

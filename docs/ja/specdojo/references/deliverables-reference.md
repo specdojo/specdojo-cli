@@ -80,9 +80,9 @@ SpecDojo で扱う成果物の種類、目的、推奨ファイル名、主な�
 <!-- prettier-ignore -->
 | ドキュメント | 英語名称 | 推奨ファイル名 | 目的 | 主な内容 | 型 |
 | --- | --- | --- | --- | --- | --- |
-| [影響調査（業務）](../rulebooks/imp-business-rulebook.md) | Impact Analysis (Business) | `imp-business` | 変更要求が業務へ与える影響を整理する | 影響対象業務、変更要否、影響度、対応方針、未解決事項 | [ru](../rulebooks/imp-business-rulebook.md) [sa](../samples/imp-business-sample.md) te:— |
-| [影響調査（データ）](../rulebooks/imp-data-rulebook.md) | Impact Analysis (Data) | `imp-data` | 変更要求がデータへ与える影響を整理する | 影響対象データ、変更要否、影響度、対応方針、未解決事項 | [ru](../rulebooks/imp-data-rulebook.md) [sa](../samples/imp-data-sample.md) te:— |
-| [影響調査（I/F）](../rulebooks/imp-interface-rulebook.md) | Impact Analysis (Interface) | `imp-interface` | 変更要求がインターフェースへ与える影響を整理する | 影響対象I/F、変更要否、影響度、対応方針、未解決事項 | [ru](../rulebooks/imp-interface-rulebook.md) [sa](../samples/imp-interface-sample.md) te:— |
+| [影響調査（業務）](../rulebooks/imp-business-rulebook.md) | Impact Analysis (Business) | `imp-business` | 変更要求が業務へ与える影響を整理する | 影響対象業務、変更要否、影響度、対応方針、未解決事項 | [ru](../rulebooks/imp-business-rulebook.md) [sa](../samples/imp-business-sample.md) [te](../templates/imp-business-template.md) |
+| [影響調査（データ）](../rulebooks/imp-data-rulebook.md) | Impact Analysis (Data) | `imp-data` | 変更要求がデータへ与える影響を整理する | 影響対象データ、変更要否、影響度、対応方針、未解決事項 | [ru](../rulebooks/imp-data-rulebook.md) [sa](../samples/imp-data-sample.md) [te](../templates/imp-data-template.md) |
+| [影響調査（I/F）](../rulebooks/imp-interface-rulebook.md) | Impact Analysis (Interface) | `imp-interface` | 変更要求がインターフェースへ与える影響を整理する | 影響対象I/F、変更要否、影響度、対応方針、未解決事項 | [ru](../rulebooks/imp-interface-rulebook.md) [sa](../samples/imp-interface-sample.md) [te](../templates/imp-interface-template.md) |
 | [影響調査（運用）](../rulebooks/imp-operations-rulebook.md) | Impact Analysis (Operations) | `imp-operations` | 変更要求が運用へ与える影響を整理する | 影響対象運用、変更要否、影響度、対応方針、未解決事項 | [ru](../rulebooks/imp-operations-rulebook.md) [sa](../samples/imp-operations-sample.md) |
 
 表の推奨ファイル名は、プロジェクト全体の導入・変更を調べる場合です。個別の変更要求では `050-impact-analysis/pjr-xxxx-<topic>/` に `imp-business-pjr-xxxx` の形で置き、4 種のうち要るものだけを作ります。名前の規則は [ID・ファイル命名標準](../standards/id-and-file-naming-standard.md)、文書を分ける目安は [プロジェクト登録簿 作成ルール](../rulebooks/pjr-rulebook.md) の `変更要求と影響調査` に従います。
