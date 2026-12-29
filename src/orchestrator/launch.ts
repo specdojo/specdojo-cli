@@ -35,6 +35,11 @@ import {
   type SpecDojoConfig,
 } from "../shared/specdojo-config.js";
 import { antigravitySessionArguments } from "../exec/antigravity-session.js";
+import {
+  orchestratorGreetingAllowed,
+  orchestratorGreetingArguments,
+  orchestratorGreetingText,
+} from "./greeting.js";
 
 export type OrchestratorProvider = AgentCliProvider;
 
@@ -43,6 +48,11 @@ const ORCHESTRATOR_CONFIG_ROOT_ENV = "SPECDOJO_ORCHESTRATOR_CONFIG_ROOT";
 export interface OrchestratorLaunch {
   command: string;
   args: string[];
+  /**
+   * 挨拶の指示を除いた引数。挨拶を渡したときだけ持つ。`attach` が会話を続けて起動し直すときに使い、
+   * 挨拶を繰り返さない。
+   */
+  argsWithoutGreeting?: string[];
   cwd: string;
   env: NodeJS.ProcessEnv;
 }
@@ -164,7 +174,8 @@ export function buildOrchestratorLaunch(options: {
 /**
  * `--prompt-file` の本文を、最初の指示として provider に渡す引数。Windows では、`codex.cmd` のような
  * shim が改行を含む引数を受け取れず、コマンド行の長さにも上限があるため、本文の代わりに
- * 「このファイルを読む」という 1 行を渡す。
+ * 「このファイルを読む」という 1 行を渡す。`greeting` は挨拶の指示で、最初の指示を 2 つに分けないよう
+ * 本文の後に足す。
  */
 export function orchestratorPromptArguments(options: {
   provider: OrchestratorProvider;
@@ -172,6 +183,7 @@ export function orchestratorPromptArguments(options: {
   cwd: string;
   locale?: OutputLocale;
   platform?: NodeJS.Platform;
+  greeting?: string;
 }): string[] {
   const { provider, promptFile } = options;
   const t = sharedTranslator(options.locale);
@@ -185,9 +197,11 @@ export function orchestratorPromptArguments(options: {
   } catch (error) {
     throw new Error(t("orchestrator.promptFileMissing", { path }), { cause: error });
   }
-  if ((options.platform ?? process.platform) === "win32") {
+  const windows = (options.platform ?? process.platform) === "win32";
+  if (windows) {
     prompt = t("orchestrator.promptFileInstruction", { path: path.replaceAll("\\", "/") });
   }
+  if (options.greeting) prompt += `${windows ? " " : "\n\n"}${options.greeting}`;
   return provider === "antigravity" ? ["-i", prompt] : [prompt];
 }
 
@@ -196,6 +210,11 @@ export function resolveOrchestratorLaunch(options: {
   providerArgs: readonly string[];
   project?: string;
   promptFile?: string;
+  /**
+   * false なら挨拶の指示を渡さない（`--no-greeting`）。省略時は渡す。利用者が最初の指示を渡したときと、
+   * 前の会話を続けるときは、指定によらず渡さない。
+   */
+  greeting?: boolean;
   env?: NodeJS.ProcessEnv;
 }): OrchestratorLaunch {
   const env = options.env ?? process.env;
@@ -218,23 +237,38 @@ export function resolveOrchestratorLaunch(options: {
       ...externalProjects.map((project) => project.repoRoot),
     ]),
   ];
-  // 本文を先に置き、利用者が足した可変長の引数（codex の `--image` など）に取り込まれないようにする。
-  const promptArgs = options.promptFile
-    ? orchestratorPromptArguments({
+  const locale = getOutputLocale(config);
+  const greeting =
+    options.greeting !== false &&
+    orchestratorGreetingAllowed(options.provider, options.providerArgs)
+      ? orchestratorGreetingText(locale)
+      : undefined;
+  // 最初の指示（本文と挨拶）を先に置き、後ろの可変長の引数（利用者が足した codex の `--image` や、
+  // 参照先の claude の `--disallowedTools` など）に取り込まれないようにする。
+  const firstInstruction = (withGreeting: string | undefined): string[] => {
+    if (options.promptFile) {
+      return orchestratorPromptArguments({
         provider: options.provider,
         promptFile: options.promptFile,
         cwd: process.cwd(),
-        locale: getOutputLocale(config),
-      })
-    : [];
-  const launch = buildOrchestratorLaunch({
-    provider: options.provider,
-    providerArgs: [...promptArgs, ...options.providerArgs],
-    repoRoots,
-    referenceRoots: resolveReferences(configRootDir, config).map((entry) => entry.root),
-    cwd: rootDir,
-    env,
-  });
+        locale,
+        greeting: withGreeting,
+      });
+    }
+    return withGreeting ? orchestratorGreetingArguments(options.provider, withGreeting) : [];
+  };
+  const referenceRoots = resolveReferences(configRootDir, config).map((entry) => entry.root);
+  const build = (withGreeting: string | undefined): OrchestratorLaunch =>
+    buildOrchestratorLaunch({
+      provider: options.provider,
+      providerArgs: [...firstInstruction(withGreeting), ...options.providerArgs],
+      repoRoots,
+      referenceRoots,
+      cwd: rootDir,
+      env,
+    });
+  const launch = build(greeting);
+  if (greeting) launch.argsWithoutGreeting = build(undefined).args;
   delete launch.env[ORCHESTRATOR_CONFIG_ROOT_ENV];
   return launch;
 }
@@ -327,7 +361,8 @@ function launchErrorMessage(
 /** `specdojo orchestrator launch` の本体。provider を解決して起動し、終了コードを引き継ぐ。 */
 export async function runOrchestratorLaunchCommand(
   providerArgs: string[],
-  opts: { provider: string; project?: string; promptFile?: string },
+  /** commander の `--no-greeting` は `greeting: false` になる。 */
+  opts: { provider: string; project?: string; promptFile?: string; greeting?: boolean },
 ): Promise<void> {
   let provider: OrchestratorProvider | undefined;
   let launch: OrchestratorLaunch | undefined;
@@ -338,6 +373,7 @@ export async function runOrchestratorLaunchCommand(
       providerArgs,
       project: opts.project,
       promptFile: opts.promptFile,
+      greeting: opts.greeting,
     });
     const exitCode = await runOrchestratorLaunch(launch);
     if (exitCode !== 0) process.exitCode = exitCode;

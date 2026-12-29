@@ -48,6 +48,22 @@ specdojo orchestrator launch --provider codex \
   --prompt-file .specdojo/codex/orchestrator.md -- -m gpt-6.1-sol
 ```
 
+By default, one line that asks for a greeting is passed at startup. Without waiting for input from the user, the orchestrator checks the state of the project with reading only, then gives a short greeting and suggests one next step. The line begins with `[specdojo]` and says in its text that the user did not write it and that it must not be treated as an approval or an instruction. Its language follows `output_locale`.
+
+| provider                 | How it is passed    |
+| ------------------------ | ------------------- |
+| `claude`, `codex`        | Positional argument |
+| `antigravity`, `copilot` | `-i`                |
+| `opencode`               | `--prompt`          |
+
+The greeting instruction is placed before the other arguments, so that an option that takes any number of values (such as `--disallowedTools` of claude) does not take it in. With `--prompt-file`, the first instruction is not split in two: the greeting instruction follows the body. It is not passed in the following cases.
+
+- When `--no-greeting` is given.
+- When the user passes a first instruction after `--` (a positional argument, `-i`, `--prompt`, `-p`, and so on).
+- When an argument that continues a previous conversation is after `--` (`--continue`, `--resume`, `resume` of codex, and so on).
+
+An argument that follows an option after `--` that is not known to take a value is regarded as an instruction from the user, and the greeting instruction is not passed.
+
 On Windows, the `.exe` or the npm shim (such as `claude.cmd`) of the provider CLI is found in `PATH` and started. A shim goes through `cmd.exe`, so arguments that contain line breaks cannot be passed after `--`.
 
 When the command of the provider CLI is not found on Linux or macOS, the launcher shows the command for installing it, the login step, and how to check with `specdojo doctor`, and ends with exit code 1.
@@ -66,6 +82,8 @@ For Claude Code, Codex, and GitHub Copilot, the same additional root arguments a
 specdojo orchestrator attach --provider claude --project prj-0001 -- \
   --agent specdojo-orchestrator
 ```
+
+The greeting instruction at startup and `--no-greeting` are the same as in `orchestrator launch`.
 
 Choose the range to notify with `--notify <requests|all>`.
 
@@ -88,7 +106,7 @@ Every `--interval`, the child process of the watch compares the version in `pack
 [specdojo] specdojo 0.18.0 → 0.19.0 (a new build if the version is the same). The watch has been updated. The agent instructions stay old until you start a new conversation.
 ```
 
-By default, the agent is not restarted. Only when `--restart-on-update` is specified, the agent is ended after it has been confirmed twice in a row that it is waiting for input, and is started again with the same arguments plus `--continue`. The notification is delivered when the restarted agent is waiting for input. This option supports Claude and OpenCode; with other providers, the command stops with exit code 1 before starting. The agent is not restarted while it is processing, while the user is typing, or during an approval confirmation. While `↓ to manage` is shown on the bottom line of Claude (while shells or agents are running in the background), the restart and the update notification also wait so as not to stop them, and only the notifications of the register are injected. With `--no-notify`, on an unsupported screen, and in an environment where a PTY cannot be used, neither the watch for updates nor the restart is performed.
+By default, the agent is not restarted. Only when `--restart-on-update` is specified, the agent is ended after it has been confirmed twice in a row that it is waiting for input, and is started again with the same arguments plus `--continue`. The conversation continues, so the greeting instruction is not passed again. The notification is delivered when the restarted agent is waiting for input. This option supports Claude and OpenCode; with other providers, the command stops with exit code 1 before starting. The agent is not restarted while it is processing, while the user is typing, or during an approval confirmation. While `↓ to manage` is shown on the bottom line of Claude (while shells or agents are running in the background), the restart and the update notification also wait so as not to stop them, and only the notifications of the register are injected. With `--no-notify`, on an unsupported screen, and in an environment where a PTY cannot be used, neither the watch for updates nor the restart is performed.
 
 For `claude`, the display of the usage limit and the time of the reset are read from the screen, and notifications are stopped during the limit. Only when the TUI is still stopped waiting for input 2 minutes after the reset, the following line is injected once. The changes that accumulated during the limit are then conveyed in one notification.
 

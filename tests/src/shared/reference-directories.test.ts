@@ -212,6 +212,7 @@ describe("read-only reference directories", () => {
       provider: "claude",
       providerArgs: [],
       project: "local",
+      greeting: false,
     });
     expect(launch.cwd).toBe(worktree);
     expect(launch.args).toEqual([
