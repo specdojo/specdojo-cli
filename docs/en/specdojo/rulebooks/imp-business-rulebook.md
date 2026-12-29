@@ -6,10 +6,11 @@ specdojo:
   status: draft
   recipe: not-needed
   sample: specdojo:imp-business-sample
+  template: specdojo:imp-business-template
   translated_from:
     locale: ja
-    source_hash: d6ada7e1180344cd13678e169f30e98c7d0665bc570e744033d8deab2128d37f
-    date: "2026-12-28"
+    source_hash: 92f0faadf2dbe82d96a944abb488ac33354ce57fa045b4d7add2710756f10cbb
+    date: "2026-12-29"
 ---
 
 # Impact Analysis (Business) Rulebook

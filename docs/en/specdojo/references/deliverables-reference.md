@@ -7,7 +7,7 @@ specdojo:
     - docs-contents-guide
   translated_from:
     locale: ja
-    source_hash: 50e12a5702fbb0f3bcca73671b522415b6a84accc7ccf744f2f2b864c34d0287
+    source_hash: c6748be48ad4ba33bc9031e516d6f923430f0947ef5763e62fe37bf89a0a2c39
     date: "2026-12-29"
 ---
 
@@ -82,9 +82,9 @@ For the current state definition, it is recommended to create child directories 
 <!-- prettier-ignore -->
 | Document | English name | Recommended filename | Purpose | Main contents | Kata |
 | --- | --- | --- | --- | --- | --- |
-| [Impact analysis (business)](../rulebooks/imp-business-rulebook.md) | Impact Analysis (Business) | `imp-business` | Organizes the impact of a change request on the business | Affected business operations, whether change is needed, degree of impact, response, unresolved matters | [ru](../rulebooks/imp-business-rulebook.md) [sa](../samples/imp-business-sample.md) te:— |
-| [Impact analysis (data)](../rulebooks/imp-data-rulebook.md) | Impact Analysis (Data) | `imp-data` | Organizes the impact of a change request on data | Affected data, whether change is needed, degree of impact, response, unresolved matters | [ru](../rulebooks/imp-data-rulebook.md) [sa](../samples/imp-data-sample.md) te:— |
-| [Impact analysis (interface)](../rulebooks/imp-interface-rulebook.md) | Impact Analysis (Interface) | `imp-interface` | Organizes the impact of a change request on interfaces | Affected interfaces, whether change is needed, degree of impact, response, unresolved matters | [ru](../rulebooks/imp-interface-rulebook.md) [sa](../samples/imp-interface-sample.md) te:— |
+| [Impact analysis (business)](../rulebooks/imp-business-rulebook.md) | Impact Analysis (Business) | `imp-business` | Organizes the impact of a change request on the business | Affected business operations, whether change is needed, degree of impact, response, unresolved matters | [ru](../rulebooks/imp-business-rulebook.md) [sa](../samples/imp-business-sample.md) [te](../templates/imp-business-template.md) |
+| [Impact analysis (data)](../rulebooks/imp-data-rulebook.md) | Impact Analysis (Data) | `imp-data` | Organizes the impact of a change request on data | Affected data, whether change is needed, degree of impact, response, unresolved matters | [ru](../rulebooks/imp-data-rulebook.md) [sa](../samples/imp-data-sample.md) [te](../templates/imp-data-template.md) |
+| [Impact analysis (interface)](../rulebooks/imp-interface-rulebook.md) | Impact Analysis (Interface) | `imp-interface` | Organizes the impact of a change request on interfaces | Affected interfaces, whether change is needed, degree of impact, response, unresolved matters | [ru](../rulebooks/imp-interface-rulebook.md) [sa](../samples/imp-interface-sample.md) [te](../templates/imp-interface-template.md) |
 | [Impact analysis (operations)](../rulebooks/imp-operations-rulebook.md) | Impact Analysis (Operations) | `imp-operations` | Organizes the impact of a change request on operations | Affected operations, whether change is needed, degree of impact, response, unresolved matters | [ru](../rulebooks/imp-operations-rulebook.md) [sa](../samples/imp-operations-sample.md) |
 
 The recommended filenames in the table are for analyzing the introduction or change of the whole project. For an individual change request, place them in `050-impact-analysis/pjr-xxxx-<topic>/` in the form `imp-business-pjr-xxxx`, and create only those of the 4 kinds that are needed. Follow the [ID and File Naming Standard](../standards/id-and-file-naming-standard.md) for the naming rules, and `Change requests and impact analysis` in the [Project Register Rulebook](../rulebooks/pjr-rulebook.md) for the guideline on splitting documents.

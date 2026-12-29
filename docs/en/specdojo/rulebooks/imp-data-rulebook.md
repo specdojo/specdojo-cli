@@ -6,10 +6,11 @@ specdojo:
   status: draft
   recipe: not-needed
   sample: specdojo:imp-data-sample
+  template: specdojo:imp-data-template
   translated_from:
     locale: ja
-    source_hash: 77c290735882fa1d53e83f5ac4766d7bc73822dd5543eaf1593d59ac493a44e5
-    date: "2026-12-28"
+    source_hash: 617e846d91c27a0c6e292441ed3dcfd82cdd8e4d4cfd1d613fd30e570159587c
+    date: "2026-12-29"
 ---
 
 # Impact Analysis (Data) Rulebook
