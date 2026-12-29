@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:id-and-file-naming-standard
   type: standard
-  status: draft
+  status: ready
 ---
 
 # ドキュメントIDおよびファイル命名標準

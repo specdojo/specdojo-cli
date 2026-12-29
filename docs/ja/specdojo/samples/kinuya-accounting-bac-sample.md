@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:kinuya-accounting-bac-sample
   type: requirement
-  status: draft
+  status: ready
   rulebook: specdojo:bac-rulebook
   based_on:
     - specdojo:kinuya-accounting-prj-fact-ledger-sample

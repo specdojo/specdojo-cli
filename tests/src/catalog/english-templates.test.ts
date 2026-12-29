@@ -60,7 +60,12 @@ describe("English YAML templates", () => {
 
     expect(translated.split("\n").filter((line) => JAPANESE_RE.test(line))).toEqual([]);
     expect(translated.split("\n")[0]).toBe(japanese.split("\n")[0]);
-    expectSameStructure(load(japanese), load(translated), basename(source));
+    // 確定は日本語版の `status` だけに記録し、英語版は下書きのまま残るため、文書自身の `status` は比べない。
+    const own = (text: string) => load(text) as Record<string, unknown>;
+    const { status: confirmed, ...expected } = own(japanese);
+    const { status, ...actual } = own(translated);
+    expect(["draft", confirmed]).toContain(status);
+    expectSameStructure(expected, actual, basename(source));
   });
 
   // 対応する schema の無い型（外部標準の形式など）のテンプレートは modeline を持たないため除く。

@@ -7,7 +7,7 @@
 # Placeholder _PROJECT_ID_ is replaced with the actual project_id on scaffold.
 id: specdojo:dct-project-management-template
 type: template
-status: draft
+status: ready
 title: 成果物カタログ（プロジェクト管理）
 rulebook: specdojo:dct-rulebook
 part_of:

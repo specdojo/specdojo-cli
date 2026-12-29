@@ -14,7 +14,7 @@ specdojo:
       supersedes: []
   translated_from:
     locale: ja
-    source_hash: 6302ed7b2bbc56db9c3240b637bca280c200f29e55a3dc6f0fcb69360d71cedb
+    source_hash: 46bfdf0c06cff85cc0637ec00f793c3eba5821c32f4e7c10094f172afd0a9581
     date: "2026-12-29"
 ---
 

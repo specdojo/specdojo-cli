@@ -3,7 +3,7 @@
 # Template: glossary deliverables catalog
 id: specdojo:dct-glossary-template
 type: template
-status: draft
+status: ready
 title: 成果物カタログ（用語集）
 rulebook: specdojo:dct-rulebook
 domain: glossary

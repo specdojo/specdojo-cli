@@ -2,7 +2,7 @@
 # このファイルの YAML コメントは生成物に出ない。生成物の先頭のコメントは leading_comment_template に書く。
 id: specdojo:ifx-msg-template
 type: template
-status: draft
+status: ready
 title: 外部メッセージ仕様テンプレート
 rulebook: none
 leading_comment_template: |-

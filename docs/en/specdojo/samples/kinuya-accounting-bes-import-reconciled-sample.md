@@ -8,7 +8,7 @@ specdojo:
     - specdojo:kinuya-accounting-bps-import-reconciliation-sample
   translated_from:
     locale: ja
-    source_hash: 94bdec342a14dee09235b25512e95eef810c0de0975575b23c87cb527a71290e
+    source_hash: 6de13dbd49a27ed0d3de2685795de6e4be7940fa52722eff9eb80c767b655e7d
     date: "2026-12-29"
 ---
 

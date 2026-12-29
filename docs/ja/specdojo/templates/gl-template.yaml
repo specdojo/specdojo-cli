@@ -4,7 +4,7 @@
 # `# yaml-language-server: $schema=` と gl.schema.yaml への相対パスの行を足す。
 id: specdojo:gl-template
 type: template
-status: draft
+status: ready
 title: 用語集テンプレート
 rulebook: none
 metadata_template:

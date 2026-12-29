@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:guide-authoring-standard
   type: standard
-  status: draft
+  status: ready
 ---
 
 # Guide 記述標準

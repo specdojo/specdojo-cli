@@ -2,7 +2,7 @@
 # specdojo-schema: validate=false reason=template
 id: specdojo:agent-members-template
 type: template
-status: draft
+status: ready
 title: 保護された agent 定義テンプレート
 rulebook: none
 

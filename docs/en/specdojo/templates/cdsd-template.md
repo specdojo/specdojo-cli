@@ -12,7 +12,7 @@ specdojo:
       rulebook: specdojo:cdsd-rulebook
   translated_from:
     locale: ja
-    source_hash: 64cd6f4885cfb4e3fc98c87b88cbca726288a6cb5e31532989860636cbb1d864
+    source_hash: 9b3a2aa40bfe34ddfd1b24918aa15e487b1793d7b8ee094d2809137ddc208ff6
     date: "2026-12-29"
 ---
 

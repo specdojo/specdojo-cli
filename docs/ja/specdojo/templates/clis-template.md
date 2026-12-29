@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:clis-template
   type: template
-  status: draft
+  status: ready
   rulebook: specdojo:clis-rulebook
   frontmatter_template:
     specdojo:

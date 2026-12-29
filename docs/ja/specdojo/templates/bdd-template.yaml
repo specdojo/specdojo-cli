@@ -4,7 +4,7 @@
 # `# yaml-language-server: $schema=` と bdd.schema.yaml への相対パスの行を足す。
 id: specdojo:bdd-template
 type: template
-status: draft
+status: ready
 title: 業務データ辞書テンプレート
 rulebook: none
 metadata_template:

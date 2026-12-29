@@ -3,7 +3,7 @@
 # Template: architecture deliverables catalog
 id: specdojo:dct-architecture-template
 type: template
-status: draft
+status: ready
 title: 成果物カタログ（アーキテクチャ）
 rulebook: specdojo:dct-rulebook
 domain: architecture

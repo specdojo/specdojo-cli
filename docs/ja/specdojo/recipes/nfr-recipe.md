@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:nfr-recipe
   type: recipe
-  status: draft
+  status: ready
   rulebook: specdojo:nfr-reliability-rulebook
   sample: specdojo:nfr-reliability-sample
 ---

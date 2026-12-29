@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:nfr-integrity-template
   type: template
-  status: draft
+  status: ready
   rulebook: specdojo:nfr-integrity-rulebook
   frontmatter_template:
     specdojo:
