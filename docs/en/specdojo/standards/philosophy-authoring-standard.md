@@ -57,7 +57,7 @@ Directly under the purpose and overview and before the first `##` heading, place
 - `What to read next by purpose` in the [[specdojo:specdojo-overview-guide|Overview Guide]] is the only authoritative source for the cross-cutting list by purpose; do not copy it.
 - Count the items of “What to read next” by the number of documents. You may write several documents on one line, and the number of bullet lines does not matter.
 - You may optionally add `What this document does not cover`.
-- [philosophy-content.schema.yaml](../../../ja/specdojo/schemas/v1/philosophy-content.schema.yaml) is the SSOT for the machine validation of the English name, the introduction blocks, and the prohibition of horizontal rules; validate with the check of the Frontmatter and the body structure in `Validation` of the [[specdojo:document-metadata-standard|Document Metadata Standard]].
+- [philosophy-content.schema.yaml](../schemas/v1/philosophy-content.schema.yaml) is the SSOT for the machine validation of the English name, the introduction blocks, and the prohibition of horizontal rules; validate with the check of the Frontmatter and the body structure in `Validation` of the [[specdojo:document-metadata-standard|Document Metadata Standard]].
 
 ## 5. Frontmatter conventions
 
@@ -102,5 +102,5 @@ specdojo:
 ## 8. Maintenance rules
 
 - When you change a principle in a philosophy, check the consistency with the standards / rulebooks that rest on it.
-- When you change the structure in this standard or the conventions in `Introduction blocks`, check the consistency with [philosophy-content.schema.yaml](../../../ja/specdojo/schemas/v1/philosophy-content.schema.yaml), `Introduction blocks` in the [[specdojo:guide-authoring-standard|Guide Authoring Standard]], and the existing `*-philosophy.md`.
+- When you change the structure in this standard or the conventions in `Introduction blocks`, check the consistency with [philosophy-content.schema.yaml](../schemas/v1/philosophy-content.schema.yaml), `Introduction blocks` in the [[specdojo:guide-authoring-standard|Guide Authoring Standard]], and the existing `*-philosophy.md`.
 - When more documents come to cover the same idea, decide whether to keep them separate or merge them according to the unit that readers use for decisions.

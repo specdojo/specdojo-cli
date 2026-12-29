@@ -8,8 +8,8 @@ specdojo:
     - specdojo:id-and-file-naming-standard
   translated_from:
     locale: ja
-    source_hash: d7378db516b789fefd0a4a4f761341d6fcd55f7bac12320d5e8a48d84eebaf25
-    date: "2026-12-28"
+    source_hash: 5a71ef221e6eabe5fdebbc6be80879927cb9f7034232c69f1c83c583bff60b81
+    date: "2026-12-29"
 ---
 
 # Reference Authoring Standard
@@ -18,11 +18,10 @@ This standard is for creating and updating the reference documents of SpecDojo i
 
 ## 1. Purpose and scope of application
 
-This standard applies to `*-reference.md` under `docs/ja/specdojo/references/`, and to the split documents (`*-reference-<category>.md`) into which one reference is divided. All the provisions of this standard, including those on the introduction blocks, also apply to split documents.
-
-A reference is a document for listing, comparing, and checking items such as deliverables, commands, and configuration fields. Its purpose is to let readers look up a specific item quickly. Its role is separate from that of a guide, which leads readers to understand in order from the background, and from that of a standard, which defines what must be followed.
-
-When an exec plan applies kata, it uses four kinds of material as its basis: rulebook / recipe / sample / template. `reference` in this standard is a document type, and does not add to or change the kinds of material that an exec plan refers to.
+- Target: `*-reference.md` under `docs/ja/specdojo/references/`, and the split documents (`*-reference-<category>.md`) into which one reference is divided. All the provisions of this standard, including those on the introduction blocks, also apply to split documents
+- Purpose: Provide documents in which items such as deliverables, commands, and configuration fields can be listed, compared, and checked, and in which readers can look up a specific item quickly
+- Position: The role of a reference is separate from that of a guide, which leads readers to understand in order from the background, and from that of a standard, which defines what must be followed
+- Relationship with applying kata: When an exec plan applies kata, it uses four kinds of material as its basis: rulebook / recipe / sample / template. `reference` in this standard is a document type, and does not add to or change the kinds of material that an exec plan refers to
 
 ## 2. Basic policy
 
@@ -44,7 +43,7 @@ specdojo:
 ```
 
 - `type` must always be `reference`.
-- As a rule, make the file name match the local-id. Make the full ID `specdojo:*`, and end the local-id with `*-reference`.
+- Make the file name match the local-id. Make the full ID `specdojo:*`, and end the local-id with `*-reference`.
 - Make the local-id of a split document `<local-id of the parent>-<category>` (e.g. `command-reference-grade`), and write the full ID of the parent in `part_of`.
 - When there is a document that the reference replaces, record its old ID in `supersedes`.
 
@@ -85,7 +84,7 @@ This document describes the main commands of the `specdojo` CLI, limited to thei
 - See the [[specdojo:waza-guide|Waza Guide]] for the overall flow of the CLI.
 ```
 
-[reference-content.schema.yaml](../../../ja/specdojo/schemas/v1/reference-content.schema.yaml) is the SSOT for the machine validation of the English name, the introduction blocks, and the prohibition of horizontal rules; validate with the check of the Frontmatter and the body structure in `Validation` of the [[specdojo:document-metadata-standard|Document Metadata Standard]].
+[reference-content.schema.yaml](../schemas/v1/reference-content.schema.yaml) is the SSOT for the machine validation of the English name, the introduction blocks, and the prohibition of horizontal rules; validate with the check of the Frontmatter and the body structure in `Validation` of the [[specdojo:document-metadata-standard|Document Metadata Standard]].
 
 ## 5. Structure of the body
 
@@ -96,19 +95,19 @@ There is no uniform section structure for references. Organize the headings and 
 - When you cover several similar items, show the viewpoints needed for comparison in the same columns.
 - When there are many items to refer to, divide the headings by subject area so that readers can search by the headings alone.
 
-## 6. Updating and managing the authoritative sources
-
-- When you change a convention, schema, or public interface of the CLI that serves as an authoritative source, revise the corresponding reference in the same change.
-- When you add, move, or rename a reference, update all of the following. Follow `Rules for changing and replacing IDs` in the [[specdojo:id-and-file-naming-standard|Document ID and File Naming Standard]] for the renaming procedure.
-  - Link sources: The links in the documents that refer to the target reference
-  - VitePress sidebar: The entries under “References” in `packages/docs-site/.vitepress/sidebar-config.ts`
-  - Document index: Regenerate it with `specdojo build --only index`
-- When you retire a reference, do not delete it directly; follow `Revising and retiring documents and managing life cycle changes` in the [[specdojo:document-metadata-standard|Document Metadata Standard]].
-
-## 7. Prohibited content
+## 6. Prohibited content
 
 - Do not add values or rules that exist only in the reference (e.g. adding to a comparison table an allowed value that is not in the schema. It can no longer be compared with the authoritative source, so update the authoritative source first if the value is needed).
 - Do not copy the background, decision criteria, or procedures that a guide covers; place only a link to that guide (e.g. restating the numbered procedure in a guide. Only one of them is updated, and they become inconsistent).
 - Do not include a static copy of a generated file without stating its generation source or the responsibility for updates (e.g. pasting the output list of a command without writing where it came from. Readers cannot check whether it is the latest).
 - Do not omit any of the three introduction blocks, change the label names, or change the order (because readers can no longer find the scope and the references in the same place).
 - Do not use a horizontal rule (such as `---`) as a section separator in the body (because headings represent the breaks between topics).
+
+## 7. Updating and managing the authoritative sources
+
+- When you change a convention, schema, or public interface of the CLI that serves as an authoritative source, revise the corresponding reference in the same change.
+- When you add, move, or rename a reference, update all of the following. Follow `Rules for changing and replacing IDs` in the [[specdojo:id-and-file-naming-standard|Document ID and File Naming Standard]] for the renaming procedure.
+  - Link sources: The links in the documents that refer to the target reference
+  - Document index: Regenerate it with `specdojo build --only index`
+  - VitePress sidebar (only in the SpecDojo repository itself): The entries under “References” in `packages/docs-site/.vitepress/sidebar-config.ts`
+- When you retire a reference, do not delete it directly; follow `Revising and retiring documents and managing life cycle changes` in the [[specdojo:document-metadata-standard|Document Metadata Standard]].
