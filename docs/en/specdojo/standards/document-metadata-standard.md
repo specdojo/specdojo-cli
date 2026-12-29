@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 31ec746423dd488009f0385696662d3b7e80b7b82bd5abd626c4665808c634cc
-    date: "2026-12-28"
+    source_hash: 650124b1f913a8ee26cc2b447ed1e4e69a3f691d18f9129ec8a57cccef9cc73a
+    date: "2026-12-29"
 ---
 
 # Document Metadata Standard
@@ -87,7 +87,7 @@ Clearly separate the metadata of a deliverable template itself from the Frontmat
 - The exec / result templates under `docs/ja/specdojo/exec-templates/` are internal templates consumed by the process that generates plans / results. They are not kata documents with `type: template`, so the files themselves have no Frontmatter. Place `_FRONTMATTER_` at the beginning of the body; the generation process injects Frontmatter in the `specdojo:` namespace form. However, do not place `_FRONTMATTER_` in the fragments of common conventions that are inserted into the output of other templates (`xp-common-conventions-template.md`, `xep-common-conventions-template.md`, and `xrp-common-conventions-template.md`), because they do not become standalone documents.
 - Express the Frontmatter of the generated deliverable as a template for the generated file, separately from the Frontmatter of the template itself. Use one of the following ways, depending on the type of template.
   - A Markdown deliverable template describes the template of the Frontmatter of the generated file (including the `specdojo:` wrapper) in the `frontmatter_template` field placed under `specdojo:` in its own Frontmatter (`Frontmatter template for generated files (frontmatter_template)` in this standard).
-  - A YAML catalog template (`dct-*`) describes the fields of the generated file flat, and the generation process (`specdojo scaffold`) converts `id` / `type` and so on.
+  - A YAML catalog template (`dct-*`) describes the fields of the generated file flat, and the generation process (`specdojo catalog scaffold`) converts `id` / `type` and so on.
   - A template for a standalone YAML data file other than a YAML catalog (such as `pm-members-template.yaml`) describes its own metadata at the top level with actual values, and describes the metadata of the generated file as a template in the top-level `metadata_template` field (`Metadata template for generated files (metadata_template)` in this standard).
 - Represent values to be replaced at generation with placeholders in the `_UPPER_SNAKE_` form. However, `type: template` is not a reason to use uppercase letters and underscores in every Frontmatter field and ID.
 - Use placeholders only in fields where the individual schema permits them. In fields where they are not permitted, apply the normal value constraints of the common schema and the deliverable schema.
@@ -395,7 +395,7 @@ Follow the common rules below for managing the changes that accompany the revisi
 In `based_on`, write only the IDs of created documents that were actually read and used as the direct basis at creation or revision. Do not write the ID of a document that has not been created, the ID of the document itself, the ID of a document with `status: deprecated`, documents that are only references, or common background context.
 
 - **When not using a deliverable catalog**: You may write the ID of any existing created document that is a direct basis as is.
-- **When using a deliverable catalog**: `specdojo catalog validate` checks the resolution and dependency range of `based_on` for `kind: work` deliverables in the catalog.
+- **When using a deliverable catalog**: `specdojo catalog validate` checks the resolution and dependency range of `based_on` for `kind: work` deliverables in the catalog. The check reads only the frontmatter of Markdown. `based_on` in a standalone YAML file is not checked, but write it within the same range.
   - When writing a deliverable listed in the deliverable catalog of the same project in `based_on`, limit it to deliverables within the range reached by following `depends_on` across the whole catalog (the transitive closure).
   - To use a catalog deliverable of the same project outside the transitive closure as a direct basis, first add its `local_id` to `depends_on` of this item in the catalog. If adding it would make `depends_on` circular, do not write it in `based_on`; refer to it in the body instead.
   - Existing documents not listed in the catalog of the same project (such as documents outside the catalog, tickets of register items, documents of other projects, and kata documents) are excluded from the transitive closure check, and may be written without changing `depends_on`.
@@ -460,6 +460,6 @@ Run the following with `@specdojo/docs-lint` according to what you changed. Foll
   - `docs/specdojo/schemas/v1/` (language-neutral; for YAML data files and Frontmatter): Update the modeline for YAML data files, and `schemaRules` in `.remarkrc.yaml` for Frontmatter schemas.
   - `docs/ja/specdojo/schemas/v1/` (language-specific; for validating the structure of the Markdown body): Add the mapping between the schema and the target glob to `schemas` of `@specdojo/docs-lint/remark/md-content` in `.remarkrc.yaml`.
 - `schemaRules` in `.remarkrc.yaml` evaluates the array from the top and applies only the first schema that matches. When you add a target, place the more specific glob first.
-- Do not maintain a duplicate mapping table of YAML data files in `yaml.schemas` of `.vscode/settings.json`. The YAML extension of VS Code reads the modeline, and the CLI validation reads the same declaration.
+- Do not add a mapping table of YAML data files by hand to `yaml.schemas` of `.vscode/settings.json`. The YAML extension of VS Code reads the modeline, and the CLI validation reads the same declaration. The `yaml.schemas` that `specdojo devcontainer scaffold` writes to `devcontainer.json` as a recommended setting is for the editor, and the CLI validation does not read it.
 - For YAML that does not need schema validation, state `# specdojo-schema: none reason=<reason>` in a comment at the beginning. For YAML that needs a modeline but is excluded from validation because of placeholders before completion, such as a template, also write `# specdojo-schema: validate=false reason=template`.
 - You can check whether a schema is applied by temporarily creating an invalid key (YAML data files and Frontmatter) or a missing section (Markdown body) in the target file, and seeing whether the editor or the validation command reports an error. If no error appears, the intended schema is not applied.
