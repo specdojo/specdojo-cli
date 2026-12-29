@@ -23,6 +23,7 @@ export const ja = {
   "basedOn.unresolvedRepository":
     "based_on を検証する文書のリポジトリを解決できません ({path}): {reason}",
   "basedOn.documentNotFound": "based_on を検証する文書が見つかりません ({path})",
+  "basedOn.unreadable": "YAML を読めないため based_on を検証できません ({path}): {reason}",
   "basedOn.unresolved":
     "based_on '{ref}' を解決できません（プロジェクト内 deliverable にもグローバル ID にも一致しません）",
   "basedOn.self": "based_on が自分自身を参照しています",

@@ -11,6 +11,7 @@ import {
   legacyInlineContentHash,
   parseGradeDocument,
   type GradePipelineState,
+  type GradeSelectionOptions,
   type GradeTarget,
   type GradeTargetFilters,
   type MarkdownDocument,
@@ -19,6 +20,7 @@ import { gradeKataBases } from "./kata-paths.js";
 import {
   currentGradePipelineState,
   isIncompleteGradePipelineState,
+  listExhaustedGradePipelineStates,
   loadGradePipelineStates,
 } from "./pipeline-state.js";
 import {
@@ -77,7 +79,20 @@ type DiscoverGradeTargetsOptions = {
   kind?: string;
   /** Set for a second selection in one command, so the deprecated kata are reported once. */
   quietDeprecated?: boolean;
-} & GradeTargetFilters;
+} & GradeTargetFilters &
+  Pick<GradeSelectionOptions, "any" | "exhausted">;
+
+/** Conditions that `--any` combines. The others (kind, document type, path) set the range. */
+const UNION_CONDITIONS = [
+  "changedOnly",
+  "dependencyChanged",
+  "rulebookChanged",
+  "unreviewed",
+  "ungraded",
+  "incomplete",
+  "rubricOutdated",
+  "standardChanged",
+] as const satisfies readonly (keyof GradeTargetFilters)[];
 
 export function discoverGradeTargets(
   opts: DiscoverGradeTargetsOptions,
@@ -90,6 +105,33 @@ export function discoverGradeTargets(
   return targets;
 }
 
+/**
+ * The selection shared by `grade list` and `grade run`, limited to `limit` documents. `exhausted`
+ * holds the selected documents at the consecutive failure limit: they count toward the limit, but
+ * `grade run` only reports them.
+ */
+export function selectGradeDocuments(
+  opts: DiscoverGradeTargetsOptions & GradeSelectionOptions,
+  rootDir = specdojoRootDir(),
+): { selected: string[]; exhausted: string[] } {
+  const targets = discoverGradeTargets(opts, rootDir);
+  const selected = opts.limit ? targets.slice(0, opts.limit) : targets;
+  if (!opts.exhausted) return { selected, exhausted: [] };
+  const atLimit = new Set(exhaustedDocuments(opts, rootDir));
+  return { selected, exhausted: selected.filter((path) => atLimit.has(path)) };
+}
+
+function exhaustedDocuments(opts: DiscoverGradeTargetsOptions, rootDir: string): string[] {
+  const kind = opts.kind ?? "all";
+  return listExhaustedGradePipelineStates(opts, rootDir)
+    .map((state) => resolveSafeMarkdownPath(state.document, rootDir, opts.project))
+    .filter((path) => isOfKind(path, kind, rootDir));
+}
+
+function isOfKind(path: string, kind: string, rootDir: string): boolean {
+  return kind === "all" || relativePathFromRoot(path, rootDir).split("/").includes(`${kind}s`);
+}
+
 /** Documents left out because they cannot be read are warned about and added to `skipped`. */
 function selectGradeTargets(
   opts: DiscoverGradeTargetsOptions,
@@ -97,7 +139,10 @@ function selectGradeTargets(
   t: ReturnType<typeof gradeTranslator>,
   skipped: Set<string>,
 ): string[] {
-  validateGradeTargetFilters(opts);
+  validateGradeTargetFilters(opts, opts.any);
+  if (opts.exhausted && !opts.any) throw new Error("--exhausted requires --any");
+  if (opts.exhausted && opts.kata?.length)
+    throw new Error("--exhausted cannot be combined with --kata");
   const kind = opts.kind ?? "all";
   if (!["all", "rulebook", "recipe", "sample", "template"].includes(kind))
     throw new Error("Invalid --kind");
@@ -157,10 +202,7 @@ function selectGradeTargets(
     candidates = [...loadDeliverableCatalog(opts.project, rootDir).keys()];
   }
   const unique = [...new Set(candidates)]
-    .filter(
-      (path) =>
-        kind === "all" || relativePathFromRoot(path, rootDir).split("/").includes(`${kind}s`),
-    )
+    .filter((path) => isOfKind(path, kind, rootDir))
     .filter((path) => !isGeneratedGradeTarget(path, rootDir))
     .filter((path) => !isTrashedGradeTarget(path, rootDir))
     .filter((path) => {
@@ -195,6 +237,61 @@ function selectGradeTargets(
           const metadata = gradeDocumentMetadata(path, rootDir);
           return docTypes.has(documentType(metadata)) && !isDeprecated(metadata);
         });
+  return opts.any
+    ? selectByAnyCondition(typed, opts, rootDir, t, skipped)
+    : selectByAllConditions(typed, opts, rootDir, t, skipped);
+}
+
+/**
+ * Union of the conditions, or every candidate without one. The order follows the bytes of the
+ * printed path, so that a limit takes the same documents whatever the directory names above the
+ * repositories are.
+ */
+function selectByAnyCondition(
+  candidates: string[],
+  opts: DiscoverGradeTargetsOptions,
+  rootDir: string,
+  t: ReturnType<typeof gradeTranslator>,
+  skipped: Set<string>,
+): string[] {
+  const conditions = UNION_CONDITIONS.filter((condition) => opts[condition]);
+  const selected = new Set(conditions.length === 0 && !opts.exhausted ? candidates : []);
+  const withoutConditions = {
+    ...opts,
+    ...Object.fromEntries(UNION_CONDITIONS.map((condition) => [condition, false])),
+  };
+  for (const condition of conditions) {
+    // A document already selected or skipped needs no further check, nor a second warning.
+    const remaining = candidates.filter((path) => !selected.has(path) && !skipped.has(path));
+    const matched = selectByAllConditions(
+      remaining,
+      { ...withoutConditions, [condition]: true },
+      rootDir,
+      t,
+      skipped,
+    );
+    for (const path of matched) selected.add(path);
+  }
+  if (opts.exhausted) {
+    // Outside an explicit range, a document that is no longer enumerated is still reported.
+    const range = opts.paths?.length || opts.docTypes?.length ? new Set(candidates) : undefined;
+    for (const path of exhaustedDocuments(opts, rootDir)) {
+      if (!range || range.has(path)) selected.add(path);
+    }
+  }
+  return [...selected]
+    .map((path) => ({ path, key: Buffer.from(repoRelativePath(path, rootDir)) }))
+    .sort((left, right) => Buffer.compare(left.key, right.key))
+    .map(({ path }) => path);
+}
+
+function selectByAllConditions(
+  candidates: string[],
+  opts: DiscoverGradeTargetsOptions,
+  rootDir: string,
+  t: ReturnType<typeof gradeTranslator>,
+  skipped: Set<string>,
+): string[] {
   if (
     !opts.standardChanged &&
     !opts.changedOnly &&
@@ -208,7 +305,7 @@ function selectGradeTargets(
     !opts.incomplete &&
     !opts.rubricOutdated
   ) {
-    return typed;
+    return candidates;
   }
   const pipelineStates = opts.incomplete
     ? loadGradePipelineStates(opts.project, rootDir)
@@ -246,7 +343,7 @@ function selectGradeTargets(
     return gradeDates.get(p)!;
   }
 
-  return typed.filter((path) => {
+  return candidates.filter((path) => {
     const rel = relativePathFromRoot(path, rootDir);
     const content = readFileSync(path, "utf8");
     const document = parseGradeDocument(content, rel);
@@ -263,7 +360,7 @@ function selectGradeTargets(
       result = readGradeResultForDocument({ documentPath: rel, project: opts.project, rootDir });
     } catch (error) {
       // One broken result must not stop the other documents, unless the document was named.
-      if (opts.paths?.length || hasKata) throw error;
+      if (opts.paths?.length || opts.kata?.length) throw error;
       console.warn(
         t("discovery.unreadableResult", { path: recordPath, reason: errorSummary(error) }),
       );
@@ -449,7 +546,7 @@ export function isGradeRubricOutdated(
   return result.rubric !== currentRubricId;
 }
 
-function validateGradeTargetFilters(filters: GradeTargetFilters): void {
+function validateGradeTargetFilters(filters: GradeTargetFilters, any = false): void {
   if (
     filters.verdict !== undefined &&
     filters.verdict !== "pass" &&
@@ -471,6 +568,14 @@ function validateGradeTargetFilters(filters: GradeTargetFilters): void {
     throw new Error("--max-findings must be a non-negative integer");
   }
   if (
+    any &&
+    (filters.verdict !== undefined ||
+      filters.minScore !== undefined ||
+      filters.maxFindings !== undefined)
+  ) {
+    throw new Error("--any cannot be combined with --verdict, --min-score, or --max-findings");
+  }
+  if (
     filters.ungraded &&
     (filters.verdict !== undefined ||
       filters.minScore !== undefined ||
@@ -478,7 +583,7 @@ function validateGradeTargetFilters(filters: GradeTargetFilters): void {
   ) {
     throw new Error("--ungraded cannot be combined with --verdict, --min-score, or --max-findings");
   }
-  if (filters.ungraded && filters.rubricOutdated) {
+  if (!any && filters.ungraded && filters.rubricOutdated) {
     throw new Error("--ungraded cannot be combined with --rubric-outdated");
   }
 }

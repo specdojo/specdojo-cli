@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 14e5f8ee719d327678dcb75902103483e7bbd8665b0936d750e39edfc78e0aa7
-    date: "2026-12-28"
+    source_hash: fa8550a1b7b2a439837fc32c17a9b83e1178deb37c5cd97ca1c9d5cf8b08d571
+    date: "2026-12-29"
 ---
 
 # Standard Authoring Standard
@@ -34,8 +34,8 @@ The [[specdojo:document-metadata-standard|Document Metadata Standard]] is the au
 | Field        | Required | Description                                                                                                |
 | ------------ | -------- | ---------------------------------------------------------------------------------------------------------- |
 | `id`         | Yes      | A unique ID in the form `<authority>:<subject>-standard` (`specdojo:<subject>-standard` for SpecDojo core) |
-| `type`       | Yes      | Document type                                                                                              |
-| `status`     | Yes      | Document status                                                                                            |
+| `type`       | Yes      | Always `standard`                                                                                          |
+| `status`     | Yes      | One of `draft` / `ready` / `deprecated`                                                                    |
 | `based_on`   | Optional | Higher-level conventions and documents that serve as the basis                                             |
 | `supersedes` | Optional | Replacement relationship                                                                                   |
 
@@ -56,6 +56,7 @@ The following table shows the roles of the sections to place in a standard and t
 
 - The name of a section does not matter. The `Role of the section` column also serves as an example of the name, and another name may be used as long as readers can tell that the role is the same (e.g. name the section with the role `Basic policy` `Basic principles`).
 - Exception: An authoring standard (`*-authoring-standard.md`) may leave out the `Basic policy` section. The reason for the omission does not have to be written either.
+- Appendix sections for looking up the norms, such as terms and mapping tables, may be placed after the sections with the roles in the table.
 
 | Order | Role of the section                       | Required | Description                                                                                   |
 | ----- | ----------------------------------------- | -------- | --------------------------------------------------------------------------------------------- |

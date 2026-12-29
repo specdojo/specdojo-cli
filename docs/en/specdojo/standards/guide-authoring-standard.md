@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: ea19c98267ede27e825ed29a464c72c826455553cd7d8c31e5d54a4b4ac1e42f
-    date: "2026-12-28"
+    source_hash: c80fec28be50c23cd2eae06ca3f14c0fc26202b0f77c92e7d3256f038985b2ee
+    date: "2026-12-29"
 ---
 
 # Guide Authoring Standard
@@ -54,7 +54,8 @@ Directly under the purpose and overview and before the first `##` heading, place
 
 - In “What to read next”, write only the direct successors of the guide (refer to `Prohibited content` for the prohibition of cross-cutting lists by purpose).
 - Count the items of “What to read next” by the number of documents. You may write several documents on one line, and the number of bullet lines does not matter.
-- [guide-content.schema.yaml](../../../ja/specdojo/schemas/v1/guide-content.schema.yaml) is the SSOT for the machine validation of the English name, the introduction blocks, and the prohibition of horizontal rules; validate with the check of the Frontmatter and the body structure in `Validation` of the [[specdojo:document-metadata-standard|Document Metadata Standard]].
+- After the three blocks, you may optionally add blocks in the same format (e.g. `What this document does not cover`, `Terms used in this document`).
+- [guide-content.schema.yaml](../schemas/v1/guide-content.schema.yaml) is the SSOT for the machine validation of the English name, the introduction blocks, and the prohibition of horizontal rules; validate with the check of the Frontmatter and the body structure in `Validation` of the [[specdojo:document-metadata-standard|Document Metadata Standard]].
 
 ## 4. Frontmatter conventions
 

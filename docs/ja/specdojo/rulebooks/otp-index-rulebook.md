@@ -3,8 +3,9 @@ specdojo:
   id: specdojo:otp-index-rulebook
   type: rulebook
   deliverable_type: operations
-  status: draft
+  status: ready
   sample: specdojo:otp-index-sample
+  template: specdojo:otp-index-template
 ---
 
 # 運用切替計画（ハイパーケア含む） 作成ルール
@@ -44,18 +45,6 @@ Operations Transition Plan Documentation Rules
 | `type`     | `operations`                  | ○    | 運用の成果物であることを表す                                                                                                                                                         |
 | `rulebook` | `specdojo:otp-index-rulebook` | ○    | 本 rulebook の ID を宣言する                                                                                                                                                         |
 | `based_on` | 作成済み文書の ID             | 任意 | 実際に読んで根拠とした作成済み文書（`cop-index` など）の ID を記載する。範囲は [[specdojo:document-metadata-standard\|ドキュメントメタ情報標準]] の「`based_on` に書ける範囲」に従う |
-
-```yaml
----
-specdojo:
-  id: prj-0001:otp-index
-  type: operations
-  status: draft
-  rulebook: specdojo:otp-index-rulebook
-  based_on:
-    - prj-0001:cop-index
----
-```
 
 ## 5. 本文要件
 

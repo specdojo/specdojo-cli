@@ -3,10 +3,10 @@ specdojo:
   id: specdojo:opd-index-rulebook
   type: rulebook
   deliverable_type: operations
-  status: draft
+  status: ready
   target_format: markdown
   sample: specdojo:opd-index-sample
-  template: not-needed
+  template: specdojo:opd-index-template
 ---
 
 # 運用方針・設計 全体構成 作成ルール
@@ -18,7 +18,7 @@ Operations Policy and Design Index Documentation Rules
 ## 1. 全体方針
 
 - 運用の品質基準・責任分界・変更管理・復旧方針を判定可能な条件で定め、恒常運用の判断に使う文書とする。
-- 本文要件と記述ガイドで骨組み・記入基準が定まるため、別の template は不要とする。
+- 見出しの順序・表の列・記入欄の骨組みは Frontmatter で宣言した template を正本とし、本書は各章の受入条件と記入基準を定める。
 - **共通の運用**: 役割は適用先のメンバー定義、`status`・承認・改訂と廃止・未決事項の引き継ぎは [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] に従う。作成・改訂後は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] の `バリデーション` にある Markdown の記法と Frontmatter の検査を通す。
 
 ## 2. 位置づけと用語定義

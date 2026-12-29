@@ -5,10 +5,11 @@ specdojo:
   deliverable_type: operations
   status: draft
   sample: specdojo:otp-index-sample
+  template: specdojo:otp-index-template
   translated_from:
     locale: ja
-    source_hash: 840dddde1b24ecdc7bf07c167aab3d486f185660858e77fcf88e5333b5f7cb9f
-    date: "2026-12-28"
+    source_hash: 242415ee87de254e040874ccf125550a8631e9655161aa093feaf91fffc7ed3c
+    date: "2026-12-29"
 ---
 
 # Operations Transition Plan (Including Hypercare) Rulebook
@@ -46,18 +47,6 @@ The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs
 | `type`     | `operations`                  | Yes      | Indicates a deliverable of operations                                                                                                                                                                        |
 | `rulebook` | `specdojo:otp-index-rulebook` | Yes      | Declares the ID of this rulebook                                                                                                                                                                             |
 | `based_on` | IDs of created documents      | Optional | List the IDs of created documents actually read and used as the basis (such as `cop-index`). Follow “Allowed range of `based_on`” in the [[specdojo:document-metadata-standard\|Document Metadata Standard]] |
-
-```yaml
----
-specdojo:
-  id: prj-0001:otp-index
-  type: operations
-  status: draft
-  rulebook: specdojo:otp-index-rulebook
-  based_on:
-    - prj-0001:cop-index
----
-```
 
 ## 5. Content requirements
 

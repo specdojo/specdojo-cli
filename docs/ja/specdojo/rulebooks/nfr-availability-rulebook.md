@@ -6,6 +6,7 @@ specdojo:
   status: ready
   recipe: specdojo:nfr-recipe
   sample: specdojo:nfr-availability-sample
+  template: specdojo:nfr-availability-template
 ---
 
 # 非機能要件 / 可用性 作成ルール

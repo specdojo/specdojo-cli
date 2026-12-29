@@ -79,3 +79,50 @@ groups:
           - text: The operations viewpoints of monitoring, tracing, and security can be checked
             roles: [OPS]
             viewpoint: vp-ops-operability
+
+      - local_id: sysd-_TERM_
+        name: System Design (Topic)
+        kind: work
+        depends_on:
+          - sysd-index
+        overview: Defines the design decisions and responsibility boundaries that bundle a specific design concern or several methods and providers
+        path: sysd-_TERM_.md
+        rulebook: specdojo:sysd-rulebook
+        note: "_TERM_ is the short name of the target design concern (kebab-case)"
+        done_criteria:
+          - text: The reasons for adopting the design policy, and the boundaries of responsibility among components, people, and external systems, can be identified
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: The main flows and the location of the authoritative sources of the settings and interfaces can be used as a reference for implementation
+            roles: [DEV]
+            viewpoint: vp-dev-implementation-readiness
+          - text: The verification viewpoints can be identified from the constraints on failure, rerun, and permissions
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+
+      - local_id: dss-common
+        name: Design System
+        kind: work
+        depends_on:
+          - nfr-usability
+        overview: Aligns the appearance of the GUI and its presentation during operation, and sets the design rules that meet the usability targets
+        path: dss-common.md
+        rulebook: specdojo:dss-rulebook
+        note: Remove this item in a product without a GUI. Add dss-<term> only when the scope of application is independent, such as for a group of terminals
+        done_criteria:
+          - text: The rules for components, layout, and state display correspond to the users' problems and the usability targets
+            roles: [UX]
+            viewpoint: vp-ux-readability
+          - text: The location of the authoritative sources of the tokens and components, and how to apply them to prototypes and the implementation, can be identified
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: Whether a screen conforms can be judged from the verification method of each rule
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+          - text: The rules can be referred to in screen implementation as the criteria for selecting components and layouts
+            roles: [DEV]
+            viewpoint: vp-dev-implementation-readiness
+
+  # The coding rules (cdr) are not in this template, because their local_id starts with the language name and cannot be
+  # written until the language is decided. To create them, add a group and a deliverable that follow the file naming and
+  # ID rules in cdr-rulebook.

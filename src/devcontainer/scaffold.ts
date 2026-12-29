@@ -9,7 +9,12 @@ import {
 } from "../shared/distributed-files.js";
 import { DEFAULT_SCAFFOLD_LOCALE, sharedTranslator } from "../shared/messages/index.js";
 import type { OutputLocale } from "../shared/output-locale.js";
-import { defaultWorktreeBase } from "../shared/specdojo-config.js";
+import {
+  decidedTimeZone,
+  devcontainerTimeZone,
+  formatTimeZoneReport,
+} from "../shared/host-time-zone.js";
+import { defaultWorktreeBase, readConfigUnvalidated } from "../shared/specdojo-config.js";
 import { DEFAULT_WORKTREE_BASE } from "../shared/worktree-base.js";
 import { devcontainerTranslator, type DevcontainerTranslator } from "./messages/index.js";
 
@@ -30,6 +35,11 @@ export interface RunDevcontainerScaffoldOptions {
    * from `.specdojo/specdojo.config.json` of `repoRoot`.
    */
   worktreeBase?: string;
+  /**
+   * `TZ` of the container, or null for none. Omitted means the value `devcontainerTimeZone` picks
+   * from the config of `repoRoot`, which is then reported on the screen.
+   */
+  timeZone?: string | null;
   /** Language of the screen text and the comments in ssh-config.sample (`output_locale`). */
   locale?: OutputLocale;
 }
@@ -199,6 +209,13 @@ function objectValue(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : {};
+}
+
+/** `containerEnv.TZ` を書く。`containerEnv` が無ければ作り、object でなければ何も変えない。 */
+function setContainerTimeZone(devcontainer: Record<string, unknown>, timeZone: string): void {
+  const containerEnv: unknown = devcontainer.containerEnv ?? {};
+  if (typeof containerEnv !== "object" || Array.isArray(containerEnv)) return;
+  devcontainer.containerEnv = { ...containerEnv, TZ: timeZone };
 }
 
 /** `.vscode/extensions.json` に書く中身。合わせられないファイルは書き換えず、手で足す id だけを持つ。 */
@@ -411,6 +428,7 @@ export async function renderDevcontainerFiles(
   const workspaceRoot = `/workspaces/${workspaceName}`;
   devcontainer.workspaceMount = `source=\${localWorkspaceFolder}/..,target=${workspaceRoot},type=bind,consistency=cached`;
   devcontainer.workspaceFolder = `${workspaceRoot}/\${localWorkspaceFolderBasename}`;
+  if (opts.timeZone) setContainerTimeZone(devcontainer, opts.timeZone);
   const volumePrefix = repositoryVolumePrefix(repoRoot);
   const volumeName = (name: string) => `${volumePrefix}-specdojo-${name}`;
   devcontainer.mounts = devcontainer.mounts.map((mount: string) =>
@@ -720,6 +738,16 @@ export async function runDevcontainerScaffold(opts: RunDevcontainerScaffoldOptio
     report(dryRun ? "scaffold.wouldSkip" : "scaffold.skipped", ".devcontainer/");
     return;
   }
+  const timeZoneDecision =
+    opts.timeZone === undefined ? devcontainerTimeZone(readConfigUnvalidated(repoRoot)) : undefined;
+  const timeZone = timeZoneDecision ? decidedTimeZone(timeZoneDecision) : opts.timeZone;
+  const reportTimeZone = (): void => {
+    if (!timeZoneDecision) return;
+    const locale = opts.locale ?? DEFAULT_SCAFFOLD_LOCALE;
+    process.stdout.write(
+      formatTimeZoneReport({ decision: timeZoneDecision, devcontainer: "created", locale }),
+    );
+  };
   const {
     postCreateScript,
     lifecycleScripts,
@@ -730,7 +758,7 @@ export async function runDevcontainerScaffold(opts: RunDevcontainerScaffoldOptio
     extensionsFile,
     specdojoTmuxScript,
     sshConfigScript,
-  } = await renderDevcontainerFiles(opts);
+  } = await renderDevcontainerFiles({ ...opts, timeZone });
   if (extensionsFile && "addByHand" in extensionsFile) {
     const warning = screenTranslator(opts.locale)("warning.extensionsUnmergeable", {
       path: ".vscode/extensions.json",
@@ -755,6 +783,7 @@ export async function runDevcontainerScaffold(opts: RunDevcontainerScaffoldOptio
     for (const name of Object.keys(lifecycleScripts ?? {}))
       report("scaffold.wouldWrite", `.devcontainer/${name}`);
     for (const relPath of mainFiles) report("scaffold.wouldWrite", relPath);
+    reportTimeZone();
     return;
   }
 
@@ -816,5 +845,6 @@ export async function runDevcontainerScaffold(opts: RunDevcontainerScaffoldOptio
   if (recorded)
     process.stdout.write(`${t("scaffold.recorded", { path: DISTRIBUTED_FILES_PATH })}\n`);
 
+  reportTimeZone();
   process.stdout.write(`${screenTranslator(opts.locale)("nextSteps")}\n`);
 }

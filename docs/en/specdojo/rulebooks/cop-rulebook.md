@@ -5,9 +5,10 @@ specdojo:
   deliverable_type: operations
   status: draft
   sample: specdojo:cop-sample
+  template: specdojo:cop-template
   translated_from:
     locale: ja
-    source_hash: 9b2bcec060641b4922f9783d4a9dc50a2f90fb63b41fc82376bcedfd35ba4438
+    source_hash: 106a312222cfedf2047a1307d3698c6aed8fbf2bee3240de4f4de944738800ea
     date: "2026-12-29"
 ---
 

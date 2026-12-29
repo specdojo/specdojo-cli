@@ -5,10 +5,11 @@ specdojo:
   deliverable_type: operations
   status: draft
   sample: specdojo:otp-sample
+  template: specdojo:otp-template
   translated_from:
     locale: ja
-    source_hash: a5adf5df1b8a98fe51488d1ee7130269a11356064051a7029bb9e0c0ce64a9a9
-    date: "2026-12-28"
+    source_hash: b15c2c7603f1a8b3092bb21f6c9ae4af6f72a9f18abfb88d6cd95d352ffa1ec1
+    date: "2026-12-29"
 ---
 
 # Operations Transition Plan Rulebook

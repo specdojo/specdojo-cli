@@ -6,10 +6,11 @@ specdojo:
   status: draft
   recipe: specdojo:nfr-recipe
   sample: specdojo:nfr-usability-sample
+  template: specdojo:nfr-usability-template
   translated_from:
     locale: ja
-    source_hash: 2f6b6de74e079919dbc724b0f78bb9903af9f208f15f3735772dff0656264413
-    date: "2026-12-28"
+    source_hash: a2cd912083f28c53a53a80e551fa565d11089ee090415db528c8b0f3f4e2087a
+    date: "2026-12-29"
 ---
 
 # Non-Functional Requirements / Usability Rulebook

@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:pjr-index-template
   type: template
-  status: draft
+  status: ready
   frontmatter_template:
     specdojo:
       id: _PROJECT_ID_:pjr-index
@@ -19,7 +19,7 @@ Project Register
 
 この文書は、_PROJECT_ID_ プロジェクトのプロジェクト登録簿です。
 
-プロジェクト進行中に発生する TODO、要確認事項、リスク、課題、変更要求、決定事項、備忘などの管理対象を一覧化します。
+プロジェクト進行中に発生する epic、TODO、要確認事項、リスク、課題、変更要求、決定事項、備忘、引き継ぎなどの管理対象を一覧化します。
 
 記載ルール、項目定義、type / status / priority の定義は [[specdojo:pjr-rulebook]] に従います。
 登録の判断、状態遷移、個票の作成などの使い方は [[specdojo:register-operation-guide]] を参照します。
@@ -37,10 +37,10 @@ Project Register
 
 ### 2.1. 登録簿内の補助一覧
 
-- [[pjr-views-by-status|台帳ビュー（状態別）]]
-- [[pjr-views-by-priority|台帳ビュー（優先度別）]]
-- [[pjr-views-by-owner|台帳ビュー（担当者別）]]
-- [[pjr-derived-items|登録項目の派生関係]]
+- [[_PROJECT_ID_:pjr-views-by-status|台帳ビュー（状態別）]]
+- [[_PROJECT_ID_:pjr-views-by-priority|台帳ビュー（優先度別）]]
+- [[_PROJECT_ID_:pjr-views-by-owner|台帳ビュー（担当者別）]]
+- [[_PROJECT_ID_:pjr-derived-items|登録項目の派生関係]]
 - [[_PROJECT_ID_:pjr-dependent-items|登録項目の実行依存]]
 - [[_PROJECT_ID_:pjr-epic-items|epic ごとの子項目]]
 - [[_PROJECT_ID_:pjr-handoffs|引き継ぎ（handoff）の一覧]]
@@ -48,7 +48,7 @@ Project Register
 
 ### 2.2. controls 全体の派生管理ビュー
 
-- [[pm-risk-register|リスク登録簿]]
-- [[pm-issue-log|課題ログ]]
-- [[pm-change-request-log|変更要求ログ]]
-- [[pm-decision-log|決定記録]]
+- [[_PROJECT_ID_:pm-risk-register|リスク登録簿]]
+- [[_PROJECT_ID_:pm-issue-log|課題ログ]]
+- [[_PROJECT_ID_:pm-change-request-log|変更要求ログ]]
+- [[_PROJECT_ID_:pm-decision-log|決定記録]]

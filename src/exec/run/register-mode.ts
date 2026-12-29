@@ -1,4 +1,8 @@
 import { registerDependencyBlockReason } from "../../register/dependency.js";
+import {
+  registerExecutionBlockReason,
+  registerUnknownFieldBlockReason,
+} from "../../register/execution.js";
 import { existsSync, readFileSync } from "node:fs";
 import { relative } from "node:path";
 import { loadRegisterItems, resolveRegisterPaths } from "../../register/register.js";
@@ -131,7 +135,7 @@ export async function runRegisterMode(opts: RunOpts): Promise<void> {
         { ...selectionFilter, limit: undefined },
       )
         .filter((item) => {
-          const reason = registerDependencyBlockReason(registerPaths, item);
+          const reason = registerExecutionBlockReason(registerPaths, item);
           if (!reason) return true;
           process.stdout.write(`Skipping ${item.id}: ${reason}\n`);
           blockedCount += 1;
@@ -148,7 +152,24 @@ export async function runRegisterMode(opts: RunOpts): Promise<void> {
     opts.dryRun && !selectionFilter
       ? reportItemsAwaitingIntake(projectId, requestedIds)
       : new Set<string>();
-  const ids = requestedIds.filter((id) => !awaitingIntake.has(id));
+  const incompatible: RegisterItemSummary[] = [];
+  const ids = requestedIds.filter((id) => {
+    if (awaitingIntake.has(id)) return false;
+    const { registerPaths: paths, item } = resolveRegisterRunTarget(projectId, id);
+    const reason = registerUnknownFieldBlockReason(paths, item);
+    if (!reason) return true;
+    if (!selectionFilter && requestedIds.length === 1) throw new Error(reason);
+    process.stdout.write(`Skipping ${id}: ${reason}\n`);
+    incompatible.push({
+      id,
+      title: item.title,
+      outcome: "skipped",
+      transition: "none",
+      commit: "skipped",
+      reason,
+    });
+    return false;
+  });
   if (!selectionFilter) {
     for (const id of ids) {
       const target = resolveRegisterRunTarget(projectId, id);
@@ -165,7 +186,13 @@ export async function runRegisterMode(opts: RunOpts): Promise<void> {
   for (const duplicate of duplicates) {
     process.stdout.write(`Skipping duplicate register item id: ${duplicate}\n`);
   }
-  if (ids.length === 0) return;
+  if (ids.length === 0) {
+    if (incompatible.length > 0) {
+      process.stdout.write(`${formatRegisterRunSummary(incompatible)}\n`);
+      reportNothingRanToQueue();
+    }
+    return;
+  }
   const failureMode: RegisterFailureMode = opts.onFailure
     ? (opts.onFailure as RegisterFailureMode)
     : "stop";
@@ -559,6 +586,8 @@ export async function runRegisterMode(opts: RunOpts): Promise<void> {
     await flushDeferredIntake();
   }
 
+  summaries.push(...incompatible);
+  summaries.sort((a, b) => requestedIds.indexOf(a.id) - requestedIds.indexOf(b.id));
   process.stdout.write(`${formatRegisterRunSummary(summaries)}\n`);
   if (intakeFailure) process.exitCode = 1;
   const exitCode = registerRunExitCode(summaries);

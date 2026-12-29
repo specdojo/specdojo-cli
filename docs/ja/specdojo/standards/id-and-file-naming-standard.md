@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:id-and-file-naming-standard
   type: standard
-  status: draft
+  status: ready
 ---
 
 # ドキュメントIDおよびファイル命名標準
@@ -71,7 +71,7 @@ app1-lp/docs/         # app1-lp のプロダクトドキュメント
 - 一意性の粒度: IDは「同じ `docs/` ルートの中、かつ同一言語サブツリー内」で一意とする。言語をまたぐ同一IDは同一論理文書の variant として扱い、衝突とみなさない。同一言語サブツリー内での重複はエラーとする。
 - 言語サブツリー: `docs/` 直下のロケールディレクトリ（例: `docs/ja/`、`docs/en/`）を言語スコープとする。ロケール集合は `.specdojo/index-config.yaml` の `locales` で宣言する。
 - 言語中立文書: ロケールディレクトリに属さない配下（例: `docs/specdojo/` 配下のスキーマ）は言語中立として `docs/` ルート全体で一意とする。言語中立IDと言語別IDに同一IDを用いてはならない。
-- 参照とID解決: 参照は言語を書かず `[[id]]` で行う。ID解決は参照元ファイルの言語と同一言語の variant を優先し、無ければ既定言語へフォールバックする。これにより翻訳時に本文中の参照を書き換える必要がない。
+- 参照とID解決: 参照は言語を書かず `[[id]]` で行う。ID解決は参照元ファイルの言語と同一言語の variant を優先し、無ければ `locales` の宣言順で最初にその文書がある言語へフォールバックする。これにより翻訳時に本文中の参照を書き換える必要がない。
 - 翻訳元の版: 日本語を正本とし、翻訳の `specdojo.translated_from` に正本の `locale`、翻訳時の正本ファイル全体の SHA-256 `source_hash`、翻訳日 `date`（`YYYY-MM-DD`）を書く。正本には書かない。旧形式の `commit` だけでは鮮度を判定できない。frontmatter に書けない YAML と `exec-templates` の翻訳元の版を書く場所は、[[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] に従う。
 - `locales` 未宣言時: 言語スコープは無効となり、ID は `docs/` ルート全体で一意（従来動作）に扱う。
 
@@ -91,7 +91,7 @@ app1-lp/docs/         # app1-lp のプロダクトドキュメント
 
 ID の種類は `クイックサマリー（要点）` の表の3種類とする。プロジェクト文書と型の文書は、namespace（`project-id` または authority）と `local-id` をコロンで連結する。
 
-YAML frontmatter では、コロンを含むIDはクォートで囲む。
+YAML では、コロンを含むIDをクォートで囲んでも囲まなくてもよい。コロンの直後が空白でないため、どちらも同じ文字列として読まれる。CLI が生成する文書は囲まない。
 
 ```yaml
 id: "prj-0001:prj-overview"
@@ -233,7 +233,7 @@ IDには、次の情報を含めない。
 | -------------------- | ------------------------------------------------------------------------------------------ |
 | ディレクトリ番号     | 構成変更で変わるため                                                                       |
 | 表示順               | 並び替えで変わるため                                                                       |
-| 状態                 | `draft`, `approved` などは変化するため                                                     |
+| 状態                 | `draft`, `ready` などは変化するため                                                        |
 | 担当者               | 担当変更で変わるため                                                                       |
 | 作業アクション       | `create`, `modify`, `review` などは Schedule 側の責務であるため                            |
 | 日付                 | IDの永続性を損なうため。ただし議事録・進捗レポートなど時点そのものが識別子になる場合を除く |
@@ -524,7 +524,7 @@ supersedes:
 
 - 置き場所は `docs/ja/product/trash/`（プロダクト文書）または `docs/ja/projects/<project-id>/trash/`（プロジェクト文書）とする。設定の `base_path` が `docs/ja/projects/` の外にあるプロジェクトの文書は `<base_path>/trash/` に、`docs/<locale>/projects/` の下にあるときの `docs/<locale>/product/` の文書は `docs/<locale>/product/trash/` に置く。連番プレフィックスは付けない。
 - 移動には専用コマンド `specdojo deliverable trash --project <project-id> --local-id <local-id>` を使う。`--dry-run` で移動計画だけ確認できる。
-- このコマンドは、成果物カタログ（`dct-*.yaml`）中の該当エントリを検出し、`git mv` でファイルを移動したうえで、そのエントリの `path` フィールドだけを新しい絶対パスへ書き換える（`local_id` は変更しないため、他のフィールドや YAML 中のコメント・整形はそのまま残る）。
+- このコマンドは、成果物カタログ（`dct-*.yaml`）中の該当エントリを検出し、`git mv` でファイルを移動したうえで、そのエントリの `path` フィールドだけを、リポジトリのルートを起点にした新しいパス（先頭が `/`）へ書き換える（`local_id` は変更しないため、他のフィールドや YAML 中のコメント・整形はそのまま残る）。
 - `status` の変更はコマンドの対象外である。`status: deprecated` への変更は経路B の手順（または該当文書の finalize/確定手順）で別途行う。コマンドは `specdojo.status` が `deprecated` でない場合に警告を出すのみで、値は書き換えない。
 - 対象の文書が、上の置き場所のある `product/` の下にもプロジェクトの下にもない場合はエラーで終了する（対象外の配置）。
 - カタログの `path` が `<repo>:docs/ja/product/...` の形の文書（別リポジトリ構成のプロダクト文書）も、エラーで終了する。対象のリポジトリで `docs/ja/product/trash/` へ `git mv` し、カタログの `path` を移動先の `<repo>:` 付きのパスに更新する。

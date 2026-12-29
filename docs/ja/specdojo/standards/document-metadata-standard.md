@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:document-metadata-standard
   type: standard
-  status: draft
+  status: ready
 ---
 
 # ドキュメントメタ情報標準
@@ -57,7 +57,7 @@ Markdown の Frontmatter と YAML・JSON の構造化メタデータに関する
 - Frontmatter 検査（`specdojo-docs-lint remark`）では、Markdown 成果物・sample の `specdojo.type` と、テンプレートの `specdojo.frontmatter_template.specdojo.type` をそれぞれの `rulebook` の宣言と照合する。宣言と異なる値（従来の `project` や `sample` を含む）は即時エラーとし、宣言された置き換え先を表示する。`rulebook: none` は照合対象外とする。
 - 照合は主 rulebook の宣言を使い、`includes` はたどらない。rulebook は完全 ID で解決し、同じ ID のローカル文書を同梱文書より優先する。解決不能・曖昧・宣言欠落は検査エラーとする。未修飾 ID は一意に解決できる場合のみ許容する。
 - `.specdojo/index-config.yaml` に `locales` がある場合、同じ論理 ID の rulebook は参照元と同じ言語を優先し、無ければ `locales` の宣言順で最初に存在する言語を使う。言語中立の参照元もこの宣言順に従う。未宣言時の重複、同一言語内の重複、言語中立 ID と言語別 ID の衝突は曖昧として検出する。
-- `specdojo-docs-lint yaml-schema`（`--modeline` と `--schema`）は、YAML 成果物・sample のトップレベルまたは `x-spec-meta` の `type` と、テンプレートの `metadata_template.type` を主 rulebook の宣言と照合する。`specdojo-schema: none` / `validate=false` は構造の検証だけを省略し、メタ情報の照合は省略しない。平坦な YAML catalog テンプレートは生成物のメタ情報雛形を持たないため、その `type: template` は照合しない。
+- `specdojo-docs-lint yaml-schema`（`--modeline` と `--schema`）は、YAML 成果物・sample のトップレベルまたは `x-spec-meta` の `type` と、テンプレートの `metadata_template`（`x-spec-meta` があればその中）の `type` を主 rulebook の宣言と照合する。`specdojo-schema: none` / `validate=false` は構造の検証だけを省略し、メタ情報の照合は省略しない。平坦な YAML catalog テンプレートは生成物のメタ情報雛形を持たないため、その `type: template` は照合しない。
 - YAML メタ情報の旧値 `domain` / `command` / `message` は `rulebook: none` の場合もエラーとし、それぞれ `data` / `api` / `api` への置き換えを表示する。本文中のデータ型や CloudEvents のイベント種別は対象外とする。
 - YAML の表示用ページ（`generated/` 配下）は元 YAML のトップレベルまたは `x-spec-meta` の `type` を引き継ぐ。配置パスから分類を補わず、欠落も補完しない。生成ページも Frontmatter 検査の宣言照合対象とする。ただし、ジョブ定義・評価記録など `type` を持たない YAML の表示用ページは成果物 Frontmatter を付けずに生成する。これらの表示ページは Markdown の Frontmatter 必須原則の対象外とし、正本 YAML の構造・メタ情報は対応する schema と YAML 検証を正本とする。
 - 成果物として成り立つ文書の `type` は、中身の種類（`project` / `flow` / `data` など）を表す。成果物として成り立たない型（rulebook / recipe / template など）の `type` は、その役割を表す。
@@ -85,7 +85,7 @@ specdojo:
 - `docs/ja/specdojo/exec-templates/` 配下の exec / result テンプレートは、plan / result 生成処理が消費する内部テンプレートである。型の `type: template` 文書ではないため、ファイル自身の Frontmatter は持たない。本文先頭に `_FRONTMATTER_` を置き、生成処理が `specdojo:` 名前空間形の Frontmatter を注入する。ただし、ほかのテンプレートの生成結果へ差し込む共通規約の断片（`xp-common-conventions-template.md`・`xep-common-conventions-template.md`・`xrp-common-conventions-template.md`）は、単独の文書にならないため `_FRONTMATTER_` を置かない。
 - 生成される成果物の Frontmatter は、テンプレート自身の Frontmatter とは別に、生成物側の雛形として表現する。表現方法はテンプレート種別ごとに次のいずれかとする。
   - Markdown 成果物テンプレートは、自身 Frontmatter の `specdojo:` 配下に置いた `frontmatter_template` フィールドに、生成物 Frontmatter の雛形（`specdojo:` ラッパー込み）を記述する（本標準 `生成物 Frontmatter 雛形`）。
-  - YAML catalog テンプレート（`dct-*`）は、生成物側フィールドを平坦に記述し、生成処理（`specdojo scaffold`）が `id` / `type` などを変換する。
+  - YAML catalog テンプレート（`dct-*`）は、生成物側フィールドを平坦に記述し、生成処理（`specdojo catalog scaffold`）が `id` / `type` などを変換する。
   - YAML catalog 以外の独立 YAML データファイルのテンプレート（`pm-members-template.yaml` 等）は、自身のメタ情報をトップレベルに実値で記述し、生成物のメタ情報はトップレベルの `metadata_template` フィールドに雛形として記述する（本標準 `生成物メタ情報雛形（metadata_template）`）。
 - 生成時に置換する値は `_UPPER_SNAKE_` 形式のプレースホルダで表す。ただし `type: template` を理由に、すべての Frontmatter 項目や ID で大文字・アンダースコアを使用できるわけではない。
 - プレースホルダは、個別スキーマが許可したフィールドだけで使用する。許可していないフィールドでは、共通スキーマや成果物スキーマの通常の値制約を適用する。
@@ -239,7 +239,10 @@ YAML catalog（`dct-*`）を除く独立 YAML データファイルのテンプ�
 - テンプレート自身のメタ情報はトップレベルに実値で記述する。`id` / `type` / `status` は通常のメタ情報制約に従い（例: `id: specdojo:pm-members-template`、`type: template`）、`title` はテンプレート自身の名前を記述する。`rulebook` はテンプレート自身が準拠する rulebook が無いため `none` とする。
 - `metadata_template` の内容は、生成物のトップレベルメタ情報そのもの（`id` / `type` / `status` / `title` / `rulebook` / `based_on` / `version` / `project_id` など）とし、生成物のスキーマが定めるメタ項目の制約を満たす形にする。
 - 生成時に置換する値には生成時プレースホルダ（本標準 `生成時プレースホルダと記入プレースホルダ`）を使う。
-- 生成処理は、`metadata_template` の生成時プレースホルダを置換した内容をトップレベルに平坦化して出力し、続けて本文キー（テンプレート自身のメタ情報 `id` / `type` / `status` / `title` / `rulebook` と `metadata_template` を除いたトップレベルキー）を出力する。テンプレート自身のメタ情報は出力しない。
+- 生成処理は、`metadata_template` の生成時プレースホルダを置換した内容をトップレベルに平坦化して出力し、続けて本文キー（テンプレート自身のメタ情報 `id` / `type` / `status` / `title` / `rulebook` と、`metadata_template`・`leading_comment_template` を除いたトップレベルキー）を出力する。テンプレート自身のメタ情報は出力しない。
+- 生成物のメタ情報を `x-spec-meta` に置く形式（`ifx-*` 等）では、`metadata_template` の直下に `x-spec-meta` を置き、その中にメタ項目を記述する。
+- テンプレートの YAML コメントは生成物に出力されない。生成物の先頭にコメントが要る場合は、任意項目 `leading_comment_template` に、行頭の `#` を除いた文を文字列で記述する。生成処理は生成時プレースホルダを置換し、各行に `#` を付けて、`metadata_template` の内容より前に出力する。同梱の schema を指す `yaml-language-server` の宣言は公開 URL（`https://docs.specdojo.org/schemas/v1/` 配下）で書く。生成処理は、出力先のリポジトリにその schema があれば、出力先からの相対パスに直す。
+- 対応する schema の無い型のテンプレートは、テンプレート自身の先頭に `# specdojo-schema: none reason=template` を置き、生成物の先頭の宣言は `leading_comment_template` に記述する。
 
 ```yaml
 id: specdojo:pm-roles-template
@@ -257,6 +260,28 @@ metadata_template:
   project_id: _PROJECT_ID_
 
 # 以下、本文キー（roles など雛形本体）が続く
+```
+
+次は、メタ情報を `x-spec-meta` に置き、生成物の先頭に宣言行を出すテンプレートの例である。
+
+```yaml
+# specdojo-schema: none reason=template
+id: specdojo:ifx-api-template
+type: template
+status: draft
+title: 外部API仕様テンプレート
+rulebook: none
+leading_comment_template: |-
+  specdojo-schema: none reason=external-openapi
+metadata_template:
+  x-spec-meta:
+    id: _PROJECT_ID_:_LOCAL_ID_
+    type: api
+    status: draft
+    rulebook: specdojo:ifx-api-rulebook
+    based_on: _BASED_ON_
+
+# 以下、本文キー（openapi など雛形本体）が続く
 ```
 
 ## 4. JSONデータファイルのメタ情報
@@ -393,7 +418,8 @@ specdojo:
 `based_on` には、作成・改訂のときに実際に読んで直接の根拠にした作成済み文書の ID だけを書きます。未作成の文書の ID、自分自身の ID、`status: deprecated` の文書の ID、単なる参考文書や共通の前提文脈は書きません。
 
 - **成果物カタログを使わない場合**: 実在する作成済み文書の ID であれば、直接の根拠をそのまま書けます。
-- **成果物カタログを使う場合**: `specdojo catalog validate` は、カタログの `kind: work` の成果物について `based_on` の解決と依存の範囲を検査します。
+- **成果物カタログを使う場合**: `specdojo catalog validate` は、カタログの `kind: work` の成果物について `based_on` の解決と依存の範囲を検査します。Markdown の Frontmatter と、独立 YAML のメタ情報（ルート、または `x-spec-meta`）の `based_on` を同じ範囲で検査し、外れるものはエラーになります。
+  - ID は、カタログとプロジェクトリポジトリの `docs/`、導入した SpecDojo の package に同梱の文書（`specdojo:` の ID）、設定の `repos` に宣言し手元にあるリポジトリの `docs/` から探します。どこにも無い ID はエラーになります。
   - 同じプロジェクトの成果物カタログに載っている成果物を `based_on` に書くときは、カタログ全体の `depends_on` をたどった範囲（推移閉包）に入っている成果物に限ります。
   - 推移閉包の外にある同じプロジェクトのカタログ成果物を直接の根拠にするときは、先にカタログのこの項目の `depends_on` へその `local_id` を足します。足すと `depends_on` が循環するときは、`based_on` には書かず本文の参照で示します。
   - 同じプロジェクトのカタログに載っていない実在文書（カタログ外の文書、登録項目の個票、他プロジェクトの文書、型の文書など）は推移閉包の検査の対象外であり、`depends_on` を変えずに書けます。
@@ -458,6 +484,6 @@ specdojo:
   - `docs/specdojo/schemas/v1/`（言語中立。YAML データファイルと Frontmatter 用）: YAML データファイルでは modeline、Frontmatter 用スキーマでは `.remarkrc.yaml` の `schemaRules` を更新する。
   - `docs/ja/specdojo/schemas/v1/`（言語別。Markdown 本文の構成検証用）: `.remarkrc.yaml` の `@specdojo/docs-lint/remark/md-content` の `schemas` へ、スキーマと対象 glob の対応を追加する。
 - `.remarkrc.yaml` の `schemaRules` は配列を上から評価し、最初に一致したスキーマだけを適用する。対象を追加するときは、より限定的な glob を先に置く。
-- `.vscode/settings.json` の `yaml.schemas` へ YAML データファイルの対応表を重複管理しない。VS Code の YAML 拡張は modeline を読み、CLI 検証も同じ宣言を読む。
+- `.vscode/settings.json` の `yaml.schemas` へ YAML データファイルの対応表を手で足さない。VS Code の YAML 拡張は modeline を読み、CLI 検証も同じ宣言を読む。`specdojo devcontainer scaffold` が推奨設定として `devcontainer.json` に書く `yaml.schemas` はエディタ用で、CLI 検証は読まない。
 - schema 検証が不要な YAML には `# specdojo-schema: none reason=<reason>` を先頭コメントで明示する。template のように modeline は必要だが完成前プレースホルダにより検証対象外とする YAML には `# specdojo-schema: validate=false reason=template` を併記する。
 - スキーマの適用状況は、対象ファイルへ一時的に不正なキー（YAML データファイル・Frontmatter）や不足した章（Markdown 本文）を作り、エディタまたは検証コマンドがエラーを報告するかで確認できる。エラーが出ない場合は、意図したスキーマが適用されていない。

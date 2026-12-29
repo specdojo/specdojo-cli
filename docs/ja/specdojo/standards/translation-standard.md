@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:translation-standard
   type: standard
-  status: draft
+  status: ready
   based_on:
     - specdojo:standard-authoring-standard
     - specdojo:id-and-file-naming-standard

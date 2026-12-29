@@ -21,7 +21,8 @@ groups:
       - local_id: imp-business
         name: Impact Analysis (Business)
         kind: work
-        depends_on: []
+        depends_on:
+          - prj-scope
         overview: Organizes the impact of an introduction or change on the business
         path: imp-business.md
         rulebook: specdojo:imp-business-rulebook

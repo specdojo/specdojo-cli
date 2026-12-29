@@ -8,6 +8,7 @@ specdojo:
   target_format: yaml
   recipe: not-needed
   sample: specdojo:gl-sample
+  template: specdojo:gl-template
   based_on:
     - specdojo:rulebook-authoring-standard
 ---
@@ -58,8 +59,6 @@ Glossary Documentation Rules
 | `title`    | 用語集名                         | ○    | 対象領域を示す用語集名       |
 | `locale`   | `ja` / `en` など                 | ○    | 定義の言語                   |
 | `status`   | `draft` / `ready` / `deprecated` | ○    | 文書成熟度                   |
-
-`status` は schema の `required` に含まれないが、[[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] が全種別で必須とするため記載する。
 
 構造検査は `npx specdojo-docs-lint yaml-schema --schema docs/specdojo/schemas/v1/gl.schema.yaml --data <対象.yaml>`、参照検査は `npx specdojo-docs-lint glossary-references <対象.yaml>`。ともにエラーなし・終了コード 0 を確認する。modeline は `# yaml-language-server: $schema=<相対パス>`。
 

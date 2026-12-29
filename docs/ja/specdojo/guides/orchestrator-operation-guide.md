@@ -22,9 +22,8 @@ Orchestrator Operation Guide
 
 **次に読む文書**
 
-- タスク実行の運用は [[specdojo:exec-operation-guide|exec運用ガイド]]、登録簿の運用は [[specdojo:register-operation-guide|登録簿運用ガイド]]、コマンド詳細は [[specdojo:command-reference|CLIコマンドリファレンス]] を参照してください。
+- タスク実行の運用は [[specdojo:exec-operation-guide|exec運用ガイド]]、登録簿の運用は [[specdojo:register-operation-guide|登録簿運用ガイド]] を参照してください。
 - 夜間の運用（`orchestrator night`）は [[specdojo:register-operation-guide|登録簿運用ガイド]]、見張りの運用（`watch-*`）は [[specdojo:exec-watch-guide|実行の見張りガイド]] を参照してください。
-
 - skill を使う場面と変更手順は [[specdojo:orchestrator-skill-guide|オーケストレーターの skill 活用ガイド]] を参照してください。
 
 ## 1. オーケストレーターの位置づけ
@@ -70,6 +69,8 @@ npm run orch:opus
 ```
 
 frontier モデルは Claude Code が `opus`、Codex が `gpt-6.1-sol` に対応します。通常運用はそれぞれ既定の `sonnet` / `gpt-6-luna` を使います。
+
+起動すると、オーケストレーターは利用者の入力を待たずにプロジェクトの状況を確かめ、短い挨拶と次の一手を 1 つ話します。specdojo が起動時に渡す 1 行の指示によるもので、利用者の承認とは扱われず、オーケストレーターは読み取りだけを行います。provider CLI への引数で最初の指示を渡したときと、`--continue` などで前の会話を続けるときは出ません。常に出したくないときは、`package.json` の `orch:*` の `--` より前に `--no-greeting` を足します。渡し方と出ない条件は [[specdojo:command-reference-orchestrator|CLIコマンドリファレンス（オーケストレーター）]] の `orchestrator launch` を参照してください。
 
 登録簿の変化を対話中に知らせてほしい場合は、`specdojo orchestrator launch` の代わりに `specdojo orchestrator attach`（experimental）で起動します。通常の project では、ほかの project とほかの人からの起票だけを知らせます。自分の記帳や、ほかの人の着手・完了も知らせてほしいときは `--notify all` を付けます。ほかの人の起票は、手元の Git の `user.email` と commit の作成者のメールを比べて見分けるため、`user.email` を設定しておいてください。登録簿の `sync` が有効なら、専用ブランチを 5 分ごとにリモートから取ります。引数と通知の内容は [[specdojo:command-reference-orchestrator|CLIコマンドリファレンス（オーケストレーター）]] の `orchestrator` を参照してください。
 

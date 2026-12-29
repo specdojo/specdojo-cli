@@ -11,13 +11,13 @@ specdojo:
   supersedes: []
   translated_from:
     locale: ja
-    source_hash: 4ccce7515cf16ba1b091c5cc6a54c8d8d81dc1f4421bb613616e5835cccc4cec
+    source_hash: 8db9fe6b70d2896d0269fc9abe03dc18746f6fcee25ce9da9c8d947354acfa46
     date: "2026-12-23"
 ---
 
 # Kinuya Candy Shop Sales Management System Operations Procedure (Alert Handling)
 
-## 1. Overview
+## 1. Overview (monitoring)
 
 This document states the differences from the [[specdojo:opr-index-sample|Operations Procedure (Overall Structure)]] (`opr-index`) and makes it concrete, and defines the procedures from receiving a monitoring notification to finishing the check, interim response, and permanent response. The purpose is to make it possible to notice a stop of the hosting environment or a failure of the nightly backup during business or before opening. After noticing, `OPS` and the shopkeeper on duty go on to the switch to paper shop copies of sales or to a new capture with the same decisions, before records of over-the-counter sales, inventory, and credit are missed. Follow `opd-index` for the monitoring targets and thresholds, and the [[specdojo:opd-monitoring-sample|Operations Policy and Design (Monitoring)]] for the sources of measurement, the means of notification, and the time limits of the initial action; this document describes only the procedures. Follow `opr-index` for the common conventions on evidence, priority, and approval.
 

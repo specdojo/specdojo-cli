@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:otp-sample
   type: operations
-  status: draft
+  status: ready
   rulebook: specdojo:otp-rulebook
   based_on:
     - specdojo:otp-index-sample

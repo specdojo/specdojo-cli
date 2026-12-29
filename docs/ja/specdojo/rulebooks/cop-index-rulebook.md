@@ -3,8 +3,9 @@ specdojo:
   id: specdojo:cop-index-rulebook
   type: rulebook
   deliverable_type: operations
-  status: draft
+  status: ready
   sample: specdojo:cop-index-sample
+  template: specdojo:cop-index-template
 ---
 
 # カットオーバー計画（本番切替手順） 作成ルール

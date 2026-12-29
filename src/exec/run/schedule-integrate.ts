@@ -1,5 +1,6 @@
 import { relative, sep } from "node:path";
 import { type ExecDefaultsConfig } from "../agent-config.js";
+import { assertTaskGitConfigUnchanged } from "../agent-git-state.js";
 import { integrationCommitSkipHooks, productCommitHooks } from "../commit-hook-skips.js";
 import { integratedCommitRange, runPostIntegration } from "../post-integration.js";
 import { integratedRepoNames, type PipelineState } from "../pipeline-state.js";
@@ -130,6 +131,8 @@ export async function commitTaskWorktrees(params: {
   } = params;
   const productNames = (prepared.worktree.repos ?? []).map((product) => product.name);
   try {
+    // PJR-WNF1: commit の段の最初の Git より前に、全リポジトリの設定を比べ直す。
+    assertTaskGitConfigUnchanged(prepared.worktree, "commit");
     // PJR-DF5Z: 統合だけの再試行では、commit の hook が worktree を作った時点の古い土台で走り、
     // 統合先で直した fixture に届かず同じ失敗を繰り返す。commit の前に統合先を取り込む。
     // 取り込みの衝突は、ファイル名を含むメッセージで統合の失敗として止める。

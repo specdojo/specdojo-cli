@@ -13,8 +13,10 @@ import { isDctCatalogFileName } from "./types.js";
 import { DEFAULT_OUTPUT_LOCALE, type OutputLocale } from "../shared/output-locale.js";
 import { catalogTranslator, type CatalogTranslator } from "./messages/index.js";
 import { readSpecdojoNamespace } from "../docs/frontmatter-namespace.js";
+import { isYamlDocument, parseYamlMetadata } from "../shared/document-metadata.js";
 import { isRepoQualifiedPath, isTrashedPath } from "../shared/catalog-paths.js";
 import { resolveRepoPathValue, type RepoResolverContext } from "../shared/repo-resolver.js";
+import type { KnownDocumentIds } from "./known-document-ids.js";
 
 export type ResolvedDeliverable = {
   item: DctDeliverableItem;
@@ -112,7 +114,7 @@ function resolveReference(
   ref: string,
   projectId: string,
   nodes: Map<string, CatalogNode>,
-  knownIds: Set<string>,
+  knownIds: KnownDocumentIds,
 ): RefResolution {
   if (ref.includes(":")) {
     if (nodes.has(ref)) {
@@ -130,13 +132,15 @@ function resolveReference(
   return { kind: "unresolved" };
 }
 
-// Reads the document id and based_on list from a deliverable document's frontmatter.
-// Returns null when the document file does not exist.
+// Reads the document id and based_on list from a deliverable document: the frontmatter of
+// Markdown, or the root (`x-spec-meta` for external formats) of a standalone YAML file.
+// Returns null when the document file does not exist; throws when the YAML cannot be parsed.
 function readBasedOn(docFsPath: string): { id: string | undefined; basedOn: string[] } | null {
   if (!existsSync(docFsPath)) return null;
   const content = readFileSync(docFsPath, "utf8");
-  // based_on は Markdown frontmatter の `specdojo:` 名前空間配下にある。
-  const metadata = readSpecdojoNamespace(content);
+  const metadata = isYamlDocument(docFsPath)
+    ? (parseYamlMetadata(content) ?? {})
+    : readSpecdojoNamespace(content);
   const id = typeof metadata.id === "string" ? metadata.id : undefined;
   const based = metadata.based_on;
   if (!Array.isArray(based)) return { id, basedOn: [] };
@@ -218,18 +222,11 @@ function isDeprecatedDocument(path: string): boolean {
   try {
     const content = readFileSync(path, "utf8");
     if (/\.md$/i.test(path)) return readSpecdojoNamespace(content).status === "deprecated";
-    const parsed = load(content);
-    if (!isRecord(parsed)) return false;
-    const metadata = isRecord(parsed["x-spec-meta"]) ? parsed["x-spec-meta"] : parsed;
-    return metadata.status === "deprecated";
+    return parseYamlMetadata(content)?.status === "deprecated";
   } catch {
     // Unreadable metadata says nothing about the status.
     return false;
   }
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 // Validates the invariant: every same-project catalog deliverable referenced in
@@ -240,14 +237,14 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 // References are resolved per specdojo:id-and-file-naming-standard §5.2:
 //   - bare refs resolve to the same project first, then to a global/product id;
 //   - `<project_id>:<local_id>` and other-project refs use the explicit id.
-// `knownIds` is the universe of valid document ids (from the doc index); a
+// `knownIds` is the universe of valid document ids (see knownDocumentIds); a
 // reference that resolves to neither a catalog deliverable nor a known id is
 // reported as an error (typo detection / resolve-or-error).
 // `repoContext` declares the repositories that `<repo>:<path>` document paths resolve into.
 export function validateBasedOn(
   catalogPath: string,
   rootDir: string,
-  knownIds: Set<string>,
+  knownIds: KnownDocumentIds,
   repoContext?: Pick<RepoResolverContext, "repos" | "externalProjects">,
   locale: OutputLocale = DEFAULT_OUTPUT_LOCALE,
 ): DctValidationResult {
@@ -268,7 +265,15 @@ export function validateBasedOn(
       warnings.push(`${where}: ${t("basedOn.unresolvedRepository", { path, reason })}`);
       continue;
     }
-    const doc = readBasedOn(location.path);
+    let doc: ReturnType<typeof readBasedOn>;
+    try {
+      doc = readBasedOn(location.path);
+    } catch (error) {
+      // The schema check reports broken YAML; here, only tell that based_on was not checked.
+      const reason = (error instanceof Error ? error.message : String(error)).split("\n")[0] ?? "";
+      warnings.push(`${where}: ${t("basedOn.unreadable", { path, reason })}`);
+      continue;
+    }
     if (doc === null) {
       warnings.push(`${where}: ${t("basedOn.documentNotFound", { path })}`);
       continue;

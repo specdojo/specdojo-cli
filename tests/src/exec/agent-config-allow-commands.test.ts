@@ -161,8 +161,13 @@ describe("templates/claude/settings.edit.json", () => {
     expect(settingsEnv.CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR).toBe("1");
   });
 
-  it.each(["Bash(git status*)", "Bash(git rm *)", "Bash(git mv *)"])("allows %s", (rule) => {
+  it.each(["Bash(git status*)", "Bash(git rm *)"])("allows %s", (rule) => {
     expect(settings.permissions.allow).toContain(rule);
+  });
+
+  // The destination of git mv is not checked against the Edit deny rules.
+  it("does not allow git mv", () => {
+    expect(settings.permissions.allow.filter((rule) => rule.includes("git mv"))).toEqual([]);
   });
 
   it("routes diff, log, show, and grep through the guarded Git entry point", () => {
@@ -223,6 +228,11 @@ describe("shipped Git read permissions", () => {
     }
     return decision === "allow";
   }
+
+  // `sed -n` can still write a file (w) or start a command (e) from its script.
+  it.each(["opencode-executor", "opencode-review-executor"])("refuses sed for %s", (name) => {
+    expect(permitted(bashRules(name), "sed -n 1,3p README.md")).toBe(false);
+  });
 
   it.each(["opencode-executor", "opencode-review-executor"])(
     "keeps reads through the guarded entry point and refuses bare Git shortcuts for %s",

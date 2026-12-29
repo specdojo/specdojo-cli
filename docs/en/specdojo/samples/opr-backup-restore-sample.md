@@ -10,13 +10,13 @@ specdojo:
   supersedes: []
   translated_from:
     locale: ja
-    source_hash: f24bb39cc09be73415f5399d10039f7d6a4f4a574e655162b8b61053eefc570f
+    source_hash: 7a883305470f734a5af774bd120457f8599c9eae10e0214995ab11587c04aeae
     date: "2026-12-23"
 ---
 
 # Kinuya Candy Shop Sales Management System: Operations Procedure (Backup Check and Restore)
 
-## 1. Overview
+## 1. Overview (backup-restore)
 
 This document, `opr-backup-restore`, defines the procedures for checking the nightly backup of the Kinuya Candy Shop sales management system, restoring it when records are lost, and checking in a monthly drill that it can be restored. This document is a difference from and an elaboration of the [[specdojo:opr-index-sample|Operations Procedure (Overall Structure)]] (`opr-index`), and follows `opr-index` for the common conventions on evidence, priority, and escalation. Its purpose is to recover the records of sales, inventory, and sales on credit up to the previous day's closing time even if something goes wrong with the tablet or the authoritative source of the records, so that the records of business days are not interrupted. If the outstanding credit balances are lost, credit settlement with regular customers becomes impossible, so every drill checks that the records of sales on credit can also be restored. The procedures are carried out by the shopkeeper on duty, development (`DEV`: Developer), and operations / release management (`OPS`: Operations / Release Manager), and the person responsible for the project (`PO`: Project Owner) decides how to handle the results of restorations and drills.
 

@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:sample-authoring-standard
   type: standard
-  status: draft
+  status: ready
 ---
 
 # Sample 記述標準

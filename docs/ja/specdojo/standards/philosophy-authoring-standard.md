@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:philosophy-authoring-standard
   type: standard
-  status: draft
+  status: ready
   based_on:
     - specdojo:document-metadata-standard
     - specdojo:id-and-file-naming-standard

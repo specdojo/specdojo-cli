@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:opd-access-control-sample
   type: operations
-  status: draft
+  status: ready
   rulebook: specdojo:opd-rulebook
   based_on: []
   supersedes: []

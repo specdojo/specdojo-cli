@@ -72,6 +72,25 @@ export function commandError(error: unknown): void {
   process.exitCode = 1;
 }
 
+/** Options of `grade list` and `grade run`, which must select the same documents. */
+export function addGradeUnionOptions(command: Command): Command {
+  // No default values: `grade run` hashes the given options to recognize the run it resumes.
+  return command
+    .option(
+      "--any",
+      "Select documents that meet at least one of the selection conditions instead of all of them; without a condition, select every document",
+    )
+    .option(
+      "--exhausted",
+      "With --any: also select documents whose consecutive failure limit was reached; grade run reports them without grading",
+    )
+    .option(
+      "--limit <count>",
+      "Maximum number of selected documents (0: no limit)",
+      requireNonNegativeInteger,
+    );
+}
+
 export function addGradeSelectionOptions(command: Command): Command {
   return command
     .requiredOption("--target <target>", "kata or deliverable")

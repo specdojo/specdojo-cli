@@ -11,8 +11,8 @@ specdojo:
       rulebook: specdojo:pjr-rulebook
   translated_from:
     locale: ja
-    source_hash: a717f91157d6e92386b590e24c357e66ae1a520f66b63aefd2c28358537313ed
-    date: "2026-12-23"
+    source_hash: ce23809a9e65e4332eb17219236635ef0acdaecce43d9dcb44cfc1f2c01cb4e3
+    date: "2026-12-29"
 ---
 
 # Project Register
@@ -21,7 +21,7 @@ specdojo:
 
 This document is the project register of the project _PROJECT_ID_.
 
-It lists what has to be managed while the project is in progress, such as todos, questions, risks, issues, change requests, decisions, and notes.
+It lists what has to be managed while the project is in progress, such as epics, todos, questions, risks, issues, change requests, decisions, notes, and handoffs.
 
 Follow [[specdojo:pjr-rulebook]] for the writing rules, the definitions of the fields, and the definitions of type, status, and priority.
 See [[specdojo:register-operation-guide]] for how to use the register, such as deciding whether to register an item, status transitions, and creating tickets.
@@ -39,10 +39,10 @@ Each `pjr-XXXX-<topic>.md` is the authoritative source, and the derived views fo
 
 ### 2.1. Auxiliary lists in the register
 
-- [[pjr-views-by-status|Ledger View (by Status)]]
-- [[pjr-views-by-priority|Ledger View (by Priority)]]
-- [[pjr-views-by-owner|Ledger View (by Owner)]]
-- [[pjr-derived-items|Derivation of Register Items]]
+- [[_PROJECT_ID_:pjr-views-by-status|Ledger View (by Status)]]
+- [[_PROJECT_ID_:pjr-views-by-priority|Ledger View (by Priority)]]
+- [[_PROJECT_ID_:pjr-views-by-owner|Ledger View (by Owner)]]
+- [[_PROJECT_ID_:pjr-derived-items|Derivation of Register Items]]
 - [[_PROJECT_ID_:pjr-dependent-items|Execution Dependencies of Register Items]]
 - [[_PROJECT_ID_:pjr-epic-items|Child Items by Epic]]
 - [[_PROJECT_ID_:pjr-handoffs|List of Handoffs]]
@@ -50,7 +50,7 @@ Each `pjr-XXXX-<topic>.md` is the authoritative source, and the derived views fo
 
 ### 2.2. Derived management views of all controls
 
-- [[pm-risk-register|Risk Register]]
-- [[pm-issue-log|Issue Log]]
-- [[pm-change-request-log|Change Request Log]]
-- [[pm-decision-log|Decision Log]]
+- [[_PROJECT_ID_:pm-risk-register|Risk Register]]
+- [[_PROJECT_ID_:pm-issue-log|Issue Log]]
+- [[_PROJECT_ID_:pm-change-request-log|Change Request Log]]
+- [[_PROJECT_ID_:pm-decision-log|Decision Log]]

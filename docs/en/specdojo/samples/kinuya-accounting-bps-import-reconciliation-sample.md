@@ -5,12 +5,13 @@ specdojo:
   status: draft
   rulebook: specdojo:bps-rulebook
   based_on:
+    - specdojo:kinuya-accounting-prj-fact-ledger-sample
     - specdojo:kinuya-accounting-cdfd-bridge-sample
     - specdojo:kinuya-accounting-br-monthly-import-content-sample
   translated_from:
     locale: ja
-    source_hash: fc15ba03650a135af2e89c734b9c989d07dacbcee68f0803713900543c5db75a
-    date: "2026-12-28"
+    source_hash: 48c6ca3e0d8d0265cc02276f8b8671d377695cfc6451cab51478b41a389fe451
+    date: "2026-12-29"
 ---
 
 # Business Process: Import Reconciliation
@@ -58,7 +59,7 @@ In response to the finalization of the monthly journal file, import it into the 
 
 If S-02 is a match, finish with S-03. If it is a mismatch, do not perform S-03, and finish with S-04.
 
-The results in S-04 are as follows. If the same file contains both the reversal and the corrected entries of the same closing, assign a result to each.
+The results in S-04 are as follows. If the same file contains both the reversal and the corrected entries of the same closing, assign a result to each. _ASSUMPTION_: Telling the closings apart by these three results is provisional, and is checked with the shop representative before those of January 2027 are passed (missing fact M-01 of the [[specdojo:kinuya-accounting-prj-fact-ledger-sample|Fact Ledger]], `PJR-KA02`).
 
 - **Reconciled**: Every entry of the closing is registered at least once.
 - **Duplicate registration**: An entry with the same description is registered two or more times. Add its category and the number of times. If all the entries are present, record both this and reconciled. Do not determine which registration came later, because the content is the same whichever is regarded as the second.

@@ -7,6 +7,7 @@ specdojo:
   target_format: markdown
   recipe: not-needed
   sample: specdojo:ccd-sample
+  template: specdojo:ccd-mermaid-template
   based_on:
     - specdojo:rulebook-authoring-standard
 ---

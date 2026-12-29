@@ -11,6 +11,7 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { type PjrItem, type RegisterPaths } from "../../register/register.js";
 import { loadConfig } from "../../shared/specdojo-config.js";
+import { assertTaskGitConfigUnchanged } from "../agent-git-state.js";
 import { integrationCommitSkipHooks, productCommitHooks } from "../commit-hook-skips.js";
 import {
   readPipelineState,
@@ -19,6 +20,7 @@ import {
   recordedRunFinalMessage,
 } from "../pipeline-state.js";
 import { integratedCommitRange, runPostIntegration } from "../post-integration.js";
+import { recordGitConfigRecheckBlock } from "../protection-handoff.js";
 import { appendGitFailureLog } from "../../shared/git.js";
 import { namesStagedBackup } from "../merge-staged-changes.js";
 import {
@@ -474,6 +476,8 @@ async function integrateRegisterWorktreeRun(
     try {
       const productNames = (worktree.repos ?? []).map((product) => product.name);
       try {
+        // PJR-WNF1: commit の段の最初の Git より前に、全リポジトリの設定を比べ直す。
+        assertTaskGitConfigUnchanged(worktree, "commit");
         assertCommitScope(wtContext, worktree, stem, {
           scopeLogPath,
           allowEditedPlan: params.resumedExecutor === true,
@@ -706,6 +710,8 @@ async function integrateRegisterWorktreeRun(
         status: "failed",
         completed_at: integrateFailedAt,
       }));
+      // PJR-WNF1: commit・統合の直前の比べ直しが止めたときは、見つけた欄を申し送りへ残す。
+      recordGitConfigRecheckBlock({ resultPath: worktreeResultPath, worktree, reason });
       await updateResultStatus(worktreeResultPath, "blocked", completedAt, reason);
       process.stdout.write(`  Blocked: ${item.id} (worktree kept: ${worktree.path})\n`);
       const scopeError = error instanceof UncommittedChangesError;

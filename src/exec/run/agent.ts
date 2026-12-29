@@ -37,6 +37,7 @@ import {
 import { execOutputLocale, execTranslator } from "../messages/index.js";
 import { loadPlan, parsePlanTaskIdentity } from "../plans.js";
 import { defaultSpecdojoConfig } from "../reporter-validation-applicability.js";
+import { scanTestCodeBeforeParentValidations } from "../test-code-scan-gate.js";
 import type { ReadyTaskView, TaskMode } from "../types.js";
 import { worktreeStatusPaths } from "../worktree-ops.js";
 import {
@@ -93,6 +94,8 @@ import {
 import {
   recordGitStateBlockAcrossRepos,
   recordProtectedConfigBlockAcrossRepos,
+  recordReviewProductWriteBlock,
+  reviewProductWriteViolation,
 } from "../protection-handoff.js";
 import {
   productRepoEnvironment,
@@ -421,6 +424,8 @@ export type ParentValidationRunOptions = {
   refreshYamlPages?: (worktreePath: string) => YamlPagesRefresh | Promise<YamlPagesRefresh>;
   // 起動元の作業ツリー（タスク用 worktree へのローカル設定の引き渡し元）。
   sourceRootDir?: string;
+  // 親の検証の前のテストのコードの検査。テストで差し替える。
+  scanTestCode?: typeof scanTestCodeBeforeParentValidations;
 };
 
 // 同じ exec run 内の親検証は run 全体の gate（既定 1 本）で直列化する。executor と reporter は
@@ -434,13 +439,26 @@ export async function runConfiguredParentValidationBatch(
   const entries = execDefaults.pipeline?.parent_validations;
   if (!entries?.length) return { validations: [], failureOutputs: [] };
   const labels = parentValidationLabels(entries);
-  const label = options.label ?? basename(typeof cwd === "string" ? cwd : cwd.project);
+  const roots = typeof cwd === "string" ? { project: cwd } : cwd;
+  const label = options.label ?? basename(roots.project);
   const batch = await withValidationMetrics(label, options.metricsPath, () =>
     parentValidationGateFor(execDefaults).run(label, labels, async () => {
+      // run が変えたテストのコードを、実行の前に検査する。承認の無い検出があれば、作り直しも
+      // 検証も流さずに止める。
+      const scanned = (options.scanTestCode ?? scanTestCodeBeforeParentValidations)(roots, {
+        config: execDefaults.pipeline?.test_code_scan,
+        selection: options.selection,
+      });
+      if (scanned.blocked) {
+        process.stdout.write(
+          `  Parent validations not run (${label}): changed test code needs a human review\n`,
+        );
+        return { validations: scanned.validations, failureOutputs: scanned.failureOutputs };
+      }
       // YAML を変えた run だけ、古い表示のページを作り直してから検査する。作り直しの失敗は
       // 親の検証の失敗として記録し、残りの検証は従来どおり流す。
       const refreshed = await refreshYamlPagesBeforeParentValidations(
-        typeof cwd === "string" ? { project: cwd } : cwd,
+        roots,
         options.refreshYamlPages,
         options.sourceRootDir,
       );
@@ -452,7 +470,7 @@ export async function runConfiguredParentValidationBatch(
         options.selection,
       );
       return {
-        validations: [...refreshed.validations, ...validated.validations],
+        validations: [...scanned.validations, ...refreshed.validations, ...validated.validations],
         failureOutputs: [...refreshed.failureOutputs, ...validated.failureOutputs],
       };
     }),
@@ -888,9 +906,12 @@ export async function runWithRetry(
         : [];
       if (readOnlyViolations.length > 0) {
         const reason =
-          rateLimitPrefix(attempt.result) +
-          `review stage changed product repositories that are read-only: ${readOnlyViolations.join(", ")}`;
+          rateLimitPrefix(attempt.result) + reviewProductWriteViolation(readOnlyViolations);
         process.stderr.write(`blocked: ${reason}\n`);
+        reportProtectionHandoffRecord(
+          recordReviewProductWriteBlock({ resultPath, paths: readOnlyViolations, reason }),
+          resultPath,
+        );
         return {
           result: "failure",
           exitCode: 1,

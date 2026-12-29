@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: a3be78c04216bce23fec02ad1fba3905d9269cf72f780e9805de8a3d0c6d14ba
-    date: "2026-12-28"
+    source_hash: 373d464d95ee691fca8afa7309abf9b63160818d2b35f6bf6c2480a0e6bc3a11
+    date: "2026-12-29"
 ---
 
 # Template Authoring Standard
@@ -55,7 +55,17 @@ The following values, which `deliverable scaffold` can determine from the catalo
 | `_DELIVERABLE_OVERVIEW_` | `deliverables[].overview`                                             |
 | `_BASED_ON_`             | An array of the dependencies in `depends_on` resolved to document IDs |
 
-In the templates dedicated to other commands, `_STATUS_` (`catalog build`) and `_PJR_DOCUMENT_ID_` (`register add`) are also replaced, so do not use these two as names of fill-in placeholders.
+The following commands also replace the names in the table, only in their dedicated templates.
+
+| Command             | Dedicated template                     | Names replaced                                                                                 |
+| ------------------- | -------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `catalog build`     | `dct-index-template.md`                | `_PROJECT_ID_`, `_STATUS_`                                                                     |
+| `register add`      | `pjr-<item_type>-template.md`          | `_PROJECT_ID_`, `_PJR_DOCUMENT_ID_`, `_PJR-XXXX_`, `_<ITEM_TYPE>_TITLE_` (e.g. `_TODO_TITLE_`) |
+| `playbook scaffold` | `pm-orchestrator-playbook-template.md` | `_PROJECT_ID_`, `_PROJECT_NAME_`                                                               |
+
+- Do not use `_STATUS_` or `_PJR_DOCUMENT_ID_` as the name of a fill-in placeholder in other templates.
+- `_PJR-XXXX_` is an exception to uppercase snake case. It is allowed only for the existing name that `register add` replaces; do not newly add a name that contains a hyphen.
+- Outside the dedicated templates, the names in the table are not replaced. When `_PROJECT_NAME_` or `_RISK_TITLE_` is written in another template, it remains as a fill-in placeholder.
 
 | Notation                       | Use                                                                                                              | Example                     |
 | ------------------------------ | ---------------------------------------------------------------------------------------------------------------- | --------------------------- |
@@ -95,10 +105,10 @@ A generated file in which `_UPPER_SNAKE_` remains is not filled in, whereas a co
 
 ## 6. Prohibited content
 
-- Do not embed data specific to a real project, personal information, or confidential information in a template.
-- Do not leave a placeholder for which what to fill in cannot be determined even when read together with the headings, column names, and supplementary comments.
-- Do not add your own notation that is not in the notation list in `Placeholder conventions` while it is undefined in the common rules.
-- Do not write implementation details (full SQL, concrete class names, and detailed API design) in the body of a template.
+- Do not embed data specific to a real project, personal information, or confidential information in a template (because it is copied into every deliverable created from the template).
+- Do not leave a placeholder for which what to fill in cannot be determined even when read together with the headings, column names, and supplementary comments (because what is filled in changes with the writer).
+- Do not add your own notation that is not in the notation list in `Placeholder conventions` while it is undefined in the common rules (because the generation process does not replace it, and readers cannot tell whether it is not filled in).
+- Do not write implementation details (full SQL, concrete class names, and detailed API design) in the body of a template (because the template can no longer be shared among deliverables of the same rulebook family).
 
 ## 7. Maintenance rules
 

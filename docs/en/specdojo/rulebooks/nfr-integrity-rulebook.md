@@ -6,10 +6,11 @@ specdojo:
   status: draft
   recipe: specdojo:nfr-recipe
   sample: specdojo:nfr-integrity-sample
+  template: specdojo:nfr-integrity-template
   translated_from:
     locale: ja
-    source_hash: 03bb4dec5a7a995b98b9e6acf6dd2754d40c33d216dc03bc268e22f852ab81ec
-    date: "2026-12-28"
+    source_hash: dbd827f58c9929afbce40aa5e0df418a5872ad506fe080655a4612db0a9842bd
+    date: "2026-12-29"
 ---
 
 # Non-Functional Requirements / Integrity Rulebook

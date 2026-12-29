@@ -25,6 +25,7 @@ export const en = {
   "basedOn.unresolvedRepository":
     "cannot resolve the repository of the document whose based_on is checked ({path}): {reason}",
   "basedOn.documentNotFound": "document whose based_on is checked was not found ({path})",
+  "basedOn.unreadable": "cannot check based_on because the YAML cannot be read ({path}): {reason}",
   "basedOn.unresolved":
     "cannot resolve based_on '{ref}' (it matches neither a deliverable in the project nor a global ID)",
   "basedOn.self": "based_on refers to the document itself",

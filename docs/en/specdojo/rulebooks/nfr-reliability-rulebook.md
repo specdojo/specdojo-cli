@@ -6,10 +6,11 @@ specdojo:
   status: draft
   recipe: specdojo:nfr-recipe
   sample: specdojo:nfr-reliability-sample
+  template: specdojo:nfr-reliability-template
   translated_from:
     locale: ja
-    source_hash: db76f7b0cbc123baed9fe7a05dcb5dcb3486d64cfdc1382845edc74998218c53
-    date: "2026-12-28"
+    source_hash: b0b4a71e9fe6d4f1f11580b483621c0fc667ee86d3b295a069ca7d4ee56c8aa3
+    date: "2026-12-29"
 ---
 
 # Non-Functional Requirements / Reliability Rulebook

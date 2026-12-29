@@ -3,7 +3,7 @@
 # Template: external IF specifications deliverables catalog
 id: specdojo:dct-external-interface-specs-template
 type: template
-status: draft
+status: ready
 title: 成果物カタログ（外部IF仕様）
 rulebook: specdojo:dct-rulebook
 domain: external-interface-specs

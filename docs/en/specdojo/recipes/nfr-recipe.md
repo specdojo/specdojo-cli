@@ -7,7 +7,7 @@ specdojo:
   sample: specdojo:nfr-reliability-sample
   translated_from:
     locale: ja
-    source_hash: 62425d89c1795d85c042bf1f85b2916bf31afdc421d1934d2b2f2ba941cc463f
+    source_hash: 9838b5af46312e9f265e15f509e7bb40a14342022c07f2284eac9a7ae6b1093b
     date: "2026-12-28"
 ---
 
@@ -83,12 +83,15 @@ Start every separate volume with “1. Overview (target and purpose)”, and pla
 
 Make “Measurement and verification methods” a table by requirement ID, and always place the measurement method and assessment timing. The other columns differ by separate volume as follows.
 
-| Separate volume                                                    | Columns to add                                                                                                                                             |
-| ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Reliability, maintainability, integrity, operations, and usability | Who judges. Integrity also has the pass or fail conditions, and operations also has the handling when it is not met                                        |
-| Availability                                                       | The measurement period. Write the starting and end points of RTO and RPO in the measurement method                                                         |
-| Performance                                                        | The pass criterion. Write the environment, measurement time, and number of trials in the measurement method                                                |
-| Security and safety                                                | The verification destination (the document in which the results are recorded). The role that performs the check is decided at the verification destination |
+| Separate volume               | Additional columns and guidance                                                                                                                                              |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Reliability                   | Separate `Method` and `How it is measured`, and add `Role code of who judges` and `Verification destination`                                                                 |
+| Availability                  | Add `Measurement period` and `Where to record`. Write the RTO and RPO starting and end points in `Method of calculation and measurement`                                     |
+| Maintainability and usability | Add `Judged by` for maintainability and `Assessor` for usability                                                                                                             |
+| Integrity                     | Add `Pass/fail condition` and `Role code of who judges`                                                                                                                      |
+| Performance                   | Add `Measurement environment and conditions` and `Pass criterion`. Write the environment, measurement time, and number of trials in `Measurement environment and conditions` |
+| Operations                    | Add `Judged by` and `Handling when it is not met`                                                                                                                            |
+| Security and safety           | Add `Verification destination` (the document where results are recorded). The role performing the check is decided at the verification destination                           |
 
 ## 4. Writing each section
 
@@ -187,7 +190,7 @@ Questions (number of times and aggregation):
 Questions (conditions and assessment):
 
 - Are the environment, the number of data items, and the load applied at the same time the same as the premises in the scope of application? If not, how are the values converted?
-- When is pass or fail decided? In the separate volumes with a column for who judges, is it clear who decides by a Role code in the member definitions, and not by a job title or an agent? For security and safety, has the verification destination in which the results are kept been decided?
+- When is pass or fail decided? In the separate volumes with a column for who judges, is it clear who decides by a Role code in the member definitions, and not by a job title or an agent? For reliability and security and safety, has the verification destination been decided? For availability, has the record destination been decided?
 - When the requirement is not met, what is recorded, and where? Who decides whether to take corrective action or to revise the criterion? What occurrence leads to a revision of the criterion?
 
 Tips:

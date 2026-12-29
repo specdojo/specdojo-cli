@@ -5,6 +5,7 @@ specdojo:
   deliverable_type: ui
   status: ready
   target_format: markdown
+  template: specdojo:uis-template
   sample: specdojo:uis-sample
   based_on:
     - specdojo:rulebook-authoring-standard
@@ -47,18 +48,6 @@ User Interface Specification (UIS) Authoring Rule
 | `rulebook` | `specdojo:uis-rulebook`                     | ○    | 本 rulebook の ID を宣言する                                                                                                                                       |
 | `part_of`  | 所属する画面索引（`uis-index`）             | 任意 | 関係がなければ空配列にし、未作成の文書 ID を書かない                                                                                                               |
 | `based_on` | 根拠とした作成済みの業務プロセス・機能の ID | 任意 | 関係がなければ空配列にし、未作成の文書 ID を書かない。範囲は [[specdojo:document-metadata-standard\|ドキュメントメタ情報標準]] の「`based_on` に書ける範囲」に従う |
-
-```yaml
----
-specdojo:
-  id: uis-sales-register
-  type: ui
-  status: draft
-  rulebook: specdojo:uis-rulebook
-  part_of: []
-  based_on: []
----
-```
 
 ## 5. 本文要件
 

@@ -205,6 +205,14 @@ export const ja = {
   "protection.truncated": "(文字数上限で切り詰め)",
   "protection.outOfScopeAction":
     "worktree を保持して統合を停止した。対象外の変更を確認し、必要な変更は targets の見直しまたは別タスクで取り込む。型のカタログ・schema・メニューなどの対象外ファイルは、変更理由と提案差分を報告してから executor を再開する。",
+  "protection.outOfScopeInPlaceAction":
+    "commit せずに止め、変更は作業ツリーに残した。対象外の変更を確認し、要らない変更は除き、要る変更は人が確かめて commit する。その後、同じ指定で最初から流し直す。",
+  "protection.promotedPaths": "`ready` へ昇格したパス",
+  "protection.readyPromotionAction":
+    "commit せずに止めた。`status` を元へ戻してから続ける。`ready` への昇格は、人が agent の実行の外で行う。",
+  "protection.reviewChangedPaths": "review の段が変えた product のパス",
+  "protection.reviewProductWriteAction":
+    "review の段は product のリポジトリを変えない。示したパスの変更を product のリポジトリから除いてから、review の executor の段を再開する。",
 
   "protection.diff.statusFailed": "差分を取得できませんでした（git status: {detail}）",
   "protection.diff.diffFailed": "差分を取得できませんでした（git diff: {detail}）",

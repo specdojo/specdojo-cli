@@ -6,10 +6,11 @@ specdojo:
   status: draft
   recipe: not-needed
   sample: specdojo:nfr-index-sample
+  template: specdojo:nfr-index-template
   translated_from:
     locale: ja
-    source_hash: c78f8c09f3debb77b7e8c21f37e0ba20826f211345f73fb881b161138df38e7c
-    date: "2026-12-28"
+    source_hash: 64846e526e23d4902b90b4d3e30f07626c09c7baaf61597e85200e577e76db46
+    date: "2026-12-29"
 ---
 
 # Non-Functional Requirements Index Rulebook

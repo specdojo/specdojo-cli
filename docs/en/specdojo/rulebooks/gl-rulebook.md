@@ -8,12 +8,13 @@ specdojo:
   target_format: yaml
   recipe: not-needed
   sample: specdojo:gl-sample
+  template: specdojo:gl-template
   based_on:
     - specdojo:rulebook-authoring-standard
   translated_from:
     locale: ja
-    source_hash: e779162f3ec626fe987abb5f4f05edd2bcb3da0afa26f43595e740a43cc62b19
-    date: "2026-12-28"
+    source_hash: aae4b95065a60996d81a4948021e0e4dd7589a910cb665dc5eaf236269ceb11d
+    date: "2026-12-29"
 ---
 
 # Glossary Rulebook
@@ -60,8 +61,6 @@ Because the file is standalone YAML, place the metadata at the root. The schema 
 | `title`    | Glossary name                             | Yes      | Glossary name that shows the target area |
 | `locale`   | `ja` / `en`, etc.                         | Yes      | Language of the definitions              |
 | `status`   | `draft` / `ready` / `deprecated`          | Yes      | Document maturity                        |
-
-`status` is not included in `required` of the schema, but write it, because the [[specdojo:document-metadata-standard|Document Metadata Standard]] makes it required for all types.
 
 The structure check is `npx specdojo-docs-lint yaml-schema --schema docs/specdojo/schemas/v1/gl.schema.yaml --data <target.yaml>`, and the reference check is `npx specdojo-docs-lint glossary-references <target.yaml>`. Confirm that both have no errors and exit code 0. The modeline is `# yaml-language-server: $schema=<relative-path>`.
 

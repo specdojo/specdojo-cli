@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 7a9d66614871857661ff27e8aeadffc96ca475107e76325bc6a6dcf310ad7335
-    date: "2026-12-25"
+    source_hash: e116df640771f3b7a884739d5972b1f3d7ec2cd133720376fdd7648e564ab5fe
+    date: "2026-12-29"
 ---
 
 # Documentation Editing Guide
@@ -30,6 +30,7 @@ This guide explains how to set up and use Visual Studio Code (VS Code) and other
 **What to read next**
 
 - See the [[specdojo:docs-structure-guide|Documentation Structure Guide]] for the location of documents, and the rulebook concerned for what to write in a deliverable.
+- See `Validation` in the [[specdojo:document-metadata-standard|Document Metadata Standard]] for the check commands and what they validate.
 
 ## 1. Preparing the VS Code extensions
 

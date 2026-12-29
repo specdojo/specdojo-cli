@@ -411,14 +411,28 @@ export function parseExecutorReport(stdout: string): {
     "subject",
     MAX_COMMIT_SUBJECT_LENGTH,
   ).map(([repo, subject]) => ({ repo, subject }));
+  const rawStatus = report.completion_status;
+  const normalizedStatus =
+    typeof rawStatus === "string" ? rawStatus.trim().toLowerCase() : rawStatus;
+  const invalidStatus =
+    rawStatus !== undefined &&
+    normalizedStatus !== "complete" &&
+    normalizedStatus !== "completed" &&
+    normalizedStatus !== "incomplete";
+  const statusDetail = invalidStatus
+    ? `Invalid completion_status ${boundedText(JSON.stringify(rawStatus), 200)}; accepted values: complete, completed, incomplete. `
+    : "";
   return {
-    finalMessage: boundedText(report.final_message ?? fallback, MAX_FINAL_MESSAGE_LENGTH),
+    finalMessage: boundedText(
+      statusDetail + boundedText(report.final_message ?? fallback, MAX_FINAL_MESSAGE_LENGTH),
+      MAX_FINAL_MESSAGE_LENGTH,
+    ),
     ...(commitBodies.length > 0 ? { commitBodies } : {}),
     ...(commitSubjects.length > 0 ? { commitSubjects } : {}),
     ...(report.completion_status !== undefined
       ? {
           completionStatus:
-            report.completion_status === "complete"
+            normalizedStatus === "complete" || normalizedStatus === "completed"
               ? ("complete" as const)
               : ("incomplete" as const),
         }

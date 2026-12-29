@@ -6,10 +6,11 @@ specdojo:
   status: draft
   recipe: not-needed
   sample: specdojo:tsd-index-sample
+  template: specdojo:tsd-index-template
   translated_from:
     locale: ja
-    source_hash: d63223a4077136a7d1e1d951ad1794282186f2b3600c074664443d337871c5ac
-    date: "2026-12-28"
+    source_hash: 094b8ba974a91faff2134ff15958c1aec0e3b1c60d2d59423aecb524368d0b9b
+    date: "2026-12-29"
 ---
 
 # Technology Stack Index (TSD Index) Rulebook

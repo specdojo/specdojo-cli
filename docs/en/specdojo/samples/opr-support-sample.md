@@ -10,13 +10,13 @@ specdojo:
   supersedes: []
   translated_from:
     locale: ja
-    source_hash: 86a7cc01ff6f44ef8954ea147abfdb11cf320a7c4097109b48b7c06e0da4d667
+    source_hash: 5b9abedd354d4ed8eda77bb57f3cda1e2fee7e617213cabbf809a7dd265937ad
     date: "2026-12-25"
 ---
 
 # Kinuya Candy Shop Sales Management System Operations Procedure (First Response to Inquiries)
 
-## 1. Overview
+## 1. Overview (support)
 
 This document is the procedure from accepting an inquiry that arrives at operations / release management (`OPS`: Operations / Release Manager) from the shopkeeper on duty of the Kinuya Candy Shop sales management system (the shop representative or the family user representative) to answering it or handing it off. This document states the differences from the [[specdojo:opr-index-sample|Operations Procedure (Overall Structure)]] (`opr-index`) and makes it concrete, and it follows `opr-index` for the conventions on evidence, priority, and approval. The purpose is that, even on days when the shop representative is absent, the shopkeeper on duty from the family can get an answer within the day when unsure about an operation, and can continue recording. In addition, repeated questions are accumulated in the operation notes in the shop, which supports the key performance indicator (KPI) “recording continues on 90% or more of the business days”. Follow the inquiry handling policy in the [[specdojo:opd-index-sample|Operations Policy and Design (Overall Structure)]] for the contact point, classification, and response targets; this document describes only the procedures.
 

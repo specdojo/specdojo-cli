@@ -143,6 +143,33 @@ describe("runDevcontainerScaffold", () => {
     expect(scaffolded).toHaveLength(7);
   });
 
+  it.each<[string, object, unknown]>([
+    ["adds TZ to containerEnv", { containerEnv: { A: "1" } }, { A: "1", TZ: "Asia/Tokyo" }],
+    ["creates a missing containerEnv", {}, { TZ: "Asia/Tokyo" }],
+    ["leaves a string containerEnv as it is", { containerEnv: "A=1" }, "A=1"],
+    ["leaves an array containerEnv as it is", { containerEnv: ["A=1"] }, ["A=1"]],
+  ])("%s when a time zone is given", async (_name, template, expected) => {
+    readFileMock.mockImplementation(async (p) =>
+      String(p).endsWith("devcontainer.json") ? JSON.stringify({ mounts: [], ...template }) : "",
+    );
+
+    await runDevcontainerScaffold({
+      packageRoot,
+      repoRoot,
+      timeZone: "Asia/Tokyo",
+      providers: [],
+      editors: [],
+      ollama: false,
+      cron: false,
+      tmux: false,
+      force: false,
+      dryRun: false,
+    });
+
+    const written = JSON.parse(String(findWriteCall("devcontainer.json")[1]));
+    expect(written.containerEnv).toEqual(expected);
+  });
+
   it("should only report planned files in dry-run mode", async () => {
     await runDevcontainerScaffold({
       packageRoot,

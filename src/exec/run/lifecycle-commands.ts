@@ -1,4 +1,7 @@
 import { withPlanConventionsFiles } from "../../shared/plan-conventions.js";
+import { registerUnknownFieldBlockReason } from "../../register/execution.js";
+import { PJR_ID_RE } from "../../register/item.js";
+import { resolveRegisterRunTarget } from "../register.js";
 import { recordClaimRun } from "../release-safety.js";
 import { type Command } from "commander";
 import { existsSync } from "node:fs";
@@ -554,6 +557,16 @@ export async function runResumeMode(opts: RunOpts): Promise<void> {
   const { schedulePath, executionPath, catalogPath, rolesPath, viewpointsPath, projectContext } =
     resolvedPaths;
   const projectId = resolvedPaths.projectId ?? opts.project;
+  // Register runs resume through `exec run --register --resume`. If an item is passed here,
+  // explain incompatible fields before the schedule-only lookup can hide the update guidance.
+  if (projectId && opts.task && PJR_ID_RE.test(opts.task)) {
+    const { registerPaths, item } = resolveRegisterRunTarget(projectId, opts.task);
+    const blocker = registerUnknownFieldBlockReason(registerPaths, item);
+    if (blocker) throw new Error(blocker);
+    throw new Error(
+      `Use \`specdojo exec run --project ${projectId} --register ${item.id} --worktree --resume\` to resume a register item.`,
+    );
+  }
   const planGenPaths: PlanGenPaths = { catalogPath, rolesPath, viewpointsPath, projectContext };
   const repoRoot = specdojoRootDir();
   const worktreeBase = resolveWorktreeBase(

@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:pjr-handoff-template
   type: template
-  status: draft
+  status: ready
   frontmatter_template:
     specdojo:
       id: _PJR_DOCUMENT_ID_

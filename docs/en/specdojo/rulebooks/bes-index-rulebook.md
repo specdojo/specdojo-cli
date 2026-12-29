@@ -7,10 +7,11 @@ specdojo:
   target_format: markdown
   recipe: not-needed
   sample: specdojo:bes-index-sample
+  template: specdojo:bes-index-template
   translated_from:
     locale: ja
-    source_hash: 644aa903cf10ad39b8de58bce2b03d2c1270a4f6d748c6582dea08d8ca7fcc67
-    date: "2026-12-28"
+    source_hash: af1ce155ec39edd98536ae5a976413391dea5e88ff7066e7adbad763b74e5d5e
+    date: "2026-12-29"
 ---
 
 # Business Event List (BES Index) Rulebook
@@ -58,7 +59,7 @@ The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs
 
 ## 5. Content requirements
 
-Because there is no template, the following is the standard for the structure of the body.
+The following is the standard for the structure of the body.
 
 | What is described                              | Required / optional                          | Assessment criterion                                                                                                                                     |
 | ---------------------------------------------- | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |

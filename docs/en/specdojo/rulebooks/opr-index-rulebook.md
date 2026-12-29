@@ -9,7 +9,7 @@ specdojo:
   template: specdojo:opr-index-template
   translated_from:
     locale: ja
-    source_hash: 97474bdaa8725c3d8c813ec74dfb1d7cc7853d11ac23f73ff1fe95aff27a9ef7
+    source_hash: b00d930ec298ed303b61bbe2483874bc7c9a2d2336298421a7765bddcae6ca79
     date: "2026-12-28"
 ---
 

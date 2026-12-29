@@ -6,10 +6,10 @@ specdojo:
   status: draft
   target_format: markdown
   sample: specdojo:opd-index-sample
-  template: not-needed
+  template: specdojo:opd-index-template
   translated_from:
     locale: ja
-    source_hash: 81676acdc122f440ab7be171a3e91049f0eecd8cf892a52b2ef06d12f2cc328d
+    source_hash: 389feb495611359131ade161aff8d3462bd982a470901994624e8ecebeec2b18
     date: "2026-12-29"
 ---
 
@@ -20,7 +20,7 @@ This rulebook defines the criteria for writing `opd-index`, the authoritative so
 ## 1. General policy
 
 - Define the quality criteria, demarcation of responsibilities, change management, and recovery policy of operation with conditions that can be assessed, and make the document one used for decisions in steady-state operation.
-- The content requirements and the writing guidance determine the outline and the criteria for filling it in, so a separate template is not needed.
+- The template declared in the frontmatter is the authoritative source for the order of headings, the columns of the tables, and the outline of the entry fields, and this rulebook defines the acceptance criteria of each section and the criteria for filling it in.
 - **Common operation**: Follow the member definitions of the adopting project for roles, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for `status`, approval, revision and retirement, and carrying over unresolved matters. After creating or revising the document, pass the Markdown notation and frontmatter checks in the `Validation` section of the [[specdojo:document-metadata-standard|Document Metadata Standard]].
 
 ## 2. Position in the documentation and term definitions

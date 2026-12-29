@@ -1,0 +1,73 @@
+# specdojo-schema: none reason=template
+# このファイルの YAML コメントは生成物に出ない。生成物の先頭のコメントは leading_comment_template に書く。
+id: specdojo:ifx-file-template
+type: template
+status: ready
+title: 外部ファイル連携仕様テンプレート
+rulebook: none
+leading_comment_template: |-
+  specdojo-schema: none reason=no-ifx-file-schema
+  記入方法: 連携するファイルごとに files の要素を複製する。単一のファイルなら files を file に変え、配列ではなくオブジェクトにする。
+  記入方法: 構造の正本がある場合は schema_ref・required_fields・schema.references を残し、schema.fields を消す。正本がない場合は逆にする。
+  記入方法: JSON 以外では schema.json を形式に合う構文設定に替える。CSV・TSV は csv・tsv（delimiter・header・quote・encoding・line_ending）、XML は xml（root_element・namespace・encoding・xsd_ref）とする。
+  記入方法: error_handling は、単一のファイルなら各区分の直下に action を書き、対象で扱いが異なる場合は対象ごとにキーを分ける。
+  _TODO_: 未確認の事項と、確認する担当・時点を書く。なければこの行を消す。
+  _UNDECIDED_: 決まっていない論点と、何が決まれば解消するかを書く。なければこの行を消す。
+  _ASSUMPTION_: 仮に置いた前提と、確認先を書く。なければこの行を消す。
+metadata_template:
+  x-spec-meta:
+    id: _PROJECT_ID_:_LOCAL_ID_
+    type: api
+    status: draft
+    title: _DELIVERABLE_NAME_
+    rulebook: specdojo:ifx-file-rulebook
+    based_on: _BASED_ON_
+
+files:
+  - name: _FILE_NAME_
+    naming_rule: _FILE_NAMING_RULE_
+    location: _FILE_LOCATION_
+    description: "_TODO_: 次の概要を基に、このファイルの役割と格納するデータの要約を書く: _DELIVERABLE_OVERVIEW_"
+    writer: _WRITER_AND_WRITE_TRIGGER_
+    reader: _READER_AND_PURPOSE_OF_USE_
+    format: _FILE_FORMAT_
+    encoding: UTF-8
+    schema_ref: _AUTHORITATIVE_SCHEMA_PATH_
+    required_fields:
+      - _REQUIRED_FIELD_NAME_
+
+source: _SOURCE_SYSTEM_
+target: _TARGET_SYSTEM_
+direction: _DIRECTION_
+format: _FILE_FORMAT_
+timing: _EXCHANGE_TRIGGER_OR_SCHEDULE_
+
+transport:
+  method: _TRANSPORT_METHOD_
+  endpoint: _TRANSPORT_ENDPOINT_
+  frequency: _TRANSPORT_FREQUENCY_
+  atomic_write: "_TODO_: 書き込み途中の読み取りと競合を防ぐ方針を書く。防ぐ必要がなければ、この項目を消す。"
+
+schema:
+  json:
+    root_type: _JSON_ROOT_TYPE_
+    content_type: application/json
+    encoding: UTF-8
+  references:
+    _SCHEMA_REFERENCE_KEY_: _AUTHORITATIVE_SCHEMA_PATH_
+  fields:
+    - name: _FIELD_NAME_
+      type: _FIELD_TYPE_
+      description: "_TODO_: 項目の意味と単位を書く。範囲・桁数・書式の制約があれば constraints を、CSV の列や JSON の位置との対応が要れば mapping を足す。"
+      required: _FIELD_REQUIRED_
+
+error_handling:
+  missing:
+    _FILE_KEY_:
+      action: "_TODO_: ファイルがないことを検知する条件、継続か停止か、回復の手順と担当を書く。初回と再実行で扱いが違えば分ける。"
+  malformed:
+    _FILE_KEY_:
+      action: "_TODO_: 構文・必須項目・型の不正を検知したときに、継続か停止か、破損ファイルの保持・退避、再試行の有無、引き継ぎ先を書く。"
+  transport_failure:
+    _FAILURE_KEY_:
+      action: "_TODO_: 伝送・保存に失敗したときに、再試行する（間隔と上限）か即時停止するか、二重処理を防ぐ条件、復旧の手順を書く。"

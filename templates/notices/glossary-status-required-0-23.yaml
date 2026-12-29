@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=../../docs/specdojo/schemas/v1/notice.schema.yaml
+id: glossary-status-required-0-23
+title: 用語集に文書の status を足す
+versions:
+  min: "0.23.0"
+applies_when:
+  any:
+    # 根に `type: glossary` があり、根に `status` が無い YAML（用語の `status` は字下げされるため数えない）
+    - files_contain:
+        glob: "docs/**/*.yaml"
+        pattern: '^(?![\s\S]*(?:^|[\r\n])["'']?status["'']?[^\S\r\n]*:)[\s\S]*(?:^|[\r\n])["'']?type["'']?[^\S\r\n]*:[^\S\r\n]*["'']?glossary["'']?[^\S\r\n]*(?:#|[\r\n]|$)'
+    - files_contain:
+        glob: "{base_path}/**/*.yaml"
+        pattern: '^(?![\s\S]*(?:^|[\r\n])["'']?status["'']?[^\S\r\n]*:)[\s\S]*(?:^|[\r\n])["'']?type["'']?[^\S\r\n]*:[^\S\r\n]*["'']?glossary["'']?[^\S\r\n]*(?:#|[\r\n]|$)'
+summary: "0.23.0 で、用語集（`type: glossary` の YAML）の schema が、文書の `status` を必須にした。`status` の無い用語集は schema の検査でエラーになる。根に `status` を 1 行足せば直る。"
+steps:
+  - "用語集の YAML のうち、根に `status` の無いものを探す。用語（`terms` の中）の `status` は別の項目なので、根にあるかを見る。用語集をプロダクトリポジトリに置いているときは、そのリポジトリも見る（このお知らせの判定は、このリポジトリだけを見る）。"
+  - "根の `type` の近くに `status: draft` を足す。人が確定した用語集だけは `ready`、使い終えた用語集は `deprecated` にする。`ready` にするのは人が行う。"
+verification:
+  - "直した用語集ごとに `npx specdojo-docs-lint yaml-schema --schema docs/specdojo/schemas/v1/gl.schema.yaml --data <用語集.yaml>` が通る。"
+todo:
+  title: 用語集に文書の status を足す
+  priority: medium
+  done_criteria:
+    - "`status` を足した用語集と、付けた値を個票の対応結果に書く。"

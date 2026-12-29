@@ -5,6 +5,7 @@ additionalProperties: false
 required:
   - id
   - type
+  - status
   - rulebook
   - title
   - locale

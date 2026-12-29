@@ -6,10 +6,11 @@ specdojo:
   status: draft
   target_format: markdown
   sample: specdojo:sf-index-sample
+  template: specdojo:sf-index-template
   translated_from:
     locale: ja
-    source_hash: ccf09ee70e115467b52b695887bc4021dcc6935e75befd8bc26c3c757aa4eadb
-    date: "2026-12-28"
+    source_hash: fab772bc4969d290c352864e9fe29ff7a91ed8b775249847cb46a827de05b8f7
+    date: "2026-12-29"
 ---
 
 # System Functions Index Rulebook

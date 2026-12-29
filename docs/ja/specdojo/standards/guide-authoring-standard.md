@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:guide-authoring-standard
   type: standard
-  status: draft
+  status: ready
 ---
 
 # Guide 記述標準
@@ -52,6 +52,7 @@ Guide Authoring Standard
 
 - 「次に読む文書」には、その guide の直接の後続だけを書く（目的別の横断一覧の禁止は `禁止事項` を参照）。
 - 「次に読む文書」の件数は、文書の数で数える。1 行に複数の文書を書いてよく、箇条書きの行の数は問わない。
+- 3 ブロックの後ろには、同じ書式のブロックを任意で足してよい（例: `この文書が扱わないこと`、`この文書で使う言葉`）。
 - 英語名・導入ブロック・水平線禁止の機械検証は [guide-content.schema.yaml](../schemas/v1/guide-content.schema.yaml) を SSOT とし、[[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] の `バリデーション` にある Frontmatter と本文の構成の検査で検証する。
 
 ## 4. Frontmatter 規約

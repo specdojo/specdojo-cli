@@ -5,6 +5,7 @@ specdojo:
   status: ready
   rulebook: specdojo:bps-rulebook
   based_on:
+    - specdojo:kinuya-accounting-prj-fact-ledger-sample
     - specdojo:kinuya-accounting-cdfd-bridge-sample
     - specdojo:kinuya-accounting-br-monthly-import-content-sample
 ---
@@ -54,7 +55,7 @@ specdojo:
 
 S-02 で一致なら S-03 で終える。不一致なら S-03 を行わず S-04 で終える。
 
-S-04 の別は次のとおりとする。同じファイルに同じ締めの打ち消しと訂正後の仕訳があれば、それぞれに付ける。
+S-04 の別は次のとおりとする。同じファイルに同じ締めの打ち消しと訂正後の仕訳があれば、それぞれに付ける。_ASSUMPTION_: 締めをこの 3 つの別で見分けることは仮置きで、2027 年 1 月分を渡す前までに店主に確かめる（[[specdojo:kinuya-accounting-prj-fact-ledger-sample|事実の台帳]] の足りない事実 M-01、`PJR-KA02`）。
 
 - **照合済み**: 締めのすべての仕訳が一度以上登録されている。
 - **二重の登録**: 同じ摘要の仕訳が二度以上登録されている。その区分と回数を添える。すべての仕訳がそろっていれば、照合済みと両方で残す。どちらを二度目とみても中身は同じため、どの登録が後かは決めない。

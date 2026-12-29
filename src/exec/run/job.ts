@@ -12,6 +12,7 @@ import {
   loadJobRunRecord,
   materializeJobRun,
   recordJobRunReview,
+  recordJobRunStop,
   resolveJobPaths,
   resolveJobReviewAgentNominations,
   type JobDefinition,
@@ -24,6 +25,7 @@ import {
   agentGitStateViolation,
   captureAgentGitStateAcrossRepos,
   changedAgentGitPointerAcrossRepos,
+  GitConfigChangedError,
   qualifiedGitStateFields,
 } from "../agent-git-state.js";
 import { spawnInvocation } from "../../shared/platform-spawn.js";
@@ -90,6 +92,12 @@ import {
   LOCAL_EXECUTION_DIRECTORIES,
 } from "../../shared/local-execution-records.js";
 import { runCommandJobMode } from "./job-command.js";
+import {
+  assertJobGitConfigUnchanged,
+  assertJobOutputInScope,
+  assertNoJobReadyPromotion,
+} from "./job-commit-guards.js";
+import { commitScopeViolation } from "../protection-handoff.js";
 
 export type JobPipelineAgentResolver = (
   roster: MemberRoster | null,
@@ -395,9 +403,16 @@ async function runJobWorktreeMode(opts: RunOpts): Promise<void> {
   // refusal does not reach a parent. Compare here before this process runs Git again.
   const gitStateChanges = changedAgentGitPointerAcrossRepos(gitStateBefore);
   if (gitStateChanges.length > 0) {
+    const violation = agentGitStateViolation(qualifiedGitStateFields(gitStateChanges));
+    // The parent has no result. Keep the reason in the run record, which needs no Git.
+    const recorded = recordJobRunStop(
+      resolve(worktree.path, relative(repoRoot, preview.runPath)),
+      violation,
+    );
     throw new Error(
-      `${agentGitStateViolation(qualifiedGitStateFields(gitStateChanges))}; ` +
-        `the output of job run ${preview.record.run_id} is kept uncommitted in ${worktree.path}. ` +
+      `${violation}; ` +
+        `the output of job run ${preview.record.run_id} is kept uncommitted in ${worktree.path}` +
+        `${recorded ? " and the reason is kept in its run record" : ""}. ` +
         "Restore the Git config before running git or specdojo again",
     );
   }
@@ -435,7 +450,20 @@ async function runJobWorktreeMode(opts: RunOpts): Promise<void> {
   // the diagnostic Run record even if commit or review subsequently fails.
   process.stdout.write(`[routine-job] recorded run_id=${record.run_id} state=${record.state}\n`);
   const isLocal = (path: string) => isLocalExecutionRecord(path, executionRel.split(sep).join("/"));
+  // The same guards as before the commit of a worktree run: the Git config first, so that the
+  // Git of the other two does not read a changed config.
+  assertJobGitConfigUnchanged(worktree.path, runPath);
   const outputPaths = worktreeStatusPaths(worktree.path).filter((path) => !isLocal(path));
+  assertJobOutputInScope({
+    worktreePath: worktree.path,
+    executionPath: worktreeExecutionPath,
+    runPath,
+    runId: record.run_id,
+    // The definition the parent read before the run: the job can rewrite its run record.
+    task: preview.definition.task,
+    paths: outputPaths,
+  });
+  assertNoJobReadyPromotion({ worktreePath: worktree.path, runPath, paths: outputPaths });
   const outputCommit = commitJobPaths(
     worktree.path,
     outputPaths,
@@ -546,6 +574,8 @@ async function runJobWorktreeMode(opts: RunOpts): Promise<void> {
     process.chdir(originalCwd);
   }
 
+  // Before the Git that selects and commits the review records.
+  assertJobGitConfigUnchanged(worktree.path, runPath);
   const allowedReviewPrefixes = [
     ...taskRecordPrefixes(relative(worktree.path, worktreeExecutionPath), reviewTaskId),
   ];
@@ -569,7 +599,10 @@ async function runJobWorktreeMode(opts: RunOpts): Promise<void> {
       !allowedReviewPrefixes.some((prefix) => path.startsWith(prefix)),
   );
   if (unexpected.length > 0) {
-    reviewReason = `review executor changed Job output: ${unexpected.join(", ")}`;
+    // The review may write its own records only. What it changed besides them is left out of the
+    // commit below and the run is not integrated; the reason is kept in the review of the run record.
+    reviewReason = commitScopeViolation(unexpected);
+    process.stderr.write(`${reviewReason}\n`);
     verdict = "changed-during-review";
     await overrideJobReviewDecision(resultPath, verdict, reviewReason);
   }
@@ -594,6 +627,11 @@ async function runJobWorktreeMode(opts: RunOpts): Promise<void> {
       (allowedReviewFiles.has(path) ||
         allowedReviewPrefixes.some((prefix) => path.startsWith(prefix))),
   );
+  assertNoJobReadyPromotion({
+    worktreePath: worktree.path,
+    runPath,
+    paths: committableReviewPaths,
+  });
   commitJobPaths(
     worktree.path,
     committableReviewPaths,
@@ -617,12 +655,18 @@ async function runJobWorktreeMode(opts: RunOpts): Promise<void> {
 
   const preIntegrationCommit = gitOutput(repoRoot, ["rev-parse", "HEAD"]).trim();
   if (gitOutput(worktree.path, ["rev-parse", "HEAD"]).trim() !== baseCommit) {
-    await mergeWorktreeIntoCurrent({
-      context: { repoRoot, schedulePath, executionPath },
-      worktree,
-      taskId: reviewTaskId,
-      message: `chore(routine): merge ${record.run_id}`,
-    });
+    try {
+      await mergeWorktreeIntoCurrent({
+        context: { repoRoot, schedulePath, executionPath },
+        worktree,
+        taskId: reviewTaskId,
+        message: `chore(routine): merge ${record.run_id}`,
+      });
+    } catch (error) {
+      // The comparison before the integration stopped the parent: keep why in the run record.
+      if (error instanceof GitConfigChangedError) recordJobRunStop(runPath, error.message);
+      throw error;
+    }
   }
   // Copy local diagnostics and review evidence before removing the task worktree. This also
   // keeps idempotency and checkpoint readers in the caller's clone working after integration.

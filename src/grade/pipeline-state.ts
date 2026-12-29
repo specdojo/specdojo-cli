@@ -174,18 +174,21 @@ export function readGradePipelineState(opts: {
   return currentGradePipelineState(document, relativeDocument, state, opts.target);
 }
 
-export function listExhaustedGradePipelineStates(opts: {
-  target: GradeTarget;
-  project?: string;
-}): GradePipelineState[] {
-  const states = loadGradePipelineStates(opts.project);
+export function listExhaustedGradePipelineStates(
+  opts: {
+    target: GradeTarget;
+    project?: string;
+  },
+  rootDir = specdojoRootDir(),
+): GradePipelineState[] {
+  const states = loadGradePipelineStates(opts.project, rootDir);
   return [...states.values()]
     .filter((state) => {
       if (state.target !== opts.target || state.consecutive_failures < state.max_failures)
         return false;
-      const absolute = resolveRecordPath(state.document, specdojoRootDir());
+      const absolute = resolveRecordPath(state.document, rootDir);
       if (!existsSync(absolute)) return false;
-      resolveSafeMarkdownPath(state.document, specdojoRootDir(), opts.project);
+      resolveSafeMarkdownPath(state.document, rootDir, opts.project);
       const document = parseGradeDocument(readFileSync(absolute, "utf8"), state.document);
       return currentGradePipelineState(document, state.document, state, opts.target) !== undefined;
     })

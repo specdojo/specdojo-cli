@@ -200,7 +200,8 @@ describe("executor / reporter pipeline resume E2E (worktree)", PIPELINE_TEST_OPT
     expect(lastIntegrationCommit(current.repo)).toBe(rootHead);
     const result = readWorktreeResult(base, current, taskId);
     expect(result).toContain("status: blocked");
-    expect(result).toContain("agent-commit-scope");
+    expect(result).toContain("`commit-scope`");
+    expect(result).not.toContain("agent-commit-scope");
     const blockReason = readSpecdojoFields(result).block_reason;
     expect(blockReason).toContain("uncommitted=4");
     for (const path of strayPaths) {

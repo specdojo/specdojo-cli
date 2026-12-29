@@ -6,10 +6,11 @@ specdojo:
   status: draft
   recipe: specdojo:nfr-recipe
   sample: specdojo:nfr-security-safety-sample
+  template: specdojo:nfr-security-safety-template
   translated_from:
     locale: ja
-    source_hash: 104a43cf652bbb14ac38289b5b6732d9171021e77f4d02ef8175c86dbba18217
-    date: "2026-12-28"
+    source_hash: 0d9fca0114468b451877755e60e5879b86ba45caf286c9ae3082df9638ce3076
+    date: "2026-12-29"
 ---
 
 # Non-Functional Requirements / Security and Safety Rulebook

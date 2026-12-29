@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 5b3d3013db4740ad38a0d19391ab5f8aa7652e4300701c85e5db68afd404708b
-    date: "2026-12-26"
+    source_hash: 7e4e67cdd6f45b917be09c09d9b20a2b060098fdf6992f297c1f805422400ffa
+    date: "2026-12-29"
 ---
 
 # Schema Versioning Standard
@@ -22,7 +22,7 @@ This standard defines the conditions for raising the version (`v1` / `v2`) of th
 
 ## 2. Basic policy
 
-- Give priority to not breaking the existing documents and YAML of users, and raise the version only when it is necessary.
+- Give priority to not breaking the existing documents and YAML of users, and raise the version only when it is necessary. Until `1.0.0` is released, an exception is allowed only for changes whose correction is determined mechanically.
 - The unit in which the version is raised is the whole set of schemas (the directory).
 - Always include a change that raises the version in “Migration notes” of the CHANGELOG of a minor or higher version of `specdojo`, and write the reason for raising the version and what has to be rewritten.
 
@@ -45,12 +45,23 @@ Make the following changes while staying at `v1` (must). The condition is that e
 
 ### 3.2. Changes that raise the version to `v2` (changes that break compatibility)
 
-Raise the version to `v2` for a change that falls under any of the following (must).
+Raise the version to `v2` for a change that falls under any of the following (must). Until `1.0.0` is released, this excludes changes that fall under “Exception until 1.0 is released”.
 
 - A change that makes existing documents or YAML fail the checks. Examples: adding a required key (including when the migration that corrects the existing documents is done within the same version), renaming or removing a key, changing a type, removing a value from an `enum`, tightening a constraint, and changing `additionalProperties` from allowed to prohibited.
 - A change in the meaning of a key (the same value comes to have a different meaning).
 
-### 3.3. Period for keeping `v1` and how schemas are read
+### 3.3. Exception until 1.0 is released
+
+Until `1.0.0` of `specdojo` is released, a change under “Changes that raise the version to `v2`” that makes existing documents or YAML fail the checks may be made while staying at `v1`, only when all of the following are met (may).
+
+- It is included in a minor version of `specdojo`. It is not included in a patch version.
+- The correction is determined mechanically, such as adding one line. Changes to the meaning, name, or type of a key are not covered.
+- “Migration notes” of the CHANGELOG and the migration notice state the target and the correction.
+- The “Results” section of the ticket states the reason for using this exception, and the number of documents that newly fail within the range checked.
+
+From `1.0.0` on, this exception is not used.
+
+### 3.4. Period for keeping `v1` and how schemas are read
 
 - Bundle `v1` from the minor release that issues `v2` until at least the second minor release after it (should).
 - After issuing `v2`, freeze the `v1` schemas and do not change their content, including by changes that keep compatibility. Only when an error needs to be corrected, write the reason in the CHANGELOG and correct it.
@@ -59,15 +70,15 @@ Raise the version to `v2` for a change that falls under any of the following (mu
   - Markdown: There is no field in the document that declares the version. The version of the schema mapped to the target glob in `.remarkrc.yaml` is used.
 - Also include the version that removes `v1` in “Migration notes” of the CHANGELOG, and before the removal, make `doctor` able to report the remaining references to `v1`.
 
-### 3.4. Rewriting references to `$schema`
+### 3.5. Rewriting references to `$schema`
 
 - In YAML data files, rewrite the reference in the modeline from `v1` to `v2`. Cover both relative paths and published URLs, and make a published URL `https://docs.specdojo.org/schemas/v2/<name>.schema.yaml`.
-- For Markdown, reassign the globs of the documents to be migrated to the `v2` schemas in `schemaRules` (frontmatter) and in `schemas` of `remark-md-content` (body structure) in `.remarkrc.yaml`. `schemaRules` uses only the first rule that matches, so while old documents remain, place the more specific `v2` globs first.
+- For Markdown, reassign the globs of the documents to be migrated to the `v2` schemas in `schemaRules` of `@specdojo/docs-lint/remark/frontmatter-ajv2020` (frontmatter) and in `schemas` of `@specdojo/docs-lint/remark/md-content` (body structure) in `.remarkrc.yaml`. `schemaRules` uses only the first rule that matches, so while old documents remain, place the more specific `v2` globs first.
 - Also align to the same version the settings for VS Code (`yaml.schemas` that the `devcontainer` scaffold writes) and the schemas that point to other schemas with `$ref`.
 - In SpecDojo itself, also cover the hard-coded schema paths and published URLs in `src/`, `packages/docs-lint/src/`, and `templates/` (the schemas to load, and the modelines of the YAML to generate) and `validate:schema:*` in `package.json`. Also look for places that assemble the path from separate parts, such as `"schemas", "v1"`.
 - For rewriting on the user side, do what can be corrected mechanically with a migration tool placed in `dist/migrations/` of the distribution, and write what cannot in `steps` of the migration notice. Write an executable step in `run` of the notice, an operation on configuration keys in `edit_config`, and a step that a human performs in `manual`, so that the update tool `@specdojo/update` can handle them as a plan.
 
-### 3.5. Migration notices and the update tool
+### 3.6. Migration notices and the update tool
 
 [notice.schema.yaml](../../../specdojo/schemas/v1/notice.schema.yaml) is the authoritative source for the fields of a notice and the form of its conditions, and `Migration notices (notice)` in the [[specdojo:command-reference-setup|CLI Command Reference (Setup and Settings)]] for how notices are displayed and filed.
 
@@ -81,14 +92,14 @@ Raise the version to `v2` for a change that falls under any of the following (mu
 
 ## 4. Prohibited content
 
-- Do not add a “temporary exception” to `v1` in order to avoid a change that raises the version to `v2` (because a change that breaks compatibility slips into `v1`).
+- Do not include in `v1`, in order to avoid a change that raises the version to `v2`, a change that does not meet the conditions of “Exception until 1.0 is released” (because a change that breaks compatibility slips into `v1`).
 - Do not raise the version at different times for different schemas, such as placing only one file in `v2` (because the consistency of references breaks down).
 - Do not give an individual schema file a separate version number (because there would be two ways of representing the version).
 
 ## 5. Maintenance and revision rules
 
-- In a change that alters a schema, compare it with “Changes made while staying at `v1` (changes that keep compatibility)” and “Changes that raise the version to `v2` (changes that break compatibility)”, and write how the version is handled in the “Results” section of the ticket.
-- Revision trigger: When `v2` is actually issued. At that time, check again the following matters that are not yet supported.
+- In a change that alters a schema, compare it with “Changes made while staying at `v1` (changes that keep compatibility)”, “Changes that raise the version to `v2` (changes that break compatibility)”, and “Exception until 1.0 is released”, and write how the version is handled in the “Results” section of the ticket.
+- Revision trigger: When `v2` is actually issued. When `1.0.0` is released, remove “Exception until 1.0 is released”. When `v2` is issued, check again the following matters that are not yet supported.
 - _UNDECIDED_: The current implementation does not support the following matters; decide how to support them before issuing `v2`.
   - Declaring the version in each Markdown document, and selecting the schema by that declaration (at present, it is selected only by glob).
   - Reading `v1` and `v2` separately for the schemas that the CLI itself reads by hard-coded paths.

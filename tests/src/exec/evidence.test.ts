@@ -43,9 +43,7 @@ describe("executor evidence", () => {
         completionStatus === undefined ? undefined : incomplete ? "incomplete" : "complete",
       );
       if (incomplete) {
-        expect(evidence.block_reason).toContain(
-          "executor reported incomplete: 未完了。残作業あり。",
-        );
+        expect(evidence.block_reason).toContain("未完了。残作業あり。");
         expect(evidence.block_reason).not.toContain("do-not-store");
       } else {
         expect(evidence.block_reason).toBeUndefined();
@@ -53,6 +51,50 @@ describe("executor evidence", () => {
       expect(evidence.handoff).toEqual(["残りのテストを実装する"]);
     },
   );
+
+  it.each(["completed", " COMPLETED ", " Complete "])(
+    "records %s as complete",
+    (completionStatus) => {
+      const { evidence } = buildExecutorEvidence({
+        taskId: "PJR-TEST",
+        runId: "run-1",
+        actor: "executor",
+        status: "succeeded",
+        startedAt: "2026-10-25T00:00:00Z",
+        completedAt: "2026-10-25T00:01:00Z",
+        exitCode: 0,
+        attempts: 1,
+        stdout: `<specdojo_executor_evidence>${JSON.stringify({ completion_status: completionStatus })}</specdojo_executor_evidence>`,
+        stderr: "",
+        changes: [],
+        diffStat: "",
+        logRefPath: "executor.log",
+      });
+      expect(evidence.completion_status).toBe("complete");
+      expect(evidence.block_reason).toBeUndefined();
+    },
+  );
+
+  it.each(["done", "success", null])("explains the unrecognized status %s", (completionStatus) => {
+    const { evidence } = buildExecutorEvidence({
+      taskId: "PJR-TEST",
+      runId: "run-1",
+      actor: "executor",
+      status: "succeeded",
+      startedAt: "2026-10-25T00:00:00Z",
+      completedAt: "2026-10-25T00:01:00Z",
+      exitCode: 0,
+      attempts: 1,
+      stdout: `<specdojo_executor_evidence>${JSON.stringify({ completion_status: completionStatus })}</specdojo_executor_evidence>`,
+      stderr: "",
+      changes: [],
+      diffStat: "",
+      logRefPath: "executor.log",
+    });
+    expect(evidence.completion_status).toBe("incomplete");
+    expect(evidence.block_reason).toContain(JSON.stringify(completionStatus));
+    expect(evidence.block_reason).toContain("complete, completed, incomplete");
+  });
 
   it("parses the bounded executor report and redacts credentials", () => {
     const stdout = [

@@ -7,7 +7,7 @@
 # （imp-test は Contract-Based Testing への切り替えで非推奨）。
 id: specdojo:dct-impact-analysis-template
 type: template
-status: draft
+status: ready
 title: 成果物カタログ（影響調査）
 rulebook: specdojo:dct-rulebook
 part_of:
@@ -21,7 +21,8 @@ groups:
       - local_id: imp-business
         name: 影響調査（業務）
         kind: work
-        depends_on: []
+        depends_on:
+          - prj-scope
         overview: 導入・変更が業務へ与える影響を整理
         path: imp-business.md
         rulebook: specdojo:imp-business-rulebook

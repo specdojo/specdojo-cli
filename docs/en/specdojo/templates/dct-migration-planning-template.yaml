@@ -79,7 +79,7 @@ groups:
         overview: Defines the old → new migration and consistency verification for each data area or dataset
         path: dmd-_TERM_.md
         rulebook: specdojo:dmd-rulebook
-        note: "_TERM_ is the name of the target data (the logical name key in the glossary, kebab-case)"
+        note: "_TERM_ is a noun phrase that represents the target data (kebab-case). If the glossary has a term for the same concept, match its name"
         done_criteria:
           - text: The range, mapping, and exclusion conditions of the target data can be checked from the business viewpoint
             roles: [BA]
@@ -117,6 +117,26 @@ groups:
             roles: [QE]
             viewpoint: vp-qe-verifiability
 
+      - local_id: mtp-_REHEARSAL_TARGET_
+        name: Migration Test Plan (per Target)
+        kind: work
+        depends_on:
+          - mtp-index
+        overview: Defines the scope, schedule, and verification viewpoints of the rehearsal for each target
+        path: mtp-_REHEARSAL_TARGET_.md
+        rulebook: specdojo:mtp-rulebook
+        note: "_REHEARSAL_TARGET_ is a noun phrase that represents the target (kebab-case). As a rule, keep the plan together in mtp-index, and add this only when the migration is divided into waves, responsibilities are divided, or the target is highly independent"
+        done_criteria:
+          - text: What the target includes and does not include, and the business scenarios, can be checked from the business viewpoint
+            roles: [BA]
+            viewpoint: vp-ba-business-value
+          - text: The test environment, data preparation, and relationship with the overall schedule can be identified
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: Pass or fail of the rehearsal can be decided from the target-specific viewpoints and pass/fail criteria
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+
       - local_id: cop-index
         name: Cutover Plan (Production Switchover Procedure)
         kind: work
@@ -143,6 +163,32 @@ groups:
             roles: [OPS]
             viewpoint: vp-ops-operability
 
+      - local_id: cop-_CUTOVER_TARGET_
+        name: Cutover Plan (per Target)
+        kind: work
+        depends_on:
+          - cop-index
+        overview: Defines, to the minute, the switchover procedure on the day for each wave, area, or group of systems
+        path: cop-_CUTOVER_TARGET_.md
+        rulebook: specdojo:cop-rulebook
+        note: "_CUTOVER_TARGET_ is a noun phrase that represents the switchover target (for example, wave1) (kebab-case). Add this when there are multiple targets"
+        done_criteria:
+          - text: The downtime, range of impact, and announcement to users can be checked from the business viewpoint
+            roles: [BA]
+            viewpoint: vp-ba-business-value
+          - text: The target-specific GO/NO-GO conditions and the handling on failure can be approved
+            roles: [PO]
+            viewpoint: vp-po-decision-readiness
+          - text: The technical accuracy of the work procedure and rollback procedure can be checked
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: Pass or fail can be decided from the conditions and evidence of the decision points
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+          - text: The work can be carried out by following the timeline of the day, the people assigned, and the lines of contact
+            roles: [OPS]
+            viewpoint: vp-ops-operability
+
       - local_id: otp-index
         name: Operations Transition Plan (Including Hypercare)
         kind: work
@@ -165,5 +211,28 @@ groups:
             roles: [QE]
             viewpoint: vp-qe-verifiability
           - text: The operations structure, procedures, and conditions for ending hypercare can be checked
+            roles: [OPS]
+            viewpoint: vp-ops-operability
+
+      - local_id: otp-_OPERATIONS_TARGET_
+        name: Operations Transition Plan (per Target)
+        kind: work
+        depends_on:
+          - otp-index
+        overview: Defines the transfer of operations and the differences in the initial staffing for each operations area, site, or group of systems
+        path: otp-_OPERATIONS_TARGET_.md
+        rulebook: specdojo:otp-rulebook
+        note: "_OPERATIONS_TARGET_ is a noun phrase that represents the target of the operations transition (for example, support-desk) (kebab-case)"
+        done_criteria:
+          - text: The changes in the operations procedures and the contact for inquiries can be checked from the business viewpoint
+            roles: [BA]
+            viewpoint: vp-ba-business-value
+          - text: The handling of permissions, backups, and stopping the old system can be identified
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: Completion can be decided from the threshold values and measurement methods of the closing conditions
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+          - text: Operations can be started with the target-specific structure for monitoring, on-call duty, and incident response
             roles: [OPS]
             viewpoint: vp-ops-operability

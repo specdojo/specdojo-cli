@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=../../docs/specdojo/schemas/v1/notice.schema.yaml
+id: yaml-based-on-check-0-23
+title: YAML の文書の based_on を、カタログの depends_on の範囲に合わせる
+versions:
+  min: "0.23.0"
+applies_when:
+  # 範囲の外を指すかは条件で書けないため、カタログがあり、空でない `based_on` を根か `x-spec-meta` に
+  # 持つ YAML があることを条件にする。違反の有無は手順の検査で確かめる。
+  all:
+    - config_key_present: catalog_path
+    - files_contain:
+        glob: "docs/**/*.yaml"
+        pattern: '(?:^|[\r\n])(?:x-spec-meta:[^\S\r\n]*\r?\n(?:(?:[ \t][^\r\n]*)?\r?\n)*[ \t]+)?based_on:[^\S\r\n]*(?:\[\s*[^\]\s]|(?:#[^\r\n]*)?\r?\n[ \t]*-[ \t])'
+summary: "0.23.0 で、`catalog validate` が、YAML の文書（根か `x-spec-meta` にメタ情報を持つもの）の `based_on` も Markdown と同じ範囲で検査するようになった。解決できない ID、自分自身の ID、カタログの `depends_on` をたどった範囲の外の成果物を書いた文書はエラーになる。"
+steps:
+  - "`npx specdojo catalog validate --project {project_id}` を流し、`based_on` のエラーを見る。エラーが無ければ、直すものは無い。"
+  - "範囲の外と出たものを根拠に残すときは、カタログのその項目の `depends_on` に、エラーが示す `local_id` を足す。足すと依存が循環するときは、`based_on` から外して本文やコメントで参照する。"
+  - "解決できないと出たものは ID を直す。自分自身を指すと出たものは `based_on` から外す。"
+verification:
+  - "`npx specdojo catalog validate --project {project_id}` に `based_on` のエラーが出ない。"
+todo:
+  title: YAML の文書の based_on を、カタログの depends_on の範囲に合わせる
+  priority: medium
+  done_criteria:
+    - "検査で出た `based_on` のエラーの件数と直し方を個票の対応結果に書く。無かったときは 0 件と書く。"

@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 1c4c980ad763470fac1cff9a1d474ec6460e074006f2e0bbbb57f328e969caf5
-    date: "2026-12-27"
+    source_hash: 6c30be006aae603e758a66828f4bf9928090dbbbef4fc821195c1f5d1b31d66b
+    date: "2026-12-29"
 ---
 
 # Orchestrator Operation Guide
@@ -24,9 +24,8 @@ This guide explains how to use `specdojo-orchestrator`, the interactive orchestr
 
 **What to read next**
 
-- See the [[specdojo:exec-operation-guide|exec Operation Guide]] for operating task execution, the [[specdojo:register-operation-guide|Register Operation Guide]] for operating the register, and the [[specdojo:command-reference|CLI Command Reference]] for command details.
+- See the [[specdojo:exec-operation-guide|exec Operation Guide]] for operating task execution, and the [[specdojo:register-operation-guide|Register Operation Guide]] for operating the register.
 - See the [[specdojo:register-operation-guide|Register Operation Guide]] for overnight operation (`orchestrator night`), and the [[specdojo:exec-watch-guide|Execution Watch Guide]] for operating the watch (`watch-*`).
-
 - See the [[specdojo:orchestrator-skill-guide|Orchestrator Skill Guide]] for the situations in which skills are used and the steps for changing them.
 
 ## 1. Position of the orchestrator
@@ -72,6 +71,8 @@ npm run orch:opus
 ```
 
 The frontier model is `opus` for Claude Code and `gpt-6.1-sol` for Codex. For normal operation, use the respective defaults, `sonnet` / `gpt-6-luna`.
+
+When it starts, the orchestrator checks the state of the project without waiting for input from the user, then gives a short greeting and suggests one next step. This comes from one line of instruction that specdojo passes at startup; it is not treated as an approval from the user, and the orchestrator only reads. The greeting does not appear when you pass a first instruction in the arguments for the provider CLI, or when you continue a previous conversation with `--continue` or the like. When you never want it, add `--no-greeting` before `--` in `orch:*` of `package.json`. See `orchestrator launch` in the [[specdojo:command-reference-orchestrator|CLI Command Reference (Orchestrator)]] for how it is passed and the conditions under which it does not appear.
 
 When you want to be notified of changes in the register during the dialogue, start with `specdojo orchestrator attach` (experimental) instead of `specdojo orchestrator launch`. In a normal project, it notifies you only of filings from other projects and other people. When you also want to be notified of your own recording and of other people's starts and completions, add `--notify all`. Filings by other people are distinguished by comparing `user.email` of your local Git with the email of the commit author, so set `user.email` beforehand. If `sync` of the register is enabled, it fetches the dedicated branch from the remote every 5 minutes. See `orchestrator` in the [[specdojo:command-reference-orchestrator|CLI Command Reference (Orchestrator)]] for the arguments and the content of the notifications.
 

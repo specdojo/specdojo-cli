@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: f84b53d14a18b5fcecae2359a66458a30c26b13ce30572711309ee57a258cf5e
-    date: "2026-12-28"
+    source_hash: 5e7422061c826142ffe4b3fbb995f71cb3ca46746adfefbbace1dd61ad2a424e
+    date: "2026-12-29"
 ---
 
 # Git Branching Standard
@@ -141,6 +141,7 @@ project/<project-id>/sync/routine         (location of leases; not integrated)
 | Creating and integrating `hotfix/<topic>`    | It branches from `main` of the published version of the product repository and is integrated into `main`. After that, `main` is merged into `develop`                                                              |
 
 - `exec run --worktree` and `exec worktree merge` use the current branch in which they are executed as the integration destination. Before executing, confirm that it is `develop` of the target project in solo operation, or a feature cut from it in multi-person operation.
+- The integration destination of a declared product repository is determined in the order of `--integration-branch <repo>=<branch>` of `exec run`, `repos[].integration_branch`, and the branch checked out in that repository. When `repos[].integration_branch` is not written, also confirm the current branch of that repository before executing.
 - Even after a feature or exec is integrated, keep `develop` until the project is judged complete.
 - Integrate project `develop`, `release/<version>`, and `hotfix/<topic>` into `main` as a review unit. Follow `Branches for minor and patch releases` for the changes allowed on `release/<version>` and `hotfix/<topic>`.
 

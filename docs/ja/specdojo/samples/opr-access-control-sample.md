@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:opr-access-control-sample
   type: operations
-  status: draft
+  status: ready
   rulebook: specdojo:opr-rulebook
   based_on:
     - specdojo:opd-access-control-sample
@@ -13,7 +13,7 @@ specdojo:
 
 # 駄菓子屋きぬや 販売管理システム 運用手順（権限・アカウント）
 
-## 1. 概要
+## 1. 概要（access-control）
 
 本書は [[specdojo:opr-index-sample|運用手順（全体構成）]]（`opr-index`）の差分であり、権限・アカウントの付与・剥奪、棚卸し、緊急権限の手順を具体化する `opr-access-control` である。店頭のタブレット 1 台を店主代表と家族利用者代表が交代で使うため、誰がいつ、どの権限でつけ残高や価格を変えたかを後から確かめられる状態を保つことを目的とする。判断基準は [[specdojo:opd-access-control-sample|運用方針・設計（権限・アカウント）]] に従い、証跡・優先度・連絡先の共通規約は `opr-index` を参照する。
 

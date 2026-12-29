@@ -7,7 +7,7 @@
 # Placeholder _PROJECT_ID_ is replaced with the actual project_id on scaffold.
 id: specdojo:dct-project-management-template
 type: template
-status: draft
+status: ready
 title: 成果物カタログ（プロジェクト管理）
 rulebook: specdojo:dct-rulebook
 part_of:
@@ -97,6 +97,16 @@ groups:
           - text: 実施可能な検証・レビュー手順が記述されていること
             roles: [QE]
             viewpoint: vp-qe-verifiability
+
+      # 運用の中で書き足し・書き直しを続ける文書のため、スケジュール展開の対象（work）にしない。
+      - local_id: pm-orchestrator-playbook
+        name: オーケストレーター運用メモ
+        kind: control
+        depends_on: []
+        overview: 対話型オーケストレーターがプロジェクト固有の運用手順・判断知見を引き継ぐ
+        path: pm-orchestrator-playbook.md
+        rulebook: specdojo:pm-orchestrator-playbook-rulebook
+        note: 対話型オーケストレーターを使わないプロジェクトでは外す
 
   # ── 組織体制 ──────────────────────────────────────────────────────────────
   - name: 組織体制

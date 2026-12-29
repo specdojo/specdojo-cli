@@ -6,6 +6,7 @@ specdojo:
   status: ready
   recipe: specdojo:nfr-recipe
   sample: specdojo:nfr-usability-sample
+  template: specdojo:nfr-usability-template
 ---
 
 # 非機能要件 / 操作性 作成ルール

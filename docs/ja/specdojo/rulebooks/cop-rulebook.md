@@ -3,8 +3,9 @@ specdojo:
   id: specdojo:cop-rulebook
   type: rulebook
   deliverable_type: operations
-  status: draft
+  status: ready
   sample: specdojo:cop-sample
+  template: specdojo:cop-template
 ---
 
 # カットオーバー計画 作成ルール

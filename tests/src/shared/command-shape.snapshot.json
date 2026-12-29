@@ -4804,6 +4804,14 @@
       "arguments": [],
       "options": [
         {
+          "flags": "--any",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--any"
+        },
+        {
           "flags": "--changed-only",
           "value": "none",
           "variadic": false,
@@ -4832,6 +4840,14 @@
           "default": []
         },
         {
+          "flags": "--exhausted",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--exhausted"
+        },
+        {
           "flags": "--incomplete",
           "value": "none",
           "variadic": false,
@@ -4858,6 +4874,15 @@
           "negate": false,
           "long": "--kind",
           "valueName": "kind"
+        },
+        {
+          "flags": "--limit <count>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--limit",
+          "valueName": "count"
         },
         {
           "flags": "--max-findings <count>",
@@ -5402,6 +5427,14 @@
       "arguments": [],
       "options": [
         {
+          "flags": "--any",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--any"
+        },
+        {
           "flags": "--by <nickname>",
           "value": "required",
           "variadic": false,
@@ -5474,6 +5507,14 @@
           "negate": false,
           "long": "--exec-defaults",
           "valueName": "path"
+        },
+        {
+          "flags": "--exhausted",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--exhausted"
         },
         {
           "flags": "--fallback-by <nickname>",
@@ -7191,6 +7232,14 @@
           "default": "30s"
         },
         {
+          "flags": "--no-greeting",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": true,
+          "long": "--no-greeting"
+        },
+        {
           "flags": "--no-notify",
           "value": "none",
           "variadic": false,
@@ -7483,6 +7532,14 @@
       "aliases": [],
       "arguments": [{ "name": "providerArgs", "required": false, "variadic": true }],
       "options": [
+        {
+          "flags": "--no-greeting",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": true,
+          "long": "--no-greeting"
+        },
         {
           "flags": "--project <projectId>",
           "value": "required",

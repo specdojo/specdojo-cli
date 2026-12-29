@@ -10,13 +10,13 @@ specdojo:
   supersedes: []
   translated_from:
     locale: ja
-    source_hash: 96e5d49888c8f59d55f204241b5218bc5bf1bb0ae74b7a2654d8ad08dec6a9c4
+    source_hash: 019b97fc14e0613283b4614acf2a0d84fa1fb3416000533de75e31939d3fdaa6
     date: "2026-12-25"
 ---
 
 # Kinuya Candy Shop Sales Management System Operations Procedure (Incident Response)
 
-## 1. Overview
+## 1. Overview (incident)
 
 This document is the separate volume that makes “Incident response procedures” of the [[specdojo:opr-index-sample|Operations Procedure (Overall Structure)]] (`opr-index`) concrete, and it follows `opr-index` for the conventions on evidence, priority, and approval. For when recording over-the-counter sales, credit, and inventory in the Kinuya Candy Shop sales management system has stopped, it defines the procedures and evidence for the isolation, the switch to paper shop copies of sales, the copying and reconciliation after recovery, and the reporting that the shopkeeper on duty, `OPS`, and `DEV` perform. The purpose is that, even on days when the shop representative is absent, the shopkeeper on duty from the family keeps recording with the same decisions without stopping business, and that no errors in outstanding credit balances and no missed entries remain. Follow the [[specdojo:opd-incident-management-sample|Operations Policy and Design (Incident Response)]] for the conditions that determine the priority and for the decision makers on stopping and switching; this document describes only the procedures.
 

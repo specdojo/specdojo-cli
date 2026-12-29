@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: eda039dd325b19bbef1ede2e560d64629cb0a24b9b21ca857291d314f5066d6e
-    date: "2026-12-28"
+    source_hash: ff7e8ead481a68f5bca78e531e7542cdd59b11d616dc21fd47a174d7075434b8
+    date: "2026-12-29"
 ---
 
 # Document ID and File Naming Standard
@@ -73,7 +73,7 @@ When the same document is provided in multiple languages, a translation is a dif
 - Granularity of uniqueness: An ID is unique “within the same `docs/` root and within the same language subtree”. The same ID across languages is treated as variants of the same logical document and is not regarded as a collision. A duplicate within the same language subtree is an error.
 - Language subtree: A locale directory directly under `docs/` (e.g. `docs/ja/`, `docs/en/`) is a language scope. Declare the set of locales in `locales` of `.specdojo/index-config.yaml`.
 - Language-neutral documents: Anything that does not belong to a locale directory (e.g. the schemas under `docs/specdojo/`) is language-neutral and is unique in the whole `docs/` root. The same ID must not be used for a language-neutral ID and a language-specific ID.
-- References and ID resolution: Refer with `[[id]]`, without writing the language. ID resolution gives priority to the variant in the same language as the referring file, and falls back to the default language if there is none. This makes it unnecessary to rewrite references in the body when translating.
+- References and ID resolution: Refer with `[[id]]`, without writing the language. ID resolution gives priority to the variant in the same language as the referring file, and, if there is none, falls back to the first language in the declared order of `locales` that has the document. This makes it unnecessary to rewrite references in the body when translating.
 - Version translated from: Japanese is the authoritative source; write in `specdojo.translated_from` of the translation the `locale` of the authoritative document, `source_hash`, which is the SHA-256 of the whole authoritative file at the time of translation, and `date`, the date of the translation (`YYYY-MM-DD`). Do not write it in the authoritative document. Whether a translation is up to date cannot be determined from the old format, which has only `commit`. For where to write the version of the source of translations of YAML and `exec-templates`, which cannot carry frontmatter, follow the [[specdojo:document-metadata-standard|Document Metadata Standard]].
 - When `locales` is not declared: The language scope is disabled, and IDs are treated as unique in the whole `docs/` root (the former behavior).
 
@@ -93,7 +93,7 @@ When the same document is provided in multiple languages, a translation is a dif
 
 There are three types of IDs, those in the table in `Quick summary (key points)`. For project documents and kata documents, join the namespace (`project-id` or the authority) and the `local-id` with a colon.
 
-In YAML frontmatter, enclose an ID that contains a colon in quotation marks.
+In YAML, you may enclose an ID that contains a colon in quotation marks or leave it unquoted. Because no space follows the colon, both are read as the same string. Documents that the CLI generates leave it unquoted.
 
 ```yaml
 id: "prj-0001:prj-overview"
@@ -235,7 +235,7 @@ Do not include the following information in an ID.
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Directory number           | It changes when the structure changes                                                                                                                               |
 | Display order              | It changes when items are rearranged                                                                                                                                |
-| Status                     | Values such as `draft` and `approved` change                                                                                                                        |
+| Status                     | Values such as `draft` and `ready` change                                                                                                                           |
 | Owner                      | It changes when the owner changes                                                                                                                                   |
 | Work action                | Actions such as `create`, `modify`, and `review` are the responsibility of the Schedule side                                                                        |
 | Date                       | It impairs the permanence of the ID. However, cases in which the point in time itself is the identifier, such as meeting minutes and progress reports, are excluded |
@@ -526,7 +526,7 @@ If a deliverable file set to `status: deprecated` is left mixed with normal deli
 
 - Place it in `docs/ja/product/trash/` (product documents) or `docs/ja/projects/<project-id>/trash/` (project documents). For a project whose `base_path` in the settings is outside `docs/ja/projects/`, place project documents in `<base_path>/trash/` and, when it is under `docs/<locale>/projects/`, documents of `docs/<locale>/product/` in `docs/<locale>/product/trash/`. Do not add a sequential number prefix.
 - Use the dedicated command `specdojo deliverable trash --project <project-id> --local-id <local-id>` for the move. With `--dry-run`, you can check only the plan of the move.
-- This command detects the entry in the deliverable catalog (`dct-*.yaml`), moves the file with `git mv`, and then rewrites only the `path` field of that entry to the new absolute path (it does not change `local_id`, so the other fields and the comments and formatting in the YAML remain as they are).
+- This command detects the entry in the deliverable catalog (`dct-*.yaml`), moves the file with `git mv`, and then rewrites only the `path` field of that entry to the new path from the repository root (starting with `/`) (it does not change `local_id`, so the other fields and the comments and formatting in the YAML remain as they are).
 - Changing `status` is out of scope of the command. Change it to `status: deprecated` separately with the procedure of Path B (or the finalize procedure of the document). The command only warns when `specdojo.status` is not `deprecated`, and does not rewrite the value.
 - When the target document is not under a `product/` directory or a project that has one of the locations above, the command ends with an error (a location out of scope).
 - The command also ends with an error for a document whose `path` in the catalog has the form `<repo>:docs/ja/product/...` (a product document in a separate-repository setup). Move it with `git mv` to `docs/ja/product/trash/` in the target repository, and update `path` in the catalog to the path after the move, with `<repo>:`.

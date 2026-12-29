@@ -228,17 +228,26 @@ specdojo register close --id PJR-AB12 --by <受け取った主体>
 - 起票と完了は「日付」ではなく「瞬間」として記録します。個票 Frontmatter の `registered_at` / `completed_at` に UTC の RFC 3339・秒精度（例: `2026-08-09T14:08:51Z`）で保存し、`register add` / `register close` / `register reject` が実行時刻を自動記入します。`register reopen` は `completed_at` を削除します。
 - 一覧の「登録日」「完了日」は、保存した日時を config の `run.register_date_timezone`（IANA タイムゾーン名、既定 `UTC`）へ変換して導出する表示値です。個票側に日付を持たないため、表示タイムゾーンを変えても記録は書き換わりません。ID が乱数化され採番順から起票順を追えないため、登録日時は起票順を辿る手がかりになります。過去の項目で時刻が不明な場合は値を推測せず、キーを省略します。
 - 「期限」（`due_on`）は瞬間ではなく同タイムゾーン上の暦日そのものなので、`YYYY-MM-DD` のまま扱います。
-- 日時の計算は OS / コンテナの `TZ` 環境変数に依存させません。日本時間で表示・運用する場合は次のように設定します。
+- 日時の計算は OS / コンテナの `TZ` 環境変数に依存させず、設定の値だけを使います。`init` と `config init` は、新しく作る project の設定に、実行した環境の時間帯を書きます。UTC のときと読み取れないときは書きません。コンテナの中で実行すると、手元の時間帯と違って UTC になることがあるため、画面に出る「時間帯」の行を確かめてください。
 
-```json
-{
-  "projects": {
-    "prj-0001": {
-      "run": { "register_date_timezone": "Asia/Tokyo" }
-    }
-  }
-}
-```
+設定に `run.register_date_timezone` が無い project では、日本時間の 0:00〜8:59 に起票・完了した項目の日付が前の日になります。すでにある設定は `init` を流し直しても変わらないため、次の手順で足します。
+
+1. `.specdojo/specdojo.config.json` に時間帯を書きます。
+
+   ```json
+   {
+     "projects": {
+       "prj-0001": {
+         "run": { "register_date_timezone": "Asia/Tokyo" }
+       }
+     }
+   }
+   ```
+
+2. Dev Container を使う場合は、コンテナの `date` なども同じ時間帯になるよう、`.devcontainer/devcontainer.json` の `containerEnv` の `GIT_CONFIG_GLOBAL` の次に `"TZ": "Asia/Tokyo"` を足し、コンテナを作り直します。
+3. `npx specdojo build` で一覧を作り直します。過去の項目の日付も、新しい時間帯で表示されます。
+
+状態遷移と実行の扱いは次のとおりです。
 
 - 状態遷移は `open` から終端まで順に辿る必要はありません。人が対応した項目や、対話型 orchestrator がその場で処理した項目は、`start` を経ずに `close` / `reject` して構いません。着手を記録していない時点の遷移を後から補うと、実際には起きていない事実がイベントログに残ります。詳しい基準は [[specdojo:pjr-rulebook|プロジェクト登録簿 作成ルール]] の `中間状態を経ない終端` を参照します。
 - 直接終端させる場合は、誰がどの経路で対応したかを `register close --by <actor> --reason "<経路と根拠>"` で残します。exec 経由でないため plan / result / evidence が生成されず、実施内容と検証結果は個票の対応結果が唯一の記録になります。
@@ -573,6 +582,8 @@ specdojo exec run --project <project-id> --register PJR-0012 PJR-0013 --worktree
 - open な項目の定期スイープなど、時刻条件で繰り返す場合は routine（`rtn-*.yaml`）を使います。
 
 `--register-commit` は、登録簿の状態遷移・派生ビュー・当該IDの plan/result を runner 管理パスとして commit 対象に含めます。pre-commit hook が対象ファイルを整形した場合は、同じ commit へ収束するまで amend します。収束後も対象差分が残る場合は `incomplete` の失敗として一覧と終了コードへ反映します。既定は無効で、変更は作業ツリーに残ります。
+
+commit の前に、agent の起動の後に生じた変更について、commit の範囲の外の変更（`commit-scope:`）と `ready` への昇格（`ready-promotion:`）を確かめます。見つけたときは commit せず、理由を標準エラーと result の申し送りに残し、項目を `waiting` にします。実行前から作業ツリーにあった利用者の変更では止めません。条件は [[specdojo:exec-config-guide|exec設定ガイド]] の「commit 対象の許可リスト」を参照してください。`--register-commit` を付けない実行では確かめないため、人が commit の前に差分を確かめます。
 
 実行前に、過去の register 実行が残した未 commit の plan/result を検出した場合は、現在のIDへ暗黙に混ぜず警告します。警告されたファイルを確認・整理してから再実行してください。
 

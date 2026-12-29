@@ -393,6 +393,8 @@ in-placeで流した登録簿のrunには再開するworktreeがないため、4
 
 `sync`が無効なprojectでは、止まったことはファイルに記録済みです。登録簿のrunでは、commitしていないことと4のコマンドが標準エラーに出ます。設定を戻した後に、commitされていない記録を`git status`で確かめてcommitし、4から続けます。
 
+同じ`fields`は、agentの終了の時だけでなく、commitと統合の直前の比べ直しでも出ます。標準エラーの行に`found before the commit`または`found before the integration`があれば、runの最初のagentの起動から、そのcommitまたは統合までの間に設定が変わっています。agentの成果はworktreeに残り、commitまたは統合はされていません。並行のrunのagentが書いた設定は、上の手順で除きます。自分で変えた設定（global configの変更など）なら、2で戻さずに3と4を行います。再開したrunは、その時の設定を読み直して比べます。
+
 ### 2.2. blockedタスクの復帰
 
 `blocked` は人の判断や外部対応が必要な障害を表します。状況に応じて次のコマンドを使います。
