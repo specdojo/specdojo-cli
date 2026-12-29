@@ -2,7 +2,7 @@ import { readPlanFile } from "../../shared/plan-conventions.js";
 import { existsSync, readFileSync } from "node:fs";
 import { basename, dirname } from "node:path";
 import { isAuthoringApproach } from "../../kata/authoring.js";
-import { registerDependencyBlockReason } from "../../register/dependency.js";
+import { registerExecutionBlockReason } from "../../register/execution.js";
 import { registerEventFilePath } from "../../register/events.js";
 import { displayIdFromTicketFilename } from "../../register/item.js";
 import { type PjrItem, type RegisterPaths } from "../../register/register.js";
@@ -454,15 +454,15 @@ export async function runSingleRegisterItem(
 ): Promise<RegisterItemSummary> {
   const { projectId, schedulePath, executionPath, repoRoot } = context;
   const { registerPaths, item } = resolveRegisterRunTarget(projectId, pjrId);
-  const dependencyReason = registerDependencyBlockReason(registerPaths, item);
-  if (dependencyReason)
+  const executionReason = registerExecutionBlockReason(registerPaths, item);
+  if (executionReason)
     return {
       id: item.id,
       title: item.title,
       outcome: "skipped",
       transition: "none",
       commit: "skipped",
-      reason: dependencyReason,
+      reason: executionReason,
     };
   // 状態遷移の書き込み先（登録項目の正本）。commit 対象に必ず含める。
   const ticketPath = ticketPathFromItem(item, registerPaths.projectRegisterPath);
