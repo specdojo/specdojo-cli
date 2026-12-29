@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: df28311d5b3a072f7f1ddb687be25fef90b306052ae949c56fcdd71ee20b58a8
+    source_hash: f4a360a91d405ea17e186f630b885f60702c9980bbbfe4e65ae0eb33f9028a35
     date: "2026-12-29"
 ---
 
@@ -420,7 +420,7 @@ Follow the common rules below for managing the changes that accompany the revisi
 In `based_on`, write only the IDs of created documents that were actually read and used as the direct basis at creation or revision. Do not write the ID of a document that has not been created, the ID of the document itself, the ID of a document with `status: deprecated`, documents that are only references, or common background context.
 
 - **When not using a deliverable catalog**: You may write the ID of any existing created document that is a direct basis as is.
-- **When using a deliverable catalog**: `specdojo catalog validate` checks the resolution and dependency range of `based_on` for `kind: work` deliverables in the catalog. The check reads only the frontmatter of Markdown. `based_on` in a standalone YAML file is not checked, but write it within the same range.
+- **When using a deliverable catalog**: `specdojo catalog validate` checks the resolution and dependency range of `based_on` for `kind: work` deliverables in the catalog. It checks `based_on` in the frontmatter of Markdown and in the metadata of standalone YAML (at the root or in `x-spec-meta`) against the same range, and anything outside the range is an error.
   - When writing a deliverable listed in the deliverable catalog of the same project in `based_on`, limit it to deliverables within the range reached by following `depends_on` across the whole catalog (the transitive closure).
   - To use a catalog deliverable of the same project outside the transitive closure as a direct basis, first add its `local_id` to `depends_on` of this item in the catalog. If adding it would make `depends_on` circular, do not write it in `based_on`; refer to it in the body instead.
   - Existing documents not listed in the catalog of the same project (such as documents outside the catalog, tickets of register items, documents of other projects, and kata documents) are excluded from the transitive closure check, and may be written without changing `depends_on`.
