@@ -5,6 +5,7 @@ specdojo:
   deliverable_type: operations
   status: ready
   sample: specdojo:otp-sample
+  template: specdojo:otp-template
 ---
 
 # 運用切替計画 作成ルール

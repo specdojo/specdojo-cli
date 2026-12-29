@@ -5,6 +5,7 @@ specdojo:
   deliverable_type: operations
   status: ready
   sample: specdojo:cop-index-sample
+  template: specdojo:cop-index-template
 ---
 
 # カットオーバー計画（本番切替手順） 作成ルール

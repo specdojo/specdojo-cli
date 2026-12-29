@@ -5,6 +5,7 @@ specdojo:
   deliverable_type: operations
   status: ready
   sample: specdojo:otp-index-sample
+  template: specdojo:otp-index-template
 ---
 
 # 運用切替計画（ハイパーケア含む） 作成ルール
