@@ -25,6 +25,13 @@ plugins:
           - docs/ja/specdojo/references/*-reference-*.md
         docs/ja/specdojo/schemas/v1/philosophy-content.schema.yaml:
           - docs/ja/specdojo/philosophy/*-philosophy.md
+        docs/en/specdojo/schemas/v1/guide-content.schema.yaml:
+          - docs/en/specdojo/guides/*-guide.md
+        docs/en/specdojo/schemas/v1/reference-content.schema.yaml:
+          - docs/en/specdojo/references/*-reference.md
+          - docs/en/specdojo/references/*-reference-*.md
+        docs/en/specdojo/schemas/v1/philosophy-content.schema.yaml:
+          - docs/en/specdojo/philosophy/*-philosophy.md
   - - ./packages/docs-lint/src/remark-frontmatter-ajv2020.cjs
     - strict: true
       schemaRules: # 配列なので上から順に評価し、最初にマッチしたスキーマを適用します。
@@ -53,6 +60,9 @@ plugins:
         - glob: docs/ja/specdojo/references/**/*.md
           schema: docs/specdojo/schemas/v1/reference-frontmatter.schema.yaml
           require_frontmatter: true
+        - glob: docs/en/specdojo/references/**/*.md
+          schema: docs/specdojo/schemas/v1/reference-frontmatter.schema.yaml
+          require_frontmatter: true
         - glob: docs/ja/specdojo/guides/**/*.md
           schema: docs/specdojo/schemas/v1/guide-frontmatter.schema.yaml
           require_frontmatter: true
@@ -62,8 +72,14 @@ plugins:
         - glob: docs/ja/specdojo/philosophy/**/*.md
           schema: docs/specdojo/schemas/v1/philosophy-frontmatter.schema.yaml
           require_frontmatter: true
+        - glob: docs/en/specdojo/philosophy/**/*.md
+          schema: docs/specdojo/schemas/v1/philosophy-frontmatter.schema.yaml
+          require_frontmatter: true
         - glob: docs/ja/specdojo/standards/**/*.md
           schema: docs/specdojo/schemas/v1/standard-frontmatter.schema.yaml
+        - glob: docs/en/specdojo/standards/**/*.md
+          schema: docs/specdojo/schemas/v1/standard-frontmatter.schema.yaml
+          require_frontmatter: true
         - glob: docs/ja/specdojo/recipes/**/*.md
           schema: docs/specdojo/schemas/v1/recipe-frontmatter.schema.yaml
         - glob: docs/en/specdojo/recipes/**/*.md
