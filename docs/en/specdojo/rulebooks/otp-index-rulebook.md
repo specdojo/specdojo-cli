@@ -5,10 +5,11 @@ specdojo:
   deliverable_type: operations
   status: draft
   sample: specdojo:otp-index-sample
+  template: specdojo:otp-index-template
   translated_from:
     locale: ja
-    source_hash: 07545b76ecd629353c9cbc8e57155097899bf8f463160d8873cab16d738423db
-    date: "2026-12-28"
+    source_hash: 242415ee87de254e040874ccf125550a8631e9655161aa093feaf91fffc7ed3c
+    date: "2026-12-29"
 ---
 
 # Operations Transition Plan (Including Hypercare) Rulebook

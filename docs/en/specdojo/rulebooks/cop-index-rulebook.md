@@ -5,10 +5,11 @@ specdojo:
   deliverable_type: operations
   status: draft
   sample: specdojo:cop-index-sample
+  template: specdojo:cop-index-template
   translated_from:
     locale: ja
-    source_hash: c2afb0c564858412e7b25fd88009231d1efdb305e8d57d3873d82ddaec9ba490
-    date: "2026-12-28"
+    source_hash: b556915030766981c7cdab9c2da4be4d9bb7f2c4399cd793e147cc757753b0f3
+    date: "2026-12-29"
 ---
 
 # Cutover Plan (Production Switchover Procedure) Rulebook
