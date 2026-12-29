@@ -10,8 +10,8 @@ specdojo:
     - specdojo:document-metadata-standard
   translated_from:
     locale: ja
-    source_hash: 7bb5d75e3cbf02d62c38ba1934d043764a1eb50b388a698bf4cc9424a84e682b
-    date: "2026-12-26"
+    source_hash: 5188d1486184e06253ea1b131cd76f5ebc2e85a42a93125abb0dfcfe83eaf19b
+    date: "2026-12-29"
 ---
 
 # Overview Guide
@@ -68,11 +68,12 @@ Even when work is left to AI, people do not let go of understanding. People set 
 
 SpecDojo does not replace other development tools; it connects them. What matters is not unifying the tools, but not losing what was decided even when the tools change.
 
-| Tool                                             | Main role                                        | What SpecDojo handles                                                                                                            |
-| ------------------------------------------------ | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| Tools such as GitHub Issues                      | Discussion and sharing in the team               | Records that include the reasons for decisions and the done criteria                                                             |
-| Plan mode of tools such as Claude Code and Codex | Arranging the steps of the work at hand          | Records that can be traced across conversations and sessions                                                                     |
-| Tools such as Spec Kit, OpenSpec, and Kiro       | Proceeding from specifications to implementation | The continuity of decisions, needs, and deliverables, including what is upstream of that work and what comes before and after it |
+| Tool                                                     | Main role                                        | What SpecDojo handles                                                                                                            |
+| -------------------------------------------------------- | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| Tools such as GitHub Issues                              | Discussion and sharing in the team               | Records that include the reasons for decisions and the done criteria                                                             |
+| Plan mode of tools such as Claude Code and Codex         | Arranging the steps of the work at hand          | Records that can be traced across conversations and sessions                                                                     |
+| Tools such as Spec Kit, OpenSpec, and Kiro               | Proceeding from specifications to implementation | The continuity of decisions, needs, and deliverables, including what is upstream of that work and what comes before and after it |
+| Tools such as Gas City, Agent Orchestrator, and Symphony | Managing the execution of multiple agents        | Linking the work to be executed to the reasons for decisions, the records of results, and the deliverables                       |
 
 ### 1.4. Starting from a small record
 
