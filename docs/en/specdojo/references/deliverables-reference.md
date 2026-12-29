@@ -7,7 +7,7 @@ specdojo:
     - docs-contents-guide
   translated_from:
     locale: ja
-    source_hash: 8d9e55d61a09e916189aba85194d66159ed9671b476fb930e9edcf989565d06b
+    source_hash: 61e7ba63dbfc51102cac30db0a29e9bd6fe1e7bf530952c1c2efaf26a54dac1a
     date: "2026-12-29"
 ---
 
@@ -154,8 +154,8 @@ The risk register, issue log, change request log, and decision log are not writt
 <!-- prettier-ignore -->
 | Document | English name | Recommended filename | Purpose | Main contents | Kata |
 | --- | --- | --- | --- | --- | --- |
-| [Progress report](../rulebooks/pr-rulebook.md) | Progress Report | `pr-<yyyy-mm-dd>-<nn>` | Reports progress periodically | Reporting period, completed tasks, delays and risks, plans for the next period, issues and requests | [ru](../rulebooks/pr-rulebook.md) [sa](../samples/pr-sample.md) te:— |
-| [Meeting minutes](../rulebooks/mm-rulebook.md) | Meeting Minutes | `mm-<yyyy-mm-dd>-<nn>` | Records the decisions and actions of a meeting | Meeting name, date and time, participants, agenda, decisions, action items | [ru](../rulebooks/mm-rulebook.md) [sa](../samples/mm-sample.md) te:— |
+| [Progress report](../rulebooks/pr-rulebook.md) | Progress Report | `pr-<yyyy-mm-dd>-<nn>` | Reports progress periodically | Reporting period, completed tasks, delays and risks, plans for the next period, issues and requests | [ru](../rulebooks/pr-rulebook.md) [sa](../samples/pr-sample.md) [te](../templates/pr-template.md) |
+| [Meeting minutes](../rulebooks/mm-rulebook.md) | Meeting Minutes | `mm-<yyyy-mm-dd>-<nn>` | Records the decisions and actions of a meeting | Meeting name, date and time, participants, agenda, decisions, action items | [ru](../rulebooks/mm-rulebook.md) [sa](../samples/mm-sample.md) [te](../templates/mm-template.md) |
 
 #### 1.7.5. Schedule
 
@@ -250,7 +250,7 @@ The system functions and the glossary are shown in the same frame for the readab
 | [Business data dictionary / Storage location definition](../rulebooks/sld-rulebook.md) | Storage Location Definition | `sld-<term>` | Defines as a list the storage locations (where both physical items and electronic data are placed) | Storage location name, what is stored, content and purpose, related processes, management frequency, and so on | [ru](../rulebooks/sld-rulebook.md) [sa](../samples/sld-sample.md) |
 | [Business data dictionary / Status definition](../rulebooks/stsd-rulebook.md) | Status Definition | `stsd-<term>` | Defines in one document the states that a business entity can take and the transitions between them | Target, state name, common name, meaning, conditions that must hold, where it is managed, status transition diagram, events, transition conditions, and so on | [ru](../rulebooks/stsd-rulebook.md) [sa](../samples/stsd-sample.md) [te](../templates/stsd-template.md) [re](../recipes/stsd-recipe.md) |
 | [Business data dictionary / Code table](../rulebooks/cdt-rulebook.md) | Code Table | `cdt-<term>` | Defines as a list the business classifications (categories, types, divisions, and so on) | Classification definition name, type, classification name, description, and so on | [ru](../rulebooks/cdt-rulebook.md) [sa](../samples/cdt-sample.md) te:— |
-| [Conceptual class diagram](../rulebooks/ccd-mermaid-rulebook.md) | Conceptual Class Diagram | `ccd-<term>` | Defines the relationships of business entities as a diagram | Concepts and attributes such as products, inventory, purchase orders, and shops, and associations (inheritance / parent-child / reference), and so on | [ru](../rulebooks/ccd-mermaid-rulebook.md) [sa](../samples/ccd-sample.md) te:— |
+| [Conceptual class diagram](../rulebooks/ccd-mermaid-rulebook.md) | Conceptual Class Diagram | `ccd-<term>` | Defines the relationships of business entities as a diagram | Concepts and attributes such as products, inventory, purchase orders, and shops, and associations (inheritance / parent-child / reference), and so on | [ru](../rulebooks/ccd-mermaid-rulebook.md) [sa](../samples/ccd-sample.md) [te](../templates/ccd-mermaid-template.md) |
 
 #### 2.1.3. Business model
 
