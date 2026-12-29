@@ -109,7 +109,7 @@ const KATA_NAME_RE = /^(?:[a-z][a-z0-9-]*:)?[a-z0-9][a-z0-9-]*$/;
 /** Declarations that name no document. */
 const NOT_DECLARED = new Set(["not-needed", "none", "undecided"]);
 /** A marker at the start of a comment, a value, or a line of a block scalar. */
-const YAML_MARKER_RE = /^\s*(?:(?:#+|-)\s*)*(?:[\w-]+:\s+)?["']?(_[A-Z]+_):/;
+const YAML_MARKER_RE = /^\s*(?:[#-]\s*)*(?:[\w-]+:\s+)?["']?(_[A-Z]+_):/;
 
 type Context = {
   rootDir: string;

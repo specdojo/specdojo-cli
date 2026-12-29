@@ -6,7 +6,8 @@ const UNWRITTEN_LINE = /^(?:#.*|(?:[-*]\s+)?(?:-|_TODO_.*)?)$/u;
 
 function isUnwritten(body: string): boolean {
   return body
-    .replace(/<!--[\s\S]*?-->/gu, "")
+    .split(/<!--[\s\S]*?-->/u)
+    .join("")
     .split(/\r?\n/)
     .every((line) => UNWRITTEN_LINE.test(line.trim()));
 }
