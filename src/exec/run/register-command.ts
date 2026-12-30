@@ -3,6 +3,7 @@ import { loadExecDefaultsConfig, resolveRegisterPostReview } from "../agent-conf
 import { parseProductBranchOverrides } from "../product-branches.js";
 import { resolveProjectPaths } from "../project.js";
 import { resolveSchedulerStrategy } from "../core.js";
+import { expireRunLogsForRun } from "../run-log-expiry.js";
 import { isRegisterFailureMode } from "../register.js";
 import { configuredProductRepos, parseIntegrationBranchOverrides } from "../task-repos.js";
 import { runInPlaceMode } from "./in-place.js";
@@ -438,6 +439,8 @@ export function registerRunCommand(exec: Command): void {
       // register worktree 実行だけが共有資源をプロセス横断で統制するため、後から --join する
       // run を受け入れる。それ以外の run は従来どおり project 全体を排他する。
       if (hasJob) {
+        // Job の run の状態は job-run.json だけで決まるため、専用ブランチを取り込まずに片付けられる。
+        if (!opts.dryRun) expireRunLogsForRun(opts, ["job"]);
         await runJobWithProjectLock(opts, resolveRegisterPipelineCommand);
         return;
       }
@@ -452,6 +455,8 @@ export function registerRunCommand(exec: Command): void {
           // and --plan select nothing from the sync branches.
           if (isAuto || hasTask || hasRegister) {
             await intakeSyncBranchesForRun(opts, "run");
+            // 取り込んだ後の状態で、閉じた項目を判定する。
+            if (!opts.dryRun) expireRunLogsForRun(opts);
           }
 
           // Register-item run: use the configured location or an explicit CLI override, with state tracked

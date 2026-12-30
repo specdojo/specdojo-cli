@@ -553,3 +553,29 @@ worktree を再利用する `exec resume` では、再開直前の worktree resu
 完了済み task をやり直すと、`exec run` は新しい run の plan / result を作ります。`exec plan --task` の plan は流し直すと上書きされるため（「run ID」を参照）、指示を書き足した plan を残す場合は、流し直す前に commit してください。
 
 軽量の再実行と、`reopen` で完了判定を取り消してから `claim`・`run`・`complete` をやり直す手順、`reopen` の条件は [[specdojo:exec-operation-guide|exec運用ガイド]] の「完了済みタスクをtodoに戻す」「完了済みタスクの再実行」を正本とします。
+
+### 6.3. 閉じた項目のログと計測の削除
+
+`exec run` は開始時に、閉じてから 7 日以上たった run の、手元のログ（`*.log`）と計測（`parent-validation-metrics.jsonl`）を消し、消した件数を表示します。ほかの記録と `job-run.json` は残ります。`--dry-run` では消しません。
+
+| 対象                         | 日数を数え始める時点                                      |
+| ---------------------------- | --------------------------------------------------------- |
+| register の項目              | 状態が `done`・`decided`・`rejected` になった時点         |
+| schedule のタスク            | `complete`（または `cancel`）の時点                       |
+| job の run                   | run が終わった時点                                        |
+| trial（`exec/trials/` 配下） | 比べた項目が閉じた時点（項目は上の register か schedule） |
+
+次のログは残します。
+
+- Git が追跡しているファイル
+- 閉じていない項目（`deferred` を含む）と、実行中の job の run
+- `pipeline-state.json` の段が `running`・`failed`・`blocked`・`rate_limited` のまま止まっている run
+- 作業ツリーが残っている項目と run
+
+`exec run --job` は job の run だけを片付けます。`--deliverable` と `--plan` の実行、`SPECDOJO_SCHEDULE_PATH` でパスを直接指定した実行では消しません。
+
+日数は `projects.<project-id>.run.log_retention_days` で変えます。`false` にすると消しません。
+
+```json
+{ "run": { "log_retention_days": 30 } }
+```
