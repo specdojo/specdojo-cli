@@ -3,6 +3,7 @@ import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { expandShortPathNames } from "./comparable-path.js";
 import { specdojoCliPackageRootDir } from "./package-paths.js";
+import { maskPrivateRepoText, maskPrivateRepoValue } from "./private-repos.js";
 import { specdojoRootDir } from "./specdojo-config.js";
 import { redactSensitiveText } from "./text.js";
 
@@ -208,11 +209,19 @@ export function maskRecordPaths(
 }
 
 /**
- * Credential redaction plus path replacement for text persisted in a record. The result has no
- * terminal control sequences. Apply it before truncating, so a cut never leaves a partial absolute
- * path or credential behind.
+ * Credential redaction, omission of quoted private repository content, and path replacement for
+ * text persisted in a record. The result has no terminal control sequences. Apply it before
+ * truncating, so a cut never leaves a partial absolute path or credential behind.
  */
 export function redactRecordText(value: string): string {
+  return maskRecordPaths(maskPrivateRepoText(redactSensitiveText(value)));
+}
+
+/**
+ * {@link redactRecordText} for a path or a command. The runner compares these values when it reads
+ * a record back, so they are not matched against the content of private repositories.
+ */
+export function redactRecordIdentifier(value: string): string {
   return maskRecordPaths(redactSensitiveText(value));
 }
 
@@ -251,11 +260,13 @@ export function redactRecordValue<T>(value: T): T {
 }
 
 /**
- * `JSON.stringify` of a record after replacing its paths, with a trailing newline. Pretty-printed
- * by default; `indent: null` writes one line (JSON Lines style records).
+ * `JSON.stringify` of a record after replacing its paths and omitting quoted private repository
+ * content, with a trailing newline. Pretty-printed by default; `indent: null` writes one line
+ * (JSON Lines style records).
  */
 export function recordJson(value: unknown, indent: number | null = 2): string {
-  return `${JSON.stringify(maskRecordValue(value), null, indent ?? undefined)}\n`;
+  const safe = maskRecordValue(maskPrivateRepoValue(value));
+  return `${JSON.stringify(safe, null, indent ?? undefined)}\n`;
 }
 
 /** Same format as `writeJson` in `shared/fs.ts`, with the paths replaced by markers. */

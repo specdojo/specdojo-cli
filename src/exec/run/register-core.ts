@@ -36,6 +36,7 @@ import {
   type RegisterItemSummary,
   type RegisterItemTransition,
 } from "../register.js";
+import { assertNoPrivateRepoContent } from "../private-repo-gate.js";
 import {
   isResultUnfilled,
   readResultFrontmatterSnapshot,
@@ -668,6 +669,22 @@ export async function runSingleRegisterItem(
     new Date().toISOString(),
     blockReason,
   );
+
+  // 対応結果を専用ブランチへ載せると公開されるため、転記と遷移の前に確かめる。result の本文は
+  // 上の更新で省いてあるため、ここで止まるのは個票や、省けない場所に残った引用だけになる。
+  if (effectiveExit === 0) {
+    try {
+      assertNoPrivateRepoContent({
+        worktreePath: repoRoot,
+        executionRel: repoRelativePath(repoRoot, executionPath),
+      });
+    } catch (error) {
+      effectiveExit = 1;
+      blockReason = error instanceof Error ? error.message : String(error);
+      process.stdout.write(`run blocked: ${item.id} (${blockReason})\n`);
+      await updateResultStatus(resultPath, "blocked", new Date().toISOString(), blockReason);
+    }
+  }
 
   // PJR-KCDX: 専用ブランチでは、対応結果の転記と review への遷移を 1 件の commit にする。遷移が
   // 失敗したときは、対応結果を作業ツリーの個票へ戻し、どちらか片方だけが公開されないようにする。

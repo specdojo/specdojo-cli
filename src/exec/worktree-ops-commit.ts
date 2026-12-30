@@ -16,6 +16,7 @@ import {
 } from "../shared/markdownlint-config.js";
 import { isBundledPackagePath, specdojoPackageRootDir } from "../shared/package-paths.js";
 import { binShimName, platformSpawn, platformSpawnOptions } from "../shared/platform-spawn.js";
+import { maskPrivateRepoText } from "../shared/private-repos.js";
 import { appendRecordLog } from "../shared/record-paths.js";
 import { load } from "../shared/yaml.js";
 import {
@@ -56,6 +57,7 @@ import {
 } from "./run-records.js";
 import { lefthookExcludeEnvironment } from "./commit-hook-skips.js";
 import { stripTerminalControlSequences } from "./shared.js";
+import { assertNoPrivateRepoContent } from "./private-repo-gate.js";
 import { assertNoPendingProductChanges, productIntegrationTarget } from "./task-repos.js";
 import {
   appendGitFailureLog,
@@ -971,7 +973,8 @@ export function assertHookCommitSucceeded(
     typeof commit.stderr === "string" ? commit.stderr : "",
     "",
   ]);
-  throw new Error(`${errorPrefix}: ${summarizeGitHookFailure(output)}`);
+  // 要約は行をつなぐため、先に行ごとに省く。
+  throw new Error(`${errorPrefix}: ${summarizeGitHookFailure(maskPrivateRepoText(output))}`);
 }
 
 // hook の後に残った commit 対象を stage し、amend すべき path を返す。収束していれば undefined。
@@ -1382,6 +1385,11 @@ function prepareWorktreeCommit(params: CommitWorktreeChangesParams): PreparedWor
     return { outcome: { targets: [], committed: false } };
   }
   assertNoAgentReadyPromotion(context, worktree, taskId, paths, params.dryRun);
+  assertNoPrivateRepoContent({
+    worktreePath: worktree.path,
+    executionRel: repoRelative(context.repoRoot, context.executionPath),
+    logPath: params.dryRun ? undefined : params.scopeLogPath,
+  });
   process.stdout.write(`commit-targets:\n${paths.map((path) => `  ${path}`).join("\n")}\n`);
   if (params.dryRun) return { outcome: { targets: paths, committed: false } };
 

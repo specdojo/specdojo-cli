@@ -358,6 +358,13 @@ $defs:
             type: boolean
           build:
             type: boolean
+      private:
+        description: >-
+          The repository is not public. exec leaves its content out of the run records (agent and
+          validation output, evidence, result), which are committed to the project repository.
+          Defaults to false, which keeps the records unchanged.
+        type: boolean
+        default: false
       commit_types:
         description: >-
           Mapping from register item types to Conventional Commits types for this repository.
