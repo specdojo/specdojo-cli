@@ -800,16 +800,20 @@ function failedValidationReasonLabel(validation: EvidenceValidation): string {
 }
 
 function validationSummary(result: ParentValidationProcessResult): string {
-  const output = [result.stdout, result.stderr].filter(Boolean).join("\n").trim();
-  const prefix = result.timedOut
-    ? timedOutSummaryPrefix(result)
-    : result.error
-      ? `spawn failed: ${result.error}`
-      : `exit ${result.exitCode ?? "unknown"}`;
-  return truncateMiddle(
-    redactRecordText(output ? `${prefix}: ${output}` : prefix),
-    MAX_SUMMARY_LENGTH,
+  // 切れた秘密鍵の伏せ字がもう一方の出力まで及ばないよう、別々に伏せてからつなぐ。
+  const output = [result.stdout, result.stderr]
+    .map(redactRecordText)
+    .filter(Boolean)
+    .join("\n")
+    .trim();
+  const prefix = redactRecordText(
+    result.timedOut
+      ? timedOutSummaryPrefix(result)
+      : result.error
+        ? `spawn failed: ${result.error}`
+        : `exit ${result.exitCode ?? "unknown"}`,
   );
+  return truncateMiddle(output ? `${prefix}: ${output}` : prefix, MAX_SUMMARY_LENGTH);
 }
 
 /**

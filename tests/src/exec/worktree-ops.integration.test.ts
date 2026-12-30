@@ -1173,7 +1173,8 @@ describe("exec worktree ops", () => {
     expect(findExecWorktree(fixture.repo, taskId)).not.toBeNull();
     expect(git(fixture.repo, "show-ref", "--verify", `refs/heads/${worktree.branch}`)).not.toBe("");
     const failureLog = readFileSync(failureLogPath, "utf8");
-    expect(failureLog).toContain("\u001b[31m╭── hook output ──╮\u001b[0m");
+    expect(failureLog.split("\n")).toContain("╭── hook output ──╮");
+    expect(failureLog).not.toContain("\u001b");
     expect(failureLog).toContain("src/a.ts(1,1): error TS2322: intentional merge failure");
     expect(failureLog).toContain("api_key=[REDACTED]");
     expect(failureLog).toContain("FAIL  tests/src/doc-index.test.ts");

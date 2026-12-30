@@ -1,8 +1,8 @@
 import { gitResultAsync, literalPathspecs } from "../shared/git.js";
 import { timeWorktreeOperation } from "./worktree-process.js";
 import { productBranchRecord } from "./product-branch-records.js";
-import { appendFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { existsSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
 import {
   acquireSchedulerLockAsync,
   integrationLockTiming,
@@ -44,6 +44,7 @@ import {
   type ExecWorktree,
   type ProductWorktree,
 } from "./worktree.js";
+import { appendRecordLog } from "../shared/record-paths.js";
 import { resolveRepoQualifiedRef } from "../shared/specdojo-config.js";
 import {
   assertNoLeftoverStagedChanges,
@@ -359,8 +360,7 @@ export function commitProductWorktrees(params: {
         `${outcome.rootNewFiles.map((path) => `  ${product.name}:${path}`).join("\n")}\n`;
       process.stdout.write(rootNewWarning);
       if (params.scopeLogPath) {
-        mkdirSync(dirname(params.scopeLogPath), { recursive: true });
-        appendFileSync(params.scopeLogPath, rootNewWarning, "utf8");
+        appendRecordLog(params.scopeLogPath, rootNewWarning);
       }
     }
     if (outcome.outOfScope.length > 0) {
@@ -370,8 +370,7 @@ export function commitProductWorktrees(params: {
         `${productNewDirectoryGuidance(product.name, outcome.outOfScope)}\n`;
       process.stdout.write(warning);
       if (params.scopeLogPath) {
-        mkdirSync(dirname(params.scopeLogPath), { recursive: true });
-        appendFileSync(params.scopeLogPath, warning, "utf8");
+        appendRecordLog(params.scopeLogPath, warning);
       }
     }
     outcomes.push(outcome);

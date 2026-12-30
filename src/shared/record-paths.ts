@@ -1,6 +1,6 @@
-import { existsSync, realpathSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, realpathSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { expandShortPathNames } from "./comparable-path.js";
 import { specdojoCliPackageRootDir } from "./package-paths.js";
 import { specdojoRootDir } from "./specdojo-config.js";
@@ -208,11 +208,30 @@ export function maskRecordPaths(
 }
 
 /**
- * Credential redaction plus path replacement for text persisted in a record. Apply it before
- * truncating, so a cut never leaves a partial absolute path behind.
+ * Credential redaction plus path replacement for text persisted in a record. The result has no
+ * terminal control sequences. Apply it before truncating, so a cut never leaves a partial absolute
+ * path or credential behind.
  */
 export function redactRecordText(value: string): string {
   return maskRecordPaths(redactSensitiveText(value));
+}
+
+/** Append text to a log of the run records after {@link redactRecordText}. */
+export function appendRecordLog(path: string, text: string): void {
+  mkdirSync(dirname(path), { recursive: true });
+  appendFileSync(path, redactRecordText(text), "utf8");
+}
+
+function mapStrings(value: unknown, map: (text: string) => string): unknown {
+  const visit = (item: unknown): unknown => {
+    if (typeof item === "string") return map(item);
+    if (Array.isArray(item)) return item.map(visit);
+    if (item && typeof item === "object" && Object.getPrototypeOf(item) === Object.prototype) {
+      return Object.fromEntries(Object.entries(item).map(([key, entry]) => [key, visit(entry)]));
+    }
+    return item;
+  };
+  return visit(value);
 }
 
 /** Apply {@link maskRecordPaths} to every string value of a JSON-compatible value. */
@@ -220,15 +239,15 @@ export function maskRecordValue<T>(
   value: T,
   rules: readonly RecordPathRule[] = recordPathRules(),
 ): T {
-  const visit = (item: unknown): unknown => {
-    if (typeof item === "string") return maskRecordPaths(item, rules);
-    if (Array.isArray(item)) return item.map(visit);
-    if (item && typeof item === "object" && Object.getPrototypeOf(item) === Object.prototype) {
-      return Object.fromEntries(Object.entries(item).map(([key, entry]) => [key, visit(entry)]));
-    }
-    return item;
-  };
-  return visit(value) as T;
+  return mapStrings(value, (text) => maskRecordPaths(text, rules)) as T;
+}
+
+/**
+ * Apply {@link redactRecordText} to every string value. Redacting only the serialized JSON could
+ * drop its end together with an incomplete private key and break the record.
+ */
+export function redactRecordValue<T>(value: T): T {
+  return mapStrings(value, redactRecordText) as T;
 }
 
 /**
@@ -270,15 +289,7 @@ export function resolveRecordText(text: string, roots: RecordPathRoots = {}): st
 
 /** Apply {@link resolveRecordText} to every string value of a JSON-compatible value. */
 export function resolveRecordValue<T>(value: T, roots: RecordPathRoots = {}): T {
-  const visit = (item: unknown): unknown => {
-    if (typeof item === "string") return resolveRecordText(item, roots);
-    if (Array.isArray(item)) return item.map(visit);
-    if (item && typeof item === "object" && Object.getPrototypeOf(item) === Object.prototype) {
-      return Object.fromEntries(Object.entries(item).map(([key, entry]) => [key, visit(entry)]));
-    }
-    return item;
-  };
-  return visit(value) as T;
+  return mapStrings(value, (text) => resolveRecordText(text, roots)) as T;
 }
 
 const MARKER_PREFIX = /^(<worktree>|<repo>|<repo:([^<>]+)>|<specdojo>|~)(?=$|[\\/])/u;

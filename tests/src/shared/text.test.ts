@@ -121,6 +121,100 @@ describe("redactSensitiveText", () => {
   ])("keeps non-secrets and already redacted text: %s", (input) => {
     expect(redactSensitiveText(input)).toBe(input);
   });
+
+  const ESC = String.fromCharCode(0x1b);
+  const BEL = String.fromCharCode(0x07);
+  const CONTROL_SEQUENCES = [
+    ["SGR", `${ESC}[1;32m`],
+    ["SGR with colon parameters", `${ESC}[38:2::255:0:0m`],
+    ["8-bit CSI", `${String.fromCharCode(0x9b)}31m`],
+    ["erase line", `${ESC}[2K`],
+    ["erase characters", `${ESC}[5X`],
+    ["cursor column", `${ESC}[10G`],
+    ["private mode", `${ESC}[?25l`],
+    ["key mode", `${ESC}[>4;2m`],
+    ["cursor style", `${ESC}[2 q`],
+    ["window title", `${ESC}]0;title${BEL}`],
+    ["hyperlink", `${ESC}]8;;https://example.invalid/a${ESC}\\`],
+    ["character set", `${ESC}(B`],
+    ["save cursor", `${ESC}7`],
+    ["NUL", String.fromCharCode(0)],
+    ["written SGR", "\\u001b[1;32m"],
+  ] as const;
+
+  it.each(CONTROL_SEQUENCES)(
+    "redacts a value next to or split by a sequence: %s",
+    (_name, code) => {
+      for (const { secret } of sensitiveTextCases) {
+        const middle = Math.floor(secret.length / 2);
+        const split = `${secret.slice(0, middle)}${code}${secret.slice(middle)}`;
+        expect(redactSensitiveText(`before ${code}${secret}${code} after`)).toBe(
+          "before [REDACTED] after",
+        );
+        expect(redactSensitiveText(`before ${split} after`)).toBe("before [REDACTED] after");
+        expect(redactSensitiveText(`label${code}${secret}`)).toBe("label [REDACTED]");
+      }
+      expect(redactSensitiveText(`pass${code}word=${code}synthetic-value`)).toBe(
+        "password=[REDACTED]",
+      );
+    },
+  );
+
+  it("removes only the control sequences from other text", () => {
+    expect(redactSensitiveText(`${ESC}[31mFAIL${ESC}[0m a.ts\r\n\t日本語 ✓`)).toBe(
+      "FAIL a.ts\r\n\t日本語 ✓",
+    );
+    expect(redactSensitiveText('const red = "\\u001b[31m";')).toBe('const red = "\\u001b[31m";');
+  });
+
+  const label = "RSA PRIVATE KEY";
+  const body = "Q".repeat(64);
+
+  it.each([
+    ["\n", ""],
+    ["\r\n", ""],
+    ["\\n", ""],
+    ["\n", "| "],
+  ])("redacts a private key cut before its end (newline %j, prefix %j)", (newline, prefix) => {
+    const cut = `${prefix}-----BEGIN ${label}-----${newline}${prefix}${body}${newline}${prefix}QQQ`;
+    const result = redactSensitiveText(`before\n${cut}`);
+
+    expect(result).toBe(`before\n${prefix}[REDACTED]`);
+    expect(redactSensitiveText(result)).toBe(result);
+  });
+
+  it("keeps the output after the part the runner omitted", () => {
+    expect(
+      redactSensitiveText(
+        `-----BEGIN ${label}-----\n${body}\n… 120 bytes omitted …\nTests 1 failed\n`,
+      ),
+    ).toBe("[REDACTED]\n… 120 bytes omitted …\nTests 1 failed\n");
+  });
+
+  it("redacts a private key cut before its beginning", () => {
+    expect(
+      redactSensitiveText(`log line: ok\nQQQQ\n${body}\nQQ==\n-----END ${label}-----\nafter`),
+    ).toBe("log line: ok\n[REDACTED]\nafter");
+    expect(redactSensitiveText(`…${body}\n-----END ${label}-----`)).toBe("…[REDACTED]");
+  });
+
+  it("keeps text that only mentions the private key markers", () => {
+    for (const text of [
+      `\`-----BEGIN ${label}-----\` で始まる行を探す\n次の行`,
+      `\`-----END ${label}-----\` で終わる行を探す\n次の行`,
+      `if (text.includes("-----BEGIN ${label}-----")) return;\nnext();`,
+      `done\n-----END ${label}-----`,
+    ]) {
+      expect(redactSensitiveText(text)).toBe(text);
+    }
+  });
+
+  it("handles long output in linear time", () => {
+    const text = `${"word\n".repeat(200_000)}${"x".repeat(200_000)} ${ESC.repeat(100_000)}`;
+    const started = performance.now();
+    redactSensitiveText(text);
+    expect(performance.now() - started).toBeLessThan(5_000);
+  });
 });
 
 describe("unescapeBackticksWhenUniform", () => {

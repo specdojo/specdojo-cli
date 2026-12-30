@@ -204,20 +204,20 @@ function codeSpanRiskyTokens(segment: string): string {
   return segment.replace(ASCII_RUN, (run) => (/[_*]/.test(run) ? `\`${run}\`` : run));
 }
 
-// ESC(0x1B) / CSI(0x9B) で始まる ANSI エスケープシーケンス（SGR の色指定や OSC など）。
-// lefthook などが失敗時に返す色付きボックス UI の制御コードを表す。ansi-regex 相当。
-const ANSI_ESCAPE =
-  /[\u001b\u009b][[\]()#;?]*(?:(?:(?:[a-zA-Z\d]*(?:;[a-zA-Z\d]*)*)?\u0007)|(?:(?:\d{1,4}(?:;\d{0,4})*)?[\dA-PR-TZcf-ntqry=><~]))/g;
-// タブ(0x09)・改行(0x0A)・復帰(0x0D) を除く C0/C1 制御文字。改行類は呼び出し側で
-// 1 行化などの整形を行うため、ここでは残す。
-const CONTROL_CHARS = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/g;
+// 端末の制御コードの連なり。ECMA-48 の形に沿って、文字列を伴うもの（OSC・DCS など。終端まで）、
+// CSI（パラメーター・中間・終端の文字）、2〜3 文字の ESC の順に読む。形を途中までしか読まないと、
+// 残った文字が後ろの語に付き、伏せ字の規則の語の境目が崩れる。
+// 最後の文字クラスは、タブ(0x09)・改行(0x0A)・復帰(0x0D) を除く C0/C1 制御文字。改行類は
+// 呼び出し側で 1 行化などの整形を行うため、ここでは残す。
+const TERMINAL_CONTROL_RUN =
+  /(?:(?:\u001b[\]PX^_]|[\u0090\u0098\u009d-\u009f])[^\u0007\u001b\u009c\r\n]*(?:\u0007|\u001b\\|\u009c)|(?:\u001b\[|\u009b)[0-?]*[ -/]*[@-~]?|\u001b(?:[ -/]+[0-~]|[6-9=>DEHMNOPVWXZ\\\]^_clmno|}~])|[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f])+/gu;
 
 // subprocess の生出力をユーザー向け文字列（Markdown の表セル・result の理由欄など）へ
 // 埋め込む前に、ANSI エスケープシーケンスとその他のターミナル制御文字を除去する。
 // これを怠ると色付き出力を返すコマンド（lefthook 等）の失敗理由が制御コードごと
 // 書き込まれ、表示や Markdown 構造が壊れる。
 export function stripTerminalControlSequences(text: string): string {
-  return text.replace(ANSI_ESCAPE, "").replace(CONTROL_CHARS, "");
+  return text.replace(TERMINAL_CONTROL_RUN, "");
 }
 
 /**
@@ -305,12 +305,81 @@ export const SENSITIVE_TEXT_RULES: ReadonlyArray<{
   },
 ];
 
-/** Redacts known credential forms before subprocess output is persisted as evidence. */
-export function redactSensitiveText(value: string): string {
-  return SENSITIVE_TEXT_RULES.reduce(
+const REDACTED = "[REDACTED]";
+
+// 制御コードを文字で書いた表記（JSON の文字列に入った出力など）。
+const WRITTEN_CSI_RUN = /(?:\\+(?:(?:u001b|x1b|e|033)\[|u009b|x9b)[0-?]*[ -/]*[@-~])+/giu;
+const TOKEN_START =
+  /(?:gh[oprsu]_|github_pat_|sk-[A-Za-z0-9]|xox[a-z]-|AKIA|ASIA|AIza|eyJ|Bearer\s)/uy;
+
+// 制御コードを除くと前の語と値がつながる場合だけ、語の境目が残るように空白を置く。
+function removeControlsForRedaction(text: string, controls: RegExp): string {
+  return text.replace(controls, (run: string, offset: number) => {
+    if (offset === 0 || !/\w/u.test(text[offset - 1]!)) return "";
+    TOKEN_START.lastIndex = offset + run.length;
+    return TOKEN_START.test(text) ? " " : "";
+  });
+}
+
+// 途中で切れて END の行が無い秘密鍵。どこまでが鍵か決められないため、出力の終わりか、runner が
+// 中ほどを省いた印までを伏せる。目印の文字列に触れただけの文（直後が引用符など）は変えない。
+const UNTERMINATED_PRIVATE_KEY =
+  /-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----(?=[ \t|│┃║]*(?:$|[\r\n]|\\+[rn]|[A-Za-z0-9+/]{16}))[\s\S]*?(?=\n… \d+ bytes omitted …\n|$)/gu;
+const PRIVATE_KEY_END = /-----END (?:[A-Z0-9]+ )*PRIVATE KEY-----/gu;
+
+// 先頭側が切れて BEGIN の行が無い秘密鍵。END の行から、base64 だけの行が続く間をさかのぼって伏せる。
+function redactHeadlessPrivateKeys(text: string): string {
+  let result = "";
+  let last = 0;
+  for (const end of text.matchAll(PRIVATE_KEY_END)) {
+    // 偶数番目が行、奇数番目が改行（文字で書かれた \n を含む）。
+    const parts = text.slice(last, end.index).split(/(\r?\n|(?:\\+r)?\\+n)/u);
+    let index = parts.length - 1;
+    let found = false;
+    let keptParts = 0;
+    while (index >= 0 && /^[ \t]*[A-Za-z0-9+/=]*[ \t]*$/u.test(parts[index]!)) {
+      found ||= /[A-Za-z0-9+/]{16}/u.test(parts[index]!);
+      index -= 2;
+    }
+    if (index >= 0) {
+      keptParts = index + 2;
+      const partial = parts[index]!.search(/(?<![A-Za-z0-9+/=])[A-Za-z0-9+/=]{16,}$/u);
+      if (partial >= 0) {
+        found = true;
+        parts[index] = parts[index]!.slice(0, partial);
+        keptParts = index + 1;
+      }
+    }
+    const next = end.index + end[0].length;
+    result += found ? parts.slice(0, keptParts).join("") + REDACTED : text.slice(last, next);
+    last = next;
+  }
+  return result + text.slice(last);
+}
+
+function redactVisibleText(value: string): string {
+  const redacted = SENSITIVE_TEXT_RULES.reduce(
     (text, { pattern, replacement }) => text.replace(pattern, replacement),
     value,
   );
+  return redactHeadlessPrivateKeys(redacted.replace(UNTERMINATED_PRIVATE_KEY, REDACTED));
+}
+
+/**
+ * Redacts known credential forms before subprocess output is persisted. This is the only entry to
+ * the rules: it removes terminal control sequences first, because they can keep a value from
+ * matching, so callers do not have to remember the order. The returned text has no control
+ * sequences. Redact before truncating or selecting lines.
+ */
+export function redactSensitiveText(value: string): string {
+  const visible = removeControlsForRedaction(value, TERMINAL_CONTROL_RUN);
+  // 文字で書かれた制御コードは、ソースの引用などでもありうるため、伏せる値があるときだけ除く。
+  const unescaped = removeControlsForRedaction(visible, WRITTEN_CSI_RUN);
+  if (unescaped !== visible) {
+    const redacted = redactVisibleText(unescaped);
+    if (redacted !== unescaped) return redacted;
+  }
+  return redactVisibleText(visible);
 }
 
 // 正規表現のメタ文字をエスケープし、外から入る値をリテラルとして埋め込めるようにする。
