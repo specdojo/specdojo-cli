@@ -120,8 +120,10 @@ describe("records of a superseded post-review", () => {
 
         await runWithPostReview(worktreeBase);
         expect(lastCommitNames(root, oldRef), output.join("")).toEqual(
-          expect.arrayContaining(["executor.log", "pipeline-state.json", "plan.md", "result.md"]),
+          expect.arrayContaining(["pipeline-state.json", "plan.md", "result.md"]),
         );
+        expect(git(root, "ls-files", "--", `${oldRef}/executor.log`)).toBe("");
+        expect(readFileSync(join(run, "executor.log"), "utf8")).toBe("partial output\n");
         const closed = JSON.parse(git(root, "show", `HEAD:${oldRef}/pipeline-state.json`));
         expect(closed.stages.executor.status).toBe("failed");
         await expectCleanAndValid(root, output);

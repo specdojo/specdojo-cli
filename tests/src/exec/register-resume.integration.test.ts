@@ -372,15 +372,11 @@ describe("exec run --register --worktree --resume", () => {
         expect(readdirSync(evidenceDir)).toHaveLength(1);
         const tracked = git(root, "ls-tree", "-r", "--name-only", "HEAD").split("\n");
         const runPrefix = `${EXECUTION_REL}/runs/register/PJR-CD34/${runDirsAfterFirstRun[0]}`;
-        for (const name of [
-          "plan.md",
-          "result.md",
-          "evidence.json",
-          "executor.log",
-          "pipeline-state.json",
-        ]) {
+        for (const name of ["plan.md", "result.md", "evidence.json", "pipeline-state.json"]) {
           expect(tracked).toContain(`${runPrefix}/${name}`);
         }
+        // ログは commit に入らず、worktree を消す前に手元へ写る（下で中身を確かめる）。
+        expect(tracked).not.toContain(`${runPrefix}/executor.log`);
         expect(worktreePathFor(root)).toBeNull();
         const resumedEvidence = JSON.parse(
           readFileSync(join(root, runRel, "evidence.json"), "utf8"),

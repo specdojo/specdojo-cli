@@ -2065,10 +2065,15 @@ describe("exec worktree ops", () => {
 
     rmSync(join(worktree.path, "docs/stray.md"));
     expect(() => assertCommitScope(fixture.context, worktree, taskId)).not.toThrow();
-    expect(commitWorktreeChanges({ context: fixture.context, worktree, taskId }).targets).toContain(
-      // The run directory drops the repeated item ID from the stem (PJR-ZXC8).
-      `execution/runs/register/${taskId}/20261106T160500Z-aabbccdd/integrate.log`,
-    );
+    // The run directory drops the repeated item ID from the stem (PJR-ZXC8).
+    const run = `execution/runs/register/${taskId}/20261106T160500Z-aabbccdd`;
+    writeFile(records.result, `${readFileSync(records.result, "utf8")}\nupdated\n`);
+    const outcome = commitWorktreeChanges({ context: fixture.context, worktree, taskId });
+    expect(outcome).toEqual({ targets: [`${run}/result.md`], committed: true });
+    const committed = git(worktree.path, "ls-tree", "-r", "--name-only", "HEAD").split("\n");
+    expect(committed).toContain(`${run}/result.md`);
+    expect(committed).not.toContain(`${run}/integrate.log`);
+    expect(existsSync(join(worktree.path, run, "integrate.log"))).toBe(true);
   });
 
   it("keeps retrofit implementation evidence outside commit scope", async () => {
@@ -2156,8 +2161,8 @@ describe("exec worktree ops", () => {
       const currentRecords = taskRecordPaths("execution", taskId, stem);
       const resultRel = currentRecords.result;
       const current = currentRecords.directory;
-      const other = `execution/runs/register/${taskId}/run-2/executor.log`;
-      const otherTask = "execution/runs/register/PJR-9999/run-1/executor.log";
+      const other = `execution/runs/register/${taskId}/run-2/evidence.json`;
+      const otherTask = "execution/runs/register/PJR-9999/run-1/evidence.json";
       const state = createPipelineState({
         taskId,
         runId: stem,
@@ -2181,15 +2186,16 @@ describe("exec worktree ops", () => {
           artifacts: { plan_ref: "other-plan.md", result_ref: "other-result.md" },
         }),
       );
-      const records = [
-        "evidence.json",
+      const records = ["evidence.json", "evidence.attempt-1.json", "pipeline-state.attempt-1.json"];
+      // This repository has no `.gitignore`: the logs must stay out of the commit anyway.
+      const logs = [
         "executor.log",
         "parent-validation-attempt-1-lint-ts.log",
-        "evidence.attempt-1.json",
         "executor.attempt-1.log",
-        "pipeline-state.attempt-1.json",
+        "parent-validation-metrics.jsonl",
       ];
-      for (const name of records) writeFile(join(worktree.path, current, name), "record\n");
+      for (const name of [...records, ...logs])
+        writeFile(join(worktree.path, current, name), "record\n");
       writeFile(join(worktree.path, other), "other run\n");
       writeFile(join(worktree.path, otherTask), "other task\n");
       const scopeLogPath = join(worktree.path, current, "integrate.log");
@@ -2212,6 +2218,10 @@ describe("exec worktree ops", () => {
       });
       const tracked = git(worktree.path, "ls-tree", "-r", "--name-only", "HEAD").split("\n");
       for (const name of records) expect(tracked).toContain(`${current}/${name}`);
+      for (const name of [...logs, "integrate.log"]) {
+        expect(tracked).not.toContain(`${current}/${name}`);
+        expect(existsSync(join(worktree.path, current, name))).toBe(true);
+      }
       expect(tracked).toContain(`${current}/pipeline-state.json`);
       expect(committed.targets).not.toContain(other);
       expect(committed.targets).not.toContain(otherTask);
@@ -2328,7 +2338,6 @@ describe("exec worktree ops", () => {
     expect([...committed.targets].sort()).toEqual([
       "custom/added.md",
       "docs/a.md",
-      taskRecordPaths("execution", taskId).log("integrate.log"),
       // 最上位に追加したファイルを result の申し送りへ記録するため、result も commit 対象になる。
       taskRecordPaths("execution", taskId).result,
       "modify.py",
@@ -2345,6 +2354,7 @@ describe("exec worktree ops", () => {
       "test-schema.yaml",
     );
     expect(git(worktree.path, "status", "--porcelain", "-uall").split("\n").sort()).toEqual([
+      `?? ${taskRecordPaths("execution", taskId).log("integrate.log").replaceAll("\\", "/")}`,
       "?? tmp/test-schema.yaml",
     ]);
 

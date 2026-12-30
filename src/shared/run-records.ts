@@ -432,6 +432,33 @@ export function recordPathForRead(
 export function isRunRecordPath(path: string): boolean {
   return /(?:^|\/)runs\/(?:register|schedule|job)\/[^/]+\/[^/]+\//.test(path.replaceAll("\\", "/"));
 }
+
+/** Metrics of the parent validations, appended while they run (load and memory included). */
+export const VALIDATION_METRICS_FILE = "parent-validation-metrics.jsonl";
+
+function isRunLogName(name: string): boolean {
+  return name.endsWith(".log") || name === VALIDATION_METRICS_FILE;
+}
+
+/**
+ * Logs and metrics of a run or a trial. They stay on the machine that ran the agent and never
+ * enter a commit; the evidence keeps the summary, the times and the end of a failed output.
+ */
+export function isRunLogPath(path: string): boolean {
+  const normalized = path.replaceAll("\\", "/");
+  return (
+    isRunLogName(normalized.slice(normalized.lastIndexOf("/") + 1)) &&
+    (isRunRecordPath(normalized) || /(?:^|\/)exec\/trials\/(?:[^/]+\/){3}[^/]+$/.test(normalized))
+  );
+}
+
+/** Whether a run directory holds nothing but logs, as left by a run whose records are not here. */
+export function isLogOnlyRunDirectory(directory: string): boolean {
+  if (!existsSync(directory)) return false;
+  const entries = readdirSync(directory, { withFileTypes: true });
+  return entries.length > 0 && entries.every((entry) => entry.isFile() && isRunLogName(entry.name));
+}
+
 /**
  * Run ID of a record. A short run directory (`<UTC>-<rand>`) gets its item ID back as written
  * (`PJR-AB12-<UTC>-<rand>`, `job-x-<UTC>-<hash>`, `<task ID>-<UTC>-<rand>`), so the stem

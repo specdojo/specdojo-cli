@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 9616bd728979fdd73ec25dd4ca9da7299651764fb9db01c0550ab19609c2b3a9
+    source_hash: c845246cc30a9e6142257a5d9500f63ac067ce8a3d7c37603055068751db7d43
     date: "2026-12-30"
 ---
 
@@ -42,7 +42,10 @@ The output of the executor is not passed to the reporter as is; it is organized 
 - Confidential values are masked before saving. The targets are `Bearer`, keys and tokens of OpenAI, Anthropic, GitHub (including fine-grained), AWS, Google, and Slack, JWTs, whole PEM blocks of private keys, credentials in URLs, and named values such as `api_key` / `access_token` / `password` / `secret` / `token`. Prefixed names such as `DB_PASSWORD` and `client_secret` are included. The value of `token` is a target only when it has 8 or more characters, and references and placeholders such as `${NAME}` and `<value>`, as well as the lock tokens in execution records, are not targets. This applies to the evidence and to the logs of the executor, the reporter, the parent validations, and the integration. Terminal control codes for colors and positions are removed before masking, so they do not remain in the saved records. For a private key that was cut off, everything up to the end of the output may be masked.
 - When the reporter failed with a non-zero exit or a format error, each format attempt within the same reporter stage is saved in `reporter-attempt-<n>.stdout.log` and `reporter-attempt-<n>.stderr.log`. When the same run is resumed and fails again, these files and `log_refs` are replaced with the content of the most recent failure.
 - For parent validation, the output is saved only on failure, and only a summary and the times are recorded on success. The failure log is referred to from `log_refs` as `parent-validation-output`. In resumption of the same run and revalidation at the integration stage, the attempt number is increased and a new log is added, and the previous failure logs are not overwritten. The summary of parent validation keeps the beginning and end within 1,000 characters, so you can check from the evidence the names and number of the failed cases that appear at the end.
-- The evidence directory is managed by Git. The logs of a run that succeeded and was integrated remain in the history, and in a failing worktree they are kept uncommitted. When the worktree is discarded with `--force-restart` or the like, uncommitted logs are also lost, so perform the necessary investigation first. Known patterns are masked before saving, but considering that secrets of unknown formats may remain, check the content before sharing logs externally.
+- Logs (`*.log`) and metrics (`parent-validation-metrics.jsonl`) do not go into commits and remain only in the environment where the run was executed. This is the same even when `.gitignore` has no line for them. The files that `log_refs` point to do not exist in another clone or another environment.
+- Before a worktree is removed (after integration, with `exec worktree remove`, on a redo such as `--force-restart`, and on the adoption or discard of a trial), the logs and metrics are copied to the same place in the integration destination. When the integration destination has a log of the same name with different content, the log is appended to it. When a log cannot be copied, a warning with the reason (`could not keep ...`) is shown in standard error, and the integration does not fail.
+- Logs that Git already tracks, such as those of a run started before 0.24.0, still go into commits as before. See “Untracking logs and metrics from Git” in the [[specdojo:plan-result-lifecycle-guide|plan/result Life Cycle Guide]] for how to untrack them.
+- Known patterns are masked before saving, but considering that secrets of unknown formats may remain, check the content before sharing logs externally.
 
 ### 1.3. Reading times and causes of failure from the evidence
 

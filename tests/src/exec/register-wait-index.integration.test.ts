@@ -137,6 +137,59 @@ describe("runner records committed after a parent validation failure", () => {
     expect(git(repo, "status", "--porcelain")).toBe("");
   });
 
+  it.each([
+    ["ignored", "*.log\nparent-validation-metrics.jsonl\n"],
+    ["not ignored", ""],
+  ])("records the stop without the untracked run logs (%s)", (_label, ignoreLines) => {
+    fixture(false);
+    write(join(repo, ".gitignore"), `**/generated/\n**/exec/.locks/\n${ignoreLines}`);
+    if (ignoreLines) git(repo, "commit", "-am", "test: ignore run logs");
+    // hook の整形後も最初の commit と違う内容にする。同じ内容に戻ると、commit に載るファイルが無い。
+    write(join(repo, EVIDENCE), `{\n  "selected_tests": [\n    "c"\n  ]\n}\n`);
+    const logs = ["integrate.log", "parent-validation-metrics.jsonl"].map(
+      (name) => `${dirname(EVIDENCE)}/${name}`,
+    );
+    for (const log of logs) write(join(repo, log), "log\n");
+
+    const committed = commitRegisterWaitState({
+      repoRoot: repo,
+      registerPaths: registerPaths(),
+      item: { id: "PJR-AB12", title: "sample" } as PjrItem,
+      ticketPath: null,
+      bookkeepingPaths: [EVIDENCE, ...logs].map((path) => join(repo, path)),
+      message: "exec(register PJR-AB12): wait",
+    });
+
+    expect(committed).toEqual([join(repo, EVIDENCE)]);
+    expect(git(repo, "log", "-1", "--name-only", "--format=%s")).toBe(
+      `exec(register PJR-AB12): wait\n\n${EVIDENCE}`,
+    );
+    expect(git(repo, "show", `HEAD:${EVIDENCE}`)).toBe(`{"selected_tests":["c"]}`);
+    expect(git(repo, "diff", "--cached", "--name-only")).toBe("");
+    for (const log of logs) expect(readFileSync(join(repo, log), "utf8")).toBe("log\n");
+  });
+
+  it("keeps committing a run log that Git already tracks", () => {
+    fixture(false);
+    const log = `${dirname(EVIDENCE)}/integrate.log`;
+    write(join(repo, log), "before\n");
+    git(repo, "add", "--", log);
+    git(repo, "commit", "-m", "test: log tracked by an older version");
+    write(join(repo, log), "after\n");
+
+    commitRegisterWaitState({
+      repoRoot: repo,
+      registerPaths: registerPaths(),
+      item: { id: "PJR-AB12", title: "sample" } as PjrItem,
+      ticketPath: null,
+      bookkeepingPaths: [join(repo, log)],
+      message: "exec(register PJR-AB12): wait",
+    });
+
+    expect(git(repo, "show", `HEAD:${log}`)).toBe("after");
+    expect(git(repo, "status", "--porcelain")).toBe("");
+  });
+
   it("keeps a user's staged change untouched by the wait commit", () => {
     fixture(false);
     write(join(repo, "notes.txt"), "user work\n");

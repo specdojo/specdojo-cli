@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=../../docs/specdojo/schemas/v1/notice.schema.yaml
+id: run-logs-untracked-0-24
+title: 実行のログと計測を Git の管理から外す
+versions:
+  min: "0.24.0"
+applies_when:
+  # Git が追跡しているかは条件で書けないため、手元に run のログがあり、`.gitignore` に
+  # `config init` が足す行（`runs/**/*.log`）がまだ無いことを条件にする。
+  all:
+    - files_match: "{execution_path}/runs/**/*.log"
+    - files_contain:
+        glob: ".gitignore"
+        pattern: '^(?![\s\S]*(?:^|[\r\n])[^#\r\n]*runs/\*\*/\*\.log)'
+summary: "0.24.0 から、実行のログ（`*.log`）と計測（`parent-validation-metrics.jsonl`）は commit に入らず、実行した環境の手元にだけ残る。すでに追跡しているログは自動では外れないため、`.gitignore` に行を足し、Git の管理から外す。移さなくても、新しい実行のログは commit に入らない。"
+steps:
+  - "動いている実行と、止まったまま worktree が残っている実行（`git worktree list` の `exec/*`）を終わらせる。残した `exec/*` ブランチを後から統合すると、管理から外したログと衝突することがある。"
+  - "`npx specdojo config init --dry-run` で足される行を確かめ、`npx specdojo config init` で `.gitignore` に足す。"
+  - "`git ls-files -ci --exclude-standard -- '{execution_path}/*.log' '{execution_path}/*parent-validation-metrics.jsonl'` で、管理から外すファイルの一覧を確かめる。"
+  - "`git ls-files -ci --exclude-standard -z -- '{execution_path}/*.log' '{execution_path}/*parent-validation-metrics.jsonl' | xargs -0 -r git rm --cached --quiet` で外し、`.gitignore` と合わせて commit する。このリポジトリの手元のファイルは残る。"
+  - "ほかの clone と作業ツリーでは、この commit を取り込むと、追跡していたログのファイルが消える。手元に要るログは、取り込む前にリポジトリの外へ写す。消えた後も `git show <前の commit>:<パス>` で読める。過去の commit は書き換えない。"
+verification:
+  - "`git ls-files -- '{execution_path}/*.log' '{execution_path}/*parent-validation-metrics.jsonl'` が何も出さない。"
+  - "`npx specdojo exec validate --project {project_id} --records-only` が通る。"
+todo:
+  title: 実行のログと計測を Git の管理から外す
+  priority: low
+  done_criteria:
+    - "管理から外したファイルの件数を個票の対応結果に書く。無かったときは 0 件と書く。"

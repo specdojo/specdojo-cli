@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 7ce5b3589ab6d523a3fd32289cf3591b88d089cf8137f25fbbb1229840843697
-    date: "2026-12-24"
+    source_hash: fd0c41c7c9d811a3e2375325a6ff891bd0b895fc123c31dd9494a350535d94e3
+    date: "2026-12-30"
 ---
 
 # Execution Watch Guide
@@ -54,7 +54,7 @@ The targets watched are as follows. `--stale-after` (default `2h`) is the time a
 | register item        | `waiting` and `review`, and `in-progress` with no execution lock and a last event older than `--stale-after`                                        |
 | exec queue (`queue`) | `stopped`, and `running` with no queue lock and an update older than `--stale-after`                                                                |
 
-The reason is sorted by looking, in order, at the limit meta of the event, the wording of the record of entering the state (the `msg` of a block event, the `reason` of a register event, the stage where the queue stopped), and the run logs. Of the run logs, only the last failed attempt of the parent validation and `integrate.log` are read. `executor.log` is not read, because it contains the body of the plan and deliverables and its wording would cause wrong sorting. Wording about usage limits and load (such as `overloaded`) is matched only against the wording of the records, so that test names do not cause wrong sorting. When a failure that needs a decision and a timeout appear in different logs, the one that needs a decision, which rerunning does not fix, is taken.
+The reason is sorted by looking, in order, at the limit meta of the event, the wording of the record of entering the state (the `msg` of a block event, the `reason` of a register event, the stage where the queue stopped), and the run logs. Of the run logs, only the last failed attempt of the parent validation and `integrate.log` are read. Logs exist only in the environment where the run was executed, so a run executed in another environment is sorted by the wording of the records alone. `executor.log` is not read, because it contains the body of the plan and deliverables and its wording would cause wrong sorting. Wording about usage limits and load (such as `overloaded`) is matched only against the wording of the records, so that test names do not cause wrong sorting. When a failure that needs a decision and a timeout appear in different logs, the one that needs a decision, which rerunning does not fix, is taken.
 
 | Kind of reason (`category`) | Example details (`detail`)                                                                                                         | Example wording it is sorted from                                                                |
 | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |

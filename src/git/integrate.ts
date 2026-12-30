@@ -12,6 +12,7 @@ import { gitEnvironment } from "../shared/git-environment.js";
 import { gitOutput, gitResult, summarizeGitHookFailure } from "../shared/git.js";
 import { npmExecutable, spawnInvocation } from "../shared/platform-spawn.js";
 import { hasRefspecSyntax } from "../shared/preview-branch.js";
+import { isRunLogPath } from "../shared/run-records.js";
 import { getProjectRepos, loadConfig, requireRepoRoot } from "../shared/specdojo-config.js";
 import { gitExecutionPath, gitProjectId, runGitChild } from "./git.js";
 
@@ -176,7 +177,10 @@ function trackedChanges(root: string): string[] {
 }
 
 function untrackedFiles(root: string): string[] {
-  return changedPaths(root, ["ls-files", "--others", "--exclude-standard", "-z"]);
+  // Run logs stay untracked by design, also where `.gitignore` does not list them yet.
+  return changedPaths(root, ["ls-files", "--others", "--exclude-standard", "-z"]).filter(
+    (path) => !isRunLogPath(path),
+  );
 }
 
 /**

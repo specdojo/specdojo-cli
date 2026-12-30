@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { afterEach, expect, vi } from "vitest";
 import { registerExecCommands } from "../../../src/exec/exec.js";
 import { readEventFilesFromDirectory } from "../../../src/exec/events.js";
-import { recordPathForRead } from "../../../src/exec/run-records.js";
+import { isRunLogPath, recordPathForRead } from "../../../src/exec/run-records.js";
 import { gitEnvironment } from "../../../src/exec/worktree.js";
 import * as spawnSelfModule from "../../../src/shared/spawn-self.js";
 
@@ -232,10 +232,14 @@ export function integratedPaths(cwd: string, integration: string): string[] {
 
 // runner が書いた実行記録（イベントと run の記録）が root に未 commit で残っていないこと。
 export function uncommittedExecutionRecords(cwd: string): string[] {
-  return git(cwd, "status", "--porcelain", "--untracked-files=all")
-    .split("\n")
-    .map((line) => line.slice(3))
-    .filter((path) => /(^|\/)execution\/(exec\/events|runs)\//.test(path));
+  return (
+    git(cwd, "status", "--porcelain", "--untracked-files=all")
+      .split("\n")
+      .map((line) => line.slice(3))
+      .filter((path) => /(^|\/)execution\/(exec\/events|runs)\//.test(path))
+      // ログと計測は commit せず手元にだけ残す。この fixture の .gitignore には、その行を置かない。
+      .filter((path) => !isRunLogPath(path))
+  );
 }
 
 export function clearProjectEnv(): void {
