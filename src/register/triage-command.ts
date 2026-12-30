@@ -2,8 +2,8 @@
 // 1 行（優先度の案・理由・起票した question / handoff）を足し、`triage` event を残す。
 // 状態・priority・autopilot は変えない。二重の仕分けと受信箱に無い項目は拒否する。
 import type { Command } from "commander";
-import { readFileSync } from "node:fs";
 import { basename } from "node:path";
+import { readRegisterFile as readFileSync } from "./file-reader.js";
 import { atomicWriteFile, prepareRegisterEventFile } from "./core.js";
 import type { RegisterCommandDependencies } from "./command-types.js";
 import { buildRegisterEvent } from "./events.js";

@@ -1,8 +1,11 @@
 import { setRegisterInput } from "./input.js";
 import { replaceTicketSections } from "./section.js";
 import { applyTicketEdits, type TicketEdits } from "./ticket-edit.js";
-import { existsSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
+import {
+  registerFileExists as existsSync,
+  readRegisterFile as readFileSync,
+} from "./file-reader.js";
 import { atomicWriteFile, prepareRegisterEventFile, type TicketStatus } from "./core.js";
 import type { RegisterItemView, RegisterPaths } from "./command-types.js";
 import { buildRegisterEvent, type RegisterEventAction } from "./events.js";

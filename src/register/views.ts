@@ -1,5 +1,9 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative, sep } from "node:path";
+import {
+  registerFileExists as existsSync,
+  readRegisterFile as readFileSync,
+} from "./file-reader.js";
 import {
   extractTableHeading,
   formatTableRow,
