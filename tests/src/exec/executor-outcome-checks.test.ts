@@ -112,6 +112,14 @@ describe("toolPermissionDenials", () => {
     ]);
   });
 
+  it("closes a fence only with the same marker that is at least as long as the opening", () => {
+    const inside = "Permission to use Edit has been denied.";
+    const outside = "Permission to use Write has been denied.";
+    const output = ["````text", "```", "~~~~", inside, "`````  ", outside].join("\n");
+
+    expect(toolPermissionDenials(output)).toEqual([outside]);
+  });
+
   it("extracts only structured denials from JSON / JSONL provider streams", () => {
     const claudeStream = [
       JSON.stringify({

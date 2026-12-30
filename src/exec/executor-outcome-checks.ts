@@ -35,6 +35,7 @@ const NUMBERED_CONTENT_LINE_PATTERN = /^\d+(?:\s*[|→]|\t|:(?!\d{2}(?::\d{2})?(
 
 const BLOCKQUOTE_LINE_PATTERN = /^>\s?/u;
 const FENCE_OPEN_PATTERN = /^\s{0,3}(`{3,}|~{3,})(.*)$/u;
+const FENCE_CLOSE_PATTERN = /^\s{0,3}(`{3,}|~{3,})\s*$/u;
 const DIFF_HUNK_HEADER_PATTERN = /^@@ -\d+(?:,\d+)? \+\d+(?:,\d+)? @@/u;
 const CODEX_HEADER_PATTERN = /^OpenAI Codex v/u;
 const CODEX_SECTION_MARKER_PATTERN = /^(?:codex|thinking|exec|tokens used|error)$/u;
@@ -154,8 +155,9 @@ function fencedCodeLineIndices(lines: readonly string[]): Set<number> {
         fenceLen = marker.length;
       }
     } else {
-      const closePattern = new RegExp(`^\\s{0,3}${fenceChar}{${fenceLen},}\\s*$`, "u");
-      if (closePattern.test(line)) {
+      // 閉じの行は、開きと同じ記号で、開き以上の長さ。
+      const close = line.match(FENCE_CLOSE_PATTERN)?.[1];
+      if (close !== undefined && close[0] === fenceChar && close.length >= fenceLen) {
         for (let j = openIndex; j <= i; j++) excluded.add(j);
         openIndex = -1;
       }
