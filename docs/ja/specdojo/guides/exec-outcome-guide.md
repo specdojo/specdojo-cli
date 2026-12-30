@@ -42,7 +42,7 @@ executor の出力は、そのまま reporter へ渡さずに run 単位の evid
 - 親検証は失敗時だけ出力を保存し、成功時は要約と時間だけを記録します。失敗ログは `parent-validation-output` として `log_refs` から参照します。同じ run の resume や統合段の再検証では attempt 番号を増やして新しいログを追加し、以前の失敗ログを上書きしません。親検証の要約は 1,000 文字以内で先頭と末尾を残すため、末尾に出る失敗ケース名と件数を evidence から確認できます。
 - ログ（`*.log`）と計測（`parent-validation-metrics.jsonl`）は commit に入らず、実行した環境の手元にだけ残ります。`.gitignore` に行が無くても同じです。`log_refs` の指すファイルは、別の clone や別の環境にはありません。
 - worktree を消す前（統合の後、`exec worktree remove`、`--force-restart` などのやり直し、trial の採用と破棄）に、ログと計測を統合先の同じ場所へ写します。統合先に同じ名前で中身の違うログがあれば、末尾へ追記します。写せないときは標準エラーに `could not keep` で始まる理由を含む警告を出し、統合は失敗にしません。
-- 0.24.0 より前に始めた run などで、すでに Git が追跡しているログは、これまでどおり commit に入ります。外し方は [[specdojo:plan-result-lifecycle-guide|plan/resultライフサイクルガイド]] の「ログと計測を Git の管理から外す」を参照してください。
+- 0.23.1 より前に始めた run などで、すでに Git が追跡しているログは、これまでどおり commit に入ります。外し方は [[specdojo:plan-result-lifecycle-guide|plan/resultライフサイクルガイド]] の「ログと計測を Git の管理から外す」を参照してください。
 - 既知パターンは保存前に秘匿しますが、未知形式の秘密が残る可能性を考慮し、ログを外部共有する前に内容を確認します。
 
 ### 1.3. 証跡から時間と失敗の原因を読む

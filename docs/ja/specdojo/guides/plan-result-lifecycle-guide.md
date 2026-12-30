@@ -386,7 +386,7 @@ node node_modules/specdojo/dist/migrations/migrate-records.js --dry-run
 
 ### 4.9. ログと計測を Git の管理から外す
 
-0.24.0 から、実行のログ（`*.log`）と計測（`parent-validation-metrics.jsonl`）は commit に入りません。それより前の版で commit したログは追跡されたまま残るため、外すときは次の順に進めます。移さなくても、新しい run のログは commit に入りません。
+0.23.1 から、実行のログ（`*.log`）と計測（`parent-validation-metrics.jsonl`）は commit に入りません。それより前の版で commit したログは追跡されたまま残るため、外すときは次の順に進めます。移さなくても、新しい run のログは commit に入りません。
 
 1. 動いている run と、止まったまま worktree が残っている run を終わらせます。残した exec branch を後から統合すると、管理から外したログと衝突することがあります。
 2. `specdojo config init --dry-run` で足される行を確かめ、`specdojo config init` で `.gitignore` に足します。

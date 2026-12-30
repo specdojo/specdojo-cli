@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: d079037050ee99e84f10b319a85664f4681e201d12fa339ab15c57fc107321a1
+    source_hash: 2a9148d474a29732bead9e13645675eb3d1e88efc871c886c67ffad22bd43e66
     date: "2026-12-30"
 ---
 
@@ -388,7 +388,7 @@ On the day you separate the repositories, apart from the migration for raising t
 
 ### 4.9. Untracking logs and metrics from Git
 
-From 0.24.0, execution logs (`*.log`) and metrics (`parent-validation-metrics.jsonl`) do not go into commits. Logs committed by an earlier version stay tracked, so untrack them in the following order. Even if you do not, the logs of new runs do not go into commits.
+From 0.23.1, execution logs (`*.log`) and metrics (`parent-validation-metrics.jsonl`) do not go into commits. Logs committed by an earlier version stay tracked, so untrack them in the following order. Even if you do not, the logs of new runs do not go into commits.
 
 1. Finish the runs that are in progress and those that stopped with their worktrees remaining. If you integrate a remaining exec branch later, it may conflict with the untracked logs.
 2. Check the lines to be added with `specdojo config init --dry-run`, and add them to `.gitignore` with `specdojo config init`.
