@@ -10,7 +10,10 @@ Created: <root>/.gitignore
   Added: docs/**/execution/watch/
   Added: docs/**/execution/runs/job/
   Added: docs/**/execution/routines/failures/
-  Added: docs/**/execution/runs/**/post-integration.log
+  Added: docs/**/execution/runs/**/*.log
+  Added: docs/**/execution/runs/**/parent-validation-metrics.jsonl
+  Added: docs/**/execution/exec/trials/**/*.log
+  Added: docs/**/execution/exec/trials/**/parent-validation-metrics.jsonl
   Added: docs/**/execution/reports/watch-scan/
   Added: docs/**/execution/reports/night-orchestrator/
   Added: docs/**/execution/reports/trace-stale/
@@ -52,7 +55,10 @@ docs/**/execution/exec/.locks/
 docs/**/execution/watch/
 docs/**/execution/runs/job/
 docs/**/execution/routines/failures/
-docs/**/execution/runs/**/post-integration.log
+docs/**/execution/runs/**/*.log
+docs/**/execution/runs/**/parent-validation-metrics.jsonl
+docs/**/execution/exec/trials/**/*.log
+docs/**/execution/exec/trials/**/parent-validation-metrics.jsonl
 docs/**/execution/reports/watch-scan/
 docs/**/execution/reports/night-orchestrator/
 docs/**/execution/reports/trace-stale/

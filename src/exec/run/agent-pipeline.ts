@@ -37,7 +37,12 @@ import {
 import { mechanicalEditReporterOutput } from "../mechanical-result.js";
 import { execOutputLocale } from "../messages/index.js";
 import { readResultFrontmatterSnapshot, renderReporterResult } from "../results.js";
-import { isRunRecordPath, recordStem, snapshotRunAttempt } from "../run-records.js";
+import {
+  isRunRecordPath,
+  recordStem,
+  snapshotRunAttempt,
+  VALIDATION_METRICS_FILE,
+} from "../run-records.js";
 import { randomHex } from "../shared.js";
 import {
   emptyExecutorRunFailure,
@@ -109,7 +114,7 @@ export async function refreshParentValidationsForReporterResume(params: {
     parentValidationRoots(params.cwd, params.productWorktrees),
     {
       label: params.evidence.task_id,
-      metricsPath: join(dirname(params.evidencePath), "parent-validation-metrics.jsonl"),
+      metricsPath: join(dirname(params.evidencePath), VALIDATION_METRICS_FILE),
       // 統合先を取り込んだ後は executor の変更以外も入るため、変更の種類で選ばずすべて流す。
       ...(force ? {} : { selection: parentValidationSelectionForEvidence(params.evidence) }),
     },

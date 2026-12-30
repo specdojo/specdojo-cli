@@ -9,6 +9,7 @@ import {
   type PipelineState,
 } from "./pipeline-state.js";
 import {
+  isLogOnlyRunDirectory,
   isRunDirectoryOf,
   recordStem,
   resumeStatePaths,
@@ -373,6 +374,8 @@ export function findResumableRegisterRun(input: {
     return existsSync(itemDir)
       ? readdirSync(itemDir, { withFileTypes: true })
           .filter((entry) => entry.isDirectory())
+          // Logs kept from a discarded worktree are not a run to resume.
+          .filter((entry) => !isLogOnlyRunDirectory(join(itemDir, entry.name)))
           .map((entry) => ({ root, name: entry.name, directory: join(itemDir, entry.name) }))
       : [];
   });

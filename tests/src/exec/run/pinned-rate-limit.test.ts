@@ -1,15 +1,17 @@
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ExecDefaultsConfig } from "../../../../src/exec/agent-config.js";
 import { runWithRetry } from "../../../../src/exec/run/agent.js";
-import { resolvePinnedRateLimitRunOptions } from "../../../../src/exec/run/shared.js";
+import { applyRegisterDifficultyRouting } from "../../../../src/exec/run/register-core.js";
+import { resolvePinnedRateLimitRunOptions, type RunOpts } from "../../../../src/exec/run/shared.js";
 import type { MemberRoster } from "../../../../src/shared/specdojo-config.js";
 
 const temporaryDirectories: string[] = [];
 
 afterEach(() => {
+  vi.restoreAllMocks();
   for (const directory of temporaryDirectories.splice(0)) {
     rmSync(directory, { recursive: true, force: true });
   }
@@ -43,6 +45,137 @@ const defaults: ExecDefaultsConfig = {
 };
 
 describe("pinned-agent rate-limit recovery", () => {
+  describe.each(["executor", "reporter"] as const)("%s fallback validation", (stageRole) => {
+    const basePolicy = defaults.rate_limit_policy!;
+    const actor = `primary-${stageRole}`;
+    const alias = `alias-${stageRole}`;
+    const option = stageRole === "executor" ? "fallbackExecutorBy" : "fallbackReporterBy";
+    const field = stageRole === "executor" ? "fallback_executor_by" : "fallback_reporter_by";
+    const primary = { command: "primary", actor, provider: "opencode" as const };
+    const roster: MemberRoster = {
+      version: 1,
+      members: [
+        {
+          nickname: actor,
+          display_name: actor,
+          email: null,
+          roles: [],
+          type: "agent",
+          command: "primary",
+          stage_role: stageRole,
+        },
+        {
+          nickname: "backup",
+          display_name: "Backup",
+          email: null,
+          roles: [],
+          type: "agent",
+          command: "backup",
+          stage_role: stageRole,
+        },
+      ],
+      aliases: [{ nickname: alias, alias_of: actor }],
+    };
+
+    it.each([actor, alias])("rejects the explicit CLI fallback %s even with a default", (name) => {
+      expect(() =>
+        resolvePinnedRateLimitRunOptions(
+          { [option]: name },
+          { rate_limit_policy: { ...basePolicy, pinned: { [field]: "backup" } } },
+          roster,
+          stageRole,
+          primary,
+        ),
+      ).toThrow(`Fallback ${stageRole} must differ from the pinned agent: ${name}`);
+    });
+
+    it.each([
+      ["global", "stop", actor],
+      ["global", "wait", alias],
+      ["global", "fallback", alias],
+      ["provider", "fallback", actor],
+      ["routing", "fallback", alias],
+    ] as const)(
+      "ignores the %s default (%s, %s) with one diagnostic line",
+      (source, action, name) => {
+        const stdout = vi.spyOn(process.stdout, "write").mockImplementation(() => true);
+        const pinned = { action, max_wait_seconds: 90, [field]: name };
+        const config: ExecDefaultsConfig =
+          source === "provider"
+            ? { providers: { opencode: { rate_limit_policy: { ...basePolicy, pinned } } } }
+            : { rate_limit_policy: { ...basePolicy, pinned } };
+        if (source === "routing") {
+          config.routing = {
+            medium: {
+              executor_by: "primary-executor",
+              reporter_by: "primary-reporter",
+              on_rate_limit: action,
+              [field]: name,
+            },
+          };
+        }
+        const opts = applyRegisterDifficultyRouting({ difficulty: "medium" }, {}, config);
+
+        expect(resolvePinnedRateLimitRunOptions(opts, config, roster, stageRole, primary)).toEqual({
+          action: action === "fallback" ? "stop" : action,
+          maxWaitSeconds: 90,
+        });
+        expect(stdout).toHaveBeenCalledTimes(1);
+        expect(stdout.mock.calls[0]![0]).toBe(
+          `  [fallback] Ignoring configured ${stageRole} fallback ${name}: ` +
+            `same as pinned agent ${actor}; continuing without a fallback\n`,
+        );
+      },
+    );
+
+    it("keeps CLI precedence over routing when the explicit fallback matches the primary", () => {
+      const config: ExecDefaultsConfig = {
+        routing: {
+          medium: {
+            executor_by: "primary-executor",
+            reporter_by: "primary-reporter",
+            on_rate_limit: "fallback",
+            [field]: "backup",
+          },
+        },
+      };
+      const opts = applyRegisterDifficultyRouting(
+        { difficulty: "medium" },
+        { [option]: alias },
+        config,
+      );
+      expect(() =>
+        resolvePinnedRateLimitRunOptions(opts, config, roster, stageRole, primary),
+      ).toThrow(`Fallback ${stageRole} must differ from the pinned agent: ${alias}`);
+    });
+
+    it("preserves distinct defaults and CLI overrides", () => {
+      const config: ExecDefaultsConfig = {
+        rate_limit_policy: { ...basePolicy, pinned: { [field]: alias } },
+      };
+      for (const [opts, execDefaults] of [
+        [{ [option]: "backup" }, config],
+        [{}, { rate_limit_policy: { ...basePolicy, pinned: { [field]: "backup" } } }],
+      ] satisfies [RunOpts, ExecDefaultsConfig][]) {
+        expect(
+          resolvePinnedRateLimitRunOptions(opts, execDefaults, roster, stageRole, primary),
+        ).toMatchObject({ fallbackCandidate: { actor: "backup", command: "backup" } });
+      }
+    });
+
+    it("still rejects unknown configured fallbacks", () => {
+      expect(() =>
+        resolvePinnedRateLimitRunOptions(
+          {},
+          { rate_limit_policy: { ...basePolicy, pinned: { [field]: "missing" } } },
+          roster,
+          stageRole,
+          primary,
+        ),
+      ).toThrow(`--fallback-${stageRole}-by`);
+    });
+  });
+
   it("resolves a reporter fallback even when --on-rate-limit is stop", () => {
     const roster: MemberRoster = {
       version: 1,

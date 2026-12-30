@@ -430,9 +430,9 @@ export async function runRegisterPostReview(params: {
     stem: `${params.stem}-post-review`,
   });
   // 置き換えた post-review の記録も、この post-review の記帳の commit に入れる（PJR-C7K9）。
-  // この記帳は run のディレクトリをログごと commit するため、置き換えた run もログまで含める。
+  // この記帳は run のディレクトリをまとめて commit するため、置き換えた run も同じ範囲にする。
   const supersededRecords = supersededRunRecordPaths(context.repoRoot, supersededPaths, startedAt, {
-    includeLogs: true,
+    wholeDirectory: true,
   });
 
   process.stdout.write(

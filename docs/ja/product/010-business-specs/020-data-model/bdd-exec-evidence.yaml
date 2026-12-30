@@ -37,6 +37,9 @@ entities:
       - logical_name: 今回の試行の変更
         physical_name: attempt_changes
         description: この試行で実際に変えたファイル。試行前からあった変更は含めないため、中断した最初の試行の再開で、対象を漏れなく扱ったかを確かめる下限になる。
+      - logical_name: 置き換わった検証の失敗
+        physical_name: superseded_failures
+        description: 再開時の検証のやり直しで置き換わった、以前の親の検証の失敗。原因を後から追うための履歴で、完了の判断には使わない。
       - logical_name: 対象ごとの扱い
         physical_name: target_coverage
         description: >-
@@ -116,6 +119,18 @@ entities:
       - logical_name: 非適用の理由
         physical_name: reason
         description: 非適用とした根拠。親が適用されると確かめられた場合は申告を退ける。
+      - logical_name: 開始時刻
+        physical_name: started_at
+        description: 親が検査を始めた時刻。流さなかった検査と、この項目ができる前の記録には無い。
+      - logical_name: 所要時間
+        physical_name: duration_ms
+        description: 検査の実行にかかったミリ秒。枠を待った時間は含めない。
+      - logical_name: 枠を待った時間
+        physical_name: gate_wait_ms
+        description: 同時実行の枠が空くまで、まとめて流す検査の全体が待ったミリ秒。同じ回の検査はすべて同じ値を持つため、足し合わせない。
+      - logical_name: 失敗した出力の末尾
+        physical_name: output_tail
+        description: 親が流して失敗した検査（時間切れを含む）の標準出力と標準エラーの末尾。秘密情報を伏せてから切り詰める。合格した検査には無い。
 
   - logical_name: 実行の進行状態
     physical_name: pipeline_state

@@ -197,9 +197,12 @@ function isRunnerManagedChange(
  * bookkeeping remains in the persisted evidence, but it is not presented as executor output.
  */
 export function evidenceForReporter(
-  evidence: ExecEvidence,
+  recorded: ExecEvidence,
   scope: ReporterEvidenceScope,
 ): ReporterEvidence {
+  // Failures already replaced by a revalidation must not reach the result as current ones.
+  const evidence = { ...recorded };
+  delete evidence.superseded_failures;
   const changes = evidence.changes.filter((change) => !isRunnerManagedChange(change, scope));
   const attemptChanges = evidence.attempt_changes?.filter(
     (change) => !isRunnerManagedChange(change, scope),

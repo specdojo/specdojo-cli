@@ -124,6 +124,9 @@ export type RunOpts = {
   onRateLimit?: string;
   fallbackExecutorBy?: string;
   fallbackReporterBy?: string;
+  /** Internal provenance: difficulty routing supplies defaults, not explicit CLI choices. */
+  fallbackExecutorByFromRouting?: boolean;
+  fallbackReporterByFromRouting?: boolean;
   loop?: boolean;
   maxRounds?: string;
   parallel?: string;
@@ -222,10 +225,18 @@ export function isPinnedRateLimitAction(value: string): value is PinnedRateLimit
 /**
  * Resolve CLI-over-config recovery for one pinned pipeline stage. A fallback nickname is resolved
  * independently of --on-rate-limit because the same candidate also handles configured connection
- * failures. A rate-limit fallback action without a nickname still degrades to stop.
+ * failures. A configured fallback resolving to the primary is ignored; an explicit CLI choice
+ * still errors. A rate-limit fallback action without a usable fallback degrades to stop.
  */
 export function resolvePinnedRateLimitRunOptions(
-  opts: Pick<RunOpts, "onRateLimit" | "fallbackExecutorBy" | "fallbackReporterBy">,
+  opts: Pick<
+    RunOpts,
+    | "onRateLimit"
+    | "fallbackExecutorBy"
+    | "fallbackReporterBy"
+    | "fallbackExecutorByFromRouting"
+    | "fallbackReporterByFromRouting"
+  >,
   execDefaults: ExecDefaultsConfig,
   roster: MemberRoster | null,
   stageRole: AgentStageRole,
@@ -237,16 +248,19 @@ export function resolvePinnedRateLimitRunOptions(
     throw new Error(`--on-rate-limit must be "stop", "wait", or "fallback": ${requested}`);
   }
   const action = requested ?? configured.action;
-  const nickname =
+  const override = stageRole === "executor" ? opts.fallbackExecutorBy : opts.fallbackReporterBy;
+  const fromRouting =
     stageRole === "executor"
-      ? (opts.fallbackExecutorBy ?? configured.fallbackExecutorBy)
-      : (opts.fallbackReporterBy ?? configured.fallbackReporterBy);
-  if (!nickname) {
-    return {
-      action: action === "fallback" ? "stop" : action,
-      maxWaitSeconds: configured.maxWaitSeconds,
-    };
-  }
+      ? opts.fallbackExecutorByFromRouting
+      : opts.fallbackReporterByFromRouting;
+  const nickname =
+    override ??
+    (stageRole === "executor" ? configured.fallbackExecutorBy : configured.fallbackReporterBy);
+  const withoutFallback: PinnedRateLimitRunOptions = {
+    action: action === "fallback" ? "stop" : action,
+    maxWaitSeconds: configured.maxWaitSeconds,
+  };
+  if (!nickname) return withoutFallback;
   const resolution = resolveAgentOverride("edit", nickname, {}, roster, execDefaults, stageRole);
   if (resolution.kind !== "command") {
     const flag = stageRole === "executor" ? "--fallback-executor-by" : "--fallback-reporter-by";
@@ -255,6 +269,13 @@ export function resolvePinnedRateLimitRunOptions(
     throw new Error(`${flag}: ${detail.replace(/^--by/, flag)}`);
   }
   if (resolution.actor === primary.actor) {
+    if (override === undefined || fromRouting) {
+      process.stdout.write(
+        `  [fallback] Ignoring configured ${stageRole} fallback ${nickname}: ` +
+          `same as pinned agent ${primary.actor}; continuing without a fallback\n`,
+      );
+      return withoutFallback;
+    }
     throw new Error(`Fallback ${stageRole} must differ from the pinned agent: ${nickname}`);
   }
   return {

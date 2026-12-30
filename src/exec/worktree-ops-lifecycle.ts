@@ -1,9 +1,10 @@
 import { isSamePlace } from "../shared/comparable-path.js";
-import { gitResultAsync, literalPathspecs } from "../shared/git.js";
+import { gitResultAsync, literalPathspecs, withoutUntrackedRunLogs } from "../shared/git.js";
 import { copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { withPlanConventionsFiles } from "../shared/plan-conventions.js";
 import { resolve } from "node:path";
 import { stripTerminalControlSequences } from "./shared.js";
+import { keepWorktreeRunLogs } from "./run-logs.js";
 import { saveExecBranchWork } from "./worktree-backup.js";
 import { linearIntegrationCommit } from "./worktree-ops-merge.js";
 import {
@@ -89,7 +90,10 @@ export function removeWorktree(params: {
   // git refuses to remove a worktree while those are dirty, so force past them: they are
   // regenerable, and the tool already judged the worktree removable.
   const leftover = worktreeStatusPaths(worktree.path);
-  const forceGit = params.force || leftover.length > 0;
+  // Run logs are copied below, but git counts them as untracked files unless they are ignored.
+  const forceGit =
+    params.force ||
+    worktreeStatusPaths(worktree.path, undefined, { includeRunLogs: true }).length > 0;
   if (params.force) {
     process.stderr.write("Warning: forcing worktree removal; uncommitted changes may be lost.\n");
   } else if (leftover.length > 0) {
@@ -104,6 +108,7 @@ export function removeWorktree(params: {
     return;
   }
 
+  keepWorktreeRunLogs({ ...context, worktreePath: worktree.path });
   removeProductWorktrees({ worktree, deleteBranch: params.deleteBranch });
   gitOutput(context.repoRoot, [
     "worktree",
@@ -255,6 +260,7 @@ export function discardStaleExecWorktree(params: {
     return discardedProducts.length > 0 ? discardedProducts.join(", ") : null;
   }
   if (existing) {
+    keepWorktreeRunLogs({ ...context, worktreePath: existing.path });
     // Force past any uncommitted/blocked state in the abandoned worktree.
     gitOutput(context.repoRoot, ["worktree", "remove", "--force", existing.path]);
     if (products.length > 0) removeEmptyTaskDirectory({ ...existing, repos: [] });
@@ -471,9 +477,12 @@ function alignCheckpointWithCommit(
 async function commitCheckpointPaths(
   repoRoot: string,
   worktreePath: string,
-  paths: readonly string[],
+  requestedPaths: readonly string[],
   params: { commitMessage: string; failureLogPath?: string },
 ): Promise<void> {
+  const paths = withoutUntrackedRunLogs(worktreePath, requestedPaths);
+  // Without a pathspec the commands below would take in every staged change.
+  if (paths.length === 0) return;
   for (const path of paths) copyCheckpointPath(repoRoot, worktreePath, path);
   try {
     stageCommitTargets(worktreePath, [...paths]);

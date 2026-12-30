@@ -17,17 +17,15 @@ import { load } from "../shared/yaml.js";
 import { inlineCode } from "./plans-grade-findings.js";
 import { listRunRecords } from "./run-records.js";
 
-/** Latest completed condense result per deliverable, independent of grade freshness. */
-export function condenseKataFindingsText(
+export type CondenseResult = { meta: Record<string, unknown>; path: string; time: number };
+
+/** Latest completed condense result per deliverable (doc id), independent of grade freshness. */
+export function latestCondenseResults(
+  executionPath: string,
   projectId: string,
-  kind: keyof KataRefs,
-  kataPath: string,
-): string[] {
-  const root = specdojoRootDir();
-  const project = loadConfig(root).config?.projects[projectId];
-  if (!project) return [];
-  const latest = new Map<string, { meta: Record<string, unknown>; path: string; time: number }>();
-  for (const path of listRunRecords(resolve(root, getProjectExecutionPath(project)), "result")) {
+): Map<string, CondenseResult> {
+  const latest = new Map<string, CondenseResult>();
+  for (const path of listRunRecords(executionPath, "result")) {
     if (!path.endsWith(".md")) continue;
     try {
       const meta = readSpecdojoNamespace(readFileSync(path, "utf8"));
@@ -54,6 +52,19 @@ export function condenseKataFindingsText(
       // An unreadable result is not evidence for editing a Kata.
     }
   }
+  return latest;
+}
+
+/** Lines for a Kata maintenance plan, from the latest condense result of each deliverable. */
+export function condenseKataFindingsText(
+  projectId: string,
+  kind: keyof KataRefs,
+  kataPath: string,
+): string[] {
+  const root = specdojoRootDir();
+  const project = loadConfig(root).config?.projects[projectId];
+  if (!project) return [];
+  const latest = latestCondenseResults(resolve(root, getProjectExecutionPath(project)), projectId);
   if (latest.size === 0) return [];
   const entries = collectDocIndexEntries(resolve(root, "docs"), root, undefined, {
     resourceRoots: { repositoryRoot: root, projectId },

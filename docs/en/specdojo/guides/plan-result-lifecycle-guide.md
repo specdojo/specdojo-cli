@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: b073fe41dbf3d7c6b4642ffb138c7d1877fce30564e687ea9ab7a89452a11a83
-    date: "2026-12-28"
+    source_hash: 2a9148d474a29732bead9e13645675eb3d1e88efc871c886c67ffad22bd43e66
+    date: "2026-12-30"
 ---
 
 # plan/result Life Cycle Guide
@@ -21,6 +21,7 @@ This guide explains the generation, naming, re-execution, and archiving of the p
 
 - The roles, location, naming, resolution of a specified deliverable (“Resolving a deliverable specification”), generation rules, status, templates, archiving, and handling at re-execution of plans and results
 - Checking the location of execution records (“Checking the location”), and migrating records when raising the version (“Migrating existing records”)
+- The steps for removing the records of closed items from the tree, and how to read removed records (“Removing the records of closed items from the tree”)
 
 **What to read next**
 
@@ -64,7 +65,7 @@ The notation of a name is determined by what it is the name of.
 - The file name of a document matches the id of the document (kebab-case in lowercase).
 - The directory names and file names of execution records match the notation of the identifier they represent. An item ID is as written (`PJR-ZXC8`, `T-...`, `job-...`), and a time is in the ISO 8601 basic format (`20261206T064502Z`). They are not changed to lowercase.
 
-Logs are saved according to the stages that were executed, and the logs of parent validation and integration are also placed in the same directory. The only reporter logs are `reporter-attempt-<n>.stdout.log` and `reporter-attempt-<n>.stderr.log` for each failed format attempt; the logs of a successful reporter are not kept. A human execution has only the result. The storage location does not change on completion. The versions of the common conventions are kept in `execution/conventions/`, and the evaluation record of each deliverable in `execution/grade/results/`. The JSON of the state of a Job is placed in `job-run.json` in the directory of the run (see “List of record locations and names”).
+Logs are saved according to the stages that were executed, and the logs of parent validation and integration are also placed in the same directory. Logs (`*.log`) and metrics (`parent-validation-metrics.jsonl`) do not go into commits and remain only in the environment where the run was executed. Before a worktree is removed, they are copied to the same place in the integration destination. The only reporter logs are `reporter-attempt-<n>.stdout.log` and `reporter-attempt-<n>.stderr.log` for each failed format attempt; the logs of a successful reporter are not kept. A human execution has only the result. The storage location does not change on completion. The versions of the common conventions are kept in `execution/conventions/`, and the evaluation record of each deliverable in `execution/grade/results/`. The JSON of the state of a Job is placed in `job-run.json` in the directory of the run (see “List of record locations and names”).
 
 ### 1.3. Checking the location
 
@@ -81,6 +82,7 @@ The following records are not made an error or warning in either the normal chec
 - An old Job run whose attempt records are in another directory: a run under `runs/job/` that has only `job-run.json`, in which any of `plan_ref`, `result_ref`, and `attempts[].result_ref` points to an existing file in another run of the same Job. Before PJR-NKM7, the run directory was separate for each attempt, so moving the JSON of the state produces this form. Because the JSON of the state is looked up from the run ID, it is not moved to the directory of the attempt.
 - A run that stopped and was not integrated: a run that has `plan.md`, `result.md`, and `pipeline-state.json`, lacks `evidence.json`, and in whose `pipeline-state.json` some stage is `blocked` or `failed` and no stage is `running`. When the state cannot be read or its form is different, the run is not excluded.
 - A run that has not started: a run that has only the `plan.md` created by `exec plan`, with `run_state: not_started` in its frontmatter. `exec plan` adds this mark, and it is removed when a run starts from the plan (when the result is created). Plans created by `exec run` do not have it.
+- A run of which only the logs remain on this machine: a run whose directory has nothing but logs and metrics, such as logs copied from a discarded worktree or logs of a run whose records have not been merged.
 - The old location: under `execution/exec/plans/`, `results/`, and `evidence/`. These are excluded from the targets of the check even when evidence or a paired record is missing.
 
 In addition, a result that states `execution: human` is regarded as normal on its own. Any other run that lacks `plan.md`, `result.md`, or `evidence.json` is reported normally as a warning, and with `--records-only` as `ERROR:` with exit code 1. This includes a run in which `exec run` stopped while starting and left only the plan, and an interrupted run. Logs and checkpoints are optional records according to the stages executed, and attempts moved aside can also be kept in the same run.
@@ -279,7 +281,7 @@ skipped: <path of the run> (<reason>)
 ```
 
 - When only the stage is run, it only renames in the working tree and does not change the Git index. The user performs the staging and commit. When run from the entry point, the entry point stages.
-- Because it is a rename, files not managed by git (such as `post-integration.log`, excluded by `.gitignore`) also move together with the run.
+- Because it is a rename, files not managed by git (such as logs excluded by `.gitignore`) also move together with the run.
 - It rewrites to the new names the references to `runs/<origin>/<item ID>/<run>` in `*.json`, `*.jsonl`, `*.md`, `*.yaml`, and `*.yml` under execution. It does not change the bodies of logs (`*.log`) or descriptions outside execution (such as tickets).
 - It skips the runs of an item for which an exec worktree in progress remains, and runs whose destination already exists, and outputs the reason in `skipped:`. Do not run it while a run is being executed; clean up the worktree and then run it again.
 - A run directory without files (the remains of a run that stopped midway) is not moved, and the count is output in `empty run directories left in place:`. `exec validate --records-only` treats an empty directory as an error of missing records, so confirm that it has no content, delete it, and then run the check.
@@ -383,6 +385,24 @@ The records in the old locations in “List of record locations and names” are
 ### 4.8. Catalog and grade results when separating repositories
 
 On the day you separate the repositories, apart from the migration for raising the version, fix the paths of product documents in the catalog and the locations of grade results at once with `catalog rewrite-repo-paths` (PJR-8FC9). See “catalog / deliverable” in the [[specdojo:command-reference-deliverables|CLI Command Reference (Deliverables and Planning)]] for the declaration of `repos`, how to write `--map`, how to read `--dry-run`, and the records that are out of scope. After running it, confirm that `specdojo catalog validate --project <project-id>` passes, and then commit.
+
+### 4.9. Untracking logs and metrics from Git
+
+From 0.23.1, execution logs (`*.log`) and metrics (`parent-validation-metrics.jsonl`) do not go into commits. Logs committed by an earlier version stay tracked, so untrack them in the following order. Even if you do not, the logs of new runs do not go into commits.
+
+1. Finish the runs that are in progress and those that stopped with their worktrees remaining. If you integrate a remaining exec branch later, it may conflict with the untracked logs.
+2. Check the lines to be added with `specdojo config init --dry-run`, and add them to `.gitignore` with `specdojo config init`.
+3. Check the list of files to be untracked, and then untrack and commit them. The files in your copy of this repository remain.
+4. In other clones and working trees, merging this commit deletes the log files that were tracked. Before merging, copy the logs you need to a place outside the repository.
+
+```bash
+git ls-files -ci --exclude-standard -- '<execution_path>/*.log' '<execution_path>/*parent-validation-metrics.jsonl'
+git ls-files -ci --exclude-standard -z -- '<execution_path>/*.log' '<execution_path>/*parent-validation-metrics.jsonl' | xargs -0 -r git rm --cached --quiet
+git add .gitignore
+git commit -m "chore: untrack execution logs and metrics"
+```
+
+Past commits are not rewritten. You can still read the logs with `git show <commit before untracking>:<path>`.
 
 ## 5. Generation and templates
 
@@ -536,3 +556,85 @@ You can delete unneeded plans with `exec archive --delete` as before, and the de
 When a completed task is redone, `exec run` creates the plan / result of a new run. The plan of `exec plan --task` is overwritten when it is run again (see “run ID”), so to keep a plan to which you added instructions, commit it before running it again.
 
 “Returning a completed task to todo” and “Re-executing a completed task” in the [[specdojo:exec-operation-guide|exec Operation Guide]] are the authoritative source for lightweight re-execution, the steps for canceling the judgment of completion with `reopen` and then redoing `claim`, `run`, and `complete`, and the conditions for `reopen`.
+
+### 6.3. Removing logs and metrics of closed items
+
+At the start, `exec run` removes the logs (`*.log`) and metrics (`parent-validation-metrics.jsonl`) kept on this machine for runs that were closed 7 or more days ago, and shows the number removed. The other records and `job-run.json` remain. Nothing is removed with `--dry-run`.
+
+| Target                       | When the days start to count                                                 |
+| ---------------------------- | ---------------------------------------------------------------------------- |
+| Register item                | When the status became `done`, `decided`, or `rejected`                      |
+| Schedule task                | At `complete` (or `cancel`)                                                  |
+| Job run                      | When the run ended                                                           |
+| Trial (under `exec/trials/`) | When the compared item was closed (a register item or a schedule task above) |
+
+The following logs are kept.
+
+- Files that Git tracks
+- Items that are not closed (including `deferred`), and job runs that are running
+- Runs that stopped with a stage of `pipeline-state.json` still `running`, `failed`, `blocked`, or `rate_limited`
+- Items and runs whose worktree remains
+
+`exec run --job` cleans up only job runs. Nothing is removed by a run with `--deliverable` or `--plan`, or by a run that specifies paths directly with `SPECDOJO_SCHEDULE_PATH`.
+
+Change the number of days with `projects.<project-id>.run.log_retention_days`. With `false`, nothing is removed.
+
+```json
+{ "run": { "log_retention_days": 30 } }
+```
+
+### 6.4. Removing the records of closed items from the tree
+
+Records such as the plan, result, and evidence are never removed automatically. When they have grown enough to slow down searches or checkouts, a person runs `exec records prune` to remove the records of items closed a given number of days ago from the working tree and from Git tracking. The removed records remain in the Git history.
+
+Proceed in this order.
+
+1. Confirm that no `exec run` is running. In a project with dedicated branches enabled, take in the dedicated branches of the register and events first. When records changed a product repository, have that repository checked out on its integration branch.
+2. With `--dry-run`, look at the items and the number of files to remove, and at the items kept and why.
+3. Run it with the same number of days. The removals are staged but not committed.
+4. Check what was removed with `git diff --cached --stat`, and have a person commit it.
+
+```sh
+specdojo exec records prune --project prj-0001 --older-than 90 --dry-run
+specdojo exec records prune --project prj-0001 --older-than 90
+```
+
+To cancel before committing, restore the records with `git restore --staged --worktree -- <path of the removed records>`.
+
+The unit of removal is a register item or a schedule task, and all runs of the item are removed together. The days start to count at the same point as in “Removing logs and metrics of closed items”. The following items are kept, and the reason is shown.
+
+| Item kept                                                                        | Reason shown                                         |
+| -------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| It is not closed (including `deferred`)                                          | `not closed`                                         |
+| No closing time is recorded                                                      | `no closing time is recorded`                        |
+| The closing time cannot be read                                                  | `closing time cannot be read (...)`                  |
+| The given number of days has not passed since it was closed                      | `closed less than N day(s) ago`                      |
+| A dedicated branch has newer bookkeeping that is not taken in yet                | `newer bookkeeping on a sync branch is not taken in` |
+| Its worktree remains                                                             | `a worktree remains`                                 |
+| It has uncommitted changes                                                       | `uncommitted changes`                                |
+| It has a record that cannot be read                                              | `a record cannot be read`                            |
+| Its latest run stopped and can be resumed                                        | `a stopped run can be resumed`                       |
+| It has the run that last wrote a document that exists now                        | `last recorded writer of a document that exists`     |
+| It changed a repository that is not available here, so the writer is not certain | `changed a repository that is not available here`    |
+| It has the latest condense result of a document                                  | `latest condense result of a document`               |
+
+A “document that exists now” is a Markdown or YAML file that can be graded. Register tickets and execution records are not counted, because every run writes them and they are not graded. Grading looks up the writer in the evidence, so keeping these records means that the writer of a gradable document is the same after the removal.
+
+The records of jobs, trials, and CBT, `exec/events/`, and `grade/` are not targets. Logs and metrics on this machine that Git does not track remain, and are removed at the time described in “Removing logs and metrics of closed items”.
+
+Removing records changes the following.
+
+- The removed runs disappear from the run list and counts of the dashboard.
+- `exec handoff apply` cannot find the result of a removed item. Apply any handoff you need before the removal.
+- A wikilink to a removed plan or result is shown as text instead of a link. The record paths held by events cannot be opened in the current tree either.
+- The size of `.git` does not decrease, because the records remain in the history.
+
+Read removed records from the Git history. Find the commit by the path of the record, and open the version just before the commit that removed it.
+
+```sh
+git log --oneline -- docs/ja/projects/prj-0001/execution/runs/register/<item>
+git ls-tree -r --name-only <removing commit>^ -- docs/ja/projects/prj-0001/execution/runs/register/<item>
+git show <removing commit>^:docs/ja/projects/prj-0001/execution/runs/register/<item>/<run>/result.md
+```
+
+To bring records back into the tree, use `git restore --source=<removing commit>^ -- <path>`.

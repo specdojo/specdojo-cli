@@ -362,6 +362,7 @@ routine ごとの取り合いは定義の `policy.lease`（既定 `true`）で�
 | `worktree_base`               | `../worktrees` | `exec run --worktree` / `--auto` と `exec trial` が作る worktree の親です。リポジトリ外を指定します。同期ブランチの専用 worktree も既定でその下の `.sync/` に置きます。                                                                                                                                                                                        |
 | `inherit_linked_dependencies` | `true`         | 主の作業ツリーで npm link などの symlink・junction になっている依存を、`npm ci` の後に link 先の公開されるファイル一式の写しで worktree へ引き継ぎます。`false` では lock の公開版のままです。詳細は [[specdojo:exec-worktree-guide\|exec worktree運用ガイド]] を参照してください。                                                                            |
 | `register_date_timezone`      | `UTC`          | 登録簿の「登録日」「完了日」を日時から暦日へ変換する IANA タイムゾーン名です。例は `Asia/Tokyo` です。`init` と `config init` は、新しい project に実行した環境の時間帯を書きます（UTC のときと読み取れないときは書きません）。すでにある設定への足し方は [[specdojo:register-operation-guide\|登録簿運用ガイド]] の「状態遷移とコマンド」を参照してください。 |
+| `log_retention_days`          | `7`            | 項目が閉じてから実行のログと計測を手元に残す日数です。0 以上の整数か、消さない `false` を指定します。詳細は [[specdojo:plan-result-lifecycle-guide\|plan/resultライフサイクルガイド]] の「閉じた項目のログと計測の削除」を参照してください。                                                                                                                   |
 
 `exec_defaults` のファイルには、provider ごとの `providers.<provider>.agent_timeout_seconds` で agent の CLI の 1 回の起動の時間の上限（秒）を書けます。未指定なら上限はありません。上限に達すると、runner は CLI のプロセスグループを SIGTERM、10 秒後に SIGKILL で止め、run を block にして理由にこのキーを残します。書き方と動きは [[specdojo:exec-config-guide|exec設定ガイド]] の「exec-defaults」を参照してください。
 
@@ -410,7 +411,7 @@ Windows では、`exec_defaults` の `command_template` などの agent のコ�
 
 `config init` は一般既定の `../worktrees` ではなく、実行したリポジトリのディレクトリ名から作る `../<リポジトリ名>-worktrees` を `worktree_base` へ明示します。例えば `app1-specdojo/` で実行した場合は `../app1-specdojo-worktrees` です。
 
-`config init` は、設定した配置から生成物を除外する `.gitignore` の行も導きます。既定の行は `node_modules/`、`.specdojo/doc-index.json`、`docs/**/generated/*`、`!docs/**/generated/.gitkeep`、`docs/**/execution/exec/.locks/` などです。秘密情報と手元の設定の行も足します（[[specdojo:command-reference-setup|CLIコマンドリファレンス（導入・設定）]]）。`base_path` が `docs/` の外にある場合は `<base_path>/**/generated/*` などを追加し、`base_path` が無い場合は各パス設定から導いた行を追加します。リポジトリ外を指すパスは対象にしません。配置を変えた後は `config init` を再実行すると、足りない行だけが追記されます。
+`config init` は、設定した配置から生成物を除外する `.gitignore` の行も導きます。既定の行は `node_modules/`、`.specdojo/doc-index.json`、`docs/**/generated/*`、`!docs/**/generated/.gitkeep`、`docs/**/execution/exec/.locks/`、`docs/**/execution/runs/**/*.log` などです。秘密情報と手元の設定の行も足します（[[specdojo:command-reference-setup|CLIコマンドリファレンス（導入・設定）]]）。`base_path` が `docs/` の外にある場合は `<base_path>/**/generated/*` などを追加し、`base_path` が無い場合は各パス設定から導いた行を追加します。リポジトリ外を指すパスは対象にしません。配置を変えた後は `config init` を再実行すると、足りない行だけが追記されます。
 
 ## 6. `repos`のキー
 

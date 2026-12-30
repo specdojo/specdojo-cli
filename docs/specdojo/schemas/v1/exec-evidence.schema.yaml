@@ -170,6 +170,41 @@ properties:
             worktree content (tree at HEAD and uncommitted files) when the validations started. The
             integration commit skips the hooks in `pipeline.commit_hook_skips` only while the
             content is the same.
+        started_at:
+          type: string
+          format: date-time
+          description: >
+            Recorded by the runner: when it started the validation. This and the other timing
+            fields are absent for a validation that did not run and for older evidence.
+        duration_ms:
+          type: integer
+          minimum: 0
+          description: >
+            Recorded by the runner: run time in milliseconds, without the wait for the
+            parent-validation slot.
+        gate_wait_ms:
+          type: integer
+          minimum: 0
+          description: >
+            Recorded by the runner: milliseconds the whole batch waited for the parent-validation
+            slot. Every validation of the batch carries the same value, so do not add them up.
+        output_tail:
+          type: object
+          additionalProperties: false
+          minProperties: 1
+          description: >
+            Recorded by the runner only for a validation that ran and failed (including a
+            timeout): the end of each non-empty output stream, redacted before it was cut to at
+            most 4096 bytes. A leading ellipsis marks a cut.
+          properties:
+            stdout:
+              type: string
+              minLength: 1
+              maxLength: 4096
+            stderr:
+              type: string
+              minLength: 1
+              maxLength: 4096
       allOf:
         - if:
             required: [source]
@@ -185,6 +220,14 @@ properties:
                 const: not_applicable
           then:
             required: [reason]
+  superseded_failures:
+    description: >
+      Failed runner validations that a revalidation on resume replaced in validations, oldest
+      first. Only the latest 20 are kept. History only; the run is judged from validations.
+    type: array
+    maxItems: 20
+    items:
+      $ref: "#/properties/validations/items"
   target_coverage:
     description: >
       Per-target disposition reported by an executor. On resume the runner requires complete

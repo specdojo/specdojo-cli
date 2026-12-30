@@ -245,7 +245,17 @@ export function withRepo(fn: (fixture: Fixture) => Promise<void> | void): Promis
       );
       // 登録簿の派生ビュー（generated/）は実リポジトリと同じく非追跡の生成物として扱う。
       // 追跡すると root の再生成と exec branch の merge 経路が重なり、統合が拒否される。
-      writeFileSync(join(root, ".gitignore"), "docs/**/generated/*\n", "utf8");
+      // run のログと計測の行は `config init` が足すものと同じ。
+      writeFileSync(
+        join(root, ".gitignore"),
+        [
+          "docs/**/generated/*",
+          "docs/**/execution/runs/**/*.log",
+          "docs/**/execution/runs/**/parent-validation-metrics.jsonl",
+          "",
+        ].join("\n"),
+        "utf8",
+      );
       mkdirSync(join(root, REGISTER_REL, "generated"), { recursive: true });
       mkdirSync(join(root, `${PROJECT_BASE}/controls/generated`), { recursive: true });
       mkdirSync(join(root, SCHEDULE_REL), { recursive: true });

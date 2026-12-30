@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: b3a68887d0be63c5de769f7206f015e916b9342c34c7889239ddc35d7aa22aaa
-    date: "2026-12-29"
+    source_hash: 5d34fdc303745e832b91722cbfb20b252de8115b4ffac52d9b1fd71f710c22b2
+    date: "2026-12-30"
 ---
 
 # exec Configuration Guide
@@ -170,6 +170,8 @@ For an agent dedicated to pipelines, specify `stage_role: executor` or `stage_ro
 After the sort, for a provider for which `providers.<provider>.max_concurrency` in `exec-defaults.yaml` is set, the candidates of that provider are excluded if the agents currently running have reached the limit. If candidates of another provider remain, one of them is moved up as the one that executes. When the providers of all candidates have reached their limits, the task is postponed without claiming it or creating a worktree (the task is kept as `todo` and is not lost). In `--loop` execution, the slot of the provider is released when an agent ends, and the next Ready task is put into the free `--parallel` slot. For the scope of application other than automatic selection and how to count, see “Settings per provider”.
 
 For the rate limit of an agent designated by name in the phase or with `--executor-by` / `--reporter-by`, you can choose the handling with `--on-rate-limit stop|wait|fallback`. `stop` (default) puts it in the waiting state as before. `wait` waits until reset / retry-after of the provider (`cooldown_seconds` if there is none), and resumes the same stage once with the same agent. When the waiting time exceeds `pinned.max_wait_seconds` (8 hours by default), or when the resume time cannot be obtained, it stops. `fallback` switches only once to the agent specified with `--fallback-executor-by` / `--fallback-reporter-by` (or the default described later), and stops when none is specified or when the fallback also reaches a rate limit. The same specification can be used with `exec resume`.
+
+If a configured fallback (including provider overrides and `routing`) resolves through aliases to the agent used for that stage, the CLI prints a one-line notice and proceeds without a fallback. The rate-limit action becomes `stop` when it was `fallback`; `stop` and `wait` stay unchanged. On resume, the comparison uses the recorded agent. Explicitly selecting the same agent with `--fallback-executor-by` / `--fallback-reporter-by` stops with an error.
 
 ## 4. Execution flow
 

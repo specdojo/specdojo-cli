@@ -106,6 +106,7 @@ import {
 import { specdojoRootDir } from "../shared/specdojo-config.js";
 import { registerLifecyclePoolPath } from "./lifecycle-lock.js";
 import { ensureSyncWorktreeRegisterIndexes } from "./sync-worktree-index.js";
+import { withRegisterDryRun } from "./dry-run.js";
 import { inCrossProjectWorktree, resolveCrossProjectMutationTarget } from "./cross-project.js";
 import {
   assertRegisterBranchPaths,
@@ -641,7 +642,13 @@ async function runRegisterMutationLocally(
 ): Promise<void> {
   const paths = resolveRegisterPaths(opts);
   const list = mutationList(mutations);
-  if (!opts.commit || opts.dryRun) {
+  if (opts.dryRun) {
+    withRegisterDryRun(paths, () => {
+      for (const mutate of list) mutate({ paths, assertCommitTargetsClean: () => undefined });
+    });
+    return;
+  }
+  if (!opts.commit) {
     // Without --commit, items are written in order and the first failure stops the rest.
     for (const mutate of list) mutate({ paths, assertCommitTargetsClean: () => undefined });
     return;

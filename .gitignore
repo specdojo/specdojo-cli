@@ -102,9 +102,11 @@ docs/**/generated/*
 # 実行時状態で、commitすると別マシン/別実行の状態と衝突するため tracking しない。
 docs/**/execution/exec/.locks/
 
-# exec run の統合の後の検査のログ。統合の commit の後に書かれ commit に入らないため tracking しない。
-# 失敗時の案内は同じ場所のファイルを指し、作業ツリーに残して辿れるようにする。
-docs/**/execution/runs/**/post-integration.log
+# exec run のログと計測。止まった直後の調査に使うもので、手元にだけ残し tracking しない。
+docs/**/execution/runs/**/*.log
+docs/**/execution/runs/**/parent-validation-metrics.jsonl
+docs/**/execution/exec/trials/**/*.log
+docs/**/execution/exec/trials/**/parent-validation-metrics.jsonl
 
 /*.log
 /logs/**

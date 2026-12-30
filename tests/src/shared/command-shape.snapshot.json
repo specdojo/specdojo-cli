@@ -2396,6 +2396,48 @@
       "stability": "experimental"
     },
     {
+      "path": "exec records",
+      "aliases": [],
+      "arguments": [],
+      "options": [],
+      "stability": "experimental"
+    },
+    {
+      "path": "exec records prune",
+      "aliases": [],
+      "arguments": [],
+      "options": [
+        {
+          "flags": "--dry-run",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--dry-run",
+          "default": false
+        },
+        {
+          "flags": "--older-than <days>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": true,
+          "negate": false,
+          "long": "--older-than",
+          "valueName": "days"
+        },
+        {
+          "flags": "--project <projectId>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--project",
+          "valueName": "projectId"
+        }
+      ],
+      "stability": "experimental"
+    },
+    {
       "path": "exec refresh",
       "aliases": [],
       "arguments": [],

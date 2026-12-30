@@ -314,7 +314,7 @@ export function reviewProductWriteViolation(paths: readonly string[]): string {
 
 // 対象のパスと次の操作だけを残す記録。差分は残さない（成果物の中身は result へ写さない）。
 function recordPathsHandoff(
-  params: { resultPath?: string; paths: readonly string[]; reason: string },
+  params: { resultPath?: string; paths: readonly string[]; reason: string; nextAction?: string },
   mechanism: AgentProtectionMechanism,
   subjectKey:
     "protection.outOfScopePaths" | "protection.promotedPaths" | "protection.reviewChangedPaths",
@@ -335,7 +335,7 @@ function recordPathsHandoff(
       reason: params.reason,
       evidenceLabel: t("protection.nextAction"),
       evidenceLanguage: "text",
-      evidence: t(actionKey),
+      evidence: params.nextAction ?? t(actionKey),
     },
     locale,
   );
@@ -347,6 +347,7 @@ export function recordCommitScopeBlock(params: {
   paths: readonly string[];
   reason: string;
   inPlace?: boolean;
+  nextAction?: string;
 }): boolean {
   return recordPathsHandoff(
     params,

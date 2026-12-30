@@ -6,6 +6,7 @@ import {
   type SharedTranslator,
 } from "./messages/index.js";
 import type { OutputLocale } from "./output-locale.js";
+import { VALIDATION_METRICS_FILE } from "./run-records.js";
 
 /**
  * Repository layout of one project, resolved from the config (base_path already applied).
@@ -32,9 +33,9 @@ export type EnsureGitignoreResult = GitignoreMergeResult & {
 
 export const NODE_MODULES_PATTERN = "node_modules/";
 
-// 秘密情報と、agent の手元だけの設定。OS・エディタのファイルは利用者ごとに違うため含めず、`*.log` は
-// 実行の記録の executor.log を外すため含めない。agent の手元の設定は、公式の文書が commit しないと
-// しているもの（Claude Code・GitHub Copilot CLI）だけにする。
+// 秘密情報と、agent の手元だけの設定。OS・エディタのファイルは利用者ごとに違うため含めない。`*.log` は
+// 利用者の成果物に一致し得るため、実行の記録の置き場に限って足す（RUN_LOG_PATTERNS）。agent の手元の
+// 設定は、公式の文書が commit しないとしているもの（Claude Code・GitHub Copilot CLI）だけにする。
 export const LOCAL_SECRET_GITIGNORE_PATTERNS = [
   ".env",
   ".env.*",
@@ -42,6 +43,12 @@ export const LOCAL_SECRET_GITIGNORE_PATTERNS = [
   ".claude/settings.local.json",
   ".github/copilot/settings.local.json",
 ] as const;
+
+// run と trial のログと計測（run-records.ts の isRunLogPath）。手元にだけ残し、commit しない。
+const RUN_LOG_PATTERNS = ["runs", "exec/trials"].flatMap((directory) => [
+  `${directory}/**/*.log`,
+  `${directory}/**/${VALIDATION_METRICS_FILE}`,
+]);
 
 // 既定の除外。生成物の行は docs/ 配下の配置をすべて覆う。
 // README の導入手順は npm install の直後に config init を実行するため、依存の node_modules/ も含める。
@@ -55,7 +62,7 @@ export const DEFAULT_GITIGNORE_PATTERNS = [
   "docs/**/execution/watch/",
   "docs/**/execution/runs/job/",
   "docs/**/execution/routines/failures/",
-  "docs/**/execution/runs/**/post-integration.log",
+  ...RUN_LOG_PATTERNS.map((pattern) => `docs/**/execution/${pattern}`),
   "docs/**/execution/reports/watch-scan/",
   "docs/**/execution/reports/night-orchestrator/",
   "docs/**/execution/reports/trace-stale/",
@@ -115,7 +122,7 @@ export function gitignorePatternsForLayouts(layouts: ProjectGitignoreLayout[]): 
       push(`${executionPath}/watch/`);
       push(`${executionPath}/runs/job/`);
       push(`${executionPath}/routines/failures/`);
-      push(`${executionPath}/runs/**/post-integration.log`);
+      for (const pattern of RUN_LOG_PATTERNS) push(`${executionPath}/${pattern}`);
       push(`${executionPath}/reports/watch-scan/`);
       push(`${executionPath}/reports/night-orchestrator/`);
       push(`${executionPath}/reports/trace-stale/`);

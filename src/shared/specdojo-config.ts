@@ -35,6 +35,7 @@ import {
 import { getProjectMembersPath, getProjectRepos } from "./specdojo-project-paths.js";
 import { validateEvidenceConfig, type SpecDojoEvidenceConfig } from "./evidence-exclude.js";
 import { validateFinalizeConfig, type SpecDojoFinalizeConfig } from "./finalize-config.js";
+import { validateLogRetentionConfig } from "./run-log-retention.js";
 import { removedRegisterSyncMessage } from "./register-sync-removal.js";
 import {
   assertProtectedAgentMembersPath,
@@ -110,6 +111,11 @@ export type SpecDojoRunConfig = {
    * never depends on the host/container TZ environment variable. Defaults to `UTC`.
    */
   register_date_timezone?: string;
+  /**
+   * Days after which the untracked run logs and metrics of a closed item are removed from this
+   * machine at the start of `exec run`. Defaults to 7; false keeps them.
+   */
+  log_retention_days?: number | false;
 };
 
 /** Default IANA time zone for register date derivation when run.register_date_timezone is unset. */
@@ -1075,6 +1081,9 @@ export function loadConfig(configRootDir: string = specdojoRootDir()): ConfigLoa
   const finalizeErrors = projectIds.flatMap((projectId) =>
     validateFinalizeConfig(projectId, effective.projects[projectId].finalize),
   );
+  const logRetentionErrors = projectIds.flatMap((projectId) =>
+    validateLogRetentionConfig(projectId, effective.projects[projectId].run),
+  );
   const externalProjectErrors = validateExternalProjects(
     effective.external_projects,
     projectIds,
@@ -1102,6 +1111,7 @@ export function loadConfig(configRootDir: string = specdojoRootDir()): ConfigLoa
     ...repoErrors,
     ...evidenceErrors,
     ...finalizeErrors,
+    ...logRetentionErrors,
     ...externalProjectErrors,
     ...coordinatorErrors,
     ...validateReferences(rootDir, effective),

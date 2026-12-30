@@ -463,6 +463,14 @@ $defs:
           UTC date-times (for example, Asia/Tokyo). Defaults to UTC. init and config init write the
           time zone of the environment for a new project unless it is UTC or cannot be read.
         type: string
+      log_retention_days:
+        description: >-
+          Days to keep the untracked run logs and metrics after an item closed. exec run removes
+          older ones at its start. Defaults to 7; false keeps them.
+        anyOf:
+          - type: integer
+            minimum: 0
+          - const: false
   CommitTypeMap:
     type: object
     description: >-

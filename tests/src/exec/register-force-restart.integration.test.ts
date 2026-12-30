@@ -10,6 +10,7 @@ import {
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { prepareRegisterForceRestart } from "../../../src/exec/run/register-restart.js";
+import { isRunLogPath } from "../../../src/shared/run-records.js";
 import {
   EXECUTION_REL,
   execWorktreePath,
@@ -95,8 +96,12 @@ describe("register force restart run records", () => {
         expect(process.exitCode ?? 0, output.join("")).toBe(0);
         expect(output.join("")).toContain("--force-restart will discard worktree run records");
         expect(output.join("")).toContain(join(oldRef, "evidence.json").replaceAll("\\", "/"));
-        expect(output.join("")).toContain(join(oldRef, "executor.log").replaceAll("\\", "/"));
-        expect(existsSync(join(root, oldRef))).toBe(false);
+        // The logs are not lost: they are the only files left of the discarded run.
+        expect(output.join("")).not.toContain(join(oldRef, "executor.log").replaceAll("\\", "/"));
+        const kept = readdirSync(join(root, oldRef));
+        expect(kept).toContain("executor.log");
+        expect(kept.filter((name) => !isRunLogPath(join(oldRef, name)))).toEqual([]);
+        expect(git(root, "ls-files", "--", oldRef)).toBe("");
         expect(execWorktreePath(root)).toBeNull();
         expect(readFileSync(join(root, historyRef, "evidence.json"), "utf8")).toBe("{}\n");
         expect(git(root, "log", "--format=%s")).toContain(
