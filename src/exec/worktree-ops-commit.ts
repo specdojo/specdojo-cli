@@ -1,13 +1,6 @@
 import { isLocalExecutionRecord } from "../shared/local-execution-records.js";
 import { spawnSync } from "node:child_process";
-import {
-  appendFileSync,
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  statSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import {
   gitResultAsync,
@@ -23,6 +16,7 @@ import {
 } from "../shared/markdownlint-config.js";
 import { isBundledPackagePath, specdojoPackageRootDir } from "../shared/package-paths.js";
 import { binShimName, platformSpawn, platformSpawnOptions } from "../shared/platform-spawn.js";
+import { appendRecordLog } from "../shared/record-paths.js";
 import { load } from "../shared/yaml.js";
 import {
   agentProtectedConfigPaths,
@@ -840,8 +834,7 @@ export function assertCommitScope(
   const reason = commitScopeViolation(outOfScope);
   process.stderr.write(`${reason}\n`);
   if (!options.dryRun) {
-    mkdirSync(resolve(logPath, ".."), { recursive: true });
-    appendFileSync(logPath, warning, "utf8");
+    appendRecordLog(logPath, warning);
     recordCommitScopeBlock({
       resultPath: resolve(worktree.path, resultRel),
       paths: outOfScope,
@@ -1353,8 +1346,7 @@ function prepareWorktreeCommit(params: CommitWorktreeChangesParams): PreparedWor
   ];
   for (const warning of scopeWarnings) process.stdout.write(warning);
   if (scopeWarnings.length > 0 && params.scopeLogPath && !params.dryRun) {
-    mkdirSync(resolve(params.scopeLogPath, ".."), { recursive: true });
-    appendFileSync(params.scopeLogPath, scopeWarnings.join(""), "utf8");
+    appendRecordLog(params.scopeLogPath, scopeWarnings.join(""));
     // 追記したログ自体を commit 対象に含めるため、分類をやり直す。
     partition = partitionCommitTargets(context, worktree, taskId, { allowEditedPlan });
   }
@@ -1370,8 +1362,7 @@ function prepareWorktreeCommit(params: CommitWorktreeChangesParams): PreparedWor
       `${projectRootNewFiles.map((path) => `  ${path}`).join("\n")}\n`;
     process.stdout.write(rootNewWarning);
     if (params.scopeLogPath && !params.dryRun) {
-      mkdirSync(resolve(params.scopeLogPath, ".."), { recursive: true });
-      appendFileSync(params.scopeLogPath, rootNewWarning, "utf8");
+      appendRecordLog(params.scopeLogPath, rootNewWarning);
       partition = partitionCommitTargets(context, worktree, taskId, { allowEditedPlan });
     }
   }

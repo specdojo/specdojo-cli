@@ -1,19 +1,11 @@
 import { spawn, spawnSync } from "node:child_process";
-import {
-  appendFileSync,
-  existsSync,
-  lstatSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  statSync,
-} from "node:fs";
+import { existsSync, lstatSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, relative, resolve, sep } from "node:path";
+import { join, relative, resolve, sep } from "node:path";
 import { gitEnvironment } from "./git-environment.js";
 import { refusedGitReason, type GitPointerSnapshot } from "./git-pointer.js";
 import { stripTerminalControlSequences } from "./text.js";
-import { redactRecordText } from "./record-paths.js";
+import { appendRecordLog } from "./record-paths.js";
 
 export { GIT_LOCAL_ENV_VARS, gitEnvironment } from "./git-environment.js";
 
@@ -695,7 +687,7 @@ function isHookDecoration(line: string): boolean {
 }
 
 // lefthook などの hook 出力から、block reason に載せる失敗ステップ名と最初のエラー行を
-// 取り出し、Vitest の失敗テスト名・集計があれば末尾から補う。罫線や ANSI 制御は監査ログには
+// 取り出し、Vitest の失敗テスト名・集計があれば末尾から補う。罫線は監査ログには
 // 残す一方、短い理由には混ぜない。
 export function summarizeGitHookFailure(output: string): string {
   const allLines = stripTerminalControlSequences(output)
@@ -771,9 +763,7 @@ export function summarizeGitHookFailure(output: string): string {
 /** Appends redacted Git/hook diagnostics to a run-scoped evidence log. */
 export function appendGitFailureLog(path: string | undefined, lines: readonly string[]): void {
   if (!path) return;
-  mkdirSync(dirname(path), { recursive: true });
-  // 実行記録のログなので、絶対パスも印へ置き換える（PJR-J6YD）。
-  appendFileSync(path, redactRecordText(`${lines.join("\n")}\n`), "utf8");
+  appendRecordLog(path, `${lines.join("\n")}\n`);
 }
 
 /** Appends a complete gitResult failure record while keeping the caller's operation label. */

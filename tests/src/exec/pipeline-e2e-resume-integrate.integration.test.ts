@@ -313,7 +313,8 @@ describe("executor / reporter pipeline resume E2E (worktree)", PIPELINE_TEST_OPT
       )[0]!,
     );
     const integrateLog = readFileSync(join(worktreeRunDir, "integrate.log"), "utf8");
-    expect(integrateLog).toContain("\u001b[31m╭── hook output ──╮\u001b[0m");
+    expect(integrateLog.split("\n")).toContain("╭── hook output ──╮");
+    expect(integrateLog).not.toContain("\u001b");
     expect(integrateLog).toContain("--- merge --abort ---\nexit: 0");
 
     rmSync(rejectMarker);
