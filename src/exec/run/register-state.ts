@@ -37,7 +37,11 @@ import {
   unstageCommitTargets,
   worktreeStatusPaths,
 } from "../worktree-ops.js";
-import { gitResultAsync, restoreIndexAfterPathspecCommit } from "../../shared/git.js";
+import {
+  gitResultAsync,
+  restoreIndexAfterPathspecCommit,
+  withoutUntrackedRunLogs,
+} from "../../shared/git.js";
 import {
   appendGitResultFailureLog,
   formatGitResultFailure,
@@ -98,12 +102,13 @@ function stageRegisterState(
   additionalPaths: readonly string[],
   failureLogPath: string | undefined,
 ): RegisterStateCommit | undefined {
-  const paths = [
+  const candidates = [
     ...new Set([
       ...registerStatePaths(repoRoot, registerPaths, ticketPath),
       ...additionalPaths.map((path) => repoRelativePath(repoRoot, path)),
     ]),
   ].filter((path) => !isSyncedRegisterPath(registerPaths.projectId, repoRoot, path));
+  const paths = withoutUntrackedRunLogs(repoRoot, candidates);
   if (paths.length === 0) return undefined;
   const remainingPaths = (): string[] => registerStatePaths(repoRoot, registerPaths, ticketPath);
   const commit = { paths, remainingPaths };
@@ -515,7 +520,16 @@ export function commitRegisterWaitState(params: {
   message: string;
 }): string[] {
   const { repoRoot, registerPaths, item, ticketPath, message } = params;
-  const paths = [...params.bookkeepingPaths];
+  // 未追跡のログは commit に入らない。返す集合にも含めず、exec branch への同期の対象から外す。
+  const committable = new Set(
+    withoutUntrackedRunLogs(
+      repoRoot,
+      params.bookkeepingPaths.map((path) => repoRelativePath(repoRoot, path)),
+    ),
+  );
+  const paths = params.bookkeepingPaths.filter((path) =>
+    committable.has(repoRelativePath(repoRoot, path)),
+  );
   const resultPaths = paths.filter((path) => isRegisterResultPath(repoRoot, path));
   for (const path of resultPaths) {
     if (existsSync(path)) normalizeResultWhitespace(path);

@@ -4,6 +4,7 @@ import { join, resolve } from "node:path";
 import { YAML_PAGE_MARKER, yamlPageRelPath } from "../docs/yaml-pages.js";
 import { gitResult } from "../shared/git.js";
 import { redactSensitiveText } from "./evidence.js";
+import { failedOutputTail, startValidationTiming } from "./validation-evidence.js";
 import {
   PARENT_VALIDATION_PROJECT_REPO,
   type ParentValidationBatchResult,
@@ -215,6 +216,7 @@ export async function refreshYamlPagesBeforeParentValidations(
   const recordsRepo = targets.length > 1;
   const batch: ParentValidationBatchResult = { validations: [], failureOutputs: [] };
   for (const target of targets) {
+    const timing = startValidationTiming();
     let outcome: YamlPagesRefresh;
     try {
       outcome = await runRefresh(target.path);
@@ -245,6 +247,8 @@ export async function refreshYamlPagesBeforeParentValidations(
         summary.length > MAX_REFRESH_SUMMARY_LENGTH
           ? `${summary.slice(0, MAX_REFRESH_SUMMARY_LENGTH - 1)}…`
           : summary,
+      ...timing.fields(),
+      ...failedOutputTail({ stdout: outcome.output, stderr: "" }),
     });
     batch.failureOutputs.push({
       id: YAML_PAGES_VALIDATION_ID,

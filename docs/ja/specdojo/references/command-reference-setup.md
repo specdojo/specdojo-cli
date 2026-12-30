@@ -115,7 +115,7 @@ ID だけを `pipeline.parent_validations` へ設定し、該当する script �
 `config init` は、register 単体で始められる `prj-0001` の最小設定を作成し、設定確認、任意の
 provider 設定、登録簿作成の順に次のコマンドを案内します。`run.worktree_base` は実行した
 リポジトリのディレクトリ名から `../<リポジトリ名>-worktrees` として設定します。あわせて、依存の
-`node_modules/`、生成物（`generated/` 配下、`.specdojo/doc-index.json`、exec の実行ロック）、ローカル設定（`.specdojo/specdojo.local.config.json`）を除外する行を
+`node_modules/`、生成物（`generated/` 配下、`.specdojo/doc-index.json`、exec の実行ロック）、実行のログと計測（`runs/` と `exec/trials/` の下の `*.log` と `parent-validation-metrics.jsonl`）、ローカル設定（`.specdojo/specdojo.local.config.json`）を除外する行を
 `.gitignore` へ追記します。秘密情報と手元の設定の行（`.env`、`.env.*`、`!.env.example`、`.claude/settings.local.json`、`.github/copilot/settings.local.json`）も足します。この行は、利用者の行（`!.env` や `.env*` など）の働きを変えないように、前からある行より前に置きます。`.gitignore` の除外は、すでに commit したファイルには効きません。追跡から外しても履歴には残るため、commit や push をした秘密情報は無効にして作り直してください。既存の行は変更せず、足りない行だけを足すため、何度実行しても結果は
 変わりません。`node_modules`、`/node_modules`、`**/node_modules` など同じ意味の行が既にある場合、
 `node_modules/` は追記しません。設定ファイルが既にある場合も `.gitignore` の確認だけは行います。改行をそろえる `.gitattributes` の行も同じように足りない分だけ足します。`*` の行は前からある行より前に置き、個別の指定（`*.sln text eol=crlf` など）の働きを変えません。
@@ -490,6 +490,7 @@ npx specdojo notice apply --project prj-0001 --commit
 | `yaml-modeline-schema-url-0-19` | 0.19.0 〜 | リポジトリに `docs/specdojo/schemas/v1` が無く、project の `base_path` の下の YAML に、`specdojo/schemas/v1/` の schema を相対パスで指す modeline がある                                                                                       | 移行スクリプト（`node_modules/specdojo/dist/migrations/migrate-schema-modelines.js`）で、modeline を公開 URL に書き替える。先に `--dry-run` で対象と件数を確かめる                                                                                                                              |
 | `glossary-status-required-0-23` | 0.23.0 〜 | `docs/` か project の `base_path` の下に、ルートに `status` の無い用語集（`type: glossary` の YAML）がある                                                                                                                                     | ルートに `status: draft` を足す（人が確定した用語集だけは `ready`）。プロダクトリポジトリの用語集は判定に入らないため、手順で確かめる                                                                                                                                                           |
 | `yaml-based-on-check-0-23`      | 0.23.0 〜 | 設定に `catalog_path` があり、`docs/` の下に、ルートか `x-spec-meta` に空でない `based_on` を持つ YAML がある（範囲の外を指すかは判定しない）                                                                                                  | `specdojo catalog validate` を流し、`based_on` のエラーが出た文書を、カタログの `depends_on` へ足すか `based_on` から外して直す                                                                                                                                                                 |
+| `run-logs-untracked-0-23-1`     | 0.23.1 〜 | project の `runs/` の下に実行のログ（`*.log`）があり、`.gitignore` に `config init` が足すログの行（`runs/**/*.log`）が無い（Git が追跡しているかは判定しない）                                                                                | `config init` で `.gitignore` に行を足し、追跡しているログと計測を `git rm --cached` で外す（[[specdojo:plan-result-lifecycle-guide\|plan/resultライフサイクルガイド]] の「ログと計測を Git の管理から外す」）                                                                                  |
 
 ## 3. devcontainer
 

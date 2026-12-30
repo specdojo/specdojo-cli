@@ -39,6 +39,7 @@ import { loadPlan, parsePlanTaskIdentity } from "../plans.js";
 import { defaultSpecdojoConfig } from "../reporter-validation-applicability.js";
 import { scanTestCodeBeforeParentValidations } from "../test-code-scan-gate.js";
 import type { ReadyTaskView, TaskMode } from "../types.js";
+import { VALIDATION_METRICS_FILE } from "../run-records.js";
 import { worktreeStatusPaths } from "../worktree-ops.js";
 import {
   refreshYamlPagesBeforeParentValidations,
@@ -507,7 +508,7 @@ export async function appendParentValidationsToExecutorEvidence(params: {
     parentValidationRoots(params.cwd, params.productWorktrees),
     {
       label: params.evidence.task_id,
-      metricsPath: join(dirname(params.evidencePath), "parent-validation-metrics.jsonl"),
+      metricsPath: join(dirname(params.evidencePath), VALIDATION_METRICS_FILE),
       selection: parentValidationSelectionForEvidence(params.evidence),
       sourceRootDir: params.repoRoot,
     },

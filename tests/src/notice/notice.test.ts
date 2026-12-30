@@ -626,6 +626,30 @@ describe.each([
   });
 });
 
+describe.each([
+  ["CLI", evaluateNoticeCondition],
+  ["updater", evaluateUpdaterCondition],
+] as const)("run log migration notice (%s)", (_name, evaluate) => {
+  function applies(): boolean {
+    const notice = loadNotices(repositoryRoot).find(
+      ({ id }) => id === "run-logs-untracked-0-23-1",
+    )!;
+    return notice.applies_when.all!.every((condition) => evaluate(condition, project()));
+  }
+
+  it.each([
+    ["no line for the logs", "node_modules/\ndocs/**/execution/runs/job/\n", true],
+    ["only the older line", "docs/**/execution/runs/**/post-integration.log\n", true],
+    ["a commented line", "# docs/**/execution/runs/**/*.log\n", true],
+    ["the line of config init", "dist/\r\ndocs/**/execution/runs/**/*.log\r\n", false],
+  ])("depends on .gitignore: %s", (_case, gitignore, expected) => {
+    write(".gitignore", gitignore);
+    expect(applies()).toBe(false);
+    write("docs/prj-0001/execution/runs/register/PJR-AB12/run-1/executor.log", "log\n");
+    expect(applies()).toBe(expected);
+  });
+});
+
 describe("modeline migration notice", () => {
   it.each([
     "# yaml-language-server: $schema=../../specdojo/schemas/v1/notice.schema.yaml\nx: 1\n",

@@ -7,8 +7,8 @@ specdojo:
     - specdojo:docs-structure-guide
   translated_from:
     locale: ja
-    source_hash: 9d501c041e3da839c774d386eee01582667f6818990222e714eabe95e5a31391
-    date: "2026-12-28"
+    source_hash: cc31f70e667e5be63f3d036b740bfd1f88256b2a46d553a8b9501ce7de3853a3
+    date: "2026-12-30"
 ---
 
 # Directory Layout Reference
@@ -196,7 +196,7 @@ docs/ja/projects/<project-id>/
     │       ├── evidence.json             # Evidence of verification
     │       ├── pipeline-state.json       # Pipeline resume state
     │       ├── job-run.json              # State of the Job run (for runs whose origin is job)
-    │       └── executor.log              # Log per stage (reporter.log and so on)
+    │       └── executor.log              # Log per stage (reporter.log and so on; kept locally, not committed)
     ├── conventions/                      # Versions of the common conventions expanded into plans
     ├── exec/                             # Task execution workspace
     │   ├── events/                       # Event log

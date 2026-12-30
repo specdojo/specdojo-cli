@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { isSamePlace } from "../../shared/comparable-path.js";
 import { gitOutput, gitResultAsync, repoRelative, worktreeStatusPaths } from "../../shared/git.js";
-import { runItemDirectory } from "../run-records.js";
+import { isRunLogPath, runItemDirectory } from "../run-records.js";
 import { missingRunRecords } from "../validate-records.js";
 import { assertHookCommitSucceeded } from "../worktree-ops.js";
 
@@ -53,6 +53,8 @@ export async function prepareRegisterForceRestart(input: {
           "\\",
           "/",
         );
+        // Untracked logs are copied to the integration target before the worktree is removed.
+        if (!trackedSet.has(ref) && isRunLogPath(ref)) continue;
         if (!trackedSet.has(ref) || paths.includes(ref)) lost.add(ref);
       }
     }
@@ -65,7 +67,7 @@ export async function prepareRegisterForceRestart(input: {
     }
     if (lost.size > 0) {
       process.stderr.write(
-        `Warning: --force-restart will discard worktree run records (including evidence and logs):\n` +
+        `Warning: --force-restart will discard worktree run records (including evidence):\n` +
           [...lost]
             .sort()
             .map((file) => `  ${file}\n`)

@@ -194,7 +194,7 @@ docs/ja/projects/<project-id>/
     │       ├── evidence.json             # 検証の証跡
     │       ├── pipeline-state.json       # pipeline の再開state
     │       ├── job-run.json              # Job の run の状態（出どころが job の run）
-    │       └── executor.log              # 段ごとのログ（reporter.log など）
+    │       └── executor.log              # 段ごとのログ（reporter.log など。commit せず手元にだけ残す）
     ├── conventions/                      # plan へ展開した共通規約の版
     ├── exec/                             # タスク実行ワークスペース
     │   ├── events/                       # イベントログ

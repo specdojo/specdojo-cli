@@ -419,9 +419,9 @@ function status(opts: CommonOpts): void {
     process.stdout.write(`repo ${name}: not prepared\n`);
   }
   for (const product of worktree.repos ?? []) {
-    const productChanges = worktreeStatusPaths(product.path).map(
-      (path) => `${product.name}:${path}`,
-    );
+    const productChanges = worktreeStatusPaths(product.path, undefined, {
+      includeRunLogs: true,
+    }).map((path) => `${product.name}:${path}`);
     process.stdout.write(
       `repo ${product.name} uncommitted: ${productChanges.length > 0 ? productChanges.join(", ") : "none"}\n`,
     );

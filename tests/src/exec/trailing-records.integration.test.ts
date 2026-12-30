@@ -233,6 +233,39 @@ describe("commitTrailingRunRecords", () => {
     expect(dirtyRecords(fixture)).toEqual(relativePaths(fixture, [release]));
   });
 
+  it.each([
+    ["ignored", "*.log\nparent-validation-metrics.jsonl\n"],
+    ["not ignored", ""],
+  ])("records an interrupted run without its logs (%s)", (_label, ignoreLines) => {
+    const fixture = setupRepository();
+    writeFile(join(fixture.repo, ".gitignore"), `execution/exec/.locks/\n${ignoreLines}`);
+    const taskId = "T-B-doc-010";
+    const block = writeEvent(fixture, taskId, "block", RUNNER);
+    const stop = join(fixture.context.executionPath, "exec", "stops", "20261125T113000Z-a.json");
+    writeFile(stop, "{}\n");
+    const records = writeRunRecords(fixture, taskId, `${taskId}-20261115T000000Z-aaaa`);
+    writeFile(records.evidence, "{}\n");
+    const logs = ["executor.log", "parent-validation-metrics.jsonl"].map((name) =>
+      records.log(name),
+    );
+    for (const log of logs) writeFile(log, "log\n");
+
+    const report = commitTrailingRunRecords(fixture.context);
+
+    const expected = relativePaths(fixture, [
+      block,
+      stop,
+      records.plan,
+      records.result,
+      records.evidence,
+    ]);
+    expect(report.error).toBeUndefined();
+    expect(report.remaining).toEqual([]);
+    expect(report.committed).toEqual(expected);
+    expect(git(fixture.repo, "ls-files", "--", "execution").split("\n").sort()).toEqual(expected);
+    for (const log of logs) expect(readFileSync(log, "utf8")).toBe("log\n");
+  });
+
   it("leaves a run stopped at setup uncommitted so the committed tree passes the layout check", () => {
     const fixture = setupRepository();
     const taskId = "T-B-doc-010";

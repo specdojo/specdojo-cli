@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 28fab6250ab89fdcd0b68de0ca9b908a9ced8a0d6c1b153a22838ba524073534
+    source_hash: 3b98687e0209c7217509077e9f5bea13ed6d9ab3c7ae8f219e11846ef615cd39
     date: "2026-12-30"
 ---
 
@@ -416,6 +416,7 @@ Removing the worktree and deleting the branch cannot be made one atomic operatio
 A worktree and exec branch that remain after a failure are discarded before the next execution re-creates them. When there are uncommitted changes or commits that are not in the integration destination, they are first saved to a branch of the form `exec-backup/<task>/<UTC>-<random>`, and the branch name and how to check it are displayed.
 
 - Uncommitted changes, including untracked files, are in the commit at the tip of the backup branch. Files covered by `.gitignore` are not included.
+- The logs and metrics of the run are not included in the backup branch either; they are copied to the same place in the integration destination (see “Saving logs and masking confidential values” in the [[specdojo:exec-outcome-guide|exec Outcome Guide]]).
 - In a project that declares `repos`, the work is saved per repository. If even one repository cannot be saved, it stops without discarding any worktree.
 - Backup branches are not deleted automatically. Check the content, and delete it with `git branch -D <backup branch>` if it is not needed.
 - Only `--force-restart` of `exec run --register` and `--force` of `remove` discard work without saving it.

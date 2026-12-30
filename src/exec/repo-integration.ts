@@ -97,6 +97,13 @@ export function productTargetPaths(
   return byRepo;
 }
 
+// 実行の記録はプロジェクトリポジトリに置くため、プロダクトで同じ形のパスのファイルは成果物として扱う。
+function productStatusPaths(productPath: string): string[] {
+  return worktreeStatusPaths(productPath, undefined, { includeRunLogs: true }).filter(
+    (path) => !isProductExcludedPath(path),
+  );
+}
+
 export type ProductCommitPartition = { targets: string[]; outOfScope: string[] };
 
 /**
@@ -109,9 +116,7 @@ export function partitionProductCommitTargets(
   product: Pick<ProductWorktree, "path">,
   targetPaths: readonly string[] = [],
 ): ProductCommitPartition {
-  const candidates = worktreeStatusPaths(product.path).filter(
-    (path) => !isProductExcludedPath(path),
-  );
+  const candidates = productStatusPaths(product.path);
   if (candidates.length === 0) return { targets: [], outOfScope: [] };
   const tracked = new Set(
     zeroSeparated(product.path, [
@@ -223,7 +228,7 @@ export function commitProductWorktree(
   if (targets.length === 0) {
     return { repo: product.name, targets, outOfScope, committed: false, rootNewFiles: [] };
   }
-  stageCommitTargets(product.path, targets);
+  stageCommitTargets(product.path, targets, { includeRunLogs: true });
   const pathspecs = literalPathspecs(targets);
   const stagedArgs = ["diff", "--cached", "--quiet", "--", ...pathspecs];
   const staged = gitResult(product.path, stagedArgs);
@@ -537,7 +542,7 @@ export function productMergeBlockers(product: ProductWorktree): RepoIntegrationB
   }
   if (!existsSync(product.path)) return [block(`worktree is missing: ${product.path}`)];
   const blockers: RepoIntegrationBlocker[] = [];
-  const leftover = worktreeStatusPaths(product.path).filter((path) => !isProductExcludedPath(path));
+  const leftover = productStatusPaths(product.path);
   if (leftover.length > 0) {
     const guidance = productNewDirectoryGuidance(
       product.name,
