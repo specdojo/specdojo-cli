@@ -1,4 +1,4 @@
-import { redactSensitiveText } from "../shared/text.js";
+import { redactSensitiveText, stripTerminalControlSequences } from "../shared/text.js";
 
 const REDACTED = "[REDACTED]";
 
@@ -59,7 +59,9 @@ export function redactProtectedDiff(
         path.endsWith(".npmrc") ? maskNpmrcLine : (line) => (line.trim() === "" ? line : REDACTED),
       )
     : diff;
-  const text = redactSensitiveText(masked);
+  const safe = redactSensitiveText(masked);
+  // Removing control codes alone would alter a diff that hides nothing and is meant to be applied.
+  const text = safe === stripTerminalControlSequences(masked) ? masked : safe;
   // A range line can lose its trailing text without hiding a value; that diff still applies.
   return { text, redacted: text !== diff && text.includes(REDACTED) };
 }

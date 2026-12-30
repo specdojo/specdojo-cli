@@ -12,7 +12,7 @@ import { basename, dirname, join } from "node:path";
 import { performance } from "node:perf_hooks";
 import { getActiveExecLocksDir, isLiveLock, livePoolHolders, readLockOwner } from "./slot-lock.js";
 import { redactSensitiveText } from "./evidence.js";
-import { maskRecordValue } from "../shared/record-paths.js";
+import { redactRecordValue } from "../shared/record-paths.js";
 
 // Diagnostics are observational: inaccessible /proc, locks, or output must never fail a run.
 function optional<T>(read: () => T): T | undefined {
@@ -150,7 +150,7 @@ export function validationMetric(event: string, fields: Record<string, unknown> 
     const line =
       redactSensitiveText(
         JSON.stringify(
-          maskRecordValue({
+          redactRecordValue({
             schema_version: 1,
             batch_id: context.batch,
             label: context.label,

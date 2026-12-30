@@ -6,7 +6,6 @@
 //   `register add --project <別の project>` が起票した側を自動で残す。古い起票は記録を持たないため、
 //   `derived_from` が別の project の項目（`<project>:PJR-XXXX`）を指す項目も含める。
 // - 仕分け済み: event に `triage` が 1 件でもある項目。`register triage` だけが書く。
-import { existsSync, readFileSync } from "node:fs";
 import { basename } from "node:path";
 import {
   loadConfig,
@@ -14,6 +13,10 @@ import {
   specdojoRootDir,
   type SpecDojoConfig,
 } from "../shared/specdojo-config.js";
+import {
+  registerFileExists as existsSync,
+  readRegisterFile as readFileSync,
+} from "./file-reader.js";
 import type { RegisterItemView, RegisterPaths } from "./command-types.js";
 import {
   readRegisterEventsFromContent,

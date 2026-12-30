@@ -716,7 +716,8 @@ describe("exec run --register executor/reporter pipeline (E2E)", () => {
         const runIds = readdirSync(evidenceRoot);
         expect(runIds).toHaveLength(1);
         const integrateLog = readFileSync(join(evidenceRoot, runIds[0]!, "integrate.log"), "utf8");
-        expect(integrateLog).toContain("\u001b[31m╭── hook output ──╮\u001b[0m");
+        expect(integrateLog.split("\n")).toContain("╭── hook output ──╮");
+        expect(integrateLog).not.toContain("\u001b");
         // PJR-SQKP: hook があるときは Git の merge が hook を流し、拒まれたら merge を中止する。
         expect(integrateLog).toContain("git merge --no-ff ");
         expect(integrateLog).toContain("--- merge --abort ---\nexit: 0");

@@ -264,8 +264,13 @@ function truncate(value: string, limit: number): string {
 }
 
 // 記録へ書く文は、鍵の伏せ字に加えて絶対パスを印へ置き換える（PJR-J6YD）。切り詰めより先に通す。
+// ログにも端末の制御コードは残さない。残すと伏せる値を確実に見分けられず、読むのは人の目・検索・
+// agent なので、色や位置の指定は要らない。
 function boundedLog(value: string): { content: string; truncated: boolean } {
-  const redacted = redactRecordText(value);
+  return truncateLog(redactRecordText(value));
+}
+
+function truncateLog(redacted: string): { content: string; truncated: boolean } {
   const buffer = Buffer.from(redacted, "utf8");
   if (buffer.byteLength <= MAX_LOG_BYTES) {
     return { content: redacted, truncated: false };
@@ -281,12 +286,13 @@ function boundedLog(value: string): { content: string; truncated: boolean } {
 export { redactSensitiveText } from "./shared.js";
 
 function boundedText(value: unknown, limit: number): string {
-  return truncate(redactRecordText(typeof value === "string" ? value.trim() : ""), limit);
+  return truncate(typeof value === "string" ? redactRecordText(value).trim() : "", limit);
 }
 
 function executorBlockReason(status: ExecEvidence["stage"]["status"], stderr: string): string {
   if (status === "rate_limited") return "executor rate limit reached";
-  const lines = stderr
+  // 1 行だけを採ると、複数行にわたる値を見分けられなくなるため、先に全体を伏せる。
+  const lines = redactRecordText(stderr)
     .split("\n")
     .map((line) => line.trim())
     .filter(Boolean);
@@ -786,8 +792,10 @@ export function buildExecutorEvidence(input: BuildExecutorEvidenceInput): {
     path: boundedText(change.path, 1_000),
     status: boundedText(change.status, 40),
   }));
-  const output = `${input.stdout}\n${input.stderr}`.trim();
-  const boundedOutput = boundedLog(output);
+  // 切れた秘密鍵の伏せ字がもう一方の出力まで及ばないよう、別々に伏せてからつなぐ。
+  const boundedOutput = truncateLog(
+    `${redactRecordText(input.stdout)}\n${redactRecordText(input.stderr)}`.trim(),
+  );
   const logExcerpt = boundedOutput.content;
   return {
     logExcerpt,
@@ -808,7 +816,7 @@ export function buildExecutorEvidence(input: BuildExecutorEvidenceInput): {
       ...(input.attemptChanges ? { attempt_changes: attemptChanges } : {}),
       diff_summary: {
         files_changed: changes.length,
-        summary: truncate(redactRecordText(input.diffStat.trim()), MAX_DIFF_SUMMARY_LENGTH),
+        summary: boundedText(input.diffStat, MAX_DIFF_SUMMARY_LENGTH),
       },
       validations,
       ...(report.condenseRecords ? { condense_records: report.condenseRecords } : {}),
@@ -993,7 +1001,7 @@ export function recordCommandEvidence(input: RecordCommandEvidenceInput): {
     changes,
     diff_summary: {
       files_changed: changes.length,
-      summary: truncate(redactRecordText(diffStat.trim()), MAX_DIFF_SUMMARY_LENGTH),
+      summary: boundedText(diffStat, MAX_DIFF_SUMMARY_LENGTH),
     },
     validations: [
       {
@@ -1083,21 +1091,21 @@ export function recordParentValidationFailureOutput(
       input.evidencePath,
       `parent-validation-attempt-${attempt}-${safeSlug(output.label)}.log`,
     );
-    const content = redactRecordText(
-      [
-        `parent validation: ${output.label}`,
-        `exit code: ${output.exitCode ?? "unknown"}`,
-        `timed out: ${output.timedOut === true ? "yes" : "no"}`,
-        ...(output.timedOut === true ? timeoutLogLines(output) : []),
-        ...(output.error ? [`spawn error: ${output.error}`] : []),
-        "",
-        "--- stdout ---",
-        output.stdout,
-        "",
-        "--- stderr ---",
-        output.stderr,
-      ].join("\n"),
-    );
+    const content = [
+      `parent validation: ${output.label}`,
+      `exit code: ${output.exitCode ?? "unknown"}`,
+      `timed out: ${output.timedOut === true ? "yes" : "no"}`,
+      ...(output.timedOut === true ? timeoutLogLines(output) : []),
+      ...(output.error ? [`spawn error: ${output.error}`] : []),
+      "",
+      "--- stdout ---",
+      output.stdout,
+      "",
+      "--- stderr ---",
+      output.stderr,
+    ]
+      .map(redactRecordText)
+      .join("\n");
     writeFileSync(logPath, content, "utf8");
     refs.push({
       kind: "parent-validation-output",

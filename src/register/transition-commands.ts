@@ -1,6 +1,7 @@
 import { Option, type Command } from "commander";
-import { readFileSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { basename, dirname } from "node:path";
+import { readRegisterFile as readFileSync } from "./file-reader.js";
 import { mergeRegisterTicketResponse, readRegisterTicketResponse } from "./ticket-response.js";
 import { warnDeprecated } from "../shared/deprecation.js";
 import { inlineCodeAnglePlaceholders } from "../shared/text.js";

@@ -1,6 +1,9 @@
 import { setRegisterInput } from "./input.js";
-import { existsSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
+import {
+  registerFileExists as existsSync,
+  readRegisterFile as readFileSync,
+} from "./file-reader.js";
 import {
   findMarkdownReferenceFiles,
   formatTableRow,
