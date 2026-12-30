@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 45e65305bc99223a31dafc6b713cc87744260d6279851a78a48e4c4ed46312ff
+    source_hash: d079037050ee99e84f10b319a85664f4681e201d12fa339ab15c57fc107321a1
     date: "2026-12-30"
 ---
 
@@ -21,6 +21,7 @@ This guide explains the generation, naming, re-execution, and archiving of the p
 
 - The roles, location, naming, resolution of a specified deliverable (“Resolving a deliverable specification”), generation rules, status, templates, archiving, and handling at re-execution of plans and results
 - Checking the location of execution records (“Checking the location”), and migrating records when raising the version (“Migrating existing records”)
+- The steps for removing the records of closed items from the tree, and how to read removed records (“Removing the records of closed items from the tree”)
 
 **What to read next**
 
@@ -581,3 +582,59 @@ Change the number of days with `projects.<project-id>.run.log_retention_days`. W
 ```json
 { "run": { "log_retention_days": 30 } }
 ```
+
+### 6.4. Removing the records of closed items from the tree
+
+Records such as the plan, result, and evidence are never removed automatically. When they have grown enough to slow down searches or checkouts, a person runs `exec records prune` to remove the records of items closed a given number of days ago from the working tree and from Git tracking. The removed records remain in the Git history.
+
+Proceed in this order.
+
+1. Confirm that no `exec run` is running. In a project with dedicated branches enabled, take in the dedicated branches of the register and events first. When records changed a product repository, have that repository checked out on its integration branch.
+2. With `--dry-run`, look at the items and the number of files to remove, and at the items kept and why.
+3. Run it with the same number of days. The removals are staged but not committed.
+4. Check what was removed with `git diff --cached --stat`, and have a person commit it.
+
+```sh
+specdojo exec records prune --project prj-0001 --older-than 90 --dry-run
+specdojo exec records prune --project prj-0001 --older-than 90
+```
+
+To cancel before committing, restore the records with `git restore --staged --worktree -- <path of the removed records>`.
+
+The unit of removal is a register item or a schedule task, and all runs of the item are removed together. The days start to count at the same point as in “Removing logs and metrics of closed items”. The following items are kept, and the reason is shown.
+
+| Item kept                                                                        | Reason shown                                         |
+| -------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| It is not closed (including `deferred`)                                          | `not closed`                                         |
+| No closing time is recorded                                                      | `no closing time is recorded`                        |
+| The closing time cannot be read                                                  | `closing time cannot be read (...)`                  |
+| The given number of days has not passed since it was closed                      | `closed less than N day(s) ago`                      |
+| A dedicated branch has newer bookkeeping that is not taken in yet                | `newer bookkeeping on a sync branch is not taken in` |
+| Its worktree remains                                                             | `a worktree remains`                                 |
+| It has uncommitted changes                                                       | `uncommitted changes`                                |
+| It has a record that cannot be read                                              | `a record cannot be read`                            |
+| Its latest run stopped and can be resumed                                        | `a stopped run can be resumed`                       |
+| It has the run that last wrote a document that exists now                        | `last recorded writer of a document that exists`     |
+| It changed a repository that is not available here, so the writer is not certain | `changed a repository that is not available here`    |
+| It has the latest condense result of a document                                  | `latest condense result of a document`               |
+
+A “document that exists now” is a Markdown or YAML file that can be graded. Register tickets and execution records are not counted, because every run writes them and they are not graded. Grading looks up the writer in the evidence, so keeping these records means that the writer of a gradable document is the same after the removal.
+
+The records of jobs, trials, and CBT, `exec/events/`, and `grade/` are not targets. Logs and metrics on this machine that Git does not track remain, and are removed at the time described in “Removing logs and metrics of closed items”.
+
+Removing records changes the following.
+
+- The removed runs disappear from the run list and counts of the dashboard.
+- `exec handoff apply` cannot find the result of a removed item. Apply any handoff you need before the removal.
+- A wikilink to a removed plan or result is shown as text instead of a link. The record paths held by events cannot be opened in the current tree either.
+- The size of `.git` does not decrease, because the records remain in the history.
+
+Read removed records from the Git history. Find the commit by the path of the record, and open the version just before the commit that removed it.
+
+```sh
+git log --oneline -- docs/ja/projects/prj-0001/execution/runs/register/<item>
+git ls-tree -r --name-only <removing commit>^ -- docs/ja/projects/prj-0001/execution/runs/register/<item>
+git show <removing commit>^:docs/ja/projects/prj-0001/execution/runs/register/<item>/<run>/result.md
+```
+
+To bring records back into the tree, use `git restore --source=<removing commit>^ -- <path>`.
