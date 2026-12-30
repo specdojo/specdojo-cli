@@ -30,6 +30,7 @@ import { agentCommandSpawn } from "../../shared/git-bash.js";
 import { refusedGitReason } from "../../shared/git-pointer.js";
 import { localConfigEnvironment } from "../../shared/local-config.js";
 import type { OutputLocale } from "../../shared/output-locale.js";
+import { hasPrivateRepos, maskPrivateRepoReason } from "../../shared/private-repos.js";
 import {
   allProjectDocumentsDirectories,
   projectDocumentsDirectory,
@@ -1152,7 +1153,9 @@ export function extractBlockReason(stderr: string): string {
   const tagged =
     lines.find((line) => line.startsWith(`blocked: ${AGENT_TIMEOUT_REASON_PREFIX}`)) ??
     lines.find((line) => /^(blocked|review-blocked):/i.test(line));
-  const reason = tagged ?? lines.at(-1);
+  // 最後の行は agent が読んだ非公開のファイルの一部のことがあり、短いと照合できないため使わない。
+  const untagged = hasPrivateRepos() ? undefined : lines.at(-1);
+  const reason = tagged ? maskPrivateRepoReason(tagged) : untagged;
   if (!reason) return fallback;
   const trimmed =
     reason.length > MAX_BLOCK_REASON_LENGTH
