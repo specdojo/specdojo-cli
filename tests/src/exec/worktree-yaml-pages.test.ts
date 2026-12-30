@@ -104,6 +104,9 @@ describe("refreshYamlPagesBeforeParentValidations", () => {
         command: "specdojo build --only yaml-pages",
         status: "failed",
         summary: "yaml-pages rebuild for changed YAML (docs/ja/a.yaml) exited with 1",
+        started_at: expect.any(String),
+        duration_ms: expect.any(Number),
+        output_tail: { stdout: "boom" },
       },
     ]);
     expect(actual.failureOutputs.map((output) => output.label)).toEqual(["yaml-pages"]);

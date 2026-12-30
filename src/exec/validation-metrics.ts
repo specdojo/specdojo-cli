@@ -181,6 +181,11 @@ export function recordValidationGateWait(start: number, localWaitMs: number): vo
   });
 }
 
+/** Time the current batch waited for its slot; undefined outside a measured batch. */
+export function validationGateWaitMs(): number | undefined {
+  return contexts.getStore()?.gateWaitMs;
+}
+
 export const TEST_FILE_METRIC_PREFIX = "[parent-validation:test-file] ";
 
 /** Bounded stream parser; active files come from notifications, never guessed from completed tests. */

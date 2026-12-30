@@ -191,11 +191,25 @@ describe("executor / reporter pipeline resume E2E (worktree)", PIPELINE_TEST_OPT
     const evidence = JSON.parse(
       readFileSync(join(evidenceRunDir(fixture, "T-TEST-doc-010"), "evidence.json"), "utf8"),
     ) as {
-      validations: Array<{ source?: string; status: string }>;
+      validations: Array<{ source?: string; status: string; output_tail?: unknown }>;
+      superseded_failures?: unknown[];
       log_refs: Array<{ kind: string; path: string }>;
     };
+    const timing = {
+      started_at: expect.any(String),
+      duration_ms: expect.any(Number),
+      gate_wait_ms: expect.any(Number),
+    };
     expect(evidence.validations).toContainEqual(
-      expect.objectContaining({ source: "runner", status: "passed" }),
+      expect.objectContaining({ source: "runner", status: "passed", ...timing }),
+    );
+    expect(evidence.validations.every((validation) => !("output_tail" in validation))).toBe(true);
+    // The failure replaced by the revalidation is still readable from the evidence.
+    expect(evidence.superseded_failures).toEqual([
+      expect.objectContaining({ source: "runner", status: "failed", ...timing }),
+    ]);
+    expect(JSON.stringify(evidence.superseded_failures)).toMatch(
+      /"output_tail":\{[^}]*integration validation fail/u,
     );
     const retainedFailureLog = evidence.log_refs.find(
       (ref) => ref.kind === "parent-validation-output",

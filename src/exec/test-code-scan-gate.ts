@@ -14,6 +14,7 @@ import {
   TEST_CODE_SCAN_VALIDATION_ID,
   type ScannedTestFile,
 } from "./test-code-scan.js";
+import { failedOutputTail, startValidationTiming } from "./validation-evidence.js";
 
 // 検査を親の検証の前に置き、見つけたら検証を 1 本も流さずに止める。通す許可は exec-defaults の
 // `pipeline.test_code_scan.approvals` に人が書く。`.specdojo/` は agent が書けない保護の対象で、
@@ -176,6 +177,7 @@ export function scanTestCodeBeforeParentValidations(
   for (const { repo, root } of targets) {
     const repoField = recordsRepo ? { repo } : {};
     const label = qualified(repo, TEST_CODE_SCAN_VALIDATION_ID);
+    const timing = startValidationTiming();
     const fail = (summary: string, output: string): void => {
       outcome.blocked = true;
       outcome.validations.push({
@@ -186,6 +188,8 @@ export function scanTestCodeBeforeParentValidations(
         status: "failed",
         // 検出した行の文字列を含むため、ほかの検証の出力と同じく記録の前に伏せる。
         summary: bounded(redactRecordText(summary)),
+        ...timing.fields(),
+        ...failedOutputTail({ stdout: output, stderr: "" }),
       });
       outcome.failureOutputs.push({
         id: TEST_CODE_SCAN_VALIDATION_ID,
@@ -270,6 +274,7 @@ export function scanTestCodeBeforeParentValidations(
       command: DISPLAY_COMMAND,
       status: "passed",
       summary: bounded(approvedSummary),
+      ...timing.fields(),
     });
   }
   return outcome;

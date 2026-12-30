@@ -2,6 +2,7 @@ import { spawn, type ChildProcess } from "node:child_process";
 import { performance } from "node:perf_hooks";
 import { StringDecoder } from "node:string_decoder";
 import { productContentFingerprint } from "./repo-integration-git.js";
+import { failedOutputTail, startValidationTiming } from "./validation-evidence.js";
 import { validationMetric, ValidationTestFiles } from "./validation-metrics.js";
 import { gitEnvironment } from "./worktree.js";
 import { refusedGitReason } from "../shared/git-pointer.js";
@@ -39,6 +40,8 @@ const MAX_SUMMARY_LENGTH = 1_000;
 const CAPTURE_MARKER_RESERVE_BYTES = 256;
 /** Upper bound of the selected and omitted test files recorded in one validation. */
 export const MAX_RECORDED_TEST_FILES = 500;
+/** Upper bound of the replaced failures kept in one evidence; the oldest are dropped first. */
+export const MAX_SUPERSEDED_FAILURES = 20;
 
 export type ParentValidationId =
   | "validate-schema"
@@ -903,12 +906,11 @@ export async function runParentValidationBatch(
           : {}),
       });
     }
-    const startedAt = new Date().toISOString();
-    const started = performance.now();
+    const timing = startValidationTiming();
     validationMetric("validation-start", {
       id: definition.id,
       repo,
-      started_at: startedAt,
+      started_at: timing.startedAt,
       timeout_ms: definition.timeoutMs,
     });
     let result: ParentValidationProcessResult;
@@ -918,18 +920,19 @@ export async function runParentValidationBatch(
       validationMetric("validation-end", {
         id: definition.id,
         repo,
-        started_at: startedAt,
-        duration_ms: performance.now() - started,
+        started_at: timing.startedAt,
+        duration_ms: timing.elapsedMs(),
         error: String(error),
       });
       throw error;
     }
     const passed = result.exitCode === 0 && !result.error && !result.timedOut;
+    const durationMs = timing.elapsedMs();
     validationMetric("validation-end", {
       id: definition.id,
       repo,
-      started_at: startedAt,
-      duration_ms: performance.now() - started,
+      started_at: timing.startedAt,
+      duration_ms: durationMs,
       exit_code: result.exitCode,
       timed_out: result.timedOut === true,
       status: passed ? "passed" : "failed",
@@ -945,6 +948,8 @@ export async function runParentValidationBatch(
         `${testSelectionSummaryPrefix(testSelection)}${validationSummary(result)}`,
         MAX_SUMMARY_LENGTH,
       ),
+      ...timing.fields(durationMs),
+      ...(passed ? {} : failedOutputTail(result)),
       ...(testSelection ? { test_selection: evidenceTestSelection(testSelection) } : {}),
       ...(contentFingerprint ? { content_fingerprint: contentFingerprint } : {}),
     };
@@ -1054,6 +1059,7 @@ export function isAggregatedParentValidationSatisfied(
 
 /**
  * Replaces stale runner-owned validation results while preserving executor-owned evidence.
+ * Replaced failures move to `superseded_failures`, so their cause and time survive a resume.
  * The caller must supply results produced from the fixed parent-validation allowlist.
  */
 export function replaceParentValidationResults(
@@ -1067,12 +1073,19 @@ export function replaceParentValidationResults(
   ) {
     throw new Error("Refreshed parent validations must be runner-owned and include an id.");
   }
+  const supersededFailures = [
+    ...(evidence.superseded_failures ?? []),
+    ...evidence.validations.filter(
+      (validation) => validation.source === "runner" && validation.status === "failed",
+    ),
+  ].slice(-MAX_SUPERSEDED_FAILURES);
   return {
     ...evidence,
     validations: [
       ...evidence.validations.filter((validation) => validation.source !== "runner"),
       ...parentValidations,
     ],
+    ...(supersededFailures.length > 0 ? { superseded_failures: supersededFailures } : {}),
   };
 }
 
