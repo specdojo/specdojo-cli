@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 6c30be006aae603e758a66828f4bf9928090dbbbef4fc821195c1f5d1b31d66b
-    date: "2026-12-29"
+    source_hash: 9482d5384be30c1facfe6c7c0e79ea14cb7f6c43b61c6e1572f8c8d0067c1c04
+    date: "2026-12-30"
 ---
 
 # Orchestrator Operation Guide
@@ -47,16 +47,18 @@ See `Representative flow` in the [[specdojo:waza-guide|Waza Guide]] for the repr
 
 First place the provider settings and npm scripts by the steps in `Placing the settings in the user repository`. Once they are placed, the following npm scripts are added to `package.json` according to the chosen provider.
 
-| Script          | CLI            | Agent model                                   |
-| --------------- | -------------- | --------------------------------------------- |
-| `orch:sonnet`   | Claude Code    | `sonnet`                                      |
-| `orch:opus`     | Claude Code    | `opus`                                        |
-| `orch:luna`     | Codex          | `gpt-6-luna`                                  |
-| `orch:sol`      | Codex          | `gpt-6.1-sol`                                 |
-| `orch:agy`      | Antigravity    | `gemini-pro-orchestrator`                     |
-| `orch:agy-neon` | Antigravity    | `gemini-pro-orchestrator-neon`                |
-| `orch:opencode` | OpenCode       | `model` in the definition of the placed agent |
-| `orch:copilot`  | GitHub Copilot | Not specified in the start command            |
+| Script               | CLI            | Agent model                                   |
+| -------------------- | -------------- | --------------------------------------------- |
+| `orch:sonnet`        | Claude Code    | `sonnet`                                      |
+| `orch:opus`          | Claude Code    | `opus`                                        |
+| `orch:sonnet:attach` | Claude Code    | `sonnet` (`attach`, experimental)             |
+| `orch:opus:attach`   | Claude Code    | `opus` (`attach`, experimental)               |
+| `orch:luna`          | Codex          | `gpt-6-luna`                                  |
+| `orch:sol`           | Codex          | `gpt-6.1-sol`                                 |
+| `orch:agy`           | Antigravity    | `gemini-pro-orchestrator`                     |
+| `orch:agy-neon`      | Antigravity    | `gemini-pro-orchestrator-neon`                |
+| `orch:opencode`      | OpenCode       | `model` in the definition of the placed agent |
+| `orch:copilot`       | GitHub Copilot | Not specified in the start command            |
 
 `orch:codex` (0.4.0 and earlier) and `orch:terra` (0.4.5 and earlier; succeeded by `orch:luna`), which old versions created, are not deleted or overwritten automatically. Run `config scaffold --provider codex` again to add the new scripts, confirm that you can start with the new names, and then delete the old scripts from `package.json`. See “Two-part structure of the agent rosters and migration” in the [[specdojo:exec-config-guide|exec Configuration Guide]] for how to correct the model of an existing `orch:sol`.
 
@@ -74,7 +76,7 @@ The frontier model is `opus` for Claude Code and `gpt-6.1-sol` for Codex. For no
 
 When it starts, the orchestrator checks the state of the project without waiting for input from the user, then gives a short greeting and suggests one next step. This comes from one line of instruction that specdojo passes at startup; it is not treated as an approval from the user, and the orchestrator only reads. The greeting does not appear when you pass a first instruction in the arguments for the provider CLI, or when you continue a previous conversation with `--continue` or the like. When you never want it, add `--no-greeting` before `--` in `orch:*` of `package.json`. See `orchestrator launch` in the [[specdojo:command-reference-orchestrator|CLI Command Reference (Orchestrator)]] for how it is passed and the conditions under which it does not appear.
 
-When you want to be notified of changes in the register during the dialogue, start with `specdojo orchestrator attach` (experimental) instead of `specdojo orchestrator launch`. In a normal project, it notifies you only of filings from other projects and other people. When you also want to be notified of your own recording and of other people's starts and completions, add `--notify all`. Filings by other people are distinguished by comparing `user.email` of your local Git with the email of the commit author, so set `user.email` beforehand. If `sync` of the register is enabled, it fetches the dedicated branch from the remote every 5 minutes. See `orchestrator` in the [[specdojo:command-reference-orchestrator|CLI Command Reference (Orchestrator)]] for the arguments and the content of the notifications.
+When you want to be notified of changes in the register during the dialogue, start with `specdojo orchestrator attach` (experimental) instead of `specdojo orchestrator launch`. `launch` only starts the provider CLI, while `attach` wraps the started TUI in a PTY and notifies you of changes in one line. The notifications require the optional dependency `node-pty`. For Claude Code, you can use `npm run orch:opus:attach` or `npm run orch:sonnet:attach`. No `attach` scripts are added for other providers, because checks on real CLIs are still outstanding. In a normal project, it notifies you only of filings from other projects and other people. When you also want to be notified of your own recording and of other people's starts and completions, add `--notify all`. Filings by other people are distinguished by comparing `user.email` of your local Git with the email of the commit author, so set `user.email` beforehand. If `sync` of the register is enabled, it fetches the dedicated branch from the remote every 5 minutes. See `orchestrator` in the [[specdojo:command-reference-orchestrator|CLI Command Reference (Orchestrator)]] for the arguments and the content of the notifications.
 
 When you start `claude` with `attach`, a one-line signal to resume is entered if it remains stopped after the usage limit is reset. If the standard automatic continuation of Claude Code works first, the signal is not entered. The signal is not an approval, and the orchestrator may continue only work that has already been approved. Pushes, releases, and so on wait for the approval of the user, as before. When you do not want your usage quota to be used while you are away, add `--no-resume-after-limit`. The standard automatic continuation is a separate setting, so stop it on the Claude Code side.
 

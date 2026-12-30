@@ -825,6 +825,11 @@ describe("specdojo init", () => {
       expect(initializedPackage.scripts["orch:opus"]).not.toContain(
         "--settings .specdojo/claude/settings.edit.json",
       );
+      for (const model of ["opus", "sonnet"]) {
+        expect(initializedPackage.scripts[`orch:${model}:attach`]).toContain(
+          "specdojo orchestrator attach --provider claude",
+        );
+      }
     } finally {
       process.chdir(originalCwd);
       rmSync(repo, { recursive: true, force: true });

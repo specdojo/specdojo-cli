@@ -139,7 +139,7 @@ exec の result の commit 前検査は markdownlint-cli が読む利用リポ�
 `.markdownlintrc` を含む）を優先し、設定がなければ上記の6規則だけをコマンド引数で無効にします。
 フォールバック用ファイルは利用リポジトリに作りません。CLI2 専用設定はこの検査では読みません。
 
-`package.json` がある場合、provider ごとのオーケストレーター起動スクリプトも追加します。Claude Code は `orch:opus`・`orch:sonnet`、Codex は `orch:sol`（`gpt-6.1-sol`）・`orch:luna`（`gpt-6-luna`）、Antigravity は `orch:agy`・`orch:agy-neon`、OpenCode は `orch:opencode`、GitHub Copilot は `orch:copilot` です。既存のスクリプトは `--force` を付けても上書きしません。
+`package.json` がある場合、provider ごとのオーケストレーター起動スクリプトも追加します。Claude Code は `orch:opus`・`orch:sonnet`・`orch:opus:attach`・`orch:sonnet:attach`、Codex は `orch:sol`（`gpt-6.1-sol`）・`orch:luna`（`gpt-6-luna`）、Antigravity は `orch:agy`・`orch:agy-neon`、OpenCode は `orch:opencode`、GitHub Copilot は `orch:copilot` です。`:attach` 付きは `launch` の代わりに `orchestrator attach`（experimental。登録簿の変化を対話中に知らせる）で起動し、渡す設定は同じです。既存のスクリプトは `--force` を付けても上書きせず、流し直すと足りないものだけを追加します。
 
 ### 1.3. config show
 
