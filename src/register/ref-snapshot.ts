@@ -112,6 +112,28 @@ function readBlobs(repoRoot: string, oids: readonly string[]): Map<string, strin
 
 type RegisterFile = { file: string; oid: string };
 
+/** Raw register files at one commit, keyed by register-relative path (including legacy index). */
+export function readRegisterFilesFromRef(
+  repoRoot: string,
+  commit: string,
+  registerPath: string,
+): Map<string, string> {
+  const prefix = `${registerPath.replaceAll("\\", "/").replace(/\/$/, "")}/`;
+  const entries = gitOutput(repoRoot, ["ls-tree", "-rz", commit, "--", registerPath])
+    .split("\0")
+    .flatMap((line) => {
+      const match = /^\d+ blob ([0-9a-f]+)\t(.+)$/.exec(line);
+      return match && match[2]!.startsWith(prefix)
+        ? [{ oid: match[1]!, file: match[2]!.slice(prefix.length) }]
+        : [];
+    });
+  const blobs = readBlobs(
+    repoRoot,
+    entries.map(({ oid }) => oid),
+  );
+  return new Map(entries.map(({ oid, file }) => [file, blobs.get(oid)!]));
+}
+
 /** Ticket and event files of one commit by display ID. */
 type RegisterFiles = { tickets: Map<string, RegisterFile>; eventFiles: Map<string, RegisterFile> };
 

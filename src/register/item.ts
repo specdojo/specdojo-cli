@@ -4,12 +4,16 @@
 //
 // 表示 ID・タイトル・説明は frontmatter に重複させず、`id` / H1 / 本文から導出する。
 
-import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { dump, load } from "../shared/yaml.js";
 import { BARE_HTTP_URL, encloseBareHttpUrls, inlineCodeAnglePlaceholders } from "../shared/text.js";
 import type { Approach } from "../shared/agent-types.js";
 import type { SpecDojoProjectConfig, SpecDojoRepoConfig } from "../shared/specdojo-config.js";
+import {
+  registerFileExists as existsSync,
+  readRegisterDirectory as readdirSync,
+  readRegisterFile as readFileSync,
+} from "./file-reader.js";
 import { readRegisterInput } from "./input.js";
 import { registerDateFromTimestamp } from "./date.js";
 
