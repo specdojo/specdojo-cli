@@ -29,6 +29,19 @@ export const en = {
     'Warning: {path} was left unchanged because it cannot be read as a JSON object whose "recommendations" is an array. Add these recommendations by hand:{extensions}',
   "warning.unknownEditor": 'Warning: unknown editor "{name}"',
   "warning.unknownProvider": 'Warning: unknown provider "{name}"',
+  "hostPort.specified": "Host port of the docs site: {port} (as specified)",
+  "hostPort.specifiedInUse":
+    "Warning: the specified host port {port} of the docs site is in use. The container would fail to start, so run `devcontainer scaffold --force` with another `--host-port` (add the options such as --preset that you used before).",
+  "hostPort.existing":
+    "Host port of the docs site: {port} (kept from the current devcontainer.json)",
+  "hostPort.free": "Host port of the docs site: {port} (it is not in use)",
+  "hostPort.busy":
+    "Host port of the docs site: {port} (in use: {busy}). Open http://localhost:{port} on the host.",
+  "hostPort.insideContainer":
+    "Host port of the docs site: {port} (the default, because the ports of the host cannot be checked from inside a container). If the port is taken at startup, create it again with `--host-port`.",
+  "hostPort.noneFree":
+    "Warning: no port from {port} to {last} is free. Wrote {port}. Specify a free one with `devcontainer scaffold --force --host-port`.",
+
   nextSteps:
     "Next steps:\n  1. Commit the scaffolded files.\n  2. Open this directory in a Dev Container (VS Code or compatible editor).\n  3. Remote host: copy .devcontainer/remote-host/specdojo-tmux.sh.sample to the host (e.g. ~/bin/) and merge ssh-config.sample into ~/.ssh/config on your client.",
 } as const satisfies TranslatedMessages<typeof ja>;

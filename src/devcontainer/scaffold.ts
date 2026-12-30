@@ -16,6 +16,14 @@ import {
 } from "../shared/host-time-zone.js";
 import { defaultWorktreeBase, readConfigUnvalidated } from "../shared/specdojo-config.js";
 import { DEFAULT_WORKTREE_BASE } from "../shared/worktree-base.js";
+import {
+  chooseHostPort,
+  CONTAINER_DOCS_PORT,
+  docsAppPort,
+  LAST_HOST_PORT_CANDIDATE,
+  type HostPortDecision,
+  type HostPortEnvironment,
+} from "./host-port.js";
 import { devcontainerTranslator, type DevcontainerTranslator } from "./messages/index.js";
 
 export interface RunDevcontainerScaffoldOptions {
@@ -40,6 +48,13 @@ export interface RunDevcontainerScaffoldOptions {
    * from the config of `repoRoot`, which is then reported on the screen.
    */
   timeZone?: string | null;
+  /**
+   * Host port of the docs site. When omitted, `runDevcontainerScaffold` chooses a free one and
+   * `renderDevcontainerFiles` uses the port of the container (5173).
+   */
+  hostPort?: number;
+  /** What the choice of the host port asks the machine (replaced by tests). */
+  hostPortEnvironment?: HostPortEnvironment;
   /** Language of the screen text and the comments in ssh-config.sample (`output_locale`). */
   locale?: OutputLocale;
 }
@@ -429,6 +444,12 @@ export async function renderDevcontainerFiles(
   devcontainer.workspaceMount = `source=\${localWorkspaceFolder}/..,target=${workspaceRoot},type=bind,consistency=cached`;
   devcontainer.workspaceFolder = `${workspaceRoot}/\${localWorkspaceFolderBasename}`;
   if (opts.timeZone) setContainerTimeZone(devcontainer, opts.timeZone);
+  const hostPort = opts.hostPort ?? CONTAINER_DOCS_PORT;
+  if (hostPort !== CONTAINER_DOCS_PORT) {
+    devcontainer.appPort = [docsAppPort(hostPort)];
+    // portsAttributes のキーはコンテナの中の番号のため、ホスト側の番号は表示名に書く。
+    devcontainer.portsAttributes[String(CONTAINER_DOCS_PORT)].label += ` (host port ${hostPort})`;
+  }
   const volumePrefix = repositoryVolumePrefix(repoRoot);
   const volumeName = (name: string) => `${volumePrefix}-specdojo-${name}`;
   devcontainer.mounts = devcontainer.mounts.map((mount: string) =>
@@ -726,6 +747,20 @@ fi`);
   };
 }
 
+/** 選んだホスト側の番号と理由の文。 */
+function hostPortReport(decision: HostPortDecision, locale: OutputLocale | undefined): string {
+  const t = screenTranslator(locale);
+  const values = { port: String(decision.port), last: String(LAST_HOST_PORT_CANDIDATE) };
+  switch (decision.reason) {
+    case "specified":
+      return t(decision.inUse ? "hostPort.specifiedInUse" : "hostPort.specified", values);
+    case "busy":
+      return t("hostPort.busy", { ...values, busy: decision.busy.join(", ") });
+    default:
+      return t(`hostPort.${decision.reason}`, values);
+  }
+}
+
 export async function runDevcontainerScaffold(opts: RunDevcontainerScaffoldOptions): Promise<void> {
   const { repoRoot, force, dryRun } = opts;
   const devcontainerDir = path.join(repoRoot, ".devcontainer");
@@ -748,6 +783,9 @@ export async function runDevcontainerScaffold(opts: RunDevcontainerScaffoldOptio
       formatTimeZoneReport({ decision: timeZoneDecision, devcontainer: "created", locale }),
     );
   };
+  const hostPort = await chooseHostPort(repoRoot, opts.hostPort, opts.hostPortEnvironment);
+  const reportHostPort = (): boolean =>
+    process.stdout.write(`${hostPortReport(hostPort, opts.locale)}\n`);
   const {
     postCreateScript,
     lifecycleScripts,
@@ -758,7 +796,7 @@ export async function runDevcontainerScaffold(opts: RunDevcontainerScaffoldOptio
     extensionsFile,
     specdojoTmuxScript,
     sshConfigScript,
-  } = await renderDevcontainerFiles({ ...opts, timeZone });
+  } = await renderDevcontainerFiles({ ...opts, timeZone, hostPort: hostPort.port });
   if (extensionsFile && "addByHand" in extensionsFile) {
     const warning = screenTranslator(opts.locale)("warning.extensionsUnmergeable", {
       path: ".vscode/extensions.json",
@@ -783,6 +821,7 @@ export async function runDevcontainerScaffold(opts: RunDevcontainerScaffoldOptio
     for (const name of Object.keys(lifecycleScripts ?? {}))
       report("scaffold.wouldWrite", `.devcontainer/${name}`);
     for (const relPath of mainFiles) report("scaffold.wouldWrite", relPath);
+    reportHostPort();
     reportTimeZone();
     return;
   }
@@ -845,6 +884,7 @@ export async function runDevcontainerScaffold(opts: RunDevcontainerScaffoldOptio
   if (recorded)
     process.stdout.write(`${t("scaffold.recorded", { path: DISTRIBUTED_FILES_PATH })}\n`);
 
+  reportHostPort();
   reportTimeZone();
   process.stdout.write(`${screenTranslator(opts.locale)("nextSteps")}\n`);
 }

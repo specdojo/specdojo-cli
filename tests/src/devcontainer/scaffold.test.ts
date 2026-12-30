@@ -54,6 +54,8 @@ describe("runDevcontainerScaffold", () => {
 
   beforeEach(() => {
     vi.resetAllMocks();
+    // ホスト側のポートを実行する機械から調べないようにする（コンテナの中の扱いにする）。
+    vi.stubEnv("DEVCONTAINER", "true");
     stdoutWrite.mockImplementation(() => true);
     existsSyncMock.mockImplementation((p) => {
       const file = String(p);

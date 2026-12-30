@@ -329,7 +329,7 @@ SpecDojo を入れた後は、`npx specdojo doctor --devcontainer` でまとめ�
 
 #### 6.5.2. プロダクトの開発サーバーをコンテナの外のブラウザで見る
 
-`init` が作る `devcontainer.json` が公開するポートは 5173 だけです。Astro の既定の 4321 などは、そのままではホストのブラウザで開けないことがあります。次のどちらかを使います。どちらも、サーバーは `--host` で起動します。
+`init` が作る `devcontainer.json` が公開するコンテナのポートは 5173 だけです（ホスト側の番号は「ホストのポートが重なって起動しない」を参照）。Astro の既定の 4321 などは、そのままではホストのブラウザで開けないことがあります。次のどちらかを使います。どちらも、サーバーは `--host` で起動します。
 
 - 公開済みの 5173 を使う（Astro や Vite の例）。SpecDojo の文書サイトも 5173 を使うため、同時には起動できません。
 
@@ -349,8 +349,30 @@ SpecDojo を入れた後は、`npx specdojo doctor --devcontainer` でまとめ�
 
 `package.json` は、`exec run` の executor が作成も変更もできない保護されたファイルです。そのため、新しいサイトの土台作りは `exec run` だけでは終わりません。先にオーケストレーター（または自分）が `package.json` を用意して commit し、残りを `exec run` に任せます。Dev Container を使わない場合も同じです。保護の範囲は、[[specdojo:exec-config-guide|exec設定ガイド]] の「親 runner が実行する設定と Git 状態の変更ガード」を参照してください。
 
+#### 6.5.4. ホストのポートが重なって起動しない
+
+別のリポジトリのコンテナなどがホストの同じ番号を使っていると、コンテナの起動が次のエラーで失敗します。
+
+```text
+Bind for 127.0.0.1:5173 failed: port is already allocated
+```
+
+ホスト側の番号だけを変えます。コンテナの中は 5173 のままで、公開先は `127.0.0.1` だけです。
+
+1. `.devcontainer/devcontainer.json` の `appPort` を、空いている番号（例は 5183）にします。`.devcontainer/remote-host/ssh-config.sample` を使う場合は、`LocalForward` も同じ番号にします。
+
+   ```json
+   "appPort": ["127.0.0.1:5183:5173"]
+   ```
+
+2. 起動に失敗したコンテナを作り直します。VS Code は「Dev Containers: Rebuild Container」、CLI は `devcontainer up --workspace-folder . --remove-existing-container` です。
+3. ホストのブラウザでは `http://localhost:5183` を開きます。
+
+`init --devcontainer` と `devcontainer scaffold` は、番号の指定が無ければ 5173 から空いている番号を選び、番号と理由を表示します。選び方と指定方法は [[specdojo:command-reference-setup|CLIコマンドリファレンス（導入と設定）]] の `devcontainer scaffold` を参照してください。
+
 ### 6.6. つまずきやすい所
 
+- ホストのポートが重なって起動しない場合は、次の「ホストのポートが重なって起動しない」を参照します。
 - `docker --version` が動いても `docker info` が失敗する場合は、Docker が起動していないか、利用者に権限がありません。Docker Desktop を起動します。Linux では `docker` グループに加えた後、ログインし直します。
 - WSL で `docker` が見つからない場合は、Docker Desktop の WSL integration を確かめます。
 - Dev Container CLI が npm で入らない場合は、Linux・macOS では [公式の README](https://github.com/devcontainers/cli) の導入スクリプトを使えます。

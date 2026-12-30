@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: deb0688fcbea54f2fc90ce961382b47c3375757bcab1cbf10f5d1b56bba0963c
+    source_hash: 92ee117c561926c21a78023d8fc7bf82b8feb4bd9076867cbab354baf578e19f
     date: "2026-12-30"
 ---
 
@@ -88,6 +88,7 @@ In a non-interactive environment, no questions are asked, and the following main
 | `--slidev`                     | Deprecated. Adds Slidev itself and the formatting and check settings for kata                                                     | Not added                                                   |
 | `--no-slidev`                  | Does not add Slidev (same as the default)                                                                                         | -                                                           |
 | `--devcontainer-preset <name>` | Selects the preset of the Dev Container (`minimal` / `recommended` / `full`)                                                      | `recommended`                                               |
+| `--devcontainer-port <port>`   | The host port of the docs site in the Dev Container (needs `--devcontainer`)                                                      | The first free port from 5173                               |
 | `--tmux` / `--no-tmux`         | Keeps the session with tmux (for a Dev Container, also creates the main script on the host)                                       | Used only for Dev Containers with `recommended` and `full`  |
 | `--workspace-name <name>`      | The name of the parent directory used inside the Dev Container                                                                    | The name of the parent directory on the host                |
 | `--dry-run`                    | Only displays what would be created or changed                                                                                    | Writes                                                      |
@@ -459,6 +460,7 @@ Main options:
 | `--cron`                  | Installs cron, and checks when attaching that the service is running.       |
 | `--tmux`                  | Installs tmux.                                                              |
 | `--workspace-name <name>` | Overrides the name of the parent directory used inside the Dev Container.   |
+| `--host-port <port>`      | Specifies the host port on which the docs site is published.                |
 | `--force`                 | Overwrites `.devcontainer/` when it already exists.                         |
 | `--dry-run`               | Displays the files that would be created without actually creating them.    |
 
@@ -525,7 +527,15 @@ The API key of OpenCode is stored in `/home/node/.local/share/opencode/auth.json
 
 When attaching, `postAttachCommand` uses `kill-stale-vscode.sh` to clean up old VS Code Servers, known extension hosts and file watchers, and processes such as language servers that have lost their parent. ptyHost and its descendants, and agent CLIs whose executable name is `claude`, `codex`, `agy`, `copilot`, or `opencode` and their descendants, are not stopped and are displayed as protected (including entry points with the same names started with Node.js). An old server is also protected when a shell under its ptyHost has a running child process. When there are no children, or only a tmux client, the old server is stopped. The latest server and the process trees that are connected are kept, and when the connection state cannot be examined, the server is left running. Immediately before stopping a process, its start time and connections are also checked again, and a process that was replaced after the list was made, or that has gained a connection, is not stopped. Only when you also want to stop terminals and CLIs, manually use `bash .devcontainer/kill-stale-vscode.sh --include-terminals` (can be combined with `--dry-run`). You can also manually use `bash .devcontainer/kill-stale-vscode.sh --list` (a list) or `--dry-run` (the candidates to stop). Only in a configuration that includes cron, `ensure-cron.sh` is also generated, and starts cron when attaching if it is not running. If cron is not installed, nothing is done.
 
-For the documentation site, `appPort: [5173]` and the label in `portsAttributes` are set. This corresponds to the default port of `npm run docs:dev`, and `LocalForward 5173 127.0.0.1:5173` is also output in the sample SSH settings. For connecting from the container to the host, `--add-host=host.docker.internal:host-gateway` is included in `runArgs` of every configuration. The additional scripts are also covered by the record of distribution and by the comparison of `update --files-only`.
+For the documentation site, `appPort` and the label in `portsAttributes` are set. The port inside the container is fixed at 5173, the default of `npm run docs:dev`. The port on the host is decided in the following order, and the number and the reason are shown. `--dry-run` shows the same result.
+
+1. The value of `--host-port` (`--devcontainer-port` for `init`). If it is in use, a warning is shown and it is used as is.
+2. The port that the current `.devcontainer/devcontainer.json` assigns to 5173, so that recreating with `--force` does not change it.
+3. A port from 5173 to 5199 that nothing listens on and that no container of another folder is assigned to (stopped ones included, when `docker` is available). If there is none, 5173 is written and you are asked to specify one.
+
+Inside a container, the ports of the host cannot be checked, so without a specified value it is 2 or 5173.
+
+`appPort` is `[5173]` for 5173, and `["127.0.0.1:<port>:5173"]` for another number, published on `127.0.0.1` only. The key of `portsAttributes` stays the port inside the container (5173), and the host port is written in the label. `LocalForward` in the sample SSH settings follows the host port. For connecting from the container to the host, `--add-host=host.docker.internal:host-gateway` is included in `runArgs` of every configuration. The additional scripts are also covered by the record of distribution and by the comparison of `update --files-only`.
 
 By default, personal settings of editors and shells are not embedded in the output of scaffold. If you set `dotfiles.repository`, and `dotfiles.targetPath` and `dotfiles.installCommand` as necessary, in the User Settings on the side that runs Dev Containers of VS Code, the dotfiles are installed automatically when the container is created. The URL of your personal repository is not recorded in the generated `devcontainer.json`.
 
