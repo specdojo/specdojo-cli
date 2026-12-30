@@ -15,7 +15,18 @@ import { isCondenseRecords, type CondenseRecord } from "../shared/condense-recor
 import type { LocalConfigOverride } from "../shared/local-config.js";
 import { refusedGitReason } from "../shared/git-pointer.js";
 import { loadConfig } from "../shared/specdojo-config.js";
-import { recordJson, redactRecordText, registerTaskRecordPaths } from "../shared/record-paths.js";
+import {
+  hasPrivateRepos,
+  PRIVATE_CONTENT_NOTICE,
+  privateStreamNotice,
+  refreshPrivateRepoContent,
+} from "../shared/private-repos.js";
+import {
+  recordJson,
+  redactRecordIdentifier,
+  redactRecordText,
+  registerTaskRecordPaths,
+} from "../shared/record-paths.js";
 
 const MAX_LOG_BYTES = 64 * 1024;
 export const MAX_CHANGE_FILES = 1_000;
@@ -289,6 +300,17 @@ function boundedText(value: unknown, limit: number): string {
   return truncate(typeof value === "string" ? redactRecordText(value).trim() : "", limit);
 }
 
+/** {@link boundedText} for paths and commands, which are read back and compared. */
+function boundedIdentifier(value: unknown, limit: number): string {
+  return truncate(typeof value === "string" ? redactRecordIdentifier(value).trim() : "", limit);
+}
+
+// agent は非公開のリポジトリも読めるため、宣言があれば agent の出力は丸ごと省く。照合では、
+// 符号化や折り返しで形の変わった写りを防げない。
+function agentStream(value: string): string {
+  return hasPrivateRepos() ? privateStreamNotice(value) : value;
+}
+
 function executorBlockReason(status: ExecEvidence["stage"]["status"], stderr: string): string {
   if (status === "rate_limited") return "executor rate limit reached";
   // 1 行だけを採ると、複数行にわたる値を見分けられなくなるため、先に全体を伏せる。
@@ -297,7 +319,8 @@ function executorBlockReason(status: ExecEvidence["stage"]["status"], stderr: st
     .map((line) => line.trim())
     .filter(Boolean);
   const tagged = lines.find((line) => /^(blocked|review-blocked):/iu.test(line));
-  const detail = tagged ?? lines.at(-1);
+  // 最後の行は agent が読んだファイルの一部のことがある。短い行は照合できないため使わない。
+  const detail = tagged ?? (hasPrivateRepos() ? undefined : lines.at(-1));
   return boundedText(
     detail ? `agent exited with non-zero code: ${detail}` : "agent exited with non-zero code",
     MAX_VALIDATION_SUMMARY_LENGTH,
@@ -354,7 +377,7 @@ export function parseExecutorReport(stdout: string): {
     for (const item of report.validations.slice(0, MAX_VALIDATIONS)) {
       if (!item || typeof item !== "object" || Array.isArray(item)) continue;
       const candidate = item as Record<string, unknown>;
-      const command = boundedText(candidate.command, MAX_VALIDATION_COMMAND_LENGTH);
+      const command = boundedIdentifier(candidate.command, MAX_VALIDATION_COMMAND_LENGTH);
       const status = candidate.status;
       if (
         !command ||
@@ -383,9 +406,9 @@ export function parseExecutorReport(stdout: string): {
     for (const item of report.target_coverage.slice(0, MAX_CHANGE_FILES)) {
       if (!item || typeof item !== "object" || Array.isArray(item)) continue;
       const candidate = item as Record<string, unknown>;
-      const target = boundedText(candidate.target, 1_000);
+      const target = boundedIdentifier(candidate.target, 1_000);
       const status = candidate.status;
-      const path = boundedText(candidate.path, 1_000);
+      const path = boundedIdentifier(candidate.path, 1_000);
       const reason = boundedText(candidate.reason, MAX_VALIDATION_SUMMARY_LENGTH);
       if (!target || (status !== "changed" && status !== "unchanged")) continue;
       targetCoverage.push({
@@ -415,7 +438,8 @@ export function parseExecutorReport(stdout: string): {
             : record.cause,
       }))
     : undefined;
-  const fallback = stdout.replace(REPORT_PATTERN, "").trim();
+  const output = stdout.replace(REPORT_PATTERN, "").trim();
+  const fallback = output && hasPrivateRepos() ? PRIVATE_CONTENT_NOTICE : output;
   const handoff = Array.isArray(report.handoff)
     ? report.handoff
         .slice(0, MAX_HANDOFF_ITEMS)
@@ -785,16 +809,19 @@ export function buildExecutorEvidence(input: BuildExecutorEvidenceInput): {
     ...parentValidations.slice(0, MAX_VALIDATIONS),
   ].slice(0, MAX_VALIDATIONS);
   const changes = input.changes.slice(0, MAX_CHANGE_FILES).map((change) => ({
-    path: boundedText(change.path, 1_000),
+    path: boundedIdentifier(change.path, 1_000),
     status: boundedText(change.status, 40),
   }));
   const attemptChanges = (input.attemptChanges ?? []).slice(0, MAX_CHANGE_FILES).map((change) => ({
-    path: boundedText(change.path, 1_000),
+    path: boundedIdentifier(change.path, 1_000),
     status: boundedText(change.status, 40),
   }));
   // 切れた秘密鍵の伏せ字がもう一方の出力まで及ばないよう、別々に伏せてからつなぐ。
   const boundedOutput = truncateLog(
-    `${redactRecordText(input.stdout)}\n${redactRecordText(input.stderr)}`.trim(),
+    [input.stdout, input.stderr]
+      .map((stream) => redactRecordText(agentStream(stream)))
+      .join("\n")
+      .trim(),
   );
   const logExcerpt = boundedOutput.content;
   return {
@@ -863,6 +890,8 @@ export function recordExecutorEvidence(input: RecordExecutorEvidenceInput): {
     `${executionRel}/generated/`,
   ];
   const productWorktrees = input.productWorktrees ?? [];
+  // executor が足した・変えた中身も照合できるよう、非公開のリポジトリを読み直す。
+  refreshPrivateRepoContent();
   registerTaskRecordPaths({
     repoRoot: input.repoRoot,
     worktree: input.worktreePath,
@@ -938,13 +967,14 @@ export function recordCommandEvidence(input: RecordCommandEvidenceInput): {
     `${executionRel}/exec/events/`,
     `${executionRel}/generated/`,
   ];
+  refreshPrivateRepoContent();
   registerTaskRecordPaths({ repoRoot: input.repoRoot, worktree: input.worktreePath });
   const inGit = gitResult(input.worktreePath, ["rev-parse", "--is-inside-work-tree"]).status === 0;
   const changes = (inGit ? parseStatusPaths(input.worktreePath) : [])
     .filter((change) => runnerManagedPrefixes.every((prefix) => !change.path.startsWith(prefix)))
     .slice(0, MAX_CHANGE_FILES)
     .map((change) => ({
-      path: boundedText(change.path, 1_000),
+      path: boundedIdentifier(change.path, 1_000),
       status: boundedText(change.status, 40),
     }));
   const hasHead =
@@ -979,7 +1009,7 @@ export function recordCommandEvidence(input: RecordCommandEvidenceInput): {
   const stderrRef = repoRelative(input.worktreePath, stderrPath);
   const succeeded = !input.error && (input.exitCode === 0 || input.accepted === true);
   const acceptedNonzero = succeeded && input.exitCode !== 0;
-  const safeCommand = boundedText(input.command, 16_000);
+  const safeCommand = boundedIdentifier(input.command, 16_000);
   const summary = input.error
     ? `spawn failed: ${boundedText(input.error, MAX_VALIDATION_SUMMARY_LENGTH)}`
     : `exit ${input.exitCode ?? "unknown"}${acceptedNonzero ? " (accepted)" : ""}`;
@@ -1007,7 +1037,7 @@ export function recordCommandEvidence(input: RecordCommandEvidenceInput): {
       {
         id: "job-command",
         source: "runner",
-        command: boundedText(input.command, MAX_VALIDATION_COMMAND_LENGTH),
+        command: boundedIdentifier(input.command, MAX_VALIDATION_COMMAND_LENGTH),
         status: succeeded ? "passed" : "failed",
         summary,
       },
@@ -1133,7 +1163,7 @@ export function recordReporterStderrOutput(input: RecordReporterFailureOutputInp
     if (!output.stderr.trim()) return;
     const logPath = runLogPath(input.evidencePath, `reporter-attempt-${index + 1}.stderr.log`);
     ensureDir(dirname(logPath));
-    const boundedOutput = boundedLog(output.stderr);
+    const boundedOutput = boundedLog(agentStream(output.stderr));
     writeFileSync(logPath, boundedOutput.content, "utf8");
     refs.push({
       kind: "agent-output-excerpt",
@@ -1169,7 +1199,7 @@ export function recordReporterFailureOutput(input: RecordReporterFailureOutputIn
     const attempt = index + 1;
     for (const stream of ["stdout", "stderr"] as const) {
       const logPath = runLogPath(input.evidencePath, `reporter-attempt-${attempt}.${stream}.log`);
-      const boundedOutput = boundedLog(output[stream]);
+      const boundedOutput = boundedLog(agentStream(output[stream]));
       writeFileSync(logPath, boundedOutput.content, "utf8");
       reporterRefs.push({
         kind: "agent-output-excerpt",

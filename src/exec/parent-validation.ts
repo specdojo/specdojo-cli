@@ -28,6 +28,11 @@ export {
 } from "./parent-validation-gate.js";
 import type { EvidenceValidation, ExecEvidence } from "./evidence.js";
 import { MAX_CHANGE_FILES } from "./evidence.js";
+import {
+  isInsidePrivateRepo,
+  privateStreamNotice,
+  refreshPrivateRepoContent,
+} from "../shared/private-repos.js";
 import { redactRecordText, registerTaskRecordPaths } from "../shared/record-paths.js";
 import type { RelatedTestKind, RelatedTestSelection } from "./related-tests.js";
 import { buildTestDependencyGraph, selectRelatedTests } from "./related-tests.js";
@@ -728,7 +733,7 @@ export async function invokeParentValidation(
         // 時間切れの timer が遅れた分は、runner の event loop が止まっていた時間を表す。
         timer_lag_ms: Math.max(0, timeoutStartedAt - spawnedAt - definition.timeoutMs),
         ...(stage.stage ? { stage: stage.stage } : {}),
-        ...testFiles.snapshot(),
+        ...privateSafeSnapshot(testFiles.snapshot(), cwd),
       });
       signalValidationProcessTree(child, "SIGTERM");
       killTimer = setTimeout(() => {
@@ -783,6 +788,25 @@ export async function invokeParentValidation(
   });
 }
 
+// 非公開と宣言したリポジトリで流した検査は、失敗した行の前後などファイルの中身を出すため、出力を省く。
+// 終了コード・時間切れ・止まった段は残る。
+function withoutPrivateOutput(
+  result: ParentValidationProcessResult,
+  cwd: string,
+): ParentValidationProcessResult {
+  if (!isInsidePrivateRepo(cwd)) return result;
+  return {
+    ...result,
+    stdout: privateStreamNotice(result.stdout),
+    stderr: privateStreamNotice(result.stderr),
+  };
+}
+
+function privateSafeSnapshot<T extends { output_tail: string }>(snapshot: T, cwd: string): T {
+  if (!isInsidePrivateRepo(cwd)) return snapshot;
+  return { ...snapshot, output_tail: privateStreamNotice(snapshot.output_tail) };
+}
+
 // PJR-6690: 時間切れは経過時間と止まった段を summary の先頭に置き、block の理由へ引き継ぐ。
 function timedOutSummaryPrefix(result: ParentValidationProcessResult): string {
   const elapsed =
@@ -834,6 +858,7 @@ export async function runParentValidationBatch(
 ): Promise<ParentValidationBatchResult> {
   const assignments = resolveParentValidationAssignments(entries);
   const roots = typeof cwd === "string" ? { project: cwd } : cwd;
+  refreshPrivateRepoContent();
   // 検査の出力に出る cwd（task worktree・repos の worktree）を記録の前に印へ置き換えられるようにする。
   registerTaskRecordPaths({
     worktree: roots.project,
@@ -919,7 +944,10 @@ export async function runParentValidationBatch(
     });
     let result: ParentValidationProcessResult;
     try {
-      result = await invoke(definitionForTestSelection(definition, testSelection), root);
+      result = withoutPrivateOutput(
+        await invoke(definitionForTestSelection(definition, testSelection), root),
+        root,
+      );
     } catch (error) {
       validationMetric("validation-end", {
         id: definition.id,

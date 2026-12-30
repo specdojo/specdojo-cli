@@ -39,6 +39,7 @@ import { execOutputLocale, execTranslator } from "./messages/index.js";
 import { mergeInProgress } from "./repo-integration-git.js";
 import { keepWorktreeRunLogs } from "./run-logs.js";
 import { ensureDir, safeSlug } from "./shared.js";
+import { configuredProductRepos } from "./task-repos.js";
 import {
   ensureExecWorktree,
   execBranchExists,
@@ -101,6 +102,8 @@ async function runOneTrial(params: {
   executionPath: string;
 }): Promise<void> {
   const { trial, worktree } = params;
+  // trial は product の worktree を作らないため、非公開の宣言を記録の前にここで読む。
+  configuredProductRepos(params.schedulePath);
   const startedAt = new Date();
   trial.status = "running";
   trial.started_at = startedAt.toISOString();
