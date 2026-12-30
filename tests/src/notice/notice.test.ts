@@ -631,7 +631,9 @@ describe.each([
   ["updater", evaluateUpdaterCondition],
 ] as const)("run log migration notice (%s)", (_name, evaluate) => {
   function applies(): boolean {
-    const notice = loadNotices(repositoryRoot).find(({ id }) => id === "run-logs-untracked-0-24")!;
+    const notice = loadNotices(repositoryRoot).find(
+      ({ id }) => id === "run-logs-untracked-0-23-1",
+    )!;
     return notice.applies_when.all!.every((condition) => evaluate(condition, project()));
   }
 

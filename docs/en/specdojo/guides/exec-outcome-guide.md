@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: c845246cc30a9e6142257a5d9500f63ac067ce8a3d7c37603055068751db7d43
+    source_hash: dd1467f570e8b9d7838caef5d6ed4c05bdb28699ccab34866a7677eae999a654
     date: "2026-12-30"
 ---
 
@@ -44,7 +44,7 @@ The output of the executor is not passed to the reporter as is; it is organized 
 - For parent validation, the output is saved only on failure, and only a summary and the times are recorded on success. The failure log is referred to from `log_refs` as `parent-validation-output`. In resumption of the same run and revalidation at the integration stage, the attempt number is increased and a new log is added, and the previous failure logs are not overwritten. The summary of parent validation keeps the beginning and end within 1,000 characters, so you can check from the evidence the names and number of the failed cases that appear at the end.
 - Logs (`*.log`) and metrics (`parent-validation-metrics.jsonl`) do not go into commits and remain only in the environment where the run was executed. This is the same even when `.gitignore` has no line for them. The files that `log_refs` point to do not exist in another clone or another environment.
 - Before a worktree is removed (after integration, with `exec worktree remove`, on a redo such as `--force-restart`, and on the adoption or discard of a trial), the logs and metrics are copied to the same place in the integration destination. When the integration destination has a log of the same name with different content, the log is appended to it. When a log cannot be copied, a warning with the reason (`could not keep ...`) is shown in standard error, and the integration does not fail.
-- Logs that Git already tracks, such as those of a run started before 0.24.0, still go into commits as before. See “Untracking logs and metrics from Git” in the [[specdojo:plan-result-lifecycle-guide|plan/result Life Cycle Guide]] for how to untrack them.
+- Logs that Git already tracks, such as those of a run started before 0.23.1, still go into commits as before. See “Untracking logs and metrics from Git” in the [[specdojo:plan-result-lifecycle-guide|plan/result Life Cycle Guide]] for how to untrack them.
 - Known patterns are masked before saving, but considering that secrets of unknown formats may remain, check the content before sharing logs externally.
 
 ### 1.3. Reading times and causes of failure from the evidence

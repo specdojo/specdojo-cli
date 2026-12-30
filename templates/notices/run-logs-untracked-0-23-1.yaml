@@ -1,8 +1,8 @@
 # yaml-language-server: $schema=../../docs/specdojo/schemas/v1/notice.schema.yaml
-id: run-logs-untracked-0-24
+id: run-logs-untracked-0-23-1
 title: 実行のログと計測を Git の管理から外す
 versions:
-  min: "0.24.0"
+  min: "0.23.1"
 applies_when:
   # Git が追跡しているかは条件で書けないため、手元に run のログがあり、`.gitignore` に
   # `config init` が足す行（`runs/**/*.log`）がまだ無いことを条件にする。
@@ -11,7 +11,7 @@ applies_when:
     - files_contain:
         glob: ".gitignore"
         pattern: '^(?![\s\S]*(?:^|[\r\n])[^#\r\n]*runs/\*\*/\*\.log)'
-summary: "0.24.0 から、実行のログ（`*.log`）と計測（`parent-validation-metrics.jsonl`）は commit に入らず、実行した環境の手元にだけ残る。すでに追跡しているログは自動では外れないため、`.gitignore` に行を足し、Git の管理から外す。移さなくても、新しい実行のログは commit に入らない。"
+summary: "0.23.1 から、実行のログ（`*.log`）と計測（`parent-validation-metrics.jsonl`）は commit に入らず、実行した環境の手元にだけ残る。すでに追跡しているログは自動では外れないため、`.gitignore` に行を足し、Git の管理から外す。移さなくても、新しい実行のログは commit に入らない。また、閉じて 7 日たった項目の手元のログと計測は `exec run` の開始時に消すため、残したいときは `run.log_retention_days` を `false` か長い日数にする。"
 steps:
   - "動いている実行と、止まったまま worktree が残っている実行（`git worktree list` の `exec/*`）を終わらせる。残した `exec/*` ブランチを後から統合すると、管理から外したログと衝突することがある。"
   - "`npx specdojo config init --dry-run` で足される行を確かめ、`npx specdojo config init` で `.gitignore` に足す。"
