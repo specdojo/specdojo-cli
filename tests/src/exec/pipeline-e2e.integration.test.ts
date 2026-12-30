@@ -141,6 +141,9 @@ describe("executor / reporter pipeline E2E", PIPELINE_TEST_OPTIONS, () => {
         command: "npm run test:integration",
         status: "passed",
         summary: expect.stringContaining("integration validation pass"),
+        started_at: expect.any(String),
+        duration_ms: expect.any(Number),
+        gate_wait_ms: expect.any(Number),
       },
     ]);
     expect(evidence.log_refs.some((ref) => ref.kind === "parent-validation-output")).toBe(false);

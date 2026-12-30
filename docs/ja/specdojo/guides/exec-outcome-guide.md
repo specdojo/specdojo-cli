@@ -39,8 +39,30 @@ executor の出力は、そのまま reporter へ渡さずに run 単位の evid
 - 保存前に上限を適用します。`executor.log` は全体で 64KiB、失敗した reporter のログは stdout / stderr の各ファイルを 64KiB とします。失敗した親検証は stdout / stderr をそれぞれ 1MiB まで取得し、両方を 1 つのログへ保存します。1MiB を超えたストリームは先頭と末尾を残して中間を省略します。最終メッセージと diff サマリは各 4,000 文字、検証結果は 50 件、変更ファイルは 1,000 件までです。超過分を切り詰めた事実は `log_refs.truncated` に残します。
 - 保存前に秘匿値を伏せ字化します。対象は `Bearer`、OpenAI・Anthropic・GitHub（fine-grained を含む）・AWS・Google・Slack のキーやトークン、JWT、秘密鍵の PEM ブロック全体、URL の認証情報、`api_key` / `access_token` / `password` / `secret` / `token` などの名前付きの値です。`DB_PASSWORD` や `client_secret` のように接頭辞の付いた名前も含みます。`token` の値は 8 文字以上のときだけ対象とし、`${NAME}` や `<value>` などの参照・仮の値と、実行記録のロックの照合値は対象外です。evidence と executor / reporter のログに適用します。
 - reporter が非ゼロ終了または形式エラーで失敗した場合、同じ reporter stage 内の各形式試行を `reporter-attempt-<n>.stdout.log` と `reporter-attempt-<n>.stderr.log` に保存します。同じ run を resume して再度失敗した場合は、直近の失敗内容でこれらのファイルと `log_refs` を置き換えます。
-- 親検証は失敗時だけ出力を保存し、成功時は要約だけを記録します。失敗ログは `parent-validation-output` として `log_refs` から参照します。同じ run の resume や統合段の再検証では attempt 番号を増やして新しいログを追加し、以前の失敗ログを上書きしません。親検証の要約は 1,000 文字以内で先頭と末尾を残すため、末尾に出る失敗ケース名と件数を evidence から確認できます。
+- 親検証は失敗時だけ出力を保存し、成功時は要約と時間だけを記録します。失敗ログは `parent-validation-output` として `log_refs` から参照します。同じ run の resume や統合段の再検証では attempt 番号を増やして新しいログを追加し、以前の失敗ログを上書きしません。親検証の要約は 1,000 文字以内で先頭と末尾を残すため、末尾に出る失敗ケース名と件数を evidence から確認できます。
 - evidence ディレクトリは Git の管理対象です。成功して統合された run のログは履歴に残り、失敗中の worktree では未コミットのまま保持されます。`--force-restart` などで worktree を破棄すると未コミットログも失われるため、必要な調査を先に行います。既知パターンは保存前に秘匿しますが、未知形式の秘密が残る可能性を考慮し、ログを外部共有する前に内容を確認します。
+
+### 1.3. 証跡から時間と失敗の原因を読む
+
+ログや計測のファイルが手元に無くても、親検証にかかった時間と失敗の原因は `evidence.json` で追えます。`validations` のうち `source: runner` の結果に、次の項目があります。
+
+| 項目           | 読み方                                                                                                                                                              |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `started_at`   | 検証を始めた UTC の時刻                                                                                                                                             |
+| `duration_ms`  | 検証の実行時間（ミリ秒）。枠を待った時間は含みません                                                                                                                |
+| `gate_wait_ms` | 枠を待った時間（ミリ秒）。まとめて流す検証の全体の待ち時間で、同じ回の検証はすべて同じ値です。足し合わせません                                                      |
+| `output_tail`  | 失敗した検証（時間切れを含む）の `stdout` と `stderr` の末尾。それぞれ 4KiB までで、秘匿値を伏せてから切り詰めます。先頭の `…` は、それより前を省いたことを示します |
+
+時間のかかった順に並べる例と、失敗した検証の出力を読む例です。
+
+```sh
+jq -r '.validations[] | select(.duration_ms) | [.duration_ms, .gate_wait_ms, .repo // "project", .id, .status] | @tsv' evidence.json | sort -rn
+jq -r '((.superseded_failures // []) + .validations)[] | select(.output_tail) | "## \(.id) \(.started_at)", .summary, .output_tail.stdout // empty, .output_tail.stderr // empty' evidence.json
+```
+
+- `paths` により流さなかった検証など、実行しなかった検証と、これらの項目ができる前の証跡には、項目がありません。何も出力せずに失敗した検証には `output_tail` がないため、`summary` を読みます。
+- reporter や統合の段からの再開で検証を流し直すと、それまでの失敗は `superseded_failures` へ移ります。新しいほうから 20 件まで残し、判定と reporter には使いません。executor の段から再開した場合は、前の試行の証跡が `evidence.attempt-<n>.json` に残ります。
+- 末尾だけで原因が分からないときは、`log_refs` の失敗ログを読みます。テストファイルごとの時間や負荷は、[[specdojo:exec-operation-guide|exec運用ガイド]] の「実行中の register worktree 実行へ後から合流する」にある `parent-validation-metrics.jsonl` で確かめます。
 
 ## 2. executor の報告
 
@@ -145,7 +167,7 @@ reporter の段から再開する run は、保存済みの executor evidence �
 | register の再開で、統合先の取り込みにより新しい commit が入った                             | 成功済みでも、変更の種類で絞らずに現在の設定をすべて流し直す |
 
 - 流し直しは、各リポジトリの worktree を `cwd` にして、固定許可リストの検証を現在の設定の割り当てで実行します。
-- evidence では `source: runner` の結果をすべて新しい結果へ置き換えます。executor 由来の検証は再実行も置換もしません。失敗ログの残し方は「ログの保存と秘匿」のとおりです。
+- evidence では `source: runner` の結果をすべて新しい結果へ置き換えます。executor 由来の検証は再実行も置換もしません。置き換わった失敗の残し方は「証跡から時間と失敗の原因を読む」、失敗ログの残し方は「ログの保存と秘匿」のとおりです。
 - 流し直した結果も「検証結果の判定」で判定します。
 - register の `integrate` の段からの再開でも、統合の前に同じ条件で検証し直します。
 

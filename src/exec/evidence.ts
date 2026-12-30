@@ -52,6 +52,14 @@ export type EvidenceValidation = {
    * integration commit skips a covered hook only while the content is the same.
    */
   content_fingerprint?: string;
+  /** When the runner started the validation. Absent when it did not run. */
+  started_at?: string;
+  /** Run time in milliseconds, without the wait for the parent-validation slot. */
+  duration_ms?: number;
+  /** Time the batch waited for the slot. Every validation of a batch carries the same value. */
+  gate_wait_ms?: number;
+  /** Redacted end of the output, only for a runner validation that ran and failed. */
+  output_tail?: { stdout?: string; stderr?: string };
 };
 
 export type EvidenceTestSelection = {
@@ -106,6 +114,11 @@ export type ExecEvidence = {
     summary: string;
   };
   validations: EvidenceValidation[];
+  /**
+   * Failed runner validations that a later revalidation of the same attempt replaced, oldest
+   * first. History only: the outcome of the run is judged from `validations`.
+   */
+  superseded_failures?: EvidenceValidation[];
   /** Executor-reported disposition of plan targets. Required by the runner on executor resume. */
   target_coverage?: EvidenceTargetCoverage[];
   /** Runner-excluded lower-bound targets that no longer exist and have no diff (PJR-FGKB). */
