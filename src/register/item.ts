@@ -6,7 +6,12 @@
 
 import { join, resolve } from "node:path";
 import { dump, load } from "../shared/yaml.js";
-import { BARE_HTTP_URL, encloseBareHttpUrls, inlineCodeAnglePlaceholders } from "../shared/text.js";
+import {
+  BARE_HTTP_URL,
+  encloseBareHttpUrls,
+  escapeRegExp,
+  inlineCodeAnglePlaceholders,
+} from "../shared/text.js";
 import type { Approach } from "../shared/agent-types.js";
 import type { SpecDojoProjectConfig, SpecDojoRepoConfig } from "../shared/specdojo-config.js";
 import {
@@ -313,7 +318,7 @@ export function titleFromBody(body: string, id: string): string {
   const match = body.match(/^#\s+(.+)$/m);
   if (!match) return CELL_TODO;
   const heading = match[1].trim();
-  const withoutId = heading.replace(new RegExp(`^${id}\\s+`, "i"), "").trim();
+  const withoutId = heading.replace(new RegExp(`^${escapeRegExp(id)}\\s+`, "i"), "").trim();
   return toCell(withoutId || heading) || CELL_TODO;
 }
 

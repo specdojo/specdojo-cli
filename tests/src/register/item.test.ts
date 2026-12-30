@@ -82,6 +82,16 @@ describe("titleFromBody / descriptionFromBody — 一覧列の導出", () => {
     );
   });
 
+  it("表示 ID は大文字小文字を区別せずに除く", () => {
+    expect(titleFromBody("# pjr-ab12 題名", "PJR-AB12")).toBe("題名");
+  });
+
+  it("渡した ID の正規表現の記号は、文字そのものとして照合する", () => {
+    expect(titleFromBody("# PJR-AB12 題名", "PJR-A.12")).toBe("PJR-AB12 題名");
+    expect(titleFromBody("# PJR-A.12 題名", "PJR-A.12")).toBe("題名");
+    expect(titleFromBody("# PJR-AB12 題名", "(")).toBe("PJR-AB12 題名");
+  });
+
   it("最初の章の段落を説明にし、セル区切りの `|` をエスケープする", () => {
     const body = ["# PJR-AB12 題名", "", "## 1. 概要", "", "A|B を決める。", ""].join("\n");
 
