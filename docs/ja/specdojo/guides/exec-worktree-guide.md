@@ -414,6 +414,7 @@ worktree の削除とブランチの削除は Git 上で1つの原子的な操�
 失敗で残った worktree と exec branch は、次の実行が作り直す前に破棄します。未commitの変更または統合先に無い commit があるときは、先に `exec-backup/<task>/<UTC>-<乱数>` の形のブランチへ退避し、ブランチ名と確かめ方を表示します。
 
 - 未commitの変更は、未追跡のファイルも含めて、退避のブランチの先頭の commit に入ります。`.gitignore` の対象は入りません。
+- run のログと計測も退避のブランチには入らず、統合先の同じ場所へ写します（[[specdojo:exec-outcome-guide|exec結果の判定・再開ガイド]] の「ログの保存と秘匿」）。
 - `repos` を宣言した project では、リポジトリごとに退避します。1 つでも退避できないと、どの worktree も破棄せずに止まります。
 - 退避のブランチは自動では消えません。内容を確かめ、不要なら `git branch -D <退避のブランチ>` で消してください。
 - 退避せずに捨てるのは、`exec run --register` の `--force-restart` と、`remove` の `--force` だけです。

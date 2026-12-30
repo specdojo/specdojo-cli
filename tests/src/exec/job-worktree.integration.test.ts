@@ -81,7 +81,10 @@ function setupFixture(
   for (const path of [".specdojo", "jobs", "schedule", "execution", "tools", "output"])
     mkdirSync(join(repo, path), { recursive: true });
   symlinkSync(join(REAL_REPO_ROOT, "node_modules"), join(repo, "node_modules"), "dir");
-  write(join(repo, ".gitignore"), ".specdojo/doc-index.json\n**/generated/\n");
+  write(
+    join(repo, ".gitignore"),
+    ".specdojo/doc-index.json\n**/generated/\nexecution/runs/**/*.log\n",
+  );
   write(
     join(repo, ".specdojo/specdojo.config.json"),
     `${JSON.stringify({

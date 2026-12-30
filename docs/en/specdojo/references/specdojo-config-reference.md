@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 617991009a8c270ab3904ab27926e314c01a3c3ddb99b2b1e042f9c25eb6e12f
-    date: "2026-12-29"
+    source_hash: 0ff1964d21aeac1a7008ab543d433288d102c91a6e90d3adc59f6b0981f9c362
+    date: "2026-12-30"
 ---
 
 # SpecDojo Configuration Reference
@@ -412,7 +412,7 @@ Specifying only an ID in the exclusion is the same as `{ "id": "<id>", "repo": "
 
 `config init` writes explicitly in `worktree_base` not the general default `../worktrees` but `../<repository-name>-worktrees`, made from the directory name of the repository in which it was run. For example, when run in `app1-specdojo/`, it is `../app1-specdojo-worktrees`.
 
-`config init` also derives, from the configured locations, the lines of `.gitignore` that exclude generated files. The default lines are `node_modules/`, `.specdojo/doc-index.json`, `docs/**/generated/*`, `!docs/**/generated/.gitkeep`, `docs/**/execution/exec/.locks/`, and others. The lines for secrets and local settings are also added (see [[specdojo:command-reference-setup|CLI Command Reference (setup and settings)]]). When `base_path` is outside `docs/`, lines such as `<base_path>/**/generated/*` are added; when there is no `base_path`, the lines derived from each path setting are added. Paths that point outside the repository are not targets. When you run `config init` again after changing the locations, only the missing lines are appended.
+`config init` also derives, from the configured locations, the lines of `.gitignore` that exclude generated files. The default lines are `node_modules/`, `.specdojo/doc-index.json`, `docs/**/generated/*`, `!docs/**/generated/.gitkeep`, `docs/**/execution/exec/.locks/`, `docs/**/execution/runs/**/*.log`, and others. The lines for secrets and local settings are also added (see [[specdojo:command-reference-setup|CLI Command Reference (setup and settings)]]). When `base_path` is outside `docs/`, lines such as `<base_path>/**/generated/*` are added; when there is no `base_path`, the lines derived from each path setting are added. Paths that point outside the repository are not targets. When you run `config init` again after changing the locations, only the missing lines are appended.
 
 ## 6. Keys of `repos`
 

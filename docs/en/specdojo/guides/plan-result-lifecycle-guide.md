@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: b073fe41dbf3d7c6b4642ffb138c7d1877fce30564e687ea9ab7a89452a11a83
-    date: "2026-12-28"
+    source_hash: 45e65305bc99223a31dafc6b713cc87744260d6279851a78a48e4c4ed46312ff
+    date: "2026-12-30"
 ---
 
 # plan/result Life Cycle Guide
@@ -64,7 +64,7 @@ The notation of a name is determined by what it is the name of.
 - The file name of a document matches the id of the document (kebab-case in lowercase).
 - The directory names and file names of execution records match the notation of the identifier they represent. An item ID is as written (`PJR-ZXC8`, `T-...`, `job-...`), and a time is in the ISO 8601 basic format (`20261206T064502Z`). They are not changed to lowercase.
 
-Logs are saved according to the stages that were executed, and the logs of parent validation and integration are also placed in the same directory. The only reporter logs are `reporter-attempt-<n>.stdout.log` and `reporter-attempt-<n>.stderr.log` for each failed format attempt; the logs of a successful reporter are not kept. A human execution has only the result. The storage location does not change on completion. The versions of the common conventions are kept in `execution/conventions/`, and the evaluation record of each deliverable in `execution/grade/results/`. The JSON of the state of a Job is placed in `job-run.json` in the directory of the run (see “List of record locations and names”).
+Logs are saved according to the stages that were executed, and the logs of parent validation and integration are also placed in the same directory. Logs (`*.log`) and metrics (`parent-validation-metrics.jsonl`) do not go into commits and remain only in the environment where the run was executed. Before a worktree is removed, they are copied to the same place in the integration destination. The only reporter logs are `reporter-attempt-<n>.stdout.log` and `reporter-attempt-<n>.stderr.log` for each failed format attempt; the logs of a successful reporter are not kept. A human execution has only the result. The storage location does not change on completion. The versions of the common conventions are kept in `execution/conventions/`, and the evaluation record of each deliverable in `execution/grade/results/`. The JSON of the state of a Job is placed in `job-run.json` in the directory of the run (see “List of record locations and names”).
 
 ### 1.3. Checking the location
 
@@ -81,6 +81,7 @@ The following records are not made an error or warning in either the normal chec
 - An old Job run whose attempt records are in another directory: a run under `runs/job/` that has only `job-run.json`, in which any of `plan_ref`, `result_ref`, and `attempts[].result_ref` points to an existing file in another run of the same Job. Before PJR-NKM7, the run directory was separate for each attempt, so moving the JSON of the state produces this form. Because the JSON of the state is looked up from the run ID, it is not moved to the directory of the attempt.
 - A run that stopped and was not integrated: a run that has `plan.md`, `result.md`, and `pipeline-state.json`, lacks `evidence.json`, and in whose `pipeline-state.json` some stage is `blocked` or `failed` and no stage is `running`. When the state cannot be read or its form is different, the run is not excluded.
 - A run that has not started: a run that has only the `plan.md` created by `exec plan`, with `run_state: not_started` in its frontmatter. `exec plan` adds this mark, and it is removed when a run starts from the plan (when the result is created). Plans created by `exec run` do not have it.
+- A run of which only the logs remain on this machine: a run whose directory has nothing but logs and metrics, such as logs copied from a discarded worktree or logs of a run whose records have not been merged.
 - The old location: under `execution/exec/plans/`, `results/`, and `evidence/`. These are excluded from the targets of the check even when evidence or a paired record is missing.
 
 In addition, a result that states `execution: human` is regarded as normal on its own. Any other run that lacks `plan.md`, `result.md`, or `evidence.json` is reported normally as a warning, and with `--records-only` as `ERROR:` with exit code 1. This includes a run in which `exec run` stopped while starting and left only the plan, and an interrupted run. Logs and checkpoints are optional records according to the stages executed, and attempts moved aside can also be kept in the same run.
@@ -279,7 +280,7 @@ skipped: <path of the run> (<reason>)
 ```
 
 - When only the stage is run, it only renames in the working tree and does not change the Git index. The user performs the staging and commit. When run from the entry point, the entry point stages.
-- Because it is a rename, files not managed by git (such as `post-integration.log`, excluded by `.gitignore`) also move together with the run.
+- Because it is a rename, files not managed by git (such as logs excluded by `.gitignore`) also move together with the run.
 - It rewrites to the new names the references to `runs/<origin>/<item ID>/<run>` in `*.json`, `*.jsonl`, `*.md`, `*.yaml`, and `*.yml` under execution. It does not change the bodies of logs (`*.log`) or descriptions outside execution (such as tickets).
 - It skips the runs of an item for which an exec worktree in progress remains, and runs whose destination already exists, and outputs the reason in `skipped:`. Do not run it while a run is being executed; clean up the worktree and then run it again.
 - A run directory without files (the remains of a run that stopped midway) is not moved, and the count is output in `empty run directories left in place:`. `exec validate --records-only` treats an empty directory as an error of missing records, so confirm that it has no content, delete it, and then run the check.
@@ -383,6 +384,24 @@ The records in the old locations in “List of record locations and names” are
 ### 4.8. Catalog and grade results when separating repositories
 
 On the day you separate the repositories, apart from the migration for raising the version, fix the paths of product documents in the catalog and the locations of grade results at once with `catalog rewrite-repo-paths` (PJR-8FC9). See “catalog / deliverable” in the [[specdojo:command-reference-deliverables|CLI Command Reference (Deliverables and Planning)]] for the declaration of `repos`, how to write `--map`, how to read `--dry-run`, and the records that are out of scope. After running it, confirm that `specdojo catalog validate --project <project-id>` passes, and then commit.
+
+### 4.9. Untracking logs and metrics from Git
+
+From 0.24.0, execution logs (`*.log`) and metrics (`parent-validation-metrics.jsonl`) do not go into commits. Logs committed by an earlier version stay tracked, so untrack them in the following order. Even if you do not, the logs of new runs do not go into commits.
+
+1. Finish the runs that are in progress and those that stopped with their worktrees remaining. If you integrate a remaining exec branch later, it may conflict with the untracked logs.
+2. Check the lines to be added with `specdojo config init --dry-run`, and add them to `.gitignore` with `specdojo config init`.
+3. Check the list of files to be untracked, and then untrack and commit them. The files in your copy of this repository remain.
+4. In other clones and working trees, merging this commit deletes the log files that were tracked. Before merging, copy the logs you need to a place outside the repository.
+
+```bash
+git ls-files -ci --exclude-standard -- '<execution_path>/*.log' '<execution_path>/*parent-validation-metrics.jsonl'
+git ls-files -ci --exclude-standard -z -- '<execution_path>/*.log' '<execution_path>/*parent-validation-metrics.jsonl' | xargs -0 -r git rm --cached --quiet
+git add .gitignore
+git commit -m "chore: untrack execution logs and metrics"
+```
+
+Past commits are not rewritten. You can still read the logs with `git show <commit before untracking>:<path>`.
 
 ## 5. Generation and templates
 

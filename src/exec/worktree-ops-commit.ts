@@ -147,7 +147,7 @@ export function isRebuiltOrRootOwnedPath(path: string, executionRel: string): bo
   );
 }
 
-// Commit evidence and logs only from the run containing the selected result.
+// Commit run records only from the run containing the selected result.
 function currentRunPrefixes(
   context: WorktreeOpsContext,
   worktree: ExecWorktree,
@@ -983,7 +983,8 @@ function stageRemainingCommitTargets(
   const paths = listRemainingPaths();
   if (paths.length === 0) return undefined;
 
-  stageCommitTargets(repoRoot, paths);
+  // 呼び出し元の一覧は、プロジェクトでは実行のログを除いてあり、プロダクトでは成果物として含む。
+  stageCommitTargets(repoRoot, paths, { includeRunLogs: true });
   const stagedArgs = ["diff", "--cached", "--quiet", "--", ...literalPathspecs(paths)];
   const staged = gitResult(repoRoot, stagedArgs);
   if (staged.status === 0) {
@@ -1230,7 +1231,7 @@ export type CommitWorktreeChangesParams = {
   message?: string;
   dryRun?: boolean;
   // commit-scope の警告を追記する evidence 側のログ（run ディレクトリの integrate.log）。
-  // worktree 内の evidence 配下を指す場合は、同じ commit に含まれる。
+  // commit には入らず、worktree を消す前に統合先へ写す（run-logs.ts）。
   scopeLogPath?: string;
   // commit hook 失敗の秘匿済み stdout / stderr を保存する run 単位のログ。
   failureLogPath?: string;

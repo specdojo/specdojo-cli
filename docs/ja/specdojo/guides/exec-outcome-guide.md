@@ -40,7 +40,10 @@ executor の出力は、そのまま reporter へ渡さずに run 単位の evid
 - 保存前に秘匿値を伏せ字化します。対象は `Bearer`、OpenAI・Anthropic・GitHub（fine-grained を含む）・AWS・Google・Slack のキーやトークン、JWT、秘密鍵の PEM ブロック全体、URL の認証情報、`api_key` / `access_token` / `password` / `secret` / `token` などの名前付きの値です。`DB_PASSWORD` や `client_secret` のように接頭辞の付いた名前も含みます。`token` の値は 8 文字以上のときだけ対象とし、`${NAME}` や `<value>` などの参照・仮の値と、実行記録のロックの照合値は対象外です。evidence と、executor・reporter・親検証・統合のログに適用します。端末の色や位置を指定する制御コードは伏せ字の前に取り除くため、保存した記録には残りません。途中で切れた秘密鍵は、出力の終わりまでを伏せることがあります。
 - reporter が非ゼロ終了または形式エラーで失敗した場合、同じ reporter stage 内の各形式試行を `reporter-attempt-<n>.stdout.log` と `reporter-attempt-<n>.stderr.log` に保存します。同じ run を resume して再度失敗した場合は、直近の失敗内容でこれらのファイルと `log_refs` を置き換えます。
 - 親検証は失敗時だけ出力を保存し、成功時は要約と時間だけを記録します。失敗ログは `parent-validation-output` として `log_refs` から参照します。同じ run の resume や統合段の再検証では attempt 番号を増やして新しいログを追加し、以前の失敗ログを上書きしません。親検証の要約は 1,000 文字以内で先頭と末尾を残すため、末尾に出る失敗ケース名と件数を evidence から確認できます。
-- evidence ディレクトリは Git の管理対象です。成功して統合された run のログは履歴に残り、失敗中の worktree では未コミットのまま保持されます。`--force-restart` などで worktree を破棄すると未コミットログも失われるため、必要な調査を先に行います。既知パターンは保存前に秘匿しますが、未知形式の秘密が残る可能性を考慮し、ログを外部共有する前に内容を確認します。
+- ログ（`*.log`）と計測（`parent-validation-metrics.jsonl`）は commit に入らず、実行した環境の手元にだけ残ります。`.gitignore` に行が無くても同じです。`log_refs` の指すファイルは、別の clone や別の環境にはありません。
+- worktree を消す前（統合の後、`exec worktree remove`、`--force-restart` などのやり直し、trial の採用と破棄）に、ログと計測を統合先の同じ場所へ写します。統合先に同じ名前で中身の違うログがあれば、末尾へ追記します。写せないときは標準エラーに `could not keep` で始まる理由を含む警告を出し、統合は失敗にしません。
+- 0.24.0 より前に始めた run などで、すでに Git が追跡しているログは、これまでどおり commit に入ります。外し方は [[specdojo:plan-result-lifecycle-guide|plan/resultライフサイクルガイド]] の「ログと計測を Git の管理から外す」を参照してください。
+- 既知パターンは保存前に秘匿しますが、未知形式の秘密が残る可能性を考慮し、ログを外部共有する前に内容を確認します。
 
 ### 1.3. 証跡から時間と失敗の原因を読む
 

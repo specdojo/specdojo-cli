@@ -62,7 +62,7 @@ execution/
 - 文書のファイル名は、文書の id（小文字の kebab-case）に合わせます。
 - 実行記録のディレクトリ名・ファイル名は、それが表す識別子の表記に合わせます。項目 ID は書いたとおり（`PJR-ZXC8`・`T-...`・`job-...`）、時刻は ISO 8601 の基本形式（`20261206T064502Z`）です。小文字へは変えません。
 
-ログは実行した段に応じて保存し、親検証・統合のログも同じディレクトリに置きます。reporter のログは失敗した形式試行ごとの `reporter-attempt-<n>.stdout.log`・`reporter-attempt-<n>.stderr.log` だけで、成功した reporter のログは残しません。human の実行は result のみです。完了しても保存先は変わりません。共通規約の版は `execution/conventions/`、成果物ごとの評価結果は `execution/grade/results/` に残します。Job の状態の JSON は、その run のディレクトリの `job-run.json` に置きます（「記録の置き場と名前の一覧」を参照）。
+ログは実行した段に応じて保存し、親検証・統合のログも同じディレクトリに置きます。ログ（`*.log`）と計測（`parent-validation-metrics.jsonl`）は commit に入らず、実行した環境の手元にだけ残ります。worktree を消す前には、統合先の同じ場所へ写します。reporter のログは失敗した形式試行ごとの `reporter-attempt-<n>.stdout.log`・`reporter-attempt-<n>.stderr.log` だけで、成功した reporter のログは残しません。human の実行は result のみです。完了しても保存先は変わりません。共通規約の版は `execution/conventions/`、成果物ごとの評価結果は `execution/grade/results/` に残します。Job の状態の JSON は、その run のディレクトリの `job-run.json` に置きます（「記録の置き場と名前の一覧」を参照）。
 
 ### 1.3. 配置の検査
 
@@ -79,6 +79,7 @@ specdojo exec validate --project <project-id> --records-only
 - 試行の記録が別のディレクトリにある昔の Job の run: `runs/job/` 配下で `job-run.json` だけがあり、その `plan_ref`・`result_ref`・`attempts[].result_ref` のいずれかが同じ Job の別 run にある既存のファイルを指す run。PJR-NKM7 より前は試行ごとに run のディレクトリが分かれていたため、状態の JSON を移すとこの形になります。状態の JSON は run ID から引くため、試行のディレクトリへは移しません。
 - 止まって統合されなかった run: `plan.md`・`result.md`・`pipeline-state.json` がそろい、`evidence.json` がなく、`pipeline-state.json` のいずれかの段が `blocked` か `failed` で、`running` の段がない run。state が読めない・形が違う場合は除外しません。
 - まだ実行していない run: `exec plan` で作った `plan.md` だけがあり、frontmatter に `run_state: not_started` がある run。この印は `exec plan` が付け、その plan で実行を始めると（result を作る時に）外れます。`exec run` が作る plan には付きません。
+- ログだけが手元に残った run: ディレクトリの中身がログと計測だけの run。破棄した worktree から写したログや、記録を取り込んでいない run のログがこれに当たります。
 - 旧配置: `execution/exec/plans/`・`results/`・`evidence/` 配下。evidence や対になる記録がなくても検査対象から外します。
 
 このほか `execution: human` を明記した result は単独で正常とします。それ以外で `plan.md`・`result.md`・`evidence.json` が欠けた run は、通常は警告、`--records-only` では `ERROR:` と終了コード 1 で報告します。`exec run` が起動の途中で止まって plan だけを残した run や、中断中の run も含みます。ログと checkpoint は実行段に応じた任意の記録で、退避した試行も同じ run に保持できます。
@@ -277,7 +278,7 @@ skipped: <run のパス> (<理由>)
 ```
 
 - 段だけを流したときは作業ツリーの rename だけで、Git の index は変えません。stage と commit は利用者が行います。入口から流したときは入口が stage します。
-- rename なので、git の管理外のファイル（`.gitignore` で除いた `post-integration.log` など）も run と一緒に移ります。
+- rename なので、git の管理外のファイル（`.gitignore` で除いたログなど）も run と一緒に移ります。
 - execution 配下の `*.json`・`*.jsonl`・`*.md`・`*.yaml`・`*.yml` にある `runs/<出どころ>/<項目 ID>/<run>` の参照を新しい名前へ書き換えます。ログ（`*.log`）の本文と、execution の外（個票など）の記述は変えません。
 - 作業中の exec worktree が残っている項目の run と、移し先が既にある run は飛ばし、`skipped:` に理由を出します。run の実行中には流さず、worktree を片付けてから流し直します。
 - ファイルの無い run のディレクトリ（途中で止まった run の残り）は移さず、`empty run directories left in place:` に件数を出します。`exec validate --records-only` は空のディレクトリを記録の欠けとして誤りにするため、中身が無いことを確かめて消してから検査します。
@@ -381,6 +382,24 @@ node node_modules/specdojo/dist/migrations/migrate-records.js --dry-run
 ### 4.8. リポジトリを分けるときのカタログと grade の結果
 
 リポジトリを分ける日は、版を上げる移行とは別に、カタログのプロダクト文書のパスと grade の結果の置き場を `catalog rewrite-repo-paths` で一度に直します（PJR-8FC9）。`repos` の宣言、`--map` の書き方、`--dry-run` の見方、対象外の記録は [[specdojo:command-reference-deliverables|CLIコマンドリファレンス（成果物と計画）]] の「catalog / deliverable」を参照してください。流した後は、`specdojo catalog validate --project <project-id>` が通ることを確かめてから commit します。
+
+### 4.9. ログと計測を Git の管理から外す
+
+0.24.0 から、実行のログ（`*.log`）と計測（`parent-validation-metrics.jsonl`）は commit に入りません。それより前の版で commit したログは追跡されたまま残るため、外すときは次の順に進めます。移さなくても、新しい run のログは commit に入りません。
+
+1. 動いている run と、止まったまま worktree が残っている run を終わらせます。残した exec branch を後から統合すると、管理から外したログと衝突することがあります。
+2. `specdojo config init --dry-run` で足される行を確かめ、`specdojo config init` で `.gitignore` に足します。
+3. 外すファイルの一覧を確かめてから、管理から外して commit します。このリポジトリの手元のファイルは残ります。
+4. ほかの clone と作業ツリーでは、この commit を取り込むと、追跡していたログのファイルが消えます。手元に要るログは、取り込む前にリポジトリの外へ写します。
+
+```bash
+git ls-files -ci --exclude-standard -- '<execution_path>/*.log' '<execution_path>/*parent-validation-metrics.jsonl'
+git ls-files -ci --exclude-standard -z -- '<execution_path>/*.log' '<execution_path>/*parent-validation-metrics.jsonl' | xargs -0 -r git rm --cached --quiet
+git add .gitignore
+git commit -m "chore: 実行のログと計測を Git の管理から外す"
+```
+
+過去の commit は書き換えません。外した後も、`git show <外す前の commit>:<パス>` で読めます。
 
 ## 5. 生成とテンプレート
 
