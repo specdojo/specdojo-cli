@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: deb0688fcbea54f2fc90ce961382b47c3375757bcab1cbf10f5d1b56bba0963c
+    source_hash: be0e4d3296c345517a411f4127e65052308a23915dd7137207da3d2ca8395ba1
     date: "2026-12-30"
 ---
 
@@ -114,7 +114,7 @@ If there are no markdownlint settings, the normal `init` and `config init` creat
 
 In an existing repository, check with `specdojo config init --dry-run` and then run `specdojo config init` again; the missing markdownlint settings can be added even when the SpecDojo settings file already exists. To change existing rules, edit them on your side. In particular, when MD013 is enabled, set `MD013: false` to allow long lines. The check of the exec result before a commit gives priority to the settings of the adopting repository that markdownlint-cli reads (including `.markdownlintrc` in parent directories), and if there are none, disables only the above 6 rules with command arguments. No fallback file is created in the adopting repository. Settings exclusive to CLI2 are not read in this check.
 
-When `package.json` exists, a launch script of the orchestrator for each provider is also added. They are `orch:opus` and `orch:sonnet` for Claude Code, `orch:sol` (`gpt-6.1-sol`) and `orch:luna` (`gpt-6-luna`) for Codex, `orch:agy` and `orch:agy-neon` for Antigravity, `orch:opencode` for OpenCode, and `orch:copilot` for GitHub Copilot. Existing scripts are not overwritten even with `--force`.
+When `package.json` exists, a launch script of the orchestrator for each provider is also added. They are `orch:opus`, `orch:sonnet`, `orch:opus:attach`, and `orch:sonnet:attach` for Claude Code, `orch:sol` (`gpt-6.1-sol`) and `orch:luna` (`gpt-6-luna`) for Codex, `orch:agy` and `orch:agy-neon` for Antigravity, `orch:opencode` for OpenCode, and `orch:copilot` for GitHub Copilot. The `:attach` scripts start with `orchestrator attach` (experimental; it notifies you of changes in the register during the dialogue) instead of `launch`, passing the same settings. Existing scripts are not overwritten even with `--force`; running the command again adds only the missing ones.
 
 ### 1.3. config show
 

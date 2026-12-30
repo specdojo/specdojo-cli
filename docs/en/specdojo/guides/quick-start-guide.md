@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: f89de1e0a27b3525ac0e58d96c446a8800a1d1e3d55dd30e9703341971f2d2ca
-    date: "2026-12-28"
+    source_hash: 0f9e45905110a2b86cc4fdf1bc7d38d7c000ff36fcc5f44f125628e21c179879
+    date: "2026-12-30"
 ---
 
 # Quick Start Guide
@@ -125,6 +125,8 @@ npm run orch:opus
 ```
 
 Depending on the provider, `npm run orch:sonnet`, `npm run orch:sol`, `npm run orch:opencode`, and others are available. A repository without `package.json` cannot get start scripts, so `init` shows a start command of the form `npx specdojo orchestrator launch --provider claude -- …` instead. For details, see the [[specdojo:orchestrator-operation-guide|Orchestrator Operation Guide]].
+
+For Claude Code, `orch:opus:attach` and `orch:sonnet:attach` are also added. Unlike `orch:opus` and `orch:sonnet`, which use `launch`, `attach` (experimental) notifies you during the dialogue of changes such as requests in the register.
 
 #### Conversation
 
