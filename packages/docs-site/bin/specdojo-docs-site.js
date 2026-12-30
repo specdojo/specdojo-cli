@@ -5,6 +5,7 @@ import { existsSync, readdirSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { devExposureError } from "../src/dev-guard.mjs";
 
 const require = createRequire(import.meta.url);
 const PACKAGE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -17,6 +18,7 @@ Commands:
   build     Build the VitePress site
   dev       Start the VitePress development server
             --with-exec-records  include execution records (excluded by default in dev)
+            --host [address]     refused for a non-loopback address while Vite is vulnerable
   mermaid   Generate Mermaid SVG files only
   d2        Generate D2 SVG files only (requires d2 v0.9.0)
   preview   Preview the built site
@@ -89,6 +91,12 @@ if (!command || !COMMANDS.has(command)) {
     ];
   } else {
     const vitepressPackage = require.resolve("vitepress/package.json");
+    const exposureError =
+      command === "dev" ? devExposureError(forwardedArgs, vitepressPackage) : undefined;
+    if (exposureError) {
+      console.error(exposureError);
+      process.exit(1);
+    }
     executable = process.execPath;
     args = [
       path.join(path.dirname(vitepressPackage), "bin", "vitepress.js"),
