@@ -1,6 +1,7 @@
 import type { Command } from "commander";
 import { runDevcontainerScaffold } from "./scaffold.js";
 import { runDevcontainerHostScript } from "./host-script.js";
+import { parseHostPort } from "./host-port.js";
 import { specdojoPackageRootDir } from "../shared/package-paths.js";
 import {
   getOutputLocale,
@@ -28,6 +29,10 @@ export function registerDevcontainerCommands(program: Command): void {
     .option("--cron", "Add cron support", false)
     .option("--tmux", "Add tmux", false)
     .option("--workspace-name <name>", "Override the workspace parent name used under /workspaces")
+    .option(
+      "--host-port <port>",
+      "Host port of the docs site (default: the current one, or the first free port from 5173)",
+    )
     .option("--force", "Overwrite existing .devcontainer/", false)
     .option("--dry-run", "Show planned files without writing", false)
     .action(async (opts) => {
@@ -52,6 +57,9 @@ export function registerDevcontainerCommands(program: Command): void {
           tmux: !!opts.tmux,
           force: !!opts.force,
           dryRun: !!opts.dryRun,
+          ...(opts.hostPort === undefined
+            ? {}
+            : { hostPort: parseHostPort(String(opts.hostPort), "--host-port") }),
           // 設定が無い・検証に通らないリポジトリでも作れるよう、検証せずに読む。
           locale: getOutputLocale(readConfigUnvalidated()),
         });
