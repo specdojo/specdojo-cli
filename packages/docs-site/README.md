@@ -13,6 +13,25 @@ npx specdojo-docs-site build .
 `npx specdojo-docs-site mermaid .` を使います。分離パッケージが未導入ならこれらのコマンドは
 利用できませんが、`specdojo` の `register` / `exec` / `catalog` / `grade` には影響しません。
 
+開発サーバを `--host` で外へ公開する前に、利用リポジトリの `package.json`（最上位）で Vite を差し替え、
+`npm install` を実行して `npm ls vite` で確かめます。
+
+```json
+"overrides": {
+  "vitepress": {
+    "vite": "^6.4.6"
+  }
+}
+```
+
+VitePress が使う Vite 5 系には、[認証なしに任意のコードが動く脆弱性](https://github.com/advisories/GHSA-p4f5-76q4-ffq7)の
+修正版がありません。この package の中の `overrides` は利用者に効きません。pnpm や Yarn では、それぞれの差し替えの
+指定を使います。古い版が残るときは、`node_modules` と `package-lock.json` を作り直します。
+
+`dev` は、外からの接続を受け付ける指定（値の無い `--host`、`localhost`・`127.0.0.0/8`・`::1` 以外の値）で、
+VitePress が使う Vite が脆弱な版か版が分からないときは起動しません。自分の端末だけで使うときは、`--host` を
+付けずに起動します。危険を承知で起動する指定はありません。
+
 `build` の結果は閲覧対象の workspace（コマンドに渡したディレクトリ）の `.vitepress/dist`、
 cache は `.vitepress/cache`、Mermaid SVG と manifest は `.vitepress/mermaid`、
 閲覧用ステージングは `.vitepress/kata-staging` へ出力します。package の中（`node_modules/@specdojo/docs-site/`）
