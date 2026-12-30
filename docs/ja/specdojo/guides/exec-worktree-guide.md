@@ -248,6 +248,10 @@ commit 対象から除外する主なパスは次のとおりです。この表�
 
 登録簿由来（`origin: register`）のタスクは許可リストを使わず、上表の除外だけを適用して作業ツリーの差分を commit します。HEAD に無い新規ファイルは、リポジトリ最上位、既知の成果物ディレクトリ（`docs/`、`src/`、`tests/`、`tools/`、`scripts/`、`packages/`）、HEAD で追跡済みの最上位ディレクトリ、対象 task の result と evidence、plan の `targets` から解決した成果物に置かれたものを commit します。`tmp/` 配下のファイルは常に commit 対象から除外します。それ以外の未追跡ディレクトリに置かれた新規ファイルは、上記の停止ガードの対象です。最上位に追加した新規ファイルを commit した場合は、統合ログと result の申し送りに「最上位に追加したファイル」として列挙します。既存ファイルの変更と削除、人間の作業（`execution: human`）は従来どおり commit します。`ready` への昇格検査は commit 対象のパスだけに適用するため、`tmp/` 配下の一時ファイルの `ready` は統合を止めません。
 
+製品リポジトリの新しい最上位フォルダに成果物を作るときは、開始前に項目の `targets` へ `app1:presentations/deck.md` のようにファイルを指定します。複数ファイルを作る必要がある場合は `app1:presentations/` でその配下を許可できます。許可は指定したリポジトリとパスに限られ、`tmp/` の除外は維持します。判定は agent 起動前に checkpoint した HEAD の `targets` を使うため、task worktree の plan だけを書き換えても許可は増えません。
+
+指定せずに新しい最上位フォルダへ作成して止まった場合は、標準エラー・統合エラー・`integrate.log`・result の申し送りに原因と直し方が出ます。必要な成果物なら、人間またはオーケストレーターが製品リポジトリの統合先ブランチでそのフォルダの README などを commit し、その commit を task worktree に取り込んでから統合を再開します。Git は空のフォルダを追跡しません。一時ファイルなら `tmp/` に移すか不要なものを除きます。事前の `targets` 指定でやり直す場合は、項目を更新して新しい run を始めます。
+
 ### 2.5. merge
 
 `merge` は exec branch の commit を、コマンドを実行した現在ブランチへ統合します。
@@ -410,6 +414,7 @@ worktree の削除とブランチの削除は Git 上で1つの原子的な操�
 失敗で残った worktree と exec branch は、次の実行が作り直す前に破棄します。未commitの変更または統合先に無い commit があるときは、先に `exec-backup/<task>/<UTC>-<乱数>` の形のブランチへ退避し、ブランチ名と確かめ方を表示します。
 
 - 未commitの変更は、未追跡のファイルも含めて、退避のブランチの先頭の commit に入ります。`.gitignore` の対象は入りません。
+- run のログと計測も退避のブランチには入らず、統合先の同じ場所へ写します（[[specdojo:exec-outcome-guide|exec結果の判定・再開ガイド]] の「ログの保存と秘匿」）。
 - `repos` を宣言した project では、リポジトリごとに退避します。1 つでも退避できないと、どの worktree も破棄せずに止まります。
 - 退避のブランチは自動では消えません。内容を確かめ、不要なら `git branch -D <退避のブランチ>` で消してください。
 - 退避せずに捨てるのは、`exec run --register` の `--force-restart` と、`remove` の `--force` だけです。

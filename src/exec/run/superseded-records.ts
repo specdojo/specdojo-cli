@@ -18,7 +18,7 @@ import { runItemDirectory } from "../run-records.js";
 
 const STAGE_ORDER: readonly PipelineStageRole[] = ["prepare", "executor", "reporter", "integrate"];
 
-// commit する記録。ログは evidence と同じく再開・調査用の付随物で、必須の記録ではないため含めない。
+// commit する記録。再開の前の試行の退避は必須の記録ではないため含めない。
 const RECORD_NAMES = new Set(["plan.md", "result.md", "pipeline-state.json", "evidence.json"]);
 
 function isTrackedAtHead(repoRoot: string, path: string): boolean {
@@ -100,14 +100,14 @@ function warnIncomplete(repoRoot: string, resultPath: string, missing: string): 
  * previous commit scope. A run that cannot be recorded with its plan is reported and left out,
  * unless its result is already committed.
  *
- * `includeLogs` also lists the other files of the run directory, for callers whose own commit
- * records the whole directory (post-review).
+ * `wholeDirectory` also lists the other files of the run directory (such as earlier attempts), for
+ * callers whose own commit records the whole directory (post-review). New logs are never listed.
  */
 export function supersededRunRecordPaths(
   repoRoot: string,
   supersededResults: readonly string[],
   at: string = new Date().toISOString(),
-  options: { includeLogs?: boolean } = {},
+  options: { wholeDirectory?: boolean } = {},
 ): string[] {
   const selected: string[] = [];
   for (const resultPath of supersededResults) {
@@ -140,7 +140,7 @@ export function supersededRunRecordPaths(
       .filter((path) => existsSync(path))
       .filter(
         (path) =>
-          options.includeLogs ||
+          options.wholeDirectory ||
           dirname(path) !== resolve(directory) ||
           RECORD_NAMES.has(basename(path)),
       );

@@ -169,6 +169,8 @@ pipeline 専用 agent には `stage_role: executor` または `stage_role: repor
 
 phase の by-name agent や `--executor-by` / `--reporter-by` で指名した agent の rate limit は、`--on-rate-limit stop|wait|fallback` で扱いを選べます。`stop`（既定）は従来どおり待機状態にし、`wait` は provider の reset / retry-after（無ければ `cooldown_seconds`）まで待って同じ段を同じ agent で1回再開します。待ち時間が `pinned.max_wait_seconds`（既定8時間）を超える、または再開時刻が得られない場合は停止します。`fallback` は `--fallback-executor-by` / `--fallback-reporter-by`（または後述の既定）で指定した agent へ1回だけ切り替え、未指定時や fallback も rate limit の場合は停止します。`exec resume` でも同じ指定が使えます。
 
+設定（provider 別設定・`routing` を含む）の fallback が、alias の解決後にその段で使う agent と同じになる場合は、1 行の案内を出して fallback なしで進めます。rate limit の扱いが `fallback` なら `stop` となり、`stop`・`wait` は維持します。再開時は記録済みの agent と比べます。CLI の `--fallback-executor-by` / `--fallback-reporter-by` で同じ agent を明示した場合は、エラーで停止します。
+
 ## 4. 実行フロー
 
 project ごとの `exec-run.lock` が手動実行・routine・CI の run 全体を排他し、同一 run 内の `--parallel` はこのロックの内側で動作します。例外は register の worktree 実行へ `exec run --register ... --worktree --join` で合流する run です（[[specdojo:exec-operation-guide|exec運用ガイド]] の「実行中の register worktree 実行へ後から合流する」を参照）。

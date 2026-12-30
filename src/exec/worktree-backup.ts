@@ -2,13 +2,14 @@ import { randomUUID } from "node:crypto";
 import { copyFileSync, existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { newlyStagedRunLogs } from "../shared/git.js";
 import { compactUtc } from "../shared/run-records.js";
 import { execOutputLocale, execTranslator } from "./messages/index.js";
 import { formatGitResultFailure, gitOutput, gitResult } from "./worktree.js";
 
 // PJR-CEG0: 失敗で残した worktree と exec ブランチを次の実行が捨てる前に、作業を別名のブランチへ
-// 退避する。未 commit の変更（未追跡のファイルを含み、ignore 済みのものは含まない）は、退避の
-// ブランチの先頭の commit に入れる。worktree の index と hook には触れない。
+// 退避する。未 commit の変更（未追跡のファイルを含み、ignore 済みのものと run のログは含まない）
+// は、退避のブランチの先頭の commit に入れる。worktree の index と hook には触れない。
 
 export const BACKUP_BRANCH_PREFIX = "exec-backup/";
 
@@ -34,6 +35,9 @@ function worktreeTree(worktreePath: string): string {
     if (existsSync(index)) copyFileSync(index, indexFile);
     else run(["read-tree", "HEAD"]);
     run(["add", "--all"]);
+    // Run logs are copied to the integration target instead (run-logs.ts).
+    const logs = newlyStagedRunLogs(worktreePath, { GIT_INDEX_FILE: indexFile });
+    if (logs.length > 0) run(["update-index", "--force-remove", "--", ...logs]);
     return run(["write-tree"]);
   } finally {
     rmSync(directory, { recursive: true, force: true });

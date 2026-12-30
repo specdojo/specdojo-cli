@@ -205,6 +205,8 @@ export const ja = {
   "protection.truncated": "(文字数上限で切り詰め)",
   "protection.outOfScopeAction":
     "worktree を保持して統合を停止した。対象外の変更を確認し、必要な変更は targets の見直しまたは別タスクで取り込む。型のカタログ・schema・メニューなどの対象外ファイルは、変更理由と提案差分を報告してから executor を再開する。",
+  "protection.productNewDirectories":
+    "HEAD にない新しい最上位のフォルダ（{directories}）への新規ファイルは、task の targets にも含まれないため commit 対象外です。成果物として必要なら、人間またはオーケストレーターが製品リポジトリの統合先ブランチにそのフォルダの README などを先に commit し、その commit を task worktree に取り込んでから統合を再開してください。一時ファイルなら tmp/ へ移すか、不要なものを除いてください。開始前に許可するには、項目の targets に <repo>:<path> で必要なファイルまたはフォルダを指定して新しい run を始めてください。",
   "protection.outOfScopeInPlaceAction":
     "commit せずに止め、変更は作業ツリーに残した。対象外の変更を確認し、要らない変更は除き、要る変更は人が確かめて commit する。その後、同じ指定で最初から流し直す。",
   "protection.promotedPaths": "`ready` へ昇格したパス",

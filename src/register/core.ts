@@ -1,16 +1,13 @@
 import { setRegisterInput } from "./input.js";
 import { randomInt, randomUUID } from "node:crypto";
-import {
-  existsSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  renameSync,
-  unlinkSync,
-  writeFileSync,
-} from "node:fs";
+import { mkdirSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { inlineCodeAnglePlaceholders } from "../shared/text.js";
+import {
+  registerFileExists as existsSync,
+  readRegisterDirectory as readdirSync,
+  readRegisterFile as readFileSync,
+} from "./file-reader.js";
 import { appendRegisterEvent, registerEventFilePath, type RegisterEventV1 } from "./events.js";
 import {
   REGISTER_TIMESTAMP_RE,

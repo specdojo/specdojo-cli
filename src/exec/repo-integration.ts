@@ -1,8 +1,8 @@
 import { gitResultAsync, literalPathspecs } from "../shared/git.js";
 import { timeWorktreeOperation } from "./worktree-process.js";
 import { productBranchRecord } from "./product-branch-records.js";
-import { appendFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { existsSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
 import {
   acquireSchedulerLockAsync,
   integrationLockTiming,
@@ -44,6 +44,7 @@ import {
   type ExecWorktree,
   type ProductWorktree,
 } from "./worktree.js";
+import { appendRecordLog } from "../shared/record-paths.js";
 import { resolveRepoQualifiedRef } from "../shared/specdojo-config.js";
 import {
   assertNoLeftoverStagedChanges,
@@ -60,6 +61,7 @@ import {
   zeroSeparated,
 } from "./repo-integration-git.js";
 import { lefthookExcludeEnvironment, type ProductCommitHooks } from "./commit-hook-skips.js";
+import { commitScopeViolation, recordCommitScopeBlock } from "./protection-handoff.js";
 
 export { PROJECT_REPO_NAME } from "./repo-integration-git.js";
 
@@ -95,6 +97,13 @@ export function productTargetPaths(
   return byRepo;
 }
 
+// 実行の記録はプロジェクトリポジトリに置くため、プロダクトで同じ形のパスのファイルは成果物として扱う。
+function productStatusPaths(productPath: string): string[] {
+  return worktreeStatusPaths(productPath, undefined, { includeRunLogs: true }).filter(
+    (path) => !isProductExcludedPath(path),
+  );
+}
+
 export type ProductCommitPartition = { targets: string[]; outOfScope: string[] };
 
 /**
@@ -107,9 +116,7 @@ export function partitionProductCommitTargets(
   product: Pick<ProductWorktree, "path">,
   targetPaths: readonly string[] = [],
 ): ProductCommitPartition {
-  const candidates = worktreeStatusPaths(product.path).filter(
-    (path) => !isProductExcludedPath(path),
-  );
+  const candidates = productStatusPaths(product.path);
   if (candidates.length === 0) return { targets: [], outOfScope: [] };
   const tracked = new Set(
     zeroSeparated(product.path, [
@@ -152,6 +159,16 @@ export type ProductCommitOutcome = {
   committed: boolean;
   rootNewFiles: string[];
 };
+
+// partitionProductCommitTargets が範囲外としたパスは、HEAD に無い新規ファイルだけ。
+// 追跡済みファイルも含む未 commit 差分全体には、この説明を付けない。
+function productNewDirectoryGuidance(repo: string, outOfScope: readonly string[]): string {
+  if (outOfScope.length === 0) return "";
+  const directories = [...new Set(outOfScope.map((path) => `${repo}:${path.split("/")[0]}/`))];
+  return execTranslator(execOutputLocale())("protection.productNewDirectories", {
+    directories: directories.join(", "),
+  });
+}
 
 // commit-msg hook だけを流し、文が拒まれれば出力を、通れば null を返す（PJR-SQKP）。git は失敗した
 // hook の名前を出さないため、題名が原因の失敗を pre-commit などの失敗と分けるのに使う。文は、git が
@@ -211,7 +228,7 @@ export function commitProductWorktree(
   if (targets.length === 0) {
     return { repo: product.name, targets, outOfScope, committed: false, rootNewFiles: [] };
   }
-  stageCommitTargets(product.path, targets);
+  stageCommitTargets(product.path, targets, { includeRunLogs: true });
   const pathspecs = literalPathspecs(targets);
   const stagedArgs = ["diff", "--cached", "--quiet", "--", ...pathspecs];
   const staged = gitResult(product.path, stagedArgs);
@@ -348,21 +365,37 @@ export function commitProductWorktrees(params: {
         `${outcome.rootNewFiles.map((path) => `  ${product.name}:${path}`).join("\n")}\n`;
       process.stdout.write(rootNewWarning);
       if (params.scopeLogPath) {
-        mkdirSync(dirname(params.scopeLogPath), { recursive: true });
-        appendFileSync(params.scopeLogPath, rootNewWarning, "utf8");
+        appendRecordLog(params.scopeLogPath, rootNewWarning);
       }
     }
     if (outcome.outOfScope.length > 0) {
       const warning =
         `commit-scope: skipped non-target changes (left in worktree):\n` +
-        `${outcome.outOfScope.map((path) => `  ${product.name}:${path}`).join("\n")}\n`;
+        `${outcome.outOfScope.map((path) => `  ${product.name}:${path}`).join("\n")}\n` +
+        `${productNewDirectoryGuidance(product.name, outcome.outOfScope)}\n`;
       process.stdout.write(warning);
       if (params.scopeLogPath) {
-        mkdirSync(dirname(params.scopeLogPath), { recursive: true });
-        appendFileSync(params.scopeLogPath, warning, "utf8");
+        appendRecordLog(params.scopeLogPath, warning);
       }
     }
     outcomes.push(outcome);
+  }
+  const outOfScope = outcomes.flatMap((outcome) =>
+    outcome.outOfScope.map((path) => `${outcome.repo}:${path}`),
+  );
+  if (outOfScope.length > 0) {
+    const guidance = outcomes
+      .map((outcome) => productNewDirectoryGuidance(outcome.repo, outcome.outOfScope))
+      .filter(Boolean)
+      .join(" ");
+    const reason = `${commitScopeViolation(outOfScope)}; ${guidance}`;
+    process.stderr.write(`${reason}\n`);
+    recordCommitScopeBlock({
+      resultPath: params.resultPath,
+      paths: outOfScope,
+      reason,
+      nextAction: guidance,
+    });
   }
   const allProductRootNewFiles = outcomes
     .filter((outcome) => outcome.committed)
@@ -509,12 +542,17 @@ export function productMergeBlockers(product: ProductWorktree): RepoIntegrationB
   }
   if (!existsSync(product.path)) return [block(`worktree is missing: ${product.path}`)];
   const blockers: RepoIntegrationBlocker[] = [];
-  const leftover = worktreeStatusPaths(product.path).filter((path) => !isProductExcludedPath(path));
+  const leftover = productStatusPaths(product.path);
   if (leftover.length > 0) {
+    const guidance = productNewDirectoryGuidance(
+      product.name,
+      partitionProductCommitTargets(product).outOfScope,
+    );
     blockers.push(
       block(
         `uncommitted changes outside the commit scope: ` +
-          leftover.map((path) => `${product.name}:${path}`).join(", "),
+          leftover.map((path) => `${product.name}:${path}`).join(", ") +
+          (guidance ? `; ${guidance}` : ""),
       ),
     );
   }

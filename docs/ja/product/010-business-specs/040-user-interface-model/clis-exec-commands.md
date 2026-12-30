@@ -65,9 +65,9 @@ specdojo:
 | 停止               | `exec stop`                                     | [[specdojo:command-reference-exec#_2-1-exec-stop\|exec stop]]         |
 | 監視               | `exec watch`                                    | [[specdojo:command-reference-exec#_2-2-exec-watch\|exec watch]]       |
 
-`exec smoke` と、版を上げたときの記録の移行に使う `exec shorten-run-dirs`・`exec move-events` は日常の操作の流れに含めず、[[specdojo:command-reference-exec|CLIコマンドリファレンス（exec）]] を参照する。
+`exec smoke` と、版を上げたときの記録の移行に使う `exec shorten-run-dirs`・`exec move-events`、閉じて日数がたった項目の実行記録を人が外すときに使う `exec records prune` は日常の操作の流れに含めず、[[specdojo:command-reference-exec|CLIコマンドリファレンス（exec）]] を参照する。
 
-実行記録は通常の run ディレクトリにそのまま残る。`exec run --archive-on-success` と `exec archive`（`--delete` なし）は非推奨で、受け付けるが無作用であることと、記録が残ることを標準エラー出力で警告する。`exec archive --delete` は従来どおり plan だけを削除し、この警告を出さない。記録の保管期間は変えない。
+実行記録は通常の run ディレクトリにそのまま残る。`exec run --archive-on-success` と `exec archive`（`--delete` なし）は非推奨で、受け付けるが無作用であることと、記録が残ることを標準エラー出力で警告する。`exec archive --delete` は従来どおり plan だけを削除し、この警告を出さない。記録に自動の保管期限は設けず、`exec records prune` を人が呼んだときだけツリーから外し、commit は人が行う。
 
 `exec scaffold` は 0.19.0 で廃止した。何も書き込まず、置き換える `config scaffold` の指定を標準エラー出力へ示して終了コード 1 で止まる。
 

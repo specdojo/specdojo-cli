@@ -7,8 +7,8 @@ specdojo:
     - command-reference-guide
   translated_from:
     locale: ja
-    source_hash: d60bd5c52228cc1425854190914766da2e93d3f4b1842e3d8ef338b3f2b091b9
-    date: "2026-12-28"
+    source_hash: 05796ecab7a21beef1f01446783d0c5da9a0dd474eef91dfd8b502ba86264f94
+    date: "2026-12-30"
 ---
 
 # CLI Command Reference
@@ -160,7 +160,7 @@ The use, execution examples, and main options of each command are written in one
 | Run                                   | `exec plan`, `exec run`, `exec queue`, `job`, `routine`                                                                      | [[specdojo:command-reference-exec#_1-run\|CLI Command Reference (exec): Run]]                                                                     |
 | Stop, watch, and resume               | `exec stop`, `exec watch`, `exec resume`, `exec release`, `exec handoff`, `exec unblock`                                     | [[specdojo:command-reference-exec#_2-stop-watch-and-resume\|CLI Command Reference (exec): Stop, watch, and resume]]                               |
 | Check                                 | `exec validate`, `exec trial`, `exec smoke`                                                                                  | [[specdojo:command-reference-exec#_3-check\|CLI Command Reference (exec): Check]]                                                                 |
-| Maintenance of records and workspaces | `exec worktree`, `exec archive`, `exec shorten-run-dirs`, `exec move-events`                                                 | [[specdojo:command-reference-exec#_4-maintenance-of-records-and-workspaces\|CLI Command Reference (exec): Maintenance of records and workspaces]] |
+| Maintenance of records and workspaces | `exec worktree`, `exec archive`, `exec shorten-run-dirs`, `exec move-events`, `exec records prune`                           | [[specdojo:command-reference-exec#_4-maintenance-of-records-and-workspaces\|CLI Command Reference (exec): Maintenance of records and workspaces]] |
 | Deprecated and internal               | `exec scaffold`, `agent`                                                                                                     | [[specdojo:command-reference-exec#_5-deprecated-and-internal\|CLI Command Reference (exec): Deprecated and internal]]                             |
 | grade                                 | `grade`                                                                                                                      | [[specdojo:command-reference-grade\|CLI Command Reference (grade)]]                                                                               |
 | Orchestrator                          | `orchestrator`, `coordinator`, `git`, `guarded-push`, `push-range`, `wait-checks`                                            | [[specdojo:command-reference-orchestrator\|CLI Command Reference (Orchestrator)]]                                                                 |

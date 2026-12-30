@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 617991009a8c270ab3904ab27926e314c01a3c3ddb99b2b1e042f9c25eb6e12f
-    date: "2026-12-29"
+    source_hash: b6a195139a5cc66269235339ede9fd5478687d4037ce631de4d73f0f6da127f5
+    date: "2026-12-30"
 ---
 
 # SpecDojo Configuration Reference
@@ -364,6 +364,7 @@ Specify these in `projects.<project-id>.run`. These paths are not affected by `b
 | `worktree_base`               | `../worktrees` | The parent of the worktrees that `exec run --worktree` / `--auto` and `exec trial` create. Specify a location outside the repository. The dedicated worktrees of the synchronization branches are also placed under its `.sync/` by default.                                                                                                                                                                                                            |
 | `inherit_linked_dependencies` | `true`         | Dependencies that are symlinks or junctions in the main working tree, because of npm link or the like, are carried over to the worktree after `npm ci`, as a copy of the whole set of files that the link target would publish. With `false`, they stay as the published versions in the lock. See the [[specdojo:exec-worktree-guide\|exec worktree Operation Guide]] for details.                                                                     |
 | `register_date_timezone`      | `UTC`          | The IANA time zone name used to convert the registration date and completion date of the register from date-times to calendar dates. An example is `Asia/Tokyo`. `init` and `config init` write the time zone of the environment that runs them for a new project (not when it is UTC or cannot be read). To add it to existing settings, see “Status transitions and commands” in the [[specdojo:register-operation-guide\|Register Operation Guide]]. |
+| `log_retention_days`          | `7`            | The number of days to keep the run logs and metrics on this machine after an item is closed. Specify an integer of 0 or more, or `false` to keep them. See “Removing logs and metrics of closed items” in the [[specdojo:plan-result-lifecycle-guide\|plan/result Lifecycle Guide]] for details.                                                                                                                                                        |
 
 In the `exec_defaults` file, `providers.<provider>.agent_timeout_seconds` for each provider sets the time limit (in seconds) for one start of the agent's CLI. If it is not specified, there is no limit. When the limit is reached, the runner stops the process group of the CLI with SIGTERM, and with SIGKILL 10 seconds later, blocks the run, and leaves this key in the reason. See “exec-defaults” in the [[specdojo:exec-config-guide|exec Configuration Guide]] for how to write it and how it behaves.
 
@@ -412,7 +413,7 @@ Specifying only an ID in the exclusion is the same as `{ "id": "<id>", "repo": "
 
 `config init` writes explicitly in `worktree_base` not the general default `../worktrees` but `../<repository-name>-worktrees`, made from the directory name of the repository in which it was run. For example, when run in `app1-specdojo/`, it is `../app1-specdojo-worktrees`.
 
-`config init` also derives, from the configured locations, the lines of `.gitignore` that exclude generated files. The default lines are `node_modules/`, `.specdojo/doc-index.json`, `docs/**/generated/*`, `!docs/**/generated/.gitkeep`, `docs/**/execution/exec/.locks/`, and others. The lines for secrets and local settings are also added (see [[specdojo:command-reference-setup|CLI Command Reference (setup and settings)]]). When `base_path` is outside `docs/`, lines such as `<base_path>/**/generated/*` are added; when there is no `base_path`, the lines derived from each path setting are added. Paths that point outside the repository are not targets. When you run `config init` again after changing the locations, only the missing lines are appended.
+`config init` also derives, from the configured locations, the lines of `.gitignore` that exclude generated files. The default lines are `node_modules/`, `.specdojo/doc-index.json`, `docs/**/generated/*`, `!docs/**/generated/.gitkeep`, `docs/**/execution/exec/.locks/`, `docs/**/execution/runs/**/*.log`, and others. The lines for secrets and local settings are also added (see [[specdojo:command-reference-setup|CLI Command Reference (setup and settings)]]). When `base_path` is outside `docs/`, lines such as `<base_path>/**/generated/*` are added; when there is no `base_path`, the lines derived from each path setting are added. Paths that point outside the repository are not targets. When you run `config init` again after changing the locations, only the missing lines are appended.
 
 ## 6. Keys of `repos`
 

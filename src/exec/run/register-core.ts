@@ -102,6 +102,10 @@ export function applyRegisterDifficultyRouting(
     onRateLimit: opts.onRateLimit ?? route.on_rate_limit,
     fallbackExecutorBy: opts.fallbackExecutorBy ?? route.fallback_executor_by,
     fallbackReporterBy: opts.fallbackReporterBy ?? route.fallback_reporter_by,
+    fallbackExecutorByFromRouting:
+      opts.fallbackExecutorByFromRouting ?? opts.fallbackExecutorBy === undefined,
+    fallbackReporterByFromRouting:
+      opts.fallbackReporterByFromRouting ?? opts.fallbackReporterBy === undefined,
   };
 }
 

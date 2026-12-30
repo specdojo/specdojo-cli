@@ -80,6 +80,29 @@ describe("remarkNoUnescapedAnglePlaceholder", () => {
     expect(reasons).toEqual([]);
   });
 
+  it("does not flag angle placeholders inside single-line HTML comments", async () => {
+    const reasons = await lint("<!-- `<lang>` と <project-id> を使う -->");
+
+    expect(reasons).toEqual([]);
+  });
+
+  it("does not flag angle placeholders inside multiline HTML comments", async () => {
+    const reasons = await lint(
+      ["<!--", "案内では <lang> と `<project-id>` を使う", "-->", ""].join("\n"),
+    );
+
+    expect(reasons).toEqual([]);
+  });
+
+  it("still detects an unescaped placeholder after a multiline HTML comment", async () => {
+    const reasons = await lint(
+      ["<!--", "コメント内の <ignored> は無視する", "-->", "本文の <lang> は検出する"].join("\n"),
+    );
+
+    expect(reasons).toHaveLength(1);
+    expect(reasons[0]).toContain("`<lang>`");
+  });
+
   it("detects an unescaped placeholder in frontmatter", async () => {
     const reasons = await lint(
       ["---", "specdojo:", "  conclusion: dct-<domain>.yaml を生成する", "---", "", "# 文書"].join(

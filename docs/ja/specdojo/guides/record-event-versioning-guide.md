@@ -13,15 +13,15 @@ specdojo:
 
 Record Event Versioning Guide
 
-exec のイベントと登録簿の event について、形の正本と検査、v1 のうちに残す昔の形の読み替え、版（`v`）を上げるときの移行の道、記録を別のリポジトリへ移す前後の照合の仕方を説明します。実行証跡（`evidence.json`）と段の状態（`pipeline-state.json`）については、版（`schema_version`）を上げるときの決まりを説明します。
+exec のイベントと登録簿の event について、形の正本と検査、v1 のうちに残す昔の形の読み替え、版（`v`）を上げるときの移行の道、記録を別のリポジトリへ移す前後の照合の仕方を説明します。実行証跡（`evidence.json`）と段の状態（`pipeline-state.json`）の版（`schema_version`）、予約の列（`exec queue`）の記録の版（`version`）については、上げるときの決まりを説明します。
 
 **対象読者**
 
-- SpecDojo の CLI でイベント・証跡・段の状態の形を変える開発者、記録を別のリポジトリへ移す運用者
+- SpecDojo の CLI でイベント・証跡・段の状態・予約の列の形を変える開発者、記録を別のリポジトリへ移す運用者
 
 **この文書で分かること**
 
-- イベントの形の正本と検査のコマンド、v1 で読み替えている昔の形、版を上げるときに残す読み替えの範囲・移行の道具・移行のお知らせ、移す前後でイベントの件数と内容を照合する手順、証跡と段の状態の版を上げる条件と古い記録の扱い
+- イベントの形の正本と検査のコマンド、v1 で読み替えている昔の形、版を上げるときに残す読み替えの範囲・移行の道具・移行のお知らせ、移す前後でイベントの件数と内容を照合する手順、証跡・段の状態・予約の列の版を上げる条件と古い記録の扱い
 
 **次に読む文書**
 
@@ -36,6 +36,7 @@ exec のイベントと登録簿の event について、形の正本と検査�
 | 登録簿の event  | `<project_register_path>/events/pjr-XXXX.yaml`（項目ごとの配列）                                                     | `v: 1`              | `docs/specdojo/schemas/v1/register-events.schema.yaml` | `register branch-check`・`build --only register`、ファイル先頭の modeline による schema 検査        |
 | 実行証跡        | `<execution_path>/runs/<origin>/<item>/<run>/evidence.json`（前の試行の控え `evidence.attempt-<n>.json` も同じ形）   | `schema_version: 1` | `docs/specdojo/schemas/v1/exec-evidence.schema.yaml`   | 再開と統合のときの CLI の読み込み（版と主なキーだけ）                                               |
 | 段の状態        | `<execution_path>/runs/<origin>/<item>/<run>/pipeline-state.json`（控え `pipeline-state.attempt-<n>.json` も同じ形） | `schema_version: 1` | `docs/specdojo/schemas/v1/pipeline-state.schema.yaml`  | 再開と統合のときの CLI の読み込み、SpecDojo のリポジトリの `npm run validate:schema:pipeline-state` |
+| 予約の列        | `<execution_path>/queues/<queue-id>.json`（1 つの列 1 ファイル）                                                     | `version: 1`        | `src/exec/queue.ts` の `QueueRecord`（schema は無い）  | `exec queue`・`exec status` などの CLI の読み込み（`src/exec/queue.ts` の `parseQueueRecord`）      |
 
 - `schemas/v1/` の `v1` は schema 群の版で、イベントの `v` や証跡・段の状態の `schema_version` とは別に数えます。記録の版を上げても、同じ schema ファイルの中で版ごとの形を分けます（「版を上げるときの移行の道」「証跡と段の状態の版を上げるときの決まり」を参照）。
 - `exec validate --records-only` は、exec のイベントごとに schema の違反を `[invalid-event]`、ファイル名の違反を `[event-filename]` として終了コード 1 で報告します。CI の Check execution record layout と pre-push の検査（`--commit`）も同じ検査を通ります。
@@ -137,7 +138,34 @@ exec のイベントと登録簿の event は、同じ手順で版を上げま�
 
 旧版の読み取りを外す版では、CHANGELOG の「移行の注意」に、旧版で止まっている run を更新の前に終えることを書きます。
 
-## 5. 別のリポジトリへ移す前後の照合
+## 5. 予約の列の版を上げるときの決まり
+
+予約の列の `version` も、「証跡と段の状態の版を上げるときの決まり」と同じ条件で上げます。旧版を読む期間と、古い記録を変換しないことも同じです。古い CLI は知らないキーを無視して列を流すため、キーや値を足すときは、古い CLI がその記録をどう扱うかで次のように分けます。
+
+| 変更                                                                                             | 古い CLI の動き                      | 版       |
+| ------------------------------------------------------------------------------------------------ | ------------------------------------ | -------- |
+| 無視しても安全な任意のキーの追加（例: 同時に流す列の上限 `parallel`。無視すると 1 件ずつ流れる） | 無視して流す                         | 上げない |
+| 決まった値から選ぶキーへの値の追加（例: 段の `status` の `removed`）                             | その値のある記録だけを拒み、流さない | 上げない |
+| 無視すると危険になる制約の追加（例: 承認や時刻を待つまで段を始めない条件）                       | 制約を無視して流してしまう           | 上げる   |
+| 既存のキーの意味・型・必須の変更、キーの削除・改名                                               | 誤って読む、または読めない           | 上げる   |
+
+- 制約は、任意のキーとして足しても、既存の段の意味を「順番が来たら流す」から変えるため、意味の変更として扱います。
+- 値を足した版の CHANGELOG の「移行の注意」には、その値のある列を古い CLI では流せないことを書きます。
+- 版を上げた CLI は、新しく作る列だけを新しい版で書きます。既にある版 1 の列は、流すときも段を足すときも版 1 のまま書き、0.23.0 までに作った列の版をさかのぼって上げません。版を上げる理由になった制約を版 1 の列へ足す操作は拒み、新しい列を作るよう案内します。
+
+### 5.1. 知らない版と値を読んだときのエラー
+
+`version` が CLI の知る版より大きい記録は、`Queue record is newer than this specdojo CLI` で始まるエラーになり、記録の版・CLI が読める版・CLI を上げる案内を示します。列は流れず、段の追加・取り外しと列の取り消しも拒むため、記録は変わりません。`exec status` は、読めない列を標準エラーの警告で示します。
+
+版 1 の記録の `state`、段の `kind`・`status`・`on_failure` に知らない値があるときは、`Invalid queue record` にその値と、新しい CLI が書いた列なら CLI を上げる案内を添えます。0.23.0 までの CLI は、どちらの場合も案内のない `Invalid queue record` を出します。
+
+### 5.2. 予約の列の版を上げるときに要る作業
+
+1. `src/exec/queue.ts` の `QUEUE_RECORD_VERSION` と `QueueRecord` を新しい版にし、`parseQueueRecord` が両方の版を受け入れるようにします。
+2. 版 1 の列を流す・段を足す操作が版 1 のまま書くことと、CLI の知る版より新しい記録を拒むことを、テスト（`tests/src/exec/queue-version.test.ts`）で確かめます。
+3. CHANGELOG の「移行の注意」に、同じ project を扱う全員の CLI の版をそろえることを書きます。
+
+## 6. 別のリポジトリへ移す前後の照合
 
 記録を別のリポジトリへ移す（PJR-S3PZ など）ときは、版を上げる移行と同じ commit にせず、内容を変えずに移します。移す前後で次の 2 つが一致すれば、件数と内容が揃っています。
 

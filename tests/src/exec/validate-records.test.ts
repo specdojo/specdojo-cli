@@ -179,8 +179,8 @@ describe("run record layout audit", () => {
   it.each([
     { files: ["plan.md"] },
     { files: ["result.md"] },
-    { files: ["integrate.log"] },
     { files: ["pipeline-state.json"] },
+    { files: ["integrate.log", "pipeline-state.json"] },
     { files: ["plan.md", "result.md", "pipeline-state.json"] },
     { files: ["evidence.json", "pipeline-state.json"] },
     { files: ["plan.md", "evidence.json", "pipeline-state.json"] },
@@ -199,6 +199,34 @@ describe("run record layout audit", () => {
         .filter((name) => !files.includes(name))
         .map((name) => slashRelative(f.repoRoot, join(paths.directory, name))),
     );
+  });
+
+  it("accepts a run of which only the logs are left on this machine", () => {
+    const f = fixture();
+    const paths = runRecordPaths(f.executionPath, "register", "item", "run");
+    for (const file of ["executor.log", "integrate.log", "parent-validation-metrics.jsonl"])
+      f.write(join(paths.directory, file));
+    expect(f.check()).toEqual([]);
+    // Any other file makes it a record again.
+    f.write(join(paths.directory, "handoff.json"));
+    expect(f.check().map((issue) => issue.reason)).toEqual(["missing", "missing", "missing"]);
+  });
+
+  it("does not need the files that log_refs point to", () => {
+    const f = fixture();
+    const paths = runRecordPaths(f.executionPath, "register", "item", "run");
+    f.write(paths.plan, "# Plan\n");
+    f.write(paths.result, "# Result\n");
+    f.write(paths.state);
+    f.write(
+      paths.evidence,
+      JSON.stringify({
+        log_refs: [
+          { kind: "agent-output-excerpt", path: slashRelative(f.repoRoot, paths.log("a.log")) },
+        ],
+      }),
+    );
+    expect(f.check()).toEqual([]);
   });
 
   it("requires a complete pair in a valid sibling run of the same item and origin", () => {

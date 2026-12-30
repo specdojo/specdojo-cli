@@ -15,7 +15,7 @@ import { tmpdir } from "node:os";
 import { join, relative, sep } from "node:path";
 import { afterAll, afterEach, expect, vi } from "vitest";
 import { registerExecCommands } from "../../../src/exec/exec.js";
-import { listRunRecords } from "../../../src/exec/run-records.js";
+import { isRunLogPath, listRunRecords } from "../../../src/exec/run-records.js";
 import { gitEnvironment } from "../../../src/exec/worktree.js";
 import { buildRegisterEvent, serializeRegisterEvents } from "../../../src/register/events.js";
 import { registerRegisterCommands } from "../../../src/register/register.js";
@@ -582,10 +582,35 @@ export function getPreparedFixture(): string {
   const root = mkdtempSync(join(tmpdir(), "specdojo-register-pipeline-e2e-base-"));
   populateFixture(root);
   git(root, "init");
+  // ログと計測は commit せず手元にだけ残る。`git status` が空かを見るテストへ混ざらないよう、
+  // `config init` の行にあたる除外を置く。除外が無いときの動きは、stopIgnoringRunLogs を呼ぶテストで見る。
+  mkdirSync(join(root, ".git", "info"), { recursive: true });
+  writeFileSync(
+    join(root, ".git", "info", "exclude"),
+    `/${EXECUTION_REL}/runs/**/*.log\n/${EXECUTION_REL}/runs/**/parent-validation-metrics.jsonl\n`,
+    "utf8",
+  );
   git(root, "add", "-A");
   git(root, "commit", "-m", "initial");
   preparedFixture = root;
   return root;
+}
+
+/** Whether the ignore rules list the run logs. The commits must be the same in both cases. */
+export const RUN_LOG_IGNORE_CASES = [
+  ["ignored", true],
+  ["not ignored", false],
+] as const;
+
+export function stopIgnoringRunLogs(root: string): void {
+  rmSync(join(root, ".git", "info", "exclude"));
+}
+
+/** Run logs that any commit of any branch contains. */
+export function committedRunLogs(root: string): string[] {
+  return git(root, "log", "--all", "-m", "--name-only", "--format=")
+    .split("\n")
+    .filter(isRunLogPath);
 }
 
 export function populateFixture(root: string): void {

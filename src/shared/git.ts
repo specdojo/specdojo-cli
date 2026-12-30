@@ -1,19 +1,12 @@
 import { spawn, spawnSync } from "node:child_process";
-import {
-  appendFileSync,
-  existsSync,
-  lstatSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  statSync,
-} from "node:fs";
+import { existsSync, lstatSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, relative, resolve, sep } from "node:path";
+import { join, relative, resolve, sep } from "node:path";
 import { gitEnvironment } from "./git-environment.js";
 import { refusedGitReason, type GitPointerSnapshot } from "./git-pointer.js";
 import { stripTerminalControlSequences } from "./text.js";
-import { redactRecordText } from "./record-paths.js";
+import { appendRecordLog } from "./record-paths.js";
+import { isRunLogPath } from "./run-records.js";
 
 export { GIT_LOCAL_ENV_VARS, gitEnvironment } from "./git-environment.js";
 
@@ -695,7 +688,7 @@ function isHookDecoration(line: string): boolean {
 }
 
 // lefthook などの hook 出力から、block reason に載せる失敗ステップ名と最初のエラー行を
-// 取り出し、Vitest の失敗テスト名・集計があれば末尾から補う。罫線や ANSI 制御は監査ログには
+// 取り出し、Vitest の失敗テスト名・集計があれば末尾から補う。罫線は監査ログには
 // 残す一方、短い理由には混ぜない。
 export function summarizeGitHookFailure(output: string): string {
   const allLines = stripTerminalControlSequences(output)
@@ -771,9 +764,7 @@ export function summarizeGitHookFailure(output: string): string {
 /** Appends redacted Git/hook diagnostics to a run-scoped evidence log. */
 export function appendGitFailureLog(path: string | undefined, lines: readonly string[]): void {
   if (!path) return;
-  mkdirSync(dirname(path), { recursive: true });
-  // 実行記録のログなので、絶対パスも印へ置き換える（PJR-J6YD）。
-  appendFileSync(path, redactRecordText(`${lines.join("\n")}\n`), "utf8");
+  appendRecordLog(path, `${lines.join("\n")}\n`);
 }
 
 /** Appends a complete gitResult failure record while keeping the caller's operation label. */
@@ -836,8 +827,16 @@ export function repoRelative(repoRoot: string, path: string): string {
  * Paths with uncommitted changes, including untracked files. Without `pathspecs` the whole
  * worktree is scanned; with them only those repo-relative paths are inspected (literally, so
  * glob characters in file names are not expanded). An empty `pathspecs` list scans nothing.
+ *
+ * Untracked run logs are left out, as if `.gitignore` listed them: callers commit what this
+ * returns, and a repository whose `.gitignore` predates that rule must not commit them either.
+ * Logs that are already tracked are reported like any other file. `includeRunLogs` reports all.
  */
-export function worktreeStatusPaths(repoRoot: string, pathspecs?: readonly string[]): string[] {
+export function worktreeStatusPaths(
+  repoRoot: string,
+  pathspecs?: readonly string[],
+  options: { includeRunLogs?: boolean } = {},
+): string[] {
   if (pathspecs && pathspecs.length === 0) return [];
   const args = ["status", "--porcelain=v1", "-z", "--untracked-files=all"];
   const output = gitOutput(
@@ -850,6 +849,7 @@ export function worktreeStatusPaths(repoRoot: string, pathspecs?: readonly strin
     const record = records[index];
     if (record.length < 4) continue;
     const status = record.slice(0, 2);
+    if (status === "??" && !options.includeRunLogs && isRunLogPath(record.slice(3))) continue;
     paths.push(record.slice(3));
     if ((status.includes("R") || status.includes("C")) && records[index + 1]) {
       paths.push(records[++index]);
@@ -867,22 +867,60 @@ export function literalPathspecs(paths: readonly string[]): string[] {
   return paths.map((path) => `:(literal)${path}`);
 }
 
-export function selectStageablePaths(repoRoot: string, paths: readonly string[]): string[] {
-  if (paths.length === 0) return [];
-  const indexed = new Set(
+function indexedPaths(repoRoot: string, paths: readonly string[]): Set<string> {
+  if (paths.length === 0) return new Set();
+  return new Set(
     gitOutput(repoRoot, ["ls-files", "--full-name", "-z", "--", ...literalPathspecs(paths)])
       .split("\0")
       .filter(Boolean),
   );
+}
+
+/**
+ * Drop the untracked run logs from repo-relative commit targets that a caller names itself instead
+ * of taking them from `worktreeStatusPaths`. Use the result for `git commit -- <paths>` as well as
+ * for staging: `git add` rejects an ignored path and `git commit` rejects an untracked one, and
+ * either failure would hide the error that the commit was to record.
+ */
+export function withoutUntrackedRunLogs(repoRoot: string, paths: readonly string[]): string[] {
+  const tracked = indexedPaths(repoRoot, paths.filter(isRunLogPath));
+  return paths.filter((path) => !isRunLogPath(path) || tracked.has(path));
+}
+
+export function selectStageablePaths(repoRoot: string, paths: readonly string[]): string[] {
+  if (paths.length === 0) return [];
+  const indexed = indexedPaths(repoRoot, paths);
   const existsInWorktree = (path: string): boolean =>
     lstatSync(resolve(repoRoot, path), { throwIfNoEntry: false }) !== undefined;
   return paths.filter((path) => indexed.has(path) || existsInWorktree(path));
 }
 
-export function stageCommitTargets(repoRoot: string, paths: readonly string[]): void {
-  const stageable = selectStageablePaths(repoRoot, paths);
+/**
+ * Stage the commit targets. Untracked run logs are left out, as in `worktreeStatusPaths`;
+ * `includeRunLogs` is for product repositories, where a path of that form is a deliverable.
+ */
+export function stageCommitTargets(
+  repoRoot: string,
+  paths: readonly string[],
+  options: { includeRunLogs?: boolean } = {},
+): void {
+  const stageable = selectStageablePaths(
+    repoRoot,
+    options.includeRunLogs ? paths : withoutUntrackedRunLogs(repoRoot, paths),
+  );
   if (stageable.length === 0) return;
   gitOutput(repoRoot, ["add", "-A", "--", ...literalPathspecs(stageable)]);
+}
+
+/** Run logs that `git add --all` newly added to the index (already tracked logs are not listed). */
+export function newlyStagedRunLogs(
+  repoRoot: string,
+  environment?: Readonly<Record<string, string>>,
+): string[] {
+  const args = ["diff", "--cached", "--no-renames", "--diff-filter=A", "--name-only", "-z", "HEAD"];
+  const result = gitResult(repoRoot, args, undefined, environment);
+  if (result.status !== 0 || result.error) throw new Error(formatGitResultFailure(args, result));
+  return String(result.stdout).split("\0").filter(isRunLogPath);
 }
 
 // 呼び出し元が stage した対象だけを戻し、作業ツリーと無関係な staged 変更は保持する。

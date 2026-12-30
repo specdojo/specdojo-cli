@@ -42,7 +42,10 @@ describe("gitignorePatternsForLayouts", () => {
       "specs/prj-0001/execution/watch/",
       "specs/prj-0001/execution/runs/job/",
       "specs/prj-0001/execution/routines/failures/",
-      "specs/prj-0001/execution/runs/**/post-integration.log",
+      "specs/prj-0001/execution/runs/**/*.log",
+      "specs/prj-0001/execution/runs/**/parent-validation-metrics.jsonl",
+      "specs/prj-0001/execution/exec/trials/**/*.log",
+      "specs/prj-0001/execution/exec/trials/**/parent-validation-metrics.jsonl",
       "specs/prj-0001/execution/reports/watch-scan/",
       "specs/prj-0001/execution/reports/night-orchestrator/",
       "specs/prj-0001/execution/reports/trace-stale/",
@@ -67,7 +70,10 @@ describe("gitignorePatternsForLayouts", () => {
       "docs/ops/run/watch/",
       "docs/ops/run/runs/job/",
       "docs/ops/run/routines/failures/",
-      "docs/ops/run/runs/**/post-integration.log",
+      "docs/ops/run/runs/**/*.log",
+      "docs/ops/run/runs/**/parent-validation-metrics.jsonl",
+      "docs/ops/run/exec/trials/**/*.log",
+      "docs/ops/run/exec/trials/**/parent-validation-metrics.jsonl",
       "docs/ops/run/reports/watch-scan/",
       "docs/ops/run/reports/night-orchestrator/",
       "docs/ops/run/reports/trace-stale/",
@@ -83,8 +89,8 @@ describe("gitignorePatternsForLayouts", () => {
   });
 });
 
-describe("post-integration.log の除外", () => {
-  it("run の記録の置き場の post-integration.log を git の管理外にする", () => {
+describe("実行のログと計測の除外", () => {
+  it("run と trial の記録の置き場のログと計測だけを git の管理外にする", () => {
     const root = mkdtempSync(join(tmpdir(), "specdojo-gitignore-"));
     try {
       execFileSync("git", ["init", "--quiet", root], { env: gitEnvironment() });
@@ -92,19 +98,36 @@ describe("post-integration.log の除外", () => {
         join(root, ".gitignore"),
         mergeGitignore("", [...DEFAULT_GITIGNORE_PATTERNS]).content,
       );
-      const runDir = join(root, "docs/ja/projects/prj-0001/execution/runs/register/PJR-X/run-1");
-      mkdirSync(runDir, { recursive: true });
-      writeFileSync(join(runDir, "post-integration.log"), "{}\n");
-      writeFileSync(join(runDir, "result.md"), "x\n");
+      const execution = "docs/ja/projects/prj-0001/execution";
+      const directories = [
+        `${execution}/runs/register/PJR-X/run-1`,
+        `${execution}/exec/trials/PJR-X/20261230T000000Z-0123abcd/agent-a`,
+      ];
+      const logs = ["executor.log", "post-integration.log", "parent-validation-metrics.jsonl"];
+      for (const directory of [...directories, "docs/ja/notes"]) {
+        mkdirSync(join(root, directory), { recursive: true });
+        for (const name of [...logs, "result.md"])
+          writeFileSync(join(root, directory, name), "x\n");
+      }
 
-      const status = execFileSync("git", ["status", "--porcelain", "-uall"], {
+      // 利用者の global の除外（`*.log` など）が結果へ混ざらないようにする。
+      const args = ["-c", "core.excludesFile=/dev/null", "status", "--porcelain", "-uall"];
+      const status = execFileSync("git", args, {
         cwd: root,
         env: gitEnvironment(),
         encoding: "utf8",
       });
 
-      expect(status).toContain("result.md");
-      expect(status).not.toContain("post-integration.log");
+      expect(status.split("\n").filter(Boolean).sort()).toEqual(
+        [
+          ".gitignore",
+          ...directories.map((directory) => `${directory}/result.md`),
+          // 利用者の文書の置き場にある同じ名前のファイルは除外しない。
+          ...[...logs, "result.md"].map((name) => `docs/ja/notes/${name}`),
+        ]
+          .map((path) => `?? ${path}`)
+          .sort(),
+      );
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
@@ -146,7 +169,7 @@ describe("秘密情報と手元の設定の除外", () => {
     ".env.example",
     "apps/web/.env.example",
     ".claude/settings.json",
-    "docs/ja/projects/prj-0001/execution/runs/register/PJR-X/run-1/executor.log",
+    "docs/ja/projects/prj-0001/execution/runs/register/PJR-X/run-1/evidence.json",
   ];
 
   it.each([

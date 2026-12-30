@@ -54,6 +54,7 @@ CLI Command Reference: Exec
 | `exec archive`          | `--delete` で plan を削除する。保存操作（`--delete` なし）は非推奨・無作用                                                                                                                                                                                                                        | `specdojo exec archive --project prj-0001 --task <task-id> --delete`                                    |
 | `exec shorten-run-dirs` | 項目 ID を繰り返す旧い run のディレクトリ名を短い形へ移し、記録の中のパスを書き換える（`--dry-run` で件数と最長のパスを示す）                                                                                                                                                                     | `specdojo exec shorten-run-dirs --project prj-0001 --dry-run`                                           |
 | `exec move-events`      | `exec/events/` の直下にある昔の名前のイベントを `exec/events/<task_id>/` へ移し、stage する（commit はしない。`--dry-run` で移す元と先を示す）                                                                                                                                                    | `specdojo exec move-events --project prj-0001 --dry-run`                                                |
+| `exec records prune`    | 閉じて指定した日数がたった項目の実行記録を、作業ツリーと Git の追跡から外し、stage する（commit はしない。`--dry-run` で対象と残す理由を示す）                                                                                                                                                    | `specdojo exec records prune --project prj-0001 --older-than 90 --dry-run`                              |
 
 `exec claim`・`release`・`block`・`unblock`・`complete`・`reopen`・`cancel` などの記帳コマンドの `--by` は、名簿の人と agent に加え、`register` と同じ予約 actor（`SpecDojo`・`specdojo-orchestrator`・`night-orchestrator`）を受け付けます。`coordinator-orchestrator` は実行の主体にならないため、`exec` の `--by` では拒否します。予約 actor で記帳した event も `exec refresh`・`exec status` はそのまま読みます。名簿にも予約 actor にもない名前は、記帳の前にエラーで止まります。`reopen` と `--take-over` は人の actor に限ります。
 
@@ -239,6 +240,8 @@ specdojo exec run --project prj-0001 --job job-weekly-report --input period=2026
 
 指名した agent の rate limit は既定では `stop` です。`wait` は provider の reset / retry-after、次に `rate_limit_policy.cooldown_seconds` を使い、`rate_limit_policy.pinned.max_wait_seconds`（既定8時間）以内なら同じ段を同じ agent で再開します。`fallback` は対応する fallback flag または `rate_limit_policy.pinned.fallback_executor_by` / `fallback_reporter_by` の agent へ1回だけ切り替えます。fallback 未指定時と fallback agent も上限になった場合は停止します。CLI が `exec-defaults.yaml` より優先します。待機中は project の実行ロックを保持します。
 
+設定の既定 fallback（provider 別設定・`routing` を含む）が、alias の解決後にその段の agent と同じ場合は、1 行の案内を出して fallback なしで進めます（再開時は記録済み agent と比較）。`fallback` は `stop` になり、`stop`・`wait` は維持します。CLI の fallback flag で同じ agent を明示した場合は、エラーで停止します。
+
 `connection_error_detection` に一致する接続不能は `--on-rate-limit` の値とは独立して扱い、対応する fallback flag または設定上の fallback agent があれば1回だけ切り替えます。fallback 未指定時は通常の失敗として停止し、同じ agent の再開待ちは行いません。切替元・切替先・時刻・原因は rate limit の切替と同じ pipeline state、evidence、result の経路へ記録します。
 
 agent の指定は repository 共通 roster nickname（`.specdojo/agent-members.yaml`）へ一本化します。手動ターゲット（`--task` / `--register` など）では `--by <nickname>`、`--auto` バッチでは mode 別に `--edit-by` / `--review-by` を使い、バッチ起動は `--auto` に一本化します。解決の優先順位は「単体指定（`--by`）＞ mode 別指定（`--edit-by` / `--review-by`）＞ 自動選択」です。
@@ -293,6 +296,8 @@ agent の指定は repository 共通 roster nickname（`.specdojo/agent-members.
 `--resume` は register の worktree モードの pipeline 専用で、途中で止まった最新の run を、既存 worktree と未コミット成果を保ったまま止まった段から再開します。再開する段は `pipeline-state.json` の記録で決まります。親検証や統合の失敗を成果物側で直すときは `--resume-from executor` を併用し、reporter 段か統合段で止まった run を executor 段へ戻します。統合に成功済みまたは一部のリポジトリを統合済みの run、統合段で止まって worktree が merge の途中の run、`--resume` を伴わない指定、`executor` 以外の値は拒否します。
 
 `--resume-note <text>` は、`--resume --resume-from executor` で戻すときに、再開の指示を run の plan へ足します。指示の中の山括弧を含む語（`reporter-attempt-<n>` など）は、自動でインラインコードに囲みます。`--resume-from executor` を伴わない指定、`--register` の ID が 1 件でない指定、`--register-filter` との併用、空の文字列は、register の状態を変える前にエラーで止めます。
+
+executor・reporter の fallback の指定も、指示を plan へ足す前に検査します。同じ agent の明示指定、存在しない agent、段の役割が違う agent で停止した場合は指示が追記されず、指定を直して再試行しても同じ指示が二重に入りません。
 
 再開に必要な記録が足りない場合と、再開前の統合先の取り込みが競合した場合は、register の状態と worktree の成果を変えずに終了コード 1 で止まります。翻訳元の版の行だけの競合は、計算し直して再開を続けます。再開可能な成果が残っている項目を `--resume` なしで実行した場合も、未統合の成果を守るために止まります。破棄して最初からやり直す場合は `--force-restart` を指定します。段の決まり方、evidence の再利用、統合先の取り込み、状況別の扱いは [[specdojo:exec-operation-guide|exec運用ガイド]] の「register実行の再開」を参照してください。
 
@@ -388,7 +393,7 @@ specdojo exec queue remove 20261228-development 2 --project prj-0001
 
 `append` と `remove` は段の開始・終了の保存と同じ短いロックを使います。空いている列へ足した段は、`--parallel` に余りがあれば、ほかの列の終わりを待たずに始まります。`remove` は `pending` の段だけを `removed` にし、実行中・実行済みの段は拒否します。完了済みの予約への追加・削除は拒否します。既存の version 1 の予約は変更せず使え、列と並列数の無い予約は今までどおり一列で順に流れます。
 
-runner は自分が起動した子プロセスを待ちます。プロセス名の検索で待つことはしません。各段の状態（`pending`・`running`・`succeeded`・`failed`・`removed`）・開始と終了の時刻・終了コードは段ごとに予約ファイルへ書きます。予約の状態は `succeeded`・`completed_with_failures`（`--step-continue` の段だけが失敗）・`stopped`（`stopped_step` と `reason` を記録）・`cancelled` のどれかで終わり、`exec queue run` は `succeeded` のときだけ終了コード 0 を返します。同じ予約は `exec/.locks/queue-<queue-id>.lock` で 1 つの runner だけが流します。runner が落ちて `running` のまま残った予約は、`status` に `running (runner not alive)` と出て、`exec queue run` で途中の段からやり直します。終わっていない予約は `exec status` の末尾の `queues:` にも 1 行ずつ出ます。列が 2 つ以上の予約では、`exec queue status` は各段の列名も示します。`exec queue status` と `exec status` の出力を `head` などで途中で切っても、EPIPE の例外を出さずに終了コード 0 で終わります。
+runner は自分が起動した子プロセスを待ちます。プロセス名の検索で待つことはしません。各段の状態（`pending`・`running`・`succeeded`・`failed`・`removed`）・開始と終了の時刻・終了コードは段ごとに予約ファイルへ書きます。予約の状態は `succeeded`・`completed_with_failures`（`--step-continue` の段だけが失敗）・`stopped`（`stopped_step` と `reason` を記録）・`cancelled` のどれかで終わり、`exec queue run` は `succeeded` のときだけ終了コード 0 を返します。同じ予約は `exec/.locks/queue-<queue-id>.lock` で 1 つの runner だけが流します。runner が落ちて `running` のまま残った予約は、`status` に `running (runner not alive)` と出て、`exec queue run` で途中の段からやり直します。終わっていない予約は `exec status` の末尾の `queues:` にも 1 行ずつ出ます。CLI より新しい版の予約は流さず、CLI を上げるよう案内するエラーになります（[[specdojo:record-event-versioning-guide|記録のイベントの版と移行ガイド]] の「知らない版と値を読んだときのエラー」を参照）。列が 2 つ以上の予約では、`exec queue status` は各段の列名も示します。`exec queue status` と `exec status` の出力を `head` などで途中で切っても、EPIPE の例外を出さずに終了コード 0 で終わります。
 
 何も流さなかった `exec run`・`exec resume` の段は、終了コード 75 の失敗として扱い、`summary` に理由を残します。`--if-busy skip` で別の run を避けたときと、`--register-filter` で選んだ項目がすべて依存待ちだったときです。列の外で実行したときの終了コードは 0 のままです。前の run の終わりを待たせるときは `--if-busy wait` を、流れなくても次へ進めるときは `--step-continue` を使います。条件に合う項目が 1 件も無い `--register-filter` の段は成功です。
 
@@ -942,6 +947,40 @@ worktree のない孤立した exec ブランチを監査し、統合済みの�
 #### 4.6.2. 書式と主なオプション
 
 `Usage: specdojo exec move-events [options]`
+
+### 4.7. exec records prune
+
+#### 4.7.1. 何をするか
+
+閉じて指定した日数がたった register の項目と schedule のタスクの実行記録を、作業ツリーと Git の追跡から外し、stage します。commit は人が行います。
+
+#### 4.7.2. 書式と主なオプション
+
+`Usage: specdojo exec records prune [options]`
+
+| オプション            | 内容                                                                   |
+| --------------------- | ---------------------------------------------------------------------- |
+| `--older-than <days>` | 必須。閉じてからこの日数以上たった項目を対象にする（0 以上の整数）     |
+| `--dry-run`           | 何も変えずに、外す項目とファイルの件数、残す項目とその理由の件数を示す |
+| `--project <id>`      | 対象の project。省略すると現在の project                               |
+
+#### 4.7.3. 例
+
+```sh
+specdojo exec records prune --project prj-0001 --older-than 90 --dry-run
+specdojo exec records prune --project prj-0001 --older-than 90
+```
+
+#### 4.7.4. 詳しい動き
+
+- 閉じていない項目、再開できる run・作業ツリー・commit していない変更が残る項目は外しません。
+- 今ある文書を最後に書いた run を持つ項目と、文書ごとの最新の condense の結果を持つ項目も、採点と型の改善が使うため残します。
+- 閉じた時刻や残す条件を確かめられない項目は、理由を示して残します。
+- job・trial・CBT の記録、`exec/events/`、`grade/`、Git が追跡しない手元のログは対象にしません。
+- `exec run` の実行中は、`--dry-run` を除いて何も変えずに終了コード 1 で止まります。
+- 専用ブランチの取り込みは行いません。手元の clone が知っている範囲で、まだ取り込んでいない新しい記帳がある項目を残します。
+
+外した run は、ダッシュボードの一覧と件数から消えます。外した記録は、`git log --oneline -- <記録のパス>` で外した commit を探し、`git show <外した commit>^:<記録のパス>` で読みます。残す理由の一覧、手順、外すと変わることは [[specdojo:plan-result-lifecycle-guide|plan/resultライフサイクルガイド]] の「閉じた項目の記録をツリーから外す」を参照してください。
 
 ## 5. 非推奨・内部
 

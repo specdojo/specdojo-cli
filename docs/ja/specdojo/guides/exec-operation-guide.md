@@ -172,7 +172,7 @@ specdojo exec run --project <project-id> --register PJR-00QV --worktree --join
 - 各 run は自分の項目の結果を持ちます。先行項目が未統合で失敗した場合、変更範囲が重なる後続項目は起動せず、先行項目の再開を促します。
 - 枠の待ちは run のログに `Waiting for <provider> slot held by another exec run`、`Waiting for the register lifecycle lock held by another exec run`、`Waiting for parent validation slot held by another exec run` として出力されます。
 
-親検証の時間切れを調べるときは、run の `evidence.json` と同じディレクトリの `parent-validation-metrics.jsonl` を確認します。trial では `exec/trials/<項目 ID>/<comparison-id>/<trial-id>/` に保存します。再開時も追記するため、`batch_id` と検証の `id`・`repo` で絞って読みます。
+検証ごとの所要時間と失敗した出力の末尾は、`evidence.json` で読めます（[[specdojo:exec-outcome-guide|exec結果の判定・再開ガイド]] の「証跡から時間と失敗の原因を読む」）。親検証の時間切れをさらに調べるときは、run の `evidence.json` と同じディレクトリの `parent-validation-metrics.jsonl` を確認します。trial では `exec/trials/<項目 ID>/<comparison-id>/<trial-id>/` に保存します。この計測は commit に入らず、実行した環境の手元にだけあります。再開時も追記するため、`batch_id` と検証の `id`・`repo` で絞って読みます。
 
 | 記録                                  | 読み方                                                                                                                                                                                                                                                                                                                                |
 | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -587,7 +587,7 @@ specdojo exec run --project <project-id> --plan <execution_path>/runs/<出どこ
 
 新規 run の plan・result・evidence・ログ・state は `<execution_path>/runs/<出どころ>/<項目 ID>/<run ID>/` に残ります。出どころは `register`・`schedule`・`job` です。停止位置と再開可否はここを見て判断します。
 
-旧配置の `<execution_path>/exec/evidence/<task-id>/<run-id>/` に checkpoint がある run は、`--resume`（`--resume-from executor` を含む）後も同じ run ID とディレクトリへ記録を続けます。executor を再実行すると、前回の state・evidence・ログを同じ場所の `*.attempt-N.*` に退避します。統合では result の配置にかかわらず現在の run の記録を commit します。commit 対象から外した別 run の記録は、ほかの許可外の変更とともに標準出力と `integrate.log` に一覧を表示します。
+旧配置の `<execution_path>/exec/evidence/<task-id>/<run-id>/` に checkpoint がある run は、`--resume`（`--resume-from executor` を含む）後も同じ run ID とディレクトリへ記録を続けます。executor を再実行すると、前回の state・evidence・ログを同じ場所の `*.attempt-N.*` に退避します。統合では result の配置にかかわらず現在の run の記録を、ログ（`*.log`）と計測（`parent-validation-metrics.jsonl`）を除いて commit します。commit 対象から外した別 run の記録は、ほかの許可外の変更とともに標準出力と `integrate.log` に一覧を表示します。
 
 | ファイル                                                              | 確認できること                                                                                 |
 | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
@@ -610,7 +610,7 @@ reporter への入力と result の作り方は次のとおりです。
 
 runner は、形式の検査を通った reporter の出力から result を描画し、書き込む前に統合の前の検査（`Result Markdown notation violation before commit`）と同じ markdownlint の規則で検査します。規則はリポジトリの markdownlint の設定、なければ SpecDojo の既定です。リポジトリに `packages/docs-lint` か、導入した `@specdojo/docs-lint` の独自の規則（中国語の字体の MD061、文書サイトが属性と読む行末の `{...}` の MD062、文書サイトの組み立てを止めるタグの MD063）があれば、`lint:md` と同じくそれも加えます。違反があれば、描画した行・規則・内容を示して reporter に書き直させます。書き直しは出力形式エラーの再実行と同じ枠（最大3回）で数え、上限まで直らなければ reporter を `failed` にし、違反の行と規則を理由に残します。markdownlint がない環境では、統合の前の検査と同じくこの検査を省きます。
 
-失敗理由の要約だけでは原因が分からない場合は、記録済み `evidence.json` の `log_refs` から stdout / stderr を個別に確認します。ログは Git 管理対象の evidence ディレクトリにありますが、失敗中の worktree では未コミットのため、`--force-restart` などで破棄する前に確認します（詳細は [[specdojo:exec-outcome-guide|exec結果の判定・再開ガイド]] の「ログの保存と秘匿」）。
+失敗理由の要約だけでは原因が分からない場合は、記録済み `evidence.json` の `output_tail`（失敗した親検証の出力の末尾）を読み、足りなければ `log_refs` から stdout / stderr を個別に確認します。ログは実行した環境の手元にだけあります。失敗中は worktree の run のディレクトリに、worktree を消した後は統合先の同じ場所にあります。別の環境で実行した run のログは読めません（詳細は [[specdojo:exec-outcome-guide|exec結果の判定・再開ガイド]] の「ログの保存と秘匿」）。
 
 stage 別の失敗と対応は次のとおりです。登録簿の項目では `exec resume` と `exec release` を使えないため、右の列のコマンドを使います（詳細は「register実行の再開」）。
 

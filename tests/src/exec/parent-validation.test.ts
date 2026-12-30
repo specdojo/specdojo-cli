@@ -198,6 +198,8 @@ describe("parent validation allowlist", () => {
         command: "npm run test:integration",
         status: "passed",
         summary: "exit 0: 66 tests passed; api_key=[REDACTED]",
+        started_at: expect.any(String),
+        duration_ms: expect.any(Number),
       },
     ]);
   });

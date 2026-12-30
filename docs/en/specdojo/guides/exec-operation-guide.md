@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: e12f9a8e511bbb36b612e8aff9652615f042b8d6775a776e755d131935987af8
-    date: "2026-12-29"
+    source_hash: 39b344ddf8d52b8b4e1c67167fdde76c26cfe6ca4a6549cd0fa805e459fdbed1
+    date: "2026-12-30"
 ---
 
 # exec Operation Guide
@@ -174,7 +174,7 @@ Only worktree executions of register can join each other. Worktree execution con
 - Each run holds the results of its own items. When a preceding item failed without being integrated, a subsequent item whose range of changes overlaps is not started, and it prompts you to resume the preceding item.
 - Waiting for a slot is output to the log of the run as `Waiting for <provider> slot held by another exec run`, `Waiting for the register lifecycle lock held by another exec run`, or `Waiting for parent validation slot held by another exec run`.
 
-To investigate a timeout of parent validation, check `parent-validation-metrics.jsonl` in the same directory as `evidence.json` of the run. For a trial, it is saved in `exec/trials/<item ID>/<comparison-id>/<trial-id>/`. It is also appended to at resumption, so narrow it down by `batch_id` and the `id` and `repo` of the validation when reading.
+You can read the time taken by each validation and the end of failed output in `evidence.json` (see “Reading times and causes of failure from the evidence” in the [[specdojo:exec-outcome-guide|exec Outcome Guide]]). To investigate a timeout of parent validation further, check `parent-validation-metrics.jsonl` in the same directory as `evidence.json` of the run. For a trial, it is saved in `exec/trials/<item ID>/<comparison-id>/<trial-id>/`. These metrics do not go into commits and exist only in the environment where the run was executed. The file is also appended to at resumption, so narrow it down by `batch_id` and the `id` and `repo` of the validation when reading.
 
 | Record                                | How to read it                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -589,7 +589,7 @@ specdojo exec run --project <project-id> --plan <execution_path>/runs/<origin>/<
 
 The plan, result, evidence, logs, and state of a new run remain in `<execution_path>/runs/<origin>/<item ID>/<run ID>/`. The origin is `register`, `schedule`, or `job`. Look here to judge where it stopped and whether it can be resumed.
 
-A run that has a checkpoint in the old location `<execution_path>/exec/evidence/<task-id>/<run-id>/` continues to be recorded with the same run ID and directory also after `--resume` (including `--resume-from executor`). When the executor is re-executed, the previous state, evidence, and logs are moved aside to `*.attempt-N.*` in the same place. At integration, the records of the current run are committed regardless of the location of the result. The records of other runs excluded from the commit are listed in standard output and `integrate.log` together with other changes that are not permitted.
+A run that has a checkpoint in the old location `<execution_path>/exec/evidence/<task-id>/<run-id>/` continues to be recorded with the same run ID and directory also after `--resume` (including `--resume-from executor`). When the executor is re-executed, the previous state, evidence, and logs are moved aside to `*.attempt-N.*` in the same place. At integration, the records of the current run, except the logs (`*.log`) and metrics (`parent-validation-metrics.jsonl`), are committed regardless of the location of the result. The records of other runs excluded from the commit are listed in standard output and `integrate.log` together with other changes that are not permitted.
 
 | File                                                                  | What you can check                                                                                                                |
 | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
@@ -612,7 +612,7 @@ The details of the judgment follow the sources below.
 
 The runner renders the result from the output of a reporter that passed the format check, and before writing it, checks it with the same markdownlint rules as the check before integration (`Result Markdown notation violation before commit`). The rules are the markdownlint settings of the repository, or the SpecDojo defaults if there are none. If the repository has `packages/docs-lint` or the custom rules of an installed `@specdojo/docs-lint` (MD061 for Chinese character forms, MD062 for `{...}` at the end of a line, which the documentation site reads as attributes, and MD063 for tags that stop the build of the documentation site), they are also added, as in `lint:md`. If there is a violation, it shows the rendered line, rule, and content and has the reporter rewrite it. A rewrite is counted in the same quota as a re-execution for an output format error (at most 3 times); if it is not corrected by the limit, the reporter becomes `failed` and the violating lines and rules are left in the reason. In an environment without markdownlint, this check is omitted, as with the check before integration.
 
-When the cause is not clear from the summary of the failure reason alone, check stdout / stderr individually from `log_refs` in the recorded `evidence.json`. The logs are in the evidence directory managed by Git, but they are uncommitted in a failing worktree, so check them before discarding with `--force-restart` and so on (see “Saving logs and masking confidential values” in the [[specdojo:exec-outcome-guide|exec Outcome Guide]] for details).
+When the cause is not clear from the summary of the failure reason alone, read `output_tail` (the end of the output of a failed parent validation) in the recorded `evidence.json`, and if that is not enough, check stdout / stderr individually from `log_refs`. The logs exist only in the environment where the run was executed: in the run directory of the worktree while it is failing, and in the same place in the integration destination after the worktree is removed. You cannot read the logs of a run executed in another environment (see “Saving logs and masking confidential values” in the [[specdojo:exec-outcome-guide|exec Outcome Guide]] for details).
 
 The failures by stage and the responses are as follows. `exec resume` and `exec release` cannot be used for register items, so use the commands in the right column for them (see “Resuming a register execution” for details).
 

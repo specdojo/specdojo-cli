@@ -7,8 +7,8 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 417fac33574e5ccaafd59cfcba4059614fba2d37feb5782775eb1eaa49553045
-    date: "2026-12-29"
+    source_hash: 984e98e9e45ceb17f3b3dcff3eadb73e5828762cd8bf351bfeb9664c45bf1def
+    date: "2026-12-30"
 ---
 
 # CLI Command Reference (exec)
@@ -56,6 +56,7 @@ This document describes the uses, typical examples, and main options of `exec`, 
 | `exec archive`          | Deletes the plan with `--delete`. The save operation (without `--delete`) is deprecated and has no effect                                                                                                                                                                                                                                                  | `specdojo exec archive --project prj-0001 --task <task-id> --delete`                                    |
 | `exec shorten-run-dirs` | Moves old run directory names that repeat the item ID to the short form, and rewrites the paths in the records (`--dry-run` shows the count and the longest path)                                                                                                                                                                                          | `specdojo exec shorten-run-dirs --project prj-0001 --dry-run`                                           |
 | `exec move-events`      | Moves events with old names directly under `exec/events/` to `exec/events/<task_id>/` and stages them (does not commit; `--dry-run` shows the sources and destinations)                                                                                                                                                                                    | `specdojo exec move-events --project prj-0001 --dry-run`                                                |
+| `exec records prune`    | Removes the execution records of items closed a given number of days ago from the working tree and Git tracking, and stages the removals (does not commit; `--dry-run` shows the targets and the reasons for keeping)                                                                                                                                      | `specdojo exec records prune --project prj-0001 --older-than 90 --dry-run`                              |
 
 In addition to the people and agents in the rosters, `--by` of the recording commands such as `exec claim`, `release`, `block`, `unblock`, `complete`, `reopen`, and `cancel` accepts the same reserved actors as `register` (`SpecDojo`, `specdojo-orchestrator`, and `night-orchestrator`). `coordinator-orchestrator` does not execute anything itself, so it is refused in `--by` of `exec`. `exec refresh` and `exec status` read events recorded by a reserved actor as they are. A name that is neither in the rosters nor a reserved actor stops with an error before recording. `reopen` and `--take-over` are limited to human actors.
 
@@ -241,6 +242,8 @@ When reserving the range of changes, words in the body that are too broad, such 
 
 The default for the rate limit of a designated agent is `stop`. `wait` uses the reset / retry-after of the provider, and then `rate_limit_policy.cooldown_seconds`; if the wait is within `rate_limit_policy.pinned.max_wait_seconds` (8 hours by default), it resumes the same stage with the same agent. `fallback` switches only once, to the agent in the corresponding fallback flag or in `rate_limit_policy.pinned.fallback_executor_by` / `fallback_reporter_by`. When no fallback is specified, and when the fallback agent also reaches its limit, it stops. The CLI takes priority over `exec-defaults.yaml`. The execution lock of the project is held while waiting.
 
+If a default fallback from configuration (including provider overrides and `routing`) resolves through aliases to the agent used for that stage, the CLI prints a one-line notice and proceeds without a fallback. On resume, it compares against the recorded agent. The action becomes `stop` when it was `fallback`; `stop` and `wait` stay unchanged. Explicitly selecting the same agent with a CLI fallback flag stops with an error.
+
 A connection failure that matches `connection_error_detection` is handled independently of the value of `--on-rate-limit`: if there is a corresponding fallback flag or a fallback agent in the settings, it switches only once. When no fallback is specified, it stops as a normal failure and does not wait to resume with the same agent. The agents switched from and to, the time, and the cause are recorded through the same path of the pipeline state, evidence, and result as a switch for a rate limit.
 
 Agents are specified only with the nicknames in the roster shared by the repository (`.specdojo/agent-members.yaml`). For manual targets (such as `--task` / `--register`), use `--by <nickname>`; for an `--auto` batch, use `--edit-by` / `--review-by` for each mode. Batches are started only with `--auto`. The order of priority for resolution is “single specification (`--by`) > specification per mode (`--edit-by` / `--review-by`) > automatic selection”.
@@ -295,6 +298,8 @@ When multiple items are executed with `--parallel`, the specification applies in
 `--resume` is only for the pipeline in the worktree mode of register. It resumes the latest run that stopped midway from the stage where it stopped, while keeping the existing worktree and the uncommitted work. The stage to resume is decided by the record in `pipeline-state.json`. To fix a parent validation or integration failure on the deliverable side, use it together with `--resume-from executor` to return a run that stopped at the reporter or integration stage to the executor stage. A run whose integration has succeeded or in which some repositories have been integrated, a run that stopped at the integration stage and whose worktree is in the middle of a merge, a specification without `--resume`, and a value other than `executor` are refused.
 
 `--resume-note <text>` adds resume instructions to the plan of the run when returning with `--resume --resume-from executor`. Words in the instructions that contain angle brackets (such as `reporter-attempt-<n>`) are automatically enclosed in inline code. A specification without `--resume-from executor`, a specification where the number of IDs in `--register` is not one, use together with `--register-filter`, and an empty string stop with an error before the status of register is changed.
+
+Executor and reporter fallback choices are also checked before appending instructions to the plan. If an explicit fallback is the same agent, is unknown, or has the wrong stage role, the command stops without appending the instructions. Retrying with corrected choices therefore does not duplicate the instructions.
 
 When the records needed for resumption are insufficient, and when merging the integration destination before resumption causes a conflict, it stops with exit code 1 without changing the status of register or the work in the worktree. A conflict only on the lines of the version of the source is recomputed, and the resumption continues. When an item with resumable work remaining is executed without `--resume`, it also stops, to protect the unintegrated work. To discard it and start over from the beginning, specify `--force-restart`. See “Resuming a register execution” in the [[specdojo:exec-operation-guide|exec Operation Guide]] for how the stage is decided, the reuse of evidence, the merge of the integration destination, and the handling in each situation.
 
@@ -390,7 +395,7 @@ When a concurrent queue mixes schedule stages (`exec run --auto`, `exec run --ta
 
 `append` and `remove` share a short lock with stage claims and completion writes. A stage appended to an idle lane starts without waiting for other lanes when `--parallel` has room. `remove` marks only `pending` stages as `removed`; running or finished stages are refused. Finished queues reject additions and removals. Existing version 1 files work unchanged: without lane or concurrency fields, they run sequentially as before.
 
-The runner waits for the child processes it started. It does not wait by searching for process names. The state of each stage (`pending`, `running`, `succeeded`, `failed`, or `removed`), its start and end times, and its exit code are written to the queue file stage by stage. The state of a queue ends as one of `succeeded`, `completed_with_failures` (only `--step-continue` stages failed), `stopped` (`stopped_step` and `reason` are recorded), and `cancelled`, and `exec queue run` returns exit code 0 only for `succeeded`. Only one runner runs the same queue at a time, by `exec/.locks/queue-<queue-id>.lock`. A queue that remains `running` because the runner crashed is shown as `running (runner not alive)` in `status`, and `exec queue run` redoes it from the stage in progress. Queues that have not ended are also shown one line each in `queues:` at the end of `exec status`. For a queue with two or more lanes, `exec queue status` also shows each stage's lane. Even if the output of `exec queue status` or `exec status` is cut off midway with `head` or the like, it ends with exit code 0 without an EPIPE exception.
+The runner waits for the child processes it started. It does not wait by searching for process names. The state of each stage (`pending`, `running`, `succeeded`, `failed`, or `removed`), its start and end times, and its exit code are written to the queue file stage by stage. The state of a queue ends as one of `succeeded`, `completed_with_failures` (only `--step-continue` stages failed), `stopped` (`stopped_step` and `reason` are recorded), and `cancelled`, and `exec queue run` returns exit code 0 only for `succeeded`. Only one runner runs the same queue at a time, by `exec/.locks/queue-<queue-id>.lock`. A queue that remains `running` because the runner crashed is shown as `running (runner not alive)` in `status`, and `exec queue run` redoes it from the stage in progress. Queues that have not ended are also shown one line each in `queues:` at the end of `exec status`. A queue of a newer version than the CLI is not run, and causes an error with guidance to update the CLI (see “Errors for unknown versions and values” in the [[specdojo:record-event-versioning-guide|Record Event Versioning and Migration Guide]]). For a queue with two or more lanes, `exec queue status` also shows each stage's lane. Even if the output of `exec queue status` or `exec status` is cut off midway with `head` or the like, it ends with exit code 0 without an EPIPE exception.
 
 An `exec run` or `exec resume` stage that ran nothing is treated as a failure with exit code 75, and the reason is kept in `summary`. This happens when `--if-busy skip` avoided another run, and when every item selected by `--register-filter` waits for its dependencies. Outside a queue, the exit code is still 0. Use `--if-busy wait` to wait for the end of the other run, and `--step-continue` when the queue may go on even if nothing ran. A `--register-filter` stage that matches no item at all succeeds.
 
@@ -944,6 +949,40 @@ Moves exec events with old names to a directory for each task, and stages them.
 #### 4.6.2. Syntax and main options
 
 `Usage: specdojo exec move-events [options]`
+
+### 4.7. exec records prune
+
+#### 4.7.1. What it does
+
+Removes the execution records of register items and schedule tasks closed a given number of days ago from the working tree and from Git tracking, and stages the removals. A person commits them.
+
+#### 4.7.2. Syntax and main options
+
+`Usage: specdojo exec records prune [options]`
+
+| Option                | Description                                                                                                            |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `--older-than <days>` | Required. Targets items closed this many or more days ago (an integer of 0 or more)                                    |
+| `--dry-run`           | Shows the items and number of files to remove, and the number of items kept for each reason, without changing anything |
+| `--project <id>`      | The target project. The current project when omitted                                                                   |
+
+#### 4.7.3. Examples
+
+```sh
+specdojo exec records prune --project prj-0001 --older-than 90 --dry-run
+specdojo exec records prune --project prj-0001 --older-than 90
+```
+
+#### 4.7.4. Detailed behavior
+
+- Items that are not closed, and items that still have a resumable run, a worktree, or uncommitted changes, are not removed.
+- Items that have the run that last wrote a document that exists now, and items that have the latest condense result of a document, are also kept, because grading and the improvement of kata use them.
+- Items whose closing time or conditions for keeping cannot be confirmed are kept, with the reason shown.
+- The records of jobs, trials, and CBT, `exec/events/`, `grade/`, and logs on this machine that Git does not track are not targets.
+- While `exec run` is running, it stops with exit code 1 without changing anything, except with `--dry-run`.
+- It does not take in the dedicated branches. As far as the local clone knows, it keeps items with newer bookkeeping that is not taken in yet.
+
+The removed runs disappear from the list and counts of the dashboard. To read a removed record, find the commit that removed it with `git log --oneline -- <path of the record>`, and open it with `git show <removing commit>^:<path of the record>`. See “Removing the records of closed items from the tree” in the [[specdojo:plan-result-lifecycle-guide|plan/result Life Cycle Guide]] for the list of reasons for keeping, the steps, and what changes after the removal.
 
 ## 5. Deprecated and internal
 

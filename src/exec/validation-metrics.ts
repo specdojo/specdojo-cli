@@ -12,7 +12,7 @@ import { basename, dirname, join } from "node:path";
 import { performance } from "node:perf_hooks";
 import { getActiveExecLocksDir, isLiveLock, livePoolHolders, readLockOwner } from "./slot-lock.js";
 import { redactSensitiveText } from "./evidence.js";
-import { maskRecordValue } from "../shared/record-paths.js";
+import { redactRecordValue } from "../shared/record-paths.js";
 
 // Diagnostics are observational: inaccessible /proc, locks, or output must never fail a run.
 function optional<T>(read: () => T): T | undefined {
@@ -150,7 +150,7 @@ export function validationMetric(event: string, fields: Record<string, unknown> 
     const line =
       redactSensitiveText(
         JSON.stringify(
-          maskRecordValue({
+          redactRecordValue({
             schema_version: 1,
             batch_id: context.batch,
             label: context.label,
@@ -179,6 +179,11 @@ export function recordValidationGateWait(start: number, localWaitMs: number): vo
     local_wait_ms: localWaitMs,
     shared_wait_ms: Math.max(0, total - localWaitMs),
   });
+}
+
+/** Time the current batch waited for its slot; undefined outside a measured batch. */
+export function validationGateWaitMs(): number | undefined {
+  return contexts.getStore()?.gateWaitMs;
 }
 
 export const TEST_FILE_METRIC_PREFIX = "[parent-validation:test-file] ";

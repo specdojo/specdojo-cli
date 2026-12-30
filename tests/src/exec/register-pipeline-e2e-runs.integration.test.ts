@@ -27,6 +27,9 @@ import {
   withRepo,
   execWorktreePath,
   useRegisterPipelineE2eHooks,
+  RUN_LOG_IGNORE_CASES,
+  committedRunLogs,
+  stopIgnoringRunLogs,
 } from "./register-pipeline-e2e-fixture.js";
 
 // PJR-TNDH: `exec run --register` の E2E 検証の続き（担当の指定・並列実行・merge の再開）。
@@ -35,11 +38,12 @@ import {
 useRegisterPipelineE2eHooks();
 
 describe("exec run --register executor/reporter pipeline (E2E)", () => {
-  it(
-    "keeps the failed checkpoint step and first error in the summary and block reason",
+  it.each(RUN_LOG_IGNORE_CASES)(
+    "keeps the failed checkpoint step and first error in the summary and block reason (run logs %s)",
     { timeout: 120_000 },
-    async () => {
+    async (_label, ignored) => {
       await withRepo(async ({ root, worktreeBase }) => {
+        if (!ignored) stopIgnoringRunLogs(root);
         const stdout: string[] = [];
         vi.spyOn(process.stdout, "write").mockImplementation((chunk) => {
           stdout.push(String(chunk));
@@ -96,6 +100,15 @@ describe("exec run --register executor/reporter pipeline (E2E)", () => {
         expect(stdout.join("")).not.toContain(
           "format documentation and configuration: Checking formatting",
         );
+        // The log of the failure stays at root and is not part of the wait commit.
+        const itemDirectory = join(root, EXECUTION_REL, "runs", "register", "PJR-AB12");
+        const [runId] = readdirSync(itemDirectory);
+        expect(readFileSync(join(itemDirectory, runId!, "integrate.log"), "utf8")).toContain(
+          MARKDOWN_HOOK_ERROR,
+        );
+        expect(git(root, "log", "-1", "--format=%s")).toContain("実行が停止");
+        expect(committedRunLogs(root)).toEqual([]);
+        expect(git(root, "diff", "--cached", "--name-only")).toBe("");
       });
     },
   );
@@ -630,11 +643,12 @@ describe("exec run --register executor/reporter pipeline (E2E)", () => {
     });
   });
 
-  it(
-    "resumes a hook-rejected merge without reverting changes added after branch creation",
+  it.each(RUN_LOG_IGNORE_CASES)(
+    "resumes a hook-rejected merge without reverting changes added after branch creation (run logs %s)",
     { timeout: 120_000 },
-    async () => {
+    async (_label, ignored) => {
       await withRepo(async ({ root, worktreeBase }) => {
+        if (!ignored) stopIgnoringRunLogs(root);
         vi.spyOn(process.stdout, "write").mockImplementation(() => true);
         vi.spyOn(process.stderr, "write").mockImplementation(() => true);
         const firstParentBefore = Number(
@@ -716,10 +730,12 @@ describe("exec run --register executor/reporter pipeline (E2E)", () => {
         const runIds = readdirSync(evidenceRoot);
         expect(runIds).toHaveLength(1);
         const integrateLog = readFileSync(join(evidenceRoot, runIds[0]!, "integrate.log"), "utf8");
-        expect(integrateLog).toContain("\u001b[31m╭── hook output ──╮\u001b[0m");
+        expect(integrateLog.split("\n")).toContain("╭── hook output ──╮");
+        expect(integrateLog).not.toContain("\u001b");
         // PJR-SQKP: hook があるときは Git の merge が hook を流し、拒まれたら merge を中止する。
         expect(integrateLog).toContain("git merge --no-ff ");
         expect(integrateLog).toContain("--- merge --abort ---\nexit: 0");
+        expect(committedRunLogs(root)).toEqual([]);
 
         rmSync(rejectMarker);
         await runExec([
@@ -751,6 +767,10 @@ describe("exec run --register executor/reporter pipeline (E2E)", () => {
         const mergedEvidenceRoot = join(root, EXECUTION_REL, "runs", "register", "PJR-AB12");
         const mergedRunIds = readdirSync(mergedEvidenceRoot);
         expect(mergedRunIds).toEqual(runIds);
+        expect(committedRunLogs(root)).toEqual([]);
+        expect(
+          readFileSync(join(mergedEvidenceRoot, mergedRunIds[0]!, "integrate.log"), "utf8"),
+        ).toContain("--- merge --abort ---");
         const mergedState = JSON.parse(
           readFileSync(join(mergedEvidenceRoot, mergedRunIds[0]!, "pipeline-state.json"), "utf8"),
         ) as {

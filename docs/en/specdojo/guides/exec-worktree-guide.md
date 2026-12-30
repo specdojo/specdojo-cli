@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: ac2494be5b6042e1be413c55242d2e8cfb3af4fe5cd78ef69c237f72c0d09cfd
-    date: "2026-12-28"
+    source_hash: 3b98687e0209c7217509077e9f5bea13ed6d9ab3c7ae8f219e11846ef615cd39
+    date: "2026-12-30"
 ---
 
 # exec worktree Operation Guide
@@ -250,6 +250,10 @@ In addition to the exclusions in the table above, as a measure against prompt in
 
 A task derived from the register (`origin: register`) does not use the allowlist, and commits the diff of the working tree with only the exclusions in the table above applied. For new files that are not in HEAD, it commits those placed in the top level of the repository, known deliverable directories (`docs/`, `src/`, `tests/`, `tools/`, `scripts/`, and `packages/`), top-level directories tracked in HEAD, the result and evidence of the target task, and the deliverables resolved from `targets` of the plan. Files under `tmp/` are always excluded from what is committed. New files placed in any other untracked directory are subject to the stop guard above. When a new file added at the top level is committed, it is listed as “files added at the top level” in the integration log and in the handoff of the result. Changes and deletions of existing files, and human work (`execution: human`), are committed as before. The check for promotion to `ready` applies only to the paths to be committed, so `ready` in a temporary file under `tmp/` does not stop the integration.
 
+Before creating deliverables in a new top-level directory of a product repository, declare the files in the item's `targets`, for example `app1:presentations/deck.md`. If multiple files are needed, `app1:presentations/` allows files under that directory. Permission stays limited to the named repository and path, and `tmp/` remains excluded. The check uses `targets` checkpointed at HEAD before the agent starts; editing only the plan in the task worktree does not extend permission.
+
+If a run stops after creating files in an undeclared new top-level directory, stderr, the integration error, `integrate.log`, and the result handoff explain the cause and recovery. For required deliverables, have a person or orchestrator commit a README or another file in that directory on the product integration branch, bring that commit into the task worktree, then resume integration. Git does not track empty directories. Move temporary files to `tmp/` or remove unneeded files. To retry with paths declared in advance, update the item and start a new run.
+
 ### 2.5. merge
 
 `merge` integrates the commits of the exec branch into the current branch in which the command was run.
@@ -412,6 +416,7 @@ Removing the worktree and deleting the branch cannot be made one atomic operatio
 A worktree and exec branch that remain after a failure are discarded before the next execution re-creates them. When there are uncommitted changes or commits that are not in the integration destination, they are first saved to a branch of the form `exec-backup/<task>/<UTC>-<random>`, and the branch name and how to check it are displayed.
 
 - Uncommitted changes, including untracked files, are in the commit at the tip of the backup branch. Files covered by `.gitignore` are not included.
+- The logs and metrics of the run are not included in the backup branch either; they are copied to the same place in the integration destination (see “Saving logs and masking confidential values” in the [[specdojo:exec-outcome-guide|exec Outcome Guide]]).
 - In a project that declares `repos`, the work is saved per repository. If even one repository cannot be saved, it stops without discarding any worktree.
 - Backup branches are not deleted automatically. Check the content, and delete it with `git branch -D <backup branch>` if it is not needed.
 - Only `--force-restart` of `exec run --register` and `--force` of `remove` discard work without saving it.

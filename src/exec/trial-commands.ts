@@ -1,5 +1,7 @@
 import { assertRegisterPlanExecutable } from "./register.js";
+import { newlyStagedRunLogs, unstageCommitTargets } from "../shared/git.js";
 import { readPlanFile } from "../shared/plan-conventions.js";
+import { VALIDATION_METRICS_FILE } from "../shared/run-records.js";
 import { copyFileSync, existsSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import type { Command } from "commander";
@@ -35,6 +37,7 @@ import {
 } from "./reporter.js";
 import { execOutputLocale, execTranslator } from "./messages/index.js";
 import { mergeInProgress } from "./repo-integration-git.js";
+import { keepWorktreeRunLogs } from "./run-logs.js";
 import { ensureDir, safeSlug } from "./shared.js";
 import {
   ensureExecWorktree,
@@ -126,7 +129,7 @@ async function runOneTrial(params: {
         label: `${params.record.task_id} (${trial.trial_id})`,
         metricsPath: join(
           trialRecordDir(dirname(params.recordPath), trial.trial_id),
-          "parent-validation-metrics.jsonl",
+          VALIDATION_METRICS_FILE,
         ),
       },
     );
@@ -477,6 +480,7 @@ function resolveRecord(opts: TrialRecordOptions): {
   record: AgentComparisonRecord;
   path: string;
   repoRoot: string;
+  executionPath: string;
 } {
   const paths = resolveProjectPaths({ project: opts.project });
   activateResolvedProjectPaths(paths);
@@ -495,7 +499,7 @@ function resolveRecord(opts: TrialRecordOptions): {
     const name = trial.branch.slice("exec/".length);
     return findExecWorktree(repoRoot, name, trial.branch)?.path ?? resolve(worktreeBase, name);
   });
-  return { record, path, repoRoot };
+  return { record, path, repoRoot, executionPath: paths.executionPath };
 }
 
 function findTrial(record: AgentComparisonRecord, selector: string): AgentTrialRecord {
@@ -566,12 +570,14 @@ function changedPaths(worktreePath: string): string[] {
 
 function removeTrialWorktree(
   repoRoot: string,
+  executionPath: string,
   trial: AgentTrialRecord,
   deleteUnmerged: boolean,
 ): void {
   const registered = findExecWorktree(repoRoot, trial.branch.slice("exec/".length));
   const worktreePath = registered?.path ?? trial.worktree;
   if (existsSync(worktreePath)) {
+    keepWorktreeRunLogs({ repoRoot, executionPath, worktreePath });
     gitOutput(repoRoot, ["worktree", "remove", "--force", worktreePath]);
   }
   if (
@@ -590,6 +596,7 @@ function commitSelectedTrial(
   const protectedPaths = changedPaths(trial.worktree).filter(isAgentProtectedConfigPath);
   if (protectedPaths.length > 0) throw new Error(agentProtectedConfigViolation(protectedPaths));
   gitOutput(trial.worktree, ["add", "-A"]);
+  unstageCommitTargets(trial.worktree, newlyStagedRunLogs(trial.worktree));
   const stagedArgs = ["diff", "--cached", "--quiet"];
   const staged = gitResult(trial.worktree, stagedArgs);
   if (staged.status === 1) {
@@ -615,7 +622,7 @@ function commitSelectedTrial(
 }
 
 function adoptTrial(opts: TrialAdoptOptions): void {
-  const { record, path, repoRoot } = resolveRecord(opts);
+  const { record, path, repoRoot, executionPath } = resolveRecord(opts);
   if (record.status !== "active") throw new Error(`Comparison is already ${record.status}.`);
   const selected = findTrial(record, opts.trial);
   if (selected.status !== "succeeded")
@@ -641,11 +648,11 @@ function adoptTrial(opts: TrialAdoptOptions): void {
     if (String(mergeHead.stdout).trim() === tip) gitResult(repoRoot, ["merge", "--abort"]);
     throw error;
   }
-  removeTrialWorktree(repoRoot, selected, false);
+  removeTrialWorktree(repoRoot, executionPath, selected, false);
   selected.status = "adopted";
   for (const trial of record.trials) {
     if (trial === selected) continue;
-    removeTrialWorktree(repoRoot, trial, true);
+    removeTrialWorktree(repoRoot, executionPath, trial, true);
     trial.status = "discarded";
   }
   record.status = "adopted";
@@ -658,10 +665,10 @@ function adoptTrial(opts: TrialAdoptOptions): void {
 }
 
 function discardTrials(opts: TrialRecordOptions): void {
-  const { record, path, repoRoot } = resolveRecord(opts);
+  const { record, path, repoRoot, executionPath } = resolveRecord(opts);
   if (record.status !== "active") throw new Error(`Comparison is already ${record.status}.`);
   for (const trial of record.trials) {
-    removeTrialWorktree(repoRoot, trial, true);
+    removeTrialWorktree(repoRoot, executionPath, trial, true);
     trial.status = "discarded";
   }
   record.status = "discarded";
