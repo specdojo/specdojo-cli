@@ -26,6 +26,11 @@ import type { Approach, ExecResultMeta, TaskMode, TaskOrigin } from "./types.js"
 import { isCondenseRecords, type CondenseRecord } from "../shared/condense-records.js";
 import { OUTPUT_LOCALES, type OutputLocale } from "../shared/output-locale.js";
 import { isFinalizeApproach, resolveResultTemplate } from "../shared/plan-templates.js";
+import {
+  maskPrivateRepoMarkdown,
+  maskPrivateRepoReason,
+  maskPrivateRepoText,
+} from "../shared/private-repos.js";
 import { execMessageTexts, execOutputLocale, execTranslator } from "./messages/index.js";
 import {
   approachSectionHeading,
@@ -521,7 +526,7 @@ export async function renderReporterResult(
 ): Promise<void> {
   writeFileSync(
     resultPath,
-    renderReporterResultContent(resultPath, output, evidence, options),
+    maskPrivateRepoMarkdown(renderReporterResultContent(resultPath, output, evidence, options)),
     "utf8",
   );
   await formatMarkdownFile(resultPath);
@@ -603,7 +608,11 @@ export async function updateResultStatus(
   // block 理由は blocked のときのみ保持する。新しい reason を優先し、無ければ既存値を残す。
   // complete へ遷移した場合は理由を消す。
   const blockReason =
-    status === "blocked" ? (reason ?? existingMeta.block_reason ?? undefined) : undefined;
+    status === "blocked"
+      ? maskPrivateRepoReason(reason ?? existingMeta.block_reason ?? "") || undefined
+      : undefined;
+  // agent が直接書いた result も、commit される前にここを通る。
+  const safeBody = maskPrivateRepoText(body, { markdown: true });
 
   const updatedMeta: ExecResultMeta = {
     id: existingMeta.id ?? "",
@@ -628,7 +637,11 @@ export async function updateResultStatus(
     ...(blockReason ? { block_reason: blockReason } : {}),
   };
 
-  writeFileSync(resultPath, frontmatterWithBody(serializeFrontmatter(updatedMeta), body), "utf8");
+  writeFileSync(
+    resultPath,
+    frontmatterWithBody(serializeFrontmatter(updatedMeta), safeBody),
+    "utf8",
+  );
   await formatMarkdownFile(resultPath);
 }
 

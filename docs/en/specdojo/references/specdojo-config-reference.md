@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: b6a195139a5cc66269235339ede9fd5478687d4037ce631de4d73f0f6da127f5
+    source_hash: 6d9aa72b6f47d417eff5a5eb6d49f0faf8f6a5e0d19384931fda940f0e44ce65
     date: "2026-12-30"
 ---
 
@@ -428,6 +428,7 @@ Specifying only an ID in the exclusion is the same as `{ "id": "<id>", "repo": "
 | `integration_strategy`     | Optional | `merge`                                 | `merge` integrates with a merge commit, and `ff` by fast-forward only. `branch-only` keeps the work branch and passes it to PR review on the product side.                                                             |
 | `branch_template`          | Optional | `feature/{topic}`                       | The name of the work branch of the product. Include `{id}` or `{topic}`.                                                                                                                                               |
 | `setup`                    | Optional | Both `true`                             | Whether to do the preparation when the worktree is created. Specify `install` (installing dependencies) and `build` (building generated files) with boolean values.                                                    |
+| `private`                  | Optional | `false`                                 | Declares that the repository is not public. If `true`, exec does not leave its content in the execution records. See “Declaring a private repository” for the scope.                                                   |
 | `commit_types`             | Optional | None                                    | The mapping, specific to this repository, from register item types to Conventional Commits types. It takes priority over what the project specifies.                                                                   |
 | `commit_subject_template`  | Optional | `{type}({scope}): {title}`              | Specifies the first line of the commits that exec of register adds to the product.                                                                                                                                     |
 | `commit_subject_source`    | Optional | `change`                                | The text put in `{title}` of the first line of a commit. `change` uses the summary of the run's change that the executor reported, and `item` uses the title of the item.                                              |
@@ -659,6 +660,37 @@ In the following cases, a warning is output, that repository is skipped, and the
 - `name` includes characters other than `[a-z0-9-]`.
 
 When no project declares `repos`, the output of the site does not change.
+
+### 6.2. Declaring a private repository
+
+When the project repository is public and a product repository is not, write `private: true` in that repository. The execution records of exec stay on the side of the project repository, so without the declaration, the content of the files that an agent read appears in the records.
+
+```json
+"repos": [{ "name": "app1", "path": "../app1", "private": true }]
+```
+
+In the runs of a project that declares it, the following is omitted. Where something was omitted, a sentence remains that says it was omitted because of the `private` declaration.
+
+| Target                                                                                                                                                            | How it is omitted                                                                            |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| The output of agents (`executor.log`, the logs of the reporter, and the output of an executor without a report)                                                   | All of it is omitted, whatever its content.                                                  |
+| The output of parent validations run in the declared repository (the summary and the end of the output in `evidence.json`, the logs of failures, and the metrics) | All of it is omitted. The exit code, the timeout, and the duration remain.                   |
+| The output of other validations, Jobs, Git, and hooks, the text in `evidence.json`, the body of `result.md`, and the reason for a block                           | It is matched against the text of the declared repository, and the quoted lines are omitted. |
+
+- The output of agents is omitted even in a run that changed only repositories without the declaration. This is because an agent can read every declared repository of the same project.
+- Matching covers the files in the working tree (except `node_modules`, and including those that Git does not track) and the lines removed by uncommitted changes. Differences in white space, escapes, line numbers, and diff marks are ignored.
+- A short line that has fewer than 24 characters without white space (12 characters for a part that includes 6 or more full-width characters) is omitted only when it is next to an omitted line.
+
+Before the commit for integration, the records in `<execution_path>` and the register item file are matched once more. If a quote remains, the integration stops, and the file and the line are shown. A deliverable may be made for publication, so a quote in it does not stop the integration, and a warning goes to the standard output and `integrate.log`.
+
+The following cannot be omitted. A warning is shown every time before integration, so a person must check the changed files before sending them.
+
+- Content that is not text, such as images; summaries, rewordings, and translations; short quotes; and text that is only in past committed versions.
+- The repository name, the paths of files, the number of changed lines, and commands.
+- The content of files that could not be read for matching, for example because they exceed 5 MB (the number of files is shown in the warning).
+- Records made before the declaration.
+
+The output needed for investigation does not remain either, so check the cause of a failure by running the same validation in the retained worktree. When both repositories have the same text, even text that is already public may be omitted. In a project that omits the declaration, the content of the records does not change.
 
 ## 7. Local settings
 

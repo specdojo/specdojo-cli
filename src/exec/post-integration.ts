@@ -8,6 +8,7 @@ import {
 } from "node:fs";
 import { dirname, join } from "node:path";
 import { DIST_BUILD_FAILURE_MARKER } from "../shared/dist-freshness.js";
+import { maskPrivateRepoText } from "../shared/private-repos.js";
 import {
   matchesParentValidationPaths,
   runParentValidationBatch,
@@ -183,7 +184,9 @@ export async function runPostIntegration(params: {
         started_at: startedAt,
         completed_at: new Date().toISOString(),
         status: "failed",
-        summary: redactSensitiveText(error instanceof Error ? error.message : String(error)),
+        summary: maskPrivateRepoText(
+          redactSensitiveText(error instanceof Error ? error.message : String(error)),
+        ),
       });
     }
     const record = records.at(-1)!;

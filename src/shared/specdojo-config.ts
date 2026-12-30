@@ -211,6 +211,11 @@ export type SpecDojoRepoConfig = {
   /** Product work branch name. Defaults to feature/{topic}. */
   branch_template?: string;
   setup?: SpecDojoRepoSetup;
+  /**
+   * The repository is not public. exec then leaves its content out of the run records, which are
+   * committed to the project repository. Defaults to false (records are unchanged).
+   */
+  private?: boolean;
   /** Mapping from register item types to Conventional Commits types for this repository. */
   commit_types?: Record<string, string>;
   /** Subject of product commits. Defaults to {type}({scope}): {title}. */
@@ -509,6 +514,7 @@ const REPO_KEYS = new Set([
   "integration_strategy",
   "branch_template",
   "setup",
+  "private",
   "commit_types",
   "commit_subject_template",
   "commit_subject_source",
@@ -824,6 +830,10 @@ export function validateProjectRepos(
       repo.integration_strategy !== "ff"
     ) {
       errors.push(`${at}.integration_strategy must be "merge", "branch-only" or "ff" when present`);
+    }
+
+    if (repo.private !== undefined && typeof repo.private !== "boolean") {
+      errors.push(`${at}.private must be a boolean`);
     }
 
     const setup = repo.setup;

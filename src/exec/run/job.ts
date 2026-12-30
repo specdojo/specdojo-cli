@@ -52,6 +52,7 @@ import {
   overriddenReviewResultContent,
 } from "../review-result-decision.js";
 import { runLogPath, taskRecordPrefixes } from "../run-records.js";
+import { configuredProductReposForProject } from "../task-repos.js";
 import { type ReadyTaskView } from "../types.js";
 import {
   mergeWorktreeIntoCurrent,
@@ -937,6 +938,8 @@ export async function runJobMode(
   const paths = resolveProjectPaths({ project: opts.project });
   activateResolvedProjectPaths(paths);
   const projectId = paths.projectId ?? opts.project;
+  // Reads the private declarations of `repos` before any record of the job is written.
+  configuredProductReposForProject(projectId);
   const definition = loadJobDefinition(resolveJobPaths(projectId), String(opts.job).trim());
   if (
     opts.dryRun ||
