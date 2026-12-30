@@ -555,3 +555,29 @@ You can delete unneeded plans with `exec archive --delete` as before, and the de
 When a completed task is redone, `exec run` creates the plan / result of a new run. The plan of `exec plan --task` is overwritten when it is run again (see “run ID”), so to keep a plan to which you added instructions, commit it before running it again.
 
 “Returning a completed task to todo” and “Re-executing a completed task” in the [[specdojo:exec-operation-guide|exec Operation Guide]] are the authoritative source for lightweight re-execution, the steps for canceling the judgment of completion with `reopen` and then redoing `claim`, `run`, and `complete`, and the conditions for `reopen`.
+
+### 6.3. Removing logs and metrics of closed items
+
+At the start, `exec run` removes the logs (`*.log`) and metrics (`parent-validation-metrics.jsonl`) kept on this machine for runs that were closed 7 or more days ago, and shows the number removed. The other records and `job-run.json` remain. Nothing is removed with `--dry-run`.
+
+| Target                       | When the days start to count                                                 |
+| ---------------------------- | ---------------------------------------------------------------------------- |
+| Register item                | When the status became `done`, `decided`, or `rejected`                      |
+| Schedule task                | At `complete` (or `cancel`)                                                  |
+| Job run                      | When the run ended                                                           |
+| Trial (under `exec/trials/`) | When the compared item was closed (a register item or a schedule task above) |
+
+The following logs are kept.
+
+- Files that Git tracks
+- Items that are not closed (including `deferred`), and job runs that are running
+- Runs that stopped with a stage of `pipeline-state.json` still `running`, `failed`, `blocked`, or `rate_limited`
+- Items and runs whose worktree remains
+
+`exec run --job` cleans up only job runs. Nothing is removed by a run with `--deliverable` or `--plan`, or by a run that specifies paths directly with `SPECDOJO_SCHEDULE_PATH`.
+
+Change the number of days with `projects.<project-id>.run.log_retention_days`. With `false`, nothing is removed.
+
+```json
+{ "run": { "log_retention_days": 30 } }
+```
