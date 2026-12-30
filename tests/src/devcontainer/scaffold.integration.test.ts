@@ -68,6 +68,12 @@ async function createScaffoldFixture(
     tmux: true,
     force: false,
     dryRun: false,
+    // ホスト側のポートは、実行する機械の使用状況によらず既定の番号にする。
+    hostPortEnvironment: {
+      insideContainer: () => true,
+      reservedPorts: async () => new Set<number>(),
+      isListening: async () => false,
+    },
   });
 
   await runDevcontainerHostScript({

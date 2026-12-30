@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 8a29ca2dd640cd8d5affb9ecd58a76feadc79bc650113dd03f9c821088c338b5
-    date: "2026-12-28"
+    source_hash: e0da7cf59835bba4bae55601596523dfc58371dc8975a7ad18d65ec7fa2ab363
+    date: "2026-12-30"
 ---
 
 # Environment Setup Guide
@@ -331,7 +331,7 @@ The container that `init` creates includes Node.js, Git, and the CLI of the prov
 
 #### 6.5.2. View the product's development server in a browser outside the container
 
-The `devcontainer.json` that `init` creates publishes only port 5173. A port such as 4321, the Astro default, may not open in the host browser as is. Use one of the following. In both cases, start the server with `--host`.
+The `devcontainer.json` that `init` creates publishes only port 5173 of the container (for the number on the host, see "Startup fails because a host port is taken"). A port such as 4321, the Astro default, may not open in the host browser as is. Use one of the following. In both cases, start the server with `--host`.
 
 - Use the published port 5173 (example for Astro or Vite). The SpecDojo docs site also uses 5173, so you cannot run both at the same time.
 
@@ -351,8 +351,30 @@ After you add a port, `update` and `doctor` report `devcontainer.json` as a diff
 
 `package.json` is a protected file that the executor of `exec run` can neither create nor change. Scaffolding a new site therefore cannot be completed with `exec run` alone. Have the orchestrator (or yourself) prepare and commit `package.json` first, then leave the rest to `exec run`. The same applies without Dev Container. For the scope of the protection, see "Guard against changes to settings used by the parent runner and to the Git state" in the [[specdojo:exec-config-guide|exec Configuration Guide]].
 
+#### 6.5.4. Startup fails because a host port is taken
+
+When something else on the host, such as the container of another repository, uses the same port, the container fails to start with this error.
+
+```text
+Bind for 127.0.0.1:5173 failed: port is already allocated
+```
+
+Change only the number on the host. The port inside the container stays 5173, and it is published on `127.0.0.1` only.
+
+1. Set `appPort` in `.devcontainer/devcontainer.json` to a free port (5183 in this example). If you use `.devcontainer/remote-host/ssh-config.sample`, change `LocalForward` to the same number.
+
+   ```json
+   "appPort": ["127.0.0.1:5183:5173"]
+   ```
+
+2. Recreate the container that failed to start: "Dev Containers: Rebuild Container" in VS Code, or `devcontainer up --workspace-folder . --remove-existing-container` with the CLI.
+3. Open `http://localhost:5183` in the browser on the host.
+
+When no port is given, `init --devcontainer` and `devcontainer scaffold` choose a free one from 5173, and show the number and the reason. For how it is chosen and how to specify it, see `devcontainer scaffold` in the [[specdojo:command-reference-setup|CLI Command Reference (Setup and Settings)]].
+
 ### 6.6. Where people get stuck
 
+- If startup fails because a host port is taken, see "Startup fails because a host port is taken".
 - If `docker --version` works but `docker info` fails, Docker is not running or your user has no permission. Start Docker Desktop. On Linux, sign in again after adding your user to the `docker` group.
 - If `docker` is not found in WSL, check the WSL integration in Docker Desktop.
 - If the Dev Container CLI cannot be installed with npm, you can use the install script in the [official README](https://github.com/devcontainers/cli) on Linux and macOS.

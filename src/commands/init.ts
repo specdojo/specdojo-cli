@@ -45,6 +45,10 @@ export function registerInitCommand(program: Command): void {
       "--devcontainer-preset <name>",
       "Apply a Dev Container preset when creating it (minimal|recommended|full; none and - are deprecated aliases of minimal)",
     )
+    .option(
+      "--devcontainer-port <port>",
+      "Host port of the docs site in the Dev Container (default: the first free port from 5173)",
+    )
     .option("--tmux", "Keep agent sessions with tmux (default with the recommended or full preset)")
     .option("--no-tmux", "Do not set up tmux, including with the recommended or full preset")
     .option(

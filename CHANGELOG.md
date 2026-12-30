@@ -4,6 +4,10 @@ SpecDojo の利用者に影響する変更を記録します。
 
 ## [Unreleased]
 
+### 不具合修正
+
+- `init --devcontainer` と `devcontainer scaffold` が、ホストの 5173 番を固定で公開し、2 つ目のリポジトリの Dev Container が起動しないことがある問題を直しました。ホスト側の空いている番号を選んで表示し、`--devcontainer-port`（`init`）と `--host-port`（`scaffold`）で指定もできます。今ある `devcontainer.json` の番号は変わりません（PJR-MCVQ）。
+
 ## [0.23.2] - 2026-12-30
 
 非公開のリポジトリの中身が公開の記録に写ることと、脆弱な開発用サーバーが外へ公開されることを防ぐ、安全の直しの版です。プロジェクトのデータの移行は要りません。
