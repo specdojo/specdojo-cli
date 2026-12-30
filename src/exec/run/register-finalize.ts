@@ -23,6 +23,7 @@ import { integratedCommitRange, runPostIntegration } from "../post-integration.j
 import { recordGitConfigRecheckBlock } from "../protection-handoff.js";
 import { appendGitFailureLog } from "../../shared/git.js";
 import { namesStagedBackup } from "../merge-staged-changes.js";
+import { assertNoPrivateRepoContent } from "../private-repo-gate.js";
 import {
   registerProductCommitMessage,
   registerProductMessage,
@@ -481,6 +482,12 @@ async function integrateRegisterWorktreeRun(
         assertCommitScope(wtContext, worktree, stem, {
           scopeLogPath,
           allowEditedPlan: params.resumedExecutor === true,
+        });
+        // 個票の対応結果はこの後で退避するため、個票が残っているうちに確かめる。
+        assertNoPrivateRepoContent({
+          worktreePath: worktree.path,
+          executionRel: repoRelativePath(repoRoot, executionPath),
+          logPath: scopeLogPath,
         });
         const productOutcomes = commitProductWorktrees({
           worktree,

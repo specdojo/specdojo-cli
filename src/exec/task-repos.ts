@@ -4,6 +4,7 @@ import {
   expandBranchTemplate,
 } from "../shared/branch-template.js";
 import { isSamePlace } from "../shared/comparable-path.js";
+import { isPrivateRepo, registerPrivateRepo } from "../shared/private-repos.js";
 import { registerTaskRecordPaths } from "../shared/record-paths.js";
 import { existsSync, readdirSync, rmdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -170,6 +171,7 @@ export function resolveProductRepos(
     };
     if (override) assertLocalIntegrationBranch(product, override);
     registerTaskRecordPaths({ repos: [{ name: product.name, repoRoot: product.repoRoot }] });
+    if (repo.private) registerPrivateRepo(product.name, product.repoRoot);
     return product;
   });
 }
@@ -376,6 +378,7 @@ function toProductWorktree(product: ProductRepo, worktree: ExecWorktree): Produc
   registerTaskRecordPaths({
     repos: [{ name: product.name, repoRoot: product.repoRoot, path: worktree.path }],
   });
+  if (isPrivateRepo(product.name)) registerPrivateRepo(product.name, worktree.path);
   const integrationBranch = runIntegrationBranch(product, worktree.branch);
   return {
     name: product.name,

@@ -19,6 +19,7 @@ import { sharedTranslator } from "../shared/messages/index.js";
 import type { OutputLocale } from "../shared/output-locale.js";
 import { resolveExecTemplate, resolvePlanTemplate } from "../shared/plan-templates.js";
 import { parsePracticeId } from "../shared/practice-id.js";
+import { maskPrivateRepoReason } from "../shared/private-repos.js";
 import {
   assertReadOnlyWithoutTargets,
   validateRegisterApproachTargets,
@@ -395,7 +396,7 @@ export function sanitizeRegisterConclusion(
   reason: string,
   maxLength = MAX_CONCLUSION_LENGTH,
 ): string {
-  const singleLine = stripTerminalControlSequences(reason)
+  const singleLine = maskPrivateRepoReason(stripTerminalControlSequences(reason))
     .replace(/\r?\n/g, " ")
     .replace(/\|/g, "/")
     .trim();

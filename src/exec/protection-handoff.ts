@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import type { OutputLocale } from "../shared/output-locale.js";
+import { maskPrivateRepoMarkdown } from "../shared/private-repos.js";
 import { execMessagePattern, execOutputLocale, execTranslator } from "./messages/index.js";
 import { stripTerminalControlSequences } from "./shared.js";
 import {
@@ -211,7 +212,7 @@ export function recordProtectionHandoff(
   if (!resultPath || !existsSync(resultPath)) return false;
   try {
     const content = readFileSync(resultPath, "utf8");
-    const updated = applyProtectionHandoff(content, handoff, locale);
+    const updated = maskPrivateRepoMarkdown(applyProtectionHandoff(content, handoff, locale));
     if (updated === content) return false;
     writeFileSync(resultPath, updated, "utf8");
     return true;
