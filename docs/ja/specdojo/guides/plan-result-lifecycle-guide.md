@@ -19,6 +19,7 @@ Plan and Result Lifecycle Guide
 
 - plan・result の役割、配置、命名、成果物の指定の解決（「deliverable指定の解決」）、生成ルール、status、テンプレート、アーカイブ、再実行時の扱い
 - 実行記録の配置の検査（「配置の検査」）と、版を上げたときの記録の移行（「既存記録の移行」）
+- 閉じた項目の記録をツリーから外す手順と、外した記録の読み方（「閉じた項目の記録をツリーから外す」）
 
 **次に読む文書**
 
@@ -579,3 +580,59 @@ worktree を再利用する `exec resume` では、再開直前の worktree resu
 ```json
 { "run": { "log_retention_days": 30 } }
 ```
+
+### 6.4. 閉じた項目の記録をツリーから外す
+
+plan・result・evidence などの記録は、期限が来ても自動では消えません。記録が増えて検索や checkout の負担になったときは、人が `exec records prune` を呼び、閉じて指定した日数がたった項目の記録を、作業ツリーと Git の追跡から外します。外した記録は Git の履歴に残ります。
+
+次の順に進めます。
+
+1. 実行中の `exec run` がないことを確かめる。専用ブランチを有効にした project では、登録簿とイベントの専用ブランチを先に取り込む。プロダクトのリポジトリを変えた記録があるときは、そのリポジトリを統合ブランチで checkout しておく。
+2. `--dry-run` で、外す項目とファイルの件数、残す項目とその理由を見る。
+3. 同じ日数で実行する。外した記録は stage されるが、commit はされない。
+4. `git diff --cached --stat` で外したものを確かめ、人が commit する。
+
+```sh
+specdojo exec records prune --project prj-0001 --older-than 90 --dry-run
+specdojo exec records prune --project prj-0001 --older-than 90
+```
+
+commit の前に取りやめるときは、`git restore --staged --worktree -- <外した記録のパス>` で戻します。
+
+外す単位は register の項目と schedule のタスクで、項目の run をまとめて外します。日数を数え始める時点は「閉じた項目のログと計測の削除」と同じです。次の項目は残し、理由を示します。
+
+| 残す項目                                             | 示す理由                                             |
+| ---------------------------------------------------- | ---------------------------------------------------- |
+| 閉じていない（`deferred` を含む）                    | `not closed`                                         |
+| 閉じた時刻の記録がない                               | `no closing time is recorded`                        |
+| 閉じた時刻を読めない                                 | `closing time cannot be read (...)`                  |
+| 閉じてから指定した日数がたっていない                 | `closed less than N day(s) ago`                      |
+| 専用ブランチに、まだ取り込んでいない新しい記帳がある | `newer bookkeeping on a sync branch is not taken in` |
+| 作業ツリーが残っている                               | `a worktree remains`                                 |
+| commit していない変更がある                          | `uncommitted changes`                                |
+| 読めない記録がある                                   | `a record cannot be read`                            |
+| 最新の run が止まっていて再開できる                  | `a stopped run can be resumed`                       |
+| 今ある文書を最後に書いた run を持つ                  | `last recorded writer of a document that exists`     |
+| 書き換えたリポジトリが手元になく、確かめられない     | `changed a repository that is not available here`    |
+| 文書ごとの最新の condense の結果を持つ               | `latest condense result of a document`               |
+
+「今ある文書」は、採点の対象になる Markdown と YAML です。登録簿の個票と実行の記録は、どの run も書き、採点もしないため数えません。採点は書き手を evidence から探すため、この記録を残せば、外した後も採点の対象になる文書の書き手は変わりません。
+
+job・trial・CBT の記録、`exec/events/`、`grade/` は対象にしません。Git が追跡しない手元のログと計測は残り、「閉じた項目のログと計測の削除」の期限で消えます。
+
+記録を外すと、次のことが変わります。
+
+- ダッシュボードの実行の一覧と件数から、外した run が消える。
+- `exec handoff apply` は、外した項目の result を見つけられない。必要な引き継ぎは外す前に反映する。
+- 外した plan・result への wikilink は、リンクにならず文字のまま表示される。イベントが持つ記録のパスも、今のツリーでは開けない。
+- 履歴に残るため、`.git` の大きさは減らない。
+
+外した記録は、Git の履歴から読みます。記録のパスで commit を探し、外した commit の一つ前の版を開きます。
+
+```sh
+git log --oneline -- docs/ja/projects/prj-0001/execution/runs/register/<item>
+git ls-tree -r --name-only <外した commit>^ -- docs/ja/projects/prj-0001/execution/runs/register/<item>
+git show <外した commit>^:docs/ja/projects/prj-0001/execution/runs/register/<item>/<run>/result.md
+```
+
+ツリーへ戻すときは、`git restore --source=<外した commit>^ -- <パス>` を使います。

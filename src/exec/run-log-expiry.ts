@@ -82,12 +82,18 @@ function logDirectories(executionPath: string, origins: readonly RunOrigin[]): L
   return found;
 }
 
-/** Closed time (epoch ms) of each register item that is closed now. */
-function closedRegisterItems(projectId: string): Map<string, number> {
+/** When an item closed (epoch ms), or why there is no such time: it is open, or none is recorded. */
+export type ItemClosing = number | "open" | "unknown";
+
+/** Closing of each register item. */
+export function registerItemClosings(projectId: string): Map<string, ItemClosing> {
   const { projectRegisterPath } = resolveRegisterPaths({ project: projectId });
-  const closed = new Map<string, number>();
+  const closings = new Map<string, ItemClosing>();
   for (const { id, item } of loadRegisterItemDocs(projectRegisterPath)) {
-    if (!CLOSED_REGISTER_STATUSES.has(item.status)) continue;
+    if (!CLOSED_REGISTER_STATUSES.has(item.status)) {
+      closings.set(id, "open");
+      continue;
+    }
     const eventsPath = registerEventFilePath(projectRegisterPath, id);
     const events = existsSync(eventsPath)
       ? readRegisterEventsFromContent(readFileSync(eventsPath, "utf8"), eventsPath)
@@ -97,29 +103,36 @@ function closedRegisterItems(projectId: string): Map<string, number> {
     const time = Date.parse(
       (transition?.to_status === item.status ? transition.ts : completedAt) ?? "",
     );
-    if (Number.isFinite(time)) closed.set(id, time);
+    closings.set(id, Number.isFinite(time) ? time : "unknown");
   }
-  return closed;
+  return closings;
 }
 
-/** Closed time of each schedule task whose events leave it done or cancelled. */
-function closedScheduleTasks(executionPath: string, schedulePath: string): Map<string, number> {
-  const events = readAllEventFiles(schedulePath).map(({ path, event }) => {
+/** Closing of each schedule task that has events, by the name of its run directory. */
+export function scheduleTaskClosings(
+  executionPath: string,
+  schedulePath: string,
+  recorded: ReturnType<typeof readAllEventFiles>,
+): Map<string, ItemClosing> {
+  const events = recorded.map(({ path, event }) => {
     const { itemId } = recordIdentity(event.task_id, "schedule");
     const key = basename(runItemDirectory(executionPath, "schedule", itemId));
     return { path, event: { ...event, task_id: key } };
   });
   const nodes = new Map(events.map(({ event }) => [event.task_id, {}]));
   const { tasks } = foldEventsToState(events, { nodes } as unknown as ScheduleIndex, schedulePath);
-  const closed = new Map<string, number>();
+  const closings = new Map<string, ItemClosing>();
   for (const { event } of events) {
     const state = tasks[event.task_id]?.state;
-    if (state !== "done" && state !== "cancelled") continue;
+    if (state !== "done" && state !== "cancelled") {
+      closings.set(event.task_id, "open");
+      continue;
+    }
     if (event.type !== "complete" && event.type !== "cancel") continue;
     const time = Date.parse(event.ts);
-    if (Number.isFinite(time)) closed.set(event.task_id, time);
+    if (Number.isFinite(time)) closings.set(event.task_id, time);
   }
-  return closed;
+  return closings;
 }
 
 /** When the job run of a run directory ended. The review directory shares the run's record. */
@@ -157,7 +170,10 @@ function isStoppedRun(directory: string): boolean {
 }
 
 /** Whether a worktree of the run's item (or of the job run or comparison) remains. */
-function worktreeChecker(repoRoot: string, projectId: string): (entry: LogDirectory) => boolean {
+export function worktreeChecker(
+  repoRoot: string,
+  projectId: string,
+): (entry: Pick<LogDirectory, "origin" | "item" | "run">) => boolean {
   const names = listRegisteredWorktrees(repoRoot)
     .filter((worktree) => !isSamePlace(repoRoot, worktree.path))
     .flatMap((worktree) => {
@@ -212,13 +228,17 @@ export function expireRunLogs(params: {
   const hasWorktree = worktreeChecker(repoRoot, projectId);
   const cutoff = (params.now ?? new Date()).getTime() - params.retentionDays * DAY_MS;
 
-  let registerItems: Map<string, number> | undefined;
-  let scheduleTasks: Map<string, number> | undefined;
-  const register = (item: string): number | undefined =>
-    (registerItems ??= closedRegisterItems(projectId)).get(item);
-  const schedule = (item: string): number | undefined =>
-    (scheduleTasks ??= closedScheduleTasks(executionPath, schedulePath)).get(item);
-  const closedAt = (entry: LogDirectory): number | undefined => {
+  let registerItems: Map<string, ItemClosing> | undefined;
+  let scheduleTasks: Map<string, ItemClosing> | undefined;
+  const register = (item: string): ItemClosing | undefined =>
+    (registerItems ??= registerItemClosings(projectId)).get(item);
+  const schedule = (item: string): ItemClosing | undefined =>
+    (scheduleTasks ??= scheduleTaskClosings(
+      executionPath,
+      schedulePath,
+      readAllEventFiles(schedulePath),
+    )).get(item);
+  const closedAt = (entry: LogDirectory): ItemClosing | undefined => {
     if (entry.origin === "job") return jobRunEndedAt(executionPath, entry);
     if (entry.origin === "register") return register(entry.item);
     if (entry.origin === "schedule") return schedule(entry.item);
@@ -232,7 +252,7 @@ export function expireRunLogs(params: {
   for (const entry of candidates) {
     try {
       const closed = closedAt(entry);
-      if (closed === undefined || closed > cutoff) continue;
+      if (typeof closed !== "number" || closed > cutoff) continue;
       if (isStoppedRun(entry.directory) || hasWorktree(entry)) continue;
       let files = 0;
       for (const path of entry.logs) {

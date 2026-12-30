@@ -89,6 +89,7 @@ import { intakeSyncBranches } from "./run/sync-intake.js";
 import { readReadySnapshot } from "./schedule/ready.js";
 import { registerShortenRunDirsCommand } from "./shorten-run-dirs.js";
 import { registerMoveEventsCommand } from "./move-events.js";
+import { registerExecRecordsCommands } from "./records-prune.js";
 import {
   buildScheduleIndex,
   computeCpm,
@@ -606,6 +607,7 @@ export function registerExecCommands(program: Command): void {
 
   registerShortenRunDirsCommand(exec);
   registerMoveEventsCommand(exec);
+  registerExecRecordsCommands(exec);
 
   const scmd = exec
     .command("scheduler", { hidden: true })

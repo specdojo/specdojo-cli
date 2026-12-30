@@ -54,6 +54,7 @@ CLI Command Reference: Exec
 | `exec archive`          | `--delete` で plan を削除する。保存操作（`--delete` なし）は非推奨・無作用                                                                                                                                                                                                                        | `specdojo exec archive --project prj-0001 --task <task-id> --delete`                                    |
 | `exec shorten-run-dirs` | 項目 ID を繰り返す旧い run のディレクトリ名を短い形へ移し、記録の中のパスを書き換える（`--dry-run` で件数と最長のパスを示す）                                                                                                                                                                     | `specdojo exec shorten-run-dirs --project prj-0001 --dry-run`                                           |
 | `exec move-events`      | `exec/events/` の直下にある昔の名前のイベントを `exec/events/<task_id>/` へ移し、stage する（commit はしない。`--dry-run` で移す元と先を示す）                                                                                                                                                    | `specdojo exec move-events --project prj-0001 --dry-run`                                                |
+| `exec records prune`    | 閉じて指定した日数がたった項目の実行記録を、作業ツリーと Git の追跡から外し、stage する（commit はしない。`--dry-run` で対象と残す理由を示す）                                                                                                                                                    | `specdojo exec records prune --project prj-0001 --older-than 90 --dry-run`                              |
 
 `exec claim`・`release`・`block`・`unblock`・`complete`・`reopen`・`cancel` などの記帳コマンドの `--by` は、名簿の人と agent に加え、`register` と同じ予約 actor（`SpecDojo`・`specdojo-orchestrator`・`night-orchestrator`）を受け付けます。`coordinator-orchestrator` は実行の主体にならないため、`exec` の `--by` では拒否します。予約 actor で記帳した event も `exec refresh`・`exec status` はそのまま読みます。名簿にも予約 actor にもない名前は、記帳の前にエラーで止まります。`reopen` と `--take-over` は人の actor に限ります。
 
@@ -946,6 +947,40 @@ worktree のない孤立した exec ブランチを監査し、統合済みの�
 #### 4.6.2. 書式と主なオプション
 
 `Usage: specdojo exec move-events [options]`
+
+### 4.7. exec records prune
+
+#### 4.7.1. 何をするか
+
+閉じて指定した日数がたった register の項目と schedule のタスクの実行記録を、作業ツリーと Git の追跡から外し、stage します。commit は人が行います。
+
+#### 4.7.2. 書式と主なオプション
+
+`Usage: specdojo exec records prune [options]`
+
+| オプション            | 内容                                                                   |
+| --------------------- | ---------------------------------------------------------------------- |
+| `--older-than <days>` | 必須。閉じてからこの日数以上たった項目を対象にする（0 以上の整数）     |
+| `--dry-run`           | 何も変えずに、外す項目とファイルの件数、残す項目とその理由の件数を示す |
+| `--project <id>`      | 対象の project。省略すると現在の project                               |
+
+#### 4.7.3. 例
+
+```sh
+specdojo exec records prune --project prj-0001 --older-than 90 --dry-run
+specdojo exec records prune --project prj-0001 --older-than 90
+```
+
+#### 4.7.4. 詳しい動き
+
+- 閉じていない項目、再開できる run・作業ツリー・commit していない変更が残る項目は外しません。
+- 今ある文書を最後に書いた run を持つ項目と、文書ごとの最新の condense の結果を持つ項目も、採点と型の改善が使うため残します。
+- 閉じた時刻や残す条件を確かめられない項目は、理由を示して残します。
+- job・trial・CBT の記録、`exec/events/`、`grade/`、Git が追跡しない手元のログは対象にしません。
+- `exec run` の実行中は、`--dry-run` を除いて何も変えずに終了コード 1 で止まります。
+- 専用ブランチの取り込みは行いません。手元の clone が知っている範囲で、まだ取り込んでいない新しい記帳がある項目を残します。
+
+外した run は、ダッシュボードの一覧と件数から消えます。外した記録は、`git log --oneline -- <記録のパス>` で外した commit を探し、`git show <外した commit>^:<記録のパス>` で読みます。残す理由の一覧、手順、外すと変わることは [[specdojo:plan-result-lifecycle-guide|plan/resultライフサイクルガイド]] の「閉じた項目の記録をツリーから外す」を参照してください。
 
 ## 5. 非推奨・内部
 

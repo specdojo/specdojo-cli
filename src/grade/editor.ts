@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, readdirSync, realpathSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
+import { isGradeDocument } from "../shared/document-metadata.js";
 import { repoResolverContextForProject, resolveRepoPathValue } from "../shared/repo-resolver.js";
 import { runRecordsDirectory } from "../shared/run-records.js";
 import { resolveAgentMember, type MemberRoster } from "../shared/specdojo-config.js";
@@ -55,26 +56,31 @@ function evidenceChanges(value: unknown): EvidenceChange[] {
   );
 }
 
+/** A document's last recorded writer, with the evidence file that names it. */
+export type RecordedEditor = DocumentEditor & { evidencePath: string };
+
+export type RecordedEditors = {
+  /** Keys are the real paths of the files, or the resolved paths of files that are gone. */
+  editors: Map<string, RecordedEditor>;
+  /** Evidence files that name a document of a declared repository whose checkout is not here. */
+  unavailable: Set<string>;
+};
+
 /**
- * The last recorded writer of each document, read from the executor evidence of the exec runs
- * under `<execution_path>/runs/`. Only a succeeded executor stage counts, by the files it changed
- * itself. A document that no run record names has no entry: its writer is unknown.
- *
- * Keys are the given document paths. An evidence path is `<repo>:<path>` for a declared repository
- * and a project-repository path otherwise, as exec records them.
+ * The last recorded writer of every file, read from the executor evidence of the exec runs under
+ * `<execution_path>/runs/`. Only a succeeded executor stage counts, by the files it changed itself.
+ * An evidence path is `<repo>:<path>` for a declared repository and a project-repository path
+ * otherwise, as exec records them. `names` limits the result to files with these base names.
  */
-export function findDocumentEditors(opts: {
-  documentPaths: readonly string[];
+export function readRecordedEditors(opts: {
   executionPath: string;
   projectId: string;
   rootDir: string;
-}): Map<string, DocumentEditor> {
-  const editors = new Map<string, DocumentEditor>();
-  if (opts.documentPaths.length === 0) return editors;
-  const documentsByRealPath = new Map(
-    opts.documentPaths.map((path) => [comparablePath(resolve(opts.rootDir, path)), path] as const),
-  );
-  const names = new Set(opts.documentPaths.map((path) => basename(path)));
+  names?: ReadonlySet<string>;
+}): RecordedEditors {
+  const { names } = opts;
+  const editors = new Map<string, RecordedEditor>();
+  const unavailable = new Set<string>();
   const context = repoResolverContextForProject(opts.rootDir, opts.projectId);
   const runs = runRecordsDirectory(resolve(opts.rootDir, opts.executionPath));
   for (const file of evidenceFilesBelow(runs)) {
@@ -85,7 +91,7 @@ export function findDocumentEditors(opts: {
       continue;
     }
     // Most run records do not name the documents; skip them without parsing.
-    if (![...names].some((name) => text.includes(name))) continue;
+    if (names && ![...names].some((name) => text.includes(name))) continue;
     let evidence: unknown;
     try {
       evidence = JSON.parse(text);
@@ -103,22 +109,46 @@ export function findDocumentEditors(opts: {
       if (change.status.trim().startsWith("D")) continue;
       // A rename is recorded as "old -> new"; the writer wrote the new path.
       const recorded = change.path.split(" -> ").at(-1)?.trim();
-      if (!recorded || !names.has(basename(recorded))) continue;
+      if (!recorded || (names && !names.has(basename(recorded)))) continue;
       let absolute: string;
       try {
-        absolute = resolveRepoPathValue(context, recorded).absolutePath;
+        const location = resolveRepoPathValue(context, recorded);
+        if (!location.available && isGradeDocument(recorded)) unavailable.add(file);
+        absolute = location.absolutePath;
       } catch {
         // An undeclared repository or a path outside it names no document of this checkout.
         continue;
       }
-      const document = documentsByRealPath.get(comparablePath(absolute));
-      if (document === undefined) continue;
+      const document = comparablePath(absolute);
       const known = editors.get(document);
       if (known && known.completedAt >= completedAt) continue;
-      editors.set(document, { actor: actor.trim(), runId, completedAt });
+      editors.set(document, { actor: actor.trim(), runId, completedAt, evidencePath: file });
     }
   }
-  return editors;
+  return { editors, unavailable };
+}
+
+/**
+ * The last recorded writer of each document (`readRecordedEditors`), keyed by the given document
+ * paths. A document that no run record names has no entry: its writer is unknown.
+ */
+export function findDocumentEditors(opts: {
+  documentPaths: readonly string[];
+  executionPath: string;
+  projectId: string;
+  rootDir: string;
+}): Map<string, DocumentEditor> {
+  const found = new Map<string, DocumentEditor>();
+  if (opts.documentPaths.length === 0) return found;
+  const names = new Set(opts.documentPaths.map((path) => basename(path)));
+  const { editors } = readRecordedEditors({ ...opts, names });
+  for (const path of opts.documentPaths) {
+    const editor = editors.get(comparablePath(resolve(opts.rootDir, path)));
+    if (!editor) continue;
+    const { actor, runId, completedAt } = editor;
+    found.set(path, { actor, runId, completedAt });
+  }
+  return found;
 }
 
 /**

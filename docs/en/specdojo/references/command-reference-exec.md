@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 319ae608f8a595d75e1cbb639c57e8aabecc7f6b17f71202c15f8fb6d2b329bb
+    source_hash: 984e98e9e45ceb17f3b3dcff3eadb73e5828762cd8bf351bfeb9664c45bf1def
     date: "2026-12-30"
 ---
 
@@ -56,6 +56,7 @@ This document describes the uses, typical examples, and main options of `exec`, 
 | `exec archive`          | Deletes the plan with `--delete`. The save operation (without `--delete`) is deprecated and has no effect                                                                                                                                                                                                                                                  | `specdojo exec archive --project prj-0001 --task <task-id> --delete`                                    |
 | `exec shorten-run-dirs` | Moves old run directory names that repeat the item ID to the short form, and rewrites the paths in the records (`--dry-run` shows the count and the longest path)                                                                                                                                                                                          | `specdojo exec shorten-run-dirs --project prj-0001 --dry-run`                                           |
 | `exec move-events`      | Moves events with old names directly under `exec/events/` to `exec/events/<task_id>/` and stages them (does not commit; `--dry-run` shows the sources and destinations)                                                                                                                                                                                    | `specdojo exec move-events --project prj-0001 --dry-run`                                                |
+| `exec records prune`    | Removes the execution records of items closed a given number of days ago from the working tree and Git tracking, and stages the removals (does not commit; `--dry-run` shows the targets and the reasons for keeping)                                                                                                                                      | `specdojo exec records prune --project prj-0001 --older-than 90 --dry-run`                              |
 
 In addition to the people and agents in the rosters, `--by` of the recording commands such as `exec claim`, `release`, `block`, `unblock`, `complete`, `reopen`, and `cancel` accepts the same reserved actors as `register` (`SpecDojo`, `specdojo-orchestrator`, and `night-orchestrator`). `coordinator-orchestrator` does not execute anything itself, so it is refused in `--by` of `exec`. `exec refresh` and `exec status` read events recorded by a reserved actor as they are. A name that is neither in the rosters nor a reserved actor stops with an error before recording. `reopen` and `--take-over` are limited to human actors.
 
@@ -948,6 +949,40 @@ Moves exec events with old names to a directory for each task, and stages them.
 #### 4.6.2. Syntax and main options
 
 `Usage: specdojo exec move-events [options]`
+
+### 4.7. exec records prune
+
+#### 4.7.1. What it does
+
+Removes the execution records of register items and schedule tasks closed a given number of days ago from the working tree and from Git tracking, and stages the removals. A person commits them.
+
+#### 4.7.2. Syntax and main options
+
+`Usage: specdojo exec records prune [options]`
+
+| Option                | Description                                                                                                            |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `--older-than <days>` | Required. Targets items closed this many or more days ago (an integer of 0 or more)                                    |
+| `--dry-run`           | Shows the items and number of files to remove, and the number of items kept for each reason, without changing anything |
+| `--project <id>`      | The target project. The current project when omitted                                                                   |
+
+#### 4.7.3. Examples
+
+```sh
+specdojo exec records prune --project prj-0001 --older-than 90 --dry-run
+specdojo exec records prune --project prj-0001 --older-than 90
+```
+
+#### 4.7.4. Detailed behavior
+
+- Items that are not closed, and items that still have a resumable run, a worktree, or uncommitted changes, are not removed.
+- Items that have the run that last wrote a document that exists now, and items that have the latest condense result of a document, are also kept, because grading and the improvement of kata use them.
+- Items whose closing time or conditions for keeping cannot be confirmed are kept, with the reason shown.
+- The records of jobs, trials, and CBT, `exec/events/`, `grade/`, and logs on this machine that Git does not track are not targets.
+- While `exec run` is running, it stops with exit code 1 without changing anything, except with `--dry-run`.
+- It does not take in the dedicated branches. As far as the local clone knows, it keeps items with newer bookkeeping that is not taken in yet.
+
+The removed runs disappear from the list and counts of the dashboard. To read a removed record, find the commit that removed it with `git log --oneline -- <path of the record>`, and open it with `git show <removing commit>^:<path of the record>`. See “Removing the records of closed items from the tree” in the [[specdojo:plan-result-lifecycle-guide|plan/result Life Cycle Guide]] for the list of reasons for keeping, the steps, and what changes after the removal.
 
 ## 5. Deprecated and internal
 
