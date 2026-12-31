@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 1ed5e30d851ff6d303ba8919c878c77e3f8b5545ae7a61664ad1d932b8638b5e
+    source_hash: 602bbb3e5bfb4a792300b7cee7a405cbd85447082df9dd7bae7ad4923fa3395e
     date: "2026-12-31"
 ---
 
@@ -699,7 +699,7 @@ npx specdojo exec run \
   --worktree
 
 # Check the integration commit in the product repository
-git -C ../landing-page log -1 --stat
+git -C ../landing-page log -1 --stat --first-parent
 
 # Close the item as done
 npx specdojo register close \

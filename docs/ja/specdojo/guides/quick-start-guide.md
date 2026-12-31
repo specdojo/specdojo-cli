@@ -697,7 +697,7 @@ npx specdojo exec run \
   --worktree
 
 # プロダクトリポジトリの統合コミットを確認
-git -C ../landing-page log -1 --stat
+git -C ../landing-page log -1 --stat --first-parent
 
 # 個票の完了クローズ
 npx specdojo register close \

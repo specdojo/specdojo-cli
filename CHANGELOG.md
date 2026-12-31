@@ -23,6 +23,7 @@ SpecDojo の利用者に影響する変更を記録します。
 - `orchestrator launch`・`attach` の起動時の挨拶が、起動した時刻に合わないことがある問題を直しました。起動の合図に現地の日時と曜日を入れます。時間帯は `run.register_date_timezone`、無ければ実行した環境の時間帯です（PJR-T3Y9）。
 - agent が流す履歴リンクの検査を、変更したファイルだけに絞りました。無関係な個票の違反で `exec run` が止まりません（PJR-0ARK）。
 - 止まった `exec run --register` を再開・統合したときに、止まっている間に登録項目から外した欄（`depends_on`・`autopilot`・`commit_type` など）が、作業中の古い個票の値に戻ることがある問題を直しました。`sources`・`target_path`・`target_rulebook` の変更が統合で失われることがある問題も直しました（PJR-X7RF）。
+- README とクイックスタートの、変わったファイルを確かめるコマンドが何も表示しない問題を直しました。取り込みの commit の中身も出すよう、`--first-parent` を付けます（PJR-EJ7S）。
 
 ### パッケージ
 
