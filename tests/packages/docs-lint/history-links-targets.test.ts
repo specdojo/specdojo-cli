@@ -99,6 +99,21 @@ describe("history-links default targets", () => {
     expect(stderr).not.toContain("docs/en/projects/prj-0002");
   });
 
+  it("checks changed files without inspecting unrelated invalid tickets", () => {
+    const changed = ticket("docs/ja/projects/prj-0001");
+    const unrelated = ticket("docs/ja/projects/prj-0002");
+    write(changed, "# Valid\n");
+    write(unrelated, LINK);
+
+    expect(check("--allow-empty", "--data", changed).status).toBe(0);
+    expect(check("--allow-empty", "--data", "deleted.md").status).toBe(0);
+    write(changed, LINK);
+    const result = check("--allow-empty", "--data", changed);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(changed);
+    expect(result.stderr).not.toContain(unrelated);
+  });
+
   it("checks only the given patterns", () => {
     writeConfig({ version: 1, projects: { "prj-0002": { base_path: "docs/en/projects/x" } } });
     write(ticket("docs/en/projects/x"), LINK);
