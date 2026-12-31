@@ -77,6 +77,14 @@ import {
 } from "../schedule/strategy-generate-scope.js";
 import { syncLockfile, type LockfileNpmRunner, type LockfileSyncOutcome } from "./lockfile-sync.js";
 import { initTranslator, type InitTranslator } from "./messages/index.js";
+import {
+  applyFileUpdate,
+  isUsableAgent,
+  planExecSettings,
+  type AgentRosterTemplate,
+  type ExecDefaultsTemplate,
+  type ExecSettingsPlan,
+} from "./exec-settings-update.js";
 import { runDevcontainerHostScript } from "../devcontainer/host-script.js";
 import { parseHostPort } from "../devcontainer/host-port.js";
 import { resolveRegisterDateTimeZone } from "../register/date.js";
@@ -699,11 +707,42 @@ function humanRoster(answers: InitAnswers, roles: string[], t: InitTranslator): 
   );
 }
 
-function loadInitTemplate(packageRoot: string, filename: string): Record<string, unknown> {
-  return load(readFileSync(join(packageRoot, "templates", filename), "utf8")) as Record<
-    string,
-    unknown
-  >;
+function loadInitTemplate<T>(packageRoot: string, filename: string): T {
+  return load(readFileSync(join(packageRoot, "templates", filename), "utf8")) as T;
+}
+
+type ExecSettings = {
+  plan: ExecSettingsPlan;
+  rosterTemplate: AgentRosterTemplate;
+  defaultsTemplate: ExecDefaultsTemplate;
+};
+
+/** agent の名簿と実行の設定に書く内容を決める。足せないファイルがあれば、何も書く前に止める。 */
+function planExecConfiguration(
+  repoRoot: string,
+  packageRoot: string,
+  config: SpecDojoConfig,
+  answers: InitAnswers,
+  locale: OutputLocale,
+): ExecSettings {
+  const rosterTemplate = loadInitTemplate<AgentRosterTemplate>(
+    packageRoot,
+    "init-agent-members.yaml",
+  );
+  const defaultsTemplate = loadInitTemplate<ExecDefaultsTemplate>(
+    packageRoot,
+    "init-exec-defaults.yaml",
+  );
+  const plan = planExecSettings({
+    repoRoot,
+    config,
+    projectId: answers.projectId,
+    providers: answers.providers,
+    rosterTemplate,
+    defaultsTemplate,
+    locale,
+  });
+  return { plan, rosterTemplate, defaultsTemplate };
 }
 
 function readPackageScripts(repoRoot: string): Readonly<Record<string, string>> {
@@ -777,20 +816,12 @@ function preferredAgentName(member: ProjectMember, aliases: AgentAlias[]): strin
 
 function writeExecConfiguration(
   repoRoot: string,
-  packageRoot: string,
+  settings: ExecSettings,
   providers: InitProvider[],
   locale: OutputLocale,
   dryRun: boolean,
-): ExecAgentNames {
-  const memberTemplate = loadInitTemplate(packageRoot, "init-agent-members.yaml") as {
-    version: number;
-    members: ProjectMember[];
-    aliases?: AgentAlias[];
-  };
-  const defaultsTemplate = loadInitTemplate(packageRoot, "init-exec-defaults.yaml") as {
-    providers: Record<string, unknown>;
-    [key: string]: unknown;
-  };
+): ExecAgentNames | undefined {
+  const { plan, rosterTemplate: memberTemplate, defaultsTemplate } = settings;
   const selected = new Set(providers);
   const members = memberTemplate.members.filter(
     (member) => member.provider && selected.has(member.provider as InitProvider),
@@ -836,6 +867,33 @@ function writeExecConfiguration(
       reporter: preferredAgentName(reporter, aliases),
     };
   });
+  // 案内には、足した後の名簿で起動できる agent だけを示す。
+  const usablePairs = pairs.filter((pair) =>
+    [pair.executor, pair.hardExecutor, pair.reporter].every((name) => isUsableAgent(plan, name)),
+  );
+  const rosterChanged = plan.roster
+    ? applyFileUpdate(repoRoot, plan.roster, locale, dryRun)
+    : writeNewFile(
+        repoRoot,
+        plan.rosterPath,
+        dump(
+          { version: 1, members, ...(aliases.length > 0 ? { aliases } : {}) },
+          { lineWidth: 120, noRefs: true },
+        ),
+        dryRun,
+        locale,
+      );
+  if (plan.defaults) {
+    const defaultsChanged = applyFileUpdate(repoRoot, plan.defaults, locale, dryRun);
+    if (rosterChanged || defaultsChanged) {
+      const t = initTranslator(locale);
+      process.stdout.write(`${t("execSettings.routingKept", { path: plan.defaultsPath })}\n`);
+      for (const pair of usablePairs) {
+        process.stdout.write(`${t("execSettings.routingExample", pair)}\n`);
+      }
+    }
+    return usablePairs[0];
+  }
   const route = (
     pairIndex: number,
     action: "stop" | "wait" | "fallback",
@@ -892,25 +950,12 @@ function writeExecConfiguration(
   }
   writeNewFile(
     repoRoot,
-    ".specdojo/agent-members.yaml",
-    dump(
-      { version: 1, members, ...(aliases.length > 0 ? { aliases } : {}) },
-      { lineWidth: 120, noRefs: true },
-    ),
-    dryRun,
-    locale,
-  );
-  writeNewFile(
-    repoRoot,
-    ".specdojo/exec-defaults.yaml",
+    plan.defaultsPath,
     dump({ ...configuredDefaults, providers: providerDefaults }, { lineWidth: 120, noRefs: true }),
     dryRun,
     locale,
   );
-  return {
-    executor: pairs[0]!.executor,
-    reporter: pairs[0]!.reporter,
-  };
+  return usablePairs[0];
 }
 
 /** 設定に置き場が無いものは作らず、足せば作れることが分かるように項目の名前を示す。 */
@@ -1342,6 +1387,9 @@ export async function runInit(
   const timeZone =
     projectTimeZone ?? (createsDevcontainer ? devcontainerTimeZone(config) : undefined);
   const locale = getOutputLocale(config);
+  const execSettings = answers.exec
+    ? planExecConfiguration(repoRoot, packageRoot, config, answers, locale)
+    : undefined;
   const content = `${JSON.stringify(config, null, 2)}\n`;
   if (completesFirstConfig) {
     process.stdout.write(
@@ -1382,8 +1430,8 @@ export async function runInit(
       locale,
     });
   }
-  const execAgents = answers.exec
-    ? writeExecConfiguration(repoRoot, packageRoot, answers.providers, locale, dryRun)
+  const execAgents = execSettings
+    ? writeExecConfiguration(repoRoot, execSettings, answers.providers, locale, dryRun)
     : undefined;
   if (!answers.orchestratorOnly) {
     scaffoldCatalog(repoRoot, packageRoot, config, answers, locale, dryRun);

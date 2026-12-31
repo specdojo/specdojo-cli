@@ -47,7 +47,7 @@ CLI Command Reference: Setup and Configuration
 
 起動後は `config init --project <id> --name <name> [--nickname <nickname>]` で最初の project・登録簿・人の名簿を作れます。ニックネームを省略すると保存済みの `user.nickname` を使います。`init --project <id>`（`--exec`・`--provider` 付きも）でも同じように空の `projects` に project を足して続けられます。途中で止まったときは、原因を除いて同じコマンドを流し直すと、足りないファイルを作って続けます。引数なしの `config init` は従来のテンプレート作成です。
 
-`--yes` または `--project` を付けた `init` は質問せず、従来どおり project・登録簿・名簿を作ります。非対話環境も従来の既定値を使います。`--exec`・`--catalog`・`--devcontainer`・`--lefthook` などの一括設定は維持します。既存ファイルは上書きせず、スキップしたパスを表示します。`--dry-run` は予定だけを表示し、ファイルや `package.json` を変更しません。
+`--yes` または `--project` を付けた `init` は質問せず、従来どおり project・登録簿・名簿を作ります。非対話環境も従来の既定値を使います。`--exec`・`--catalog`・`--devcontainer`・`--lefthook` などの一括設定は維持します。既存ファイルは上書きせず、スキップしたパスを表示します。ただし `--exec` は、すでにある agent の名簿と実行の設定に、選んだ provider の足りない分を足します。`--dry-run` は予定だけを表示し、ファイルや `package.json` を変更しません。
 
 project を作るとき、今のブランチが `develop` なら、設定に `"integration_branch": "develop"` を書きます（最初の commit の前でも同じ）。ほかのブランチや Git のリポジトリでない場所では書かず、既定の `project/<project-id>/develop` を使います。このブランチがまだ無いとき、最後の「次の手順」は、commit の後に `git switch -c project/<project-id>/develop` で作って切り替えることを案内します。`--nickname` を渡すと、その名前をローカル設定の `user.nickname` にも保存し、ほかの値は残します。渡さずに既定の `owner` を使ったときは保存しません。
 

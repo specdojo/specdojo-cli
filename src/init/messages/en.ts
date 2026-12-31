@@ -50,6 +50,13 @@ export const en = {
   "validation.omitted":
     "Omitted pipeline.parent_validations: no supported npm scripts were found in package.json.",
 
+  "execSettings.cannotUpdate":
+    "Stopped before writing anything: cannot add the agent settings to {path}: {reason}\nFix the YAML in {path}, or add the missing entries below by hand, then run the command again.\n\n{snippet}",
+  "execSettings.routingKept":
+    "The assignment by difficulty (routing in {path}) is unchanged. To give work to the added agents, edit executor_by and reporter_by under hard, medium, and easy in routing.",
+  "execSettings.routingExample":
+    "  Example: executor_by: {hardExecutor} for hard, executor_by: {executor} for medium and easy, and reporter_by: {reporter} for all",
+
   "lockfile.updating": "Adding the new package.json dependencies to {path} ({command})...",
   "lockfile.updated": "Updated: {path} (added {count} entries; existing versions are unchanged)",
   "lockfile.kept":

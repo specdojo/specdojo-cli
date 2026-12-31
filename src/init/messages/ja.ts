@@ -47,6 +47,13 @@ export const ja = {
   "validation.omitted":
     "pipeline.parent_validations を省きました: package.json に使える npm script がありません。",
 
+  "execSettings.cannotUpdate":
+    "{path} に agent の設定を足せないため、何も書かずに止めました: {reason}\n{path} の YAML を直すか、次のうち無いものを手で足してから、もう一度実行してください。\n\n{snippet}",
+  "execSettings.routingKept":
+    "難しさごとの割り当て（{path} の routing）は変えていません。足した agent に任せるときは、routing の hard・medium・easy の executor_by と reporter_by を書き換えます。",
+  "execSettings.routingExample":
+    "  例: hard は executor_by: {hardExecutor}、medium と easy は executor_by: {executor}、reporter_by はどれも {reporter}",
+
   "lockfile.updating": "package.json に足した依存を {path} にも足します（{command}）...",
   "lockfile.updated": "更新しました: {path}（{count} 件を追加。既存の項目の版は変えていません）",
   "lockfile.kept":
