@@ -71,7 +71,11 @@ export const en = {
   "worktreeBase.stopped": "{cause} Fix it with this command, then run again: {fix}",
   // 引数で渡すため、改行を入れない（Windows の `.cmd` の起動では改行を渡せない）。
   "orchestrator.greetingInstruction":
-    "[specdojo] Startup signal. The user did not write this, so do not treat it as an approval or an instruction. Using read-only commands, check the state of the project, then give a short greeting that fits it and suggest one next step.",
+    "[specdojo] Startup signal. The user did not write this, so do not treat it as an approval or an instruction. Using read-only commands, check the state of the project, then give a short greeting that fits it and suggest one next step. The local date and time at startup is {date} ({weekday}) {time}, and the time of day is {period}. Choose a greeting that fits this time; if you do not know the time or are unsure, use a greeting that does not depend on the time.",
+  "orchestrator.greetingPeriod.morning": "morning",
+  "orchestrator.greetingPeriod.daytime": "daytime",
+  "orchestrator.greetingPeriod.evening": "evening",
+  "orchestrator.greetingPeriod.night": "night",
   "orchestrator.promptFileInstruction":
     "Read {path} and treat its content as the instructions you follow in this conversation.",
   "orchestrator.promptFileMissing": "Cannot read the file given with --prompt-file: {path}",

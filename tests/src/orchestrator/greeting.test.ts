@@ -22,8 +22,59 @@ describe("orchestratorGreetingText", () => {
     expect(orchestratorGreetingText("en")).toContain("read-only");
     expect(orchestratorGreetingText("ja")).toContain("利用者の発言ではない");
     expect(orchestratorGreetingText("ja")).toContain("読み取りだけ");
-    expect(orchestratorGreetingText()).toBe(orchestratorGreetingText("ja"));
+    const clock = { now: new Date("2026-12-31T00:00:00Z") };
+    expect(orchestratorGreetingText(undefined, clock)).toBe(orchestratorGreetingText("ja", clock));
   });
+
+  it.each([
+    ["ja", "時刻に合うものを選び", "時刻に依らない挨拶"],
+    ["en", "fits this time", "does not depend on the time"],
+  ] as const)("asks for a greeting that fits the time (%s)", (locale, fits, fallback) => {
+    const text = orchestratorGreetingText(locale);
+    expect(text).toContain(fits);
+    expect(text).toContain(fallback);
+  });
+
+  // 2026-12-31 は木曜日。
+  it.each([
+    ["04:59", "夜", "night"],
+    ["05:00", "朝", "morning"],
+    ["10:59", "朝", "morning"],
+    ["11:00", "昼", "daytime"],
+    ["16:59", "昼", "daytime"],
+    ["17:00", "夕方", "evening"],
+    ["18:59", "夕方", "evening"],
+    ["19:00", "夜", "night"],
+    ["00:00", "夜", "night"],
+  ])("names the time of day at %s", (time, ja, en) => {
+    const clock = { now: new Date(`2026-12-31T${time}:00Z`), timeZone: "UTC" };
+    expect(orchestratorGreetingText("ja", clock)).toContain(
+      `2026-12-31（木）${time} UTC、時間帯の区分は${ja}です`,
+    );
+    expect(orchestratorGreetingText("en", clock)).toContain(
+      `2026-12-31 (Thu) ${time} UTC, and the time of day is ${en}.`,
+    );
+  });
+
+  it("gives the date, weekday and time of day in the time zone", () => {
+    const now = new Date("2026-12-31T22:30:00Z");
+    expect(orchestratorGreetingText("ja", { now, timeZone: "Asia/Tokyo" })).toContain(
+      "2027-01-01（金）07:30 Asia/Tokyo、時間帯の区分は朝です",
+    );
+    expect(orchestratorGreetingText("ja", { now, timeZone: "America/New_York" })).toContain(
+      "2026-12-31（木）17:30 America/New_York、時間帯の区分は夕方です",
+    );
+  });
+
+  it.each([undefined, "", "+09:00", "Not/AZone"])(
+    "uses the time zone of the environment when the configured one is %j",
+    (timeZone) => {
+      const now = new Date("2026-12-31T00:00:00Z");
+      expect(orchestratorGreetingText("ja", { now, timeZone })).toBe(
+        orchestratorGreetingText("ja", { now }),
+      );
+    },
+  );
 });
 
 // 最初の指示は、値をいくつでも取る引数（claude の `--disallowedTools`、copilot の `--deny-tool` など）より

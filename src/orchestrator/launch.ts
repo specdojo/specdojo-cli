@@ -216,6 +216,8 @@ export function resolveOrchestratorLaunch(options: {
    */
   greeting?: boolean;
   env?: NodeJS.ProcessEnv;
+  /** 合図に入れる起動の時刻。省略時は今。テストで固定する。 */
+  now?: Date;
 }): OrchestratorLaunch {
   const env = options.env ?? process.env;
   const rootDir = specdojoRootDir();
@@ -241,7 +243,10 @@ export function resolveOrchestratorLaunch(options: {
   const greeting =
     options.greeting !== false &&
     orchestratorGreetingAllowed(options.provider, options.providerArgs)
-      ? orchestratorGreetingText(locale)
+      ? orchestratorGreetingText(locale, {
+          now: options.now,
+          timeZone: projectId ? config.projects[projectId]?.run?.register_date_timezone : undefined,
+        })
       : undefined;
   // 最初の指示（本文と挨拶）を先に置き、後ろの可変長の引数（利用者が足した codex の `--image` や、
   // 参照先の claude の `--disallowedTools` など）に取り込まれないようにする。

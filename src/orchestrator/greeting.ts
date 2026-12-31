@@ -1,6 +1,7 @@
 // 起動時の挨拶の指示。`orchestrator launch` と `attach` が、provider CLI の最初の指示として渡す。
 // agent は状況を読み、短い挨拶と次の一手を話す。利用者の発言ではないため、文面で読み取りだけを求める。
 import type { AgentCliProvider } from "../shared/agent-cli.js";
+import { isIanaTimeZone } from "../shared/host-time-zone.js";
 import { sharedTranslator } from "../shared/messages/index.js";
 import type { OutputLocale } from "../shared/output-locale.js";
 
@@ -162,9 +163,62 @@ export function orchestratorGreetingAllowed(
   return true;
 }
 
+export type GreetingPeriod = "morning" | "daytime" | "evening" | "night";
+
+/** 朝は 5〜10 時台、昼は 11〜16 時台、夕方は 17〜18 時台、夜は 19〜4 時台。 */
+function greetingPeriod(hour: number): GreetingPeriod {
+  if (hour >= 5 && hour < 11) return "morning";
+  if (hour >= 11 && hour < 17) return "daytime";
+  if (hour >= 17 && hour < 19) return "evening";
+  return "night";
+}
+
+/**
+ * 合図に入れる時刻。`timeZone` は project の `run.register_date_timezone` で、無いか使えない名前なら
+ * 実行した環境の時間帯にする。挨拶のために起動を止めないよう、使えない名前でも投げない。
+ */
+export type GreetingClock = { now?: Date; timeZone?: string };
+
+function greetingLocalTime(clock: GreetingClock, locale: OutputLocale) {
+  const configured = clock.timeZone?.trim();
+  const timeZone = configured && isIanaTimeZone(configured) ? configured : undefined;
+  const format = new Intl.DateTimeFormat(locale === "ja" ? "ja-JP" : "en-US", {
+    ...(timeZone ? { timeZone } : {}),
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    weekday: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  });
+  const parts = format.formatToParts(clock.now ?? new Date());
+  const pick = (type: Intl.DateTimeFormatPartTypes): string =>
+    parts.find((part) => part.type === type)?.value ?? "";
+  // 環境の時間帯の名前が読めないこと（`Etc/Unknown` など）があり、そのときは名前を書かない。
+  const name = timeZone ?? format.resolvedOptions().timeZone;
+  return {
+    date: `${pick("year")}-${pick("month")}-${pick("day")}`,
+    weekday: pick("weekday"),
+    time: `${pick("hour")}:${pick("minute")}`,
+    zone: name && isIanaTimeZone(name) ? name : undefined,
+    period: greetingPeriod(Number(pick("hour"))),
+  };
+}
+
 /** 挨拶の指示の文。Windows の `.cmd` の起動でも渡せるよう、改行の無い 1 行にする。 */
-export function orchestratorGreetingText(locale?: OutputLocale): string {
-  return sharedTranslator(locale)("orchestrator.greetingInstruction");
+export function orchestratorGreetingText(
+  locale: OutputLocale = "ja",
+  clock: GreetingClock = {},
+): string {
+  const t = sharedTranslator(locale);
+  const local = greetingLocalTime(clock, locale);
+  return t("orchestrator.greetingInstruction", {
+    date: local.date,
+    weekday: local.weekday,
+    time: local.zone ? `${local.time} ${local.zone}` : local.time,
+    period: t(`orchestrator.greetingPeriod.${local.period}`),
+  });
 }
 
 /**
