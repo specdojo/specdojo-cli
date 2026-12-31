@@ -13,6 +13,7 @@ import {
   unionRegisterEventLogs,
 } from "../register/event-merge.js";
 import { hasRegisterEventTrailer } from "../register/commit-message.js";
+import { refsLineTaskId } from "../shared/commit-refs.js";
 import { displayIdFromRegisterEventFilename, REGISTER_EVENTS_DIRNAME } from "../register/events.js";
 import { displayIdFromTicketFilename } from "../register/item.js";
 import { assertGitConfigUnchangedSinceRunStart } from "./agent-git-state.js";
@@ -352,7 +353,9 @@ function withTrailersBeforeRefs(message: string, trailers: readonly string[]): s
 // （PJR-SQKP）。この判定で exec ブランチを消すため、runner が書いた位置の行だけを認める。
 // - 最後の段落の、末尾の `Refs:` の直前の行が `Integrated-Exec-Commit: <tip>` と全体で一致する。
 //   要約や理由にある同じ形の文は、ほかの段落か、行の途中になる。
-// - その `Refs:` の項目の exec ブランチが `branch` である。
+// - その `Refs:` の項目の exec ブランチが `branch` である。リポジトリの値が付いていれば外して比べる
+//   （PJR-PAA8）。どのリポジトリの commit かは `<tip>` がこのリポジトリの exec ブランチの先端と一致
+//   することで決まるため、値が自分のものかは問わない。
 // - 登録簿の記帳の commit（`Register-Event:`）でない。
 function provesLinearIntegration(message: string, branch: string, tip: string): boolean {
   if (hasRegisterEventTrailer(message)) return false;
@@ -360,7 +363,7 @@ function provesLinearIntegration(message: string, branch: string, tip: string): 
   if (paragraphs.length < 2) return false;
   const lines = (paragraphs.at(-1) ?? "").split("\n");
   if (lines.at(-2) !== `${INTEGRATED_EXEC_COMMIT_TRAILER}: ${tip}`) return false;
-  const item = /^Refs: ([A-Za-z0-9]\S*)$/u.exec(lines.at(-1) ?? "")?.[1];
+  const item = refsLineTaskId(lines.at(-1) ?? "");
   return item !== undefined && branch === `exec/${worktreeNameFromTaskId(item)}`;
 }
 

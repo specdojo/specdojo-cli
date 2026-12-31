@@ -41,7 +41,10 @@ export function isRegisterBookkeepingCommit(subject: string, body: string): bool
   return isRegisterBookkeepingSubject(subject) || hasRegisterEventTrailer(body);
 }
 
-/** commit の文の `Refs:` 行から登録簿の項目 ID を重複なく拾う。 */
+/**
+ * commit の文の `Refs:` 行から登録簿の項目 ID を重複なく拾う。文書の変更の記録なので、別の project や
+ * リポジトリの項目も拾い、修飾（`<リポジトリの値>/<project-id>:`）は外す。
+ */
 export function extractRefs(body: string): string[] {
   const ids: string[] = [];
   for (const line of body.split(/\r?\n/)) {

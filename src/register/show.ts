@@ -5,6 +5,7 @@
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
+import type { OwnRepositoryCheck } from "../shared/commit-refs.js";
 import { gitOutput, gitProbe, gitResult } from "../shared/git.js";
 import { registerSyncBranchName } from "../shared/register-branch.js";
 import type { SpecDojoProjectConfig } from "../shared/specdojo-config.js";
@@ -408,6 +409,7 @@ export function readRegisterShowRepository(
   projectId: string,
   ids: readonly string[],
   withDiff: boolean,
+  isOwnRepository?: OwnRepositoryCheck,
 ): RegisterShowRepository {
   const { repoRoot } = source;
   if (gitProbe(repoRoot, ["rev-parse", "--git-dir"]).status !== 0) {
@@ -435,7 +437,9 @@ export function readRegisterShowRepository(
       ...(hasHead ? ["HEAD"] : []),
       "--",
     ]),
-  ).filter((commit) => commitRefs(commit.body, projectId).own.some((id) => ids.includes(id)));
+  ).filter((commit) =>
+    commitRefs(commit.body, projectId, isOwnRepository).own.some((id) => ids.includes(id)),
+  );
 
   for (const commit of commits) {
     const all = readFiles(repoRoot, commit);

@@ -409,6 +409,21 @@ describe("register show: commits (PJR-453M)", () => {
     expect(repository.commits[0].diff).not.toContain("result body");
   });
 
+  it("reads the three forms of Refs, but not the value of another repository", async () => {
+    const own = "Refs: a1b2c3/prj-0001:PJR-AAAA";
+    const commits = ["Refs: PJR-AAAA", REFS, own].map((refs, index) =>
+      commit(cli, `fix: ${index}\n\n${refs}`, { [`${index}.ts`]: "x\n" }),
+    );
+    commit(cli, "fix: x\n\nRefs: zzzzzz/prj-0001:PJR-AAAA", { "z.ts": "z\n" });
+    const shown = async (): Promise<string[]> =>
+      commitsOf(await showJson(), "cli").commits.map((entry) => entry.commit);
+
+    // 自分の値は、プロジェクトの記帳にあって初めて分かる。
+    expect(await shown()).toEqual(commits.slice(0, 2));
+    commit(project, `docs(register PJR-AAAA): start\n\nRegister-Event: start\n${own}`);
+    expect(await shown()).toEqual(commits);
+  });
+
   it("follows a renumbered ID unless another item uses it now", async () => {
     const old = commit(cli, "fix: x\n\nRefs: prj-0001:PJR-CCCC", { "c.ts": "c\n" });
     write(project, ticket("PJR-AAAA", "移した", { renumberedFrom: "PJR-CCCC" }));

@@ -88,6 +88,23 @@ describe("output locale", () => {
   });
 });
 
+// PJR-PAA8: 後の版は最上位にリポジトリの値のキーを書く。この版はキーの名前を知らずに読み飛ばす。
+it("ignores a top-level key written by a later version", () => {
+  const root = mkdtempSync(join(tmpdir(), "specdojo-config-later-key-"));
+  mkdirSync(join(root, ".specdojo"));
+  writeFileSync(
+    join(root, ".specdojo", "specdojo.config.json"),
+    JSON.stringify({ version: 1, repository_value: "a1b2c3", projects: { "prj-0001": {} } }),
+    "utf8",
+  );
+
+  try {
+    expect(Object.keys(loadConfig(root).config?.projects ?? {})).toEqual(["prj-0001"]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 function makeRoster(nicknames: string[]): MemberRoster {
   return {
     version: 1,

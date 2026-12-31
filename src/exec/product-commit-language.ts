@@ -2,6 +2,11 @@
 // 履歴の読み取りと指示。
 
 import { isRegisterBookkeepingSubject } from "../docs/doc-history.js";
+import {
+  ownRepositoryCheck,
+  refersToItem,
+  type OwnRepositoryCheck,
+} from "../shared/commit-refs.js";
 import { gitResult } from "../shared/git.js";
 import type { OutputLocale } from "../shared/output-locale.js";
 import type { SpecDojoRepoConfig } from "../shared/specdojo-config.js";
@@ -10,7 +15,6 @@ import {
   quotedSubjectBlock,
   type ProductCommitSubjectRequest,
 } from "./product-commit-subject.js";
-import { refsTrailer } from "./repo-trace.js";
 import { productCommitBodyRequests, type ProductCommitBodyRequest } from "./task-repos.js";
 import type { ProductWorktree } from "./worktree.js";
 
@@ -33,29 +37,28 @@ export function recentCommitSubjects(
   repoPath: string,
   projectId: string,
   itemId: string,
+  isOwnRepository?: OwnRepositoryCheck,
 ): string[] {
   const result = gitResult(repoPath, [
     "log",
     "HEAD",
     "--no-merges",
     `--max-count=${MAX_SCANNED_COMMITS}`,
-    "--format=%an%x1f%s",
-    "--invert-grep",
-    `--grep=^${refsTrailer(projectId, itemId)}$`,
+    "--format=%an%x1f%s%x1f%B%x1e",
   ]);
   if (result.status !== 0) return [];
   return String(result.stdout)
-    .split("\n")
-    .flatMap((line) => {
-      const separator = line.indexOf("\u001f");
-      const author = line.slice(0, Math.max(separator, 0));
-      const subject = line.slice(separator + 1).trim();
+    .split("\u001e")
+    .flatMap((record) => {
+      const [author = "", rawSubject = "", message = ""] = record.trimStart().split("\u001f");
+      const subject = rawSubject.trim();
       const excluded =
         subject === "" ||
         author.endsWith("[bot]") ||
         RUNNER_SUBJECT.test(subject) ||
         LANGUAGE_NEUTRAL_SUBJECT.test(subject) ||
-        isRegisterBookkeepingSubject(subject);
+        isRegisterBookkeepingSubject(subject) ||
+        refersToItem(message, projectId, itemId, isOwnRepository);
       return excluded ? [] : [subject];
     })
     .slice(0, MAX_SAMPLE_SUBJECTS);
@@ -106,13 +109,21 @@ export function productCommitRequests(params: {
   projectId: string;
   itemId: string;
   outputLocale: OutputLocale;
+  /** Root of the project repository, whose history tells its own value in `Refs:`. */
+  projectRoot?: string;
 }): ProductCommitRequests {
+  const isOwnRepository = ownRepositoryCheck(params.projectRoot);
   const bodies = productCommitBodyRequests(params.products, params.repos);
-  const subjects = productCommitSubjectRequests(params);
+  const subjects = productCommitSubjectRequests({ ...params, isOwnRepository });
   const languages = (params.products ?? []).flatMap((product): ProductCommitLanguageRequest[] => {
     const body = bodies.find((request) => request.name === product.name);
     if (!body && !subjects.some((request) => request.name === product.name)) return [];
-    const recentSubjects = recentCommitSubjects(product.path, params.projectId, params.itemId);
+    const recentSubjects = recentCommitSubjects(
+      product.path,
+      params.projectId,
+      params.itemId,
+      isOwnRepository,
+    );
     const detected = detectSubjectLanguage(recentSubjects);
     return [
       {
