@@ -21,17 +21,19 @@ specdojo:
 
 PR の actor、raw provider signal、作業パス、実行証跡には個人情報・非公開情報が混入し得るため、公開版へ転記しない。
 
-状態用語の正本は [[stsd-task-execution|タスク実行状態遷移仕様]] とし、Ready は実行候補、成果物の `status: ready` は人間が確定する成熟度として区別する。claim、block、unblock、release の遷移と権限は同仕様へ委ね、resume は保持した試行を継続する実行操作を指す。本書の「完了」と complete は [[cdfd-exec-cycle|実行サイクル]] の作業完了（`P-07-04`）を指し、人間による完了確定（`P-11-02`）とは区別する。
+状態・権限は [[stsd-task-execution|タスク実行状態遷移仕様]] を正本とする。Ready は実行候補、resume は保持した試行の継続、本書の「完了」と complete は [[cdfd-exec-cycle|実行サイクル]] の作業完了（`P-07-04`）を指す。人間による成果物の成熟度・完了確定とは区別する。
 
 ## 2. 重要フロー一覧（最大5件）
 
-| Flow ID | フロー名                        | 事故論点                      | 利用者・運用者（Role code）                 | 放置時の業務影響                                     | 期待効果・通常処理より優先する理由                                       |
-| ------- | ------------------------------- | ----------------------------- | ------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------ |
-| scf-001 | PRによる留保事項承認とmain昇格  | 職務分離・監査・誤昇格        | 作成者 DEV、承認者 PO、進行管理 PM          | 未承認の判断が共有され、利用側が誤った前提で着手する | 最新差分と人間承認を対応付ける。通常 commit より共有範囲が広い           |
-| scf-002 | task worktreeの分離・統合・保持 | 変更競合・部分統合・変更消失  | task owner、設計確認 ARC、復旧 OPS、計画 PM | 完了表示と成果物が食い違い、引継ぎや再作業が増える   | 統合後の完了と失敗時保持を保証する。通常編集と異なり複数の保存境界を持つ |
-| scf-003 | register ID採番と衝突復旧       | 一意性・参照整合性・再実行    | 登録利用者 BA、登録管理 PM、復旧 ARC        | 別の判断・作業へ誤接続し、履歴を追えなくなる         | 個票と参照を一貫して復旧する。単票編集より影響範囲が広い                 |
-| scf-004 | agent worker poolの並列実行     | 排他・順序・重複claim         | 実行管理 PM、開発 DEV、運用 OPS             | 重複作業や依存順違反で参加者負荷と利用費用が増える   | 枠内の実行と直列統合を分ける。単発実行にはない競合がある                 |
-| scf-005 | provider利用制限からの延期再開  | 外部障害・重複再開・無限retry | 実行利用者 DEV、運用 OPS、計画 PM           | 無駄な再試行と停止の見落としで費用・待機負荷が増える | 根拠のある時刻と排他条件で再開する。通常失敗と異なり外部制限が継続する   |
+| Flow ID | フロー名                        | 事故論点                      | 利用者・運用者（Role code）          | 放置時の業務影響                                     | 期待効果・通常処理より優先する理由                                       |
+| ------- | ------------------------------- | ----------------------------- | ------------------------------------ | ---------------------------------------------------- | ------------------------------------------------------------------------ |
+| scf-001 | PRによる留保事項承認とmain昇格  | 職務分離・監査・誤昇格        | 作成者 DEV、承認者 PO、進行管理 PM   | 未承認の判断が共有され、利用側が誤った前提で着手する | 最新差分と人間承認を対応付ける。通常 commit より共有範囲が広い           |
+| scf-002 | task worktreeの分離・統合・保持 | 変更競合・部分統合・変更消失  | 実行管理 PM、設計確認 ARC、復旧 OPS  | 完了表示と成果物が食い違い、引継ぎや再作業が増える   | 統合後の完了と失敗時保持を保証する。通常編集と異なり複数の保存境界を持つ |
+| scf-003 | register ID採番と衝突復旧       | 一意性・参照整合性・再実行    | 登録利用者 BA、登録管理 PM、復旧 ARC | 別の判断・作業へ誤接続し、履歴を追えなくなる         | 個票と参照を一貫して復旧する。単票編集より影響範囲が広い                 |
+| scf-004 | agent worker poolの並列実行     | 排他・順序・重複claim         | 実行管理 PM、開発 DEV、運用 OPS      | 重複作業や依存順違反で参加者負荷と利用費用が増える   | 枠内の実行と直列統合を分ける。単発実行にはない競合がある                 |
+| scf-005 | provider利用制限からの延期再開  | 外部障害・重複再開・無限retry | 実行利用者 DEV、運用 OPS、計画 PM    | 無駄な再試行と停止の見落としで費用・待機負荷が増える | 根拠のある時刻と排他条件で再開する。通常失敗と異なり外部制限が継続する   |
+
+scf-002 の成果確認は、[[cdfd-overview|全体概要]] の P-07 に従い、各 task に割り当てられた owner の Role code で特定する。
 
 ## 3. フロー詳細（IDごと）
 
@@ -100,7 +102,7 @@ flowchart LR
 
 - **永続化点・再実行**: checkpoint、task commit、result、統合の commit、event。branch と path は project 修飾 task ID に対応させ、resume では保持環境と現在の claim を照合する。未統合差分を含む環境を新規実行の残骸として自動破棄しない。
 - **失敗・再開**: 準備失敗では実行を始めず今回の claim を release する。検証失敗・許可範囲逸脱・競合では worktree／branch／未統合 commit を保持する。ARC が対象と統合先を確認し、人間の競合解消と再検証後に統合を再開する。
-- **受入 AC-02**: task owner が成功時に成果物・result・merge SHA を確認できる。失敗時は complete がなく、OPS が保持パスと停止段階を特定できる。
+- **受入 AC-02**: 各 task の owner ロールが成功時に成果物・result・merge SHA を確認できる。失敗時は complete がなく、OPS が保持パスと停止段階を特定できる。
 
 ### 3.3. scf-003: register ID採番と衝突復旧
 
@@ -172,7 +174,7 @@ flowchart LR
 - **変更範囲の排他**: register の並列・合流実行と schedule の自動選択は、worktree 作成前に範囲の照合と予約を原子的に行い、重なる項目は先行項目の統合後に準備する。agent 終了だけでは予約を解放せず、未統合の失敗では後続を停止する。範囲の推定・取り消し・回収・待機記録の規則は [[specdojo:exec-operation-guide|exec運用ガイド]] の「変更範囲が重なる項目の順番待ち」を正本とする。
 - **grade 境界**: review 前の評価結果は主の作業ツリーで確定して plan／checkpoint へ含める。grade は project 単位に直列化し、`grade run --isolate-pipeline-state` で再試行状態を run 内に分離する。型の review に加わる完了条件と対象範囲は [[specdojo:review-guide|レビューガイド]]、パス・構造は設計索引の Grade 正本へ委ねる。
 - **失敗・再開**: runner が該当 task の block と理由を記録し、依存を再計算する。独立 task は継続できるが、クリティカルパス上の実行・利用制限・統合失敗では新規投入を止め、実行中 task の終了を待つ。PM が再計画し、OPS が保持環境を確認する。
-- **受入 AC-04**: PM／DEV が重複 claim の拒否、枠内実行、統合の直列化、終了後の依存再計算を確認できる。停止条件では新規投入が増えない。
+- **受入 AC-04**: PM／DEV が重複 claim の拒否、枠内実行、統合の直列化、終了後の依存再計算を確認できる。変更範囲が重なる項目は先行項目の統合まで準備を待ち、agent 終了だけで予約を解放しない。未統合の失敗では後続を停止し、停止条件では新規投入が増えない。
 
 ### 3.5. scf-005: provider利用制限からの延期再開
 
@@ -212,7 +214,7 @@ flowchart LR
 
 ### 4.1. 検知と責任
 
-全フローの設計上の必須記録は `flow_id`、対象 ID、actor、timestamp、result。分散 trace の採用は未確認であり、以下の相関キーを使って人間・外部 CLI・保存記録を照合する。外部 hosting／provider へ内部 trace を伝搬できるとは仮定しない。
+全フローの設計上の必須記録は `flow_id`、対象 ID、actor、timestamp、result。_TODO_: `flow_id` の保存先・実装適合と既存 ID による代替の可否は CF-U05 で判断する。分散 trace の採用も未確認のため、以下のキーで照合し、外部への trace 伝搬は仮定しない。
 
 | Flow ID | 相関キーと追跡範囲                                     | 検知条件（設計要求）                               | 実装動作と人間の対応・照会先                                              |
 | ------- | ------------------------------------------------------ | -------------------------------------------------- | ------------------------------------------------------------------------- |
@@ -222,62 +224,52 @@ flowchart LR
 | scf-004 | project／task ID → member／provider／slot → 統合順     | 重複claim・枠超過・統合失敗を一件でも検出          | runner が当該 task を停止、停止範囲を判定。OPS → ARC、PM が後続投入を調整 |
 | scf-005 | task ID → provider／attempt → block → 再開結果         | retry 枯渇・quota・時刻不明・重複再開を検出        | runner が block。OPS → ARC へ再開根拠を照会し PM が待機・代替の影響を管理 |
 
-上表はイベントに対する介入条件である。時間・滞留数による監視閾値、通知経路、期限は未確定で（CF-U05）、無通知で運用可能とは判断しない。
+上表はイベントへの介入条件であり、時間・滞留数による監視は CF-U05 へ委ねる。
 
 ### 4.2. 管理記録への引渡し
 
-OPS／ARC は対象 ID・停止段階・保持情報・影響・再開条件を PM へ渡す。PM が [[prj-0001:pjr-index|登録簿]] で次の種別へ記録し、必要な判断を人間へ依頼する。
-
-| 発生条件・対象                                                           | 種別           | 担当Role codeと対応方針                                     | 報告・判断先                                  |
-| ------------------------------------------------------------------------ | -------------- | ----------------------------------------------------------- | --------------------------------------------- |
-| 承認不足、証跡欠落、競合、重複ID／claim、上限違反、retry枯渇（全フロー） | issue          | PM が実害と停止範囲を記録、ARC／DEV が技術的な是正を担当    | OPS が検知情報を報告、承認の不足は PO へ      |
-| OPR未整備、上限・通知未確定、外部制限による遅延（scf-002〜005）          | risk           | PM が依存 task と Schedule 影響、OPS が暫定検知の限界を記録 | PO が留保の可否を判断                         |
-| 保護設定、枠、retry、通知経路の変更が必要（scf-001／004／005）           | change-request | ARC／OPS が選択肢・影響・検証条件を提示、PM が計画化        | 人間の PO が変更可否を判断                    |
-| 留保範囲、再開方針、公開可否の人間判断（全フロー）                       | decision       | PO の結論・根拠・対象差分と PM の計画への反映を保存         | [[prj-0001:pm-decision-log\|決定ログ]] へ接続 |
+OPS／ARC は対象 ID・停止段階・保持情報・影響・再開条件を PM へ渡す。起票・承認・記録の共通運用は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]]、記録先は [[prj-0001:pjr-index|登録簿]] と [[prj-0001:pm-decision-log|決定ログ]] を参照する。本書固有の影響・担当・判断時期は「未決事項と後続作業」にまとめる。
 
 ## 5. 関連ドキュメント導線（SDI/テスト/運用/DEC）
+
+SDI はシステム設計索引、DEC は決定記録を指す。パスの基準は [[sysd-index|設計索引]] と同じく、`.specdojo/exec-defaults.yaml` はプロジェクトのリポジトリ、`src/`・schema・テストは CLI のリポジトリとする。
 
 ### 5.1. 正本と変更影響
 
 設計索引が指定する正本への入口を、フロー別に示す。業務の流れとの対応は、scf-002・004・005 が [[cdfd-exec-cycle|実行サイクル]] の `P-07-01`〜`P-07-04` と `E-07-02`・`E-07-04`〜`E-07-06`、scf-003 が [[cdfd-register|register 系]] の `P-02-01` と `E-02-01` である。scf-001 の main 昇格と scf-003 の再採番は CDFD が扱わず、本書と下表の正本だけで定める。CDFD の領域・例外の境界を変えたら、この対応を照合し直す。
 
-| Flow ID | 実装・設定の確認入口                                                                        | 変更時に追従する契約・生成物・互換性                                                                                                                           | 運用・判断への導線                                          |
-| ------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| scf-001 | [[specdojo:git-branching-standard\|Gitブランチ標準]]、hosting の保護設定（CF-U02）          | [[specdojo:command-reference\|コマンド参照]]、個票承認節、PR review条件。旧承認を使った昇格可否を確認                                                          | [[specdojo:register-operation-guide\|登録簿運用]]、CF-U02   |
-| scf-002 | `src/exec/worktree.ts`、`src/exec/worktree-ops-commit.ts`、`src/exec/worktree-ops-merge.ts` | `docs/specdojo/schemas/v1/exec-evidence.schema.yaml`、result／event、[[clis-exec-commands\|exec CLI仕様]]。保持環境を既存試行として再利用できること            | [[specdojo:exec-worktree-guide\|worktree運用]]、CF-U04／05  |
-| scf-003 | `src/register/register.ts`、`src/register/renumber.ts`                                      | 個票 ID・ファイル名、wikilink、`targets`、plan／result、登録簿派生ビュー。旧IDの参照残存を確認                                                                 | [[specdojo:register-operation-guide\|登録簿運用]]、CF-U04   |
-| scf-004 | `src/exec/run/run.ts`、`src/exec/run/lock.ts`、`.specdojo/exec-defaults.yaml`               | `docs/specdojo/schemas/v1/pipeline-state.schema.yaml`、実行状態・Ready、grade結果と分離試行状態、exec CLI。既存eventから再計算可能なこと                       | [[specdojo:exec-operation-guide\|実行運用]]、CF-U03／04／05 |
-| scf-005 | `src/exec/limit.ts`、`.specdojo/exec-defaults.yaml`、[[sysd-agent-settings\|agent共通設計]] | `docs/specdojo/schemas/v1/exec-evidence.schema.yaml`、block／unblock記録、[[ifx-cmd-ai-provider-cli\|外部CLI契約]]。時刻根拠欠落時の旧記録も自動再開しないこと | [[specdojo:exec-operation-guide\|実行運用]]、CF-U03／05     |
+| Flow ID | 実装・設定の確認入口                                                                                                                                         | 変更時に追従する契約・生成物・互換性                                                                                                                              | 運用・判断への導線                                            |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| scf-001 | [[specdojo:git-branching-standard\|Gitブランチ標準]]、hosting の保護設定（CF-U02）                                                                           | [[specdojo:command-reference\|コマンド参照]]、個票承認節、PR review条件。旧承認を使った昇格可否を確認                                                             | [[specdojo:register-operation-guide\|登録簿運用]]、CF-U02／05 |
+| scf-002 | `src/exec/worktree.ts`、`src/exec/worktree-ops-commit.ts`、`src/exec/worktree-ops-merge.ts`                                                                  | `docs/specdojo/schemas/v1/exec-evidence.schema.yaml`、result／event、[[clis-exec-commands\|exec CLI仕様]]。保持環境を既存試行として再利用できること               | [[specdojo:exec-worktree-guide\|worktree運用]]、CF-U04／05    |
+| scf-003 | `src/register/register.ts`、`src/register/renumber.ts`                                                                                                       | 個票 ID・ファイル名、wikilink、`targets`、plan／result、登録簿派生ビュー。旧IDの参照残存を確認                                                                    | [[specdojo:register-operation-guide\|登録簿運用]]、CF-U04／05 |
+| scf-004 | `src/exec/run/run.ts`、`src/exec/run/lock.ts`、`src/exec/run/change-scope.ts`、`src/exec/events.ts`、`src/exec/slot-lock.ts`、`.specdojo/exec-defaults.yaml` | `docs/specdojo/schemas/v1/pipeline-state.schema.yaml`、実行状態・Ready、grade結果と分離試行状態、exec CLI。範囲予約・claim・枠の排他と既存eventからの再計算を確認 | [[specdojo:exec-operation-guide\|実行運用]]、CF-U03／04／05   |
+| scf-005 | `src/exec/limit.ts`、`.specdojo/exec-defaults.yaml`、[[sysd-agent-settings\|agent共通設計]]                                                                  | `docs/specdojo/schemas/v1/exec-evidence.schema.yaml`、block／unblock記録、[[ifx-cmd-ai-provider-cli\|外部CLI契約]]。時刻根拠欠落時の旧記録も自動再開しないこと    | [[specdojo:exec-operation-guide\|実行運用]]、CF-U03／05       |
 
-枠と retry のキーは次のとおりで、値は設定を正とする。
+枠・retry の値は設定を正とし、次の入口で確認する。
 
-| 制約                 | キー・指定                                                                                           | 正本                                                                      |
-| -------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| 全体枠（1 run 内）   | `exec run --parallel`                                                                                | [[specdojo:command-reference-exec\|CLIコマンドリファレンス（exec）]]      |
-| 全体枠（run の数）   | `run.max_concurrent_runs`（最初の run と `--join` した run の合計）                                  | [[specdojo:exec-config-guide\|exec設定ガイド]] の「run 全体の設定」       |
-| provider 枠          | `providers.<provider>.max_concurrency`                                                               | `.specdojo/exec-defaults.yaml`、`src/exec/agent-config.ts`                |
-| 一時制限の retry     | `rate_limit_policy.on_critical.retry`（回数は初回を含む。provider 別の指定が全体の既定を置き換える） | `.specdojo/exec-defaults.yaml`、`src/exec/run/agent.ts` の `runWithRetry` |
-| 時刻のない制限の再開 | `rate_limit_policy.cooldown_seconds`                                                                 | `.specdojo/exec-defaults.yaml`、`src/exec/limit.ts`                       |
+- run 内の枠は `exec run --parallel`（[[specdojo:command-reference-exec|execコマンド参照]]）、最初と `--join` を合計した run 数は `run.max_concurrent_runs`（[[specdojo:exec-config-guide|exec設定ガイド]] の「run 全体の設定」）。
+- プロジェクトの `.specdojo/exec-defaults.yaml` では、provider 枠は `providers.<provider>.max_concurrency`（実装 `src/exec/agent-config.ts`）、retry は `rate_limit_policy.on_critical.retry`（`src/exec/run/agent.ts` の `runWithRetry`）、時刻なしの再開は `rate_limit_policy.cooldown_seconds`（`src/exec/limit.ts`）。retry 回数は初回を含み、provider 別の指定が全体の既定を置き換える。
 
 ### 5.2. 検証への引渡し
 
-コマンドはリポジトリルートで実行する。確認状況と不足は CF-U02〜04 で管理する。自動テストは終了コード0と期待結果の両方を pass 条件とし、ケース欠落・重複処理・保持消失・先行完了は fail とする。
+コマンドは CLI のリポジトリルートで実行する。終了コード0と期待結果の両方で pass、ケース欠落・重複処理・保持消失・先行完了は fail とする。_TODO_: 内部／外部の区分と `cbt-contracts` の契約 ID との照合は CF-U04。
 
-| 検証ID / フロー / 受入条件 | 実在する確認先・実行方法                                                                                                           | 対象条件と期待結果                                                                                              |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| V-01 / scf-001 / AC-01     | hosting の PR review／保護設定を人間が確認（CF-U02）                                                                               | 承認なし・古いSHAの承認で昇格不可。最新SHAの独立承認と検査後にmergeでき、個票から証跡を辿れる                   |
-| V-02 / scf-002 / AC-02     | `npm run test:integration -- tests/src/exec/worktree.integration.test.ts tests/src/exec/worktree-ops.integration.test.ts`          | 正常統合後だけcomplete。検証不合格・競合時は未統合commitとworktreeを保持し、resumeで同じ試行を継続              |
-| V-03 / scf-003 / AC-03     | `npm run test:unit -- tests/src/register/register.test.ts tests/src/register/renumber-rollback.test.ts`                            | ID衝突・使用済み再採番先を拒否。dry-runは無変更、成功後は個票・参照を一貫更新。途中失敗の部分適用なし           |
-| V-04 / scf-004 / AC-04     | `npm run test:unit -- tests/src/exec/run/worker-pool.test.ts tests/src/exec/run/lock.test.ts tests/src/exec/slot-lock.test.ts`     | 同一taskへの競合claim、全体／provider枠の境界、統合失敗を投入し、重複なし・枠超過なし・直列統合・停止範囲を確認 |
-| V-05 / scf-005 / AC-05     | `npm run test:unit -- tests/src/exec/limit.test.ts tests/src/exec/run/pinned-rate-limit.test.ts tests/src/exec/run/resume.test.ts` | retry予算の内外、時刻あり／なし、quota、同時due再開を入力し、有限retry・根拠付き延期・単一再開・保持継続を確認  |
+| 検証ID / フロー / 受入条件 | 契約区分                | 実在する確認先・実行方法                                                                                                                                                            | 対象条件と期待結果                                                                                                                           | 確認状況・不足の解消先                                                                                                    |
+| -------------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| V-01 / scf-001 / AC-01     | 外部 hosting            | PR review／保護設定を人間が確認                                                                                                                                                     | 承認なし・古いSHAでは昇格不可。最新SHAの独立承認と検査後にmergeし、個票から証跡を辿れる                                                      | 実効性・結果未確認：CF-U02                                                                                                |
+| V-02 / scf-002 / AC-02     | 内部保存・統合          | `npm run test:integration -- tests/src/exec/worktree.integration.test.ts tests/src/exec/worktree-ops.integration.test.ts register-resume-merge-conflict`                            | 正常統合後だけcomplete。検証不合格・競合時は保持し、競合解消後のresumeで同じ試行を継続                                                       | 既存2suiteは所在のみ確認、追加テスト ID は採点記録による。網羅性・結果未確認：CF-U04                                      |
+| V-03 / scf-003 / AC-03     | 内部個票・参照          | `npm run test:unit -- tests/src/register/register.test.ts tests/src/register/renumber-rollback.test.ts`                                                                             | 衝突・使用済み再採番先を拒否。dry-runは無変更、成功は一貫更新、途中失敗は部分適用なし                                                        | 所在のみ確認。網羅性・結果未確認：CF-U04                                                                                  |
+| V-04 / scf-004 / AC-04     | 内部排他・統合          | `npm run test:unit -- tests/src/exec/run/worker-pool.test.ts tests/src/exec/run/lock.test.ts tests/src/exec/slot-lock.test.ts`、`npm run test:integration -- concurrent-claims`     | 競合claim・枠境界・統合失敗で重複・枠超過なし、直列統合と依存再計算。範囲重複は統合まで待機し、agent終了で予約解放せず、未統合失敗で後続停止 | 既存suiteは所在のみ確認、追加 ID は採点記録による。範囲予約のテスト所在・全体の網羅性・結果未確認：CF-U04、適用値：CF-U03 |
+| V-05 / scf-005 / AC-05     | 外部 provider／内部再開 | `npm run test:unit -- tests/src/exec/limit.test.ts tests/src/exec/run/pinned-rate-limit.test.ts tests/src/exec/run/resume.test.ts`、`npm run test:integration -- concurrent-claims` | 予算内外・時刻有無・quota・同時再開で有限retry、根拠付き延期、単一再開・保持継続                                                             | 所在・網羅性・結果の区別は V-04 と同じ。外部CLIとの実照合も未確認：CF-U04、適用値：CF-U03                                 |
 
 ### 5.3. 未決事項と後続作業
 
-CF-U は本書内の追跡 ID である。CF-U02〜04 は留保とする。受入条件と証跡の対応表は [[prj-0001:pjr-y2x4-sysd-critical-flows-conformance|PJR-Y2X4]] にある（完了済み）。残る未充足事項は下表で管理し、対応を始めるときに PM が新しい項目を起票する。昇格・運用開始の前に、対象フローの受入条件（AC）と検証（V）の証跡、下表の完了条件を照合し、残す留保の範囲と影響を明示する。
+CF-U は本書内の追跡 ID で、CF-U02〜04 は留保とする。既存の受入条件と証跡の対応表は [[prj-0001:pjr-y2x4-sysd-critical-flows-conformance|PJR-Y2X4]]（完了済み）にある。残る未充足事項は下表で管理し、対応を始めるときに PM が新しい項目を起票する。
 
-| ID / 対象             | 未充足事項・依存とScheduleへの影響                                                                                                                                                                                                                                           | 完了条件・判断時期・登録先                                                                                                                                  |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| CF-U02 / scf-001      | hosting の保護条件・承認の要件・証跡転記の実効性は未確認。昇格受入を保留                                                                                                                                                                                                     | 最新SHA・職務分離・検査・個票証跡を、昇格前に確認                                                                                                           |
-| CF-U03 / scf-004／005 | 「正本と変更影響」に示した枠と retry の適用値の妥当性と claim 排他の境界は未確認で、並列・自動再開の受入を保留                                                                                                                                                               | 有効値と確認手順をそろえ、自動運転前に運用条件を判断する。変更が必要なら change-request を起票                                                              |
-| CF-U04 / scf-002〜005 | V-02〜05のsuite所在のみ確認。原子的更新・grade分離を含む網羅性／実行結果は未確認。検証作業が受入に先行。scf-003 の途中失敗の部分適用は、始める前の状態へ戻す動きとテストを足して解消した（[[prj-0001:pjr-c1gb-renumber-partial-write\|PJR-C1GB]]）。AC-03 の受入の判断は残る | AC-02〜05とgrade分離の証跡を、受入前に対応付ける。依存は PM が計画。証跡で足りるかは ARC と PO が受入前に判断する                                           |
-| CF-U05 / 全フロー     | 留保とする（運用方針・手順の整備まで）。定量閾値・通知・応答期限、未作成 `opr-incident-response`／`opd-index`／`opr-index` の扱い。運用開始の前提が未充足                                                                                                                    | 実在OPRへ接続し復旧・再開条件を確認、または代替と限界を人間が承認。運用開始前に risk として [[prj-0001:pm-risk-register\|リスク登録簿]] へ、採否は decision |
+| ID / 対象             | 未充足事項・依存とScheduleへの影響                                                                                                                                                                      | 受入や運用への影響・当面の扱い                             | 担当 Role code・作業単位・依存順                                                                 | 完了条件・判断時期・登録先                                                                                                    |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| CF-U02 / scf-001      | hosting の保護・承認・証跡転記の実効性未確認                                                                                                                                                            | 昇格受入を保留                                             | PM が証跡整理 → PO が V-01 を確認                                                                | 昇格前に最新SHA・職務分離・検査・個票証跡を照合                                                                               |
+| CF-U03 / scf-004／005 | 枠・retry の適用値の妥当性と claim 排他の境界が未確認                                                                                                                                                   | 並列・自動再開の受入を保留                                 | OPS が有効値を整理、ARC が境界確認 → PM が検証依存を計画                                         | 自動運転前に有効値と手順をそろえ運用条件を判断。変更は change-request                                                         |
+| CF-U04 / scf-002〜005 | 検証不足は V-02〜05。原子的更新・grade分離、契約一覧との対応も未確認                                                                                                                                    | 検証を受入に先行させ、AC-02〜05の受入判断を留保            | PM が依存計画 → 検証証跡 → ARC／PO が受入判断。適用値の検証は CF-U03 の整理後                    | 受入前にACとgrade分離の証跡を対応付け、ARC／PO が充足を判断                                                                   |
+| CF-U05 / 全フロー     | 閾値・通知・応答期限、`flow_id` の保存先・既存IDとの対応が未確定。`opd-index` は draft で主要項目が未決（`docs/ja/product/090-operations/opd-index.md`）。`opr-incident-response`／`opr-index` は未作成 | 運用方針・手順の整備まで留保。無通知で運用可能とは扱わない | OPS／ARC が復旧・再開条件と記録方式を整理 → PM が影響整理 → PO が採否判断。受入証跡は CF-U02〜04 | 運用開始前に実在OPRへ接続、または代替と限界を人間が承認。risk は [[prj-0001:pm-risk-register\|リスク登録簿]]、採否は decision |
