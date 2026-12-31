@@ -7,8 +7,8 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 56e8a0a4f77c92f69c399b61cd18d6d5b53499be0d1ede42bb77ad496cb24e76
-    date: "2026-12-30"
+    source_hash: 32ca18be1b8783b3268b2114c45312cac8fe153660cb7ecc320587b3e5ea235d
+    date: "2026-12-31"
 ---
 
 # CLI Command Reference (Setup and Settings)
@@ -49,7 +49,7 @@ In an interactive terminal, `init` asks only three questions: the language (`ja`
 
 After launching, you can create the first project, register, and human member roster with `config init --project <id> --name <name> [--nickname <nickname>]`. When the nickname is omitted, the saved `user.nickname` is used. `init --project <id>` (also with `--exec` and `--provider`) adds the project to the empty `projects` and continues in the same way. If it stops partway, remove the cause and run the same command again; it creates the missing files and continues. `config init` without arguments creates the template as before.
 
-`init` with `--yes` or `--project` asks no questions, and creates the project, register, and rosters as before. A non-interactive environment also uses the same default values as before. The combined setup with `--exec`, `--catalog`, `--devcontainer`, `--lefthook`, and so on is kept. Existing files are not overwritten, and the skipped paths are displayed. `--dry-run` only displays the plan, and does not change files or `package.json`.
+`init` with `--yes` or `--project` asks no questions, and creates the project, register, and rosters as before. A non-interactive environment also uses the same default values as before. The combined setup with `--exec`, `--catalog`, `--devcontainer`, `--lefthook`, and so on is kept. Existing files are not overwritten, and the skipped paths are displayed. However, `--exec` adds the missing entries of the selected providers to an existing agent roster and execution settings. `--dry-run` only displays the plan, and does not change files or `package.json`.
 
 When it creates a project and the current branch is `develop`, it writes `"integration_branch": "develop"` in the settings (also before the first commit). On any other branch, or outside a Git repository, it does not write the key, and the default `project/<project-id>/develop` is used. When that branch does not exist yet, the "Next steps" at the end tell you to create it and switch to it with `git switch -c project/<project-id>/develop` after the commit. When you pass `--nickname`, the name is also saved in `user.nickname` of the local settings, and the other values are kept. When you do not pass it and the default `owner` is used, the name is not saved.
 
@@ -447,7 +447,7 @@ npx specdojo notice apply --project prj-0001 --commit
 
 ### 3.1. devcontainer scaffold
 
-`devcontainer scaffold` generates `devcontainer.json` and `post-create.sh` with the CLIs of the specified providers and the requested additional features built in. It also generates a sample script for connecting to an always-on host and keeping a tmux session (`.devcontainer/remote-host/specdojo-tmux.sh.sample`), and a sample of the SSH settings on the connecting side (`.devcontainer/remote-host/ssh-config.sample`). You can specify `claude`, `codex`, `opencode`, and `antigravity` as providers. When `--editor emacs` / `--editor vim` is specified, `emacs/init.el` for Emacs / `vim/vimrc` for Vim is also generated, respectively. The Dev Container is an optional execution environment, not a required step that replaces an existing Node.js environment.
+`devcontainer scaffold` generates `devcontainer.json` and `post-create.sh` with the CLIs of the specified providers and the requested additional features built in. It also generates a sample script for connecting to an always-on host and keeping a tmux session (`.devcontainer/remote-host/specdojo-tmux.sh.sample`), and a sample of the SSH settings on the connecting side (`.devcontainer/remote-host/ssh-config.sample`). You can specify `claude`, `codex`, `copilot`, `opencode`, and `antigravity` as providers. When `--editor emacs` / `--editor vim` is specified, `emacs/init.el` for Emacs / `vim/vimrc` for Vim is also generated, respectively. The Dev Container is an optional execution environment, not a required step that replaces an existing Node.js environment.
 
 Main options:
 
@@ -492,7 +492,11 @@ npx specdojo devcontainer scaffold --provider claude --editor emacs
 npx specdojo devcontainer scaffold --workspace-name app1-workspace
 ```
 
-When `.devcontainer/` already exists, nothing is written; specify `--force` only when you replace it. Before overwriting or generating for the first time, check the target files with `--dry-run`. The generated settings save the configuration directories of the providers in named volumes so that they remain available after the container is recreated, and do not directly mount the credentials, private keys, or `.env` of the host. The user authenticates inside the generated container when necessary; there is no automatic login.
+When `.devcontainer/` already exists, nothing is written; specify `--force` only when you replace it. Before overwriting or generating for the first time, check the target files with `--dry-run`.
+
+Specifying another provider in `init`, `config scaffold --provider`, or `devcontainer scaffold` after `.devcontainer/` was created does not change the container settings. When `devcontainer.json` has no settings for that provider, the steps to add them are shown, including the command that creates the files again.
+
+The generated settings save the configuration directories of the providers in named volumes so that they remain available after the container is recreated, and do not directly mount the credentials, private keys, or `.env` of the host. The user authenticates inside the generated container when necessary; there is no automatic login.
 
 The time zone of the container (`containerEnv.TZ`) is `run.register_date_timezone` in the settings of the project. When the settings do not have it, nothing is written and the container stays in UTC. When there is no project yet, the time zone of the environment that runs the command is used (nothing is written for UTC). `update` does not suggest changing back a `TZ` you edited by hand, or adding `TZ` to a `devcontainer.json` without it.
 
@@ -516,6 +520,7 @@ The storage locations are as follows. “Always” means that it is mounted rega
 | Settings and authentication of GitHub CLI  | `/home/node/.config/gh`                   | `<repository>-specdojo-gh`            | `recommended` / `full` |
 | Settings and authentication of Claude Code | `/home/node/.claude`                      | `<repository>-specdojo-claude`        | `claude` provider      |
 | Settings and authentication of Codex       | `/home/node/.codex`                       | `<repository>-specdojo-codex`         | `codex` provider       |
+| Settings and authentication of Copilot     | `/home/node/.copilot`                     | `<repository>-specdojo-copilot`       | `copilot` provider     |
 | Settings of OpenCode                       | `/home/node/.config/opencode`             | `<repository>-specdojo-opencode`      | `opencode` provider    |
 | Authentication and app data of OpenCode    | `/home/node/.local/share/opencode`        | `<repository>-specdojo-opencode-data` | `opencode` provider    |
 | Settings of Antigravity                    | `/home/node/.config/antigravity`          | `<repository>-specdojo-antigravity`   | `antigravity` provider |

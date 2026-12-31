@@ -433,6 +433,29 @@ describe("collectGeneratedDriftCandidates", () => {
       expect(candidates.map((c) => c.nextContent)).toEqual([original]);
     });
 
+    it("adds the CLI and its storage to a copy whose Copilot had only the extensions", async () => {
+      await render(["claude", "copilot"]);
+      const names = [JSON_PATH, POST_CREATE, ".devcontainer/prepare-agent-dirs.sh"];
+      const paths = names.map((name) => path.join(repoRoot, name));
+      const current = await Promise.all(paths.map((file) => readFile(file, "utf8")));
+      const json = JSON.parse(current[0]) as {
+        mounts: string[];
+        containerEnv: Record<string, string>;
+      };
+      json.mounts = json.mounts.filter((mount) => !mount.includes("/.copilot"));
+      delete json.containerEnv.COPILOT_HOME;
+      await writeFile(paths[0], `${JSON.stringify(json, null, 2)}\n`);
+      const install = /if ! sudo npm install -g @github\/copilot[\s\S]*?\nfi\n\n/u;
+      await writeFile(paths[1], current[1].replace(install, ""));
+      await writeFile(paths[2], current[2].replace('  "${HOME}/.copilot"\n', ""));
+
+      const { candidates } = await collect();
+
+      expect(candidates.map((c) => c.entry.destinationRelPath).sort()).toEqual([...names].sort());
+      for (const candidate of candidates) await applyDriftCandidate(candidate);
+      expect(await Promise.all(paths.map((file) => readFile(file, "utf8")))).toEqual(current);
+    });
+
     it("still suggests removing a single hand-added Copilot extension", async () => {
       await render(["claude"]);
       const file = path.join(repoRoot, JSON_PATH);

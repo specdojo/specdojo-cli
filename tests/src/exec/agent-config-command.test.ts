@@ -166,6 +166,82 @@ describe("resolveMemberCommand", () => {
     expect(actual).toBe('codex exec --model gpt-5.6-sol -c model_reasoning_effort="high"');
   });
 
+  it("uses the concrete member effort as the {effort} source of truth over command_params", () => {
+    const withoutParams: ExecDefaultsConfig = {
+      providers: {
+        codex: {
+          command_template: 'codex exec --model {model} -c model_reasoning_effort="{effort}"',
+        },
+      },
+    };
+    const layeredConfig: ExecDefaultsConfig = {
+      providers: {
+        codex: {
+          command_template: 'codex exec --model {model} -c model_reasoning_effort="{effort}"',
+          command_params: {
+            by_mode: { edit: { effort: "low" } },
+            by_proficiency: { normal: { effort: "medium" }, expert: { effort: "high" } },
+            by_nickname: { "sol-executor": { effort: "high" } },
+          },
+        },
+      },
+    };
+
+    expect(
+      resolveMemberCommand(
+        withoutParams,
+        buildMember({
+          nickname: "luna-executor",
+          provider: "codex",
+          model: "gpt-6-luna",
+          effort: "low",
+        }),
+      ),
+    ).toBe('codex exec --model gpt-6-luna -c model_reasoning_effort="low"');
+    expect(
+      resolveMemberCommand(
+        layeredConfig,
+        buildMember({
+          nickname: "sol-executor",
+          provider: "codex",
+          model: "gpt-6.1-sol",
+          effort: "xhigh",
+          proficiency: "expert",
+        }),
+      ),
+    ).toBe('codex exec --model gpt-6.1-sol -c model_reasoning_effort="xhigh"');
+    expect(
+      resolveMemberCommand(
+        layeredConfig,
+        buildMember({
+          nickname: "sol-executor",
+          provider: "codex",
+          model: "gpt-6.1-sol",
+          proficiency: "normal",
+        }),
+      ),
+    ).toBe('codex exec --model gpt-6.1-sol -c model_reasoning_effort="high"');
+    expect(
+      resolveMemberCommand(
+        layeredConfig,
+        buildMember({
+          nickname: "luna-executor",
+          provider: "codex",
+          model: "gpt-6-luna",
+          proficiency: "normal",
+        }),
+      ),
+    ).toBe('codex exec --model gpt-6-luna -c model_reasoning_effort="medium"');
+  });
+
+  it("ignores member effort when the provider command_template has no {effort} placeholder", () => {
+    const actual = resolveMemberCommand(claudeTemplateConfig, buildMember({ effort: "high" }));
+
+    expect(actual).toBe(
+      "claude -p --agent claude-edit-agent --settings .specdojo/claude/settings.edit.json",
+    );
+  });
+
   it("expands by_mode variables for the member's mode", () => {
     const config: ExecDefaultsConfig = {
       providers: {

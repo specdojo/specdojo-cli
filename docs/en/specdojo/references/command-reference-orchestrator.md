@@ -7,8 +7,8 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 3ac0c4b689e61ab296b7efd55b99a51d5157c02035e9c02452dd1384936983cf
-    date: "2026-12-29"
+    source_hash: b1035914d36a49938ef4a0687c4c8b9b17fada61fa42470c2b28af07dae9fc46
+    date: "2026-12-31"
 ---
 
 # CLI Command Reference (Orchestrator)
@@ -49,6 +49,15 @@ specdojo orchestrator launch --provider codex \
 ```
 
 By default, one line that asks for a greeting is passed at startup. Without waiting for input from the user, the orchestrator checks the state of the project with reading only, then gives a short greeting and suggests one next step. The line begins with `[specdojo]` and says in its text that the user did not write it and that it must not be treated as an approval or an instruction. Its language follows `output_locale`.
+
+The line also contains the local date, weekday, and time at startup, and the time of day. It asks for a greeting that fits the time, and for a greeting that does not depend on the time when the time is unknown or in doubt. The time zone is `run.register_date_timezone` of the target project. The time zone of the environment is used when the setting is missing or is not a usable name, or when there is no project.
+
+| Time of day | Time          |
+| ----------- | ------------- |
+| morning     | 05:00 - 10:59 |
+| daytime     | 11:00 - 16:59 |
+| evening     | 17:00 - 18:59 |
+| night       | 19:00 - 04:59 |
 
 | provider                 | How it is passed    |
 | ------------------------ | ------------------- |

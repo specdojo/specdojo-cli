@@ -48,6 +48,7 @@ async function createScaffoldFixture(
     ".config/git",
     ".claude",
     ".codex",
+    ".copilot",
     ".config/opencode",
     ".local/share/opencode",
     ".config/gh",
@@ -617,7 +618,7 @@ exit 0`,
   );
 
   it("passes bash syntax checks for generated lifecycle scripts and helpers", async () => {
-    const fixture = await createScaffoldFixture(["claude", "codex", "opencode"], "full");
+    const fixture = await createScaffoldFixture(["claude", "codex", "opencode", "copilot"], "full");
 
     for (const script of [
       fixture.postCreateScript,
@@ -639,7 +640,10 @@ exit 0`,
   it.skipIf(!shellcheckAvailable)(
     "passes shellcheck for generated lifecycle scripts and helpers when installed",
     async () => {
-      const fixture = await createScaffoldFixture(["claude", "codex", "opencode"], "full");
+      const fixture = await createScaffoldFixture(
+        ["claude", "codex", "opencode", "copilot"],
+        "full",
+      );
 
       for (const script of [
         fixture.postCreateScript,
@@ -660,7 +664,7 @@ describe("devcontainer lifecycle", () => {
     "generates lifecycle files and selected configuration directories for %s",
     async (preset) => {
       const fixture = await createScaffoldFixture(
-        ["claude", "codex", "opencode", "antigravity"],
+        ["claude", "codex", "opencode", "antigravity", "copilot"],
         preset,
       );
       const json = JSON.parse(
@@ -723,6 +727,55 @@ describe("devcontainer lifecycle", () => {
     expect(config.match(/\[include\]/g)).toHaveLength(1);
     expect(config).toContain(`${fixture.home}/.gitconfig`);
   });
+
+  it.each(
+    ["minimal", "recommended", "full"].flatMap((preset) => [
+      { preset, providers: ["copilot"] },
+      { preset, providers: ["claude", "copilot", "codex"] },
+    ]),
+  )("installs the Copilot CLI and keeps its sign-in: $preset $providers", async (options) => {
+    const { repo } = await createScaffoldFixture(options.providers, options.preset);
+    const read = (name: string) => readFileSync(join(repo, ".devcontainer", name), "utf8");
+    const json = JSON.parse(read("devcontainer.json"));
+    expect(json.mounts).toContain(
+      "source=repo-specdojo-copilot,target=/home/node/.copilot,type=volume",
+    );
+    expect(json.containerEnv.COPILOT_HOME).toBe("/home/node/.copilot");
+    expect(read("prepare-agent-dirs.sh")).toContain('"${HOME}/.copilot"');
+    expect(read("post-create.sh")).toContain("sudo npm install -g @github/copilot@latest");
+  });
+
+  it.each([true, false])(
+    "finishes post-create when the Copilot CLI install succeeds: %s",
+    async (succeeds) => {
+      const fixture = await createScaffoldFixture(["copilot"]);
+      const fakeBin = join(fixture.root, "fake-bin");
+      const commandLog = join(fixture.root, "commands.log");
+      mkdirSync(fakeBin);
+      writeFileSync(join(fixture.repo, "package.json"), "{}\n", "utf8");
+      writeExecutable(
+        join(fakeBin, "sudo"),
+        fakeCommandBody("sudo", `if [ "$1" = npm ]; then exit ${succeeds ? 0 : 1}; fi`),
+      );
+      writeExecutable(join(fakeBin, "npm"), fakeCommandBody("npm"));
+
+      const result = runScript(fixture.postCreateScript, fixture.repo, {
+        COMMAND_LOG: commandLog,
+        HOME: fixture.home,
+        PATH: `${fakeBin}:${REMOTE_COMMAND_PATH}`,
+      });
+
+      expect(result.status, result.stderr).toBe(0);
+      const calls = readFileSync(commandLog, "utf8");
+      expect(calls).toContain("sudo\tnpm\tinstall\t-g\t@github/copilot@latest\n");
+      expect(calls).toMatch(/sudo\tchown\t-R\t\S+\t\S+\/\.copilot\n/u);
+      // 失敗しても、後の依存の導入まで進む。
+      expect(calls).toContain("npm\tinstall\t--no-audit\t--no-fund");
+      expect(
+        result.stdout.includes("Install it later with: sudo npm install -g @github/copilot"),
+      ).toBe(!succeeds);
+    },
+  );
 
   it("starts cron only when installed and stopped", async () => {
     const fixture = await createScaffoldFixture([], "full");

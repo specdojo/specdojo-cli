@@ -401,6 +401,32 @@ describe("the exec worktree location in the Dev Container files", () => {
     expect((await brief()).cautions.map(({ kind }) => kind)).not.toContain("distributed-files");
   });
 
+  it("explains how to add a provider to an existing container without changing it", async () => {
+    const notice = "container settings were not changed";
+    await runInit({ yes: true, provider: "claude", devcontainer: true, outputLocale: "en" });
+    expect(shown.join("")).not.toContain(notice);
+    const before = [JSON_PATH, POST_CREATE].map(read);
+
+    for (const add of [
+      () => runInit({ yes: true, provider: "copilot", devcontainer: true }),
+      () => runInit({ yes: true, provider: "copilot" }),
+      () => cli(registerConfigCommands, "config", "scaffold", "--provider", "copilot"),
+    ]) {
+      shown.length = 0;
+      await add();
+      expect(process.exitCode, shown.join("")).toBeUndefined();
+      expect(shown.join("").split(notice)).toHaveLength(2);
+      expect(shown.join("")).toContain(
+        "npx specdojo devcontainer scaffold --force --provider claude,copilot\n",
+      );
+    }
+    expect([JSON_PATH, POST_CREATE].map(read)).toEqual(before);
+
+    shown.length = 0;
+    await runInit({ yes: true, provider: "claude", devcontainer: true });
+    expect(shown.join("")).not.toContain(notice);
+  });
+
   it("keeps the location of init --yes --devcontainer", async () => {
     await runInit({ yes: true, provider: "claude", devcontainer: true });
 

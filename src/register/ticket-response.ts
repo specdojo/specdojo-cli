@@ -1,13 +1,8 @@
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { join } from "node:path";
 import { gitResult } from "../shared/git.js";
-import {
-  applyRegisterItemFields,
-  CELL_NONE,
-  readRegisterItemContent,
-  registerItemFieldsFromItem,
-} from "./item.js";
+import { overlayRegisterItemFields } from "./item.js";
 
 // PJR-797D: `exec run --register` の executor が個票に書いた対応結果（応答）を、review への遷移と
 // 同じ commit で登録簿の専用ブランチへ載せるための受け渡し。runner は応答を task worktree の
@@ -45,12 +40,15 @@ export function readRegisterTicketResponse(file: string): RegisterTicketResponse
 
 /** Keep lifecycle fields authoritative while merging the executor's edits against its base. */
 function withLifecycle(content: string, lifecycle: string, path: string): string {
-  const parsed = readRegisterItemContent(lifecycle, basename(path));
-  if (!parsed) throw new Error(`Could not parse register ticket: ${path}`);
-  return applyRegisterItemFields(content, {
-    ...registerItemFieldsFromItem(parsed.item),
-    block_reason: parsed.blockReason === CELL_NONE ? null : parsed.blockReason,
-  });
+  try {
+    return overlayRegisterItemFields(content, lifecycle);
+  } catch (error) {
+    throw new Error(
+      `Could not parse register ticket: ${path}: ` +
+        `${error instanceof Error ? error.message : String(error)}`,
+      { cause: error },
+    );
+  }
 }
 
 /**

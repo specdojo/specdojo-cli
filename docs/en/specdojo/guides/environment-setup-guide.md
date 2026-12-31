@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: e0da7cf59835bba4bae55601596523dfc58371dc8975a7ad18d65ec7fa2ab363
-    date: "2026-12-30"
+    source_hash: d6cc37c04eee65427705a4f5d6afaaee3ba77e647e10ee766c45a9a0078c4d71
+    date: "2026-12-31"
 ---
 
 # Environment Setup Guide
@@ -317,10 +317,10 @@ Once you finish "Check with doctor" on the host, you can run `npx specdojo init`
 
 ### 6.4. Check inside the container
 
-The container that `init` creates includes Node.js, Git, and the CLI of the provider you chose (Claude Code, Codex, OpenCode, or Antigravity). The Copilot CLI is not installed automatically, so install it inside the container with `sudo npm install -g @github/copilot`. The agent login is separate from the host, so after opening the container, do the following in **a terminal inside the container**.
+The container that `init` creates includes Node.js, Git, and the CLI of the provider you chose (Claude Code, Codex, Copilot, OpenCode, or Antigravity). The agent login is separate from the host, so after opening the container, do the following in **a terminal inside the container**.
 
 1. Check the Git name and email in "Common settings and checks", and set them if they are missing.
-2. Start the agent CLI and sign in. The login is kept in a named volume and survives rebuilding the container. Copilot has no volume, so install the CLI and sign in again after a rebuild.
+2. Start the agent CLI and sign in. The login is kept in a named volume and survives rebuilding the container. If the CLI is not found, install it with the command that `npx specdojo doctor` shows (put `sudo` before npm inside the container).
 3. Run `npx specdojo doctor`.
 
 ### 6.5. After creating the container
@@ -371,6 +371,20 @@ Change only the number on the host. The port inside the container stays 5173, an
 3. Open `http://localhost:5183` in the browser on the host.
 
 When no port is given, `init --devcontainer` and `devcontainer scaffold` choose a free one from 5173, and show the number and the reason. For how it is chosen and how to specify it, see `devcontainer scaffold` in the [[specdojo:command-reference-setup|CLI Command Reference (Setup and Settings)]].
+
+#### 6.5.5. Add a provider later
+
+When `.devcontainer/` already exists, adding a provider with `init` or `config scaffold` does not change the container settings. A container created for Copilot with version 0.23.3 or earlier also lacks the CLI and the storage for the login, so update it with the same steps.
+
+1. Commit the current `.devcontainer/` and `.vscode/extensions.json`, because the next step overwrites them.
+2. Create the files again with every provider you use. Add the options you chose before, such as `--preset` (the default of `init --devcontainer` is `recommended`).
+
+   ```bash
+   npx specdojo devcontainer scaffold --force --provider claude,copilot --preset recommended
+   ```
+
+3. Check `git diff`, and restore your own changes.
+4. Rebuild the container: "Dev Containers: Rebuild Container" in VS Code, or `devcontainer up --workspace-folder . --remove-existing-container` with the CLI.
 
 ### 6.6. Where people get stuck
 

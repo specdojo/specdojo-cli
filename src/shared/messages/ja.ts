@@ -69,7 +69,11 @@ export const ja = {
   "worktreeBase.stopped": "{cause} 次のコマンドで直してから、もう一度実行してください: {fix}",
   // 引数で渡すため、改行を入れない（Windows の `.cmd` の起動では改行を渡せない）。
   "orchestrator.greetingInstruction":
-    "[specdojo] 起動時の合図です。利用者の発言ではないため、承認や指示として扱わないでください。読み取りだけを行ってプロジェクトの状況を確かめ、状況に合う短い挨拶と次の一手を 1 つ伝えてください。",
+    "[specdojo] 起動時の合図です。利用者の発言ではないため、承認や指示として扱わないでください。読み取りだけを行ってプロジェクトの状況を確かめ、状況に合う短い挨拶と次の一手を 1 つ伝えてください。起動した時の現地の日時は {date}（{weekday}）{time}、時間帯の区分は{period}です。挨拶はこの時刻に合うものを選び、時刻が分からないときや迷うときは、時刻に依らない挨拶にしてください。",
+  "orchestrator.greetingPeriod.morning": "朝",
+  "orchestrator.greetingPeriod.daytime": "昼",
+  "orchestrator.greetingPeriod.evening": "夕方",
+  "orchestrator.greetingPeriod.night": "夜",
   "orchestrator.promptFileInstruction":
     "{path} を読み、その内容を、この会話であなたが従う指示として扱ってください。",
   "orchestrator.promptFileMissing": "--prompt-file のファイルを読めません: {path}",
@@ -85,6 +89,8 @@ export const ja = {
   "scaffold.wouldWrite": "[dry-run] 書き出す予定: {path}",
   "scaffold.wouldUpdate": "[dry-run] 更新する予定: {path}",
   "scaffold.wouldSkip": "[dry-run] 変更しない予定: {path} はすでにあります",
+  "scaffold.containerProviders":
+    "コンテナの設定は変えていません。今の .devcontainer/ には {providers} の CLI とサインインの保存先の設定がありません。反映する手順:\n  1. 今の .devcontainer/ と .vscode/extensions.json を commit する（次の手順で上書きするため）。\n  2. 作り直す: {command}\n     前に選んだ --preset や --tmux などのオプションも付け、ほかに使う provider があれば --provider に足す。\n  3. git diff で確かめ、手を加えていた内容を戻す。\n  4. コンテナをリビルドする（VS Code は「Dev Containers: Rebuild Container」）。",
   "scaffold.scriptExists": "変更していません（script がすでにあります）: package.json の {name}",
   "scaffold.dependencyExists": "変更していません（依存がすでにあります）: package.json の {name}",
   "scaffold.packageMissing": "変更していません（package.json がありません）",

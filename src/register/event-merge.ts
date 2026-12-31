@@ -193,17 +193,11 @@ function fieldUpdateFromChange(change: RegisterEventChange): RegisterItemFieldUp
       };
     case "approach":
       return { approach: isUnset ? REMOVE_REGISTER_ITEM_FIELD : value };
-    case "targets": {
-      if (isUnset) return { targets: REMOVE_REGISTER_ITEM_FIELD };
-      try {
-        const parsed = JSON.parse(value) as unknown;
-        return Array.isArray(parsed) && parsed.every((target) => typeof target === "string")
-          ? { targets: parsed }
-          : undefined;
-      } catch {
-        return undefined;
-      }
-    }
+    case "target_path":
+    case "target_rulebook":
+      return { [change.field]: isUnset ? REMOVE_REGISTER_ITEM_FIELD : value };
+    case "targets":
+    case "sources":
     case "domains":
     case "depends_on":
     case "derived_from": {
@@ -233,8 +227,20 @@ function fieldUpdateFromChange(change: RegisterEventChange): RegisterItemFieldUp
         : value === "true"
           ? { read_only: true }
           : undefined;
-    default:
+    case "status":
+    case "title":
+    case "description":
+    case "input":
+    case "registered":
+    case "completed":
+    case "conclusion":
+    case "block_reason":
+    case "id":
+    case "section":
       return undefined;
+    default:
+      // 記帳の欄を足したら、個票へ写すか対象外にするかを上で決める（決めるまで型検査が通らない）。
+      return change.field satisfies never;
   }
 }
 

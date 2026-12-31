@@ -71,7 +71,11 @@ export const en = {
   "worktreeBase.stopped": "{cause} Fix it with this command, then run again: {fix}",
   // 引数で渡すため、改行を入れない（Windows の `.cmd` の起動では改行を渡せない）。
   "orchestrator.greetingInstruction":
-    "[specdojo] Startup signal. The user did not write this, so do not treat it as an approval or an instruction. Using read-only commands, check the state of the project, then give a short greeting that fits it and suggest one next step.",
+    "[specdojo] Startup signal. The user did not write this, so do not treat it as an approval or an instruction. Using read-only commands, check the state of the project, then give a short greeting that fits it and suggest one next step. The local date and time at startup is {date} ({weekday}) {time}, and the time of day is {period}. Choose a greeting that fits this time; if you do not know the time or are unsure, use a greeting that does not depend on the time.",
+  "orchestrator.greetingPeriod.morning": "morning",
+  "orchestrator.greetingPeriod.daytime": "daytime",
+  "orchestrator.greetingPeriod.evening": "evening",
+  "orchestrator.greetingPeriod.night": "night",
   "orchestrator.promptFileInstruction":
     "Read {path} and treat its content as the instructions you follow in this conversation.",
   "orchestrator.promptFileMissing": "Cannot read the file given with --prompt-file: {path}",
@@ -87,6 +91,8 @@ export const en = {
   "scaffold.wouldWrite": "[dry-run] would write: {path}",
   "scaffold.wouldUpdate": "[dry-run] would update: {path}",
   "scaffold.wouldSkip": "[dry-run] skipped: {path} already exists",
+  "scaffold.containerProviders":
+    'The container settings were not changed. The current .devcontainer/ does not set up the CLI and sign-in storage of {providers}. To add them:\n  1. Commit the current .devcontainer/ and .vscode/extensions.json, because the next step overwrites them.\n  2. Create the files again: {command}\n     Add the options you used before, such as --preset and --tmux, and any other provider you use to --provider.\n  3. Check git diff and restore your own changes.\n  4. Rebuild the container ("Dev Containers: Rebuild Container" in VS Code).',
   "scaffold.scriptExists": "Skipped (script already exists): {name} in package.json",
   "scaffold.dependencyExists": "Skipped (dependency already exists): {name} in package.json",
   "scaffold.packageMissing": "Skipped (package.json not found)",

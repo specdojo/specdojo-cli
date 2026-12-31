@@ -922,6 +922,24 @@ describe("runDevcontainerScaffold", () => {
     );
   });
 
+  it("leaves out everything about Copilot when it is not selected", async () => {
+    await runDevcontainerScaffold({
+      packageRoot,
+      repoRoot,
+      preset: "full",
+      providers: ["claude", "codex", "opencode", "antigravity"],
+      editors: [],
+      ollama: false,
+      cron: false,
+      tmux: false,
+      force: false,
+      dryRun: false,
+    });
+
+    expect(findWriteCall("devcontainer.json")[1]).not.toMatch(/copilot/iu);
+    expect(findWriteCall("post-create.sh")[1]).not.toMatch(/copilot/iu);
+  });
+
   it("should add Emacs tools, setup, and init template only when requested", async () => {
     await runDevcontainerScaffold({
       packageRoot,
