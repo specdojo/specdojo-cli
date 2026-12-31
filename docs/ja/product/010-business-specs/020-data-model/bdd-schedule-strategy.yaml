@@ -1,0 +1,66 @@
+# yaml-language-server: $schema=../../../../specdojo/schemas/v1/bdd.schema.yaml
+id: bdd-schedule-strategy
+type: data
+title: 業務データ辞書（スケジュール戦略）
+status: draft
+rulebook: specdojo:bdd-rulebook
+owners: [BA]
+supersedes: []
+
+entities:
+  - logical_name: スケジュール戦略
+    physical_name: schedule_strategy
+    description: >-
+      一つのトラックに対する計画生成の指定。対象成果物、作業の段と担当、横断作業や節目をまとめる。
+      展開済みの計画タスクや実行状態は含めず、構造と制約は参照先を正本とする。
+      以下は計画の対象と作業の割当を理解するための注釈である。読み取りと解決の現在動作は `src/exec/strategy.ts` を参照する。
+    schema_ref: docs/specdojo/schemas/v1/sch-strategy.schema.yaml
+    key_fields: [id]
+    fields:
+      - logical_name: 戦略ID
+        physical_name: id
+        description: 戦略文書を識別する成果物ID。トラック名や生成されたタスクのIDとは区別する。
+      - logical_name: トラック
+        physical_name: track
+        description: この戦略が対象とする計画トラック。実行時はタスクが属するトラックの特定にも使う。
+      - logical_name: 対象範囲
+        physical_name: scope
+        description: 計画生成の対象となる成果物カタログと種類、および必要に応じて選ぶ成果物を示す。
+      - logical_name: 進め方の意図
+        physical_name: approach_rules
+        description: 対象成果物ごとの作業意図を示し、カタログの事実などから進め方を導くために使う。
+      - logical_name: 段の組
+        physical_name: phase_sets
+        description: >-
+          名前ごとに、成果物の作業を構成する段をまとめる。段のIDとタスク接尾辞は段の特定に使い、
+          作業の実行主体、編集・レビューの区分、進め方や agent の要件を段に指定できる。
+      - logical_name: 既定の段の組
+        physical_name: default_phase_sets
+        description: 担当規則が段の組を選ばない成果物に適用する順序と周回。単数形の `default_phase_set` より優先する。
+      - logical_name: 単一の既定段の組
+        physical_name: default_phase_set
+        description: 複数形の既定がない場合に使う単一の段の組。
+      - logical_name: 担当規則
+        physical_name: owner_rules
+        description: >-
+          成果物のローカルIDに担当ロールと適用する段の組を対応付ける。段ごとの上書きは、対象成果物について
+          段に設定した実行主体、区分、進め方、agent の要件や指名より優先する。ロールと個別の agent 指名は異なる。
+      - logical_name: 成果物横断作業
+        physical_name: cross_deliverable_passes
+        description: >-
+          指定した複数成果物を共同で扱う作業。対象ごとに別タスクを作るのではなく、一つの作業としてゲートと次の段の組の間に置く。
+      - logical_name: グループの節目
+        physical_name: group_milestones
+        description: カタログ内のグループの完了を表す節目の指定。個々の成果物の作業とは区別する。
+      - logical_name: 段のゲート
+        physical_name: phase_gates
+        description: 対象成果物が指定の段の組を終えてから次へ進むための同期点。
+      - logical_name: 領域間の依存
+        physical_name: cross_domain_dependencies
+        description: カタログの成果物依存にはない、成果物間の計画順序を補う指定。
+      - logical_name: 初期状態
+        physical_name: initial_state
+        description: トラック開始前に完了した成果物や完了した段までを示す指定。実行中に蓄積する状態とは区別する。
+      - logical_name: トラック設定
+        physical_name: settings
+        description: このトラックに適用する開始日などの指定。開始日は共通の既定開始日より優先する。
