@@ -1,0 +1,343 @@
+# yaml-language-server: $schema=../../../../specdojo/schemas/v1/bdd.schema.yaml
+id: bdd-operations-config
+type: data
+title: 業務データ辞書（運用・構成定義）
+status: draft
+rulebook: specdojo:bdd-rulebook
+owners: [BA]
+
+# 範囲: 誰がどの役割で作業し、agent をどう起動・選択・回復させるかを決める定義。
+# 対象外: プロジェクト構成（specdojo.config.json。bdd-project-config が扱う）、各 CLI の権限設定ファイル（sysd-agent-settings が扱う）、
+# 実行の記録（exec の各辞書が扱う）。型・必須・パターンは各 schema を正本とし、本書は業務上の意味と schema から読めない規則を書く。
+entities:
+  - logical_name: 人間メンバー
+    physical_name: human_member
+    description: >-
+      project の名簿（`members_path` が指す `pm-members.yaml`）に登録し、作業と人間としての判断を担う参加者。project ごとに管理する。
+      `type: agent` のメンバーはこの名簿に置けず、置くと読込が失敗する。名簿の文書項目（`version`・`rules` など）は作成規則 [[specdojo:pm-members-rulebook|プロジェクトメンバー定義作成ルール]] と schema に従う。
+      読込は schema で検査する。根拠: `src/shared/specdojo-members.ts`（`loadMemberRoster`）。
+    schema_ref: docs/specdojo/schemas/v1/pm-members.schema.yaml#/$defs/HumanMember
+    glossary_term_id: tm-human-member
+    related_terms: [tm-human-roster, tm-member-nickname, tm-role]
+    key_fields: [nickname]
+    fields:
+      - logical_name: 識別名
+        physical_name: nickname
+        glossary_term_id: tm-member-nickname
+        description: >-
+          実行者の指定と記録を結び付ける名前。project の人と、リポジトリ共通の agent・別名を合わせて一意とし、重複は読込の失敗になる。
+          実行記録に使った後は変えない。
+      - logical_name: 担えるロール
+        physical_name: roles
+        description: 対応できる Role code の一覧。兼務は複数書く。Schedule の担当（owner）の代わりにはしない。
+
+  - logical_name: agent メンバー
+    physical_name: agent_member
+    description: >-
+      agent の名簿（`agent_members_path`。既定は `.specdojo/agent-members.yaml`）に登録する、起動できる実行主体。
+      リポジトリの全 project で共有する。agent の書き込みを禁じる `.specdojo/` 配下に置くことを検査し、人は書けない。
+      読込は schema で検査する。起動コマンドは実行基盤別設定の雛形を、メンバーの属性で展開して決める。
+      根拠: `src/shared/specdojo-members.ts`、`src/exec/agent-config.ts`（`resolveMemberCommand`）。
+    schema_ref: docs/specdojo/schemas/v1/agent-members.schema.yaml#/$defs/AgentMember
+    glossary_term_id: tm-agent-member
+    related_terms: [tm-agent-registry, tm-provider, tm-agent-model, tm-agent-proficiency]
+    key_fields: [nickname]
+    fields:
+      - logical_name: 識別名
+        physical_name: nickname
+        glossary_term_id: tm-member-nickname
+        description: >-
+          実行者の指定と記録に使う名前。起動コマンドへ埋め込んで shell で実行するため、起動の直前にも文字種を検査する。
+      - logical_name: 実行基盤
+        physical_name: provider
+        glossary_term_id: tm-provider
+        description: 起動する CLI の区分。同じ名前の実行基盤別設定を適用する。
+        allowed_values_detailed:
+          - value: opencode
+            label: OpenCode で起動する
+          - value: claude
+            label: Claude Code で起動する
+          - value: codex
+            label: Codex で起動する
+          - value: copilot
+            label: GitHub Copilot で起動する
+          - value: antigravity
+            label: Antigravity で起動する
+          - value: custom
+            label: 上記以外。雛形が無ければメンバーの起動コマンドで起動する
+      - logical_name: モデル
+        physical_name: model
+        glossary_term_id: tm-agent-model
+        description: 使うモデル。指定があれば、起動コマンド変数の同名の値より優先する。
+      - logical_name: 推論強度
+        physical_name: effort
+        glossary_term_id: tm-agent-effort
+        description: >-
+          対応する実行基盤向けの推論の強さ。現在の起動コマンドの解決は、この項目を雛形の変数に展開せず、
+          雛形の `{effort}` は起動コマンド変数から解決する。
+      - logical_name: 作業モード
+        physical_name: mode
+        description: >-
+          起動するときの権限と用途の区分。雛形の `{mode}` と起動コマンド変数の選択に使う。
+        allowed_values_detailed:
+          - value: edit
+            label: 成果物への書き込みを伴う作業
+          - value: review
+            label: 読み取りで確認する作業
+          - value: report
+            label: reporter 専用。タスクの作業モードにはならない
+      - logical_name: 段の役割
+        physical_name: stage_role
+        description: >-
+          pipeline で担う段。省略は段を分けない旧来の流れを表す。段を要求するタスクには、一致する役割のメンバーだけを割り当てる。
+        allowed_values_detailed:
+          - value: executor
+            label: 成果物の編集または確認と検証を担う
+          - value: reporter
+            label: 証跡から result の文章を作る
+      - logical_name: 習熟度
+        physical_name: proficiency
+        glossary_term_id: tm-agent-proficiency
+        description: >-
+          求める品質水準と照合する区分。`frontier` は名指しか明示の要求だけで選ばれ、実行基盤別設定に
+          `command_params.by_proficiency.frontier` が無いと、メンバーの起動コマンドがあっても起動できない。
+        allowed_values_detailed:
+          - value: low
+            label: 整形や雛形の記入などの軽い作業
+          - value: normal
+            label: 標準の文書作成と編集
+          - value: high
+            label: 複雑な分析や領域をまたぐ作業
+          - value: expert
+            label: 深い技術判断や設計判断
+          - value: frontier
+            label: expert の上。明示して使う
+      - logical_name: 選択優先度
+        physical_name: priority
+        glossary_term_id: tm-agent-priority
+        description: 条件が同じ候補を選ぶ順。小さいほど先に試す。タスクの優先順位ではない。
+      - logical_name: 起動コマンド
+        physical_name: command
+        description: >-
+          雛形を使えない構成のための上書き。指定すると雛形より優先し、実行基盤別設定の追加の許可コマンドも付かない。
+          起動コマンドも雛形も無いメンバーは実行できない。
+      - logical_name: 無効
+        physical_name: disabled
+        description: >-
+          真にすると自動選択の候補から外し、名指しでも起動に失敗する。無効な実体へ解決する別名は読込の失敗になる。
+
+  - logical_name: agent の別名
+    physical_name: agent_alias
+    description: >-
+      旧名などから現在の agent メンバーを参照する互換用の名前。agent の名簿の `aliases` に置き、メンバーの数には入れない。
+    schema_ref: docs/specdojo/schemas/v1/agent-members.schema.yaml#/$defs/AgentAlias
+    glossary_term_id: tm-agent-alias
+    key_fields: [nickname]
+    fields:
+      - logical_name: 別名
+        physical_name: nickname
+        description: 参照に使う名前。メンバーの識別名・ほかの別名と重複できない。
+      - logical_name: 参照先
+        physical_name: alias_of
+        description: >-
+          指す先のメンバーまたは別名。連鎖は有効なメンバーで終わる必要があり、循環・存在しない先・無効なメンバーは読込の失敗になる。
+
+  - logical_name: 担当ロール
+    physical_name: role
+    description: >-
+      project で使う責務の区分（`pm-roles.yaml` の `roles` の各要素）。`owner` やメンバーの `roles` は Role code で指す。
+      標準の 8 つ（PO・PM・BA・ARC・DEV・QE・UX・OPS）はファイルが無くても使え、project は独自のコードを足せる。
+      標準コードは常に標準の意味とし、独自の役割には別のコードを使う。
+      関係は [[ccd-project-planning|概念クラス図（プロジェクトの立上と計画）]] に合わせる。
+      実行時の検査は `code` の形式と重複で、schema の全項目の検査とは別である。根拠: `src/shared/project-roles.ts`、`src/shared/standard-roles.ts`。
+    schema_ref: docs/specdojo/schemas/v1/pm-roles.schema.yaml
+    glossary_term_id: tm-role
+    key_fields: [project_id, code]
+    fields:
+      - logical_name: プロジェクト識別子
+        physical_name: project_id
+        description: 文書の最上位の項目。ロールはこの project の中で定義する。
+      - logical_name: ロールコード
+        physical_name: code
+        description: >-
+          `roles[].code`。project 内で一意とする。形式は大文字英字で始まる 2 から 8 文字の英大文字と数字で、違反と重複は検査の失敗になる。
+
+  - logical_name: 共通実行設定
+    physical_name: exec_defaults
+    description: >-
+      トラックをまたぐ実行の既定値。置き場の既定は `.specdojo/exec-defaults.yaml` で、project の `run.exec_defaults` で変えられる。
+      ファイルが無ければ空の設定として扱う。注釈は担当と実行結果の判断を左右する項目に絞り、ほかは schema を参照する。
+      読込時は schema の全体検査をせず、一部の項目を個別に検査する。schema に合わないだけの誤りは実行前に止まらないことがあるため、
+      設定の変更は schema 検証も行う。
+      旧い置き場（`.specdojo/exec-agent.yaml`、strategy の `rate_limit_policy`）に設定が残ると読込を止める。
+      親の検証は project ごとに追加・除外でき、その指定は `specdojo.config.json` が持つ。共有の一覧に無い項目の除外は失敗になる。
+      値を変える手順と意味は [[specdojo:exec-config-guide|exec設定ガイド]]、根拠は `src/exec/agent-config.ts`（`loadExecDefaultsConfig`）。
+    schema_ref: docs/specdojo/schemas/v1/exec-defaults.schema.yaml
+    glossary_term_id: tm-exec-defaults
+    related_terms:
+      [tm-provider-override, tm-difficulty-routing, tm-rate-limit-policy, tm-parent-validation]
+    # _ASSUMPTION_: 設定には識別項目が無いため、置き場のパスを識別とする。辞書としての扱いは ARC が確認する。
+    key_fields: [file_path]
+    fields:
+      - logical_name: 置き場
+        physical_name: file_path
+        description: 設定内の項目ではなく、ファイルの置き場。
+      - logical_name: 登録項目の実行場所
+        physical_name: register_execution
+        description: >-
+          `run.register_execution`。登録項目を実行する場所。省略は `in-place`。
+        allowed_values_detailed:
+          - value: in-place
+            label: 現在の作業ツリーで実行する
+          - value: worktree
+            label: 専用の worktree で実行し、統合する
+      - logical_name: 採点の実行場所
+        physical_name: grade_execution
+        description: "`run.grade_execution`。省略は `in-place`。"
+        allowed_values_detailed:
+          - value: in-place
+            label: 現在の作業ツリーで採点する
+          - value: worktree
+            label: 専用の worktree で採点し、終わりに統合する
+      - logical_name: 自己採点の扱い
+        physical_name: grade_same_agent
+        description: >-
+          `run.grade_same_agent`。採点者が文書を書いた agent と同じ場合の動作。省略は `warn`。別名は同じ agent と数える。
+        allowed_values_detailed:
+          - value: warn
+            label: 警告して記録し、採点する
+          - value: stop
+            label: agent を起動する前に止める
+      - logical_name: 登録項目の事後レビュー
+        physical_name: register_post_review
+        description: >-
+          `run.register_post_review`。worktree の統合の後に読み取りのレビューを行い、対象の項目を自動で閉じるか。worktree での実行が必要で、省略は行わない。
+      - logical_name: 同時実行数
+        physical_name: max_concurrent_runs
+        description: >-
+          `run.max_concurrent_runs`。1 つの project で同時に走らせる run の上限。1 は追加の参加を無効にする。
+          省略と不正な値はどちらも 4 になる。
+      - logical_name: 自動選択の実行基盤
+        physical_name: auto_select_providers
+        description: >-
+          自動選択に使う実行基盤の一覧。省略は全て、空の一覧はどれも選ばない。外した基盤の agent も名指しでは使える。
+      - logical_name: 親の検証の一覧
+        physical_name: parent_validations
+        glossary_term_id: tm-parent-validation
+        description: >-
+          `pipeline.parent_validations`。executor の後に runner が固定の一覧から実行する検査。任意のコマンドは指定できない。
+      - logical_name: 親の検証の同時数
+        physical_name: parent_validation_concurrency
+        description: "`pipeline.parent_validation_concurrency`。1 project で同時に検証できる作業項目の数。省略は 1。"
+
+  - logical_name: テストコード承認
+    physical_name: test_code_approval
+    description: >-
+      親の検証の前の走査で指摘されたテスト側のファイルを、人が確認して実行を許した記録（`pipeline.test_code_scan.approvals`）。
+      承認は確認した内容だけに有効で、ファイルが変われば再承認が要る。承認が無い指摘があると、親の検証を実行せずに止まる。
+    schema_ref: docs/specdojo/schemas/v1/exec-defaults.schema.yaml#/$defs/PipelineDefaults/properties/test_code_scan/properties/approvals/items
+    key_fields: [path, sha256]
+    fields:
+      - logical_name: 対象ファイル
+        physical_name: path
+        description: リポジトリ相対の位置。製品リポジトリは repo 名を前に付ける。
+      - logical_name: 内容のハッシュ
+        physical_name: sha256
+        description: 承認した内容を特定する値。
+      - logical_name: 承認理由
+        physical_name: reason
+        description: 指摘があっても実行してよいと判断した理由。
+      - logical_name: 承認者
+        physical_name: approved_by
+        description: 確認した人。agent の判断を記録する欄ではない。
+
+  - logical_name: 実行基盤別設定
+    physical_name: provider_override
+    description: >-
+      `providers.<name>` に置く、実行基盤ごとの起動方法と障害対応。指定した項目は共通値の全体を置き換え、省略した項目は共通値を使う。
+      起動コマンドの雛形と変数には共通値が無い。雛形には認証情報と端末固有のパスを書かない。
+    schema_ref: docs/specdojo/schemas/v1/exec-defaults.schema.yaml#/$defs/ProviderOverride
+    glossary_term_id: tm-provider-override
+    related_terms: [tm-agent-command-template, tm-agent-command-parameters, tm-provider-concurrency]
+    key_fields: [provider]
+    fields:
+      - logical_name: 実行基盤
+        physical_name: provider
+        glossary_term_id: tm-provider
+        description: >-
+          `providers` の連想配列のキー（項目名ではない）。agent メンバーの `provider` と対応し、値の集合も同じ。
+      - logical_name: 起動コマンド雛形
+        physical_name: command_template
+        glossary_term_id: tm-agent-command-template
+        description: >-
+          `{nickname}`・`{mode}`・`{proficiency}` はメンバーの属性、ほかは起動コマンド変数とモデルで埋める。
+          埋まらない変数が残ると起動に失敗する。
+      - logical_name: 起動コマンド変数
+        physical_name: command_params
+        glossary_term_id: tm-agent-command-parameters
+        description: >-
+          属性ごとの変数表。後の層ほど優先し、順は作業モード、習熟度、識別名、メンバーのモデル。
+          `nickname`・`mode`・`proficiency` は再定義できない。
+      - logical_name: 追加の許可コマンド
+        physical_name: allow_commands
+        description: >-
+          claude と opencode の edit 起動にだけ加える許可の規則。`Bash(...)` の形とし、引用符・バックスラッシュ・改行を含めない。
+      - logical_name: 利用枠制限の検出
+        physical_name: rate_limit_detection
+        glossary_term_id: tm-rate-limit-detection
+        description: >-
+          利用枠制限などの一時的な失敗とみなす終了コードと出力の文言。文言は、省略時は非 0 終了の場合だけ数える。
+      - logical_name: 接続障害の検出
+        physical_name: connection_error_detection
+        glossary_term_id: tm-connection-error-detection
+        description: >-
+          接続できない失敗とみなす信号。名指しの段は、利用枠制限時の動作にかかわらず指定の代替へ 1 回切り替える。
+      - logical_name: 利用枠制限時の方針
+        physical_name: rate_limit_policy
+        glossary_term_id: tm-rate-limit-policy
+        description: >-
+          名指しの agent には `pinned` を使う。省略時の動作は停止、待機の上限は省略時 8 時間。
+          自動選択は次の候補へ移り、全候補が当たったときに `on_critical.retry` で待つ。`on_non_critical` は互換のためだけで、使わない。
+      - logical_name: 基盤の同時実行上限
+        physical_name: max_concurrency
+        glossary_term_id: tm-provider-concurrency
+        description: 省略と 1 未満・非整数は上限なしになる。
+      - logical_name: 起動の制限時間
+        physical_name: agent_timeout_seconds
+        description: >-
+          agent CLI 1 回の上限。超えると停止して run を block する。省略は上限なし。不正な値は、誤記で上限が消えないように失敗にする。
+
+  - logical_name: 難易度別の振り分け
+    physical_name: difficulty_route
+    description: >-
+      `routing` に置く、登録項目の難易度ごとの実行者と利用枠制限時の動作。CLI の指定が優先し、経路の無い難易度は優先度による自動選択になる。
+    schema_ref: docs/specdojo/schemas/v1/exec-defaults.schema.yaml#/$defs/DifficultyRoute
+    glossary_term_id: tm-difficulty-routing
+    key_fields: [difficulty]
+    fields:
+      - logical_name: 難易度
+        physical_name: difficulty
+        description: "`routing` の連想配列のキー（項目名ではない）。"
+        allowed_values_detailed:
+          - value: hard
+            label: 難しい項目の経路
+          - value: medium
+            label: 標準の項目の経路
+          - value: easy
+            label: 易しい項目の経路
+      - logical_name: 実行者
+        physical_name: executor_by
+        description: executor に使う agent の識別名。
+      - logical_name: 報告者
+        physical_name: reporter_by
+        description: reporter に使う agent の識別名。
+      - logical_name: 利用枠制限時の動作
+        physical_name: on_rate_limit
+        description: 経路で選んだ agent が利用枠制限に当たったときの動作。
+        allowed_values_detailed:
+          - value: stop
+            label: 止める
+          - value: wait
+            label: 解除を待って続ける
+          - value: fallback
+            label: 代替の agent に切り替える
