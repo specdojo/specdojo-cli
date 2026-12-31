@@ -26,6 +26,7 @@ import {
   type SpecdojoResolutionRoots,
 } from "../shared/template-resolution.js";
 import { runDevcontainerScaffold, type DevcontainerPreset } from "../devcontainer/scaffold.js";
+import { reportProvidersMissingFromContainer } from "../shared/container-providers.js";
 import { ORCHESTRATOR_NPM_SCRIPTS, runProviderScaffold } from "../shared/provider-scaffold.js";
 import { runGithubActionsScaffold } from "../shared/github-actions-scaffold.js";
 import { REQUIRED_DEV_DEPENDENCIES, runLefthookScaffold } from "../shared/lefthook-scaffold.js";
@@ -1419,8 +1420,9 @@ export async function runInit(
         locale,
       });
     }
-  } else if (answers.tmux) {
-    await writeLocalTmuxScript({ packageRoot, repoRoot, dryRun, locale });
+  } else {
+    await reportProvidersMissingFromContainer(repoRoot, answers.providers, locale);
+    if (answers.tmux) await writeLocalTmuxScript({ packageRoot, repoRoot, dryRun, locale });
   }
   if (answers.lefthook) {
     await runLefthookScaffold({

@@ -12,6 +12,7 @@ import {
   type RenderDevcontainerOptions,
 } from "../devcontainer/scaffold.js";
 import { publishedDocsHostPort } from "../devcontainer/host-port.js";
+import { PROVIDER_MOUNT_TARGETS } from "../shared/container-providers.js";
 import { renderGithubActionsWorkflow } from "../shared/github-actions-scaffold.js";
 import {
   HOST_SCRIPT_TEMPLATES,
@@ -68,13 +69,6 @@ const WORKFLOW_PATH = ".github/workflows/specdojo-checks.yml";
 const DEVCONTAINER_JSON_PATH = ".devcontainer/devcontainer.json";
 /** `config scaffold --github-actions` が workflow と一緒に配る、`tools/` のファイル。 */
 const WORKFLOW_TOOL_FILES = ["specdojo-evidence-scan.mjs"] as const;
-/** provider を見分ける mount の target。 */
-const PROVIDER_MOUNT_TARGETS: Readonly<Record<string, string>> = {
-  claude: "/home/node/.claude",
-  codex: "/home/node/.codex",
-  opencode: "/home/node/.config/opencode",
-  antigravity: "/home/node/.config/antigravity",
-};
 /** 作業フォルダに依らない描画に使う、実在しない固定の置き場と名前。 */
 const STABLE_WORKSPACE_NAME = "specdojo-stable-workspace";
 const STABLE_REPO_ROOT = path.resolve("/", STABLE_WORKSPACE_NAME, "specdojo-stable-repository");
@@ -133,12 +127,14 @@ function mountedProviders(mounts: readonly string[]): string[] {
 }
 
 /**
- * copilot は専用の mount が無いため、VS Code の拡張で見分ける。scaffold は 2 つを一緒に足すので、
- * 両方あるときだけ選んだとみなし、片方だけを手で足した写しの判定は変えない。拡張の並びは選んだ順
- * なので、選んだ順に並ぶほかの provider の間の、同じ位置に入れる。
+ * 前の版の copilot の写しには専用の mount が無いため、VS Code の拡張でも見分け、CLI と mount を足す
+ * 差分を出せるようにする。scaffold は 2 つを一緒に足すので、両方あるときだけ選んだとみなし、片方だけを
+ * 手で足した写しの判定は変えない。拡張の並びは選んだ順なので、選んだ順に並ぶほかの provider の間の、
+ * 同じ位置に入れる。
  */
 function withCopilot(providers: readonly string[], extensions: readonly unknown[]): string[] {
   const ordered = [...providers];
+  if (ordered.includes("copilot")) return ordered;
   const copilot = PROVIDER_VSCODE_EXTENSIONS.copilot;
   if (!copilot.every((id) => extensions.includes(id))) return ordered;
   const position = extensions.indexOf(copilot[0]);

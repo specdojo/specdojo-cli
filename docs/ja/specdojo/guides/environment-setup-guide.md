@@ -315,10 +315,10 @@ SpecDojo を入れた後は、`npx specdojo doctor --devcontainer` でまとめ�
 
 ### 6.4. コンテナの中で確かめる
 
-`init` が作るコンテナには、Node.js・Git と、選んだ provider の CLI（Claude Code・Codex・OpenCode・Antigravity）が入ります。Copilot の CLI は自動では入らないため、コンテナの中で `sudo npm install -g @github/copilot` を打って入れます。agent のログインはホストと別なので、コンテナを開いたら、**コンテナの中の端末**で次を行います。
+`init` が作るコンテナには、Node.js・Git と、選んだ provider の CLI（Claude Code・Codex・Copilot・OpenCode・Antigravity）が入ります。agent のログインはホストと別なので、コンテナを開いたら、**コンテナの中の端末**で次を行います。
 
 1. 「共通の設定と確かめ」の Git の名前とメールを確かめ、無ければ設定します。
-2. agent の CLI を起動してログインします。ログインは名前付き volume に残り、コンテナを作り直しても使えます。Copilot には volume が無いため、作り直した後は CLI の導入とログインをやり直します。
+2. agent の CLI を起動してログインします。ログインは名前付き volume に残り、コンテナを作り直しても使えます。CLI が見つからないときは、`npx specdojo doctor` が示す導入のコマンドで入れます（コンテナの中の npm では先頭に `sudo` を付けます）。
 3. `npx specdojo doctor` を流します。
 
 ### 6.5. コンテナを作った後の扱い
@@ -369,6 +369,20 @@ Bind for 127.0.0.1:5173 failed: port is already allocated
 3. ホストのブラウザでは `http://localhost:5183` を開きます。
 
 `init --devcontainer` と `devcontainer scaffold` は、番号の指定が無ければ 5173 から空いている番号を選び、番号と理由を表示します。選び方と指定方法は [[specdojo:command-reference-setup|CLIコマンドリファレンス（導入と設定）]] の `devcontainer scaffold` を参照してください。
+
+#### 6.5.5. provider を後から足す
+
+`.devcontainer/` がすでにあると、`init` や `config scaffold` で provider を足しても、コンテナの設定は変わりません。0.23.3 以前に Copilot を選んで作ったコンテナも、CLI とログインの保存先が入っていないため、同じ手順で反映します。
+
+1. 今の `.devcontainer/` と `.vscode/extensions.json` を commit します。次の手順で上書きするためです。
+2. 使う provider をすべて並べて作り直します。`--preset` などは、前に選んだものを付けます（`init --devcontainer` の既定は `recommended`）。
+
+   ```bash
+   npx specdojo devcontainer scaffold --force --provider claude,copilot --preset recommended
+   ```
+
+3. `git diff` で確かめ、手を加えていた内容を戻します。
+4. コンテナをリビルドします。VS Code は「Dev Containers: Rebuild Container」、CLI は `devcontainer up --workspace-folder . --remove-existing-container` です。
 
 ### 6.6. つまずきやすい所
 

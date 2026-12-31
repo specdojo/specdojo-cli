@@ -89,6 +89,8 @@ export const ja = {
   "scaffold.wouldWrite": "[dry-run] 書き出す予定: {path}",
   "scaffold.wouldUpdate": "[dry-run] 更新する予定: {path}",
   "scaffold.wouldSkip": "[dry-run] 変更しない予定: {path} はすでにあります",
+  "scaffold.containerProviders":
+    "コンテナの設定は変えていません。今の .devcontainer/ には {providers} の CLI とサインインの保存先の設定がありません。反映する手順:\n  1. 今の .devcontainer/ と .vscode/extensions.json を commit する（次の手順で上書きするため）。\n  2. 作り直す: {command}\n     前に選んだ --preset や --tmux などのオプションも付け、ほかに使う provider があれば --provider に足す。\n  3. git diff で確かめ、手を加えていた内容を戻す。\n  4. コンテナをリビルドする（VS Code は「Dev Containers: Rebuild Container」）。",
   "scaffold.scriptExists": "変更していません（script がすでにあります）: package.json の {name}",
   "scaffold.dependencyExists": "変更していません（依存がすでにあります）: package.json の {name}",
   "scaffold.packageMissing": "変更していません（package.json がありません）",

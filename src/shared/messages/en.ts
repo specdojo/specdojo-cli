@@ -91,6 +91,8 @@ export const en = {
   "scaffold.wouldWrite": "[dry-run] would write: {path}",
   "scaffold.wouldUpdate": "[dry-run] would update: {path}",
   "scaffold.wouldSkip": "[dry-run] skipped: {path} already exists",
+  "scaffold.containerProviders":
+    'The container settings were not changed. The current .devcontainer/ does not set up the CLI and sign-in storage of {providers}. To add them:\n  1. Commit the current .devcontainer/ and .vscode/extensions.json, because the next step overwrites them.\n  2. Create the files again: {command}\n     Add the options you used before, such as --preset and --tmux, and any other provider you use to --provider.\n  3. Check git diff and restore your own changes.\n  4. Rebuild the container ("Dev Containers: Rebuild Container" in VS Code).',
   "scaffold.scriptExists": "Skipped (script already exists): {name} in package.json",
   "scaffold.dependencyExists": "Skipped (dependency already exists): {name} in package.json",
   "scaffold.packageMissing": "Skipped (package.json not found)",
