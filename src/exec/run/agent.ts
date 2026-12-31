@@ -349,7 +349,9 @@ blocking completion, but rejects the claim when it can confirm the check applies
   changed history file (${ticketPatterns} excluding
   \`pjr-index.md\`, or an existing \`plan.md\` / \`result.md\` under
   \`execution/runs/<origin>/<item>/<run>/\` or legacy \`exec/plans/**/*.md\` /
-  \`exec/results/**/*.md\` that you changed yourself).
+  \`exec/results/**/*.md\` that you changed yourself). Run it with
+  \`npm run validate:history-links -- --allow-empty --data <changed history file>\`; repeat \`--data\` for
+  each changed history path, including deleted paths. Never run it without targets.
 - A command that targets a declared product repository (a \`<repo>:<path>\` argument or
   \`--prefix <repo>\`) is judged by that repository's package.json, not the project repository's.
 - \`specdojo catalog validate\` / \`npm run validate:catalog\`: the run's target project (or

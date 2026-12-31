@@ -56,6 +56,18 @@ describe("validation applicability with base_path", () => {
     expect(isApplicable(CATALOG, options(projectId, path))).toBe(expected);
   });
 
+  it("applies the targeted history command to changed tickets", () => {
+    const command =
+      "npm run validate:history-links -- --allow-empty --data docs/ja/projects/prj-0001/controls/project-register/pjr-ab12-a.md";
+    expect(
+      isApplicable(
+        command,
+        options("prj-0001", `${JA_BASE}/controls/project-register/pjr-ab12-a.md`),
+      ),
+    ).toBe(true);
+    expect(isApplicable(command, options("prj-0001", `${JA_BASE}/design/a.md`))).toBe(false);
+  });
+
   it("names the location of the project in the derived reason", () => {
     expect(mechanicallyNotApplicableReason(CATALOG, options("prj-0001", "src/a.ts"))).toContain(
       "docs/ja/projects/",
