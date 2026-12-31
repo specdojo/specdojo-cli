@@ -24,7 +24,7 @@ function resolveTargetProjectId(
     const derived = deriveProjectId(catalogPath);
     if (derived) return derived;
   }
-  const configured = selectConfigProjectId(loadConfig().config);
+  const configured = selectConfigProjectId(loadConfig().config, undefined, specdojoRootDir());
   if (configured) return configured;
   if (targetId.includes(":")) {
     return targetId.slice(0, targetId.indexOf(":"));

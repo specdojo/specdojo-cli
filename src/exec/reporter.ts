@@ -79,7 +79,7 @@ export type ReporterFactOptions = {
   specdojoConfig?: SpecDojoConfig | null;
   /**
    * Project the run targets. A SpecDojo subcommand without `--project` is judged against this
-   * project instead of `current_project`, and product repositories are looked up in it.
+   * project instead of the one selected for the working tree, and product repositories are looked up in it.
    */
   projectId?: string;
   /** package.json facts of the project's product repositories, keyed by repository name. */

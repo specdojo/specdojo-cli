@@ -21,7 +21,7 @@ function resolveTimelinePaths(opts: { project?: string }): {
   const { config, configPath } = loadConfig();
   const baseDir = specdojoRootDir();
 
-  const projectId = selectConfigProjectId(config, opts.project);
+  const projectId = selectConfigProjectId(config, opts.project, baseDir);
 
   if (!config) {
     throw new Error(`timeline commands require specdojo.config.json.\nRun: specdojo config init`);

@@ -465,13 +465,13 @@ baseline は文書の grade の結果（`<execution_path>/grade/results/` の YA
 - `Summary` の行に、比べた文書（`checked`）、根拠が変わった文書（`stale`）、baseline の無い文書（`no-baseline`）、まだ書かれていない文書（`not-created`）、根拠や文書のリポジトリが手元に無い、または grade の結果が読めず比べられない文書（`unavailable`）、読めないカタログ（`skipped-catalogs`）を数えます。
 - 読めないカタログ（YAML が壊れている、`groups` が無い）は、ファイル名と理由を出して残りのカタログを照らし、終了コード 1 で終わります。読めない grade の結果は、その文書だけを `unavailable` として理由とともに出し、残りを照らします。
 
-| オプション        | 用途                                                                                     |
-| ----------------- | ---------------------------------------------------------------------------------------- |
-| `--project <id>`  | 対象の project（既定は `SPECDOJO_PROJECT`、`current_project`、`projects` の先頭の順）    |
-| `--json`          | 一覧を JSON で出す（baseline の無い文書の一覧を含む）                                    |
-| `--verbose`       | baseline の無い文書も一覧にする                                                          |
-| `--fail-on-stale` | 根拠が変わった文書があれば終了コード 1 にする                                            |
-| `--report`        | 一覧を朝報告として `<execution_path>/reports/trace-stale/trace-stale-<時刻>.md` にも書く |
+| オプション        | 用途                                                                                                      |
+| ----------------- | --------------------------------------------------------------------------------------------------------- |
+| `--project <id>`  | 対象の project（既定は `SPECDOJO_PROJECT`、今のブランチの名前、`current_project`、`projects` の先頭の順） |
+| `--json`          | 一覧を JSON で出す（baseline の無い文書の一覧を含む）                                                     |
+| `--verbose`       | baseline の無い文書も一覧にする                                                                           |
+| `--fail-on-stale` | 根拠が変わった文書があれば終了コード 1 にする                                                             |
+| `--report`        | 一覧を朝報告として `<execution_path>/reports/trace-stale/trace-stale-<時刻>.md` にも書く                  |
 
 朝報告と、読めないカタログの行は、設定の `output_locale` で選んだ言語で書きます。画面の一覧のほかの行と、JSON の項目名は、どの設定でも同じです。
 

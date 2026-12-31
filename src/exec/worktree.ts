@@ -23,6 +23,7 @@ import {
   getOutputLocale,
   loadConfig,
   readConfigUnvalidated,
+  selectConfigProjectId,
   type SpecDojoConfig,
   specdojoRootDir,
 } from "../shared/specdojo-config.js";
@@ -246,14 +247,14 @@ export type WorktreeDependencyOptions = Partial<
 
 const DEFAULT_INHERIT_LINKED_DEPENDENCIES = true;
 
-/** Project id of a worktree task id: `<project>:<task>`, a job's `<project>-<run>`, or current. */
-function projectIdForWorktreeTask(config: SpecDojoConfig, taskId: string): string | undefined {
+/** Project id of a worktree task id: `<project>:<task>`, a job's `<project>-<run>`, or selected. */
+function projectIdForWorktreeTask(config: SpecDojoConfig, taskId: string, rootDir: string): string {
   const separator = taskId.indexOf(":");
   if (separator > 0) return taskId.slice(0, separator);
   const prefixed = Object.keys(config.projects)
     .filter((id) => taskId.startsWith(`${id}-`))
     .sort((a, b) => b.length - a.length)[0];
-  return prefixed ?? config.current_project;
+  return prefixed ?? selectConfigProjectId(config, undefined, rootDir);
 }
 
 /** `run.inherit_linked_dependencies` of the task's project (default true). */
@@ -268,10 +269,8 @@ export function inheritLinkedDependenciesSetting(
     return DEFAULT_INHERIT_LINKED_DEPENDENCIES;
   }
   if (!config) return DEFAULT_INHERIT_LINKED_DEPENDENCIES;
-  const projectId = projectIdForWorktreeTask(config, taskId);
-  const value = projectId
-    ? config.projects[projectId]?.run?.inherit_linked_dependencies
-    : undefined;
+  const projectId = projectIdForWorktreeTask(config, taskId, rootDir);
+  const value = config.projects[projectId]?.run?.inherit_linked_dependencies;
   return typeof value === "boolean" ? value : DEFAULT_INHERIT_LINKED_DEPENDENCIES;
 }
 

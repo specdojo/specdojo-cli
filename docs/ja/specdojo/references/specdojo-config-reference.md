@@ -62,7 +62,7 @@ exec の result の commit 前検査にも、利用リポジトリに設定が�
 | キー                 | 必須 | 既定値                         | 役割・利用箇所                                                                                                       |
 | -------------------- | ---- | ------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
 | `version`            | 必須 | なし。現行値は `1`             | 設定形式のバージョンです。すべての config 利用コマンドが検証します。                                                 |
-| `current_project`    | 任意 | `projects` の先頭              | `--project` と `SPECDOJO_PROJECT` を省略したときの対象 project です。                                                |
+| `current_project`    | 任意 | `projects` の先頭              | `--project` と `SPECDOJO_PROJECT` を省略し、今のブランチからも決まらないときの対象 project です。                    |
 | `agent_members_path` | 任意 | `.specdojo/agent-members.yaml` | 全 project が共有する保護済み agent 定義です。`.specdojo/` 配下の YAML だけを指定できます。                          |
 | `kata_authority`     | 任意 | リポジトリのディレクトリ名     | 利用者が新しく作る kata のリポジトリ単位の authority です。英小文字・数字・ハイフンで指定します。                    |
 | `kata_locale`        | 任意 | `ja`                           | SpecDojo の kata（rulebook・standard・recipe・sample・template）の言語です。`ja` か `en` を指定します。              |
@@ -71,7 +71,26 @@ exec の result の commit 前検査にも、利用リポジトリに設定が�
 | `external_projects`  | 任意 | なし                           | 別リポジトリの project をローカルの別名で宣言します。`register add`・`orchestrator launch`・文書サイトが使用します。 |
 | `references`         | 任意 | なし                           | 読むだけのディレクトリを別名で宣言します。`orchestrator launch` が使用します。                                       |
 
-対象 project の解決順序は、`--project <id>`、`SPECDOJO_PROJECT`、`current_project`、`projects` の先頭です。複数 project の構成で `current_project` と違う project を扱うときは、`--project` を明示してください。
+対象 project は次の順で決めます。
+
+1. `--project <id>`
+2. 環境変数 `SPECDOJO_PROJECT`
+3. 今のブランチの名前
+4. `current_project`
+5. `projects` の先頭
+
+今のブランチの名前からは、`projects` で宣言した project だけを、次の順で選びます。
+
+1. ブランチが、ある project の `integration_branch`（省略時は `project/<project-id>/develop`）と一致すれば、その project を選びます。
+2. ブランチが `project/<project-id>/`・`feature/<project-id>/`・`exec/<project-id>-` のどれかで始まれば、その project を選びます。複数の ID に当てはまるときは、長い ID を選びます。
+
+次の場合は、ブランチからは決めず、エラーにもせずに `current_project` へ進みます。
+
+- 2 つ以上の project が、今のブランチを `integration_branch` にしている（`develop` 1 本を共有する構成など）。
+- `main` や `feature/<topic>` のように、宣言した project の ID がブランチの名前に無い。
+- detached HEAD（rebase の途中や CI の checkout など）、commit がまだ無いブランチ、Git 管理外のディレクトリである。
+
+判定に使うのは、コマンドが設定と文書を読む作業ツリーのブランチです。`specdojo git -- -C <path>` のように別の作業ツリーの設定を読むときは、読む先のブランチで決めます。cron・CI・スクリプトのようにブランチが変わりうる場所で対象を固定するときは、`--project` か `SPECDOJO_PROJECT` を指定してください。
 
 `kata_authority` は project ごとではなくリポジトリ全体で共有します。省略時は元リポジトリのディレクトリ名を小文字・ハイフン形式へ正規化した値です。worktree でも元リポジトリの名前を使います。利用者の kata は `docs/ja/specdojo/<種類>s/<kata_authority>/` 配下に置かれ、この authority の ID だけを利用者リポジトリから解決します。値は英小文字から始め、英小文字・数字・ハイフンだけを使います。project ID と区別するため `prj-` で始めず、SpecDojo 本体専用の `specdojo` も使いません。0.4.4 のあいだは旧 `docs/ja/kata/` も移行元として読みます。
 
@@ -217,19 +236,19 @@ Claude Code・Copilot・OpenCode の編集拒否は provider のファイルツ�
 
 ## 4. projectの非パスキー
 
-| キー                 | 既定値                         | 役割・利用箇所                                                                                                                                      |
-| -------------------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `integration_branch` | `project/<project-id>/develop` | 別 project の作業ツリーから `register add --project <project-id> --commit` で直接記帳する統合ブランチです。                                         |
-| `sync`               | `{ "enabled": false }`         | 登録簿の記帳と schedule の実行イベントを、種類ごとの専用ブランチへ同期します。有効にするのが標準です。詳細は「`sync` のキー」を参照してください。   |
-| `register_sync`      | なし（0.19.0 で廃止）          | 書くと設定の読み込みがエラーで止まります。`sync` への書き換えは「`register_sync` の廃止」を参照してください。                                       |
-| `project_context`    | `["prj-overview"]`             | edit / review plan へ常に渡す project 共通文書のローカル ID です。空配列 `[]` で無効化できます。`depends_on` や成果物の `based_on` は変更しません。 |
-| `commit_types`       | なし                           | 登録項目 type（`todo`・`issue` 等）から Conventional Commits type への対応マッピングです。                                                          |
-| `run`                | `{}`                           | agent 実行、worktree、登録日の表示に関する project 単位の設定です。                                                                                 |
-| `repos`              | なし                           | project のタスクが変更するプロダクトリポジトリの宣言です。詳細は「`repos`のキー」を参照してください。                                               |
-| `evidence`           | なし                           | 成果物の根拠（`evidence_refs`）のハッシュから除く置き場です。詳細は「`evidence` のキー」を参照してください。                                        |
-| `finalize`           | なし                           | 人の確定のタスクの完了を、承認と読み取れなければ止めるかを選びます。詳細は「`finalize` のキー」を参照してください。                                 |
-| `coordinator`        | なし                           | この project を統括の project とし、管理する project を宣言します。詳細は「`coordinator` と `coordinated_by` のキー」を参照してください。           |
-| `coordinated_by`     | なし                           | この project を管理する統括の project を宣言します。詳細は「`coordinator` と `coordinated_by` のキー」を参照してください。                          |
+| キー                 | 既定値                         | 役割・利用箇所                                                                                                                                                                           |
+| -------------------- | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `integration_branch` | `project/<project-id>/develop` | 別 project の作業ツリーから `register add --project <project-id> --commit` で直接記帳する統合ブランチです。`--project` を省いたときに、今のブランチから project を選ぶ判定にも使います。 |
+| `sync`               | `{ "enabled": false }`         | 登録簿の記帳と schedule の実行イベントを、種類ごとの専用ブランチへ同期します。有効にするのが標準です。詳細は「`sync` のキー」を参照してください。                                        |
+| `register_sync`      | なし（0.19.0 で廃止）          | 書くと設定の読み込みがエラーで止まります。`sync` への書き換えは「`register_sync` の廃止」を参照してください。                                                                            |
+| `project_context`    | `["prj-overview"]`             | edit / review plan へ常に渡す project 共通文書のローカル ID です。空配列 `[]` で無効化できます。`depends_on` や成果物の `based_on` は変更しません。                                      |
+| `commit_types`       | なし                           | 登録項目 type（`todo`・`issue` 等）から Conventional Commits type への対応マッピングです。                                                                                               |
+| `run`                | `{}`                           | agent 実行、worktree、登録日の表示に関する project 単位の設定です。                                                                                                                      |
+| `repos`              | なし                           | project のタスクが変更するプロダクトリポジトリの宣言です。詳細は「`repos`のキー」を参照してください。                                                                                    |
+| `evidence`           | なし                           | 成果物の根拠（`evidence_refs`）のハッシュから除く置き場です。詳細は「`evidence` のキー」を参照してください。                                                                             |
+| `finalize`           | なし                           | 人の確定のタスクの完了を、承認と読み取れなければ止めるかを選びます。詳細は「`finalize` のキー」を参照してください。                                                                      |
+| `coordinator`        | なし                           | この project を統括の project とし、管理する project を宣言します。詳細は「`coordinator` と `coordinated_by` のキー」を参照してください。                                                |
+| `coordinated_by`     | なし                           | この project を管理する統括の project を宣言します。詳細は「`coordinator` と `coordinated_by` のキー」を参照してください。                                                               |
 
 project の `integration_branch` は、`repos[].integration_branch` とは別の設定です。前者は project リポジトリ内の登録簿へ直接記帳するブランチ、後者は exec が各プロダクトリポジトリへ変更を統合するブランチを表します。指定した project の統合ブランチはローカルに存在していなければなりません。
 

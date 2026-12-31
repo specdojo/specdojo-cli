@@ -28,7 +28,7 @@ export function kataBasesOf(project: SpecDojoProjectConfig | undefined): readonl
 /** `kataBasesOf` the selected project. Without a readable config only the default remains. */
 export function gradeKataBases(rootDir: string, projectOption?: string): readonly string[] {
   const config = readableConfig(rootDir);
-  return kataBasesOf(config?.projects[selectConfigProjectId(config, projectOption)]);
+  return kataBasesOf(config?.projects[selectConfigProjectId(config, projectOption, rootDir)]);
 }
 
 /**

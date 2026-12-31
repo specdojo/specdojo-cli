@@ -37,7 +37,7 @@ export function resolveGradingPlanActor(opts: {
   execDefaultsPath?: string;
 }): string {
   const { config } = loadConfig();
-  const projectId = selectConfigProjectId(config, opts.project);
+  const projectId = selectConfigProjectId(config, opts.project, specdojoRootDir());
   const project = config?.projects[projectId];
   if (!project) throw new Error(`Unknown project: ${projectId}`);
   const roster = loadMemberRoster(specdojoRootDir(), project);

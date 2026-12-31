@@ -244,7 +244,7 @@ export function runBuildCommand(opts: BuildCommandOptions): void {
   const { config, configPath } = loadConfig();
   const baseDir = specdojoRootDir();
 
-  const projectId = selectConfigProjectId(config, opts.project);
+  const projectId = selectConfigProjectId(config, opts.project, baseDir);
 
   const project: SpecDojoProjectConfig | undefined =
     config && projectId ? config.projects[projectId] : undefined;

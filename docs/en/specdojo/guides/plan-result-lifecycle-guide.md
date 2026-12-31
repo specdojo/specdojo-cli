@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 2a9148d474a29732bead9e13645675eb3d1e88efc871c886c67ffad22bd43e66
-    date: "2026-12-30"
+    source_hash: 5c0ce5d9b0aa341a4dbb899f61414ab25dfd5393db2d598d7262873e65e7ec32
+    date: "2026-12-31"
 ---
 
 # plan/result Life Cycle Guide
@@ -238,7 +238,7 @@ This section shows the steps for migrating records when raising the version has 
 
 ### 4.1. Entry point and steps for migration
 
-When raising the version has changed the locations or names of records, run `dist/migrations/migrate-records.js` of the specdojo installed with npm in the target repository (PJR-0E58). It is not a subcommand of the CLI. The project is chosen in the order of `--project`, `SPECDOJO_PROJECT`, `current_project` in the settings, and the first project in the settings, and `.env` is not read.
+When raising the version has changed the locations or names of records, run `dist/migrations/migrate-records.js` of the specdojo installed with npm in the target repository (PJR-0E58). It is not a subcommand of the CLI. The project is chosen in the order of `--project`, `SPECDOJO_PROJECT`, the name of the current branch, `current_project` in the settings, and the first project in the settings, and `.env` is not read.
 
 ```bash
 node node_modules/specdojo/dist/migrations/migrate-records.js --project <project-id> --dry-run

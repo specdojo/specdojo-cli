@@ -8,6 +8,7 @@ import {
   getOutputLocale,
   getProjectViewpointsPath,
   loadConfig,
+  selectConfigProjectId,
   specdojoRootDir,
   type SpecDojoConfig,
   type SpecDojoProjectConfig,
@@ -70,17 +71,12 @@ export function scaffoldViewpoints(opts: {
   return { written: true, skipped: false };
 }
 
-/** Pick the project from --project, SPECDOJO_PROJECT, current_project, then the first entry. */
+/** The selected project (`selectConfigProjectId`), which must be declared in the config. */
 export function selectViewpointsProject(
   config: SpecDojoConfig,
   projectOption?: string,
 ): { projectId: string; project: SpecDojoProjectConfig } {
-  const projectId =
-    projectOption?.trim() ||
-    process.env.SPECDOJO_PROJECT?.trim() ||
-    config.current_project?.trim() ||
-    Object.keys(config.projects)[0] ||
-    "";
+  const projectId = selectConfigProjectId(config, projectOption, specdojoRootDir());
   if (!projectId) throw new Error("No project specified. Use --project <id>.");
   const project = config.projects[projectId];
   if (!project) throw new Error(`Unknown project: ${projectId}`);

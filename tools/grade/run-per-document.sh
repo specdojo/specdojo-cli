@@ -13,8 +13,9 @@ persisted below the project execution path so a later job run can retry them.
 
 Options:
   --run-id <id>                 Stable id used for resume state (required)
-  --project <id>                Project id (default: SPECDOJO_PROJECT, current_project,
-                                then the first local project)
+  --project <id>                Project id (default: SPECDOJO_PROJECT, the checked-out
+                                branch, current_project, then the first
+                                local project)
   --target <target>             kata or deliverable (default: kata)
   --kind <kind>                 rulebook, recipe, sample, template, or all
                                 (kata only; default: rulebook)

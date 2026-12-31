@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 8c361bbfce46a134b1079df452079120f0a2169b2e5173c4ef5e804c0b30ec2d
-    date: "2026-12-26"
+    source_hash: b5867542aab05884304d830128c7f159bd60d6a64c9502dff873de5661a72116
+    date: "2026-12-31"
 ---
 
 # Waza Guide
@@ -175,10 +175,11 @@ Commands tied to a project resolve the target project in the following order.
 
 1. `--project <id>`
 2. `SPECDOJO_PROJECT`
-3. `current_project` in `.specdojo/specdojo.config.json`
-4. The first project defined in `projects` in `.specdojo/specdojo.config.json`
+3. The name of the current branch (the `integration_branch` of a project, or a name that starts with `project/<project-id>/`, `feature/<project-id>/`, or `exec/<project-id>-`)
+4. `current_project` in `.specdojo/specdojo.config.json`
+5. The first project defined in `projects` in `.specdojo/specdojo.config.json`
 
-`catalog`, `deliverable`, `schedule`, `build`, `dashboard`, `register`, `job`, `grade`, and `trace` also follow this order. In a setup with multiple projects, specify `--project <id>` explicitly when you work on a project other than `current_project`.
+All commands that accept `--project` follow this order. In a setup with multiple projects, you can omit `--project` when you work on a branch of the project. Specify `--project <id>` explicitly when you work on a project other than `current_project` on a common branch such as `main`, or in a setup where several projects share one integration branch. For the details of how the branch selects a project, see `Top-level keys` in the [[specdojo:specdojo-config-reference|SpecDojo Configuration Reference]].
 
 If you manage `.specdojo/specdojo.config.json` in Git for each branch or worktree, you do not need to copy `.env`.
 

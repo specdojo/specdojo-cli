@@ -7,8 +7,8 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: e78f612408e0ccfdde84e45133aeb5ed53dd155c2715d702ea8d683e1f9f6284
-    date: "2026-12-29"
+    source_hash: afdc52b4f5526b7868c25f826c852e94381d9b667a22129d739b371bbba135c2
+    date: "2026-12-31"
 ---
 
 # CLI Command Reference (Deliverables and Planning)
@@ -467,13 +467,13 @@ The output of `trace stale` shows the following for each document.
 - In the `Summary` line, the counts of the documents compared (`checked`), the documents whose basis changed (`stale`), the documents without a baseline (`no-baseline`), the documents not yet written (`not-created`), the documents that cannot be compared because the repository of the basis or the document is not available locally or the grade result cannot be read (`unavailable`), and the catalogs that cannot be read (`skipped-catalogs`).
 - For a catalog that cannot be read (broken YAML, or no `groups`), the file name and the reason are shown, the remaining catalogs are checked, and the command ends with exit code 1. For a grade result that cannot be read, only that document is shown as `unavailable` with the reason, and the rest are checked.
 
-| Option            | Use                                                                                                                   |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `--project <id>`  | The target project (the default is `SPECDOJO_PROJECT`, `current_project`, and the first of `projects`, in this order) |
-| `--json`          | Outputs the list as JSON (including the list of documents without a baseline)                                         |
-| `--verbose`       | Also lists the documents without a baseline                                                                           |
-| `--fail-on-stale` | Makes the exit code 1 if there is a document whose basis changed                                                      |
-| `--report`        | Also writes the list as a morning report to `<execution_path>/reports/trace-stale/trace-stale-<time>.md`              |
+| Option            | Use                                                                                                                                                   |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--project <id>`  | The target project (the default is `SPECDOJO_PROJECT`, the name of the current branch, `current_project`, and the first of `projects`, in this order) |
+| `--json`          | Outputs the list as JSON (including the list of documents without a baseline)                                                                         |
+| `--verbose`       | Also lists the documents without a baseline                                                                                                           |
+| `--fail-on-stale` | Makes the exit code 1 if there is a document whose basis changed                                                                                      |
+| `--report`        | Also writes the list as a morning report to `<execution_path>/reports/trace-stale/trace-stale-<time>.md`                                              |
 
 The morning report and the lines for catalogs that cannot be read are written in the language selected with `output_locale` in the settings. The other lines of the list on the screen and the field names of the JSON are the same with any setting.
 

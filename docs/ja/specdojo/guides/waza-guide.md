@@ -173,10 +173,11 @@ repo-root/
 
 1. `--project <id>`
 2. `SPECDOJO_PROJECT`
-3. `.specdojo/specdojo.config.json` の `current_project`
-4. `.specdojo/specdojo.config.json` の `projects` に定義された先頭 project
+3. 今のブランチの名前（project の `integration_branch` か、`project/<project-id>/`・`feature/<project-id>/`・`exec/<project-id>-` で始まる名前）
+4. `.specdojo/specdojo.config.json` の `current_project`
+5. `.specdojo/specdojo.config.json` の `projects` に定義された先頭 project
 
-`catalog`・`deliverable`・`schedule`・`build`・`dashboard`・`register`・`job`・`grade`・`trace` も同じ順序です。複数 project の構成で `current_project` と違う project を扱うときは、`--project <id>` を明示してください。
+`--project` を受けるコマンドは、どれも同じ順序です。複数 project の構成では、project のブランチで作業すれば `--project` を省けます。`main` のような共通のブランチや、複数の project が 1 本の統合ブランチを共有する構成で `current_project` と違う project を扱うときは、`--project <id>` を明示してください。ブランチからの選び方の細目は [[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]] の `トップレベルのキー` を参照してください。
 
 ブランチや worktree ごとに `.specdojo/specdojo.config.json` を Git 管理すれば、`.env` のコピーは不要です。
 

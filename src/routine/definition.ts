@@ -3,6 +3,7 @@ import {
   getProjectRoutinesPath,
   getProjectExecutionPath,
   loadConfig,
+  selectConfigProjectId,
   specdojoRootDir,
 } from "../shared/specdojo-config.js";
 import { listFilesRecursive, readYaml } from "../shared/fs.js";
@@ -540,12 +541,7 @@ export function resolveRoutinePaths(opts: { project?: string }): RoutinePaths {
     throw new Error(`routine commands require specdojo.config.json.\nRun: specdojo config init`);
   }
 
-  const projectId =
-    opts.project?.trim() ||
-    process.env.SPECDOJO_PROJECT?.trim() ||
-    config.current_project?.trim() ||
-    Object.keys(config.projects)[0] ||
-    "";
+  const projectId = selectConfigProjectId(config, opts.project, baseDir);
   if (!projectId) {
     throw new Error(`No project specified. Use --project <id> or SPECDOJO_PROJECT.`);
   }

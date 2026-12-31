@@ -12,6 +12,9 @@ properties:
   version:
     const: 1
   current_project:
+    description: >-
+      Project of a command without --project and SPECDOJO_PROJECT when the checked-out branch does
+      not belong to one declared project.
     type: string
     minLength: 1
   agent_members_path:

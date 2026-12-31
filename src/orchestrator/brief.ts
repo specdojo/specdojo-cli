@@ -23,6 +23,7 @@ import {
   getProjectRegisterPath,
   loadConfig,
   readConfigUnvalidated,
+  selectConfigProjectId,
   specdojoRootDir,
   type SpecDojoConfig,
   type SpecDojoProjectConfig,
@@ -103,7 +104,7 @@ export type BriefFacts = {
   configFound: boolean;
   configError?: string;
   projectIds: string[];
-  /** 対象の project（`--project`・`SPECDOJO_PROJECT`・`current_project`・先頭の順）。 */
+  /** 対象の project（`--project`・`SPECDOJO_PROJECT`・ブランチ・`current_project`・先頭の順）。 */
   projectId?: string;
   /** `--project` などで指定したが設定に無い project。 */
   unknownProject?: string;
@@ -445,17 +446,16 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-function selectProject(
+function selectBriefProject(
   config: SpecDojoConfig,
   requested: string | undefined,
+  rootDir: string,
 ): { projectId?: string; unknownProject?: string } {
-  const projectIds = Object.keys(config.projects);
-  const wanted =
-    requested?.trim() || process.env.SPECDOJO_PROJECT?.trim() || config.current_project?.trim();
-  if (wanted) {
-    return projectIds.includes(wanted) ? { projectId: wanted } : { unknownProject: wanted };
-  }
-  return projectIds.length > 0 ? { projectId: projectIds[0] } : {};
+  const wanted = selectConfigProjectId(config, requested, rootDir);
+  if (!wanted) return {};
+  return Object.hasOwn(config.projects, wanted)
+    ? { projectId: wanted }
+    : { unknownProject: wanted };
 }
 
 function branchExists(rootDir: string, branch: string): boolean {
@@ -543,7 +543,7 @@ export async function collectBriefFacts(
   facts.configFound = existsSync(resolve(rootDir, ".specdojo", "specdojo.config.json"));
   if (config) {
     facts.projectIds = Object.keys(config.projects);
-    Object.assign(facts, selectProject(config, opts.project));
+    Object.assign(facts, selectBriefProject(config, opts.project, rootDir));
     if (
       facts.nickname !== undefined &&
       configHasMemberRoster(rootDir, config) &&

@@ -37,7 +37,7 @@ specdojo orchestrator launch --provider claude --project prj-0001 -- \
   --agent specdojo-orchestrator --model sonnet
 ```
 
-対象 project は `--project`、`SPECDOJO_PROJECT`、`current_project`、`projects` の先頭の順で解決します。対話の `init` の直後のように `projects` が空なら、project なしで起動し、最初の project を会話で作れます。設定に無い project を指定した場合は起動しません。`--` より後ろの引数は provider CLI へそのまま渡します。`repos`・`external_projects`・`references` が無い場合、provider CLI へ渡すコマンドと引数は従来と変わりません。
+対象 project は `--project`、`SPECDOJO_PROJECT`、今のブランチの名前、`current_project`、`projects` の先頭の順で解決します。対話の `init` の直後のように `projects` が空なら、project なしで起動し、最初の project を会話で作れます。設定に無い project を指定した場合は起動しません。`--` より後ろの引数は provider CLI へそのまま渡します。`repos`・`external_projects`・`references` が無い場合、provider CLI へ渡すコマンドと引数は従来と変わりません。
 
 `--prompt-file <path>` は、指示のファイルを codex と antigravity の最初の指示として渡します。Linux・macOS では本文を渡します。Windows では改行を引数で渡せないため、ファイルを読んで従うよう求める 1 行を渡します。相対パスは起動した場所から読みます。ほかの provider（`--agent` で指示を選ぶもの）に付けたときと、ファイルを読めないときは起動しません。
 
@@ -248,7 +248,7 @@ specdojo orchestrator watch-status --project prj-0001
 
 ### 1.7. orchestrator brief
 
-`orchestrator brief` は、オーケストレーターが起動時に読む、プロジェクトの段階と注意と勧める次の一手を返します。設定・統合ブランチ・登録簿・handoff・受信箱・移行のお知らせ・配った写し・手元の設定を読むだけで、ファイル・ブランチ・`register changes` のカーソルを変えません。設定が読めないとき（外した `register_sync` が残るなど）も止まらず、段階 0 と誤りの注意を返して終了コード 0 で終わります。対象の project は `--project`・`SPECDOJO_PROJECT`・設定の `current_project`・設定の先頭の順に決めます。
+`orchestrator brief` は、オーケストレーターが起動時に読む、プロジェクトの段階と注意と勧める次の一手を返します。設定・統合ブランチ・登録簿・handoff・受信箱・移行のお知らせ・配った写し・手元の設定を読むだけで、ファイル・ブランチ・`register changes` のカーソルを変えません。設定が読めないとき（外した `register_sync` が残るなど）も止まらず、段階 0 と誤りの注意を返して終了コード 0 で終わります。対象の project は `--project`・`SPECDOJO_PROJECT`・今のブランチの名前・設定の `current_project`・設定の先頭の順に決めます。
 
 ```bash
 specdojo orchestrator brief --project prj-0001
@@ -491,7 +491,7 @@ specdojo git -- status --short
 
 `status`・`log`・`diff`・`show` などの読み取りはロックも project 設定も不要です。index の任意更新を避けるため `GIT_OPTIONAL_LOCKS=0` を渡します。`--output` によるファイル出力、`-c` / `--config-env` を伴う呼び出しは書き込みとして扱います。追加依存はなく、既存の heartbeat 付きロックを使います。所有プロセスが落ちた場合、heartbeat が止まってから30秒で後続が取り直せます。
 
-書き込みには `.specdojo/specdojo.config.json` が必要です。project の選択順は `--project` → `SPECDOJO_PROJECT` → `current_project` → `projects` の先頭です。Git の `-C`・`--git-dir`・`--work-tree` で指した先に設定があれば、その設定でロックの対象を解決します（同じリポジトリの worktree を指す使い方）。指した先に設定が無い場合（設定を持たないプロダクトリポジトリなど）は、コマンドを打った作業ツリーの設定とロックを使い、Git の操作だけを指した先で行います。プロダクトリポジトリを分けた構成では、プロジェクトリポジトリから `specdojo git --project <id> -- -C <プロダクトリポジトリ> add ...` のように実行します。bare repository と未知の Git グローバルオプションは実行前に拒否します。`.env` はロードせず、Git のリポジトリ固有環境変数は既存の隔離規約に従って除きます。
+書き込みには `.specdojo/specdojo.config.json` が必要です。project の選択順は `--project` → `SPECDOJO_PROJECT` → 今のブランチの名前 → `current_project` → `projects` の先頭です。Git の `-C`・`--git-dir`・`--work-tree` で指した先に設定があれば、その設定と指した先のブランチでロックの対象を解決します（同じリポジトリの worktree を指す使い方）。指した先に設定が無い場合（設定を持たないプロダクトリポジトリなど）は、コマンドを打った作業ツリーの設定とロックを使い、Git の操作だけを指した先で行います。プロダクトリポジトリを分けた構成では、プロジェクトリポジトリから `specdojo git --project <id> -- -C <プロダクトリポジトリ> add ...` のように実行します。bare repository と未知の Git グローバルオプションは実行前に拒否します。`.env` はロードせず、Git のリポジトリ固有環境変数は既存の隔離規約に従って除きます。
 
 この拒否はコマンドの入口に対する制限です。許可した commit などから起動する hook、pager、外部 diff、通信 helper などの設定されたプログラムは隔離しません。それらの設定・実行権限は別途管理してください。
 

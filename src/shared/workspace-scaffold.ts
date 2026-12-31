@@ -62,7 +62,7 @@ export async function runWorkspaceScaffold(
     );
   }
 
-  const projectId = selectConfigProjectId(config, options.projectId);
+  const projectId = selectConfigProjectId(config, options.projectId, repoRoot);
   if (!projectId) {
     throw new Error("No project configured. Specify --project <id>.");
   }

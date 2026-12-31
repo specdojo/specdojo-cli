@@ -136,7 +136,7 @@ function agentProject(
   if (running && requested && requested !== running) {
     throw new Error(`--project ${requested} (this run works on ${running})`);
   }
-  const projectId = running ?? selectConfigProjectId(config, projectOption);
+  const projectId = running ?? selectConfigProjectId(config, projectOption, rootDir);
   if (config && projectId && !Object.hasOwn(config.projects, projectId)) {
     throw new Error(`the unknown project ${projectId}`);
   }

@@ -71,7 +71,10 @@ export function registerTraceCommands(program: Command): void {
     .description(
       "List deliverables whose evidence_refs changed since the document was last checked (grade pass or trace confirm)",
     )
-    .option("--project <id>", "Project ID (defaults to current_project)")
+    .option(
+      "--project <id>",
+      "Project ID (defaults to SPECDOJO_PROJECT, the branch, then current_project)",
+    )
     .option("--json", "Print the report as JSON", false)
     .option("--verbose", "Also list documents without a baseline", false)
     .option("--fail-on-stale", "Exit 1 when a stale document is found", false)
@@ -117,7 +120,10 @@ export function registerTraceCommands(program: Command): void {
     .description(
       "Warn when a change touches the evidence_refs of a ready deliverable (commit hook: --staged, CI: --base <rev>); exits 0 even when it warns, and 1 when a catalog cannot be read or the command fails",
     )
-    .option("--project <id>", "Project ID (defaults to current_project)")
+    .option(
+      "--project <id>",
+      "Project ID (defaults to SPECDOJO_PROJECT, the branch, then current_project)",
+    )
     .option("--staged", "Check the staged change against HEAD (pre-commit hook)", false)
     .option("--base <rev>", "Check the change from the merge base of <rev> to HEAD (CI)")
     .option("--format <format>", "text, or github for GitHub Actions annotations", "text")
@@ -172,7 +178,10 @@ export function registerTraceCommands(program: Command): void {
     )
     .requiredOption("--reason <text>", "Why the document needs no change")
     .requiredOption("--by <name>", "Person who confirmed")
-    .option("--project <id>", "Project ID (defaults to current_project)")
+    .option(
+      "--project <id>",
+      "Project ID (defaults to SPECDOJO_PROJECT, the branch, then current_project)",
+    )
     .action(async (path: string, opts: { reason: string; by: string; project?: string }) => {
       try {
         const { resultPath, baseline } = await traceConfirm({

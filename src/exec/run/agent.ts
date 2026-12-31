@@ -74,6 +74,7 @@ import {
   getProjectExecutionPath,
   loadConfig,
   loadMemberRoster,
+  selectConfigProjectId,
   specdojoRootDir,
   type AgentProvider,
   type MemberRoster,
@@ -283,7 +284,8 @@ review result and reflect it in the verdict.
       : "";
   const config =
     options.specdojoConfig === undefined ? defaultSpecdojoConfig() : options.specdojoConfig;
-  const project = config?.projects[options.projectId || config.current_project || ""];
+  const project =
+    config?.projects[selectConfigProjectId(config, options.projectId, specdojoRootDir())];
   const projectDirectory = projectDocumentsDirectory(project);
   const ticketPatterns = allProjectDocumentsDirectories(config)
     .map((directory) => `\`${directory}/**/controls/project-register/pjr-*.md\``)

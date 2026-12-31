@@ -93,7 +93,7 @@ export function registerEventActor(
   const actor = opts.by?.trim() || process.env.SPECDOJO_ACTOR?.trim() || "SpecDojo";
   const { config } = loadConfig();
   if (!config) throw new Error("register commands require specdojo.config.json");
-  const projectId = selectConfigProjectId(config, opts.project);
+  const projectId = selectConfigProjectId(config, opts.project, specdojoRootDir());
   const project = config.projects[projectId];
   if (!project) throw new Error(`Unknown project: ${projectId}`);
   const resolved = resolveRegisterActor(actor, loadMemberRoster(specdojoRootDir(), project));
@@ -218,7 +218,7 @@ export function resolveRegisterPaths(opts: { project?: string }): RegisterPaths 
   const { config, configPath } = loadConfig();
   const baseDir = specdojoRootDir();
 
-  const projectId = selectConfigProjectId(config, opts.project);
+  const projectId = selectConfigProjectId(config, opts.project, baseDir);
 
   if (!config) {
     throw new Error(`register commands require specdojo.config.json.\nRun: specdojo config init`);

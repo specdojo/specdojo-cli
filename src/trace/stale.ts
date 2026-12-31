@@ -78,7 +78,7 @@ type EvidenceDocument = {
 export function selectProjectId(rootDir: string, projectOption: string | undefined): string {
   const { config } = loadConfig(rootDir);
   if (!config) throw new Error("trace requires .specdojo/specdojo.config.json");
-  const id = selectConfigProjectId(config, projectOption);
+  const id = selectConfigProjectId(config, projectOption, rootDir);
   if (!config.projects[id]) throw new Error(`Unknown project: ${id}`);
   return id;
 }
