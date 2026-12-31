@@ -278,7 +278,7 @@ git -C ../app1 push -u origin feature/prj-0001/login
 
 ### 4.2. 専用ブランチの記帳を取り込む
 
-この節は `projects.<project-id>.sync.enabled` が `true` の project だけに当てはまります。複数人・複数 actor 運用では有効にします。記帳は exec の commit に含まれず、次の専用ブランチへ push されます。
+この節は `projects.<project-id>.sync.enabled` が `true` の project だけに当てはまります。有効にするのが標準で、複数人・複数 actor 運用では必須です。記帳は exec の commit に含まれず、次の専用ブランチへ push されます。
 
 | ブランチ                                    | 載るもの                               |
 | ------------------------------------------- | -------------------------------------- |

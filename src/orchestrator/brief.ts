@@ -15,6 +15,7 @@ import { loadRegisterItems, resolveRegisterPaths } from "../register/register.js
 import { gitProbe, gitResult } from "../shared/git.js";
 import { readLocalUserNickname } from "../shared/local-config.js";
 import { specdojoPackageRootDir } from "../shared/package-paths.js";
+import { registerSyncBranchName } from "../shared/register-branch.js";
 import {
   configHasMemberRoster,
   configRosterNicknames,
@@ -24,6 +25,7 @@ import {
   readConfigUnvalidated,
   specdojoRootDir,
   type SpecDojoConfig,
+  type SpecDojoProjectConfig,
 } from "../shared/specdojo-config.js";
 import { distributedFilesStatus } from "../update/distributed-status.js";
 
@@ -84,6 +86,18 @@ export type BriefReport = {
   next: BriefNext;
 };
 
+/** 決めてある `sync` の設定と、手元で分かるリモート・専用ブランチの有無。 */
+export type BriefSyncFacts =
+  | { enabled: false }
+  | {
+      enabled: true;
+      remote: string;
+      remoteExists: boolean;
+      /** 登録簿の専用ブランチ。最初の起票の記帳先になる。 */
+      branch: string;
+      branchExists: boolean;
+    };
+
 /** 段階と注意の判定に使う事実。collectBriefFacts が集め、decideBrief が判定する。 */
 export type BriefFacts = {
   configFound: boolean;
@@ -111,6 +125,13 @@ export type BriefFacts = {
   registerScaffolded?: boolean;
   registerItemCount?: number;
   registerError?: string;
+  /**
+   * `sync` を使うかの決定。`sync.enabled` が設定に無い（まだ決めていない）ときは undefined。
+   * 登録簿が空のときだけ集める。項目のある project には `sync` の案内を出さない（PJR-KP46）。
+   */
+  sync?: BriefSyncFacts;
+  /** 登録済みのリモートがあるか。`sync` をまだ決めていないときだけ集める。 */
+  hasRemote?: boolean;
   openHandoffs: BriefItemRef[];
   inboxCount: number;
   notices: Array<{ id: string; title: string }>;
@@ -269,6 +290,41 @@ export function briefCautions(facts: BriefFacts): BriefCaution[] {
   return cautions;
 }
 
+/** 最初の起票の前に要る `sync` の準備。手元だけと決めたか、準備が済んでいれば undefined。 */
+function syncNext(facts: BriefFacts): BriefNext | undefined {
+  const project = projectArg(facts);
+  const { sync } = facts;
+  if (!sync) {
+    return {
+      source: "stage",
+      message:
+        "before filing the first item, decide with the user whether to prepare a remote repository and enable sync; " +
+        `the standard is a private remote (public for a published project) and projects.${project}.sync set to { "enabled": true }; ` +
+        'set { "enabled": false } when the user wants to work only locally or cannot prepare a remote now',
+      command: facts.hasRemote
+        ? `npx specdojo config show --project ${project}`
+        : "git remote add origin <url>",
+    };
+  }
+  if (!sync.enabled) return undefined;
+  if (!sync.remoteExists) {
+    return {
+      source: "stage",
+      message: `sync is enabled but the remote ${sync.remote} is not registered; have the user create the remote repository, then register it`,
+      command: `git remote add ${sync.remote} <url>`,
+    };
+  }
+  if (!sync.branchExists) {
+    const integration = facts.integrationBranch ?? `project/${project}/develop`;
+    return {
+      source: "stage",
+      message: `sync is enabled but ${sync.branch} is neither local nor remote-tracking; once ${sync.remote} has main and ${integration} with the sync setting, create the sync branches`,
+      command: `npx specdojo register branch-push --project ${project}`,
+    };
+  }
+  return undefined;
+}
+
 function stageNext(stage: BriefStageKey, facts: BriefFacts): BriefNext | undefined {
   const project = projectArg(facts);
   switch (stage) {
@@ -332,11 +388,14 @@ function stageNext(stage: BriefStageKey, facts: BriefFacts): BriefNext | undefin
           command: `npx specdojo register scaffold --project ${project}`,
         };
       }
-      return {
-        source: "stage",
-        message: "ask what to work on first and file it as the first register item",
-        command: `npx specdojo register add --project ${project} --type todo --title <title> --by ${actorArg(facts)}`,
-      };
+      // 専用ブランチは統合ブランチから分けるため、登録簿を作った後に sync の準備を案内する。
+      return (
+        syncNext(facts) ?? {
+          source: "stage",
+          message: "ask what to work on first and file it as the first register item",
+          command: `npx specdojo register add --project ${project} --type todo --title <title> --by ${actorArg(facts)}`,
+        }
+      );
     case "operating":
       return undefined;
   }
@@ -411,6 +470,36 @@ function branchExists(rootDir: string, branch: string): boolean {
   return stdout
     .split(/\r?\n/u)
     .some((ref) => ref === `refs/heads/${branch}` || /^refs\/remotes\/[^/]+\//u.test(ref));
+}
+
+/** 登録済みのリモートの名前。通信はしない。 */
+function remoteNames(rootDir: string): string[] {
+  const result = gitResult(rootDir, ["remote"]);
+  if (result.status !== 0 || result.error) return [];
+  return String(result.stdout ?? "")
+    .split(/\r?\n/u)
+    .filter(Boolean);
+}
+
+/** `sync` の決定と、手元で分かる準備の状態を集める。 */
+function collectSyncFacts(
+  rootDir: string,
+  projectId: string,
+  project: SpecDojoProjectConfig,
+): Pick<BriefFacts, "sync" | "hasRemote"> {
+  const target = registerSyncBranchName(projectId, project);
+  if (target) {
+    return {
+      sync: {
+        enabled: true,
+        ...target,
+        remoteExists: remoteNames(rootDir).includes(target.remote),
+        branchExists: branchExists(rootDir, target.branch),
+      },
+    };
+  }
+  if (project.sync?.enabled === false) return { sync: { enabled: false } };
+  return { hasRemote: remoteNames(rootDir).length > 0 };
 }
 
 function hasNoCommit(rootDir: string): boolean {
@@ -531,6 +620,9 @@ export async function collectBriefFacts(
   } catch (error) {
     facts.registerError = errorMessage(error);
     facts.registerItemCount = 0;
+  }
+  if (facts.registerItemCount === 0) {
+    Object.assign(facts, collectSyncFacts(rootDir, projectId, project));
   }
   return facts;
 }

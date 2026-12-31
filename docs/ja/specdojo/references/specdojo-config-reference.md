@@ -220,7 +220,7 @@ Claude Code・Copilot・OpenCode の編集拒否は provider のファイルツ�
 | キー                 | 既定値                         | 役割・利用箇所                                                                                                                                      |
 | -------------------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `integration_branch` | `project/<project-id>/develop` | 別 project の作業ツリーから `register add --project <project-id> --commit` で直接記帳する統合ブランチです。                                         |
-| `sync`               | `{ "enabled": false }`         | 登録簿の記帳と schedule の実行イベントを、種類ごとの専用ブランチへ同期します。詳細は「`sync` のキー」を参照してください。                           |
+| `sync`               | `{ "enabled": false }`         | 登録簿の記帳と schedule の実行イベントを、種類ごとの専用ブランチへ同期します。有効にするのが標準です。詳細は「`sync` のキー」を参照してください。   |
 | `register_sync`      | なし（0.19.0 で廃止）          | 書くと設定の読み込みがエラーで止まります。`sync` への書き換えは「`register_sync` の廃止」を参照してください。                                       |
 | `project_context`    | `["prj-overview"]`             | edit / review plan へ常に渡す project 共通文書のローカル ID です。空配列 `[]` で無効化できます。`depends_on` や成果物の `based_on` は変更しません。 |
 | `commit_types`       | なし                           | 登録項目 type（`todo`・`issue` 等）から Conventional Commits type への対応マッピングです。                                                          |
@@ -235,7 +235,9 @@ project の `integration_branch` は、`repos[].integration_branch` とは別の
 
 ### 4.1. `sync` のキー
 
-`projects.<project-id>.sync` は v0.10.0 からの任意設定です。専用ブランチを種類ごとに分け、`branches` の下に種類ごとの置き場を書きます。
+`projects.<project-id>.sync` は、導入のときに有効にするのが標準の設定です（v0.10.0 から）。リモートの無い環境で記帳が止まらないよう、`enabled` の既定値は `false` にしてあります。手元だけで開発する project には `{ "enabled": false }` と書きます。登録簿が空の間、`orchestrator brief` は、`enabled` が書かれていない project を「まだ決めていない」とみなし、起票より先に準備を案内します。導入の手順と、public のリポジトリでの注意は [[specdojo:register-operation-guide|登録簿運用ガイド]] の「同期を導入する」を参照してください。
+
+専用ブランチは種類ごとに分け、`branches` の下に種類ごとの置き場を書きます。
 
 | キー                          | 既定値                                  | 役割                                                                                                                                   |
 | ----------------------------- | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |

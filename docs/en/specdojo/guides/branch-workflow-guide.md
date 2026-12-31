@@ -7,8 +7,8 @@ specdojo:
     - specdojo:git-branching-standard
   translated_from:
     locale: ja
-    source_hash: 601193b275922a3f5e2c5bb84ba88cfbabb1461869784a0aee504f65198e442f
-    date: "2026-12-28"
+    source_hash: 7e29c3ae8e3285dad01cc8f1785c6a00b46d80bbae23fc6521de389dd894b638
+    date: "2026-12-31"
 ---
 
 # Branch Workflow Guide
@@ -280,7 +280,7 @@ Integrate the Pull Request of the product first and that of the project after it
 
 ### 4.2. Merging the records in the dedicated branches
 
-This subsection applies only to projects where `projects.<project-id>.sync.enabled` is `true`. Enable it in multi-person or multi-actor operation. The records are not included in the commits of exec; they are pushed to the following dedicated branches.
+This subsection applies only to projects where `projects.<project-id>.sync.enabled` is `true`. Enabling it is the standard, and it is required in multi-person or multi-actor operation. The records are not included in the commits of exec; they are pushed to the following dedicated branches.
 
 | Branch                                      | What it carries                                          |
 | ------------------------------------------- | -------------------------------------------------------- |

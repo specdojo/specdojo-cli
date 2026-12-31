@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: f89de1e0a27b3525ac0e58d96c446a8800a1d1e3d55dd30e9703341971f2d2ca
-    date: "2026-12-28"
+    source_hash: e09a9593ba90b322b634e9a88d36599a9968dbab715c442ab040e091b12817b8
+    date: "2026-12-31"
 ---
 
 # Quick Start Guide
@@ -104,6 +104,8 @@ When you start the orchestrator, it sees that there is no project yet, asks for 
 
 The integration branch of the project (the branch that collects register entries and the results of the work) is the default `project/<project-id>/develop`. `main` holds only the foundation. After the orchestrator creates the project, it asks for your approval, creates this branch from `main`, switches to it, and commits the project settings there. The orchestrator does not commit to `main`. To create the branch by hand, use `git switch -c project/prj-0001/develop main`, which `orchestrator brief` shows.
 
+Next, you prepare a remote repository and enable the setting that synchronizes register entries to it (`sync`), before filing the first item. Use a private repository for a project you do not publish, and a public one for a project you publish. You create the repository and push `main` yourself, following the guidance of the orchestrator. If you want to develop only locally, or cannot prepare a remote right away, say so and you can go on without synchronization. For the steps, the cautions for a public repository, and how to enable it later, see "Introducing synchronization" in the [[specdojo:register-operation-guide|Register Operation Guide]].
+
 When you add another project to this repository, also branch `project/<project-id>/develop` from `main` and create the project on it. The new project then starts without the unfinished records of the earlier one. In a repository started with `git init -b develop`, `init` and `config init` write `"integration_branch": "develop"` in the settings, and `develop` serves as the integration branch as it is. For how to choose and how to add a second project, see "Branches in a separate-repository setup" in the [[specdojo:git-branching-standard|Git Branching Standard]].
 
 Before you delegate work to AI, the orchestrator makes a proposal such as this one.
@@ -147,7 +149,21 @@ Orchestrator: Done. The current branch is `main`. I'll create the integration br
 
 You: Yes.
 
-Orchestrator: I've switched to the integration branch and committed. Next, we'll set up the product repository and its branches.
+Orchestrator: I've switched to the integration branch and committed. Next, we'll prepare a remote repository for the records. Will you publish the content of this project? If you are not sure, I suggest keeping it private.
+
+You: I won't publish it.
+
+Orchestrator: Then create an empty private repository, and run the following two commands. Tell me when you are done.
+  `git remote add origin <url>`
+  `git push -u origin main`
+
+You: Done.
+
+Orchestrator: I'll commit the setting that enables synchronization of the register (`sync`), push the integration branch, and then create the branches for synchronization. Here is the range I will push; please check it.
+
+You: I've checked it. Go ahead.
+
+Orchestrator: Synchronization is ready. Next, we'll set up the product repository and its branches.
 ```
 
 The project name goes into the `title` of the human member roster, so edit it there to change the name. The roster is the file set by `members_path` in the settings (in this example, `docs/ja/projects/prj-0001/030-project-management/pm-members.yaml`). There is no command for changing the name, and no way to change the ID.

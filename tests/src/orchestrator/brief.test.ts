@@ -25,7 +25,7 @@ function expectValid(report: BriefReport): void {
   expect(validate(report), formatErrors(validate.errors)).toBe(true);
 }
 
-/** 段階 3（運用中）で注意の無い事実。各テストは必要な所だけを変える。 */
+/** 段階 3（運用中）で注意の無い、手元だけの project の事実。各テストは必要な所だけを変える。 */
 function operating(overrides: Partial<BriefFacts> = {}): BriefFacts {
   return {
     ...emptyBriefFacts(),
@@ -38,6 +38,7 @@ function operating(overrides: Partial<BriefFacts> = {}): BriefFacts {
     registerIndexPath: "docs/ja/projects/prj-0001/controls/project-register/generated/pjr-index.md",
     registerScaffolded: true,
     registerItemCount: 3,
+    sync: { enabled: false },
     distributedFiles: { count: 0, unchanged: 0, edited: 0, unknown: 0 },
     nickname: "indie",
     ...overrides,
@@ -176,6 +177,64 @@ describe("decideBrief next step", () => {
       "npx specdojo register add --project prj-0001 --type todo --title <title> --by indie",
     );
     for (const report of [unscaffolded, unset, empty]) expectValid(report);
+  });
+
+  it("stage 2 asks to decide on a remote and sync while sync is not in the config", () => {
+    const withoutRemote = decideBrief(
+      operating({ registerItemCount: 0, sync: undefined, hasRemote: false }),
+    );
+    expect(withoutRemote.stage).toMatchObject({ number: 2, key: "empty-register" });
+    expect(withoutRemote.next.message).toContain("before filing the first item");
+    expect(withoutRemote.next.message).toContain("projects.prj-0001.sync");
+    expect(withoutRemote.next.command).toBe("git remote add origin <url>");
+
+    const withRemote = decideBrief(
+      operating({ registerItemCount: 0, sync: undefined, hasRemote: true }),
+    );
+    expect(withRemote.next.message).toBe(withoutRemote.next.message);
+    expect(withRemote.next.command).toBe("npx specdojo config show --project prj-0001");
+    for (const report of [withoutRemote, withRemote]) expectValid(report);
+  });
+
+  it("stage 2 with sync enabled prepares the remote, then the sync branch, then files", () => {
+    const enabled = {
+      enabled: true,
+      remote: "origin",
+      remoteExists: true,
+      branch: "project/prj-0001/sync/register",
+      branchExists: true,
+    } as const;
+    const next = (sync: BriefFacts["sync"]) => {
+      const report = decideBrief(operating({ registerItemCount: 0, sync }));
+      expect(report.stage.number).toBe(2);
+      expectValid(report);
+      return report.next;
+    };
+
+    expect(
+      next({ ...enabled, remote: "upstream", remoteExists: false, branchExists: false }).command,
+    ).toBe("git remote add upstream <url>");
+
+    const withoutBranch = next({ ...enabled, branchExists: false });
+    expect(withoutBranch.command).toBe("npx specdojo register branch-push --project prj-0001");
+    expect(withoutBranch.message).toContain("project/prj-0001/sync/register");
+    expect(withoutBranch.message).toContain("project/prj-0001/develop");
+
+    expect(next(enabled).command).toContain("npx specdojo register add --project prj-0001");
+  });
+
+  it("stage 2 with sync disabled files the first item without mentioning sync", () => {
+    const { next } = decideBrief(operating({ registerItemCount: 0, sync: { enabled: false } }));
+    expect(next.command).toContain("npx specdojo register add --project prj-0001");
+    expect(next.message).not.toContain("sync");
+  });
+
+  it("stage 3 says nothing about a missing sync setting", () => {
+    const report = decideBrief(operating({ sync: undefined }));
+    expect(report.stage.number).toBe(3);
+    expect(report.cautions).toEqual([]);
+    expect(report.next.message).not.toContain("sync");
+    expect(report.next.command).toBe("npx specdojo register changes --project prj-0001");
   });
 
   it("stage 3 without cautions reads register changes", () => {
