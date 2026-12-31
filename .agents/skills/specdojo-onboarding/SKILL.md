@@ -110,7 +110,7 @@ project の設定は `main` の `.specdojo/specdojo.config.json` 1 つに置き�
 - 複数の project をまとめたいと利用者が言ったときは、`docs/ja/specdojo/guides/coordinator-orchestrator-guide.md` の「運用中に統括を足す」に従う。今の project のフォルダは動かさず、統括を隣に置ける。
 - 成果物が定まったら `catalog_path` と `catalog scaffold`、別 project へ起票するなら `external_projects` を相談する。
 - 手元だけで始めた project でリモートを使えるようになったら、`docs/ja/specdojo/guides/register-operation-guide.md` の「同期を導入する」に従って `sync` を有効にする。
-- agent に委任する場合に provider・名簿・`exec-defaults.yaml` が足りなければ、`npx specdojo config scaffold --provider <name>` や `init --exec --provider <name> --project <project-id>` の差分を提案する。保護設定は executor に書かせず、承認のもとで整える。
+- agent に委任する provider を足すときは、`npx specdojo config scaffold --provider <name>` を `--dry-run` で確かめて提案する。名簿と割り当ては手直しを残して足され、新しい provider は代わりの agent に入る。主に使う agent は `exec-defaults.yaml` の `routing` で相談する。以前の版で始めて名簿か `exec-defaults.yaml` が無いときだけ、`init --exec --provider <name> --project <project-id>` を提案する。検査の npm script を後から足したときは `npx specdojo config scaffold --parent-validations` で親の検証に加える。保護設定は executor に書かせず、承認のもとで整える。
 
 設定の差分を承認後に反映し、`npx specdojo config show --project <project-id>` と `brief` で答えどおりか確かめる。agent 実行の設定を整えた場合は `npx specdojo exec validate --project <project-id>` も流す。失敗したら原因と修正差分を示し直す。
 

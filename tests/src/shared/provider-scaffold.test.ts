@@ -946,7 +946,8 @@ describe("runProviderScaffold", () => {
         "gemma4:31b-mlx-work-64k",
         "qwen3.8:27b-mlx-work-64k",
       ]);
-      expect(opencodeJson.model).toBe("ollama-local/gemma4:31b-mlx-work-64k");
+      // 直接起動したときの既定のモデルは、利用者の設定に任せる。
+      expect(opencodeJson.model).toBeUndefined();
 
       const orchestrator = await readFile(
         path.join(repoRoot, ".opencode/agents/specdojo-orchestrator.md"),
