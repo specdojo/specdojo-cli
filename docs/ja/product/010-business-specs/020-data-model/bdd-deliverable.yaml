@@ -1,0 +1,113 @@
+# yaml-language-server: $schema=../../../../specdojo/schemas/v1/bdd.schema.yaml
+id: bdd-deliverable
+type: data
+title: 業務データ辞書（成果物本体）
+status: draft
+rulebook: specdojo:bdd-rulebook
+
+entities:
+  - logical_name: 成果物
+    physical_name: deliverable
+    glossary_term_id: tm-deliverable
+    description: >-
+      成果物本体が持つ共通メタ情報を、成果物 1 件を単位として扱う。仕様を書く人と読む人が、何の文書か、何を根拠にしたか、どこまで頼れるかを判断するために使う。
+
+      対象は、Markdown 成果物の Frontmatter の `specdojo` 配下を正本とする項目のうち、成果物に共通するものとする。`schema_ref` はこの正本の構造を示し、各項目は `specdojo` 配下の同名のキーに対応する。データベースのテーブルはなく、文書ファイルが記録先となる。
+      独立した YAML 成果物は同じ意味の項目をファイルの最上位などに置き、表題 `title` も持つ。置き場と項目は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と各成果物の schema に従う。
+
+      本文の内容、成果物カタログの成果物定義（目的・配置先・完了条件・依存）、評価結果、実行記録は含めない。登録項目個票の固有項目は [[bdd-register-entry|業務データ辞書（登録項目個票）]] で扱う。型の文書と標準・ガイドは別の schema を持つため対象外とする。`size` は成果物カタログの索引に記録する値のため、ここでは扱わない。
+
+      値の構造・必須・形式の検証は参照先の schema を正本とする。`specdojo` 配下に schema の定義しないキーは置けない。schema の検証を通ることは、内容の確定や承認を意味しない。
+
+      _UNDECIDED_: 成果物の種類ごとの受入条件と、`ready` にした判断の証跡の残し方は決まっていない。PO が決める。
+    schema_ref: docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml
+    related_terms: [tm-deliverable-catalog, tm-document-maturity, tm-rulebook, tm-kata]
+    key_fields: [id]
+    fields:
+      - logical_name: 文書識別子
+        physical_name: id
+        description: >-
+          成果物を一意に識別し、ほかの文書から参照するための値。ファイル名や配置先を変えても同じ成果物なら変えない。
+          project の文書は project で修飾し、プロダクトの文書は修飾しない。形式は
+          [[specdojo:id-and-file-naming-standard|ID・ファイル命名標準]] に従う。
+          カタログの `local_id` はカタログ内の識別に使う値で、区別して扱う。
+      - logical_name: 成果物種別
+        physical_name: type
+        description: >-
+          文書が扱う内容の分類。準拠する rulebook が宣言する分類と一致させる。各値の意味は
+          [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] の「共通原則」を正本とする。
+          `template` はテンプレート自身の種別で、生成した成果物の種別には使わない。`sample` は互換のために残る値で、新しく使わない。
+        allowed_values:
+          [
+            project,
+            requirement,
+            glossary,
+            flow,
+            rule,
+            data,
+            ui,
+            api,
+            architecture,
+            test,
+            operations,
+            template,
+            sample,
+          ]
+      - logical_name: 文書成熟度
+        physical_name: status
+        glossary_term_id: tm-document-maturity
+        description: >-
+          その文書にどこまで頼ってよいかを表す。タスクの実行状態や登録項目の処理状態とは別の判断軸で、実行が成功しても確定にはならない。
+          生成コマンドは新規作成時に `draft` を書き、`ready` への昇格は人だけが行う。状態の遷移と条件は
+          [[stsd-deliverable|ステータス定義（成果物）]] を正本とする。
+        allowed_values_detailed:
+          - value: draft
+            label: 未確定。下書きとして読み、使う前に内容を確かめる
+          - value: ready
+            label: 利用可能。現行の内容として使ってよい
+          - value: deprecated
+            label: 廃止。新しい参照先や根拠にせず、後継や代替へ移る
+      - logical_name: 準拠ルール
+        physical_name: rulebook
+        description: >-
+          内容の書き方と確かめ方の基準にする rulebook。成果物では必須で、該当する rulebook が無いことは `none` で明示する。
+          省略と `none` を同じ扱いにしない。
+      - logical_name: 対象フェーズ
+        physical_name: phase
+        description: 文書が扱う検討の段階。任意の項目で、省略した値を成果物種別や配置先から補わない。
+        allowed_values_detailed:
+          - value: need
+            label: 要求
+          - value: requirement
+            label: 要件
+          - value: specification
+            label: 仕様
+          - value: design
+            label: 設計
+          - value: implement
+            label: 実装
+      - logical_name: 所属先
+        physical_name: part_of
+        description: この成果物を含む一覧や親の文書。根拠や依存の関係を表さない。
+      - logical_name: 根拠文書
+        physical_name: based_on
+        description: >-
+          作成や改訂のときに実際に読み、直接の根拠にした作成済みの文書。参考にしただけの文書、共通の前提文脈、廃止した文書は書かない。
+          カタログの `depends_on`（作成の順序）とは別の項目だが、同じ project のカタログにある成果物を書けるのは、
+          `depends_on` をたどった範囲に限る。範囲の規則は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] の
+          「`based_on` に書ける範囲」に従う。
+      - logical_name: 置換対象
+        physical_name: supersedes
+        description: >-
+          この成果物が置き換える旧文書。新しい文書の側に書き、ID を変えない改訂には使わない。
+          旧文書の廃止は、旧文書の `status` で別に表す。
+      - logical_name: 追跡関係
+        physical_name: relations
+        description: >-
+          要求や仕様との対応を、充足（`satisfies`）、検証（`verifies`）、実現（`implements`）に分けて示す。
+          根拠を表す `based_on` では代用しない。要求とテストの対応表や未充足の一覧は、この値から導く派生情報とする。
+      - logical_name: 翻訳元の版
+        physical_name: translated_from
+        description: >-
+          翻訳した文書だけが持ち、どの言語のどの版の正本から訳したかを示す。正本が変わって訳が古くなったかの確認に使う。
+          正本の文書には書かない。`commit` だけの旧形式は、鮮度の判定には使わない。
