@@ -289,6 +289,24 @@ describe("collectGeneratedDriftCandidates", () => {
       expect(candidates[0].nextContent).toContain("shellcheck");
     });
 
+    it("updates a full copy whose commands use paths relative to the repository", async () => {
+      await writeDevcontainer(packageRoot, undefined, { preset: "full" });
+      const file = path.join(repoRoot, JSON_PATH);
+      const old = (await readFile(file, "utf8"))
+        .replace(/,\n\s*"SPECDOJO_DEVCONTAINER_DIR": "[^"]*"/u, "")
+        .replace(/\\"\$SPECDOJO_DEVCONTAINER_DIR\/([^\\]+)\\"/gu, ".devcontainer/$1");
+      expect(old).not.toContain("SPECDOJO_DEVCONTAINER_DIR");
+      expect(old).toContain("bash .devcontainer/ensure-cron.sh");
+      await writeFile(file, old);
+
+      const { candidates, skipped } = await collect();
+
+      expect(skipped).toEqual([]);
+      expect(candidates.map((c) => c.entry.destinationRelPath)).toEqual([JSON_PATH]);
+      await applyDriftCandidate(candidates[0]);
+      expect(await collect()).toEqual({ candidates: [], skipped: [] });
+    });
+
     it("detects full in a copy from a version that did not check cron when attaching", async () => {
       await writeDevcontainer(packageRoot, undefined, { preset: "full" });
       await editJson((json) => {

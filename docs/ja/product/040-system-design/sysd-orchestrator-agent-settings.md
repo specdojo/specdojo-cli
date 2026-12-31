@@ -102,7 +102,7 @@ specdojo サブコマンドと引数へマッピング（必要なら --help で
 
 `specdojo-orchestrator` は各 CLI の agent 選択機構で起動する。設定ファイルの配置は `設定ファイル構成` のとおりで、非対話起動の具体的なフラグは共通設定の各子設計（[Claude Code エージェント設定](sysd-claude-agent-settings.md) / [Codex エージェント設定](sysd-codex-agent-settings.md) / [GitHub Copilot エージェント設定](sysd-github-copilot-agent-settings.md) / [OpenCode エージェント設定（Ollama）](sysd-opencode-agent-settings.md)）に従う。edit / review agent と異なり、本エージェントは対話セッションで使うことを主用途とする。
 
-利用リポジトリへ `config scaffold` が追加する npm script は `specdojo orchestrator launch` を入口とする。入口は対象 project を共通の解決順序で選び、その project の `repos` に宣言したプロダクトリポジトリ本体と、設定の `external_projects` に宣言した外部 project のルートを、provider の書き込みの許可対象へ加えてから CLI を起動する。`references` のルートは読み取りだけを許す。宣言のないリポジトリは加えない。Claude Code、Codex、GitHub Copilot の引数規則は exec の追加ルートと共通化する。OpenCode は選択 agent の `permission.external_directory` を起動時の inline config で「全拒否、宣言済みルートだけ許可」にし、同じルートの `permission.edit` も許可する。永続設定や agent 定義は変更しない。
+利用リポジトリへ `config scaffold` が追加する npm script は `specdojo orchestrator launch` を入口とする（`:attach` 付きは `specdojo orchestrator attach`）。入口は対象 project を共通の解決順序で選び、その project の `repos` に宣言したプロダクトリポジトリ本体と、設定の `external_projects` に宣言した外部 project のルートを、provider の書き込みの許可対象へ加えてから CLI を起動する。`references` のルートは読み取りだけを許す。宣言のないリポジトリは加えない。Claude Code、Codex、GitHub Copilot の引数規則は exec の追加ルートと共通化する。OpenCode は選択 agent の `permission.external_directory` を起動時の inline config で「全拒否、宣言済みルートだけ許可」にし、同じルートの `permission.edit` も許可する。永続設定や agent 定義は変更しない。
 
 agy も `orchestrator launch --provider antigravity` を入口とする。対話用ラッパー・役割別の権限設定・npm script は `config scaffold --provider antigravity` で配置する。追加ルートの権限は起動時に生成する（`保守` を参照）。`.agents/rules/` の規則ラッパーは保護された設定として利用者の承認後に配置する。
 
@@ -110,23 +110,24 @@ agy も `orchestrator launch --provider antigravity` を入口とする。対話
 
 対話起動用の npm スクリプトは `orch:` 接頭辞で用意する。利用リポジトリの `package.json` へは、`config scaffold` と `init` が、選んだ provider のスクリプトだけを追加する。既存の同名のスクリプトは `--force` でも上書きせず、`package.json` がなければ追加しない。SpecDojo 本体の開発では、プロジェクトリポジトリ（specdojo-specdojo）の `package.json` に手で書いたスクリプトを使う。CLI のリポジトリ（specdojo-cli）には `orch:` のスクリプトを置かない。
 
-| スクリプト         | CLI・モデル                                   | `config scaffold` が追加 | 本体のプロジェクトリポジトリ |
-| ------------------ | --------------------------------------------- | ------------------------ | ---------------------------- |
-| `orch:opus`        | Claude Code / `opus`                          | あり                     | あり                         |
-| `orch:opus:attach` | Claude Code / `opus`（`orchestrator attach`） | なし                     | あり                         |
-| `orch:sonnet`      | Claude Code / `sonnet`                        | あり                     | なし                         |
-| `orch:sol`         | Codex / `gpt-6.1-sol`                         | あり                     | あり                         |
-| `orch:luna`        | Codex / `gpt-6-luna`                          | あり                     | なし                         |
-| `orch:agy`         | Antigravity / `gemini-pro-orchestrator`       | あり                     | あり                         |
-| `orch:agy-neon`    | Antigravity / `gemini-pro-orchestrator-neon`  | あり                     | なし                         |
-| `orch:opencode`    | OpenCode / 配置した agent の定義の `model`    | あり                     | なし                         |
-| `orch:copilot`     | GitHub Copilot / 起動コマンドでは指定しない   | あり                     | あり                         |
+| スクリプト           | CLI・モデル                                     | `config scaffold` が追加 | 本体のプロジェクトリポジトリ |
+| -------------------- | ----------------------------------------------- | ------------------------ | ---------------------------- |
+| `orch:opus`          | Claude Code / `opus`                            | あり                     | あり                         |
+| `orch:opus:attach`   | Claude Code / `opus`（`orchestrator attach`）   | あり                     | あり                         |
+| `orch:sonnet`        | Claude Code / `sonnet`                          | あり                     | なし                         |
+| `orch:sonnet:attach` | Claude Code / `sonnet`（`orchestrator attach`） | あり                     | なし                         |
+| `orch:sol`           | Codex / `gpt-6.1-sol`                           | あり                     | あり                         |
+| `orch:luna`          | Codex / `gpt-6-luna`                            | あり                     | なし                         |
+| `orch:agy`           | Antigravity / `gemini-pro-orchestrator`         | あり                     | あり                         |
+| `orch:agy-neon`      | Antigravity / `gemini-pro-orchestrator-neon`    | あり                     | なし                         |
+| `orch:opencode`      | OpenCode / 配置した agent の定義の `model`      | あり                     | なし                         |
+| `orch:copilot`       | GitHub Copilot / 起動コマンドでは指定しない     | あり                     | あり                         |
 
 固定 worktree で起動する `:work` 付きのスクリプトは、どちらのリポジトリにも scaffold にもない。固定 worktree で起動するときは、CLI のリポジトリだけにある `tools/worktree/open-agent-worktree.sh <name> <command>...` を直接使い、`<command>` に `specdojo orchestrator launch` を渡す。
 
 起動方式の要点は次のとおりとする。
 
-- `orch:opus:attach` だけは `specdojo orchestrator attach` を、ほかは `specdojo orchestrator launch` を入口とする。
+- `orch:opus:attach`・`orch:sonnet:attach` は `specdojo orchestrator attach` を、ほかは `specdojo orchestrator launch` を入口とする。
 - Claude Code は `--agent specdojo-orchestrator --model <model>` で起動する。orchestrator の承認フローを維持するため `--permission-mode acceptEdits` は付けない。scaffold のスクリプトだけは `--settings .specdojo/claude/settings.orchestrator.json` も渡す。
 - Codex は対話 TUI に agent 選択フラグが無いため、指示本文を初期プロンプトとして渡し、`-m <model>` でモデルを指定する。承認・sandbox は Codex の設定（本体では `.codex/config.toml`）に従う。
 - Antigravity は `-i` で指示本文を渡し、`--model` でモデルを指定する。

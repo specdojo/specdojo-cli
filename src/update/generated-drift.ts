@@ -18,6 +18,7 @@ import {
   type DevcontainerFiles,
   type RenderDevcontainerOptions,
 } from "../devcontainer/scaffold.js";
+import { publishedDocsHostPort } from "../devcontainer/host-port.js";
 import { renderGithubActionsWorkflow } from "../shared/github-actions-scaffold.js";
 import {
   HOST_SCRIPT_TEMPLATES,
@@ -229,6 +230,8 @@ async function inferDevcontainerOptions(repoRoot: string): Promise<InferredDevco
     // 時間帯は利用者が決める値のため、書いてあればそのまま残し、無ければ足す差分を出さない。
     timeZone: typeof containerEnv.TZ === "string" ? containerEnv.TZ : null,
     keepSlidevExtension,
+    // ホスト側の番号はリポジトリごとに選ぶ値のため、今の番号で描画する。
+    hostPort: publishedDocsHostPort(parsed),
   };
 }
 

@@ -81,6 +81,7 @@ import {
   writeNewFile,
 } from "./project-files.js";
 import { runDevcontainerHostScript } from "../devcontainer/host-script.js";
+import { parseHostPort } from "../devcontainer/host-port.js";
 import { docsSiteUrl } from "../shared/docs-site.js";
 import {
   decidedTimeZone,
@@ -144,6 +145,8 @@ export type InitOptions = {
   githubActions?: boolean;
   slidev?: boolean;
   devcontainerPreset?: string;
+  /** Host port of the docs site in the Dev Container. */
+  devcontainerPort?: string;
   tmux?: boolean;
   workspaceName?: string;
   dryRun?: boolean;
@@ -1206,6 +1209,14 @@ export async function runInit(
     throw new Error("--protect-main requires lefthook (--lefthook or answering yes)");
   }
   const dryRun = !!options.dryRun;
+  // ファイルを書き始める前に、番号の誤りを止める。
+  const hostPort =
+    options.devcontainerPort === undefined
+      ? undefined
+      : parseHostPort(options.devcontainerPort, "--devcontainer-port");
+  if (hostPort !== undefined && !answers.devcontainer) {
+    throw new Error("--devcontainer-port requires --devcontainer");
+  }
 
   // 対話の `init` が作る空の `projects` には、最初の project を足して設定を仕上げる。
   const completesFirstConfig =
@@ -1285,6 +1296,7 @@ export async function runInit(
         : {}),
       timeZone: (timeZone && decidedTimeZone(timeZone)) ?? null,
       preset: answers.devcontainerPreset,
+      ...(hostPort === undefined ? {} : { hostPort }),
       providers: answers.providers,
       editors: [],
       ollama: false,

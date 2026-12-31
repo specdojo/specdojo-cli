@@ -369,6 +369,31 @@ ssh <host> 'printf "PATH=%s\n" "$PATH"; command -v node || true; command -v devc
 
 設定の反映には Dev Container の再起動（VS Code で「Rebuild Container」または `devcontainer up`）を行ってください。なお、切断後もコンテナが停止しない実際の動作確認は、Docker daemon が稼働しているホスト環境（または Dev Container CLI が動作する実環境）で行う必要があります。
 
+### 6.5. アタッチすると終了コード 127 で失敗する
+
+VS Code の「Attach to Running Container」で接続すると、コマンドはリポジトリとは別のフォルダから実行されます。旧版で生成した `devcontainer.json` はスクリプトを相対パスで指定するため、`bash .devcontainer/kill-stale-vscode.sh` などが `No such file or directory`（終了コード 127）になります。接続自体はできています。
+
+`.devcontainer/devcontainer.json` の `containerEnv` に `SPECDOJO_DEVCONTAINER_DIR` を足し、3 つのコマンドがこの環境変数を使うように直します。`<親名>` は `workspaceFolder` と同じ名前にします。
+
+```json
+  "containerEnv": {
+    "SPECDOJO_DEVCONTAINER_DIR": "/workspaces/<親名>/${localWorkspaceFolderBasename}/.devcontainer"
+  },
+  "postCreateCommand": "bash \"$SPECDOJO_DEVCONTAINER_DIR/post-create.sh\"",
+  "postStartCommand": "bash \"$SPECDOJO_DEVCONTAINER_DIR/post-start.sh\"",
+  "postAttachCommand": "bash \"$SPECDOJO_DEVCONTAINER_DIR/kill-stale-vscode.sh\"",
+```
+
+`containerEnv` の既存の変数は残します。`postAttachCommand` が `ensure-cron.sh` も呼ぶ場合は、次のようにします。
+
+```json
+  "postAttachCommand": "bash \"$SPECDOJO_DEVCONTAINER_DIR/ensure-cron.sh\" && bash \"$SPECDOJO_DEVCONTAINER_DIR/kill-stale-vscode.sh\"",
+```
+
+あわせて `.devcontainer/post-create.sh` も新しい版にします。`WORKSPACE_DIR` を決める行を `WORKSPACE_DIR="$(dirname "$SCRIPT_DIR")"` に変え、`cp .devcontainer/...` の行があればコピー元を `"${SCRIPT_DIR}/..."` にします。
+
+環境変数はコンテナを作るときに決まるため、直した後はコンテナをリビルドしてください。リビルドしないままだと、コマンドはスクリプトを見つけられません。
+
 ## 7. 運用上のセキュリティ
 
 この構成は、常時稼働ホストを外部から到達可能にします。次を守ります。

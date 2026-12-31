@@ -668,10 +668,24 @@ describe("runProviderScaffold", () => {
       expect(pkg.scripts["orch:sonnet"]).toBe(
         "specdojo orchestrator launch --provider claude -- --agent specdojo-orchestrator --model sonnet --settings .specdojo/claude/settings.orchestrator.json",
       );
+      for (const model of ["opus", "sonnet"]) {
+        // attach は入口だけが launch と違い、渡す設定は同じ。
+        expect(pkg.scripts[`orch:${model}:attach`]).toBe(
+          pkg.scripts[`orch:${model}`].replace("orchestrator launch", "orchestrator attach"),
+        );
+      }
       expect(pkg.scripts.test).toBe("echo test");
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
+  });
+
+  it("adds attach scripts only for Claude Code", () => {
+    const attachNames = Object.values(ORCHESTRATOR_NPM_SCRIPTS)
+      .flatMap((scripts) => Object.keys(scripts))
+      .filter((name) => name.endsWith(":attach"));
+
+    expect(attachNames).toEqual(["orch:opus:attach", "orch:sonnet:attach"]);
   });
 
   it("uses no POSIX-only syntax in the orch: scripts, because npm runs them with cmd.exe on Windows", () => {
@@ -782,7 +796,10 @@ describe("runProviderScaffold", () => {
       await mkdir(repoRoot, { recursive: true });
       await writeFile(
         path.join(repoRoot, "package.json"),
-        JSON.stringify({ name: "test", scripts: { "orch:opus": "custom" } }),
+        JSON.stringify({
+          name: "test",
+          scripts: { "orch:opus": "custom", "orch:sonnet:attach": "custom attach" },
+        }),
         "utf8",
       );
 
@@ -793,6 +810,9 @@ describe("runProviderScaffold", () => {
 
         const pkg = JSON.parse(await readFile(path.join(repoRoot, "package.json"), "utf8"));
         expect(pkg.scripts["orch:opus"]).toBe("custom");
+        // 足りない script だけが足され、同じ名前の script は保たれる。
+        expect(pkg.scripts["orch:sonnet:attach"]).toBe("custom attach");
+        expect(pkg.scripts["orch:opus:attach"]).toContain("orchestrator attach");
 
         await runProviderScaffold("claude", { packageRoot, repoRoot, force: true, dryRun: false });
 
