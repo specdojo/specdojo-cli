@@ -10,7 +10,7 @@ specdojo:
     - specdojo:project-move-guide
   translated_from:
     locale: ja
-    source_hash: b842603b9c3a38f4804f5f0bc2b6a5a0e6f005709f2564c25fe5d27e82ea8f4b
+    source_hash: 658cb16cfa51cfa445f3c8d962eb0606cbb1e8b3038155a94d11fc022bc48806
     date: "2026-12-31"
 ---
 
