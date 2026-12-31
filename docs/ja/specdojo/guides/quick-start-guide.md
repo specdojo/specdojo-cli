@@ -140,6 +140,8 @@ npm run orch:opus
 
 provider に応じて `npm run orch:sonnet`、`npm run orch:sol`、`npm run orch:opencode` などが利用できます。`package.json` が無いリポジトリには起動スクリプトを足せないため、`init` は代わりに `npx specdojo orchestrator launch --provider claude -- …` の形の起動コマンドを案内します。詳細は [[specdojo:orchestrator-operation-guide|オーケストレーター運用ガイド]] を参照してください。
 
+Claude Code では `orch:opus:attach`・`orch:sonnet:attach` も追加されます。`launch` を使う `orch:opus`・`orch:sonnet` と違い、`attach`（experimental）は登録簿の依頼などの変化を対話中に知らせます。
+
 #### 具体的対話
 
 起動後、ターミナルでオーケストレーターとのセッションが始まります。

@@ -1,10 +1,11 @@
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { invokeParentValidation } from "../../../src/exec/parent-validation.js";
 import { withValidationMetrics } from "../../../src/exec/validation-metrics.js";
 import { runWorktreeProcess } from "../../../src/exec/worktree-process.js";
+import { npmExecutable } from "../../../src/shared/platform-spawn.js";
 
 describe("asynchronous worktree processes", () => {
   it.each(["npm-ci", "specdojo-build", "build-if-stale", "yaml-pages-build"])(
@@ -59,6 +60,48 @@ describe("asynchronous worktree processes", () => {
         await rm(root, { recursive: true, force: true });
       }
     },
+  );
+
+  // 関係するテストだけを流すときは、リポジトリのファイル名が `npm run <script> --` の後ろに並ぶ。
+  // Windows の経路の escape は platform-spawn のテストが確かめる。
+  it.skipIf(process.platform === "win32")(
+    "passes shell metacharacters to an npm script as literal arguments",
+    async () => {
+      const root = await mkdtemp(join(tmpdir(), "validation-args-"));
+      try {
+        await writeFile(
+          join(root, "package.json"),
+          JSON.stringify({ scripts: { record: "node record.cjs" } }),
+        );
+        await writeFile(
+          join(root, "record.cjs"),
+          'require("node:fs").writeFileSync("args.json", JSON.stringify(process.argv.slice(2)));',
+        );
+        const files = [
+          "tests/a b.test.ts",
+          "tests/$(touch injected).test.ts",
+          "tests/`touch injected`.test.ts",
+          "tests/;touch injected;.test.ts",
+          "tests/'\"&|>injected.test.ts",
+        ];
+        const result = await invokeParentValidation(
+          {
+            id: "test-unit",
+            command: npmExecutable(),
+            args: ["run", "record", "--", ...files],
+            displayCommand: "validation fixture",
+            timeoutMs: 30000,
+          },
+          root,
+        );
+        expect(result.exitCode).toBe(0);
+        expect(JSON.parse(await readFile(join(root, "args.json"), "utf8"))).toEqual(files);
+        expect((await readdir(root)).sort()).toEqual(["args.json", "package.json", "record.cjs"]);
+      } finally {
+        await rm(root, { recursive: true, force: true });
+      }
+    },
+    60000,
   );
 
   it("preserves launch failures and nonzero exit codes", async () => {

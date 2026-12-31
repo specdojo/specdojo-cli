@@ -45,16 +45,18 @@ CLI を直接操作する場合の代表フローは [[specdojo:waza-guide|技�
 
 最初に `利用リポジトリへ設定を配置する` の手順で、provider の設定と npm script を配置してください。配置すると、選んだ provider に応じて `package.json` に次の npm script が加わります。
 
-| スクリプト      | CLI            | モデル                          |
-| --------------- | -------------- | ------------------------------- |
-| `orch:sonnet`   | Claude Code    | `sonnet`                        |
-| `orch:opus`     | Claude Code    | `opus`                          |
-| `orch:luna`     | Codex          | `gpt-6-luna`                    |
-| `orch:sol`      | Codex          | `gpt-6.1-sol`                   |
-| `orch:agy`      | Antigravity    | `gemini-pro-orchestrator`       |
-| `orch:agy-neon` | Antigravity    | `gemini-pro-orchestrator-neon`  |
-| `orch:opencode` | OpenCode       | 配置した agent の定義の `model` |
-| `orch:copilot`  | GitHub Copilot | 起動コマンドでは指定しない      |
+| スクリプト           | CLI            | モデル                             |
+| -------------------- | -------------- | ---------------------------------- |
+| `orch:sonnet`        | Claude Code    | `sonnet`                           |
+| `orch:opus`          | Claude Code    | `opus`                             |
+| `orch:sonnet:attach` | Claude Code    | `sonnet`（`attach`、experimental） |
+| `orch:opus:attach`   | Claude Code    | `opus`（`attach`、experimental）   |
+| `orch:luna`          | Codex          | `gpt-6-luna`                       |
+| `orch:sol`           | Codex          | `gpt-6.1-sol`                      |
+| `orch:agy`           | Antigravity    | `gemini-pro-orchestrator`          |
+| `orch:agy-neon`      | Antigravity    | `gemini-pro-orchestrator-neon`     |
+| `orch:opencode`      | OpenCode       | 配置した agent の定義の `model`    |
+| `orch:copilot`       | GitHub Copilot | 起動コマンドでは指定しない         |
 
 旧版が作った `orch:codex`（0.4.0 以前）と `orch:terra`（0.4.5 以前。後継は `orch:luna`）は、自動では削除・上書きされません。`config scaffold --provider codex` を再実行して新しいスクリプトを追加し、新しい名前で起動できることを確認してから、旧スクリプトを `package.json` から削除してください。既存の `orch:sol` のモデルの直し方は [[specdojo:exec-config-guide|exec設定ガイド]] の「agent の名簿の 2 段構成と移行」を参照してください。
 
@@ -72,7 +74,7 @@ frontier モデルは Claude Code が `opus`、Codex が `gpt-6.1-sol` に対応
 
 起動すると、オーケストレーターは利用者の入力を待たずにプロジェクトの状況を確かめ、短い挨拶と次の一手を 1 つ話します。specdojo が起動時に渡す 1 行の指示によるもので、利用者の承認とは扱われず、オーケストレーターは読み取りだけを行います。provider CLI への引数で最初の指示を渡したときと、`--continue` などで前の会話を続けるときは出ません。常に出したくないときは、`package.json` の `orch:*` の `--` より前に `--no-greeting` を足します。渡し方と出ない条件は [[specdojo:command-reference-orchestrator|CLIコマンドリファレンス（オーケストレーター）]] の `orchestrator launch` を参照してください。
 
-登録簿の変化を対話中に知らせてほしい場合は、`specdojo orchestrator launch` の代わりに `specdojo orchestrator attach`（experimental）で起動します。通常の project では、ほかの project とほかの人からの起票だけを知らせます。自分の記帳や、ほかの人の着手・完了も知らせてほしいときは `--notify all` を付けます。ほかの人の起票は、手元の Git の `user.email` と commit の作成者のメールを比べて見分けるため、`user.email` を設定しておいてください。登録簿の `sync` が有効なら、専用ブランチを 5 分ごとにリモートから取ります。引数と通知の内容は [[specdojo:command-reference-orchestrator|CLIコマンドリファレンス（オーケストレーター）]] の `orchestrator` を参照してください。
+登録簿の変化を対話中に知らせてほしい場合は、`specdojo orchestrator launch` の代わりに `specdojo orchestrator attach`（experimental）で起動します。`launch` は provider CLI を起動するだけで、`attach` は起動した TUI を PTY で包み、変化を 1 行で知らせます。通知には任意の依存の `node-pty` が必要です。Claude Code では `npm run orch:opus:attach` か `npm run orch:sonnet:attach` を使えます。ほかの provider の `attach` の script は、実機での確かめが残っているため追加しません。通常の project では、ほかの project とほかの人からの起票だけを知らせます。自分の記帳や、ほかの人の着手・完了も知らせてほしいときは `--notify all` を付けます。ほかの人の起票は、手元の Git の `user.email` と commit の作成者のメールを比べて見分けるため、`user.email` を設定しておいてください。登録簿の `sync` が有効なら、専用ブランチを 5 分ごとにリモートから取ります。引数と通知の内容は [[specdojo:command-reference-orchestrator|CLIコマンドリファレンス（オーケストレーター）]] の `orchestrator` を参照してください。
 
 `claude` を `attach` で起動すると、利用上限のリセットの後も止まったままのときに、再開の合図が 1 行入ります。Claude Code の標準の自動継続が先に働けば、合図は入りません。合図は承認ではなく、オーケストレーターが続けてよいのは承認済みの作業だけです。push・リリースなどは、今までどおり利用者の承認を待ちます。席を外している間に利用枠を使わせたくないときは `--no-resume-after-limit` を付けます。標準の自動継続は別の設定のため、Claude Code の側で止めてください。
 

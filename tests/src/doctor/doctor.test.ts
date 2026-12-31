@@ -174,6 +174,13 @@ describe("agent CLI of the orchestrator scripts", () => {
         },
       }),
     ).toEqual(["antigravity", "claude"]);
+    expect(
+      orchestratorScriptProviders({
+        scripts: {
+          "orch:opus:attach": "specdojo orchestrator attach --provider claude -- --model opus",
+        },
+      }),
+    ).toEqual(["claude"]);
     expect(orchestratorScriptProviders(undefined)).toEqual([]);
     expect(orchestratorScriptProviders({ scripts: { a: 1 } })).toEqual([]);
   });

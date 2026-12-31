@@ -1206,6 +1206,15 @@
           "default": false
         },
         {
+          "flags": "--host-port <port>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--host-port",
+          "valueName": "port"
+        },
+        {
           "flags": "--ollama",
           "value": "none",
           "variadic": false,
@@ -6607,6 +6616,15 @@
           "negate": false,
           "long": "--devcontainer",
           "default": false
+        },
+        {
+          "flags": "--devcontainer-port <port>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--devcontainer-port",
+          "valueName": "port"
         },
         {
           "flags": "--devcontainer-preset <name>",
