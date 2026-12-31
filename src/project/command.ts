@@ -44,6 +44,11 @@ export function registerProjectAddCommand(projectCommand: Command): void {
       "Existing local branch that --repo <name> integrates into (repeatable)",
       collect,
     )
+    .option(
+      "--sync [remote]",
+      "Publish the register to this remote (default: origin); written as sync.enabled: true",
+    )
+    .option("--no-sync", "Keep the register local; written as sync.enabled: false")
     .option("--dry-run", "Show the planned changes without writing", false)
     .action(
       reportingErrors((options: ProjectAddOptions) => runProjectAdd(specdojoRootDir(), options)),

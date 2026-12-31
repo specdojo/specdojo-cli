@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: d06416b9085f053212893207adfdf5f4a2bef520085151177bb0d2572d35def3
+    source_hash: b3dd9f0629296e9be63034a24890017d113b88846750f59946a96055e98d1705
     date: "2026-12-31"
 ---
 
@@ -777,7 +777,7 @@ Proceed in the following order. The order is the same when you enable it later, 
    git push -u origin main
    ```
 
-2. On the integration branch (develop below), write `"sync": { "enabled": true }` in `projects.<project-id>` of `.specdojo/specdojo.config.json`, and commit it. If you chose to work only locally and wrote `false`, change it to `true`.
+2. Confirm that `projects.<project-id>` of `.specdojo/specdojo.config.json` has `"sync": { "enabled": true }`. In the first setup, `project add --sync` writes it, and it is in the first commit on `main`. When you enable it later, write it on a branch cut from `main` (change `false`, written when you chose to work only locally, to `true`) and commit it; after the user merges it into `main`, merge `main` into the integration branch (develop below) too. In a repository that keeps the settings on develop, write and commit it on develop.
 3. Put develop in the remote. The dedicated branches are created from develop on the remote.
 4. Create the dedicated branches with `register branch-push`.
 
@@ -786,7 +786,7 @@ Proceed in the following order. The order is the same when you enable it later, 
    specdojo register branch-push --project prj-0001
    ```
 
-When the same repository has several projects, carry out 2 to 4 for each project. For a project you decide to run only locally, write `"sync": { "enabled": false }`. While the register is empty, `orchestrator brief` guides a project without the `sync` setting through this preparation before filing.
+When the same repository has several projects, carry out 2 for all projects at once, and 3 and 4 for each project. For a project you decide to run only locally, write `"sync": { "enabled": false }` (`project add --no-sync` writes the same value). While the register is empty, `orchestrator brief` guides a project without the `sync` setting through this preparation before filing.
 
 At the first synchronization, other users can create the local branch and worktree from the remote. An existing dedicated worktree is reused, and if there is none, it is created and kept. In an environment that needs untracked rosters and so on, prepare the dedicated worktree in advance and perform the necessary setup. Uncommitted changes in the original worktree are not copied to the dedicated branch.
 

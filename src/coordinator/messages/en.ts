@@ -49,7 +49,7 @@ export const en = {
   "scaffold.configUnchanged": "Not changed (the declarations are already complete): {path}",
   "scaffold.next": "Next steps:",
   "scaffold.nextShared":
-    "Review the changes outside {base} (config, package.json, skill, permission settings) and commit them on a branch cut from main. The user merges it into main.",
+    'Review the changes outside {base} (config, package.json, skill, permission settings) and get them into main. In the first setup, the user commits them on main together with the foundation (git add . ":(exclude){base}"). Later, commit them on a branch cut from main, and the user merges it into main.',
   "scaffold.nextProject":
     "Commit the files in {base} (such as the playbook) to the integration branch of {project}. Do not put them in main.",
   "scaffold.nextCollect":
