@@ -137,7 +137,7 @@ specdojo exec worktree prepare \
 5. 統合先の作業ツリーの index にある stage 済み変更が checkpoint 対象と重複しないことを確認します。
 6. 現在の統合先 HEAD から exec branch と worktree を作成します。
 7. task worktree の root と、tracked `package-lock.json` を持つ独立 package で `npm ci` を実行します。
-8. worktree 内で `specdojo build` を実行し、生成物を用意します。
+8. worktree 内で `specdojo build --only <category>` を順に実行し、検証に要る生成物を用意します。人が見る dashboard は作りません。
 9. plan、result、claim event を worktree へ複製し、exec branch へ checkpoint commit します。
 
 統合先の作業ツリーにある無関係な未commit変更は checkpoint commit に含めません。stage 済み変更はパスを警告へ表示して保持し、plan、result、claim event などの checkpoint 対象と重複する場合だけ停止します。checkpoint commit が hook などで失敗した場合は、checkpoint 対象だけを unstage し、無関係な stage 済み変更は変更しません。

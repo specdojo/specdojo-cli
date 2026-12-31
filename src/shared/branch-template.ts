@@ -29,11 +29,24 @@ export type BranchVariables = Record<
   string
 >;
 
+const branchNameValidity = new Map<string, boolean>();
+
+/**
+ * Whether Git accepts the branch name. The answer is kept for the life of the process: every
+ * config load validates the declared branches, and a command may load the config per document.
+ * `@{...}` names are resolved against the repository, so they are always asked again.
+ */
 export function isValidBranchName(cwd: string, branch: string): boolean {
-  return (
-    gitResult(cwd, ["check-ref-format", "--branch", branch]).status === 0 &&
-    gitResult(cwd, ["check-ref-format", `refs/heads/${branch}`]).status === 0
-  );
+  const cached = branchNameValidity.get(branch);
+  if (cached !== undefined) return cached;
+  const branchResult = gitResult(cwd, ["check-ref-format", "--branch", branch]);
+  const refResult = gitResult(cwd, ["check-ref-format", `refs/heads/${branch}`]);
+  const valid = branchResult.status === 0 && refResult.status === 0;
+  // Git が起動できなかったときの結果は名前の性質ではないため、覚えない。
+  if (!branchResult.error && !refResult.error && !branch.includes("@{")) {
+    branchNameValidity.set(branch, valid);
+  }
+  return valid;
 }
 
 export function validateBranchTemplate(value: unknown, at: string, cwd: string): string[] {

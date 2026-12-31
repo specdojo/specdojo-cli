@@ -13,6 +13,7 @@ import {
   isGitIndexLockContention,
   isGitNotRepositoryWithGitMetadata,
   resolveWorktreeBuildCommand,
+  worktreeBuildArgs,
   runGitWithTransientRetry,
   summarizeGitStderr,
   summarizeGitHookFailure,
@@ -647,6 +648,44 @@ describe("generateWorktreeArtifacts", () => {
     } finally {
       rmSync(worktree, { recursive: true, force: true });
     }
+  });
+});
+
+describe("worktreeBuildArgs", () => {
+  function argsFor(projects: Record<string, unknown>): string[][] {
+    const root = mkdtempSync(join(tmpdir(), "specdojo-worktree-steps-"));
+    try {
+      mkdirSync(join(root, ".specdojo"));
+      writeFileSync(
+        join(root, ".specdojo", "specdojo.config.json"),
+        JSON.stringify({ version: 1, projects }),
+      );
+      return worktreeBuildArgs(root);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  }
+  const project = {
+    base_path: "docs/ja/projects/prj-0001",
+    schedule_path: "schedule",
+    execution_path: "execution",
+    catalog_path: "catalog",
+    project_register_path: "register",
+  };
+
+  it("leaves out the dashboard when the project has every other step", () => {
+    expect(argsFor({ "prj-0001": project })).toEqual(
+      ["exec", "catalog", "register", "yaml-pages", "index"].map((step) => ["--only", step]),
+    );
+  });
+
+  it("keeps the plain build without a project or with a missing path", () => {
+    expect(argsFor({})).toEqual([[]]);
+    expect(argsFor({ "prj-0001": { ...project, catalog_path: undefined } })).toEqual([[]]);
+  });
+
+  it("keeps the plain build when the config cannot be loaded", () => {
+    expect(argsFor(null as never)).toEqual([[]]);
   });
 });
 

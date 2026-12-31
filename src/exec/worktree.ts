@@ -383,6 +383,32 @@ export function resolveWorktreeBuildCommand(worktreePath: string): WorktreeComma
   return null;
 }
 
+const WORKTREE_BUILD_STEPS = ["exec", "catalog", "register", "yaml-pages", "index"] as const;
+
+/**
+ * Arguments of the builds a task worktree needs, in the order of `specdojo build`. The dashboard is
+ * left out when the project has every other step; `--only` fails on a step the project does not
+ * have, so any other repository (a product repository, a partial project) keeps the plain build,
+ * which skips what is missing.
+ */
+export function worktreeBuildArgs(worktreePath: string): string[][] {
+  let config: ReturnType<typeof loadConfig>["config"];
+  try {
+    config = loadConfig(worktreePath).config;
+  } catch {
+    // An unreadable config is reported by the build itself, not while choosing its steps.
+    return [[]];
+  }
+  const projectId = config ? selectConfigProjectId(config, undefined, worktreePath) : "";
+  const project = projectId ? config?.projects[projectId] : undefined;
+  const hasEveryStep =
+    !!project?.schedule_path?.trim() &&
+    !!project.execution_path?.trim() &&
+    !!project.catalog_path?.trim() &&
+    !!project.project_register_path?.trim();
+  return hasEveryStep ? WORKTREE_BUILD_STEPS.map((step) => ["--only", step]) : [[]];
+}
+
 // worktree を cwd にして build を実行する。child は cwd から .specdojo/specdojo.config.json を
 // 辿るため、生成先は worktree 側になる。ローカル設定は worktree へ複製せず、起動元の作業ツリーで
 // 実際に効いている設定を環境変数で渡す（PJR-NC9R、PJR-QX7H）。
@@ -394,33 +420,37 @@ async function runWorktreeBuild(worktreePath: string, sourceRootDir?: string): P
     );
     return;
   }
-  process.stdout.write("Generating worktree artifacts: specdojo build\n");
-  const result = await runWorktreeProcess(
-    resolved.command,
-    resolved.args,
-    {
-      cwd: worktreePath,
-      env: worktreeBuildEnvironment(worktreePath, sourceRootDir),
-      stdio: "inherit",
-    },
-    "specdojo-build",
-  );
-  if (result.error) {
-    throw new Error(
-      formatWorktreeBuildFailure(worktreePath, `could not start: ${result.error.message}`),
+  for (const stepArgs of worktreeBuildArgs(worktreePath)) {
+    process.stdout.write(
+      `Generating worktree artifacts: ${["specdojo build", ...stepArgs].join(" ")}\n`,
     );
-  }
-  if (result.status !== 0) {
-    throw new Error(
-      formatWorktreeBuildFailure(worktreePath, `exited with ${result.status ?? "unknown"}`),
+    const result = await runWorktreeProcess(
+      resolved.command,
+      [...resolved.args, ...stepArgs],
+      {
+        cwd: worktreePath,
+        env: worktreeBuildEnvironment(worktreePath, sourceRootDir),
+        stdio: "inherit",
+      },
+      ["specdojo-build", ...stepArgs.slice(1)].join("-"),
     );
+    if (result.error) {
+      throw new Error(
+        formatWorktreeBuildFailure(worktreePath, `could not start: ${result.error.message}`),
+      );
+    }
+    if (result.status !== 0) {
+      throw new Error(
+        formatWorktreeBuildFailure(worktreePath, `exited with ${result.status ?? "unknown"}`),
+      );
+    }
   }
 }
 
 // 生成物（docs/**/generated と .specdojo/doc-index.json）は .gitignore 済みで worktree へ
 // 複製されない。生成物の存在を前提とする検証は、成果物と無関係に失敗するため、依存の install
-// 直後にまとめて生成する。生成対象が増えても追従が要らないよう、scope を絞らず build を通しで
-// 実行する（全 scope で数秒。npm ci に対して無視できる）。
+// 直後にまとめて生成する。dashboard は人が見る一覧で、検証も agent も読まず、記録が増えると
+// 1 分を超えるため作らない（worktreeBuildArgs）。
 export async function generateWorktreeArtifacts(
   worktreePath: string,
   build?: WorktreeArtifactBuilder,
