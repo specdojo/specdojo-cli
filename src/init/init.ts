@@ -43,6 +43,7 @@ import {
   getOutputLocale,
   readConfigUnvalidated,
   projectGitignoreLayout,
+  selectConfigProjectId,
   specdojoRootDir,
   type AgentAlias,
   type ProjectMember,
@@ -1163,11 +1164,12 @@ async function collectAnswersForExistingConfig(
 function resolveConfiguredProject(
   existing: SpecDojoConfig,
   options: InitOptions,
+  repoRoot: string,
 ): string | undefined {
   const known = Object.keys(existing.projects);
   if (known.length === 0) return undefined;
   const t = initTranslator(getOutputLocale(existing));
-  const requested = options.project?.trim();
+  const requested = options.project?.trim() || process.env.SPECDOJO_PROJECT?.trim();
   if (requested && !known.includes(requested)) {
     throw new Error(
       t("config.unknownProject", {
@@ -1177,8 +1179,8 @@ function resolveConfiguredProject(
       }),
     );
   }
-  const current = existing.current_project;
-  const project = requested || (current && known.includes(current) ? current : known[0]);
+  const selected = selectConfigProjectId(existing, requested, repoRoot);
+  const project = known.includes(selected) ? selected : known[0];
   if (parseCatalog(options.catalog) && !getProjectCatalogPath(existing.projects[project])) {
     throw new Error(t("config.catalogPathMissing", { project, path: CONFIG_RELATIVE_PATH }));
   }
@@ -1292,7 +1294,9 @@ export async function runInit(
     throw new Error(initTranslator(language)("config.unreadable", { path: CONFIG_RELATIVE_PATH }));
   }
   // 対話を始める前に止められる誤りは、ここまでに見つける。
-  const configuredProject = existing ? resolveConfiguredProject(existing, options) : undefined;
+  const configuredProject = existing
+    ? resolveConfiguredProject(existing, options, repoRoot)
+    : undefined;
   const savedNickname = options.nickname ?? readLocalUserNickname(repoRoot);
   const prompter =
     deps?.prompter ??

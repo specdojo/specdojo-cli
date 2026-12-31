@@ -96,7 +96,7 @@ export function repoResolverContextForProject(
   // Always the exclusions of one project, chosen like the trace commands choose it: grade without
   // --project must record the same hash that trace stale compares.
   const evidenceExclude =
-    config?.projects[selectConfigProjectId(config, projectId)]?.evidence?.exclude;
+    config?.projects[selectConfigProjectId(config, projectId, rootDir)]?.evidence?.exclude;
   return {
     rootDir,
     repos: [...repos.values()],

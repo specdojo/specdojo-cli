@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 0e05991c3e5e1fbc5366e71b5baa7b1667831195de3b7b0e47e2613ba1ee6c64
+    source_hash: 7d5807419bb591134df887c7cd295f86b1e98bcdc1056512d76a06fb65717ce7
     date: "2026-12-31"
 ---
 
@@ -64,7 +64,7 @@ The minimal configuration does not include `repos`. When you make a product repo
 | Key                  | Required | Default value                        | Role and where it is used                                                                                                               |
 | -------------------- | -------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
 | `version`            | Required | None. The current value is `1`       | The version of the settings format. All commands that use the config validate it.                                                       |
-| `current_project`    | Optional | The first of `projects`              | The target project when `--project` and `SPECDOJO_PROJECT` are omitted.                                                                 |
+| `current_project`    | Optional | The first of `projects`              | The target project when `--project` and `SPECDOJO_PROJECT` are omitted and the current branch does not determine one.                   |
 | `agent_members_path` | Optional | `.specdojo/agent-members.yaml`       | The protected agent definitions shared by all projects. Only YAML under `.specdojo/` can be specified.                                  |
 | `kata_authority`     | Optional | The directory name of the repository | The authority, per repository, of the kata that users newly create. Specify it with lowercase letters, digits, and hyphens.             |
 | `kata_locale`        | Optional | `ja`                                 | The language of the SpecDojo kata (rulebook, standard, recipe, sample, and template). Specify `ja` or `en`.                             |
@@ -73,7 +73,26 @@ The minimal configuration does not include `repos`. When you make a product repo
 | `external_projects`  | Optional | None                                 | Declares projects in other repositories under local aliases. Used by `register add`, `orchestrator launch`, and the documentation site. |
 | `references`         | Optional | None                                 | Declares read-only directories under aliases. Used by `orchestrator launch`.                                                            |
 
-The order for resolving the target project is `--project <id>`, `SPECDOJO_PROJECT`, `current_project`, and the first of `projects`. When there are several projects and you work on one other than `current_project`, specify `--project` explicitly.
+The target project is determined in the following order.
+
+1. `--project <id>`
+2. The environment variable `SPECDOJO_PROJECT`
+3. The name of the current branch
+4. `current_project`
+5. The first of `projects`
+
+From the name of the current branch, only a project declared in `projects` is selected, in the following order.
+
+1. If the branch is the `integration_branch` of a project (`project/<project-id>/develop` when omitted), that project is selected.
+2. If the branch starts with `project/<project-id>/`, `feature/<project-id>/`, or `exec/<project-id>-`, that project is selected. When more than one ID matches, the longest ID is selected.
+
+In the following cases, the branch does not determine the project, and `current_project` is used without an error.
+
+- Two or more projects have the current branch as their `integration_branch` (such as a setup that shares a single `develop`).
+- The name of the branch has no ID of a declared project, as in `main` and `feature/<topic>`.
+- HEAD is detached (such as during a rebase or in a CI checkout), the branch has no commit yet, or the directory is not managed by Git.
+
+The branch used is that of the working tree whose settings and documents the command reads. When the settings of another working tree are read, as in `specdojo git -- -C <path>`, the branch of that working tree is used. To fix the target where the branch can change, such as in cron, CI, and scripts, specify `--project` or `SPECDOJO_PROJECT`.
 
 `kata_authority` is shared by the whole repository, not set per project. When omitted, it is the directory name of the original repository normalized to lowercase with hyphens. The name of the original repository is used in worktrees too. Users' kata are placed under `docs/ja/specdojo/<type>s/<kata_authority>/`, and only IDs of this authority are resolved from the user's repository. Start the value with a lowercase letter, and use only lowercase letters, digits, and hyphens. To distinguish it from a project ID, do not start it with `prj-`, and do not use `specdojo`, which is reserved for SpecDojo itself. During 0.4.4, the old `docs/ja/kata/` is also read as the migration source.
 
@@ -219,19 +238,19 @@ The epics in `project_register_path` are the authoritative source for the overal
 
 ## 4. Non-path keys of a project
 
-| Key                  | Default value                  | Role and where it is used                                                                                                                                                                              |
-| -------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `integration_branch` | `project/<project-id>/develop` | The integration branch in which `register add --project <project-id> --commit` records directly from the working tree of another project.                                                              |
-| `sync`               | `{ "enabled": false }`         | Synchronizes the recording in the register and the execution events of the schedule to a dedicated branch for each kind. Enabling it is the standard. See “Keys of `sync`” for details.                |
-| `register_sync`      | None (abolished in 0.19.0)     | If written, loading the settings stops with an error. See “Abolition of `register_sync`” for rewriting it to `sync`.                                                                                   |
-| `project_context`    | `["prj-overview"]`             | The local IDs of the project-wide documents that are always passed to edit / review plans. It can be disabled with an empty array `[]`. It does not change `depends_on` or `based_on` of deliverables. |
-| `commit_types`       | None                           | The mapping from register item types (such as `todo` and `issue`) to Conventional Commits types.                                                                                                       |
-| `run`                | `{}`                           | The settings per project for agent execution, worktrees, and the display of the registration date.                                                                                                     |
-| `repos`              | None                           | The declaration of the product repositories that the tasks of the project change. See “Keys of `repos`” for details.                                                                                   |
-| `evidence`           | None                           | The locations left out of the hash of the basis of deliverables (`evidence_refs`). See “Keys of `evidence`” for details.                                                                               |
-| `finalize`           | None                           | Chooses whether the completion of a human finalize task stops unless an approval is read. See “Keys of `finalize`” for details.                                                                        |
-| `coordinator`        | None                           | Makes this project a coordinator project, and declares the projects it manages. See “Keys of `coordinator` and `coordinated_by`” for details.                                                          |
-| `coordinated_by`     | None                           | Declares the coordinator project that manages this project. See “Keys of `coordinator` and `coordinated_by`” for details.                                                                              |
+| Key                  | Default value                  | Role and where it is used                                                                                                                                                                                                            |
+| -------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `integration_branch` | `project/<project-id>/develop` | The integration branch in which `register add --project <project-id> --commit` records directly from the working tree of another project. It is also used to select the project from the current branch when `--project` is omitted. |
+| `sync`               | `{ "enabled": false }`         | Synchronizes the recording in the register and the execution events of the schedule to a dedicated branch for each kind. Enabling it is the standard. See “Keys of `sync`” for details.                                              |
+| `register_sync`      | None (abolished in 0.19.0)     | If written, loading the settings stops with an error. See “Abolition of `register_sync`” for rewriting it to `sync`.                                                                                                                 |
+| `project_context`    | `["prj-overview"]`             | The local IDs of the project-wide documents that are always passed to edit / review plans. It can be disabled with an empty array `[]`. It does not change `depends_on` or `based_on` of deliverables.                               |
+| `commit_types`       | None                           | The mapping from register item types (such as `todo` and `issue`) to Conventional Commits types.                                                                                                                                     |
+| `run`                | `{}`                           | The settings per project for agent execution, worktrees, and the display of the registration date.                                                                                                                                   |
+| `repos`              | None                           | The declaration of the product repositories that the tasks of the project change. See “Keys of `repos`” for details.                                                                                                                 |
+| `evidence`           | None                           | The locations left out of the hash of the basis of deliverables (`evidence_refs`). See “Keys of `evidence`” for details.                                                                                                             |
+| `finalize`           | None                           | Chooses whether the completion of a human finalize task stops unless an approval is read. See “Keys of `finalize`” for details.                                                                                                      |
+| `coordinator`        | None                           | Makes this project a coordinator project, and declares the projects it manages. See “Keys of `coordinator` and `coordinated_by`” for details.                                                                                        |
+| `coordinated_by`     | None                           | Declares the coordinator project that manages this project. See “Keys of `coordinator` and `coordinated_by`” for details.                                                                                                            |
 
 `integration_branch` of a project is a different setting from `repos[].integration_branch`. The former is the branch in the project repository in which register items are recorded directly, and the latter is the branch into which exec integrates changes in each product repository. The integration branch of the specified project must exist locally.
 

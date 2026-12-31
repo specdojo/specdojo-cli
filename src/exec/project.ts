@@ -7,7 +7,9 @@ import {
   getProjectSchedulePath,
   getProjectViewpointsPath,
   loadConfig,
+  selectProject,
   specdojoRootDir,
+  type ProjectSelectionSource,
 } from "../shared/specdojo-config.js";
 import { type ResolvedProjectPaths } from "./types.js";
 import { commonViewpointsPath } from "../review/plan.js";
@@ -70,12 +72,8 @@ export function resolveProjectPaths(opts: { project?: string }): ResolvedProject
 
   const envSchedulePath = process.env.SPECDOJO_SCHEDULE_PATH;
   const envExecutionPath = process.env.SPECDOJO_EXECUTION_PATH;
-  const envProject = process.env.SPECDOJO_PROJECT;
 
-  function fromProjectId(
-    projectId: string,
-    source: "--project" | "SPECDOJO_PROJECT" | "current_project",
-  ): ResolvedProjectPaths {
+  function fromProjectId(projectId: string, source: ProjectSelectionSource): ResolvedProjectPaths {
     if (!config) {
       throw new Error(
         `${source} requires specdojo.config.json: ${configPath}\n` +
@@ -126,18 +124,8 @@ export function resolveProjectPaths(opts: { project?: string }): ResolvedProject
     };
   }
 
-  if (envProject && envProject.trim()) {
-    return fromProjectId(envProject.trim(), "SPECDOJO_PROJECT");
-  }
-
-  if (config?.current_project && config.current_project.trim()) {
-    return fromProjectId(config.current_project.trim(), "current_project");
-  }
-
-  const defaultProjectId = config ? Object.keys(config.projects)[0] : "";
-  if (defaultProjectId) {
-    return fromProjectId(defaultProjectId, "current_project");
-  }
+  const selection = selectProject(config, undefined, baseDir);
+  if (selection) return fromProjectId(selection.projectId, selection.source);
 
   throw new Error(
     `Project path not specified.\n` +

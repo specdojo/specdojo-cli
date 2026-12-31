@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 93ae88c04aac1a6abe12f4ac40bc998138f96b1d8f733309f2c67b63423983f1
-    date: "2026-12-26"
+    source_hash: 17a973fe8468808679fd77bfb9c0ba571c8002afee4de14cf5c8a83718248e56
+    date: "2026-12-31"
 ---
 
 # routine Operation Guide
@@ -299,7 +299,7 @@ A skip because of the lock of another run (busy) is not treated as a finished sc
 
 This is a configuration example of the project repository that develops SpecDojo (the repository in which `prj-0001` is placed). The CLI repository in which this document is placed does not have the following files. `.devcontainer/specdojo-routine.cron` of the project repository is managed as the template of the cron settings; when the container starts, `.devcontainer/post-start.sh` fills in the absolute path of the workspace, registers it in `/etc/cron.d/specdojo-routine`, and starts cron. This is not a user crontab, so it is not displayed by `crontab -l`.
 
-The current template checks for due routines at minute 0 of every hour (Asia/Tokyo) while the devcontainer is running. The target is `current_project` (`prj-0001`) of `.specdojo/specdojo.config.json`, and each `rtn-*.yaml` determines which routine runs at which time. The following is an excerpt; the lines of environment variables such as `SHELL` and `PATH` are omitted.
+The current template checks for due routines at minute 0 of every hour (Asia/Tokyo) while the devcontainer is running. The target is the project determined by the branch name of the working tree where cron runs, or `current_project` (`prj-0001`) of `.specdojo/specdojo.config.json` when the branch does not determine one. Each `rtn-*.yaml` determines which routine runs at which time. The following is an excerpt; the lines of environment variables such as `SHELL` and `PATH` are omitted.
 
 ```cron
 TZ=Asia/Tokyo
@@ -332,7 +332,7 @@ tail -n 100 logs/routine-exec-cycle.log
 cat logs/routine-cron-heartbeat.log
 ```
 
-When the status check just after starting cron fails, `post-start.sh` does not ignore the failure and exits. A stop after the start cannot be distinguished from “no due targets” by `routine-exec-cycle.log` alone, so use as the detection condition that the last time in `routine-cron-heartbeat.log` has not been updated for 10 minutes or more. cron is not executed at times when the devcontainer is stopped. Also, the start time of the external cron and `trigger.cron` of a routine definition are independent settings. In a setup that must perform the due judgment at a specific time, make the time and time zone match in `.devcontainer/specdojo-routine.cron` and the target `rtn-*.yaml`. To change the target project, change `current_project` or add `--project <project-id>` to `routine run` in the template. When you change the template, restart the container so that `post-start.sh` registers it again, and then check with the commands above.
+When the status check just after starting cron fails, `post-start.sh` does not ignore the failure and exits. A stop after the start cannot be distinguished from “no due targets” by `routine-exec-cycle.log` alone, so use as the detection condition that the last time in `routine-cron-heartbeat.log` has not been updated for 10 minutes or more. cron is not executed at times when the devcontainer is stopped. Also, the start time of the external cron and `trigger.cron` of a routine definition are independent settings. In a setup that must perform the due judgment at a specific time, make the time and time zone match in `.devcontainer/specdojo-routine.cron` and the target `rtn-*.yaml`. To fix the target project, add `--project <project-id>` to `routine run` in the template. Without it, the target may change when you switch the branch of the working tree. When you change the template, restart the container so that `post-start.sh` registers it again, and then check with the commands above.
 
 ## 3. Delegation to execution paths
 

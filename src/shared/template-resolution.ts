@@ -7,6 +7,7 @@ import {
   isSpecdojoSourceRepository,
   loadConfig,
   resolveRepoRoot,
+  selectConfigProjectId,
   specdojoRootDir,
 } from "./specdojo-config.js";
 import { DEFAULT_KATA_LOCALE, readKataLocale, type KataLocale } from "./kata-locale.js";
@@ -109,11 +110,7 @@ export function resolveWorkingKataRepository(
     return undefined;
   }
   if (!config) return undefined;
-  const projectId =
-    roots.projectId?.trim() ||
-    process.env.SPECDOJO_PROJECT?.trim() ||
-    config.current_project?.trim() ||
-    Object.keys(config.projects)[0];
+  const projectId = selectConfigProjectId(config, roots.projectId, repositoryRoot);
   const project = projectId ? config.projects[projectId] : undefined;
   if (!project) return undefined;
   const matches: SpecdojoWorkingKataRepo[] = [];

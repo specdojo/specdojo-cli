@@ -297,7 +297,7 @@ specdojo routine run --project <project-id> --due --dry-run
 
 SpecDojo を開発するプロジェクトリポジトリ（`prj-0001` を置くリポジトリ）の設定例です。本書を置く CLI のリポジトリには、次のファイルはありません。プロジェクトリポジトリの`.devcontainer/specdojo-routine.cron`をcron設定のテンプレートとして管理し、コンテナ起動時に`.devcontainer/post-start.sh`がワークスペースの絶対パスを埋め込み、`/etc/cron.d/specdojo-routine`へ登録してcronを起動します。これはユーザーcrontabではないため、`crontab -l`には表示されません。
 
-現在のテンプレートは、devcontainerが稼働している間、dueなroutineを毎時0分（Asia/Tokyo）に確認します。対象は`.specdojo/specdojo.config.json`の`current_project`（`prj-0001`）で、どの routine がどの時刻に動くかは各 `rtn-*.yaml` で決まります。次は抜粋で、`SHELL`・`PATH` などの環境変数の行は省いています。
+現在のテンプレートは、devcontainerが稼働している間、dueなroutineを毎時0分（Asia/Tokyo）に確認します。対象は、cron が動く作業ツリーのブランチの名前で決まる project で、ブランチから決まらなければ`.specdojo/specdojo.config.json`の`current_project`（`prj-0001`）です。どの routine がどの時刻に動くかは各 `rtn-*.yaml` で決まります。次は抜粋で、`SHELL`・`PATH` などの環境変数の行は省いています。
 
 ```cron
 TZ=Asia/Tokyo
@@ -330,7 +330,7 @@ tail -n 100 logs/routine-exec-cycle.log
 cat logs/routine-cron-heartbeat.log
 ```
 
-`post-start.sh` は cron の起動直後の status 確認に失敗した場合、その失敗を無視せず終了します。起動後の停止は `routine-exec-cycle.log` だけでは「due 対象なし」と区別できないため、`routine-cron-heartbeat.log` の最終時刻が10分以上更新されていないことを検知条件にします。devcontainerが停止している時刻のcronは実行されません。また、外部cronの起動時刻とroutine定義の`trigger.cron`は独立した設定です。特定時刻に確実にdue判定を行う構成では、`.devcontainer/specdojo-routine.cron`と対象の`rtn-*.yaml`で時刻・タイムゾーンを一致させます。対象の project は`current_project`で変えるか、テンプレートの`routine run`に`--project <project-id>`を加えて指定します。テンプレートを変更した場合は、コンテナを再起動して`post-start.sh`による再登録後に上記コマンドで確認します。
+`post-start.sh` は cron の起動直後の status 確認に失敗した場合、その失敗を無視せず終了します。起動後の停止は `routine-exec-cycle.log` だけでは「due 対象なし」と区別できないため、`routine-cron-heartbeat.log` の最終時刻が10分以上更新されていないことを検知条件にします。devcontainerが停止している時刻のcronは実行されません。また、外部cronの起動時刻とroutine定義の`trigger.cron`は独立した設定です。特定時刻に確実にdue判定を行う構成では、`.devcontainer/specdojo-routine.cron`と対象の`rtn-*.yaml`で時刻・タイムゾーンを一致させます。対象の project を固定するときは、テンプレートの`routine run`に`--project <project-id>`を加えます。指定しなければ、作業ツリーのブランチを切り替えたときに対象が変わることがあります。テンプレートを変更した場合は、コンテナを再起動して`post-start.sh`による再登録後に上記コマンドで確認します。
 
 ## 3. 実行経路への委譲
 

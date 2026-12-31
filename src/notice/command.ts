@@ -13,6 +13,7 @@ import {
   getOutputLocale,
   loadConfig,
   readConfigUnvalidated,
+  selectConfigProjectId,
   specdojoRootDir,
   type SpecDojoConfig,
 } from "../shared/specdojo-config.js";
@@ -105,12 +106,12 @@ export function describeBeforeUpdateNotices(
   );
 }
 
-function resolveProjectId(config: SpecDojoConfig, requested: string | undefined): string {
-  const projectId =
-    requested?.trim() ||
-    process.env.SPECDOJO_PROJECT?.trim() ||
-    config.current_project ||
-    Object.keys(config.projects)[0];
+function resolveProjectId(
+  config: SpecDojoConfig,
+  requested: string | undefined,
+  repoRoot: string,
+): string {
+  const projectId = selectConfigProjectId(config, requested, repoRoot);
   if (!projectId) throw new Error("No project specified. Use --project <id>.");
   if (!config.projects[projectId]) throw new Error(`Unknown project: ${projectId}`);
   return projectId;
@@ -168,7 +169,7 @@ export async function applyNotices(
 ): Promise<NoticeEvaluation[]> {
   const { config } = loadConfig(repoRoot);
   if (!config) throw new Error("notice apply requires .specdojo/specdojo.config.json");
-  const projectId = resolveProjectId(config, options.project);
+  const projectId = resolveProjectId(config, options.project, repoRoot);
   const evaluations = evaluateRepositoryNotices(repoRoot, source, projectId);
   const requested = options.id?.map((id) => id.trim()).filter(Boolean) ?? [];
   for (const id of requested) {

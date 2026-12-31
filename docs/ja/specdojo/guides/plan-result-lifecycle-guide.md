@@ -236,7 +236,7 @@ state と evidence は元も残し、ログは退避先へ移します。退避�
 
 ### 4.1. 移行の入口と手順
 
-版を上げて記録の置き場や名前が変わったときは、npm で導入した specdojo の `dist/migrations/migrate-records.js` を対象リポジトリで流します（PJR-0E58）。CLI のサブコマンドではありません。project は `--project`、`SPECDOJO_PROJECT`、設定の `current_project`、設定の先頭の project の順で選び、`.env` は読みません。
+版を上げて記録の置き場や名前が変わったときは、npm で導入した specdojo の `dist/migrations/migrate-records.js` を対象リポジトリで流します（PJR-0E58）。CLI のサブコマンドではありません。project は `--project`、`SPECDOJO_PROJECT`、今のブランチの名前、設定の `current_project`、設定の先頭の project の順で選び、`.env` は読みません。
 
 ```bash
 node node_modules/specdojo/dist/migrations/migrate-records.js --project <project-id> --dry-run

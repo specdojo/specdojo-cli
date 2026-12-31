@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 7be4063deb30234283a76e172226ac5ba33fee6f2fbd7675c6c2282c971b934e
+    source_hash: 3539a008c24c20be6fec30e5e325ef48623d16d6c56fefeef379abd1fe0e206b
     date: "2026-12-31"
 ---
 
@@ -39,7 +39,7 @@ specdojo orchestrator launch --provider claude --project prj-0001 -- \
   --agent specdojo-orchestrator --model sonnet
 ```
 
-The target project is resolved in the order of `--project`, `SPECDOJO_PROJECT`, `current_project`, and the first entry in `projects`. When `projects` is empty, as it is right after the interactive `init`, the orchestrator starts without a project, and you can create the first project in the conversation. If you specify a project that is not in the settings, it does not start. The arguments after `--` are passed to the provider CLI as they are. When there is no `repos`, `external_projects`, or `references`, the command and arguments passed to the provider CLI are the same as before.
+The target project is resolved in the order of `--project`, `SPECDOJO_PROJECT`, the name of the current branch, `current_project`, and the first entry in `projects`. When `projects` is empty, as it is right after the interactive `init`, the orchestrator starts without a project, and you can create the first project in the conversation. If you specify a project that is not in the settings, it does not start. The arguments after `--` are passed to the provider CLI as they are. When there is no `repos`, `external_projects`, or `references`, the command and arguments passed to the provider CLI are the same as before.
 
 `--prompt-file <path>` passes a file of instructions to codex and antigravity as the first instruction. On Linux and macOS, the body is passed. On Windows, line breaks cannot be passed in an argument, so one line that asks the CLI to read and follow the file is passed. A relative path is read from the launch location. When it is given to another provider (one whose instructions are chosen with `--agent`), or when the file cannot be read, the orchestrator does not start.
 
@@ -250,7 +250,7 @@ specdojo orchestrator watch-status --project prj-0001
 
 ### 1.7. orchestrator brief
 
-`orchestrator brief` returns the stage of the project, the cautions, and the recommended next step, which the orchestrator reads at startup. It only reads the settings, the integration branch, the register, handoffs, the register inbox, migration notices, the distributed copies, and the local settings; it does not change files, branches, or the cursor of `register changes`. Even when the settings cannot be read (for example, because the removed `register_sync` remains), it does not stop; it returns stage 0 and a caution about the error, and ends with exit code 0. The target project is determined in the order of `--project`, `SPECDOJO_PROJECT`, `current_project` in the settings, and the first project in the settings.
+`orchestrator brief` returns the stage of the project, the cautions, and the recommended next step, which the orchestrator reads at startup. It only reads the settings, the integration branch, the register, handoffs, the register inbox, migration notices, the distributed copies, and the local settings; it does not change files, branches, or the cursor of `register changes`. Even when the settings cannot be read (for example, because the removed `register_sync` remains), it does not stop; it returns stage 0 and a caution about the error, and ends with exit code 0. The target project is determined in the order of `--project`, `SPECDOJO_PROJECT`, the name of the current branch, `current_project` in the settings, and the first project in the settings.
 
 ```bash
 specdojo orchestrator brief --project prj-0001
@@ -493,7 +493,7 @@ Only the built-in commands that are explicitly permitted can be run. The above o
 
 Reads such as `status`, `log`, `diff`, and `show` need neither the lock nor the project settings. `GIT_OPTIONAL_LOCKS=0` is passed to avoid optional updates of the index. File output with `--output` and calls with `-c` / `--config-env` are treated as writes. There are no additional dependencies, and the existing lock with a heartbeat is used. When the owning process has crashed, a subsequent process can take over the lock 30 seconds after the heartbeat stops.
 
-Writes need `.specdojo/specdojo.config.json`. The project is selected in the order of `--project` → `SPECDOJO_PROJECT` → `current_project` → the first entry in `projects`. When the location pointed to by `-C`, `--git-dir`, or `--work-tree` of Git has the settings, the target of the lock is resolved with those settings (for pointing to a worktree of the same repository). When that location has no settings (such as a product repository without settings), the settings and lock of the working tree where the command was typed are used, and only the Git operation is performed at that location. In a setup with separate product repositories, run it from the project repository as in `specdojo git --project <id> -- -C <product repository> add ...`. Bare repositories and unknown global options of Git are refused before execution. `.env` is not loaded, and the repository-specific environment variables of Git are removed following the existing isolation rules.
+Writes need `.specdojo/specdojo.config.json`. The project is selected in the order of `--project` → `SPECDOJO_PROJECT` → the name of the current branch → `current_project` → the first entry in `projects`. When the location pointed to by `-C`, `--git-dir`, or `--work-tree` of Git has the settings, the target of the lock is resolved with those settings and the branch of that location (for pointing to a worktree of the same repository). When that location has no settings (such as a product repository without settings), the settings and lock of the working tree where the command was typed are used, and only the Git operation is performed at that location. In a setup with separate product repositories, run it from the project repository as in `specdojo git --project <id> -- -C <product repository> add ...`. Bare repositories and unknown global options of Git are refused before execution. `.env` is not loaded, and the repository-specific environment variables of Git are removed following the existing isolation rules.
 
 This refusal is a restriction on the entry point of the command. It does not isolate configured programs, such as hooks, pagers, external diffs, and communication helpers, that are started from a permitted commit and so on. Manage their settings and execution permissions separately.
 

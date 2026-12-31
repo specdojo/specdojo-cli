@@ -31,6 +31,7 @@ import {
   loadConfig,
   readConfigUnvalidated,
   resolveExternalProjects,
+  selectConfigProjectId,
   specdojoRootDir,
   type SpecDojoConfig,
 } from "../shared/specdojo-config.js";
@@ -70,12 +71,9 @@ export function resolveOrchestratorProjectId(
   config: SpecDojoConfig,
   projectOption: string | undefined,
   env: NodeJS.ProcessEnv,
+  rootDir: string,
 ): string | undefined {
-  const projectId =
-    projectOption?.trim() ||
-    env.SPECDOJO_PROJECT?.trim() ||
-    config.current_project?.trim() ||
-    Object.keys(config.projects)[0];
+  const projectId = selectConfigProjectId(config, projectOption, rootDir, env);
   if (!projectId) return undefined;
   if (!config.projects[projectId]) {
     throw new Error(`Unknown project: ${projectId}`);
@@ -228,7 +226,9 @@ export function resolveOrchestratorLaunch(options: {
     if (errors.length > 0)
       throw new Error(`Invalid references (${configPath}):\n${errors.join("\n")}`);
   }
-  const projectId = resolveOrchestratorProjectId(config, options.project, env);
+  // 設定を主 worktree から読むときも、会話の中で打つコマンドと同じ project になるよう、作業する
+  // 場所（provider の cwd）のブランチで選ぶ。
+  const projectId = resolveOrchestratorProjectId(config, options.project, env, rootDir);
   const repos = projectId ? resolveProductRepos(configRootDir, config.projects[projectId]) : [];
   const externalProjects = resolveExternalProjects(configRootDir, config);
   const repoRoots = [

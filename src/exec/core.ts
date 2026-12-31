@@ -15,6 +15,7 @@ import {
   getProjectRolesPath,
   loadConfig,
   loadMemberRoster,
+  selectConfigProjectId,
   specdojoRootDir,
 } from "../shared/specdojo-config.js";
 import {
@@ -257,13 +258,7 @@ export function loadRosterForOpts(opts: { project?: string }) {
 
 export function resolveProjectId(opts: { project?: string }): string {
   const { config } = loadConfig();
-  return (
-    opts.project?.trim() ||
-    process.env.SPECDOJO_PROJECT?.trim() ||
-    config?.current_project?.trim() ||
-    Object.keys(config?.projects ?? {})[0] ||
-    ""
-  );
+  return selectConfigProjectId(config, opts.project, specdojoRootDir());
 }
 
 function projectRolesPathForOpts(opts: { project?: string }): string | undefined {

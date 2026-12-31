@@ -336,7 +336,7 @@ async function prepare(opts: CommonOpts): Promise<void> {
     if (!existsSync(planPath)) {
       await generateSinglePlan({
         executionPath: context.executionPath,
-        projectId: opts.project ?? process.env.SPECDOJO_PROJECT ?? "",
+        projectId: context.projectId ?? "",
         catalogPath: context.catalogPath ?? "",
         rolesPath: context.rolesPath,
         viewpointsPath: context.viewpointsPath,

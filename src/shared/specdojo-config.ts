@@ -50,8 +50,8 @@ import {
 
 export type { SpecDojoCoordinatedByConfig, SpecDojoCoordinatorConfig };
 
-// The project path accessors, the member roster, and the config/project commands live in
-// separate modules; re-export them so existing imports from this module keep working.
+// The project path accessors, the project selection, the member roster, and the config/project
+// commands live in separate modules; re-export them so existing imports from this module keep working.
 export {
   DEFAULT_PLAYBOOK_PATH,
   DEFAULT_PROJECT_CONTEXT,
@@ -85,6 +85,14 @@ export {
   type MemberRoster,
   type ProjectMember,
 } from "./specdojo-members.js";
+export {
+  resolveProjectIntegrationBranch,
+  selectConfigProjectId,
+  selectProject,
+  selectWorkingTreeProject,
+  type ProjectSelection,
+  type ProjectSelectionSource,
+} from "./project-selection.js";
 export {
   projectGitignoreLayout,
   registerConfigCommands,
@@ -383,23 +391,6 @@ export function getKataLocale(config: SpecDojoConfig | null): KataLocale {
 export function getOutputLocale(config: SpecDojoConfig | null): OutputLocale {
   const locale: unknown = config?.output_locale;
   return isOutputLocale(locale) ? locale : DEFAULT_OUTPUT_LOCALE;
-}
-
-/**
- * Project a command works on: `--project`, `SPECDOJO_PROJECT`, `current_project`, then the first
- * entry of `projects`. Returns an empty string when none of them names a project.
- */
-export function selectConfigProjectId(
-  config: Pick<SpecDojoConfig, "current_project" | "projects"> | null,
-  projectOption?: string,
-): string {
-  return (
-    projectOption?.trim() ||
-    process.env.SPECDOJO_PROJECT?.trim() ||
-    config?.current_project?.trim() ||
-    Object.keys(config?.projects ?? {})[0] ||
-    ""
-  );
 }
 
 export function isSpecdojoSourceRepository(rootDir: string = specdojoRootDir()): boolean {

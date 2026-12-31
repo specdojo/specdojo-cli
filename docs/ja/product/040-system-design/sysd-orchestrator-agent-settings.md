@@ -64,7 +64,7 @@ specdojo サブコマンドと引数へマッピング（必要なら --help で
 結果（生成物・イベント・次の作業）を要約し、必要なら検証コマンドを案内・実行
 ```
 
-対象 project の解決順序は CLI 共通で `--project <id>` → 環境変数 `SPECDOJO_PROJECT` → `specdojo.config.json` の `current_project` → `projects` 先頭、の順とする。会話で対象を特定できない場合は利用者に確認する。
+対象 project の解決順序は CLI 共通で `--project <id>` → 環境変数 `SPECDOJO_PROJECT` → 今のブランチの名前（統合ブランチ、`project/<id>/`・`feature/<id>/`・`exec/<id>-`） → `specdojo.config.json` の `current_project` → `projects` 先頭、の順とする。会話で対象を特定できない場合は利用者に確認する。
 
 ## 4. 設定ファイル構成
 

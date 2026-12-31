@@ -64,7 +64,7 @@ export function resolveProject(
 } {
   const { config } = loadConfig(rootDir);
   if (!config) throw new Error("grade commands require .specdojo/specdojo.config.json");
-  const id = selectConfigProjectId(config, projectOption);
+  const id = selectConfigProjectId(config, projectOption, rootDir);
   const project = config.projects[id];
   if (!project) throw new Error(`Unknown project: ${id}`);
   return { id, project };
@@ -445,7 +445,7 @@ function gradePathProject(
   projectOption: string | undefined,
 ): SpecDojoProjectConfig | undefined {
   const { config } = loadConfig(root);
-  return config?.projects[selectConfigProjectId(config, projectOption)];
+  return config?.projects[selectConfigProjectId(config, projectOption, root)];
 }
 
 function isInsidePath(base: string, path: string): boolean {

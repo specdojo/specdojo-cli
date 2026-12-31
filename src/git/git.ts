@@ -20,6 +20,7 @@ import { restoreIndexAfterPathspecCommit } from "../shared/git.js";
 import { assertGitNotRefused } from "../shared/git-pointer.js";
 import {
   getProjectExecutionPath,
+  selectConfigProjectId,
   specdojoRootDir,
   type SpecDojoConfig,
 } from "../shared/specdojo-config.js";
@@ -350,19 +351,10 @@ function readGitWrapperConfig(root: string): SpecDojoConfig {
   return config;
 }
 
-export function gitProjectId(config: SpecDojoConfig, projectOption?: string): string | undefined {
-  return (
-    projectOption ||
-    process.env.SPECDOJO_PROJECT ||
-    config.current_project ||
-    Object.keys(config.projects)[0]
-  );
-}
-
 export function gitExecutionPath(root: string, projectOption?: string): string {
   const config = readGitWrapperConfig(root);
-  const projectId = gitProjectId(config, projectOption);
-  const project = projectId === undefined ? undefined : config.projects[projectId];
+  const projectId = selectConfigProjectId(config, projectOption, root);
+  const project = config.projects[projectId];
   if (!project || typeof project !== "object") throw new Error(`Unknown project: ${projectId}`);
   return resolve(root, getProjectExecutionPath(project));
 }
@@ -371,8 +363,8 @@ export function gitExecutionPath(root: string, projectOption?: string): string {
 function declaresGitProject(root: string, projectOption?: string): boolean {
   if (!existsSync(join(root, ".specdojo", "specdojo.config.json"))) return false;
   const config = readGitWrapperConfig(root);
-  const projectId = gitProjectId(config, projectOption);
-  return projectId !== undefined && typeof config.projects[projectId] === "object";
+  const projectId = selectConfigProjectId(config, projectOption, root);
+  return typeof config.projects[projectId] === "object";
 }
 
 function gitRoot(globals: string[], cwd: string): string {

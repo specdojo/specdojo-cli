@@ -13,8 +13,13 @@ import { gitOutput, gitResult, summarizeGitHookFailure } from "../shared/git.js"
 import { npmExecutable, spawnInvocation } from "../shared/platform-spawn.js";
 import { hasRefspecSyntax } from "../shared/preview-branch.js";
 import { isRunLogPath } from "../shared/run-records.js";
-import { getProjectRepos, loadConfig, requireRepoRoot } from "../shared/specdojo-config.js";
-import { gitExecutionPath, gitProjectId, runGitChild } from "./git.js";
+import {
+  getProjectRepos,
+  loadConfig,
+  requireRepoRoot,
+  selectConfigProjectId,
+} from "../shared/specdojo-config.js";
+import { gitExecutionPath, runGitChild } from "./git.js";
 
 export type GitIntegrateOptions = {
   project?: string;
@@ -360,7 +365,7 @@ export async function runGitIntegrate(
   const projectRoot = gitOutput(cwd, ["rev-parse", "--show-toplevel"]).trim();
   const executionPath = gitExecutionPath(projectRoot, options.project);
   const { config } = loadConfig(projectRoot);
-  const projectId = config && gitProjectId(config, options.project);
+  const projectId = config && selectConfigProjectId(config, options.project, projectRoot);
   if (!projectId) throw new Error("git integrate: no project is configured");
   const target = resolveTarget(projectRoot, projectId, options.repo);
   assertTarget(target.branch);
