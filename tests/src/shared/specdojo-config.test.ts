@@ -558,7 +558,11 @@ describe("assertValidExecActor", () => {
       ok({ command: "add", itemType, inCoordinatorProject: true });
       ok({ command: "update", itemType, inCoordinatorProject: true });
     }
-    ng({ command: "add", itemType: "question", inCoordinatorProject: true });
+    for (const itemType of ["question", "note"]) {
+      ok({ command: "add", itemType, inCoordinatorProject: true });
+      ng({ command: "update", itemType, inCoordinatorProject: true });
+    }
+    ng({ command: "add", itemType: "issue", inCoordinatorProject: true });
     ok({ command: "update", itemType: "todo", autopilotOnly: true, inCoordinatorProject: false });
     ng({ command: "update", itemType: "todo", autopilotOnly: false, inCoordinatorProject: false });
     for (const command of ["close", "reject", "defer", "reopen", "(unspecified)"]) {
