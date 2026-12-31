@@ -269,6 +269,11 @@ specdojo orchestrator brief --project prj-0001 --format json
 | 2    | `empty-register` | 登録簿に項目が 1 件も無い（`project_register_path` が無い・登録簿のディレクトリが無い場合を含む）                  | `register scaffold`、作ってあれば下の `sync` の準備、済んでいれば最初の項目の `register add`                                                                                           |
 | 3    | `operating`      | 上のどれでもない                                                                                                   | 注意の先頭のコマンド。注意が無ければ `register changes`                                                                                                                                |
 
+段階 0・1 の次の一手は、`main` に設定と土台だけを置き、project の文書を入れないように選びます。
+
+- 段階 0 で `projects` が空のときは、`project add` で設定だけを足します。今のブランチが `develop` のときは、`develop` をそのまま統合ブランチに使うため、文書まで作る `config init --project` を案内します。
+- 段階 1 で `main` に commit がまだ無く、設定にある project の `base_path` が作業ツリーにあるときは、最初の commit を `git add . ":(exclude)<base_path>"` で案内します。除いた文書は、後で統合ブランチに commit します。`base_path` が無いときと、`integration_branch` が `main` のときは、`git add .` のままです。
+
 段階 2 では、登録簿を作ってあれば、最初の起票より先に `sync` の準備を案内します。リモートと通信せず、設定、登録済みのリモート、手元にあるブランチとリモート追跡だけで判定します。段階 3 の project には、`sync` の設定が無くても案内しません。
 
 | `sync` の状態                                                                   | 次の一手                                                                                                                            |
