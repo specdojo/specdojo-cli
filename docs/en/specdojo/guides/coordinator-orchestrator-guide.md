@@ -181,10 +181,10 @@ With either provider, `orchestrator launch` adds the repositories declared in `e
 
 The allowed operations differ by the target project, and are judged with `RESERVED_ACTOR_PERMISSIONS` in `src/shared/specdojo-members.ts`. The existing reserved names are allowed all operations.
 
-| Target project      | Types allowed in `add` | Range allowed in `update`                                                                                |
-| ------------------- | ---------------------- | -------------------------------------------------------------------------------------------------------- |
-| Managed project     | todo, question, note   | Updates of autopilot only (`--autopilot approved` with `--approval-ref`, and `--autopilot -`)            |
-| Coordinator project | epic, decision, todo   | In addition to the above, updates of epics, decisions, and todos (such as rewriting the table of a plan) |
+| Target project      | Types allowed in `add`               | Range allowed in `update`                                                                                |
+| ------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| Managed project     | todo, question, note                 | Updates of autopilot only (`--autopilot approved` with `--approval-ref`, and `--autopilot -`)            |
+| Coordinator project | epic, decision, todo, question, note | In addition to the above, updates of epics, decisions, and todos (such as rewriting the table of a plan) |
 
 ## 6. Placing and moving the coordinator project
 
