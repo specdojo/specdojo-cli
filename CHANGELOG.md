@@ -11,6 +11,7 @@ SpecDojo の利用者に影響する変更を記録します。
 ### 不具合修正
 
 - `init --devcontainer` と `devcontainer scaffold` が、ホストの 5173 番を固定で公開し、2 つ目のリポジトリの Dev Container が起動しないことがある問題を直しました。ホスト側の空いている番号を選んで表示し、`--devcontainer-port`（`init`）と `--host-port`（`scaffold`）で指定もできます。今ある `devcontainer.json` の番号は変わりません（PJR-MCVQ）。
+- `init --devcontainer` と `devcontainer scaffold` が作る Dev Container で、VS Code の「Attach to Running Container」でつなぐと、スクリプトが見つからず終了コード 127 の表示が出る問題を直しました。`post-create.sh` も、実行したフォルダではなく自分の置き場からリポジトリを決めます。生成済みの環境は、常時稼働ホスト運用ガイドの「アタッチすると終了コード 127 で失敗する」の手順で直し、コンテナをリビルドしてください（PJR-M9PX）。
 
 ## [0.23.2] - 2026-12-30
 
