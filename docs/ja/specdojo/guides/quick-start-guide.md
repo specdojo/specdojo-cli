@@ -102,6 +102,8 @@ git add . && git commit -m "chore: initialize SpecDojo"
 
 project の統合ブランチ（登録簿の記帳と作業の結果を集めるブランチ）は、既定の `project/<project-id>/develop` です。`main` には土台だけを置き、オーケストレーターが project を作った後、利用者の承認を得てこのブランチを `main` から作って切り替え、project の設定をそこへ commit します。オーケストレーターは `main` に commit しません。手で作るときは、`orchestrator brief` が案内する `git switch -c project/prj-0001/develop main` を使います。
 
+続けて、リモートのリポジトリを用意し、登録簿の記帳をリモートへ同期する設定（`sync`）を、最初の項目を起票する前に有効にします。非公開の project なら private、公開する project なら public のリポジトリを使います。リポジトリの作成と `main` の push は、オーケストレーターの案内に従って利用者が行います。手元だけで開発したいときと、リモートをすぐに用意できないときは、そう答えれば同期せずに進められます。手順、public にするときの注意、後から有効にする方法は [[specdojo:register-operation-guide|登録簿運用ガイド]] の「同期を導入する」を参照してください。
+
 このリポジトリに別の project を足すときも、`main` から `project/<project-id>/develop` を分けて、その上で project を作ります。前の project の途中の記録を含まずに始められます。`git init -b develop` で始めたリポジトリでは、`init` と `config init` が設定に `"integration_branch": "develop"` を書き、`develop` をそのまま統合ブランチとして使えます。選び方と 2 つ目の project の足し方は [[specdojo:git-branching-standard|Git ブランチ運用標準]] の「別リポジトリ構成のブランチ」を参照してください。
 
 AI に作業を任せる前には、例えば次のようにオーケストレーターが提案します。
@@ -145,7 +147,21 @@ provider に応じて `npm run orch:sonnet`、`npm run orch:sol`、`npm run orch
 
 あなた: はい。
 
-オーケストレーター: 統合ブランチに切り替えて commit しました。続けて、プロダクトリポジトリとブランチの設定を進めます。
+オーケストレーター: 統合ブランチに切り替えて commit しました。次に、記録を残すリモートのリポジトリを用意します。このプロジェクトの内容は公開しますか？ 迷うときは、非公開をお勧めします。
+
+あなた: 公開しません。
+
+オーケストレーター: では、private の空のリポジトリを作り、次の 2 つを実行してください。終わったら教えてください。
+  `git remote add origin <url>`
+  `git push -u origin main`
+
+あなた: 終わりました。
+
+オーケストレーター: 登録簿の同期（`sync`）を有効にする設定を commit し、統合ブランチを送ってから、同期用のブランチを作ります。送る範囲をお見せしますので、確かめてください。
+
+あなた: 確かめました。進めてください。
+
+オーケストレーター: 同期の準備ができました。続けて、プロダクトリポジトリとブランチの設定を進めます。
 ```
 
 プロジェクト名は人の名簿の `title` に入るため、そこを書き換えて変更できます。名簿は設定の `members_path` のファイル（この例では `docs/ja/projects/prj-0001/030-project-management/pm-members.yaml`）です。名前を変更するコマンドと、ID を変更する手段はありません。

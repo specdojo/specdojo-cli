@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: b925b31ecd80a70700cc43bb1c6b831a58ac32d5ac3b1526798a28ddf99ed4ad
-    date: "2026-12-29"
+    source_hash: d06416b9085f053212893207adfdf5f4a2bef520085151177bb0d2572d35def3
+    date: "2026-12-31"
 ---
 
 # Register Operation Guide
@@ -756,18 +756,37 @@ This section shows how to introduce the setting that synchronizes records to ded
 
 ### 5.1. Synchronization to dedicated branches (v0.10.0)
 
+Synchronization with `sync` is the standard way to run a project. Prepare a remote repository at installation, and enable it before filing the first item. Leave it disabled only when you want to develop locally without a remote, or when you cannot prepare a remote right away. The default value of the setting is `false`, so write it in the settings to enable it.
+
 When you set `projects.<project-id>.sync.enabled` in the [[specdojo:specdojo-config-reference|Configuration Reference]] to `true`, `--commit` records and commits in a dedicated worktree and pushes to the configured remote. There are two dedicated branches for recording, one per kind: the tickets and events of the register go on `project/<project-id>/sync/register`, and the execution events of the schedule go on `project/<project-id>/sync/exec-events` (the names are the default values). In addition, there is `project/<project-id>/sync/routine-reports`, which carries the reports of `routine publish`. The former `register_sync` (the form that puts both on one branch) was abolished in 0.19.0. Follow “Moving the dedicated branch from `register_sync` to `sync`” to move. For filing via `external_projects`, update the other side to v0.10.0 or later and enable synchronization in the project of the other side.
 
 “Operating the dedicated branches” in the [[specdojo:command-reference-register|CLI Command Reference (register)]] is the authoritative source for the arguments, content of the checks, and output of `--dry-run` of `register branch-push`, `branch-refresh`, `branch-merge`, `branch-guard`, and `branch-check`.
 
 #### 5.1.1. Introducing synchronization
 
-After putting the develop commit that contains the setting in the remote, prepare the branches with `register branch-push`.
+Create the repository as private for a project you do not publish, and as public for a project you publish. When in doubt, make it private.
 
-```bash
-specdojo register branch-push --project prj-0001 --dry-run
-specdojo register branch-push --project prj-0001
-```
+When you enable `sync` in a public repository, the content of the register (issues, risks, the background of decisions, names of people in charge, and so on) is published each time an item is filed. Even if you make the repository private later, content copied while it was public cannot be taken back. If you do not publish the register, place the project in a private project repository, and connect the public product repository with `repos`.
+
+Proceed in the following order. The order is the same when you enable it later, and items filed only locally enter the remote together with develop. When you enable it later, first let running runs finish and commit the uncommitted changes to tickets.
+
+1. Create an empty repository, register it as a remote, and push `main` first, because some hosting services make the first pushed branch the default branch. The user, not the orchestrator, creates the repository and pushes `main`.
+
+   ```bash
+   git remote add origin <url>
+   git push -u origin main
+   ```
+
+2. On the integration branch (develop below), write `"sync": { "enabled": true }` in `projects.<project-id>` of `.specdojo/specdojo.config.json`, and commit it. If you chose to work only locally and wrote `false`, change it to `true`.
+3. Put develop in the remote. The dedicated branches are created from develop on the remote.
+4. Create the dedicated branches with `register branch-push`.
+
+   ```bash
+   specdojo register branch-push --project prj-0001 --dry-run
+   specdojo register branch-push --project prj-0001
+   ```
+
+When the same repository has several projects, carry out 2 to 4 for each project. For a project you decide to run only locally, write `"sync": { "enabled": false }`. While the register is empty, `orchestrator brief` guides a project without the `sync` setting through this preparation before filing.
 
 At the first synchronization, other users can create the local branch and worktree from the remote. An existing dedicated worktree is reused, and if there is none, it is created and kept. In an environment that needs untracked rosters and so on, prepare the dedicated worktree in advance and perform the necessary setup. Uncommitted changes in the original worktree are not copied to the dedicated branch.
 

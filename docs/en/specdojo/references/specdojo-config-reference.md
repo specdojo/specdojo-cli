@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 6d9aa72b6f47d417eff5a5eb6d49f0faf8f6a5e0d19384931fda940f0e44ce65
-    date: "2026-12-30"
+    source_hash: 0e05991c3e5e1fbc5366e71b5baa7b1667831195de3b7b0e47e2613ba1ee6c64
+    date: "2026-12-31"
 ---
 
 # SpecDojo Configuration Reference
@@ -222,7 +222,7 @@ The epics in `project_register_path` are the authoritative source for the overal
 | Key                  | Default value                  | Role and where it is used                                                                                                                                                                              |
 | -------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `integration_branch` | `project/<project-id>/develop` | The integration branch in which `register add --project <project-id> --commit` records directly from the working tree of another project.                                                              |
-| `sync`               | `{ "enabled": false }`         | Synchronizes the recording in the register and the execution events of the schedule to a dedicated branch for each kind. See “Keys of `sync`” for details.                                             |
+| `sync`               | `{ "enabled": false }`         | Synchronizes the recording in the register and the execution events of the schedule to a dedicated branch for each kind. Enabling it is the standard. See “Keys of `sync`” for details.                |
 | `register_sync`      | None (abolished in 0.19.0)     | If written, loading the settings stops with an error. See “Abolition of `register_sync`” for rewriting it to `sync`.                                                                                   |
 | `project_context`    | `["prj-overview"]`             | The local IDs of the project-wide documents that are always passed to edit / review plans. It can be disabled with an empty array `[]`. It does not change `depends_on` or `based_on` of deliverables. |
 | `commit_types`       | None                           | The mapping from register item types (such as `todo` and `issue`) to Conventional Commits types.                                                                                                       |
@@ -237,7 +237,9 @@ The epics in `project_register_path` are the authoritative source for the overal
 
 ### 4.1. Keys of `sync`
 
-`projects.<project-id>.sync` is an optional setting available from v0.10.0. The dedicated branches are separated by kind, and the location for each kind is written under `branches`.
+`projects.<project-id>.sync` is a setting that is, as the standard, enabled at installation (available from v0.10.0). The default value of `enabled` is `false` so that recording does not stop in an environment without a remote. For a project developed only locally, write `{ "enabled": false }`. While the register is empty, `orchestrator brief` regards a project in which `enabled` is not written as “not decided yet”, and guides it through the preparation before filing. For the introduction steps and the cautions for a public repository, see “Introducing synchronization” in the [[specdojo:register-operation-guide|Register Operation Guide]].
+
+The dedicated branches are separated by kind, and the location for each kind is written under `branches`.
 
 | Key                           | Default value                           | Role                                                                                                                                                                                         |
 | ----------------------------- | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

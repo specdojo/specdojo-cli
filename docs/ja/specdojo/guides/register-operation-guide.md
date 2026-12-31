@@ -754,18 +754,37 @@ PR 承認の判定条件は [[specdojo:git-branching-standard|Git ブランチ�
 
 ### 5.1. 専用ブランチへの同期（v0.10.0）
 
+`sync` による同期は、project の標準の進め方です。導入のときにリモートのリポジトリを用意し、最初の項目を起票する前に有効にします。リモートを使わず手元だけで開発したいときと、リモートをすぐに用意できないときだけ、無効のまま進めます。設定の既定値は `false` のため、有効にするには設定に書きます。
+
 [[specdojo:specdojo-config-reference|設定リファレンス]] の `projects.<project-id>.sync.enabled` を `true` にすると、`--commit` は専用 worktree で記帳・commit し、設定したリモートへ push します。記帳の専用ブランチは種類ごとに 2 本あり、登録簿の個票とイベントは `project/<project-id>/sync/register`、schedule の実行イベントは `project/<project-id>/sync/exec-events` に載せます（名前は既定値）。このほかに、`routine publish` の報告を載せる `project/<project-id>/sync/routine-reports` があります。以前の `register_sync`（両方を 1 本に載せる形）は 0.19.0 で廃止しました。移し替えは「専用ブランチを `register_sync` から `sync` へ移し替える」に従います。`external_projects` 経由の起票では相手側を v0.10.0 以上に更新し、相手の project で同期を有効にしてください。
 
 `register branch-push`・`branch-refresh`・`branch-merge`・`branch-guard`・`branch-check` の引数、検査の内容、`--dry-run` の出力は [[specdojo:command-reference-register|CLIコマンドリファレンス（register）]] の「専用ブランチの操作」を正本とします。
 
 #### 5.1.1. 同期を導入する
 
-設定を含む develop の commit をリモートへ入れたあと、`register branch-push` でブランチを用意します。
+リポジトリは、公開しない project なら private、公開する project なら public で作ります。迷うときは private にします。
 
-```bash
-specdojo register branch-push --project prj-0001 --dry-run
-specdojo register branch-push --project prj-0001
-```
+public のリポジトリで `sync` を有効にすると、登録簿の内容（課題・リスク・判断の経緯・担当者名など）が、起票のたびに公開されます。後で非公開にしても、公開した間に写された内容は取り消せません。登録簿を公開しない場合は、project を private のプロジェクトリポジトリに置き、公開するプロダクトのリポジトリを `repos` でつなぎます。
+
+次の順に進めます。途中から有効にする場合も同じで、手元だけで起票した項目は develop と一緒にリモートへ入ります。途中から有効にするときは、実行中の run を終え、個票の未 commit の変更を commit してから始めます。
+
+1. 空のリポジトリを作り、リモートに登録して、`main` を最初に push します。最初に push したブランチを既定のブランチにするホスティングサービスがあるためです。リポジトリの作成と `main` の push は、オーケストレーターではなく利用者が行います。
+
+   ```bash
+   git remote add origin <url>
+   git push -u origin main
+   ```
+
+2. 統合ブランチ（以下 develop）で `.specdojo/specdojo.config.json` の `projects.<project-id>` に `"sync": { "enabled": true }` を書き、commit します。手元だけと決めて `false` を書いてあるときは、`true` に変えます。
+3. develop をリモートへ入れます。専用ブランチは、リモートの develop から作られます。
+4. `register branch-push` で専用ブランチを作ります。
+
+   ```bash
+   specdojo register branch-push --project prj-0001 --dry-run
+   specdojo register branch-push --project prj-0001
+   ```
+
+同じリポジトリに project が複数あるときは、2〜4 を project ごとに行います。手元だけで進めると決めた project には `"sync": { "enabled": false }` と書きます。登録簿が空の間、`orchestrator brief` は、`sync` の設定が無い project に、起票より先にこの準備を案内します。
 
 ほかの利用者は初回の同期時にリモートからローカルブランチと worktree を作れます。既存の専用 worktree は再利用し、無ければ作成して保持します。追跡外の名簿などが必要な環境では、事前に専用 worktree を用意して必要なセットアップを行ってください。元の worktree の未 commit 変更は専用ブランチへコピーしません。
 
