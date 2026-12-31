@@ -37,21 +37,23 @@ You need Node.js 22.17 or later, npm, Git, and the CLI of your AI agent. This ex
    npm install --save-dev specdojo
    ```
 
-2. **Set up.** Choose the language (`ja` or `en`), then answer with `claude` as the provider and a nickname of your choice. Commit the resulting foundation to `main` yourself.
+2. **Set up.** Choose the language (`ja` or `en`), then answer with `claude` as the provider and a nickname of your choice.
 
    ```sh
    npx specdojo init
-   git add .
-   git commit -m "chore: initialize SpecDojo"
    ```
 
-3. **Start the orchestrator.** From here on, you can ask it in your own words, for example "Create a project and file a todo to add an FAQ section". The orchestrator creates the project, creates the integration branch `project/prj-0001/develop` from `main`, and switches to it. It does not commit to `main`. The commands below do the same by hand.
+3. **Start the orchestrator.** From here on, you can ask it in your own words, for example "Create a project and file a todo to add an FAQ section". The orchestrator adds the project settings and guides you to the first commit, which you make on `main` yourself. It then creates the integration branch `project/prj-0001/develop` from `main`, switches to it, and keeps the project documents there. The commands below do the same by hand. `--repo-branch` names the branch that receives finished work (`develop` if you use Git flow).
 
    ```sh
    npm run orch:opus
    ```
 
    ```sh
+   npx specdojo project add --project prj-0001 --name "Site improvements" --no-sync \
+     --repo landing-page=../landing-page --repo-branch landing-page=main
+   git add .
+   git commit -m "chore: initialize SpecDojo"
    git switch -c project/prj-0001/develop main
    npx specdojo init --exec --provider claude --project prj-0001
    git add .
@@ -65,21 +67,15 @@ You need Node.js 22.17 or later, npm, Git, and the CLI of your AI agent. This ex
      --title "Add a frequently asked questions (FAQ) section" --topic add-faq-section --commit
    ```
 
-5. **Connect the product repository.** Add `repos` to `projects.prj-0001` in `.specdojo/specdojo.config.json`. Set `integration_branch` to the branch that receives finished work (`develop` if you use Git flow).
-
-   ```json
-   "repos": [{ "name": "landing-page", "path": "../landing-page", "integration_branch": "main" }]
-   ```
-
-6. **Write the done criteria** in the item file under `docs/ja/projects/prj-0001/controls/project-register/`, then commit both changes and let AI do the work. `init` always places projects under `docs/ja/`, whatever language you chose, because that is its fixed default location; the files themselves are written in your language.
+5. **Write the done criteria** in the item file under `docs/ja/projects/prj-0001/controls/project-register/`, then commit the change and let AI do the work. `init` always places projects under `docs/ja/`, whatever language you chose, because that is its fixed default location; the files themselves are written in your language.
 
    ```sh
    git add .
-   git commit -m "chore: connect landing-page and define done criteria"
+   git commit -m "docs: define done criteria"
    npx specdojo exec run --project prj-0001 --register PJR-XXXX --worktree
    ```
 
-7. **Check and close.** Review the commit and the page yourself, then close the item. Closing stops when the item's work items table has a row where `_TODO_` remains, or a row that is not `done` and has no reason in the notes column, so fill those in and commit before you close. A `_TODO_` left in any other section only gives a warning, and the close goes ahead. File anything you noticed as the next item.
+6. **Check and close.** Review the commit and the page yourself, then close the item. Closing stops when the item's work items table has a row where `_TODO_` remains, or a row that is not `done` and has no reason in the notes column, so fill those in and commit before you close. A `_TODO_` left in any other section only gives a warning, and the close goes ahead. File anything you noticed as the next item.
 
    ```sh
    git -C ../landing-page log -1 --stat

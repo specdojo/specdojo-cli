@@ -84,8 +84,7 @@ cd landing-page-specdojo
 npm init -y
 npm install --save-dev specdojo
 npx specdojo init
-# 起動の前に、土台を自分で main に commit する（project と exec 用の設定は、起動後の会話で足す）
-git add . && git commit -m "chore: initialize SpecDojo"
+# commit はまだしない。起動後の会話で project の設定を足してから、土台と一緒に main へ commit する
 ```
 
 対話式 `init` で聞くのは言語・provider・ニックネームの 3 問だけです（`[]` 内は既定値）。言語の既定は端末の言語（`LC_ALL`・`LC_MESSAGES`・`LANG`）で決まり、日本語でなければ `en` です。答えた言語は、以後の質問と画面、型（kata）、CLI が書く文に使います。
@@ -98,11 +97,26 @@ git add . && git commit -m "chore: initialize SpecDojo"
 
 この時点では project・登録簿・名簿を作りません。共有の設定の `projects` は空で、ニックネームは Git 管理外の `.specdojo/specdojo.local.config.json` の `user.nickname` に保存します。選んだ provider のオーケストレーター本文・skill と起動スクリプトを配置します。
 
-オーケストレーターを起動すると、project がまだ無いことを確かめて ID と名前を聞き、`npx specdojo config init --project prj-0001 --name "LP サイト改善プロジェクト"` で設定・登録簿・人の名簿を作ります。人の名簿には保存済みのニックネームを使います。ロール定義（`pm-roles.yaml`）も作り、標準の 8 ロールをすべて最初の人に割り当てます。使わないロールは後で外せます。agent への委譲や開発環境は、その後の会話で必要に応じて設定します。
+オーケストレーターを起動すると、project がまだ無いことを確かめ、次の順に進めます。
 
-project の統合ブランチ（登録簿の記帳と作業の結果を集めるブランチ）は、既定の `project/<project-id>/develop` です。`main` には土台だけを置き、オーケストレーターが project を作った後、利用者の承認を得てこのブランチを `main` から作って切り替え、project の設定をそこへ commit します。オーケストレーターは `main` に commit しません。手で作るときは、`orchestrator brief` が案内する `git switch -c project/prj-0001/develop main` を使います。
+1. 扱う project が 1 つだけか、複数の project を統括でまとめるかを聞きます。迷うときは 1 つだけで始めます。統括は後から足せます。複数をまとめるときの続きは [[specdojo:coordinator-orchestrator-guide|統括オーケストレーター設計ガイド]] の「最初の導入から統括を使う」に従います。
+2. project の ID と名前、変更するプロダクトのリポジトリ（後でもつなげます）、公開の範囲を聞き、`npx specdojo project add` で設定に足します。書くのは設定だけで、project の文書は作りません。
+3. 土台と設定を、利用者が `main` に最初の commit として入れます。オーケストレーターは `main` に commit しません。
+4. project の統合ブランチ（登録簿の記帳と作業の結果を集めるブランチ。既定は `project/<project-id>/develop`）を `main` から作って切り替え、`npx specdojo project prepare` で登録簿・人の名簿・ロール定義を作って commit します。
 
-続けて、リモートのリポジトリを用意し、登録簿の記帳をリモートへ同期する設定（`sync`）を、最初の項目を起票する前に有効にします。非公開の project なら private、公開する project なら public のリポジトリを使います。リポジトリの作成と `main` の push は、オーケストレーターの案内に従って利用者が行います。手元だけで開発したいときと、リモートをすぐに用意できないときは、そう答えれば同期せずに進められます。手順、public にするときの注意、後から有効にする方法は [[specdojo:register-operation-guide|登録簿運用ガイド]] の「同期を導入する」を参照してください。
+設定は `main` に、project の文書と登録簿は統合ブランチに置きます。人の名簿には保存済みのニックネームを使います。ロール定義（`pm-roles.yaml`）では、標準の 8 ロールをすべて最初の人に割り当てます。使わないロールは後で外せます。agent への委譲や開発環境は、その後の会話で必要に応じて設定します。
+
+手で進めるときは、次を実行します。
+
+```bash
+npx specdojo project add --project prj-0001 --name "LP サイト改善プロジェクト" --no-sync
+git add . && git commit -m "chore: initialize SpecDojo"
+git switch -c project/prj-0001/develop main
+npx specdojo project prepare --project prj-0001
+git add . && git commit -m "chore: prepare prj-0001"
+```
+
+登録簿の記帳は、リモートへ同期（`sync`）するのが標準です。公開の範囲を答えると、`--no-sync` の代わりに `--sync` で設定に書きます。非公開の project なら private、公開する project なら public のリポジトリを使います。リポジトリの作成と `main` の push は、最初の commit の後に、オーケストレーターの案内に従って利用者が行います。手元だけで開発したいときと、リモートをすぐに用意できないときは、そう答えれば同期せずに進められます。手順、public にするときの注意、後から有効にする方法は [[specdojo:register-operation-guide|登録簿運用ガイド]] の「同期を導入する」を参照してください。
 
 このリポジトリに別の project を足すときは、`main` から切ったブランチで `npx specdojo project add` を実行し、設定の変更を `main` へ取り込んでから、`npx specdojo project prepare` で統合ブランチと作業ツリーを用意します。前の project の途中の記録を含まずに始められます。最初の project の設定が統合ブランチだけにあるときは、先にその設定を `main` へ取り込みます。手順は [[specdojo:branch-workflow-guide|ブランチワークフローガイド]] の「2つ目以降のprojectを足す」を参照してください。`git init -b develop` で始めたリポジトリでは、`init` と `config init` が設定に `"integration_branch": "develop"` を書き、`develop` をそのまま統合ブランチとして使えます。選び方は [[specdojo:git-branching-standard|Git ブランチ運用標準]] の「別リポジトリ構成のブランチ」を参照してください。
 
@@ -114,7 +128,7 @@ AI に作業を任せる前には、例えば次のようにオーケストレ�
 
 一般形は `npx specdojo init --exec --provider <name> --project <project-id>` です。project がまだ無ければ、保存済みのニックネームで project・登録簿・人の名簿も作ります。すでにある project では、設定を変えずに、設定にある置き場へ足りないファイルだけを作ります。`config scaffold --provider` は provider の設定ファイルを置きますが、agent の名簿は作りません。`init` の最後の案内に出る `claude-executor` は名簿の別名で、`exec run --dry-run` には向き先の agent（`sonnet-executor`）が出ます。
 
-一括で設定する場合は、従来どおり `npx specdojo init --yes --project prj-0001 --name "LP サイト改善プロジェクト" --nickname owner --provider claude --exec` を使えます。`--project` または `--yes` は質問せず project を作り、`--nickname` の名前は人の名簿と手元の設定に保存します。統合ブランチがまだ無ければ、最後の「次の手順」が、commit の後に `git switch -c project/prj-0001/develop` で作って切り替えることを案内します。`main` に土台だけを置くには、先に統合ブランチを作ってから流します。`--catalog`・`--devcontainer`・`--lefthook`・`--kata-locale` などの指定も使えます。
+一括で設定する場合は、従来どおり `npx specdojo init --yes --project prj-0001 --name "LP サイト改善プロジェクト" --nickname owner --provider claude --exec` を使えます。`--project` または `--yes` は質問せず project を作り、`--nickname` の名前は人の名簿と手元の設定に保存します。統合ブランチがまだ無ければ、最後の「次の手順」が、共有の設定と土台を commit し、統合ブランチを作って切り替え、project の文書をそこへ commit する順を案内します。この場合も `main` に project の文書は入れません。`--catalog`・`--devcontainer`・`--lefthook`・`--kata-locale` などの指定も使えます。
 
 Git hook を作ると、commit の前に文書の整形・検査と実行記録の認証情報の検査を、push の前に実行記録の配置の検査を流します。main への push を拒む検査は `--protect-main` を付けたときだけ足します。GitHub Actions の workflow は質問せず、`--github-actions` を付けたときだけ作ります。後から足す場合は `npx specdojo config scaffold --lefthook` と `npx specdojo config scaffold --github-actions` を使います。詳細は [[specdojo:command-reference-setup|CLIコマンドリファレンス（導入と設定）]] の `config scaffold` を参照してください。
 
@@ -133,35 +147,34 @@ provider に応じて `npm run orch:sonnet`、`npm run orch:sol`、`npm run orch
 ```chat
 あなた: SpecDojo の導入ができました。このプロジェクトを進めたいです。
 
-オーケストレーター: このリポジトリには、まだプロジェクトの初期設定がありません。プロジェクト ID は `prj-` に 4 桁以上の数字を続けた形で、お勧めは `prj-0001` です。名前は日本語の分かりやすい名前で大丈夫です。ID は記録に入るため後から変えず、名前は後から人の名簿の見出しを書き換えて変更できます。ID は `prj-0001` でよいですか？
+オーケストレーター: このリポジトリには、まだプロジェクトの初期設定がありません。扱うプロジェクトは 1 つだけですか？ それとも、複数のプロジェクトを統括でまとめますか？ 迷うときは 1 つだけをお勧めします。統括は後から足せます。
 
-あなた: はい。
+あなた: 1 つだけです。
 
-オーケストレーター: プロジェクトの名前を教えてください。
+オーケストレーター: プロジェクト ID は `prj-` に 4 桁以上の数字を続けた形で、お勧めは `prj-0001` です。名前は日本語の分かりやすい名前で大丈夫です。ID は記録に入るため後から変えず、名前は後から変更できます。ID はこれでよいですか？ 名前と、決まっていれば、変更するプロダクトのリポジトリも教えてください。
 
-あなた: LP サイト改善プロジェクトです。
+あなた: ID はそれで大丈夫です。名前は LP サイト改善プロジェクトです。リポジトリは後でつなぎます。
 
-オーケストレーター: 保存済みのニックネーム owner で人の名簿と登録簿を作ります。
-
-オーケストレーター: 作りました。今のブランチは `main` です。`main` から統合ブランチ `project/prj-0001/develop` を作って切り替え、project の設定をそこへ commit します。`main` には commit しません。よいですか？
-
-あなた: はい。
-
-オーケストレーター: 統合ブランチに切り替えて commit しました。次に、記録を残すリモートのリポジトリを用意します。このプロジェクトの内容は公開しますか？ 迷うときは、非公開をお勧めします。
+オーケストレーター: 記録を残すリモートのリポジトリを用意します。このプロジェクトの内容は公開しますか？ 迷うときは、非公開をお勧めします。手元だけで進めることもできます。
 
 あなた: 公開しません。
 
-オーケストレーター: では、private の空のリポジトリを作り、次の 2 つを実行してください。終わったら教えてください。
+オーケストレーター: 設定を書きました。内容を確かめて、`main` に最初の commit をしてください。続けて private の空のリポジトリを作り、登録と push をお願いします。終わったら教えてください。
+  `git add . && git commit -m "chore: initialize SpecDojo"`
   `git remote add origin <url>`
   `git push -u origin main`
 
 あなた: 終わりました。
 
-オーケストレーター: 登録簿の同期（`sync`）を有効にする設定を commit し、統合ブランチを送ってから、同期用のブランチを作ります。送る範囲をお見せしますので、確かめてください。
+オーケストレーター: `main` から統合ブランチ `project/prj-0001/develop` を作って切り替え、保存済みのニックネーム owner で人の名簿と登録簿を作り、そこへ commit します。よいですか？
+
+あなた: はい。
+
+オーケストレーター: commit しました。統合ブランチを送ってから、登録簿の同期用のブランチを作ります。送る範囲をお見せしますので、確かめてください。
 
 あなた: 確かめました。進めてください。
 
-オーケストレーター: 同期の準備ができました。続けて、プロダクトリポジトリとブランチの設定を進めます。
+オーケストレーター: 同期の準備ができました。最初に取りかかることを教えてください。
 ```
 
 プロジェクト名は人の名簿の `title` に入るため、そこを書き換えて変更できます。名簿は設定の `members_path` のファイル（この例では `docs/ja/projects/prj-0001/030-project-management/pm-members.yaml`）です。名前を変更するコマンドと、ID を変更する手段はありません。
@@ -346,7 +359,7 @@ npx specdojo init --yes --no-tmux   # tmux は Git Bash に無いため使わな
 }
 ```
 
-`install: true` は追跡済み `package-lock.json` ごとに `npm ci` を行います。変更後の `.specdojo/specdojo.config.json` は、exec 実行前にプロジェクトの統合ブランチ（`project/prj-0001/develop`）に commit してください。
+`install: true` は追跡済み `package-lock.json` ごとに `npm ci` を行います。project の設定は `main` に置くため、変更は `main` から切ったブランチで commit し、利用者が `main` へ取り込みます。exec は統合ブランチの設定を読むので、実行の前に `main` を統合ブランチ（`project/prj-0001/develop`）へ取り込んでください。
 
 対応する手動確認・ワークスペース生成コマンド:
 

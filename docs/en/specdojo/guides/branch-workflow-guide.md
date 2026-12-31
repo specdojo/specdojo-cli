@@ -7,7 +7,7 @@ specdojo:
     - specdojo:git-branching-standard
   translated_from:
     locale: ja
-    source_hash: 44d260ee724bea117f96007406cae610e191f88e8ce5148389ee4b6068d43a8f
+    source_hash: aaf6963625be65afe03f87679960f425b9decbb782ac1b90d9b095b852c55bef
     date: "2026-12-31"
 ---
 
@@ -465,7 +465,7 @@ To run several projects side by side in the same repository, keep the project yo
 
 ### 8.1. Adding a second or later project
 
-Keep the settings of all projects in the single `.specdojo/specdojo.config.json` on `main`. The integration branch of each project is branched from `main`, so fix the settings on `main` first, and then prepare the integration branch and the working tree. Do not commit to `main` directly; make the change on a branch cut from `main`, and the user merges it.
+Keep the settings of all projects in the single `.specdojo/specdojo.config.json` on `main`. The integration branch of each project is branched from `main`, so fix the settings on `main` first, and then prepare the integration branch and the working tree. Do not commit to `main` directly; make the change on a branch cut from `main`, and the user merges it. If you are still in the first setup, before the first commit on `main`, add all the projects to use without cutting a branch, have the user commit them to `main` together with the foundation, and go to step 3.
 
 When the settings of an existing project are only on its integration branch and not on `main`, bring those settings into `main` first. If you add a project without doing so, the settings on `main` and on the integration branch diverge.
 

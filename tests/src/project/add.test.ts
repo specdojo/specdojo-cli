@@ -1,9 +1,11 @@
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { Command } from "commander";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defaultProjectEntry } from "../../../src/init/project-files.js";
 import { planProjectAdd, runProjectAdd, type ProjectAddOptions } from "../../../src/project/add.js";
+import { registerProjectAddCommand } from "../../../src/project/command.js";
 import { loadConfig } from "../../../src/shared/specdojo-config.js";
 import { buildValidator, formatErrors } from "../../helpers/schema.js";
 
@@ -77,6 +79,50 @@ describe("planProjectAdd", () => {
     expect(Object.keys((JSON.parse(plan.content) as { projects: object }).projects)).toEqual([
       "prj-0001",
     ]);
+  });
+
+  it.each([
+    [undefined, undefined],
+    [false, { enabled: false }],
+    [true, { enabled: true }],
+    ["origin", { enabled: true }],
+    ["upstream", { enabled: true, remote: "upstream" }],
+  ])("writes the answer about sync only when it is given (%s)", (sync, expected) => {
+    const plan = planProjectAdd(root, { project: "prj-0002", name: "Second", sync });
+
+    expect(plan.entry.sync).toEqual(expected);
+    expect("sync" in plan.entry).toBe(sync !== undefined);
+    const validate = buildValidator("docs/specdojo/schemas/v1/specdojo-config.schema.yaml");
+    expect(validate(JSON.parse(plan.content)), formatErrors(validate.errors)).toBe(true);
+  });
+
+  it.each([
+    [[], undefined],
+    [["--no-sync"], { enabled: false }],
+    [["--sync"], { enabled: true }],
+    [["--sync", "upstream"], { enabled: true, remote: "upstream" }],
+  ])("reads --sync and --no-sync from the command line (%j)", async (flags, expected) => {
+    const output: string[] = [];
+    vi.spyOn(process.stdout, "write").mockImplementation((chunk) => {
+      output.push(String(chunk));
+      return true;
+    });
+    const cwd = process.cwd();
+    process.chdir(root);
+    try {
+      const program = new Command().exitOverride();
+      registerProjectAddCommand(program);
+      await program.parseAsync(
+        ["add", "--project", "prj-0002", "--name", "Second", "--dry-run", ...flags],
+        { from: "user" },
+      );
+    } finally {
+      process.chdir(cwd);
+    }
+
+    const shown = /^\{\n[\s\S]*?\n\}$/mu.exec(output.join(""))![0];
+    const planned = JSON.parse(shown) as { "prj-0002": { sync?: unknown } };
+    expect(planned["prj-0002"].sync).toEqual(expected);
   });
 
   it("does not write the local overrides into the shared config", () => {

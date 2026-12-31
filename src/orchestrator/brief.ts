@@ -29,6 +29,12 @@ import {
   type SpecDojoProjectConfig,
 } from "../shared/specdojo-config.js";
 import { distributedFilesStatus } from "../update/distributed-status.js";
+import {
+  collectSetupFacts,
+  setupStepAction,
+  setupStepLabel,
+  type BriefSetupFacts,
+} from "./brief-setup.js";
 
 export const BRIEF_FORMAT_VERSION = 1;
 
@@ -49,6 +55,7 @@ export type BriefStageKey = BriefStage["key"];
 export const BRIEF_CAUTION_KINDS = [
   "config-error",
   "missing-nickname",
+  "project-setup",
   "open-handoff",
   "inbox",
   "notice",
@@ -133,6 +140,8 @@ export type BriefFacts = {
   sync?: BriefSyncFacts;
   /** 登録済みのリモートがあるか。`sync` をまだ決めていないときだけ集める。 */
   hasRemote?: boolean;
+  /** 統括を宣言した設定で、用意の終わっていない project。統括に関わらない project では undefined。 */
+  setup?: BriefSetupFacts;
   openHandoffs: BriefItemRef[];
   inboxCount: number;
   notices: Array<{ id: string; title: string }>;
@@ -215,6 +224,22 @@ export function briefCautions(facts: BriefFacts): BriefCaution[] {
       message:
         "the local config has no user.nickname; ask who is using this checkout (a roster member, or a newcomer to guide through joining)",
       command: "npx specdojo config set-user --nickname <nickname>",
+    });
+  }
+  const setup = facts.setup;
+  if (setup && setup.remaining.length > 0) {
+    const items = setup.remaining.map((remaining) => ({
+      id: remaining.projectId,
+      title: setupStepLabel(remaining),
+    }));
+    const list = items.map((item) => `${item.id} (${item.title})`).join(", ");
+    const { message, command } = setupStepAction(setup.remaining[0]!);
+    cautions.push({
+      kind: "project-setup",
+      message: `${items.length} of ${setup.total} declared project(s) still need preparation: ${list}; next, ${message}`,
+      command,
+      count: items.length,
+      items,
     });
   }
   if (facts.openHandoffs.length > 0) {
@@ -328,6 +353,11 @@ function syncNext(facts: BriefFacts): BriefNext | undefined {
 
 function stageNext(stage: BriefStageKey, facts: BriefFacts): BriefNext | undefined {
   const project = projectArg(facts);
+  // 統括を宣言した設定では、起票より先に、残っている用意を 1 つずつ進める。
+  const setup = facts.setup?.remaining[0];
+  if (setup && (stage === "no-branch" || stage === "empty-register")) {
+    return { source: "stage", ...setupStepAction(setup) };
+  }
   switch (stage) {
     case "unconfigured":
       if (facts.configError !== undefined) {
@@ -591,6 +621,7 @@ export async function collectBriefFacts(
       facts.branchStartPoint = STABLE_BRANCH;
     }
   }
+  facts.setup = collectSetupFacts(rootDir, config, projectId);
 
   for (const repo of project.repos ?? []) {
     if (!existsSync(resolve(rootDir, repo.path))) {

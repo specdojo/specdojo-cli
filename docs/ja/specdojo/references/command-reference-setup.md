@@ -45,13 +45,13 @@ CLI Command Reference: Setup and Configuration
 
 ### 1.1. init
 
-`init` は対話できる端末で、言語（`ja` か `en`）、オーケストレーターの provider（複数指定可）、人のニックネームの 3 問だけを聞きます。言語は `kata_locale` と `output_locale` の両方に使い、以後の質問と画面もその言語で出します。言語の既定は、`LC_ALL`・`LC_MESSAGES`・`LANG` の順に最初の空でない値が日本語なら `ja`、ほかは `en` です。`--kata-locale` を渡したときと、設定がすでにあるときは、言語を聞きません。各回答を検証し、不正ならその質問だけをやり直します。provider は少なくとも 1 つ選びます。project は作らず、共有設定を `projects: {}` で作り、ニックネームを Git 管理外のローカル設定の `user.nickname` に保存します。この初期保存時だけ人の名簿との照合を省きます。provider の本文・skill と起動スクリプトを配り、最後に起動コマンドと `orchestrator brief` の段階 0 から設定を進める案内を出します。
+`init` は対話できる端末で、言語（`ja` か `en`）、オーケストレーターの provider（複数指定可）、人のニックネームの 3 問だけを聞きます。言語は `kata_locale` と `output_locale` の両方に使い、以後の質問と画面もその言語で出します。言語の既定は、`LC_ALL`・`LC_MESSAGES`・`LANG` の順に最初の空でない値が日本語なら `ja`、ほかは `en` です。`--kata-locale` を渡したときと、設定がすでにあるときは、言語を聞きません。各回答を検証し、不正ならその質問だけをやり直します。provider は少なくとも 1 つ選びます。project は作らず、共有設定を `projects: {}` で作り、ニックネームを Git 管理外のローカル設定の `user.nickname` に保存します。この初期保存時だけ人の名簿との照合を省きます。provider の本文・skill と起動スクリプトを配り、最後に起動コマンドと `orchestrator brief` の段階 0 から設定を進める案内を出します。`main` への最初の commit は、project の設定を足した後に土台と一緒に 1 回で行うよう案内します。
 
-起動後は `config init --project <id> --name <name> [--nickname <nickname>]` で最初の project・登録簿・人の名簿を作れます。ニックネームを省略すると保存済みの `user.nickname` を使います。`init --project <id>`（`--exec`・`--provider` 付きも）でも同じように空の `projects` に project を足して続けられます。途中で止まったときは、原因を除いて同じコマンドを流し直すと、足りないファイルを作って続けます。引数なしの `config init` は従来のテンプレート作成です。
+起動後は、`project add` で設定だけを足すか、`config init --project <id> --name <name> [--nickname <nickname>]` で最初の project・登録簿・人の名簿を作れます。ニックネームを省略すると保存済みの `user.nickname` を使います。`init --project <id>`（`--exec`・`--provider` 付きも）でも同じように空の `projects` に project を足して続けられます。途中で止まったときは、原因を除いて同じコマンドを流し直すと、足りないファイルを作って続けます。引数なしの `config init` は従来のテンプレート作成です。
 
 `--yes` または `--project` を付けた `init` は質問せず、従来どおり project・登録簿・名簿を作ります。非対話環境も従来の既定値を使います。`--exec`・`--catalog`・`--devcontainer`・`--lefthook` などの一括設定は維持します。既存ファイルは上書きせず、スキップしたパスを表示します。`--dry-run` は予定だけを表示し、ファイルや `package.json` を変更しません。
 
-project を作るとき、今のブランチが `develop` なら、設定に `"integration_branch": "develop"` を書きます（最初の commit の前でも同じ）。ほかのブランチや Git のリポジトリでない場所では書かず、既定の `project/<project-id>/develop` を使います。このブランチがまだ無いとき、最後の「次の手順」は、commit の後に `git switch -c project/<project-id>/develop` で作って切り替えることを案内します。`--nickname` を渡すと、その名前をローカル設定の `user.nickname` にも保存し、ほかの値は残します。渡さずに既定の `owner` を使ったときは保存しません。
+project を作るとき、今のブランチが `develop` なら、設定に `"integration_branch": "develop"` を書きます（最初の commit の前でも同じ）。ほかのブランチや Git のリポジトリでない場所では書かず、既定の `project/<project-id>/develop` を使います。このブランチがまだ無いとき、最後の「次の手順」は、commit の後に `git switch -c project/<project-id>/develop` で作って切り替えることを案内します。今のブランチが `main` なら、最初の commit から project の `base_path` を除き、切り替えた後にそこへ commit するよう案内します。`--nickname` を渡すと、その名前をローカル設定の `user.nickname` にも保存し、ほかの値は残します。渡さずに既定の `owner` を使ったときは保存しません。
 
 人の名簿と同じ場所にロール定義（`pm-roles.yaml`）も作り、設定に `roles_path` を書きます。ロール定義には標準の 8 ロールを書き、最初の人にすべて割り当てます。`pm-roles.yaml` がすでにあれば上書きせず、そこにあるロールだけを割り当てます。
 
@@ -374,6 +374,8 @@ specdojo project add --project prj-0002 --name "在庫管理の刷新" \
 | `--name <name>`               | project の名前。必須。設定の `name` に書き、`project prepare` が作る文書の題名に使う                                                                        |
 | `--repo <name=path>`          | 変更対象のリポジトリの名前と、SpecDojo のルートからの相対パス。繰り返せる                                                                                   |
 | `--repo-branch <name=branch>` | そのリポジトリの統合先のブランチ。`--repo` で渡した名前だけに使える。繰り返せる。渡さないリポジトリは、実行のたびにその時のブランチへ統合することを知らせる |
+| `--sync [remote]`             | 登録簿の記帳をリモートへ同期する。`sync.enabled: true` を書き、`origin` 以外のリモートを渡せば `sync.remote` も書く                                         |
+| `--no-sync`                   | 手元だけで進める。`sync.enabled: false` を書く。どちらも渡さなければ `sync` を書かず、`orchestrator brief` が起票の前に決めるよう案内する                   |
 | `--dry-run`                   | 足す内容と書くファイルを示すだけで、何も書かない                                                                                                            |
 
 - 登録簿・名簿・成果物カタログなどの置き場は、`config init --project` と同じ既定です。`develop` の上で実行しても `integration_branch` は書かず、既定の `project/<project-id>/develop` を使います。

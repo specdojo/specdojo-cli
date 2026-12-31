@@ -48,6 +48,8 @@ export type ProjectAddOptions = {
   repo?: readonly string[];
   /** `<name>=<branch>`。 */
   repoBranch?: readonly string[];
+  /** `--sync [remote]` で true かリモートの名前、`--no-sync` で false。省けば書かない（未決定）。 */
+  sync?: boolean | string;
   dryRun?: boolean;
 };
 
@@ -143,6 +145,15 @@ function externalWarnings(
   return { warnings, notes };
 }
 
+/** `sync` を使うかの答え。答えが無ければ書かず、`orchestrator brief` が後で聞けるようにする。 */
+function syncEntry(sync: ProjectAddOptions["sync"]): Pick<SpecDojoProjectConfig, "sync"> {
+  if (sync === undefined) return {};
+  const remote = typeof sync === "string" ? sync.trim() : "";
+  return {
+    sync: { enabled: sync !== false, ...(remote && remote !== "origin" ? { remote } : {}) },
+  };
+}
+
 /** 書く内容を決める。誤りがあれば、何も書く前に投げる。 */
 export function planProjectAdd(rootDir: string, options: ProjectAddOptions): ProjectAddPlan {
   const { configPath, config: effective } = loadConfig(rootDir);
@@ -174,6 +185,7 @@ export function planProjectAdd(rootDir: string, options: ProjectAddOptions): Pro
       worktreeBase: defaultWorktreeBase(repositoryIdentityRoot(rootDir)),
       timeZone: decidedTimeZone(detectHostTimeZone()),
     }),
+    ...syncEntry(options.sync),
     ...(repos.length > 0 ? { repos } : {}),
   };
   const config: SpecDojoConfig = {

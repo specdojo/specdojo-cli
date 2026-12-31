@@ -7955,6 +7955,14 @@
           "valueName": "name"
         },
         {
+          "flags": "--no-sync",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": true,
+          "long": "--no-sync"
+        },
+        {
           "flags": "--project <id>",
           "value": "required",
           "variadic": false,
@@ -7980,6 +7988,15 @@
           "negate": false,
           "long": "--repo-branch",
           "valueName": "name=branch"
+        },
+        {
+          "flags": "--sync [remote]",
+          "value": "optional",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--sync",
+          "valueName": "remote"
         }
       ],
       "stability": "experimental"

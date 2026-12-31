@@ -463,7 +463,7 @@ PR の作成者と独立した Code Owner がいない間は、PR 強制 3 ケ�
 
 ### 8.1. 2つ目以降のprojectを足す
 
-project の設定は、`main` の `.specdojo/specdojo.config.json` 1 つにまとめます。各 project の統合ブランチは `main` から分けるため、先に `main` の設定を直し、その後に統合ブランチと作業ツリーを用意します。`main` へ直接は commit せず、`main` から切ったブランチで直して、利用者が取り込みます。
+project の設定は、`main` の `.specdojo/specdojo.config.json` 1 つにまとめます。各 project の統合ブランチは `main` から分けるため、先に `main` の設定を直し、その後に統合ブランチと作業ツリーを用意します。`main` へ直接は commit せず、`main` から切ったブランチで直して、利用者が取り込みます。まだ `main` に最初の commit をしていない導入の途中なら、ブランチを切らずに使う project をすべて足し、利用者が土台と一緒に `main` へ commit して 3 へ進みます。
 
 前からある project の設定が、その統合ブランチだけにあって `main` に無いときは、先にその設定を `main` へ取り込みます。取り込まずに足すと、`main` と統合ブランチで設定が食い違います。
 
