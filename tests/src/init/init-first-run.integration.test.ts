@@ -202,6 +202,21 @@ function commitAll(message: string): void {
   git("-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-qm", message);
 }
 
+/** 段階 2 の案内（PJR-KP46）を確かめ、`sync` を使わないと決めて commit し、起票の案内を返す。 */
+async function chooseLocalOnly(projectId: string): Promise<BriefReport> {
+  const undecided = await brief();
+  expect(undecided.stage.key).toBe("empty-register");
+  expect(undecided.next.command).toBe("git remote add origin <url>");
+
+  const config = readConfig();
+  config.projects[projectId]!.sync = { enabled: false };
+  writeConfig(config);
+  commitAll(`chore: work on ${projectId} locally`);
+  const decided = await brief();
+  expect(decided.stage.key).toBe("empty-register");
+  return decided;
+}
+
 const LOCAL_CONFIG = ".specdojo/specdojo.local.config.json";
 
 // README と Quick Start の道（PJR-6JDC）。案内の順に進め、案内どおりのコマンドが通ることを確かめる。
@@ -228,9 +243,8 @@ describe("following the guidance from init --yes to register add", () => {
 
     commitAll("chore: initialize SpecDojo project");
     expect(git("ls-files", LOCAL_CONFIG)).toBe("");
-    const after = await brief();
+    const after = await chooseLocalOnly("prj-0001");
     expect(after.cautions).toEqual([]);
-    expect(after.stage.key).toBe("empty-register");
     expect(after.next.command).toContain("register add --project prj-0001");
     expect(after.next.command).toContain("--by taro");
 
@@ -303,8 +317,7 @@ describe("starting on main and branching each project from it", () => {
     git(...branch.next.command.split(" ").slice(1), "--quiet");
     commitAll(`chore: add project ${projectId}`);
 
-    const first = await brief();
-    expect(first.stage.key).toBe("empty-register");
+    const first = await chooseLocalOnly(projectId);
     expect(first.next.command).toContain(`register add --project ${projectId}`);
     await cli(
       registerRegisterCommands,

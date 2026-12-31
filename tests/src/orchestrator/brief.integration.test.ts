@@ -1,5 +1,13 @@
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { Command } from "commander";
@@ -85,6 +93,24 @@ describe("orchestrator brief from an empty repository", () => {
     expect(process.exitCode ?? 0).toBe(0);
   }
 
+  /** 設定の `sync` を書き換えて brief を流し、段階 2 の次の一手のコマンドを確かめる。 */
+  async function expectNextForSync(
+    repo: string,
+    sync: Record<string, unknown> | undefined,
+    command: string,
+  ): Promise<void> {
+    const path = join(repo, ".specdojo/specdojo.config.json");
+    const config = JSON.parse(readFileSync(path, "utf8")) as {
+      projects: Record<string, Record<string, unknown>>;
+    };
+    if (sync) config.projects[PROJECT]!.sync = sync;
+    else delete config.projects[PROJECT]!.sync;
+    write(path, `${JSON.stringify(config)}\n`);
+    const report = await briefJson(repo);
+    expect(report.stage.number).toBe(2);
+    expect(report.next.command.startsWith(command), report.next.command).toBe(true);
+  }
+
   it("advances from stage 0 to 3 as the config, branch and first item are added", async () => {
     delete process.env.SPECDOJO_PROJECT;
     parent = mkdtempSync(join(tmpdir(), "specdojo-brief-"));
@@ -139,9 +165,9 @@ describe("orchestrator brief from an empty repository", () => {
     await register("scaffold", "--project", PROJECT);
     const stage2Scaffolded = await briefJson(repo);
     expect(stage2Scaffolded.stage.number).toBe(2);
-    expect(stage2Scaffolded.next.command).toContain(
-      `npx specdojo register add --project ${PROJECT}`,
-    );
+    // `sync` をまだ決めていないため、起票より先に準備を案内する。
+    expect(stage2Scaffolded.next.command).toBe("git remote add origin <url>");
+    await expectNextForSync(repo, { enabled: false }, "npx specdojo register add");
 
     // 段階 3: 最初の項目を起票した。
     await register("add", "--project", PROJECT, "--type", "todo", "--title", "最初の作業");
@@ -152,6 +178,48 @@ describe("orchestrator brief from an empty repository", () => {
     expect(stage3.next).toMatchObject({ source: "caution", kind: stage3.cautions[0]!.kind });
     // `register changes` のカーソル（Git 共通ディレクトリの下）も作らない。
     expect(existsSync(join(repo, ".git", "specdojo", "register-changes"))).toBe(false);
+  });
+
+  // PJR-KP46: 登録簿が空のとき、リモートと専用ブランチの有無を通信せずに読む。
+  it("guides the sync preparation from the local refs while the register is empty", async () => {
+    delete process.env.SPECDOJO_PROJECT;
+    parent = mkdtempSync(join(tmpdir(), "specdojo-brief-sync-"));
+    const repo = join(parent, "repo");
+    mkdirSync(repo);
+    git(repo, "init", "-b", DEVELOP);
+    write(join(repo, "docs/sample/controls/project-register/.gitkeep"), "");
+    write(
+      join(repo, ".specdojo/specdojo.config.json"),
+      `${JSON.stringify({
+        version: 1,
+        projects: {
+          [PROJECT]: {
+            base_path: "docs/sample",
+            project_register_path: "controls/project-register",
+          },
+        },
+      })}\n`,
+    );
+    git(repo, "add", ".");
+    git(repo, "commit", "-m", "test: initial repository");
+    process.chdir(repo);
+    const enabled = { enabled: true };
+
+    await expectNextForSync(repo, undefined, "git remote add origin <url>");
+    await expectNextForSync(repo, enabled, "git remote add origin <url>");
+
+    // 届かない URL でも結果が出るので、通信していないことも分かる。
+    git(repo, "remote", "add", "origin", join(parent, "missing.git"));
+    await expectNextForSync(repo, undefined, "npx specdojo config show");
+    await expectNextForSync(repo, enabled, "npx specdojo register branch-push");
+    await expectNextForSync(repo, { ...enabled, remote: "other" }, "git remote add other <url>");
+
+    const syncBranch = `project/${PROJECT}/sync/register`;
+    git(repo, "update-ref", `refs/remotes/origin/${syncBranch}`, "HEAD");
+    await expectNextForSync(repo, enabled, "npx specdojo register add");
+    git(repo, "update-ref", "-d", `refs/remotes/origin/${syncBranch}`);
+    git(repo, "branch", syncBranch);
+    await expectNextForSync(repo, enabled, "npx specdojo register add");
   });
 
   // PJR-TNS0: 0.21.0 の `develop` で `init` した環境（`integration_branch` の設定が無い）。

@@ -7,8 +7,8 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 3ac0c4b689e61ab296b7efd55b99a51d5157c02035e9c02452dd1384936983cf
-    date: "2026-12-29"
+    source_hash: 7be4063deb30234283a76e172226ac5ba33fee6f2fbd7675c6c2282c971b934e
+    date: "2026-12-31"
 ---
 
 # CLI Command Reference (Orchestrator)
@@ -268,8 +268,17 @@ There are the following four stages, and the first one that applies, from the to
 | ------ | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | 0      | `unconfigured`   | There is no settings file, `projects` is empty, the settings cannot be read, or the specified project is not in the settings                               | Such as `init` (asks for the ID and name of the project), `doctor` (when the settings cannot be read), and `project list`                                                                                                            |
 | 1      | `no-branch`      | The integration branch of the target project (`integration_branch`, default `project/<id>/develop`) exists neither locally nor as a remote-tracking branch | `git switch -c <integration branch>` (branched from `main` when the local `main` contains the current commit, otherwise from the current commit). If there is no commit yet, the first commit, which the user makes, comes before it |
-| 2      | `empty-register` | The register has no items (including when there is no `project_register_path` or no register directory)                                                    | `register scaffold`, or `register add` for the first item if the register has already been created                                                                                                                                   |
+| 2      | `empty-register` | The register has no items (including when there is no `project_register_path` or no register directory)                                                    | `register scaffold`. If the register has already been created, the preparation of `sync` below, and `register add` for the first item once it is done                                                                                |
 | 3      | `operating`      | None of the above applies                                                                                                                                  | The command of the first caution. If there are no cautions, `register changes`                                                                                                                                                       |
+
+In stage 2, once the register has been created, the preparation of `sync` is shown before the first filing. It is judged without communicating with the remote, only from the settings, the registered remotes, and the local and remote-tracking branches. For a project in stage 3, nothing is shown even if there is no `sync` setting.
+
+| State of `sync`                                                                                    | Next step                                                                                                                                                 |
+| -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `enabled` is not in the settings (not decided yet)                                                 | Decide whether to prepare a remote and use `sync`. The command is `git remote add origin <url>` if there is no remote at all, and `config show` otherwise |
+| `enabled` is `true`, and the remote in `remote` is not registered                                  | `git remote add <remote> <url>`                                                                                                                           |
+| `enabled` is `true`, and the dedicated branch of the register is neither local nor remote-tracking | `register branch-push`                                                                                                                                    |
+| `enabled` is `true` and the preparation is done, or `enabled` is `false` (local only)              | `register add` for the first item                                                                                                                         |
 
 Separately from the stage, the cautions are listed in the following order, each with one recommended command.
 
