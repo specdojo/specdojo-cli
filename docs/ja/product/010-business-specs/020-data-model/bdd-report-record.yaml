@@ -1,0 +1,471 @@
+# yaml-language-server: $schema=../../../../specdojo/schemas/v1/bdd.schema.yaml
+id: bdd-report-record
+type: data
+title: 業務データ辞書（報告記録）
+status: draft
+rulebook: specdojo:bdd-rulebook
+owners: [BA]
+supersedes: []
+
+# 対象は、人が確定する進捗報告と議事録である。本文の構造を定める schema と型定義は無いため、
+# スタンドアロン定義とする。章・表の書き方は pr-rulebook と mm-rulebook を正本とする。
+# 子の行の明細番号は、表の No. 列（無い箇所は記載順）を指す。章が「なし」の場合は行が 0 件である。
+entities:
+  - logical_name: 進捗報告
+    physical_name: progress_report
+    description: >-
+      1 プロジェクトの 1 報告期間を 1 件とする、定期レビューの判断に使う要約。完了事項・進行中事項・リスク・課題・次期予定の行を持つ。
+      登録簿の個票と食い違う場合は個票を正とする。データストアの位置づけと更新責務は [[cdsd-sharing|概念データストア定義（活用と共有）]]、
+      章の構成は [[specdojo:pr-rulebook|進捗報告 作成ルール]]、週次の帳票の集計と作成契機は [[bds-progress-report|帳票仕様（週次進捗報告）]] に従う。
+      ダッシュボードなどの生成ビュー、登録項目の現在値（[[bdd-register-entry|業務データ辞書（登録項目個票）]]）、監視結果、費用・作業記録は含めない。
+      _UNDECIDED_: 公開範囲は未定であり、決まるまで公開できない情報を書かない（進捗報告と議事録に共通。PO が決める案）。
+    key_fields: [id]
+    fields:
+      - logical_name: 文書識別子
+        physical_name: id
+        type: string
+        description: >-
+          project で修飾した報告の識別子。ファイル名と同じく、報告期間の終了日と同日内の 2 桁の連番で区別する。
+          週次の帳票では連番を 01 に固定する。
+        constraints:
+          required: true
+          unique: true
+          pattern: "^[a-z]{1}[a-z0-9-]*:pr-[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{2}$"
+        example: prj-0001:pr-2026-04-19-01
+      - logical_name: 文書状態
+        physical_name: status
+        type: enum
+        description: 報告の確定の度合い。作業の進み具合とは別である。ready への昇格は人が行う。
+        constraints:
+          required: true
+        example: draft
+        allowed_values_detailed:
+          - value: draft
+            label: 作成・確認中
+          - value: ready
+            label: 人が確定した
+          - value: deprecated
+            label: 廃止した
+      - logical_name: 期間開始日
+        physical_name: period_start
+        type: date
+        description: 前回の報告の終了日の翌日。報告期間の抜けと重なりを作らない。
+        constraints:
+          required: true
+        example: "2026-04-13"
+      - logical_name: 期間終了日
+        physical_name: period_end
+        type: date
+        description: 報告の締めの日。作成日とは区別する。
+        constraints:
+          required: true
+        example: "2026-04-19"
+      - logical_name: 起票件数
+        physical_name: registered_count
+        type: integer
+        description: 期間内に起票した登録項目の数。週次の帳票が「完了事項」の章に書く値で、数え方は帳票仕様に従う。
+        unit: 件
+        constraints:
+          required: false
+          min: 0
+        example: 3
+      - logical_name: 完了件数
+        physical_name: closed_count
+        type: integer
+        description: 期間内に done または decided へ遷移した登録項目の数。完了事項の行数（タスク・成果物）とは一致しなくてよい。
+        unit: 件
+        constraints:
+          required: false
+          min: 0
+        example: 2
+      - logical_name: 保留件数
+        physical_name: on_hold_count
+        type: integer
+        description: 期間内に waiting または deferred へ遷移した登録項目の数。
+        unit: 件
+        constraints:
+          required: false
+          min: 0
+        example: 0
+
+  - logical_name: 完了事項
+    physical_name: completed_item
+    description: 報告期間内に完了した作業 1 件。根拠 ID で完了を確かめられるものだけを扱う。
+    key_fields: [report_id, item_number]
+    fields:
+      - logical_name: 進捗報告ID
+        physical_name: report_id
+        type: string
+        description: この行が属する進捗報告の文書識別子。
+        constraints:
+          required: true
+        example: prj-0001:pr-2026-04-19-01
+      - logical_name: 明細番号
+        physical_name: item_number
+        type: integer
+        description: 同じ章の中で行を識別する番号。報告をまたいだ追跡には使わない。
+        constraints:
+          required: true
+          min: 1
+        example: 1
+      - logical_name: 内容
+        physical_name: content
+        type: string
+        description: 完了した作業とその結果。
+        constraints:
+          required: true
+        example: 在庫補充判定ルールの見直し案を確定した
+      - logical_name: 根拠ID
+        physical_name: basis_id
+        type: string
+        description: 完了を確かめる参照先。文書の ID、登録簿の ID、Schedule のタスク ID のいずれかで、独自の連番は使わない。
+        constraints:
+          required: true
+        example: T-LAUNCH-br-stock-replenishment-010
+
+  - logical_name: 進行中事項
+    physical_name: ongoing_item
+    description: >-
+      報告期間の終わりに未完了の作業 1 件。完了事項と違い、内容に進み具合の根拠と遅れの有無を含む。
+      進み具合と遅れは表の独立した列ではなく内容に書くため、項目に分けない。
+    key_fields: [report_id, item_number]
+    fields:
+      - logical_name: 進捗報告ID
+        physical_name: report_id
+        type: string
+        description: この行が属する進捗報告の文書識別子。
+        constraints:
+          required: true
+        example: prj-0001:pr-2026-04-19-01
+      - logical_name: 明細番号
+        physical_name: item_number
+        type: integer
+        description: 同じ章の中で行を識別する番号。
+        constraints:
+          required: true
+          min: 1
+        example: 1
+      - logical_name: 内容
+        physical_name: content
+        type: string
+        description: 作業、確かめられる量で示した進み具合（完了した節や件数など）、遅れの有無。割合だけで表さない。
+        constraints:
+          required: true
+        example: レジ締め手順の改訂案を作成中（全 5 節のうち 3 節を作成済み）。遅れなし。
+      - logical_name: 根拠ID
+        physical_name: basis_id
+        type: string
+        description: 対象の作業を特定する ID。指定できる ID の種類は完了事項と同じ。
+        constraints:
+          required: true
+        example: T-LAUNCH-opr-register-closing-010
+
+  - logical_name: リスク課題事項
+    physical_name: risk_issue_item
+    description: >-
+      報告に要約した未解決のリスク・課題・変更要求 1 件。正本は登録簿の個票（登録簿を使わない場合は各ログ）であり、本行は報告時点の写しである。
+      _ASSUMPTION_: 1 件の報告に同じ個票は 1 行だけとし、進捗報告 ID と個票 ID で識別する。BA が確認する。
+    related_terms: [tm-register-entry]
+    key_fields: [report_id, ticket_id]
+    fields:
+      - logical_name: 進捗報告ID
+        physical_name: report_id
+        type: string
+        description: この行が属する進捗報告の文書識別子。
+        constraints:
+          required: true
+        example: prj-0001:pr-2026-04-19-01
+      - logical_name: 個票ID
+        physical_name: ticket_id
+        type: string
+        description: 正本の登録項目を示す ID。新しく見つけた事項は、報告を書く前に起票して ID を得る。
+        constraints:
+          required: true
+        example: PJR-KP21
+      - logical_name: 区分
+        physical_name: category
+        type: enum
+        description: 事項がまだ起きていないか、起きているか、変更を求めるものかを分ける。
+        constraints:
+          required: true
+        example: リスク
+        allowed_values_detailed:
+          - value: リスク
+            label: まだ顕在化していない懸念
+          - value: 課題
+            label: 顕在化した問題
+          - value: 変更要求
+            label: 成果物・仕様・計画への変更の要望
+      - logical_name: 内容
+        physical_name: content
+        type: string
+        description: 何が起こる、または起きていて、何に影響するか。抽象語だけで書かない。
+        constraints:
+          required: true
+        example: 欠品データの入力が遅れ、翌営業日朝の補充判定に間に合わない
+      - logical_name: 影響度
+        physical_name: impact_level
+        type: enum
+        description: 期日と範囲への影響の大きさ。登録項目の優先度とは別の判断軸である。
+        constraints:
+          required: true
+        example: 中
+        allowed_values_detailed:
+          - value: 高
+            label: 期日か範囲を守れない
+          - value: 中
+            label: 期日内に回復できるが対応が要る
+          - value: 低
+            label: 監視のみ
+      - logical_name: 対応方針
+        physical_name: response_policy
+        type: string
+        description: 報告時点でとる対応。対応の経過と判断の結果は個票で追う。
+        constraints:
+          required: true
+        example: 入力締切を 16 時に統一する
+
+  - logical_name: 次期予定
+    physical_name: planned_item
+    description: 次の報告期間に行う作業、または判断を求める事項 1 件。判断の結果は個票で追い、報告に書き写さない。
+    key_fields: [report_id, item_number]
+    fields:
+      - logical_name: 進捗報告ID
+        physical_name: report_id
+        type: string
+        description: この行が属する進捗報告の文書識別子。
+        constraints:
+          required: true
+        example: prj-0001:pr-2026-04-19-01
+      - logical_name: 明細番号
+        physical_name: item_number
+        type: integer
+        description: 同じ章の中で行を識別する番号。
+        constraints:
+          required: true
+          min: 1
+        example: 1
+      - logical_name: 内容
+        physical_name: content
+        type: string
+        description: 予定する作業。判断を求める場合は、起票した問いまたは決定の個票 ID を内容に含める。
+        constraints:
+          required: true
+        example: 補充責任者の決定を求める（PJR-CD34）
+      - logical_name: 担当ロール
+        physical_name: owner_role
+        type: string
+        description: 実施を担う役割の Role code。個人名は書かない。
+        constraints:
+          required: true
+        example: PM
+      - logical_name: 期日
+        physical_name: due_date
+        type: date
+        description: 作業を終える予定の日。欠けたまま報告を確定しない。
+        constraints:
+          required: true
+        example: "2026-04-21"
+
+  - logical_name: 議事録
+    physical_name: meeting_minutes
+    description: >-
+      決定またはアクションが生じた会議 1 回を 1 件とする記録。情報共有だけの会議は対象外とする。決定事項・アクション項目・保留事項の行を持つ。
+      対応が要る課題・リスク・変更要求は登録簿で追い、決定の訂正は元の記録を書き換えず後の議事録に残す。章の構成は [[specdojo:mm-rulebook|議事録 作成ルール]] に従う。
+      _UNDECIDED_: 日時の時間帯（タイムゾーン）の持ち方。作成ルールに定めが無い。保存する設計の前に ARC が決める案。
+    key_fields: [id]
+    fields:
+      - logical_name: 文書識別子
+        physical_name: id
+        type: string
+        description: project で修飾した議事録の識別子。開催日と同日内の 2 桁の連番で区別し、作成後に変えない。
+        constraints:
+          required: true
+          unique: true
+          pattern: "^[a-z]{1}[a-z0-9-]*:mm-[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{2}$"
+        example: prj-0001:mm-2026-04-19-01
+      - logical_name: 文書状態
+        physical_name: status
+        type: enum
+        description: 記録の確定の度合い。アクションの完了状況とは別である。ready への昇格は人が行う。
+        constraints:
+          required: true
+        example: draft
+        allowed_values_detailed:
+          - value: draft
+            label: 作成・確認中
+          - value: ready
+            label: 人が確定した
+          - value: deprecated
+            label: 廃止した
+      - logical_name: 会議名
+        physical_name: meeting_name
+        type: string
+        description: どの会議の記録かを特定する名称。
+        constraints:
+          required: true
+        example: 在庫補充フロー改善 定例（第3回）
+      - logical_name: 開始日時
+        physical_name: started_at
+        type: datetime
+        description: 会議を始めた日時。
+        constraints:
+          required: true
+        example: "2026-04-19T10:00:00+09:00"
+      - logical_name: 終了日時
+        physical_name: ended_at
+        type: datetime
+        description: 会議を終えた日時。
+        constraints:
+          required: true
+        example: "2026-04-19T10:45:00+09:00"
+      - logical_name: 参加者
+        physical_name: participants
+        type: string
+        description: 参加した人の役割名の列。個人名や連絡先は書かない。
+        constraints:
+          required: true
+        example: 店主代表、開発担当
+      - logical_name: 議題
+        physical_name: agenda
+        type: string
+        description: 会議で扱った論点の箇条書き。結論は決定事項または保留事項に分けて残す。
+        constraints:
+          required: true
+        example: 週次の欠品状況レビュー
+
+  - logical_name: 決定事項
+    physical_name: decision_item
+    description: >-
+      会議で決まったこと 1 件。結論が出ていないものは保留事項とする。登録簿で追跡する決定の個票（分類 decision）とは別の管理単位である。
+    key_fields: [minutes_id, item_number]
+    fields:
+      - logical_name: 議事録ID
+        physical_name: minutes_id
+        type: string
+        description: この行が属する議事録の文書識別子。
+        constraints:
+          required: true
+        example: prj-0001:mm-2026-04-19-01
+      - logical_name: 明細番号
+        physical_name: item_number
+        type: integer
+        description: 同じ章の中で行を識別する番号。
+        constraints:
+          required: true
+          min: 1
+        example: 1
+      - logical_name: 決定内容
+        physical_name: decision
+        type: string
+        description: 読んだ人が同じ行動を取れる一文。「検討する」のように結論の無い表現は使わない。
+        constraints:
+          required: true
+        example: 補充判定のしきい値を在庫 3 以下に統一する
+      - logical_name: 決定者
+        physical_name: decider_role
+        type: string
+        description: 決めた人の役割名。記録者や参加者全員を意味しない。
+        constraints:
+          required: true
+        example: 店主代表
+
+  - logical_name: アクション項目
+    physical_name: action_item
+    description: >-
+      会議で生じた「誰がいつまでに何をするか」1 件。議事録は発生元の記録であり、進み具合は進捗報告で追うため、完了の状態を持たない。
+    related_terms: [tm-register-entry]
+    key_fields: [minutes_id, item_number]
+    fields:
+      - logical_name: 議事録ID
+        physical_name: minutes_id
+        type: string
+        description: この行が属する議事録の文書識別子。
+        constraints:
+          required: true
+        example: prj-0001:mm-2026-04-19-01
+      - logical_name: 明細番号
+        physical_name: item_number
+        type: integer
+        description: 同じ章の中で行を識別する番号。
+        constraints:
+          required: true
+          min: 1
+        example: 1
+      - logical_name: 内容
+        physical_name: content
+        type: string
+        description: 完了したかを判定できる動詞で表した作業。
+        constraints:
+          required: true
+        example: 補充判定条件の更新案を作成する
+      - logical_name: 担当者
+        physical_name: assignee_role
+        type: string
+        description: 実施を担う役割名。進捗報告の担当ロール（Role code）と違い、プロジェクト内で通じる役割名で書く。
+        constraints:
+          required: true
+        example: 開発担当
+      - logical_name: 期限
+        physical_name: due_date
+        type: date
+        description: 作業を終える日。相対表現は使わない。
+        constraints:
+          required: true
+        example: "2026-04-22"
+      - logical_name: 完了条件
+        physical_name: done_criteria
+        type: string
+        description: 内容だけでは完了を判定しにくい場合に添える、確かめられる状態。
+        constraints:
+          required: false
+        example: 業務担当が確認できる状態で共有
+      - logical_name: 関連個票ID
+        physical_name: ticket_id
+        type: string
+        description: このアクションに関係する登録項目。無い場合があり、表に「なし」と書いたときは値が無いものとして扱う。
+        constraints:
+          required: false
+        example: PJR-A3K7
+
+  - logical_name: 保留事項
+    physical_name: pending_item
+    description: 会議で結論が出なかった論点 1 件。章は任意である。
+    key_fields: [minutes_id, item_number]
+    fields:
+      - logical_name: 議事録ID
+        physical_name: minutes_id
+        type: string
+        description: この行が属する議事録の文書識別子。
+        constraints:
+          required: true
+        example: prj-0001:mm-2026-04-19-01
+      - logical_name: 明細番号
+        physical_name: item_number
+        type: integer
+        description: 同じ章の中で行を識別する番号。
+        constraints:
+          required: true
+          min: 1
+        example: 1
+      - logical_name: 保留内容
+        physical_name: content
+        type: string
+        description: 結論が出ていない論点。
+        constraints:
+          required: true
+        example: 次週リリースに補充判定の変更を含めるか
+      - logical_name: 保留理由
+        physical_name: reason
+        type: string
+        description: この会議で決められなかった理由。
+        constraints:
+          required: true
+        example: 確認範囲がそろわず影響を判断できない
+      - logical_name: 次回確認日
+        physical_name: next_check_date
+        type: date
+        description: 論点を次に確かめる日。決定の期限ではない。
+        constraints:
+          required: true
+        example: "2026-04-26"
