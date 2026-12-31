@@ -86,6 +86,7 @@ Antigravity（`agy`）provider を復元しました。`init`・`config scaffold
 | `--slidev`                     | 非推奨。Slidev 本体と kata 用の整形・検査設定を追加する                                          | 追加しない                                        |
 | `--no-slidev`                  | Slidev を追加しない（既定と同じ）                                                                | -                                                 |
 | `--devcontainer-preset <name>` | Dev Container の preset（`minimal` / `recommended` / `full`）を選ぶ                              | `recommended`                                     |
+| `--devcontainer-port <port>`   | Dev Container の文書サイトのホスト側のポート（`--devcontainer` が要る）                          | 5173 から空いている番号                           |
 | `--tmux` / `--no-tmux`         | tmux でセッションを保つ（Dev Container ならホストの本体スクリプトも作る）                        | `recommended` と `full` の Dev Container だけ使う |
 | `--workspace-name <name>`      | Dev Container 内で使う親ディレクトリ名                                                           | ホスト側の親名                                    |
 | `--dry-run`                    | 作成・変更予定だけを表示する                                                                     | 書き込む                                          |
@@ -139,7 +140,7 @@ exec の result の commit 前検査は markdownlint-cli が読む利用リポ�
 `.markdownlintrc` を含む）を優先し、設定がなければ上記の6規則だけをコマンド引数で無効にします。
 フォールバック用ファイルは利用リポジトリに作りません。CLI2 専用設定はこの検査では読みません。
 
-`package.json` がある場合、provider ごとのオーケストレーター起動スクリプトも追加します。Claude Code は `orch:opus`・`orch:sonnet`、Codex は `orch:sol`（`gpt-6.1-sol`）・`orch:luna`（`gpt-6-luna`）、Antigravity は `orch:agy`・`orch:agy-neon`、OpenCode は `orch:opencode`、GitHub Copilot は `orch:copilot` です。既存のスクリプトは `--force` を付けても上書きしません。
+`package.json` がある場合、provider ごとのオーケストレーター起動スクリプトも追加します。Claude Code は `orch:opus`・`orch:sonnet`・`orch:opus:attach`・`orch:sonnet:attach`、Codex は `orch:sol`（`gpt-6.1-sol`）・`orch:luna`（`gpt-6-luna`）、Antigravity は `orch:agy`・`orch:agy-neon`、OpenCode は `orch:opencode`、GitHub Copilot は `orch:copilot` です。`:attach` 付きは `launch` の代わりに `orchestrator attach`（experimental。登録簿の変化を対話中に知らせる）で起動し、渡す設定は同じです。既存のスクリプトは `--force` を付けても上書きせず、流し直すと足りないものだけを追加します。
 
 ### 1.3. config show
 
@@ -516,6 +517,7 @@ npx specdojo notice apply --project prj-0001 --commit
 | `--cron`                  | cron をインストールし、接続時にサービスの稼働を確かめる。     |
 | `--tmux`                  | tmux をインストールする。                                     |
 | `--workspace-name <name>` | Dev Container 内で使う親ディレクトリ名を上書きする。          |
+| `--host-port <port>`      | 文書サイトを公開するホスト側のポートを指定する。              |
 | `--force`                 | `.devcontainer/` が既に存在する場合に上書きする。             |
 | `--dry-run`               | 実際にファイルを作成せず、作成予定のファイルを表示する。      |
 
@@ -582,7 +584,15 @@ OpenCode の API key は `/home/node/.local/share/opencode/auth.json` に入り�
 
 接続時の `postAttachCommand` は `kill-stale-vscode.sh` で旧 VS Code Server・既知の拡張ホスト・file watcher と、親を失った言語サーバーなどを整理します。ptyHost とその子孫、および実行ファイル名が `claude`・`codex`・`agy`・`copilot`・`opencode` の agent CLI とその子孫は、停止せず保護対象として表示します（Node.js で起動した同名のエントリーポイントも含む）。ptyHost 配下のシェルに実行中の子プロセスがある旧 server も保護します。子が無い場合や tmux クライアントだけの場合は旧 server を停止します。最新の server と接続中のプロセスツリーは残し、接続状態を調べられない場合は停止を見送ります。停止の直前にも起動時刻と接続を確かめ直し、一覧の後に入れ替わったものや接続が付いたものは停止しません。ターミナルや CLI まで停止する場合だけ、手動で `bash .devcontainer/kill-stale-vscode.sh --include-terminals` を使います（`--dry-run` と併用可）。手動で `bash .devcontainer/kill-stale-vscode.sh --list`（一覧）または `--dry-run`（停止候補）も使えます。cron を含む構成だけ `ensure-cron.sh` も生成し、接続時に未起動なら開始します。cron が未導入なら何もしません。
 
-文書サイト用に `appPort: [5173]` と `portsAttributes` のラベルを設定します。`npm run docs:dev` の既定ポートに対応し、SSH 設定サンプルにも `LocalForward 5173 127.0.0.1:5173` を出力します。コンテナからホストへ接続するため、全構成の `runArgs` に `--add-host=host.docker.internal:host-gateway` を含めます。追加スクリプトも配布記録と `update --files-only` の比較対象です。
+文書サイト用に `appPort` と `portsAttributes` のラベルを設定します。コンテナの中の番号は `npm run docs:dev` の既定の 5173 で固定し、ホスト側の番号は次の順で決めて、番号と理由を表示します。`--dry-run` でも同じ判定を表示します。
+
+1. `--host-port`（`init` では `--devcontainer-port`）の指定。使用中なら警告して、そのまま使います。
+2. 今の `.devcontainer/devcontainer.json` が 5173 に割り当てている番号（`--force` で作り直すときに変えないため）。
+3. 5173 から 5199 までで、ホストで待ち受けが無く、ほかのフォルダのコンテナ（停止中を含む。`docker` が使える場合）にも割り当てていない番号。無ければ 5173 を書き、指定するよう案内します。
+
+コンテナの中で実行した場合はホストの使用状況を確かめられないため、指定が無ければ 2 か 5173 にします。
+
+`appPort` は 5173 なら `[5173]`、ほかの番号なら `["127.0.0.1:<port>:5173"]` で、公開先は `127.0.0.1` だけです。`portsAttributes` のキーはコンテナの中の番号（5173）のまま、ホスト側の番号を表示名に書きます。SSH 設定サンプルの `LocalForward` はホスト側の番号に合わせます。コンテナからホストへ接続するため、全構成の `runArgs` に `--add-host=host.docker.internal:host-gateway` を含めます。追加スクリプトも配布記録と `update --files-only` の比較対象です。
 
 エディタや shell の個人設定は既定では scaffold の出力へ埋め込みません。VS Code の Dev Containers を実行する側の User Settings に `dotfiles.repository`、必要に応じて `dotfiles.targetPath` と `dotfiles.installCommand` を設定すると、コンテナ作成時に dotfiles が自動導入されます。個人のリポジトリ URL は生成される `devcontainer.json` へ記録されません。
 

@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 5d34fdc303745e832b91722cbfb20b252de8115b4ffac52d9b1fd71f710c22b2
+    source_hash: 8f195fe5bb622f5682353b262b4a9278bfa2e8dd47f7b0f59a3b43ec240e77d4
     date: "2026-12-30"
 ---
 
@@ -806,7 +806,7 @@ In `providers.claude.command_template` of `.specdojo/exec-defaults.yaml`, specif
 
 By default, `settings.edit.json` permits Edit on the whole repository so that it can also handle setups specific to the user's repository (such as deliverables directly under the root, and `app/` and `lib/`). On the other hand, it denies `.specdojo/`, agent settings, CI settings, `package.json` directly under the root, and so on, with which the permissions of agents or what the parent runner, hooks, and CI execute could be changed. For the range of deny, unit tests check it against the same protected targets as the agent-config-write check of the runner, layering the advance refusal of Claude Code and the check afterward by the runner. Among the lefthook settings, however, deny contains only `lefthook.yml` and `.lefthook.yml`. Other names such as `lefthook-local.yml` are stopped by the check afterward by the runner. The same applies to `.husky/`, `.github/actions/`, and the settings of the checking tools other than `.remarkrc.yaml` and `.gitattributes` directly under the root.
 
-`settings.orchestrator.json` is only for `orch:opus` and `orch:sonnet`, which `init` and `config scaffold` add. An interactive orchestrator also changes protected settings with the approval of the user, so it does not inherit the path deny of `settings.edit.json`. Instead, it denies `git push` and write operations of the GitHub CLI, and allows only read commands for PRs, workflow runs, releases, and so on.
+`settings.orchestrator.json` is only for `orch:opus`, `orch:sonnet`, and their `:attach` variants, which `init` and `config scaffold` add. An interactive orchestrator also changes protected settings with the approval of the user, so it does not inherit the path deny of `settings.edit.json`. Instead, it denies `git push` and write operations of the GitHub CLI, and allows only read commands for PRs, workflow runs, releases, and so on.
 
 ### 7.1. scaffold command
 

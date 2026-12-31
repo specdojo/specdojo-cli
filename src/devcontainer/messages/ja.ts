@@ -25,6 +25,19 @@ export const ja = {
     '警告: {path} を、"recommendations" に配列を持つ JSON として読めないため、書き換えずに残しました。次の推奨の拡張を手で足してください:{extensions}',
   "warning.unknownEditor": '警告: 知らない editor です: "{name}"',
   "warning.unknownProvider": '警告: Dev Container に組み込む設定が無い provider です: "{name}"',
+  "hostPort.specified": "文書サイトのホスト側のポート: {port}（指定した番号）",
+  "hostPort.specifiedInUse":
+    "警告: 文書サイトのホスト側のポートに指定した {port} は使われています。そのままでは起動に失敗するため、`devcontainer scaffold --force` に別の `--host-port` を指定して作り直してください（最初に指定した --preset などのオプションも付けます）。",
+  "hostPort.existing":
+    "文書サイトのホスト側のポート: {port}（今の devcontainer.json の番号を保つ）",
+  "hostPort.free": "文書サイトのホスト側のポート: {port}（使われていないため）",
+  "hostPort.busy":
+    "文書サイトのホスト側のポート: {port}（{busy} が使われているため）。ホストでは http://localhost:{port} を開きます。",
+  "hostPort.insideContainer":
+    "文書サイトのホスト側のポート: {port}（コンテナの中からはホストの使用状況を確かめられないため、既定の番号）。起動で重なる場合は `--host-port` を指定して作り直してください。",
+  "hostPort.noneFree":
+    "警告: {port} から {last} までに空いている番号がありません。{port} を書きました。空いている番号を `devcontainer scaffold --force --host-port` で指定してください。",
+
   nextSteps:
     "次の手順:\n  1. 作ったファイルを commit する。\n  2. このディレクトリを Dev Container で開く（VS Code か、対応するエディタ）。\n  3. 離れたホストを使う場合: .devcontainer/remote-host/specdojo-tmux.sh.sample をホスト（例: ~/bin/）へ写し、ssh-config.sample を手元の ~/.ssh/config に足す。",
 } as const;

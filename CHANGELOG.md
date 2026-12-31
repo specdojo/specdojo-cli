@@ -4,6 +4,23 @@ SpecDojo の利用者に影響する変更を記録します。
 
 ## [Unreleased]
 
+## [0.23.3] - 2026-12-31
+
+Dev Container の起動とアタッチの不具合を直す版です。プロジェクトのデータの移行は要りません。
+
+### 移行の注意
+
+- Dev Container の直しは、新しく作る `.devcontainer/` に入ります。生成済みの環境は、アタッチのときに終了コード 127 の表示が出る場合だけ、常時稼働ホスト運用ガイドの「アタッチすると終了コード 127 で失敗する」の手順で直し、コンテナを 1 回リビルドしてください。表示が出ても、接続そのものはできます（PJR-M9PX）。
+
+### 追加
+
+- Claude Code を選んだ `init` と `config scaffold --provider claude` が、登録簿の依頼などを対話中に知らせる `orchestrator attach`（experimental）の起動 script `orch:opus:attach`・`orch:sonnet:attach` も `package.json` に足すようにしました。導入済みのリポジトリでは、`config scaffold --provider claude` を流し直すと足りない script だけが入ります（PJR-ZKH1）。
+
+### 不具合修正
+
+- `init --devcontainer` と `devcontainer scaffold` が、ホストの 5173 番を固定で公開し、2 つ目のリポジトリの Dev Container が起動しないことがある問題を直しました。ホスト側の空いている番号を選んで表示し、`--devcontainer-port`（`init`）と `--host-port`（`scaffold`）で指定もできます。今ある `devcontainer.json` の番号は変わりません（PJR-MCVQ）。
+- `init --devcontainer` と `devcontainer scaffold` が作る Dev Container で、VS Code の「Attach to Running Container」でつなぐと、スクリプトが見つからず終了コード 127 の表示が出る問題を直しました。`post-create.sh` も、実行したフォルダではなく自分の置き場からリポジトリを決めます。生成済みの環境は、常時稼働ホスト運用ガイドの「アタッチすると終了コード 127 で失敗する」の手順で直し、コンテナをリビルドしてください（PJR-M9PX）。
+
 ## [0.23.2] - 2026-12-30
 
 非公開のリポジトリの中身が公開の記録に写ることと、脆弱な開発用サーバーが外へ公開されることを防ぐ、安全の直しの版です。プロジェクトのデータの移行は要りません。
