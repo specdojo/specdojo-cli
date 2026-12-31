@@ -217,6 +217,36 @@ describe("linear integration of an exec branch (PJR-797D)", () => {
     expect(isExecBranchMergedIntoCurrent({ context: fixture.context, worktree })).toBe(false);
   });
 
+  // PJR-PAA8: 後の版が書く `Refs: <リポジトリの値>/<project-id>:<ID>` でも 1 件の commit で統合し、
+  // 統合済みと判定する。値が付いても、別の項目の commit は統合済みとみなさない。
+  it("integrates and recognizes a message whose Refs has a repository value", async () => {
+    vi.spyOn(process.stdout, "write").mockImplementation(() => true);
+    const fixture = setupRepository();
+    const worktree = await prepareWork(fixture, `prj-0001:${TASK_ID}`);
+    advanceTarget(fixture);
+    const refs = `Refs: a1b2c3/prj-0001:${TASK_ID}`;
+
+    await mergeWorktreeIntoCurrent({
+      context: fixture.context,
+      worktree,
+      taskId: TASK_ID,
+      message: `exec(T): task\n\nTransition: start → review\n${refs}`,
+      foldMessage: "exec(T): task",
+      linear: true,
+      releaseRootPaths: recordPaths(fixture),
+    });
+
+    const message = git(fixture.repo, "log", "-1", "--format=%B");
+    expect(git(fixture.repo, "rev-list", "--parents", "-1", "HEAD").split(" ")).toHaveLength(2);
+    expect(message.split("\n").at(-1)).toBe(refs);
+    expect(linearIntegrationCommit(fixture.repo, worktree.branch)).toBe(
+      git(fixture.repo, "rev-parse", "HEAD"),
+    );
+
+    git(fixture.repo, "commit", "--amend", "-m", message.replace("prj-0001:", "prj-0002:"));
+    expect(linearIntegrationCommit(fixture.repo, worktree.branch)).toBeNull();
+  });
+
   // PJR-FF88: 1 件の commit で統合した exec ブランチは祖先にならない。残った worktree を捨てるとき、
   // 統合先にもう入っている作業を退避しない。統合の後に足した変更は、今までどおり退避する。
   it.each([

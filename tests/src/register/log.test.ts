@@ -49,6 +49,16 @@ describe("register log parts (PJR-TWKF)", () => {
     expect(commitRefs("mentions PJR-AAAA", "prj-0001")).toEqual({ own: [], other: false });
   });
 
+  it("reads a repository value and keeps another repository's item apart (PJR-PAA8)", () => {
+    const isOwn = (id: string): boolean => id === "a1b2c3";
+    const body = "Refs: a1b2c3/prj-0001:PJR-AAAA, zzzzzz/prj-0001:PJR-BBBB";
+
+    expect(commitRefs(body, "prj-0001", isOwn)).toEqual({ own: ["PJR-AAAA"], other: true });
+    expect(commitRefs("Refs: a1b2c3/prj-0002:PJR-AAAA", "prj-0001", isOwn).own).toEqual([]);
+    // 自分の値が分からなければ、どの値も自分のものとみなさない。
+    expect(commitRefs(body, "prj-0001")).toEqual({ own: [], other: true });
+  });
+
   it("follows the merged side only to the fork point", () => {
     // base - m1 - merge / m1 から分かれた side1 - side2 を取り込む。m1 自身も merge。
     const commits = [

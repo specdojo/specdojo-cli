@@ -1,10 +1,10 @@
 // PJR-5VSS: executor が報告した「その回で変えたこと」を、プロダクトの commit の題名に使うための
 // 指示・検査・履歴の読み取り。題名の組み立ては register-product-message.ts が行う。
 
+import { itemCommitSubjectsFromHead, type OwnRepositoryCheck } from "../shared/commit-refs.js";
 import { VALID_COMMIT_TYPES } from "../shared/commit-types.js";
 import { gitResult } from "../shared/git.js";
 import type { SpecDojoRepoConfig } from "../shared/specdojo-config.js";
-import { refsTrailer } from "./repo-trace.js";
 import type { ProductWorktree } from "./worktree.js";
 
 /** Upper bound of the earlier subjects copied into an executor prompt (newest first). */
@@ -21,26 +21,6 @@ export function usesReportedCommitSubject(
   return repo?.commit_subject_template?.includes("{title}") ?? true;
 }
 
-/**
- * Subjects of the item's non-merge product commits reachable from HEAD, newest first. Commits are
- * found by the `Refs:` trailer, never by their subject. An unmerged branch of an earlier run is
- * not visible here: its commits are not part of the history this commit joins.
- */
-export function itemCommitSubjects(repoPath: string, projectId: string, itemId: string): string[] {
-  const result = gitResult(repoPath, [
-    "log",
-    "HEAD",
-    "--no-merges",
-    "--format=%s",
-    `--grep=^${refsTrailer(projectId, itemId)}$`,
-  ]);
-  if (result.status !== 0) return [];
-  return String(result.stdout)
-    .split("\n")
-    .map((line) => line.trim())
-    .filter(Boolean);
-}
-
 /** A product repository whose commit subject the executor is asked to write. */
 export type ProductCommitSubjectRequest = {
   name: string;
@@ -54,6 +34,7 @@ export function productCommitSubjectRequests(params: {
   repos: readonly SpecDojoRepoConfig[] | undefined;
   projectId: string;
   itemId: string;
+  isOwnRepository?: OwnRepositoryCheck;
 }): ProductCommitSubjectRequest[] {
   return (params.products ?? [])
     .filter((product) =>
@@ -61,10 +42,14 @@ export function productCommitSubjectRequests(params: {
     )
     .map((product) => ({
       name: product.name,
-      previousSubjects: itemCommitSubjects(product.path, params.projectId, params.itemId).slice(
-        0,
-        MAX_PREVIOUS_SUBJECTS,
-      ),
+      // An unmerged branch of an earlier run is not visible here: its commits are not part of the
+      // history this commit joins.
+      previousSubjects: itemCommitSubjectsFromHead(
+        product.path,
+        params.projectId,
+        params.itemId,
+        params.isOwnRepository,
+      ).slice(0, MAX_PREVIOUS_SUBJECTS),
     }));
 }
 

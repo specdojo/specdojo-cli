@@ -423,6 +423,7 @@ async function integrateRegisterWorktreeRun(
     const productFallbackMessage = (product: ProductWorktree): string =>
       registerProductCommitMessage({
         ...productMessageBase(product),
+        projectRoot: repoRoot,
         body: commitBodies.get(product.name),
       }).message;
     const productMessage = (product: ProductWorktree, kind: "commit" | "merge"): string => {
@@ -431,6 +432,7 @@ async function integrateRegisterWorktreeRun(
       // PJR-AHZK・PJR-5VSS: 流し直しの形と題名の案の使い方は、作業ブランチの履歴を見て決める。
       const { message, notes } = registerProductCommitMessage({
         ...base,
+        projectRoot: repoRoot,
         body: commitBodies.get(product.name),
         reportedSubject: commitSubjects.get(product.name),
       });

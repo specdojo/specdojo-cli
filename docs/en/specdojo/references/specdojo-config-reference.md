@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 0b3d7e1c5e399d4d441b08b6e47cb4be591329e0f80513d06fd8e945d2dcacf9
+    source_hash: a94b5aadf219ee0ce111d2f7abf7b171d27282f87e425d81acc46e770372b657
     date: "2026-12-31"
 ---
 
@@ -495,6 +495,16 @@ The following 8 variables can be used. An unknown variable, an unmatched curly b
 | `{target}`  | The actual integration destination of that product, including the override by the run                                                                                                      |
 
 When the scope of a commit or merge is empty, `({scope})` written in the template is removed together with the parentheses. For example, `{type}({scope}): {title}` becomes `feat: add a feature`. A commit template is made into one line by collapsing whitespace and line breaks into one space. A merge template keeps the line breaks of the body. For both, the first line is at most 100 characters as before (when it is longer, it is cut and ends with `…`). `Refs: <project-id>:<ID>` is added at the end of the body regardless of the settings. Even if the template itself has the same `Refs:` line, it is placed only once at the end.
+
+When looking for the commits of the same item (counting re-runs, determining the language of the subject, `register log`, `register show`, and so on), the following three forms of `Refs:` are read.
+
+| Form                                   | Example                          | Condition for counting it as your own item                        |
+| -------------------------------------- | -------------------------------- | ----------------------------------------------------------------- |
+| `<ID>`                                 | `Refs: PJR-AB12`                 | The ID is the same                                                |
+| `<project-id>:<ID>`                    | `Refs: prj-0001:PJR-AB12`        | The project ID and the ID are the same                            |
+| `<repository-value>/<project-id>:<ID>` | `Refs: a1b2c3/prj-0001:PJR-AB12` | In addition to the above, the value is the one of your repository |
+
+The repository value is 6 alphanumeric characters that tell apart project repositories that use the same project ID. This version only reads the form with a value and does not write it. It learns its own value from the newest recording commit with a value (a recording of the register or of a run) on the local and remote-tracking branches of the project repository. When there is no such commit, no commit with a value is counted as your own item.
 
 For `{title}` in a commit, the runner uses the summary of the run's change that the executor wrote for each repository it changed, in the `commit_subjects` field of its report (an array of `{"repo":"<name>","subject":"<subject>"}`). The runner adds the type and scope. When the same item is run again, the instructions to the executor include the earlier first lines and require it to write what differs from them.
 

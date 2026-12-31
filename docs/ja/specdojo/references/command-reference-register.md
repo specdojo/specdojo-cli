@@ -503,7 +503,7 @@ specdojo register renumber --project prj-0001 --id PJR-0137 --to PJR-0140
 - 項目の値と event は、`register changes` と同じ Git の refs（統合ブランチと、`sync` を有効にした project の register のブランチ）から読みます。どれも無ければ今の `HEAD` を読みます。commit していない記帳は出ません。
 - commit は、プロジェクトのリポジトリ（`project` と表示）と `repos` のプロダクトリポジトリの統合ブランチから読みます。ブランチが無ければ `HEAD` を読みます。統合前の commit は出ません。
 - 記帳かどうかは題名でなく、変えたパスで決めます。同じリポジトリの project の `project_register_path` と `execution_path` だけを変えた commit が記帳です。記帳しか無い項目の commit の欄は `-` です。merge は、merge 自身が成果物を変えたときだけ出します。
-- 項目との対応は、`Refs:`、`Refs:` のある merge が取り込んだ範囲、個票・event・実行記録のパス、題名の中の ID の順に決めます。付け替え前の ID は今の ID に読み替えます。別の project を指す `Refs:` の commit は、件数だけを数えます。
+- 項目との対応は、`Refs:`、`Refs:` のある merge が取り込んだ範囲、個票・event・実行記録のパス、題名の中の ID の順に決めます。付け替え前の ID は今の ID に読み替えます。別の project か、別のリポジトリの値を指す `Refs:` の commit は、件数だけを数えます（読める形は [[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]] の `commit_subject_template` の説明）。
 - 終了コードは、すべて読めたら 0、読めないプロダクトリポジトリがあれば 2（残りの結果は出す）、引数や設定の誤りは 1 です。
 
 ### 1.12. register show
@@ -527,7 +527,7 @@ specdojo register show --project prj-0001 --id PJR-0012 --section 完了条件 -
 
 - 個票は、`sync` が有効なら登録簿の専用ブランチから読みます。手元とリモート追跡のうち、新しい方を選びます。無効なら作業ツリーから読み、commit していない変更も出ます。どちらを読んだかは `read from:` の行と `source` に出ます。`sync` が有効でも専用ブランチが無ければ、警告して作業ツリーから読みます。
 - commit は、`repos` のプロダクトリポジトリと、プロジェクトのリポジトリ（`project` と表示）の、手元とリモート追跡の全部のブランチから古い順に出します。統合ブランチに入っていれば `in <統合ブランチ>`、入っていなければ `NOT in <統合ブランチ>; on <commit を含むブランチ>` と示します。統合ブランチは設定の `integration_branch` で、プロダクトリポジトリで省いていれば今のブランチです。見つからないときは、入っているかを判定しません。
-- 対応は commit の本文の `Refs:` だけで決めます。題名や個票のパスからは推測しません（`register log` とは違います）。付け替え前の ID を指す commit も出しますが、その ID を今は別の項目が使っていれば出しません。
+- 対応は commit の本文の `Refs:` だけで決めます。題名や個票のパスからは推測しません（`register log` とは違います）。読める形は `register log` と同じで、別のリポジトリの値が付いた commit は出しません。付け替え前の ID を指す commit も出しますが、その ID を今は別の項目が使っていれば出しません。
 - 取り込んだだけの merge と、プロジェクトのリポジトリで登録簿と実行記録だけを変えた commit は出さず、`left out` に件数を出します。成果物も変えた commit では、登録簿と実行記録のファイルを一覧と差分から除きます。
 - 画面には、commit ごとに 30 ファイルまで出します。`--json` には全部が入ります。
 - 終了コードは、すべて読めたら 0、読めないリポジトリがあれば 2（残りの結果は出す）、無い ID・無い章・引数や設定の誤りは 1 です。無い ID では、近い ID と探し方を示します。

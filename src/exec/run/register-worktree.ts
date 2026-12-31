@@ -557,6 +557,7 @@ export async function runSingleRegisterItemWorktree(
             projectId,
             itemId: item.id,
             outputLocale: execOutputLocale(repoRoot),
+            projectRoot: repoRoot,
           })
         : {}),
       ...(integrationBranchOverrides ? { integrationBranchOverrides } : {}),

@@ -7,6 +7,11 @@
 
 import { spawnSync } from "node:child_process";
 import { posix } from "node:path";
+import {
+  ownRepositoryCheck,
+  unknownRepository,
+  type OwnRepositoryCheck,
+} from "../shared/commit-refs.js";
 import { gitEnvironment, gitOutput, GIT_OUTPUT_MAX_BUFFER } from "../shared/git.js";
 import { assertGitNotRefused } from "../shared/git-pointer.js";
 import { registerChangeKindOfEvent, renderRegisterTable } from "./changes.js";
@@ -168,17 +173,25 @@ function readChangedPaths(repoRoot: string, commits: readonly string[]): Map<str
 
 export type LogCommitRefs = { own: string[]; other: boolean };
 
-/** 本文の `Refs:` 行を読む。別の project を指す ID は `other` に畳む。 */
-export function commitRefs(body: string, projectId: string): LogCommitRefs {
+/**
+ * 本文の `Refs:` 行を読む。別の project を指す ID と、自分のものと分からないリポジトリの値が付いた ID は
+ * `other` に畳む。
+ */
+export function commitRefs(
+  body: string,
+  projectId: string,
+  isOwnRepository: OwnRepositoryCheck = unknownRepository,
+): LogCommitRefs {
   const own = new Set<string>();
   let other = false;
   for (const line of body.split(/\r?\n/)) {
     const value = /^\s*Refs:\s*(.+)$/i.exec(line)?.[1];
     if (!value) continue;
-    for (const [, project, id] of value.matchAll(
-      /(?:([A-Za-z0-9][A-Za-z0-9-]*):)?\b(PJR-[0-9A-Z]{4})\b/g,
+    for (const [, repository, project, id] of value.matchAll(
+      /(?:(?:(?<![0-9A-Za-z])([0-9A-Za-z]{6})\/)?([A-Za-z0-9][A-Za-z0-9-]*):)?\b(PJR-[0-9A-Z]{4})\b/g,
     )) {
       if (project !== undefined && project !== projectId) other = true;
+      else if (repository !== undefined && !isOwnRepository(repository)) other = true;
       else own.add(id);
     }
   }
@@ -273,6 +286,7 @@ export function attributeByRefs(
   commits: LogCommit[],
   projectId: string,
   resolveId: (id: string) => string | undefined,
+  isOwnRepository?: OwnRepositoryCheck,
 ): AttributedRepo {
   const byHash = new Map(commits.map((commit) => [commit.commit, commit]));
   const items = new Map<string, string[]>();
@@ -282,7 +296,7 @@ export function attributeByRefs(
     ...new Set(ids.flatMap((id) => resolveId(id) ?? [])),
   ];
   for (const commit of commits) {
-    const refs = commitRefs(commit.body, projectId);
+    const refs = commitRefs(commit.body, projectId, isOwnRepository);
     const own = known(refs.own);
     if (own.length > 0) items.set(commit.commit, own);
     else if (refs.other) otherProject.add(commit.commit);
@@ -403,6 +417,7 @@ export function collectRegisterLog(query: RegisterLogQuery): RegisterLogResult {
   const resolveId = (id: string): string | undefined =>
     register.ids.has(id) ? id : aliases.get(id);
 
+  const isOwnRepository = ownRepositoryCheck(query.repoRoot);
   const repositories: RegisterLogRepository[] = [];
   const load = (source: RegisterLogRepoSource): AttributedRepo => {
     const commits = readLogCommits(source);
@@ -412,7 +427,7 @@ export function collectRegisterLog(query: RegisterLogQuery): RegisterLogResult {
       ref: source.ref,
       commit: commits[0]?.commit,
     });
-    return attributeByRefs(source, commits, projectId, resolveId);
+    return attributeByRefs(source, commits, projectId, resolveId, isOwnRepository);
   };
   const project = load(query.project);
   const products = query.products.flatMap((source) => {
