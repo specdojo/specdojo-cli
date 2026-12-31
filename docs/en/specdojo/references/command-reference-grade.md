@@ -7,8 +7,8 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: a5a1819332877eec0b626cddae3457b4638424386891471adb7513b7159776d0
-    date: "2026-12-29"
+    source_hash: 65b2d519f49b0c585038b63af7f6b8dd992a488184056a45b2887aee555a64da
+    date: "2026-12-31"
 ---
 
 # CLI Command Reference (grade)
@@ -170,7 +170,7 @@ specdojo grade run --target deliverable --project prj-0001 --run-id nightly-rech
 
 `--isolate-pipeline-state` separates the retry state of each document from the shared `<execution_path>/grade/pipeline/` into `pipeline/` of the run's save destination. When `--work-dir` is also used, it is placed under that directory. The shared state is not used in the decision to resume; the number of consecutive failures and the retry limit are also managed only within the run, and the shared state is not updated or deleted. With the same arguments and run ID, the run resumes from the failed stage, and after success only its own state is deleted. The grade that a Schedule runs before review always specifies this option, so that updates of a failure state do not change the checkpoints of other runs. The separated state is not included in the shared state lists of `grade state --exhausted` and `grade list --incomplete`. The save destinations of the authoritative evaluation records and the done criteria details, and the exclusive control of grade per project, do not change.
 
-When `--by` is omitted, an active review executor in the roster is selected by the existing priority rules. If there is none, a review agent in the old format is selected. Even when an alias is specified, the actual name is kept in `graded_by` of the sidecar and in the run record. `--exec-defaults` can carry over the startup settings. The old `--stage-1-executor` is a deprecated alias of `--by`. This version accepts it and outputs an example of the replacement with `--by` to standard error. If both are specified, the command stops with an error. `--dry-run` shows the selection and the actor, and does not start agents or update files. Grade executions in the same project are under exclusive control.
+When `--by` is omitted, an active review executor in the roster is selected by the existing priority rules. If there is none, a review agent in the old format is selected. When `exec-defaults.yaml` has `auto_select_providers`, only agents of the listed providers are candidates. Even when an alias is specified, the actual name is kept in `graded_by` of the sidecar and in the run record. `--exec-defaults` can carry over the startup settings. The old `--stage-1-executor` is a deprecated alias of `--by`. This version accepts it and outputs an example of the replacement with `--by` to standard error. If both are specified, the command stops with an error. `--dry-run` shows the selection and the actor, and does not start agents or update files. Grade executions in the same project are under exclusive control.
 
 For documents specified with `--path`, `--target` is checked before an agent is started. In either of the following cases, a warning is output to standard error and the evaluation continues (`--dry-run` also warns). For a document that meets both, only the difference from the previous grade is shown.
 

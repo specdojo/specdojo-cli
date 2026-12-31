@@ -25,7 +25,11 @@ export function registerInitCommand(program: Command): void {
     .option("--nickname <nickname>", "Human member nickname")
     .option("--display-name <name>", "Human member display name")
     .option("--provider <names>", `Comma-separated providers (${PROVIDERS.join("|")})`)
-    .option("--exec", "Configure executor and reporter agents", false)
+    .option(
+      "--exec",
+      "Add executor and reporter agents to a repository that already has a config (a new one gets them without this)",
+      false,
+    )
     .option("--catalog <size>", `Create a deliverables catalog (${PROJECT_SIZES.join("|")})`)
     .option("--devcontainer", "Create a Dev Container for the selected providers", false)
     .option("--lefthook", "Create pre-commit and pre-push hooks for SpecDojo repositories", false)

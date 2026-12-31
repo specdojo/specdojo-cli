@@ -111,6 +111,8 @@ export const en = {
     "Dev Container clock: the existing .devcontainer/ was not changed. To match it, write the same name in containerEnv.TZ of devcontainer.json and rebuild the container.",
   "provider.nextSteps":
     "Next steps:\n  1. Commit the scaffolded files (worktree runs read committed content).\n  2. Define providers.{provider}.command_template in .specdojo/exec-defaults.yaml (see templates/{provider}/README.md).\n  3. Define agent members in .specdojo/agent-members.yaml (merge any agent-members-snippet.yaml members).",
+  "provider.nextStepsSelected":
+    "Next steps:\n  1. Review and commit the changed files (worktree runs read committed content).\n  2. Install the {provider} CLI and log in; npx specdojo doctor checks it.",
   "gitignore.complete":
     ".gitignore already has the lines for node_modules/, specdojo outputs, secrets, and local settings: {path}",
   "gitignore.reviewTracked":

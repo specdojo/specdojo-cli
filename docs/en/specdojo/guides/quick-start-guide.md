@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 40b5d3f51602acd5cdf21f9af2eef29c8672ab389b3525028fcd182998668fab
+    source_hash: 5dca99aad6daa2036ab76f2afa1cf68152eb75d615c245662302484491b8e1ca
     date: "2026-12-31"
 ---
 
@@ -97,7 +97,9 @@ Orchestrator providers (...) [codex]: claude
 Your nickname [owner]: owner
 ```
 
-No project, register, or member list is created at this point. `projects` in the shared settings is empty, and your nickname is saved as `user.nickname` in `.specdojo/specdojo.local.config.json`, which Git does not track. `init` places the orchestrator instructions, the skills, and the start scripts for the provider you chose.
+No project, register, or list of people is created at this point. `projects` in the shared settings is empty, and your nickname is saved as `user.nickname` in `.specdojo/specdojo.local.config.json`, which Git does not track.
+
+The settings for having agents do work (the agent member list `.specdojo/agent-members.yaml`, the launch settings `.specdojo/exec-defaults.yaml`, the agent definitions and permission settings, and the skills) are placed for every provider, so that you do not have to add settings again when you use another provider later. Work assignments and start scripts are created only for the provider you chose. Agents of the other providers do not run unless you name them, and you do not need to install their CLIs.
 
 When you start the orchestrator, it sees that there is no project yet, and proceeds in the following order.
 
@@ -122,15 +124,17 @@ The standard is to synchronize register entries to a remote (`sync`). When you a
 
 When you add another project to this repository, run `npx specdojo project add` on a branch cut from `main`, merge the change of the settings into `main`, and then prepare the integration branch and the working tree with `npx specdojo project prepare`. The new project then starts without the unfinished records of the earlier one. When the settings of the first project exist only on its integration branch, bring them into `main` first. For the steps, see "Adding a second or later project" in the [[specdojo:branch-workflow-guide|Branch Workflow Guide]]. In a repository started with `git init -b develop`, `init` and `config init` write `"integration_branch": "develop"` in the settings, and `develop` serves as the integration branch as it is. For how to choose, see "Branches in a separate-repository setup" in the [[specdojo:git-branching-standard|Git Branching Standard]].
 
-Before you delegate work to AI, the orchestrator makes a proposal such as this one.
+To have another provider do work later as well, add it as follows. This example adds Codex.
 
-```chat
-Orchestrator: Let's run `npx specdojo init --exec --provider claude --project prj-0001` to add the list of agents and `exec-defaults.yaml`. I'll also check these settings if `exec run` stops with `agent nickname not found in agent-members.yaml`.
+```bash
+npx specdojo config scaffold --provider codex
 ```
 
-The general form is `npx specdojo init --exec --provider <name> --project <project-id>`. If the project does not exist yet, this also creates the project, the register, and the list of people with your saved nickname. For an existing project, it leaves the settings unchanged and creates only the missing files in the locations given in the settings. `config scaffold --provider` places the settings files of the provider, but does not create the list of agents. The `claude-executor` shown in the guidance at the end of `init` is an alias in that list; `exec run --dry-run` shows the agent it points to (`sonnet-executor`).
+This adds only what is missing from the agent settings and the start scripts, and does not change the member list and assignments you have edited. Agents of the new provider become the fallback (`fallback_executor_by` and `fallback_reporter_by`) of assignments that have no fallback yet. To change the agents you mainly use, edit `routing` in `.specdojo/exec-defaults.yaml`. For details, see "Adding a provider to use" in the [[specdojo:exec-config-guide|exec Configuration Guide]].
 
-To set up everything at once, you can still use `npx specdojo init --yes --project prj-0001 --name "Landing page improvements" --nickname owner --provider claude --exec`. With `--project` or `--yes`, it creates the project without asking questions, and saves the name given with `--nickname` in the list of people and in your local settings. If the integration branch does not exist yet, the "Next steps" at the end tell you to commit the shared settings and the foundation, create the integration branch and switch to it, and commit the project documents there. In this case too, the project documents stay out of `main`. You can also pass options such as `--catalog`, `--devcontainer`, `--lefthook`, and `--kata-locale`.
+If a repository started with `init` of an earlier version has no agent member list and `exec-defaults.yaml`, create them with `npx specdojo init --exec --provider <name> --project <project-id>`. Check these settings also when `exec run` stops with `agent nickname not found in agent-members.yaml`. For an existing project, the command leaves the settings unchanged and creates only the missing files in the locations given in the settings. If the project does not exist yet, it also creates the project, the register, and the list of people with your saved nickname. The `claude-executor` shown in the guidance at the end of `init` is an alias in that list; `exec run --dry-run` shows the agent it points to (`sonnet-executor`).
+
+To set up everything at once, you can still use `npx specdojo init --yes --project prj-0001 --name "Landing page improvements" --nickname owner --provider claude` (adding `--exec` gives the same result). With `--project` or `--yes`, it creates the project without asking questions, and saves the name given with `--nickname` in the list of people and in your local settings. If the integration branch does not exist yet, the "Next steps" at the end tell you to commit the shared settings and the foundation, create the integration branch and switch to it, and commit the project documents there. In this case too, the project documents stay out of `main`. You can also pass options such as `--catalog`, `--devcontainer`, `--lefthook`, and `--kata-locale`.
 
 If you create Git hooks, they format and check documents and check run records for credentials before each commit, and check where run records are placed before each push. The check that rejects pushes to main is added only when you pass `--protect-main`. The GitHub Actions workflow is not asked about; it is created only when you pass `--github-actions`. To add them later, use `npx specdojo config scaffold --lefthook` and `npx specdojo config scaffold --github-actions`. For details, see `config scaffold` in the [[specdojo:command-reference-setup|CLI Command Reference (Setup and Settings)]].
 
@@ -218,6 +222,8 @@ The generated initial layout:
 ```text
 landing-page-specdojo/
 ├── .specdojo/
+│   ├── agent-members.yaml
+│   ├── exec-defaults.yaml
 │   └── specdojo.config.json
 ├── docs/ja/projects/prj-0001/
 │   ├── 030-project-management/
@@ -229,7 +235,7 @@ landing-page-specdojo/
 └── package.json
 ```
 
-Running `init --exec` adds `agent-members.yaml` and `exec-defaults.yaml` to `.specdojo/`. Filing the first item adds the item file and `events/` to `project-register/`.
+The tree leaves out the agent definitions of each provider (`.claude/`, `.codex/`, `.opencode/`, `.github/agents/`, and `opencode.json`) and the permission settings (such as `.specdojo/claude/`). Filing the first item adds the item file and `events/` to `project-register/`.
 
 </details>
 
@@ -663,7 +669,7 @@ To protect your local working tree, SpecDojo runs tasks **in isolation** using G
 ### Prerequisites
 
 - The FAQ todo filed in 3.1 (`PJR-FA01`) has done criteria in its item, and they are committed.
-- The agent member list (`.specdojo/agent-members.yaml`) and the agent routing (`.specdojo/exec-defaults.yaml`) exist, and the required agent CLIs and providers are available. The interactive `init` does not create these two files. If they are missing, create them with `npx specdojo init --exec --provider claude --project prj-0001` (replace the provider with the one you use), check their contents, and commit the files it created. An isolated run creates its working tree from committed content, so provider settings that are not committed do not reach the agent.
+- The agent member list (`.specdojo/agent-members.yaml`) and the agent routing (`.specdojo/exec-defaults.yaml`) exist, and the required agent CLIs and providers are available. `init` creates these two files. If you started with an earlier version and they are missing, create them with `npx specdojo init --exec --provider claude --project prj-0001` (replace the provider with the one you use), check their contents, and commit the files it created. An isolated run creates its working tree from committed content, so provider settings that are not committed do not reach the agent.
 - The `develop` branch of the product repository `../landing-page` is ready for work.
 
 ### Conversation
@@ -965,7 +971,7 @@ npx specdojo exec refresh --project prj-0001
 #### Prerequisites
 
 - After `exec refresh`, there are actual Ready tasks. Check the task IDs and where their deliverables go in the generated output.
-- The agent member list (`.specdojo/agent-members.yaml`) has executor and reporter agents. Without them, `exec run --auto` stops with "No agents found" and does not run. The list is created with agents for the chosen provider when you add `--exec` to `init`. The interactive `init` and `init --yes` alone do not create it. If it is missing, create it with the `init --exec` shown in the prerequisites of "Advanced: running one task in a worktree", and commit it.
+- The agent member list (`.specdojo/agent-members.yaml`) has executor and reporter agents. Without them, `exec run --auto` stops with "No agents found" and does not run. `init` creates the list. Only agents of the providers listed in `auto_select_providers` of `.specdojo/exec-defaults.yaml` are selected automatically. If you started with an earlier version and the list is missing, create it with the `init --exec` shown in the prerequisites of "Advanced: running one task in a worktree", and commit it.
 - If you run `init` again later, existing files (such as `.specdojo/specdojo.config.json`) are not rewritten and are reported as "Skipped (already exists)". Only missing lines and start scripts are added to `.gitignore`, `.gitattributes`, and `package.json`. Scaffolds are created for the project and locations already in the settings; if you pass a project that is not in the settings to `--project`, `init` stops without writing anything. Check which files would be written with `npx specdojo init --yes --exec --provider claude --dry-run` first. Check the options with `npx specdojo init --help`.
 
 #### Conversation

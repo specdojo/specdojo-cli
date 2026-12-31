@@ -275,7 +275,7 @@ describe("config scaffold CLI command", () => {
       await runConfigCommand(["scaffold"]);
       expect(process.exitCode).toBe(1);
       expect(stderr.join("")).toContain(
-        "Specify --provider <name>, --coordinator, --viewpoints, --workspace, --lefthook, --github-actions, or --slidev to scaffold.",
+        "Specify --provider <name>, --coordinator, --viewpoints, --workspace, --lefthook, --github-actions, --slidev, or --parent-validations to scaffold.",
       );
     } finally {
       process.chdir(originalCwd);

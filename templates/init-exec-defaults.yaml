@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=../docs/specdojo/schemas/v1/exec-defaults.schema.yaml
-# Runtime defaults used by `specdojo init --exec`.
-# The init command keeps only the selected provider blocks.
+# Runtime defaults that `specdojo init` places in a new repository, for every provider.
+# The init command writes the selected providers to auto_select_providers.
 pipeline:
   parent_validations:
     - lint-ts
@@ -14,7 +14,7 @@ run:
   register_execution: worktree
   # Opt in after the team is ready for review-agent verdicts to close todo/issue items.
   register_post_review: false
-# `specdojo init --exec` replaces these generic names with members from the selected providers.
+# `specdojo init` replaces these generic names with members from the selected providers.
 # Explicit `exec run --register` stage/recovery options override the matching difficulty route.
 routing:
   hard:

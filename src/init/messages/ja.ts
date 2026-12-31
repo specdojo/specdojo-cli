@@ -45,7 +45,15 @@ export const ja = {
     '親の検証に含めていません: {id}（package.json に script "{script}" がありません）',
   "validation.unsupported": "親の検証に含めていません: {id}（specdojo init が扱わない ID です）",
   "validation.omitted":
-    "pipeline.parent_validations を省きました: package.json に使える npm script がありません。",
+    "pipeline.parent_validations を省きました: package.json に使える npm script がありません。script を足した後に npx specdojo config scaffold --parent-validations で反映できます。",
+
+  "execSettings.added": "（足した場所: {places}）",
+  "execSettings.routingKept":
+    "すでにある割り当ては変えていません。この provider に仕事を任せる難しさは、{path} の routing で選んでください。",
+  "execSettings.cannotEdit":
+    "{path} を、コメントと書き方を残したまま変えられないため、名簿と起動の設定には何も書かずに止めました: {reason}。次を手で足してください。\n{snippet}",
+  "execSettings.defaultsMissing":
+    "{path} がありません。先に npx specdojo init --exec --provider <name> で作ってください。",
 
   "lockfile.updating": "package.json に足した依存を {path} にも足します（{command}）...",
   "lockfile.updated": "更新しました: {path}（{count} 件を追加。既存の項目の版は変えていません）",

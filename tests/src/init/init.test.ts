@@ -744,7 +744,7 @@ describe("specdojo init", () => {
     }
   });
 
-  it("uses only the selected providers in the protected rosters", async () => {
+  it("places every provider but assigns work only to the selected ones", async () => {
     const repo = createRepo("specdojo-init-providers-");
     vi.spyOn(process.stdout, "write").mockImplementation(() => true);
     try {
@@ -756,19 +756,16 @@ describe("specdojo init", () => {
         aliases: Array<{ nickname: string; alias_of: string }>;
       };
       expect(new Set(roster.members.map((member) => member.provider))).toEqual(
-        new Set(["claude", "opencode", "copilot"]),
+        new Set(["claude", "codex", "opencode", "copilot", "antigravity"]),
       );
-      // 選ばなかった provider（codex）の実体を指す別名は書かない。
-      expect(roster.aliases).toEqual([
-        { nickname: "claude-executor", alias_of: "sonnet-executor" },
-        { nickname: "claude-review-executor", alias_of: "sonnet-review-executor" },
-        { nickname: "claude-reporter", alias_of: "sonnet-reporter" },
-        { nickname: "claude-expert-executor", alias_of: "opus-executor" },
-        { nickname: "claude-expert-review-executor", alias_of: "opus-review-executor" },
-        { nickname: "opencode-executor", alias_of: "gemma-executor" },
-        { nickname: "opencode-review-executor", alias_of: "gemma-review-executor" },
-        { nickname: "opencode-reporter", alias_of: "gemma-reporter" },
-      ]);
+      expect(roster.aliases).toEqual(
+        expect.arrayContaining([
+          { nickname: "claude-executor", alias_of: "sonnet-executor" },
+          { nickname: "codex-executor", alias_of: "luna-executor" },
+          { nickname: "opencode-reporter", alias_of: "gemma-reporter" },
+          { nickname: "agy-executor", alias_of: "neon-executor" },
+        ]),
+      );
       const loaded = loadMemberRoster(repo, {});
       const execDefaults = loadExecDefaultsConfig(join(repo, ".specdojo/exec-defaults.yaml"));
       expect(
@@ -789,9 +786,17 @@ describe("specdojo init", () => {
       );
       const defaults = load(readFileSync(join(repo, ".specdojo/exec-defaults.yaml"), "utf8")) as {
         providers: Record<string, unknown>;
+        auto_select_providers: string[];
         routing: Record<string, Record<string, string>>;
       };
-      expect(Object.keys(defaults.providers).sort()).toEqual(["claude", "copilot", "opencode"]);
+      expect(Object.keys(defaults.providers).sort()).toEqual([
+        "antigravity",
+        "claude",
+        "codex",
+        "copilot",
+        "opencode",
+      ]);
+      expect(defaults.auto_select_providers).toEqual(["claude", "opencode", "copilot"]);
       expect(defaults.routing).toMatchObject({
         hard: {
           executor_by: "claude-expert-executor",

@@ -258,7 +258,8 @@ function resolveAgent(
       roster,
       task.mode ?? "edit",
       undefined,
-      execDefaults,
+      // The claim already named this agent, so only the task requirements are checked here.
+      { ...execDefaults, auto_select_providers: undefined },
     );
     if (!candidates.some((candidate) => candidate.nickname === member.nickname)) {
       throw new Error(`Claim actor does not satisfy task agent requirements: ${nickname}`);

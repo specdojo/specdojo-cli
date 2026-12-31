@@ -86,7 +86,7 @@ v0.10.0 から、読むだけのコードや文書は `specdojo.config.json` の
 
 ### 2.1. 利用リポジトリへ設定を配置する
 
-次のコマンドで、provider の設定と npm script を利用リポジトリへ配置します。`specdojo init` で provider を選んだ場合は配置済みです。
+次のコマンドで、provider の設定と npm script を利用リポジトリへ配置します。`specdojo init` で provider を選んだ場合は配置済みです。選ばなかった provider の設定も `init` が置いているため、後から使うときは、このコマンドで npm script と仕事の割り当てを足します（agent の名簿と `exec-defaults.yaml` があるとき）。
 
 ```bash
 npx specdojo config scaffold --provider <name>
@@ -153,7 +153,7 @@ specdojo orchestrator launch --provider antigravity \
 
 `--prompt-file` の指示は、初期指示を渡して対話を続ける agy の引数 `-i` で渡ります。起動処理は orchestrator プロファイルと宣言済み repository を一つの `--settings` JSON へまとめ、cwd とともに `--add-dir` へ渡します。`references` は読み取りだけを許可します。`agentMode: ""`・`toolPermission: "request-review"` と編集の確認制を維持し、秘密情報・Git metadata・直接の push を拒否します。
 
-非対話の executor / reporter は `specdojo agent launch --provider antigravity --role <edit|review|report> -- <agy 引数>` を使います。`init --provider antigravity --exec` は対応する member と command template も作ります。`devcontainer scaffold --provider antigravity` は公式 CLI の導入と設定の永続化を用意します。モデルは利用者自身の `agy models` で確認してください。
+非対話の executor / reporter は `specdojo agent launch --provider antigravity --role <edit|review|report> -- <agy 引数>` を使います。対応する member と command template は `init` が作り、すでにあるファイルに無ければ `config scaffold --provider antigravity` が足します。`devcontainer scaffold --provider antigravity` は公式 CLI の導入と設定の永続化を用意します。モデルは利用者自身の `agy models` で確認してください。
 
 user-level（全リポジトリ共通）の設定を生成する `--global` には対応していません。必要な場合は `node_modules/specdojo/templates/antigravity/README.md` の手動手順に従います。
 

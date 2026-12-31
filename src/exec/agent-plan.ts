@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { readPlanFile } from "../shared/plan-conventions.js";
 import { dirname, resolve } from "node:path";
 import {
+  autoSelectHint,
   defaultExecDefaultsPath,
   loadExecDefaultsConfig,
   resolveAgentTimeout,
@@ -57,7 +58,11 @@ export function resolveGradingPlanActor(opts: {
     const legacy = selectCandidates({ capabilities: [] }, roster, "review", undefined, defaults);
     nickname = (candidates[0] ?? legacy[0])?.nickname;
   }
-  if (!nickname) throw new Error("No runnable grading agent in agent-members.yaml; supply --by");
+  if (!nickname) {
+    throw new Error(
+      `No runnable grading agent in agent-members.yaml${autoSelectHint(defaults)}; supply --by`,
+    );
+  }
   const found = resolveAgentMember(roster, nickname);
   if ("error" in found) throw new Error(found.error);
   if (found.member.stage_role === "reporter" || found.member.mode === "report")

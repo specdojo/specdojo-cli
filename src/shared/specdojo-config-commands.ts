@@ -11,6 +11,7 @@ import {
 import { formatConfigShow } from "./local-config.js";
 import { setLocalUserNickname } from "./local-user-config.js";
 import { ensureMarkdownlintConfig } from "./markdownlint-config.js";
+import { DEFAULT_SCAFFOLD_LOCALE, sharedTranslator } from "./messages/index.js";
 import {
   GLOBAL_SCAFFOLD_UNSUPPORTED_MESSAGE,
   runProviderScaffold,
@@ -125,6 +126,13 @@ export type ConfigScaffoldCoordinatorOptions = {
   dryRun?: boolean;
 };
 
+/** Changes to the agent roster and launch settings, wired from the init feature. */
+export type ConfigExecSettingsHooks = {
+  /** Adds the provider to existing settings. Returns false when the repository has none. */
+  addProvider: (provider: string, options: { dryRun: boolean }) => boolean;
+  addParentValidations: (options: { dryRun: boolean }) => void;
+};
+
 /** `--coordinator` と同時に使えないオプション（Commander の `opts()` のキーと、画面の名前）。 */
 const NON_COORDINATOR_OPTIONS = [
   ["viewpoints", "--viewpoints"],
@@ -133,6 +141,8 @@ const NON_COORDINATOR_OPTIONS = [
   ["protectMain", "--protect-main"],
   ["githubActions", "--github-actions"],
   ["slidev", "--slidev"],
+  ["filesOnly", "--files-only"],
+  ["parentValidations", "--parent-validations"],
 ] as const;
 
 /** 失敗を stack trace でなく 1 行で示し、終了コードを 1 にする。 */
@@ -153,6 +163,7 @@ export function registerConfigCommands(
   program: Command,
   initializeProject?: (options: ConfigInitProjectOptions) => Promise<void>,
   scaffoldCoordinator?: (options: ConfigScaffoldCoordinatorOptions) => Promise<void>,
+  execSettings?: ConfigExecSettingsHooks,
 ): void {
   const cfg = program
     .command("config")
@@ -268,6 +279,16 @@ export function registerConfigCommands(
       "Provider template to copy (claude|codex|copilot|opencode|antigravity); with --coordinator, the provider that runs the coordinator (claude|codex)",
     )
     .option(
+      "--files-only",
+      "With --provider, copy only the files; do not select the provider for work or add launch scripts",
+      false,
+    )
+    .option(
+      "--parent-validations",
+      "Add the checks that package.json has scripts for to pipeline.parent_validations in exec-defaults.yaml",
+      false,
+    )
+    .option(
       "--coordinator",
       "Declare the coordinator project and place its skill, permission settings, playbook and launch script (requires --provider)",
       false,
@@ -343,23 +364,42 @@ export function registerConfigCommands(
           !opts.workspace &&
           !opts.lefthook &&
           !opts.githubActions &&
-          !opts.slidev
+          !opts.slidev &&
+          !opts.parentValidations &&
+          !opts.filesOnly
         ) {
           throw new Error(
-            "Specify --provider <name>, --coordinator, --viewpoints, --workspace, --lefthook, --github-actions, or --slidev to scaffold.",
+            "Specify --provider <name>, --coordinator, --viewpoints, --workspace, --lefthook, --github-actions, --slidev, or --parent-validations to scaffold.",
           );
+        }
+        if (opts.filesOnly && !opts.provider) {
+          throw new Error("--files-only requires --provider");
         }
         if (opts.protectMain && !opts.lefthook) {
           throw new Error("--protect-main requires --lefthook");
         }
         if (opts.provider) {
-          await runProviderScaffold(String(opts.provider), {
+          const provider = String(opts.provider);
+          const dryRun = !!opts.dryRun;
+          await runProviderScaffold(provider, {
             packageRoot: specdojoPackageRootDir(),
             repoRoot: specdojoRootDir(),
             force: !!opts.force,
-            dryRun: !!opts.dryRun,
+            dryRun,
             global: !!opts.global,
+            npmScripts: !opts.filesOnly,
+            showNextSteps: false,
           });
+          if (!opts.filesOnly) {
+            const selected = execSettings?.addProvider(provider, { dryRun }) ?? false;
+            const key = selected ? "provider.nextStepsSelected" : "provider.nextSteps";
+            const t = sharedTranslator(DEFAULT_SCAFFOLD_LOCALE);
+            if (!dryRun) process.stdout.write(`${t(key, { provider })}\n`);
+          }
+        }
+        if (opts.parentValidations) {
+          if (!execSettings) throw new Error("Parent validations require CLI command wiring");
+          execSettings.addParentValidations({ dryRun: !!opts.dryRun });
         }
         if (opts.viewpoints) {
           runViewpointsScaffold({

@@ -52,7 +52,9 @@ it.each(["interactive", "yes", "project"])(
       expect(config.current_project).toBeUndefined();
       expect(loadConfig(dir).userNickname).toBe("alice");
       expect(existsSync(join(dir, "docs/ja/projects"))).toBe(false);
-      expect(existsSync(join(dir, ".specdojo/agent-members.yaml"))).toBe(false);
+      // project が無くても、agent に実行を任せる設定はそろう。
+      expect(existsSync(join(dir, ".specdojo/agent-members.yaml"))).toBe(true);
+      expect(existsSync(join(dir, ".specdojo/exec-defaults.yaml"))).toBe(true);
       expect(existsSync(join(dir, ".agents/skills/specdojo-onboarding/SKILL.md"))).toBe(true);
       // package.json が無いので、npm の script ではなく同じ起動のコマンドを案内する。
       expect(output.join("")).toContain("Run npx specdojo orchestrator launch");
@@ -66,6 +68,9 @@ it.each(["interactive", "yes", "project"])(
       expect(brief.stage.number).toBe(0);
       expect(brief.cautions).not.toContainEqual(
         expect.objectContaining({ kind: "missing-nickname" }),
+      );
+      expect(brief.cautions).not.toContainEqual(
+        expect.objectContaining({ kind: "missing-exec-settings" }),
       );
       const dryProgram = new Command();
       registerConfigCommands(dryProgram);
