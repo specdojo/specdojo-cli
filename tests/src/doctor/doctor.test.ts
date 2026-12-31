@@ -193,6 +193,14 @@ describe("agent CLI of the orchestrator scripts", () => {
     expect(check?.hint).toContain("npm install -g @openai/codex");
   });
 
+  it("shows how to install the Copilot CLI when it is selected but missing", () => {
+    const check = agent(runDoctorChecks({}, context(BASE, { orchestratorProviders: ["copilot"] })));
+
+    expect(check?.status).toBe("missing");
+    expect(check?.detail).toContain("copilot");
+    expect(check?.hint).toContain("npm install -g @github/copilot");
+  });
+
   it("warns when only some of the selected CLIs are installed", () => {
     const check = agent(
       runDoctorChecks({}, context(BASE, { orchestratorProviders: ["claude", "antigravity"] })),

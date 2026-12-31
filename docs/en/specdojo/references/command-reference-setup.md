@@ -447,7 +447,7 @@ npx specdojo notice apply --project prj-0001 --commit
 
 ### 3.1. devcontainer scaffold
 
-`devcontainer scaffold` generates `devcontainer.json` and `post-create.sh` with the CLIs of the specified providers and the requested additional features built in. It also generates a sample script for connecting to an always-on host and keeping a tmux session (`.devcontainer/remote-host/specdojo-tmux.sh.sample`), and a sample of the SSH settings on the connecting side (`.devcontainer/remote-host/ssh-config.sample`). You can specify `claude`, `codex`, `opencode`, and `antigravity` as providers. When `--editor emacs` / `--editor vim` is specified, `emacs/init.el` for Emacs / `vim/vimrc` for Vim is also generated, respectively. The Dev Container is an optional execution environment, not a required step that replaces an existing Node.js environment.
+`devcontainer scaffold` generates `devcontainer.json` and `post-create.sh` with the CLIs of the specified providers and the requested additional features built in. It also generates a sample script for connecting to an always-on host and keeping a tmux session (`.devcontainer/remote-host/specdojo-tmux.sh.sample`), and a sample of the SSH settings on the connecting side (`.devcontainer/remote-host/ssh-config.sample`). You can specify `claude`, `codex`, `copilot`, `opencode`, and `antigravity` as providers. When `--editor emacs` / `--editor vim` is specified, `emacs/init.el` for Emacs / `vim/vimrc` for Vim is also generated, respectively. The Dev Container is an optional execution environment, not a required step that replaces an existing Node.js environment.
 
 Main options:
 
@@ -492,7 +492,11 @@ npx specdojo devcontainer scaffold --provider claude --editor emacs
 npx specdojo devcontainer scaffold --workspace-name app1-workspace
 ```
 
-When `.devcontainer/` already exists, nothing is written; specify `--force` only when you replace it. Before overwriting or generating for the first time, check the target files with `--dry-run`. The generated settings save the configuration directories of the providers in named volumes so that they remain available after the container is recreated, and do not directly mount the credentials, private keys, or `.env` of the host. The user authenticates inside the generated container when necessary; there is no automatic login.
+When `.devcontainer/` already exists, nothing is written; specify `--force` only when you replace it. Before overwriting or generating for the first time, check the target files with `--dry-run`.
+
+Specifying another provider in `init`, `config scaffold --provider`, or `devcontainer scaffold` after `.devcontainer/` was created does not change the container settings. When `devcontainer.json` has no settings for that provider, the steps to add them are shown, including the command that creates the files again.
+
+The generated settings save the configuration directories of the providers in named volumes so that they remain available after the container is recreated, and do not directly mount the credentials, private keys, or `.env` of the host. The user authenticates inside the generated container when necessary; there is no automatic login.
 
 The time zone of the container (`containerEnv.TZ`) is `run.register_date_timezone` in the settings of the project. When the settings do not have it, nothing is written and the container stays in UTC. When there is no project yet, the time zone of the environment that runs the command is used (nothing is written for UTC). `update` does not suggest changing back a `TZ` you edited by hand, or adding `TZ` to a `devcontainer.json` without it.
 
@@ -516,6 +520,7 @@ The storage locations are as follows. “Always” means that it is mounted rega
 | Settings and authentication of GitHub CLI  | `/home/node/.config/gh`                   | `<repository>-specdojo-gh`            | `recommended` / `full` |
 | Settings and authentication of Claude Code | `/home/node/.claude`                      | `<repository>-specdojo-claude`        | `claude` provider      |
 | Settings and authentication of Codex       | `/home/node/.codex`                       | `<repository>-specdojo-codex`         | `codex` provider       |
+| Settings and authentication of Copilot     | `/home/node/.copilot`                     | `<repository>-specdojo-copilot`       | `copilot` provider     |
 | Settings of OpenCode                       | `/home/node/.config/opencode`             | `<repository>-specdojo-opencode`      | `opencode` provider    |
 | Authentication and app data of OpenCode    | `/home/node/.local/share/opencode`        | `<repository>-specdojo-opencode-data` | `opencode` provider    |
 | Settings of Antigravity                    | `/home/node/.config/antigravity`          | `<repository>-specdojo-antigravity`   | `antigravity` provider |

@@ -2,6 +2,7 @@
 import { type Command, Option } from "commander";
 import { tmpdir } from "node:os";
 import { isSamePlace } from "./comparable-path.js";
+import { reportProvidersMissingFromContainer } from "./container-providers.js";
 import {
   decidedTimeZone,
   detectHostTimeZone,
@@ -23,6 +24,7 @@ import {
   defaultWorktreeBase,
   getOutputLocale,
   loadConfig,
+  readConfigUnvalidated,
   SPECDOJO_CONFIG_REFERENCE_URL,
   specdojoRootDir,
   writeConfig,
@@ -309,6 +311,11 @@ export function registerConfigCommands(
             dryRun: !!opts.dryRun,
             global: !!opts.global,
           });
+          await reportProvidersMissingFromContainer(
+            specdojoRootDir(),
+            [String(opts.provider)],
+            getOutputLocale(readConfigUnvalidated()),
+          );
         }
         if (opts.viewpoints) {
           runViewpointsScaffold({
