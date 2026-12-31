@@ -8,7 +8,8 @@ bash "${SCRIPT_DIR}/prepare-agent-dirs.sh"
 mkdir -p "${HOME}/.local/bin"
 export PATH="${HOME}/.local/bin:${PATH}"
 
-WORKSPACE_DIR="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+# The repository is the parent of .devcontainer/. Do not depend on the current directory.
+WORKSPACE_DIR="$(dirname "$SCRIPT_DIR")"
 WORKSPACE_PARENT="$(dirname "$WORKSPACE_DIR")"
 SAFE_DIRECTORY_SCOPE="${WORKSPACE_PARENT}/*"
 

@@ -14,6 +14,7 @@ import { join, resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { runDevcontainerScaffold } from "../../../src/devcontainer/scaffold.js";
 import { runDevcontainerHostScript } from "../../../src/devcontainer/host-script.js";
+import { gitEnvironment } from "../../../src/shared/git-environment.js";
 
 const PACKAGE_ROOT = resolve(process.cwd());
 const REMOTE_COMMAND_PATH = "/usr/bin:/bin";
@@ -508,6 +509,113 @@ exit 0`,
     },
   );
 
+  it.each([false, true])(
+    "finds the lifecycle scripts from another directory (cron: %s)",
+    async (cron) => {
+      const root = mkdtempSync(join(tmpdir(), "specdojo devcontainer commands "));
+      tempDirs.push(root);
+      const parent = join(root, "parent folder");
+      const repo = join(parent, "my repo");
+      const elsewhere = join(root, "elsewhere");
+      mkdirSync(repo, { recursive: true });
+      mkdirSync(elsewhere);
+      await runDevcontainerScaffold({
+        packageRoot: PACKAGE_ROOT,
+        repoRoot: repo,
+        workspaceName: "ws",
+        providers: [],
+        editors: [],
+        ollama: false,
+        cron,
+        tmux: false,
+        force: false,
+        dryRun: false,
+      });
+      const json = JSON.parse(
+        readFileSync(join(repo, ".devcontainer", "devcontainer.json"), "utf8"),
+      ) as {
+        containerEnv: Record<string, string>;
+        postCreateCommand: string;
+        postStartCommand: string;
+        postAttachCommand: string;
+      };
+      // Dev Containers replaces the variable, and the parent of the repository is mounted.
+      const scriptDir = json.containerEnv.SPECDOJO_DEVCONTAINER_DIR.replace(
+        "${localWorkspaceFolderBasename}",
+        "my repo",
+      ).replace("/workspaces/ws", parent);
+      const names = ["post-create.sh", "post-start.sh", "kill-stale-vscode.sh"];
+      for (const name of [...names, ...(cron ? ["ensure-cron.sh"] : [])]) {
+        writeFileSync(join(repo, ".devcontainer", name), `echo ${name}\n`, "utf8");
+      }
+
+      const run = (command: string) =>
+        spawnSync("/bin/sh", ["-c", command], {
+          cwd: elsewhere,
+          encoding: "utf8",
+          env: { PATH: REMOTE_COMMAND_PATH, SPECDOJO_DEVCONTAINER_DIR: scriptDir },
+        });
+
+      for (const [command, expected] of [
+        [json.postCreateCommand, "post-create.sh\n"],
+        [json.postStartCommand, "post-start.sh\n"],
+        [json.postAttachCommand, `${cron ? "ensure-cron.sh\n" : ""}kill-stale-vscode.sh\n`],
+      ]) {
+        const result = run(command);
+        expect([result.status, result.stdout], result.stderr).toEqual([0, expected]);
+      }
+    },
+  );
+
+  it.each(["another repository", "an empty directory"])(
+    "prepares the repository of the script when post-create runs from %s",
+    async (from) => {
+      const fixture = await createScaffoldFixture();
+      const fakeBin = join(fixture.root, "fake-bin");
+      const commandLog = join(fixture.root, "commands.log");
+      const other = join(fixture.root, "other");
+      mkdirSync(fakeBin);
+      mkdirSync(other);
+      writeFileSync(join(fixture.repo, "package.json"), "{}\n", "utf8");
+      writeExecutable(join(fakeBin, "sudo"), fakeCommandBody("sudo"));
+      // npm は実行されたフォルダを記録する。
+      writeExecutable(
+        join(fakeBin, "npm"),
+        '#!/bin/bash\nprintf \'npm\\t%s\\n\' "$PWD" >>"$COMMAND_LOG"\n',
+      );
+      const env = {
+        COMMAND_LOG: commandLog,
+        HOME: fixture.home,
+        PATH: `${fakeBin}:${REMOTE_COMMAND_PATH}`,
+      };
+      const init = (cwd: string) =>
+        expect(
+          spawnSync("git", ["init", "-q"], { cwd, env: { ...gitEnvironment(), ...env } }).status,
+        ).toBe(0);
+      init(fixture.repo);
+      if (from === "another repository") init(other);
+
+      const result = runScript(fixture.postCreateScript, other, env);
+
+      expect(result.status, result.stderr).toBe(0);
+      const calls = readFileSync(commandLog, "utf8");
+      expect(calls).toContain(`sudo\tmkdir\t-p\t${join(fixture.repo, "node_modules")}\n`);
+      expect(calls).not.toContain(join(other, "node_modules"));
+      expect(calls).toContain(`npm\t${fixture.repo}`);
+      const gitConfig = readFileSync(join(fixture.home, ".config/git/config"), "utf8");
+      expect(gitConfig).toContain(`directory = ${fixture.repo}\n`);
+      expect(gitConfig).not.toContain(`directory = ${other}\n`);
+      expect(readFileSync(join(fixture.repo, ".git/config"), "utf8")).toContain(
+        "worktreePruneExpire = never",
+      );
+      if (from === "another repository") {
+        expect(readFileSync(join(other, ".git/config"), "utf8")).not.toContain(
+          "worktreePruneExpire",
+        );
+      }
+    },
+  );
+
   it("passes bash syntax checks for generated lifecycle scripts and helpers", async () => {
     const fixture = await createScaffoldFixture(["claude", "codex", "opencode"], "full");
 
@@ -558,7 +666,7 @@ describe("devcontainer lifecycle", () => {
       const json = JSON.parse(
         readFileSync(join(fixture.repo, ".devcontainer/devcontainer.json"), "utf8"),
       );
-      expect(json.postStartCommand).toBe("bash .devcontainer/post-start.sh");
+      expect(json.postStartCommand).toBe('bash "$SPECDOJO_DEVCONTAINER_DIR/post-start.sh"');
       expect(json.postAttachCommand).toContain("kill-stale-vscode.sh");
       expect(json.postAttachCommand).not.toContain("--include-terminals");
       expect(readFileSync(join(fixture.repo, ".devcontainer/kill-stale-vscode.sh"), "utf8")).toBe(

@@ -14,19 +14,20 @@
   },
   "mounts": ["source=specdojo-git,target=/home/node/.config/git,type=volume"],
   "containerEnv": {
-    "GIT_CONFIG_GLOBAL": "/home/node/.config/git/config"
+    "GIT_CONFIG_GLOBAL": "/home/node/.config/git/config",
+    "SPECDOJO_DEVCONTAINER_DIR": "/workspaces/__SPECDOJO_WORKSPACE_NAME__/${localWorkspaceFolderBasename}/.devcontainer"
   },
   "remoteEnv": {
     "PATH": "/home/node/.local/bin:${containerEnv:PATH}"
   },
-  "postCreateCommand": "bash .devcontainer/post-create.sh",
+  "postCreateCommand": "bash \"$SPECDOJO_DEVCONTAINER_DIR/post-create.sh\"",
   "customizations": {
     "vscode": {
       "extensions": []
     }
   },
-  "postStartCommand": "bash .devcontainer/post-start.sh",
-  "postAttachCommand": "bash .devcontainer/kill-stale-vscode.sh",
+  "postStartCommand": "bash \"$SPECDOJO_DEVCONTAINER_DIR/post-start.sh\"",
+  "postAttachCommand": "bash \"$SPECDOJO_DEVCONTAINER_DIR/kill-stale-vscode.sh\"",
   "appPort": [5173],
   "portsAttributes": {
     "5173": {

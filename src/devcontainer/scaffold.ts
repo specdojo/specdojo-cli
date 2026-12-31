@@ -443,6 +443,10 @@ export async function renderDevcontainerFiles(
   const workspaceRoot = `/workspaces/${workspaceName}`;
   devcontainer.workspaceMount = `source=\${localWorkspaceFolder}/..,target=${workspaceRoot},type=bind,consistency=cached`;
   devcontainer.workspaceFolder = `${workspaceRoot}/\${localWorkspaceFolderBasename}`;
+  // 実行中のコンテナへのアタッチではコマンドが別のフォルダから実行されるため、置き場を環境変数で渡す。
+  if (devcontainer.containerEnv?.SPECDOJO_DEVCONTAINER_DIR !== undefined) {
+    devcontainer.containerEnv.SPECDOJO_DEVCONTAINER_DIR = `${devcontainer.workspaceFolder}/.devcontainer`;
+  }
   if (opts.timeZone) setContainerTimeZone(devcontainer, opts.timeZone);
   const hostPort = opts.hostPort ?? CONTAINER_DOCS_PORT;
   if (hostPort !== CONTAINER_DOCS_PORT) {
@@ -509,7 +513,7 @@ fi`);
   if (effectiveCron) {
     aptPackages.push("cron");
     devcontainer.postAttachCommand =
-      "bash .devcontainer/ensure-cron.sh && bash .devcontainer/kill-stale-vscode.sh";
+      'bash "$SPECDOJO_DEVCONTAINER_DIR/ensure-cron.sh" && bash "$SPECDOJO_DEVCONTAINER_DIR/kill-stale-vscode.sh"';
   }
 
   const knownEditors = new Set(["emacs", "vim"]);
@@ -562,7 +566,8 @@ if [ ! -f "$HOME/.emacs" ] && \\
     EMACS_INIT="$HOME/.config/emacs/init.el"
   fi
   mkdir -p "$(dirname "$EMACS_INIT")"
-  cp .devcontainer/emacs/init.el "$EMACS_INIT"
+  SCRIPT_DIR="$(cd "$(dirname "\${BASH_SOURCE[0]}")" && pwd)"
+  cp "\${SCRIPT_DIR}/emacs/init.el" "$EMACS_INIT"
   echo "Installed Emacs init: $EMACS_INIT"
 fi`);
     } else if (editor === "vim") {
@@ -570,7 +575,8 @@ fi`);
       vimrcTemplate = await readFile(path.join(templateDir, "vim", "vimrc"), "utf8");
       extraScripts.push(`# Keep dotfiles authoritative: install the bundled defaults only when Vim has no user config.
 if [ ! -f "$HOME/.vimrc" ] && [ ! -f "$HOME/.vim/vimrc" ]; then
-  cp .devcontainer/vim/vimrc "$HOME/.vimrc"
+  SCRIPT_DIR="$(cd "$(dirname "\${BASH_SOURCE[0]}")" && pwd)"
+  cp "\${SCRIPT_DIR}/vim/vimrc" "$HOME/.vimrc"
   echo "Installed Vim config: $HOME/.vimrc"
 fi`);
     }
