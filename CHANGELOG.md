@@ -4,6 +4,14 @@ SpecDojo の利用者に影響する変更を記録します。
 
 ## [Unreleased]
 
+## [0.23.3] - 2026-12-31
+
+Dev Container の起動とアタッチの不具合を直す版です。プロジェクトのデータの移行は要りません。
+
+### 移行の注意
+
+- Dev Container の直しは、新しく作る `.devcontainer/` に入ります。生成済みの環境は、アタッチのときに終了コード 127 の表示が出る場合だけ、常時稼働ホスト運用ガイドの「アタッチすると終了コード 127 で失敗する」の手順で直し、コンテナを 1 回リビルドしてください。表示が出ても、接続そのものはできます（PJR-M9PX）。
+
 ### 追加
 
 - Claude Code を選んだ `init` と `config scaffold --provider claude` が、登録簿の依頼などを対話中に知らせる `orchestrator attach`（experimental）の起動 script `orch:opus:attach`・`orch:sonnet:attach` も `package.json` に足すようにしました。導入済みのリポジトリでは、`config scaffold --provider claude` を流し直すと足りない script だけが入ります（PJR-ZKH1）。
