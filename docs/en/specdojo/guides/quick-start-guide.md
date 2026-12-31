@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 0f9e45905110a2b86cc4fdf1bc7d38d7c000ff36fcc5f44f125628e21c179879
-    date: "2026-12-30"
+    source_hash: 1ed5e30d851ff6d303ba8919c878c77e3f8b5545ae7a61664ad1d932b8638b5e
+    date: "2026-12-31"
 ---
 
 # Quick Start Guide
@@ -112,7 +112,7 @@ Before you delegate work to AI, the orchestrator makes a proposal such as this o
 Orchestrator: Let's run `npx specdojo init --exec --provider claude --project prj-0001` to add the list of agents and `exec-defaults.yaml`. I'll also check these settings if `exec run` stops with `agent nickname not found in agent-members.yaml`.
 ```
 
-The general form is `npx specdojo init --exec --provider <name> --project <project-id>`. If the project does not exist yet, this also creates the project, the register, and the list of people with your saved nickname. For an existing project, it leaves the settings unchanged and creates only the missing files in the locations given in the settings. `config scaffold --provider` places the settings files of the provider, but does not create the list of agents. The `claude-executor` shown in the guidance at the end of `init` is an alias in that list; `exec run --dry-run` shows the agent it points to (`sonnet-executor`).
+The general form is `npx specdojo init --exec --provider <name> --project <project-id>`. If the project does not exist yet, this also creates the project, the register, and the list of people with your saved nickname. For an existing project, it leaves the settings unchanged and creates only the missing files in the locations given in the settings. To use another provider later, run the same command: it adds the agents, aliases, and launch settings of that provider to the existing list of agents and `exec-defaults.yaml`. Entries with the same name and the assignment by difficulty (`routing`) stay unchanged. `config scaffold --provider` places the settings files of the provider, but does not create the list of agents. The `claude-executor` shown in the guidance at the end of `init` is an alias in that list; `exec run --dry-run` shows the agent it points to (`sonnet-executor`).
 
 To set up everything at once, you can still use `npx specdojo init --yes --project prj-0001 --name "Landing page improvements" --nickname owner --provider claude --exec`. With `--project` or `--yes`, it creates the project without asking questions, and saves the name given with `--nickname` in the list of people and in your local settings. If the integration branch does not exist yet, the "Next steps" at the end tell you to create it and switch to it with `git switch -c project/prj-0001/develop` after the commit. To keep only the foundation on `main`, create the integration branch first and then run the command. You can also pass options such as `--catalog`, `--devcontainer`, `--lefthook`, and `--kata-locale`.
 
@@ -937,7 +937,7 @@ npx specdojo exec refresh --project prj-0001
 
 - After `exec refresh`, there are actual Ready tasks. Check the task IDs and where their deliverables go in the generated output.
 - The agent member list (`.specdojo/agent-members.yaml`) has executor and reporter agents. Without them, `exec run --auto` stops with "No agents found" and does not run. The list is created with agents for the chosen provider when you add `--exec` to `init`. The interactive `init` and `init --yes` alone do not create it. If it is missing, create it with the `init --exec` shown in the prerequisites of "Advanced: running one task in a worktree", and commit it.
-- If you run `init` again later, existing files (such as `.specdojo/specdojo.config.json`) are not rewritten and are reported as "Skipped (already exists)". Only missing lines and start scripts are added to `.gitignore`, `.gitattributes`, and `package.json`. Scaffolds are created for the project and locations already in the settings; if you pass a project that is not in the settings to `--project`, `init` stops without writing anything. Check which files would be written with `npx specdojo init --yes --exec --provider claude --dry-run` first. Check the options with `npx specdojo init --help`.
+- If you run `init` again later, existing files (such as `.specdojo/specdojo.config.json`) are not rewritten and are reported as "Skipped (already exists)". Only missing lines and start scripts are added to `.gitignore`, `.gitattributes`, and `package.json`. With `--exec`, only the missing entries of the selected providers are also added to the list of agents and `exec-defaults.yaml`. Scaffolds are created for the project and locations already in the settings; if you pass a project that is not in the settings to `--project`, `init` stops without writing anything. Check which files would be written and which agents would be added with `npx specdojo init --yes --exec --provider claude --dry-run` first. Check the options with `npx specdojo init --help`.
 
 #### Conversation
 
