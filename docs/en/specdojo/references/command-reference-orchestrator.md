@@ -7,8 +7,8 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 3ac0c4b689e61ab296b7efd55b99a51d5157c02035e9c02452dd1384936983cf
-    date: "2026-12-29"
+    source_hash: b1035914d36a49938ef4a0687c4c8b9b17fada61fa42470c2b28af07dae9fc46
+    date: "2026-12-31"
 ---
 
 # CLI Command Reference (Orchestrator)

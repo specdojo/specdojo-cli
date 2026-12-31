@@ -4,6 +4,30 @@ SpecDojo の利用者に影響する変更を記録します。
 
 ## [Unreleased]
 
+## [0.23.4] - 2026-12-31
+
+後から足した agent の provider と Copilot の環境が使えない問題など、不具合を直す版です。プロジェクトのデータの移行は要りません。
+
+### 移行の注意
+
+- 0.23.3 以前に Copilot を選んで作った Dev Container には、Copilot CLI とサインインの保存先がありません。環境準備ガイドの「provider を後から足す」の手順で `.devcontainer/` を作り直し、コンテナをリビルドしてください（PJR-AJMP）。
+- 0.23.3 以前に `init --exec --provider <name>` で 2 つ目以降の provider を足したリポジトリでは、名簿と実行の設定に agent が入っていません。同じコマンドを流し直すと、足りない分だけが入ります（PJR-KM0Z）。
+- `.specdojo/agent-members.yaml` の member に `effort` を書いていた場合、これまでは無視されていましたが、この版から `exec-defaults.yaml` の `command_params` より優先して使われます。`command_params` の値で動かすときは、名簿の `effort` を外すか値を合わせてください（PJR-B1ZM）。
+
+### 不具合修正
+
+- `init --devcontainer` と `devcontainer scaffold` で Copilot を選んでも、Copilot CLI がコンテナに入らない問題を直しました。サインインの情報は volume に置くため、コンテナを作り直しても残ります（PJR-AJMP）。
+- すでに `.devcontainer/` があるリポジトリで provider を足したとき、コンテナの設定が変わっていないことと、反映する手順を示すようにしました（PJR-AJMP）。
+- `init --exec --provider <name>` を後から別の provider で流しても、agent の名簿と実行の設定に何も足されず、案内された agent を使えない問題を直しました。足りない agent・別名・起動の設定だけを足し、手直しとコメント、難しさごとの割り当て（`routing`）は変えません。足せないときは、何も書かずに手で足す内容を示して止まります（PJR-KM0Z）。
+- `.specdojo/agent-members.yaml` の member に書いた `effort` が無視され、`exec-defaults.yaml` の `command_params` の値だけが使われていた問題を直しました。member に `effort` を書いていない構成と、`{effort}` を使わない provider の起動コマンドは変わりません（PJR-B1ZM）。
+- `orchestrator launch`・`attach` の起動時の挨拶が、起動した時刻に合わないことがある問題を直しました。起動の合図に現地の日時と曜日を入れます。時間帯は `run.register_date_timezone`、無ければ実行した環境の時間帯です（PJR-T3Y9）。
+- agent が流す履歴リンクの検査を、変更したファイルだけに絞りました。無関係な個票の違反で `exec run` が止まりません（PJR-0ARK）。
+- 止まった `exec run --register` を再開・統合したときに、止まっている間に登録項目から外した欄（`depends_on`・`autopilot`・`commit_type` など）が、作業中の古い個票の値に戻ることがある問題を直しました。`sources`・`target_path`・`target_rulebook` の変更が統合で失われることがある問題も直しました（PJR-X7RF）。
+
+### パッケージ
+
+- `@specdojo/docs-site` は 0.13.3、`@specdojo/docs-lint` は 0.10.2、`@specdojo/update` は 0.1.2 のままです。
+
 ## [0.23.3] - 2026-12-31
 
 Dev Container の起動とアタッチの不具合を直す版です。プロジェクトのデータの移行は要りません。

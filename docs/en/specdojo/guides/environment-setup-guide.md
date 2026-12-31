@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: e0da7cf59835bba4bae55601596523dfc58371dc8975a7ad18d65ec7fa2ab363
-    date: "2026-12-30"
+    source_hash: d6cc37c04eee65427705a4f5d6afaaee3ba77e647e10ee766c45a9a0078c4d71
+    date: "2026-12-31"
 ---
 
 # Environment Setup Guide
