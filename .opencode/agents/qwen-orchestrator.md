@@ -333,12 +333,13 @@ run が `waiting` や失敗で止まったとき、または claim が残った�
 
 ## プロジェクトの解決順序
 
-対象 project は次の順で解決される。通常は `current_project` を使う。会話で対象が特定できない場合は利用者に確認する。
+対象 project は次の順で解決される。project のブランチで作業していれば、その project が選ばれる。会話で対象が特定できない場合は利用者に確認する。
 
 1. `--project <id>`
 2. 環境変数 `SPECDOJO_PROJECT`
-3. `specdojo.config.json` の `current_project`
-4. `projects` に定義された先頭 project
+3. 今のブランチの名前（`integration_branch` との一致、または `project/<id>/`・`feature/<id>/`・`exec/<id>-` で始まる名前。複数の project が共有する統合ブランチからは決めない）
+4. `specdojo.config.json` の `current_project`
+5. `projects` に定義された先頭 project
 
 ## 禁止事項
 
