@@ -63,6 +63,8 @@ const GENERATED_COMMANDS: Readonly<Record<string, string>> = {
   "github-actions": "config scaffold --github-actions --force",
   devcontainer:
     "devcontainer scaffold --force (add the same --preset, --provider and --editor options)",
+  coordinator:
+    "config scaffold --coordinator --provider <claude|codex> --force (once for each provider you use)",
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {

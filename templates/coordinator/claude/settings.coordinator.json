@@ -2,8 +2,8 @@
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
   "permissions": {
     "allow": [
-      "Edit(docs/ja/projects/prj-0000/**)",
-      "Write(docs/ja/projects/prj-0000/**)",
+      "Edit(_PROJECT_BASE_PATH_/**)",
+      "Write(_PROJECT_BASE_PATH_/**)",
       "Edit(tmp/**)",
       "Write(tmp/**)",
       "Bash(npx specdojo coordinator collect:*)",

@@ -307,12 +307,27 @@ export async function runProviderScaffold(
   }
 }
 
+/** package.json の中身と、その `scripts`。形が違えば投げる。 */
+export function readPackageJsonScripts(content: string): {
+  parsed: Record<string, unknown>;
+  scripts: Record<string, unknown>;
+} {
+  const parsed: unknown = JSON.parse(content);
+  if (!isRecord(parsed)) {
+    throw new Error("top-level value is not an object");
+  }
+  if (parsed.scripts !== undefined && !isRecord(parsed.scripts)) {
+    throw new Error('"scripts" is not an object');
+  }
+  return { parsed, scripts: isRecord(parsed.scripts) ? parsed.scripts : {} };
+}
+
 /**
  * provider のオーケストレーター起動スクリプトを package.json へ加える。
  * 利用者が書き換えたスクリプトを壊さないよう、既存のキーは --force でも上書きしない。
  * package.json の読み書きに失敗した場合は、成功扱いにしないため終了コードを 1 にする。
  */
-async function addOrchestratorNpmScripts(
+export async function addOrchestratorNpmScripts(
   packageJsonPath: string,
   scriptsToAdd: Record<string, string>,
   opts: { dryRun: boolean; t: SharedTranslator },
@@ -324,14 +339,7 @@ async function addOrchestratorNpmScripts(
   }
   try {
     const content = await readFile(packageJsonPath, "utf8");
-    const parsed: unknown = JSON.parse(content);
-    if (!isRecord(parsed)) {
-      throw new Error("top-level value is not an object");
-    }
-    if (parsed.scripts !== undefined && !isRecord(parsed.scripts)) {
-      throw new Error('"scripts" is not an object');
-    }
-    const scripts: Record<string, unknown> = isRecord(parsed.scripts) ? parsed.scripts : {};
+    const { parsed, scripts } = readPackageJsonScripts(content);
 
     let modified = false;
     for (const [scriptName, scriptCommand] of Object.entries(scriptsToAdd)) {

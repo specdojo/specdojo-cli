@@ -303,7 +303,7 @@ routine ごとの取り合いは定義の `policy.lease`（既定 `true`）で�
 
 ### 4.3. `coordinator` と `coordinated_by` のキー
 
-`projects.<project-id>.coordinator` は、その project を統括の project とし、`coordinator collect` で読む project を宣言します。`projects.<project-id>.coordinated_by` は、管理される側から統括を指します。設計は [[specdojo:coordinator-orchestrator-guide|統括オーケストレーター設計ガイド]] を参照してください。
+`projects.<project-id>.coordinator` は、その project を統括の project とし、`coordinator collect` で読む project を宣言します。`projects.<project-id>.coordinated_by` は、管理される側から統括を指します。同じリポジトリの project なら、`config scaffold --coordinator` が両方の宣言をまとめて書きます。設計は [[specdojo:coordinator-orchestrator-guide|統括オーケストレーター設計ガイド]] を参照してください。
 
 | キー                                 | 既定値 | 役割                                                                                                                                                                                                                   |
 | ------------------------------------ | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

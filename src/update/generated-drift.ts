@@ -4,6 +4,13 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { parse, printParseErrorCode, type ParseError } from "jsonc-parser";
 import {
+  COORDINATOR_MARKER_PATHS,
+  coordinatorBasePath,
+  coordinatorProvidersInUse,
+  declaredCoordinators,
+  renderCoordinatorFiles,
+} from "../coordinator/scaffold-files.js";
+import {
   devcontainerWorktreeBase,
   PROVIDER_VSCODE_EXTENSIONS,
   renderDevcontainerFiles,
@@ -29,9 +36,16 @@ import { classifyCopy, type DriftCandidate } from "./scaffold-drift.js";
 
 // init と config scaffold が設定から組み立てて配る lefthook.yml・workflow・devcontainer を、
 // 新しい版の描画結果と比べる。原本のファイルは無く、利用リポジトリの設定から生成する。
-// provider の設定ではない `.specdojo/host/` の tmux のスクリプト（host）も、ここで原本と比べる。
+// provider の設定ではない `.specdojo/host/` の tmux のスクリプト（host）と、統括の project に合わせて
+// 描画する統括の skill・権限設定（coordinator）も、ここで原本と比べる。
 
-export const GENERATED_GROUPS = ["lefthook", "github-actions", "devcontainer", "host"] as const;
+export const GENERATED_GROUPS = [
+  "lefthook",
+  "github-actions",
+  "devcontainer",
+  "host",
+  "coordinator",
+] as const;
 export type GeneratedGroup = (typeof GENERATED_GROUPS)[number];
 
 const HOST_SCRIPT_PATHS = Object.keys(HOST_SCRIPT_TEMPLATES) as HostScriptPath[];
@@ -54,12 +68,14 @@ interface Renderers {
   lefthook(config: SpecDojoConfig, options: { protectMain?: boolean }): string;
   workflow(config: SpecDojoConfig): string;
   devcontainer(options: RenderDevcontainerOptions): Promise<DevcontainerFiles>;
+  coordinator: typeof renderCoordinatorFiles;
 }
 
 const IN_PROCESS_RENDERERS: Renderers = {
   lefthook: renderLefthookConfig,
   workflow: renderGithubActionsWorkflow,
   devcontainer: renderDevcontainerFiles,
+  coordinator: renderCoordinatorFiles,
 };
 
 const LEFTHOOK_PATH = "lefthook.yml";
@@ -107,11 +123,18 @@ async function loadRenderers(packageRoot: string): Promise<Renderers> {
     "devcontainer/scaffold.js",
     "renderDevcontainerFiles",
   );
+  const coordinator = await importFunction(
+    packageRoot,
+    "coordinator/scaffold-files.js",
+    "renderCoordinatorFiles",
+  );
   return {
     lefthook: (lefthook as Renderers["lefthook"] | undefined) ?? IN_PROCESS_RENDERERS.lefthook,
     workflow: (workflow as Renderers["workflow"] | undefined) ?? IN_PROCESS_RENDERERS.workflow,
     devcontainer:
       (devcontainer as Renderers["devcontainer"] | undefined) ?? IN_PROCESS_RENDERERS.devcontainer,
+    coordinator:
+      (coordinator as Renderers["coordinator"] | undefined) ?? IN_PROCESS_RENDERERS.coordinator,
   };
 }
 
@@ -263,6 +286,28 @@ async function renderGroup(
   if (!context.config) {
     throw new Error("`.specdojo/specdojo.config.json` is missing; the file is generated from it");
   }
+  if (group === "coordinator") {
+    const coordinators = declaredCoordinators(context.config);
+    // 統括をやめた後に残ったファイルは比べない。
+    if (coordinators.length === 0) return new Map();
+    if (coordinators.length > 1) {
+      throw new Error(
+        `more than one project declares coordinator (${coordinators.join(", ")}); the files are generated for one`,
+      );
+    }
+    const projectId = coordinators[0];
+    const basePath = coordinatorBasePath(context.config.projects[projectId].base_path ?? "");
+    if (basePath === undefined) {
+      throw new Error(`base_path of ${projectId} cannot be written in the permission settings`);
+    }
+    return renderers.coordinator({
+      packageRoot,
+      target: { projectId, basePath },
+      providers: coordinatorProvidersInUse((relPath) =>
+        existsSync(path.join(context.repoRoot, ...relPath.split("/"))),
+      ),
+    });
+  }
   // hook と workflow の入口のファイルは、パッケージの templates/lefthook/tools をそのまま配る。
   const addTools = async (files: RenderedFiles, filenames: readonly string[]) => {
     for (const filename of filenames) {
@@ -362,7 +407,21 @@ const GROUP_MARKER_PATHS: Readonly<Record<GeneratedGroup, readonly string[]>> = 
   "github-actions": [WORKFLOW_PATH],
   devcontainer: [DEVCONTAINER_JSON_PATH],
   host: HOST_SCRIPT_PATHS,
+  coordinator: COORDINATOR_MARKER_PATHS,
 };
+
+/**
+ * 手で写した統括のファイルは、書き換えて使う前提だったため比べない。`config scaffold --coordinator` が
+ * 置いて記録したもの（または「残す」と記録したもの）があるときだけ、統括の配布物を使っているとみなす。
+ */
+function isGroupMarker(
+  group: GeneratedGroup,
+  relPath: string,
+  record: DistributedFiles | undefined,
+): boolean {
+  if (group !== "coordinator") return true;
+  return record?.files[relPath] !== undefined || record?.retained?.[relPath] !== undefined;
+}
 
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -395,8 +454,10 @@ export async function collectGeneratedDriftCandidates(opts: {
   const compared = new Set<string>();
 
   for (const group of GENERATED_GROUPS) {
-    const marker = GROUP_MARKER_PATHS[group].find((relPath) =>
-      existsSync(path.join(opts.repoRoot, ...relPath.split("/"))),
+    const marker = GROUP_MARKER_PATHS[group].find(
+      (relPath) =>
+        existsSync(path.join(opts.repoRoot, ...relPath.split("/"))) &&
+        isGroupMarker(group, relPath, opts.record),
     );
     if (marker === undefined) continue;
     let next: RenderedFiles;
