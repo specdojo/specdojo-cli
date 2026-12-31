@@ -38,6 +38,12 @@ describe("extractRefs", () => {
 
     expect(extractRefs(body)).toEqual(["PJR-TTVM", "PJR-4RG8"]);
   });
+
+  it("reads refs with a repository value (PJR-PAA8)", () => {
+    const body = "Refs: a1b2c3/prj-0001:PJR-TTVM\nRefs: a1b2c3/prj-0001:PJR-4RG8, PJR-TTVM\n";
+
+    expect(extractRefs(body)).toEqual(["PJR-TTVM", "PJR-4RG8"]);
+  });
 });
 
 describe("isRegisterBookkeepingSubject", () => {

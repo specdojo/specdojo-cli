@@ -2,6 +2,7 @@
 // 読み取り専用のコマンド。終了コード: 0 はすべて読めた、2 は読めないリポジトリがあった、1 は無い ID・
 // 引数・設定の誤り。
 import type { Command } from "commander";
+import { ownRepositoryCheck } from "../shared/commit-refs.js";
 import {
   getProjectRepos,
   loadConfig,
@@ -53,13 +54,20 @@ export function runRegisterShow(opts: RegisterShowOptions, paths: RegisterPaths)
   const sections = selectTicketSections(ticket.content, opts.section);
 
   const refIds = registerShowRefIds(ticket);
+  const isOwnRepository = ownRepositoryCheck(rootDir);
   const readRepository = (
     repo: string,
     source: () => Omit<RegisterShowRepoSource, "repo">,
   ): RegisterShowRepository => {
     try {
       const resolved = { repo, ...source() };
-      return readRegisterShowRepository(resolved, paths.projectId, refIds, opts.diff === true);
+      return readRegisterShowRepository(
+        resolved,
+        paths.projectId,
+        refIds,
+        opts.diff === true,
+        isOwnRepository,
+      );
     } catch (error) {
       return {
         repo,

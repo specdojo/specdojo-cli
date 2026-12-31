@@ -4,12 +4,15 @@ import { resolveItemCommitTypeAndScope } from "../register/item.js";
 import type { PjrItem } from "../register/register.js";
 import { expandCommitMessageTemplate } from "../shared/commit-message-template.js";
 import type { SpecDojoProjectConfig, SpecDojoRepoConfig } from "../shared/specdojo-config.js";
-import { gitResult } from "../shared/git.js";
+import {
+  itemCommitSubjectsFromHead,
+  ownRepositoryCheck,
+  type OwnRepositoryCheck,
+} from "../shared/commit-refs.js";
 import { COMMIT_SUBJECT_MAX_LENGTH, commitSubject } from "./run/mode-shared.js";
 import {
   checkReportedCommitSubject,
   historyUsesTerm,
-  itemCommitSubjects,
   usesReportedCommitSubject,
 } from "./product-commit-subject.js";
 import { refsTrailer } from "./repo-trace.js";
@@ -33,18 +36,13 @@ function runSuffix(priorCommitCount: number | undefined): string {
 }
 
 /** Count earlier non-merge product commits that carry this item's `Refs:` trailer. */
-export function countPriorItemCommits(repoPath: string, projectId: string, itemId: string): number {
-  const result = gitResult(repoPath, [
-    "log",
-    "HEAD",
-    "--no-merges",
-    "--format=%H",
-    `--grep=^${refsTrailer(projectId, itemId)}$`,
-  ]);
-  if (result.status !== 0) return 0;
-  return String(result.stdout)
-    .split("\n")
-    .filter((line) => line.trim() !== "").length;
+export function countPriorItemCommits(
+  repoPath: string,
+  projectId: string,
+  itemId: string,
+  isOwnRepository?: OwnRepositoryCheck,
+): number {
+  return itemCommitSubjectsFromHead(repoPath, projectId, itemId, isOwnRepository).length;
 }
 
 const FIXUP_PREFIX = "fixup! ";
@@ -58,19 +56,10 @@ export function firstItemCommitSubject(
   repoPath: string,
   projectId: string,
   itemId: string,
+  isOwnRepository?: OwnRepositoryCheck,
 ): string | null {
-  const result = gitResult(repoPath, [
-    "log",
-    "HEAD",
-    "--no-merges",
-    "--reverse",
-    "--format=%s",
-    `--grep=^${refsTrailer(projectId, itemId)}$`,
-  ]);
-  if (result.status !== 0) return null;
-  const subject = String(result.stdout)
-    .split("\n")
-    .map((line) => line.trim())
+  const subject = itemCommitSubjectsFromHead(repoPath, projectId, itemId, isOwnRepository)
+    .reverse()
     .find((line) => line !== "" && !line.startsWith(FIXUP_PREFIX));
   return subject ?? null;
 }
@@ -112,11 +101,14 @@ export function resolveRerunCommitPlan(params: {
   projectId: string;
   itemId: string;
   repoConfig?: Pick<SpecDojoRepoConfig, "rerun_commit">;
+  /** Tells whether a repository value in `Refs:` is this project repository's own. */
+  isOwnRepository?: OwnRepositoryCheck;
 }): RerunCommitPlan {
-  const priorCommitCount = countPriorItemCommits(params.repoPath, params.projectId, params.itemId);
+  const { repoPath, projectId, itemId, isOwnRepository } = params;
+  const priorCommitCount = countPriorItemCommits(repoPath, projectId, itemId, isOwnRepository);
   const firstSubject =
     priorCommitCount > 0 && params.repoConfig?.rerun_commit === "fixup"
-      ? firstItemCommitSubject(params.repoPath, params.projectId, params.itemId)
+      ? firstItemCommitSubject(repoPath, projectId, itemId, isOwnRepository)
       : null;
   return planRerunCommit({ repoConfig: params.repoConfig, priorCommitCount, firstSubject });
 }
@@ -228,14 +220,23 @@ export function registerProductCommitMessage(
   params: Omit<ProductMessageParams, "kind" | "title" | "priorCommitCount" | "fixupOf"> & {
     /** Subject the executor reported for this repository. */
     reportedSubject?: string;
+    /** Root of the project repository, whose history tells its own value in `Refs:`. */
+    projectRoot?: string;
   },
 ): { message: string; notes: string[] } {
-  const { reportedSubject, ...rest } = params;
+  const { reportedSubject, projectRoot, ...rest } = params;
   const base = { ...rest, kind: "commit" as const };
   const { projectId, item, repoConfig } = params;
   const repoPath = params.product.path;
   const notes: string[] = [];
-  const rerun = resolveRerunCommitPlan({ repoPath, projectId, itemId: item.id, repoConfig });
+  const isOwnRepository = ownRepositoryCheck(projectRoot);
+  const rerun = resolveRerunCommitPlan({
+    repoPath,
+    projectId,
+    itemId: item.id,
+    repoConfig,
+    isOwnRepository,
+  });
   if (rerun.shape === "fixup") {
     return { message: registerProductMessage({ ...base, fixupOf: rerun.fixupOf }), notes };
   }
@@ -261,7 +262,9 @@ export function registerProductCommitMessage(
       `the subject would be ${subject.length} characters (at most ${COMMIT_SUBJECT_MAX_LENGTH})`,
     );
   }
-  const earlier = new Set(itemCommitSubjects(repoPath, projectId, item.id));
+  const earlier = new Set(
+    itemCommitSubjectsFromHead(repoPath, projectId, item.id, isOwnRepository),
+  );
   const unnumbered = new Set([...earlier].map((line) => line.replace(/ \(run \d+\)$/u, "")));
   if (!unnumbered.has(subject)) return { message: registerProductMessage(titled), notes };
   // A squash can lower the count below a number already in the history, so skip the used ones.
