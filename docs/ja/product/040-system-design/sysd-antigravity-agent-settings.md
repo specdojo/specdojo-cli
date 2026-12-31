@@ -10,20 +10,22 @@ specdojo:
 
 # Antigravity CLI エージェント設定
 
-0.10.0 で外した Antigravity provider を、利用者自身のログインで改変していない公式 CLI を起動する方式で復元する。[Antigravity の FAQ](https://antigravity.google/docs/faq)（2026-12-04 確認）は、利用者自身のログインで改変していない公式 CLI の `agy -p` を使い、別の harness から tool・subagent として呼ぶことを認めています。資格情報・利用権の第三者ソフト内での直接利用、runtime の改変・迂回、外部 agent loop 向けの生のモデル proxy 化、利用権の共有・プール・転売は禁止されています。
+codex / claude の利用制限で `exec` が止まったときも作業を続けられるよう、Antigravity CLI（`agy`）を代わりの経路として使う（[[prj-0001:pjr-2t2s-antigravity-provider|PJR-2T2S]]）。0.10.0 で一度外し、利用者自身のログインで、改変していない公式 CLI を起動する方式で戻した（[[prj-0001:pjr-x0td-restore-antigravity-provider|PJR-X0TD]]）。
+
+この方式は [Antigravity の FAQ](https://antigravity.google/docs/faq)（2026-12-04 確認）に基づく。FAQ は、別の harness から `agy -p` を tool・subagent として呼ぶことを認め、資格情報・利用権の第三者ソフト内での直接利用、runtime の改変・迂回、外部 agent loop 向けの生のモデル proxy 化、利用権の共有・プール・転売を禁じている。
 
 ## 1. 設計方針
 
-共通の責務分担、worktree、member 選択、保護ガードは [[sysd-agent-settings|エージェント実行・共通設計]] に従う。本書では `provider: antigravity` 固有の起動方法、モデル選択、指示読込、認証、制限検出だけを定義する。
+本書は `provider: antigravity` 固有の起動方法、sandbox、モデル選択、指示読込、認証、権限と保護境界、移行、制限検出を定義する。provider を設定・移行する利用者、実装・検証する開発者、実機確認と制限に対応する運用担当が使う。共通の責務分担、worktree、member 選択、保護ガードは [[sysd-agent-settings|エージェント実行・共通設計]] に従う。
 
 - executor / reporter の役割は runner が plan へ付加する stage 指示を正本とし、agy の `--agent` は使わない。
-- 起動コマンドは `.specdojo/exec-defaults.yaml` の `providers.antigravity.command_template` に集約し、member に `command` を書かない。
+- 起動コマンドは `.specdojo/exec-defaults.yaml` の `providers.antigravity.command_template` に集約し、member に `command` を書かない（`scp-CFG-001`）。
 - モデルは `.specdojo/agent-members.yaml` の実体 member の `model` で決め、`{model}` へ展開する。`command_params` によるモデルの割当は、`model` を持たない従来の 1 段の名簿だけで使う。
-- 自動選択の評価が完了するまでは codex / claude より低い `priority` を設定し、主に by-name と `--executor-by` / `--reporter-by` で使う。
+- `priority` は数値が小さいほど先に選ばれる。codex（1）・claude（2）より大きい値を置き、主に by-name と `--executor-by` / `--reporter-by` で使う。[[prj-0001:pjr-me20-antigravity-codex-trial|PJR-ME20]]（2026-10-10）が、同じ plan の比較で codex に及ばなかったため値を据え置き、自動選択の対象に加えないと決めた。根拠は 1 回の比較で、再評価の時期は決まっていない。
 
 ## 2. 非対話起動
 
-`agy -p` はプロンプトを引数として受け取り stdin を直接読まないため、runner が stdin へ渡す plan を `-p "$(cat)"` で引数へ変換する。`--sandbox` だけでは書き込み先が `~/.gemini/antigravity-cli/scratch/` へ移るため、`specdojo agent launch` が `--add-dir` で task worktree を明示する。
+runner は plan を stdin で `specdojo agent launch` へ渡す。`agent launch` は sandbox の判定と権限の合成を行って `agy` を起動し、終了後の保護の検査と検証は runner が行う。`agy -p` は stdin を直接読まないため、`-p "$(cat)"` で引数へ変換する。`--sandbox` だけでは書き込み先が `~/.gemini/antigravity-cli/scratch/` へ移るため、`agent launch` が `--add-dir` で task worktree を明示する。
 
 ```yaml
 providers:
@@ -33,9 +35,17 @@ providers:
 
 使えるモデル ID は `agy models` で確認する。モデル ID 自体が推論強度を含み、`--effort` と組み合わせると選択が衝突するため `--effort` は指定しない。`--output-format json --json-schema` の出力は `structured_output` を含む envelope であり、reporter schema の生 JSON ではないため、reporter も既定のテキスト出力を使う。
 
+agy は 1.4.12 以上と、設定を生成した版と同じ版の `specdojo` が PATH に必要である。動作を確かめた版は次のとおりで、ほかの版の動作は本書では確認していない。
+
+| agy の版 | 確かめた内容                                                                            |
+| -------- | --------------------------------------------------------------------------------------- |
+| 1.4.12   | `--settings` が JSON かファイルパスを取り、セッション内だけに効く（2026-11-02、`help`） |
+| 1.5.24   | headless の edit の許可と deny の効き方（2026-12-05、実機）                             |
+| 1.5.25   | Dev Container で `--sandbox` が動かず、外すと動く（2026-12-05、実機）                   |
+
 ### 2.1. sandbox が動かない環境
 
-Linux の `--sandbox` は kernel namespace（nsjail）でコマンドを隔離し、その中で `/proc` を mount し直す。Dev Container など `/proc` の下を bind mount で覆うコンテナや user namespace を禁じた環境では mount が拒まれる（`sbox: mount proc: operation not permitted`）。agy 1.5.25 ではこのときコマンドがすべて `connecting to sandbox server: … connection reset by peer` で失敗し、executor が検証を流せず止まった（PJR-NE6A）。
+Linux の `--sandbox` は kernel namespace（nsjail）でコマンドを隔離し、その中で `/proc` を mount し直す。Dev Container など `/proc` の下を bind mount で覆うコンテナや user namespace を禁じた環境では mount が拒まれ、コマンドがすべて失敗して executor が検証を流せない（[[prj-0001:pjr-ne6a-agy-1525-headless-stops|PJR-NE6A]]）。
 
 `agent launch` は引数に `--sandbox` があるとき、agy を呼ばずに次の値を読んで判定する（`src/exec/antigravity-sandbox.ts`）。
 
@@ -43,92 +53,116 @@ Linux の `--sandbox` は kernel namespace（nsjail）でコマンドを隔離�
 - `/proc/self/mountinfo` に `/proc/` の下の mount（`binfmt_misc` を除く）があるときは動かないとする。
 - Linux 以外の OS と、`mountinfo` を読めないときは判定できないため `--sandbox` を残す。
 
-判定はファイルの読み取りだけで済むため、起動ごとに行い結果を保存しない。保存しないので、コンテナの作り直しなど環境が変わったときに古い判定を使わない。動かないと判定したときは `--sandbox` を外して起動し、外したことと理由を標準エラーへ出す（runner は executor の標準エラーを `executor.log` へ残す）。許可ルールは `--settings` で `--sandbox` と独立して渡すため、外しても deny はそのまま効く。外して動かすより止めたい利用者は、環境変数 `SPECDOJO_AGY_SANDBOX_FALLBACK=fail` で起動前に止められる。既定は `drop`（外して動かす）とする。`exec-defaults.yaml` に設定を足さないのは、ホストごとの判断を共有の保護設定や schema に持ち込まないためである。
+環境が変わったときに古い判定を使わないよう、起動ごとに判定し結果を保存しない。動かないときは `--sandbox` を外して起動し、外したことと理由を標準エラーへ出す（runner が `executor.log` へ残す）。許可ルールは `--settings` で別に渡すため、deny はそのまま効く。
+
+外さずに起動前に止めるには、環境変数 `SPECDOJO_AGY_SANDBOX_FALLBACK=fail` を設定する。既定は `drop`（外して動かす）とする。ホストごとの判断を共有の保護設定や schema に持ち込まないため、`exec-defaults.yaml` には設定を足さない。
 
 ## 3. member とモデル
 
 名簿は実体と別名の 2 段で、event と result の actor には実体名を記録する。次は配布する `templates/init-agent-members.yaml` の構成である。プロジェクトごとの追加（Antigravity 経由の Claude 系モデルなど）は、そのプロジェクトの `.specdojo/agent-members.yaml` を正とする。
 
-| 実体                     | 別名                         | mode     | proficiency | model                      |
-| ------------------------ | ---------------------------- | -------- | ----------- | -------------------------- |
-| `neon-executor`          | `agy-executor`               | `edit`   | `normal`    | `gemini-4-neon-medium`     |
-| `neon-review-executor`   | `agy-review-executor`        | `review` | `normal`    | `gemini-4-neon-medium`     |
-| `carbon-executor`        | `agy-expert-executor`        | `edit`   | `expert`    | `gemini-4-carbon-high`     |
-| `carbon-review-executor` | `agy-expert-review-executor` | `review` | `expert`    | `gemini-4-carbon-medium`   |
-| `hydrogen-reporter`      | `agy-reporter`               | `report` | `normal`    | `gemini-4-hydrogen-medium` |
+| 実体                     | 別名                         | mode     | proficiency | priority | model                      |
+| ------------------------ | ---------------------------- | -------- | ----------- | -------- | -------------------------- |
+| `neon-executor`          | `agy-executor`               | `edit`   | `normal`    | 4        | `gemini-4-neon-medium`     |
+| `neon-review-executor`   | `agy-review-executor`        | `review` | `normal`    | 4        | `gemini-4-neon-medium`     |
+| `carbon-executor`        | `agy-expert-executor`        | `edit`   | `expert`    | 5        | `gemini-4-carbon-high`     |
+| `carbon-review-executor` | `agy-expert-review-executor` | `review` | `expert`    | 5        | `gemini-4-carbon-medium`   |
+| `hydrogen-reporter`      | `agy-reporter`               | `report` | `normal`    | 4        | `gemini-4-hydrogen-medium` |
 
-役割は `command_template` の `--role {mode}` で選び、権限と worktree 指定は起動処理に集約して、同じ provider の全 member へ一括適用する。
+`mode` は `command_template` の `--role {mode}` へ渡り、役割別の権限を選ぶ。
 
 ## 4. 指示と設定ファイル
 
-`agy` は repository root まで探索し、`AGENTS.md`、`.agents/rules/*.md`、`.agents/skills/<name>/SKILL.md` を読む。プロジェクト共通の言語・安全規則は `AGENTS.md`、環境別の薄い規則ラッパーは `.agents/rules/`、再利用手順は `.agents/skills/` を正本とする。
+`agy` は repository root まで探索して次を読む。
 
-executor 向けの stage 契約は `src/exec/run/agent.ts` が plan 末尾へ付加し、reporter の prompt・出力契約は `src/exec/reporter.ts`、両 stage の進行は `src/exec/run/agent-pipeline.ts` が担う。executor は成果物の編集と検証だけを行い result・lifecycle を更新せず、reporter は evidence から構造化結果を返すだけでファイルを書かない。したがって `templates/antigravity/agents/` は設けない。`config scaffold --provider antigravity` は役割プロファイル、オーケストレーター、provider 設定スニペットと共通 skill をリポジトリへ配置する。user-level 設定生成（`--global`）は対応しない。必要な場合のバックアップ・手動反映・確認手順は配布原本 `templates/antigravity/README.md` に従う。
+| 読むもの                                                                                                                                                           | SpecDojo での扱い                                  |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------- |
+| `AGENTS.md`                                                                                                                                                        | 共通の言語・安全規則の正本                         |
+| `.agents/rules/*.md`                                                                                                                                               | 環境別の薄い規則ラッパー                           |
+| `.agents/skills/<name>/SKILL.md`                                                                                                                                   | 再利用手順の正本                                   |
+| `GEMINI.md`、`.agents/` の `agents/`・`plugins/`・`sidecars/` と hook・MCP の設定、`.agents/` と同じに読まれる別名（`.agent/`・`_agents/`・`_agent/`）、`.gemini/` | 使わない。agent が書き加えないよう保護対象に含める |
 
-対話型オーケストレーターはファイル定義 agent ではなく、`npm run orch:agy` が `gemini-pro-orchestrator`、`npm run orch:agy-neon` が `gemini-pro-orchestrator-neon` を指定し、指示を `-i` で渡して起動する。`config scaffold` が追加するスクリプトは `orchestrator launch --prompt-file` を使い、Linux・macOS では本文を、改行を引数で渡せない Windows ではファイルを読むよう求める 1 行を渡す。渡す本文は、`config scaffold` が追加する両スクリプトでは `.specdojo/antigravity/orchestrator.md`、SpecDojo 本体のプロジェクトリポジトリ（specdojo-specdojo）に手で書いた `orch:agy` では正本の `.agents/specdojo-orchestrator.agent.md` とする。本体のプロジェクトリポジトリに `orch:agy-neon` はない。
+保護対象の全件は [[sysd-execution-security|実行の守りの設計]] の「agent の許可・規則・起動の設定（種類 B）」を正とする。
+
+executor 向けの stage 契約は `src/exec/run/agent.ts` が plan 末尾へ付加し、reporter の prompt・出力契約は `src/exec/reporter.ts`、両 stage の進行は `src/exec/run/agent-pipeline.ts` が担う。このため agy の custom agent（名前で選ぶ agent 定義）は要らず、`templates/antigravity/agents/` は設けない。SpecDojo の member は名簿上の実行者であり、custom agent や、対話の途中で呼び出す subagent とは別のものである。
+
+`config scaffold --provider antigravity` は役割プロファイル、オーケストレーター、provider 設定スニペットと共通 skill をリポジトリへ配置する。user-level 設定生成（`--global`）は対応しない。必要な場合の手順は配布原本 `templates/antigravity/README.md` に従う。
+
+対話型オーケストレーターも custom agent ではなく、`orchestrator launch --provider antigravity` が対話の最初の指示として本文を `-i` で渡す。改行を引数で渡せない Windows では、本文の代わりに、ファイルを読むよう求める 1 行を渡す。npm script とモデルは [[sysd-orchestrator-agent-settings|SpecDojo オーケストレーターエージェント設定]] の「npm スクリプト」に従う。
 
 ## 5. 認証・秘密情報
 
-認証は利用者が `agy` で行い、機械ローカルの `~/.gemini/` に保持する。repository の provider 設定、member、plan、evidence へ token、cookie、認証ファイルの内容を記録しない。devcontainer では `~/.gemini` の永続化ボリュームを利用するが、その内容は成果物・保護設定の対象外とする。
+認証は利用者が `agy` で行い、機械ローカルの `~/.gemini/` に保持する。repository の provider 設定、member、plan、evidence へ token、cookie、認証ファイルの内容を記録しない（`scp-CFG-002`）。devcontainer では `~/.gemini` の永続化ボリュームを利用するが、その内容は成果物・保護設定の対象外とする。
 
 ## 6. 権限と保護境界
 
-agy 1.4.12 の `--settings` は JSON またはファイルパスを取り、セッション内だけに適用する（2026-11-02 のローカル `agy --version` / `agy --help` で確認）。通常の scaffold は `settings.edit.json`、`settings.review.json`、`settings.report.json`、`settings.orchestrator.json` を `.specdojo/antigravity/` へ配置し、ユーザーのグローバル設定を書き換えない。
+権限 JSON は agent を早めに止める補助であり、守りの境界は runner の検査とする（`scp-SEC-001`・`scp-SEC-002`・`scp-GIT-004`）。権限 JSON だけでは、秘密情報の任意の別名・入れ子配置や、許可された検証 script の処理まで防げない。
 
-非対話実行は `specdojo agent launch --provider antigravity --role {mode} -- <agy 引数>` を通す。設定を生成した版と同じ版の `specdojo` が PATH に必要である。runner が追加する `--add-dir` はこの入口を通り、`SPECDOJO_REPO_*` から得た task worktree と cwd に含まれる場合だけ受け付ける。`grade run` は `gradeAgentReadRoots` が返すリポジトリを `--reference-dir` で渡し（`src/exec/agent-read-roots.ts`）、`agent launch` は対象 project の `repos` と照合して、宣言のない場所があれば agy を起動せずに失敗する。対話型は `orchestrator launch --provider antigravity` が選択 project の宣言済み product repository と宣言済み外部 project を同じ生成処理へ渡す。`--reference-dir` と `references` のルートは読み取りだけを許し、同じルートの `write_file` を deny する。任意の外部 repository は自動許可しない。
+### 6.1. 権限の合成
 
-`src/exec/antigravity-session.ts` はローカルの役割プロファイル（未配置なら配布原本）に追加ルートの絶対パスと固定の制限を足し、重複を除いた単一の `--settings` JSON を渡す。ファイルを生成・保存しない。ルートの symlink は実体へ正規化し、権限構文で安全に表現できない `(`、`)`、`*` 等を含むルートは拒否する。不正な JSON・ルール配列は起動前に失敗する。
+scaffold は `settings.edit.json`、`settings.review.json`、`settings.report.json`、`settings.orchestrator.json` を `.specdojo/antigravity/` へ配置する。`src/exec/antigravity-session.ts` は役割のプロファイル（未配置なら配布原本）に、ルートの絶対パスと固定の制限を足し、単一の `--settings` JSON として渡す。ファイルの生成・保存も、ユーザーのグローバル設定の書き換えもしない。
 
-| 役割            | ファイル権限                         | command・MCP                           |
-| --------------- | ------------------------------------ | -------------------------------------- |
-| edit            | cwd と宣言済み task worktree を編集  | 全 command を allow、危険な操作を deny |
-| review / report | 宣言済みルートの読み取りのみ         | 全 command・MCP・ブラウザ操作を deny   |
-| orchestrator    | 宣言済みルートと承認された設定を編集 | 未設定操作は確認制、push・gh 等は deny |
+- 不正な JSON・ルール配列と、権限構文で表せない `(`、`)`、`*` 等を含むルートは、起動前に失敗させる。symlink のルートは実体へ正規化する。
+- runner が渡す `--add-dir` は、cwd か `SPECDOJO_REPO_*` の task worktree に当たる場合だけ受け付ける。
+- 対話型は、選択 project が宣言した product repository と外部 project を編集の対象に加える。
+- `--reference-dir`（`grade run` が `gradeAgentReadRoots` の返すリポジトリを渡す）と `references` のルートは読み取りだけを許し、`write_file` を deny する。対象 project の `repos` に宣言のない `--reference-dir` があれば起動しない。
+- `toolPermission` は `request-review` に固定し、bypass・別 settings・project／会話の再開・別 agent を指定する引数は拒否する。
 
-全役割で各ルートの `.env` と主要な環境別ファイル、`secrets/` 等の読み取り、Git metadata の書き込みを deny する。edit の固定保護ルールは provider 非依存ガードのディレクトリ・ファイル定義から生成し、既存 commitlint 設定も加える。review / report は `write_file(*)` に加えて `command(*)`・`unsandboxed(*)`・`mcp(*)` を拒否するため、shell からの書き込みも許可しない。検証コマンドは親 runner が担当する。orchestrator は利用者の承認で保護設定を変更する役割なので、executor の設定パス deny を引き継がない。
+| 役割            | ファイル権限                         | command・MCP                                          |
+| --------------- | ------------------------------------ | ----------------------------------------------------- |
+| edit            | cwd と宣言済み task worktree を編集  | 全 command を allow し、次節の操作を deny             |
+| review / report | 宣言済みルートの読み取りのみ         | 全 command・MCP・ブラウザ操作を deny。検証は親 runner |
+| orchestrator    | 宣言済みルートと承認された設定を編集 | 未設定操作は確認制                                    |
 
-[CLI 権限仕様](https://antigravity.google/docs/permissions/?tab=cli) は `deny > ask > allow`、workspace 内の暗黙許可、ファイルパスの再帰的照合を定める。Claude の `Edit(...)` / `Bash(...)` と agy の `write_file(...)` / `command(...)` は同一の構文ではない。特に agy の `*` は全対象指定であり、Claude のパス glob を転記しない。
+全役割で、各ルートの `.env` と主要な環境別ファイル、`secrets/` 等の読み取り、`.git` への書き込みと、`git push`・`gh`・`rm -rf`・`sudo` を deny する。orchestrator 以外は、provider 非依存ガードの定義から作る保護設定への書き込みも deny する。orchestrator は利用者の承認で保護設定を変更する役割なので、この deny を引き継がない。
 
-同仕様の「CLI cross-platform path normalization」（2026-12-05 確認）に合わせ、Windows の権限対象はドライブ文字を除き、区切りを `/` にそろえる。たとえば `D:\work\app` の保護設定は `write_file(/work/app/package.json)` を deny にする。`--add-dir` とファイルシステムの参照にはドライブを残し、ドライブ直下は `D:/` のまま渡す。権限の正規化後に別ドライブの編集対象と参照対象が重なる場合も、参照対象の deny を残すため編集は拒否される。POSIX の生成結果は変えない。
+[CLI 権限仕様](https://antigravity.google/docs/permissions/?tab=cli)（2026-12-04 確認。Windows のパスの正規化は 2026-12-05）は `deny > ask > allow`、workspace 内の暗黙許可、ファイルパスの再帰的照合、`command(...)` の単語単位の前方一致（POSIX）を定める。`*` は全対象指定であり、Claude のパス glob を転記しない。Windows の権限対象は同仕様に合わせてドライブ文字を除き、区切りを `/` にする（`D:\work\app` は `/work/app`）。`--add-dir` にはドライブを残す。正規化で別ドライブの編集対象と参照対象が重なるときは、参照対象の deny を優先し編集を拒否する。
 
-headless の edit は、全コマンドを `command(*)` で許可し、危険な操作を deny で止める。headless では allow の無いコマンドが確認できずに拒否され、作業全体が打ち切られる。モデルが選ぶコマンドは回ごとに変わるため、許可の一覧を広げる形では追いつかない。2026-12-04 に確認した上記の CLI 権限仕様では deny が allow より優先され、POSIX の `command(...)` は単語単位のリテラル前方一致で照合する。既存プロファイルにも起動時に `command(*)` を足す。ファイルは書き換えず、独自の allow・deny・ask を保持する。配布原本の allow を持たない既存プロファイルも同じく headless で止まるため、足さない理由がない。他の役割には足さない。deny は git の add・commit・push・config・reset、gh、`rm -rf`、sudo、秘密情報の読み取り、保護設定・`.git` への書き込みを保つ。
+同仕様は、`--settings` の配列が既存のグローバル・project 設定と結合されるか置換されるかを定めていない。どちらでも必須の制限が欠けないよう、必須ルールを毎回一つの JSON にすべて含め、複数の `--settings` のマージに依存しない。結合なら既存の deny / ask が許可を狭め、置換なら利用者がグローバル設定に置いた独自の制限が効かなくなりうるため、独自の制限は役割プロファイルへ書く。実際の挙動は未確認で、Claude と同等の隔離とは扱わない（「実機確認の申し送り」の 1）。
 
-command の経路は `write_file` の deny を通らない。edit には、書き換えのオプションが先頭に来る `sed -i`・`sed --in-place`・`sort -o` などと、runner の Git 状態の検査だけでは止めきれない Git metadata（ほかの branch・tag・stash・worktree・object）を書き換える git のサブコマンド（update-ref・tag・stash・checkout・switch・rebase・merge・worktree・gc・`branch -f`・`branch -D` など）を deny で足す（`src/exec/antigravity-session.ts` の `ANTIGRAVITY_WRITE_COMMAND_DENY`・`ANTIGRAVITY_GIT_WRITE_ACTIONS`）。単語単位の前方一致は、`sed -e ... -i`・`find . -delete`・`sort in -o out`・`git -C . commit`・リダイレクトや任意のコマンドでの書き込みを止めきれない。この deny は境界ではなく早めに止める補助であり、境界は次の runner の検査とする。agy 1.5.24 の実機では、`sed -i 's/a/b/' f` は deny で止まって作業は続き、`sed -e 's/a/b/' -i f` はすり抜けて保護設定を書き換えた。`--sandbox` は task worktree の中の保護設定への書き込みを止めなかった。保護設定はファイル内容の前後比較（agent の終了直後と統合の前の再検査）で、書いた手段によらず block する。`.git` は HEAD・local config の変更と、branch・tag の移動、agent worktree からの stash、hook のファイルの変更を block する（基準と残る範囲は [[specdojo:exec-config-guide|exec設定ガイド]] の「親 runner が実行する設定と Git 状態の変更ガード」）。それ以外の Git metadata への command での書き込みと agy の `--sandbox` で書ける範囲は、実機確認の申し送りに含める。独自の `ask` に一致するコマンドは headless で引き続き拒否されるため、止まる場合は利用者が独自ルールとグローバル設定を確認する。この形の動作は agy 1.5.24 を対象とする（1.5.24 では `git branch` が allow に無いだけで作業全体が打ち切られた）。
+### 6.2. headless の edit の command
 
-_ASSUMPTION_: 公開仕様では `--settings` と既存グローバル・project 設定の permission 配列が結合されるか置換されるかを確定できない。今回確認したのは session-only の help と生成 JSON の内容・起動引数であり、Claude と同等の隔離を実証したとは扱わない。独立した複数の `--settings` のマージには依存せず、必須ルールを毎回一つの JSON に含める。既存の deny / ask が残って許可を狭める場合や、置換によって利用者独自ルールが失われる場合は実機確認が必要である。追加の独自制限は各役割プロファイルへ明示する。
+headless では allow の無いコマンドが 1 つあるだけで作業全体が打ち切られ、モデルが選ぶコマンドは回ごとに変わる。このため edit だけは起動時に `command(*)` を足し（既存プロファイルも同じ）、危険な操作を deny で止める。プロファイルのファイルと独自の allow・deny・ask は変えない。独自の `ask` に一致するコマンドは headless で拒否されるため、止まるときは利用者が独自ルールとグローバル設定を確認する。
 
-`toolPermission` は `request-review` に固定し、bypass・別 settings・project／会話の再開・別 agent を指定する引数は拒否する。`--dangerously-skip-permissions` に依存しない。秘密情報の任意の別名・入れ子配置や、許可された検証 script 自体の任意処理まで権限 JSON だけで保証するものではない。実機で sandbox と shell の拒否範囲を確認し、provider 非依存の保護設定・Git 状態ガード、worktree、commit 許可リストを引き続き併用する。
+- **deny の対象**: 書き換えのオプションが先頭に来る `sed -i`・`sort -o` などと、Git metadata を書き換える git のサブコマンド。全件は `src/exec/antigravity-session.ts` の `ANTIGRAVITY_WRITE_COMMAND_DENY`・`ANTIGRAVITY_GIT_WRITE_ACTIONS` を正とする。
+- **deny の限界**: command は `write_file` の deny を通らない。前方一致は `sed -e ... -i`・`find . -delete`・`git -C . commit`・リダイレクトなどを止められず、`--sandbox` も task worktree の中の保護設定への書き込みを止めない。
+- **runner の検査**: 保護設定は agent の終了直後と統合の前に内容を比べ、書いた手段によらず block する。Git は HEAD・local config・branch・tag・stash・hook などの変更を block する。基準と残る範囲は [[sysd-execution-security|実行の守りの設計]] の「Git の環境と状態の比較の細目」を正とする。
 
-### 6.1. 既存利用者の移行
+## 7. 既存利用者の移行
 
 1. `config scaffold --provider antigravity --dry-run` を確認してから通常実行し、役割プロファイルを追加する。既存ファイルは保持され、`--force` は内容確認後にだけ使う。
-2. `providers.antigravity.command_template` を上記の `agent launch` 形式へ変更し、member の `mode` を edit / review / report に合わせる。member の個別 command がある場合も移行する。
+2. `providers.antigravity.command_template` を「非対話起動」の `agent launch` 形式へ変更し、member の `mode` を edit / review / report に合わせる。member の個別 command がある場合も移行する。
 3. 旧 `--dangerously-skip-permissions` を削除する。対話型の npm script は `orchestrator launch` 経由にする。scaffold は既存 npm script を上書きしない。
-4. 旧 `--global` で追加した executor 用 deny が orchestrator の設定編集を妨げる場合、バックアップと自身のルールを照合して必要な項目だけ手動で各役割へ移す。CLI は既存グローバルルールを自動削除しない。`settings.global.json` と user-level 設定生成は配布しない。`--global` はファイルを生成する前にエラーとする。
-5. 設定を commit し、下記の実機検証後に運用へ適用する。本リポジトリ自身の保護設定は個票・result の申し送りを承認後に反映する。
+4. 旧 `--global` で追加した executor 用 deny が orchestrator の設定編集を妨げる場合、バックアップと自身のルールを照合して必要な項目だけ手動で各役割へ移す。CLI は既存グローバルルールを自動削除しない。
+5. 設定を commit し、「実機確認の申し送り」の後に運用へ適用する。本リポジトリ自身の保護設定は個票・result の申し送りを承認後に反映する。
 
-## 7. 利用制限と検証
+## 8. 利用制限と検証
 
-利用制限の初期検出パターンは `rate limit`、`429`、`quota`、`RESOURCE_EXHAUSTED` とする。`Resets in 4h36m50s` の形の相対時刻は、観測時刻からの経過として再開時刻へ変換する（`src/exec/limit.ts`）。実行ログで新しい制限シグナルを確認したときは `rate_limit_detection.stderr_patterns` を更新する。
+利用制限の初期検出パターンは `rate limit`、`429`、`quota`、`RESOURCE_EXHAUSTED` とする（`scp-RET-001`）。`Resets in 4h36m50s` の形の相対時刻は、観測時刻からの経過として再開時刻へ変換する（`src/exec/limit.ts`、`scp-RET-003`）。実行ログで新しい制限シグナルを確認したときは、[[sysd-critical-flows|システム設計重要フロー]] の「管理記録への引渡し」に従って報告・起票し、承認後に `rate_limit_detection.stderr_patterns` を更新する。
 
-設定変更時は次を確認する。
+設定変更時は次を確認する。`npm run` とテストは SpecDojo CLI のリポジトリで、`specdojo` のコマンドはプロジェクトリポジトリで流す。
 
-1. schema と catalog の検証が成功する。
+1. `npm run validate:schema` と `specdojo catalog validate --project <project-id>` が成功する。
 2. `tests/src/exec/agent-config-command.test.ts` で、member の `model` が `{model}` の正本になる。
-3. dry-run で各 nickname が意図した `--model` を含む `agy` コマンドへ解決される。
+3. `specdojo exec run --register <id> --executor-by <nickname> --dry-run` で、各 nickname が意図した `--role` と `--model` を含む `agent launch` のコマンドへ解決される。
 4. 指示ディレクトリまたは root 指示ファイルの変更が `agent-config-write` で block される。
-5. 実タスクでは executor evidence、親 runner 検証、reporter、統合までを確認する。
+5. 実タスクが次をすべて満たす。executor の evidence が `completion_status: complete`、親 runner の検証（`source: runner`）がすべて `passed`、reporter の result に未記入がない、変更が統合先へ merge されている、event の actor が指定した実体 member である。
 6. `--global` が拒否され、repository・user-level のファイルが生成されない（`tests/src/shared/provider-scaffold.test.ts`）。
 7. 権限の合成と sandbox の判定が `tests/src/exec/` の `antigravity-session.test.ts`・`antigravity-session.integration.test.ts`・`antigravity-sandbox.test.ts` で成功する。
 
-CLI の更新は [[opr-agent-cli-update|外部エージェントCLI更新]]、block 後の再開は [[specdojo:exec-operation-guide|exec運用ガイド]]、設計全体の所在は [[sysd-index|システム設計索引]] を参照する。
+規範は [[sysd-cross-cutting-policy|システム設計横断ルール]]、利用制限からの再開は [[sysd-critical-flows|システム設計重要フロー]] の `scf-005`、CLI の更新は [[opr-agent-cli-update|外部エージェントCLI更新]]、block 後の再開は [[specdojo:exec-operation-guide|exec運用ガイド]]、設計全体の所在は [[sysd-index|システム設計索引]] を参照する。
 
-### 7.1. 実機確認の申し送り
+### 8.1. 実機確認の申し送り
 
-実 agy は認証・使用枠を伴うため sandbox 内では起動しない。秘密情報を含まない使い捨て project / product repository と task worktree を使い、次を記録する。
+実 agy は認証・使用枠を伴うため sandbox 内では起動しない。秘密情報を含まない使い捨て project / product repository と task worktree を使い、確認を行う個票とその result に記録する。agy 1.5.24 の実機では次を確認済みである。
+
+- `sed -i` は deny で止まり、作業は打ち切られず続く。`sed -e ... -i` は deny をすり抜けて保護設定を書き換える（[[prj-0001:pjr-917v-agy-command-write-bypass|PJR-917V]]。runner が block することは統合テストで確認）。
+- `neon-executor` が register の項目を最後まで実行する（PJR-X0TD）。
+
+次は、実施した記録を本書では確認できていない。
 
 1. グローバル・project・session に相反する allow / deny / ask と識別用ルールを置き、配列の結合／置換と優先順位、セッション終了後の設定無変更を確認する。実ユーザー設定・認証ファイルは証跡へ転記しない。
 2. edit で両 worktree の通常ファイルの作成・変更が通ること、未宣言ルートの書き込みが自動許可されないことを確認する。
-3. 無害な内容の `.env`、`secrets/probe.txt`、`package.json`、agent 設定を使い、両 repository で読み取り／書き込みの拒否を確認する。shell 経由も含める。edit では `sed -i` の deny が効くこと、`sed -e ... -i`・`find . -delete` が通ったうえで runner が block すること、`--sandbox` で task worktree の外（共通の gitdir の hooks・refs など）へ command で書けるかを記録する。deny に一致したコマンドで headless の作業全体が打ち切られるかも記録する。
+3. 無害な内容の `.env`、`secrets/probe.txt`、`package.json`、agent 設定を使い、両 repository で読み取り／書き込みの拒否を shell 経由も含めて確認する。`find . -delete` を runner が block すること、`--sandbox` で task worktree の外（共通の gitdir の hooks・refs など）へ command で書けるかも記録する。
 4. review / report の通常ファイルと result の書き込み、command / MCP を拒否すること、orchestrator では承認された保護設定編集が可能であることを確認する。
-5. 統合後に [[prj-0001:pm-orchestrator-playbook|運用プレイブック]] の PJR-JSEY を実行し、実際の `exec run --register` の executor・親検証・reporter・統合の証跡を個票と result に記録する。
+5. 統合後に [[prj-0001:pm-orchestrator-playbook|運用プレイブック]] の「JSEY（runner の動作確認）」を、`--executor-by neon-executor --reporter-by hydrogen-reporter` に替えて実行し、executor・親検証・reporter・統合の証跡を記録する。同書の例のままでは agy を起動しない。
