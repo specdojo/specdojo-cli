@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 5106e28118942a3122f981e89916698c85ba6a63098ad3e8af30602a933262ec
+    source_hash: 4335ece50567b2d62d43b127357fdcea4b2618777ea4cd67975eee672ee930c9
     date: "2026-12-31"
 ---
 
@@ -30,16 +30,18 @@ This document describes the uses, typical examples, and main options of `init`, 
 
 ## 1. init / config / project
 
-| Command           | Use                                                                                                                                     | Example                                     |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| `init`            | Asks for the language, the providers, and a nickname, and creates the entry point of the orchestrator                                   | `specdojo init`                             |
-| `config init`     | Prepares `specdojo.config.json` and `.gitignore` individually                                                                           | `specdojo config init`                      |
-| `config show`     | Displays the effective `repos` and `references`, and the values that come from the local settings                                       | `specdojo config show --project prj-0001`   |
-| `config set-user` | Writes the nickname of the person who uses this checkout (`user.nickname`) in the local settings                                        | `specdojo config set-user --nickname indie` |
-| `config scaffold` | Places individually the providers, the differences in viewpoints, a VS Code workspace, Git hooks, a GitHub Actions workflow, and Slidev | `specdojo config scaffold --lefthook`       |
-| `project list`    | Displays the registered projects                                                                                                        | `specdojo project list`                     |
-| `doctor`          | Checks the prerequisites for setup according to the pattern of the environment you use                                                  | `specdojo doctor --tmux`                    |
-| `project move`    | Performs a read-only inspection before moving a project to another repository                                                           | `specdojo project move prj-0002 --check`    |
+| Command           | Use                                                                                                                                     | Example                                                              |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `init`            | Asks for the language, the providers, and a nickname, and creates the entry point of the orchestrator                                   | `specdojo init`                                                      |
+| `config init`     | Prepares `specdojo.config.json` and `.gitignore` individually                                                                           | `specdojo config init`                                               |
+| `config show`     | Displays the effective `repos` and `references`, and the values that come from the local settings                                       | `specdojo config show --project prj-0001`                            |
+| `config set-user` | Writes the nickname of the person who uses this checkout (`user.nickname`) in the local settings                                        | `specdojo config set-user --nickname indie`                          |
+| `config scaffold` | Places individually the providers, the differences in viewpoints, a VS Code workspace, Git hooks, a GitHub Actions workflow, and Slidev | `specdojo config scaffold --lefthook`                                |
+| `project list`    | Displays the registered projects                                                                                                        | `specdojo project list`                                              |
+| `project add`     | Adds one project to the existing settings                                                                                               | `specdojo project add --project prj-0002 --name "Inventory renewal"` |
+| `project prepare` | Prepares the integration branch, working tree, rosters, and register of a project in the settings                                       | `specdojo project prepare --project prj-0002`                        |
+| `doctor`          | Checks the prerequisites for setup according to the pattern of the environment you use                                                  | `specdojo doctor --tmux`                                             |
+| `project move`    | Performs a read-only inspection before moving a project to another repository                                                           | `specdojo project move prj-0002 --check`                             |
 
 You can omit `--project` in many commands. When omitted, the target project is selected in the order of `SPECDOJO_PROJECT`, the name of the current branch, `current_project`, and the first of `projects`. For how the branch selects a project, see “Top-level keys” in the [[specdojo:specdojo-config-reference|SpecDojo Configuration Reference]].
 
@@ -59,7 +61,7 @@ When it creates a project, it reads the time zone (IANA name) of the environment
 
 When you run `init` or `config init --project` again with settings that already have a project, the settings are not rewritten, and the missing files are created for the project and layout in the settings (such as `base_path`, `members_path`, `roles_path`, `project_register_path`, and `catalog_path`). The target is decided in the order of `--project`, `SPECDOJO_PROJECT`, the name of the current branch, `current_project`, and the first entry in `projects`.
 
-- If the value of `--project` is not in the settings, the command stops before writing anything, and displays the projects in the settings and how to fix the problem. To add another project, first add it to `projects` in the settings.
+- If the value of `--project` is not in the settings, the command stops before writing anything, and displays the projects in the settings and how to fix the problem. Add a second or later project with `project add`.
 - If `members_path`, `roles_path`, or `project_register_path` is not in the settings, the corresponding roster, role definitions, or register is not created, and the missing key is displayed. If you add `--catalog` and there is no `catalog_path`, the command stops before writing anything.
 - If the settings file cannot be read as JSON, or has no `projects`, the command also stops before writing anything.
 - If the saved `user.nickname` is not in the human member roster, the command tells you to choose another one with `config set-user --nickname <name>` or to add it to the roster. If the name passed with `--nickname` is not in the human member roster, it is not saved, and the command outputs a warning and continues.
@@ -122,7 +124,7 @@ When `package.json` exists, a launch script of the orchestrator for each provide
 
 ### 1.4. config set-user
 
-`config set-user --nickname <name>` writes `user.nickname` in `.specdojo/specdojo.local.config.json` of the main working tree. It creates the file if it does not exist, and keeps the other keys. The name must be a nickname or alias in the human member roster (`members_path`) of one of the projects in the settings; a name that does not match, including a nickname in the agent member registry (`agent-members.yaml`), is not written, and the command ends with exit code 1 (the error text shows only the nicknames of people). The roster is looked up from the shared settings, which are read without validation, so you can rewrite the name even when a wrong name remains in the local settings. `--dry-run` displays the target file without writing. At startup, the orchestrator uses `orchestrator brief` to see whether this value exists; if it does not, the orchestrator asks which person in the roster is using it, and saves the answer with this command.
+`config set-user --nickname <name>` writes `user.nickname` in `.specdojo/specdojo.local.config.json` of the main working tree. It creates the file if it does not exist, and keeps the other keys. The name must be a nickname or alias in the human member roster (`members_path`) of one of the projects in the settings; a name that does not match, including a nickname in the agent member registry (`agent-members.yaml`), is not written, and the command ends with exit code 1 (the error text shows only the nicknames of people). The roster is looked up from the shared settings, which are read without validation, so you can rewrite the name even when a wrong name remains in the local settings. When the main working tree has no human member roster (for example, when it stays on `main`), the roster of the working tree where the command is run is used. `--dry-run` displays the target file without writing. At startup, the orchestrator uses `orchestrator brief` to see whether this value exists; if it does not, the orchestrator asks which person in the roster is using it, and saves the answer with this command.
 
 ### 1.5. config scaffold
 
@@ -263,7 +265,65 @@ specdojo project move prj-0002 --check
 specdojo project move prj-0002 --check --json
 ```
 
-### 1.8. kata
+### 1.8. project add
+
+`project add` adds one project to `projects` in the existing settings (`.specdojo/specdojo.config.json`). It does not change what is already there. It writes only in the working tree of the current branch, and neither commits nor pushes. For the steps after adding, see “Adding a second or later project” in the [[specdojo:branch-workflow-guide|Branch Workflow Guide]].
+
+```bash
+specdojo project add --project prj-0002 --name "Inventory renewal" --dry-run
+specdojo project add --project prj-0002 --name "Inventory renewal" \
+  --repo app=../app --repo-branch app=develop
+```
+
+| Option                        | Use                                                                                                                                                                                                                      |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `--project <id>`              | The ID of the project to add. Required                                                                                                                                                                                   |
+| `--name <name>`               | The name of the project. Required. It is written in `name` of the settings, and used in the titles of the documents that `project prepare` creates                                                                       |
+| `--repo <name=path>`          | The name of a repository to change, and its relative path from the SpecDojo root. Repeatable                                                                                                                             |
+| `--repo-branch <name=branch>` | The integration branch of that repository. Usable only for a name passed with `--repo`. Repeatable. For a repository without it, the command tells you that each run integrates into the branch checked out at that time |
+| `--dry-run`                   | Only shows what would be added and the files that would be written, and writes nothing                                                                                                                                   |
+
+- The locations of the register, the rosters, the deliverables catalog, and so on are the same defaults as `config init --project`. Even when run on `develop`, it does not write `integration_branch`, and the default `project/<project-id>/develop` is used.
+- As with `config init`, only the missing lines are added to `.gitignore` and `.gitattributes`.
+- In the following cases, it outputs the reason to standard error, writes nothing, and ends with exit code 1.
+  - There are no settings, or they cannot be read. The ID is already in the settings, or is the same as an alias in `external_projects`. The form of the ID or the name is invalid.
+  - The path of a repository you passed does not exist, or is not the top level of a Git repository. The integration branch you passed does not exist locally in that repository.
+- When a project with the same ID exists behind `external_projects` of the same settings, it outputs a warning to standard error, because `Refs: <project-id>:PJR-XXXX` in a commit no longer tells which project it means. The settings are still written, and the exit code stays 0. Overlaps with repositories that are not in `external_projects` are not checked.
+- On success, it shows the written files and the next steps (commit, merge into `main`, and `project prepare`) on standard output, and ends with exit code 0.
+
+### 1.9. project prepare
+
+`project prepare` prepares the integration branch, the working tree, the role definitions, the human member roster, and the register of a project in the settings. It skips what already exists, and does not overwrite it. If it stops partway, remove the cause and run the same command again; it creates only what remains. It neither commits nor pushes.
+
+```bash
+specdojo project prepare --project prj-0002 --dry-run
+specdojo project prepare --project prj-0002
+```
+
+| Option                   | Use                                                                                                                                            | Default                                             |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| `--project <id>`         | The ID of the project to prepare. Required                                                                                                     | -                                                   |
+| `--worktree-path <path>` | The location of the working tree. A relative path is counted from where the command is run                                                     | `<repo>-<project-id>` next to the main working tree |
+| `--no-worktree`          | Does not create a working tree                                                                                                                 | Creates one                                         |
+| `--start-point <ref>`    | Where a new integration branch starts from                                                                                                     | `main`, or the current commit if there is none      |
+| `--nickname <nickname>`  | The nickname of the first person, written in the human member roster. It is also saved in the local settings when they have no `user.nickname` | The saved `user.nickname`                           |
+| `--dry-run`              | Only shows the branch, the working tree, and the files that would be created, and creates nothing                                              | Creates them                                        |
+
+- **Integration branch**: If it exists locally, it is used as it is. If only a remote-tracking branch exists, that branch is taken over. If neither exists, the branch is created from `main`. In a repository without `main`, it is created from the current commit, as in stage 1 of `orchestrator brief`.
+- **Working tree**: If the integration branch is checked out in some working tree, that one is used. With `--no-worktree`, when the branch is not checked out anywhere, only the branch is created, and the command tells you to switch to it and run the same command again. The exit code is 0 in this case too.
+- **Rosters and register**: The locations are decided by the settings in the integration branch. For a key that those settings do not have (such as `members_path`), the file is not created, and the missing key is shown.
+- **Synchronization**: Even when `sync` is enabled, it neither pushes nor runs `register branch-push`; they are shown as next steps.
+
+In the following cases, it outputs the reason to standard error, creates nothing, and ends with exit code 1.
+
+- The project is not in the settings. The location is not a Git repository, or there is no commit yet.
+- The settings in the starting `main` (or in what `--start-point` points to), or in the existing integration branch, do not have the project. Merge the change of the settings first.
+- Something else exists at the location of the working tree. The folder of a registered working tree is missing.
+- The human member roster has to be created, but no nickname is decided, or `--nickname` differs from the saved `user.nickname`.
+
+On success, it shows for each part whether it was created or already exists, and the next steps, on standard output, and ends with exit code 0.
+
+### 1.10. kata
 
 `kata` checks and obtains the kata created or overridden in the adopting repository and the kata referred to from the npm package. The target types are rulebook / standard / recipe / sample / template. When a file exists at the same canonical path, the one in the adopting repository takes priority. The kata of `kata_authority` are resolved from `docs/ja/specdojo/<type>s/<kata_authority>/`, and are also displayed in `kata list` and `kata show`. The old `docs/ja/kata/<type>s/` is also read, and guidance for moving to the new location is output to standard error. When the same ID exists in both the new and old locations, the new location takes priority.
 

@@ -1,4 +1,12 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -252,6 +260,22 @@ describe("setLocalUserNickname (config set-user)", () => {
   it("refuses a nickname outside the rosters without writing", () => {
     expect(() => setLocalUserNickname(root, "stranger")).toThrow(/human member roster/);
     expect(() => readFileSync(localPath(root), "utf8")).toThrow();
+  });
+
+  it("uses the roster of the linked worktree when the main working tree has none", () => {
+    const worktree = join(parent, "app1-specdojo-prj-0001");
+    mkdirSync(join(root, ".git", "worktrees", "wt"), { recursive: true });
+    mkdirSync(join(worktree, ".specdojo"), { recursive: true });
+    writeFileSync(join(worktree, ".git"), `gitdir: ${join(root, ".git", "worktrees", "wt")}\n`);
+    cpSync(
+      join(root, ".specdojo", "specdojo.config.json"),
+      join(worktree, ".specdojo", "specdojo.config.json"),
+    );
+    renameSync(join(root, "docs"), join(worktree, "docs"));
+
+    expect(() => setLocalUserNickname(worktree, "stranger")).toThrow(/hanako, indie/);
+    expect(setLocalUserNickname(worktree, "indie").path).toBe(localPath(root));
+    expect(loadConfig(worktree).userNickname).toBe("indie");
   });
 
   it("writes nothing with dryRun", () => {

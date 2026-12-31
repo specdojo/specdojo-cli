@@ -94,6 +94,11 @@ $defs:
   Project:
     type: object
     properties:
+      name:
+        description: >-
+          Display name. Written by project add and used for the titles of the member roster and the
+          role definitions that project prepare creates.
+        $ref: "#/$defs/NonEmptyString"
       base_path:
         type: string
       integration_branch:

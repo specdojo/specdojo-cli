@@ -28,16 +28,18 @@ CLI Command Reference: Setup and Configuration
 
 ## 1. init / config / project
 
-| コマンド          | 用途                                                                                                                | 例                                          |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| `init`            | 言語・provider・ニックネームを聞き、オーケストレーターの入口を作る                                                  | `specdojo init`                             |
-| `config init`     | `specdojo.config.json` と `.gitignore` を個別に用意する                                                             | `specdojo config init`                      |
-| `config show`     | 有効な `repos`、`references` と、ローカル設定に由来する値を表示する                                                 | `specdojo config show --project prj-0001`   |
-| `config set-user` | ローカル設定に、このチェックアウトを使う人のニックネーム（`user.nickname`）を書く                                   | `specdojo config set-user --nickname indie` |
-| `config scaffold` | provider、レビュー観点の差分、VS Code ワークスペース、Git hook、GitHub Actions の workflow、Slidev を個別に配置する | `specdojo config scaffold --lefthook`       |
-| `project list`    | 登録済み project を表示する                                                                                         | `specdojo project list`                     |
-| `doctor`          | 使う環境のパターンに合わせて導入の前提を確かめる                                                                    | `specdojo doctor --tmux`                    |
-| `project move`    | 別リポジトリへ移す前に、読むだけの点検をする                                                                        | `specdojo project move prj-0002 --check`    |
+| コマンド          | 用途                                                                                                                | 例                                                                |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `init`            | 言語・provider・ニックネームを聞き、オーケストレーターの入口を作る                                                  | `specdojo init`                                                   |
+| `config init`     | `specdojo.config.json` と `.gitignore` を個別に用意する                                                             | `specdojo config init`                                            |
+| `config show`     | 有効な `repos`、`references` と、ローカル設定に由来する値を表示する                                                 | `specdojo config show --project prj-0001`                         |
+| `config set-user` | ローカル設定に、このチェックアウトを使う人のニックネーム（`user.nickname`）を書く                                   | `specdojo config set-user --nickname indie`                       |
+| `config scaffold` | provider、レビュー観点の差分、VS Code ワークスペース、Git hook、GitHub Actions の workflow、Slidev を個別に配置する | `specdojo config scaffold --lefthook`                             |
+| `project list`    | 登録済み project を表示する                                                                                         | `specdojo project list`                                           |
+| `project add`     | すでにある設定に project を 1 つ足す                                                                                | `specdojo project add --project prj-0002 --name "在庫管理の刷新"` |
+| `project prepare` | 設定にある project の統合ブランチ・作業ツリー・名簿・登録簿を用意する                                               | `specdojo project prepare --project prj-0002`                     |
+| `doctor`          | 使う環境のパターンに合わせて導入の前提を確かめる                                                                    | `specdojo doctor --tmux`                                          |
+| `project move`    | 別リポジトリへ移す前に、読むだけの点検をする                                                                        | `specdojo project move prj-0002 --check`                          |
 
 多くのコマンドで `--project` を省略できます。省略時は `SPECDOJO_PROJECT`、今のブランチの名前、`current_project`、`projects` の先頭の順に対象の project を選びます。ブランチからの選び方は [[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]] の「トップレベルのキー」を参照してください。
 
@@ -57,7 +59,7 @@ project を作るとき、実行した環境の時間帯（IANA の名前）を�
 
 既に project がある設定で `init` か `config init --project` を流し直すと、設定は書き換えず、設定にある project と配置（`base_path`・`members_path`・`roles_path`・`project_register_path`・`catalog_path` など）で足りないファイルを作ります。対象は `--project`、`SPECDOJO_PROJECT`、今のブランチの名前、`current_project`、`projects` の先頭の順で決めます。
 
-- `--project` の値が設定に無い場合は、何も書く前に止まり、設定にある project と直し方を表示します。project を増やすときは、先に設定の `projects` に足します。
+- `--project` の値が設定に無い場合は、何も書く前に止まり、設定にある project と直し方を表示します。2 つ目以降の project は `project add` で足します。
 - `members_path`・`roles_path`・`project_register_path` のうち設定に無いものは、対応する名簿・ロール定義・登録簿を作らず、足りないキーを表示します。`--catalog` を付けて `catalog_path` が無ければ、何も書く前に止まります。
 - 設定ファイルを JSON として読めないか `projects` が無い場合も、何も書く前に止まります。
 - 保存済みの `user.nickname` が人の名簿に無ければ、`config set-user --nickname <name>` で選び直すか名簿に足すように案内します。`--nickname` の名前が人の名簿に無ければ、保存せずに警告を出して続けます。
@@ -147,7 +149,7 @@ exec の result の commit 前検査は markdownlint-cli が読む利用リポ�
 
 ### 1.4. config set-user
 
-`config set-user --nickname <name>` は、主の作業ツリーの `.specdojo/specdojo.local.config.json` に `user.nickname` を書きます。ファイルが無ければ作り、ほかのキーは残します。名前は、設定の各 project の人の名簿（`members_path`）にある nickname か別名でなければならず、agent の名簿（`agent-members.yaml`）の nickname を含む該当しない名前は書かずに終了コード 1 で終わります（誤りの文には人の nickname だけを示します）。名簿は検査せずに読んだ共有の設定から引くため、ローカル設定に誤った名前が残っていても書き換えられます。`--dry-run` は書かずに対象のファイルを表示します。オーケストレーターは起動時に `orchestrator brief` でこの値の有無を見て、無ければ名簿のどなたかを聞き、答えをこのコマンドで覚えます。
+`config set-user --nickname <name>` は、主の作業ツリーの `.specdojo/specdojo.local.config.json` に `user.nickname` を書きます。ファイルが無ければ作り、ほかのキーは残します。名前は、設定の各 project の人の名簿（`members_path`）にある nickname か別名でなければならず、agent の名簿（`agent-members.yaml`）の nickname を含む該当しない名前は書かずに終了コード 1 で終わります（誤りの文には人の nickname だけを示します）。名簿は検査せずに読んだ共有の設定から引くため、ローカル設定に誤った名前が残っていても書き換えられます。主の作業ツリーに人の名簿が無いとき（`main` を置いたままにする構成など）は、コマンドを実行した作業ツリーの名簿から引きます。`--dry-run` は書かずに対象のファイルを表示します。オーケストレーターは起動時に `orchestrator brief` でこの値の有無を見て、無ければ名簿のどなたかを聞き、答えをこのコマンドで覚えます。
 
 ### 1.5. config scaffold
 
@@ -318,7 +320,65 @@ specdojo project move prj-0002 --check
 specdojo project move prj-0002 --check --json
 ```
 
-### 1.8. kata
+### 1.8. project add
+
+`project add` は、すでにある設定（`.specdojo/specdojo.config.json`）の `projects` に project を 1 つ足します。前からある内容は変えません。書くのは今のブランチの作業ツリーだけで、commit も push もしません。足した後の流れは [[specdojo:branch-workflow-guide|ブランチワークフローガイド]] の「2つ目以降のprojectを足す」を参照してください。
+
+```bash
+specdojo project add --project prj-0002 --name "在庫管理の刷新" --dry-run
+specdojo project add --project prj-0002 --name "在庫管理の刷新" \
+  --repo app=../app --repo-branch app=develop
+```
+
+| オプション                    | 用途                                                                                                                                                        |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--project <id>`              | 足す project の ID。必須                                                                                                                                    |
+| `--name <name>`               | project の名前。必須。設定の `name` に書き、`project prepare` が作る文書の題名に使う                                                                        |
+| `--repo <name=path>`          | 変更対象のリポジトリの名前と、SpecDojo のルートからの相対パス。繰り返せる                                                                                   |
+| `--repo-branch <name=branch>` | そのリポジトリの統合先のブランチ。`--repo` で渡した名前だけに使える。繰り返せる。渡さないリポジトリは、実行のたびにその時のブランチへ統合することを知らせる |
+| `--dry-run`                   | 足す内容と書くファイルを示すだけで、何も書かない                                                                                                            |
+
+- 登録簿・名簿・成果物カタログなどの置き場は、`config init --project` と同じ既定です。`develop` の上で実行しても `integration_branch` は書かず、既定の `project/<project-id>/develop` を使います。
+- `.gitignore` と `.gitattributes` も、`config init` と同じく足りない行だけを足します。
+- 次のときは、理由を標準エラーに出し、何も書かずに終了コード 1 で終わります。
+  - 設定が無いか読めない。ID が設定にすでにあるか、`external_projects` の別名と重なる。ID や名前の形が正しくない。
+  - 渡したリポジトリのパスが無いか、Git のリポジトリの最上位でない。渡した統合先のブランチが、そのリポジトリの手元に無い。
+- 同じ設定の `external_projects` の先に同じ ID の project があるときは、commit の `Refs: <project-id>:PJR-XXXX` がどちらを指すか分からなくなるため、標準エラーに警告を出します。設定は書き、終了コードは 0 のままです。`external_projects` に無いリポジトリとの重なりは調べません。
+- 成功すると、書いたファイルと次の手順（commit、`main` への取り込み、`project prepare`）を標準出力に示し、終了コード 0 で終わります。
+
+### 1.9. project prepare
+
+`project prepare` は、設定にある project の統合ブランチ・作業ツリー・ロール定義・人の名簿・登録簿を用意します。すでにあるものは飛ばし、上書きしません。途中で止まったときは、原因を除いて同じコマンドを流し直すと、残りだけを作ります。commit と push はしません。
+
+```bash
+specdojo project prepare --project prj-0002 --dry-run
+specdojo project prepare --project prj-0002
+```
+
+| オプション               | 用途                                                                                              | 既定値                                       |
+| ------------------------ | ------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| `--project <id>`         | 用意する project の ID。必須                                                                      | -                                            |
+| `--worktree-path <path>` | 作業ツリーの置き場。相対パスは、コマンドを実行した場所から数える                                  | 本体の作業ツリーの隣の `<repo>-<project-id>` |
+| `--no-worktree`          | 作業ツリーを作らない                                                                              | 作る                                         |
+| `--start-point <ref>`    | 統合ブランチを新しく作るときの元                                                                  | `main`。無ければ今の commit                  |
+| `--nickname <nickname>`  | 人の名簿に書く、最初の人のニックネーム。手元の設定に `user.nickname` が無ければ、そこにも保存する | 保存済みの `user.nickname`                   |
+| `--dry-run`              | 作るブランチ・作業ツリー・ファイルを示すだけで、何も作らない                                      | 作る                                         |
+
+- **統合ブランチ**: 手元にあればそのまま使います。リモートの追跡ブランチだけがあれば、それを引き継ぎます。どちらも無ければ `main` から作ります。`main` が無いリポジトリでは、`orchestrator brief` の段階 1 と同じく今の commit から作ります。
+- **作業ツリー**: 統合ブランチがどこかの作業ツリーに出ていれば、そこを使います。`--no-worktree` を付けて、どこにも出ていないときは、ブランチだけを作り、切り替えてから同じコマンドを流し直すように案内します。このときも終了コードは 0 です。
+- **名簿と登録簿**: 置き場は、統合ブランチに入っている設定で決めます。その設定に無いキー（`members_path` など）のファイルは作らず、足りないキーを示します。
+- **同期**: `sync` が有効でも、送信と `register branch-push` は行わず、次の手順として示します。
+
+次のときは、理由を標準エラーに出し、何も作らずに終了コード 1 で終わります。
+
+- project が設定に無い。Git のリポジトリでないか、commit がまだ無い。
+- 元になる `main`（または `--start-point` の先）か、すでにある統合ブランチの設定に、その project が無い。先に設定の変更を取り込みます。
+- 作業ツリーの置き場に別のものがある。登録された作業ツリーのフォルダが無い。
+- 人の名簿を作るのに、ニックネームが決まっていないか、`--nickname` が保存済みの `user.nickname` と違う。
+
+成功すると、段ごとに「作った」「すでにある」と、次の手順を標準出力に示し、終了コード 0 で終わります。
+
+### 1.10. kata
 
 `kata` は、利用リポジトリで作成・上書きした型（Kata）と npm package から参照中の型を確認・取得します。対象種別は rulebook / standard / recipe / sample / template です。同じ正準パスにファイルがある場合は利用リポジトリ側を優先します。`kata_authority` の kata は `docs/ja/specdojo/<種類>s/<kata_authority>/` から解決し、`kata list` と `kata show` にも表示します。旧 `docs/ja/kata/<種類>s/` も読み、新配置への移動案内を標準エラーへ出します。新旧に同じ ID があれば新配置を優先します。
 
