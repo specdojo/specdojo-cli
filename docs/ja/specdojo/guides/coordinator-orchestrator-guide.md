@@ -179,10 +179,10 @@ decision にした理由は、承認を `decided` への遷移という既存の
 
 許す操作は対象の project で分かれ、`src/shared/specdojo-members.ts` の `RESERVED_ACTOR_PERMISSIONS` で判定します。既存の予約名には全部の操作を許します。
 
-| 対象の project     | `add` で許す種類     | `update` で許す範囲                                                                 |
-| ------------------ | -------------------- | ----------------------------------------------------------------------------------- |
-| 管理される project | todo・question・note | autopilot だけの更新（`--autopilot approved` と `--approval-ref`、`--autopilot -`） |
-| 統括の project     | epic・decision・todo | 上に加えて、epic・decision・todo の更新（計画の表の書き換えなど）                   |
+| 対象の project     | `add` で許す種類                     | `update` で許す範囲                                                                 |
+| ------------------ | ------------------------------------ | ----------------------------------------------------------------------------------- |
+| 管理される project | todo・question・note                 | autopilot だけの更新（`--autopilot approved` と `--approval-ref`、`--autopilot -`） |
+| 統括の project     | epic・decision・todo・question・note | 上に加えて、epic・decision・todo の更新（計画の表の書き換えなど）                   |
 
 ## 6. 統括の project の置き方と移し方
 

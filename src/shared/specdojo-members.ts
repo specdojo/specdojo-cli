@@ -88,7 +88,7 @@ export const RESERVED_ACTOR_PERMISSIONS: Record<
     if (operation.command === "add") {
       if (!type) return false;
       return operation.inCoordinatorProject
-        ? ["epic", "decision", "todo"].includes(type)
+        ? ["epic", "decision", "todo", "question", "note"].includes(type)
         : ["todo", "question", "note"].includes(type);
     }
     if (operation.command === "update") {

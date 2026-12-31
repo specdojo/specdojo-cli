@@ -33,7 +33,7 @@ description: 複数の project の登録簿をまとめて読み、1 日分の�
 | `git push`・`guarded-push`・`git tag`・`npm publish`                      | 公開は利用者へ引き渡す                                                         |
 | 承認の無い autopilot、計画に載っていない項目への autopilot                | コマンドも拒否するが、先に自分で避ける                                         |
 
-- 上限: 1 日の autopilot の付与は `coordinator.limits.daily_autopilot`（既定 10）、起票は `daily_issues`（既定 10）、`derived_from` の連鎖は `max_derivation_depth`（既定 2）まで。迷ったら少なめに選ぶ。
+- 上限: 1 日の autopilot の付与は `coordinator.limits.daily_autopilot`（既定 10）まで。起票は 1 日 10 件、`derived_from` の連鎖は 2 段を運用上の目安とする。迷ったら少なめに選ぶ。
 - 認証情報・秘密鍵・`.env`・`secrets/` を読まない。
 
 ## 3. 困ったとき
