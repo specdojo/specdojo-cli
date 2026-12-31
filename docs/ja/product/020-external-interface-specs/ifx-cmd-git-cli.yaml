@@ -22,30 +22,28 @@ based_on:
 #   src/register/branch-push.ts・src/register/branch-refresh.ts・src/routine/sync.ts
 # - 統合ブランチなどの push: src/git/guarded-push.ts
 # - 起票の監視: src/orchestrator/attach-fetch.ts
-# - 利用者が渡した引数の実行: src/git/git.ts（specdojo git。push などのリモートへの書き込みは拒み、
-#   fetch・pull・clone は渡された引数どおりに実行する）
-# GitHub CLI（gh）は起動しない（ifx-cmd-github-cli）。
+# - 利用者が渡した引数の実行: src/git/git.ts（specdojo git。push などのリモートへの書き込みは拒む）
+# guarded-push --wait-checks の push 成功後などの gh 起動は ifx-cmd-github-cli の契約とする。
 # 検証: npm run validate:schema:file -- --schema docs/specdojo/schemas/v1/ifx-cmd.schema.yaml --data docs/ja/product/020-external-interface-specs/ifx-cmd-git-cli.yaml
 #
 # 未決は各キーに _UNDECIDED_ で残す。判断の経緯は完了済みの PJR-CJMN の対応結果にあり、未決を進める登録簿の項目は
 # まだない。起票するまでは次の扱いとし、ifx-index の受入の保留を続ける。判断の分担は ifx-cmd-github-cli と同じ
 # （ARC が案を整理し PO が承認）、期限は ifx-index のとおり外部結合テストの着手前とする。
-# - 実行時間の上限（timeout_seconds・timeout_action）: 決まるまで終了を待つ。git が止まったときは人が中断し、
-#   index.lock を確かめる。上限を決め、到達時の子プロセスとロックの扱いを書けば解消する。
-# - 最大の並列数（max_parallel）: 決まるまで呼び出し側のロックだけで順番に動かす。並列の値か、設けないことを決めれば解消する。
-# - 再試行の回数（max_attempts）: 実装の値は error_handling.retry のコメントを正とする。2 種類の上限を
-#   schema で表せるようにするか、表さないと決めれば解消する。
-# - リモートの認証方式と権限範囲の標準（secret_source）: 決まるまで利用者の Git の設定に従う。標準を決めれば解消する。
-# - 出力の解析に失敗したときの共通の処置（malformed_output_action）: 決まるまで呼び出し側の扱いに従う。
-#   共通の処置を決めるか、設けないと決めれば解消する。
+# - 実行時間の上限: 上限と到達時の子プロセス・ロックの扱いを決める。
+# - 最大の並列数: 値か、上限を設けないことを決める。
+# - 再試行の回数: 2 種類の上限を schema で表すか決める。
+# - リモートの認証方式と権限範囲: 標準を決める。
+# - 出力解析失敗: 共通の処置を決めるか、設けないと決める。現在の動作は各キーを正とする。
 
 command:
   executable: git（PATH から解決する。共通の起動は `git -C <作業ディレクトリ> <サブコマンド> ...` の形。経路ごとの違いは execution.working_directory）
   purpose: >-
     SpecDojo が task worktree の作成・削除、変更の stage・commit、統合先ブランチとの merge、
     状態・差分の確認を行う。成功後は対象の作業ディレクトリに操作どおりの履歴・作業ツリーの状態が残る。
-    sync を有効にした project の専用ブランチの同期と、guarded-push による push では、リモートとも通信する。
+    専用ブランチの同期・取り込み、orchestrator attach、guarded-push、specdojo git ではリモートとも通信する。
+    専用ブランチは登録簿・実行イベント、routine の実行機会または報告に使うブランチであり、操作の条件は side_effects に示す。
   reference: >-
+    連携目的は [[ifx-index|外部システム I/F 一覧]] の「Git による成果物の作業分離・変更履歴の管理」を参照する。
     サブコマンドと引数は呼び出し側の実装が決める。共通の起動・再試行・失敗整形の正本は src/shared/git.ts の
     gitResult・gitResultAsync・gitOutput・runGitWithTransientRetry・formatGitCommandFailure とする。
     個別の起動の正本は、guarded-push の照合が src/git/guarded-push.ts、specdojo git と guarded-push の push が
@@ -100,6 +98,7 @@ files:
         （appendGitFailureLog が追記する実行記録）を別に保存するが、これは git の生成物ではない。
 
 side_effects:
+  # 変更時は ifx-index の Git の参照行と ifx-cmd-github-cli の連携境界を照合する。
   - 作業ツリー・index・ローカルブランチ・worktree・stash・commit を作成・変更する（merge・reset --hard・clean を含む）
   - 作業ツリーに未コミットの変更がある場合、統合先との同期で一時的に stash へ退避し、復元できない場合は stash に残す
   - 呼び出し元の Git 環境変数（GIT_DIR・GIT_INDEX_FILE・GIT_WORK_TREE など）は子プロセスへ渡さず除去する
@@ -121,10 +120,10 @@ side_effects:
   - >-
     guarded-push で、指定した remote（既定は origin）の push 先を ls-remote・fetch で照合し、fast-forward の
     ときだけ push する。送れるのは project の統合ブランチと feature/<project-id>/*、--repo で指したプロダクトの
-    統合ブランチ・feature・hotfix・宣言した公開用ブランチに限る。--dry-run と、範囲の表示だけの
+    統合ブランチ・feature・release・hotfix・宣言した公開用ブランチに限る。--dry-run と、範囲の表示だけの
     push-range は、照合の通信だけを行う。executor・reporter の実行中は拒む
   - >-
-    specdojo git で、利用者が渡した引数のとおりに fetch・pull・clone・ls-remote などでリモートと通信し、
+    specdojo git で、許可された fetch・pull・clone・ls-remote などでリモートと通信し、
     取得した refs・作業ツリー・clone 先を変更する。sync の設定によらない。push・send-pack・http-push・
     receive-pack は起動する前に拒む
 
@@ -155,7 +154,7 @@ exit_codes:
       上記以外の非ゼロ終了（競合、権限不足、不正な引数・参照、hook の失敗、起動失敗、シグナル終了、
       リモートへの接続失敗・認証拒否・push の拒否）。code の 1 は merge の競合や push の拒否などの代表値で、
       git が fatal で止まる失敗（不正な参照、接続失敗、認証拒否など）は 128、ほかの値を返すサブコマンドもある。
-      合否は値ではなく非ゼロであることで判定する。起動失敗では終了コードが無い。
+      合否は値ではなく非ゼロであることで判定する。共通の起動では起動失敗時に終了コードが無い。
       merge の競合は想定する競合の経路だけ解決し、それ以外は merge を中止して失敗として停止する。
       権限不足と競合を分ける専用の識別はなく、この汎用失敗として利用者が診断を確認する
     category: permanent_failure
@@ -201,7 +200,6 @@ error_handling:
   retry:
     on_categories:
       - transient_failure
-    # この再試行は共通の起動だけに当たる。個別の起動は、index.lock・所有権の失敗でも再試行せずに失敗を返す。
     # specdojo git の更新系と guarded-push は、代わりに lifecycle のロックを待ち、runner の統合・記帳と順番に動く。
     # このロックを取らない git（手の commit の hook など）と index.lock を取り合って失敗したときは、
     # 相手の git が終わってから利用者が流し直す。attach の fetch の失敗は次の回に任せる。
@@ -213,9 +211,10 @@ error_handling:
     max_attempts: _UNDECIDED_
     backoff: 共通の起動だけ。index.lock は固定間隔（1.5 秒を 10 回、その後 5 秒）、所有権などの一時失敗は 2・5・10 秒の段階
   timeout_action: >-
-    子プロセスの実行時間に上限は設けず、終了まで待つ。上限を設けるか、到達時に
+    子プロセスの実行時間に上限は設けず、終了まで待つ。git が止まったときは人が中断し、index.lock を確かめる。上限を設けるか、到達時に
     子プロセスと index.lock をどう扱うかは未決定（_UNDECIDED_）。共通の起動の index.lock の待機だけは上限があり、
-    超過すると待機を止めて失敗を返す。残ったロックのファイルは削除せず、古いロックと判断した場合も
+    超過すると待機を止めて失敗を返す。10 回の再試行後、残るロックを古いと判断した場合も早期に失敗を返す。
+    判定は src/shared/git.ts の isIndexLockOrphaned を正とする。残ったロックのファイルは削除せず、
     人が git の不在を確認してから削除する。リモート操作も上限を持たない。例外は 2 つある。
     attach の fetch は、60 秒で打ち切って次の回に任せる。専用ブランチの取り込みと記帳の ls-remote・fetch・push は、
     sync.fetch_timeout_seconds（既定 600 秒）で子孫のプロセスごと止め、失敗にする。rebase は通信と分けて動かし、
