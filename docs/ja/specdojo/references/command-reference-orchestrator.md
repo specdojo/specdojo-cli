@@ -269,6 +269,11 @@ specdojo orchestrator brief --project prj-0001 --format json
 | 2    | `empty-register` | 登録簿に項目が 1 件も無い（`project_register_path` が無い・登録簿のディレクトリが無い場合を含む）                  | `register scaffold`、作ってあれば下の `sync` の準備、済んでいれば最初の項目の `register add`                                                                                           |
 | 3    | `operating`      | 上のどれでもない                                                                                                   | 注意の先頭のコマンド。注意が無ければ `register changes`                                                                                                                                |
 
+段階 0・1 の次の一手は、`main` に設定と土台だけを置き、project の文書を入れないように選びます。
+
+- 段階 0 で `projects` が空のときは、`project add` で設定だけを足します。今のブランチが `develop` のときは、`develop` をそのまま統合ブランチに使うため、文書まで作る `config init --project` を案内します。
+- 段階 1 で `main` に commit がまだ無く、設定にある project の `base_path` が作業ツリーにあるときは、最初の commit を `git add . ":(exclude)<base_path>"` で案内します。除いた文書は、後で統合ブランチに commit します。`base_path` が無いときと、`integration_branch` が `main` のときは、`git add .` のままです。
+
 段階 2 では、登録簿を作ってあれば、最初の起票より先に `sync` の準備を案内します。リモートと通信せず、設定、登録済みのリモート、手元にあるブランチとリモート追跡だけで判定します。段階 3 の project には、`sync` の設定が無くても案内しません。
 
 | `sync` の状態                                                                   | 次の一手                                                                                                                            |
@@ -278,12 +283,24 @@ specdojo orchestrator brief --project prj-0001 --format json
 | `enabled` が `true` で、登録簿の専用ブランチが手元にもリモート追跡にも無い      | `register branch-push`                                                                                                              |
 | `enabled` が `true` で準備が済んでいる、または `enabled` が `false`（手元だけ） | 最初の項目の `register add`                                                                                                         |
 
+統括（`coordinator`）を宣言した設定では、用意の終わっていない project を注意 `project-setup` で数えます。対象が統括なら統括と、同じ設定にある管理する project の全部を、対象が管理される project ならその project だけを見ます。段階 1・2 では、次の表で先に当たるものを上の一手の代わりに返します。統括に関わらない project の表示は変わりません。
+
+| 足りないもの                                                                | 次の一手                                                                                                                                                                        |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 統合ブランチが無く、project の設定が `main` に入っていない                  | 最初の導入では、project の文書を除いて利用者が `main` に commit する `git add` と `git commit`。運用中は、`main` から切ったブランチで commit して取り込む案内と `git diff main` |
+| 本体で動かす統括の統合ブランチが無いか、どの作業ツリーにも出ていない        | `git switch`（無ければ `-c` で `main` から作る）                                                                                                                                |
+| 統合ブランチか、設定にある人の名簿・ロール定義が無い                        | `project prepare`                                                                                                                                                               |
+| 名簿・ロール定義（統括では運用メモと Codex の rule も）を commit していない | その作業ツリーでの `git add` と `git commit`                                                                                                                                    |
+| `sync` が有効で、リモートが登録されていない                                 | `git remote add <remote> <url>`                                                                                                                                                 |
+| `sync` が有効で、登録簿の専用ブランチが手元にもリモート追跡にも無い         | `register branch-push`                                                                                                                                                          |
+
 注意は段階とは別に、次の順で並べ、それぞれに勧めるコマンドを 1 つ付けます。
 
 | `kind`                  | 当たる条件                                                                                                                                                                   | 勧めるコマンド                                                                                 |
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | `config-error`          | 設定（ローカル設定を含む）が検査で止まる                                                                                                                                     | `doctor`                                                                                       |
 | `missing-nickname`      | 手元の設定に `user.nickname` が無い                                                                                                                                          | `config set-user --nickname <nickname>`                                                        |
+| `project-setup`         | 統括を宣言した設定で、用意の終わっていない project がある（`items` の `title` は足りないもの）                                                                               | 上の表で先に当たる一手                                                                         |
 | `open-handoff`          | `open` の handoff がある                                                                                                                                                     | 先頭の handoff の `register close`（読んだ後に受け取った主体で閉じる）                         |
 | `inbox`                 | 受信箱（`generated/pjr-inbox.md` と同じ判定）に未仕分けの項目がある                                                                                                          | `register build`                                                                               |
 | `notice`                | 対象 project に当てはまる移行のお知らせがある（お知らせごとに 1 件）                                                                                                         | `notice apply --dry-run`                                                                       |

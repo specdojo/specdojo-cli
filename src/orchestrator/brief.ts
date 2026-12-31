@@ -29,11 +29,23 @@ import {
   type SpecDojoProjectConfig,
 } from "../shared/specdojo-config.js";
 import { distributedFilesStatus } from "../update/distributed-status.js";
+import {
+  collectSetupFacts,
+  documentRoots,
+  firstCommitCommand,
+  setupStepAction,
+  setupStepLabel,
+  type BriefSetupFacts,
+} from "./brief-setup.js";
 
 export const BRIEF_FORMAT_VERSION = 1;
 
 /** `run.exec_defaults` を省いたときの agent の実行の設定（リポジトリのルートからの相対）。 */
 const DEFAULT_EXEC_DEFAULTS_PATH = ".specdojo/exec-defaults.yaml";
+
+const STABLE_BRANCH = "main";
+/** `config init` が、そのまま統合ブランチとして設定に書くブランチ。 */
+const SHARED_INTEGRATION_BRANCH = "develop";
 
 export const BRIEF_STAGES = [
   { number: 0, key: "unconfigured", label: "not configured" },
@@ -49,6 +61,7 @@ export type BriefStageKey = BriefStage["key"];
 export const BRIEF_CAUTION_KINDS = [
   "config-error",
   "missing-nickname",
+  "project-setup",
   "open-handoff",
   "inbox",
   "notice",
@@ -108,10 +121,14 @@ export type BriefFacts = {
   projectId?: string;
   /** `--project` などで指定したが設定に無い project。 */
   unknownProject?: string;
+  /** 今のブランチ。最初の commit の前でも分かる。Git の外と、ブランチに居ないときは undefined。 */
+  currentBranch?: string;
   integrationBranch?: string;
   branchExists?: boolean;
   /** 今のブランチに commit が 1 つも無いか（`git init` の直後）。ブランチはまだ作れない。 */
   noCommit?: boolean;
+  /** 作業ツリーにある project の文書の置き場。`main` への最初の commit から除く。 */
+  documentRoots?: string[];
   /**
    * 統合ブランチを分ける起点。今の commit がローカルの `main` に含まれるときだけ `main`。
    * `main` が無いときと、今の commit が `main` に無いときは undefined で、今の commit から分ける
@@ -133,6 +150,8 @@ export type BriefFacts = {
   sync?: BriefSyncFacts;
   /** 登録済みのリモートがあるか。`sync` をまだ決めていないときだけ集める。 */
   hasRemote?: boolean;
+  /** 統括を宣言した設定で、用意の終わっていない project。統括に関わらない project では undefined。 */
+  setup?: BriefSetupFacts;
   openHandoffs: BriefItemRef[];
   inboxCount: number;
   notices: Array<{ id: string; title: string }>;
@@ -215,6 +234,22 @@ export function briefCautions(facts: BriefFacts): BriefCaution[] {
       message:
         "the local config has no user.nickname; ask who is using this checkout (a roster member, or a newcomer to guide through joining)",
       command: "npx specdojo config set-user --nickname <nickname>",
+    });
+  }
+  const setup = facts.setup;
+  if (setup && setup.remaining.length > 0) {
+    const items = setup.remaining.map((remaining) => ({
+      id: remaining.projectId,
+      title: setupStepLabel(remaining),
+    }));
+    const list = items.map((item) => `${item.id} (${item.title})`).join(", ");
+    const { message, command } = setupStepAction(setup.remaining[0]!);
+    cautions.push({
+      kind: "project-setup",
+      message: `${items.length} of ${setup.total} declared project(s) still need preparation: ${list}; next, ${message}`,
+      command,
+      count: items.length,
+      items,
     });
   }
   if (facts.openHandoffs.length > 0) {
@@ -328,6 +363,11 @@ function syncNext(facts: BriefFacts): BriefNext | undefined {
 
 function stageNext(stage: BriefStageKey, facts: BriefFacts): BriefNext | undefined {
   const project = projectArg(facts);
+  // 統括を宣言した設定では、起票より先に、残っている用意を 1 つずつ進める。
+  const setup = facts.setup?.remaining[0];
+  if (setup && (stage === "no-branch" || stage === "empty-register")) {
+    return { source: "stage", ...setupStepAction(setup) };
+  }
   switch (stage) {
     case "unconfigured":
       if (facts.configError !== undefined) {
@@ -351,19 +391,31 @@ function stageNext(stage: BriefStageKey, facts: BriefFacts): BriefNext | undefin
           command: "npx specdojo project list",
         };
       }
-      return {
-        source: "stage",
-        message:
-          "the config has no project; ask for the project ID and name, then create the first project",
-        command: "npx specdojo config init --project <project-id> --name <name>",
-      };
+      // `develop` は統合ブランチを兼ねるため文書まで作り、ほかでは `main` に置く設定だけを足す。
+      return facts.currentBranch === SHARED_INTEGRATION_BRANCH
+        ? {
+            source: "stage",
+            message:
+              "the config has no project; ask for the project ID and name, then create the first project",
+            command: "npx specdojo config init --project <project-id> --name <name>",
+          }
+        : {
+            source: "stage",
+            message:
+              "the config has no project; ask for the project ID and name, then add the first project to the config (project documents are created later, on the integration branch)",
+            command: "npx specdojo project add --project <project-id> --name <name>",
+          };
     case "no-branch": {
       const branch = facts.integrationBranch ?? `project/${project}/develop`;
       if (facts.noCommit) {
+        const excluded =
+          facts.currentBranch === STABLE_BRANCH && branch !== STABLE_BRANCH
+            ? (facts.documentRoots ?? [])
+            : [];
         return {
           source: "stage",
-          message: `the current branch has no commit yet; have the user review the files and make the first commit (the orchestrator does not commit on main), because the integration branch ${branch} needs a commit to start from`,
-          command: 'git add . && git commit -m "chore: initialize SpecDojo project"',
+          message: `the current branch has no commit yet; have the user review the files and make the first commit (the orchestrator does not commit on main), because the integration branch ${branch} needs a commit to start from${excluded.length > 0 ? "; project documents are left out and committed on the integration branch later" : ""}`,
+          command: firstCommitCommand(excluded),
         };
       }
       // 作るだけでは今のブランチ（`main` など）に記帳が入るため、切り替えまで案内する。
@@ -507,8 +559,6 @@ function hasNoCommit(rootDir: string): boolean {
   return gitProbe(rootDir, ["rev-parse", "--verify", "--quiet", "HEAD"]).status === 1;
 }
 
-const STABLE_BRANCH = "main";
-
 /**
  * 今の commit が手元の `branch` に含まれるか。含まれないとき（`develop` で `init` の結果を commit
  * した場合など）に `branch` から分けると、今の commit にある設定が無いブランチへ切り替わる（PJR-TNS0）。
@@ -542,6 +592,8 @@ export async function collectBriefFacts(
   }
   facts.configFound = existsSync(resolve(rootDir, ".specdojo", "specdojo.config.json"));
   if (config) {
+    const head = gitProbe(rootDir, ["symbolic-ref", "--quiet", "--short", "HEAD"]);
+    if (head.status === 0) facts.currentBranch = head.stdout;
     facts.projectIds = Object.keys(config.projects);
     Object.assign(facts, selectBriefProject(config, opts.project, rootDir));
     if (
@@ -587,10 +639,12 @@ export async function collectBriefFacts(
   facts.branchExists = branchExists(rootDir, facts.integrationBranch);
   if (!facts.branchExists) {
     facts.noCommit = hasNoCommit(rootDir);
+    if (facts.noCommit) facts.documentRoots = documentRoots(rootDir, config);
     if (!facts.noCommit && headIsInLocalBranch(rootDir, STABLE_BRANCH)) {
       facts.branchStartPoint = STABLE_BRANCH;
     }
   }
+  facts.setup = collectSetupFacts(rootDir, config, projectId);
 
   for (const repo of project.repos ?? []) {
     if (!existsSync(resolve(rootDir, repo.path))) {

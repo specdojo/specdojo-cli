@@ -43,7 +43,7 @@ export const ja = {
   "scaffold.configUnchanged": "変更していません（宣言はすでにそろっています）: {path}",
   "scaffold.next": "次の手順:",
   "scaffold.nextShared":
-    "{base} の外の変更（設定・package.json・skill・権限設定）を確かめて、main から切ったブランチで commit する。main への取り込みは利用者が行う。",
+    '{base} の外の変更（設定・package.json・skill・権限設定）を確かめて main に入れる。最初の導入では、利用者が土台と一緒に main へ commit する（git add . ":(exclude){base}"）。運用中は、main から切ったブランチで commit し、利用者が main へ取り込む。',
   "scaffold.nextProject":
     "{base} の中のファイル（運用メモなど）は、{project} の統合ブランチに commit する。main には入れない。",
   "scaffold.nextCollect":

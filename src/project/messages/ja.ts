@@ -24,7 +24,7 @@ export const ja = {
   "add.planned": "[dry-run] project {project} を設定に足す予定です:",
   "add.next": "次の手順:",
   "add.nextCommit":
-    "変更を確かめて、main から切ったブランチで commit する。main への取り込みは利用者が行う。",
+    "変更を確かめて main に入れる。最初の導入では、使う project をすべて足してから、利用者が土台と一緒に main へ commit する。運用中は、main から切ったブランチで commit し、利用者が main へ取り込む。",
   "add.nextPrepare":
     "main に入ったら npx specdojo project prepare --project {project} を実行し、統合ブランチ・作業ツリー・名簿・登録簿を用意する。",
   "prepare.unknownProject":
@@ -63,7 +63,7 @@ export const ja = {
   "prepare.next": "次の手順:",
   "prepare.nextSwitch":
     "git switch {branch} で切り替えてから、npx specdojo project prepare --project {project} --no-worktree をもう一度実行する。",
-  "prepare.nextCommit": "{path} で名簿とロール定義を確かめ、{branch} に commit する: {files}",
+  "prepare.nextCommit": "{path} で次のファイルを確かめ、{branch} に commit する: {files}",
   "prepare.nextInstall": "{path} で {command} を実行し、依存を入れる。",
   "prepare.nextSync":
     "sync が有効です。利用者の承認を得て main と {branch} を {remote} へ送った後、{path} で npx specdojo register branch-push --project {project} を実行し、専用ブランチを作って送る。",

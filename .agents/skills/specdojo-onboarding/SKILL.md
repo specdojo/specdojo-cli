@@ -1,6 +1,6 @@
 ---
 name: specdojo-onboarding
-description: orchestrator brief の段階 0〜2 に合わせ、project の作成、統合ブランチの準備、リモートと同期の準備、最初の起票を 1 問ずつ案内する。段階 3 では注意の扱いを本文へ返し、必要になった設定だけを補う。 Use to set up SpecDojo in a repository (orchestrator brief stages 0 to 2). Guides the user one question at a time through creating the project, preparing the integration branch, preparing a remote and enabling sync, and filing the first register item, and adds missing settings later when they are needed.
+description: orchestrator brief の段階 0〜2 に合わせ、統括を使うかの確認、project の設定、main の最初の commit、統合ブランチ・登録簿・同期の準備、最初の起票を 1 問ずつ案内する。段階 3 では注意の扱いを本文へ返し、必要になった設定だけを補う。 Use to set up SpecDojo in a repository (orchestrator brief stages 0 to 2). Guides the user one question at a time through choosing one project or a coordinator with several projects, adding the project settings, the first commit on main, preparing the integration branch, register and sync, and filing the first register item, and adds missing settings later when they are needed.
 ---
 
 # SpecDojo の導入と設定を整える
@@ -15,39 +15,76 @@ description: orchestrator brief の段階 0〜2 に合わせ、project の作成
 
 質問は、会話と設定から答えが分からない項目だけを 1 問ずつ聞く。変更前に中身・変わるファイル・commit の先を本文の「承認の聞き方」で示す。設定変更は差分と答えの根拠を示し、承認後に書く。内容を変えたら承認を取り直す。
 
-## 段階 0: project を作る
+## 段階 0: project を設定に足す
 
-1. 段階の番号や「未設定」などの内部の言い方を使わず、次の 4 点を 1 つの返しで伝え、ID を確かめてから名前を聞く。このリポジトリに、まだ project の初期設定が無いこと。ID は `prj-` に 4 桁以上の数字を続けた形で、お勧めは `prj-0001` であること。名前は会話の言語の分かりやすい名前でよいこと。ID は記録に入るため後から変えられないこと、名前は人の名簿（設定の `members_path` のファイル）の `title` に入り、そこを書き換えて変えられること。複数の既存 project があるなら対象を選び、既存の project を作り直さない。
-2. 保存済みの `user.nickname` を使う。無ければニックネームを 1 問だけ聞き、次の project 作成のコマンドに `--nickname <nickname>` を添える。名簿がまだ無い間、`config set-user` は使わない。project 作成時に最初の人と手元の名前を保存する。名簿がある場合は人の nickname・別名を使う。
-3. `npx specdojo config init --project <project-id> --name "<name>" --dry-run` で差分を示し、承認後に `--dry-run` を外す。PJR-MENW の既存コマンドで設定・登録簿・人の名簿を作る。保存済みニックネームで最初の人を登録するため、別の名前を推測しない。`--force` で既存設定を上書きしない。
-4. `npx specdojo config show --project <project-id>` と `brief` で対象と段階を確かめる。ローカル設定は commit しない。
+project の設定は `main` の `.specdojo/specdojo.config.json` 1 つに置き、project の文書と登録簿は統合ブランチに置く。設定がそろうまで `main` の最初の commit を案内しない。
 
-## 段階 1: 統合ブランチを準備する
+1. 段階の番号や「未設定」などの内部の言い方を使わず、このリポジトリにまだ project の初期設定が無いことを伝え、「扱う project は 1 つだけですか、複数の project を統括でまとめますか」と 1 問で聞く。迷うときは 1 つだけを勧め、統括は後から足せると伝える。複数をまとめると答えたときだけ「統括でまとめる」へ進み、ほかでは統括の話を以後出さない。すでに project があるなら対象を選び、作り直さない。
+2. ID を確かめてから名前を聞く。ID は `prj-` に 4 桁以上の数字を続けた形で、お勧めは `prj-0001`。名前は会話の言語の分かりやすい名前でよい。ID は記録に入るため後から変えられず、名前は後から変えられる。別のリポジトリの登録簿がすでに使っている ID は、commit の `Refs` がどちらを指すか分からなくなるため避ける。
+3. 変更するプロダクトのリポジトリが決まっていれば、名前・場所・統合先のブランチを聞く。決まっていなければ後で足す。
+4. 「公開の範囲を決める」で、`--sync` か `--no-sync` かを決める。
+5. `npx specdojo project add --project <project-id> --name "<name>" <--sync か --no-sync> [--repo <name>=<path> --repo-branch <name>=<branch>] --dry-run` で差分を示し、承認後に `--dry-run` を外す。
+6. 「`main` に最初の commit をする」へ進む。
+
+`main` が無く、今のブランチが `develop` のリポジトリでは、`npx specdojo config init --project <project-id> --name "<name>"` で作り、`develop` をそのまま統合ブランチとして使う。
+
+保存済みの `user.nickname` が無ければ、ニックネームを 1 問だけ聞き、`project prepare`（`develop` で始めたときは `config init`）に `--nickname <nickname>` を添える。名簿がまだ無い間、`config set-user` は使わない。
+
+### 公開の範囲を決める
+
+登録簿をリモートへ同期（`sync`）するのを標準とする。聞くのは 1 回だけで、統括でまとめるときも同じ答えをすべての project に使う。
+
+1. 内容を公開するかを 1 問で聞く。公開なら public、非公開なら private のリポジトリを使う。迷うときは private を勧める。リモートが登録済みなら、それが public か private かも確かめる。答えは `--sync` にする（リモートの名前が `origin` でなければ `--sync <remote>`）。
+2. public のときは、次を伝えて、それでよいかを確かめる。登録簿の内容（課題・リスク・判断の経緯・担当者名など）が、起票のたびに公開されること。後で非公開にしても、公開した間に写された内容は取り消しきれないこと。登録簿を公開したくなければ、project を private のプロジェクトリポジトリに置き、公開するプロダクトを `repos` でつなぐ方法があること。
+3. 手元だけで開発したいと利用者が言ったときと、リモートをすぐに用意できないときは `--no-sync` にする。後から有効にでき、手順は `docs/ja/specdojo/guides/register-operation-guide.md` の「同期を導入する」にあると伝える。この選択肢を、こちらから並べて勧めない。
+
+### `main` に最初の commit をする
+
+`main` の commit と push は利用者の操作である。変わるファイルと次のコマンドを示し、終わったと返るまで待つ。土台だけがすでに commit 済みのときも同じ手順で設定を commit する。
+
+- 1 つだけのとき: `git add . && git commit -m "chore: initialize SpecDojo project"`。前に `init --project` などで project の文書を作ってあれば、`git add . ":(exclude)<base_path>"` に替える。
+- `--sync` のとき: README などを入れない空のリポジトリを作り、`git remote add origin <url>`、`git push -u origin main` を行う。`main` を最初に送るのは、最初に送ったブランチが既定のブランチになるホスティングサービスがあるため。`--protect-main` の hook が拒むときは、最初の 1 回だけ `LEFTHOOK=0 git push -u origin main` を案内する。
+
+`git show main:.specdojo/specdojo.config.json` で、設定が `main` に入ったことを確かめてから段階 1 へ進む。入る前に統合ブランチを作らない。
+
+### 統括でまとめる
+
+複数をまとめると答えたときだけ使う。設定や権限を手で書かない。
+
+1. 管理する project ごとに、ID・名前・変更対象のリポジトリの場所と統合先を 1 つずつ聞く。統括は ID だけを確かめる（お勧めは `prj-0000`）。別の登録簿と同じ ID を避けることを先に伝える。
+2. 「公開の範囲を決める」を 1 回だけ行う。
+3. 統括、管理する project の順に `project add` を流す。先に `--dry-run` の結果をまとめて示し、承認を得る。
+4. `npx specdojo config scaffold --coordinator --project <統括の ID> --manages <id> --manages <id> --provider <claude か codex> --dry-run` で書くものを示し、承認後に `--dry-run` を外す。
+5. `npx specdojo orchestrator brief --project <統括の ID>` を読む。以後は、返った次の一手を 1 つずつ進めて読み直す。`main` の commit は統括の文書を除く形で返るので、利用者に頼む。`--sync` のときは、続けて上の手順でリモートの登録と `main` の push を頼む。
+6. 案内に従い、本体を統括の統合ブランチへ切り替え、project ごとに `project prepare` を流す。管理する project は隣の `<repo>-<project-id>` に置かれる。できた文書は、それぞれの統合ブランチに承認を得て commit する。
+7. `--sync` のときは、統合ブランチを `push-range` で示して承認を得て `guarded-push` で送り、project ごとに `register branch-push` を流す。
+8. 残りが無くなったら最初の項目を起票し、`npx specdojo coordinator collect --project <統括の ID>` で、管理するすべての project を読めることを確かめる。統括の起動コマンド（`npm run orch:coordinator:claude` か `npm run orch:coordinator:codex`）を伝える。
+
+途中で止まったときは、同じ `brief` から再開する。
+
+## 段階 1: 統合ブランチと登録簿を準備する
 
 `config show` で project リポジトリの `integration_branch`（既定 `project/<project-id>/develop`）を読み、現在ブランチ・作業ツリー・起点の commit を確かめる。プロダクトの統合ブランチとは区別する。
 
-起点は `brief` が案内するコマンドに従う。今の commit が手元の `main` に含まれるときは `main`（`git switch -c <integration-branch> main`）、含まれないときや `main` が無いときは今の commit とする。作るブランチと起点を示して承認を得て、`npx specdojo git --project <project-id> -- switch -c <integration-branch> <start-point>` で作って切り替える。ほかの project の統合ブランチを起点にしない。段階 0 で作った project の設定は未 commit のまま統合ブランチへ移るので、切り替えた後に対象・ブランチ・メッセージを示して承認を得てから、統合ブランチへ commit する。履歴の書き換えや強制切り替えはしない。commit がまだ無く、今のブランチが `main` のときは、土台の commit のコマンド（`git add . && git commit -m "chore: initialize SpecDojo"`）を示して利用者に行ってもらい、済むまで待つ。`main` には commit しない。`main` 以外のブランチで commit が無いときは、初回 commit の対象・ブランチ・メッセージを示して承認を得てから本文の Git 方針で準備する。リモート追跡にあるブランチは `brief` が既存として扱うため、重ねて作らない。
+1. 起点は `brief` が案内するコマンドに従う。今の commit が手元の `main` に含まれるときは `main`、含まれないときや `main` が無いときは今の commit とする。作るブランチと起点を示して承認を得て、`npx specdojo git --project <project-id> -- switch -c <integration-branch> <start-point>` で作って切り替える。ほかの project の統合ブランチを起点にしない。履歴の書き換えや強制切り替えはしない。
+2. `npx specdojo project prepare --project <project-id> --dry-run` で書くものを示し、承認後に `--dry-run` を外す。人の名簿・ロール定義・登録簿ができる。すでにあるものは飛ばす。
+3. できたファイルを、対象・ブランチ・メッセージを示して承認を得て、統合ブランチへ commit する。
 
-## 段階 2: リモートと同期を用意し、最初の項目を起票する
+`main` には commit しない。`main` 以外のブランチで commit がまだ無いときは、初回 commit の対象・ブランチ・メッセージを示して承認を得てから準備する。リモート追跡にあるブランチは `brief` が既存として扱うため、重ねて作らない。
 
-設定が作った登録簿を使い、未作成の場合だけ `npx specdojo register scaffold --project <project-id>` を提案し、できたファイルを統合ブランチへ commit する。
+## 段階 2: 同期を用意し、最初の項目を起票する
 
-### リモートと同期を用意する
+登録簿が未作成の場合だけ `npx specdojo register scaffold --project <project-id>` を提案し、できたファイルを統合ブランチへ commit する。
 
-リモートのリポジトリを用意し、最初の起票の前に `sync` を有効にするのを標準とする。`brief` の `next` が起票（`register add`）を案内しているときは、準備が済んでいるか、手元だけと決めてあるので、次の「最初の項目を起票する」へ進む。途中まで済んでいれば、残りの手順だけを行う。
+### 同期を用意する
 
-1. この project の内容を公開するかを 1 問で聞く。公開なら public、非公開なら private のリポジトリを案内し、迷うときは private を勧める。リモートが登録済みのときも、そのリポジトリが public か private かを確かめる。手元だけで開発したいと利用者が言ったときと、リモートをすぐに用意できないときは、「手元だけで始める」へ進む。手元だけの選択肢を、こちらから並べて勧めない。
-2. public のときは、`sync` を有効にする前に次を伝え、それでよいかを確かめる。登録簿の内容（課題・リスク・判断の経緯・担当者名など）が、起票のたびに公開されること。後で非公開にしても、公開した間に写された内容は取り消しきれないこと。登録簿を公開したくなければ、project を private のプロジェクトリポジトリに置き、公開するプロダクトのリポジトリを `repos` でつなぐ方法があること。
-3. リポジトリの作成と `main` の push は利用者の操作である。次を示し、終わったと返るまで待つ。README などを入れない空のリポジトリを作る。`git remote add origin <url>` で登録する。`git push -u origin main` で `main` を最初に送る（最初に送ったブランチが既定のブランチになるホスティングサービスがあるため）。済んでいる操作は省く。`main` が無いリポジトリでは、統合ブランチを最初に送ることと、既定のブランチがそれになることを伝える。`--protect-main` の hook が `main` の push を拒むときは、最初の 1 回だけ `LEFTHOOK=0 git push -u origin main` で送るよう利用者に案内する。
-4. 統合ブランチにいることを確かめ、`.specdojo/specdojo.config.json` の `projects.<project-id>` に `"sync": { "enabled": true }` を足す差分を示し、承認後に書いて commit する。リモートの名前が `origin` でなければ `"remote"` も書く。
-5. 本文の Git 方針に従い、`push-range` で範囲を示して承認を得てから、`guarded-push` で統合ブランチを送る。専用ブランチはリモートの統合ブランチから作られるため、この順を変えない。統合ブランチが保護されているなど直接送れないときは、利用者に取り込みを頼んで待つ。
-6. `npx specdojo register branch-push --project <project-id> --dry-run` で作るブランチを示し、承認後に `--dry-run` を外す。
+`brief` の `next` が起票（`register add`）を案内しているときは、準備が済んでいるか、手元だけと決めてあるので、「最初の項目を起票する」へ進む。公開の範囲は段階 0 で聞いてあるので、聞き直さない。
 
-途中で止まったときは、原因を示して直してから同じ手順を続ける。すぐに直せなければ「手元だけで始める」へ切り替えてよいかを聞く。
+1. リモートが未登録か、`main` をまだ送っていなければ、「`main` に最初の commit をする」のリモートの手順を利用者に頼む。`main` が無いリポジトリでは、統合ブランチを最初に送ることと、既定のブランチがそれになることを伝える。
+2. 本文の Git 方針に従い、`push-range` で範囲を示して承認を得てから、`guarded-push` で統合ブランチを送る。専用ブランチはリモートの統合ブランチから作られるため、この順を変えない。直接送れないときは、利用者に取り込みを頼んで待つ。
+3. `npx specdojo register branch-push --project <project-id> --dry-run` で作るブランチを示し、承認後に `--dry-run` を外す。
 
-### 手元だけで始める
-
-統合ブランチの設定の `projects.<project-id>` に `"sync": { "enabled": false }` を書く差分を示し、承認後に書いて commit し、最初の起票へ進む。後から有効にできること、その手順は `docs/ja/specdojo/guides/register-operation-guide.md` の「同期を導入する」にあることを伝える。リモートを用意できなかっただけのときは、用意できたら知らせてもらい、上の手順で有効にする。
+`sync` が設定に無い project（前からあるものなど）では、「公開の範囲を決める」を行い、「必要になった設定を足す」の手順で答えを書く。途中で止まったときは、原因を直して続ける。すぐに直せなければ、手元だけ（`"sync": { "enabled": false }`）に切り替えてよいかを聞く。
 
 ### 最初の項目を起票する
 
@@ -65,8 +102,12 @@ description: orchestrator brief の段階 0〜2 に合わせ、project の作成
 
 運用中は、当面の作業に足りない設定だけを聞く。設定を足しても段階を戻さない。
 
+設定は `main` に置くため、`main` から切ったブランチ（`feature/<project-id>/<topic>`）で直して commit し、`main` への取り込みを利用者に頼む。取り込まれたら、`main` を使う project の統合ブランチへ取り込む。設定を統合ブランチに置いている既存のリポジトリでは、その置き方のまま直す。
+
 - コードを変える todo に `repos` が無い、または注意が path の不在を示すときは、名前（`project` は予約名）とパスを順に聞き、実在を確かめる。リポジトリごとのブランチの流れは `docs/ja/specdojo/guides/branch-workflow-guide.md` に従って `integration_branch`・`integration_strategy` を選ぶ。ローカルにそのブランチがあることも確かめる。
 - worktree での依存導入・build が要るときだけ `setup.install`・`setup.build` を聞く。人ごとのパスの違いは `.specdojo/specdojo.local.config.json` に置き、commit しない。
+- 別の project を足すときは、`main` から切ったブランチで `project add` を流し、利用者が `main` へ取り込んだ後に `project prepare` を流す。手順は `docs/ja/specdojo/guides/branch-workflow-guide.md` の「2つ目以降のprojectを足す」にある。
+- 複数の project をまとめたいと利用者が言ったときは、`docs/ja/specdojo/guides/coordinator-orchestrator-guide.md` の「運用中に統括を足す」に従う。今の project のフォルダは動かさず、統括を隣に置ける。
 - 成果物が定まったら `catalog_path` と `catalog scaffold`、別 project へ起票するなら `external_projects` を相談する。
 - 手元だけで始めた project でリモートを使えるようになったら、`docs/ja/specdojo/guides/register-operation-guide.md` の「同期を導入する」に従って `sync` を有効にする。
 - agent に委任する場合に provider・名簿・`exec-defaults.yaml` が足りなければ、`npx specdojo config scaffold --provider <name>` や `init --exec --provider <name> --project <project-id>` の差分を提案する。保護設定は executor に書かせず、承認のもとで整える。

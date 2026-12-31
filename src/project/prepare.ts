@@ -6,6 +6,7 @@
 
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
+import { coordinatorCodexRulesPath } from "../coordinator/scaffold-files.js";
 import { validateNickname } from "../init/init.js";
 import { initTranslator } from "../init/messages/index.js";
 import {
@@ -17,6 +18,7 @@ import {
 } from "../init/project-files.js";
 import { isSamePlace } from "../shared/comparable-path.js";
 import { gitOutput, gitProbe, worktreeStatusPaths } from "../shared/git.js";
+import { listWorktrees } from "../shared/git-worktrees.js";
 import {
   LOCAL_CONFIG_RELATIVE_PATH,
   readLocalUserNickname,
@@ -36,6 +38,7 @@ import {
 } from "../shared/specdojo-config.js";
 import {
   getProjectMembersPath,
+  getProjectPlaybookPath,
   getProjectRegisterPath,
   getProjectRolesPath,
 } from "../shared/specdojo-project-paths.js";
@@ -91,20 +94,6 @@ function remoteTrackingBranches(rootDir: string, branch: string): string[] {
     `refs/remotes/*/${branch}`,
   ]);
   return refs.stdout.split(/\r?\n/u).filter(Boolean);
-}
-
-/** 登録済みの作業ツリー。先頭が主の作業ツリーになる（Git の決まり）。 */
-function listWorktrees(rootDir: string): Array<{ path: string; branch?: string }> {
-  return gitOutput(rootDir, ["worktree", "list", "--porcelain", "-z"])
-    .split("\0\0")
-    .map((record) => record.split("\0"))
-    .flatMap((lines) => {
-      const path = lines.find((line) => line.startsWith("worktree "))?.slice("worktree ".length);
-      const branch = lines.find((line) => line.startsWith("branch refs/heads/"));
-      return path
-        ? [{ path: resolve(path), branch: branch?.slice("branch refs/heads/".length) }]
-        : [];
-    });
 }
 
 /**
@@ -381,9 +370,15 @@ function nextSteps(plan: ProjectPreparePlan, t: ProjectTranslator): string[] {
   const root = workRoot(plan);
   if (!root) return [t("prepare.nextSwitch", { branch, project: projectId })];
   const project = config.projects[projectId];
-  const documents = [getProjectRolesPath(project), getProjectMembersPath(project)].filter(
-    (path): path is string => path !== undefined,
-  );
+  // 統括の運用メモと Codex の rule は、先に `config scaffold --coordinator` が置いている。
+  const coordinatorFiles = project.coordinator
+    ? [getProjectPlaybookPath(project), coordinatorCodexRulesPath(project.base_path ?? ".")]
+    : [];
+  const documents = [
+    getProjectRolesPath(project),
+    getProjectMembersPath(project),
+    ...coordinatorFiles,
+  ].filter((path): path is string => path !== undefined);
   const uncommitted = documents.filter((path) => worktreeStatusPaths(root, [path]).length > 0);
   const needsInstall =
     existsSync(join(root, "package.json")) && !existsSync(join(root, "node_modules"));

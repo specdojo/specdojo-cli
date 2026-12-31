@@ -188,9 +188,52 @@ decision にした理由は、承認を `decided` への遷移という既存の
 
 ### 6.1. 統括の project を置く
 
-管理する project と同じリポジトリに統括を置く手順です。
+管理する project と同じリポジトリに統括を置きます。全 project の設定と統括の宣言は `main` の 1 つの設定ファイルに書き、project の文書と登録簿は `main` に置かず、それぞれの統合ブランチに置きます。どちらの手順でも、続きは `npx specdojo orchestrator brief --project prj-0000` で分かります。用意の終わっていない project を数え、残りの準備を次の一手に出します。
 
-1. `main` から切ったブランチで、統括の project を設定に足します。すでにあれば飛ばします。
+#### 6.1.1. 最初の導入から統括を使う
+
+`npx specdojo init` の直後、`main` に最初の commit をする前の手順です。リポジトリ本体で統括を動かし、管理する project は隣の `<repo>-<project-id>` に置きます。
+
+1. すべての project の ID、変更対象のリポジトリの置き場と統合先を先に決めます。別の登録簿がすでに使っている ID は避けます。commit の `Refs` がどちらの項目を指すか分からなくなるためです。
+2. 登録簿を公開するか、手元だけで進めるかを 1 回で決め、統括と管理する project を同じ答えで設定に足します。
+
+   ```bash
+   npx specdojo project add --project prj-0000 --name "統括" --sync
+   npx specdojo project add --project prj-0001 --name "受発注の刷新" --sync \
+     --repo order=../order --repo-branch order=develop
+   npx specdojo project add --project prj-0002 --name "在庫管理の刷新" --sync
+   ```
+
+3. 統括の宣言・skill・権限設定・運用メモ・起動 script を置きます。
+
+   ```bash
+   npx specdojo config scaffold --coordinator --project prj-0000 \
+     --manages prj-0001 --manages prj-0002 --provider claude
+   ```
+
+4. 利用者が、統括の文書を除いて `main` に最初の commit をします。`sync` を使うときは、続けてリモートを登録し、`main` を push します。
+
+   ```bash
+   git add . ":(exclude)docs/ja/projects/prj-0000"
+   git commit -m "chore: initialize SpecDojo project"
+   ```
+
+5. 本体を統括の統合ブランチに切り替え、project ごとに用意します。
+
+   ```bash
+   git switch -c project/prj-0000/develop main
+   npx specdojo project prepare --project prj-0000
+   npx specdojo project prepare --project prj-0001
+   npx specdojo project prepare --project prj-0002
+   ```
+
+6. 案内に従い、できた名簿などをそれぞれの統合ブランチに commit します。`sync` を使うときは、利用者の承認を得て統合ブランチを送り、project ごとに `register branch-push` を流します。
+7. 最初の項目を起票し、`npx specdojo coordinator collect --project prj-0000` で、管理するすべての project を読めることを確かめます。
+8. `npm run orch:coordinator:claude`（Codex は `npm run orch:coordinator:codex`）で統括を起動します。
+
+#### 6.1.2. 運用中に統括を足す
+
+1. `main` から切ったブランチで、統括の project を設定に足します。すでにあれば飛ばします。管理する project の設定が統合ブランチだけにあるときは、先に `main` へ取り込みます。
 
    ```bash
    npx specdojo project add --project prj-0000 --name "統括"
@@ -205,12 +248,12 @@ decision にした理由は、承認を `decided` への遷移という既存の
      --manages prj-0001 --manages prj-0002 --provider claude
    ```
 
-3. 統括の `base_path` の外の変更を commit し、利用者が `main` へ取り込みます。`base_path` の中の運用メモなどは、`main` に入れずに残します。
-4. `npx specdojo project prepare --project prj-0000` で統合ブランチと登録簿を用意し、残した運用メモなどを統合ブランチに commit します。リポジトリ本体で統括を動かすときは `--no-worktree` を付け、案内に従って統合ブランチへ切り替えます。
-5. `npx specdojo coordinator collect --project prj-0000` で、管理するすべての project を読めることを確かめます。
-6. `npm run orch:coordinator:claude`（Codex は `npm run orch:coordinator:codex`）で統括を起動します。
+3. 統括の `base_path` の外の変更を commit し、利用者が `main` へ取り込みます。`base_path` の中の運用メモなどは `main` に入れません。
+4. `npx specdojo project prepare --project prj-0000` で統合ブランチ・作業ツリー・登録簿を用意します。今の project のフォルダは動かさず、統括は隣の `<repo>-prj-0000` に置かれます。本体で動かしたいときは `--no-worktree` を付け、案内に従って統合ブランチへ切り替えます。
+5. 統括の作業ツリーで 2 の `config scaffold --coordinator` を流し直して運用メモなどを置き、名簿と一緒に統合ブランチに commit します。2 を流した場所に残った `docs/ja/projects/prj-0000/` は、中身を確かめて消します。
+6. 管理する project の統合ブランチにも `main` を取り込みます。`npx specdojo coordinator collect --project prj-0000` で、管理するすべての project を読めることを確かめ、統括を起動します。
 
-後から project を足すときは、`--manages` にその project を渡して 2 を流し直します。宣言だけが足され、置いてあるファイルは変わりません。書く内容と止まる条件は [[specdojo:command-reference-setup|CLIコマンドリファレンス（導入と設定）]] の「config scaffold」を参照してください。
+後から project を足すときは、`main` から切ったブランチで `project add` と、`--manages` にその project を渡した `config scaffold --coordinator` を流します。宣言だけが足され、置いてあるファイルは変わりません。書く内容と止まる条件は [[specdojo:command-reference-setup|CLIコマンドリファレンス（導入と設定）]] の「config scaffold」を参照してください。
 
 ### 6.2. 宣言の例
 

@@ -775,7 +775,7 @@ public のリポジトリで `sync` を有効にすると、登録簿の内容�
    git push -u origin main
    ```
 
-2. 統合ブランチ（以下 develop）で `.specdojo/specdojo.config.json` の `projects.<project-id>` に `"sync": { "enabled": true }` を書き、commit します。手元だけと決めて `false` を書いてあるときは、`true` に変えます。
+2. `.specdojo/specdojo.config.json` の `projects.<project-id>` に `"sync": { "enabled": true }` があることを確かめます。最初の導入では、`project add --sync` が書き、`main` の最初の commit に入っています。途中から有効にするときは、`main` から切ったブランチで書いて（手元だけと決めた `false` は `true` に変えて）commit し、利用者が `main` へ取り込んだ後、統合ブランチ（以下 develop）へも取り込みます。設定を develop に置いているリポジトリでは、develop で書いて commit します。
 3. develop をリモートへ入れます。専用ブランチは、リモートの develop から作られます。
 4. `register branch-push` で専用ブランチを作ります。
 
@@ -784,7 +784,7 @@ public のリポジトリで `sync` を有効にすると、登録簿の内容�
    specdojo register branch-push --project prj-0001
    ```
 
-同じリポジトリに project が複数あるときは、2〜4 を project ごとに行います。手元だけで進めると決めた project には `"sync": { "enabled": false }` と書きます。登録簿が空の間、`orchestrator brief` は、`sync` の設定が無い project に、起票より先にこの準備を案内します。
+同じリポジトリに project が複数あるときは、2 を全 project の分まとめて行い、3〜4 を project ごとに行います。手元だけで進めると決めた project には `"sync": { "enabled": false }` と書きます（`project add --no-sync` も同じ値を書きます）。登録簿が空の間、`orchestrator brief` は、`sync` の設定が無い project に、起票より先にこの準備を案内します。
 
 ほかの利用者は初回の同期時にリモートからローカルブランチと worktree を作れます。既存の専用 worktree は再利用し、無ければ作成して保持します。追跡外の名簿などが必要な環境では、事前に専用 worktree を用意して必要なセットアップを行ってください。元の worktree の未 commit 変更は専用ブランチへコピーしません。
 

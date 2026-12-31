@@ -26,7 +26,7 @@ export const en = {
   "add.planned": "[dry-run] Would add project {project} to the config:",
   "add.next": "Next steps:",
   "add.nextCommit":
-    "Review the changes and commit them on a branch cut from main. The user takes them into main.",
+    "Review the changes and get them into main. In the first setup, add every project first; the user then commits them on main together with the foundation. Later, commit them on a branch cut from main, and the user takes them into main.",
   "add.nextPrepare":
     "Once they are in main, run npx specdojo project prepare --project {project} to prepare the integration branch, working tree, member roster and register.",
   "prepare.unknownProject":
@@ -65,8 +65,7 @@ export const en = {
   "prepare.next": "Next steps:",
   "prepare.nextSwitch":
     "Switch with git switch {branch}, then run npx specdojo project prepare --project {project} --no-worktree again.",
-  "prepare.nextCommit":
-    "In {path}, review the member roster and the role definitions, and commit them on {branch}: {files}",
+  "prepare.nextCommit": "In {path}, review these files and commit them on {branch}: {files}",
   "prepare.nextInstall": "In {path}, run {command} to install the dependencies.",
   "prepare.nextSync":
     "sync is enabled. After main and {branch} are pushed to {remote} with the user's approval, run npx specdojo register branch-push --project {project} in {path} to create and push the sync branches.",

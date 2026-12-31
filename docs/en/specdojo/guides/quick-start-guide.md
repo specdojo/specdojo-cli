@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 5e3a8640797960aab46ff257fc8c3266448721cd732410a0b8d259bab0e8c23f
+    source_hash: 40b5d3f51602acd5cdf21f9af2eef29c8672ab389b3525028fcd182998668fab
     date: "2026-12-31"
 ---
 
@@ -86,8 +86,7 @@ cd landing-page-specdojo
 npm init -y
 npm install --save-dev specdojo
 npx specdojo init
-# Before starting, commit the foundation to main yourself (the project and the exec settings are added later, in the conversation)
-git add . && git commit -m "chore: initialize SpecDojo"
+# Do not commit yet. Add the project settings in the conversation first, then commit them to main together with the foundation
 ```
 
 The interactive `init` asks only three questions: language, provider, and nickname (values in `[]` are defaults). The default language comes from the language of your terminal (`LC_ALL`, `LC_MESSAGES`, `LANG`); it is `en` unless that is Japanese. The language you answer is used for the rest of the questions and output, for the kata, and for the text the CLI writes.
@@ -100,11 +99,26 @@ Your nickname [owner]: owner
 
 No project, register, or member list is created at this point. `projects` in the shared settings is empty, and your nickname is saved as `user.nickname` in `.specdojo/specdojo.local.config.json`, which Git does not track. `init` places the orchestrator instructions, the skills, and the start scripts for the provider you chose.
 
-When you start the orchestrator, it sees that there is no project yet, asks for the project ID and name, and creates the settings, the register, and the list of people with `npx specdojo config init --project prj-0001 --name "Landing page improvements"`. The list of people uses your saved nickname. It also creates the role definitions (`pm-roles.yaml`), and assigns all eight standard roles to the first person. You can remove the roles you do not use later. Delegation to agents and the development environment are set up later in the conversation, when you need them.
+When you start the orchestrator, it sees that there is no project yet, and proceeds in the following order.
 
-The integration branch of the project (the branch that collects register entries and the results of the work) is the default `project/<project-id>/develop`. `main` holds only the foundation. After the orchestrator creates the project, it asks for your approval, creates this branch from `main`, switches to it, and commits the project settings there. The orchestrator does not commit to `main`. To create the branch by hand, use `git switch -c project/prj-0001/develop main`, which `orchestrator brief` shows.
+1. It asks whether you handle only one project, or have a coordinator bring several projects together. When in doubt, start with one project. You can add a coordinator later. To bring several projects together, continue with "Using a coordinator from the first setup" in the [[specdojo:coordinator-orchestrator-guide|Coordinator Orchestrator Design Guide]].
+2. It asks for the project ID and name, the product repository to change (you can also connect it later), and whether you publish the project, and adds the project to the settings with `npx specdojo project add`. This writes only the settings, and creates no project documents.
+3. You commit the foundation and the settings to `main` as the first commit. The orchestrator does not commit to `main`.
+4. It creates the integration branch of the project (the branch that collects register entries and the results of the work; `project/<project-id>/develop` by default) from `main`, switches to it, creates the register, the list of people, and the role definitions with `npx specdojo project prepare`, and commits them.
 
-Next, you prepare a remote repository and enable the setting that synchronizes register entries to it (`sync`), before filing the first item. Use a private repository for a project you do not publish, and a public one for a project you publish. You create the repository and push `main` yourself, following the guidance of the orchestrator. If you want to develop only locally, or cannot prepare a remote right away, say so and you can go on without synchronization. For the steps, the cautions for a public repository, and how to enable it later, see "Introducing synchronization" in the [[specdojo:register-operation-guide|Register Operation Guide]].
+The settings are kept on `main`, and the project documents and the register on the integration branch. The list of people uses your saved nickname. The role definitions (`pm-roles.yaml`) assign all eight standard roles to the first person. You can remove the roles you do not use later. Delegation to agents and the development environment are set up later in the conversation, when you need them.
+
+To proceed by hand, run the following.
+
+```bash
+npx specdojo project add --project prj-0001 --name "Landing page improvements" --no-sync
+git add . && git commit -m "chore: initialize SpecDojo"
+git switch -c project/prj-0001/develop main
+npx specdojo project prepare --project prj-0001
+git add . && git commit -m "chore: prepare prj-0001"
+```
+
+The standard is to synchronize register entries to a remote (`sync`). When you answer whether you publish the project, it is written in the settings with `--sync` instead of `--no-sync`. Use a private repository for a project you do not publish, and a public one for a project you publish. You create the repository and push `main` yourself after the first commit, following the guidance of the orchestrator. If you want to develop only locally, or cannot prepare a remote right away, say so and you can go on without synchronization. For the steps, the cautions for a public repository, and how to enable it later, see "Introducing synchronization" in the [[specdojo:register-operation-guide|Register Operation Guide]].
 
 When you add another project to this repository, run `npx specdojo project add` on a branch cut from `main`, merge the change of the settings into `main`, and then prepare the integration branch and the working tree with `npx specdojo project prepare`. The new project then starts without the unfinished records of the earlier one. When the settings of the first project exist only on its integration branch, bring them into `main` first. For the steps, see "Adding a second or later project" in the [[specdojo:branch-workflow-guide|Branch Workflow Guide]]. In a repository started with `git init -b develop`, `init` and `config init` write `"integration_branch": "develop"` in the settings, and `develop` serves as the integration branch as it is. For how to choose, see "Branches in a separate-repository setup" in the [[specdojo:git-branching-standard|Git Branching Standard]].
 
@@ -116,7 +130,7 @@ Orchestrator: Let's run `npx specdojo init --exec --provider claude --project pr
 
 The general form is `npx specdojo init --exec --provider <name> --project <project-id>`. If the project does not exist yet, this also creates the project, the register, and the list of people with your saved nickname. For an existing project, it leaves the settings unchanged and creates only the missing files in the locations given in the settings. `config scaffold --provider` places the settings files of the provider, but does not create the list of agents. The `claude-executor` shown in the guidance at the end of `init` is an alias in that list; `exec run --dry-run` shows the agent it points to (`sonnet-executor`).
 
-To set up everything at once, you can still use `npx specdojo init --yes --project prj-0001 --name "Landing page improvements" --nickname owner --provider claude --exec`. With `--project` or `--yes`, it creates the project without asking questions, and saves the name given with `--nickname` in the list of people and in your local settings. If the integration branch does not exist yet, the "Next steps" at the end tell you to create it and switch to it with `git switch -c project/prj-0001/develop` after the commit. To keep only the foundation on `main`, create the integration branch first and then run the command. You can also pass options such as `--catalog`, `--devcontainer`, `--lefthook`, and `--kata-locale`.
+To set up everything at once, you can still use `npx specdojo init --yes --project prj-0001 --name "Landing page improvements" --nickname owner --provider claude --exec`. With `--project` or `--yes`, it creates the project without asking questions, and saves the name given with `--nickname` in the list of people and in your local settings. If the integration branch does not exist yet, the "Next steps" at the end tell you to commit the shared settings and the foundation, create the integration branch and switch to it, and commit the project documents there. In this case too, the project documents stay out of `main`. You can also pass options such as `--catalog`, `--devcontainer`, `--lefthook`, and `--kata-locale`.
 
 If you create Git hooks, they format and check documents and check run records for credentials before each commit, and check where run records are placed before each push. The check that rejects pushes to main is added only when you pass `--protect-main`. The GitHub Actions workflow is not asked about; it is created only when you pass `--github-actions`. To add them later, use `npx specdojo config scaffold --lefthook` and `npx specdojo config scaffold --github-actions`. For details, see `config scaffold` in the [[specdojo:command-reference-setup|CLI Command Reference (Setup and Settings)]].
 
@@ -137,35 +151,34 @@ After it starts, a session with the orchestrator begins in the terminal.
 ```chat
 You: I've installed SpecDojo. I'd like to get this project going.
 
-Orchestrator: This repository has no project settings yet. A project ID is `prj-` followed by a number of four or more digits; I suggest `prj-0001`. The name can be any name that is easy to understand. The ID goes into the records, so it is not changed later; you can change the name at any time by editing the title of the member roster. Is `prj-0001` fine for the ID?
+Orchestrator: This repository has no project settings yet. Do you handle only one project, or do you want a coordinator to bring several projects together? If you are not sure, I suggest one project. You can add a coordinator later.
 
-You: Yes.
+You: Only one.
 
-Orchestrator: What is the name of the project?
+Orchestrator: A project ID is `prj-` followed by a number of four or more digits; I suggest `prj-0001`. The name can be any name that is easy to understand. The ID goes into the records, so it is not changed later; you can change the name later. Is this ID fine? Please also tell me the name and, if you have decided, the product repository to change.
 
-You: Landing page improvements.
+You: The ID is fine. The name is Landing page improvements. I'll connect the repository later.
 
-Orchestrator: I'll create the list of people and the register with your saved nickname, owner.
-
-Orchestrator: Done. The current branch is `main`. I'll create the integration branch `project/prj-0001/develop` from `main`, switch to it, and commit the project settings there. I won't commit to `main`. Is that fine?
-
-You: Yes.
-
-Orchestrator: I've switched to the integration branch and committed. Next, we'll prepare a remote repository for the records. Will you publish the content of this project? If you are not sure, I suggest keeping it private.
+Orchestrator: We'll prepare a remote repository for the records. Will you publish the content of this project? If you are not sure, I suggest keeping it private. You can also work only locally.
 
 You: I won't publish it.
 
-Orchestrator: Then create an empty private repository, and run the following two commands. Tell me when you are done.
+Orchestrator: I've written the settings. Please review them and make the first commit to `main`. Then create an empty private repository, register it, and push. Tell me when you are done.
+  `git add . && git commit -m "chore: initialize SpecDojo"`
   `git remote add origin <url>`
   `git push -u origin main`
 
 You: Done.
 
-Orchestrator: I'll commit the setting that enables synchronization of the register (`sync`), push the integration branch, and then create the branches for synchronization. Here is the range I will push; please check it.
+Orchestrator: I'll create the integration branch `project/prj-0001/develop` from `main`, switch to it, create the list of people and the register with your saved nickname, owner, and commit them there. Is that fine?
+
+You: Yes.
+
+Orchestrator: I've committed them. I'll push the integration branch, and then create the branches for synchronizing the register. Here is the range I will push; please check it.
 
 You: I've checked it. Go ahead.
 
-Orchestrator: Synchronization is ready. Next, we'll set up the product repository and its branches.
+Orchestrator: Synchronization is ready. What would you like to work on first?
 ```
 
 The project name goes into the `title` of the human member roster, so edit it there to change the name. The roster is the file set by `members_path` in the settings (in this example, `docs/ja/projects/prj-0001/030-project-management/pm-members.yaml`). There is no command for changing the name, and no way to change the ID.
@@ -350,7 +363,7 @@ Configuration diff in `.specdojo/specdojo.config.json`:
 }
 ```
 
-`install: true` runs `npm ci` for each tracked `package-lock.json`. Commit the updated `.specdojo/specdojo.config.json` to the project's integration branch (`project/prj-0001/develop`) before running exec.
+`install: true` runs `npm ci` for each tracked `package-lock.json`. The project settings are kept on `main`, so commit the change on a branch cut from `main` and merge it into `main` yourself. exec reads the settings on the integration branch, so merge `main` into the integration branch (`project/prj-0001/develop`) before running exec.
 
 Matching commands for manual checks and workspace generation:
 

@@ -10,7 +10,7 @@ specdojo:
     - specdojo:project-move-guide
   translated_from:
     locale: ja
-    source_hash: c99967cd2b09434245fcab5ee3536e7f0eed659e25043dcb701135c3ae469eb3
+    source_hash: b842603b9c3a38f4804f5f0bc2b6a5a0e6f005709f2564c25fe5d27e82ea8f4b
     date: "2026-12-31"
 ---
 
@@ -190,9 +190,52 @@ The allowed operations differ by the target project, and are judged with `RESERV
 
 ### 6.1. Placing the coordinator project
 
-These are the steps for placing the coordinator in the same repository as the projects it manages.
+Place the coordinator in the same repository as the projects it manages. Write the settings of all projects and the declarations of the coordinator in one settings file on `main`; keep the project documents and registers out of `main`, on the integration branch of each project. In both procedures, `npx specdojo orchestrator brief --project prj-0000` shows how to continue. It counts the projects that are not ready yet and shows the remaining preparation as the next step.
 
-1. On a branch cut from `main`, add the coordinator project to the settings. Skip this if it already exists.
+#### 6.1.1. Using a coordinator from the first setup
+
+These are the steps right after `npx specdojo init`, before the first commit to `main`. The coordinator runs in the repository itself, and the managed projects are placed next to it in `<repo>-<project-id>`.
+
+1. First decide the IDs of all projects, and the locations and integration branches of the repositories to change. Avoid an ID that another register already uses, because `Refs` in a commit would no longer tell which item it means.
+2. Decide once whether to publish the registers or work only locally, and add the coordinator and the managed projects to the settings with the same answer.
+
+   ```bash
+   npx specdojo project add --project prj-0000 --name "Coordinator" --sync
+   npx specdojo project add --project prj-0001 --name "Ordering renewal" --sync \
+     --repo order=../order --repo-branch order=develop
+   npx specdojo project add --project prj-0002 --name "Inventory renewal" --sync
+   ```
+
+3. Place the declarations, skill, permission settings, playbook, and start script of the coordinator.
+
+   ```bash
+   npx specdojo config scaffold --coordinator --project prj-0000 \
+     --manages prj-0001 --manages prj-0002 --provider claude
+   ```
+
+4. The user makes the first commit to `main`, leaving out the documents of the coordinator. When you use `sync`, then register the remote and push `main`.
+
+   ```bash
+   git add . ":(exclude)docs/ja/projects/prj-0000"
+   git commit -m "chore: initialize SpecDojo project"
+   ```
+
+5. Switch the repository itself to the integration branch of the coordinator, and prepare each project.
+
+   ```bash
+   git switch -c project/prj-0000/develop main
+   npx specdojo project prepare --project prj-0000
+   npx specdojo project prepare --project prj-0001
+   npx specdojo project prepare --project prj-0002
+   ```
+
+6. As guided, commit the created rosters and other files to each integration branch. When you use `sync`, push the integration branches with the approval of the user, and run `register branch-push` for each project.
+7. File the first items, and confirm with `npx specdojo coordinator collect --project prj-0000` that all managed projects can be read.
+8. Start the coordinator with `npm run orch:coordinator:claude` (`npm run orch:coordinator:codex` for Codex).
+
+#### 6.1.2. Adding a coordinator during operation
+
+1. On a branch cut from `main`, add the coordinator project to the settings. Skip this if it already exists. When the settings of a managed project exist only on its integration branch, bring them into `main` first.
 
    ```bash
    npx specdojo project add --project prj-0000 --name "Coordinator"
@@ -207,12 +250,12 @@ These are the steps for placing the coordinator in the same repository as the pr
      --manages prj-0001 --manages prj-0002 --provider claude
    ```
 
-3. Commit the changes outside `base_path` of the coordinator, and have the user merge them into `main`. Leave what is inside `base_path`, such as the playbook, out of `main`.
-4. Prepare the integration branch and the register with `npx specdojo project prepare --project prj-0000`, and commit the playbook and the other files left out to the integration branch. To run the coordinator in the repository itself, add `--no-worktree` and switch to the integration branch as guided.
-5. Confirm with `npx specdojo coordinator collect --project prj-0000` that all managed projects can be read.
-6. Start the coordinator with `npm run orch:coordinator:claude` (`npm run orch:coordinator:codex` for Codex).
+3. Commit the changes outside `base_path` of the coordinator, and have the user merge them into `main`. Keep what is inside `base_path`, such as the playbook, out of `main`.
+4. Prepare the integration branch, the working tree, and the register with `npx specdojo project prepare --project prj-0000`. The folder of the current project does not move; the coordinator is placed next to it in `<repo>-prj-0000`. To run the coordinator in the repository itself, add `--no-worktree` and switch to the integration branch as guided.
+5. In the working tree of the coordinator, run `config scaffold --coordinator` of step 2 again to place the playbook and the other files, and commit them to the integration branch together with the rosters. Check the `docs/ja/projects/prj-0000/` left where you ran step 2, and delete it.
+6. Merge `main` into the integration branches of the managed projects too. Confirm with `npx specdojo coordinator collect --project prj-0000` that all managed projects can be read, and start the coordinator.
 
-To add a project later, run step 2 again with that project in `--manages`. Only the declarations are added, and the files already placed do not change. See “config scaffold” in the [[specdojo:command-reference-setup|CLI Command Reference (Setup and Settings)]] for what is written and the conditions under which it stops.
+To add a project later, run `project add`, and `config scaffold --coordinator` with that project in `--manages`, on a branch cut from `main`. Only the declarations are added, and the files already placed do not change. See “config scaffold” in the [[specdojo:command-reference-setup|CLI Command Reference (Setup and Settings)]] for what is written and the conditions under which it stops.
 
 ### 6.2. Example of the declarations
 

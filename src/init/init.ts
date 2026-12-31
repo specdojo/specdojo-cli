@@ -1097,6 +1097,9 @@ function orchestratorCommand(provider: InitProvider): string {
     : `npx ${ORCHESTRATOR_NPM_SCRIPTS[provider]![script]}`;
 }
 
+/** `documents` は、`main` に入れずに統合ブランチへ commit する、project の文書の置き場。 */
+type MissingIntegrationBranch = { branch: string; command: string; documents?: string };
+
 /**
  * まだ無い統合ブランチの名前と、それを作るコマンド。`main` で始めたリポジトリでは、commit の後にこのブランチを
  * 作ってから起票する（PJR-CCCY）。今のブランチが統合ブランチのとき（`develop` で始めた場合）と、
@@ -1110,7 +1113,7 @@ function missingIntegrationBranch(
   repoRoot: string,
   projectId: string,
   project: SpecDojoProjectConfig | undefined,
-): { branch: string; command: string } | undefined {
+): MissingIntegrationBranch | undefined {
   if (!project) return undefined;
   const branch = resolveProjectIntegrationBranch(projectId, project);
   const head = gitProbe(repoRoot, ["symbolic-ref", "--quiet", "--short", "HEAD"]);
@@ -1123,7 +1126,12 @@ function missingIntegrationBranch(
   ]);
   if (refs.status !== 0 || refs.stdout !== "") return undefined;
   const start = head.stdout === STABLE_BRANCH ? ` ${STABLE_BRANCH}` : "";
-  return { branch, command: `git switch -c ${branch}${start}` };
+  const documents = start ? project.base_path?.trim() : undefined;
+  return {
+    branch,
+    command: `git switch -c ${branch}${start}`,
+    ...(documents && existsSync(join(repoRoot, documents)) ? { documents } : {}),
+  };
 }
 
 function printNextSteps(
@@ -1132,7 +1140,7 @@ function printNextSteps(
   hasCatalogPath: boolean,
   lockfile: LockfileSyncOutcome,
   locale: OutputLocale,
-  integrationBranch: { branch: string; command: string } | undefined,
+  integrationBranch: MissingIntegrationBranch | undefined,
 ): void {
   const t = initTranslator(locale);
   const firstProvider = answers.providers[0];
@@ -1141,10 +1149,14 @@ function printNextSteps(
     process.stdout.write(`${t("next.bootstrap", { command })}\n`);
     return;
   }
+  const base = integrationBranch?.documents;
   const steps = [
     ...(lockfile === "manual" ? [t("next.lockfile")] : []),
-    t("next.commit"),
+    base ? t("next.commitShared", { base }) : t("next.commit"),
     ...(integrationBranch ? [t("next.branch", integrationBranch)] : []),
+    ...(integrationBranch && base
+      ? [t("next.commitProject", { base, branch: integrationBranch.branch })]
+      : []),
     command ? t("next.orchestrator", { command }) : t("next.firstItem"),
     ...(execAgents ? [t("next.exec", execAgents)] : []),
   ];

@@ -58,13 +58,16 @@ export const ja = {
   "next.lockfile":
     "ホストで npm install を実行し、package-lock.json を package.json に合わせる（Dev Container を作る前に行う。合わないままでは、コンテナの中の npm ci が失敗する）。",
   "next.bootstrap":
-    "次の手順:\n  1. specdojo init が作ったファイルを確かめて commit する。\n  2. {command} を実行する。\n  3. オーケストレーターが orchestrator brief の段階 0 から設定を始める（project の ID と名前。ほかの設定は必要になったとき）。",
+    "次の手順:\n  1. まだ commit せずに {command} を実行する。\n  2. オーケストレーターが orchestrator brief の段階 0 から設定を始める（project の ID と名前。ほかの設定は必要になったとき）。\n  3. オーケストレーターの案内で、project の設定と specdojo init が作ったファイルを確かめ、まとめて main に commit する。",
   "next.title": "次の手順:",
   "next.orchestrator": "{command} を実行し、最初の項目を起票する。",
   "next.firstItem": "最初の項目を起票する。",
   "next.exec":
     "オーケストレーターを使わずに項目を実行するとき: npx specdojo exec run --register <id> --executor-by {executor} --reporter-by {reporter}",
   "next.commit": "specdojo init が作ったファイルを確かめて commit する。",
+  "next.commitShared":
+    '共有の設定と土台を確かめて commit する（{base} の中の文書は main に入れない）: git add . ":(exclude){base}" && git commit -m "chore: initialize SpecDojo project"',
+  "next.commitProject": "{base} の中の文書を {branch} に commit する。",
   "next.branch":
     "統合ブランチ {branch} を作って切り替える: {command}（オーケストレーターとの対話でも作れる）。",
   "next.catalog":

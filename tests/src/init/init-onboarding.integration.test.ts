@@ -58,8 +58,10 @@ it.each(["interactive", "yes", "project"])(
       expect(output.join("")).toContain("Run npx specdojo orchestrator launch");
       expect(output.join("")).not.toContain("npm run orch:");
       expect(output.join("")).toContain(
-        "\n  3. The orchestrator starts configuration from stage 0",
+        "\n  2. The orchestrator starts configuration from stage 0",
       );
+      // 土台の commit は、project の設定と一緒に 1 回で済むよう、設定の後に案内する。
+      expect(output.join("")).toMatch(/\n {2}3\. .*commit them on main together/u);
       const brief = JSON.parse(await runOrchestratorBrief({ format: "json" }));
       expect(brief.stage.number).toBe(0);
       expect(brief.cautions).not.toContainEqual(

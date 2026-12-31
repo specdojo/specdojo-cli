@@ -68,6 +68,7 @@ $defs:
     enum:
       - config-error
       - missing-nickname
+      - project-setup
       - open-handoff
       - inbox
       - notice

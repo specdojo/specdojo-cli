@@ -15,6 +15,10 @@ import {
   type BriefFacts,
   type BriefReport,
 } from "../../../src/orchestrator/brief.js";
+import {
+  setupStepAction,
+  type ProjectSetupRemaining,
+} from "../../../src/orchestrator/brief-setup.js";
 import { buildValidator, formatErrors } from "../../helpers/schema.js";
 
 // PJR-EW25: `orchestrator brief` の段階・注意・次の一手の判定（集めた事実だけから決める部分）。
@@ -123,11 +127,16 @@ describe("decideBrief next step", () => {
     expectValid(report);
   });
 
-  it("stage 0 with empty projects creates the first project", () => {
-    const report = decideBrief({ ...emptyBriefFacts(), configFound: true });
+  it.each([
+    ["main", "project add"],
+    ["topic", "project add"],
+    [undefined, "project add"],
+    ["develop", "config init"],
+  ])("stage 0 with empty projects on %s guides %s", (currentBranch, command) => {
+    const report = decideBrief({ ...emptyBriefFacts(), configFound: true, currentBranch });
 
     expect(report.next.command).toBe(
-      "npx specdojo config init --project <project-id> --name <name>",
+      `npx specdojo ${command} --project <project-id> --name <name>`,
     );
     expectValid(report);
   });
@@ -157,6 +166,31 @@ describe("decideBrief next step", () => {
     expect(report.next.message).toContain("develop");
     expect(report.next.command).toContain("git commit");
     expect(report.next.command).not.toContain("git switch");
+    expectValid(report);
+  });
+
+  it.each([
+    { name: "documents on main", excluded: true },
+    { name: "no documents", documentRoots: [] },
+    { name: "main as the integration branch", integrationBranch: "main" },
+    { name: "develop", currentBranch: "develop", integrationBranch: "develop" },
+    { name: "another branch", currentBranch: "setup" },
+  ])("stage 1 leaves the documents out of the first commit only on main ($name)", (row) => {
+    const { name: _name, excluded = false, ...overrides } = row;
+    const report = decideBrief(
+      operating({
+        branchExists: false,
+        noCommit: true,
+        currentBranch: "main",
+        documentRoots: ["docs/ja/projects/prj-0001"],
+        ...overrides,
+      }),
+    );
+
+    expect(report.next.command).toBe(
+      `git add .${excluded ? ' ":(exclude)docs/ja/projects/prj-0001"' : ""} && git commit -m "chore: initialize SpecDojo project"`,
+    );
+    expect(report.next.message.includes("project documents are left out")).toBe(excluded);
     expectValid(report);
   });
 
@@ -273,6 +307,7 @@ describe("briefCautions", () => {
     const facts = operating({
       configError: "broken",
       nickname: undefined,
+      setup: { total: 2, remaining: [{ projectId: "prj-0002", step: "prepare", missing: "x" }] },
       openHandoffs: [{ id: "PJR-HAND", title: "引き継ぎ" }],
       inboxCount: 2,
       notices: [{ id: "sync-branches", title: "同期ブランチへ移る" }],
@@ -292,6 +327,7 @@ describe("briefCautions", () => {
     expect(cautions.map((caution) => caution.command)).toEqual([
       "npx specdojo doctor",
       "npx specdojo config set-user --nickname <nickname>",
+      "npx specdojo project prepare --project prj-0002",
       "npx specdojo register close --project prj-0001 --id PJR-HAND --by <nickname>",
       "npx specdojo register build --project prj-0001",
       "npx specdojo notice apply --project prj-0001 --dry-run",
@@ -366,6 +402,118 @@ describe("briefCautions", () => {
 
   it("emits nothing for zero counts and empty lists", () => {
     expect(briefCautions(operating())).toEqual([]);
+  });
+});
+
+describe("remaining preparation of a coordinator", () => {
+  const remaining: ProjectSetupRemaining[] = [
+    { projectId: "prj-0001", step: "prepare", missing: "integration branch" },
+    {
+      projectId: "prj-0002",
+      step: "sync",
+      remote: "origin",
+      branch: "project/prj-0002/sync/register",
+      integrationBranch: "project/prj-0002/develop",
+    },
+  ];
+
+  it.each([{ branchExists: false }, { registerItemCount: 0 }, {}])(
+    "counts the projects and comes before the first item (%o)",
+    (overrides) => {
+      const report = decideBrief(operating({ ...overrides, setup: { total: 3, remaining } }));
+
+      expect(report.cautions[0]).toMatchObject({
+        kind: "project-setup",
+        count: 2,
+        items: [
+          { id: "prj-0001", title: "integration branch" },
+          { id: "prj-0002", title: "sync branches" },
+        ],
+      });
+      expect(report.cautions[0]!.message).toContain("2 of 3 declared project(s)");
+      expect(report.next.command).toBe("npx specdojo project prepare --project prj-0001");
+      expectValid(report);
+    },
+  );
+
+  it("says nothing once every project is ready", () => {
+    const report = decideBrief(
+      operating({ registerItemCount: 0, setup: { total: 3, remaining: [] } }),
+    );
+
+    expect(report.cautions).toEqual([]);
+    expect(report.next.command).toContain("npx specdojo register add");
+  });
+
+  it("asks for the user's commit on main, without the project documents", () => {
+    const config = {
+      projectId: "prj-0000",
+      step: "config",
+      initial: true,
+      base: "main",
+      excluded: ["docs/ja/projects/prj-0000"],
+      syncUndecided: ["prj-0001"],
+    } as const;
+    const first = setupStepAction({ ...config, excluded: [...config.excluded], syncUndecided: [] });
+    expect(first.command).toBe(
+      'git add . ":(exclude)docs/ja/projects/prj-0000" && git commit -m "chore: initialize SpecDojo project"',
+    );
+    expect(first.message).not.toContain("sync");
+
+    const undecided = setupStepAction({ ...config, excluded: [], syncUndecided: ["prj-0001"] });
+    expect(undecided.message).toContain("whether to use sync for prj-0001");
+    expect(undecided.command).toMatch(/^git add \. && git commit/u);
+
+    const later = setupStepAction({ ...config, initial: false, excluded: [], syncUndecided: [] });
+    expect(later.message).toContain("on a branch cut from main");
+    expect(later.command).not.toContain("git commit");
+  });
+});
+
+describe("collectBriefFacts before the first commit", () => {
+  it.each([
+    { branch: "main", projects: {}, command: "npx specdojo project add " },
+    { branch: "develop", projects: {}, command: "npx specdojo config init " },
+    { branch: "main", projects: { "prj-0001": {} }, command: "git add . && " },
+    {
+      branch: "main",
+      projects: { "prj-0001": {} },
+      documents: true,
+      command: 'git add . ":(exclude)docs/prj-0001" && ',
+    },
+    {
+      branch: "main",
+      projects: { "prj-0001": { integration_branch: "main" } },
+      documents: true,
+      command: "git add . && ",
+    },
+  ])("reads the branch and the documents: $branch -> $command", async (row) => {
+    const root = mkdtempSync(join(tmpdir(), "specdojo-brief-first-commit-"));
+    try {
+      const init = spawnSync("git", ["init", "-b", row.branch], {
+        cwd: root,
+        encoding: "utf8",
+        env: gitEnvironment(),
+      });
+      expect(init.status, init.stderr).toBe(0);
+      mkdirSync(join(root, ".specdojo"));
+      if (row.documents) mkdirSync(join(root, "docs/prj-0001"), { recursive: true });
+      const projects = Object.fromEntries(
+        Object.entries(row.projects).map(([id, entry]) => [
+          id,
+          { base_path: `docs/${id}`, ...entry },
+        ]),
+      );
+      writeFileSync(
+        join(root, ".specdojo/specdojo.config.json"),
+        JSON.stringify({ version: 1, projects }),
+      );
+
+      const { next } = decideBrief(await collectBriefFacts({ rootDir: root }));
+      expect(next.command.startsWith(row.command), next.command).toBe(true);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });
 

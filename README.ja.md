@@ -37,21 +37,23 @@ Node.js 22.17 以上、npm、Git、使う AI agent の CLI を用意します。
    npm install --save-dev specdojo
    ```
 
-2. **初期設定する。** 言語（`ja` か `en`）を選び、provider に `claude`、ニックネームに任意の名前を答えます。作られた土台を、自分で `main` に commit します。
+2. **初期設定する。** 言語（`ja` か `en`）を選び、provider に `claude`、ニックネームに任意の名前を答えます。
 
    ```sh
    npx specdojo init
-   git add .
-   git commit -m "chore: initialize SpecDojo"
    ```
 
-3. **オーケストレーターを起動する。** ここから先は「project を作って、FAQ を加える todo を起票して」のように話して進められます。オーケストレーターは project を作り、統合ブランチ `project/prj-0001/develop` を `main` から作って切り替えます。`main` には commit しません。以下のコマンドは、同じことを手で行う場合のものです。
+3. **オーケストレーターを起動する。** ここから先は「project を作って、FAQ を加える todo を起票して」のように話して進められます。オーケストレーターは project の設定を足し、最初の commit を案内します。`main` へのこの commit は自分で行います。続けて統合ブランチ `project/prj-0001/develop` を `main` から作って切り替え、project の文書はそこに置きます。以下のコマンドは、同じことを手で行う場合のものです。`--repo-branch` は、終わった作業を取り込むブランチです（Git flow なら `develop`）。
 
    ```sh
    npm run orch:opus
    ```
 
    ```sh
+   npx specdojo project add --project prj-0001 --name "サイト改善" --no-sync \
+     --repo landing-page=../landing-page --repo-branch landing-page=main
+   git add .
+   git commit -m "chore: initialize SpecDojo"
    git switch -c project/prj-0001/develop main
    npx specdojo init --exec --provider claude --project prj-0001
    git add .
@@ -65,21 +67,15 @@ Node.js 22.17 以上、npm、Git、使う AI agent の CLI を用意します。
      --title "よくある質問（FAQ）セクションを追加する" --topic add-faq-section --commit
    ```
 
-5. **プロダクトリポジトリをつなぐ。** `.specdojo/specdojo.config.json` の `projects.prj-0001` に `repos` を加えます。`integration_branch` は、終わった作業を取り込むブランチです（Git flow なら `develop`）。
-
-   ```json
-   "repos": [{ "name": "landing-page", "path": "../landing-page", "integration_branch": "main" }]
-   ```
-
-6. **完了条件を書いて、AI に実行させる。** `docs/ja/projects/prj-0001/controls/project-register/` にある個票に完了条件を書き、両方の変更を commit してから実行します。
+5. **完了条件を書いて、AI に実行させる。** `docs/ja/projects/prj-0001/controls/project-register/` にある個票に完了条件を書き、commit してから実行します。
 
    ```sh
    git add .
-   git commit -m "chore: connect landing-page and define completion criteria"
+   git commit -m "docs: define completion criteria"
    npx specdojo exec run --project prj-0001 --register PJR-XXXX --worktree
    ```
 
-7. **確かめて close する。** commit と画面を自分で確かめてから、項目を完了にします。個票の「作業内容」の表に、`_TODO_` が残る行か、`done` でなく理由が「メモ」にない行があると close は止まるので、埋めて commit してから完了にします。ほかの章に残る `_TODO_` は警告だけで、close は進みます。気づいたことは次の項目として起票します。
+6. **確かめて close する。** commit と画面を自分で確かめてから、項目を完了にします。個票の「作業内容」の表に、`_TODO_` が残る行か、`done` でなく理由が「メモ」にない行があると close は止まるので、埋めて commit してから完了にします。ほかの章に残る `_TODO_` は警告だけで、close は進みます。気づいたことは次の項目として起票します。
 
    ```sh
    git -C ../landing-page log -1 --stat
