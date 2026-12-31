@@ -1,0 +1,159 @@
+# yaml-language-server: $schema=../../../../specdojo/schemas/v1/bdd.schema.yaml
+id: bdd-schedule-track
+type: data
+title: 業務データ辞書（スケジュールトラック）
+status: draft
+rulebook: specdojo:bdd-rulebook
+owners: [BA]
+
+entities:
+  - logical_name: 計画トラック
+    physical_name: schedule_track
+    description: >-
+      project 内の一つの track について、計画タスク（とトラック内の任意の節目）をまとめた展開済みの計画。ファイルは `sch-track-<track>.yaml`。
+      `project_id` と `track` の組で識別する。管理単位の関係は [[ccd-project-planning|概念クラス図（プロジェクトの立上と計画）]]、
+      正本の区分と更新責務は [[cdsd-planning|概念データストア定義（プロジェクトの立上と計画）]] に従う。
+      スケジュール戦略から生成するトラックは直接編集せず、戦略を直して生成し直す。
+      生成の規則（`bdd-schedule-strategy`）、実行状態と日程の計算結果（[[bdd-exec-state|業務データ辞書（実行状態・計画情報）]]）、
+      稼働日などの既定値（`sch-defaults.yaml`）は含めない。
+      構造と型の正本は schema で、読込は `src/shared/schedule-index.ts`、生成は `src/schedule/build.ts`・`src/schedule/schedule.ts` を根拠とした。
+    schema_ref: docs/specdojo/schemas/v1/sch-track.schema.yaml
+    glossary_term_id: tm-track
+    related_terms: [tm-schedule, tm-schedule-strategy, tm-task, tm-milestone]
+    key_fields: [project_id, track]
+    fields:
+      - logical_name: 文書成熟度
+        physical_name: status
+        description: >-
+          計画の文書としての成熟度。タスクの進み具合ではない。生成するトラックでは戦略の値を引き継ぐ。
+        allowed_values_detailed:
+          - value: draft
+            label: 下書き
+          - value: ready
+            label: 確定
+          - value: deprecated
+            label: 廃止
+      - logical_name: 計画設定
+        physical_name: settings
+        description: >-
+          開始日などの、このトラックに限る指定。開始日を持つトラックのタスクは、日程計算でその日より前に始まらない。
+          どのファイルも開始日を指定しないときだけ、`sch-defaults.yaml` の既定の開始日を使う。
+      - logical_name: 稼働暦の上書き
+        physical_name: calendar
+        description: >-
+          既定の稼働日・休日などとの差分。休日は加算され、稼働日などは後から読むファイルの指定が勝つ。
+          読み込んだ暦は track ごとに分かれず、計画全体の日程計算に使う。
+      - logical_name: 廃番タスクID
+        physical_name: retired_task_ids
+        description: >-
+          過去に割り当て、作り直しでなくなったタスクの ID。実行記録が別の作業に結び付かないよう、二度と割り当てない。
+
+  - logical_name: プロジェクトマイルストーン計画
+    physical_name: schedule_milestone_plan
+    description: >-
+      project 全体の節目を一つにまとめた計画。ファイルは `sch-milestones.yaml`。全 track の戦略が定める節目を集めて作る。
+      作り直すと節目の一覧は戦略からの生成結果に置き換わり、手で足した節目は残らない。文書の `status` は引き継ぐ。
+      schema は粗い要約タスク（`tasks`）も許すが、生成処理は作らない。
+    schema_ref: docs/specdojo/schemas/v1/sch-milestones.schema.yaml
+    related_terms: [tm-schedule, tm-milestone]
+    key_fields: [project_id]
+    fields:
+      - logical_name: 文書成熟度
+        physical_name: status
+        description: >-
+          節目の一覧の文書としての成熟度。節目の達成状況ではない。新規作成時は下書きで、以後は人が管理し、作り直しても変えない。
+        allowed_values_detailed:
+          - value: draft
+            label: 下書き
+          - value: ready
+            label: 確定
+          - value: deprecated
+            label: 廃止
+      - logical_name: 全体の節目
+        physical_name: milestones
+        description: >-
+          戦略が定めるグループの完了とゲート。各要素はエンティティ「マイルストーン」である。
+
+  - logical_name: 計画タスク
+    physical_name: schedule_task
+    description: >-
+      期間を持つ計画要素。通常は一つの成果物の一つの段を扱い、成果物横断作業では複数の成果物をまとめて扱う。
+      タスクは状態を持たず、状態は実行 event から求める。`id` はマイルストーンを含めて project 内で一意とする。
+      同じ作業（成果物、段の組、段、周回、反復が同じ）は、作り直しても保存済みの `id` を引き継ぐ。
+      `id` のない既存トラックは、`local_id`・`phase_suffix`・track から `T-<TRACK>-<local_id>-<phase_suffix>`（反復があれば番号を付加）を導いて読む。
+      導けないタスクは、エラーにせず読み飛ばす（`src/shared/schedule-index.ts`）。
+      `id` の重複と廃番の再使用は読込で、欠けた先行依存と循環は計画の検証でエラーになる。
+    schema_ref: docs/specdojo/schemas/v1/sch-common.schema.yaml#/$defs/Task
+    glossary_term_id: tm-task
+    related_terms: [tm-planning-dependency, tm-phase, tm-owner-rule, tm-cross-deliverable-pass]
+    key_fields: [id]
+    fields:
+      - logical_name: タスクID
+        physical_name: id
+        description: >-
+          実行記録、plan、result、他の計画要素の先行依存がこのタスクを指すための識別子。
+          新しい作業には導出形を使い、長すぎるか使用済みの場合は短い乱数の形を割り当てる（`src/shared/schedule-task-id.ts`）。
+      - logical_name: 対象成果物
+        physical_name: local_id
+        description: 作業対象の成果物論理名。成果物横断作業は持たず、代わりに「横断対象成果物」を持つ。
+      - logical_name: 横断対象成果物
+        physical_name: target_local_ids
+        description: 一つのタスクで共同に編集する成果物の集合。plan と commit の対象範囲の境界になる。
+      - logical_name: 段番号
+        physical_name: phase_suffix
+        description: 成果物の作業の中で段を示す番号。同じ作業を見分ける手がかりの一つ。
+      - logical_name: 段の組
+        physical_name: phase_set
+        description: このタスクを展開した戦略の段の組。成果物横断作業では `cross-deliverable-pass` となる。
+      - logical_name: 周回
+        physical_name: cycle
+        description: 段の組の並び全体の何回目か。繰り返さない場合は持たない。
+      - logical_name: 反復
+        physical_name: iteration
+        description: 特定の段の組の何回目か。繰り返さない場合は持たない。
+      - logical_name: 所要日数
+        physical_name: duration_days
+        description: 日程とクリティカルパスの計算に使う稼働日の見込み。実績時間ではない。
+      - logical_name: 先行依存
+        physical_name: depends_on
+        description: >-
+          着手前に充足すべき計画要素の `id`。別の track の要素も指せる。実行順序を表し、成果物カタログの根拠の依存とは区別する。
+          充足の判定は [[stsd-task-execution|ステータス定義（タスク実行）]] に従う。
+      - logical_name: 主担当ロール
+        physical_name: owner
+        description: 作業に主たる責任を持つロール。実行する人や agent の指名、レビューや承認の責任とは区別する。
+      - logical_name: 指名agent
+        physical_name: agent
+        description: 戦略の段が固定した実行役と報告役。指定がなければ実行時の割り当て規則による。
+      - logical_name: 作業指示
+        physical_name: description
+        description: 段の目的と指示。exec plan に載り、実行者が読む。
+
+  - logical_name: マイルストーン
+    physical_name: schedule_milestone
+    description: >-
+      期間を持たない計画上の節目。プロジェクトマイルストーン計画または計画トラックに置き、先行依存がすべて充足すると到達とみなす。
+      人の承認や文書の確定そのものは表さない。`id` はタスクを含めて project 内で一意とする
+      （読込はマイルストーンどうしの重複を検出せず後の定義で上書きする。戦略からの生成では重複をエラーにする）。
+      トラックに置いた節目は、戦略からトラックを作り直すと残らない。
+    schema_ref: docs/specdojo/schemas/v1/sch-common.schema.yaml#/$defs/Milestone
+    glossary_term_id: tm-milestone
+    related_terms: [tm-phase-gate, tm-planning-dependency]
+    key_fields: [id]
+    fields:
+      - logical_name: マイルストーンID
+        physical_name: id
+        description: >-
+          戦略が定める節目の識別子。`G-` で始まるものはゲート、それ以外はマイルストーンとして扱う。
+          周回が複数あるゲートは周回番号を付けて分ける。
+      - logical_name: 先行依存
+        physical_name: depends_on
+        description: >-
+          到達に必要な計画要素。グループの節目は、グループ内で他の成果物の前提になっていない成果物の確定タスクを集め、
+          ゲートは対象成果物が指定の段の組を終えるタスクを集める。
+      - logical_name: 責任ロール
+        physical_name: owner
+        description: 節目に割り当てる主担当ロール。人や agent の指名ではない。
+      - logical_name: 目安日
+        physical_name: date_hint
+        description: 計画者が示す目標の目安。表示用で、日程計算の結果や制約ではない。
