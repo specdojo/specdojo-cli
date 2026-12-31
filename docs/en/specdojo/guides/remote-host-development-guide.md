@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 558df002134de971c7608b1f71ac4f1600a30bf8aa84ec9e3615ba4804567b5b
-    date: "2026-12-30"
+    source_hash: d66a5ec473c34fa49da619b9ce0a8e4670055e032999f417de8f9e16f32a3dc1
+    date: "2026-12-31"
 ---
 
 # Always-On Host Operation Guide
@@ -370,6 +370,31 @@ To fix an existing environment, add `"shutdownAction": "none"` to `.devcontainer
 ```
 
 To apply the setting, restart the Dev Container (“Rebuild Container” in VS Code, or `devcontainer up`). Checking in actual operation that the container does not stop after disconnection must be done in a host environment where the Docker daemon is running (or an actual environment where the Dev Container CLI works).
+
+### 6.5. Attaching fails with exit code 127
+
+When you connect with “Attach to Running Container” in VS Code, the commands run from a folder other than the repository. A `devcontainer.json` generated with an old version specifies the scripts with relative paths, so commands such as `bash .devcontainer/kill-stale-vscode.sh` fail with `No such file or directory` (exit code 127). The connection itself succeeds.
+
+Add `SPECDOJO_DEVCONTAINER_DIR` to `containerEnv` in `.devcontainer/devcontainer.json`, and change the three commands to use this environment variable. Use the same name for `<parent-name>` as in `workspaceFolder`.
+
+```json
+  "containerEnv": {
+    "SPECDOJO_DEVCONTAINER_DIR": "/workspaces/<parent-name>/${localWorkspaceFolderBasename}/.devcontainer"
+  },
+  "postCreateCommand": "bash \"$SPECDOJO_DEVCONTAINER_DIR/post-create.sh\"",
+  "postStartCommand": "bash \"$SPECDOJO_DEVCONTAINER_DIR/post-start.sh\"",
+  "postAttachCommand": "bash \"$SPECDOJO_DEVCONTAINER_DIR/kill-stale-vscode.sh\"",
+```
+
+Keep the existing variables in `containerEnv`. If `postAttachCommand` also calls `ensure-cron.sh`, write it as follows.
+
+```json
+  "postAttachCommand": "bash \"$SPECDOJO_DEVCONTAINER_DIR/ensure-cron.sh\" && bash \"$SPECDOJO_DEVCONTAINER_DIR/kill-stale-vscode.sh\"",
+```
+
+Also bring `.devcontainer/post-create.sh` up to date. Change the line that sets `WORKSPACE_DIR` to `WORKSPACE_DIR="$(dirname "$SCRIPT_DIR")"`, and if there are `cp .devcontainer/...` lines, change their source to `"${SCRIPT_DIR}/..."`.
+
+The environment variable is fixed when the container is created, so rebuild the container after the change. Without a rebuild, the commands cannot find the scripts.
 
 ## 7. Operational security
 
