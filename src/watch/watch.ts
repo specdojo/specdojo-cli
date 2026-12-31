@@ -48,7 +48,7 @@ function resolveWatchContext(opts: { project?: string }): WatchContext {
   const { config, configPath } = loadConfig();
   const baseDir = specdojoRootDir();
 
-  const projectId = selectConfigProjectId(config, opts.project);
+  const projectId = selectConfigProjectId(config, opts.project, baseDir);
 
   const docsRootPath = resolve(specdojoRootDir(), "docs");
 

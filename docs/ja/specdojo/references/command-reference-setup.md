@@ -39,7 +39,7 @@ CLI Command Reference: Setup and Configuration
 | `doctor`          | 使う環境のパターンに合わせて導入の前提を確かめる                                                                    | `specdojo doctor --tmux`                    |
 | `project move`    | 別リポジトリへ移す前に、読むだけの点検をする                                                                        | `specdojo project move prj-0002 --check`    |
 
-`current_project` を設定しておくと、多くのコマンドで `--project` を省略できます。
+多くのコマンドで `--project` を省略できます。省略時は `SPECDOJO_PROJECT`、今のブランチの名前、`current_project`、`projects` の先頭の順に対象の project を選びます。ブランチからの選び方は [[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]] の「トップレベルのキー」を参照してください。
 
 ### 1.1. init
 
@@ -55,7 +55,7 @@ project を作るとき、今のブランチが `develop` なら、設定に `"i
 
 project を作るとき、実行した環境の時間帯（IANA の名前）を読み、設定の `run.register_date_timezone` に書きます。`--devcontainer` で作る `devcontainer.json` の `containerEnv.TZ` も同じ値にします。UTC と読めたときは、コンテナの既定の UTC と区別できないため、読み取れないときと同じく書かずに既定の UTC のままとします。使った値か書かなかった理由と、変える場所を画面に示します。`config init` も同じです。
 
-既に project がある設定で `init` か `config init --project` を流し直すと、設定は書き換えず、設定にある project と配置（`base_path`・`members_path`・`roles_path`・`project_register_path`・`catalog_path` など）で足りないファイルを作ります。対象は `--project`、`current_project`、`projects` の先頭の順で決めます。
+既に project がある設定で `init` か `config init --project` を流し直すと、設定は書き換えず、設定にある project と配置（`base_path`・`members_path`・`roles_path`・`project_register_path`・`catalog_path` など）で足りないファイルを作ります。対象は `--project`、`SPECDOJO_PROJECT`、今のブランチの名前、`current_project`、`projects` の先頭の順で決めます。
 
 - `--project` の値が設定に無い場合は、何も書く前に止まり、設定にある project と直し方を表示します。project を増やすときは、先に設定の `projects` に足します。
 - `members_path`・`roles_path`・`project_register_path` のうち設定に無いものは、対応する名簿・ロール定義・登録簿を作らず、足りないキーを表示します。`--catalog` を付けて `catalog_path` が無ければ、何も書く前に止まります。
@@ -249,7 +249,7 @@ repository-local 環境変数を除いてから staged files を調べます。
 自動で置き換える例外は、上の「既存の markdownlint の設定の扱い」を参照してください。Slidev のビルド・表示の検証手順は
 [[specdojo:kata-guide|型の活用ガイド]] の「Slidev の kata を検証する」を参照してください。
 
-`config scaffold --workspace` は、`.specdojo/specdojo.config.json` の `repos` 宣言から VS Code のマルチルートワークスペース（`<project-id>.code-workspace`）をリポジトリルートに生成します。`folders` にはプロジェクトリポジトリ（`.`）と各プロダクトリポジトリ（`repos[].path`）を宣言順に並べ、別リポジトリ構成でも 1 つの VS Code ウィンドウでプロジェクトとプロダクトを同時に開けます。`--project <id>` で対象 project を指定でき、省略時は `SPECDOJO_PROJECT`、`current_project`、`projects` の先頭の順に選びます。既存のファイルは `--force` を指定しない限り上書きしません。`repos` が宣言されていない project ではエラーになります。`--dry-run` は書き込まず予定の内容だけを表示します。
+`config scaffold --workspace` は、`.specdojo/specdojo.config.json` の `repos` 宣言から VS Code のマルチルートワークスペース（`<project-id>.code-workspace`）をリポジトリルートに生成します。`folders` にはプロジェクトリポジトリ（`.`）と各プロダクトリポジトリ（`repos[].path`）を宣言順に並べ、別リポジトリ構成でも 1 つの VS Code ウィンドウでプロジェクトとプロダクトを同時に開けます。`--project <id>` で対象 project を指定でき、省略時は `SPECDOJO_PROJECT`、今のブランチの名前、`current_project`、`projects` の先頭の順に選びます。既存のファイルは `--force` を指定しない限り上書きしません。`repos` が宣言されていない project ではエラーになります。`--dry-run` は書き込まず予定の内容だけを表示します。
 
 ```bash
 specdojo config scaffold --workspace
@@ -340,7 +340,7 @@ project の `repos` に SpecDojo 本体のリポジトリ（型のディレク�
 | オプション       | 用途                                                                                                                                                     |
 | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `--kind <kind>`  | `list` / `show` / `status` を対象種別で絞る                                                                                                              |
-| `--project <id>` | `repos` から本体の作業版を探す project を指定する。省略時は `SPECDOJO_PROJECT`、`current_project` の順に使う                                             |
+| `--project <id>` | `repos` から本体の作業版を探す project を指定する。省略時は `SPECDOJO_PROJECT`、今のブランチの名前、`current_project`、`projects` の先頭の順に選ぶ       |
 | `--dry-run`      | `eject` / `install` でコピー予定だけを表示する。`confirm` では上げるファイルと止まる理由だけを表示する                                                   |
 | `--by <name>`    | `confirm` で必須。確定を判断した人。名簿の人（`type: human`）に限る                                                                                      |
 | `--ref <id>`     | `confirm` で必須。判断の根拠になる登録簿の項目（`PJR-XXXX`）                                                                                             |
@@ -466,13 +466,13 @@ npx specdojo notice apply --project prj-0001 --dry-run
 npx specdojo notice apply --project prj-0001 --commit
 ```
 
-| オプション              | 対象    | 用途                                                                                  |
-| ----------------------- | ------- | ------------------------------------------------------------------------------------- |
-| `--project <projectId>` | 両方    | 対象の project。`list` は省くと設定の全 project、`apply` は省くと `current_project`   |
-| `--all`                 | `list`  | 起票済み・当てはまらない・版の範囲外のお知らせも状態とともに示す                      |
-| `--id <noticeId>`       | `apply` | このお知らせだけを起票する（繰り返し可）                                              |
-| `--dry-run`             | `apply` | 起票する個票と register のイベントを示し、何も書かない                                |
-| `--commit` / `--by`     | `apply` | `register add` へ渡す（commit する、同期を使う project では専用ブランチへ push する） |
+| オプション              | 対象    | 用途                                                                                                                                                     |
+| ----------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--project <projectId>` | 両方    | 対象の project。`list` は省くと設定の全 project、`apply` は省くと `SPECDOJO_PROJECT`、今のブランチの名前、`current_project`、`projects` の先頭の順に選ぶ |
+| `--all`                 | `list`  | 起票済み・当てはまらない・版の範囲外のお知らせも状態とともに示す                                                                                         |
+| `--id <noticeId>`       | `apply` | このお知らせだけを起票する（繰り返し可）                                                                                                                 |
+| `--dry-run`             | `apply` | 起票する個票と register のイベントを示し、何も書かない                                                                                                   |
+| `--commit` / `--by`     | `apply` | `register add` へ渡す（commit する、同期を使う project では専用ブランチへ push する）                                                                    |
 
 - お知らせの定義は、ID・題・対象の版の範囲（`versions.min` 以上、`versions.below` 未満）・当てはまるかの判定（`applies_when`）・すること（`steps`）・完了の確かめ方（`verification`）・起票する todo の題と完了条件の雛形（`todo`）からなります。
 - 判定は宣言的な条件だけで書きます。`path_exists`・`path_missing`・`dir_has_files`（下のどこかにファイルが 1 つ以上ある）・`dir_has_direct_files`（直下にファイルがある）・`files_match`（名前の形に合うファイルがある。区切りごとの `*`・`?`・`[...]` と、任意の深さの `**`）・`files_contain`（`glob` に合うファイルの内容を `pattern` の JavaScript 正規表現（`u` フラグ）で判定。symlink・`node_modules`・`.git`・`secrets/`・`.env`・`.env.*` は除外）・`config_key_present`・`config_key_missing`（設定の project の項目）を `all` か `any` で組みます。パスでは `{base_path}`・`{execution_path}`・`{project_register_path}`・`{project_id}` を project の値へ置き換えます。リポジトリの外を指すパスと symlink は辿りません。任意のコマンドを流す判定はありません。

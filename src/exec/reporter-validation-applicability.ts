@@ -7,6 +7,7 @@ import {
   isMultiRepoProjectWorktree,
   PROJECT_REPO_WORKTREE_DIRNAME,
   resolveRepoRoot,
+  selectConfigProjectId,
   specdojoRootDir,
   type SpecDojoConfig,
   type SpecDojoProjectConfig,
@@ -370,13 +371,14 @@ function specdojoCommandApplicability(
     return { recognized: true, applicable: undefined };
   }
 
-  const configuredProjectId = config?.current_project;
-  // 明示の --project を優先し、次に run の対象 project を使う。current_project は run の対象を
-  // 特定できない場合の最後の手段にとどめる（別 project の catalog_path で判定しないため）。
-  const projectId =
-    projectOptionOf(args) ??
-    runProjectId ??
-    (typeof configuredProjectId === "string" ? configuredProjectId : undefined);
+  // 明示の --project を優先し、次に run の対象 project を使う。`--project` を省いたコマンドと同じ
+  // 選び方は、run の対象を特定できない場合の最後の手段にとどめる（別 project の catalog_path で
+  // 判定しないため）。
+  const projectId = selectConfigProjectId(
+    config,
+    projectOptionOf(args) ?? runProjectId,
+    specdojoRootDir(),
+  );
   const project = projectId ? config?.projects[projectId] : undefined;
   if (!project || typeof project !== "object" || Array.isArray(project)) {
     return { recognized: true, applicable: undefined };
@@ -529,7 +531,7 @@ function declaredRepos(
   config: SpecDojoConfig | null,
   projectId: string | undefined,
 ): SpecDojoRepoConfig[] {
-  const targetProjectId = projectId ?? config?.current_project;
+  const targetProjectId = selectConfigProjectId(config, projectId, specdojoRootDir());
   const project: unknown = targetProjectId ? config?.projects[targetProjectId] : undefined;
   if (!isProjectConfig(project) || !Array.isArray(project.repos)) return [];
   // 設定ファイル由来の値なので、型の宣言に頼らず name と path が文字列の要素だけを使う。

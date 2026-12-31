@@ -453,7 +453,7 @@ export function confirmKata(
   }
   const { config } = loadConfig(rootDir);
   if (!config) throw new Error("kata confirm requires .specdojo/specdojo.config.json");
-  const projectId = selectConfigProjectId(config, options.project);
+  const projectId = selectConfigProjectId(config, options.project, rootDir);
   const project = config.projects[projectId];
   if (!project) throw new Error(`Unknown project: ${projectId}`);
   const context: Context = { rootDir, projectId, project, bases: kataBasesOf(project) };

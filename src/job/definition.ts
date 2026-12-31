@@ -974,7 +974,7 @@ export function parseJobDefinition(
 function configProject(projectId?: string): { id: string; project: SpecDojoProjectConfig } {
   const { config, configPath } = loadConfig();
   if (!config) throw new Error(`job commands require specdojo.config.json: ${configPath}`);
-  const id = selectConfigProjectId(config, projectId);
+  const id = selectConfigProjectId(config, projectId, specdojoRootDir());
   if (!id) throw new Error("Project id is required. Use --project or set current_project.");
   const project = config.projects[id];
   if (!project) throw new Error(`Unknown project: ${id}`);

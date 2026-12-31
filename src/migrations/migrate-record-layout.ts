@@ -31,6 +31,7 @@ import { compactUtcSeconds, dayStartStamp, RECORD_NAME } from "../shared/record-
 import {
   DEFAULT_REGISTER_DATE_TIMEZONE,
   getProjectExecutionPath,
+  selectConfigProjectId,
   specdojoRootDir,
   type SpecDojoConfig,
 } from "../shared/specdojo-config.js";
@@ -343,7 +344,7 @@ export function migrationMain(args = process.argv.slice(2)): void {
     )
     .option(
       "--project <id>",
-      "Project in .specdojo/specdojo.config.json (default: current project)",
+      "Project in .specdojo/specdojo.config.json (default: SPECDOJO_PROJECT, the branch, then current_project)",
     )
     .option("--dry-run", "List the moves without changing files", false)
     .action((opts: { project?: string; dryRun: boolean }) => {
@@ -353,11 +354,7 @@ export function migrationMain(args = process.argv.slice(2)): void {
         const config = JSON.parse(
           readFileSync(join(root, ".specdojo/specdojo.config.json"), "utf8"),
         ) as SpecDojoConfig;
-        const projectId =
-          opts.project?.trim() ||
-          process.env.SPECDOJO_PROJECT?.trim() ||
-          config.current_project ||
-          Object.keys(config.projects ?? {})[0];
+        const projectId = selectConfigProjectId(config, opts.project, root);
         const project = projectId ? config.projects?.[projectId] : undefined;
         if (!project) throw new Error(`Unknown project: ${projectId}`);
         const execution = resolve(root, getProjectExecutionPath(project));

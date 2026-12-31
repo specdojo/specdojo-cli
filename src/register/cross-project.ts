@@ -6,9 +6,9 @@ import {
   isProjectSyncEnabled,
   loadConfig,
   requireExternalProjectRoot,
+  resolveProjectIntegrationBranch,
+  selectWorkingTreeProject,
   specdojoRootDir,
-  type SpecDojoConfig,
-  type SpecDojoProjectConfig,
 } from "../shared/specdojo-config.js";
 import { isCoordinatorAutopilotUpdate } from "./autopilot-update.js";
 
@@ -22,17 +22,12 @@ const CROSS_PROJECT_TRANSITIONS = new Set([
   "reopen",
 ]);
 
-export function resolveProjectIntegrationBranch(
-  projectId: string,
-  project: Pick<SpecDojoProjectConfig, "integration_branch">,
-): string {
-  return project.integration_branch?.trim() || `project/${projectId}/develop`;
-}
+export { resolveProjectIntegrationBranch };
 
 function currentBranch(repoRoot: string): string | undefined {
   const result = gitResult(repoRoot, ["symbolic-ref", "--quiet", "--short", "HEAD"]);
   // register の既存単体利用は Git 初期化前でも許している。branch を読めない場所では
-  // current_project へフォールバックし、別 project の記帳を選んだときだけ Git を必須にする。
+  // undefined を返し、別 project の記帳を選んだときだけ Git を必須にする。
   if (result.status !== 0) return undefined;
   return typeof result.stdout === "string" ? result.stdout.trim() : undefined;
 }
@@ -63,26 +58,6 @@ function requireLocalBranch(repoRoot: string, projectId: string, branch: string)
   throw new Error(`Failed to inspect integration branch for project ${projectId}: ${branch}`);
 }
 
-function configuredCurrentProject(
-  config: SpecDojoConfig,
-  branch: string | undefined,
-): string | undefined {
-  const projectIds = Object.keys(config.projects).sort((left, right) => right.length - left.length);
-  if (branch) {
-    const exact = projectIds.find(
-      (projectId) =>
-        resolveProjectIntegrationBranch(projectId, config.projects[projectId]) === branch,
-    );
-    if (exact) return exact;
-    const named = projectIds.find(
-      (projectId) =>
-        branch.startsWith(`feature/${projectId}/`) || branch.startsWith(`exec/${projectId}-`),
-    );
-    if (named) return named;
-  }
-  return config.current_project?.trim() || projectIds[0];
-}
-
 /**
  * `register add --project <id>` で別の project へ起票するとき、起票した側（今の作業場所）の
  * project ID を返す。受け手の受信箱は add event の `origin_project` でよそから来た項目を見分ける
@@ -98,7 +73,7 @@ export function resolveRegisterOriginProject(
   const repoRoot = specdojoRootDir();
   const { config } = loadConfig(repoRoot);
   if (!config) return undefined;
-  const caller = configuredCurrentProject(config, currentBranch(repoRoot));
+  const caller = selectWorkingTreeProject(config, repoRoot)?.projectId;
   if (!caller) return undefined;
   if (config.external_projects?.[target]) return caller;
   if (caller === target) return undefined;
@@ -169,9 +144,8 @@ export function resolveCrossProjectMutationTarget(
   }
 
   const branch = resolveProjectIntegrationBranch(projectId, project);
-  const branchNow = currentBranch(repoRoot);
-  if (branchNow === branch) return undefined;
-  if (configuredCurrentProject(config, branchNow) === projectId) return undefined;
+  if (currentBranch(repoRoot) === branch) return undefined;
+  if (selectWorkingTreeProject(config, repoRoot)?.projectId === projectId) return undefined;
 
   assertCrossProjectMutationAllowed(command, projectId, opts.commit, opts);
   // The dedicated register route resolves/fetches its own branch. Preserve the cross-project

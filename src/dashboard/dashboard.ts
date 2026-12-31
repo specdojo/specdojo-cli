@@ -97,7 +97,7 @@ function resolveProjectConfig(opts: { project?: string }): {
   project: SpecDojoProjectConfig;
 } {
   const { config, configPath } = loadConfig();
-  const resolvedId = selectConfigProjectId(config, opts.project);
+  const resolvedId = selectConfigProjectId(config, opts.project, specdojoRootDir());
 
   if (!config) {
     throw new Error(`dashboard commands require specdojo.config.json.\nRun: specdojo config init`);

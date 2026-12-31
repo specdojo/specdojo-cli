@@ -3,7 +3,12 @@ import { dirname, resolve } from "node:path";
 import type { Command } from "commander";
 import { flattenTemplateFrontmatter } from "../docs/template-frontmatter.js";
 import { resolveSpecdojoTemplatePath } from "../docs/template-resolution.js";
-import { getProjectPlaybookPath, loadConfig, specdojoRootDir } from "../shared/specdojo-config.js";
+import {
+  getProjectPlaybookPath,
+  loadConfig,
+  selectConfigProjectId,
+  specdojoRootDir,
+} from "../shared/specdojo-config.js";
 
 const PLAYBOOK_TEMPLATE_FILE = "pm-orchestrator-playbook-template.md";
 
@@ -22,12 +27,7 @@ export function resolvePlaybookPaths(opts: { project?: string }): PlaybookPaths 
   if (!config) {
     throw new Error("playbook commands require specdojo.config.json.\nRun: specdojo config init");
   }
-  const projectId =
-    opts.project?.trim() ||
-    process.env.SPECDOJO_PROJECT?.trim() ||
-    config.current_project?.trim() ||
-    Object.keys(config.projects)[0] ||
-    "";
+  const projectId = selectConfigProjectId(config, opts.project, specdojoRootDir());
   if (!projectId) {
     throw new Error("No project specified. Use --project <id> or SPECDOJO_PROJECT.");
   }

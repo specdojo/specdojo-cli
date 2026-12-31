@@ -276,7 +276,7 @@ export function registerConfigCommands(
     )
     .option(
       "--project <id>",
-      "Target project ID for --workspace and --viewpoints (defaults to current_project)",
+      "Target project ID for --workspace and --viewpoints (defaults to SPECDOJO_PROJECT, the branch, then current_project)",
     )
     .option("--force", "Overwrite existing files", false)
     .option("--dry-run", "Show planned files without writing", false)

@@ -39,7 +39,7 @@ describe("loadConfig with a .env in the repository root", () => {
 
     expect({ ...process.env }).toEqual(before);
     expect(process.env.FIXTURE_ENV_FILE_NAME).toBeUndefined();
-    expect(selectConfigProjectId(config, undefined)).toBe("prj-current");
+    expect(selectConfigProjectId(config, undefined, root)).toBe("prj-current");
   });
 
   it("keeps the order: option, environment of the caller, config", () => {
@@ -47,7 +47,7 @@ describe("loadConfig with a .env in the repository root", () => {
 
     const { config } = loadConfig(root);
 
-    expect(selectConfigProjectId(config, undefined)).toBe("prj-caller");
-    expect(selectConfigProjectId(config, "prj-first")).toBe("prj-first");
+    expect(selectConfigProjectId(config, undefined, root)).toBe("prj-caller");
+    expect(selectConfigProjectId(config, "prj-first", root)).toBe("prj-first");
   });
 });

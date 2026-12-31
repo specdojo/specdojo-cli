@@ -560,7 +560,7 @@ function resolveAttachProject(
   const rootDir = specdojoRootDir();
   const { config, configPath } = loadConfig(rootDir);
   if (!config) throw new Error(`No config found: ${configPath}`);
-  const projectId = resolveOrchestratorProjectId(config, projectOption, env);
+  const projectId = resolveOrchestratorProjectId(config, projectOption, env, rootDir);
   // attach はこの誤りを 1 行で示し、通知だけを止めて TUI の起動を続ける。
   if (!projectId) {
     throw new Error(`no project in ${configPath} yet; restart attach after creating one`);

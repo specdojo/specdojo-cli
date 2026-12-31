@@ -7,8 +7,8 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 984e98e9e45ceb17f3b3dcff3eadb73e5828762cd8bf351bfeb9664c45bf1def
-    date: "2026-12-30"
+    source_hash: 60d85e2011677a2370ff02edaddf88402200f00d8f9fbab7a4c030336e899641
+    date: "2026-12-31"
 ---
 
 # CLI Command Reference (exec)
@@ -1044,7 +1044,7 @@ Starts `agy` of Antigravity with permissions that match the role in the pipeline
 
 `agent launch --provider antigravity --role <edit|review|report> -- <agy arguments>` starts `agy` with per-session permissions created from the role and the declared worktrees. The only value that can be specified in `--provider` is `antigravity`, and it is required together with `--role`. See “Antigravity (agy) provider” in the [[specdojo:exec-config-guide|exec Configuration Guide]] for the content of the permissions and the handling in an environment where `--sandbox` does not work.
 
-`--reference-dir <path>` passes to agy a repository that it is permitted only to read (repeatable). Writing to the location passed, and reading `.env`, `secrets/`, keys, and the like, are denied. The only location that can be specified is the root of a repository that is declared in `repos` of `--project <project-id>` (when omitted, `SPECDOJO_PROJECT`, `current_project`, and the first of `projects`, in this order) and that is outside the working tree. Any other location stops with an error (exit code 1) without starting `agy`. Write both options before `--`. `grade run` adds this argument automatically when the startup command of the evaluator goes through `agent launch`, so documents in the declared repositories can also be evaluated.
+`--reference-dir <path>` passes to agy a repository that it is permitted only to read (repeatable). Writing to the location passed, and reading `.env`, `secrets/`, keys, and the like, are denied. The only location that can be specified is the root of a repository that is declared in `repos` of `--project <project-id>` (when omitted, `SPECDOJO_PROJECT`, the name of the current branch, `current_project`, and the first of `projects`, in this order) and that is outside the working tree. Any other location stops with an error (exit code 1) without starting `agy`. Write both options before `--`. `grade run` adds this argument automatically when the startup command of the evaluator goes through `agent launch`, so documents in the declared repositories can also be evaluated.
 
 ### 5.4. exec scaffold
 
@@ -1058,7 +1058,7 @@ A deprecated compatibility entry point for migrating to `config scaffold`.
 
 #### 5.4.3. Detailed behavior
 
-`config scaffold --viewpoints --project <project-id>` generates, at the `viewpoints_path` of the target project, an empty difference file that has `extends: specdojo:pm-review-viewpoints`. The common authoritative source is the [[specdojo:pm-review-viewpoints|Common Review Viewpoints]], and a full copy as of the scaffold is not created. Therefore, updates on the common side are reflected in the inheriting project the next time a review plan is generated. An existing file is kept by default, and is replaced with the difference template only when `--force` is specified. `--dry-run` does not write, and shows only the planned path. When `--project` is omitted, the project is selected in the order `SPECDOJO_PROJECT`, `current_project`, and the first project. In a project without `viewpoints_path`, nothing is generated, and it shows that the bundled common viewpoints are used.
+`config scaffold --viewpoints --project <project-id>` generates, at the `viewpoints_path` of the target project, an empty difference file that has `extends: specdojo:pm-review-viewpoints`. The common authoritative source is the [[specdojo:pm-review-viewpoints|Common Review Viewpoints]], and a full copy as of the scaffold is not created. Therefore, updates on the common side are reflected in the inheriting project the next time a review plan is generated. An existing file is kept by default, and is replaced with the difference template only when `--force` is specified. `--dry-run` does not write, and shows only the planned path. When `--project` is omitted, the project is selected in the order `SPECDOJO_PROJECT`, the name of the current branch, `current_project`, and the first project. In a project without `viewpoints_path`, nothing is generated, and it shows that the bundled common viewpoints are used.
 
 See the [[specdojo:review-guide|Review Guide]] for the rules on upserting and disabling project differences and declaring custom roles. `exec scaffold` is a deprecated compatibility entry point. With `--provider <name>`, it generates the same files as `config scaffold --provider <name>`; when that is omitted, it generates the same file as `config scaffold --viewpoints`. It also outputs a warning on standard error that shows where to migrate. `exec scaffold` without a provider ignores `--dry-run` and writes, so use `config scaffold --viewpoints --dry-run` for checking.
 
