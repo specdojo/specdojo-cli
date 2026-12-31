@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 3ac864a7268c32b070de9dae2d7c59be1b79815d1f75ded77b31e12cf19de06d
+    source_hash: de426bc9120383d8bdf61012f99f229f7e2f923e32f789004463fcb5096bf6b9
     date: "2026-12-31"
 ---
 
@@ -270,6 +270,11 @@ There are the following four stages, and the first one that applies, from the to
 | 1      | `no-branch`      | The integration branch of the target project (`integration_branch`, default `project/<id>/develop`) exists neither locally nor as a remote-tracking branch | `git switch -c <integration branch>` (branched from `main` when the local `main` contains the current commit, otherwise from the current commit). If there is no commit yet, the first commit, which the user makes, comes before it |
 | 2      | `empty-register` | The register has no items (including when there is no `project_register_path` or no register directory)                                                    | `register scaffold`. If the register has already been created, the preparation of `sync` below, and `register add` for the first item once it is done                                                                                |
 | 3      | `operating`      | None of the above applies                                                                                                                                  | The command of the first caution. If there are no cautions, `register changes`                                                                                                                                                       |
+
+The next steps in stages 0 and 1 are chosen so that `main` holds only the settings and the foundation, without the project documents.
+
+- When `projects` is empty in stage 0, `project add` adds only the settings. When the current branch is `develop`, `develop` itself is used as the integration branch, so `config init --project`, which also creates the documents, is shown instead.
+- When `main` has no commit yet in stage 1 and the `base_path` of a project in the settings exists in the working tree, the first commit is shown with `git add . ":(exclude)<base_path>"`. The excluded documents are committed later on the integration branch. When there is no `base_path`, or `integration_branch` is `main`, it stays `git add .`.
 
 In stage 2, once the register has been created, the preparation of `sync` is shown before the first filing. It is judged without communicating with the remote, only from the settings, the registered remotes, and the local and remote-tracking branches. For a project in stage 3, nothing is shown even if there is no `sync` setting.
 

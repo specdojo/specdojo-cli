@@ -127,11 +127,16 @@ describe("decideBrief next step", () => {
     expectValid(report);
   });
 
-  it("stage 0 with empty projects creates the first project", () => {
-    const report = decideBrief({ ...emptyBriefFacts(), configFound: true });
+  it.each([
+    ["main", "project add"],
+    ["topic", "project add"],
+    [undefined, "project add"],
+    ["develop", "config init"],
+  ])("stage 0 with empty projects on %s guides %s", (currentBranch, command) => {
+    const report = decideBrief({ ...emptyBriefFacts(), configFound: true, currentBranch });
 
     expect(report.next.command).toBe(
-      "npx specdojo config init --project <project-id> --name <name>",
+      `npx specdojo ${command} --project <project-id> --name <name>`,
     );
     expectValid(report);
   });
@@ -161,6 +166,31 @@ describe("decideBrief next step", () => {
     expect(report.next.message).toContain("develop");
     expect(report.next.command).toContain("git commit");
     expect(report.next.command).not.toContain("git switch");
+    expectValid(report);
+  });
+
+  it.each([
+    { name: "documents on main", excluded: true },
+    { name: "no documents", documentRoots: [] },
+    { name: "main as the integration branch", integrationBranch: "main" },
+    { name: "develop", currentBranch: "develop", integrationBranch: "develop" },
+    { name: "another branch", currentBranch: "setup" },
+  ])("stage 1 leaves the documents out of the first commit only on main ($name)", (row) => {
+    const { name: _name, excluded = false, ...overrides } = row;
+    const report = decideBrief(
+      operating({
+        branchExists: false,
+        noCommit: true,
+        currentBranch: "main",
+        documentRoots: ["docs/ja/projects/prj-0001"],
+        ...overrides,
+      }),
+    );
+
+    expect(report.next.command).toBe(
+      `git add .${excluded ? ' ":(exclude)docs/ja/projects/prj-0001"' : ""} && git commit -m "chore: initialize SpecDojo project"`,
+    );
+    expect(report.next.message.includes("project documents are left out")).toBe(excluded);
     expectValid(report);
   });
 
@@ -437,6 +467,53 @@ describe("remaining preparation of a coordinator", () => {
     const later = setupStepAction({ ...config, initial: false, excluded: [], syncUndecided: [] });
     expect(later.message).toContain("on a branch cut from main");
     expect(later.command).not.toContain("git commit");
+  });
+});
+
+describe("collectBriefFacts before the first commit", () => {
+  it.each([
+    { branch: "main", projects: {}, command: "npx specdojo project add " },
+    { branch: "develop", projects: {}, command: "npx specdojo config init " },
+    { branch: "main", projects: { "prj-0001": {} }, command: "git add . && " },
+    {
+      branch: "main",
+      projects: { "prj-0001": {} },
+      documents: true,
+      command: 'git add . ":(exclude)docs/prj-0001" && ',
+    },
+    {
+      branch: "main",
+      projects: { "prj-0001": { integration_branch: "main" } },
+      documents: true,
+      command: "git add . && ",
+    },
+  ])("reads the branch and the documents: $branch -> $command", async (row) => {
+    const root = mkdtempSync(join(tmpdir(), "specdojo-brief-first-commit-"));
+    try {
+      const init = spawnSync("git", ["init", "-b", row.branch], {
+        cwd: root,
+        encoding: "utf8",
+        env: gitEnvironment(),
+      });
+      expect(init.status, init.stderr).toBe(0);
+      mkdirSync(join(root, ".specdojo"));
+      if (row.documents) mkdirSync(join(root, "docs/prj-0001"), { recursive: true });
+      const projects = Object.fromEntries(
+        Object.entries(row.projects).map(([id, entry]) => [
+          id,
+          { base_path: `docs/${id}`, ...entry },
+        ]),
+      );
+      writeFileSync(
+        join(root, ".specdojo/specdojo.config.json"),
+        JSON.stringify({ version: 1, projects }),
+      );
+
+      const { next } = decideBrief(await collectBriefFacts({ rootDir: root }));
+      expect(next.command.startsWith(row.command), next.command).toBe(true);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });
 
