@@ -78,7 +78,7 @@ function configAt(rootDir: string, ref: string, prefix: string): SpecDojoConfig 
 }
 
 /** 作業ツリーにある、`main` に入れない文書の置き場。最上位を指す値は除けないため飛ばす。 */
-function documentRoots(rootDir: string, config: SpecDojoConfig): string[] {
+export function documentRoots(rootDir: string, config: SpecDojoConfig): string[] {
   return Object.values(config.projects)
     .map((project) =>
       String(project.base_path ?? "")
@@ -88,6 +88,12 @@ function documentRoots(rootDir: string, config: SpecDojoConfig): string[] {
         .replace(/\/+$/u, ""),
     )
     .filter((path) => path !== "" && path !== "." && existsSync(resolve(rootDir, path)));
+}
+
+/** 最初の commit のコマンド。`excluded` は、`main` に入れない文書の置き場。 */
+export function firstCommitCommand(excluded: readonly string[]): string {
+  const paths = excluded.map((path) => ` ":(exclude)${path}"`).join("");
+  return `git add .${paths} && git commit -m "chore: initialize SpecDojo project"`;
 }
 
 /** 統括の用意の残りを集める。統括の宣言に関わらない project では undefined。 */
@@ -246,10 +252,9 @@ export function setupStepAction(remaining: ProjectSetupRemaining): {
         remaining.syncUndecided.length > 0
           ? `first write whether to use sync for ${remaining.syncUndecided.join(", ")}; then `
           : "";
-      const excluded = remaining.excluded.map((path) => ` ":(exclude)${path}"`).join("");
       return {
-        message: `${decide}have the user review the files and commit the shared config and foundation on ${remaining.base} (the orchestrator does not commit on main)${excluded ? "; project documents are left out and committed on each integration branch later" : ""}`,
-        command: `git add .${excluded} && git commit -m "chore: initialize SpecDojo project"`,
+        message: `${decide}have the user review the files and commit the shared config and foundation on ${remaining.base} (the orchestrator does not commit on main)${remaining.excluded.length > 0 ? "; project documents are left out and committed on each integration branch later" : ""}`,
+        command: firstCommitCommand(remaining.excluded),
       };
     }
     case "switch":
