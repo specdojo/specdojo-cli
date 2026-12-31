@@ -117,6 +117,24 @@ export type ConfigInitProjectOptions = {
   nickname?: string;
 };
 
+export type ConfigScaffoldCoordinatorOptions = {
+  project?: string;
+  provider?: string;
+  manages?: string[];
+  force?: boolean;
+  dryRun?: boolean;
+};
+
+/** `--coordinator` と同時に使えないオプション（Commander の `opts()` のキーと、画面の名前）。 */
+const NON_COORDINATOR_OPTIONS = [
+  ["viewpoints", "--viewpoints"],
+  ["workspace", "--workspace"],
+  ["lefthook", "--lefthook"],
+  ["protectMain", "--protect-main"],
+  ["githubActions", "--github-actions"],
+  ["slidev", "--slidev"],
+] as const;
+
 /** 失敗を stack trace でなく 1 行で示し、終了コードを 1 にする。 */
 function reportingErrors<Args extends unknown[]>(
   action: (...args: Args) => void | Promise<void>,
@@ -134,6 +152,7 @@ function reportingErrors<Args extends unknown[]>(
 export function registerConfigCommands(
   program: Command,
   initializeProject?: (options: ConfigInitProjectOptions) => Promise<void>,
+  scaffoldCoordinator?: (options: ConfigScaffoldCoordinatorOptions) => Promise<void>,
 ): void {
   const cfg = program
     .command("config")
@@ -242,11 +261,21 @@ export function registerConfigCommands(
   cfg
     .command("scaffold")
     .description(
-      "Scaffold provider settings, review viewpoints, a VS Code multi-root workspace, Git hooks, a GitHub Actions workflow, or Slidev",
+      "Scaffold provider settings, a coordinator project, review viewpoints, a VS Code multi-root workspace, Git hooks, a GitHub Actions workflow, or Slidev",
     )
     .option(
       "--provider <name>",
-      "Provider template to copy (claude|codex|copilot|opencode|antigravity)",
+      "Provider template to copy (claude|codex|copilot|opencode|antigravity); with --coordinator, the provider that runs the coordinator (claude|codex)",
+    )
+    .option(
+      "--coordinator",
+      "Declare the coordinator project and place its skill, permission settings, playbook and launch script (requires --provider)",
+      false,
+    )
+    .option(
+      "--manages <id>",
+      "With --coordinator, a project it manages: a project ID or an external_projects alias, added to coordinator.manages (repeatable)",
+      (value: string, previous: string[] = []) => [...previous, value],
     )
     .option(
       "--viewpoints",
@@ -276,7 +305,7 @@ export function registerConfigCommands(
     )
     .option(
       "--project <id>",
-      "Target project ID for --workspace and --viewpoints (defaults to SPECDOJO_PROJECT, the branch, then current_project)",
+      "Target project ID for --workspace and --viewpoints (defaults to SPECDOJO_PROJECT, the branch, then current_project); with --coordinator, the coordinator project",
     )
     .option("--force", "Overwrite existing files", false)
     .option("--dry-run", "Show planned files without writing", false)
@@ -286,6 +315,28 @@ export function registerConfigCommands(
     .action(async (opts) => {
       try {
         if (opts.global) throw new Error(GLOBAL_SCAFFOLD_UNSUPPORTED_MESSAGE);
+        if (opts.manages && !opts.coordinator) {
+          throw new Error("--manages requires --coordinator");
+        }
+        if (opts.coordinator) {
+          const conflicts = NON_COORDINATOR_OPTIONS.filter(([key]) => opts[key]);
+          if (conflicts.length > 0) {
+            throw new Error(
+              `--coordinator cannot be combined with ${conflicts.map(([, flag]) => flag).join(", ")}`,
+            );
+          }
+          if (!scaffoldCoordinator) {
+            throw new Error("Coordinator scaffolding requires CLI command wiring");
+          }
+          await scaffoldCoordinator({
+            project: opts.project,
+            provider: opts.provider,
+            manages: opts.manages,
+            force: !!opts.force,
+            dryRun: !!opts.dryRun,
+          });
+          return;
+        }
         if (
           !opts.provider &&
           !opts.viewpoints &&
@@ -295,7 +346,7 @@ export function registerConfigCommands(
           !opts.slidev
         ) {
           throw new Error(
-            "Specify --provider <name>, --viewpoints, --workspace, --lefthook, --github-actions, or --slidev to scaffold.",
+            "Specify --provider <name>, --coordinator, --viewpoints, --workspace, --lefthook, --github-actions, or --slidev to scaffold.",
           );
         }
         if (opts.protectMain && !opts.lefthook) {

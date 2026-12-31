@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 4335ece50567b2d62d43b127357fdcea4b2618777ea4cd67975eee672ee930c9
+    source_hash: 77cca2b7690db4eebeed9e8103ca7febd17e36c59b915ca00002271c7fc6f1bf
     date: "2026-12-31"
 ---
 
@@ -30,18 +30,18 @@ This document describes the uses, typical examples, and main options of `init`, 
 
 ## 1. init / config / project
 
-| Command           | Use                                                                                                                                     | Example                                                              |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| `init`            | Asks for the language, the providers, and a nickname, and creates the entry point of the orchestrator                                   | `specdojo init`                                                      |
-| `config init`     | Prepares `specdojo.config.json` and `.gitignore` individually                                                                           | `specdojo config init`                                               |
-| `config show`     | Displays the effective `repos` and `references`, and the values that come from the local settings                                       | `specdojo config show --project prj-0001`                            |
-| `config set-user` | Writes the nickname of the person who uses this checkout (`user.nickname`) in the local settings                                        | `specdojo config set-user --nickname indie`                          |
-| `config scaffold` | Places individually the providers, the differences in viewpoints, a VS Code workspace, Git hooks, a GitHub Actions workflow, and Slidev | `specdojo config scaffold --lefthook`                                |
-| `project list`    | Displays the registered projects                                                                                                        | `specdojo project list`                                              |
-| `project add`     | Adds one project to the existing settings                                                                                               | `specdojo project add --project prj-0002 --name "Inventory renewal"` |
-| `project prepare` | Prepares the integration branch, working tree, rosters, and register of a project in the settings                                       | `specdojo project prepare --project prj-0002`                        |
-| `doctor`          | Checks the prerequisites for setup according to the pattern of the environment you use                                                  | `specdojo doctor --tmux`                                             |
-| `project move`    | Performs a read-only inspection before moving a project to another repository                                                           | `specdojo project move prj-0002 --check`                             |
+| Command           | Use                                                                                                                                                              | Example                                                              |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `init`            | Asks for the language, the providers, and a nickname, and creates the entry point of the orchestrator                                                            | `specdojo init`                                                      |
+| `config init`     | Prepares `specdojo.config.json` and `.gitignore` individually                                                                                                    | `specdojo config init`                                               |
+| `config show`     | Displays the effective `repos` and `references`, and the values that come from the local settings                                                                | `specdojo config show --project prj-0001`                            |
+| `config set-user` | Writes the nickname of the person who uses this checkout (`user.nickname`) in the local settings                                                                 | `specdojo config set-user --nickname indie`                          |
+| `config scaffold` | Places individually the providers, the differences in viewpoints, a VS Code workspace, Git hooks, a GitHub Actions workflow, the coordinator project, and Slidev | `specdojo config scaffold --lefthook`                                |
+| `project list`    | Displays the registered projects                                                                                                                                 | `specdojo project list`                                              |
+| `project add`     | Adds one project to the existing settings                                                                                                                        | `specdojo project add --project prj-0002 --name "Inventory renewal"` |
+| `project prepare` | Prepares the integration branch, working tree, rosters, and register of a project in the settings                                                                | `specdojo project prepare --project prj-0002`                        |
+| `doctor`          | Checks the prerequisites for setup according to the pattern of the environment you use                                                                           | `specdojo doctor --tmux`                                             |
+| `project move`    | Performs a read-only inspection before moving a project to another repository                                                                                    | `specdojo project move prj-0002 --check`                             |
 
 You can omit `--project` in many commands. When omitted, the target project is selected in the order of `SPECDOJO_PROJECT`, the name of the current branch, `current_project`, and the first of `projects`. For how the branch selects a project, see “Top-level keys” in the [[specdojo:specdojo-config-reference|SpecDojo Configuration Reference]].
 
@@ -203,6 +203,44 @@ specdojo config scaffold --workspace
 specdojo config scaffold --workspace --project prj-0002 --dry-run
 specdojo config scaffold --workspace --force
 ```
+
+`config scaffold --coordinator` makes one of the projects in the settings the coordinator project, which looks at several projects together. It is not needed when you do not use a coordinator. See “Placing the coordinator project” in the [[specdojo:coordinator-orchestrator-guide|Coordinator Orchestrator Design Guide]] for the whole procedure.
+
+```bash
+specdojo config scaffold --coordinator --project prj-0000 \
+  --manages prj-0001 --manages prj-0002 --provider claude --dry-run
+specdojo config scaffold --coordinator --project prj-0000 \
+  --manages prj-0001 --manages prj-0002 --provider claude
+```
+
+| Option            | Role                                                                                                                                                                                     |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--project <id>`  | The project to make the coordinator. It can be omitted only when the settings have exactly one coordinator. It is not selected from the current branch or `current_project`              |
+| `--manages <id>`  | A project to manage. It can be specified repeatedly, and is added to the current declaration. Pass a project in another repository by its alias in `external_projects`                   |
+| `--provider <id>` | The provider that starts the coordinator (`claude` or `codex`). To start it with both, run the command twice, once for each                                                              |
+| `--dry-run`       | Shows the files to write, the script in `package.json`, and the difference in the settings, and writes nothing                                                                           |
+| `--force`         | Overwrites the skill, agent definition, and permission settings already placed with the content recreated from the originals. The playbook and an npm script with the same name are kept |
+
+It writes the following. The ID and `base_path` of the coordinator project are already filled in.
+
+| What               | `claude`                                                                                                      | `codex`                                                                            |
+| ------------------ | ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Declarations       | `coordinator.manages` of the coordinator, and `coordinated_by` of each managed project in the same repository | Same as on the left                                                                |
+| Skill              | `.agents/skills/coordinator-orchestrator/`, and the skill of the same name in `.claude/skills/` that reads it | `.agents/skills/coordinator-orchestrator/`                                         |
+| Entry instructions | `.claude/agents/coordinator-orchestrator.md`                                                                  | `.specdojo/codex/coordinator.md`                                                   |
+| Permissions        | `.specdojo/claude/settings.coordinator.json`                                                                  | `<base_path>/.codex/rules/coordinator.rules`, and the sandbox specified at startup |
+| Playbook           | `playbook_path` of the coordinator (default `<base_path>/030-project-management/pm-orchestrator-playbook.md`) | Same as on the left                                                                |
+| Start              | The npm script `orch:coordinator:claude`                                                                      | The npm script `orch:coordinator:codex`                                            |
+
+In the following cases, it shows the reason, writes nothing, and stops with exit code 1.
+
+- The provider is neither `claude` nor `codex`. There is no template of the settings that narrow the permissions of the coordinator.
+- Another project is already the coordinator. Only one coordinator can be placed in a repository.
+- A project to manage points to another coordinator with `coordinated_by`.
+- A project in another repository does not point to this coordinator with `coordinated_by`. The settings of the other repository are not rewritten, so the JSON to add there is shown.
+- `base_path` of the coordinator points to the top level or the outside of the repository, or contains anything other than letters, digits, spaces, `.`, `_`, `-`, and `/`.
+
+When a project in the same repository points to this coordinator with `coordinated_by` but is not in `manages`, it is added to `manages` so that both declarations match.
 
 ### 1.6. doctor
 
@@ -417,14 +455,15 @@ npx specdojo update --files-only --apply-unmodified
 This processing does not query npm; it compares the originals of the installed version with the distributed files. It cannot be used together with `--to`.
 
 - The targets are the agent definitions, skills, and rules of the providers in use, and the existing `lefthook.yml`, workflow, `.devcontainer/`, scripts in `.specdojo/host/`, and entry points of the hooks. `tools/specdojo-evidence-scan.mjs`, which the workflow uses, is also compared in an environment that has no `lefthook.yml` and uses only the workflow. For the distributed files that are generated, the settings of the adopting repository are used; when the conditions cannot be read, the reason is shown and the comparison is skipped. `.vscode/extensions.json`, which is mixed with the content of the user, is not compared.
+- The files of the coordinator placed with `config scaffold --coordinator` are also compared. In a repository without a coordinator, they are not shown as missing files. Files of the coordinator that were copied by hand and are not in the record of distributed copies are not compared.
 - In the dialogue, it shows the difference and asks for `y` (apply), `n` (skip), `a` (apply all the rest), or `k` (keep the local file / do not add). For `k`, enter a reason that is not empty. `n` skips only this time, and does not record a decision. The default is to skip. When it is not a TTY, and with `--no-interactive`, a list is shown.
 - `--apply-unmodified` does not automatically overwrite the files for which a decision to keep needs to be revisited; it updates, without asking, the copies that are unmodified since distribution according to the record, and adds, without asking, the newly distributed files (files that are neither in the repository nor in the record). Modified copies and copies of unknown origin are left to the dialogue or the list. `--dry-run` rewrites nothing, including the record.
-- Files that do not exist are shown separately by origin. A newly distributed file is shown in the list of differences as `new distributed file`, and is added with `y` in the dialogue or with `--apply-unmodified`. A file that is in the record but does not exist (removed by the user) and a file recorded as left absent are not added, and are shown in a separate list with the reason. To bring them back, use `npx specdojo config scaffold --provider <name>`. It adds all the missing files of that provider without overwriting existing files.
+- Files that do not exist are shown separately by origin. A newly distributed file is shown in the list of differences as `new distributed file`, and is added with `y` in the dialogue or with `--apply-unmodified`. A file that is in the record but does not exist (removed by the user) and a file recorded as left absent are not added, and are shown in a separate list with the reason. To bring them back, use `npx specdojo config scaffold --provider <name>`. It adds all the missing files of that provider without overwriting existing files. Bring back the files of the coordinator with `npx specdojo config scaffold --coordinator --provider <name>`.
 - Finally, it shows the changed files, the remaining distributed files with the breakdown by origin, what to compare by hand, and the migration notices that apply.
 
 ### 2.2. Record of distributed copies
 
-`init`, `config scaffold` (`--provider`, `--lefthook`, and `--github-actions`), `devcontainer scaffold`, `devcontainer host-script`, and `update --files-only` record in `.specdojo/distributed-files.json` the path and the SHA-256 of the content of each distributed file, and the version that distributed it. Commit the record to the repository, so that the judgment is the same in another clone.
+`init`, `config scaffold` (`--provider`, `--lefthook`, `--github-actions`, and `--coordinator`), `devcontainer scaffold`, `devcontainer host-script`, and `update --files-only` record in `.specdojo/distributed-files.json` the path and the SHA-256 of the content of each distributed file, and the version that distributed it. Commit the record to the repository, so that the judgment is the same in another clone.
 
 ```json
 {
@@ -438,7 +477,7 @@ This processing does not query npm; it compares the originals of the installed v
 }
 ```
 
-- Only the distributed files, and existing files with the same content as what is distributed, are recorded. An existing file whose content differs from what is distributed is not recorded, because it is unknown whether it was modified. `.vscode/extensions.json` is not recorded, because it is written mixed with the content of the user.
+- Only the distributed files, and existing files with the same content as what is distributed, are recorded. An existing file whose content differs from what is distributed is not recorded, because it is unknown whether it was modified. `.vscode/extensions.json` is not recorded, because it is written mixed with the content of the user. The playbook of the coordinator is not recorded either, because it is a document that the user keeps adding to.
 - `update` and `doctor` regard a file as “a copy that has not been modified since distribution” if its current content has the same hash as in the record, and as “a modified copy” if it differs. The record takes priority over the comparison with the original of the previous version. For this reason, the two can be distinguished even within the same version (`--files-only`).
 - The record of the copies before an upgrade is handled by the update tool, and the final `update --files-only` records the copies that have the same content as the new version. When comparing with `--files-only` alone, a difference without a record is treated as a copy of unknown origin (`unknown`).
 - A file that does not exist is regarded as a newly distributed file if it is not in the record either, and as a file removed by the user if it is in the record. In an old repository that has no record at all, the two cannot be distinguished, so every file that does not exist is treated as a newly distributed file. This is because adding a file does not overwrite existing files, and the same run creates the record, after which the files are treated the same way. Record the files you do not want with `k` in the dialogue.

@@ -92,7 +92,7 @@ flowchart LR
 
 ### 3.1. 管理する project の宣言
 
-統括の project の `coordinator.manages` に管理する project を 1 つの並びで書き、管理される側は `coordinated_by.project` で統括を指します（設定例は「specdojo-specdojo の中に置く」）。値は、同じリポジトリなら `projects` の ID、別のリポジトリなら `external_projects` の別名です。置き場の違いを値の解決だけに閉じ込め、統括を別のリポジトリへ移しても読み方を変えずに済むようにしています。
+統括の project の `coordinator.manages` に管理する project を 1 つの並びで書き、管理される側は `coordinated_by.project` で統括を指します（設定例は「宣言の例」）。値は、同じリポジトリなら `projects` の ID、別のリポジトリなら `external_projects` の別名です。置き場の違いを値の解決だけに閉じ込め、統括を別のリポジトリへ移しても読み方を変えずに済むようにしています。
 
 ### 3.2. 同じ形で読む
 
@@ -166,7 +166,12 @@ decision にした理由は、承認を `decided` への遷移という既存の
 | push・リリース           | 統括の agent の設定で `git push`・`guarded-push`・`git tag`・`npm publish` を拒否。`guarded-push` は対話型オーケストレーター専用のまま                 |
 | 統括自身による計画の承認 | `plan approve` が `--by` に名簿の `human` を求め、統括の agent の設定で `plan approve`・`register close` を拒否                                        |
 
-統括の agent の設定の案は `templates/coordinator/` にあります。claude は `claude/settings.coordinator.json`（`permissions.allow` の `Edit`・`Write` を統括の project の `base_path` に限り、`permissions.deny` で `git push`・`guarded-push`・`git tag`・`npm publish`・`register close`・`coordinator plan approve`・`exec` を拒否）、codex は `codex/coordinator.rules`（`prefix_rule` の `forbidden`）と sandbox の書き込み範囲で表します。
+統括の agent の設定は `config scaffold --coordinator` が置きます（「統括の project を置く」）。原本は `templates/coordinator/` です。
+
+- claude: `.specdojo/claude/settings.coordinator.json` で、`permissions.allow` の `Edit`・`Write` を統括の project の `base_path` と `tmp/` に限り、`permissions.deny` で `git push`・`guarded-push`・`git tag`・`npm publish`・`register close`・`coordinator plan approve`・`exec` を拒否します。
+- codex: `base_path` を作業フォルダにして起動し、sandbox の書き込み範囲を絞ります。拒否は `<base_path>/.codex/rules/coordinator.rules`（`prefix_rule` の `forbidden`）で表します。最上位の `.codex/rules/` に置くと、同じリポジトリのほかの project のオーケストレーターまで close と `guarded-push` を拒まれるためです。rule は、Codex でこのフォルダを信頼したときだけ読み込まれます。
+
+どちらの provider でも、`external_projects` と統括の `repos` に宣言したリポジトリは、`orchestrator launch` が編集を許す場所に足します。統括の project には、変更対象の `repos` を宣言しないでください。
 
 `--by` は認証ではないため、agent が人の名前を名乗ることはコマンドだけでは止められません。名乗りを止めるのは統括の agent の設定（Bash の拒否の型）で、コマンドの検査は誤りと取り違えを止める役です。
 
@@ -181,9 +186,35 @@ decision にした理由は、承認を `decided` への遷移という既存の
 
 ## 6. 統括の project の置き方と移し方
 
-### 6.1. specdojo-specdojo の中に置く
+### 6.1. 統括の project を置く
 
-specdojo-specdojo の `.specdojo/specdojo.config.json` に `prj-0000` を足し、管理される側に `coordinated_by` を足します（PJR-T9N4）。設定は保護された設定のため、人が変えます。
+管理する project と同じリポジトリに統括を置く手順です。
+
+1. `main` から切ったブランチで、統括の project を設定に足します。すでにあれば飛ばします。
+
+   ```bash
+   npx specdojo project add --project prj-0000 --name "統括"
+   ```
+
+2. 統括の宣言・skill・権限設定・運用メモ・起動 script を置きます。先に `--dry-run` で、書くファイルと設定の差分を確かめます。
+
+   ```bash
+   npx specdojo config scaffold --coordinator --project prj-0000 \
+     --manages prj-0001 --manages prj-0002 --provider claude --dry-run
+   npx specdojo config scaffold --coordinator --project prj-0000 \
+     --manages prj-0001 --manages prj-0002 --provider claude
+   ```
+
+3. 統括の `base_path` の外の変更を commit し、利用者が `main` へ取り込みます。`base_path` の中の運用メモなどは、`main` に入れずに残します。
+4. `npx specdojo project prepare --project prj-0000` で統合ブランチと登録簿を用意し、残した運用メモなどを統合ブランチに commit します。リポジトリ本体で統括を動かすときは `--no-worktree` を付け、案内に従って統合ブランチへ切り替えます。
+5. `npx specdojo coordinator collect --project prj-0000` で、管理するすべての project を読めることを確かめます。
+6. `npm run orch:coordinator:claude`（Codex は `npm run orch:coordinator:codex`）で統括を起動します。
+
+後から project を足すときは、`--manages` にその project を渡して 2 を流し直します。宣言だけが足され、置いてあるファイルは変わりません。書く内容と止まる条件は [[specdojo:command-reference-setup|CLIコマンドリファレンス（導入と設定）]] の「config scaffold」を参照してください。
+
+### 6.2. 宣言の例
+
+specdojo-specdojo では、`prj-0000` を統括の project とし、管理される側に `coordinated_by` を書いています（PJR-T9N4）。
 
 ```json
 {
@@ -212,7 +243,7 @@ specdojo-specdojo の `.specdojo/specdojo.config.json` に `prj-0000` を足し�
 }
 ```
 
-prj-0002 のリポジトリには、統括を指す別名と `coordinated_by` を足します。
+prj-0002 のリポジトリには、統括を指す別名と `coordinated_by` を足します。`config scaffold --coordinator` は別のリポジトリの設定を書き換えないため、別のリポジトリの project を `--manages` に渡す前に、この宣言を相手に足しておきます。
 
 ```json
 {
@@ -229,7 +260,7 @@ prj-0002 のリポジトリには、統括を指す別名と `coordinated_by` �
 
 相手の側は承認の参照を、この宣言から統括の登録簿の refs を引いて確かめます。
 
-### 6.2. 新しいリポジトリへ移す
+### 6.3. 新しいリポジトリへ移す
 
 1. 統括の routine を止め、開いている計画を `decided` か `rejected` にします。
 2. [[specdojo:project-move-guide|プロジェクト移行ガイド]] の手順で `prj-0000` を新しいリポジトリ（例: `../specdojo-coordinator`）へ移します。project の ID は変えません。
@@ -242,7 +273,7 @@ prj-0002 のリポジトリには、統括を指す別名と `coordinated_by` �
 
 統括の記録は `prj-0000` の中だけにあり、各 project の側には起票と autopilot の event だけが残ります。
 
-### 6.3. 移せることを確かめる結合テストの観点
+### 6.4. 移せることを確かめる結合テストの観点
 
 | 観点               | 確かめること                                                                                                   |
 | ------------------ | -------------------------------------------------------------------------------------------------------------- |

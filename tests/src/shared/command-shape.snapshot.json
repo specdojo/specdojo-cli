@@ -567,6 +567,15 @@
       "arguments": [],
       "options": [
         {
+          "flags": "--coordinator",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--coordinator",
+          "default": false
+        },
+        {
           "flags": "--dry-run",
           "value": "none",
           "variadic": false,
@@ -610,6 +619,15 @@
           "negate": false,
           "long": "--lefthook",
           "default": false
+        },
+        {
+          "flags": "--manages <id>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--manages",
+          "valueName": "id"
         },
         {
           "flags": "--project <id>",

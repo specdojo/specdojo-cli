@@ -28,18 +28,18 @@ CLI Command Reference: Setup and Configuration
 
 ## 1. init / config / project
 
-| コマンド          | 用途                                                                                                                | 例                                                                |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| `init`            | 言語・provider・ニックネームを聞き、オーケストレーターの入口を作る                                                  | `specdojo init`                                                   |
-| `config init`     | `specdojo.config.json` と `.gitignore` を個別に用意する                                                             | `specdojo config init`                                            |
-| `config show`     | 有効な `repos`、`references` と、ローカル設定に由来する値を表示する                                                 | `specdojo config show --project prj-0001`                         |
-| `config set-user` | ローカル設定に、このチェックアウトを使う人のニックネーム（`user.nickname`）を書く                                   | `specdojo config set-user --nickname indie`                       |
-| `config scaffold` | provider、レビュー観点の差分、VS Code ワークスペース、Git hook、GitHub Actions の workflow、Slidev を個別に配置する | `specdojo config scaffold --lefthook`                             |
-| `project list`    | 登録済み project を表示する                                                                                         | `specdojo project list`                                           |
-| `project add`     | すでにある設定に project を 1 つ足す                                                                                | `specdojo project add --project prj-0002 --name "在庫管理の刷新"` |
-| `project prepare` | 設定にある project の統合ブランチ・作業ツリー・名簿・登録簿を用意する                                               | `specdojo project prepare --project prj-0002`                     |
-| `doctor`          | 使う環境のパターンに合わせて導入の前提を確かめる                                                                    | `specdojo doctor --tmux`                                          |
-| `project move`    | 別リポジトリへ移す前に、読むだけの点検をする                                                                        | `specdojo project move prj-0002 --check`                          |
+| コマンド          | 用途                                                                                                                                | 例                                                                |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `init`            | 言語・provider・ニックネームを聞き、オーケストレーターの入口を作る                                                                  | `specdojo init`                                                   |
+| `config init`     | `specdojo.config.json` と `.gitignore` を個別に用意する                                                                             | `specdojo config init`                                            |
+| `config show`     | 有効な `repos`、`references` と、ローカル設定に由来する値を表示する                                                                 | `specdojo config show --project prj-0001`                         |
+| `config set-user` | ローカル設定に、このチェックアウトを使う人のニックネーム（`user.nickname`）を書く                                                   | `specdojo config set-user --nickname indie`                       |
+| `config scaffold` | provider、レビュー観点の差分、VS Code ワークスペース、Git hook、GitHub Actions の workflow、統括の project、Slidev を個別に配置する | `specdojo config scaffold --lefthook`                             |
+| `project list`    | 登録済み project を表示する                                                                                                         | `specdojo project list`                                           |
+| `project add`     | すでにある設定に project を 1 つ足す                                                                                                | `specdojo project add --project prj-0002 --name "在庫管理の刷新"` |
+| `project prepare` | 設定にある project の統合ブランチ・作業ツリー・名簿・登録簿を用意する                                                               | `specdojo project prepare --project prj-0002`                     |
+| `doctor`          | 使う環境のパターンに合わせて導入の前提を確かめる                                                                                    | `specdojo doctor --tmux`                                          |
+| `project move`    | 別リポジトリへ移す前に、読むだけの点検をする                                                                                        | `specdojo project move prj-0002 --check`                          |
 
 多くのコマンドで `--project` を省略できます。省略時は `SPECDOJO_PROJECT`、今のブランチの名前、`current_project`、`projects` の先頭の順に対象の project を選びます。ブランチからの選び方は [[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]] の「トップレベルのキー」を参照してください。
 
@@ -259,6 +259,44 @@ specdojo config scaffold --workspace --project prj-0002 --dry-run
 specdojo config scaffold --workspace --force
 ```
 
+`config scaffold --coordinator` は、設定にある project の 1 つを、複数の project をまとめて見る統括の project にします。統括を使わない場合は要りません。全体の手順は [[specdojo:coordinator-orchestrator-guide|統括オーケストレーター設計ガイド]] の「統括の project を置く」を参照してください。
+
+```bash
+specdojo config scaffold --coordinator --project prj-0000 \
+  --manages prj-0001 --manages prj-0002 --provider claude --dry-run
+specdojo config scaffold --coordinator --project prj-0000 \
+  --manages prj-0001 --manages prj-0002 --provider claude
+```
+
+| オプション        | 役割                                                                                                                         |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `--project <id>`  | 統括にする project。省略できるのは、設定に統括が 1 つだけあるときです。今のブランチや `current_project` からは選びません     |
+| `--manages <id>`  | 管理する project。繰り返し指定でき、今の宣言へ足します。別のリポジトリの project は `external_projects` の別名で渡します     |
+| `--provider <id>` | 統括を起動する provider（`claude` か `codex`）。両方で起動するなら、1 つずつ 2 回流します                                    |
+| `--dry-run`       | 書くファイルと `package.json` の script、設定の差分を示し、何も書きません                                                    |
+| `--force`         | 置いてある skill・agent 定義・権限設定を、原本から作り直した内容で上書きします。運用メモと、同じ名前の npm script は残します |
+
+書くものは次のとおりです。統括の project の ID と `base_path` は差し込み済みです。
+
+| 書くもの   | `claude`                                                                                          | `codex`                                                                  |
+| ---------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| 宣言       | 統括の `coordinator.manages` と、同じリポジトリで管理する各 project の `coordinated_by`           | 左と同じ                                                                 |
+| skill      | `.agents/skills/coordinator-orchestrator/` と、それを読む `.claude/skills/` の同名の skill        | `.agents/skills/coordinator-orchestrator/`                               |
+| 入口の本文 | `.claude/agents/coordinator-orchestrator.md`                                                      | `.specdojo/codex/coordinator.md`                                         |
+| 権限設定   | `.specdojo/claude/settings.coordinator.json`                                                      | `<base_path>/.codex/rules/coordinator.rules` と、起動時の sandbox の指定 |
+| 運用メモ   | 統括の `playbook_path`（既定は `<base_path>/030-project-management/pm-orchestrator-playbook.md`） | 左と同じ                                                                 |
+| 起動       | npm script `orch:coordinator:claude`                                                              | npm script `orch:coordinator:codex`                                      |
+
+次のときは、理由を示して何も書かずに終了コード 1 で止まります。
+
+- provider が `claude` と `codex` のどちらでもない。統括の権限を絞る設定の雛形が無いためです。
+- 別の project がすでに統括である。統括はリポジトリに 1 つだけ置けます。
+- 管理する project が、別の統括を `coordinated_by` で指している。
+- 別のリポジトリの project が、この統括を `coordinated_by` で指していない。相手の設定は書き換えないため、相手に足す JSON を示します。
+- 統括の `base_path` がリポジトリの最上位か外を指す、または文字・数字・空白・`.`・`_`・`-`・`/` 以外を含む。
+
+同じリポジトリの project がこの統括を `coordinated_by` で指しているのに `manages` に無いときは、`manages` に足して両方の宣言をそろえます。
+
 ### 1.6. doctor
 
 `doctor` は、導入と設定の状態を項目ごとに 1 行で示します。行の頭の印は、`[ok]` が問題なし、`[NG]` が必須の不足、`[!!]` が警告、`[--]` が実行環境の情報です。`[NG]` が 1 つでもあれば終了コード 1、無ければ 0 で終わります。警告は終了コードを変えません。必須のものが足りないと、OS に合わせた入れ方（Linux は Debian・Ubuntu の例）や直し方を表示し、最後の行で [[specdojo:environment-setup-guide|環境の準備ガイド]] の URL を案内します。
@@ -474,14 +512,15 @@ npx specdojo update --files-only --apply-unmodified
 この処理は npm に問い合わせず、入っている版の原本と配布物を比べます。`--to` とは併用できません。
 
 - 対象は使用中の provider の agent 定義・skill・rules と、既存の `lefthook.yml`・workflow・`.devcontainer/`・`.specdojo/host/` のスクリプトおよび hook の入口です。workflow が使う `tools/specdojo-evidence-scan.mjs` は、`lefthook.yml` が無く workflow だけを使う環境でも比べます。生成する配布物は利用リポジトリの設定を使い、条件を読めないものは理由を示して比較を省きます。利用者の内容と混ぜる `.vscode/extensions.json` は比べません。
+- `config scaffold --coordinator` で置いた統括のファイルも比べます。統括を置いていないリポジトリでは、足りないファイルとして出しません。手で写し、配った写しの記録に無い統括のファイルは比べません。
 - 対話では差分を示し、`y`（適用）・`n`（省略）・`a`（残りすべて適用）・`k`（手元を残す／追加しない）を聞きます。`k` では空でない理由を入力します。`n` は今回だけ省略し、判断を記録しません。既定は省略です。TTY でないときと `--no-interactive` は一覧を示します。
 - `--apply-unmodified` は、残す判断の見直し対象を自動上書きせず、記録上、配ったままの写しを聞かずに更新し、新しく配るファイル（手元にも記録にも無いファイル）を聞かずに足します。手を加えた写しと由来の分からない写しは対話か一覧に残します。`--dry-run` は記録を含め何も書き換えません。
-- 無いファイルは由来で分けて示します。新しく配るファイルは差分の一覧に `new distributed file` と示し、対話の `y` か `--apply-unmodified` で足します。記録があるのに無いファイル（利用者が消したもの）と「置かない」と記録したファイルは足さず、別の一覧に理由とともに示します。戻すときは `npx specdojo config scaffold --provider <name>` を使います。既存のファイルを上書きせず、その provider の無いファイルをすべて足します。
+- 無いファイルは由来で分けて示します。新しく配るファイルは差分の一覧に `new distributed file` と示し、対話の `y` か `--apply-unmodified` で足します。記録があるのに無いファイル（利用者が消したもの）と「置かない」と記録したファイルは足さず、別の一覧に理由とともに示します。戻すときは `npx specdojo config scaffold --provider <name>` を使います。既存のファイルを上書きせず、その provider の無いファイルをすべて足します。統括のファイルは `npx specdojo config scaffold --coordinator --provider <name>` で戻します。
 - 最後に変更ファイル、配布物の残りと由来の内訳、手で比べる対象、該当する移行のお知らせを示します。
 
 ### 2.2. 配った写しの記録
 
-`init`・`config scaffold`（`--provider`・`--lefthook`・`--github-actions`）・`devcontainer scaffold`・`devcontainer host-script`・`update --files-only` は、配ったファイルのパスと中身の SHA-256 と配った版を `.specdojo/distributed-files.json` に記録します。記録はリポジトリに commit し、別の clone でも同じ判定になるようにします。
+`init`・`config scaffold`（`--provider`・`--lefthook`・`--github-actions`・`--coordinator`）・`devcontainer scaffold`・`devcontainer host-script`・`update --files-only` は、配ったファイルのパスと中身の SHA-256 と配った版を `.specdojo/distributed-files.json` に記録します。記録はリポジトリに commit し、別の clone でも同じ判定になるようにします。
 
 ```json
 {
@@ -495,7 +534,7 @@ npx specdojo update --files-only --apply-unmodified
 }
 ```
 
-- 記録するのは、配ったファイルと、配る中身と同じ中身の既存のファイルだけです。配る中身と違う既存のファイルは、手を加えたかが分からないため記録しません。`.vscode/extensions.json` は利用者の内容と混ぜて書くため記録しません。
+- 記録するのは、配ったファイルと、配る中身と同じ中身の既存のファイルだけです。配る中身と違う既存のファイルは、手を加えたかが分からないため記録しません。`.vscode/extensions.json` は利用者の内容と混ぜて書くため記録しません。統括の運用メモも、利用者が書き足していく文書のため記録しません。
 - `update` と `doctor` は、今の中身が記録のハッシュと同じなら「配ったまま手を加えていない写し」、違えば「手を加えた写し」とします。記録は、前の版の原本との比べ方より優先します。このため、同じ版のまま（`--files-only`）でも見分けられます。
 - 版を上げる前の写しの記録は更新の道具が扱い、最後の `update --files-only` が新しい版と同じ中身の写しを記録します。`--files-only` だけで比べる場合、記録の無い差分は由来の分からない写し（`unknown`）として扱います。
 - 手元に無いファイルは、記録にも無ければ新しく配るファイル、記録にあれば利用者が消したファイルとします。記録そのものが無い古いリポジトリでは見分けられないため、無いファイルをすべて新しく配るファイルとして扱います。足しても既存のファイルを上書きせず、同じ実行で記録ができて次からは同じ扱いになるためです。置かないファイルは対話の `k` で記録してください。

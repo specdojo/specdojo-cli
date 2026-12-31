@@ -10,8 +10,8 @@ specdojo:
     - specdojo:project-move-guide
   translated_from:
     locale: ja
-    source_hash: 294782af8548f97b3c9b294d07f534b1ccecda79dca577c721513d005cd89cfb
-    date: "2026-12-26"
+    source_hash: c99967cd2b09434245fcab5ee3536e7f0eed659e25043dcb701135c3ae469eb3
+    date: "2026-12-31"
 ---
 
 # Coordinator Orchestrator Design Guide
@@ -94,7 +94,7 @@ flowchart LR
 
 ### 3.1. Declaring the managed projects
 
-Write the projects to manage as one array in `coordinator.manages` of the coordinator project, and have each managed side point to the coordinator with `coordinated_by.project` (a configuration example is in “Placing it in specdojo-specdojo”). The value is an ID in `projects` for a project in the same repository, and an alias in `external_projects` for one in another repository. The difference in location is confined to resolving the value, so that the way of reading does not have to change even when the coordinator is moved to another repository.
+Write the projects to manage as one array in `coordinator.manages` of the coordinator project, and have each managed side point to the coordinator with `coordinated_by.project` (a configuration example is in “Example of the declarations”). The value is an ID in `projects` for a project in the same repository, and an alias in `external_projects` for one in another repository. The difference in location is confined to resolving the value, so that the way of reading does not have to change even when the coordinator is moved to another repository.
 
 ### 3.2. Reading in the same form
 
@@ -168,7 +168,12 @@ The division of the checks and the reasons are as follows.
 | push and release                             | The settings of the coordinator's agent refuse `git push`, `guarded-push`, `git tag`, and `npm publish`. `guarded-push` remains only for the interactive orchestrator                                      |
 | Approval of a plan by the coordinator itself | `plan approve` requires a `human` in the roster for `--by`, and the settings of the coordinator's agent refuse `plan approve` and `register close`                                                         |
 
-The proposed settings of the coordinator's agent are in `templates/coordinator/`. For claude, they are expressed in `claude/settings.coordinator.json` (`Edit` and `Write` in `permissions.allow` are limited to `base_path` of the coordinator project, and `permissions.deny` refuses `git push`, `guarded-push`, `git tag`, `npm publish`, `register close`, `coordinator plan approve`, and `exec`); for codex, in `codex/coordinator.rules` (`forbidden` of `prefix_rule`) and the write range of the sandbox.
+`config scaffold --coordinator` places the settings of the coordinator's agent (“Placing the coordinator project”). The originals are in `templates/coordinator/`.
+
+- claude: in `.specdojo/claude/settings.coordinator.json`, `permissions.allow` limits `Edit` and `Write` to `base_path` of the coordinator project and `tmp/`, and `permissions.deny` refuses `git push`, `guarded-push`, `git tag`, `npm publish`, `register close`, `coordinator plan approve`, and `exec`.
+- codex: it is started with `base_path` as the working folder, which narrows the write range of the sandbox. The refusals are expressed in `<base_path>/.codex/rules/coordinator.rules` (`forbidden` of `prefix_rule`). If they were in `.codex/rules/` at the top level, close and `guarded-push` would be refused to the orchestrators of the other projects in the same repository too. The rules are read only when this folder is trusted in Codex.
+
+With either provider, `orchestrator launch` adds the repositories declared in `external_projects` and in `repos` of the coordinator to the places where editing is allowed. Do not declare `repos` to change in the coordinator project.
 
 `--by` is not authentication, so the commands alone cannot stop an agent from using the name of a person. What stops that is the settings of the coordinator's agent (the refusal patterns for Bash); the role of the command checks is to stop errors and mix-ups.
 
@@ -183,9 +188,35 @@ The allowed operations differ by the target project, and are judged with `RESERV
 
 ## 6. Placing and moving the coordinator project
 
-### 6.1. Placing it in specdojo-specdojo
+### 6.1. Placing the coordinator project
 
-Add `prj-0000` to `.specdojo/specdojo.config.json` of specdojo-specdojo, and add `coordinated_by` to the managed side (PJR-T9N4). These are protected settings, so a human changes them.
+These are the steps for placing the coordinator in the same repository as the projects it manages.
+
+1. On a branch cut from `main`, add the coordinator project to the settings. Skip this if it already exists.
+
+   ```bash
+   npx specdojo project add --project prj-0000 --name "Coordinator"
+   ```
+
+2. Place the declarations, skill, permission settings, playbook, and start script of the coordinator. First use `--dry-run` to check the files to write and the difference in the settings.
+
+   ```bash
+   npx specdojo config scaffold --coordinator --project prj-0000 \
+     --manages prj-0001 --manages prj-0002 --provider claude --dry-run
+   npx specdojo config scaffold --coordinator --project prj-0000 \
+     --manages prj-0001 --manages prj-0002 --provider claude
+   ```
+
+3. Commit the changes outside `base_path` of the coordinator, and have the user merge them into `main`. Leave what is inside `base_path`, such as the playbook, out of `main`.
+4. Prepare the integration branch and the register with `npx specdojo project prepare --project prj-0000`, and commit the playbook and the other files left out to the integration branch. To run the coordinator in the repository itself, add `--no-worktree` and switch to the integration branch as guided.
+5. Confirm with `npx specdojo coordinator collect --project prj-0000` that all managed projects can be read.
+6. Start the coordinator with `npm run orch:coordinator:claude` (`npm run orch:coordinator:codex` for Codex).
+
+To add a project later, run step 2 again with that project in `--manages`. Only the declarations are added, and the files already placed do not change. See “config scaffold” in the [[specdojo:command-reference-setup|CLI Command Reference (Setup and Settings)]] for what is written and the conditions under which it stops.
+
+### 6.2. Example of the declarations
+
+In specdojo-specdojo, `prj-0000` is the coordinator project, and `coordinated_by` is written on the managed side (PJR-T9N4).
 
 ```json
 {
@@ -214,7 +245,7 @@ Add `prj-0000` to `.specdojo/specdojo.config.json` of specdojo-specdojo, and add
 }
 ```
 
-In the repository of prj-0002, add an alias that points to the coordinator, and `coordinated_by`.
+In the repository of prj-0002, add an alias that points to the coordinator, and `coordinated_by`. `config scaffold --coordinator` does not rewrite the settings of another repository, so add these declarations there before passing a project in another repository to `--manages`.
 
 ```json
 {
@@ -231,7 +262,7 @@ In the repository of prj-0002, add an alias that points to the coordinator, and 
 
 The receiving side confirms the reference to the approval by looking up the refs of the coordinator's register from this declaration.
 
-### 6.2. Moving it to a new repository
+### 6.3. Moving it to a new repository
 
 1. Stop the coordinator's routines, and set the open plans to `decided` or `rejected`.
 2. Move `prj-0000` to the new repository (e.g. `../specdojo-coordinator`) by the steps in the [[specdojo:project-move-guide|Project Move Guide]]. Do not change the ID of the project.
@@ -244,7 +275,7 @@ The receiving side confirms the reference to the approval by looking up the refs
 
 The coordinator's records exist only in `prj-0000`, and only the filings and the autopilot events remain on the side of each project.
 
-### 6.3. Integration test viewpoints for confirming that it can be moved
+### 6.4. Integration test viewpoints for confirming that it can be moved
 
 | Viewpoint                  | What to confirm                                                                                                                                          |
 | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -8,6 +8,7 @@ const MAX_DESCRIPTION_LENGTH = 1024;
 const SKILL_DIRECTORIES = [
   "templates/agent-skills",
   "templates/claude/skills",
+  "templates/coordinator/claude/skills",
   "templates/coordinator/skills",
 ];
 

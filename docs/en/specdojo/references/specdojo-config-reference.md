@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 288d15e009a7a8e4972fd99737f888ba5fbb3c224744757838b6d84a711e5f03
+    source_hash: 0b3d7e1c5e399d4d441b08b6e47cb4be591329e0f80513d06fd8e945d2dcacf9
     date: "2026-12-31"
 ---
 
@@ -305,7 +305,7 @@ An existing dedicated worktree is reused; if there is none, it is created under 
 
 ### 4.3. Keys of `coordinator` and `coordinated_by`
 
-`projects.<project-id>.coordinator` makes the project a coordinator project, and declares the projects that `coordinator collect` reads. `projects.<project-id>.coordinated_by` points to the coordinator from the managed side. See the [[specdojo:coordinator-orchestrator-guide|Coordinator Orchestrator Design Guide]] for the design.
+`projects.<project-id>.coordinator` makes the project a coordinator project, and declares the projects that `coordinator collect` reads. `projects.<project-id>.coordinated_by` points to the coordinator from the managed side. For projects in the same repository, `config scaffold --coordinator` writes both declarations together. See the [[specdojo:coordinator-orchestrator-guide|Coordinator Orchestrator Design Guide]] for the design.
 
 | Key                                  | Default value | Role                                                                                                                                                                                                                                                                                                                                       |
 | ------------------------------------ | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
