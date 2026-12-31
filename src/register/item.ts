@@ -209,6 +209,35 @@ export type RegisterItemValidationResult = {
 
 const FRONTMATTER_RE = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/;
 
+// 登録項目の欄の一覧（書き出す順）。RegisterItemFieldUpdates に欄を足すと、ここに足すまで型検査が
+// 通らない。個票の間で欄を写す処理はこの一覧を使い、欄ごとの漏れを作らない（PJR-X7RF）。
+export const REGISTER_ITEM_FIELD_KEYS: readonly string[] = Object.keys({
+  item_type: true,
+  track: true,
+  domains: true,
+  item_status: true,
+  priority: true,
+  difficulty: true,
+  owner: true,
+  registered_at: true,
+  start_on: true,
+  due_on: true,
+  completed_at: true,
+  block_reason: true,
+  conclusion: true,
+  derived_from: true,
+  depends_on: true,
+  autopilot: true,
+  commit_type: true,
+  commit_scope: true,
+  read_only: true,
+  approach: true,
+  targets: true,
+  sources: true,
+  target_path: true,
+  target_rulebook: true,
+} satisfies Record<keyof RegisterItemFieldUpdates, true>);
+
 // frontmatter の specdojo 名前空間で使うキー順。書き戻しのたびに同じ並びへ整えて、
 // 生成物としての差分を安定させる。表に無いキーは末尾へ元の順序で残す。
 const SPECDOJO_KEY_ORDER = [
@@ -218,30 +247,7 @@ const SPECDOJO_KEY_ORDER = [
   "rulebook",
   "part_of",
   "based_on",
-  "item_type",
-  "track",
-  "domains",
-  "item_status",
-  "priority",
-  "difficulty",
-  "owner",
-  "registered_at",
-  "start_on",
-  "due_on",
-  "completed_at",
-  "block_reason",
-  "conclusion",
-  "derived_from",
-  "depends_on",
-  "autopilot",
-  "commit_type",
-  "commit_scope",
-  "read_only",
-  "approach",
-  "targets",
-  "sources",
-  "target_path",
-  "target_rulebook",
+  ...REGISTER_ITEM_FIELD_KEYS,
 ];
 
 // ================================
@@ -698,6 +704,18 @@ export function applyRegisterItemFields(
         continue;
       }
       fields[key] = value;
+    }
+  });
+}
+
+// 個票の登録項目の欄を、正とする個票（source）の値へそろえる。source に無い欄は消す。本文と文書の
+// 欄（id・status など）は content のまま残す。どちらかの frontmatter を読めなければ例外を投げる。
+export function overlayRegisterItemFields(content: string, source: string): string {
+  const sourceFields = readSpecdojoFields(source);
+  return updateSpecdojoFields(content, (fields) => {
+    for (const key of REGISTER_ITEM_FIELD_KEYS) {
+      if (Object.hasOwn(sourceFields, key)) fields[key] = sourceFields[key];
+      else delete fields[key];
     }
   });
 }
