@@ -96,7 +96,7 @@ pipeline では `agent_pipeline.stages` を `executor`、`reporter` の順に定
 
 ## 3. エージェントの定義
 
-`.specdojo/agent-members.yaml` の member には `type: agent` と `provider`・`capabilities`・`proficiency`・`priority` を定義します。特定のモデルを表す実体には `model` も定義します。reasoning effort は member ではなく、`exec-defaults.yaml` の `command_params`（`by_proficiency`・`by_nickname`）に `effort` として定義します。schema は member の `effort` も受け付けますが、起動コマンドの展開には使いません。起動コマンドは通常 member には書かず、`.specdojo/exec-defaults.yaml` の `providers.<provider>.command_template` を member 属性（`{nickname}`・`{model}`・`{mode}`・`{proficiency}` と `command_params` の変数）で展開して解決します。member の `command` はテンプレートで表現できない特殊構成向けの上書きとしてのみ使います。
+`.specdojo/agent-members.yaml` の member には `type: agent` と `provider`・`capabilities`・`proficiency`・`priority` を定義します。特定のモデルを表す実体には `model`、member ごとに推論強度を指定する場合は `effort` も定義します（`effort` の省略時は `exec-defaults.yaml` の `command_params` の `effort` を使います）。起動コマンドは通常 member には書かず、`.specdojo/exec-defaults.yaml` の `providers.<provider>.command_template` を member 属性（`{nickname}`・`{model}`・`{effort}`・`{mode}`・`{proficiency}` と `command_params` の変数）で展開して解決します。member の `command` はテンプレートで表現できない特殊構成向けの上書きとしてのみ使います。
 
 次は名簿の全体の例です。トップレベルの `version` は必須です。`mode` と `model` は、provider の `command_template` が使う場合に必要です。この例は、「ローカルLLM構成（executor / reporter とも同一 provider）」にある opencode の `command_template`（`{model}` と、`mode` から選ぶ `{agent}` を使う）で起動できます。
 
@@ -153,7 +153,7 @@ aliases:
 
 alias の連鎖は使用できますが、循環してはならず、終端は存在する有効な member でなければなりません。`loadMemberRoster` はこの整合性を読み込み時に検証します。`aliases` のない従来形式も引き続き有効です。
 
-`--by`・`--executor-by`・`--reporter-by`・`--fallback-executor-by`・`--fallback-reporter-by` の指定、Schedule / Job / routine の `agent` には、実体名と alias のどちらも使用できます。alias は command を組み立てる前に実体へ解決され、`{nickname}` と `{model}` には実体の値が入ります。自動選択は初めから実体を候補にします。event・pipeline state・result の actor には、実際に動いた model を追跡できるよう実体名だけを記録します。指定された alias は actor の別フィールドには保存せず、対応関係は agent 名簿を正本とします。
+`--by`・`--executor-by`・`--reporter-by`・`--fallback-executor-by`・`--fallback-reporter-by` の指定、Schedule / Job / routine の `agent` には、実体名と alias のどちらも使用できます。alias は command を組み立てる前に実体へ解決され、`{nickname}`・`{model}`・`{effort}` には実体の値が入ります。自動選択は初めから実体を候補にします。event・pipeline state・result の actor には、実際に動いた model を追跡できるよう実体名だけを記録します。指定された alias は actor の別フィールドには保存せず、対応関係は agent 名簿を正本とします。
 
 pipeline 専用 agent には `stage_role: executor` または `stage_role: reporter` を指定します。`stage_role` を省略した既存 agent は従来の単一 agent フロー専用です。自動選択では、従来タスクから stage role 付き agent を除外し、pipeline stage から stage role 未指定 agent と異なる stage role の agent を除外します。これにより既存 agent 定義を変更せず、新しい pipeline agent を追加できます。
 
@@ -518,7 +518,7 @@ runner の統合・記帳が互いの順番を待つ scheduler lock の上限も
 
 provider ごとに挙動が異なる設定は `providers.<provider>` に置きます。各キーは対応するグローバル値を完全に置き換え、未指定のキーはグローバル値にフォールバックします。`<provider>` は `.specdojo/agent-members.yaml` の member の `provider` に対応します。指定できるキーは次のとおりです。
 
-- `command_template`: その provider の agent を起動するコマンドテンプレート。`{nickname}`・`{model}`・`{mode}`・`{proficiency}` と `command_params` の変数を member 属性で展開します。`model` のない従来 member は、これまでどおり `command_params` の `model` を使用できます。グローバル既定は持ちません。
+- `command_template`: その provider の agent を起動するコマンドテンプレート。`{nickname}`・`{model}`・`{effort}`・`{mode}`・`{proficiency}` と `command_params` の変数を member 属性で展開します。member に `model`・`effort` がある場合は `command_params`（`by_nickname` を含む）より優先し、持たない member はこれまでどおり `command_params` の値を使用できます。グローバル既定は持ちません。
 - `command_params`: テンプレートの追加変数表。`by_mode.<mode>`、`by_proficiency.<proficiency>`、`by_nickname.<nickname>` に変数名と値の組を置きます。同じ変数は `by_nickname`、`by_proficiency`、`by_mode` の順で優先します。
 
 `frontier` member を起動する provider には、`command_params.by_proficiency.frontier` が必要です。未定義なら member 名と不足する設定パスを示して起動前に停止します。member の `command` 上書きでも同じ検査を行います。追加変数が不要なら `frontier: {}` と書けます。`specdojo init --exec` の雛形は、Codex に `{ effort: xhigh }`、ほかの標準 provider に `{}` を用意します。既存リポジトリでは、member の追加に先立ってこの設定を加えます。
@@ -546,7 +546,7 @@ providers:
   codex:
     command_template: 'codex exec --ephemeral --sandbox workspace-write -c approval_policy="never" -c sandbox_workspace_write.network_access=false --model {model} -c model_reasoning_effort="{effort}"'
     command_params:
-      by_proficiency: # model は実体の member の model を使い、effort だけを切り替える
+      by_proficiency: # member に effort がないときの値を proficiency で切り替える
         normal: { effort: medium }
         expert: { effort: high }
         frontier: { effort: xhigh }
@@ -554,7 +554,7 @@ providers:
         sol-review-executor: { effort: xhigh }
 ```
 
-`by_nickname` は、同じ provider の一部 member だけモデルなどを差し替える用途です。層をまたぐ同名変数は意図的な上書きとして許可されます。一方、`nickname`、`mode`、`proficiency` は組み込み変数なので、どの `command_params` 層でも再定義できません。
+`by_nickname` は、member に持たせない変数などを同じ provider の一部 member だけ差し替える用途です。層をまたぐ同名変数は意図的な上書きとして許可されます。一方、`nickname`、`mode`、`proficiency` は組み込み変数なので、どの `command_params` 層でも再定義できません。
 
 Claude Code と OpenCode は、member の identity と `--agent` で選ぶ役割定義を分けます。実体 member の `model` は `{model}` へ、`command_params` の `agent` は `{agent}` へ展開し、同じ役割ファイルを複数モデルで共有します。edit / review / report は `by_mode`、expert や grade のように mode だけで一意に決まらない役割は `by_proficiency` または `by_nickname` で `agent` を上書きします。
 
@@ -749,7 +749,7 @@ phase_sets:
             proficiency: normal
 ```
 
-executor 候補は provider をまたいで `capabilities` / `proficiency` / `priority` で選ばれます。クラウド provider 側は既存の command template をそのまま使い、member に `stage_role: executor` と、テンプレートの `{model}` に入る `model` を定義します。codex の `{effort}` は `command_params.by_proficiency` から選ばれます。`codex-expert-executor` は「エージェントの定義」と同じく、実体 `sol-executor` の別名です。
+executor 候補は provider をまたいで `capabilities` / `proficiency` / `priority` で選ばれます。クラウド provider 側は既存の command template をそのまま使い、member に `stage_role: executor` と、テンプレートの `{model}` に入る `model` を定義します。この例のように member に `effort` を書かない場合、codex の `{effort}` は `command_params.by_proficiency` から選ばれます。`codex-expert-executor` は「エージェントの定義」と同じく、実体 `sol-executor` の別名です。
 
 ```yaml
 version: 1

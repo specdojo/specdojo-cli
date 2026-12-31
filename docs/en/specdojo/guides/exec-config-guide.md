@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 8f195fe5bb622f5682353b262b4a9278bfa2e8dd47f7b0f59a3b43ec240e77d4
-    date: "2026-12-30"
+    source_hash: 9f0b7f28d6b8db45c6003f834537111d3e70918ca380301e2598d2bb5bd8b58c
+    date: "2026-12-31"
 ---
 
 # exec Configuration Guide
@@ -98,7 +98,7 @@ The order of resolution is `--executor-by` / `--reporter-by`, then `agent` of th
 
 ## 3. Defining agents
 
-For a member in `.specdojo/agent-members.yaml`, define `type: agent` and `provider`, `capabilities`, `proficiency`, and `priority`. For an entity that represents a specific agent model, also define `model`. Define the reasoning effort not in the member but as `effort` in `command_params` (`by_proficiency`, `by_nickname`) of `exec-defaults.yaml`. The schema also accepts `effort` in a member, but it is not used to expand the startup command. Normally, the startup command is not written in the member; it is resolved by expanding `providers.<provider>.command_template` in `.specdojo/exec-defaults.yaml` with the member attributes (`{nickname}`, `{model}`, `{mode}`, `{proficiency}`, and the variables of `command_params`). Use `command` of a member only as an override for special setups that cannot be expressed with the template.
+For a member in `.specdojo/agent-members.yaml`, define `type: agent` and `provider`, `capabilities`, `proficiency`, and `priority`. For an entity that represents a specific agent model, also define `model`, and define `effort` when specifying the reasoning effort per member (when `effort` is omitted, `effort` in `command_params` of `exec-defaults.yaml` is used). Normally, the startup command is not written in the member; it is resolved by expanding `providers.<provider>.command_template` in `.specdojo/exec-defaults.yaml` with the member attributes (`{nickname}`, `{model}`, `{effort}`, `{mode}`, `{proficiency}`, and the variables of `command_params`). Use `command` of a member only as an override for special setups that cannot be expressed with the template.
 
 The following is an example of a whole registry. The top-level `version` is required. `mode` and `model` are needed when `command_template` of the provider uses them. This example can be started with the opencode `command_template` in “Local LLM setup (same provider for executor and reporter)” (which uses `{model}`, and `{agent}` chosen from `mode`).
 
@@ -155,7 +155,7 @@ aliases:
 
 Aliases can be chained, but the chain must not be circular, and its end must be an existing, enabled member. `loadMemberRoster` validates this consistency at loading. The conventional form without `aliases` also remains valid.
 
-Both entity names and aliases can be used in `--by`, `--executor-by`, `--reporter-by`, `--fallback-executor-by`, and `--fallback-reporter-by`, and in `agent` of the Schedule / Job / routine. An alias is resolved to the entity before the command is composed, and `{nickname}` and `{model}` receive the values of the entity. Automatic selection takes entities as candidates from the start. Only the entity name is recorded as the actor of events, pipeline state, and results, so that the model that actually worked can be traced. The specified alias is not saved in a separate field of the actor; the agent member registry is the authoritative source for the correspondence.
+Both entity names and aliases can be used in `--by`, `--executor-by`, `--reporter-by`, `--fallback-executor-by`, and `--fallback-reporter-by`, and in `agent` of the Schedule / Job / routine. An alias is resolved to the entity before the command is composed, and `{nickname}`, `{model}`, and `{effort}` receive the values of the entity. Automatic selection takes entities as candidates from the start. Only the entity name is recorded as the actor of events, pipeline state, and results, so that the model that actually worked can be traced. The specified alias is not saved in a separate field of the actor; the agent member registry is the authoritative source for the correspondence.
 
 For an agent dedicated to pipelines, specify `stage_role: executor` or `stage_role: reporter`. An existing agent that omits `stage_role` is only for the conventional single-agent flow. Automatic selection excludes agents with a stage role from conventional tasks, and excludes agents without a stage role and agents with a different stage role from a pipeline stage. This lets you add new pipeline agents without changing the existing agent definitions.
 
@@ -520,7 +520,7 @@ This serialization applies to all paths within the same `exec run` process. The 
 
 Place settings whose behavior differs per provider in `providers.<provider>`. Each key completely replaces the corresponding global value, and unspecified keys fall back to the global value. `<provider>` corresponds to `provider` of a member in `.specdojo/agent-members.yaml`. The keys that can be specified are as follows.
 
-- `command_template`: The command template that starts the agents of the provider. `{nickname}`, `{model}`, `{mode}`, `{proficiency}`, and the variables of `command_params` are expanded with the member attributes. A conventional member without `model` can use `model` of `command_params` as before. It has no global default.
+- `command_template`: The command template that starts the agents of the provider. `{nickname}`, `{model}`, `{effort}`, `{mode}`, `{proficiency}`, and the variables of `command_params` are expanded with the member attributes. When a member has `model` or `effort`, it takes priority over `command_params` (including `by_nickname`); a member without them can use the values in `command_params` as before. It has no global default.
 - `command_params`: The table of additional variables of the template. Place pairs of a variable name and a value in `by_mode.<mode>`, `by_proficiency.<proficiency>`, and `by_nickname.<nickname>`. For the same variable, the order of priority is `by_nickname`, `by_proficiency`, `by_mode`.
 
 A provider that starts a `frontier` member requires `command_params.by_proficiency.frontier`. If it is not defined, it stops before startup, showing the member name and the missing configuration path. The same check is performed for the `command` override of a member. If no additional variables are needed, you can write `frontier: {}`. The template of `specdojo init --exec` provides `{ effort: xhigh }` for Codex and `{}` for the other standard providers. In an existing repository, add this setting before adding the member.
@@ -548,7 +548,7 @@ providers:
   codex:
     command_template: 'codex exec --ephemeral --sandbox workspace-write -c approval_policy="never" -c sandbox_workspace_write.network_access=false --model {model} -c model_reasoning_effort="{effort}"'
     command_params:
-      by_proficiency: # Uses model of the entity member, and switches only effort
+      by_proficiency: # Switches effort by proficiency when the member omits effort
         normal: { effort: medium }
         expert: { effort: high }
         frontier: { effort: xhigh }
@@ -556,7 +556,7 @@ providers:
         sol-review-executor: { effort: xhigh }
 ```
 
-`by_nickname` is for replacing the model and so on for only some members of the same provider. A variable of the same name across layers is permitted as an intentional override. On the other hand, `nickname`, `mode`, and `proficiency` are built-in variables, so they cannot be redefined in any layer of `command_params`.
+`by_nickname` is for replacing variables omitted on the member for only some members of the same provider. A variable of the same name across layers is permitted as an intentional override. On the other hand, `nickname`, `mode`, and `proficiency` are built-in variables, so they cannot be redefined in any layer of `command_params`.
 
 For Claude Code and OpenCode, separate the identity of the member from the role definition chosen with `--agent`. `model` of the entity member is expanded into `{model}` and `agent` of `command_params` into `{agent}`, so that multiple models share the same role file. For edit / review / report, override `agent` with `by_mode`; for roles that are not determined uniquely by mode alone, such as expert and grade, override it with `by_proficiency` or `by_nickname`.
 
@@ -751,7 +751,7 @@ phase_sets:
             proficiency: normal
 ```
 
-The executor is chosen from candidates across providers by `capabilities` / `proficiency` / `priority`. On the cloud provider side, use the existing command template as is, and define in the member `stage_role: executor` and the `model` that goes into `{model}` of the template. `{effort}` of codex is chosen from `command_params.by_proficiency`. As in “Defining agents”, `codex-expert-executor` is an alias of the concrete member `sol-executor`.
+The executor is chosen from candidates across providers by `capabilities` / `proficiency` / `priority`. On the cloud provider side, use the existing command template as is, and define in the member `stage_role: executor` and the `model` that goes into `{model}` of the template. When `effort` is omitted in the member as in this example, `{effort}` of codex is chosen from `command_params.by_proficiency`. As in “Defining agents”, `codex-expert-executor` is an alias of the concrete member `sol-executor`.
 
 ```yaml
 version: 1
