@@ -45,7 +45,7 @@ CLI Command Reference: Setup and Configuration
 
 ### 1.1. init
 
-`init` は対話できる端末で、言語（`ja` か `en`）、オーケストレーターの provider（複数指定可）、人のニックネームの 3 問だけを聞きます。言語は `kata_locale` と `output_locale` の両方に使い、以後の質問と画面もその言語で出します。言語の既定は、`LC_ALL`・`LC_MESSAGES`・`LANG` の順に最初の空でない値が日本語なら `ja`、ほかは `en` です。`--kata-locale` を渡したときと、設定がすでにあるときは、言語を聞きません。各回答を検証し、不正ならその質問だけをやり直します。provider は少なくとも 1 つ選びます。project は作らず、共有設定を `projects: {}` で作り、ニックネームを Git 管理外のローカル設定の `user.nickname` に保存します。この初期保存時だけ人の名簿との照合を省きます。provider の本文・skill と起動スクリプトを配り、最後に起動コマンドと `orchestrator brief` の段階 0 から設定を進める案内を出します。`main` への最初の commit は、project の設定を足した後に土台と一緒に 1 回で行うよう案内します。
+`init` は対話できる端末で、言語（`ja` か `en`）、オーケストレーターの provider（複数指定可）、人のニックネームの 3 問だけを聞きます。言語は `kata_locale` と `output_locale` の両方に使い、以後の質問と画面もその言語で出します。言語の既定は、`LC_ALL`・`LC_MESSAGES`・`LANG` の順に最初の空でない値が日本語なら `ja`、ほかは `en` です。`--kata-locale` を渡したときと、設定がすでにあるときは、言語を聞きません。各回答を検証し、不正ならその質問だけをやり直します。provider は少なくとも 1 つ選びます。project は作らず、共有設定を `projects: {}` で作り、ニックネームを Git 管理外のローカル設定の `user.nickname` に保存します。この初期保存時だけ人の名簿との照合を省きます。agent の定義・権限の設定・skill・agent の名簿・`exec-defaults.yaml` は全 provider の分を置き、起動スクリプトと仕事の割り当ては選んだ provider の分だけを作ります。最後に起動コマンドと `orchestrator brief` の段階 0 から設定を進める案内を出します。`main` への最初の commit は、project の設定を足した後に土台と一緒に 1 回で行うよう案内します。
 
 起動後は、`project add` で設定だけを足すか、`config init --project <id> --name <name> [--nickname <nickname>]` で最初の project・登録簿・人の名簿を作れます。ニックネームを省略すると保存済みの `user.nickname` を使います。`init --project <id>`（`--exec`・`--provider` 付きも）でも同じように空の `projects` に project を足して続けられます。途中で止まったときは、原因を除いて同じコマンドを流し直すと、足りないファイルを作って続けます。引数なしの `config init` は従来のテンプレート作成です。
 
@@ -68,30 +68,30 @@ Antigravity（`agy`）provider を復元しました。`init`・`config scaffold
 
 非対話環境では質問せず、次の主要オプションと既定値を使います。
 
-| オプション                     | 用途                                                                                             | 既定値                                            |
-| ------------------------------ | ------------------------------------------------------------------------------------------------ | ------------------------------------------------- |
-| `--yes`                        | 質問せず既定値と指定済みオプションで実行する                                                     | -                                                 |
-| `--project <id>`               | project ID                                                                                       | 設定にある project、無ければ `prj-0001`           |
-| `--name <name>`                | project の表示名                                                                                 | `My Project`                                      |
-| `--kata-locale <ja\|en>`       | kata と CLI が書く文の言語（`kata_locale` と `output_locale` に書く）                            | `ja`                                              |
-| `--output-locale <ja\|en>`     | CLI が書く文の言語を kata と別にする（`output_locale` だけに書く）                               | `--kata-locale` と同じ                            |
-| `--no-register`                | register を作らない                                                                              | register を作る                                   |
-| `--nickname <nickname>`        | 人の名簿に書き、ローカル設定に保存する nickname                                                  | `owner`                                           |
-| `--display-name <name>`        | 人の名簿に書く表示名                                                                             | `Project Owner`                                   |
-| `--provider <names>`           | provider をカンマ区切りで指定する                                                                | `codex`                                           |
-| `--exec`                       | executor / reporter の名簿と起動設定を作る                                                       | 作らない                                          |
-| `--catalog <size>`             | `small` / `medium` / `large` / `full` の成果物カタログを作る（対話では質問しない。選び方は後述） | 作らない                                          |
-| `--devcontainer`               | 選んだ provider の Dev Container を作る                                                          | 作らない                                          |
-| `--lefthook`                   | commit 前と push 前の文書・SpecDojo 検査を行う Git hook を作る                                   | 作らない                                          |
-| `--protect-main`               | Git hook の pre-push に main への push を拒む検査を足す（Git hook が要る）                       | 足さない                                          |
-| `--github-actions`             | GitHub Actions の workflow を作る（対話では質問しない）                                          | 作らない                                          |
-| `--slidev`                     | 非推奨。Slidev 本体と kata 用の整形・検査設定を追加する                                          | 追加しない                                        |
-| `--no-slidev`                  | Slidev を追加しない（既定と同じ）                                                                | -                                                 |
-| `--devcontainer-preset <name>` | Dev Container の preset（`minimal` / `recommended` / `full`）を選ぶ                              | `recommended`                                     |
-| `--devcontainer-port <port>`   | Dev Container の文書サイトのホスト側のポート（`--devcontainer` が要る）                          | 5173 から空いている番号                           |
-| `--tmux` / `--no-tmux`         | tmux でセッションを保つ（Dev Container ならホストの本体スクリプトも作る）                        | `recommended` と `full` の Dev Container だけ使う |
-| `--workspace-name <name>`      | Dev Container 内で使う親ディレクトリ名                                                           | ホスト側の親名                                    |
-| `--dry-run`                    | 作成・変更予定だけを表示する                                                                     | 書き込む                                          |
+| オプション                     | 用途                                                                                               | 既定値                                            |
+| ------------------------------ | -------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| `--yes`                        | 質問せず既定値と指定済みオプションで実行する                                                       | -                                                 |
+| `--project <id>`               | project ID                                                                                         | 設定にある project、無ければ `prj-0001`           |
+| `--name <name>`                | project の表示名                                                                                   | `My Project`                                      |
+| `--kata-locale <ja\|en>`       | kata と CLI が書く文の言語（`kata_locale` と `output_locale` に書く）                              | `ja`                                              |
+| `--output-locale <ja\|en>`     | CLI が書く文の言語を kata と別にする（`output_locale` だけに書く）                                 | `--kata-locale` と同じ                            |
+| `--no-register`                | register を作らない                                                                                | register を作る                                   |
+| `--nickname <nickname>`        | 人の名簿に書き、ローカル設定に保存する nickname                                                    | `owner`                                           |
+| `--display-name <name>`        | 人の名簿に書く表示名                                                                               | `Project Owner`                                   |
+| `--provider <names>`           | provider をカンマ区切りで指定する                                                                  | `codex`                                           |
+| `--exec`                       | 設定がすでにあるリポジトリに、agent の名簿と起動の設定を足す。新しいリポジトリでは付けなくても作る | 新しいリポジトリだけに作る                        |
+| `--catalog <size>`             | `small` / `medium` / `large` / `full` の成果物カタログを作る（対話では質問しない。選び方は後述）   | 作らない                                          |
+| `--devcontainer`               | 選んだ provider の Dev Container を作る                                                            | 作らない                                          |
+| `--lefthook`                   | commit 前と push 前の文書・SpecDojo 検査を行う Git hook を作る                                     | 作らない                                          |
+| `--protect-main`               | Git hook の pre-push に main への push を拒む検査を足す（Git hook が要る）                         | 足さない                                          |
+| `--github-actions`             | GitHub Actions の workflow を作る（対話では質問しない）                                            | 作らない                                          |
+| `--slidev`                     | 非推奨。Slidev 本体と kata 用の整形・検査設定を追加する                                            | 追加しない                                        |
+| `--no-slidev`                  | Slidev を追加しない（既定と同じ）                                                                  | -                                                 |
+| `--devcontainer-preset <name>` | Dev Container の preset（`minimal` / `recommended` / `full`）を選ぶ                                | `recommended`                                     |
+| `--devcontainer-port <port>`   | Dev Container の文書サイトのホスト側のポート（`--devcontainer` が要る）                            | 5173 から空いている番号                           |
+| `--tmux` / `--no-tmux`         | tmux でセッションを保つ（Dev Container ならホストの本体スクリプトも作る）                          | `recommended` と `full` の Dev Container だけ使う |
+| `--workspace-name <name>`      | Dev Container 内で使う親ディレクトリ名                                                             | ホスト側の親名                                    |
+| `--dry-run`                    | 作成・変更予定だけを表示する                                                                       | 書き込む                                          |
 
 `--catalog` の規模の選び方は [[specdojo:dct-index-rulebook|成果物カタログ（インデックス）作成ルール]] の「メタ情報と規模の決め方」を参照してください。名前を決めないと作れない成果物は、足すコマンドの例を画面に示します。
 
@@ -105,10 +105,16 @@ Slidev か Git hook の依存を `package.json` に足したとき、`package-lo
 
 `--tmux` は、Dev Container を作る場合は Dev Container の tmux と常時稼働ホストで使う本体スクリプト（`.specdojo/host/devcontainer-tmux.sh`）を作り、Dev Container を作らない場合は手元で tmux のセッションを作るか入るスクリプト（`.specdojo/host/local-tmux.sh`）を作ります。どちらのスクリプトも、既にあれば手を加えた内容を残すため書き換えません。入っている版の内容へ更新するときは `update --files-only` で差分を確かめて選びます。最後の案内には、選んだパターンの次の手順だけを出します。
 
-`init` が作る `.specdojo/agent-members.yaml` と `.specdojo/exec-defaults.yaml` は、選択した
-provider だけを含みます。親 runner の検証は、対応する `package.json` の npm script が存在する
+`init` が作る `.specdojo/agent-members.yaml` と `.specdojo/exec-defaults.yaml` は、全 provider の
+agent と起動の設定を含みます。仕事の割り当て（`routing`）と、自動で選ぶ対象（`auto_select_providers`）は、
+選択した provider だけです。`--provider none` では割り当てを作らず、最初の provider を足したときに作ります。
+設定がすでにあるリポジトリでは、`--exec` を付けたときだけ 2 つのファイルを扱います。どちらも無ければ同じ形で作り、
+すでにあるファイルには、選択した provider の足りない分だけを足します（「使う provider と親の検証を足す」）。
+
+親 runner の検証は、対応する `package.json` の npm script が存在する
 ID だけを `pipeline.parent_validations` へ設定し、該当する script がなければこの設定を省略します。
-採用した ID と省略理由は実行時に表示します。最後にオーケストレーターの起動コマンド、最初の起票、
+採用した ID と省略理由は実行時に表示します。script を後から足したときは
+`config scaffold --parent-validations` で反映します。最後にオーケストレーターの起動コマンド、最初の起票、
 オーケストレーターを使わない `--executor-by` / `--reporter-by` の実行例、作成ファイルの commit を
 次の一歩として表示します（カタログを作らなかった場合は、後から `catalog scaffold` で追加する案内も含みます）。`run.worktree_base` は `../<リポジトリ名>-worktrees` です。個別に設定する
 場合は、以下の `config init`、`config scaffold`、`register scaffold` などを利用します。
@@ -153,6 +159,24 @@ exec の result の commit 前検査は markdownlint-cli が読む利用リポ�
 `config set-user --nickname <name>` は、主の作業ツリーの `.specdojo/specdojo.local.config.json` に `user.nickname` を書きます。ファイルが無ければ作り、ほかのキーは残します。名前は、設定の各 project の人の名簿（`members_path`）にある nickname か別名でなければならず、agent の名簿（`agent-members.yaml`）の nickname を含む該当しない名前は書かずに終了コード 1 で終わります（誤りの文には人の nickname だけを示します）。名簿は検査せずに読んだ共有の設定から引くため、ローカル設定に誤った名前が残っていても書き換えられます。主の作業ツリーに人の名簿が無いとき（`main` を置いたままにする構成など）は、コマンドを実行した作業ツリーの名簿から引きます。`--dry-run` は書かずに対象のファイルを表示します。オーケストレーターは起動時に `orchestrator brief` でこの値の有無を見て、無ければ名簿のどなたかを聞き、答えをこのコマンドで覚えます。
 
 ### 1.5. config scaffold
+
+#### 1.5.1. 使う provider と親の検証を足す
+
+`config scaffold --provider <name>` は、agent の定義・権限の設定・skill のうち無いファイルと、オーケストレーターの起動スクリプトを足します。`agent-members.yaml` と `exec-defaults.yaml` がそろっていれば、続けてその provider を仕事の割り当てに加えます。手を加えた名簿・割り当てとコメントは残し、同じコマンドを何度流しても結果は変わりません。足す内容の一覧は [[specdojo:exec-config-guide|exec設定ガイド]] の「使う provider を足す」を参照してください。
+
+```bash
+specdojo config scaffold --provider codex --dry-run
+specdojo config scaffold --provider codex
+```
+
+| オプション             | 内容                                                                                                                                                       |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--files-only`         | `--provider` と使う。配布されるファイルだけを置き、割り当てと起動スクリプトは変えない                                                                      |
+| `--parent-validations` | `package.json` に script があり、まだ書かれていない検証を `pipeline.parent_validations` に足す。すでにある指定は変えない。単独でも `--provider` とも使える |
+
+2 つのファイルのどちらかが無いときはファイルを置くだけで、割り当ては作りません。`init --exec --provider <name>` で作ってください。
+
+#### 1.5.2. Git hook・GitHub Actions などを足す
 
 `config scaffold --slidev`（非推奨）は、`@slidev/cli`・`prettier-plugin-slidev`・`prettier` の不足する
 devDependencies を表示してから `package.json` へ追加し、未作成なら `.prettierrc` と
@@ -324,7 +348,7 @@ specdojo config scaffold --coordinator --project prj-0000 \
 
 `Git Bash` を探す順は [[specdojo:exec-config-guide|exec設定ガイド]] の「Windows での起動」を参照してください。
 
-agent の CLI の判定は次のとおりです。求めるのは、`package.json` の script が `orchestrator launch --provider <name>` で使う CLI です。
+agent の CLI の判定は次のとおりです。求めるのは、`package.json` の script が `orchestrator launch --provider <name>` で使う CLI です。`init` は全 provider の設定ファイルを置きますが、script は選んだ provider の分だけなので、選んでいない provider の CLI が無くても警告しません。
 
 - そのような script が無ければ、どれか 1 つがあれば足ります。1 つも無ければ必須の不足です。
 - 使うもののすべてが無ければ必須の不足、一部だけ無ければ警告です。
@@ -518,7 +542,7 @@ npx specdojo update --files-only --apply-unmodified
 - `config scaffold --coordinator` で置いた統括のファイルも比べます。統括を置いていないリポジトリでは、足りないファイルとして出しません。手で写し、配った写しの記録に無い統括のファイルは比べません。
 - 対話では差分を示し、`y`（適用）・`n`（省略）・`a`（残りすべて適用）・`k`（手元を残す／追加しない）を聞きます。`k` では空でない理由を入力します。`n` は今回だけ省略し、判断を記録しません。既定は省略です。TTY でないときと `--no-interactive` は一覧を示します。
 - `--apply-unmodified` は、残す判断の見直し対象を自動上書きせず、記録上、配ったままの写しを聞かずに更新し、新しく配るファイル（手元にも記録にも無いファイル）を聞かずに足します。手を加えた写しと由来の分からない写しは対話か一覧に残します。`--dry-run` は記録を含め何も書き換えません。
-- 無いファイルは由来で分けて示します。新しく配るファイルは差分の一覧に `new distributed file` と示し、対話の `y` か `--apply-unmodified` で足します。記録があるのに無いファイル（利用者が消したもの）と「置かない」と記録したファイルは足さず、別の一覧に理由とともに示します。戻すときは `npx specdojo config scaffold --provider <name>` を使います。既存のファイルを上書きせず、その provider の無いファイルをすべて足します。統括のファイルは `npx specdojo config scaffold --coordinator --provider <name>` で戻します。
+- 無いファイルは由来で分けて示します。新しく配るファイルは差分の一覧に `new distributed file` と示し、対話の `y` か `--apply-unmodified` で足します。記録があるのに無いファイル（利用者が消したもの）と「置かない」と記録したファイルは足さず、別の一覧に理由とともに示します。戻すときは `npx specdojo config scaffold --provider <name>` を使います。既存のファイルを上書きせず、その provider の無いファイルをすべて足します。仕事を任せていない provider では、割り当てに加えないよう `--files-only` を付けたコマンドを案内します。手元に 1 つもファイルが無い provider は確かめる対象にせず、`update` が新しく足すこともありません。統括のファイルは `npx specdojo config scaffold --coordinator --provider <name>` で戻します。
 - 最後に変更ファイル、配布物の残りと由来の内訳、手で比べる対象、該当する移行のお知らせを示します。
 
 ### 2.2. 配った写しの記録

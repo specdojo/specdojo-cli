@@ -43,8 +43,6 @@ import {
   projectGitignoreLayout,
   selectConfigProjectId,
   specdojoRootDir,
-  type AgentAlias,
-  type ProjectMember,
   type SpecDojoConfig,
   type SpecDojoProjectConfig,
 } from "../shared/specdojo-config.js";
@@ -70,6 +68,7 @@ import {
   type OutputLocale,
 } from "../shared/output-locale.js";
 import { artifactNameFromCatalogTitle } from "../schedule/strategy-generate-scope.js";
+import { execSettingsState, writeExecSettings, type ExecAgentNames } from "./exec-settings.js";
 import { syncLockfile, type LockfileNpmRunner, type LockfileSyncOutcome } from "./lockfile-sync.js";
 import { initTranslator, type InitTranslator } from "./messages/index.js";
 import {
@@ -109,20 +108,6 @@ const CONFIG_RELATIVE_PATH = ".specdojo/specdojo.config.json";
 
 export const PROVIDERS = ["claude", "codex", "opencode", "copilot", "antigravity"] as const;
 type InitProvider = (typeof PROVIDERS)[number];
-
-const PARENT_VALIDATION_SCRIPTS = {
-  "lint-ts": "lint:ts",
-  "lint-fm": "lint:fm",
-  "lint-md": "lint:md",
-  "lint-mermaid": "lint:mermaid",
-  "lint-d2": "lint:d2",
-  "test-integration": "test:integration",
-  "validate-schema": "validate:schema",
-  typecheck: "typecheck",
-  "test-unit": "test:unit",
-  build: "build",
-  "format-check": "format:check",
-} as const;
 
 export type InitOptions = {
   yes?: boolean;
@@ -442,7 +427,6 @@ export async function collectInitAnswers(
       [`display-name=${answers.displayName}`, !options.displayName],
       [`provider=${answers.providers.join(",")}`, !options.provider],
       ["register=yes", options.register !== false],
-      ["exec=no", !options.exec],
       ["catalog=none", !options.catalog],
       ["devcontainer=no", !options.devcontainer],
       ["lefthook=no", !options.lefthook],
@@ -600,220 +584,6 @@ function buildConfig(
     ...(answers.outputLocale ? { output_locale: answers.outputLocale } : {}),
     ...(answers.exec ? { agent_members_path: ".specdojo/agent-members.yaml" } : {}),
     projects: { [answers.projectId]: project },
-  };
-}
-
-function loadInitTemplate(packageRoot: string, filename: string): Record<string, unknown> {
-  return load(readFileSync(join(packageRoot, "templates", filename), "utf8")) as Record<
-    string,
-    unknown
-  >;
-}
-
-function readPackageScripts(repoRoot: string): Readonly<Record<string, string>> {
-  const packageJsonPath = join(repoRoot, "package.json");
-  if (!existsSync(packageJsonPath)) return {};
-  try {
-    const parsed = JSON.parse(readFileSync(packageJsonPath, "utf8")) as { scripts?: unknown };
-    if (!parsed.scripts || typeof parsed.scripts !== "object" || Array.isArray(parsed.scripts)) {
-      return {};
-    }
-    return Object.fromEntries(
-      Object.entries(parsed.scripts).filter(
-        (entry): entry is [string, string] => typeof entry[1] === "string",
-      ),
-    );
-  } catch {
-    return {};
-  }
-}
-
-function selectParentValidations(
-  repoRoot: string,
-  configured: unknown,
-  t: InitTranslator,
-): string[] {
-  const scripts = readPackageScripts(repoRoot);
-  const candidates = Array.isArray(configured)
-    ? configured.filter((entry): entry is string => typeof entry === "string")
-    : [];
-  const selected: string[] = [];
-  for (const id of candidates) {
-    const script = PARENT_VALIDATION_SCRIPTS[id as keyof typeof PARENT_VALIDATION_SCRIPTS];
-    if (script && Object.hasOwn(scripts, script)) {
-      selected.push(id);
-      process.stdout.write(`${t("validation.included", { id, script })}\n`);
-    } else {
-      const message = script
-        ? t("validation.scriptMissing", { id, script })
-        : t("validation.unsupported", { id });
-      process.stdout.write(`${message}\n`);
-    }
-  }
-  if (selected.length === 0) process.stdout.write(`${t("validation.omitted")}\n`);
-  return selected;
-}
-
-type ExecAgentNames = { executor: string; reporter: string };
-
-// 別名は向き先の実体が選ばれた provider に含まれる場合だけ残す。別名どうしの連鎖も辿る。
-function selectAliases(aliases: AgentAlias[], memberNicknames: Set<string>): AgentAlias[] {
-  const targets = new Map(aliases.map((alias) => [alias.nickname, alias.alias_of] as const));
-  const resolvesToSelected = (nickname: string): boolean => {
-    const seen = new Set<string>();
-    let current = nickname;
-    while (!seen.has(current)) {
-      seen.add(current);
-      const target = targets.get(current);
-      if (!target) return false;
-      if (memberNicknames.has(target)) return true;
-      current = target;
-    }
-    return false;
-  };
-  return aliases.filter((alias) => resolvesToSelected(alias.nickname));
-}
-
-// 次の手順の案内には、利用者が見慣れた別名を優先して示す（実体の名前でも同じ member が動く）。
-function preferredAgentName(member: ProjectMember, aliases: AgentAlias[]): string {
-  return aliases.find((alias) => alias.alias_of === member.nickname)?.nickname ?? member.nickname;
-}
-
-function writeExecConfiguration(
-  repoRoot: string,
-  packageRoot: string,
-  providers: InitProvider[],
-  locale: OutputLocale,
-  dryRun: boolean,
-): ExecAgentNames {
-  const memberTemplate = loadInitTemplate(packageRoot, "init-agent-members.yaml") as {
-    version: number;
-    members: ProjectMember[];
-    aliases?: AgentAlias[];
-  };
-  const defaultsTemplate = loadInitTemplate(packageRoot, "init-exec-defaults.yaml") as {
-    providers: Record<string, unknown>;
-    [key: string]: unknown;
-  };
-  const selected = new Set(providers);
-  const members = memberTemplate.members.filter(
-    (member) => member.provider && selected.has(member.provider as InitProvider),
-  );
-  const aliases = selectAliases(
-    memberTemplate.aliases ?? [],
-    new Set(members.map((member) => member.nickname)),
-  );
-  // normal の段（medium・easy と全 reporter）と expert の段（hard）を provider ごとに選ぶ。
-  // expert の段がない provider（opencode など）は hard も normal の段を使う。
-  const pairs = providers.map((provider) => {
-    const executor = members.find(
-      (member) =>
-        member.provider === provider &&
-        member.stage_role === "executor" &&
-        member.mode === "edit" &&
-        member.proficiency !== "expert" &&
-        member.proficiency !== "frontier",
-    );
-    const expertExecutor = members.find(
-      (member) =>
-        member.provider === provider &&
-        member.stage_role === "executor" &&
-        member.mode === "edit" &&
-        member.proficiency === "expert",
-    );
-    const reporter = members.find(
-      (member) =>
-        member.provider === provider &&
-        member.stage_role === "reporter" &&
-        member.proficiency !== "expert" &&
-        member.proficiency !== "frontier",
-    );
-    if (!executor || !reporter) {
-      throw new Error(
-        `init-agent-members.yaml must define an edit executor and reporter for ${provider}`,
-      );
-    }
-    const normalExecutor = preferredAgentName(executor, aliases);
-    return {
-      executor: normalExecutor,
-      hardExecutor: expertExecutor ? preferredAgentName(expertExecutor, aliases) : normalExecutor,
-      reporter: preferredAgentName(reporter, aliases),
-    };
-  });
-  const route = (
-    pairIndex: number,
-    action: "stop" | "wait" | "fallback",
-    tier: "normal" | "expert" = "normal",
-  ) => {
-    const executorOf = (pair: (typeof pairs)[number]): string =>
-      tier === "expert" ? pair.hardExecutor : pair.executor;
-    const resolvedIndex = Math.min(pairIndex, pairs.length - 1);
-    const pair = pairs[resolvedIndex]!;
-    const fallback = pairs.length > 1 ? pairs[(resolvedIndex + 1) % pairs.length] : undefined;
-    return {
-      executor_by: executorOf(pair),
-      reporter_by: pair.reporter,
-      on_rate_limit: action === "fallback" && !fallback ? "stop" : action,
-      ...(fallback
-        ? {
-            fallback_executor_by: executorOf(fallback),
-            fallback_reporter_by: fallback.reporter,
-          }
-        : {}),
-    };
-  };
-  const providerDefaults = Object.fromEntries(
-    Object.entries(defaultsTemplate.providers).filter(([provider]) =>
-      selected.has(provider as InitProvider),
-    ),
-  );
-  const { providers: _providers, ...commonDefaults } = defaultsTemplate;
-  const commonPipeline =
-    commonDefaults.pipeline && typeof commonDefaults.pipeline === "object"
-      ? (commonDefaults.pipeline as Record<string, unknown>)
-      : {};
-  const { parent_validations: configuredParentValidations, ...otherPipeline } = commonPipeline;
-  const parentValidations = selectParentValidations(
-    repoRoot,
-    configuredParentValidations,
-    initTranslator(locale),
-  );
-  const configuredDefaults: Record<string, unknown> = {
-    ...commonDefaults,
-    routing: {
-      hard: route(0, "wait", "expert"),
-      medium: route(1, "fallback"),
-      easy: route(2, "fallback"),
-    },
-  };
-  if (parentValidations.length > 0 || Object.keys(otherPipeline).length > 0) {
-    configuredDefaults.pipeline = {
-      ...otherPipeline,
-      ...(parentValidations.length > 0 ? { parent_validations: parentValidations } : {}),
-    };
-  } else {
-    delete configuredDefaults.pipeline;
-  }
-  writeNewFile(
-    repoRoot,
-    ".specdojo/agent-members.yaml",
-    dump(
-      { version: 1, members, ...(aliases.length > 0 ? { aliases } : {}) },
-      { lineWidth: 120, noRefs: true },
-    ),
-    dryRun,
-    locale,
-  );
-  writeNewFile(
-    repoRoot,
-    ".specdojo/exec-defaults.yaml",
-    dump({ ...configuredDefaults, providers: providerDefaults }, { lineWidth: 120, noRefs: true }),
-    dryRun,
-    locale,
-  );
-  return {
-    executor: pairs[0]!.executor,
-    reporter: pairs[0]!.reporter,
   };
 }
 
@@ -1238,8 +1008,15 @@ export async function runInit(
     existing?.output_locale === undefined ? {} : { output_locale: existing.output_locale };
   const createsProject = completesFirstConfig || (!existing && !answers.orchestratorOnly);
   const projectTimeZone = createsProject ? detectHostTimeZone() : undefined;
+  // 新しいリポジトリでは `--exec` が無くても agent の実行の設定を置く。すでに設定があるリポジトリでは、
+  // `--exec` を付けたときだけ足す。
+  const configuresExec = answers.exec || !existing;
   const newConfig = () =>
-    buildConfig(answers, repoRoot, projectTimeZone && decidedTimeZone(projectTimeZone));
+    buildConfig(
+      { ...answers, exec: configuresExec },
+      repoRoot,
+      projectTimeZone && decidedTimeZone(projectTimeZone),
+    );
   const config: SpecDojoConfig = completesFirstConfig
     ? { ...existing, ...newConfig(), ...keptLocale }
     : (existing ?? (answers.orchestratorOnly ? buildBootstrapConfig(answers) : newConfig()));
@@ -1279,18 +1056,35 @@ export async function runInit(
     }
   }
 
-  for (const provider of answers.providers) {
+  // 名簿に全 provider を書くときは、その agent の定義と権限の設定も全 provider の分を置く。
+  const execState = execSettingsState(repoRoot, config, answers.projectId);
+  const placesAllProviders =
+    !existing || (answers.exec && !execState.rosterExists && !execState.defaultsExists);
+  const unselected = placesAllProviders
+    ? PROVIDERS.filter((provider) => !answers.providers.includes(provider))
+    : [];
+  const placed = new Set<string>();
+  for (const provider of [...answers.providers, ...unselected]) {
     await runProviderScaffold(provider, {
       packageRoot,
       repoRoot,
       force: false,
       dryRun,
       showNextSteps: false,
+      npmScripts: answers.providers.includes(provider),
+      placed,
       locale,
     });
   }
-  const execAgents = answers.exec
-    ? writeExecConfiguration(repoRoot, packageRoot, answers.providers, locale, dryRun)
+  const execAgents = configuresExec
+    ? writeExecSettings(answers.providers, {
+        repoRoot,
+        packageRoot,
+        config,
+        projectId: answers.projectId,
+        locale,
+        dryRun,
+      })
     : undefined;
   if (!answers.orchestratorOnly) {
     scaffoldCatalog(repoRoot, packageRoot, config, answers, locale, dryRun);

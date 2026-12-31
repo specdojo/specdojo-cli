@@ -55,7 +55,7 @@ You need Node.js 22.17 or later, npm, Git, and the CLI of your AI agent. This ex
    git add .
    git commit -m "chore: initialize SpecDojo"
    git switch -c project/prj-0001/develop main
-   npx specdojo init --exec --provider claude --project prj-0001
+   npx specdojo init --provider claude --project prj-0001
    git add .
    git commit -m "chore: add project prj-0001"
    ```

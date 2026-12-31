@@ -347,11 +347,57 @@ routing:
 
 上の `qwen-executor` を使う `easy` の例は、変更範囲が docs・src・tests の内側で完結し、それらの外を変更しない作業に限る運用を前提にしています。難易度は優先度ではなく、必要な推論・判断と安全な変更範囲から決めます。
 
-`specdojo init --exec` は、選択した provider の member に合わせて 3 段階の表を生成します。provider を複数選んだ場合は、後続 provider の executor / reporter を fallback の例にも使います。
+`specdojo init` は、選択した provider の member に合わせて 3 段階の表を生成します。provider を複数選んだ場合は、後続 provider の executor / reporter を fallback の例にも使います。
+
+#### 5.2.1. 自動で選ぶ provider
+
+`init` は、名簿と `providers` に全 provider の分を書きます。使わない provider の agent が仕事を受け取らないよう、自動の選択の対象を `auto_select_providers` に並べます。
+
+```yaml
+auto_select_providers:
+  - claude
+```
+
+- 対象は、schedule のタスク・`grade`・レビュー・振り分けの表に当てはまらない個票のように、`stage_role` と `priority` で agent を選ぶ実行です。並べた provider の agent だけから選びます。
+- `--by`・`--executor-by`・`routing` などで名前を指定した agent は、この一覧に無い provider でも動きます。
+- 省略すると、名簿のすべての provider が対象です。以前の版で作った設定は、このキーが無いまま今までどおり動きます。空の一覧（`[]`）は、どの provider も自動では選びません。
+- `provider` を書かない member（`command` で起動するもの）は、この一覧で絞りません。
+- 知らない provider の名前があると、設定の読み込みで止まります。
+
+#### 5.2.2. 使う provider を足す
+
+後から別の provider にも仕事を任せるときは、次を実行します。`--dry-run` を付けると、書かずに変わる場所を示します。
+
+```sh
+npx specdojo config scaffold --provider codex
+```
+
+名簿と `exec-defaults.yaml` がそろっているとき、次のうち足りないものだけを足します。コメントと、手を加えた値は残します。
+
+| 場所                    | 足すもの                                                                                                               |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| agent の定義・権限      | 無いファイル                                                                                                           |
+| `package.json`          | `orch:` で始まる起動スクリプト                                                                                         |
+| `agent-members.yaml`    | その provider の agent が 1 人もいないときだけ、標準の agent と別名                                                    |
+| `providers`             | `providers.<name>` が無いときだけ、標準の起動の設定                                                                    |
+| `auto_select_providers` | このキーがあるときだけ、provider の名前                                                                                |
+| `routing`               | 代わりの agent が書かれていない難しさに `fallback_executor_by`・`fallback_reporter_by`。表が無く、一覧が空なら表を作る |
+
+`on_rate_limit` を含む既存の値は変えません。どの難しさをどの provider に任せるかは、`routing` を直して決めます。ファイルの書き方のために行を差し込めないときは、名簿と `exec-defaults.yaml` には何も書かずに止まり、手で足す内容を示します。
+
+2 つのファイルが無いリポジトリでは、`config scaffold` は agent の定義などを置くだけです。先に `npx specdojo init --exec --provider <name>` で作ります。仕事の割り当てに加えず、配布されるファイルだけを置くときは `--files-only` を付けます。
 
 ### 5.3. 親検証の設定
 
 親検証は、executor の sandbox の外で親 runner が実行する検証です。executor の成功後・reporter の起動前に、`pipeline.parent_validations` に並べた ID の検証を実行します。その前に、run が変えたテストの側のコードを検査し、危険な処理があれば検証を実行せずに止まります（「親検証とテストのコードの検査」）。
+
+`init` は、その時点の `package.json` に script がある検証だけを `pipeline.parent_validations` に書きます。検査の script を後から足したときは、次で反映します。
+
+```sh
+npx specdojo config scaffold --parent-validations
+```
+
+対象は `lint-ts`・`lint-fm`・`lint-md`・`test-integration`・`validate-schema`・`typecheck`・`test-unit` のうち、script があり、まだ書かれていないものです。すでにある指定（`{ id, repo }` の形を含む）は変えません。ほかの ID とプロダクトリポジトリの検証は手で書きます。
 
 #### 5.3.1. 指定できる ID
 
@@ -521,7 +567,7 @@ provider ごとに挙動が異なる設定は `providers.<provider>` に置き�
 - `command_template`: その provider の agent を起動するコマンドテンプレート。`{nickname}`・`{model}`・`{mode}`・`{proficiency}` と `command_params` の変数を member 属性で展開します。`model` のない従来 member は、これまでどおり `command_params` の `model` を使用できます。グローバル既定は持ちません。
 - `command_params`: テンプレートの追加変数表。`by_mode.<mode>`、`by_proficiency.<proficiency>`、`by_nickname.<nickname>` に変数名と値の組を置きます。同じ変数は `by_nickname`、`by_proficiency`、`by_mode` の順で優先します。
 
-`frontier` member を起動する provider には、`command_params.by_proficiency.frontier` が必要です。未定義なら member 名と不足する設定パスを示して起動前に停止します。member の `command` 上書きでも同じ検査を行います。追加変数が不要なら `frontier: {}` と書けます。`specdojo init --exec` の雛形は、Codex に `{ effort: xhigh }`、ほかの標準 provider に `{}` を用意します。既存リポジトリでは、member の追加に先立ってこの設定を加えます。
+`frontier` member を起動する provider には、`command_params.by_proficiency.frontier` が必要です。未定義なら member 名と不足する設定パスを示して起動前に停止します。member の `command` 上書きでも同じ検査を行います。追加変数が不要なら `frontier: {}` と書けます。`specdojo init` の雛形は、Codex に `{ effort: xhigh }`、ほかの標準 provider に `{}` を用意します。既存リポジトリでは、member の追加に先立ってこの設定を加えます。
 
 - `rate_limit_detection`: provider 固有の検出シグナル（`stderr_patterns` を優先します）。
 - `connection_error_detection`: provider API やローカル LLM へ接続できない場合の検出シグナル（`stderr_patterns` を優先します）。
@@ -823,13 +869,14 @@ specdojo config scaffold --provider claude
 - 配置先に同名ファイルが存在する場合は上書きせず `Skipped (already exists):` を出力します。`--force` 指定時のみ上書きします。ファイルごとに `Written:` / `Skipped:` を 1 行ずつ出力します（既存の scaffold 系コマンドの出力形式に合わせます）。
 - `--dry-run` 指定時は書き込みを行わず、コピー予定のファイル一覧を表示します。
 - 生成先はリポジトリ内です。どの provider も利用者の設定（user-level）の生成には対応していません。
-- コピー完了後、次の 3 点を案内メッセージとして出力します。配置ファイルをコミットすること（worktree 実行の前提）、選んだ provider の `command_template` を `.specdojo/exec-defaults.yaml` に定義すること、member を `.specdojo/agent-members.yaml` に定義すること。
+- 名簿と `exec-defaults.yaml` がそろっていれば、コピーの後に provider を仕事の割り当てへ加えます（「使う provider を足す」）。変わったファイルのコミットと CLI の導入を案内します。
+- どちらかが無ければコピーだけを行い、次の 3 点を案内します。配置ファイルをコミットすること（worktree 実行の前提）、選んだ provider の `command_template` を `.specdojo/exec-defaults.yaml` に定義すること、member を `.specdojo/agent-members.yaml` に定義すること。
 - `settings.*.json` の `Edit(...)` / `Write(...)` パスパターンの調整は利用者に委ねます。scaffold は `.specdojo/specdojo.config.json` のパス設定に基づく書き換えを行いません（テンプレートを事実上の推奨レイアウト前提で配布します）。
 - 将来 provider を追加する場合は `templates/<provider>/` を追加し、`package.json` の `files` に含めます。repository 内へのコピーは provider 名からディレクトリを解決します。
 
 ### 7.2. agent の名簿の 2 段構成と移行
 
-`specdojo init --exec` と `config scaffold` が配布する agent の名簿は、0.4.0 から「エージェントの定義」に示した実体と別名の 2 段構成です。従来の名前は別名として残します。claude と opencode の agent の定義は、役割（executor・review executor・reporter）ごとの 1 ファイルで `model` を持ちません。定義の選び方と model の渡し方は「provider ごとの設定」を参照してください。
+`specdojo init` と `config scaffold` が配布する agent の名簿は、0.4.0 から「エージェントの定義」に示した実体と別名の 2 段構成です。従来の名前は別名として残します。claude と opencode の agent の定義は、役割（executor・review executor・reporter）ごとの 1 ファイルで `model` を持ちません。定義の選び方と model の渡し方は「provider ごとの設定」を参照してください。
 
 | provider    | init が生成する実体                                                                                                   | 別名（従来の名前）                                                   | model の書き場所                                                                 |
 | ----------- | --------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
@@ -844,7 +891,7 @@ specdojo config scaffold --provider claude
 
 claude・codex（0.4.6 から）と antigravity は normal と expert の 2 段を持ちます。expert の実体には `proficiency: expert` を付けます。init が書く振り分けの表（`routing`）は、hard を expert の別名（`claude-expert-executor`・`codex-expert-executor`・`agy-expert-executor`）、medium と easy を normal の別名にし、reporter はどの難易度でも normal の別名にします。expert の段がない provider（opencode など）は、hard も normal の別名を使います。codex の reasoning effort は `by_proficiency` で normal が `medium`、expert が `high` で、`gpt-6-luna` は Max までしか受け付けないため Ultra を割り当てません。
 
-init は選んだ provider の実体だけを名簿へ書き、別名は向き先の実体が選ばれたものだけを残します。次の手順の案内（`--executor-by` / `--reporter-by`）には別名を示します。
+init は全 provider の実体と別名を名簿へ書きます。仕事を任せる provider は `exec-defaults.yaml` の `routing` と `auto_select_providers` で決まります。すでにある名簿へ後から足すときは、指定した provider の分だけを足します。次の手順の案内（`--executor-by` / `--reporter-by`）には別名を示します。
 
 `gpt-6-astra` は雛形の既定に入れません。使う場合は、次のように `proficiency: frontier` の実体を名簿へ足し、`--executor-by astra-executor` や `routing` で指名します。既存の起動設定には `providers.codex.command_params.by_proficiency.frontier: { effort: xhigh }` を追加します。
 
@@ -976,7 +1023,7 @@ SpecDojo は agent のプロセスを閉じ込めません。作業ツリーの�
 
 Codex の project-local rule は役割共通であり、同じリポジトリのオーケストレーターだけを例外にできません。Codex は全 agent の `gh` 全面拒否を維持します。Claude と OpenCode はオーケストレーター専用設定を持てるため読み取りだけを許可し、pipeline executor・reporter は全 `gh` を拒否します。
 
-**copilot**（GitHub Copilot CLI）は command のフラグで権限を制御します。deny は allow より常に優先され、`--allow-all-tools` すら上書きできます。起動コマンドは `providers.copilot.command_template` に定義します。copilot の member は、`init --exec --provider copilot` で作ると有効な状態で `.specdojo/agent-members.yaml` に入ります。`config scaffold --provider copilot` が置くスニペット（`.specdojo/copilot/agent-members-snippet.yaml`）の member は `disabled: true` で、名簿へ写して使うときに `disabled: false` にします。確認が済むまで起動させない場合は、どちらの作り方でも名簿の member に `disabled: true` を書きます。有効な member では次の構成を維持します。
+**copilot**（GitHub Copilot CLI）は command のフラグで権限を制御します。deny は allow より常に優先され、`--allow-all-tools` すら上書きできます。起動コマンドは `providers.copilot.command_template` に定義します。copilot の member は、`init` か `config scaffold --provider copilot` が名簿に書くと有効な状態で `.specdojo/agent-members.yaml` に入ります。`config scaffold --provider copilot` が置くスニペット（`.specdojo/copilot/agent-members-snippet.yaml`）の member は `disabled: true` で、名簿へ写して使うときに `disabled: false` にします。確認が済むまで起動させない場合は、どちらの作り方でも名簿の member に `disabled: true` を書きます。有効な member では次の構成を維持します。
 
 ```yaml
 providers:
@@ -1094,7 +1141,7 @@ commit の範囲は、schedule の edit とすべての review では許可リ�
 
 ## 10. Antigravity（agy）provider
 
-`config scaffold --provider antigravity` は役割別設定とスニペットをリポジトリへ配置します。`init --provider antigravity --exec` は名簿と次の起動設定も用意します。`--global` は対応しません。
+`config scaffold --provider antigravity` は役割別設定とスニペットをリポジトリへ配置します。名簿と次の起動設定は `init` が用意します。すでにあるファイルに無ければ、`config scaffold` が足します。`--global` は対応しません。
 
 ```yaml
 providers:

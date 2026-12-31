@@ -48,6 +48,17 @@ properties:
       difficulty. Explicit CLI stage and recovery options override the matching route. Missing
       difficulty entries preserve the existing priority-based automatic selection.
 
+  auto_select_providers:
+    type: array
+    uniqueItems: true
+    description: >
+      Providers whose agents automatic selection may use: schedule tasks, grading, reviews, and
+      register items without a matching route. Agents of other providers stay in the roster and run
+      only when selected by nickname, including through `routing`. An empty list selects none.
+      Omitted means every provider in the roster. Members without a provider are not limited.
+    items:
+      enum: ["opencode", "claude", "codex", "copilot", "antigravity", "custom"]
+
   watch:
     $ref: "#/$defs/WatchRemedies"
     description: >

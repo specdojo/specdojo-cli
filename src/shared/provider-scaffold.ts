@@ -109,6 +109,10 @@ export interface RunProviderScaffoldOptions {
   global?: boolean;
   /** Composite commands such as `specdojo init` print one consolidated handoff. */
   showNextSteps?: boolean;
+  /** Add the orchestrator launch scripts to package.json (default). False only places the files. */
+  npmScripts?: boolean;
+  /** Paths already handled in this run, shared by the providers so common skills appear once. */
+  placed?: Set<string>;
   /** Language of the screen text; omitted means English. */
   locale?: OutputLocale;
 }
@@ -274,6 +278,12 @@ export async function runProviderScaffold(
     provider,
   });
 
+  const { placed } = opts;
+  if (placed) {
+    plan.entries = plan.entries.filter((entry) => !placed.has(entry.destinationRelPath));
+    for (const entry of plan.entries) placed.add(entry.destinationRelPath);
+  }
+
   const t = sharedTranslator(opts.locale ?? DEFAULT_SCAFFOLD_LOCALE);
   if (opts.dryRun) {
     for (const entry of plan.entries) {
@@ -294,7 +304,7 @@ export async function runProviderScaffold(
     await recordProviderScaffold(plan, opts, t);
   }
 
-  const scriptsToAdd = ORCHESTRATOR_NPM_SCRIPTS[provider];
+  const scriptsToAdd = opts.npmScripts === false ? undefined : ORCHESTRATOR_NPM_SCRIPTS[provider];
   if (scriptsToAdd) {
     await addOrchestratorNpmScripts(path.join(opts.repoRoot, "package.json"), scriptsToAdd, {
       dryRun: !!opts.dryRun,

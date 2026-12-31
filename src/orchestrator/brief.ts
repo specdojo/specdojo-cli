@@ -12,6 +12,7 @@ import { pendingNotices } from "../notice/notice.js";
 import { resolveProjectIntegrationBranch } from "../register/cross-project.js";
 import { collectRegisterInboxEntries } from "../register/inbox.js";
 import { loadRegisterItems, resolveRegisterPaths } from "../register/register.js";
+import { DEFAULT_EXEC_DEFAULTS_PATH } from "../shared/exec-settings-files.js";
 import { gitProbe, gitResult } from "../shared/git.js";
 import { readLocalUserNickname } from "../shared/local-config.js";
 import { specdojoPackageRootDir } from "../shared/package-paths.js";
@@ -39,9 +40,6 @@ import {
 } from "./brief-setup.js";
 
 export const BRIEF_FORMAT_VERSION = 1;
-
-/** `run.exec_defaults` を省いたときの agent の実行の設定（リポジトリのルートからの相対）。 */
-const DEFAULT_EXEC_DEFAULTS_PATH = ".specdojo/exec-defaults.yaml";
 
 const STABLE_BRANCH = "main";
 /** `config init` が、そのまま統合ブランチとして設定に書くブランチ。 */

@@ -2,6 +2,7 @@ import { basename, resolve } from "node:path";
 import {
   defaultExecDefaultsPath,
   hasMemberCommandSource,
+  isAutoSelectable,
   loadExecDefaultsConfig,
   resolveMaxConcurrentRuns,
   resolveMemberCommand,
@@ -537,6 +538,8 @@ export function selectCandidates(
       // Temporarily disabled agents (e.g. to isolate one provider while testing rate limits)
       // are skipped during auto-selection.
       if (m.disabled === true) return false;
+      // The roster can hold every provider; only the chosen ones take work without being named.
+      if (!isAutoSelectable(execDefaults, m)) return false;
       // Opt-in tier: never enter an automatic primary/fallback pool implicitly, even when
       // every ordinary member is busy. Named selections resolve outside this function.
       if (m.proficiency === "frontier" && proficiency !== "frontier") return false;

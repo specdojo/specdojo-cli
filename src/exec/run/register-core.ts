@@ -16,6 +16,7 @@ import {
   type ProjectMember,
 } from "../../shared/specdojo-config.js";
 import {
+  autoSelectHint,
   resolveAgentTimeout,
   resolveMemberCommand,
   type ExecDefaultsConfig,
@@ -309,7 +310,7 @@ export function autoSelectRegisterPipelineAgents(
       ...(reporterCandidates.length > 0 ? [] : ["stage_role: reporter"]),
     ];
     throw new Error(
-      `No agent found for --register pipeline stage (${missing.join(", ")}). ` +
+      `No agent found for --register pipeline stage (${missing.join(", ")})${autoSelectHint(execDefaults)}. ` +
         "Specify --executor-by <nickname> --reporter-by <nickname>, or --by <nickname>.",
     );
   }

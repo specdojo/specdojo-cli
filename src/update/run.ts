@@ -8,6 +8,7 @@ import {
   recordDistributedFiles,
   recordMatchingDistributedFiles,
 } from "../shared/distributed-files.js";
+import { isProviderUnselected } from "../shared/exec-settings-files.js";
 import {
   findDeclaredDependency,
   SPECDOJO_PACKAGE,
@@ -121,7 +122,17 @@ function writeCandidateDetail(deps: UpdateDeps, candidate: DriftCandidate): void
   deps.write(candidateDiff(candidate));
 }
 
-function writeCandidateList(deps: UpdateDeps, candidates: readonly DriftCandidate[]): void {
+/** 使っていない provider の写しを直すコマンドは、その provider を割り当てに加えない形で示す。 */
+function scaffoldCommand(repoRoot: string, provider: string): string {
+  const filesOnly = isProviderUnselected(repoRoot, provider) ? " --files-only" : "";
+  return `config scaffold --provider ${provider}${filesOnly}`;
+}
+
+function writeCandidateList(
+  deps: UpdateDeps,
+  repoRoot: string,
+  candidates: readonly DriftCandidate[],
+): void {
   deps.write("Distributed files that differ from the installed version (nothing was rewritten):\n");
   for (const candidate of candidates) {
     deps.write(
@@ -149,7 +160,7 @@ function writeCandidateList(deps: UpdateDeps, candidates: readonly DriftCandidat
   for (const group of groups) {
     // host のスクリプトをまとめて上書きするコマンドは無い。上のファイルごとの確かめで足りる。
     if (group === "host") continue;
-    const command = GENERATED_COMMANDS[group] ?? `config scaffold --provider ${group} --force`;
+    const command = GENERATED_COMMANDS[group] ?? `${scaffoldCommand(repoRoot, group)} --force`;
     deps.write(
       `  - Or overwrite all files of ${group}: npx specdojo ${command} (this also overwrites local edits)\n`,
     );
@@ -157,7 +168,7 @@ function writeCandidateList(deps: UpdateDeps, candidates: readonly DriftCandidat
 }
 
 /** 足さなかった無いファイルを、理由と足し方とともに示す（PJR-932S）。 */
-function writeAbsentList(deps: UpdateDeps, absent: readonly AbsentFile[]): void {
+function writeAbsentList(deps: UpdateDeps, repoRoot: string, absent: readonly AbsentFile[]): void {
   if (absent.length === 0) return;
   deps.write("Distributed files that are absent and were not added:\n");
   for (const file of absent) {
@@ -171,7 +182,7 @@ function writeAbsentList(deps: UpdateDeps, absent: readonly AbsentFile[]): void 
   const providers = [...new Set(absent.map((file) => file.provider))].sort();
   for (const provider of providers) {
     deps.write(
-      `  - Add every absent file of ${provider} without overwriting existing files: npx specdojo config scaffold --provider ${provider}\n`,
+      `  - Add every absent file of ${provider} without overwriting existing files: npx specdojo ${scaffoldCommand(repoRoot, provider)}\n`,
     );
   }
 }
@@ -423,7 +434,7 @@ export async function runUpdate(options: UpdateOptions, deps: UpdateDeps): Promi
       (candidate) => !applied.includes(candidate.entry.destinationRelPath),
     );
     const listOnly = options.dryRun || !options.interactive || !deps.isInteractiveTerminal;
-    if (rest.length > 0 && listOnly) writeCandidateList(deps, rest);
+    if (rest.length > 0 && listOnly) writeCandidateList(deps, options.repoRoot, rest);
     if (rest.length > 0 && !listOnly) {
       const reviewed = await reviewCandidatesInteractively(
         deps,
@@ -437,7 +448,7 @@ export async function runUpdate(options: UpdateOptions, deps: UpdateDeps): Promi
     }
   }
 
-  writeAbsentList(deps, absent);
+  writeAbsentList(deps, options.repoRoot, absent);
   writeSkipped(deps, skipped);
   const noticesShown = writeNotices(deps, nextRoot, currentVersion);
 

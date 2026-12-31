@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../docs/specdojo/schemas/v1/agent-members.schema.yaml
-# Agent definitions used by `specdojo init --exec`.
-# The init command selects only the members whose provider was requested, and only the
-# aliases whose target member was selected.
+# Agent definitions that `specdojo init` places in a new repository, for every provider.
+# When a provider is added to an existing roster, only its members and aliases are added.
+# exec-defaults.yaml decides which providers take work.
 #
 # The roster has two levels (PJR-ZM1K):
 #   members : concrete agents named after the model family (sonnet-executor, luna-executor, ...).
