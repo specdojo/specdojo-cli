@@ -275,7 +275,7 @@ describe("config scaffold CLI command", () => {
       await runConfigCommand(["scaffold"]);
       expect(process.exitCode).toBe(1);
       expect(stderr.join("")).toContain(
-        "Specify --provider <name>, --viewpoints, --workspace, --lefthook, --github-actions, or --slidev to scaffold.",
+        "Specify --provider <name>, --coordinator, --viewpoints, --workspace, --lefthook, --github-actions, or --slidev to scaffold.",
       );
     } finally {
       process.chdir(originalCwd);
@@ -296,6 +296,31 @@ describe("config scaffold CLI command", () => {
       await runConfigCommand(["scaffold", "--github-actions", "--protect-main"]);
       expect(process.exitCode).toBe(1);
       expect(stderr.join("")).toContain("--protect-main requires --lefthook");
+    } finally {
+      process.chdir(originalCwd);
+      rmSync(tempDir, { recursive: true, force: true });
+    }
+  });
+
+  it.each([
+    [["--manages", "prj-0001", "--workspace"], "--manages requires --coordinator"],
+    [
+      ["--coordinator", "--provider", "claude", "--lefthook", "--workspace"],
+      "--coordinator cannot be combined with --workspace, --lefthook",
+    ],
+  ])("rejects %j before writing", async (args, message) => {
+    const tempDir = mkdtempSync(join(tmpdir(), "ws-scaffold-cli-"));
+    const stderr: string[] = [];
+    vi.spyOn(process.stderr, "write").mockImplementation((chunk) => {
+      stderr.push(String(chunk));
+      return true;
+    });
+
+    try {
+      process.chdir(tempDir);
+      await runConfigCommand(["scaffold", ...args]);
+      expect(process.exitCode).toBe(1);
+      expect(stderr.join("")).toBe(`${message}\n`);
     } finally {
       process.chdir(originalCwd);
       rmSync(tempDir, { recursive: true, force: true });

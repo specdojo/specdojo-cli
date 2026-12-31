@@ -238,6 +238,7 @@ Claude Code・Copilot・OpenCode の編集拒否は provider のファイルツ�
 
 | キー                 | 既定値                         | 役割・利用箇所                                                                                                                                                                           |
 | -------------------- | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`               | project の ID                  | project の名前です。`project add` が書き、`project prepare` が作るロール定義と人の名簿の題名に使います。                                                                                 |
 | `integration_branch` | `project/<project-id>/develop` | 別 project の作業ツリーから `register add --project <project-id> --commit` で直接記帳する統合ブランチです。`--project` を省いたときに、今のブランチから project を選ぶ判定にも使います。 |
 | `sync`               | `{ "enabled": false }`         | 登録簿の記帳と schedule の実行イベントを、種類ごとの専用ブランチへ同期します。有効にするのが標準です。詳細は「`sync` のキー」を参照してください。                                        |
 | `register_sync`      | なし（0.19.0 で廃止）          | 書くと設定の読み込みがエラーで止まります。`sync` への書き換えは「`register_sync` の廃止」を参照してください。                                                                            |
@@ -302,7 +303,7 @@ routine ごとの取り合いは定義の `policy.lease`（既定 `true`）で�
 
 ### 4.3. `coordinator` と `coordinated_by` のキー
 
-`projects.<project-id>.coordinator` は、その project を統括の project とし、`coordinator collect` で読む project を宣言します。`projects.<project-id>.coordinated_by` は、管理される側から統括を指します。設計は [[specdojo:coordinator-orchestrator-guide|統括オーケストレーター設計ガイド]] を参照してください。
+`projects.<project-id>.coordinator` は、その project を統括の project とし、`coordinator collect` で読む project を宣言します。`projects.<project-id>.coordinated_by` は、管理される側から統括を指します。同じリポジトリの project なら、`config scaffold --coordinator` が両方の宣言をまとめて書きます。設計は [[specdojo:coordinator-orchestrator-guide|統括オーケストレーター設計ガイド]] を参照してください。
 
 | キー                                 | 既定値 | 役割                                                                                                                                                                                                                   |
 | ------------------------------------ | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

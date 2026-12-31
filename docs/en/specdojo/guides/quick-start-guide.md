@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: e09a9593ba90b322b634e9a88d36599a9968dbab715c442ab040e091b12817b8
+    source_hash: 3076905c25951174b7d5a6a1438953436d9dc301fe5e0bf8a8831794d27efbfd
     date: "2026-12-31"
 ---
 
@@ -106,7 +106,7 @@ The integration branch of the project (the branch that collects register entries
 
 Next, you prepare a remote repository and enable the setting that synchronizes register entries to it (`sync`), before filing the first item. Use a private repository for a project you do not publish, and a public one for a project you publish. You create the repository and push `main` yourself, following the guidance of the orchestrator. If you want to develop only locally, or cannot prepare a remote right away, say so and you can go on without synchronization. For the steps, the cautions for a public repository, and how to enable it later, see "Introducing synchronization" in the [[specdojo:register-operation-guide|Register Operation Guide]].
 
-When you add another project to this repository, also branch `project/<project-id>/develop` from `main` and create the project on it. The new project then starts without the unfinished records of the earlier one. In a repository started with `git init -b develop`, `init` and `config init` write `"integration_branch": "develop"` in the settings, and `develop` serves as the integration branch as it is. For how to choose and how to add a second project, see "Branches in a separate-repository setup" in the [[specdojo:git-branching-standard|Git Branching Standard]].
+When you add another project to this repository, run `npx specdojo project add` on a branch cut from `main`, merge the change of the settings into `main`, and then prepare the integration branch and the working tree with `npx specdojo project prepare`. The new project then starts without the unfinished records of the earlier one. When the settings of the first project exist only on its integration branch, bring them into `main` first. For the steps, see "Adding a second or later project" in the [[specdojo:branch-workflow-guide|Branch Workflow Guide]]. In a repository started with `git init -b develop`, `init` and `config init` write `"integration_branch": "develop"` in the settings, and `develop` serves as the integration branch as it is. For how to choose, see "Branches in a separate-repository setup" in the [[specdojo:git-branching-standard|Git Branching Standard]].
 
 Before you delegate work to AI, the orchestrator makes a proposal such as this one.
 

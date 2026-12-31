@@ -16,4 +16,39 @@ export const ja = {
   "plan.collectedAt": "`coordinator collect` の実行時刻: {time}",
   "plan.readCommits": "{project}（{repository}）の読んだ commit: {commits}",
   "plan.unreadable": "{project}（{repository}）は読めなかった: {reason}",
+
+  // `config scaffold --coordinator` の画面。
+  "scaffold.configMissing": "設定がありません: {path}。先に npx specdojo init を実行してください",
+  "scaffold.providerRequired":
+    "統括を起動する provider を --provider で渡してください（{supported}）。何も書いていません",
+  "scaffold.providerUnsupported":
+    "provider {provider} は統括の起動に対応していません。統括の権限を絞る設定の雛形が無いためです。何も書いていません。使える provider: {supported}",
+  "scaffold.projectRequired":
+    "統括の project を --project で渡してください。何も書いていません。選び間違えると別の project が統括になるため、今のブランチや current_project からは選びません",
+  "scaffold.unknownProject":
+    "project {project} は設定にありません。何も書いていません。先に npx specdojo project add --project {project} --name <name> を実行してください",
+  "scaffold.otherCoordinator":
+    "この設定では {other} がすでに統括です。何も書いていません。skill と権限設定の置き場はリポジトリに 1 つのため、{project} を統括にするには、先に {other} の coordinator と、それを指す coordinated_by を外してください",
+  "scaffold.basePath":
+    "project {project} の ID か base_path（{path}）は、権限設定と起動 script に書けません。何も書いていません。base_path は、リポジトリの中のフォルダを相対パスで指し、文字・数字・空白・「.」「_」「-」「/」だけにしてください",
+  "scaffold.managesRequired":
+    "管理する project を --manages <id> で 1 つ以上渡してください。何も書いていません",
+  "scaffold.invalid": "統括の宣言に誤りがあります。何も書いていません:",
+  "scaffold.managedByOther":
+    "project {project} は、すでに別の統括 {other} を coordinated_by で指しています",
+  "scaffold.externalUnreadable":
+    "external_projects の {alias} の先（{path}）の設定を読めないため、この統括を指しているかを確かめられません",
+  "scaffold.externalUndeclared":
+    "external_projects の {alias} の先（{path}）が、この統括を指していません。別のリポジトリの設定は書き換えません。先に相手の .specdojo/specdojo.config.json へ次を足してください:\n{snippet}",
+  "scaffold.configUnchanged": "変更していません（宣言はすでにそろっています）: {path}",
+  "scaffold.next": "次の手順:",
+  "scaffold.nextShared":
+    "{base} の外の変更（設定・package.json・skill・権限設定）を確かめて、main から切ったブランチで commit する。main への取り込みは利用者が行う。",
+  "scaffold.nextProject":
+    "{base} の中のファイル（運用メモなど）は、{project} の統合ブランチに commit する。main には入れない。",
+  "scaffold.nextCollect":
+    "npx specdojo coordinator collect --project {project} で、管理するすべての project を読めることを確かめる。",
+  "scaffold.nextLaunch": "npm run {script} で統括を起動する。",
+  "scaffold.nextLaunchCodex":
+    "npm run {script} で統括を起動する。Codex がこのフォルダを信頼するか聞いたら、信頼する。信頼しないと、close や push を拒む rule が読み込まれない。",
 } as const;

@@ -567,6 +567,15 @@
       "arguments": [],
       "options": [
         {
+          "flags": "--coordinator",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--coordinator",
+          "default": false
+        },
+        {
           "flags": "--dry-run",
           "value": "none",
           "variadic": false,
@@ -610,6 +619,15 @@
           "negate": false,
           "long": "--lefthook",
           "default": false
+        },
+        {
+          "flags": "--manages <id>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--manages",
+          "valueName": "id"
         },
         {
           "flags": "--project <id>",
@@ -7914,6 +7932,59 @@
       "stability": "experimental"
     },
     {
+      "path": "project add",
+      "aliases": [],
+      "arguments": [],
+      "options": [
+        {
+          "flags": "--dry-run",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--dry-run",
+          "default": false
+        },
+        {
+          "flags": "--name <name>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": true,
+          "negate": false,
+          "long": "--name",
+          "valueName": "name"
+        },
+        {
+          "flags": "--project <id>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": true,
+          "negate": false,
+          "long": "--project",
+          "valueName": "id"
+        },
+        {
+          "flags": "--repo <name=path>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--repo",
+          "valueName": "name=path"
+        },
+        {
+          "flags": "--repo-branch <name=branch>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--repo-branch",
+          "valueName": "name=branch"
+        }
+      ],
+      "stability": "experimental"
+    },
+    {
       "path": "project list",
       "aliases": [],
       "arguments": [],
@@ -7940,6 +8011,67 @@
           "mandatory": false,
           "negate": false,
           "long": "--json"
+        }
+      ],
+      "stability": "experimental"
+    },
+    {
+      "path": "project prepare",
+      "aliases": [],
+      "arguments": [],
+      "options": [
+        {
+          "flags": "--dry-run",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--dry-run",
+          "default": false
+        },
+        {
+          "flags": "--nickname <nickname>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--nickname",
+          "valueName": "nickname"
+        },
+        {
+          "flags": "--no-worktree",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": true,
+          "long": "--no-worktree"
+        },
+        {
+          "flags": "--project <id>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": true,
+          "negate": false,
+          "long": "--project",
+          "valueName": "id"
+        },
+        {
+          "flags": "--start-point <ref>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--start-point",
+          "valueName": "ref"
+        },
+        {
+          "flags": "--worktree-path <path>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--worktree-path",
+          "valueName": "path"
         }
       ],
       "stability": "experimental"
