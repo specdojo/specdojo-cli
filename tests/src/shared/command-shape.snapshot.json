@@ -585,6 +585,15 @@
           "default": false
         },
         {
+          "flags": "--files-only",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--files-only",
+          "default": false
+        },
+        {
           "flags": "--force",
           "value": "none",
           "variadic": false,
@@ -628,6 +637,15 @@
           "negate": false,
           "long": "--manages",
           "valueName": "id"
+        },
+        {
+          "flags": "--parent-validations",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--parent-validations",
+          "default": false
         },
         {
           "flags": "--project <id>",

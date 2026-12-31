@@ -168,10 +168,51 @@ export type ExecDefaultsConfig = {
   // Register pipeline selection by the difficulty declared on an item. CLI stage and recovery
   // options override the matching route; an absent route preserves priority-based selection.
   routing?: Partial<Record<RegisterDifficulty, DifficultyAgentRoute>>;
+  // Providers whose agents automatic selection may use. Omitted means every provider in the roster;
+  // an agent selected by name runs regardless of this list.
+  auto_select_providers?: AgentProvider[];
   providers?: Partial<Record<AgentProvider, ProviderOverride>>;
   // 見張り（orchestrator watch-scan）が種類ごとに打つ手当て（PJR-3M4M）。省略時は手を打たない。
   watch?: WatchRemedyConfig;
 };
+
+const AGENT_PROVIDERS: readonly unknown[] = [
+  "opencode",
+  "claude",
+  "codex",
+  "copilot",
+  "antigravity",
+  "custom",
+] satisfies AgentProvider[];
+
+/** Validate `auto_select_providers`. A typo must not silently exclude or include a provider. */
+export function resolveAutoSelectProviders(
+  config: ExecDefaultsConfig,
+): readonly AgentProvider[] | undefined {
+  const raw: unknown = config.auto_select_providers;
+  if (raw === undefined) return undefined;
+  if (!Array.isArray(raw) || !raw.every((name) => AGENT_PROVIDERS.includes(name))) {
+    throw new Error(
+      `auto_select_providers in exec-defaults must be a list of ${AGENT_PROVIDERS.join(", ")}: ${JSON.stringify(raw)}`,
+    );
+  }
+  return raw as AgentProvider[];
+}
+
+/** Whether automatic selection may use the member. Members without a provider are not limited. */
+export function isAutoSelectable(
+  config: ExecDefaultsConfig,
+  member: Pick<ProjectMember, "provider">,
+): boolean {
+  const providers = resolveAutoSelectProviders(config);
+  return !providers || !member.provider || providers.includes(member.provider);
+}
+
+/** Suffix for "no agent" messages, so an excluded provider is not mistaken for a missing one. */
+export function autoSelectHint(config: ExecDefaultsConfig): string {
+  const providers = resolveAutoSelectProviders(config);
+  return providers ? ` (auto_select_providers: [${providers.join(", ")}])` : "";
+}
 
 // ── Launch command resolution ───────────────────────────────────────────────
 // A member's launch command comes from its provider's command_template expanded with
@@ -805,6 +846,7 @@ export function loadExecDefaultsConfig(
   }
   resolveTestCodeScanConfig(defaults.pipeline?.test_code_scan);
   resolveRegisterExecution(defaults);
+  resolveAutoSelectProviders(defaults);
   resolveWatchRemedies(defaults.watch);
   // 統合・記帳の git 操作は src/shared/git.ts の gitResult を通るため、読み込んだ設定を
   // この process の index.lock の待ち時間として反映する（PJR-964D）。

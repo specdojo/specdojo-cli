@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 9482d5384be30c1facfe6c7c0e79ea14cb7f6c43b61c6e1572f8c8d0067c1c04
-    date: "2026-12-30"
+    source_hash: 9e19ece9bf6d7fb5d6d652b0cc1b2a044f040bba7465a7c96b9f24d263e0a298
+    date: "2026-12-31"
 ---
 
 # Orchestrator Operation Guide
@@ -88,7 +88,7 @@ Since v0.10.0, declare code and documents that are only to be read in the top-le
 
 ### 2.1. Placing the settings in the user repository
 
-Place the provider settings and npm scripts in the user repository with the following command. If you chose a provider in `specdojo init`, they are already placed.
+Place the provider settings and npm scripts in the user repository with the following command. If you chose a provider in `specdojo init`, they are already placed. `init` also places the settings of the providers you did not choose, so when you use one later, this command adds its npm scripts and work assignments (when the agent roster and `exec-defaults.yaml` exist).
 
 ```bash
 npx specdojo config scaffold --provider <name>
@@ -155,7 +155,7 @@ specdojo orchestrator launch --provider antigravity \
 
 The instructions of `--prompt-file` are passed with `-i`, the argument of agy that passes the initial instructions and continues the dialogue. The startup process combines the orchestrator profile and the declared repositories into one `--settings` JSON, and passes them together with the cwd to `--add-dir`. `references` are permitted for reading only. It keeps `agentMode: ""`, `toolPermission: "request-review"`, and the confirmation of edits, and refuses secrets, Git metadata, and direct pushes.
 
-For the non-interactive executor / reporter, use `specdojo agent launch --provider antigravity --role <edit|review|report> -- <agy arguments>`. `init --provider antigravity --exec` also creates the corresponding members and command templates. `devcontainer scaffold --provider antigravity` prepares the installation of the official CLI and the persistence of the settings. Check the models with the user's own `agy models`.
+For the non-interactive executor / reporter, use `specdojo agent launch --provider antigravity --role <edit|review|report> -- <agy arguments>`. `init` creates the corresponding members and command templates, and `config scaffold --provider antigravity` adds them when they are missing from existing files. `devcontainer scaffold --provider antigravity` prepares the installation of the official CLI and the persistence of the settings. Check the models with the user's own `agy models`.
 
 `--global`, which generates user-level settings (common to all repositories), is not supported. If you need them, follow the manual steps in `node_modules/specdojo/templates/antigravity/README.md`.
 

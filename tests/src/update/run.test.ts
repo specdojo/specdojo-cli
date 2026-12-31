@@ -319,6 +319,22 @@ describe("runUpdate", () => {
         expect(output).toContain("2 new and not yet added");
       });
 
+      it("points to --files-only for a provider that is given no work", async () => {
+        await writeFiles(repoRoot, {
+          ".specdojo/specdojo.config.json": '{"version":1,"projects":{}}\n',
+          ".specdojo/agent-members.yaml": "version: 1\nmembers: []\n",
+          ".specdojo/exec-defaults.yaml": "auto_select_providers: [codex]\n",
+        });
+        const deps = fakeDeps([], { isInteractiveTerminal: false });
+
+        await runUpdate({ repoRoot, dryRun: true, interactive: true, filesOnly: true }, deps);
+
+        const output = deps.output.join("");
+        expect(output).toContain("config scaffold --provider claude --files-only --force");
+        expect(output).toContain("config scaffold --provider claude --files-only\n");
+        expect(existsSync(path.join(repoRoot, ".specdojo/codex/orchestrator.md"))).toBe(false);
+      });
+
       it("only shows what it would add in a dry run", async () => {
         const deps = fakeDeps([], { isInteractiveTerminal: false });
 

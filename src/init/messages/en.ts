@@ -48,7 +48,15 @@ export const en = {
   "validation.unsupported":
     "Skipped parent validation: {id} (validation ID is not supported by specdojo init)",
   "validation.omitted":
-    "Omitted pipeline.parent_validations: no supported npm scripts were found in package.json.",
+    "Omitted pipeline.parent_validations: no supported npm scripts were found in package.json. After you add scripts, apply them with npx specdojo config scaffold --parent-validations.",
+
+  "execSettings.added": "(added under: {places})",
+  "execSettings.routingKept":
+    "Existing assignments were not changed. Choose the difficulties for this provider in routing of {path}.",
+  "execSettings.cannotEdit":
+    "Stopped before writing the roster and launch settings: {path} cannot be changed while keeping its comments and style: {reason}. Add the following by hand.\n{snippet}",
+  "execSettings.defaultsMissing":
+    "{path} does not exist. Create it first with npx specdojo init --exec --provider <name>.",
 
   "lockfile.updating": "Adding the new package.json dependencies to {path} ({command})...",
   "lockfile.updated": "Updated: {path} (added {count} entries; existing versions are unchanged)",

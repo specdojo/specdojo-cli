@@ -95,7 +95,9 @@ npx specdojo init
 あなたのニックネーム [owner]: owner
 ```
 
-この時点では project・登録簿・名簿を作りません。共有の設定の `projects` は空で、ニックネームは Git 管理外の `.specdojo/specdojo.local.config.json` の `user.nickname` に保存します。選んだ provider のオーケストレーター本文・skill と起動スクリプトを配置します。
+この時点では project・登録簿・人の名簿を作りません。共有の設定の `projects` は空で、ニックネームは Git 管理外の `.specdojo/specdojo.local.config.json` の `user.nickname` に保存します。
+
+agent に作業を任せる設定（agent の名簿 `.specdojo/agent-members.yaml`、起動の設定 `.specdojo/exec-defaults.yaml`、agent の定義と権限の設定、skill）は、すべての provider の分を置きます。後から別の provider を使うときに、設定を足し直さずに済むようにするためです。仕事の割り当てと起動スクリプトは、選んだ provider の分だけです。選ばなかった provider の agent は、名前で指定しない限り動かず、その CLI を入れる必要もありません。
 
 オーケストレーターを起動すると、project がまだ無いことを確かめ、次の順に進めます。
 
@@ -120,15 +122,17 @@ git add . && git commit -m "chore: prepare prj-0001"
 
 このリポジトリに別の project を足すときは、`main` から切ったブランチで `npx specdojo project add` を実行し、設定の変更を `main` へ取り込んでから、`npx specdojo project prepare` で統合ブランチと作業ツリーを用意します。前の project の途中の記録を含まずに始められます。最初の project の設定が統合ブランチだけにあるときは、先にその設定を `main` へ取り込みます。手順は [[specdojo:branch-workflow-guide|ブランチワークフローガイド]] の「2つ目以降のprojectを足す」を参照してください。`git init -b develop` で始めたリポジトリでは、`init` と `config init` が設定に `"integration_branch": "develop"` を書き、`develop` をそのまま統合ブランチとして使えます。選び方は [[specdojo:git-branching-standard|Git ブランチ運用標準]] の「別リポジトリ構成のブランチ」を参照してください。
 
-AI に作業を任せる前には、例えば次のようにオーケストレーターが提案します。
+後から別の provider にも作業を任せるときは、次のように足します。例は Codex を足す場合です。
 
-```chat
-オーケストレーター: agent の名簿と `exec-defaults.yaml` を追加するため、`npx specdojo init --exec --provider claude --project prj-0001` を実行しましょう。`exec run` が `agent nickname not found in agent-members.yaml` で止まる場合にも、この設定を確認します。
+```bash
+npx specdojo config scaffold --provider codex
 ```
 
-一般形は `npx specdojo init --exec --provider <name> --project <project-id>` です。project がまだ無ければ、保存済みのニックネームで project・登録簿・人の名簿も作ります。すでにある project では、設定を変えずに、設定にある置き場へ足りないファイルだけを作ります。`config scaffold --provider` は provider の設定ファイルを置きますが、agent の名簿は作りません。`init` の最後の案内に出る `claude-executor` は名簿の別名で、`exec run --dry-run` には向き先の agent（`sonnet-executor`）が出ます。
+agent の設定と起動スクリプトのうち足りないものだけを足し、手を加えた名簿と割り当ては変えません。新しい provider の agent は、代わりの agent（`fallback_executor_by`・`fallback_reporter_by`）がまだ書かれていない割り当てに、代わりとして入ります。主に使う agent を替えるときは、`.specdojo/exec-defaults.yaml` の `routing` を直します。詳しくは [[specdojo:exec-config-guide|exec設定ガイド]] の「使う provider を足す」を参照してください。
 
-一括で設定する場合は、従来どおり `npx specdojo init --yes --project prj-0001 --name "LP サイト改善プロジェクト" --nickname owner --provider claude --exec` を使えます。`--project` または `--yes` は質問せず project を作り、`--nickname` の名前は人の名簿と手元の設定に保存します。統合ブランチがまだ無ければ、最後の「次の手順」が、共有の設定と土台を commit し、統合ブランチを作って切り替え、project の文書をそこへ commit する順を案内します。この場合も `main` に project の文書は入れません。`--catalog`・`--devcontainer`・`--lefthook`・`--kata-locale` などの指定も使えます。
+以前の版の `init` で始めたリポジトリに agent の名簿と `exec-defaults.yaml` が無いときは、`npx specdojo init --exec --provider <name> --project <project-id>` で作ります。`exec run` が `agent nickname not found in agent-members.yaml` で止まる場合にも、この設定を確かめます。すでにある project では、設定を変えずに、設定にある置き場へ足りないファイルだけを作ります。project がまだ無ければ、保存済みのニックネームで project・登録簿・人の名簿も作ります。`init` の最後の案内に出る `claude-executor` は名簿の別名で、`exec run --dry-run` には向き先の agent（`sonnet-executor`）が出ます。
+
+一括で設定する場合は、従来どおり `npx specdojo init --yes --project prj-0001 --name "LP サイト改善プロジェクト" --nickname owner --provider claude` を使えます（`--exec` を付けても結果は同じです）。`--project` または `--yes` は質問せず project を作り、`--nickname` の名前は人の名簿と手元の設定に保存します。統合ブランチがまだ無ければ、最後の「次の手順」が、共有の設定と土台を commit し、統合ブランチを作って切り替え、project の文書をそこへ commit する順を案内します。この場合も `main` に project の文書は入れません。`--catalog`・`--devcontainer`・`--lefthook`・`--kata-locale` などの指定も使えます。
 
 Git hook を作ると、commit の前に文書の整形・検査と実行記録の認証情報の検査を、push の前に実行記録の配置の検査を流します。main への push を拒む検査は `--protect-main` を付けたときだけ足します。GitHub Actions の workflow は質問せず、`--github-actions` を付けたときだけ作ります。後から足す場合は `npx specdojo config scaffold --lefthook` と `npx specdojo config scaffold --github-actions` を使います。詳細は [[specdojo:command-reference-setup|CLIコマンドリファレンス（導入と設定）]] の `config scaffold` を参照してください。
 
@@ -216,6 +220,8 @@ ls -l docs/ja/projects/prj-0001/controls/project-register/
 ```text
 landing-page-specdojo/
 ├── .specdojo/
+│   ├── agent-members.yaml
+│   ├── exec-defaults.yaml
 │   └── specdojo.config.json
 ├── docs/ja/projects/prj-0001/
 │   ├── 030-project-management/
@@ -227,7 +233,7 @@ landing-page-specdojo/
 └── package.json
 ```
 
-`init --exec` を実行すると、`.specdojo/` に `agent-members.yaml` と `exec-defaults.yaml` が加わります。最初の項目を起票すると、`project-register/` に個票と `events/` が加わります。
+provider ごとの agent の定義（`.claude/`・`.codex/`・`.opencode/`・`.github/agents/`・`opencode.json`）と権限の設定（`.specdojo/claude/` など）は省いています。最初の項目を起票すると、`project-register/` に個票と `events/` が加わります。
 
 </details>
 
@@ -661,7 +667,7 @@ register には上記のほか、以下の種別があります。目的に応�
 ### 前提
 
 - 3.1 で起票した FAQ 追加の todo（`PJR-FA01`）の個票に完了条件が書かれ、commit されていること。
-- agent の名簿（`.specdojo/agent-members.yaml`）と agent ルーティング（`.specdojo/exec-defaults.yaml`）があり、必要な agent CLI / provider が利用可能であること。対話式の `init` はこの 2 つを作りません。無ければ `npx specdojo init --exec --provider claude --project prj-0001` で作り（provider は使うものに替えます）、内容を確かめて、作られたファイルを commit します。隔離実行は commit 済みの内容から作業ツリーを作るため、commit しないと provider の設定が agent に届きません。
+- agent の名簿（`.specdojo/agent-members.yaml`）と agent ルーティング（`.specdojo/exec-defaults.yaml`）があり、必要な agent CLI / provider が利用可能であること。2 つのファイルは `init` が作ります。以前の版で始めて無ければ、`npx specdojo init --exec --provider claude --project prj-0001` で作り（provider は使うものに替えます）、内容を確かめて、作られたファイルを commit します。隔離実行は commit 済みの内容から作業ツリーを作るため、commit しないと provider の設定が agent に届きません。
 - プロダクトリポジトリ `../landing-page` の `develop` ブランチが作業可能な状態であること。
 
 ### 具体的対話
@@ -963,7 +969,7 @@ npx specdojo exec refresh --project prj-0001
 #### 前提
 
 - `exec refresh` 後に実際の Ready タスクがあること。task ID と成果物の配置先は生成結果で確認します。
-- agent の名簿（`.specdojo/agent-members.yaml`）に executor と reporter の agent が居ること。居ないと `exec run --auto` は「No agents found」で実行に進みません。名簿は `init` に `--exec` を付けたときに、選んだ provider の agent で作られます。対話式の `init` や `init --yes` だけでは作られません。無ければ「発展: worktreeで1タスクを隔離実行する」の前提にある `init --exec` で作り、commit します。
+- agent の名簿（`.specdojo/agent-members.yaml`）に executor と reporter の agent が居ること。居ないと `exec run --auto` は「No agents found」で実行に進みません。名簿は `init` が作ります。自動で選ばれるのは、`.specdojo/exec-defaults.yaml` の `auto_select_providers` に並ぶ provider の agent だけです。以前の版で始めて名簿が無ければ「発展: worktreeで1タスクを隔離実行する」の前提にある `init --exec` で作り、commit します。
 - `init` を後から流し直すと、既にあるファイル（`.specdojo/specdojo.config.json` など）は「変更していません（すでにあります）」と示して書き換えません。`.gitignore`・`.gitattributes` と `package.json` には、足りない行と起動スクリプトだけを足します。雛形は設定にすでにある project と配置で作り、設定に無い project を `--project` に渡すと何も書かずに止まります。先に `npx specdojo init --yes --exec --provider claude --dry-run` で書かれるファイルを確かめます。オプションは `npx specdojo init --help` で確かめます。
 
 #### 具体的対話

@@ -27,7 +27,7 @@ import {
   type MemberRoster,
   type ProjectMember,
 } from "../../shared/specdojo-config.js";
-import { resolveMemberCommand, type ExecDefaultsConfig } from "../agent-config.js";
+import { autoSelectHint, resolveMemberCommand, type ExecDefaultsConfig } from "../agent-config.js";
 import {
   canCompleteTask,
   checkpointEventPaths,
@@ -501,7 +501,7 @@ export async function prepareSingleTask(
     const candidates = selectCandidates(requirements, roster, mode, busyActors, execDefaults);
     if (candidates.length === 0) {
       process.stdout.write(
-        `  No agents found for mode: ${mode}, capabilities: [${requirements.capabilities.join(", ")}]${requirements.proficiency ? `, proficiency: ${requirements.proficiency}` : ""}${requirements.stage_role ? `, stage_role: ${requirements.stage_role}` : ""}\n`,
+        `  No agents found for mode: ${mode}, capabilities: [${requirements.capabilities.join(", ")}]${requirements.proficiency ? `, proficiency: ${requirements.proficiency}` : ""}${requirements.stage_role ? `, stage_role: ${requirements.stage_role}` : ""}${autoSelectHint(execDefaults)}\n`,
       );
       return "failure";
     }

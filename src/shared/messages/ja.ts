@@ -109,6 +109,8 @@ export const ja = {
     "Dev Container の時刻: すでにある .devcontainer/ は変えていません。合わせるときは devcontainer.json の containerEnv.TZ に同じ名前を書き、コンテナを作り直してください。",
   "provider.nextSteps":
     "次の手順:\n  1. 置いたファイルを commit する（worktree での実行は commit 済みの内容を読みます）。\n  2. .specdojo/exec-defaults.yaml に providers.{provider}.command_template を定義する（templates/{provider}/README.md を参照）。\n  3. .specdojo/agent-members.yaml に agent を定義する（agent-members-snippet.yaml があれば、その members を写す）。",
+  "provider.nextStepsSelected":
+    "次の手順:\n  1. 変わったファイルを確かめて commit する（worktree での実行は commit 済みの内容を読みます）。\n  2. {provider} の CLI を入れてログインする（npx specdojo doctor で確かめられます）。",
   "gitignore.complete":
     ".gitignore には node_modules/・specdojo の生成物・秘密情報と手元の設定の行がすでにあります: {path}",
   "gitignore.reviewTracked":

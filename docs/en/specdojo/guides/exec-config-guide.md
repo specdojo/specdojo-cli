@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 8f195fe5bb622f5682353b262b4a9278bfa2e8dd47f7b0f59a3b43ec240e77d4
-    date: "2026-12-30"
+    source_hash: 8d834bf12c0742558392f8873979053df7b48582525d12b42df52c9cf19ab70a
+    date: "2026-12-31"
 ---
 
 # exec Configuration Guide
@@ -349,11 +349,57 @@ In normal execution (including `--force-restart`), it resolves the routing of al
 
 The `easy` example above that uses `qwen-executor` presupposes an operation limited to work whose range of changes is completed inside docs, src, and tests and that changes nothing outside them. Decide the difficulty not from the priority but from the necessary reasoning and judgment and the safe range of changes.
 
-`specdojo init --exec` generates the table of the three levels to match the members of the selected provider. When multiple providers are selected, the executor / reporter of a subsequent provider are also used as examples of the fallback.
+`specdojo init` generates the table of the three levels to match the members of the selected provider. When multiple providers are selected, the executor / reporter of a subsequent provider are also used as examples of the fallback.
+
+#### 5.2.1. Providers for automatic selection
+
+`init` writes every provider in the roster and in `providers`. So that agents of a provider you do not use receive no work, the providers that automatic selection may use are listed in `auto_select_providers`.
+
+```yaml
+auto_select_providers:
+  - claude
+```
+
+- It applies to executions that choose an agent by `stage_role` and `priority`, such as schedule tasks, `grade`, reviews, and tickets that match no entry of the routing table. They choose only from agents of the listed providers.
+- An agent specified by name, for example with `--by`, `--executor-by`, or `routing`, runs even when its provider is not in this list.
+- When omitted, every provider in the roster is eligible. Settings created by an earlier version have no such key and work as before. With an empty list (`[]`), no provider is chosen automatically.
+- A member without `provider` (one started with `command`) is not limited by this list.
+- An unknown provider name stops the loading of the settings.
+
+#### 5.2.2. Adding a provider to use
+
+To have another provider do work later as well, run the following. With `--dry-run`, it shows the places that would change without writing.
+
+```sh
+npx specdojo config scaffold --provider codex
+```
+
+When both the roster and `exec-defaults.yaml` exist, it adds only what is missing from the following. Comments and values you have edited are kept.
+
+| Place                             | What is added                                                                                                                                                   |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Agent definitions and permissions | Missing files                                                                                                                                                   |
+| `package.json`                    | The launch scripts that start with `orch:`                                                                                                                      |
+| `agent-members.yaml`              | The standard agents and aliases, only when there is no agent of the provider                                                                                    |
+| `providers`                       | The standard launch settings, only when `providers.<name>` does not exist                                                                                       |
+| `auto_select_providers`           | The name of the provider, only when this key exists                                                                                                             |
+| `routing`                         | `fallback_executor_by` and `fallback_reporter_by` in difficulties without a fallback. When there is no table and the list is empty, the table itself is created |
+
+Existing values, including `on_rate_limit`, are not changed. Edit `routing` to decide which provider handles which difficulty. When lines cannot be inserted because of the way a file is written, it stops without writing anything to the roster and `exec-defaults.yaml`, and shows what to add by hand.
+
+In a repository without these two files, `config scaffold` only places files such as the agent definitions. First create the two files with `npx specdojo init --exec --provider <name>`. To place only the distributed files without adding the provider to the work assignments, add `--files-only`.
 
 ### 5.3. Parent validation settings
 
 Parent validation is the validation that the parent runner executes outside the sandbox of the executor. After the executor succeeds and before the reporter starts, it executes the validations of the IDs listed in `pipeline.parent_validations`. Before that, it scans the test-side code the run changed, and stops without executing the validations when it finds a dangerous operation (“Parent validations and test code scanning”).
+
+`init` writes to `pipeline.parent_validations` only the validations whose script exists in `package.json` at that time. When you add check scripts later, apply them as follows.
+
+```sh
+npx specdojo config scaffold --parent-validations
+```
+
+It covers those of `lint-ts`, `lint-fm`, `lint-md`, `test-integration`, `validate-schema`, `typecheck`, and `test-unit` that have a script and are not listed yet. Existing entries, including those in the form `{ id, repo }`, are not changed. Write other IDs and the validations of product repositories by hand.
 
 #### 5.3.1. IDs that can be specified
 
@@ -523,7 +569,7 @@ Place settings whose behavior differs per provider in `providers.<provider>`. Ea
 - `command_template`: The command template that starts the agents of the provider. `{nickname}`, `{model}`, `{mode}`, `{proficiency}`, and the variables of `command_params` are expanded with the member attributes. A conventional member without `model` can use `model` of `command_params` as before. It has no global default.
 - `command_params`: The table of additional variables of the template. Place pairs of a variable name and a value in `by_mode.<mode>`, `by_proficiency.<proficiency>`, and `by_nickname.<nickname>`. For the same variable, the order of priority is `by_nickname`, `by_proficiency`, `by_mode`.
 
-A provider that starts a `frontier` member requires `command_params.by_proficiency.frontier`. If it is not defined, it stops before startup, showing the member name and the missing configuration path. The same check is performed for the `command` override of a member. If no additional variables are needed, you can write `frontier: {}`. The template of `specdojo init --exec` provides `{ effort: xhigh }` for Codex and `{}` for the other standard providers. In an existing repository, add this setting before adding the member.
+A provider that starts a `frontier` member requires `command_params.by_proficiency.frontier`. If it is not defined, it stops before startup, showing the member name and the missing configuration path. The same check is performed for the `command` override of a member. If no additional variables are needed, you can write `frontier: {}`. The template of `specdojo init` provides `{ effort: xhigh }` for Codex and `{}` for the other standard providers. In an existing repository, add this setting before adding the member.
 
 - `rate_limit_detection`: Detection signals specific to the provider (`stderr_patterns` takes priority).
 - `connection_error_detection`: Detection signals for when the provider API or a local LLM cannot be reached (`stderr_patterns` takes priority).
@@ -825,13 +871,14 @@ The behavior is as follows.
 - When a file with the same name exists at the destination, it is not overwritten, and `Skipped (already exists):` is output. It is overwritten only when `--force` is specified. `Written:` / `Skipped:` is output one line per file (matching the output format of the existing scaffold commands).
 - When `--dry-run` is specified, it does not write, and displays the list of files to be copied.
 - The destination is inside the repository. Generating user-level settings is not supported for any provider.
-- After the copy is completed, it outputs the following three points as guidance messages: commit the placed files (a premise of worktree execution), define `command_template` of the selected provider in `.specdojo/exec-defaults.yaml`, and define members in `.specdojo/agent-members.yaml`.
+- When both the roster and `exec-defaults.yaml` exist, it adds the provider to the work assignments after the copy (“Adding a provider to use”), and guides you to commit the changed files and install the CLI.
+- When either is missing, it only copies, and guides you through the following three points: commit the placed files (a premise of worktree execution), define `command_template` of the selected provider in `.specdojo/exec-defaults.yaml`, and define members in `.specdojo/agent-members.yaml`.
 - Adjusting the `Edit(...)` / `Write(...)` path patterns in `settings.*.json` is left to the user. scaffold does not rewrite them based on the path settings in `.specdojo/specdojo.config.json` (the templates are distributed on the premise of the de facto recommended layout).
 - When adding a provider in the future, add `templates/<provider>/` and include it in `files` of `package.json`. For copying into the repository, the directory is resolved from the provider name.
 
 ### 7.2. Two-part structure of the agent rosters and migration
 
-The agent member registry that `specdojo init --exec` and `config scaffold` distribute has, from 0.4.0, the two-part structure of entities and aliases shown in “Defining agents”. The conventional names are kept as aliases. The agent definitions of claude and opencode are one file per role (executor, review executor, and reporter) and have no `model`. See “Settings per provider” for how a definition is chosen and how the model is passed.
+The agent member registry that `specdojo init` and `config scaffold` distribute has, from 0.4.0, the two-part structure of entities and aliases shown in “Defining agents”. The conventional names are kept as aliases. The agent definitions of claude and opencode are one file per role (executor, review executor, and reporter) and have no `model`. See “Settings per provider” for how a definition is chosen and how the model is passed.
 
 | provider    | Entities that init generates                                                                                          | Aliases (conventional names)                                                                | Where the model is written                                                                            |
 | ----------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
@@ -846,7 +893,7 @@ The agent member registry that `specdojo init --exec` and `config scaffold` dist
 
 claude, codex (from 0.4.6), and antigravity have two levels, normal and expert. Entities of expert are given `proficiency: expert`. The routing table (`routing`) that init writes sets hard to the alias of expert (`claude-expert-executor`, `codex-expert-executor`, or `agy-expert-executor`) and medium and easy to the alias of normal, and sets the reporter to the alias of normal for every difficulty. A provider without the expert level (such as opencode) uses the alias of normal for hard too. The reasoning effort of codex is `medium` for normal and `high` for expert in `by_proficiency`, and Ultra is not assigned because `gpt-6-luna` accepts only up to Max.
 
-init writes only the entities of the selected provider in the registry, and keeps only the aliases whose target entities were selected. The guidance on the next steps (`--executor-by` / `--reporter-by`) shows aliases.
+init writes the entities and aliases of every provider in the registry. `routing` and `auto_select_providers` in `exec-defaults.yaml` decide which providers are given work. When a provider is added later to an existing registry, only the entries of that provider are added. The guidance on the next steps (`--executor-by` / `--reporter-by`) shows aliases.
 
 `gpt-6-astra` is not included in the defaults of the template. To use it, add an entity with `proficiency: frontier` to the registry as follows, and designate it with `--executor-by astra-executor` or `routing`. Add `providers.codex.command_params.by_proficiency.frontier: { effort: xhigh }` to the existing startup settings.
 
@@ -978,7 +1025,7 @@ For **opencode**, `permission` in the frontmatter of the agent definitions (`.op
 
 Codex project-local rules apply to all roles, so the orchestrator in the same repository cannot be exempted on its own. Codex keeps the complete refusal of `gh` for all agents. Claude and OpenCode can have settings only for the orchestrator, so they permit only read operations for that role, and pipeline executors and reporters refuse all of `gh`.
 
-**copilot** (GitHub Copilot CLI) controls permissions with flags of the command. deny always takes priority over allow, and can override even `--allow-all-tools`. Define the startup command in `providers.copilot.command_template`. When you create the copilot members with `init --exec --provider copilot`, they are written to `.specdojo/agent-members.yaml` enabled. The members in the snippet that `config scaffold --provider copilot` places (`.specdojo/copilot/agent-members-snippet.yaml`) have `disabled: true`; change it to `disabled: false` when you copy them into the registry to use them. To keep them from being started until you have finished checking them, write `disabled: true` in the members of the registry, whichever way you created them. Keep the following setup for enabled members.
+**copilot** (GitHub Copilot CLI) controls permissions with flags of the command. deny always takes priority over allow, and can override even `--allow-all-tools`. Define the startup command in `providers.copilot.command_template`. When `init` or `config scaffold --provider copilot` writes the copilot members to the registry, they are written to `.specdojo/agent-members.yaml` enabled. The members in the snippet that `config scaffold --provider copilot` places (`.specdojo/copilot/agent-members-snippet.yaml`) have `disabled: true`; change it to `disabled: false` when you copy them into the registry to use them. To keep them from being started until you have finished checking them, write `disabled: true` in the members of the registry, whichever way you created them. Keep the following setup for enabled members.
 
 ```yaml
 providers:
@@ -1096,7 +1143,7 @@ If it does not pass, do not commit; fix it according to the following table, and
 
 ## 10. Antigravity (agy) provider
 
-`config scaffold --provider antigravity` places the settings per role and the snippets in the repository. `init --provider antigravity --exec` also prepares the registry and the following startup settings. `--global` is not supported.
+`config scaffold --provider antigravity` places the settings per role and the snippets in the repository. `init` prepares the registry and the following startup settings. When they are missing from existing files, `config scaffold` adds them. `--global` is not supported.
 
 ```yaml
 providers:
