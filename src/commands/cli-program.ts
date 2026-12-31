@@ -46,7 +46,11 @@ import {
 } from "./guarded-push.js";
 import { registerUpdateCommand } from "./update.js";
 import { registerNoticeCommands } from "../notice/command.js";
-import { registerProjectMoveCommand } from "../project/command.js";
+import {
+  registerProjectAddCommand,
+  registerProjectMoveCommand,
+  registerProjectPrepareCommand,
+} from "../project/command.js";
 import { registerTestDocsCommands } from "../test-docs/command.js";
 import { registerTraceCommands } from "../trace/command.js";
 
@@ -61,7 +65,10 @@ export function createProgram(): Command {
 
   registerInitCommand(program);
   registerConfigCommands(program);
-  registerProjectMoveCommand(registerProjectCommands(program));
+  const projectCommand = registerProjectCommands(program);
+  registerProjectAddCommand(projectCommand);
+  registerProjectPrepareCommand(projectCommand);
+  registerProjectMoveCommand(projectCommand);
   registerExecCommands(program);
   registerCatalogCommands(program);
   registerDeliverableCommands(program);

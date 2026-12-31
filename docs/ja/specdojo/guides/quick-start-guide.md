@@ -104,7 +104,7 @@ project の統合ブランチ（登録簿の記帳と作業の結果を集める
 
 続けて、リモートのリポジトリを用意し、登録簿の記帳をリモートへ同期する設定（`sync`）を、最初の項目を起票する前に有効にします。非公開の project なら private、公開する project なら public のリポジトリを使います。リポジトリの作成と `main` の push は、オーケストレーターの案内に従って利用者が行います。手元だけで開発したいときと、リモートをすぐに用意できないときは、そう答えれば同期せずに進められます。手順、public にするときの注意、後から有効にする方法は [[specdojo:register-operation-guide|登録簿運用ガイド]] の「同期を導入する」を参照してください。
 
-このリポジトリに別の project を足すときも、`main` から `project/<project-id>/develop` を分けて、その上で project を作ります。前の project の途中の記録を含まずに始められます。`git init -b develop` で始めたリポジトリでは、`init` と `config init` が設定に `"integration_branch": "develop"` を書き、`develop` をそのまま統合ブランチとして使えます。選び方と 2 つ目の project の足し方は [[specdojo:git-branching-standard|Git ブランチ運用標準]] の「別リポジトリ構成のブランチ」を参照してください。
+このリポジトリに別の project を足すときは、`main` から切ったブランチで `npx specdojo project add` を実行し、設定の変更を `main` へ取り込んでから、`npx specdojo project prepare` で統合ブランチと作業ツリーを用意します。前の project の途中の記録を含まずに始められます。最初の project の設定が統合ブランチだけにあるときは、先にその設定を `main` へ取り込みます。手順は [[specdojo:branch-workflow-guide|ブランチワークフローガイド]] の「2つ目以降のprojectを足す」を参照してください。`git init -b develop` で始めたリポジトリでは、`init` と `config init` が設定に `"integration_branch": "develop"` を書き、`develop` をそのまま統合ブランチとして使えます。選び方は [[specdojo:git-branching-standard|Git ブランチ運用標準]] の「別リポジトリ構成のブランチ」を参照してください。
 
 AI に作業を任せる前には、例えば次のようにオーケストレーターが提案します。
 

@@ -1,8 +1,7 @@
-import { rewriteSchemaModeline, schemaModelineRef } from "../shared/schema-modeline.js";
 import { createInterface } from "node:readline/promises";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, relative } from "node:path";
+import { join, relative } from "node:path";
 import { isSamePlace } from "../shared/comparable-path.js";
 import { gitProbe } from "../shared/git.js";
 import {
@@ -35,7 +34,6 @@ import {
   SLIDEV_DEPENDENCY_NAMES,
   SLIDEV_KATA_PATTERNS,
 } from "../shared/slidev-scaffold.js";
-import { generateDerivedViewFiles, type RegisterPaths } from "../register/register.js";
 import { resolveProjectIntegrationBranch } from "../register/cross-project.js";
 import {
   configRosterNicknames,
@@ -71,14 +69,18 @@ import {
   parseOutputLocaleOption,
   type OutputLocale,
 } from "../shared/output-locale.js";
-import {
-  artifactNameFromCatalogTitle,
-  loadKnownRoles,
-} from "../schedule/strategy-generate-scope.js";
+import { artifactNameFromCatalogTitle } from "../schedule/strategy-generate-scope.js";
 import { syncLockfile, type LockfileNpmRunner, type LockfileSyncOutcome } from "./lockfile-sync.js";
 import { initTranslator, type InitTranslator } from "./messages/index.js";
+import {
+  defaultProjectEntry,
+  firstMemberRoles,
+  humanRoster,
+  registerViewFiles,
+  roleDefinitions,
+  writeNewFile,
+} from "./project-files.js";
 import { runDevcontainerHostScript } from "../devcontainer/host-script.js";
-import { resolveRegisterDateTimeZone } from "../register/date.js";
 import { docsSiteUrl } from "../shared/docs-site.js";
 import {
   decidedTimeZone,
@@ -90,12 +92,10 @@ import {
 import { sharedTranslator } from "../shared/messages/index.js";
 import {
   getProjectCatalogPath,
-  getProjectExecutionPath,
   getProjectMembersPath,
   getProjectRegisterPath,
   getProjectRolesPath,
 } from "../shared/specdojo-project-paths.js";
-import { STANDARD_ROLES } from "../shared/standard-roles.js";
 import {
   detectHostOs,
   detectTerminalLanguage,
@@ -257,19 +257,22 @@ function parseDevcontainerPresetOption(value: string | undefined): DevcontainerP
   return parseDevcontainerPreset(value);
 }
 
-function validateProjectId(projectId: string, t: InitTranslator = optionTranslator): string {
+export function validateProjectId(projectId: string, t: InitTranslator = optionTranslator): string {
   if (!/^prj-[0-9]{4,}$/.test(projectId)) {
     throw new Error(t("error.projectId", { value: projectId }));
   }
   return projectId;
 }
 
-function validateProjectName(projectName: string, t: InitTranslator = optionTranslator): string {
+export function validateProjectName(
+  projectName: string,
+  t: InitTranslator = optionTranslator,
+): string {
   if (!projectName.trim()) throw new Error(t("error.projectName"));
   return projectName;
 }
 
-function validateNickname(nickname: string, t: InitTranslator = optionTranslator): string {
+export function validateNickname(nickname: string, t: InitTranslator = optionTranslator): string {
   if (!/^[a-z0-9][a-z0-9_-]{0,62}$/.test(nickname)) {
     throw new Error(t("error.nickname", { value: nickname }));
   }
@@ -568,12 +571,10 @@ const STABLE_BRANCH = "main";
  * 書く。ほかのブランチ（README と Quick Start の手順の `main` を含む）では書かず、既定の
  * `project/<id>/develop` に任せる（`guarded-push` が送る統合ブランチの名前は、この 2 つだけのため）。
  */
-function initialIntegrationBranch(repoRoot: string): { integration_branch?: string } {
+function initialIntegrationBranch(repoRoot: string): string | undefined {
   // 最初の commit の前でも読めるよう、commit ではなく HEAD の指す名前を読む。
   const head = gitProbe(repoRoot, ["symbolic-ref", "--quiet", "--short", "HEAD"]);
-  return head.stdout === SHARED_INTEGRATION_BRANCH
-    ? { integration_branch: SHARED_INTEGRATION_BRANCH }
-    : {};
+  return head.stdout === SHARED_INTEGRATION_BRANCH ? SHARED_INTEGRATION_BRANCH : undefined;
 }
 
 function buildConfig(
@@ -581,20 +582,14 @@ function buildConfig(
   repoRoot: string,
   timeZone: string | undefined,
 ): SpecDojoConfig {
-  const project: SpecDojoProjectConfig = {
-    base_path: `docs/ja/projects/${answers.projectId}`,
-    ...initialIntegrationBranch(repoRoot),
-    ...(answers.catalog ? { catalog_path: "010-deliverables-catalog" } : {}),
-    members_path: "030-project-management/pm-members.yaml",
-    roles_path: "030-project-management/pm-roles.yaml",
-    ...(answers.register ? { project_register_path: "controls/project-register" } : {}),
-    project_context: ["prj-overview"],
-    run: {
-      ...(answers.exec ? { exec_defaults: ".specdojo/exec-defaults.yaml" } : {}),
-      worktree_base: defaultWorktreeBase(repoRoot),
-      ...(timeZone ? { register_date_timezone: timeZone } : {}),
-    },
-  };
+  const project = defaultProjectEntry(answers.projectId, {
+    integrationBranch: initialIntegrationBranch(repoRoot),
+    register: answers.register,
+    catalog: answers.catalog !== undefined,
+    exec: answers.exec,
+    worktreeBase: defaultWorktreeBase(repoRoot),
+    timeZone,
+  });
   return {
     version: 1,
     current_project: answers.projectId,
@@ -603,97 +598,6 @@ function buildConfig(
     ...(answers.exec ? { agent_members_path: ".specdojo/agent-members.yaml" } : {}),
     projects: { [answers.projectId]: project },
   };
-}
-
-function writeNewFile(
-  repoRoot: string,
-  relPath: string,
-  content: string,
-  dryRun: boolean,
-  locale: OutputLocale,
-): boolean {
-  const t = sharedTranslator(locale);
-  const path = join(repoRoot, relPath);
-  if (existsSync(path)) {
-    process.stdout.write(`${t("scaffold.skipped", { path: relPath })}\n`);
-    return false;
-  }
-  if (dryRun) {
-    process.stdout.write(`${t("scaffold.wouldWrite", { path: relPath })}\n`);
-    return true;
-  }
-  mkdirSync(dirname(path), { recursive: true });
-  const schemaNames: Record<string, string> = {
-    "agent-members.yaml": "agent-members",
-    "exec-defaults.yaml": "exec-defaults",
-    "pm-members.yaml": "pm-members",
-    "pm-roles.yaml": "pm-roles",
-  };
-  const schemaName = schemaNames[relPath.split("/").at(-1)!];
-  if (schemaName && !content.includes("yaml-language-server:"))
-    content = `# yaml-language-server: $schema=${schemaModelineRef(path, `docs/specdojo/schemas/v1/${schemaName}.schema.yaml`)}\n${content}`;
-  writeFileSync(
-    path,
-    /\.ya?ml$/.test(path) ? rewriteSchemaModeline(content, path) : content,
-    "utf8",
-  );
-  process.stdout.write(`${t("scaffold.created", { path: relPath })}\n`);
-  return true;
-}
-
-/**
- * 導入の直後のロール定義。組織定義がまだ無いため、標準のロールをすべて採用した形で始め、`based_on` と
- * `project_note` は書かない。
- */
-function roleDefinitions(answers: InitAnswers, t: InitTranslator): string {
-  return dump(
-    {
-      id: `${answers.projectId}:pm-roles`,
-      type: "project",
-      status: "draft",
-      title: t("roles.title", { project: answers.projectName }),
-      rulebook: "specdojo:pm-roles-rulebook",
-      version: 1,
-      project_id: answers.projectId,
-      roles: STANDARD_ROLES,
-    },
-    { lineWidth: 120, noRefs: true },
-  );
-}
-
-/**
- * 最初の人に割り当てるロール。1 人で始めるときは全部の責務をその人が担うため、すべて割り当てる。
- * 前からあるロール定義は上書きしないので、そこに無いロールは割り当てない。
- */
-function firstMemberRoles(repoRoot: string, rolesPath: string | undefined): string[] {
-  const known = loadKnownRoles(repoRoot, rolesPath);
-  return known.size > 0 ? [...known] : STANDARD_ROLES.map(({ code }) => code);
-}
-
-function humanRoster(answers: InitAnswers, roles: string[], t: InitTranslator): string {
-  return dump(
-    {
-      id: `${answers.projectId}:pm-members`,
-      type: "project",
-      status: "draft",
-      title: t("members.title", { project: answers.projectName }),
-      rulebook: "specdojo:pm-members-rulebook",
-      version: 1,
-      project_id: answers.projectId,
-      members: [
-        {
-          nickname: answers.nickname,
-          display_name: answers.displayName,
-          email: null,
-          roles,
-          type: "human",
-          persona: "final-decision-maker",
-          scheduler_strategy: "critical-first",
-        },
-      ],
-    },
-    { lineWidth: 120, noRefs: true },
-  );
 }
 
 function loadInitTemplate(packageRoot: string, filename: string): Record<string, unknown> {
@@ -987,24 +891,12 @@ function scaffoldRegister(
 ): void {
   if (!answers.register) return;
   const project = config.projects[answers.projectId];
-  const registerRel = getProjectRegisterPath(project);
-  if (!registerRel) {
+  if (!getProjectRegisterPath(project)) {
     reportMissingPath(answers.projectId, "project_register_path", locale);
     return;
   }
-  const registerPath = join(repoRoot, registerRel);
-  const paths: RegisterPaths = {
-    projectId: answers.projectId,
-    projectRegisterPath: registerPath,
-    executionPath: join(repoRoot, getProjectExecutionPath(project)),
-    pjrIndexPath: join(registerPath, "pjr-index.md"),
-    generatedPath: join(registerPath, "generated"),
-    controlsGeneratedPath: join(dirname(registerPath), "generated"),
-    registerDateTimeZone: resolveRegisterDateTimeZone(config, answers.projectId),
-    locale,
-  };
-  for (const view of generateDerivedViewFiles(paths, "all")) {
-    writeNewFile(repoRoot, relative(repoRoot, view.path), view.content, dryRun, locale);
+  for (const view of registerViewFiles(repoRoot, config, answers.projectId, locale)) {
+    writeNewFile(repoRoot, view.path, view.content, dryRun, locale);
   }
 }
 

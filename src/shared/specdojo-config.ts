@@ -134,6 +134,8 @@ export const SPECDOJO_CONFIG_REFERENCE_URL =
   "https://docs.specdojo.org/en/specdojo/references/specdojo-config-reference.html";
 
 export type SpecDojoProjectConfig = {
+  /** Display name, used for the titles of the documents `project prepare` creates. */
+  name?: string;
   /**
    * Optional repo-root-relative prefix shared by every project document path below
    * (catalog/schedule/execution/members/reviews/roles/viewpoints/project_register/routines/jobs). When set, those

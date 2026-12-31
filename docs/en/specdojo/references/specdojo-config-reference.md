@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 7d5807419bb591134df887c7cd295f86b1e98bcdc1056512d76a06fb65717ce7
+    source_hash: 288d15e009a7a8e4972fd99737f888ba5fbb3c224744757838b6d84a711e5f03
     date: "2026-12-31"
 ---
 
@@ -240,6 +240,7 @@ The epics in `project_register_path` are the authoritative source for the overal
 
 | Key                  | Default value                  | Role and where it is used                                                                                                                                                                                                            |
 | -------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `name`               | The project ID                 | The name of the project. `project add` writes it, and it is used in the titles of the role definitions and the human member roster that `project prepare` creates.                                                                   |
 | `integration_branch` | `project/<project-id>/develop` | The integration branch in which `register add --project <project-id> --commit` records directly from the working tree of another project. It is also used to select the project from the current branch when `--project` is omitted. |
 | `sync`               | `{ "enabled": false }`         | Synchronizes the recording in the register and the execution events of the schedule to a dedicated branch for each kind. Enabling it is the standard. See “Keys of `sync`” for details.                                              |
 | `register_sync`      | None (abolished in 0.19.0)     | If written, loading the settings stops with an error. See “Abolition of `register_sync`” for rewriting it to `sync`.                                                                                                                 |

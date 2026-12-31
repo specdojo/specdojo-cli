@@ -82,6 +82,8 @@ git switch -c project/prj-0001/develop
 git push -u origin project/prj-0001/develop
 ```
 
+設定にすでにほかの project があるときは、統合ブランチを手で作らず、「2つ目以降のprojectを足す」に従います。
+
 既存の project `develop` で作業を再開する場合は、ほかの利用者の更新を取り込みます。
 
 ```bash
@@ -458,6 +460,51 @@ PR の作成者と独立した Code Owner がいない間は、PR 強制 3 ケ�
 ## 8. 複数projectを並行する
 
 同じリポジトリで複数の project の run を並べて実行するときは、その端末で主に扱う project を本体の作業ツリーに置き、ほかを `../<repo>-<project-id>` の worktree に置いて `project/<project-id>/develop` を checkout します（規範は [[specdojo:git-branching-standard|Git ブランチ運用標準]] の「project ごとの常設の作業ツリー」を参照）。
+
+### 8.1. 2つ目以降のprojectを足す
+
+project の設定は、`main` の `.specdojo/specdojo.config.json` 1 つにまとめます。各 project の統合ブランチは `main` から分けるため、先に `main` の設定を直し、その後に統合ブランチと作業ツリーを用意します。`main` へ直接は commit せず、`main` から切ったブランチで直して、利用者が取り込みます。
+
+前からある project の設定が、その統合ブランチだけにあって `main` に無いときは、先にその設定を `main` へ取り込みます。取り込まずに足すと、`main` と統合ブランチで設定が食い違います。
+
+1. `main` から切ったブランチで、設定に project を足します。`project add` は今のブランチのファイルを書くだけで、commit も push もしません。
+
+   ```bash
+   git switch -c feature/prj-0002/add-project main
+   npx specdojo project add --project prj-0002 --name "在庫管理の刷新" --repo app=../app --repo-branch app=develop --dry-run
+   npx specdojo project add --project prj-0002 --name "在庫管理の刷新" --repo app=../app --repo-branch app=develop
+   git diff
+   git add .specdojo/specdojo.config.json .gitignore .gitattributes
+   git commit -m "chore: add prj-0002 to the SpecDojo config"
+   ```
+
+2. 利用者が、このブランチを `main` へ取り込みます。リモートがあり、`main` を保護しているときは Pull Request で取り込み、手元の `main` を更新します。
+
+3. 用意するものを確かめてから作ります。作業ツリーは `../<repo>-prj-0002` にできます。
+
+   ```bash
+   git switch main
+   npx specdojo project prepare --project prj-0002 --dry-run
+   npx specdojo project prepare --project prj-0002
+   ```
+
+4. 最後に表示される「次の手順」に従い、作業ツリーで名簿とロール定義を commit します。`sync` が有効なら、利用者の承認を得て `main` と統合ブランチを送った後に、`register branch-push` を実行します。
+
+5. 作業ツリーへ移り、`npx specdojo orchestrator brief` で残りの準備を確かめます。作業ツリーでは今のブランチから project が決まるため、`--project` を付けずに起票できます。
+
+作業ツリーと元のブランチは、次のように選べます。
+
+| したいこと                                               | `project prepare` に付ける物                                                       |
+| -------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| 作業ツリーを別の場所に置く                               | `--worktree-path <path>`                                                           |
+| 作業ツリーを増やさず、本体で統合ブランチに切り替えて使う | `--no-worktree`。切り替えた後に同じコマンドを流し直すと、名簿と登録簿を作る        |
+| `main` のほかのブランチに置いた設定から分ける            | `--start-point <ref>`。ほかの project の統合ブランチを渡すと、その途中の記録も入る |
+
+前からある project の統合ブランチへは、「mainの更新を取り込む」の手順で新しい設定を取り込みます。前からある project だけを使う間は、取り込みを急ぐ必要はありません。途中で止まったときは、原因を除いて同じコマンドを流し直します。できているものは飛ばします。オプションと止まる条件は [[specdojo:command-reference-setup|CLIコマンドリファレンス（導入と設定）]] の「project add」と「project prepare」を参照してください。
+
+### 8.2. 作業ツリーを使い分ける
+
+統合ブランチがすでにある project の作業ツリーだけを、別の端末などで作るときも `project prepare` を使えます。リモートの統合ブランチだけがあるときは、それを引き継ぎます。手で作るときは次のとおりです。
 
 ```bash
 git worktree add ../<repo>-<project-id> project/<project-id>/develop

@@ -7,7 +7,7 @@ specdojo:
     - specdojo:git-branching-standard
   translated_from:
     locale: ja
-    source_hash: 7e29c3ae8e3285dad01cc8f1785c6a00b46d80bbae23fc6521de389dd894b638
+    source_hash: 44d260ee724bea117f96007406cae610e191f88e8ce5148389ee4b6068d43a8f
     date: "2026-12-31"
 ---
 
@@ -83,6 +83,8 @@ git pull --ff-only origin main
 git switch -c project/prj-0001/develop
 git push -u origin project/prj-0001/develop
 ```
+
+When the settings already have another project, do not create the integration branch by hand; follow “Adding a second or later project”.
 
 To resume work on an existing project `develop`, merge the updates made by other users.
 
@@ -460,6 +462,51 @@ Do not bypass the protection even for an emergency response. If you cannot secur
 ## 8. Working on multiple projects in parallel
 
 To run several projects side by side in the same repository, keep the project you mainly handle on that machine in the main working tree, and put each of the others in a worktree at `../<repo>-<project-id>` with `project/<project-id>/develop` checked out (refer to “Permanent working tree for each project” in the [[specdojo:git-branching-standard|Git Branching Standard]] for the norm).
+
+### 8.1. Adding a second or later project
+
+Keep the settings of all projects in the single `.specdojo/specdojo.config.json` on `main`. The integration branch of each project is branched from `main`, so fix the settings on `main` first, and then prepare the integration branch and the working tree. Do not commit to `main` directly; make the change on a branch cut from `main`, and the user merges it.
+
+When the settings of an existing project are only on its integration branch and not on `main`, bring those settings into `main` first. If you add a project without doing so, the settings on `main` and on the integration branch diverge.
+
+1. On a branch cut from `main`, add the project to the settings. `project add` only writes files on the current branch, and neither commits nor pushes.
+
+   ```bash
+   git switch -c feature/prj-0002/add-project main
+   npx specdojo project add --project prj-0002 --name "Inventory renewal" --repo app=../app --repo-branch app=develop --dry-run
+   npx specdojo project add --project prj-0002 --name "Inventory renewal" --repo app=../app --repo-branch app=develop
+   git diff
+   git add .specdojo/specdojo.config.json .gitignore .gitattributes
+   git commit -m "chore: add prj-0002 to the SpecDojo config"
+   ```
+
+2. The user merges this branch into `main`. When there is a remote and `main` is protected, merge it through a Pull Request, and update the local `main`.
+
+3. Check what will be created, and then create it. The working tree is created at `../<repo>-prj-0002`.
+
+   ```bash
+   git switch main
+   npx specdojo project prepare --project prj-0002 --dry-run
+   npx specdojo project prepare --project prj-0002
+   ```
+
+4. Follow the “Next steps” shown at the end, and commit the roster and the role definitions in the working tree. When `sync` is enabled, obtain the approval of the user, push `main` and the integration branch, and then run `register branch-push`.
+
+5. Move to the working tree, and check what is left to set up with `npx specdojo orchestrator brief`. In the working tree, the project is decided from the current branch, so you can file items without `--project`.
+
+You can choose the working tree and the starting branch as follows.
+
+| What you want                                                          | What to add to `project prepare`                                                                                      |
+| ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Put the working tree somewhere else                                    | `--worktree-path <path>`                                                                                              |
+| Add no working tree, and switch the main one to the integration branch | `--no-worktree`. After switching, run the same command again to create the roster and the register                    |
+| Branch from settings kept on a branch other than `main`                | `--start-point <ref>`. If you pass the integration branch of another project, its unfinished records are included too |
+
+Bring the new settings into the integration branches of the existing projects with the steps in “Merging updates from main”. There is no hurry while you use only the existing projects. If a command stops partway, remove the cause and run the same command again; what is already done is skipped. For the options and the conditions that stop the commands, see “project add” and “project prepare” in the [[specdojo:command-reference-setup|CLI Command Reference (Setup and Settings)]].
+
+### 8.2. Using the working trees
+
+You can also use `project prepare` to create only the working tree of a project that already has an integration branch, for example on another machine. When only the remote integration branch exists, it is taken over. To create the working tree by hand, use the following.
 
 ```bash
 git worktree add ../<repo>-<project-id> project/<project-id>/develop

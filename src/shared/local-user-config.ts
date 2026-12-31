@@ -9,7 +9,11 @@ import {
   unknownUserNicknameMessage,
   USER_KEY,
 } from "./local-config.js";
-import { configRosterNicknames, readConfigUnvalidated } from "./specdojo-config.js";
+import {
+  configHasMemberRoster,
+  configRosterNicknames,
+  readConfigUnvalidated,
+} from "./specdojo-config.js";
 
 export type SetLocalUserResult = { path: string; nickname: string; created: boolean };
 
@@ -36,8 +40,14 @@ export function setLocalUserNickname(
       `No config found: ${join(mainRoot, ".specdojo", "specdojo.config.json")}. Run specdojo init first.`,
     );
   }
+  // 主の作業ツリーが project の文書を持たないブランチ（`main` など）なら、実行した作業ツリーの名簿と照合する。
+  const ownConfig = readConfigUnvalidated(rootDir);
+  const roster =
+    ownConfig && !configHasMemberRoster(mainRoot, config)
+      ? configRosterNicknames(rootDir, ownConfig)
+      : configRosterNicknames(mainRoot, config);
   const message = !(options.allowUnconfigured && Object.keys(config.projects).length === 0)
-    ? unknownUserNicknameMessage(value, configRosterNicknames(mainRoot, config))
+    ? unknownUserNicknameMessage(value, roster)
     : undefined;
   if (message) throw new Error(message);
 
