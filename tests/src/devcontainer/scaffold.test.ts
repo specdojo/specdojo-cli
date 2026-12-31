@@ -54,6 +54,8 @@ describe("runDevcontainerScaffold", () => {
 
   beforeEach(() => {
     vi.resetAllMocks();
+    // ホスト側のポートを実行する機械から調べないようにする（コンテナの中の扱いにする）。
+    vi.stubEnv("DEVCONTAINER", "true");
     stdoutWrite.mockImplementation(() => true);
     existsSyncMock.mockImplementation((p) => {
       const file = String(p);
@@ -535,6 +537,9 @@ describe("runDevcontainerScaffold", () => {
       "source=${localWorkspaceFolder}/..,target=/workspaces/app1-workspace,type=bind,consistency=cached",
     );
     expect(json.workspaceFolder).toBe("/workspaces/app1-workspace/${localWorkspaceFolderBasename}");
+    expect(json.containerEnv.SPECDOJO_DEVCONTAINER_DIR).toBe(
+      "/workspaces/app1-workspace/${localWorkspaceFolderBasename}/.devcontainer",
+    );
     expect(json.shutdownAction).toBe("none");
     const script = String(findWriteCall("post-create.sh")[1]);
     expect(script).toContain('WORKSPACE_PARENT="$(dirname "$WORKSPACE_DIR")"');
@@ -623,7 +628,7 @@ describe("runDevcontainerScaffold", () => {
       json.features["ghcr.io/rocker-org/devcontainer-features/apt-packages:1"].packages,
     ).toContain("cron");
     expect(json.postAttachCommand).toBe(
-      "bash .devcontainer/ensure-cron.sh && bash .devcontainer/kill-stale-vscode.sh",
+      'bash "$SPECDOJO_DEVCONTAINER_DIR/ensure-cron.sh" && bash "$SPECDOJO_DEVCONTAINER_DIR/kill-stale-vscode.sh"',
     );
   });
 
@@ -1010,7 +1015,7 @@ describe("runDevcontainerScaffold", () => {
     const script = String(findWriteCall("post-create.sh")[1]);
     expect(script).toContain('[ ! -f "$HOME/.vimrc" ]');
     expect(script).toContain('[ ! -f "$HOME/.vim/vimrc" ]');
-    expect(script).toContain('cp .devcontainer/vim/vimrc "$HOME/.vimrc"');
+    expect(script).toContain('cp "${SCRIPT_DIR}/vim/vimrc" "$HOME/.vimrc"');
 
     const extensions = JSON.parse(String(findWriteCall("extensions.json")[1]));
     expect(extensions.recommendations).toEqual(json.customizations.vscode.extensions);
@@ -1135,9 +1140,12 @@ describe("runDevcontainerScaffold", () => {
           ";;; bundled Emacs defaults",
         );
         testCase.prepare(home);
+        const postCreatePath = path.join(workspace, ".devcontainer", "post-create.sh");
+        actualFs.writeFileSync(postCreatePath, script);
 
-        const result = spawnSync("bash", ["-c", script], {
-          cwd: workspace,
+        // 別のフォルダから起動しても、同梱の設定はスクリプトの置き場から写す。
+        const result = spawnSync("bash", [postCreatePath], {
+          cwd: home,
           encoding: "utf8",
           env: { ...process.env, HOME: home, PATH: `${fakeBin}:${process.env.PATH ?? ""}` },
         });
@@ -1202,8 +1210,11 @@ describe("runDevcontainerScaffold", () => {
           actualFs.writeFileSync(existingPath, "user config");
         }
 
-        const result = spawnSync("bash", ["-c", script], {
-          cwd: workspace,
+        const postCreatePath = path.join(workspace, ".devcontainer", "post-create.sh");
+        actualFs.writeFileSync(postCreatePath, script);
+
+        const result = spawnSync("bash", [postCreatePath], {
+          cwd: home,
           encoding: "utf8",
           env: { ...process.env, HOME: home, PATH: `${fakeBin}:${process.env.PATH ?? ""}` },
         });

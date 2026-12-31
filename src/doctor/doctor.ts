@@ -76,7 +76,7 @@ export type DoctorContext = {
   cwd: string;
   insideContainer: boolean;
   nodeVersion: string;
-  /** package.json の `orchestrator launch` の script が使う provider。無ければ CLI はどれか 1 つで足りる。 */
+  /** package.json の `orchestrator launch`・`attach` の script が使う provider。無ければ CLI はどれか 1 つで足りる。 */
   orchestratorProviders?: string[];
   /** 入れ方の案内の言語。省くと英語。 */
   locale?: OutputLocale;
@@ -108,13 +108,14 @@ const defaultRunner: CommandRunner = (command, args) => {
   return `${result.stdout ?? ""}`.trim() || `${result.stderr ?? ""}`.trim();
 };
 
-/** package.json の `orchestrator launch` の script が使う provider の一覧（重複なし）。 */
+/** package.json の `orchestrator launch`・`attach` の script が使う provider の一覧（重複なし）。 */
 export function orchestratorScriptProviders(packageJson: unknown): string[] {
   const scripts = (packageJson as { scripts?: unknown } | null | undefined)?.scripts;
   if (!scripts || typeof scripts !== "object") return [];
   const providers = new Set<string>();
   for (const script of Object.values(scripts) as unknown[]) {
-    if (typeof script !== "string" || !/\borchestrator\s+launch\b/u.test(script)) continue;
+    if (typeof script !== "string" || !/\borchestrator\s+(?:launch|attach)\b/u.test(script))
+      continue;
     const provider = /--provider(?:=|\s+)["']?([\w-]+)/u.exec(script)?.[1];
     if (provider) providers.add(provider);
   }
