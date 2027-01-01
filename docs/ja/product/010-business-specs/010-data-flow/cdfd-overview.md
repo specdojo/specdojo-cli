@@ -2,7 +2,7 @@
 specdojo:
   id: cdfd-overview
   type: flow
-  status: draft
+  status: ready
   rulebook: specdojo:cdfd-overview-rulebook
   based_on: []
   supersedes: []
