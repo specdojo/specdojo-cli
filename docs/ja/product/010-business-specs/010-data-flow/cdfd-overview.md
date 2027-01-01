@@ -306,7 +306,7 @@ register_sys <- exec_cycle: "Job 実行要求" { class: flow_exec-cycle }
 schedule_sys <- exec_cycle: "Job 実行・評価要求" { class: flow_exec-cycle }
 register <- exec_cycle: "対応・完了記録" { class: flow_exec-cycle }
 schedule -> exec_cycle: "タスク計画" { class: read_flow }
-exec_plan <- exec_cycle: "Job 計画" { class: flow_exec-cycle }
+exec_plan <- exec_cycle: "登録項目の実行計画・Job 計画" { class: flow_exec-cycle }
 exec_plan -> exec_cycle: "実行計画" { class: read_flow }
 exec_cycle -> deliverables: "成果物" { class: flow_exec-cycle }
 exec_cycle -> exec_log: "実行記録" { class: flow_exec-cycle }
@@ -321,7 +321,9 @@ deliverables <- deprecation: "非推奨化文書" { class: flow_deprecation }
 deprecation -> trash: "保管文書" { class: flow_deprecation }
 
 project_config: "🚀 プロジェクト構成の構築・管理\nP-01・P-12" { class: process_project-config }
-project_config -> register: "構成案・判断・検証結果・再開要求" { class: flow_project-config }
+project_config -> register: "初期ビュー・評価結果・構成案・判断・検証結果・再開要求" { class: flow_project-config }
+project_config -> register_sys: "最初の起票の案内" { class: flow_project-config }
+project_config -> exec_cycle: "再開要求" { class: flow_project-config }
 project_config <- exec_log: "止まった位置・提案差分" { class: read_flow }
 
 routine_state: "⏱️ 定期実行状態" { class: store_transaction }
@@ -350,7 +352,7 @@ layout_top -> schedule_sys: {style.opacity: 0}
 layout_top -> routine_sys: {style.opacity: 0}
 ```
 
-register・schedule・routine の 3 系統が計画を作り、実行サイクルが計画を受けて成果物と記録を残し、評価と報告が次の計画につながる関係を示す。プロジェクト構成の構築・管理は、登録簿と実行記録の読み書きだけを示し、設定・構成情報は次の図に示す。
+register・schedule・routine の 3 系統が計画を作り、実行サイクルが計画を受けて成果物と記録を残し、評価と報告が次の計画につながる関係を示す。プロジェクト構成の構築・管理は、登録簿と実行記録の読み書き、register 系への最初の起票の案内、実行サイクルへの再開要求だけを示し、設定・構成情報は次の図に示す。
 
 ### 5.2. プロセスを実行する設定・構成情報の流れ
 
