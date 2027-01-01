@@ -19,12 +19,12 @@ specdojo:
 
 ## 2. 適用範囲
 
-- **対象**: `C-03` の routine 系（`P-05`〜`P-06`）と、3 系統が共用する実行サイクル（`P-07`〜`P-08`・`P-11`）との受け渡しを対象に、定期実行と Job の定義、および「PDCA の各サイクルが到来した」から Job の実行、register 系・schedule 系への要求、評価・完了と結果の記録までを扱う。
+- **対象**: `C-03` の routine 系（`P-05`〜`P-06`）と、3 系統が共用する実行サイクル（`P-07`〜`P-08`・`P-11`）との受け渡しを対象に、定期実行と Job の定義、および「PDCA の各サイクルが到来した」または「人間が即時実行を指示した」から Job の実行、register 系・schedule 系への要求、評価・完了と結果の記録までを扱う。
 - **対象外**: 実行サイクルと要求先の内部、定時起動の発行、停止・再開の調整手順、実装詳細。調整は [[cdfd-orchestrator|Orchestrator]] 第 3.1・8.1 節、状態・遷移は [[stsd-routine-run|定期処理の実行結果]]・[[stsd-job-run|job run]]・[[stsd-task-execution|タスク実行]] に委ね、介入時の境界は第 5.4 節に示す。
 
 ## 3. プロセス領域
 
-ケース `C-03` は、定義を routine 系の `P-06` → `P-05` の順に整え、サイクル到来後は段の対象に応じて操作を直接要求するか、Job を実行サイクルへ渡す。評価・完了の適用は実行サイクルの対象別の規則に従う。区分・領域 ID・名称・起点イベントは全体概要を正本とする。実行サイクルは 3 系統が共通して通る領域のまとまりのため、本書では 1 つの参加単位として受け渡しだけを示し、内部の領域間の流れは描かない。実行機会の選択（時期・取りこぼし・busy の判定）と結果に基づく次回判定は routine 系が担い、その内部は [[cdfd-routine|routine 系のプロセスグループ別 CDFD]] に委ねる。
+ケース `C-03` は、定義を routine 系の `P-06` → `P-05` の順に整え、サイクル到来または即時実行の指示の後は、段の対象に応じて操作を直接要求するか、Job を実行サイクルへ渡す。評価・完了の適用は実行サイクルの対象別の規則に従う。区分・領域 ID・名称・起点イベントは全体概要を正本とする。実行サイクルは 3 系統が共通して通る領域のまとまりのため、本書では 1 つの参加単位として受け渡しだけを示し、内部の領域間の流れは描かない。実行機会の選択（時期・取りこぼし・busy の判定）と結果に基づく次回判定は routine 系が担い、その内部は [[cdfd-routine|routine 系のプロセスグループ別 CDFD]] に委ねる。
 
 ### 3.1. routine 系（P-05〜P-06）
 
@@ -137,14 +137,14 @@ job_def -> job: "入力・手順・実行主体・成功条件" { class: flow_ro
 job_def -> routine_def: "利用できる Job" { class: flow_routine }
 routine_start -> routine_def: "起動条件" { class: event_flow }
 job -> routine_def: "対象 Job" { class: read_flow }
-routine_def -> routine: "周期・条件・対象 Job・取りこぼしの扱い" { class: flow_routine }
+routine_def -> routine: "周期・条件・段ごとの対象・取りこぼしの扱い" { class: flow_routine }
 ```
 
 定義の整備に Orchestrator の定義要求が関わる場合も、その調整は全体概要の図に委ねて省略する。ジョブ定義と定期実行定義は次の図と同じデータストアである。
 
 ### 5.2. サイクル到来から job run の計画まで
 
-サイクル到来を受けて routine 系が実行機会を判定し、対象 Job と予定時刻を実行サイクルへ渡して job run の実行計画を具体化する流れを示す。
+サイクル到来または人間の即時実行の指示を受けて routine 系が実行機会を判定し、対象 Job と予定時刻を実行サイクルへ渡して job run の実行計画を具体化する流れを示す。
 
 ```d2
 shape: sequence_diagram
@@ -219,6 +219,7 @@ classes: {
 }
 
 cycle_start: "⚡ PDCA の各サイクルが\n到来した" { class: event }
+immediate_start: "⚡ 人間が即時実行を\n指示した" { class: event }
 routine_sys: "⏰ P-05 定期実行定義" { class: process_routine }
 exec_cycle: "⚙️ 実行サイクル（実行・評価・完了）\nP-07〜P-08・P-11" { class: process_exec-cycle }
 routine: "⏰ 定期実行定義 / routine" { class: store_master }
@@ -231,6 +232,7 @@ schedule: "📅 Schedule（track）" { class: store_transaction }
 exec_plan: "📋 実行計画 / plan" { class: store_transaction }
 
 cycle_start -> routine_sys: "定時の起動" { class: event_flow }
+immediate_start -> routine_sys: "即時実行する定義の指定" { class: event_flow }
 routine -> routine_sys: "周期・条件・段ごとの対象" { class: read_flow }
 routine_state -> routine_sys: "次回判定の状態" { class: read_flow }
 routine_sys -> routine_state: "試行開始" { class: flow_routine }
@@ -243,7 +245,7 @@ schedule -> exec_cycle: "対象タスク・担当・依存" { class: read_flow }
 exec_cycle -> exec_plan: "job run の実行計画" { class: flow_exec-cycle }
 ```
 
-実行機会がない場合は要求せず、時期・取りこぼしの選択規則は [[cdfd-routine|routine 系のプロセスグループ別 CDFD]] に委ねる。routine 系・実行サイクル・実行記録・登録簿は次の図と共有する。
+流れは 2 つの起点のどちらか一方で始まる。即時実行は定時の起動と同じ流れへ入り、指定した定義を有効・無効と時期によらず 1 回だけ選ぶ。定時の起動で実行機会がない場合は要求せず、時期・取りこぼしの選択規則は [[cdfd-routine|routine 系のプロセスグループ別 CDFD]] に委ねる。routine 系・実行サイクル・実行記録・登録簿は次の図と共有する。
 
 ### 5.3. 系統への要求から結果の記録まで
 
@@ -430,7 +432,7 @@ routine_def -> exec_cycle: "補った対象 Job・予定時刻・入力" { class
 
 定義の不備は推測で補正せず定義の担当へ返す。register 系・schedule 系から返る利用制限の理由は前の図に示し、評価できない範囲や未充足の完了条件による実行サイクル内部の戻り、データストアと内部の再試行、Orchestrator による再開の調整は省略する。
 
-自動運転は定期実行定義の段と Job の入力・手順、稼働構成の対象リポジトリ・agent の権限の範囲で要求する。承認・完成確定は人間が担い、保護対象の変更が必要なら採用せず提案を返す（[[cdfd-exec-cycle|実行サイクル]] の `E-07-03`）。
+自動運転は定期実行定義の段と Job の入力・手順、稼働構成の対象リポジトリ・agent の権限の範囲で要求する。承認・完成確定は人間が担い（自動レビューを使う登録項目の完了の例外は [[cdfd-overview|全体概要]] の「適用範囲」に従う）、保護対象の変更が必要なら採用せず提案を返す（[[cdfd-exec-cycle|実行サイクル]] の `E-07-03`）。
 
 2026-12-04 の利用者の決定により、以下の無効化と開始済み実行の継続を当面の正式な動作として受け入れる。人間が定義を無効にすると、P-05 は次回の一括判定からその定義を外す。開始済みの起動は定義を読み直さず、各段が結果を返す限り後続の要求を続けるため、無効化だけでは進行中の処理や成果は取り消されない。人間の明示した即時実行は無効の定義も対象とする。中断だけで未完の成果を完成扱いにせず、確定済みの記録は戻さない。残った job run・result・状態・履歴を判断材料とする（[[cdfd-routine|routine 系]] の `E-05-07`・`E-05-08`）。
 
@@ -438,6 +440,6 @@ PM は再開・手直し・停止の判断と次の行動を登録簿または�
 
 ## 6. 方針の決定
 
-復旧・重複起動・判定不能な旧記録は [[stsd-routine-run|定期処理の実行結果のステータス定義]] 第 6 章の決定 `M-01`〜`M-03`、停止期間の補完範囲は [[cdfd-routine|routine 系]] の `E-05-03` に従う。状態・履歴の端末ローカル保存も当面の正式な方針とし、端末をまたぐ引き継ぎや欠損を確認できない場合は `M-03` として人の確認へ回す。
+復旧・重複起動・判定不能な旧記録は [[stsd-routine-run|定期処理の実行結果のステータス定義]] 第 6 章の決定 `M-01`〜`M-03`、停止期間の補完範囲は [[cdfd-routine|routine 系]] の `E-05-03`・`E-05-10` に従う。状態・履歴の端末ローカル保存も当面の正式な方針とし、端末をまたぐ引き継ぎや欠損を確認できない場合は `M-03` として人の確認へ回す。
 
 復旧の自動化や、無効化時に開始済みの起動の未発行要求を遮断する仕組みが必要になった場合は、別の登録項目で扱う（[[prj-0001:pjr-5g05-routine-recovery-decision|PJR-5G05]]）。

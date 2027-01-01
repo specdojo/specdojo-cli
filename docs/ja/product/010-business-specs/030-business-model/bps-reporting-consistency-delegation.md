@@ -104,4 +104,4 @@ specdojo:
 
 - 正本照合・報告内容: [[specdojo:pr-rulebook|進捗報告作成ルール]]、[[cdsd-planning|計画のデータストア]]、[[cdsd-sharing|活用と共有のデータストア]]。[[prj-0001:pm-communication-plan|コミュニケーション計画]] は PM の進捗共有と PO の判断、AI 出力の人間による確認を定める。
 - 自動集計の限界: `src/dashboard/dashboard.ts` の生成処理は PM の確認を記録しない。[[sf-index|システム化機能一覧]] の `SF-VIEW-01` は集計表示をシステムの責務とし、報告確定は人間に残す。本書はその境界を具体化する。
-- 帳票と運用の留保: [[bds-progress-report|週次進捗報告の帳票仕様]] と [[prj-0001:pjr-jfrx-bds-progress-report-rework-wave-2|PJR-JFRX]] の確認記録。週報 routine は無効であり、ここから定期報告の運用完了を主張しない。
+- 帳票と運用の留保: [[bds-progress-report|週次進捗報告の帳票仕様]] と [[prj-0001:pjr-jfrx-bds-progress-report-rework-wave-2|PJR-JFRX]] の確認記録。週報の定期実行の定義は無く、ここから定期報告の運用完了を主張しない。
