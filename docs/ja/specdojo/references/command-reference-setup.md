@@ -278,6 +278,7 @@ specdojo config scaffold --workspace --force
 | tmux                                                  | `--tmux`（`--devcontainer` も付けて Dev Container の中で流すときは省く）                                              | 必須の不足                                         |
 | `WSL path`                                            | WSL で作業ツリーが `/mnt/` の下にあるときだけ行を出す                                                                 | 警告                                               |
 | `node-pty`                                            | 常に                                                                                                                  | 警告（`orchestrator attach` が変化を通知できない） |
+| `D2 CLI`                                              | リポジトリの `node_modules` に `@specdojo/docs-site` があり、D2 CLI が無いか版が違うときだけ行を出す                  | 警告（入れ方を示す）                               |
 | `notice <project-id>`                                 | 移行のお知らせが当てはまるときだけ行を出す                                                                            | 警告                                               |
 | `distributed files`                                   | 配ったファイルが入っている版の原本と違うか、新しく配るファイルが足りないときだけ行を出す                              | 警告                                               |
 | `inbox <project-id>`                                  | 受信箱に未仕分けの項目があるときだけ行を出す                                                                          | 警告                                               |
@@ -588,6 +589,8 @@ OpenCode の API key は `/home/node/.local/share/opencode/auth.json` に入り�
 `post-create.sh` と毎回の起動時の `post-start.sh` は、共通の `prepare-agent-dirs.sh` を呼びます。選んだ構成で volume にする Git・agent の設定ディレクトリを作り、所有者をコンテナユーザー、権限を 700 に整えます。global Git config は 600 にし、Dev Containers がコピーした `~/.gitconfig` の include は重複なく先頭へ加えます。ホスト上のファイル自体は mount しません。
 
 接続時の `postAttachCommand` は `kill-stale-vscode.sh` で旧 VS Code Server・既知の拡張ホスト・file watcher と、親を失った言語サーバーなどを整理します。ptyHost とその子孫、および実行ファイル名が `claude`・`codex`・`agy`・`copilot`・`opencode` の agent CLI とその子孫は、停止せず保護対象として表示します（Node.js で起動した同名のエントリーポイントも含む）。ptyHost 配下のシェルに実行中の子プロセスがある旧 server も保護します。子が無い場合や tmux クライアントだけの場合は旧 server を停止します。最新の server と接続中のプロセスツリーは残し、接続状態を調べられない場合は停止を見送ります。停止の直前にも起動時刻と接続を確かめ直し、一覧の後に入れ替わったものや接続が付いたものは停止しません。ターミナルや CLI まで停止する場合だけ、手動で `bash .devcontainer/kill-stale-vscode.sh --include-terminals` を使います（`--dry-run` と併用可）。手動で `bash .devcontainer/kill-stale-vscode.sh --list`（一覧）または `--dry-run`（停止候補）も使えます。cron を含む構成だけ `ensure-cron.sh` も生成し、接続時に未起動なら開始します。cron が未導入なら何もしません。
+
+`post-create.sh` は、文書サイトが使う D2 CLI を `install-d2.sh` で `~/.local/bin` に入れます。正しい版があれば入れ直しません。失敗したときの扱いと、既存の `.devcontainer/` への足し方は [[specdojo:remote-host-development-guide|常時稼働ホスト運用ガイド]] の「エディタ・tmux・コンテナの既定の設定」を参照してください。
 
 文書サイト用に `appPort` と `portsAttributes` のラベルを設定します。コンテナの中の番号は `npm run docs:dev` の既定の 5173 で固定し、ホスト側の番号は次の順で決めて、番号と理由を表示します。`--dry-run` でも同じ判定を表示します。
 

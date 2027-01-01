@@ -7,8 +7,8 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 32ca18be1b8783b3268b2114c45312cac8fe153660cb7ecc320587b3e5ea235d
-    date: "2026-12-31"
+    source_hash: 5c466b659148fa602d64277c6f5524d7f78ec349feb163b76f239f67cf05cbb2
+    date: "2027-01-01"
 ---
 
 # CLI Command Reference (Setup and Settings)
@@ -223,6 +223,7 @@ specdojo config scaffold --workspace --force
 | tmux                                                   | `--tmux` (skipped when `--devcontainer` is also given inside a Dev Container)                                                           | Missing requirement                                                     |
 | `WSL path`                                             | Shown only when the working tree is under `/mnt/` in WSL                                                                                | Warning                                                                 |
 | `node-pty`                                             | Always                                                                                                                                  | Warning (`orchestrator attach` cannot notify of changes)                |
+| `D2 CLI`                                               | Shown only when `@specdojo/docs-site` is in `node_modules` of the repository and the D2 CLI is missing or its version differs           | Warning (shows how to install it)                                       |
 | `notice <project-id>`                                  | Shown only when a migration notice applies                                                                                              | Warning                                                                 |
 | `distributed files`                                    | Shown only when distributed files differ from the originals of the installed version, or newly distributed files are missing            | Warning                                                                 |
 | `inbox <project-id>`                                   | Shown only when the register inbox has untriaged items                                                                                  | Warning                                                                 |
@@ -531,6 +532,8 @@ The API key of OpenCode is stored in `/home/node/.local/share/opencode/auth.json
 `post-create.sh`, and `post-start.sh` at every startup, call the common `prepare-agent-dirs.sh`. It creates the Git and agent configuration directories that become volumes in the selected configuration, and sets their owner to the container user and their permissions to 700. The global Git config is set to 600, and an include of `~/.gitconfig`, which Dev Containers copied, is added at the beginning without duplication. The file on the host itself is not mounted.
 
 When attaching, `postAttachCommand` uses `kill-stale-vscode.sh` to clean up old VS Code Servers, known extension hosts and file watchers, and processes such as language servers that have lost their parent. ptyHost and its descendants, and agent CLIs whose executable name is `claude`, `codex`, `agy`, `copilot`, or `opencode` and their descendants, are not stopped and are displayed as protected (including entry points with the same names started with Node.js). An old server is also protected when a shell under its ptyHost has a running child process. When there are no children, or only a tmux client, the old server is stopped. The latest server and the process trees that are connected are kept, and when the connection state cannot be examined, the server is left running. Immediately before stopping a process, its start time and connections are also checked again, and a process that was replaced after the list was made, or that has gained a connection, is not stopped. Only when you also want to stop terminals and CLIs, manually use `bash .devcontainer/kill-stale-vscode.sh --include-terminals` (can be combined with `--dry-run`). You can also manually use `bash .devcontainer/kill-stale-vscode.sh --list` (a list) or `--dry-run` (the candidates to stop). Only in a configuration that includes cron, `ensure-cron.sh` is also generated, and starts cron when attaching if it is not running. If cron is not installed, nothing is done.
+
+`post-create.sh` installs the D2 CLI that the documentation site uses into `~/.local/bin` with `install-d2.sh`. It is not reinstalled when the correct version is present. For what happens when it fails, and for how to add it to an existing `.devcontainer/`, see “Default settings of the editor, tmux, and the container” in the [[specdojo:remote-host-development-guide|Always-On Host Operation Guide]].
 
 For the documentation site, `appPort` and the label in `portsAttributes` are set. The port inside the container is fixed at 5173, the default of `npm run docs:dev`. The port on the host is decided in the following order, and the number and the reason are shown. `--dry-run` shows the same result.
 

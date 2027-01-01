@@ -446,6 +446,45 @@ export function envFileDoctorChecks(repoRoot: string, locale?: OutputLocale): Do
   ];
 }
 
+/** リポジトリに入っている docs-site が求める D2 CLI の版。docs-site が無ければ undefined。 */
+function docsSiteD2Version(repoRoot: string): string | undefined {
+  try {
+    const source = join(repoRoot, "node_modules", "@specdojo", "docs-site", "src", "d2.mjs");
+    return /D2_VERSION = "([^"]+)"/u.exec(readFileSync(source, "utf8"))?.[1];
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * docs-site が入っているのに、求める版の D2 CLI が無いことを示す（PJR-QMJ9）。文書サイトを使わなければ
+ * 困らないため警告にとどめ、終了コードは変えない。版が合うときと docs-site が無いときは行を出さない。
+ */
+export function d2DoctorChecks(
+  repoRoot: string,
+  context: Pick<DoctorContext, "run" | "insideContainer" | "locale">,
+): DoctorCheck[] {
+  const expected = docsSiteD2Version(repoRoot);
+  if (!expected) return [];
+  const output = context.run("d2", ["version"]);
+  const actual = output === undefined ? undefined : firstLine(output).replace(/^v/u, "");
+  if (actual === expected) return [];
+  const t = sharedTranslator(context.locale ?? DEFAULT_SCAFFOLD_LOCALE);
+  const installable =
+    context.insideContainer && existsSync(join(repoRoot, ".devcontainer", "install-d2.sh"));
+  return [
+    {
+      name: "D2 CLI",
+      status: "warn",
+      detail: actual ? t("doctor.d2.mismatch", { actual, expected }) : t("doctor.d2.missing"),
+      hint: t(installable ? "doctor.d2.containerHint" : "doctor.d2.hint", {
+        version: expected,
+        url: `https://github.com/d2lang/d2/releases/tag/v${expected}`,
+      }),
+    },
+  ];
+}
+
 function collectConfigChecks(run: CommandRunner): DoctorCheck[] {
   const repoRoot = specdojoRootDir();
   try {
@@ -603,6 +642,7 @@ export async function runDoctorCommand(options: DoctorOptions): Promise<void> {
     ...runDoctorChecks(options, context),
     ...gitBashDoctorChecks({}),
     await nodePtyDoctorCheck(),
+    ...d2DoctorChecks(specdojoRootDir(), context),
     ...collectConfigChecks(context.run),
     ...envFileDoctorChecks(specdojoRootDir(), context.locale),
     ...collectNoticeChecks(),

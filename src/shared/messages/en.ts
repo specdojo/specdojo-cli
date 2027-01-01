@@ -48,6 +48,13 @@ export const en = {
     "{found}; {missing} not found (used by the orchestrator scripts in package.json)",
   "doctor.agentCli.unusedHint":
     "{install} If you do not use that provider, remove its orch: scripts from package.json.",
+  "doctor.d2.missing":
+    "not found (build of the documentation site fails, and dev shows placeholders instead of D2 diagrams)",
+  "doctor.d2.mismatch":
+    "{actual} is installed (the documentation site needs {expected}; both build and dev fail)",
+  "doctor.d2.hint": "Get d2 v{version} from {url} and put it on PATH.",
+  "doctor.d2.containerHint":
+    "Run bash .devcontainer/install-d2.sh (to install it by hand, get d2 v{version} from {url} and put it on PATH).",
   "doctor.envFile.detail": ".env in the repository root is no longer loaded: {names}",
   "doctor.envFile.hint":
     "If you still need these variables, set them in the environment that starts specdojo.",

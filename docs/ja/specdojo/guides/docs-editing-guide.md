@@ -333,7 +333,7 @@ npx specdojo-docs-lint md-content \
 
 VitePress の文書サイトが必要なリポジトリでは、任意パッケージ `@specdojo/docs-site` を導入します。CLI 本体の `specdojo` だけを使う場合、このパッケージは不要です。
 
-ビルドには D2 CLI v0.9.0 が必要です。package 同梱の型に D2 の図があるため、利用リポジトリに D2 の図がなくても、未導入か版が違うとビルドが失敗します。先に「D2 図を書く・検査する」に従って導入してください。
+ビルドには D2 CLI v0.9.0 が必要です。package 同梱の型に D2 の図があるため、利用リポジトリに D2 の図がなくても、未導入か版が違うとビルドが失敗します。先に「D2 図を書く・検査する」に従って導入してください。開発サーバ（`dev`）は、未導入なら図の代わりに案内を表示して起動します。
 
 ```bash
 npm install --save-dev @specdojo/docs-site
@@ -478,7 +478,7 @@ block
 
 ### 7.3. D2 図を書く・検査する
 
-`d2` のコードブロックは `build` と `dev` で SVG に書き出します。[D2 v0.9.0 の公式リリース](https://github.com/d2lang/d2/releases/tag/v0.9.0)から、使う OS（Linux・macOS・Windows）の D2 CLI を入手して PATH に配置し、`d2 version` が `0.9.0` を示すことを確かめてください。`specdojo-specdojo` の Dev Container では、コンテナの再ビルドで導入されます。`specdojo-cli` を clone した Linux では、そのルートで `sh .devcontainer/install-d2.sh "$HOME/.local/bin"` も使えます。
+`d2` のコードブロックは `build` と `dev` で SVG に書き出します。[D2 v0.9.0 の公式リリース](https://github.com/d2lang/d2/releases/tag/v0.9.0)から、使う OS（Linux・macOS・Windows）の D2 CLI を入手して PATH に配置し、`d2 version` が `0.9.0` を示すことを確かめてください。`specdojo` が生成した Dev Container では、コンテナの作成時に導入されます。既存の `.devcontainer/` への足し方は [[specdojo:remote-host-development-guide|常時稼働ホスト運用ガイド]] の「エディタ・tmux・コンテナの既定の設定」を参照してください。`specdojo-specdojo` の Dev Container では、コンテナの再ビルドで導入されます。`specdojo-cli` を clone した Linux では、そのルートで `sh .devcontainer/install-d2.sh "$HOME/.local/bin"` も使えます。
 
 ````markdown
 ```d2
