@@ -602,7 +602,7 @@ describe("isRateLimitError", () => {
 
   it("does not flag a successful run that merely echoes the pattern in its output", () => {
     // The pm-members editing task printed file content containing "rate limit" but exited 0.
-    const actual = isRateLimitError(0, "updated comment: rate limit fallback\n", detection);
+    const actual = isRateLimitError(0, ["updated comment: rate limit fallback\n"], detection);
 
     expect(actual).toBe(false);
   });
@@ -610,36 +610,36 @@ describe("isRateLimitError", () => {
   it("flags claude's 5-hour limit notice on a non-zero exit even without a configured pattern", () => {
     const output = "You've hit your 5-hour limit · resets 2:20am (Asia/Tokyo)\n";
 
-    expect(isRateLimitError(1, output, detection)).toBe(true);
-    expect(isRateLimitError(1, output, undefined)).toBe(true);
+    expect(isRateLimitError(1, [output], detection)).toBe(true);
+    expect(isRateLimitError(1, [output], undefined)).toBe(true);
   });
 
   it("does not flag the 5-hour limit wording when the process exited zero", () => {
     const output = "You've hit your 5-hour limit · resets 2:20am (Asia/Tokyo)\n";
 
-    expect(isRateLimitError(0, output, detection)).toBe(false);
+    expect(isRateLimitError(0, [output], detection)).toBe(false);
   });
 
   it("flags a stderr pattern when the process exited non-zero", () => {
-    const actual = isRateLimitError(1, "error: rate limit reached\n", detection);
+    const actual = isRateLimitError(1, ["error: rate limit reached\n"], detection);
 
     expect(actual).toBe(true);
   });
 
   it("treats a null exit (crash) as non-success so patterns still apply", () => {
-    const actual = isRateLimitError(null, "429 too many requests\n", detection);
+    const actual = isRateLimitError(null, ["429 too many requests\n"], detection);
 
     expect(actual).toBe(true);
   });
 
   it("flags a session-limit notice that the CLI printed to stdout, not stderr", () => {
     // claude emits "You've hit your session limit" on stdout while exiting non-zero; the caller
-    // passes the combined stdout+stderr so the pattern still matches.
+    // passes both streams so the pattern still matches.
     const claude: RateLimitDetection = { exit_codes: [], stderr_patterns: ["session limit"] };
 
     const actual = isRateLimitError(
       1,
-      "You've hit your session limit · resets 5:50pm (UTC)\n",
+      ["You've hit your session limit · resets 5:50pm (UTC)\n", ""],
       claude,
     );
 
@@ -649,7 +649,7 @@ describe("isRateLimitError", () => {
   it("matches stderr regardless of exit code when the gate is disabled", () => {
     const ungated: RateLimitDetection = { ...detection, stderr_requires_nonzero_exit: false };
 
-    const actual = isRateLimitError(0, "rate limit\n", ungated);
+    const actual = isRateLimitError(0, ["rate limit\n"], ungated);
 
     expect(actual).toBe(true);
   });
@@ -657,11 +657,11 @@ describe("isRateLimitError", () => {
   it("flags a configured exit code on its own even on a successful-looking stream", () => {
     const byCode: RateLimitDetection = { exit_codes: [42], stderr_patterns: [] };
 
-    expect(isRateLimitError(42, "no pattern here\n", byCode)).toBe(true);
+    expect(isRateLimitError(42, ["no pattern here\n"], byCode)).toBe(true);
   });
 
   it("returns false when there is no detection config", () => {
-    expect(isRateLimitError(1, "rate limit\n", undefined)).toBe(false);
+    expect(isRateLimitError(1, ["rate limit\n"], undefined)).toBe(false);
   });
 });
 

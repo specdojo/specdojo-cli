@@ -12,6 +12,7 @@ import {
   type ExecDefaultsConfig,
   type RateLimitDetection,
 } from "../agent-config.js";
+import { hasAgentErrorNotice } from "../agent-error-notice.js";
 import { resolveProjectPaths } from "../project.js";
 import type { AgentLimitSignal } from "../limit.js";
 import { buildInitialStateFromStrategy } from "../schedule/initial.js";
@@ -604,30 +605,31 @@ export function collectBusyActors(schedulePath: string): Set<string> {
 
 export function isRateLimitError(
   exitCode: number | null,
-  output: string,
+  streams: readonly string[],
   detection: RateLimitDetection | undefined,
 ): boolean {
-  // `output` is combined stdout+stderr because some CLIs print failures to stdout. Successful
-  // output is ignored by default so quoted configuration/examples do not become false positives.
+  // `streams` holds stdout and stderr because some CLIs print failures to stdout. Successful
+  // output is ignored by default, and a failed run counts only the CLI's own notice, so quoted
+  // configuration/examples do not become false positives.
   // claude's 5-hour usage limit notice is printed to stdout and is not in every provider's
   // configured patterns, so it is detected built in. A successful exit never counts.
-  if (exitCode !== 0 && BUILT_IN_SESSION_LIMIT_PATTERN.test(output)) return true;
-  return isConfiguredAgentError(exitCode, output, detection);
+  if (exitCode !== 0 && hasAgentErrorNotice(streams, [BUILT_IN_SESSION_LIMIT_PHRASE])) return true;
+  return isConfiguredAgentError(exitCode, streams, detection);
 }
 
-const BUILT_IN_SESSION_LIMIT_PATTERN = /hit your 5-hour limit/i;
+const BUILT_IN_SESSION_LIMIT_PHRASE = "hit your 5-hour limit";
 
 export function isConnectionError(
   exitCode: number | null,
-  output: string,
+  streams: readonly string[],
   detection: ConnectionErrorDetection | undefined,
 ): boolean {
-  return isConfiguredAgentError(exitCode, output, detection);
+  return isConfiguredAgentError(exitCode, streams, detection);
 }
 
 function isConfiguredAgentError(
   exitCode: number | null,
-  output: string,
+  streams: readonly string[],
   detection: RateLimitDetection | undefined,
 ): boolean {
   if (!detection) return false;
@@ -637,8 +639,7 @@ function isConfiguredAgentError(
   if (!detection.stderr_patterns) return false;
   const requireNonzeroExit = detection.stderr_requires_nonzero_exit ?? true;
   if (requireNonzeroExit && exitCode === 0) return false;
-  const lower = output.toLowerCase();
-  return detection.stderr_patterns.some((pattern) => lower.includes(pattern.toLowerCase()));
+  return hasAgentErrorNotice(streams, detection.stderr_patterns);
 }
 
 export function resolveExecDefaultsPath(opts: RunOpts, schedulePath: string): string {

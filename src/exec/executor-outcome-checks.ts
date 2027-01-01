@@ -11,7 +11,7 @@ export const NO_PRODUCT_CHANGES_MARKER = "no product changes";
 const MAX_REASON_LENGTH = 1_000;
 const MAX_DENIAL_SAMPLE_LENGTH = 120;
 
-const REPORT_BLOCK_PATTERN =
+export const REPORT_BLOCK_PATTERN =
   /<specdojo_executor_evidence>[\s\S]*?<\/specdojo_executor_evidence>/giu;
 
 // provider のツール権限による拒否の文言。シェルの EACCES など一般的な "Permission denied" は
@@ -239,7 +239,7 @@ function inlineCodeSpans(line: string): Array<{ start: number; end: number }> {
   return spans;
 }
 
-function matchesOutsideInlineCode(line: string, pattern: RegExp): boolean {
+export function matchesOutsideInlineCode(line: string, pattern: RegExp): boolean {
   const spans = inlineCodeSpans(line);
   if (spans.length === 0) return pattern.test(line);
   const flags = pattern.flags.includes("g") ? pattern.flags : `${pattern.flags}g`;
@@ -251,6 +251,25 @@ function matchesOutsideInlineCode(line: string, pattern: RegExp): boolean {
     if (!insideCode) return true;
   }
   return false;
+}
+
+/**
+ * Lines that the output only quotes: closed fenced code, diff hunks, grep results, numbered file
+ * content, and blockquotes.
+ */
+export function quotedLineIndices(lines: readonly string[]): Set<number> {
+  const quoted = new Set([...fencedCodeLineIndices(lines), ...unifiedDiffLineIndices(lines)]);
+  lines.forEach((line, index) => {
+    const trimmed = line.trim();
+    if (
+      GREP_RESULT_LINE_PATTERN.test(trimmed) ||
+      NUMBERED_CONTENT_LINE_PATTERN.test(trimmed) ||
+      BLOCKQUOTE_LINE_PATTERN.test(trimmed)
+    ) {
+      quoted.add(index);
+    }
+  });
+  return quoted;
 }
 
 /**
@@ -268,8 +287,7 @@ export function toolPermissionDenials(output: string): string[] {
   }
 
   const lines = text.split("\n");
-  const fenced = fencedCodeLineIndices(lines);
-  const diffLines = unifiedDiffLineIndices(lines);
+  const quoted = quotedLineIndices(lines);
   const codexPrompt = codexEchoedPromptLineIndices(lines);
 
   for (let i = 0; i < lines.length; i++) {
@@ -282,14 +300,7 @@ export function toolPermissionDenials(output: string): string[] {
       continue;
     }
 
-    if (fenced.has(i) || diffLines.has(i) || codexPrompt.has(i)) continue;
-    if (
-      GREP_RESULT_LINE_PATTERN.test(trimmed) ||
-      NUMBERED_CONTENT_LINE_PATTERN.test(trimmed) ||
-      BLOCKQUOTE_LINE_PATTERN.test(trimmed)
-    ) {
-      continue;
-    }
+    if (quoted.has(i) || codexPrompt.has(i)) continue;
 
     if (PERMISSION_DENIAL_PATTERNS.some((pattern) => matchesOutsideInlineCode(trimmed, pattern))) {
       seen.add(trimmed);
