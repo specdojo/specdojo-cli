@@ -114,6 +114,17 @@ VitePress が使う Vite 5 系には、[外へ公開した開発用サーバー�
 
 差し替えた後に `npx specdojo-docs-site dev . --host 0.0.0.0 --port 5173` を起動し、作業端末では SSH サンプルの `LocalForward 5173 127.0.0.1:5173` を使って閲覧できます。`runArgs` には `host.docker.internal` をホストの gateway へ解決する設定も入ります。動作の詳細は [[specdojo:command-reference-setup|CLIコマンドリファレンス（導入と設定）]] の `devcontainer scaffold` を参照してください。
 
+文書サイトには D2 CLI v0.9.0 も必要です。package 同梱の型に D2 の図があるため、利用リポジトリに D2 の図が無くても要ります。生成した `.devcontainer/` では、`post-create.sh` が `install-d2.sh` を呼び、版と SHA-256 を確かめて `~/.local/bin` に入れます（Linux の amd64 と arm64）。取得に失敗してもコンテナの作成は続き、手で入れる方法を警告に示します。
+
+- D2 CLI が無いとき、`dev` は起動し、図の場所に代わりの表示を出して端末で 1 回警告します。入れてから `dev` を起動し直すと図が出ます。`build` は、図の欠けたサイトを公開しないよう失敗します。
+- 版が違うときと図の構文が誤っているときは、`dev` も `build` も失敗します。
+
+`install-d2.sh` の無い既存の `.devcontainer/` には、次の手順で足します。
+
+1. `npx specdojo update --files-only` を流し、`install-d2.sh` の追加と `post-create.sh` の差分を確かめて適用します。`post-create.sh` に手を加えていて適用しない場合は、`git config --global core.autocrlf input` の行の後に `bash "${SCRIPT_DIR}/install-d2.sh" || true` を足します。
+2. 今のコンテナの中で `bash .devcontainer/install-d2.sh` を流します。次にコンテナを作り直すときは自動で入ります。
+3. `npx specdojo doctor` に `D2 CLI` の警告が出ないことを確かめます。
+
 生成される `devcontainer.json` は `remoteEnv` で `/home/node/.local/bin`（利用者が別の場合は `/home/<remoteUser>/.local/bin`）を `PATH` の先頭に追加するため、コンテナ作成後に開く端末や VS Code のターミナルでも `~/.local/bin` に入った Claude Code などの CLI がそのまま利用できます。また、`shutdownAction: "none"` を設定しているため、VS Code などのクライアントを切断したりウィンドウを閉じたりしてもコンテナが停止せず、tmux セッションやバックグラウンド処理を維持できます。
 
 #### 2.1.4. ホストを経由してコンテナへ接続する

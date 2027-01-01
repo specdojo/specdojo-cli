@@ -16,7 +16,8 @@ import type { SidebarItem } from "./sidebar-config";
 import { mermaidSvgId } from "../src/gen-mermaid-svg";
 import { d2SvgId } from "../src/gen-d2-svg";
 import { isChatFence, renderChat } from "../src/chat.js";
-import { d2SvgAutoGenerate } from "./d2-auto-generate";
+import { D2_MISSING_SVG } from "../src/d2.mjs";
+import { d2SvgAutoGenerate, type D2CliState } from "./d2-auto-generate";
 import {
   STAGED_PACKAGE_DEAD_LINK_PATTERNS,
   stageBundledKata,
@@ -84,6 +85,7 @@ const WORKSPACE_ROOT = path.resolve(process.env.SPECDOJO_DOCS_ROOT ?? process.cw
 const CONTENT_ROOT = path.join(WORKSPACE_ROOT, "docs");
 const MERMAID_OUT_DIR = path.join(WORKSPACE_ROOT, ".vitepress", "mermaid");
 const D2_OUT_DIR = path.join(WORKSPACE_ROOT, ".vitepress", "d2");
+const d2CliState: D2CliState = { missing: false };
 
 // サイトから除外した exec の plan / result は、リポジトリ上の正本へリンクする。
 // URL の組み立て元をここに集約し、Markdown 本文や doc-index には GitHub 固有値を持たせない。
@@ -1402,8 +1404,11 @@ export default defineConfigWithTheme<SpecDojoThemeConfig>({
         outDir: D2_OUT_DIR,
         contentRoot: CONTENT_ROOT,
         syncFile: (file) => kataStaging.syncFile(file),
+        cliState: d2CliState,
       }),
-      mermaidAssets(D2_OUT_DIR, base, "d2"),
+      mermaidAssets(D2_OUT_DIR, base, "d2", () =>
+        d2CliState.missing ? D2_MISSING_SVG : undefined,
+      ),
     ],
     build: {
       // 最大のチャンクはローカル検索インデックス（@localSearchIndex*）で、

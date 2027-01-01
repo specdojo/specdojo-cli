@@ -157,8 +157,17 @@ event などの実行記録はページとして残しますが、サイドバ�
 警告します。記録の置き場を調べるのは起動ごとに 1 回だけのため、`dev` の途中で増えた記録は再起動すると出ます。
 
 Markdown の `d2` コードブロックも `build` / `dev` で SVG に変換します。別途 D2 CLI v0.9.0 を
-PATH に配置してください。既定の配置は ELK で、ブラウザは不要です。D2 を含む文書があるときは
-CLI の未導入・版違いで失敗し、構文エラーは文書と fence の行番号を付けて報告します。
+PATH に配置してください。`specdojo` package 同梱の型に D2 の図があるため、利用リポジトリに図が無くても
+要ります。既定の配置は ELK で、ブラウザは不要です。
+
+- CLI が無いとき、`build` と `d2` は失敗します。`dev` は起動し、図の場所に代わりの表示を出して、端末で 1 回
+  警告します。代わりの表示は `.vitepress/d2/` に残さず、CLI を入れて起動し直すと図が出ます。
+- CLI の版が違うときと構文エラーは、`dev` でも `build` でも失敗します。構文エラーは文書と fence の行番号を
+  付けて報告します。
+- `specdojo devcontainer scaffold` と `init --devcontainer` が作る Dev Container には、作成時に CLI が入ります。
+  既にある `.devcontainer/` には、`npx specdojo update --files-only` で `install-d2.sh` と `post-create.sh` の差分を
+  取り込み、コンテナの中で `bash .devcontainer/install-d2.sh` を流します。
+
 `npx specdojo-docs-site d2 .` で SVG だけを生成できます。出力は `.vitepress/d2/`、公開 URL は
 サイトの base に続く `/d2/<hash>.svg` です。生成・参照側は CLI の版・配置・コードから求めた
 同じハッシュを使います。生成済み SVG は再利用し、参照のなくなったハッシュ名の SVG だけを削除します。

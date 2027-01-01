@@ -196,7 +196,8 @@ function isRunnerManagedExecRecordPath(
   return true;
 }
 
-// history-links が既定で見る範囲（packages/docs-lint/src/validate-history-links.ts）に合わせる。
+// 対象を指定した history-links も同じ履歴ファイルの変更条件で判定する。
+// 削除されたパスも明示すれば --allow-empty が既定の全件検索へのフォールバックを防ぐ。
 function isHistoryLinkTargetPath(path: string, projectDirectories: readonly string[]): boolean {
   const normalized = path.replaceAll("\\", "/").replace(/^\.\//u, "");
   if (normalized === "pjr-index.md" || normalized.endsWith("/pjr-index.md")) {

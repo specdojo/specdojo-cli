@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 5dca99aad6daa2036ab76f2afa1cf68152eb75d615c245662302484491b8e1ca
-    date: "2026-12-31"
+    source_hash: 6607751ba69c8e33af832127d74c6ff4fd21a5700376ccee9aa08008c8c3439b
+    date: "2027-01-01"
 ---
 
 # Quick Start Guide
@@ -734,7 +734,7 @@ npx specdojo exec run \
   --worktree
 
 # Check the integration commit in the product repository
-git -C ../landing-page log -1 --stat
+git -C ../landing-page log -1 --stat --first-parent
 
 # Close the item as done
 npx specdojo register close \
@@ -972,7 +972,7 @@ npx specdojo exec refresh --project prj-0001
 
 - After `exec refresh`, there are actual Ready tasks. Check the task IDs and where their deliverables go in the generated output.
 - The agent member list (`.specdojo/agent-members.yaml`) has executor and reporter agents. Without them, `exec run --auto` stops with "No agents found" and does not run. `init` creates the list. Only agents of the providers listed in `auto_select_providers` of `.specdojo/exec-defaults.yaml` are selected automatically. If you started with an earlier version and the list is missing, create it with the `init --exec` shown in the prerequisites of "Advanced: running one task in a worktree", and commit it.
-- If you run `init` again later, existing files (such as `.specdojo/specdojo.config.json`) are not rewritten and are reported as "Skipped (already exists)". Only missing lines and start scripts are added to `.gitignore`, `.gitattributes`, and `package.json`. Scaffolds are created for the project and locations already in the settings; if you pass a project that is not in the settings to `--project`, `init` stops without writing anything. Check which files would be written with `npx specdojo init --yes --exec --provider claude --dry-run` first. Check the options with `npx specdojo init --help`.
+- If you run `init` again later, existing files (such as `.specdojo/specdojo.config.json`) are not rewritten and are reported as "Skipped (already exists)". Only missing lines and start scripts are added to `.gitignore`, `.gitattributes`, and `package.json`. With `--exec`, only the missing entries of the selected providers are also added to the list of agents and `exec-defaults.yaml`. Scaffolds are created for the project and locations already in the settings; if you pass a project that is not in the settings to `--project`, `init` stops without writing anything. Check which files would be written with `npx specdojo init --yes --exec --provider claude --dry-run` first. Check the options with `npx specdojo init --help`.
 
 #### Conversation
 

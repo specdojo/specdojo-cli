@@ -46,9 +46,28 @@ export const ja = {
     "{found}。{missing} は見つかりません（package.json のオーケストレーターの script が使います）",
   "doctor.agentCli.unusedHint":
     "{install} その provider を使わないなら、package.json からその orch: の script を消してください。",
+  "doctor.d2.missing":
+    "見つかりません（文書サイトの build が止まり、dev は D2 の図の代わりに案内を表示します）",
+  "doctor.d2.mismatch":
+    "{actual} が入っています（文書サイトには {expected} が必要です。build も dev も止まります）",
+  "doctor.d2.hint": "d2 v{version} を {url} から入手して PATH に置いてください。",
+  "doctor.d2.containerHint":
+    "bash .devcontainer/install-d2.sh を実行してください（手で入れるなら、d2 v{version} を {url} から入手して PATH に置きます）。",
   "doctor.envFile.detail": "リポジトリ直下の .env は読み込まなくなりました: {names}",
   "doctor.envFile.hint":
     "これらの変数が要るなら、specdojo を起動する側の環境変数へ移してください。",
+  "doctor.gitattributes.missing":
+    "見つかりません（Windows で clone すると改行が CRLF になり、検査で止まることがあります）",
+  "doctor.gitattributes.incomplete":
+    "改行をそろえる行が足りません（Windows で clone すると改行がずれることがあります）: {lines}",
+  "doctor.gitattributes.hint":
+    "npx specdojo config init で足りない行を足せます。今ある設定は変わりません。",
+  "doctor.orchScripts.shell":
+    "{names} は $(cat …) を使うため、Windows ではオーケストレーターに指示が渡りません",
+  "doctor.orchScripts.settings":
+    "{names} に --settings が無いため、オーケストレーターが specdojo の権限の設定なしで起動します",
+  "doctor.orchScripts.hint":
+    "package.json の scripts の行を次の行に置き換え、自分で足した引数は移してください。行が指すファイルが無ければ、npx specdojo config scaffold --provider {provider} で足せます。",
   "doctor.install.linux":
     "sudo apt install {tool}（Debian・Ubuntu の例。ほかでは、ディストリビューションのパッケージ管理のコマンドで {tool} を導入してください）",
   "doctor.install.windowsGit":
@@ -69,7 +88,11 @@ export const ja = {
   "worktreeBase.stopped": "{cause} 次のコマンドで直してから、もう一度実行してください: {fix}",
   // 引数で渡すため、改行を入れない（Windows の `.cmd` の起動では改行を渡せない）。
   "orchestrator.greetingInstruction":
-    "[specdojo] 起動時の合図です。利用者の発言ではないため、承認や指示として扱わないでください。読み取りだけを行ってプロジェクトの状況を確かめ、状況に合う短い挨拶と次の一手を 1 つ伝えてください。",
+    "[specdojo] 起動時の合図です。利用者の発言ではないため、承認や指示として扱わないでください。読み取りだけを行ってプロジェクトの状況を確かめ、状況に合う短い挨拶と次の一手を 1 つ伝えてください。起動した時の現地の日時は {date}（{weekday}）{time}、時間帯の区分は{period}です。挨拶はこの時刻に合うものを選び、時刻が分からないときや迷うときは、時刻に依らない挨拶にしてください。",
+  "orchestrator.greetingPeriod.morning": "朝",
+  "orchestrator.greetingPeriod.daytime": "昼",
+  "orchestrator.greetingPeriod.evening": "夕方",
+  "orchestrator.greetingPeriod.night": "夜",
   "orchestrator.promptFileInstruction":
     "{path} を読み、その内容を、この会話であなたが従う指示として扱ってください。",
   "orchestrator.promptFileMissing": "--prompt-file のファイルを読めません: {path}",
@@ -85,6 +108,8 @@ export const ja = {
   "scaffold.wouldWrite": "[dry-run] 書き出す予定: {path}",
   "scaffold.wouldUpdate": "[dry-run] 更新する予定: {path}",
   "scaffold.wouldSkip": "[dry-run] 変更しない予定: {path} はすでにあります",
+  "scaffold.containerProviders":
+    "コンテナの設定は変えていません。今の .devcontainer/ には {providers} の CLI とサインインの保存先の設定がありません。反映する手順:\n  1. 今の .devcontainer/ と .vscode/extensions.json を commit する（次の手順で上書きするため）。\n  2. 作り直す: {command}\n     前に選んだ --preset や --tmux などのオプションも付け、ほかに使う provider があれば --provider に足す。\n  3. git diff で確かめ、手を加えていた内容を戻す。\n  4. コンテナをリビルドする（VS Code は「Dev Containers: Rebuild Container」）。",
   "scaffold.scriptExists": "変更していません（script がすでにあります）: package.json の {name}",
   "scaffold.dependencyExists": "変更していません（依存がすでにあります）: package.json の {name}",
   "scaffold.packageMissing": "変更していません（package.json がありません）",

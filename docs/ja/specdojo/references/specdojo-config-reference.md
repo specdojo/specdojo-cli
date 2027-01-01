@@ -67,6 +67,7 @@ exec の result の commit 前検査にも、利用リポジトリに設定が�
 | `kata_authority`     | 任意 | リポジトリのディレクトリ名     | 利用者が新しく作る kata のリポジトリ単位の authority です。英小文字・数字・ハイフンで指定します。                    |
 | `kata_locale`        | 任意 | `ja`                           | SpecDojo の kata（rulebook・standard・recipe・sample・template）の言語です。`ja` か `en` を指定します。              |
 | `output_locale`      | 任意 | `ja`                           | CLI が作る文と文書の言語です。`ja` か `en` を指定します。英語になる範囲は後述します。                                |
+| `repository_name`    | 任意 | リポジトリのディレクトリ名     | 別のリポジトリの project へ起票するとき、起票元として記録する名前です。公開しないリポジトリでは書いておきます。      |
 | `projects`           | 必須 | なし                           | project ID をキー、project 設定を値とするオブジェクトです。複数 project を1ファイルで扱えます。                      |
 | `external_projects`  | 任意 | なし                           | 別リポジトリの project をローカルの別名で宣言します。`register add`・`orchestrator launch`・文書サイトが使用します。 |
 | `references`         | 任意 | なし                           | 読むだけのディレクトリを別名で宣言します。`orchestrator launch` が使用します。                                       |
@@ -148,7 +149,9 @@ exec の result の commit 前検査にも、利用リポジトリに設定が�
 `project_id` には、ローカルの `projects` と同じ ID（別のリポジトリにある同じ ID の project）も宣言できます。この別名は、起票元と参照で 2 つの project を区別するときに使います。
 
 - 起票: 相手が別のリポジトリなら、add event に起票元の project とリポジトリの名前（`origin_repository`）を残します。呼び出し元の項目への `--from <project-id>:PJR-XXXX` は、相手の `external_projects` で呼び出し元を指す別名へ置き換えます。手順は [[specdojo:register-operation-guide|登録簿運用ガイド]] の「登録の判断基準」を参照してください。
-- 受信箱: 受け手は、`origin_repository` と、別名の `path` のディレクトリ名・`project_id` が一致する別名で起票元を表示します。
+- 起票元の名前: `origin_repository` には、明示した `--origin-repository`、起票元の設定のトップレベルの `repository_name`、主の作業ツリーのディレクトリ名の順で、最初にある名前を残します。記録する名前は、起票のとき（`--dry-run` を含む）に標準エラー出力へ 1 行示します。
+- 公開しないリポジトリ: 相手の登録簿が公開なら、起票元の名前も公開されます。公開しないリポジトリから起票する前に、公開してよい名前を `repository_name` に書いておくことを勧めます（例: `"repository_name": "partner-a"`）。英数字で始まり、英数字・`.`・`_`・`-` だけの 100 文字までの名前を書けます。ほかの値は設定の読み込みでエラーになります。ローカル設定では上書きできません。書く前に記録した名前は変わりません。
+- 受信箱: 受け手は、`project_id` が一致し、`path` のディレクトリ名か相手の設定の `repository_name` が `origin_repository` と一致する別名で、起票元を表示します。
 - `derived_from`: `<別名>:PJR-XXXX` は、その別名の相手のリポジトリの項目を指します。同じ ID の `<project-id>:PJR-XXXX` は手元の project の項目です。
 - wikilink: 後述の「リポジトリをまたぐ wikilink」の別名の形で引きます。
 

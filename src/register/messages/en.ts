@@ -29,6 +29,10 @@ export const en = {
   "triage.createdItem": "{id} ({type})",
   "triage.only": "Triaged only",
 
+  "origin.repository": "Recording {name} as the name of the origin repository.",
+  "origin.repositoryFromDirectory":
+    "Recording {name} (the directory name) as the name of the origin repository. To record another name, set repository_name in .specdojo/specdojo.config.json.",
+
   "owner.mismatch":
     "The owner role of {id} is {owner}, but {actor} given by --by has the roles {roles}. The record is not stopped. If this is intended, add {flag} to silence this warning and note it in the event reason.",
   "owner.noRoles": "(none)",

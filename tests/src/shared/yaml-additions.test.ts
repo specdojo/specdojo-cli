@@ -1,4 +1,3 @@
-import { load } from "js-yaml";
 import { describe, expect, it } from "vitest";
 import { addToYamlText } from "../../../src/shared/yaml-additions.js";
 
@@ -9,6 +8,7 @@ describe("addToYamlText", () => {
       "members:",
       "  - name: a # mine",
       "    note: 'x'",
+      "    # about a",
       "",
       "# before aliases",
       "aliases:",
@@ -21,7 +21,7 @@ describe("addToYamlText", () => {
     const text = addToYamlText(source, [
       { path: ["members"], items: [{ name: "c" }] },
       { path: ["aliases"], items: ["d"] },
-      { path: ["routing", "hard"], entries: { by: "c" } },
+      { path: ["providers"], entries: { codex: { by: "c" } } },
     ]);
 
     expect(text).toBe(
@@ -30,6 +30,7 @@ describe("addToYamlText", () => {
         "members:",
         "  - name: a # mine",
         "    note: 'x'",
+        "    # about a",
         "  - name: c",
         "",
         "# before aliases",
@@ -38,8 +39,8 @@ describe("addToYamlText", () => {
         "- d",
         "",
         "last: 1 # end",
-        "routing:",
-        "  hard:",
+        "providers:",
+        "  codex:",
         "    by: c",
         "",
       ].join("\n"),
@@ -55,21 +56,16 @@ describe("addToYamlText", () => {
   ])("handles %s", (_name, source, expected) => {
     const text = addToYamlText(source, [{ path: ["list"], items: ["b"] }]);
 
-    expect(load(text)).toMatchObject({ list: expect.arrayContaining(["b"]) as unknown });
     expect(text.replace(/ +(?=#)/gu, " ")).toBe(expected);
   });
 
   it.each([
     ["a filled inline mapping", "map: { a: 1 }\n"],
     ["an anchor", "map: &shared\n  a: 1\n"],
+    ["an entry that already exists", "map:\n  b: 1\n"],
+    ["a value that is not a mapping", "map: text\n"],
   ])("rejects %s instead of rewriting the file", (_name, source) => {
     expect(() => addToYamlText(source, [{ path: ["map"], entries: { b: 2 } }])).toThrow();
-  });
-
-  it("rejects an entry that already exists", () => {
-    expect(() => addToYamlText("map:\n  a: 1\n", [{ path: ["map"], entries: { a: 2 } }])).toThrow(
-      "a already exists",
-    );
   });
 
   it("returns the text unchanged without additions", () => {

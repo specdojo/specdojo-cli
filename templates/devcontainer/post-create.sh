@@ -30,6 +30,10 @@ fi
 git config --global core.quotepath false
 git config --global core.autocrlf input
 
+# The documentation site converts the D2 diagrams of the bundled kata with the D2 CLI. The script
+# shows how to install it by hand when it fails, and the creation of the container continues.
+bash "${SCRIPT_DIR}/install-d2.sh" || true
+
 # Workspace volumes and dependencies.
 # devcontainer.json puts the exec worktrees (worktree_base, including the sync branch worktrees
 # under .sync/) and node_modules on named volumes, because the shared folder is slow. Docker

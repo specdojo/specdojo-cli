@@ -512,14 +512,40 @@ describe("resolveOrchestratorLaunch greeting", () => {
     writeFileSync(join(root, "orchestrator.md"), "# Title\n\nBody\n");
     delete process.env.SPECDOJO_PROJECT;
     process.chdir(root);
+    // 合図に起動の時刻が入るため、時刻を止めて比べる。
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-31T12:00:00Z"));
   });
   afterEach(() => {
+    vi.useRealTimers();
     process.chdir(originalCwd);
     rmSync(root, { recursive: true, force: true });
   });
 
   const agentArgs = ["--agent", "specdojo-orchestrator"];
   const rootArgs = ["--add-dir", "app", "--allowedTools", "Edit"];
+
+  it.each([
+    ["Asia/Tokyo", "2026-12-31（木）21:00 Asia/Tokyo、時間帯の区分は夜"],
+    ["America/New_York", "2026-12-31（木）07:00 America/New_York、時間帯の区分は朝"],
+  ])("puts the local time of register_date_timezone %s in the greeting", (timeZone, expected) => {
+    writeConfig({ projects: { local: { run: { register_date_timezone: timeZone } } } });
+    const launch = resolveOrchestratorLaunch({ provider: "claude", providerArgs: agentArgs });
+    expect(launch.args[0]).toContain(expected);
+  });
+
+  it("uses the time zone of the environment without a project", () => {
+    writeConfig({ current_project: undefined, projects: {} });
+    const launch = resolveOrchestratorLaunch({
+      provider: "claude",
+      providerArgs: agentArgs,
+      now: new Date("2026-12-31T00:00:00Z"),
+      env: {},
+    });
+    expect(launch.args[0]).toBe(
+      orchestratorGreetingText("ja", { now: new Date("2026-12-31T00:00:00Z") }),
+    );
+  });
 
   it("passes the greeting first by default and keeps the arguments without it", () => {
     const launch = resolveOrchestratorLaunch({ provider: "claude", providerArgs: agentArgs });

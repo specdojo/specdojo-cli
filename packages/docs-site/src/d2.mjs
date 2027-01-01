@@ -27,6 +27,20 @@ export function d2SvgId(code) {
     .slice(0, 8);
 }
 
+export const D2_RELEASE_URL = `https://github.com/d2lang/d2/releases/tag/v${D2_VERSION}`;
+
+/** The d2 command is not on PATH. Other failures (version mismatch, syntax) are plain errors. */
+export class D2CliMissingError extends Error {}
+
+/** Shown in place of a diagram by the development server. It is never written to the SVG cache. */
+export const D2_MISSING_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="120" viewBox="0 0 640 120" font-family="sans-serif" text-anchor="middle">
+<rect x="1" y="1" width="638" height="118" fill="#fff8e1" stroke="#b26a00" stroke-width="2" stroke-dasharray="8 6"/>
+<text x="320" y="44" font-size="18" fill="#5d3a00">D2 CLI が無いため、この図を表示できません</text>
+<text x="320" y="70" font-size="14" fill="#5d3a00">This diagram cannot be shown because the D2 CLI is not installed</text>
+<text x="320" y="96" font-size="14" fill="#5d3a00">d2 v${D2_VERSION}: ${D2_RELEASE_URL}</text>
+</svg>
+`;
+
 function runD2(args, input) {
   try {
     return execFileSync("d2", args, {
@@ -38,9 +52,10 @@ function runD2(args, input) {
     });
   } catch (error) {
     if (error.code === "ENOENT") {
-      throw new Error(`D2 CLI not found: install d2 v${D2_VERSION} and add it to PATH.`, {
-        cause: error,
-      });
+      throw new D2CliMissingError(
+        `D2 CLI not found: install d2 v${D2_VERSION} and add it to PATH.`,
+        { cause: error },
+      );
     }
     throw new Error(error.stderr?.toString().trim() || error.message, { cause: error });
   }

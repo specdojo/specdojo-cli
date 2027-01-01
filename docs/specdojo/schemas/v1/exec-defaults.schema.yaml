@@ -457,7 +457,8 @@ $defs:
         description: >
           Non-interactive launch command template for this provider's agents. Built-in
           placeholders {nickname}, {mode}, and {proficiency} expand to the member's
-          attributes; additional placeholders are resolved from command_params. A member
+          attributes; {model} and {effort} expand from the member when set, otherwise from
+          command_params; additional placeholders are resolved from command_params. A member
           whose provider has no command_template and who has no command override is not
           an exec run --auto candidate. Unresolved placeholders after expansion are a
           validation error. Must not contain credentials or machine-local paths.

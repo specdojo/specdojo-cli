@@ -337,15 +337,8 @@ export function execSettingsState(
   };
 }
 
-/**
- * 名簿と起動の設定をそろえる。無いファイルは全 provider の分を作り、あるファイルには選んだ provider の
- * 足りない分だけを足す。案内に使う agent の名前（最初に選んだ provider のもの）を返す。
- */
-export function writeExecSettings(
-  providers: readonly string[],
-  options: ExecSettingsOptions,
-): ExecAgentNames | undefined {
-  const { repoRoot, packageRoot, locale, dryRun } = options;
+function planExecSettings(providers: readonly string[], options: ExecSettingsOptions) {
+  const { repoRoot, packageRoot } = options;
   const state = execSettingsState(repoRoot, options.config, options.projectId);
   const rosterTemplate = loadTemplate<AgentRoster>(packageRoot, "init-agent-members.yaml");
   const defaultsTemplate = loadTemplate<ExecDefaults>(packageRoot, "init-exec-defaults.yaml");
@@ -370,10 +363,40 @@ export function writeExecSettings(
       );
     }
   }
+  const edits = [rosterEdit, defaultsEdit].filter((edit) => edit !== undefined);
+  return {
+    state,
+    rosterTemplate,
+    defaultsTemplate,
+    rosterEdit,
+    defaultsEdit,
+    edits: edits as Array<FileEdit<unknown>>,
+  };
+}
+
+/** すでにある名簿と起動の設定に足せるかを、`init` が何かを書く前に確かめる。足せなければ投げる。 */
+export function assertExecSettingsEditable(
+  providers: readonly string[],
+  options: ExecSettingsOptions,
+): void {
+  const t = initTranslator(options.locale);
+  for (const edit of planExecSettings(providers, options).edits) render(edit, t);
+}
+
+/**
+ * 名簿と起動の設定をそろえる。無いファイルは全 provider の分を作り、あるファイルには選んだ provider の
+ * 足りない分だけを足す。案内に使う agent の名前（最初に選んだ provider のもの）を返す。
+ */
+export function writeExecSettings(
+  providers: readonly string[],
+  options: ExecSettingsOptions,
+): ExecAgentNames | undefined {
+  const { repoRoot, locale, dryRun } = options;
+  const { state, rosterTemplate, defaultsTemplate, rosterEdit, defaultsEdit, edits } =
+    planExecSettings(providers, options);
   const roster = rosterEdit?.value ?? rosterTemplate;
 
-  const edits = [rosterEdit, defaultsEdit].filter((edit) => edit !== undefined);
-  const changed = commitEdits(edits as Array<FileEdit<unknown>>, options);
+  const changed = commitEdits(edits, options);
   if (!rosterEdit) {
     const content = dump(rosterTemplate, { lineWidth: 120, noRefs: true });
     writeNewFile(repoRoot, state.roster, content, dryRun, locale);

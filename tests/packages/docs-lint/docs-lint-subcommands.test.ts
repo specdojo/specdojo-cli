@@ -89,6 +89,22 @@ describe("pinned tool versions", () => {
     expect(lint?.[1]).toBe(site?.[1]);
   });
 
+  it("installs the D2_VERSION of docs-site in the Dev Container files", () => {
+    const site = /D2_VERSION = "([^"]+)"/u.exec(
+      readFileSync("packages/docs-site/src/d2.mjs", "utf8"),
+    );
+    const template = readFileSync("templates/devcontainer/install-d2.sh", "utf8");
+
+    expect(site?.[1]).toBeDefined();
+    expect(/^D2_VERSION="([^"]+)"$/mu.exec(template)?.[1]).toBe(site?.[1]);
+    // SHA-256 は版ごとに変わる。CI と配布する雛形が、同じ版の同じ値を使うことを確かめる。
+    const own = readFileSync(".devcontainer/install-d2.sh", "utf8");
+    expect(/^d2_version=(.+)$/mu.exec(own)?.[1]).toBe(site?.[1]);
+    const digests = (script: string) => script.match(/\b[0-9a-f]{64}\b/gu);
+    expect(digests(template)).toHaveLength(2);
+    expect(digests(template)).toEqual(digests(own));
+  });
+
   it("pins docs-lint mermaid to the version mermaid-cli of docs-site resolves", () => {
     const pinned = readJson("packages/docs-lint/package.json").dependencies?.mermaid;
     // node_modules ではなく lock から読む（docs-site の依存を入れない CI の job でも確かめられるように）

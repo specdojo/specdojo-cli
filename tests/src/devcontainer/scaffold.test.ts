@@ -142,7 +142,7 @@ describe("runDevcontainerScaffold", () => {
     const scaffolded = writeFileMock.mock.calls
       .map((call) => String(call[0]))
       .filter((target) => !target.endsWith("distributed-files.json"));
-    expect(scaffolded).toHaveLength(7);
+    expect(scaffolded).toHaveLength(8);
   });
 
   it.each<[string, object, unknown]>([
@@ -215,7 +215,7 @@ describe("runDevcontainerScaffold", () => {
       dryRun: false,
     });
 
-    expect(writeFileMock).toHaveBeenCalledTimes(7);
+    expect(writeFileMock).toHaveBeenCalledTimes(8);
     const jsonCall = findWriteCall("devcontainer.json");
     const json = JSON.parse(String(jsonCall[1]));
     expect(json.workspaceMount).toBe(
@@ -922,6 +922,24 @@ describe("runDevcontainerScaffold", () => {
     );
   });
 
+  it("leaves out everything about Copilot when it is not selected", async () => {
+    await runDevcontainerScaffold({
+      packageRoot,
+      repoRoot,
+      preset: "full",
+      providers: ["claude", "codex", "opencode", "antigravity"],
+      editors: [],
+      ollama: false,
+      cron: false,
+      tmux: false,
+      force: false,
+      dryRun: false,
+    });
+
+    expect(findWriteCall("devcontainer.json")[1]).not.toMatch(/copilot/iu);
+    expect(findWriteCall("post-create.sh")[1]).not.toMatch(/copilot/iu);
+  });
+
   it("should add Emacs tools, setup, and init template only when requested", async () => {
     await runDevcontainerScaffold({
       packageRoot,
@@ -935,7 +953,7 @@ describe("runDevcontainerScaffold", () => {
       dryRun: false,
     });
 
-    expect(writeFileMock).toHaveBeenCalledTimes(8);
+    expect(writeFileMock).toHaveBeenCalledTimes(9);
     const jsonCall = findWriteCall("devcontainer.json");
     const json = JSON.parse(String(jsonCall[1]));
     const aptPackages =

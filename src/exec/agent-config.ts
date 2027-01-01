@@ -96,9 +96,9 @@ export type CommandParams = {
 // command_template / command_params have no global counterpart.
 export type ProviderOverride = {
   // Non-interactive launch command template for this provider's agents. Built-in
-  // placeholders {nickname}, {model}, {mode}, {proficiency} expand to the member's attributes;
-  // model falls back to command_params for legacy members; other additional placeholders come
-  // from command_params.
+  // placeholders {nickname}, {model}, {effort}, {mode}, {proficiency} expand to the member's
+  // attributes; model and effort fall back to command_params when omitted on the member; other
+  // additional placeholders come from command_params.
   command_template?: string;
   command_params?: CommandParams;
   // claude / opencode: extra `Bash(...)` permission rules for edit-mode launch commands (claude:
@@ -221,7 +221,7 @@ export function autoSelectHint(config: ExecDefaultsConfig): string {
 
 type CommandMemberAttributes = Pick<
   ProjectMember,
-  "nickname" | "provider" | "model" | "mode" | "proficiency" | "command" | "disabled"
+  "nickname" | "provider" | "model" | "effort" | "mode" | "proficiency" | "command" | "disabled"
 >;
 
 const PLACEHOLDER_PATTERN = /\{([a-z][a-z0-9_]*)\}/g;
@@ -286,9 +286,10 @@ function buildCommandVariables(
   for (const [key, value] of Object.entries(byMode ?? {})) variables.set(key, value);
   for (const [key, value] of Object.entries(byProficiency ?? {})) variables.set(key, value);
   for (const [key, value] of Object.entries(byNickname ?? {})) variables.set(key, value);
-  // A concrete member's model is the source of truth. Legacy members without model keep using
-  // command_params, so existing one-level rosters and templates remain compatible.
+  // A concrete member's model and effort are the source of truth. Members without them keep
+  // using command_params, so existing rosters and templates remain compatible.
   if (member.model) variables.set("model", member.model);
+  if (member.effort) variables.set("effort", member.effort);
   return variables;
 }
 

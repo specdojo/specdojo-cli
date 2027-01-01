@@ -78,7 +78,7 @@ Node.js 22.17 以上、npm、Git、使う AI agent の CLI を用意します。
 6. **確かめて close する。** commit と画面を自分で確かめてから、項目を完了にします。個票の「作業内容」の表に、`_TODO_` が残る行か、`done` でなく理由が「メモ」にない行があると close は止まるので、埋めて commit してから完了にします。ほかの章に残る `_TODO_` は警告だけで、close は進みます。気づいたことは次の項目として起票します。
 
    ```sh
-   git -C ../landing-page log -1 --stat
+   git -C ../landing-page log -1 --stat --first-parent
    npx specdojo register close --project prj-0001 --id PJR-XXXX \
      --conclusion "FAQ セクションを追加し、手元で表示を確かめた" --commit
    ```
