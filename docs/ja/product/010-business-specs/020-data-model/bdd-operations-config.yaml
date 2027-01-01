@@ -7,7 +7,7 @@ rulebook: specdojo:bdd-rulebook
 owners: [BA]
 
 # 範囲: 誰がどの役割で作業し、agent をどう起動・選択・回復させるかを決める定義。
-# 対象外: プロジェクト構成（specdojo.config.json。bdd-project-config が扱う）、各 CLI の権限設定ファイル（sysd-agent-settings が扱う）、
+# 対象外: プロジェクト構成（`specdojo.config.json`。引き受け先の `bdd-project-config` は未作成）、各 CLI の権限設定ファイル（`sysd-agent-settings` が扱う）、
 # 実行の記録（exec の各辞書が扱う）。型・必須・パターンは各 schema を正本とし、本書は業務上の意味と schema から読めない規則を書く。
 entities:
   - logical_name: 人間メンバー
@@ -35,7 +35,7 @@ entities:
     physical_name: agent_member
     description: >-
       agent の名簿（`agent_members_path`。既定は `.specdojo/agent-members.yaml`）に登録する、起動できる実行主体。
-      リポジトリの全 project で共有する。agent の書き込みを禁じる `.specdojo/` 配下に置くことを検査し、人は書けない。
+      リポジトリの全 project で共有する。agent の書き込みを禁じる `.specdojo/` 配下に置くことを検査し、人間メンバーはこの名簿に登録できない。
       読込は schema で検査する。起動コマンドは実行基盤別設定の雛形を、メンバーの属性で展開して決める。
       根拠: `src/shared/specdojo-members.ts`、`src/exec/agent-config.ts`（`resolveMemberCommand`）。
     schema_ref: docs/specdojo/schemas/v1/agent-members.schema.yaml#/$defs/AgentMember
@@ -168,7 +168,7 @@ entities:
       トラックをまたぐ実行の既定値。置き場の既定は `.specdojo/exec-defaults.yaml` で、project の `run.exec_defaults` で変えられる。
       ファイルが無ければ空の設定として扱う。注釈は担当と実行結果の判断を左右する項目に絞り、ほかは schema を参照する。
       読込時は schema の全体検査をせず、一部の項目を個別に検査する。schema に合わないだけの誤りは実行前に止まらないことがあるため、
-      設定の変更は schema 検証も行う。
+      設定の変更時は `schema_ref` に対する schema 検証（`npx specdojo-docs-lint yaml-schema --schema <schema> --data <設定ファイル>` が `valid` で終了コード 0）も行う。
       旧い置き場（`.specdojo/exec-agent.yaml`、strategy の `rate_limit_policy`）に設定が残ると読込を止める。
       親の検証は project ごとに追加・除外でき、その指定は `specdojo.config.json` が持つ。共有の一覧に無い項目の除外は失敗になる。
       値を変える手順と意味は [[specdojo:exec-config-guide|exec設定ガイド]]、根拠は `src/exec/agent-config.ts`（`loadExecDefaultsConfig`）。
@@ -176,12 +176,12 @@ entities:
     glossary_term_id: tm-exec-defaults
     related_terms:
       [tm-provider-override, tm-difficulty-routing, tm-rate-limit-policy, tm-parent-validation]
-    # _ASSUMPTION_: 設定には識別項目が無いため、置き場のパスを識別とする。辞書としての扱いは ARC が確認する。
     key_fields: [file_path]
     fields:
       - logical_name: 置き場
         physical_name: file_path
-        description: 設定内の項目ではなく、ファイルの置き場。
+        description: >-
+          設定ファイル内に識別項目がないため、設定単位を区別するリポジトリ相対のファイルパス（既定は `.specdojo/exec-defaults.yaml`、または project の `run.exec_defaults`）を辞書上のキーとする（設定内の項目ではない）。
       - logical_name: 登録項目の実行場所
         physical_name: register_execution
         description: >-
@@ -286,7 +286,8 @@ entities:
         physical_name: rate_limit_detection
         glossary_term_id: tm-rate-limit-detection
         description: >-
-          利用枠制限などの一時的な失敗とみなす終了コードと出力の文言。文言は、省略時は非 0 終了の場合だけ数える。
+          利用枠制限などの一時的な失敗とみなす終了コード（`exit_codes`）と標準エラー出力の文言（`stderr_patterns`）。
+          文言の一致は、`stderr_requires_nonzero_exit` を `false` にしない限り（省略時は `true`）、非 0 終了のときだけ検出とみなす。
       - logical_name: 接続障害の検出
         physical_name: connection_error_detection
         glossary_term_id: tm-connection-error-detection
@@ -333,7 +334,9 @@ entities:
         description: reporter に使う agent の識別名。
       - logical_name: 利用枠制限時の動作
         physical_name: on_rate_limit
-        description: 経路で選んだ agent が利用枠制限に当たったときの動作。
+        description: >-
+          経路で選んだ agent が利用枠制限に当たったときの動作。経路のこの値と代替先は `rate_limit_policy` の `pinned` より優先し、
+          経路で代替先を省略した段は `pinned` の代替先を使う。
         allowed_values_detailed:
           - value: stop
             label: 止める
@@ -341,3 +344,9 @@ entities:
             label: 解除を待って続ける
           - value: fallback
             label: 代替の agent に切り替える
+      - logical_name: 代替実行者
+        physical_name: fallback_executor_by
+        description: 利用枠制限で代替へ切り替えるときに executor に使う agent の識別名。
+      - logical_name: 代替報告者
+        physical_name: fallback_reporter_by
+        description: 利用枠制限で代替へ切り替えるときに reporter に使う agent の識別名。
