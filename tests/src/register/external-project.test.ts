@@ -639,6 +639,71 @@ describe("delegateExternalRegisterAdd preconditions", () => {
     });
   });
 
+  describe("the name recorded as the origin repository", () => {
+    function add(
+      settings: object,
+      options: Partial<ExternalRegisterAddOptions> = {},
+      version = "0.23.0 --origin-repository",
+    ): { args: string[]; stderr: string } {
+      const source = createFixture();
+      const configPath = join(source, ".specdojo/specdojo.config.json");
+      const config = JSON.parse(readFileSync(configPath, "utf8")) as object;
+      writeFileSync(configPath, JSON.stringify({ ...config, ...settings }));
+      const write = vi.spyOn(process.stderr, "write").mockReturnValue(true);
+      const run = successfulRun(version);
+      try {
+        delegateExternalRegisterAdd({ ...baseOptions, originProject: "origin", ...options }, run);
+        return {
+          args: spawnedArguments((run.mock.calls.at(-1) as unknown as [string, string[]])[1]),
+          stderr: write.mock.calls.flat().join(""),
+        };
+      } finally {
+        write.mockRestore();
+      }
+    }
+    const recorded = (args: string[]): string | undefined =>
+      args.includes("--origin-repository")
+        ? args[args.indexOf("--origin-repository") + 1]
+        : undefined;
+
+    it.each([true, false])("uses repository_name and shows only it (dryRun: %s)", (dryRun) => {
+      const { args, stderr } = add({ repository_name: "partner-a" }, { dryRun });
+      expect(recorded(args)).toBe("partner-a");
+      // The directory of the filing repository is named "source".
+      expect(args).not.toContain("source");
+      expect(stderr).toBe("起票元のリポジトリの名前として partner-a を記録します。\n");
+    });
+
+    it("falls back to the directory name and tells how to change it", () => {
+      const { args, stderr } = add({});
+      expect(recorded(args)).toBe("source");
+      expect(stderr).toContain("source（フォルダの名前）");
+      expect(stderr).toContain("repository_name");
+      expect(stderr.trimEnd().split("\n")).toHaveLength(1);
+    });
+
+    it("prefers an explicit --origin-repository", () => {
+      const { args, stderr } = add(
+        { repository_name: "partner-a" },
+        { originRepository: "elsewhere" },
+      );
+      expect(recorded(args)).toBe("elsewhere");
+      expect(stderr).toBe("起票元のリポジトリの名前として elsewhere を記録します。\n");
+    });
+
+    it("follows output_locale", () => {
+      expect(add({ output_locale: "en", repository_name: "partner-a" }).stderr).toBe(
+        "Recording partner-a as the name of the origin repository.\n",
+      );
+    });
+
+    it("does not announce a name that the target cannot record", () => {
+      const { args, stderr } = add({ repository_name: "partner-a" }, {}, "0.17.0");
+      expect(recorded(args)).toBeUndefined();
+      expect(stderr).not.toContain("partner-a");
+    });
+  });
+
   it("passes --allow-owner-mismatch only to a target that knows it (PJR-S3ZM)", () => {
     createFixture();
     const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);

@@ -230,7 +230,7 @@ export function registerCreateCommands(
   );
   addCmd.option(
     "--origin-repository <name>",
-    "Repository of --origin-project when it is another repository; recorded as origin_repository in the add event (set automatically when --project names an external project)",
+    "Repository of --origin-project when it is another repository; recorded as origin_repository in the add event (set automatically from repository_name in the config or the directory name when --project names an external project)",
   );
   addCmd.option("--force", "Overwrite existing ticket file", false);
   addCmd.option(

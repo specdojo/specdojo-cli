@@ -4,6 +4,35 @@ SpecDojo の利用者に影響する変更を記録します。
 
 ## [Unreleased]
 
+## [0.23.5] - 2027-01-01
+
+Dev Container で文書サイトが起動しない問題と、公開しないリポジトリの名前が別のリポジトリの登録簿に残る問題を直す版です。プロジェクトのデータの移行は要りません。
+
+### 移行の注意
+
+- 0.23.4 以前に作った Dev Container には、文書サイトが使う D2 CLI がありません。`npx specdojo update --files-only` で `.devcontainer/install-d2.sh` と `post-create.sh` の差分を取り込み、`bash .devcontainer/install-d2.sh` を流すか、コンテナを作り直してください。
+- 公開しないリポジトリから、別のリポジトリの project へ起票している場合は、起票する側の `.specdojo/specdojo.config.json` の最上位に `repository_name` を書いてください。書くまでは、今までどおりフォルダの名前が起票元として残ります。記録済みの名前は変わりません。
+
+### 追加
+
+- 設定の最上位に `repository_name` を書けるようにしました。別のリポジトリの project へ起票するとき、フォルダの名前の代わりにこの名前を起票元として残します。受け手の受信箱も、この名前から別名を引けます（受け手の更新も要ります）（PJR-G7MZ）。
+- `doctor` が、導入済みのリポジトリの `.gitattributes` に改行をそろえる行が足りないことと、`package.json` の `orch:*` が古い形であること（`$(cat …)` を使う、Claude Code の `--settings` が無い）を知らせ、直し方を示すようにしました。ファイルは変えません（PJR-0JC2）。
+- `doctor` が、文書サイトを入れたリポジトリで D2 CLI が無いときと版が違うときに、入れ方を示すようにしました（PJR-QMJ9）。
+
+### 変更
+
+- 別のリポジトリの project へ起票するとき、記録する起票元のリポジトリの名前を標準エラー出力に 1 行示すようにしました（PJR-G7MZ）。
+
+### 不具合修正
+
+- `init --devcontainer` と `devcontainer scaffold` が作る Dev Container に D2 CLI が入らず、文書サイトの `dev` と `build` が失敗する問題を直しました（PJR-QMJ9）。
+- D2 CLI が無い環境でも、文書サイトの `dev` が起動するようにしました。図の場所には、入れ方の案内を表示します。`build` は今までどおり失敗します（PJR-QMJ9）。
+- 版を上げた後の `npx specdojo update --files-only` が、新しい版で増えた `.devcontainer/`・hook・workflow のファイルを足さず、足りないことも知らせない問題を直しました。配ったファイルの記録が無い組では、聞かずには足さず、手元に無いことを一覧で示します（PJR-Q4K0）。
+
+### パッケージ
+
+- `@specdojo/docs-site` を 0.13.4 に上げました。`@specdojo/docs-lint` は 0.10.2、`@specdojo/update` は 0.1.2 のままです。
+
 ## [0.23.4] - 2026-12-31
 
 後から足した agent の provider と Copilot の環境が使えない問題など、不具合を直す版です。プロジェクトのデータの移行は要りません。

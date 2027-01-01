@@ -166,13 +166,13 @@ describe("受信箱の判定", () => {
   });
 
   it("origin_repository があれば受け手と同じ ID の project も起票元にし、無い記録は今までどおり読む（PJR-ERGC）", () => {
-    const sameId = { ...add("prj-0001"), origin_repository: "coderdojo-lessons-specdojo" };
+    const sameId = { ...add("prj-0001"), origin_repository: "example-lessons-repo" };
     expect(registerItemOriginProjects({}, [sameId], "prj-0001")).toEqual([
-      "prj-0001@coderdojo-lessons-specdojo",
+      "prj-0001@example-lessons-repo",
     ]);
     // 受け手の external_projects の別名へ引ければ別名で出し、derived_from の別名と 1 つにまとめる。
     const label = (projectId: string, repository: string): string =>
-      projectId === "prj-0001" && repository === "coderdojo-lessons-specdojo"
+      projectId === "prj-0001" && repository === "example-lessons-repo"
         ? "lessons"
         : `${projectId}@${repository}`;
     expect(
@@ -191,13 +191,44 @@ describe("受信箱の判定", () => {
     try {
       const label = registerOriginLabelFromConfig(join(root, "receiver"), {
         external_projects: {
-          lessons: { path: "../coderdojo-lessons-specdojo", project_id: "prj-0001" },
+          lessons: { path: "../example-lessons-repo", project_id: "prj-0001" },
         },
       });
-      expect(label("prj-0001", "coderdojo-lessons-specdojo")).toBe("lessons");
-      expect(label("prj-0002", "coderdojo-lessons-specdojo")).toBe(
-        "prj-0002@coderdojo-lessons-specdojo",
-      );
+      expect(label("prj-0001", "example-lessons-repo")).toBe("lessons");
+      expect(label("prj-0002", "example-lessons-repo")).toBe("prj-0002@example-lessons-repo");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("相手の設定の repository_name でも別名を引き、フォルダの名前の記録も引き続ける", () => {
+    const root = mkdtempSync(join(tmpdir(), "specdojo-register-origin-name-"));
+    try {
+      const writePeer = (directory: string, content: string): void => {
+        mkdirSync(join(root, directory, ".specdojo"), { recursive: true });
+        writeFileSync(join(root, directory, ".specdojo/specdojo.config.json"), content);
+      };
+      const named = (name: string): string =>
+        JSON.stringify({ version: 1, repository_name: name, projects: {} });
+      writePeer("folder-a", named("partner-a"));
+      // ほかの相手のフォルダの名前と重なる repository_name より、フォルダの名前を優先する。
+      writePeer("folder-b", named("folder-a"));
+      writePeer("folder-c", named("a b"));
+      writePeer("folder-d", "{");
+      const label = registerOriginLabelFromConfig(join(root, "receiver"), {
+        external_projects: {
+          b: { path: "../folder-b", project_id: "prj-0001" },
+          a: { path: "../folder-a", project_id: "prj-0001" },
+          c: { path: "../folder-c", project_id: "prj-0001" },
+          d: { path: "../folder-d", project_id: "prj-0001" },
+        },
+      });
+      expect(label("prj-0001", "partner-a")).toBe("a");
+      expect(label("prj-0001", "folder-a")).toBe("a");
+      expect(label("prj-0001", "folder-b")).toBe("b");
+      expect(label("prj-0001", "folder-c")).toBe("c");
+      expect(label("prj-0001", "folder-d")).toBe("d");
+      expect(label("prj-0002", "partner-a")).toBe("prj-0002@partner-a");
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
@@ -464,18 +495,18 @@ describe("register triage と受信箱の一覧", () => {
         "--origin-project",
         "prj-0001",
         "--origin-repository",
-        "coderdojo-lessons-specdojo",
+        "example-lessons-repo",
       ]);
       expect(stderrText(stderr)).toBe("");
       expect(readEvents(registerDir, "PJR-CD34")[0]).toMatchObject({
         origin_project: "prj-0001",
-        origin_repository: "coderdojo-lessons-specdojo",
+        origin_repository: "example-lessons-repo",
       });
       await runRegister(["build"]);
       expect(inboxView(registerDir)).toContain("PJR-CD34");
-      expect(inboxView(registerDir)).toContain("prj-0001@coderdojo-lessons-specdojo");
+      expect(inboxView(registerDir)).toContain("prj-0001@example-lessons-repo");
 
-      await addItem("PJR-EF56", ["--origin-repository", "coderdojo-lessons-specdojo"]);
+      await addItem("PJR-EF56", ["--origin-repository", "example-lessons-repo"]);
       expect(process.exitCode).toBe(1);
       expect(stderrText(stderr)).toContain("--origin-repository requires --origin-project");
     });

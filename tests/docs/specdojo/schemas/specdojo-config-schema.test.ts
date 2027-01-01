@@ -220,6 +220,15 @@ describe("specdojo-config.schema.yaml", () => {
     }
   });
 
+  it("accepts only names usable as origin_repository for repository_name", () => {
+    for (const name of ["partner-a", "Partner_A.docs", "a".repeat(100)]) {
+      expect(validate({ version: 1, repository_name: name, projects: {} })).toBe(true);
+    }
+    for (const name of ["", "a b", "-a", "org/repo", "a".repeat(101), 1]) {
+      expect(validate({ version: 1, repository_name: name, projects: {} })).toBe(false);
+    }
+  });
+
   it("accepts the supported output languages only", () => {
     for (const outputLocale of ["ja", "en"]) {
       expect(validate({ version: 1, output_locale: outputLocale, projects: {} })).toBe(true);

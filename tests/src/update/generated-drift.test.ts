@@ -8,6 +8,7 @@ import {
 } from "../../../src/devcontainer/scaffold.js";
 import {
   readDistributedFiles,
+  recordDistributedFiles,
   retainDistributedFile,
 } from "../../../src/shared/distributed-files.js";
 import { renderGithubActionsWorkflow } from "../../../src/shared/github-actions-scaffold.js";
@@ -17,7 +18,7 @@ import {
 } from "../../../src/shared/lefthook-scaffold.js";
 import type { SpecDojoConfig } from "../../../src/shared/specdojo-config.js";
 import { collectGeneratedDriftCandidates } from "../../../src/update/generated-drift.js";
-import { applyDriftCandidate } from "../../../src/update/scaffold-drift.js";
+import { applyDriftCandidate, isNewDistributedFile } from "../../../src/update/scaffold-drift.js";
 import { writeFiles } from "./update-fixture.js";
 
 const config = { version: 1, projects: {} } as unknown as SpecDojoConfig;
@@ -61,6 +62,18 @@ async function writeDevcontainer(
   });
 }
 
+async function lefthookTools(): Promise<Record<string, string>> {
+  const root = path.join(newRoot, "templates", "lefthook", "tools");
+  return Object.fromEntries(
+    await Promise.all(
+      LEFTHOOK_TOOL_FILES.map(async (filename): Promise<[string, string]> => [
+        `tools/${filename}`,
+        await readFile(path.join(root, filename), "utf8"),
+      ]),
+    ),
+  );
+}
+
 beforeEach(async () => {
   dir = await mkdtemp(path.join(tmpdir(), "specdojo-update-generated-"));
   oldRoot = path.join(dir, "old");
@@ -71,9 +84,13 @@ beforeEach(async () => {
   for (const relPath of [
     "devcontainer/devcontainer.json",
     "devcontainer/post-create.sh",
-    ...["prepare-agent-dirs.sh", "post-start.sh", "kill-stale-vscode.sh", "ensure-cron.sh"].map(
-      (name) => `devcontainer/${name}`,
-    ),
+    ...[
+      "prepare-agent-dirs.sh",
+      "post-start.sh",
+      "kill-stale-vscode.sh",
+      "install-d2.sh",
+      "ensure-cron.sh",
+    ].map((name) => `devcontainer/${name}`),
     "devcontainer/remote-host/specdojo-tmux.sh.sample",
     ...LEFTHOOK_TOOL_FILES.map((filename) => `lefthook/tools/${filename}`),
   ]) {
@@ -101,6 +118,7 @@ describe("collectGeneratedDriftCandidates", () => {
     await writeFiles(repoRoot, {
       "lefthook.yml": renderLefthookConfig(config),
       ".github/workflows/specdojo-checks.yml": renderGithubActionsWorkflow(config),
+      ...(await lefthookTools()),
     });
 
     const actual = await collectGeneratedDriftCandidates({ repoRoot, nextRoot: newRoot });
@@ -184,6 +202,90 @@ describe("collectGeneratedDriftCandidates", () => {
     });
 
     expect(actual.candidates).toEqual([]);
+  });
+
+  describe("files added by a later version, without the previous version (PJR-Q4K0)", () => {
+    const D2_SCRIPT = ".devcontainer/install-d2.sh";
+    const missing = (actual: Awaited<ReturnType<typeof collectGeneratedDriftCandidates>>) =>
+      actual.candidates
+        .filter(({ kind }) => kind === "missing")
+        .map(({ entry, origin }) => [entry.destinationRelPath, origin]);
+
+    beforeEach(async () => {
+      await writeDevcontainer(newRoot);
+    });
+
+    it("treats a file absent from the record of its group as newly distributed", async () => {
+      const content = await readFile(path.join(repoRoot, D2_SCRIPT), "utf8");
+      await rm(path.join(repoRoot, D2_SCRIPT));
+      const post = await readFile(path.join(repoRoot, POST_CREATE), "utf8");
+      await recordDistributedFiles(repoRoot, [POST_CREATE], "0.23.4");
+
+      const actual = await collectGeneratedDriftCandidates({
+        repoRoot,
+        nextRoot: newRoot,
+        record: readDistributedFiles(repoRoot),
+      });
+
+      expect(actual.candidates).toHaveLength(1);
+      expect(isNewDistributedFile(actual.candidates[0])).toBe(true);
+      expect(missing(actual)).toEqual([[D2_SCRIPT, "new-file"]]);
+      await applyDriftCandidate(actual.candidates[0]);
+      expect(await readFile(path.join(repoRoot, D2_SCRIPT), "utf8")).toBe(content);
+      expect(await readFile(path.join(repoRoot, POST_CREATE), "utf8")).toBe(post);
+    });
+
+    it("leaves out a file removed after it was distributed or declined", async () => {
+      await recordDistributedFiles(repoRoot, [POST_CREATE, D2_SCRIPT], "0.23.5");
+      await rm(path.join(repoRoot, D2_SCRIPT));
+      const removed = await collectGeneratedDriftCandidates({
+        repoRoot,
+        nextRoot: newRoot,
+        record: readDistributedFiles(repoRoot),
+      });
+      expect(removed.candidates).toEqual([]);
+
+      await rm(path.join(repoRoot, ".specdojo/distributed-files.json"));
+      await recordDistributedFiles(repoRoot, [POST_CREATE], "0.23.4");
+      const source = await readFile(
+        path.join(newRoot, "templates/devcontainer/install-d2.sh"),
+        "utf8",
+      );
+      await retainDistributedFile(repoRoot, D2_SCRIPT, undefined, source, "0.23.5", "no site");
+      const declined = await collectGeneratedDriftCandidates({
+        repoRoot,
+        nextRoot: newRoot,
+        record: readDistributedFiles(repoRoot),
+      });
+      expect(declined.candidates).toEqual([]);
+    });
+
+    it("only reports the file as unknown when the group has no record", async () => {
+      await rm(path.join(repoRoot, D2_SCRIPT));
+
+      const actual = await collectGeneratedDriftCandidates({ repoRoot, nextRoot: newRoot });
+
+      expect(missing(actual)).toEqual([[D2_SCRIPT, "unknown"]]);
+      expect(actual.candidates.some(isNewDistributedFile)).toBe(false);
+    });
+
+    it("does not add hook tools because only the shared workflow tool is recorded", async () => {
+      const shared = "tools/specdojo-evidence-scan.mjs";
+      await writeFiles(repoRoot, {
+        "lefthook.yml": "pre-commit:\n",
+        [shared]: (await lefthookTools())[shared],
+      });
+      await recordDistributedFiles(repoRoot, [shared], "0.23.5");
+
+      const actual = await collectGeneratedDriftCandidates({
+        repoRoot,
+        nextRoot: newRoot,
+        record: readDistributedFiles(repoRoot),
+      });
+
+      expect(missing(actual).length).toBeGreaterThan(0);
+      expect(missing(actual).every(([, origin]) => origin === "unknown")).toBe(true);
+    });
   });
 
   describe("devcontainer preset detection (PJR-26KJ, PJR-DRY5)", () => {

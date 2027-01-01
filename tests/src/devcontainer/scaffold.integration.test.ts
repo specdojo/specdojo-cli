@@ -98,6 +98,11 @@ function writeExecutable(path: string, content: string): void {
   chmodSync(path, 0o755);
 }
 
+/** post-create が D2 CLI をネットワークから取りに行かないよう、正しい版の d2 を置く。 */
+function writeInstalledD2(fakeBin: string): void {
+  writeExecutable(join(fakeBin, "d2"), "#!/bin/bash\necho 0.9.0\n");
+}
+
 function configureTmuxScript(
   sourcePath: string,
   targetPath: string,
@@ -430,6 +435,7 @@ exit 0`,
     writeFileSync(join(fixture.repo, "package-lock.json"), "{}\n", "utf8");
     writeExecutable(join(fakeBin, "sudo"), fakeCommandBody("sudo"));
     writeExecutable(join(fakeBin, "npm"), fakeCommandBody("npm"));
+    writeInstalledD2(fakeBin);
     writeExecutable(
       join(fakeBin, "git"),
       fakeCommandBody(
@@ -579,6 +585,7 @@ exit 0`,
       mkdirSync(other);
       writeFileSync(join(fixture.repo, "package.json"), "{}\n", "utf8");
       writeExecutable(join(fakeBin, "sudo"), fakeCommandBody("sudo"));
+      writeInstalledD2(fakeBin);
       // npm は実行されたフォルダを記録する。
       writeExecutable(
         join(fakeBin, "npm"),
@@ -623,9 +630,13 @@ exit 0`,
     for (const script of [
       fixture.postCreateScript,
       fixture.tmuxScript,
-      ...["post-start.sh", "prepare-agent-dirs.sh", "ensure-cron.sh", "kill-stale-vscode.sh"].map(
-        (name) => join(fixture.repo, ".devcontainer", name),
-      ),
+      ...[
+        "post-start.sh",
+        "prepare-agent-dirs.sh",
+        "ensure-cron.sh",
+        "install-d2.sh",
+        "kill-stale-vscode.sh",
+      ].map((name) => join(fixture.repo, ".devcontainer", name)),
     ]) {
       const result = spawnSync("/bin/bash", ["-n", script], { encoding: "utf8" });
       expect(result.status, `${script}: ${result.stderr}`).toBe(0);
@@ -648,15 +659,121 @@ exit 0`,
       for (const script of [
         fixture.postCreateScript,
         fixture.tmuxScript,
-        ...["post-start.sh", "prepare-agent-dirs.sh", "ensure-cron.sh", "kill-stale-vscode.sh"].map(
-          (name) => join(fixture.repo, ".devcontainer", name),
-        ),
+        ...[
+          "post-start.sh",
+          "prepare-agent-dirs.sh",
+          "ensure-cron.sh",
+          "install-d2.sh",
+          "kill-stale-vscode.sh",
+        ].map((name) => join(fixture.repo, ".devcontainer", name)),
       ]) {
         const result = spawnSync("shellcheck", [script], { encoding: "utf8" });
         expect(result.status, `${script}: ${result.stdout}${result.stderr}`).toBe(0);
       }
     },
   );
+});
+
+describe("D2 CLI installer of the Dev Container", () => {
+  const VERSION = /D2_VERSION = "([^"]+)"/u.exec(
+    readFileSync(join(PACKAGE_ROOT, "packages/docs-site/src/d2.mjs"), "utf8"),
+  )?.[1];
+
+  /** curl が渡す書庫は、version だけに答える d2 を入れた本物の tar.gz にする。 */
+  async function installerFixture(options: { machine?: string; curl?: string } = {}) {
+    const fixture = await createScaffoldFixture();
+    const fakeBin = join(fixture.root, "fake-bin");
+    const commandLog = join(fixture.root, "commands.log");
+    const packed = join(fixture.root, "packed");
+    const packedBin = join(packed, `d2-v${VERSION}`, "bin");
+    const archive = join(fixture.root, "d2.tar.gz");
+    mkdirSync(fakeBin);
+    mkdirSync(packedBin, { recursive: true });
+    writeFileSync(commandLog, "");
+    writeFileSync(join(fixture.repo, "package.json"), "{}\n", "utf8");
+    writeExecutable(join(packedBin, "d2"), `#!/bin/bash\necho v${VERSION}\n`);
+    expect(spawnSync("tar", ["-czf", archive, "-C", packed, "."]).status).toBe(0);
+    writeExecutable(join(fakeBin, "sudo"), fakeCommandBody("sudo"));
+    writeExecutable(join(fakeBin, "npm"), fakeCommandBody("npm"));
+    writeExecutable(
+      join(fakeBin, "uname"),
+      `#!/bin/bash\nif [ "$1" = -s ]; then echo Linux; else echo ${options.machine ?? "x86_64"}; fi\n`,
+    );
+    writeExecutable(
+      join(fakeBin, "curl"),
+      fakeCommandBody(
+        "curl",
+        options.curl ??
+          `while [ "$#" -gt 0 ]; do if [ "$1" = -o ]; then cp '${archive}' "$2"; fi; shift; done`,
+      ),
+    );
+    return {
+      fakeBin,
+      installed: join(fixture.home, ".local/bin/d2"),
+      calls: () => readFileSync(commandLog, "utf8"),
+      postCreate: () =>
+        runScript(fixture.postCreateScript, fixture.repo, {
+          COMMAND_LOG: commandLog,
+          HOME: fixture.home,
+          PATH: `${fakeBin}:${REMOTE_COMMAND_PATH}`,
+        }),
+    };
+  }
+
+  it.each([
+    ["x86_64", "amd64"],
+    ["aarch64", "arm64"],
+    ["arm64", "arm64"],
+  ])("installs the pinned version on %s and keeps it on the next run", async (machine, arch) => {
+    const fixture = await installerFixture({ machine });
+    // 版の違う d2 が別の場所にあっても入れる。
+    writeExecutable(join(fixture.fakeBin, "d2"), "#!/bin/bash\necho 0.8.0\n");
+    writeExecutable(
+      join(fixture.fakeBin, "sha256sum"),
+      '#!/bin/bash\nprintf "sha256sum\\t%s\\n" "$(cat)" >>"$COMMAND_LOG"\n',
+    );
+
+    const first = fixture.postCreate();
+
+    expect(first.status, first.stderr).toBe(0);
+    expect(first.stderr).not.toContain("Warning: D2 CLI");
+    expect(spawnSync(fixture.installed, ["version"], { encoding: "utf8" }).stdout).toBe(
+      `v${VERSION}\n`,
+    );
+    const calls = fixture.calls();
+    expect(calls).toContain(
+      `https://github.com/d2lang/d2/releases/download/v${VERSION}/d2-v${VERSION}-linux-${arch}.tar.gz`,
+    );
+    const digest = new RegExp(`^D2_SHA256_${arch.toUpperCase()}="([0-9a-f]{64})"$`, "mu").exec(
+      readFileSync(join(PACKAGE_ROOT, "templates/devcontainer/install-d2.sh"), "utf8"),
+    )?.[1];
+    expect(digest).toBeDefined();
+    expect(calls).toContain(`sha256sum\t${digest}  `);
+
+    const second = fixture.postCreate();
+    expect(second.status, second.stderr).toBe(0);
+    expect(second.stdout).toContain(`D2 CLI v${VERSION} is already installed.`);
+    expect(fixture.calls().match(/^curl\t/gmu)).toHaveLength(1);
+  });
+
+  it.each([
+    ["the download fails", { curl: "exit 22" }],
+    ["the checksum differs", {}],
+    ["the platform has no release", { machine: "riscv64" }],
+  ])("warns and finishes the creation of the container when %s", async (_name, options) => {
+    const fixture = await installerFixture(options);
+
+    const result = fixture.postCreate();
+
+    expect(result.status, result.stderr).toBe(0);
+    expect(existsSync(fixture.installed)).toBe(false);
+    expect(result.stderr).toContain(`Warning: D2 CLI v${VERSION} was not installed.`);
+    expect(result.stderr).toContain("Retry with: bash .devcontainer/install-d2.sh");
+    expect(result.stderr).toContain(
+      `https://github.com/d2lang/d2/releases/tag/v${VERSION} and put it in`,
+    );
+    expect(fixture.calls()).toContain("npm\tinstall\t--no-audit\t--no-fund");
+  });
 });
 
 describe("devcontainer lifecycle", () => {
@@ -701,7 +818,12 @@ describe("devcontainer lifecycle", () => {
       }
       expect(prepare).not.toContain("__SPECDOJO_AGENT_DIRS__");
       const manifest = readFileSync(join(fixture.repo, ".specdojo/distributed-files.json"), "utf8");
-      for (const name of ["post-start.sh", "prepare-agent-dirs.sh", "kill-stale-vscode.sh"])
+      for (const name of [
+        "post-start.sh",
+        "prepare-agent-dirs.sh",
+        "kill-stale-vscode.sh",
+        "install-d2.sh",
+      ])
         expect(manifest).toContain(`.devcontainer/${name}`);
     },
   );
@@ -758,6 +880,7 @@ describe("devcontainer lifecycle", () => {
         fakeCommandBody("sudo", `if [ "$1" = npm ]; then exit ${succeeds ? 0 : 1}; fi`),
       );
       writeExecutable(join(fakeBin, "npm"), fakeCommandBody("npm"));
+      writeInstalledD2(fakeBin);
 
       const result = runScript(fixture.postCreateScript, fixture.repo, {
         COMMAND_LOG: commandLog,

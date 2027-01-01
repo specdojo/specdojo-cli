@@ -88,6 +88,41 @@ describe("output locale", () => {
   });
 });
 
+describe("repository_name", () => {
+  function load(shared: object, local?: object): ReturnType<typeof loadConfig> {
+    const root = mkdtempSync(join(tmpdir(), "specdojo-repository-name-"));
+    mkdirSync(join(root, ".specdojo"));
+    const write = (file: string, value: object): void =>
+      writeFileSync(
+        join(root, ".specdojo", file),
+        JSON.stringify({ version: 1, projects: {}, ...value }),
+        "utf8",
+      );
+    write("specdojo.config.json", shared);
+    if (local) write("specdojo.local.config.json", local);
+    try {
+      return loadConfig(root);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  }
+
+  it("is optional and accepts a name usable as origin_repository", () => {
+    expect(load({}).config?.repository_name).toBeUndefined();
+    expect(load({ repository_name: "partner-a" }).config?.repository_name).toBe("partner-a");
+  });
+
+  it.each(["", "a b", "-a", "org/repo", "a".repeat(101), 1, null])("rejects %j", (name) => {
+    expect(() => load({ repository_name: name })).toThrow("repository_name must match");
+  });
+
+  it("cannot be set in the local config, like the other repository-wide scalar keys", () => {
+    expect(() => load({}, { repository_name: "partner-a" })).toThrow(
+      'unknown key "repository_name"',
+    );
+  });
+});
+
 function makeRoster(nicknames: string[]): MemberRoster {
   return {
     version: 1,

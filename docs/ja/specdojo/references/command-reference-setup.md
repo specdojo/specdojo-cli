@@ -262,25 +262,28 @@ specdojo config scaffold --workspace --force
 
 `doctor` は、導入と設定の状態を項目ごとに 1 行で示します。行の頭の印は、`[ok]` が問題なし、`[NG]` が必須の不足、`[!!]` が警告、`[--]` が実行環境の情報です。`[NG]` が 1 つでもあれば終了コード 1、無ければ 0 で終わります。警告は終了コードを変えません。必須のものが足りないと、OS に合わせた入れ方（Linux は Debian・Ubuntu の例）や直し方を表示し、最後の行で [[specdojo:environment-setup-guide|環境の準備ガイド]] の URL を案内します。
 
-| 確認項目                                              | 確かめる条件                                                                                                          | 問題があるときの判定                               |
-| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| Node.js（`engines` の版）                             | 常に                                                                                                                  | 必須の不足                                         |
-| Git とその `user.name`・`user.email`                  | 常に                                                                                                                  | 必須の不足                                         |
-| agent の CLI（claude・codex・opencode・copilot・agy） | 常に                                                                                                                  | 必須の不足か警告（下の「agent の CLI の判定」）    |
-| `config`                                              | `.specdojo/specdojo.config.json` を読み込めないか、検査で止まるときだけ行を出す                                       | 必須の不足                                         |
-| `agent settings`                                      | 読まなくなった置き場（`.specdojo/exec-agent.yaml`、exec strategy の `rate_limit_policy`）に設定が残るときだけ行を出す | 必須の不足（移す先を示す）                         |
-| `git for repos`                                       | `repos` を宣言した project があり、Git が 2.38 より古いときだけ行を出す                                               | 必須の不足（必要な版と今の版を示す）               |
-| `worktree base`                                       | project の `worktree_base` に書き込めないときだけ行を出す（Dev Container を作ったときに root で作られたなど）         | 警告（直すコマンドを示す）                         |
-| `.env`                                                | リポジトリ直下の `.env` に、`SPECDOJO_` で始まる名前か agent の CLI の API の鍵の名前があるときだけ行を出す           | 警告（名前だけを示す）                             |
-| `Git Bash`                                            | Windows。agent のコマンドを動かす Git for Windows の `bash.exe` を探す                                                | 必須の不足                                         |
-| Docker                                                | `--devcontainer`（Dev Container の中では省く）                                                                        | 必須の不足                                         |
-| Dev Container CLI                                     | `--devcontainer`（Dev Container の中では省く）                                                                        | 警告。`--tmux` も付けたときは必須の不足            |
-| tmux                                                  | `--tmux`（`--devcontainer` も付けて Dev Container の中で流すときは省く）                                              | 必須の不足                                         |
-| `WSL path`                                            | WSL で作業ツリーが `/mnt/` の下にあるときだけ行を出す                                                                 | 警告                                               |
-| `node-pty`                                            | 常に                                                                                                                  | 警告（`orchestrator attach` が変化を通知できない） |
-| `notice <project-id>`                                 | 移行のお知らせが当てはまるときだけ行を出す                                                                            | 警告                                               |
-| `distributed files`                                   | 配ったファイルが入っている版の原本と違うか、新しく配るファイルが足りないときだけ行を出す                              | 警告                                               |
-| `inbox <project-id>`                                  | 受信箱に未仕分けの項目があるときだけ行を出す                                                                          | 警告                                               |
+| 確認項目                                              | 確かめる条件                                                                                                                            | 問題があるときの判定                               |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| Node.js（`engines` の版）                             | 常に                                                                                                                                    | 必須の不足                                         |
+| Git とその `user.name`・`user.email`                  | 常に                                                                                                                                    | 必須の不足                                         |
+| agent の CLI（claude・codex・opencode・copilot・agy） | 常に                                                                                                                                    | 必須の不足か警告（下の「agent の CLI の判定」）    |
+| `config`                                              | `.specdojo/specdojo.config.json` を読み込めないか、検査で止まるときだけ行を出す                                                         | 必須の不足                                         |
+| `agent settings`                                      | 読まなくなった置き場（`.specdojo/exec-agent.yaml`、exec strategy の `rate_limit_policy`）に設定が残るときだけ行を出す                   | 必須の不足（移す先を示す）                         |
+| `git for repos`                                       | `repos` を宣言した project があり、Git が 2.38 より古いときだけ行を出す                                                                 | 必須の不足（必要な版と今の版を示す）               |
+| `worktree base`                                       | project の `worktree_base` に書き込めないときだけ行を出す（Dev Container を作ったときに root で作られたなど）                           | 警告（直すコマンドを示す）                         |
+| `.env`                                                | リポジトリ直下の `.env` に、`SPECDOJO_` で始まる名前か agent の CLI の API の鍵の名前があるときだけ行を出す                             | 警告（名前だけを示す）                             |
+| `.gitattributes`                                      | `.specdojo/specdojo.config.json` があり、`.gitattributes` に `config init` の求める行が無い（ファイルが無い場合を含む）ときだけ行を出す | 警告（`config init` で足せることを示す）           |
+| `orch scripts`                                        | `package.json` にある雛形と同じ名前の `orch:*` が、`$(cat …)` を含むか、今の雛形にある `--settings` を持たないときだけ行を出す          | 警告（置き換える今の雛形の行を示す）               |
+| `Git Bash`                                            | Windows。agent のコマンドを動かす Git for Windows の `bash.exe` を探す                                                                  | 必須の不足                                         |
+| Docker                                                | `--devcontainer`（Dev Container の中では省く）                                                                                          | 必須の不足                                         |
+| Dev Container CLI                                     | `--devcontainer`（Dev Container の中では省く）                                                                                          | 警告。`--tmux` も付けたときは必須の不足            |
+| tmux                                                  | `--tmux`（`--devcontainer` も付けて Dev Container の中で流すときは省く）                                                                | 必須の不足                                         |
+| `WSL path`                                            | WSL で作業ツリーが `/mnt/` の下にあるときだけ行を出す                                                                                   | 警告                                               |
+| `node-pty`                                            | 常に                                                                                                                                    | 警告（`orchestrator attach` が変化を通知できない） |
+| `D2 CLI`                                              | リポジトリの `node_modules` に `@specdojo/docs-site` があり、D2 CLI が無いか版が違うときだけ行を出す                                    | 警告（入れ方を示す）                               |
+| `notice <project-id>`                                 | 移行のお知らせが当てはまるときだけ行を出す                                                                                              | 警告                                               |
+| `distributed files`                                   | 配ったファイルが入っている版の原本と違うか、新しく配るファイルが足りないときだけ行を出す                                                | 警告                                               |
+| `inbox <project-id>`                                  | 受信箱に未仕分けの項目があるときだけ行を出す                                                                                            | 警告                                               |
 
 `Git Bash` を探す順は [[specdojo:exec-config-guide|exec設定ガイド]] の「Windows での起動」を参照してください。
 
@@ -440,6 +443,7 @@ npx specdojo update --files-only --apply-unmodified
 - `update` と `doctor` は、今の中身が記録のハッシュと同じなら「配ったまま手を加えていない写し」、違えば「手を加えた写し」とします。記録は、前の版の原本との比べ方より優先します。このため、同じ版のまま（`--files-only`）でも見分けられます。
 - 版を上げる前の写しの記録は更新の道具が扱い、最後の `update --files-only` が新しい版と同じ中身の写しを記録します。`--files-only` だけで比べる場合、記録の無い差分は由来の分からない写し（`unknown`）として扱います。
 - 手元に無いファイルは、記録にも無ければ新しく配るファイル、記録にあれば利用者が消したファイルとします。記録そのものが無い古いリポジトリでは見分けられないため、無いファイルをすべて新しく配るファイルとして扱います。足しても既存のファイルを上書きせず、同じ実行で記録ができて次からは同じ扱いになるためです。置かないファイルは対話の `k` で記録してください。
+- `lefthook.yml`・workflow・`.devcontainer/` のように設定から生成する配布物は、同じ組のファイルの記録が 1 つも無いときだけ扱いが違います。無いファイルを聞かずには足さず、差分の一覧に `not in this repository` と示します。足すときは対話で `y` を選びます。同じ組の記録ができた後は、上と同じく新しく配るファイルとして扱います。
 - 中身が同じまま書き直しても、記録の版は最初に配った版のまま変えません。
 
 #### 2.2.1. 意図して残す差分
@@ -588,6 +592,8 @@ OpenCode の API key は `/home/node/.local/share/opencode/auth.json` に入り�
 `post-create.sh` と毎回の起動時の `post-start.sh` は、共通の `prepare-agent-dirs.sh` を呼びます。選んだ構成で volume にする Git・agent の設定ディレクトリを作り、所有者をコンテナユーザー、権限を 700 に整えます。global Git config は 600 にし、Dev Containers がコピーした `~/.gitconfig` の include は重複なく先頭へ加えます。ホスト上のファイル自体は mount しません。
 
 接続時の `postAttachCommand` は `kill-stale-vscode.sh` で旧 VS Code Server・既知の拡張ホスト・file watcher と、親を失った言語サーバーなどを整理します。ptyHost とその子孫、および実行ファイル名が `claude`・`codex`・`agy`・`copilot`・`opencode` の agent CLI とその子孫は、停止せず保護対象として表示します（Node.js で起動した同名のエントリーポイントも含む）。ptyHost 配下のシェルに実行中の子プロセスがある旧 server も保護します。子が無い場合や tmux クライアントだけの場合は旧 server を停止します。最新の server と接続中のプロセスツリーは残し、接続状態を調べられない場合は停止を見送ります。停止の直前にも起動時刻と接続を確かめ直し、一覧の後に入れ替わったものや接続が付いたものは停止しません。ターミナルや CLI まで停止する場合だけ、手動で `bash .devcontainer/kill-stale-vscode.sh --include-terminals` を使います（`--dry-run` と併用可）。手動で `bash .devcontainer/kill-stale-vscode.sh --list`（一覧）または `--dry-run`（停止候補）も使えます。cron を含む構成だけ `ensure-cron.sh` も生成し、接続時に未起動なら開始します。cron が未導入なら何もしません。
+
+`post-create.sh` は、文書サイトが使う D2 CLI を `install-d2.sh` で `~/.local/bin` に入れます。正しい版があれば入れ直しません。失敗したときの扱いと、既存の `.devcontainer/` への足し方は [[specdojo:remote-host-development-guide|常時稼働ホスト運用ガイド]] の「エディタ・tmux・コンテナの既定の設定」を参照してください。
 
 文書サイト用に `appPort` と `portsAttributes` のラベルを設定します。コンテナの中の番号は `npm run docs:dev` の既定の 5173 で固定し、ホスト側の番号は次の順で決めて、番号と理由を表示します。`--dry-run` でも同じ判定を表示します。
 

@@ -164,6 +164,8 @@ function projectDirectories(project: SpecDojoProjectConfig): string[] {
  * 入力の一覧を作れない。そのときは理由を返し、全段を作り直させる。
  * `external_projects` は数えない。既定の段は別リポジトリの project を読まず（読むのは登録簿へ
  * 書く操作と orchestrator だけ）、宣言そのものは共通の鍵の `.specdojo/` に含まれる（PJR-XDTA）。
+ * 例外は受信箱の起票元の別名で、相手の設定の `repository_name` を読む。その名前の起票が届くと
+ * 登録簿の入力が変わり作り直されるため、相手の設定は入力に数えない。
  */
 export function undeterminableReason(config: SpecDojoConfig | null): string | undefined {
   if (!config) return "no specdojo.config.json";

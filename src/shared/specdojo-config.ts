@@ -7,6 +7,7 @@ import { isValidBranchName, validateBranchTemplate } from "./branch-template.js"
 import { expandShortPathNames } from "./comparable-path.js";
 import { hasRefspecSyntax, isReservedPreviewBranch } from "./preview-branch.js";
 import { parseRepoRef, REPO_NAME_PATTERN, type RepoQualifiedRef } from "./repo-ref.js";
+import { isRepositoryName, REPOSITORY_NAME_PATTERN } from "./repository-name.js";
 import { VALID_COMMIT_TYPES } from "./commit-types.js";
 import { validateCommitMessageTemplate } from "./commit-message-template.js";
 import {
@@ -341,6 +342,11 @@ export type SpecDojoConfig = {
   kata_locale?: KataLocale;
   /** Language of the text and documents the CLI writes (`ja` when omitted). */
   output_locale?: OutputLocale;
+  /**
+   * Name recorded as `origin_repository` when filing to another repository's register, instead of
+   * the directory name. Lets a private repository choose a name that may be published.
+   */
+  repository_name?: string;
   /** Repository-wide protected agent registry. Must stay under .specdojo/. */
   agent_members_path?: string;
   projects: Record<string, SpecDojoProjectConfig>;
@@ -1031,6 +1037,12 @@ export function loadConfig(configRootDir: string = specdojoRootDir()): ConfigLoa
   if (parsed.output_locale !== undefined && !isOutputLocale(parsed.output_locale)) {
     throw new Error(
       invalidOutputLocaleMessage(parsed.output_locale, ".specdojo/specdojo.config.json"),
+    );
+  }
+
+  if (parsed.repository_name !== undefined && !isRepositoryName(parsed.repository_name)) {
+    throw new Error(
+      `Invalid .specdojo/specdojo.config.json: repository_name must match ${REPOSITORY_NAME_PATTERN}`,
     );
   }
 

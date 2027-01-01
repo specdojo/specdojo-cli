@@ -46,9 +46,28 @@ export const ja = {
     "{found}。{missing} は見つかりません（package.json のオーケストレーターの script が使います）",
   "doctor.agentCli.unusedHint":
     "{install} その provider を使わないなら、package.json からその orch: の script を消してください。",
+  "doctor.d2.missing":
+    "見つかりません（文書サイトの build が止まり、dev は D2 の図の代わりに案内を表示します）",
+  "doctor.d2.mismatch":
+    "{actual} が入っています（文書サイトには {expected} が必要です。build も dev も止まります）",
+  "doctor.d2.hint": "d2 v{version} を {url} から入手して PATH に置いてください。",
+  "doctor.d2.containerHint":
+    "bash .devcontainer/install-d2.sh を実行してください（手で入れるなら、d2 v{version} を {url} から入手して PATH に置きます）。",
   "doctor.envFile.detail": "リポジトリ直下の .env は読み込まなくなりました: {names}",
   "doctor.envFile.hint":
     "これらの変数が要るなら、specdojo を起動する側の環境変数へ移してください。",
+  "doctor.gitattributes.missing":
+    "見つかりません（Windows で clone すると改行が CRLF になり、検査で止まることがあります）",
+  "doctor.gitattributes.incomplete":
+    "改行をそろえる行が足りません（Windows で clone すると改行がずれることがあります）: {lines}",
+  "doctor.gitattributes.hint":
+    "npx specdojo config init で足りない行を足せます。今ある設定は変わりません。",
+  "doctor.orchScripts.shell":
+    "{names} は $(cat …) を使うため、Windows ではオーケストレーターに指示が渡りません",
+  "doctor.orchScripts.settings":
+    "{names} に --settings が無いため、オーケストレーターが specdojo の権限の設定なしで起動します",
+  "doctor.orchScripts.hint":
+    "package.json の scripts の行を次の行に置き換え、自分で足した引数は移してください。行が指すファイルが無ければ、npx specdojo config scaffold --provider {provider} で足せます。",
   "doctor.install.linux":
     "sudo apt install {tool}（Debian・Ubuntu の例。ほかでは、ディストリビューションのパッケージ管理のコマンドで {tool} を導入してください）",
   "doctor.install.windowsGit":
