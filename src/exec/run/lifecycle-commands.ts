@@ -62,6 +62,9 @@ import {
 import { findExecWorktree, resolveWorktreeBase, type ExecWorktree } from "../worktree.js";
 import { currentBranch } from "../worktree-ops.js";
 import { loadRosterForExecutionPath, pathInsideWorktree } from "./agent.js";
+import { formatChangeScopeReport } from "./change-scope-report.js";
+import { inspectScopeOwner } from "./change-scope-state.js";
+import { ChangeScopeGate } from "./change-scope.js";
 import { executorResumeWorktreeBlocker, stoppedInIntegration } from "./integration-resume.js";
 import { collectExecLockUsage, execLocksDir, formatExecLockUsage } from "./lock.js";
 import {
@@ -142,21 +145,38 @@ export function registerSlotsCommand(exec: Command): void {
   const cmd = exec
     .command("slots", { hidden: true })
     .description(
-      "Show the limits and current usage of the slots shared by concurrent exec runs of a project",
+      "Show the limits and current usage of the slots shared by concurrent exec runs of a project, and the reserved change scopes",
     );
   cmd.option("--project <projectId>", "Project id in .specdojo/specdojo.config.json");
   cmd.option(
     "--exec-defaults <path>",
     "Path to exec-defaults.yaml global config (default: .specdojo/exec-defaults.yaml)",
   );
-  cmd.action((opts: RunOpts) => {
+  cmd.option(
+    "--release-scope <item>",
+    "Release the change scope reservation left by a stopped run of this task or register item",
+  );
+  cmd.action(async (opts: RunOpts & { releaseScope?: string }) => {
     try {
-      const { schedulePath, executionPath } = resolveProjectPaths({ project: opts.project });
+      const resolvedPaths = resolveProjectPaths({ project: opts.project });
+      activateResolvedProjectPaths(resolvedPaths);
+      const { schedulePath, executionPath } = resolvedPaths;
+      const projectId = resolvedPaths.projectId ?? opts.project;
+      const inspect = (item: string) =>
+        inspectScopeOwner({ item, projectId, repoRoot: specdojoRootDir(), schedulePath });
+      if (opts.releaseScope !== undefined) {
+        const gate = new ChangeScopeGate(executionPath, undefined, {}, undefined, inspect);
+        const { released, message } = await gate.release(opts.releaseScope);
+        process.stdout.write(`[scope] ${message}\n`);
+        if (!released) process.exitCode = 1;
+        return;
+      }
       const execDefaults = loadExecDefaultsConfig(
         resolveExecDefaultsPath(opts, schedulePath),
         executionPath,
       );
       process.stdout.write(formatExecSlotsReport(executionPath, execDefaults));
+      process.stdout.write(formatChangeScopeReport(executionPath, inspect));
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       process.stdout.write(message + "\n");

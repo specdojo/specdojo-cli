@@ -25,7 +25,9 @@ import {
   readOnlyChangeScope,
   scopeOverlap,
   type ChangeScopeLease,
+  type ScopeOwnerInspection,
 } from "../../../../src/exec/run/change-scope.js";
+import { formatChangeScopeReport } from "../../../../src/exec/run/change-scope-report.js";
 
 let root: string;
 let leases: ChangeScopeLease[];
@@ -877,6 +879,146 @@ describe("change scope inference", () => {
   });
 });
 
+/** A gate that sees the given remains of stopped runs; the others cannot be inspected. */
+function inspecting(
+  owners: Record<string, Partial<Omit<ScopeOwnerInspection, "changes">> & { changes?: string[] }>,
+): ChangeScopeGate {
+  return new ChangeScopeGate(root, "parallel", {}, undefined, inspector(owners));
+}
+
+function inspector(owners: Parameters<typeof inspecting>[0]) {
+  return (item: string): ScopeOwnerInspection => ({
+    releasable: false,
+    removed: false,
+    detail: "detail",
+    releaseCommand: `release ${item}`,
+    ...owners[item],
+    changes: () => owners[item]?.changes,
+  });
+}
+
+/** The reservation and lock left by a run whose process was killed while it held them. */
+function writeCrashed(item: string, path: string, pid: number) {
+  const directory = join(root, "exec/.locks/change-scopes");
+  const key = createHash("sha256").update(item).digest("hex");
+  const lock = join(directory, `${key}.lock`);
+  const record = join(directory, `${key}.json`);
+  mkdirSync(lock, { recursive: true });
+  writeFileSync(record, JSON.stringify({ item, scope: known(path), state: "running" }));
+  writeFileSync(
+    join(lock, "owner.json"),
+    JSON.stringify({ actor: "change-scope", token: "crashed", pid }),
+  );
+  const old = new Date(Date.now() - 60_000);
+  utimesSync(lock, old, old);
+  return { lock, record };
+}
+const printed = () =>
+  vi
+    .mocked(process.stdout.write)
+    .mock.calls.map(([text]) => String(text))
+    .join("");
+// Above the largest PID that Linux and macOS assign, so no such process can exist.
+const EXITED_PID = 2 ** 30;
+
+describe("reservations left by a stopped run", () => {
+  it("releases the reservation and the lock of a killed run that left nothing, and says so", async () => {
+    const { lock, record } = writeCrashed("T-OLD", "src/run.ts", EXITED_PID);
+    const gate = inspecting({ "T-OLD": { releasable: true } });
+    const next = remember(await gate.acquire("T-NEXT", known("src/run.ts")));
+    expect(next.waits).toEqual([]);
+    expect(existsSync(record)).toBe(false);
+    expect(existsSync(lock)).toBe(false);
+    expect(printed()).toContain("[scope] released: T-OLD");
+  });
+
+  it("keeps a stale reservation whole while its process still exists", async () => {
+    const { record } = writeCrashed("T-OLD", "src/run.ts", process.pid);
+    const gate = inspecting({ "T-OLD": { releasable: true, changes: [] } });
+    await expect(gate.tryAcquire("T-NEXT", known("src/run.ts"))).rejects.toThrow(
+      /unintegrated T-OLD/,
+    );
+    expect(existsSync(record)).toBe(true);
+    // A PID can be reused, so a person who knows that the run ended can still release it.
+    expect((await gate.release("T-OLD")).released).toBe(true);
+    expect(existsSync(record)).toBe(false);
+  });
+
+  it("waits only for the files that a stopped run changed", async () => {
+    const gate = inspecting({
+      "PJR-STOP": { changes: ["project:src/changed.ts"] },
+      "PJR-NONE": { changes: [] },
+    });
+    const scope = {
+      paths: ["project:package.json", "project:src/changed.ts"],
+      unknown: false,
+    };
+    await (await gate.acquire("PJR-STOP", scope)).finish(false);
+    await (await gate.acquire("PJR-NONE", known("docs"))).finish(false);
+    remember(await gate.acquire("PJR-NEXT", known("package.json")));
+    remember(await gate.acquire("PJR-DOCS", known("docs/a.md")));
+    await expect(gate.acquire("PJR-SAME", known("src/changed.ts"))).rejects.toThrow(
+      "resume/retry PJR-STOP first (detail)",
+    );
+    // A resumed run reserves its whole estimated scope again.
+    expect(await gate.tryAcquire("PJR-STOP", scope)).toBeNull();
+  });
+
+  it("keeps the whole scope when the changes cannot be determined", async () => {
+    const gate = inspecting({});
+    await (await gate.acquire("PJR-STOP", known("package.json"))).finish(false);
+    await expect(gate.acquire("PJR-NEXT", known("package.json"))).rejects.toThrow(
+      /unintegrated PJR-STOP/,
+    );
+  });
+
+  it("tells how to release a task that left the schedule, and releases only such a task", async () => {
+    const gate = inspecting({ "T-GONE": { removed: true } });
+    await (await gate.acquire("T-GONE", known("docs/a.md"))).finish(false);
+    await (await gate.acquire("T-STOP", known("docs/b.md"))).finish(false);
+    await expect(gate.acquire("T-NEXT", known("docs/a.md"))).rejects.toThrow(
+      /T-GONE is no longer in the schedule.*release T-GONE/,
+    );
+    expect(await gate.release("T-STOP")).toEqual({
+      released: false,
+      message: "T-STOP was not released (detail); resume T-STOP and integrate it",
+    });
+    expect((await gate.release("T-GONE")).released).toBe(true);
+    const next = remember(await gate.acquire("T-NEXT", known("docs/a.md")));
+    expect(next.waits).toMatchObject([{ blocker: "T-GONE" }]);
+    expect((await gate.release("T-NEXT")).message).toContain("is running");
+    expect((await gate.release("T-GONE")).message).toContain("no reservation");
+  });
+
+  it("reports each reservation with the items waiting for it until they start", async () => {
+    const owners = { "T-STOP": { changes: ["project:docs/b.md"] }, "T-GONE": { removed: true } };
+    const gate = inspecting(owners);
+    const report = () => formatChangeScopeReport(root, inspector(owners));
+    expect(report()).toBe("change scope reservations: 0\n");
+
+    const running = await gate.acquire("T-RUN", known("docs/a.md"));
+    expect(await gate.tryAcquire("T-NEXT", known("docs/a.md"))).toBeNull();
+    await (await gate.acquire("T-STOP", known("docs/b.md"))).finish(false);
+    await (await gate.acquire("T-GONE", known("docs/c.md"))).finish(false);
+    await expect(gate.tryAcquire("T-LATE", known("docs/b.md"))).rejects.toThrow();
+    const text = report();
+    expect(text).toContain("change scope reservations: 3");
+    expect(text).toContain(`T-RUN: running (pid ${process.pid})`);
+    expect(text).toContain("waiting: T-NEXT — project:docs/a.md <> project:docs/a.md (since ");
+    expect(text).toContain("waiting: T-LATE — project:docs/b.md");
+    expect(text).toContain("next: resume T-STOP and integrate it");
+    expect(text).toContain(
+      "no longer in the schedule; if its changes are not needed, run: release",
+    );
+
+    // The waiters survive a failure of the blocking run, and leave the list once they start.
+    await running.finish(false);
+    expect(report()).toContain("waiting: T-NEXT");
+    remember(await gate.acquire("T-NEXT", known("docs/other.md")));
+    expect(report()).not.toContain("waiting: T-NEXT");
+  });
+});
+
 describe("change scope reservations", () => {
   it.each([false, true])(
     "preserves convention expansion and checkpoint snapshots after wait notes (legacy: %s)",
@@ -1000,7 +1142,7 @@ describe("change scope reservations", () => {
   it.each(["blocked", "running"])(
     "removes an unstarted legacy %s reservation without a lock",
     async (state) => {
-      const gate = new ChangeScopeGate(root, "parallel", {}, undefined, (id) => id === "T-OLD");
+      const gate = inspecting({ "T-OLD": { releasable: true } });
       const key = createHash("sha256").update("T-OLD").digest("hex");
       const record = join(root, "exec/.locks/change-scopes", `${key}.json`);
       mkdirSync(join(root, "exec/.locks/change-scopes"), { recursive: true });
@@ -1015,13 +1157,14 @@ describe("change scope reservations", () => {
     const firstGate = new ChangeScopeGate(root);
     const old = await firstGate.acquire("T-OLD", known("src/old.ts"));
     await old.finish(false);
-    const gate = new ChangeScopeGate(root, "parallel", {}, undefined, (id) => id === "T-OLD");
+    const gate = inspecting({ "T-OLD": { releasable: true } });
     remember(await gate.acquire("T-OLD", known("src/new.ts")));
     remember(await gate.acquire("T-NEXT", known("src/old.ts")));
   });
 
+  // Without a recorded owner, a stale lock does not prove that the process has ended.
   it.each([false, true])("retains an unstarted item's existing lock (stale: %s)", async (stale) => {
-    const gate = new ChangeScopeGate(root, "parallel", {}, undefined, () => true);
+    const gate = inspecting({ "T-OLD": { releasable: true } });
     const key = createHash("sha256").update("T-OLD").digest("hex");
     const directory = join(root, "exec/.locks/change-scopes");
     const lock = join(directory, `${key}.lock`);

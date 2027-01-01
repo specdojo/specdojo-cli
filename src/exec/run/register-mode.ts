@@ -38,7 +38,7 @@ import { CrossProcessMutex } from "../slot-lock.js";
 import { findExecWorktree, resolveWorktreeBase } from "../worktree.js";
 import { loadRosterForExecutionPath } from "./agent.js";
 import { execLifecyclePoolPath, execLocksDir, reportNothingRanToQueue } from "./lock.js";
-import { isUnstartedScopeReservation } from "./change-scope-state.js";
+import { inspectScopeOwner } from "./change-scope-state.js";
 import {
   ChangeScopeGate,
   inferChangeScope,
@@ -449,7 +449,7 @@ export async function runRegisterMode(opts: RunOpts): Promise<void> {
         return false;
       }
     },
-    (item) => isUnstartedScopeReservation({ item, projectId, repoRoot, schedulePath }),
+    (item) => inspectScopeOwner({ item, projectId, repoRoot, schedulePath }),
   );
   const runItem = async (
     pjrId: string,

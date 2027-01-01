@@ -3556,6 +3556,15 @@
           "negate": false,
           "long": "--project",
           "valueName": "projectId"
+        },
+        {
+          "flags": "--release-scope <item>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--release-scope",
+          "valueName": "item"
         }
       ],
       "stability": "experimental"
