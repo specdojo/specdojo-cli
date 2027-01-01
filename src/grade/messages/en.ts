@@ -11,6 +11,8 @@ export const en = {
   "size.messagePrefix": "Size metrics:",
   "size.sampleRatio":
     "the body is {ratio} times the declared sample ({sample}) ({characters} characters; the sample has {sampleCharacters}), over the limit (minor {minor} times, major {major} times). Remove, merge, or replace with references the text that repeats authoritative sources or restates the same decision.",
+  "size.sampleRatioAdjusted":
+    "the body ({characters} characters) is {adjustedRatio} times the base adjusted for the number of items ({adjustedCharacters} characters), over the limit (minor {minor} times, major {major} times). The body has {items} items and the declared sample ({sample}, {sampleCharacters} characters) has {sampleItems}; the ratio without the adjustment is {ratio}. Remove, merge, or replace with references the text that repeats authoritative sources or restates the same decision.",
   "size.growthRatio":
     "the body has grown to {ratio} times its size at the previous grade ({previousCharacters} characters then, {characters} now), over the limit (minor {minor} times, major {major} times). Check whether the added text restates existing decisions or repeats authoritative sources, and remove it, merge it, or replace it with references.",
   "size.operationsRatio":
@@ -49,6 +51,12 @@ export const en = {
     "- Characters in the body (without whitespace and table separator rows): {characters}",
   "plan.size.sample":
     "- Ratio to the declared sample ({sample}): {ratio} times (the sample has {characters} characters)",
+  "plan.size.items":
+    "- Number of items: the body has {rows} table rows, {blocks} sections with an ID, and {edges} diagram edges; the sample has {sampleRows}, {sampleBlocks}, and {sampleEdges}",
+  "plan.size.adjusted":
+    "- Base adjusted for the number of items: {characters} characters ({ratio} times after the adjustment; only items beyond the sample are added)",
+  "plan.size.sampleLimits":
+    "- Limits for this document: minor {minor} characters, major {major} characters",
   "plan.size.growth":
     "- Growth since the previous grade: {ratio} times ({characters} characters then)",
   "plan.size.operations":

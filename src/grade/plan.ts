@@ -121,6 +121,30 @@ function sizeMetricsPlanLines(
           }),
         ]
       : []),
+    ...(metrics.adjusted_sample_characters !== undefined
+      ? [
+          t("plan.size.items", {
+            rows: metrics.item_rows ?? 0,
+            blocks: metrics.item_blocks ?? 0,
+            edges: metrics.item_edges ?? 0,
+            sampleRows: metrics.sample_item_rows ?? 0,
+            sampleBlocks: metrics.sample_item_blocks ?? 0,
+            sampleEdges: metrics.sample_item_edges ?? 0,
+          }),
+          t("plan.size.adjusted", {
+            characters: metrics.adjusted_sample_characters.toLocaleString("en-US"),
+            ratio: metrics.adjusted_sample_ratio ?? 0,
+          }),
+        ]
+      : []),
+    ...(metrics.sample_limit_minor_characters !== undefined
+      ? [
+          t("plan.size.sampleLimits", {
+            minor: metrics.sample_limit_minor_characters.toLocaleString("en-US"),
+            major: (metrics.sample_limit_major_characters ?? 0).toLocaleString("en-US"),
+          }),
+        ]
+      : []),
     ...(metrics.growth_ratio !== undefined
       ? [
           t("plan.size.growth", {

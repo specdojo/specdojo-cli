@@ -57,7 +57,7 @@ describe("measureOperationsCharacters", () => {
     const body = [
       "# 検証の手引き",
       "前文",
-      "## 1. 対応と検証",
+      "## 1. 検証の方針",
       "親",
       "### 1.1. 隣接仕様との対応",
       "対応表",
@@ -72,11 +72,11 @@ describe("measureOperationsCharacters", () => {
 
     const actual = measureOperationsCharacters(body, ["検証", "受入", "承認"]);
 
-    // 「## 1. 対応と検証」と「親」、「### 1.2. 受入条件」からフェンスの終わりまでを数える。
+    // 「## 1. 検証の方針」と「親」、「### 1.2. 受入条件」からフェンスの終わりまでを数える。
     expect(actual).toBe(
       countSizeCharacters(
         [
-          "## 1. 対応と検証",
+          "## 1. 検証の方針",
           "親",
           "### 1.2. 受入条件",
           "条件",
@@ -107,6 +107,13 @@ describe("chapters whose subject is verification or operation", () => {
     ["reference", "### 2.6. 業務受入条件"],
     ["reference", "### 4.2. `register_sync` の廃止"],
     ["standard", "## 8. 承認ゲートと PR 強制条件"],
+    ["project", "## 3. 検証結果の判定"],
+    ["operations", "### 8.1. 公開のきっかけ"],
+    ["architecture", "### 3.1. scf-001: 承認"],
+    ["architecture", "### 3.1. scf-001: PRによる留保事項承認とmain昇格"],
+    ["architecture", "### 3.1. scf-001: 主系\n#### 3.1.1. 承認"],
+    ["architecture", "### 5.1. 正本と変更影響"],
+    ["flow", "### 3.4. 検証・公開（P-04）"],
   ])("does not count the subject chapter of a %s: %s", (type, heading) => {
     const { metrics, findings } = measure(type, chapter(heading));
 
@@ -122,6 +129,9 @@ describe("chapters whose subject is verification or operation", () => {
     ["reference", "## 9. 更新の承認と記録（四半期ごと）"],
     ["standard", "## 9. 運用・見直しルール"],
     ["standard", "## 9. 文書の改訂・廃止とライフサイクル変更管理"],
+    // sld-sample の見直し前に、運用の章として減らした章。
+    ["data", "## 5. 確認事項と変更影響"],
+    ["data", "### 4.2. 検証手順と受入条件"],
   ])("counts the chapter of a %s about the document itself: %s", (type, heading) => {
     const { metrics, findings } = measure(type, chapter(heading));
 
@@ -140,10 +150,11 @@ describe("chapters whose subject is verification or operation", () => {
     expect(metrics.operations_characters).toBe(countSizeCharacters("### 1.1. リンクの検証\n確認"));
   });
 
-  it("keeps counting by heading words in other document types", () => {
-    const body = chapter("## 3. 検証結果の判定");
+  it("counts a chapter about the document again after a section with an item ID ends", () => {
+    const own = "## 4. 見直し条件\n契機";
+    const { metrics } = measure("architecture", `### 3.1. scf-001: 承認\n本文\n${own}`);
 
-    expect(measure("project", body).metrics.operations_characters).toBe(countSizeCharacters(body));
+    expect(metrics.operations_characters).toBe(countSizeCharacters(own));
   });
 });
 
@@ -631,6 +642,10 @@ describe("grade apply records size metrics", () => {
 
     expect(plan).toContain("### 3.4. 大きさの指標");
     expect(plan).toMatch(/宣言された sample（specdojo:demo-sample）との比: [0-9.]+ 倍/);
+    expect(plan).toContain(
+      "- 項目の数: 本文は表の行 0・ID を持つ節 0・図の関係線 0、sample は 0・0・0",
+    );
+    expect(plan).toContain("- この文書の上限: minor 1,508 字・major 2,513 字");
     expect(plan).toContain("上限を超えた指標: major");
     expect(plan).not.toContain('"message": "大きさの指標:');
   });

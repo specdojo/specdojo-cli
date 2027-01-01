@@ -160,6 +160,19 @@ export type GradeSizeMetrics = {
   sample?: string;
   sample_characters?: number;
   sample_ratio?: number;
+  /** Items (table rows, sections whose heading has an ID, diagram edges) used for the adjustment. */
+  item_rows?: number;
+  item_blocks?: number;
+  item_edges?: number;
+  sample_item_rows?: number;
+  sample_item_blocks?: number;
+  sample_item_edges?: number;
+  /** Sample characters raised for the extra items; equal to sample_characters without them. */
+  adjusted_sample_characters?: number;
+  adjusted_sample_ratio?: number;
+  /** Characters at which the sample ratio becomes a minor / major finding. */
+  sample_limit_minor_characters?: number;
+  sample_limit_major_characters?: number;
   /** Characters recorded by the previous grade; omitted when it has no size metrics. */
   previous_characters?: number;
   growth_ratio?: number;

@@ -12,16 +12,21 @@ import type { GradeResult, GradeSizeMetrics } from "../shared/grade-result.js";
 import { OUTPUT_LOCALES, type OutputLocale } from "../shared/output-locale.js";
 import { resolveSpecdojoPathIfExists } from "../shared/template-resolution.js";
 import { gradeTranslator } from "./messages/index.js";
+import {
+  FENCE_RE,
+  HEADING_RE,
+  TABLE_SEPARATOR_RE,
+  isItemHeading,
+  measureSizeItems,
+  sizeItemAllowance,
+  type SizeItemTotals,
+} from "./size-items.js";
 
 // 機械で測る大きさの指標（PJR-2Q0G）。LLM を使わず、本文の空白を除いた文字数から
 // 宣言された sample との比・前回の grade からの増え方・文書の運用と検証の章の割合を求める。
 // 指標は冗長さの兆候であり、それだけでは減点しない。減点するかは vp-arc-conciseness の
 // 判定と組み合わせて決める（combineSizeFindings を参照）。
 export const SIZE_METRICS_VIEWPOINT = "vp-arc-conciseness";
-
-const TABLE_SEPARATOR_RE = /^\s*\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)*\|?\s*$/;
-const HEADING_RE = /^(#{1,6})\s+(.*?)\s*#*\s*$/;
-const FENCE_RE = /^\s*(`{3,}|~{3,})/;
 
 type SizeLine = { text: string; characters: number };
 
@@ -49,17 +54,18 @@ function sizeLines(body: string): SizeLine[] {
 // いずれかを含む行を、文書の運用・検証の章として数える。親の章名に「検証」を含んでも、
 // 隣接仕様との対応のように別の主題の小節は数えない。H1（文書のタイトル）の直下は対象にしない。
 // bodyHeadings に一致する本体の節を除外する。コードフェンス内の `#` は見出しとみなさない。
-// isSubjectAware では、文書そのものを扱う章と、その下で語を含む小節だけを数える。
+// 数えるのは、文書そのものを扱う章と、その下で語を含む小節だけである。「公開のきっかけ」のように別の
+// 対象を書いた見出しと、ID を持つ項目（フロー・シナリオなど）の節とその配下は、業務の内容とみなす。
 export function measureOperationsCharacters(
   body: string,
   headings: readonly string[],
   bodyHeadings: readonly string[] = [],
-  isSubjectAware = false,
 ): number {
   if (headings.length === 0) return 0;
   let total = 0;
   let isOperations = false;
   let ownChapterLevel: number | undefined;
+  let itemLevel: number | undefined;
   let fence: string | undefined;
   for (const line of sizeLines(body)) {
     const fenceMatch = line.text.match(FENCE_RE);
@@ -72,6 +78,8 @@ export function measureOperationsCharacters(
     if (heading) {
       const level = heading[1].length;
       if (ownChapterLevel !== undefined && level <= ownChapterLevel) ownChapterLevel = undefined;
+      if (itemLevel !== undefined && level <= itemLevel) itemLevel = undefined;
+      if (level >= 2 && itemLevel === undefined && isItemHeading(heading[2])) itemLevel = level;
       if (level >= 2 && ownChapterLevel === undefined && isOwnChapter(heading[2], headings)) {
         ownChapterLevel = level;
       }
@@ -79,7 +87,8 @@ export function measureOperationsCharacters(
         level >= 2 &&
         headings.some((keyword) => heading[2].includes(keyword)) &&
         !bodyHeadings.includes(normalizeHeading(heading[2])) &&
-        (!isSubjectAware || ownChapterLevel !== undefined);
+        itemLevel === undefined &&
+        ownChapterLevel !== undefined;
     }
     if (isOperations) total += line.characters;
   }
@@ -91,10 +100,6 @@ export function measureOperationsCharacters(
 function normalizeHeading(heading: string): string {
   return heading.replace(/^\d+(?:\.\d+)*[.．]?\s*/, "").replace(/\s+/gu, "");
 }
-
-// 手順や規則を主題として説明する型。章立てを決める rulebook を持たないため、本体の章を型から
-// 引けず、見出しの文言で文書そのものの章と見分ける。
-const SUBJECT_AWARE_TYPES: readonly unknown[] = ["guide", "reference", "standard"];
 
 // i18n-exempt: 文書の見出しを読み取る語で、変えると採点の計算が変わる。
 const OWN_DOCUMENT_RE =
@@ -255,10 +260,18 @@ function kataPath(
   return resolveSpecdojoPathIfExists(`docs/ja/specdojo/${kind}/${localId}.md`);
 }
 
-export function sampleCharacters(path: string): number | undefined {
+type SizeSample = { id: string; characters: number; items?: SizeItemTotals };
+
+function readSizeSample(path: string): SizeSample | undefined {
   try {
     const sample = parseMarkdown(readFileSync(path, "utf8"), path);
-    return countSizeCharacters(sample.body);
+    const id = (sample.data.specdojo as Record<string, unknown>).id;
+    if (typeof id !== "string" || !id.trim()) return undefined;
+    return {
+      id: id.trim(),
+      characters: countSizeCharacters(sample.body),
+      items: measureSizeItems(sample.body),
+    };
   } catch {
     return undefined;
   }
@@ -268,20 +281,47 @@ function round(value: number): number {
   return Math.round(value * 100) / 100;
 }
 
+// sample より項目の多い文書では、増えた項目の分を sample の文字数に足した値を比べる基準にする。
+// 項目の数と、補正した基準・比・上限の文字数を残し、採点する人が理由を追えるようにする。
+function itemMetrics(
+  body: string,
+  characters: number,
+  sample: SizeSample,
+  limit: GradeSizeThreshold | undefined,
+): Partial<GradeSizeMetrics> {
+  if (!sample.items) return {};
+  const items = measureSizeItems(body);
+  const base = sample.characters + sizeItemAllowance(items, sample.items, sample.characters);
+  return {
+    item_rows: items.rows.count,
+    item_blocks: items.blocks.count,
+    item_edges: items.edges.count,
+    sample_item_rows: sample.items.rows.count,
+    sample_item_blocks: sample.items.blocks.count,
+    sample_item_edges: sample.items.edges.count,
+    adjusted_sample_characters: base,
+    adjusted_sample_ratio: round(characters / base),
+    ...(limit
+      ? {
+          sample_limit_minor_characters: Math.round(base * limit.minor),
+          sample_limit_major_characters: Math.round(base * limit.major),
+        }
+      : {}),
+  };
+}
+
 export function measureSizeMetrics(opts: {
   body: string;
   limits?: GradeSizeLimits;
-  sample?: { id: string; characters: number };
+  sample?: SizeSample;
   previousCharacters?: number;
   bodyHeadings?: readonly string[];
-  isSubjectAware?: boolean;
 }): GradeSizeMetrics {
   const characters = countSizeCharacters(opts.body);
   const operationsCharacters = measureOperationsCharacters(
     opts.body,
     opts.limits?.operations_headings ?? [],
     opts.bodyHeadings,
-    opts.isSubjectAware,
   );
   return {
     characters,
@@ -290,6 +330,7 @@ export function measureSizeMetrics(opts: {
           sample: opts.sample.id,
           sample_characters: opts.sample.characters,
           sample_ratio: round(characters / opts.sample.characters),
+          ...itemMetrics(opts.body, characters, opts.sample, opts.limits?.sample_ratio),
         }
       : {}),
     ...(opts.previousCharacters !== undefined && opts.previousCharacters > 0
@@ -313,6 +354,11 @@ function exceeded(value: number, threshold: GradeSizeThreshold): "major" | "mino
   return undefined;
 }
 
+const totalItems = (metrics: GradeSizeMetrics, prefix: "" | "sample_"): number =>
+  (metrics[`${prefix}item_rows`] ?? 0) +
+  (metrics[`${prefix}item_blocks`] ?? 0) +
+  (metrics[`${prefix}item_edges`] ?? 0);
+
 const percent = (value: number): string => `${Math.round(value * 100)}%`;
 
 // 上限を超えた指標を finding にする。どこを削れるかは機械では分からないため、message には
@@ -328,22 +374,32 @@ export function sizeLimitFindings(
   const findings: GradeFindingInput[] = [];
   const sampleLimit = limits.sample_ratio;
   if (sampleLimit && metrics.sample_ratio !== undefined && metrics.sample_characters) {
-    const severity = exceeded(metrics.sample_ratio, sampleLimit);
-    if (
-      severity &&
-      metrics.characters - metrics.sample_characters >= (sampleLimit.min_characters ?? 0)
-    ) {
+    const base = metrics.adjusted_sample_characters ?? metrics.sample_characters;
+    const ratio = metrics.adjusted_sample_ratio ?? metrics.sample_ratio;
+    const severity = exceeded(ratio, sampleLimit);
+    if (severity && metrics.characters - base >= (sampleLimit.min_characters ?? 0)) {
+      const values = {
+        sample: String(metrics.sample),
+        ratio: metrics.sample_ratio,
+        characters: metrics.characters.toLocaleString("en-US"),
+        sampleCharacters: metrics.sample_characters.toLocaleString("en-US"),
+        minor: sampleLimit.minor,
+        major: sampleLimit.major,
+      };
       findings.push({
         severity,
         line: 1,
-        message: `${prefix} ${t("size.sampleRatio", {
-          sample: String(metrics.sample),
-          ratio: metrics.sample_ratio,
-          characters: metrics.characters.toLocaleString("en-US"),
-          sampleCharacters: metrics.sample_characters.toLocaleString("en-US"),
-          minor: sampleLimit.minor,
-          major: sampleLimit.major,
-        })}`,
+        message: `${prefix} ${
+          base > metrics.sample_characters
+            ? t("size.sampleRatioAdjusted", {
+                ...values,
+                items: totalItems(metrics, ""),
+                sampleItems: totalItems(metrics, "sample_"),
+                adjustedCharacters: base.toLocaleString("en-US"),
+                adjustedRatio: ratio,
+              })
+            : t("size.sampleRatio", values)
+        }`,
       });
     }
   }
@@ -436,26 +492,12 @@ export function documentSizeMetrics(opts: {
   const metadata = isRecord(opts.document.data.specdojo) ? opts.document.data.specdojo : {};
   const samplePath =
     opts.target === "deliverable" ? resolveDeclaredSamplePath(metadata) : undefined;
-  const sampleId = samplePath ? sampleDocumentId(samplePath) : undefined;
-  const characters = samplePath ? sampleCharacters(samplePath) : undefined;
   const metrics = measureSizeMetrics({
     body: opts.document.body,
     bodyHeadings: resolveBodyHeadings(metadata),
-    isSubjectAware: SUBJECT_AWARE_TYPES.includes(metadata.type),
     limits: opts.limits,
-    sample: sampleId && characters !== undefined ? { id: sampleId, characters } : undefined,
+    sample: samplePath ? readSizeSample(samplePath) : undefined,
     previousCharacters: opts.previous?.size_metrics?.characters,
   });
   return { metrics, findings: sizeLimitFindings(metrics, opts.limits, opts.locale) };
-}
-
-function sampleDocumentId(path: string): string | undefined {
-  try {
-    const id = (
-      parseMarkdown(readFileSync(path, "utf8"), path).data.specdojo as Record<string, unknown>
-    ).id;
-    return typeof id === "string" && id.trim() ? id.trim() : undefined;
-  } catch {
-    return undefined;
-  }
 }
