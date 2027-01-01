@@ -4,6 +4,7 @@ import { discoverGradeTargets, selectGradeDocuments } from "./target-discovery.j
 import { writeGradePlans } from "./plan.js";
 import { notApplicableFindingNotes } from "./previous-findings.js";
 import {
+  gradePendingSummary,
   gradeRecheckCommand,
   gradeRecheckSummary,
   readGradeResultForDocument,
@@ -25,20 +26,32 @@ import {
   requireTarget,
 } from "./command-shared.js";
 
-function recheckLine(path: string, project?: string): string | undefined {
+function gradeNoteLines(path: string, project?: string): string[] {
   let result: GradeResult | undefined;
   try {
     result = readGradeResultForDocument({ documentPath: path, project });
   } catch (error) {
     // Listing documents does not require a readable grade result, but say that the check was lost.
-    return gradeTranslator(getOutputLocale(loadConfig().config))("recheck.unreadableResult", {
-      path: workingRelativePath(path),
-      reason: errorSummary(error),
-    });
+    return [
+      gradeTranslator(getOutputLocale(loadConfig().config))("recheck.unreadableResult", {
+        path: workingRelativePath(path),
+        reason: errorSummary(error),
+      }),
+    ];
   }
-  const summary = result && gradeRecheckSummary(result);
-  if (!result || !summary) return undefined;
-  return `recheck: ${workingRelativePath(path)}: ${summary}; run: ${gradeRecheckCommand(result, project)}`;
+  if (!result) return [];
+  const recheck = gradeRecheckSummary(result);
+  const pending = gradePendingSummary(result);
+  return [
+    ...(recheck
+      ? [
+          `recheck: ${workingRelativePath(path)}: ${recheck}; run: ${gradeRecheckCommand(result, project)}`,
+        ]
+      : []),
+    ...(pending
+      ? [`pending-decisions: ${workingRelativePath(path)}: ${pending}; verdict=${result.verdict}`]
+      : []),
+  ];
 }
 
 export function registerGradePlanCommands(grade: Command): void {
@@ -77,11 +90,12 @@ export function registerGradePlanCommands(grade: Command): void {
           docTypes: options.docType,
           standardChanged: options.standardChanged,
         });
-        // stdout keeps only the paths for scripts; rechecks go to stderr.
+        // stdout keeps only the paths for scripts; rechecks and pending decisions go to stderr.
         for (const path of paths) {
           process.stdout.write(`${workingRelativePath(path)}\n`);
-          const line = recheckLine(path, options.project);
-          if (line) process.stderr.write(`${line}\n`);
+          for (const line of gradeNoteLines(path, options.project)) {
+            process.stderr.write(`${line}\n`);
+          }
         }
       } catch (error) {
         commandError(error);

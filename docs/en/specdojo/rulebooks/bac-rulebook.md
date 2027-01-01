@@ -12,8 +12,8 @@ specdojo:
   template: specdojo:bac-template
   translated_from:
     locale: ja
-    source_hash: b72a7e6aec1023b4eeba26f9edb9f2b93b73e34eda74f868adc21b6062b2d8ca
-    date: "2026-12-28"
+    source_hash: ea5fdf8dfc72c3ddc114102733c024ca2115afbbd22d712e7352073506b6dcb6
+    date: "2027-01-02"
 ---
 
 # Business Acceptance Criteria Rulebook
@@ -99,9 +99,11 @@ The template declared in the frontmatter is the authoritative source for the ord
 
 ### 6.3. Notes / future issues
 
-- Decision criterion: Open questions that stop the current acceptance can be distinguished from future extensions, and the affected scenarios and interim handling are clear. Add `_TODO_` to confirmation and additional writing work and `_UNDECIDED_` to matters waiting for a decision, and once they are resolved, update them to the finalized content and remove the label.
+- Decision criterion: Open questions that stop the current acceptance can be distinguished from future extensions, and the affected scenarios and interim handling are clear. Add `_TODO_` to what the author has not finished confirming or writing, `_UNDECIDED_` to matters waiting for a decision, and `_ASSUMPTION_` to provisional premises and values, and once they are resolved, update them to the finalized content and remove the label.
+- Add who decides and when to `_UNDECIDED_` and `_ASSUMPTION_`, following “Context markers” in the [[specdojo:document-metadata-standard|Document Metadata Standard]]. In a table, write them in the columns for the owner and decision maker and for the decision timing.
+- An acceptance trial that has not been carried out yet is neither an unresolved matter nor an omission. Do not add a marker; write in an ordinary sentence in `Assessment method` which acceptance test checks it.
 - For scenarios to be added in the future, leave the out-of-scope range and the conditions for adding them. When the targets of `based_on` or the acceptance scope change, identify the affected scenarios and expected values, and do not finalize acceptance under the old conditions until the changed business conditions are finalized.
-- Good example: “`_UNDECIDED_`: Whether to continue sales when recording is impossible. For now, sales are limited to when recording is possible; acceptance of that path is on hold, and passing the current scenarios does not substitute for it”.
+- Good example: “`_UNDECIDED_`: Whether to continue sales when recording is impossible. For now, sales are limited to when recording is possible; acceptance of that path is on hold, and passing the current scenarios does not substitute for it. Decided by: `PO`; decided when: before the acceptance trial”.
 - Bad example: “Exceptions will be considered later”. The affected range and the interim handling are unclear.
 
 ## 7. Prohibited content

@@ -50,6 +50,14 @@ export const ja = {
   "execSettings.added": "（足した場所: {places}）",
   "execSettings.routingKept":
     "すでにある割り当ては変えていません。この provider に仕事を任せる難しさは、{path} の routing で選んでください。",
+  "execSettings.agentsMissing":
+    "{provider} は、名簿 {roster} に通常の agent の定義（{missing}）がないため、難しさごとの割り当て（{defaults} の routing）から外しました。",
+  "execSettings.agentsMissingKept":
+    "{provider} は、名簿 {roster} に通常の agent の定義（{missing}）がないため、難しさごとの割り当て（{defaults} の routing）に足していません。すでにある割り当ては変えていません。",
+  "execSettings.agentsMissingFix":
+    "{provider} に仕事を任せるには、{roster} に足りない定義を足し、その agent を {defaults} の routing に書いてください。別の provider を使うなら、npx specdojo config scaffold --provider <name> で足し、その agent を routing に書いてください。",
+  "execSettings.execStepOmitted":
+    "最初に選んだ {provider} の定義が足りないため、次の手順に agent で実行する案内は出しません。",
   "execSettings.cannotEdit":
     "{path} を、コメントと書き方を残したまま変えられないため、名簿と起動の設定には何も書かずに止めました: {reason}。次を手で足してください。\n{snippet}",
   "execSettings.defaultsMissing":

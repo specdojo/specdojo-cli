@@ -11,8 +11,8 @@ specdojo:
   supersedes: []
   translated_from:
     locale: ja
-    source_hash: 175d6e6715454f28fb18a1a5f8d41c3e9f4bf659eb2004d0db14d6000ae22388
-    date: "2026-12-28"
+    source_hash: 36f0e226f90f65a40261af8fff8b05d3970e0592ccf64acd7dc183d514318500
+    date: "2027-01-02"
 ---
 
 # Kinuya Candy Shop Sales Management System Non-Functional Requirements / Maintainability
@@ -32,7 +32,7 @@ The aim is that the family can keep minding the shop even on days when the shop 
 | Records that measurement is premised on | Incident records (the times of detection, completion of isolation, and resumption, and the range of the cause), change records (the request date, the date and time applied, and whether it was rolled back), and notifications from the liveness monitoring of the hosting environment |
 | Out of scope                            | Allowable stops and RTO/RPO (`nfr-availability`), response times of the screens (`nfr-performance`), e-commerce, full-scale accounting, and multiple shops                                                                                                                              |
 
-_ASSUMPTION_: `OPS` writes the times by hand in the incident records and change records. The initial release has no mechanism that collects the times automatically, and a failure whose record is missing is treated as one that cannot be judged, and is handled in `nfr-mnt-005`.
+_ASSUMPTION_: `OPS` writes the times by hand in the incident records and change records. The initial release has no mechanism that collects the times automatically, and a failure whose record is missing is treated as one that cannot be judged, and is handled in `nfr-mnt-005`. Decided by: `PO`; decided when: before the acceptance test.
 
 ## 3. List of maintainability requirements
 
@@ -48,9 +48,9 @@ The following table shows the indicator of each type of maintenance work and the
 
 Thresholds are decided for the core requirements, which are the first isolation, the rollback, and the application of changes to the product master and prices (`nfr-mnt-001`, `002`, and `004`). The other thresholds that need a business decision by the shop representative are unresolved, as in the following table. Until they are decided, follow “Handling until it is decided”, and do not judge pass / fail for the requirements concerned.
 
-| Unresolved matter                                       | Decision maker | Handling until it is decided                                                   | Affected requirements and documents                                   |
-| ------------------------------------------------------- | -------------- | ------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
-| _UNDECIDED_: The upper limit of the MTTR of P1 failures | `PO`           | The monthly average is aggregated from the incident records, and only reported | `nfr-mnt-003`, the RTO of availability, and the acceptance assessment |
+| Unresolved matter                                       | Decision maker | Handling until it is decided                                                                                                 | Affected requirements and documents                                   |
+| ------------------------------------------------------- | -------------- | ---------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| _UNDECIDED_: The upper limit of the MTTR of P1 failures | `PO`           | The monthly average is aggregated from the incident records, and only reported. Decided when: at the end of the trial period | `nfr-mnt-003`, the RTO of availability, and the acceptance assessment |
 
 ## 4. Measurement and verification methods
 

@@ -9,8 +9,8 @@ specdojo:
   template: specdojo:imp-interface-template
   translated_from:
     locale: ja
-    source_hash: 76c54bf10ee4132e7945a51d611c3d6b90770013f2cc72d603c7f311dd0b6739
-    date: "2026-12-29"
+    source_hash: e676e9b3e0d247d0846ef2b38e961b537a9563e8ed04fe63c4201922d8d58284
+    date: "2027-01-02"
 ---
 
 # Impact Analysis (Interface) Rulebook
@@ -152,6 +152,7 @@ When assessments are likely to differ, apply the scale as follows.
 ### 6.6. Unresolved matters
 
 - For each open question, write the missing information, the impact on decisions and responses, the interim handling, the decision deadline, and the owner (Role code). Write “None” if nothing applies.
+- When you write `_UNDECIDED_` or `_ASSUMPTION_` outside the table, also add who decides and when, following “Context markers” in the [[specdojo:document-metadata-standard|Document Metadata Standard]].
 - Copy matters that meet the following conditions to the project register, and write the ID of the register item they were copied to (`PJR-XXXX`).
 
 | Condition                                                                                      | `item_type` of the register item copied to |

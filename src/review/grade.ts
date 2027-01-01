@@ -414,6 +414,14 @@ function gradeResultLines(result: GradeResult, t: SharedTranslator): string[] {
       );
     }
   }
+  if (result.pending_decisions?.length) {
+    lines.push(
+      "",
+      t("plan.grade.pending"),
+      "",
+      ...result.pending_decisions.map((entry) => `- \`${entry.marker}\` [line=${entry.line}]`),
+    );
+  }
   if (result.recheck?.length) {
     lines.push(
       "",

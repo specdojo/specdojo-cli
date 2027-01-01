@@ -74,6 +74,18 @@ export type StoredGradeRecheck = {
   }>;
 };
 
+/**
+ * A marker left in the document that names who decides it and when. It waits for that decision, so
+ * it is not a finding and does not change the verdict.
+ */
+export type StoredPendingDecision = {
+  marker: "_UNDECIDED_" | "_ASSUMPTION_";
+  /** Line of the body without frontmatter (whole file for YAML), 1-based. */
+  line: number;
+  /** Text of that line when graded. */
+  anchor: string;
+};
+
 export type GradeResult = {
   version: 1;
   document: string;
@@ -101,6 +113,8 @@ export type GradeResult = {
   previous_findings?: GradePreviousFindingCounts;
   /** Viewpoints to grade again without the previous findings. Omitted when there are none. */
   recheck?: StoredGradeRecheck[];
+  /** Markers waiting for a named decision. Omitted when there are none and in earlier results. */
+  pending_decisions?: StoredPendingDecision[];
   level_corrections?: StoredGradeLevelCorrection[];
   done_criteria?: Record<string, unknown>;
   /** Size metrics measured without an LLM. Omitted by results recorded before PJR-2Q0G. */
@@ -160,6 +174,19 @@ export type GradeSizeMetrics = {
   sample?: string;
   sample_characters?: number;
   sample_ratio?: number;
+  /** Items (table rows, sections whose heading has an ID, diagram edges) used for the adjustment. */
+  item_rows?: number;
+  item_blocks?: number;
+  item_edges?: number;
+  sample_item_rows?: number;
+  sample_item_blocks?: number;
+  sample_item_edges?: number;
+  /** Sample characters raised for the extra items; equal to sample_characters without them. */
+  adjusted_sample_characters?: number;
+  adjusted_sample_ratio?: number;
+  /** Characters at which the sample ratio becomes a minor / major finding. */
+  sample_limit_minor_characters?: number;
+  sample_limit_major_characters?: number;
   /** Characters recorded by the previous grade; omitted when it has no size metrics. */
   previous_characters?: number;
   growth_ratio?: number;
@@ -187,6 +214,16 @@ function isGradeRecheck(value: unknown): value is StoredGradeRecheck {
         (finding.reason === "no-quote" || finding.reason === "quote-not-found") &&
         typeof finding.message === "string",
     )
+  );
+}
+
+function isPendingDecision(value: unknown): value is StoredPendingDecision {
+  return (
+    isRecord(value) &&
+    (value.marker === "_UNDECIDED_" || value.marker === "_ASSUMPTION_") &&
+    Number.isSafeInteger(value.line) &&
+    Number(value.line) >= 1 &&
+    typeof value.anchor === "string"
   );
 }
 
@@ -418,6 +455,12 @@ export function parseGradeResult(content: string, path: string): GradeResult {
   ) {
     throw new Error(`${path}: invalid recheck`);
   }
+  if (
+    result.pending_decisions !== undefined &&
+    (!Array.isArray(result.pending_decisions) || !result.pending_decisions.every(isPendingDecision))
+  ) {
+    throw new Error(`${path}: invalid pending_decisions`);
+  }
   for (const finding of result.findings) {
     if (finding.cause !== undefined && !isFindingCause(finding.cause)) {
       throw new Error(`${path}: invalid finding cause`);
@@ -434,6 +477,18 @@ export function gradeFindingDisplayMessage(finding: StoredGradeFinding): string 
 export function gradeRecheckSummary(result: Pick<GradeResult, "recheck">): string | undefined {
   if (!result.recheck?.length) return undefined;
   return result.recheck.map((entry) => `${entry.viewpoint} (level ${entry.level})`).join(", ");
+}
+
+/** `_UNDECIDED_ 2, _ASSUMPTION_ 1`, or undefined when no marker waits for a decision. */
+export function gradePendingSummary(
+  result: Pick<GradeResult, "pending_decisions">,
+): string | undefined {
+  if (!result.pending_decisions?.length) return undefined;
+  const counts = new Map<string, number>();
+  for (const { marker } of result.pending_decisions) {
+    counts.set(marker, (counts.get(marker) ?? 0) + 1);
+  }
+  return [...counts].map(([marker, count]) => `${marker} ${count}`).join(", ");
 }
 
 /** Command that settles the recheck: a grade that is not shown the previous findings. */

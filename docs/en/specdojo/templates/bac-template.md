@@ -12,8 +12,8 @@ specdojo:
       based_on: _BASED_ON_
   translated_from:
     locale: ja
-    source_hash: 0ed576c813efb6ed4d1efbfb2193e86f248dea5010cc0509188bd323121ef8bc
-    date: "2026-12-23"
+    source_hash: c9dc61c7f674e2f53cf752e262ddfb793c5c7de01977a395a6e84514f6358e79
+    date: "2027-01-02"
 ---
 
 # _DELIVERABLE_NAME_
@@ -73,7 +73,7 @@ Basis (document and item ID of the business specification): _TODO_
 
 ## 3. Notes / future issues
 
-<!-- When there are no unresolved matters, replace the table with “None”. -->
+<!-- When there are no unresolved matters, replace the table with “None”. Change `_TODO_` in the open question to `_UNDECIDED_` for a matter waiting for a decision and to `_ASSUMPTION_` for a provisional value, and always fill in the decision maker and the decision timing. -->
 
 | Open question   | Affected scenario IDs and impact on acceptance | Owner and decision maker | Decision timing and resolution condition | Where it is tracked |
 | --------------- | ---------------------------------------------- | ------------------------ | ---------------------------------------- | ------------------- |

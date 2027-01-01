@@ -33,6 +33,9 @@ export const en = {
   "origin.repositoryFromDirectory":
     "Recording {name} (the directory name) as the name of the origin repository. To record another name, set repository_name in .specdojo/specdojo.config.json.",
 
+  "execSettings.missing":
+    "Settings for running agents are missing: {files}. Before leaving work to an agent, create them with `{command}`.",
+
   "owner.mismatch":
     "The owner role of {id} is {owner}, but {actor} given by --by has the roles {roles}. The record is not stopped. If this is intended, add {flag} to silence this warning and note it in the event reason.",
   "owner.noRoles": "(none)",

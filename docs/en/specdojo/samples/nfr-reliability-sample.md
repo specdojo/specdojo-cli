@@ -11,8 +11,8 @@ specdojo:
     - specdojo:prj-assumptions-constraints-dependencies-sample
   translated_from:
     locale: ja
-    source_hash: 1db0d7270fa2f9d53d63ec164fa137d1c550307d30ce40470dae2e670498dc87
-    date: "2026-12-28"
+    source_hash: 272c55f48e96e29dcde05cb2e778dbcb0b98062a7f7a1901730da0c48b57beb3
+    date: "2027-01-02"
 ---
 
 # Kinuya Candy Shop Sales Management System Reliability Requirements
@@ -33,7 +33,7 @@ The strictness of the criterion values is decided from the business impact of fa
 
 ## 2. Scope of application and premises
 
-The following table defines what the requirements cover and exclude.
+The following table defines what the requirements cover and exclude. For every `_ASSUMPTION_` and `_UNDECIDED_` in this section, decided by: `PO`; decided when: at the end of the trial period.
 
 | Category                                               | Condition                                                                                                                                             | Handling in the aggregation of the failure rate and success rate                               |
 | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
@@ -53,7 +53,7 @@ The technical premises are as follows. Until the actual results of the external 
 
 ## 3. List of reliability requirements
 
-A requirement whose criterion is undetermined is `_UNDECIDED_`, and the provisional assessment until it is decided is written in the notes.
+A requirement whose criterion is undetermined is `_UNDECIDED_`, and the provisional assessment until it is decided is written in the notes. For every `_UNDECIDED_` and `_ASSUMPTION_` in this section, decided by: `PO`; decided when: at the end of the trial period.
 
 | Requirement ID | Content                                                                                                                                          | Indicator                                                                                                                                                                                                                                                                               | Criterion                     | Notes                                                                                                                                                                                                                                                                          |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |

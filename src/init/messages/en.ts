@@ -53,6 +53,14 @@ export const en = {
   "execSettings.added": "(added under: {places})",
   "execSettings.routingKept":
     "Existing assignments were not changed. Choose the difficulties for this provider in routing of {path}.",
+  "execSettings.agentsMissing":
+    "{provider} was left out of the assignments by difficulty (routing of {defaults}): the roster {roster} has no regular agent for: {missing}.",
+  "execSettings.agentsMissingKept":
+    "{provider} was not added to the assignments by difficulty (routing of {defaults}): the roster {roster} has no regular agent for: {missing}. Existing assignments were not changed.",
+  "execSettings.agentsMissingFix":
+    "To give work to {provider}, add the missing agents to {roster} and name them in routing of {defaults}. To use another provider, add it with npx specdojo config scaffold --provider <name> and name its agents in routing.",
+  "execSettings.execStepOmitted":
+    "The next steps do not show how to run an item with an agent, because {provider}, the first selected provider, lacks these agents.",
   "execSettings.cannotEdit":
     "Stopped before writing the roster and launch settings: {path} cannot be changed while keeping its comments and style: {reason}. Add the following by hand.\n{snippet}",
   "execSettings.defaultsMissing":

@@ -777,8 +777,9 @@ viewpoints:
     role: QE
     category: quality
     title: 設定値の妥当性
-    check: 設定値・必須キー・参照が schema と整合し、妥当な値で過不足なく定義されているか。
-    evidence: schema、必須キー、設定値、デフォルト値、validate 結果。
+    check: >-
+      設定値・必須キー・参照が schema と整合し、妥当な値で過不足なく定義されているか。本文に残る目印は、書き手が埋めるべき抜け（`_TODO_`、または決める人か決める時機が書かれていない `_UNDECIDED_`・`_ASSUMPTION_`）だけを欠陥とし、決める人と決める時機が書いてある判断待ちと、まだ行っていない試行・測定を普通の文で書いたものは欠陥としない。
+    evidence: schema、必須キー、設定値、デフォルト値、validate 結果、本文に残る目印と、決める人・決める時機。
     # 設定 YAML（スケジュール定義・デフォルト等）向けの軽量観点。挙動仕様向けの
     # coverage（exception_case / state_transition / non_functional）を要求せず、
     # 設定値の妥当性と schema 整合に絞る。

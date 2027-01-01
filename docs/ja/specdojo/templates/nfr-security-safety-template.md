@@ -17,7 +17,7 @@ specdojo:
 
 # _DELIVERABLE_NAME_
 
-<!-- 役割は Role code で書き、個人名は書かない。決まっていない値には `_UNDECIDED_`、根拠のない仮の値には `_ASSUMPTION_` を付ける。 -->
+<!-- 役割は Role code で書き、個人名は書かない。決まっていない値には `_UNDECIDED_`、根拠のない仮の値には `_ASSUMPTION_` を付け、決める人と決める時機を添える。 -->
 
 ## 1. 概要（対象・目的）
 

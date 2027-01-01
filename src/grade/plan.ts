@@ -42,7 +42,45 @@ import type { ReviewViewpointsDoc } from "../review/types.js";
 import { DEFAULT_OUTPUT_LOCALE, type OutputLocale } from "../shared/output-locale.js";
 import { gradeTranslator, type GradeTranslator } from "./messages/index.js";
 import { SIZE_METRICS_VIEWPOINT, documentSizeMetrics } from "./size-metrics.js";
+import { scanDecisionMarkers } from "./pending-markers.js";
 import { PLACEHOLDER_VIEWPOINT, previousAgentFindings } from "./previous-findings.js";
+import type { StoredPendingDecision } from "../shared/grade-result.js";
+
+const MAX_LISTED_MARKER_LINES = 10;
+
+function markerFacts(markers: readonly StoredPendingDecision[]): {
+  markers: string;
+  count: number;
+  lines: string;
+} {
+  const lines = [...new Set(markers.map(({ line }) => line))];
+  return {
+    markers: [...new Set(markers.map(({ marker }) => marker))].join(" / "),
+    count: markers.length,
+    lines:
+      lines.slice(0, MAX_LISTED_MARKER_LINES).join(", ") +
+      (lines.length > MAX_LISTED_MARKER_LINES ? ", ..." : ""),
+  };
+}
+
+// 書き手が埋めるべき印だけを 1 件の major にまとめる。決める人と決める時機が書いてある印は判断待ちで、
+// 指摘にせず grade result の pending_decisions に残す。
+function placeholderFinding(
+  document: MarkdownDocument,
+  target: GradeTarget,
+  t: GradeTranslator,
+): GradeFindingInput | undefined {
+  const scan = scanDecisionMarkers(document);
+  // kata の sample は、sample-authoring-standard が未確定事項を _ASSUMPTION_ / _UNDECIDED_ で明示するよう求めるため、_TODO_ だけを未解決とする。
+  const incomplete = target === "kata" ? [] : scan.incomplete;
+  const lines = [...scan.todoLines, ...incomplete.map(({ line }) => line)];
+  if (lines.length === 0) return undefined;
+  const messages = [
+    ...(scan.todoLines.length > 0 ? [t("placeholder.unresolved", { markers: "_TODO_" })] : []),
+    ...(incomplete.length > 0 ? [t("placeholder.incomplete", markerFacts(incomplete))] : []),
+  ];
+  return { severity: "major", message: messages.join(" "), line: Math.min(...lines) };
+}
 
 export function deterministicResults(
   document: MarkdownDocument,
@@ -77,22 +115,8 @@ export function deterministicResults(
       }
     }
     if (viewpoint.id === PLACEHOLDER_VIEWPOINT) {
-      // kata の sample は、sample-authoring-standard が未確定事項を _ASSUMPTION_ / _UNDECIDED_ で明示するよう求めるため、_TODO_ だけを未解決とする。
-      const isKata = target === "kata";
-      const placeholderPattern = isKata ? /_TODO_/ : /(?:_TODO_|_ASSUMPTION_)/;
-      // コードの中の目印は記法の説明であり、未解決の箇所ではない。
-      const placeholderLine = stripMarkdownCode(document.body)
-        .split("\n")
-        .findIndex((line) => placeholderPattern.test(line));
-      if (placeholderLine >= 0) {
-        findings.push({
-          severity: "major",
-          message: t("placeholder.unresolved", {
-            markers: isKata ? "_TODO_" : "_TODO_ / _ASSUMPTION_",
-          }),
-          line: placeholderLine + 1,
-        });
-      }
+      const finding = placeholderFinding(document, target, t);
+      if (finding) findings.push(finding);
     }
     const cap = levelCapForFindings(findings);
     results.push({ id: viewpoint.id, level: cap, findings });
@@ -118,6 +142,30 @@ function sizeMetricsPlanLines(
             sample: metrics.sample ?? "",
             ratio: metrics.sample_ratio,
             characters: (metrics.sample_characters ?? 0).toLocaleString("en-US"),
+          }),
+        ]
+      : []),
+    ...(metrics.adjusted_sample_characters !== undefined
+      ? [
+          t("plan.size.items", {
+            rows: metrics.item_rows ?? 0,
+            blocks: metrics.item_blocks ?? 0,
+            edges: metrics.item_edges ?? 0,
+            sampleRows: metrics.sample_item_rows ?? 0,
+            sampleBlocks: metrics.sample_item_blocks ?? 0,
+            sampleEdges: metrics.sample_item_edges ?? 0,
+          }),
+          t("plan.size.adjusted", {
+            characters: metrics.adjusted_sample_characters.toLocaleString("en-US"),
+            ratio: metrics.adjusted_sample_ratio ?? 0,
+          }),
+        ]
+      : []),
+    ...(metrics.sample_limit_minor_characters !== undefined
+      ? [
+          t("plan.size.sampleLimits", {
+            minor: metrics.sample_limit_minor_characters.toLocaleString("en-US"),
+            major: (metrics.sample_limit_major_characters ?? 0).toLocaleString("en-US"),
           }),
         ]
       : []),
@@ -514,6 +562,7 @@ function renderGradePlanWithEmbedding(options: RenderGradePlanOptions): {
       : [t("plan.steps.readTarget"), t("plan.steps.readReferences")]),
     t("plan.steps.compareExample"),
     t("plan.steps.judge"),
+    ...(opts.target === "deliverable" ? [t("plan.steps.markers")] : []),
     t("plan.steps.language"),
     t(isYaml ? "plan.steps.findingYaml" : "plan.steps.finding"),
     t("plan.steps.line", {

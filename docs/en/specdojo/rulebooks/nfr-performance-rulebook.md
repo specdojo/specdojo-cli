@@ -9,8 +9,8 @@ specdojo:
   template: specdojo:nfr-performance-template
   translated_from:
     locale: ja
-    source_hash: 4c315fe04f856ffac14adfa3b3308d628e12c52f183108f0d48872c4c7bd682a
-    date: "2026-12-29"
+    source_hash: 5649c776679f0625c956343d54baee117e9fc09668ed286df57cd5ac4537346a
+    date: "2027-01-02"
 ---
 
 # Non-Functional Requirements / Performance Rulebook
@@ -84,7 +84,7 @@ Decision criterion: The reason for the strictness of the criterion values can be
 ### 6.2. Scope of application and load conditions
 
 - Separate normal and peak times, and write the concurrent connections, RPS (requests processed per second), amount of data, and hours of each.
-- Show the basis of the peak conditions (the results and plans listed in `based_on`). Add `_ASSUMPTION_` to values without a basis.
+- Show the basis of the peak conditions (the results and plans listed in `based_on`). Add `_ASSUMPTION_` to values without a basis. For how to add who decides and when, follow “Context markers” in the [[specdojo:document-metadata-standard|Document Metadata Standard]].
 - Write whether delays of external dependencies (such as payment services) are included in the requirements or separated from them.
 
 Decision criterion: The load conditions and their basis can be checked later, and the measurement can be repeated under the same conditions.
@@ -120,8 +120,8 @@ Decision criterion: When the measurement is repeated in the same environment and
 
 ### 6.6. Unresolved matters
 
-- Do not settle undetermined items by guessing; add `_UNDECIDED_`, and write the open question and its impact (the interim handling, and the requirement IDs to correct when it is decided). Do not add the columns of a management ledger (category, owner, and decision timing).
-- Good example: “`_UNDECIDED_`: The number of concurrent connections at the peak time (the scale of the promotion is undetermined). For the time being, test with 5 times that of normal times, and when it is decided, revise the criterion of `nfr-perf-002`.”
+- Do not settle undetermined items by guessing; add `_UNDECIDED_`, and write the open question and its impact (the interim handling, and the requirement IDs to correct when it is decided). Do not add the columns of a management ledger (category, owner, and decision timing); write who decides and when in “Interim handling” or in the sentence before the table. A marker in the list of requirements does not need them again when the same requirement ID is listed here.
+- Good example: “`_UNDECIDED_`: The number of concurrent connections at the peak time (the scale of the promotion is undetermined). For the time being, test with 5 times that of normal times, and when it is decided, revise the criterion of `nfr-perf-002`. Decided by: `PO`; decided when: the promotion plan is approved.”
 - Bad example: Writing an undetermined peak condition as a determined criterion while it is still a guessed value.
 
 ## 7. Prohibited content

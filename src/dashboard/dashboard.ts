@@ -741,10 +741,19 @@ function renderGradeSection(t: DashboardTranslator, paths: DashboardPaths): stri
     `- ${t("grade.verdictCounts")}: ${verdictSummary ? `\`${verdictSummary}\`` : t("common.none")}`,
   );
   if (changed.size > 0) lines.push(`- ${t("grade.changed", { count: changed.size })}`);
+  // 判断待ちの印だけが残る文書は直す所がないため、要修正の件数と分けて示す。
+  const awaitingCount = results.filter(
+    (r) => !changed.has(r) && r.verdict === "pass" && r.pending_decisions?.length,
+  ).length;
+  if (awaitingCount > 0) lines.push(`- ${t("grade.pending", { count: awaitingCount })}`);
   lines.push(...deprecatedLines, ...unreadableLines);
   lines.push("");
+  const pendingMark = (r: GradeResult): string =>
+    r.pending_decisions?.length
+      ? t("grade.pendingMark", { count: r.pending_decisions.length })
+      : "";
   const resultRow = (r: GradeResult): string =>
-    `| \`${sanitizeDashboardCell(r.document)}\` | \`${r.target}\` | \`${r.verdict}\`${changed.has(r) ? t("grade.changedMark") : ""} | ${r.score} | ${gradeFindingCount(r)} |`;
+    `| \`${sanitizeDashboardCell(r.document)}\` | \`${r.target}\` | \`${r.verdict}\`${changed.has(r) ? t("grade.changedMark") : ""}${pendingMark(r)} | ${r.score} | ${gradeFindingCount(r)} |`;
   lines.push(
     ...renderTraceStaleLines({
       rootDir: paths.repoRoot,

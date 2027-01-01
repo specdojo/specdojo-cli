@@ -15,13 +15,13 @@ specdojo:
       based_on: _BASED_ON_
   translated_from:
     locale: ja
-    source_hash: 00e082429eb30d172f84b99f785599468042fe75967cbb1c1e6a54c91d0444e4
-    date: "2026-12-29"
+    source_hash: b75910ea973a4f4f9e7319052b4c207f2c537f3c467989f0f6f887d9bec15b5d
+    date: "2027-01-02"
 ---
 
 # _DELIVERABLE_NAME_
 
-<!-- Write roles as Role codes, and do not write names of individuals. Add `_UNDECIDED_` to values that are not decided, and `_ASSUMPTION_` to provisional values without a basis. -->
+<!-- Write roles as Role codes, and do not write names of individuals. Add `_UNDECIDED_` to values that are not decided, and `_ASSUMPTION_` to provisional values without a basis, with who decides and when. -->
 
 ## 1. Overview (target and purpose)
 
@@ -88,7 +88,7 @@ When a criterion value or load condition is changed, revise the acceptance crite
 
 ## 6. Unresolved matters
 
-<!-- Add a row for each load condition, criterion value, and means of measurement that is not decided. If there are none, delete this section. Include when it is to be decided in the text of “Interim handling”, and do not add columns. -->
+<!-- Add a row for each load condition, criterion value, and means of measurement that is not decided. If there are none, delete this section. Include who decides and when in the text of “Interim handling”, and do not add columns. -->
 
 | Open question                   | Interim handling   | Requirement IDs to correct when it is decided |
 | ------------------------------- | ------------------ | --------------------------------------------- |

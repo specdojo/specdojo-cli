@@ -7,8 +7,8 @@ specdojo:
   sample: specdojo:nfr-reliability-sample
   translated_from:
     locale: ja
-    source_hash: 9838b5af46312e9f265e15f509e7bb40a14342022c07f2284eac9a7ae6b1093b
-    date: "2026-12-28"
+    source_hash: 5b8c4af7e1618f9b053a4c7d0c1412d8d83c4cc371d3f65b0803224a0766fe11
+    date: "2027-01-02"
 ---
 
 # Non-Functional Requirements (Shared by the Separate Volumes) Recipe
@@ -239,6 +239,7 @@ Tips:
 
 - Do not write a value without a basis as a settled criterion. Place `_UNDECIDED_` in the criterion, and if an interim value is used, add `_ASSUMPTION_` to it and write it alongside.
 - Write when it is decided as an occurrence that can be recognized from outside, such as “when the actual results of the first month of the trial are available”. In the section “Unresolved matters”, do not add a column; include it in the sentence of the interim handling.
+- Write who decides and when in the form “Decided by: `PO`; decided when: the actual results of the first month of the trial are available”. When they are common to the markers in the same section, write them once in a paragraph of the section. Follow “Context markers” in the [[specdojo:document-metadata-standard|Document Metadata Standard]] for how to write them.
 
 ## 5. Going deeper
 
@@ -261,7 +262,7 @@ If the requirements feel shallow, check them one row at a time in the following 
 | Assessment over multiple runs            | “Apply a 30-minute load 3 times, and pass if the P95 of every run is within the criterion”                                                                                                                                          | “Measure 3 times and check P95” (pass or fail is not determined when 1 run misses it)                                       |
 | Test participants                        | “5 counter staff with no experience of the system each perform it once, and it passes if 4 or more finish without assistance”                                                                                                       | “Have several users try it, and they can mostly complete it”                                                                |
 | Consistency of criterion and measurement | For the requirement “within 30 minutes for each failure (assessed per failure)”, the measurement “calculate the difference for each failure, and fail if even 1 exceeds it”                                                         | For the requirement “within 30 minutes for each failure”, the measurement “calculate the monthly average”                   |
-| Values that have not been decided        | “_UNDECIDED_: within ○○ seconds. Until it is decided, the value is only recorded and not assessed. It is decided when the actual results of the first month of the trial are available”                                             | “Within 3 seconds” (it looks like a settled value although there is no basis)                                               |
+| Values that have not been decided        | “_UNDECIDED_: within ○○ seconds. Until it is decided, the value is only recorded and not assessed. Decided by: `PO`; decided when: the actual results of the first month of the trial are available”                                | “Within 3 seconds” (it looks like a settled value although there is no basis)                                               |
 | Sharing of values                        | “The recovery time follows `nfr-avl-002`”                                                                                                                                                                                           | Writing “within 60 minutes” in both availability and maintainability                                                        |
 
 ## 7. Viewpoints
@@ -275,7 +276,7 @@ If the requirements feel shallow, check them one row at a time in the following 
 | Definition of times             | Whether the records of the starting point and end point are determined uniquely for each time indicator                                                                                                                                   |
 | Assessment over multiple runs   | Whether requirements measured multiple times or with multiple people state which of all runs, a percentile, and the average decides                                                                                                       |
 | Consistency with the criterion  | Whether the target, unit, period, and aggregation are the same in the criteria of the list of requirements and in the measurement and verification methods                                                                                |
-| Handling of what is undecided   | Whether each value that has not been decided has the interim assessment, when it is decided, and the requirement IDs to correct                                                                                                           |
+| Handling of what is undecided   | Whether each value that has not been decided has the interim assessment, who decides, when it is decided, and the requirement IDs to correct                                                                                              |
 | Delegation and what is affected | Whether the means and procedures are left to the design and operations documents, the documents that hold the same values are connected by reference, and what to correct when a value is changed can be traced from the navigation links |
 
 ## 8. Final checks
@@ -284,5 +285,5 @@ If the requirements feel shallow, check them one row at a time in the following 
 - The requirement IDs correspond without excess or omission between the list of requirements and “Measurement and verification methods”.
 - “Sufficient”, “appropriate”, “promptly”, “in principle”, and “periodically” do not remain in the criteria and measurements.
 - For every indicator that is a rate or an average, you can say pass or fail with the count set to 0.
-- `_ASSUMPTION_` or `_UNDECIDED_` is added to numbers without a basis.
+- `_ASSUMPTION_` or `_UNDECIDED_` is added to numbers without a basis, and it is clear who decides and when.
 - For security and safety, “Exception management” has a table or “None”, and for availability and performance, there is “Unresolved matters” only when there are values that have not been decided.

@@ -8,8 +8,8 @@ specdojo:
     - specdojo:nfr-performance-sample
   translated_from:
     locale: ja
-    source_hash: d908a7949148636b76428039ea8df7ee38714a92893b394417fcea6427d27a60
-    date: "2026-12-23"
+    source_hash: 485cc2b5823ebfb5571dfa7cf51a35685ca899730d40273ae9fe68230d1c34d7
+    date: "2027-01-02"
 ---
 
 # System Acceptance Criteria: Performance
@@ -116,7 +116,7 @@ Judge with the start and completion times that remain in the execution records o
 
 ## 3. Notes / future issues
 
-The following table shows the unresolved matters of the performance requirements that affect whether the acceptance criteria in this document pass or fail, and how they are handled until they are decided. When an open question is decided, correct the performance requirements that are the basis, reflect the decision in the assessment in this document, and remove the `_UNDECIDED_` marker.
+The following table shows the unresolved matters of the performance requirements that affect whether the acceptance criteria in this document pass or fail, and how they are handled until they are decided. When an open question is decided, correct the performance requirements that are the basis, reflect the decision in the assessment in this document, and remove the `_UNDECIDED_` marker. For every `_UNDECIDED_` in the following table, decided by: `PO`; decided when: at the end of the trial period.
 
 | Open question                                                                                 | Affected acceptance criteria              | Interim handling                                                                                                                                                     |
 | --------------------------------------------------------------------------------------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

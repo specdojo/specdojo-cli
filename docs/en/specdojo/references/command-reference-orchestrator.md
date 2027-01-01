@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 633c936613807b4ad20e5e4e07663215d18add59b7160750d42cab6e406a681a
+    source_hash: 7195788ca76ab87c0aa2c8ecb4988a9588b4112e7598f3470559be5d16ad57c9
     date: "2027-01-01"
 ---
 
@@ -284,6 +284,8 @@ The next steps in stages 0 and 1 are chosen so that `main` holds only the settin
 
 - When `projects` is empty in stage 0, `project add` adds only the settings. When the current branch is `develop`, `develop` itself is used as the integration branch, so `config init --project`, which also creates the documents, is shown instead.
 - When `main` has no commit yet in stage 1 and the `base_path` of a project in the settings exists in the working tree, the first commit is shown with `git add . ":(exclude)<base_path>"`. The excluded documents are committed later on the integration branch. When there is no `base_path`, or `integration_branch` is `main`, it stays `git add .`.
+
+For a project with `sync` enabled, the stage is 3 even without items in the working tree when the dedicated branch of the register (local or remote-tracking) has items. The register is therefore not judged empty before the filed items are taken in with `register branch-merge`. When the dedicated branch does not exist or cannot be read, the stage is judged only from the items in the working tree. The cautions `open-handoff`, `inbox`, `review`, and `waiting` count only the items that have been taken in.
 
 In stage 2, once the register has been created, the preparation of `sync` is shown before the first filing. It is judged without communicating with the remote, only from the settings, the registered remotes, and the local and remote-tracking branches. For a project in stage 3, nothing is shown even if there is no `sync` setting.
 

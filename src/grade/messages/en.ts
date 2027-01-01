@@ -7,10 +7,17 @@ export const en = {
   "structure.frontmatterMissing": "specdojo.{key} is not set in the frontmatter.",
   "structure.headingMissing": "The body has no H1 heading.",
   "placeholder.unresolved": "Unresolved {markers} remains.",
+  "placeholder.incomplete": {
+    one: "{count} {markers} remains without both who decides it and when (body line: {lines}). Add “Decided by: ” and “Decided when: ” to the same item, or decide it and remove the marker.",
+    other:
+      "{count} {markers} remain without both who decides them and when (body lines: {lines}). Add “Decided by: ” and “Decided when: ” to the same items, or decide them and remove the markers.",
+  },
 
   "size.messagePrefix": "Size metrics:",
   "size.sampleRatio":
     "the body is {ratio} times the declared sample ({sample}) ({characters} characters; the sample has {sampleCharacters}), over the limit (minor {minor} times, major {major} times). Remove, merge, or replace with references the text that repeats authoritative sources or restates the same decision.",
+  "size.sampleRatioAdjusted":
+    "the body ({characters} characters) is {adjustedRatio} times the base adjusted for the number of items ({adjustedCharacters} characters), over the limit (minor {minor} times, major {major} times). The body has {items} items and the declared sample ({sample}, {sampleCharacters} characters) has {sampleItems}; the ratio without the adjustment is {ratio}. Remove, merge, or replace with references the text that repeats authoritative sources or restates the same decision.",
   "size.growthRatio":
     "the body has grown to {ratio} times its size at the previous grade ({previousCharacters} characters then, {characters} now), over the limit (minor {minor} times, major {major} times). Check whether the added text restates existing decisions or repeats authoritative sources, and remove it, merge it, or replace it with references.",
   "size.operationsRatio":
@@ -49,6 +56,12 @@ export const en = {
     "- Characters in the body (without whitespace and table separator rows): {characters}",
   "plan.size.sample":
     "- Ratio to the declared sample ({sample}): {ratio} times (the sample has {characters} characters)",
+  "plan.size.items":
+    "- Number of items: the body has {rows} table rows, {blocks} sections with an ID, and {edges} diagram edges; the sample has {sampleRows}, {sampleBlocks}, and {sampleEdges}",
+  "plan.size.adjusted":
+    "- Base adjusted for the number of items: {characters} characters ({ratio} times after the adjustment; only items beyond the sample are added)",
+  "plan.size.sampleLimits":
+    "- Limits for this document: minor {minor} characters, major {major} characters",
   "plan.size.growth":
     "- Growth since the previous grade: {ratio} times ({characters} characters then)",
   "plan.size.operations":
@@ -107,6 +120,8 @@ export const en = {
     "3. If there is a good example, compare how concrete each section is, how well it is supported, and what is missing or excessive, to judge the level of detail. Do not use similar wording or flaws of the example as reasons; the rubric and the viewpoints are the final criteria.",
   "plan.steps.judge":
     "4. Check the document against the rubric and the viewpoints below, and grade each viewpoint from 0 to 4. Do not infer the judgment of one viewpoint from whether another viewpoint has findings.",
+  "plan.steps.markers":
+    "   - The CLI checks whether `_TODO_`, `_UNDECIDED_` and `_ASSUMPTION_` remain. An `_UNDECIDED_` or `_ASSUMPTION_` that says who decides it and when is waiting for that decision. Do not report it or lower a level only because the marker remains or the value is not decided, and do not repeat a previous finding whose only reason is that. Report other problems, such as interim handling that contradicts the body or affected items that cannot be identified.",
   "plan.steps.language":
     "5. Write the basis for the judgment and the message of new findings in English. Keep proper nouns, identifiers, and quotations as they are.",
   "plan.steps.finding":

@@ -111,23 +111,30 @@ function preferredAgentName(member: ProjectMember, aliases: AgentAlias[]): strin
   return aliases.find((alias) => alias.alias_of === member.nickname)?.nickname ?? member.nickname;
 }
 
-/**
- * normal の段（medium・easy と全 reporter）と expert の段（hard）の agent。expert の段がない provider
- * （opencode など）は hard も normal の段を使う。executor か reporter がいなければ undefined。
- */
-function agentPair(roster: AgentRoster, provider: string): AgentPair | undefined {
+/** provider の使える agent のうち、割り当てに使う通常の executor・reporter と、expert の executor。 */
+function assignableMembers(roster: AgentRoster, provider: string) {
   const members = roster.members.filter(
     (member) => member.provider === provider && member.disabled !== true,
   );
-  const aliases = roster.aliases ?? [];
   const editors = members.filter(
     (member) => member.stage_role === "executor" && member.mode === "edit",
   );
   const isNormal = (member: ProjectMember): boolean =>
     member.proficiency !== "expert" && member.proficiency !== "frontier";
-  const executor = editors.find(isNormal);
-  const expert = editors.find((member) => member.proficiency === "expert");
-  const reporter = members.find((member) => member.stage_role === "reporter" && isNormal(member));
+  return {
+    executor: editors.find(isNormal),
+    expert: editors.find((member) => member.proficiency === "expert"),
+    reporter: members.find((member) => member.stage_role === "reporter" && isNormal(member)),
+  };
+}
+
+/**
+ * normal の段（medium・easy と全 reporter）と expert の段（hard）の agent。expert の段がない provider
+ * （opencode など）は hard も normal の段を使う。executor か reporter がいなければ undefined。
+ */
+function agentPair(roster: AgentRoster, provider: string): AgentPair | undefined {
+  const { executor, expert, reporter } = assignableMembers(roster, provider);
+  const aliases = roster.aliases ?? [];
   if (!executor || !reporter) return undefined;
   const normalExecutor = preferredAgentName(executor, aliases);
   return {
@@ -135,6 +142,27 @@ function agentPair(roster: AgentRoster, provider: string): AgentPair | undefined
     hardExecutor: expert ? preferredAgentName(expert, aliases) : normalExecutor,
     reporter: preferredAgentName(reporter, aliases),
   };
+}
+
+/** 通常の executor か reporter がいない provider を、割り当てに入らなかったことと直し方とともに示す。 */
+function reportMissingAgents(
+  roster: AgentRoster,
+  providers: readonly string[],
+  paths: ExecSettingsPaths,
+  keepsRouting: boolean,
+  t: InitTranslator,
+): void {
+  for (const provider of providers) {
+    const { executor, reporter } = assignableMembers(roster, provider);
+    const missing = [...(executor ? [] : ["executor"]), ...(reporter ? [] : ["reporter"])];
+    if (missing.length === 0) continue;
+    const places = { provider, roster: paths.roster, defaults: paths.defaults };
+    const key = keepsRouting ? "execSettings.agentsMissingKept" : "execSettings.agentsMissing";
+    process.stdout.write(
+      `${t(key, { ...places, missing: missing.join(", ") })}\n` +
+        `${t("execSettings.agentsMissingFix", places)}\n`,
+    );
+  }
 }
 
 const executorFor = (pair: AgentPair, difficulty: string): string =>
@@ -385,7 +413,8 @@ export function assertExecSettingsEditable(
 
 /**
  * 名簿と起動の設定をそろえる。無いファイルは全 provider の分を作り、あるファイルには選んだ provider の
- * 足りない分だけを足す。案内に使う agent の名前（最初に選んだ provider のもの）を返す。
+ * 足りない分だけを足す。割り当てに要る agent がいない provider は、止めずに画面へ示す。案内に使う agent の
+ * 名前（最初に選んだ provider のもの）を返す。
  */
 export function writeExecSettings(
   providers: readonly string[],
@@ -412,6 +441,7 @@ export function writeExecSettings(
       `${initTranslator(locale)("execSettings.routingKept", { path: state.defaults })}\n`,
     );
   }
+  reportMissingAgents(roster, providers, state, !!defaultsEdit, initTranslator(locale));
   return providers[0] ? agentPair(roster, providers[0]) : undefined;
 }
 

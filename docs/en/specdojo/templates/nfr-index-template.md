@@ -13,8 +13,8 @@ specdojo:
       based_on: _BASED_ON_
   translated_from:
     locale: ja
-    source_hash: 6e708b30e115b283ec26a1be98269dd5799cb914de4512dcb7c3d7db75092cd1
-    date: "2026-12-29"
+    source_hash: 597ae1389742f712a6ca35adae7d2bdbb6267c2947245cdbffe2d13c65354298
+    date: "2027-01-02"
 ---
 
 # _DELIVERABLE_NAME_
@@ -48,7 +48,7 @@ The following table shows, for each category, what this system ensures, and the 
 
 The following table shows the separate volume ID and reference of each category. The references are paths relative to the folder of this document. One separate volume covers only one category, and belongs to this document through `part_of`.
 
-<!-- In “Notes”, write matters such as undecided target values with `_UNDECIDED_`. If there are none, write “-”. Do not write the owner of a separate volume. -->
+<!-- In “Notes”, write matters such as undecided target values with `_UNDECIDED_`, together with who decides and when. If there are none, write “-”. Do not write the owner of a separate volume. -->
 
 | Category            | Separate volume ID    | Reference                | Notes          |
 | ------------------- | --------------------- | ------------------------ | -------------- |

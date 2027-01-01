@@ -6,10 +6,14 @@ export const ja = {
   "structure.frontmatterMissing": "Frontmatter の specdojo.{key} が未設定です。",
   "structure.headingMissing": "本文に H1 見出しがありません。",
   "placeholder.unresolved": "未解決の {markers} が残っています。",
+  "placeholder.incomplete":
+    "決める人と決める時機がそろっていない {markers} が {count} 件残っています（本文の行: {lines}）。同じ項目に「決める人: 」「決める時機: 」を書き足すか、決めて印を外してください。",
 
   "size.messagePrefix": "大きさの指標:",
   "size.sampleRatio":
     "本文が宣言された sample（{sample}）の {ratio} 倍（{characters} 字、sample は {sampleCharacters} 字）で、上限（minor {minor} 倍・major {major} 倍）を超えています。正本の再掲や同じ判断の言い直しを削る・まとめる・参照に置き換えてください。",
+  "size.sampleRatioAdjusted":
+    "本文（{characters} 字）が、項目の数に合わせて補正した基準（{adjustedCharacters} 字）の {adjustedRatio} 倍で、上限（minor {minor} 倍・major {major} 倍）を超えています。項目は本文 {items} 件・sample（{sample}、{sampleCharacters} 字）{sampleItems} 件で、補正しない比は {ratio} 倍です。正本の再掲や同じ判断の言い直しを削る・まとめる・参照に置き換えてください。",
   "size.growthRatio":
     "本文が前回の grade の時点（{previousCharacters} 字）から {ratio} 倍（{characters} 字）に増え、上限（minor {minor} 倍・major {major} 倍）を超えています。手直しで足した記述が既存の判断の言い直しや正本の再掲になっていないか確かめ、削る・まとめる・参照に置き換えてください。",
   "size.operationsRatio":
@@ -38,6 +42,11 @@ export const ja = {
   "plan.size.characters": "- 本文の文字数（空白・表の区切り行を除く）: {characters} 字",
   "plan.size.sample":
     "- 宣言された sample（{sample}）との比: {ratio} 倍（sample は {characters} 字）",
+  "plan.size.items":
+    "- 項目の数: 本文は表の行 {rows}・ID を持つ節 {blocks}・図の関係線 {edges}、sample は {sampleRows}・{sampleBlocks}・{sampleEdges}",
+  "plan.size.adjusted":
+    "- 項目の数に合わせて補正した基準: {characters} 字（補正後の比 {ratio} 倍。補正は sample より多い項目の分だけ）",
+  "plan.size.sampleLimits": "- この文書の上限: minor {minor} 字・major {major} 字",
   "plan.size.growth": "- 前回の grade の時点からの増え方: {ratio} 倍（前回は {characters} 字）",
   "plan.size.operations": "- 文書の運用・検証の章の割合: {percent}%（{characters} 字）",
   "plan.size.intro":
@@ -90,6 +99,8 @@ export const ja = {
     "3. 良い実例がある場合は、章ごとの具体性、根拠の密度、過不足を評価対象と比較して記載水準を判定する。表現の類似や実例自体の欠点を評価理由にせず、rubric と viewpoint を最終的な判定基準にする。",
   "plan.steps.judge":
     "4. 評価対象を次の rubric と viewpoint に照らし、各 viewpoint を 0-4 で判定する。ある viewpoint の finding の有無から、ほかの viewpoint の判定を推論しない。",
+  "plan.steps.markers":
+    "   - `_TODO_`・`_UNDECIDED_`・`_ASSUMPTION_` が残っていることは、CLI が判定する。決める人と決める時機が書いてある `_UNDECIDED_`・`_ASSUMPTION_` は判断待ちであり、印が残ることや値が未確定であることだけを理由に、指摘や level の引き下げをしない。前回の指摘にあっても、理由がそれだけなら再掲しない。決めるまでの扱いが本文と矛盾する、影響する項目が分からないなど、別の問題は指摘する。",
   "plan.steps.language":
     "5. 判定根拠と新しい finding の message は日本語で記述する。固有名詞・識別子・引用は原文を保ってよい。",
   "plan.steps.finding":

@@ -10,8 +10,8 @@ specdojo:
     - specdojo:opd-index-sample
   translated_from:
     locale: ja
-    source_hash: c4699c42b11bfe5ffbf96279742e89a75b64ebb6e416139c12a4c81caf90d8df
-    date: "2026-12-28"
+    source_hash: 1f178834b45bb785fef25ea5425ffecc0a76ec931af0f4bba453768c3090db94
+    date: "2027-01-02"
 ---
 
 # Kinuya Candy Shop Sales Management System Non-Functional Requirements Index
@@ -54,7 +54,7 @@ The following table shows the separate volume ID and reference of each category.
 | Operations          | `nfr-operations`      | `nfr-operations.md`      | -                                                                                                                                                                                           |
 | Usability           | `nfr-usability`       | `nfr-usability.md`       | -                                                                                                                                                                                           |
 
-Each separate volume has `nfr-index` in `part_of`. For an indicator whose target value is `_UNDECIDED_`, pass or fail is judged with the provisional assessment if the separate volume defines one; if not, only the measured value is recorded.
+Each separate volume has `nfr-index` in `part_of`. For an indicator whose target value is `_UNDECIDED_`, pass or fail is judged with the provisional assessment if the separate volume defines one; if not, only the measured value is recorded. For every `_UNDECIDED_` in this section, decided by: `PO`; decided when: at the end of the trial period.
 
 ## 4. Where to start a change (addition, consolidation or retirement, and revision)
 

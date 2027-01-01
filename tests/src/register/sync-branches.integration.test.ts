@@ -299,6 +299,9 @@ describe("sync branches split into register and exec-events", () => {
 
   it("passes register branch-check with an unrelated external project missing", async () => {
     fixture(true);
+    // agent で実行する設定が無いと、todo の起票が案内を stderr に出す（PJR-Q29S）。設定をそろえて出さない。
+    write(join(repo, ".specdojo/agent-members.yaml"), "version: 1\nmembers: []\n");
+    write(join(repo, ".specdojo/exec-defaults.yaml"), "version: 1\n");
     const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
     await addItem();
     expect(process.exitCode).toBeUndefined();

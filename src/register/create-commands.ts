@@ -42,7 +42,9 @@ import {
   warnLegacyAuthoringSources,
   type RegisterMutation,
 } from "./command-options.js";
-import { specdojoRootDir } from "../shared/specdojo-config.js";
+import { missingExecSettings, prepareExecSettingsCommand } from "../shared/exec-settings-files.js";
+import { getOutputLocale, loadConfig, specdojoRootDir } from "../shared/specdojo-config.js";
+import { registerTranslator } from "./messages/index.js";
 import {
   assertReadableTopic,
   findTicketFileReadDeny,
@@ -84,6 +86,28 @@ const ADD_ITEM_OPTIONS = [
   "section",
   "sectionFile",
 ];
+
+/**
+ * agent の名簿か実行の設定が無ければ、標準エラーに 1 行で知らせる（PJR-Q29S）。起票は済んでいるため、
+ * 設定を調べられないときは何も出さず、成否を変えない。
+ */
+function noticeMissingExecSettings(resolveProjectId: () => string): void {
+  try {
+    const rootDir = specdojoRootDir();
+    const { config } = loadConfig(rootDir);
+    const projectId = resolveProjectId();
+    const missing = missingExecSettings(rootDir, config, projectId);
+    if (missing.length === 0) return;
+    const t = registerTranslator(getOutputLocale(config));
+    const message = t("execSettings.missing", {
+      files: missing.join(", "),
+      command: prepareExecSettingsCommand(projectId),
+    });
+    process.stderr.write(`${message}\n`);
+  } catch {
+    // 案内のための確認なので、失敗しても起票の結果に影響させない。
+  }
+}
 
 export function registerCreateCommands(
   reg: Command,
@@ -486,8 +510,23 @@ export function registerCreateCommands(
     }
     // 同期や別 project の記帳は作業場所を移してから mutate を呼ぶ。利用者が渡したファイルは移る前の cwd から読む。
     const callerDirectory = process.cwd();
+    let addedTodo = false;
+    const buildMutation = (itemOpts: OptionValues, directory: string): RegisterMutation => {
+      const mutate = buildAddMutation(itemOpts, directory);
+      return (context) => {
+        const result = mutate(context);
+        if (itemOpts.type === "todo" && !itemOpts.dryRun) addedTodo = true;
+        return result;
+      };
+    };
+    const noticeAfterAdd = (): void => {
+      // 別のリポジトリからの起票では、起票した人が直す設定ではないため案内しない。
+      if (!addedTodo || process.exitCode || opts.originRepository) return;
+      noticeMissingExecSettings(() => resolveRegisterPaths(opts).projectId);
+    };
     if (opts.batch !== undefined) {
-      await runBatch(dependencies, "add", opts, callerDirectory, buildAddMutation);
+      await runBatch(dependencies, "add", opts, callerDirectory, buildMutation);
+      noticeAfterAdd();
       return;
     }
     try {
@@ -500,6 +539,7 @@ export function registerCreateCommands(
       printCommandError(error);
       return;
     }
-    await runRegisterMutation("add", opts, buildAddMutation(opts, callerDirectory));
+    await runRegisterMutation("add", opts, buildMutation(opts, callerDirectory));
+    noticeAfterAdd();
   });
 }
