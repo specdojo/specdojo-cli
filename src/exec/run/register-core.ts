@@ -677,6 +677,7 @@ export async function runSingleRegisterItem(
     try {
       assertNoPrivateRepoContent({
         worktreePath: repoRoot,
+        integrationRoot: repoRoot,
         executionRel: repoRelativePath(repoRoot, executionPath),
       });
     } catch (error) {
