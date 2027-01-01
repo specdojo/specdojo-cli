@@ -38,18 +38,18 @@ specdojo:
 
 参照先は `docs/ja/product/060-non-functional-requirements/` からの相対パスであり、各分冊の作成状態は本表の備考列だけを正本とする。1 分冊は 1 カテゴリだけを扱い、`part_of` に `nfr-index` を持つ。
 
-未作成のカテゴリは分冊ができるまで要件として扱わず、横断的な非機能受入判定の対象外とする（個別の設計文書と既存の自動検査の範囲で扱う）。
+8 分冊はすべて作成済みで、承認前（`draft`）である。機密性・安全性以外の 7 分冊は [[cbt-policy|テスト方針]] への取り込み待ちで、現行の関門に合格しても受け入れたとは扱わない（取り込みの条件と残作業は同書の「概要」「メモ / 将来課題」）。
 
 | カテゴリ       | 分冊 ID               | 参照先                   | 備考                                                                                               |
 | -------------- | --------------------- | ------------------------ | -------------------------------------------------------------------------------------------------- |
-| 信頼性         | `nfr-reliability`     | `nfr-reliability.md`     | 作成済み: [[nfr-reliability\|信頼性要件]]                                                          |
-| 可用性         | `nfr-availability`    | `nfr-availability.md`    | 作成済み: [[nfr-availability\|可用性要件]]                                                         |
-| 保守性         | `nfr-maintainability` | `nfr-maintainability.md` | 作成済み: [[nfr-maintainability\|保守性要件]]                                                      |
-| 完全性         | `nfr-integrity`       | `nfr-integrity.md`       | 作成済み: [[nfr-integrity\|完全性要件]]                                                            |
+| 信頼性         | `nfr-reliability`     | `nfr-reliability.md`     | `draft`: [[nfr-reliability\|信頼性要件]]                                                           |
+| 可用性         | `nfr-availability`    | `nfr-availability.md`    | `draft`: [[nfr-availability\|可用性要件]]                                                          |
+| 保守性         | `nfr-maintainability` | `nfr-maintainability.md` | `draft`: [[nfr-maintainability\|保守性要件]]                                                       |
+| 完全性         | `nfr-integrity`       | `nfr-integrity.md`       | `draft`: [[nfr-integrity\|完全性要件]]                                                             |
 | 機密性・安全性 | `nfr-security-safety` | `nfr-security-safety.md` | `draft`: [[nfr-security-safety\|機密性・安全性要件]]。満たせていない要件は同書の「例外運用」にある |
-| 性能           | `nfr-performance`     | `nfr-performance.md`     | 作成済み: [[nfr-performance\|性能要件]]                                                            |
-| 運用           | `nfr-operations`      | `nfr-operations.md`      | 作成済み: [[nfr-operations\|運用要件]]                                                             |
-| 操作性         | `nfr-usability`       | `nfr-usability.md`       | 作成済み: [[nfr-usability\|操作性要件]]                                                            |
+| 性能           | `nfr-performance`     | `nfr-performance.md`     | `draft`: [[nfr-performance\|性能要件]]                                                             |
+| 運用           | `nfr-operations`      | `nfr-operations.md`      | `draft`: [[nfr-operations\|運用要件]]                                                              |
+| 操作性         | `nfr-usability`       | `nfr-usability.md`       | `draft`: [[nfr-usability\|操作性要件]]                                                             |
 
 ## 4. 変更の入口（追加・統廃合・改定）
 
@@ -63,23 +63,29 @@ specdojo:
 | 分割       | 本書の分冊一覧・導線、分割後の各分冊、`sac-*`・`cbt-contracts` の該当行とテスト                    | 旧分冊の要求が分割後のどれか 1 つだけに移り、検証の導線が分割後の分冊を指す |
 | 改定       | 該当する分冊、変えた要求を検証する `sac-*`・`cbt-contracts` の該当行とテスト                       | 分冊と受入条件・契約一覧の該当行・テストが、同じ基準値を参照する            |
 
-「分冊ドキュメント一覧（ID/参照先）」に未作成の分冊がある場合、新規に作成するときは「追加」と同じに扱い、カテゴリ一覧の目的・代表指標と、分冊一覧の備考・導線を分冊に合わせて更新する。改定で分冊 ID と参照先が変わらないときは、カテゴリ一覧と分冊一覧を更新しない。
+改定で分冊 ID と参照先が変わらないときは、カテゴリ一覧と分冊一覧を更新しない。
 
 ## 5. 関連ドキュメント導線
 
-非機能テスト計画は本節を起点とし、[[cbt-contracts|契約一覧]] の「サービスの品質」の行からテストの置き場へ、[[cbt-policy|テスト方針]] から測定の段・頻度と人が確かめる範囲へ進む。契約行は [[specdojo:cbt-contracts-rulebook|契約一覧 作成ルール]] に従い分冊の文書 ID と要件 ID（受入条件がある場合は `sac-*` の ID を併用）で識別し、要求と基準値は転記しない。自動テストの実装と記録は [[specdojo:cbt-test-code-rulebook|テストの実装の決まり 作成ルール]]、段・頻度と手動確認は [[specdojo:cbt-policy-rulebook|テスト方針 作成ルール]] に従う。
+非機能テスト計画は本節を起点とし、[[cbt-contracts|契約一覧]] の「サービスの品質」の行からテストの置き場へ、[[cbt-policy|テスト方針]] から測定の段・頻度と人が確かめる範囲へ進む。契約行がまだないカテゴリは、分冊の「測定・検証方法」と次の表の `sac-*` からテストを辿る。契約行は [[specdojo:cbt-contracts-rulebook|契約一覧 作成ルール]] に従い分冊の文書 ID と要件 ID（受入条件がある場合は `sac-*` の ID を併用）で識別し、要求と基準値は転記しない。自動テストの実装と記録は [[specdojo:cbt-test-code-rulebook|テストの実装の決まり 作成ルール]]、段・頻度と手動確認は [[specdojo:cbt-policy-rulebook|テスト方針 作成ルール]] に従う。
 
-| カテゴリ                                                            | 検証（SAC/CBT）                                                                                                                                                                                   | 運用（OPD/OPR）                                                                                                              | 判断記録                                                                                                                             |
-| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| 機密性・安全性                                                      | [[sac-security-safety\|機密性・安全性の受入条件]]（`SAC-SEC-01`〜`18`）、[[cbt-contracts\|契約一覧]] の [[nfr-security-safety\|機密性・安全性要件]] / `nfr-sec-001`〜`nfr-sec-018` の各行とテスト | [[opd-access-management\|アクセス管理方針]]、[[opr-incident-response\|障害対応手順]]（「保護対象の設定・Git の状態の変更」） | [[prj-0001:pjr-k34b-agent-guard-responsibility-and-criteria\|PJR-K34B]]（受け持ちの分担、守りの 4 種類、新しい抜け道への対応の基準） |
-| 他 7 カテゴリ（信頼性・可用性・保守性・完全性・性能・運用・操作性） | （なし）                                                                                                                                                                                          | （なし）                                                                                                                     | （なし）                                                                                                                             |
+| カテゴリ       | 検証（SAC/CBT）                                                                                                                                                                                   | 運用（OPD/OPR）                                                                                                                                                                                                                              | 判断記録                                                                                                                             |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| 機密性・安全性 | [[sac-security-safety\|機密性・安全性の受入条件]]（`SAC-SEC-01`〜`18`）、[[cbt-contracts\|契約一覧]] の [[nfr-security-safety\|機密性・安全性要件]] / `nfr-sec-001`〜`nfr-sec-018` の各行とテスト | [[opd-access-management\|アクセス管理方針]]、[[opr-incident-response\|障害対応手順]]（「保護対象の設定・Git の状態の変更」）                                                                                                                 | [[prj-0001:pjr-k34b-agent-guard-responsibility-and-criteria\|PJR-K34B]]（受け持ちの分担、守りの 4 種類、新しい抜け道への対応の基準） |
+| 信頼性         | [[sac-reliability\|信頼性の受入条件]]（`SAC-REL-02`〜`07`）。`nfr-rel-001` は基準が未決のため受入条件がない                                                                                       | [[opd-incident-response\|障害対応の方針]]、[[opd-monitoring\|監視の方針]]、[[opr-incident-response\|障害対応手順]]                                                                                                                           | [[prj-0001:pjr-pv38-task-execution-resource-acceptance\|PJR-PV38]]（有効な上限を受入値とする決定）                                   |
+| 可用性         | [[sac-availability\|可用性の受入条件]]（`SAC-AVL-01`〜`03`）                                                                                                                                      | [[opd-index\|運用方針（全体構成）]]、[[opd-monitoring\|監視の方針]]、[[opd-incident-response\|障害対応の方針]]、[[opr-index\|運用手順（全体構成）]]、[[opr-incident-response\|障害対応手順]]                                                 | （なし）。目標値・冗長化・バックアップ方式を決めた記録がない                                                                         |
+| 保守性         | [[sac-maintainability\|保守性の受入条件]]（`SAC-MNT-01`〜`03`・`05`〜`07`）。`nfr-mnt-004` は基準が未決のため受入条件がない                                                                       | [[opd-index\|運用方針（全体構成）]]、[[opd-incident-response\|障害対応の方針]]、[[opr-index\|運用手順（全体構成）]]、[[opr-incident-response\|障害対応手順]]                                                                                 | （なし）。提案値の `decision` が未起票                                                                                               |
+| 完全性         | [[sac-integrity\|完全性の受入条件]]（`SAC-INT-01`〜`08`）                                                                                                                                         | [[opd-index\|運用方針（全体構成）]]、[[opr-index\|運用手順（全体構成）]]、[[opr-incident-response\|障害対応手順]]                                                                                                                            | [[prj-0001:pjr-n2q8-prune-closed-run-records\|PJR-N2Q8]]（閉じた項目の実行記録を作業ツリーから外す条件）                             |
+| 性能           | [[sac-performance\|性能の受入条件]]（`SAC-PERF-01`・`02`）。対象は `nfr-perf-006`・`nfr-perf-010` だけで、ほかは基準が未承認か未決のため受入条件がない                                            | [[opd-monitoring\|監視の方針]]（時間切れを監視に加えるときの変更先）                                                                                                                                                                         | （なし）。提案した基準値が未承認                                                                                                     |
+| 運用           | [[sac-operations\|運用の受入条件]]（`SAC-OPS-01`・`02`・`04`〜`09`）。`nfr-ops-003`・`nfr-ops-010`・`nfr-ops-011` は上限が未決のため受入条件がない                                                | [[opd-index\|運用方針（全体構成）]]、[[opd-monitoring\|監視の方針]]、[[opd-incident-response\|障害対応の方針]]、[[opr-index\|運用手順（全体構成）]]、[[opr-routine-monitoring\|定期処理監視の手順]]、[[opr-incident-response\|障害対応手順]] | （なし）。`PO` が基準を承認するときに `decision` を起票する                                                                          |
+| 操作性         | [[sac-usability\|操作性の受入条件]]（`SAC-USB-01`・`02`・`04`〜`06`）。`nfr-usb-003` は上限が未決のため受入条件がない                                                                             | （なし）。分冊が運用文書への導線を持たない                                                                                                                                                                                                   | [[prj-0001:pjr-evnr-onboarding-stages-decision\|PJR-EVNR]]（導入の流れ）                                                             |
 
-上表の他 7 カテゴリは、分冊と対応する `sac-*` のファイルは存在するが、本書への導線の反映が未了である。`_TODO_` 各分冊と受入条件・契約行・運用・判断記録の対応を照合し、導線を追加する。
+機密性・安全性以外の 7 カテゴリは、契約一覧の「サービスの品質」の行がまだない。`_TODO_` `QE` が各分冊の要件とテストを照合して行を足し、本表の検証の列へ加える。
 
-[[sysd-cross-cutting-policy|システム設計横断ルール]] の「未決事項と公開前確認」の Q1〜Q3 と分冊の接続候補（`_ASSUMPTION_`）は次のとおりである。
+[[sysd-cross-cutting-policy|システム設計横断ルール]] の「未決事項と公開前確認」の Q1〜Q3 と分冊の接続は次のとおりである。性能要件・保守性要件との接続は候補（`_ASSUMPTION_`）であり、両分冊に Q2・Q3 への言及はない。
 
-- Q1（retry の上限値）: [[nfr-reliability|信頼性要件]]。
-- Q2（timeout と終了猶予の上限値）: [[nfr-reliability|信頼性要件]]・[[nfr-performance|性能要件]]。
-- Q3（実行観測の目標値）: [[nfr-operations|運用要件]]・[[nfr-maintainability|保守性要件]]。
+- Q1（retry の上限値）: [[nfr-reliability|信頼性要件]] が未決として受け、自動回復は `nfr-rel-002` で判定する。重要度による再試行の切り替えが残る。
+- Q2（timeout と終了猶予の上限値）: [[nfr-reliability|信頼性要件]] が未決として受け、`nfr-rel-004` を猶予の現在値で判定し、確定後に判定し直す。Routine の起動の上限と終了猶予が残る。候補は [[nfr-performance|性能要件]]。
+- Q3（実行観測の目標値）: [[nfr-operations|運用要件]] が `nfr-ops-001`・`nfr-ops-002`・`nfr-ops-008` を観測の目標として渡す。値は承認前の仮置きである。候補は [[nfr-maintainability|保守性要件]]。
 
-分冊は存在するが、Q1〜Q3 の基準値との接続は未確認である。未接続の項目は NFR の基準値で検証できず、同書の公開前確認も完了できない。初期公開前の確認までに接続を確定するか、後ろ倒しの扱いを `PO` が判断する。`_TODO_` 追跡する [[prj-0001:pjr-index|プロジェクト登録簿]] の項目 ID は未記載のため、`PM` が起票・紐付けて管理する。
+残る論点が決まるまで、同書の公開前確認は完了できない。初期公開前の確認までに接続を確定するか、後ろ倒しの扱いを `PO` が判断する。`_TODO_` 追跡する [[prj-0001:pjr-index|プロジェクト登録簿]] の項目 ID は未記載のため、`PM` が起票・紐付けて管理する。
