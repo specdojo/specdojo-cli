@@ -45,7 +45,7 @@ terms:
     englishName: claim
     aliases: [着手宣言, クレーム]
     definition: 着手可能なタスクの作業権限を担当アクターが確保し、実行中として記録する操作。
-    notes: CLI は `exec claim`。状態追跡する自動実行では runner が記録する。plan の生成や worktree の準備だけではclaim にならない。
+    notes: CLI は `exec claim`。状態追跡する自動実行では runner が記録する。plan の生成や worktree の準備だけでは claim にならない。
     category: tm-execution
     relatedTerms: [tm-task-state, tm-task-release, tm-runner]
     source: "[[stsd-task-execution|ステータス定義（タスク実行）]]、[[clis-exec-commands|CLI仕様（exec コマンド群）]]"
@@ -63,7 +63,7 @@ terms:
     englishName: block
     aliases: [タスク中断]
     definition: 障害・外部依存・確認待ちなどで実行中のタスクを一時停止し、理由を記録する操作。
-    notes: CLI は `exec block`。恒久的な中止と区別し、中断中の作業は再開またはrelease の対象となる。
+    notes: CLI は `exec block`。恒久的な中止と区別し、中断中の作業は再開または release の対象となる。
     category: tm-execution
     relatedTerms: [tm-task-state, tm-task-unblock, tm-task-release, tm-task-cancel]
     source: "[[stsd-task-execution|ステータス定義（タスク実行）]]"
@@ -153,7 +153,7 @@ terms:
     englishName: pipeline stage
     aliases: [実行段]
     definition: パイプライン内で担当・試行回数・開始終了時刻・成果参照を分けて進捗を管理する処理単位。
-    notes: 段状態の `stages.executor`・`stages.reporter`・`stages.integrate` に対応する。段の `status` はタスク実行状態や証跡内の executor のプロセス結果（`stage.status`）と区別する。
+    notes: 段状態の `stages.prepare`（登録簿の worktree の準備）・`stages.executor`・`stages.reporter`・`stages.integrate` に対応する。段の `status` はタスク実行状態や証跡内の executor のプロセス結果（`stage.status`）と区別する。
     category: tm-execution-pipeline
     relatedTerms: [tm-executor, tm-reporter, tm-integration, tm-executor-completion]
     source: "`docs/specdojo/schemas/v1/pipeline-state.schema.yaml` の `stages`、`docs/specdojo/schemas/v1/exec-evidence.schema.yaml` の `stage`"
@@ -162,7 +162,7 @@ terms:
     englishName: pipeline state
     aliases: [実行段状態記録]
     definition: 一回の実行に属する各段の進捗と再開点を runner が保存する回復用の記録。
-    notes: タスクと実行を `task_id`・`run_id` で対応付ける。旧記録では統合段が省略される場合があり、段状態の形式と互換性は schema を正本とする。
+    notes: タスクと run（一回の実行を識別する単位で、再開しても引き継ぐ）を `task_id`・`run_id` で対応付ける。旧記録では統合段が省略される場合があり、段状態の形式と互換性は schema を正本とする。
     category: tm-execution-pipeline
     relatedTerms: [tm-pipeline-stage, tm-execution-resume]
     source: "`docs/specdojo/schemas/v1/pipeline-state.schema.yaml`"
@@ -180,7 +180,7 @@ terms:
     englishName: validation result
     aliases: [実行検査結果]
     definition: 実行した検査の成否、未実行、適用外、または sandbox 外での確認が必要なことを区別して残す証跡の要素。
-    notes: "成功・失敗のほか、流さなかった（`not_run`）、当てはまらない（`not_applicable`、理由を付ける）、人が確かめる（`requires_human`、sandbox で流せない検査だけ）を区別する。検査の出力は記録へのリンクで残す。"
+    notes: "成功（`passed`）・失敗（`failed`）のほか、流さなかった（`not_run`）、当てはまらない（`not_applicable`、理由を付ける）、人が確かめる（`requires_human`、sandbox で流せない検査だけ）を区別する。検査の出力は記録へのリンクで残す。"
     category: tm-execution-pipeline
     relatedTerms: [tm-parent-validation, tm-executor-completion]
     source: "`docs/specdojo/schemas/v1/exec-evidence.schema.yaml` の `validations`・`log_refs`"
@@ -224,7 +224,7 @@ terms:
     englishName: resume
     aliases: [実行再開]
     definition: 保存済みの成果・証跡・段状態を引き継ぎ、停止した実行を必要な段から続ける操作。
-    notes: Schedule では `exec resume` を使う。reporter だけの失敗では executor の編集を繰り返さず、証跡から報告を再開する。起点・停止段ごとの条件は実行仕様に従う。
+    notes: Schedule では `exec resume`、登録簿の項目では `exec run --register` の `--resume` を使う。reporter だけの失敗では executor の編集を繰り返さず、証跡から報告を再開する。起点・停止段ごとの条件は実行仕様に従う。
     category: tm-execution
     relatedTerms: [tm-pipeline-state, tm-worktree, tm-execution-handoff, tm-task-unblock]
     source: "[[sf-task-execution|システム化機能（タスク実行）]]、[[clis-exec-commands|CLI仕様（exec コマンド群）]]"
@@ -275,7 +275,7 @@ terms:
     term: ジョブ結果分析
     englishName: analysis
     definition: コマンド実行後の結果について、必要な判断だけを指名した agent へ委譲する処理。
-    notes: "`task.analysis` に agent と判断内容を指定する。決定論的な手順は `task.command` の側に置く。"
+    notes: "`task.analysis` に agent と判断内容を指定する。決定論的な手順は `task.command` か `task.steps` の側に置く。"
     category: tm-job-run
     relatedTerms: [tm-job-command-task, tm-executor]
     source: "`docs/specdojo/schemas/v1/job.schema.yaml` の `commandTask.analysis`、[[sysd-job-execution|Job実行設計]]"
@@ -325,11 +325,11 @@ terms:
     term: routine の実行方針
     englishName: routine policy
     aliases: [定期実行の機会処理方針]
-    definition: 定期実行で取りこぼした予定と重複起動の扱いを宣言する方針。
-    notes: "取りこぼした予定（`missed_run`）と、前の回がまだ動いているときの重複（`overlap`）の扱いを決める。別の実行が lock を持っているために skip した回は、続けて 24 回までは次の `routine run --due` で流し直す。`missed_run: skip` の cron と、上限を超えた回は流し直さない。実行の前に lease を取る routine（project の同期が有効で、`lease` が `false` でないもの）は、同じ実行機会を完了済みとして扱い、流し直さない。"
+    definition: 定期実行で取りこぼした予定、重複起動、端末間の実行機会の取り合いの扱いを宣言する方針。
+    notes: "取りこぼした予定の扱いは `missed_run` で決める。`overlap` は予約項目で値は `skip` だけであり、重複起動は指定によらず lock（routine の同時実行を防ぐ排他）が防ぐ。`lease` は、複数の端末が同じ実行機会を取り合う印を使うかを決める。同じ project の別の実行が進行中で見送った回（busy）の流し直しは、`source` の状態定義に従う。"
     category: tm-execution
     relatedTerms: [tm-routine-trigger, tm-routine-action]
-    source: "`docs/specdojo/schemas/v1/routine.schema.yaml` の `policy`、[[stsd-routine-run|ステータス定義（定期処理の実行結果）]] の検討項目 `M-02`・`M-04`"
+    source: "`docs/specdojo/schemas/v1/routine.schema.yaml` の `policy`、[[stsd-routine-run|ステータス定義（定期処理の実行結果）]] の決定事項 `M-02`・`M-04`"
   - id: tm-execution-orchestrator
     term: オーケストレーター
     englishName: orchestrator
@@ -342,6 +342,7 @@ terms:
     term: 実行経路
     englishName: execution path
     definition: タスクをどの起点とコマンドから実行するかの道筋。登録簿・Schedule・定期実行の三つがある。
+    notes: タスク起点（`schedule`・`register`・`job`）とは別の分け方で、定期実行が Job に任せる実行の起点は `job` になる。Job は `exec run --job` で手動でも起動できる。
     category: tm-execution
     relatedTerms: [tm-task-origin]
     source: "[[specdojo:exec-operation-guide|exec運用ガイド]]"
@@ -377,7 +378,8 @@ terms:
   - id: tm-execution-watch
     term: 見張り
     englishName: watch
-    definition: 実行中・停止中のタスクを定期的に調べ、異常や滞りに気付いて知らせる仕組み。
+    definition: 実行中・停止中のタスクを定期的に調べ、異常や滞りに気付いて知らせ、設定に応じて手当てもする仕組み。
+    notes: 調べて記録・手当てをするのは `orchestrator watch-scan` で、`exec watch` はその記録を読んでイベントを待つだけである。手当ては設定で選んだ種類の止まりに限る。
     category: tm-execution
     relatedTerms: [tm-morning-report]
     source: "[[specdojo:exec-watch-guide|実行の見張りガイド]]"
@@ -391,7 +393,7 @@ terms:
     term: 夜間実行
     englishName: overnight run
     definition: 人が離れている夜の間に、承認済みの項目を続けて実行すること。
-    notes: 登録項目ごとの承認の印は [[gl-register|用語集（登録簿）]] の夜間実行承認を参照する。
+    notes: CLI の入口は `orchestrator night`。登録項目ごとの承認の印は [[gl-register|用語集（登録簿）]] の夜間実行承認を参照する。
     category: tm-execution
     relatedTerms: [tm-morning-report]
   - id: tm-execution-queue
