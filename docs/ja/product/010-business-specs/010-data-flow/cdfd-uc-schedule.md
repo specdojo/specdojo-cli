@@ -48,25 +48,26 @@ specdojo:
 
 ### 4.1. マスタ・構成データ
 
-| データストア             | 関連する参加単位                     | 横断上の利用                                                  |
-| ------------------------ | ------------------------------------ | ------------------------------------------------------------- |
-| 稼働構成                 | P-04、実行サイクル                   | 担当割当と、実行の権限・既定値の根拠にする。                  |
-| Kata / kata              | P-03、P-04、実行サイクル             | 定義・計画・作業・評価に使う型の正本とする。                  |
-| 成果物カタログ / catalog | P-03、P-04、P-09、P-10、実行サイクル | P-03 が更新し、対象の特定と照合の正本とする。担当は持たない。 |
-| スケジュール戦略         | P-04、P-09、実行サイクル             | P-04 が更新し、作業要件・担当規則・ゲートの正本とする。       |
+| データストア             | 関連する参加単位                     | 横断上の利用                                                                                                        |
+| ------------------------ | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| 稼働構成                 | P-04、P-10、実行サイクル             | P-04 が agent の割り当ての照合、P-10 が生成対象を決める置き場の設定、実行サイクルが実行の権限・既定値の根拠にする。 |
+| Kata / kata              | P-03、P-04、実行サイクル             | 定義・計画・作業・評価に使う型の正本とする。                                                                        |
+| 成果物カタログ / catalog | P-03、P-04、P-09、P-10、実行サイクル | P-03 が更新し、対象の特定と照合の正本とする。担当は持たない。                                                       |
+| スケジュール戦略         | P-04、実行サイクル                   | P-04 が更新し、作業要件・担当規則・ゲートの正本とする。                                                             |
+| 定期実行定義 / routine   | P-09                                 | 定期実行の予定を進捗報告に載せるために読む。                                                                        |
 
 ### 4.2. トランザクションデータ
 
-| データストア         | 関連する参加単位               | 横断上の利用                                                                         |
-| -------------------- | ------------------------------ | ------------------------------------------------------------------------------------ |
-| 登録簿 / register    | P-03、P-04、P-09、P-10         | 決定、epic・track の対応、対応状況の根拠にする。タスクの完了・差し戻しは記録しない。 |
-| Schedule（track）    | P-04、P-09、P-10、実行サイクル | P-04 が更新し、計画の正本とする。状態は実行記録に持つ。                              |
-| 実行計画 / plan      | P-04、実行サイクル             | P-04 が生成し、計画から実行への引き渡しに使う。                                      |
-| 実行記録             | P-09、P-10、実行サイクル       | 状態・結果と、P-11 の照合・人間の判断の正本とする。                                  |
-| 成果物 / deliverable | P-10、実行サイクル             | P-07 が更新し、P-11 で人間が完成を確定する。                                         |
-| 評価結果             | P-09、実行サイクル             | P-08 が更新し、完了判断と報告に使う評価の正本とする。                                |
-| 進捗報告             | P-09、実行サイクル             | P-09 が更新し、P-11 の人間の判断へ判断事項を渡す。                                   |
-| 派生ビュー・索引     | P-10                           | P-10 が正本との整合を確認して更新・提供する。進捗報告の生成ビューは含めない。        |
+| データストア         | 関連する参加単位         | 横断上の利用                                                                         |
+| -------------------- | ------------------------ | ------------------------------------------------------------------------------------ |
+| 登録簿 / register    | P-03、P-04、P-09         | 決定、epic・track の対応、対応状況の根拠にする。タスクの完了・差し戻しは記録しない。 |
+| Schedule（track）    | P-04、P-09、実行サイクル | P-04 が更新し、計画の正本とする。状態は実行記録に持つ。                              |
+| 実行計画 / plan      | P-04、実行サイクル       | P-04 が生成し、計画から実行への引き渡しに使う。                                      |
+| 実行記録             | P-09、実行サイクル       | 状態・結果と、P-11 の照合・人間の判断の正本とする。                                  |
+| 成果物 / deliverable | P-10、実行サイクル       | P-07 が更新し、P-11 で人間が完成を確定する。                                         |
+| 評価結果             | P-09、実行サイクル       | P-08 が更新し、完了判断と報告に使う評価の正本とする。                                |
+| 進捗報告             | P-09、P-10、実行サイクル | P-09 が更新し、P-11 の人間の判断へ判断事項を渡す。P-10 は生成済みの報告を読む。      |
+| 派生ビュー・索引     | P-10                     | P-10 が正本との整合を確認して更新・提供する。進捗報告の生成ビューは含めない。        |
 
 ## 5. 概念データフロー
 
@@ -151,13 +152,15 @@ catalog_def -> catalog: "成果物定義・完了条件・根拠参照" { class:
 catalog_def -> planning: "検証済み成果物カタログ" { class: flow_schedule }
 catalog -> planning: "定義の正本" { class: read_flow }
 kata -> planning: "Kata grade・作成要件" { class: read_flow }
-config -> planning: "メンバー・ロール" { class: read_flow }
+config -> planning: "agent 名簿" { class: read_flow }
 register -> planning: "epic・track の対応" { class: read_flow }
 strategy -> planning: "生成戦略" { class: read_flow }
 planning -> strategy: "整合済みの戦略" { class: flow_schedule }
 planning -> schedule: "タスク・担当・依存・マイルストーン" { class: flow_schedule }
 planning -> plan: "対象・手順・完了条件" { class: flow_schedule }
 ```
+
+P-04 の展開が読む名簿は agent のものだけで、戦略の agent の割り当てを照合する。人のメンバーとロールは、PM が戦略の担当規則を定めるときに参照し、展開では照合しない。
 
 ### 5.2. 計画に沿った実行と評価
 
@@ -368,7 +371,7 @@ classes: {
 report_time: "⚡ 定期的な報告時期が\n到来した" { class: event }
 reporting: "📅 P-09 進捗可視化報告" { class: process_schedule }
 catalog: "📚 成果物カタログ / catalog" { class: store_master }
-strategy: "🧭 スケジュール戦略" { class: store_master }
+routine: "⏰ 定期実行定義 / routine" { class: store_master }
 schedule: "📅 Schedule（track）" { class: store_transaction }
 register: "📒 登録簿 / register" { class: store_transaction }
 record: "🧾 実行記録" { class: store_transaction }
@@ -378,8 +381,8 @@ reported: "⚡ 要求された進捗報告を\n関係者が参照できた" { cl
 
 report_time -> reporting: "報告契機" { class: event_flow }
 catalog -> reporting: "報告対象の定義" { class: read_flow }
-strategy -> reporting: "ゲート・マイルストーン基準" { class: read_flow }
-schedule -> reporting: "計画" { class: read_flow }
+routine -> reporting: "定期実行の予定" { class: read_flow }
+schedule -> reporting: "計画・ゲート・マイルストーン" { class: read_flow }
 record -> reporting: "実績・実行状態" { class: read_flow }
 register -> reporting: "判断事項・対応状況" { class: read_flow }
 grade -> reporting: "grade・finding" { class: read_flow }
@@ -389,7 +392,7 @@ reporting -> reported: "報告提供完了" { class: flow_schedule }
 
 ### 5.5. 派生情報の閲覧提供
 
-生成要求を受け、正本と整合する派生ビュー・索引を閲覧提供する。
+生成要求を受け、正本と整合する派生ビュー・索引を閲覧提供する。Schedule・登録簿・実行記録は P-09 が読んで進捗報告にまとめ、P-10 は生成済みの進捗報告を読む。
 
 ```d2
 shape: sequence_diagram
@@ -450,19 +453,17 @@ classes: {
 
 generate_request: "⚡ 派生成果物の生成が\n要求された" { class: event }
 publishing: "📅 P-10 派生生成閲覧提供" { class: process_schedule }
+config: "🧩 稼働構成" { class: store_master }
 catalog: "📚 成果物カタログ / catalog" { class: store_master }
-schedule: "📅 Schedule（track）" { class: store_transaction }
-register: "📒 登録簿 / register" { class: store_transaction }
-record: "🧾 実行記録" { class: store_transaction }
+report: "📊 進捗報告" { class: store_transaction }
 deliverable: "📄 成果物 / deliverable" { class: store_transaction }
 derived: "🗂️ 派生ビュー・索引" { class: store_transaction }
 published: "⚡ 正本と整合する派生情報を\n関係者が閲覧できた" { class: event }
 
 generate_request -> publishing: "生成契機" { class: event_flow }
-catalog -> publishing: "生成対象の定義" { class: read_flow }
-schedule -> publishing: "計画の正本" { class: read_flow }
-register -> publishing: "登録項目の正本" { class: read_flow }
-record -> publishing: "実行結果の正本" { class: read_flow }
+config -> publishing: "プロジェクトの置き場の設定" { class: read_flow }
+report -> publishing: "生成済みの進捗報告" { class: read_flow }
+catalog -> publishing: "カタログ" { class: read_flow }
 deliverable -> publishing: "成果物の正本" { class: read_flow }
 publishing -> derived: "整合確認済みの派生情報" { class: flow_schedule }
 publishing -> published: "閲覧提供完了" { class: flow_schedule }
