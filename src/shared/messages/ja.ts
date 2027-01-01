@@ -56,6 +56,18 @@ export const ja = {
   "doctor.envFile.detail": "リポジトリ直下の .env は読み込まなくなりました: {names}",
   "doctor.envFile.hint":
     "これらの変数が要るなら、specdojo を起動する側の環境変数へ移してください。",
+  "doctor.gitattributes.missing":
+    "見つかりません（Windows で clone すると改行が CRLF になり、検査で止まることがあります）",
+  "doctor.gitattributes.incomplete":
+    "改行をそろえる行が足りません（Windows で clone すると改行がずれることがあります）: {lines}",
+  "doctor.gitattributes.hint":
+    "npx specdojo config init で足りない行を足せます。今ある設定は変わりません。",
+  "doctor.orchScripts.shell":
+    "{names} は $(cat …) を使うため、Windows ではオーケストレーターに指示が渡りません",
+  "doctor.orchScripts.settings":
+    "{names} に --settings が無いため、オーケストレーターが specdojo の権限の設定なしで起動します",
+  "doctor.orchScripts.hint":
+    "package.json の scripts の行を次の行に置き換え、自分で足した引数は移してください。行が指すファイルが無ければ、npx specdojo config scaffold --provider {provider} で足せます。",
   "doctor.install.linux":
     "sudo apt install {tool}（Debian・Ubuntu の例。ほかでは、ディストリビューションのパッケージ管理のコマンドで {tool} を導入してください）",
   "doctor.install.windowsGit":
