@@ -1,0 +1,344 @@
+# yaml-language-server: $schema=../../../../specdojo/schemas/v1/bdd.schema.yaml
+id: bdd-project-config
+type: data
+title: 業務データ辞書（プロジェクト構成）
+status: draft
+rulebook: specdojo:bdd-rulebook
+owners: [BA]
+
+# 範囲: どの project があり、文書・リポジトリ・実行の置き場をどこにするかを定める `.specdojo/specdojo.config.json` と、
+# その一部を端末ごとに上書きする `.specdojo/specdojo.local.config.json`。保存先は JSON ファイルで、DB テーブルは持たない。
+# 対象外: 名簿・実行既定値・権限設定の中身（bdd-operations-config、sysd-agent-settings）、worktree と branch の実体（bdd-worktree-branch）。
+# 正本: 型・必須・パターン・既定値は specdojo-config.schema.yaml と設定リファレンス（specdojo:specdojo-config-reference）。
+# 読込時の検査と解決は src/shared/specdojo-config.ts（loadConfig）ほか。本書は業務上の意味と、schema から読めない規則を書く。
+entities:
+  - logical_name: リポジトリ共通設定
+    physical_name: repository_settings
+    description: >-
+      同じリポジトリの全 project で共有する設定で、`specdojo.config.json` のトップレベルに当たる。リポジトリに 1 つだけで、ファイルが無ければ設定なしとして扱う。
+      `version` と `projects` を必須とする。`projects`・`external_projects`・`references` の要素は下の各エンティティが扱う。
+      読込（`loadConfig`）は、共通設定にローカル設定を重ねた結果を検査し、リポジトリ・外部参照などの誤りをまとめて示して停止する。
+      schema の検査と読込の検査は一致しない。名前の重複や参照先の有無は読込だけが確かめ、トップレベルと project の未知のキーは読込を止めない。
+    schema_ref: docs/specdojo/schemas/v1/specdojo-config.schema.yaml
+    glossary_term_id: tm-repository-settings
+    related_terms: [tm-project-settings, tm-agent-registry, tm-external-project, tm-kata-authority]
+    key_fields: [version]
+    fields:
+      - logical_name: 設定形式の版
+        physical_name: version
+        description: >-
+          設定の形式の版で、`1` だけを受け付ける。リポジトリに 1 つの設定なので識別子を持たず、本辞書ではキーの欄にこの項目を置く。
+      - logical_name: 既定の対象 project
+        physical_name: current_project
+        description: >-
+          対象を指定しないコマンドが使う project の候補。選ぶ順は `--project`、環境変数 `SPECDOJO_PROJECT`、現在のブランチ、本項目、`projects` の先頭である（`src/shared/project-selection.ts`）。
+          読込では `projects` にあるかを確かめないため、誤った値は使うコマンドで分かる。
+      - logical_name: agent 名簿の置き場
+        physical_name: agent_members_path
+        description: >-
+          全 project で共有する agent 名簿の場所。agent が書き換えられないよう、`.specdojo/` 配下の相対パスの YAML だけを受け付ける。
+      - logical_name: 型の作成元
+        physical_name: kata_authority
+        description: >-
+          このリポジトリで作る型の ID に付ける識別子。未指定ではリポジトリのディレクトリ名から導き、`specdojo` と `prj-` 始まりは使わない。
+      - logical_name: 型の言語
+        physical_name: kata_locale
+        description: SpecDojo 同梱の型を読む言語。該当する言語の版が無い型は日本語版を使う。
+        allowed_values_detailed:
+          - value: ja
+            label: 日本語の型を使う（既定）
+          - value: en
+            label: 英語の型を優先する
+      - logical_name: 出力の言語
+        physical_name: output_locale
+        description: CLI が書く文と文書の言語。型の言語とは独立して決める。未翻訳の文は日本語になる。
+        allowed_values_detailed:
+          - value: ja
+            label: 日本語で書く（既定）
+          - value: en
+            label: 英語で書く
+
+  - logical_name: プロジェクト設定
+    physical_name: project_settings
+    description: >-
+      1 つの project の文書の置き場、共通文脈、運用の指定をまとめる単位で、`projects.<project-id>` に当たる。概念クラス図（[[ccd-project-planning]]）の「プロジェクト構成」に対応する。
+      置き場のうち `schedule_path`・`execution_path`・`playbook_path` は未指定でも既定の場所に解決する。`catalog_path`・`members_path`・`roles_path`・`viewpoints_path`・`project_register_path`・`routines_path`・`jobs_path` は未指定なら置き場を持たない。
+      `timeline_path` は非推奨で、`register_sync` は 0.19.0 で廃止し、指定すると読込が停止する。
+    schema_ref: docs/specdojo/schemas/v1/specdojo-config.schema.yaml#/$defs/Project
+    glossary_term_id: tm-project-settings
+    related_terms: [tm-product-repository, tm-human-roster, tm-role, tm-exec-defaults]
+    key_fields: [project_id]
+    fields:
+      - logical_name: project 識別子
+        physical_name: project_id
+        description: >-
+          `projects` のキー。設定内で一意であり、文書 ID の修飾、既定のブランチ名、`--project` の指定に使う。表示名とは区別する。
+          product リポジトリ名や外部参照の別名と同じ値は使えない。
+      - logical_name: 表示名
+        physical_name: name
+        description: 名簿やロール定義の雛形の見出しに使う名前。識別には使わない。
+      - logical_name: 文書の基準位置
+        physical_name: base_path
+        description: >-
+          project の文書の置き場に共通して前置する相対パス。指定すると各置き場の値はここからの相対になる。`run` のパスには適用しない。
+      - logical_name: 統合ブランチ
+        physical_name: integration_branch
+        glossary_term_id: tm-integration-branch
+        description: 登録簿の直接の記録を受けるブランチ。未指定では `project/<project-id>/develop` とする。
+      - logical_name: 共通文脈
+        physical_name: project_context
+        description: >-
+          成果物の作成・レビューの plan に渡す、判断の前提になる文書 ID の一覧。未指定では `prj-overview` を使い、空の一覧は渡さないことを表す。
+          成果物の先行依存（`depends_on`）ではない。
+      - logical_name: コミット種類の対応
+        physical_name: commit_types
+        description: 登録項目の種類と Conventional Commits の種類の対応。リポジトリごとの同名の指定も持てる。
+      - logical_name: 根拠の除外
+        physical_name: evidence
+        description: >-
+          実装の根拠がディレクトリのときに、生成物などを内容の照合から除く指定（`exclude`）。除外を変えると、そのディレクトリを根拠にする成果物の照合結果が変わる。
+      - logical_name: 確定の判定
+        physical_name: finalize
+        description: >-
+          人の確定タスクで、承認と読めない判定の完了を止めるか（`require_approval`）。既定では差し戻しだけが完了を止める。
+      - logical_name: 統括の宣言
+        physical_name: coordinator
+        description: >-
+          この project がほかの project を管理することの宣言。`manages` は同じ設定の project 識別子か外部参照の別名を 1 つ以上持ち、自分自身と重複は指定できない。
+          `limits.daily_autopilot` は 1 日に autopilot を付けられる件数の上限で、未指定では 10 とする。
+      - logical_name: 統括元
+        physical_name: coordinated_by
+        description: この project を管理する統括の project。`coordinator.manages` と同じ指し方で、自分自身は指定できない。
+
+  - logical_name: 同期設定
+    physical_name: sync_setting
+    description: >-
+      登録簿や実行の記録を、専用のブランチを介して端末間で共有する指定。`projects.<project-id>.sync` に当たり、project ごとに 0 か 1 つ持つ。未知のキーは読込でも拒む。
+    schema_ref: docs/specdojo/schemas/v1/specdojo-config.schema.yaml#/$defs/Project/properties/sync
+    key_fields: [project_id]
+    fields:
+      - logical_name: project 識別子
+        physical_name: project_id
+        description: 指定を持つ project。JSON では親のキーで表す。
+      - logical_name: 有効化
+        physical_name: enabled
+        description: 専用ブランチでの共有を使うか。既定は使わない。
+      - logical_name: 共有先
+        physical_name: remote
+        description: 専用ブランチを送受信する Git の remote 名。URL や refspec の記法は受け付けない。
+      - logical_name: 通信の制限時間
+        physical_name: fetch_timeout_seconds
+        description: 共有先と通信する Git のコマンド 1 回の上限（秒）。超えると操作は失敗する。
+      - logical_name: 専用ブランチ
+        physical_name: branches
+        description: >-
+          共有する記録の区分ごとのブランチ名。未指定では `project/<project-id>/sync/` の下の既定の名前を使う。
+        allowed_values_detailed:
+          - value: register
+            label: 登録簿の個票とイベント
+          - value: exec-events
+            label: タスクの実行イベント
+          - value: routine
+            label: 定期処理の記録と実行機会の印
+
+  - logical_name: プロダクトリポジトリ宣言
+    physical_name: product_repository
+    description: >-
+      project のタスクが変更対象にできる、project リポジトリとは別のリポジトリ（`repos[]` の要素）。project リポジトリ自身は宣言しない。
+      宣言が無ければ単一リポジトリで動く。場所が無い場合は読込で警告し、そのリポジトリを使う操作で失敗する。未知のキーは読込を止める。
+    schema_ref: docs/specdojo/schemas/v1/specdojo-config.schema.yaml#/$defs/Repo
+    glossary_term_id: tm-product-repository
+    related_terms: [tm-project-repository, tm-integration-branch]
+    key_fields: [project_id, name]
+    fields:
+      - logical_name: project 識別子
+        physical_name: project_id
+        description: 宣言を持つ project。JSON では親のキーで表す。
+      - logical_name: リポジトリ名
+        physical_name: name
+        description: >-
+          文書や対象の指定で `<name>:<path>` の接頭辞になる名前。project 内で一意とし、予約名の `project` と project 識別子は使えない。
+      - logical_name: 場所
+        physical_name: path
+        description: >-
+          main の作業ツリーを基準にした相対パス。絶対パスは使えず、端末ごとの違いはローカル設定で上書きする。
+          複数リポジトリのタスクの worktree では本項目ではなく隣の `<name>/` を使う。
+      - logical_name: 統合先
+        physical_name: integration_branch
+        description: タスクの成果を統合するブランチ。未指定ではリポジトリの現在のブランチとする。
+      - logical_name: 公開用ブランチ
+        physical_name: preview_branch
+        description: >-
+          承認を得た push で統合ブランチの先端を fast-forward で受け取るブランチ。未指定では公開用の push を許さない。
+          統合ブランチ（未指定なら `develop`）と同じ名前や、`main`・`release/` などの予約された名前は使えない。
+      - logical_name: 統合方式
+        physical_name: integration_strategy
+        description: タスクの成果を統合先へ反映する方法。
+        allowed_values_detailed:
+          - value: merge
+            label: 手元で merge commit を作る（既定）
+          - value: ff
+            label: fast-forward できる場合だけ反映する
+          - value: branch-only
+            label: ブランチを残し、product 側の PR で確認する
+      - logical_name: 作業ブランチ名の雛形
+        physical_name: branch_template
+        description: >-
+          作業ブランチ名の組み立て方。同じ項目の作業を見分けるため `{id}` か `{topic}` を含める。未指定では `feature/{topic}` とする。
+      - logical_name: 準備の指定
+        physical_name: setup
+        description: タスクの worktree を作るときに、依存の導入（`install`）と build を行うか。
+      - logical_name: 非公開
+        physical_name: private
+        description: >-
+          公開しないリポジトリの印。真のときは、project リポジトリに commit する実行記録へ内容を残さない。
+      - logical_name: コミット件名の出どころ
+        physical_name: commit_subject_source
+        description: product の commit 件名の題をどこから取るか。件名と merge の文の雛形は別の項目（`commit_subject_template`・`merge_message_template`）で指定する。
+        allowed_values_detailed:
+          - value: change
+            label: 実行者が報告した変更の要約（使えない場合は項目の題名）（既定）
+          - value: item
+            label: 登録項目の題名
+      - logical_name: コミット本文の記載
+        physical_name: commit_body
+        description: >-
+          変更の理由と要約を commit 本文に書くか。既定は書く。書き方の追加指示（`commit_body_instructions`）は、本項目を偽にした場合は指定できない。
+      - logical_name: 再統合時のコミット
+        physical_name: rerun_commit
+        description: 同じ登録項目を再び統合するときの commit の形。
+        allowed_values_detailed:
+          - value: numbered
+            label: 回数を件名に付けた新しい commit にする（既定）
+          - value: fixup
+            label: 最初の commit へまとめられる `fixup!` の commit にする
+
+  - logical_name: 外部プロジェクト参照
+    physical_name: external_project
+    description: >-
+      別リポジトリが持つ project の登録簿を別名で参照する指定（`external_projects.<alias>`）。タスクの変更対象の宣言（`repos`）とは用途が違う。
+      場所が無い場合は読込で警告し、参照する操作で失敗する。
+    schema_ref: docs/specdojo/schemas/v1/specdojo-config.schema.yaml#/$defs/ExternalProject
+    glossary_term_id: tm-external-project
+    key_fields: [alias]
+    fields:
+      - logical_name: 別名
+        physical_name: alias
+        description: "`external_projects` のキー。このリポジトリでの呼び名で、自分の project 識別子と重複できない。"
+      - logical_name: 場所
+        physical_name: path
+        description: 相手のリポジトリの相対パス。
+      - logical_name: 相手の project 識別子
+        physical_name: project_id
+        description: 相手のリポジトリで使う project 識別子。別名とは異なってよい。
+      - logical_name: 公開元の URL
+        physical_name: source_url
+        description: 相手の文書への wikilink を文書サイトで解決するための基準 URL。
+
+  - logical_name: 参照ディレクトリ
+    physical_name: reference_directory
+    description: >-
+      対話型オーケストレーターに読み取りだけを許すディレクトリ（`references.<alias>`）。タスクの対象にはしない。
+      存在しない場所や、書き込みできるリポジトリ（自身・`repos`・`external_projects`）と重なる場所は読込で拒む。
+    schema_ref: docs/specdojo/schemas/v1/specdojo-config.schema.yaml#/$defs/Reference
+    key_fields: [alias]
+    fields:
+      - logical_name: 別名
+        physical_name: alias
+        description: "`references` のキー。英小文字・数字・ハイフンで表す。"
+      - logical_name: 場所
+        physical_name: path
+        description: main の作業ツリーを基準にした相対パス。
+
+  - logical_name: 実行設定
+    physical_name: run_setting
+    description: >-
+      project のタスク実行の指定（`projects.<project-id>.run`）。実行者や失敗時の扱いそのものは実行既定値が持つ（[[bdd-operations-config]]）。
+    schema_ref: docs/specdojo/schemas/v1/specdojo-config.schema.yaml#/$defs/Run
+    related_terms: [tm-exec-defaults, tm-worktree]
+    key_fields: [project_id]
+    fields:
+      - logical_name: project 識別子
+        physical_name: project_id
+        description: 指定を持つ project。JSON では親のキーで表す。
+      - logical_name: 実行既定値の置き場
+        physical_name: exec_defaults
+        description: >-
+          その project が使う実行既定値ファイル。未指定では `.specdojo/exec-defaults.yaml` とする。旧名の `agent_config` は非推奨で、両方あれば本項目を使う。
+      - logical_name: 追加する親検証
+        physical_name: parent_validations
+        description: >-
+          実行者の終了後に親の処理が行う検証を、共有の一覧へこの project だけ追加する。ID だけの指定は project リポジトリを対象にし、`{ id, repo }` で product リポジトリを指定する。
+          除外の後に追加し、同じ組の重複は agent の起動前に失敗する。
+        allowed_values:
+          - validate-schema
+          - typecheck
+          - test-unit
+          - test-integration
+          - lint-ts
+          - lint-fm
+          - lint-md
+          - lint-mermaid
+          - lint-d2
+          - build
+          - format-check
+      - logical_name: 除外する親検証
+        physical_name: parent_validations_exclude
+        description: 共有の一覧からこの project だけ外す検証。共有の一覧に無い指定は失敗する。指定できる ID と形は追加と同じ。
+      - logical_name: worktree の置き場
+        physical_name: worktree_base
+        description: >-
+          タスクの作業ツリーを置くディレクトリ。相対パスは main の作業ツリーが基準。未指定では `../worktrees` とする。
+          `init` と `project add` は `../<リポジトリ名>-worktrees` を書き込むため、未指定の既定とは異なる。
+      - logical_name: 手元の依存の引き継ぎ
+        physical_name: inherit_linked_dependencies
+        description: main の作業ツリーで `npm link` した依存を、タスクの worktree にも写すか。既定は写す。
+      - logical_name: 登録簿の日付の時間帯
+        physical_name: register_date_timezone
+        description: 記録した UTC の日時から登録日・完了日を決める IANA の時間帯名。未指定では UTC。
+      - logical_name: 実行ログの保持日数
+        physical_name: log_retention_days
+        description: >-
+          項目を閉じた後、追跡していない実行ログと計測値を残す日数。未指定では 7 日で、偽なら消さない。消すのは `exec run` の開始時である。
+
+  - logical_name: ローカル設定
+    physical_name: local_setting
+    description: >-
+      共通設定を端末ごとに上書きする、Git で追跡しないファイル（`.specdojo/specdojo.local.config.json`）。schema は無く、`src/shared/local-config.ts` が検査して許可外のキーを拒む。
+      上書きできるのは、`projects.<project-id>.repos[]`（共有で宣言済みのリポジトリは `path` だけ、未宣言のリポジトリは追加できる）、`external_projects`（共有にある別名は `path` だけ、新しい別名は追加できる）、`references`、下の項目である。
+      linked worktree では main のローカル設定、その worktree のローカル設定の順に重ねる。環境変数 `SPECDOJO_LOCAL_CONFIG` を指定した場合は指定のファイルだけを使い、`none` なら重ねない。main の作業ツリーではこの変数を無視する。
+    key_fields: [file_path]
+    fields:
+      - logical_name: 置き場
+        physical_name: file_path
+        type: string
+        description: どの作業ツリーの設定かを見分けるファイルの場所。ファイル内には書かない。
+        constraints:
+          required: true
+          unique: true
+        example: .specdojo/specdojo.local.config.json
+      - logical_name: 設定形式の版
+        physical_name: version
+        type: integer
+        description: ローカル設定の形式の版。
+        constraints:
+          required: true
+          min: 1
+          max: 1
+        example: 1
+      - logical_name: 同期用 worktree の置き場
+        physical_name: sync_worktree_root
+        type: string
+        description: >-
+          同期用の専用ブランチの作業ツリーを置く絶対パス。端末のファイル構成に依存するため、ローカル設定だけで指定する。linked worktree 側のローカル設定でも指定できない。
+        constraints:
+          required: false
+        example: /home/user/specdojo-sync
+      - logical_name: 利用者の識別名
+        physical_name: user_nickname
+        type: string
+        description: >-
+          この端末を使う人の名前で、JSON では `user.nickname` に当たる。人の名簿がある場合は、名簿の識別名か別名でなければ読込が停止する。linked worktree 側のローカル設定では指定できない。
+        constraints:
+          required: false
+        example: alice
