@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 39b344ddf8d52b8b4e1c67167fdde76c26cfe6ca4a6549cd0fa805e459fdbed1
-    date: "2026-12-30"
+    source_hash: 862c9ab88cf23bf0d49fbf4c86f5c87e63436e314f0b96f5e39bb9315920e0aa
+    date: "2027-01-01"
 ---
 
 # exec Operation Guide
@@ -541,13 +541,13 @@ See “Returning a completed task to todo” for the handling when canceling the
 
 When the rate limit of an AI model is reached, `exec run` follows `rate_limit_policy` in `.specdojo/exec-defaults.yaml`.
 
-| Situation                                             | Representative response                                                               |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| There is a candidate of another provider / agent      | Switches to the next candidate, and independent Ready tasks continue                  |
-| reset / retry-after can be obtained                   | Keeps the resume time and worktree, and resumes with `exec resume --due` or `--task`  |
-| The time is unknown and there is an explicit cooldown | Records the resume time from the configured cooldown                                  |
-| The time is unknown and there is no cooldown either   | Does not estimate the time, and leaves it to a human as normal blocked                |
-| `quota_exhausted`                                     | Does not resume automatically, and leaves it to a human if there is no other provider |
+| Situation                                             | Representative response                                                                                                                                                                                                    |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| There is a candidate of another provider / agent      | Switches to the next candidate, and independent Ready tasks continue                                                                                                                                                       |
+| reset / retry-after can be obtained                   | Keeps the resume time and worktree, and resumes with `exec resume --due` or `--task`                                                                                                                                       |
+| The time is unknown and there is an explicit cooldown | Records the resume time from the configured cooldown (not used for `quota_exhausted`)                                                                                                                                      |
+| The time is unknown and there is no cooldown either   | Does not estimate the time, and leaves it to a human as normal blocked                                                                                                                                                     |
+| `quota_exhausted`                                     | Resumes automatically after the resume time, as in the reset / retry-after row, only when the provider shows that time. Otherwise it does not resume automatically, and leaves it to a human if there is no other provider |
 
 For a task whose resume time (due) is recorded, you can use both `exec resume --due`, which resumes all together, and `exec resume --task <task-id>`, which resumes the specified task immediately. You can choose `--due` for automatic recovery by scheduled execution, and `--task` for checking individual behavior or resuming early by hand.
 
