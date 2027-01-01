@@ -15,13 +15,13 @@ specdojo:
       based_on: _BASED_ON_
   translated_from:
     locale: ja
-    source_hash: 8f64975ded6962e77a1a39f746eb38ce9e9874c1ab14cb5b206c466e0e2bdf0a
-    date: "2026-12-29"
+    source_hash: fbf39fafa1a0af03a20fe7a5602b97be5ddc4d55eeaf5cdfa039de8e6978f296
+    date: "2027-01-02"
 ---
 
 # _DELIVERABLE_NAME_
 
-<!-- Write roles as Role codes, and do not write names of individuals. Add `_UNDECIDED_` to values that are not decided, and `_ASSUMPTION_` to provisional values without a basis. -->
+<!-- Write roles as Role codes, and do not write names of individuals. Add `_UNDECIDED_` to values that are not decided, and `_ASSUMPTION_` to provisional values without a basis, with who decides and when. -->
 
 ## 1. Overview (target and purpose)
 

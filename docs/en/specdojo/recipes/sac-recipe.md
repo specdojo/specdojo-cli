@@ -7,8 +7,8 @@ specdojo:
   sample: specdojo:sac-sample
   translated_from:
     locale: ja
-    source_hash: 91e6dfc3e8083d95c83ede30bb7d951daa36dddf006624be56837733ecc8733e
-    date: "2026-12-28"
+    source_hash: 86980754fa439d1231afb581e1d74977e6b42195c11611776fd69835a659485b
+    date: "2027-01-02"
 ---
 
 # System Acceptance Criteria (SAC) Recipe
@@ -72,13 +72,15 @@ Tips:
 
 Questions:
 
-- Is an undecided item waiting for facts or measurements to be confirmed (`_TODO_`), or for a decision on a criterion or policy (`_UNDECIDED_`)?
+- Is an undecided item waiting for facts or measurements to be confirmed (`_TODO_`), for a decision on a criterion or policy (`_UNDECIDED_`), or is it a provisional value (`_ASSUMPTION_`)?
+- For a matter waiting for a decision and a provisional value, who decides it, and before or after which occurrence?
 - Which acceptance criterion does it affect? Until it is decided, is that criterion excluded from the assessment (out of scope or on hold), or judged with a provisional value?
 
 Tips:
 
 - For an item without information for the decision, do not force an acceptance criterion; make it out of scope, and leave the condition for adding it.
-- Write “None” if nothing is unresolved. When a matter is decided, correct the basis requirement first, then reflect it in the body and remove the `_TODO_` or `_UNDECIDED_` label.
+- Write “None” if nothing is unresolved. When a matter is decided, correct the basis requirement first, then reflect it in the body and remove the `_TODO_`, `_UNDECIDED_`, or `_ASSUMPTION_` label.
+- A test that has not been carried out yet is not an unresolved matter. Do not add a marker; write the test used for the assessment.
 
 ## 5. Going deeper
 
@@ -91,14 +93,14 @@ Look for claims without a counterpart in the following order.
 
 ## 6. Good and bad examples
 
-| Viewpoint        | Good example                                                                                                                                    | Bad example                                                   |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| Range            | At the peak time, the response of the checkout finalization is within the criterion, and the number of checkouts sent matches the sales records | The performance of the system is sufficient                   |
-| Expected results | For 10 minutes at a load of 100 RPS, the P95 of the response time is within 500ms (or what was sent matches what was recorded)                  | It works even under load                                      |
-| Assessment       | Passes if the P95 value in the test report is within 500ms (P99 is only recorded)                                                               | It is working without problems                                |
-| Basis            | The basis requirements are the authoritative source for thresholds and needs, and a summary of the assessment criteria is mapped to them        | The writer decides new thresholds or needs                    |
-| Undecided        | Leaves with `_UNDECIDED_` the open question, the affected IDs, and whether it uses a provisional value or is excluded from the assessment       | Performance will be considered in the future                  |
-| Boundary         | Leaves the conditions that must hold for business scenarios to BAC, and covers the pass criteria of the whole system in SAC                     | Restates the conditions that must hold for business scenarios |
+| Viewpoint        | Good example                                                                                                                                                    | Bad example                                                   |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| Range            | At the peak time, the response of the checkout finalization is within the criterion, and the number of checkouts sent matches the sales records                 | The performance of the system is sufficient                   |
+| Expected results | For 10 minutes at a load of 100 RPS, the P95 of the response time is within 500ms (or what was sent matches what was recorded)                                  | It works even under load                                      |
+| Assessment       | Passes if the P95 value in the test report is within 500ms (P99 is only recorded)                                                                               | It is working without problems                                |
+| Basis            | The basis requirements are the authoritative source for thresholds and needs, and a summary of the assessment criteria is mapped to them                        | The writer decides new thresholds or needs                    |
+| Undecided        | Leaves with `_UNDECIDED_` the open question, the affected IDs, whether it uses a provisional value or is excluded from the assessment, and who decides and when | Performance will be considered in the future                  |
+| Boundary         | Leaves the conditions that must hold for business scenarios to BAC, and covers the pass criteria of the whole system in SAC                                     | Restates the conditions that must hold for business scenarios |
 
 ## 7. Viewpoints
 
@@ -113,5 +115,5 @@ Look for claims without a counterpart in the following order.
 
 - The basis in the body matches `based_on` in the frontmatter, and the referenced IDs resolve (check this with the validation of the repository, such as the frontmatter check in the `Validation` section of the [[specdojo:document-metadata-standard|Document Metadata Standard]], and do not include lint itself in the acceptance criteria).
 - The exit criteria and the mapping table in the overview can be traced to the acceptance criterion IDs and the basis, and existing IDs have not been renumbered in a revision.
-- Undecided values are not written in the expected results as if they were decided, and provisional values are explicitly stated to be provisional and mapped to `_TODO_` or `_UNDECIDED_` in “Notes / future issues”.
+- Undecided values are not written in the expected results as if they were decided, and provisional values are explicitly stated to be provisional and mapped to `_UNDECIDED_` or `_ASSUMPTION_` in “Notes / future issues”, with who decides and when. No `_TODO_` remains.
 - The state in which the criteria can be agreed on is distinguished from a track record of having run the tests and passed.

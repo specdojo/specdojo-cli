@@ -150,6 +150,7 @@ Impact Analysis (Interface) Rulebook
 ### 6.6. 未解決事項
 
 - 論点ごとに不足情報、判断・対応への影響、当面の扱い、決定期限、担当（Role code）を記載する。該当がなければ「なし」とする。
+- 表の外に `_UNDECIDED_`・`_ASSUMPTION_` を書くときも、決める人と決める時機を [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] の「文脈の目印」に従って添える。
 - 次の条件に当てはまる事項はプロジェクト登録簿へ転記し、転記先の登録項目 ID（`PJR-XXXX`）を記載する。
 
 | 条件                                                     | 転記先の `item_type` |

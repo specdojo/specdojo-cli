@@ -79,6 +79,7 @@ import {
   previousAgentFindings,
   restatedFindingNotes,
 } from "./previous-findings.js";
+import { scanDecisionMarkers } from "./pending-markers.js";
 import { combineSizeFindings, documentSizeMetrics } from "./size-metrics.js";
 import {
   pathBasedDetailId,
@@ -1023,6 +1024,7 @@ export async function applyGradeSubmission(opts: {
         ],
       };
       const summary = scoreDocument(evaluated, rubric, opts.viewpoints, opts.target);
+      const pending = opts.target === "deliverable" ? scanDecisionMarkers(document).pending : [];
       const gradedAt = (opts.now ?? new Date()).toISOString();
       const usedIds = new Set<string>();
       let sequence = 0;
@@ -1103,6 +1105,7 @@ export async function applyGradeSubmission(opts: {
             }
           : {}),
         ...(recheck.length > 0 ? { recheck } : {}),
+        ...(pending.length > 0 ? { pending_decisions: pending } : {}),
         ...(levelCorrections.length > 0 ? { level_corrections: levelCorrections } : {}),
         ...(criteriaResults && detailRef
           ? {

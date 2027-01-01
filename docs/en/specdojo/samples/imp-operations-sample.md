@@ -10,8 +10,8 @@ specdojo:
     - specdojo:imp-data-sample
   translated_from:
     locale: ja
-    source_hash: 39bf4fd7a643a62e8727153748a0661cd9de7cd3a7f5861f85ed714d983caaba
-    date: "2026-12-28"
+    source_hash: 6c6576864aa327cd9bdad7897f2cfdca51b82152d977025965677ee79951e010
+    date: "2027-01-02"
 ---
 
 # Impact Analysis (Operations) Sample
@@ -24,7 +24,7 @@ This document assesses the impact of the change request `PJR-C4A1` (introduction
 - Operations areas out of scope: the shift arrangement for shopkeeping (because the people who do the shopkeeping and their time slots do not change), and operation when the device breaks down (because the configuration of one tablet does not change).
 - Target period: 2026-05-01 (start of the assessment of the operational impact) to 2026-07-31 (completion date of the retrospective of monthly operations after the switchover).
 
-_ASSUMPTION_: The switchover day is 2026-06-01, the same as in the impact analysis (data). The monitoring mechanism is that the sales management app shows a warning on the screen of the tablet and leaves the warning in a record in the device. No external monitoring service or notification destination is used.
+_ASSUMPTION_: The switchover day is 2026-06-01, the same as in the impact analysis (data). The monitoring mechanism is that the sales management app shows a warning on the screen of the tablet and leaves the warning in a record in the device. No external monitoring service or notification destination is used. Decided by: `PO`; decided when: the change request is approved.
 
 ## 2. Overview of the change request
 
@@ -40,7 +40,7 @@ There are 3 success conditions, as follows, and the acceptance check from the st
 | The time from the detection of a discount application error to the start of the first response is within the upper limit | Warning records and first response records | For all cases in the same period, the difference between the time the warning was shown and the time recorded for the first response is within the upper limit. Until the upper limit is decided, a first response record exists by the close of business on the day the warning was shown |
 | The daily closing is completed on 90% or more of the business days                                                       | Daily closing records                      | Percentage of the business days from 2026-06-01 to 2026-06-30 on which the closing was completed on the same day                                                                                                                                                                           |
 
-_UNDECIDED_: The shop representative decides the upper limit of the time to the start of the first response (unresolved matter `PJR-P4Q1`).
+_UNDECIDED_: The upper limit of the time to the start of the first response (unresolved matter `PJR-P4Q1`). Decided by: `PO`; decided when: by 2026-05-15.
 
 ## 3. Impact analysis summary
 

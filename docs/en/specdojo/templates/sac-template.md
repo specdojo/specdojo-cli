@@ -12,8 +12,8 @@ specdojo:
       based_on: _BASED_ON_
   translated_from:
     locale: ja
-    source_hash: 4c59b0e5826ff7d7a3741ba7e2edee37c724f04b8f7a114cabe376358dba89d9
-    date: "2026-12-23"
+    source_hash: 615ce6294eeddf9bf7eabb0d916e604c5dbe0afdec43de430b1de2df670d447b
+    date: "2027-01-02"
 ---
 
 # _DELIVERABLE_NAME_
@@ -62,7 +62,7 @@ _TODO_: Where to observe, and the boundary between pass and fail (example: it pa
 
 ## 3. Notes / future issues
 
-<!-- When nothing is unresolved, replace the table with “None”. -->
+<!-- When nothing is unresolved, replace the table with “None”. Change `_TODO_` in the open question to `_UNDECIDED_` for a matter waiting for a decision and to `_ASSUMPTION_` for a provisional value, and write who decides and when in “Interim handling”. -->
 
 | Open question   | Affected acceptance criteria | Interim handling |
 | --------------- | ---------------------------- | ---------------- |

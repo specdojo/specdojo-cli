@@ -9,8 +9,8 @@ specdojo:
     - prj-0001:pjr-c4a1-barcode-checkout-and-discount
   translated_from:
     locale: ja
-    source_hash: 27dac77d0d8f041b557fba54fa81a292b026fec83583017bdeef1d727172d9e0
-    date: "2026-12-28"
+    source_hash: 69c11b68b1a4dc56f80e933ee578380c459cf9fb9d0355813bd81efe1b025393
+    date: "2027-01-02"
 ---
 
 # Impact Analysis (Data) Sample
@@ -23,7 +23,7 @@ This document decides the impact of the change request `PJR-C4A1` (introduction 
 - Data areas out of scope: customer data and outstanding credit balances (because the calculation specification for credit does not change, and neither do the fields or counts), inventory quantities (because the rule for subtracting inventory does not change with barcode checkout), and data volume (because the number of checkouts per day does not change, and the only increase is one record appended to the campaign application history per discount).
 - Target period: 2026-05-01 (start of the assessment of the data impact) to 2026-07-31 (completion date of the monthly comparison after the migration).
 
-_ASSUMPTION_: The day on which data starts to be recorded with the new fields (switchover day) is 2026-06-01, the same planned release date as in the impact analysis (business).
+_ASSUMPTION_: The day on which data starts to be recorded with the new fields (switchover day) is 2026-06-01, the same planned release date as in the impact analysis (business). Decided by: `PO`; decided when: the change request is approved.
 
 ## 2. Overview of the change request
 
@@ -43,7 +43,7 @@ There are 3 success conditions, as follows, and the acceptance check passes when
 
 The degree of impact is assessed after applying the following boundary values.
 
-- Allowed downtime: A stop during business hours is 0 minutes, and the migration work is done after the close of business. The upper limit of the time available after the close of business is _UNDECIDED_ (decided by the shop representative; unresolved matter `PJR-D4Q3`).
+- Allowed downtime: A stop during business hours is 0 minutes, and the migration work is done after the close of business. The upper limit of the time available after the close of business is _UNDECIDED_ (decided by: `PO`; decided when: by 2026-05-12; unresolved matter `PJR-D4Q3`).
 - Range that can be resolved by correction: The difference in the daily sales totals after the migration can be brought back to 0 yen. If even one difference that cannot be brought back remains, it is regarded as “an inconsistency that cannot be resolved even by correction”.
 - Tolerance for matching failures: 0 for the top 30 items by sales. For other items, a matching failure is not regarded as a business stop, because checkout can be continued with manual input.
 

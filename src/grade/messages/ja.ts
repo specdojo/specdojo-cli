@@ -6,6 +6,8 @@ export const ja = {
   "structure.frontmatterMissing": "Frontmatter の specdojo.{key} が未設定です。",
   "structure.headingMissing": "本文に H1 見出しがありません。",
   "placeholder.unresolved": "未解決の {markers} が残っています。",
+  "placeholder.incomplete":
+    "決める人と決める時機がそろっていない {markers} が {count} 件残っています（本文の行: {lines}）。同じ項目に「決める人: 」「決める時機: 」を書き足すか、決めて印を外してください。",
 
   "size.messagePrefix": "大きさの指標:",
   "size.sampleRatio":
@@ -97,6 +99,8 @@ export const ja = {
     "3. 良い実例がある場合は、章ごとの具体性、根拠の密度、過不足を評価対象と比較して記載水準を判定する。表現の類似や実例自体の欠点を評価理由にせず、rubric と viewpoint を最終的な判定基準にする。",
   "plan.steps.judge":
     "4. 評価対象を次の rubric と viewpoint に照らし、各 viewpoint を 0-4 で判定する。ある viewpoint の finding の有無から、ほかの viewpoint の判定を推論しない。",
+  "plan.steps.markers":
+    "   - `_TODO_`・`_UNDECIDED_`・`_ASSUMPTION_` が残っていることは、CLI が判定する。決める人と決める時機が書いてある `_UNDECIDED_`・`_ASSUMPTION_` は判断待ちであり、印が残ることや値が未確定であることだけを理由に、指摘や level の引き下げをしない。前回の指摘にあっても、理由がそれだけなら再掲しない。決めるまでの扱いが本文と矛盾する、影響する項目が分からないなど、別の問題は指摘する。",
   "plan.steps.language":
     "5. 判定根拠と新しい finding の message は日本語で記述する。固有名詞・識別子・引用は原文を保ってよい。",
   "plan.steps.finding":

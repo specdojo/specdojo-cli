@@ -15,13 +15,13 @@ specdojo:
       based_on: _BASED_ON_
   translated_from:
     locale: ja
-    source_hash: 70a9c209d2d1f3af65cddb2cf5d365812c54a1925a97cb2be4f6abf2cc6bd849
-    date: "2026-12-29"
+    source_hash: 89bc8b6cb071fb8701d7607a7cdb52014f577016023c9b2c36c4c0183540b86b
+    date: "2027-01-02"
 ---
 
 # _DELIVERABLE_NAME_
 
-<!-- Write roles as Role codes, and do not write names of individuals. Add `_UNDECIDED_` to values that are not decided, and `_ASSUMPTION_` to provisional values without a basis. -->
+<!-- Write roles as Role codes, and do not write names of individuals. Add `_UNDECIDED_` to values that are not decided, and `_ASSUMPTION_` to provisional values without a basis, with who decides and when. -->
 
 ## 1. Overview (target and purpose)
 
@@ -90,7 +90,7 @@ When a criterion value is changed, revise the acceptance criteria, contracts and
 
 ## 6. Unresolved matters
 
-<!-- Add a row for each criterion value, external SLA, and technical premise that is not decided. If there are none, delete this section. Include when it is to be decided in the text of “Interim handling”, and do not add columns. -->
+<!-- Add a row for each criterion value, external SLA, and technical premise that is not decided. If there are none, delete this section. Include who decides and when in the text of “Interim handling”, and do not add columns. -->
 
 | Open question                   | Interim handling   | Requirement IDs to correct when it is decided |
 | ------------------------------- | ------------------ | --------------------------------------------- |

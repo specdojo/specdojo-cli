@@ -222,6 +222,27 @@ properties:
               message:
                 type: string
                 minLength: 1
+  pending_decisions:
+    type: array
+    minItems: 1
+    description: >
+      Markers left in the document that name who decides them and when. They wait for that decision,
+      so they are not findings and do not change the verdict. Omitted when there are none and in
+      earlier results.
+    items:
+      type: object
+      additionalProperties: false
+      required: [marker, line, anchor]
+      properties:
+        marker:
+          enum: [_UNDECIDED_, _ASSUMPTION_]
+        line:
+          type: integer
+          minimum: 1
+          description: "Line of the body without frontmatter (whole file for YAML)."
+        anchor:
+          type: string
+          description: "Text of that line when graded."
   level_corrections:
     type: array
     items:

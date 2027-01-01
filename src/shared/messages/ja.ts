@@ -192,6 +192,8 @@ export const ja = {
   // plan に差し込む文。見出しは ../document-headings.ts から引く。
   "plan.none": "なし",
   "plan.outsideCatalog": "カタログにない文書（`done_criteria` なし）",
+  "plan.grade.pending":
+    "判断待ちの印（決める人と決める時機が書いてある未決・仮置き。finding ではない）:",
   "plan.grade.recheck":
     "要再確認の観点（前回の指摘がすべて根拠を失って外れた。直ったことは確かめられていない）:",
   "plan.grade.recheckItem": "`{viewpoint}`: 外す前の level {level}（{findings}）",

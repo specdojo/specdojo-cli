@@ -9,8 +9,8 @@ specdojo:
     - prj-0001:pjr-c4a1-barcode-checkout-and-discount
   translated_from:
     locale: ja
-    source_hash: d969efdcd2b7299d96b80132f2a01ea59ec7e6481171b99f9a44574f7fc1de7a
-    date: "2026-12-28"
+    source_hash: ee5c3bf728ddae537eb0c4ea5c699e9b9c22636edc67841e1aba5c9c9adc7677
+    date: "2027-01-02"
 ---
 
 # Impact Analysis (Interface) Sample
@@ -24,7 +24,7 @@ This document is for deciding the impact of the change request `PJR-C4A1` (intro
 - Matters this document does not decide: the definitions of the fields sent and received and the handling of response codes of each interface (decided in each interface specification), and the transaction records and configuration files in the shop terminal (handled as inputs and outputs in the CLI specification).
 - Target period: 2026-05-01 (start of the assessment of the interface impact) to 2026-06-07 (the day on which checking the integration results of the week after the switchover with headquarters is finished).
 
-_ASSUMPTION_: The day on which integration starts with the new interfaces (switchover day) is 2026-06-01, the same planned release date as in the impact analysis (data).
+_ASSUMPTION_: The day on which integration starts with the new interfaces (switchover day) is 2026-06-01, the same planned release date as in the impact analysis (data). Decided by: `PO`; decided when: the change request is approved.
 
 ## 2. Overview of the change request
 

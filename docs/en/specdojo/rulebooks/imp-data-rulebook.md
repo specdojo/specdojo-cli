@@ -9,8 +9,8 @@ specdojo:
   template: specdojo:imp-data-template
   translated_from:
     locale: ja
-    source_hash: 617e846d91c27a0c6e292441ed3dcfd82cdd8e4d4cfd1d613fd30e570159587c
-    date: "2026-12-29"
+    source_hash: d319773ae32b5f4087614858cf43ebf9fcfe287a81e859fbe7a5f19f9972c3da
+    date: "2027-01-02"
 ---
 
 # Impact Analysis (Data) Rulebook
@@ -137,6 +137,7 @@ This section shows the decision criteria for each section, with good and bad exa
 ### 6.6. Unresolved matters
 
 - For each open question, write the missing information, the impact on decisions and responses, the interim handling, the decision deadline, and the owner (Role code). Write “None” if nothing applies.
+- When you write `_UNDECIDED_` or `_ASSUMPTION_` outside the table, also add who decides and when, following “Context markers” in the [[specdojo:document-metadata-standard|Document Metadata Standard]].
 - Copy matters that meet the following conditions to the project register, and write the ID of the register item they were copied to (`PJR-XXXX`).
 
 | Condition                                                                                       | `item_type` of the register item copied to |

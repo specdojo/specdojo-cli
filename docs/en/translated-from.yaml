@@ -3,8 +3,8 @@
 # 翻訳を原文に合わせ直したら、原文の SHA-256 と日付を書き直す（specdojo index stale-translations で確かめる）。
 files:
   specdojo/defaults/pm-review-viewpoints.yaml:
-    source_hash: 95915430eef746ec4fa8b0770da2788ea801ef57e123faadd0a999b333064f34
-    date: "2026-12-24"
+    source_hash: d3ccd6220f4b29e4b58d701ea54cf49dcab9b445a1c41266ad4fddd3bcf0508a
+    date: "2027-01-02"
   specdojo/exec-templates/xep-bootstrap-template.md:
     source_hash: 4b33a9a5b8bbabf2bb4779ddcfdae6226d6e97ac4df3304c2753a669cdd3e27f
     date: "2026-12-24"

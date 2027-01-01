@@ -7,6 +7,11 @@ export const en = {
   "structure.frontmatterMissing": "specdojo.{key} is not set in the frontmatter.",
   "structure.headingMissing": "The body has no H1 heading.",
   "placeholder.unresolved": "Unresolved {markers} remains.",
+  "placeholder.incomplete": {
+    one: "{count} {markers} remains without both who decides it and when (body line: {lines}). Add “Decided by: ” and “Decided when: ” to the same item, or decide it and remove the marker.",
+    other:
+      "{count} {markers} remain without both who decides them and when (body lines: {lines}). Add “Decided by: ” and “Decided when: ” to the same items, or decide them and remove the markers.",
+  },
 
   "size.messagePrefix": "Size metrics:",
   "size.sampleRatio":
@@ -115,6 +120,8 @@ export const en = {
     "3. If there is a good example, compare how concrete each section is, how well it is supported, and what is missing or excessive, to judge the level of detail. Do not use similar wording or flaws of the example as reasons; the rubric and the viewpoints are the final criteria.",
   "plan.steps.judge":
     "4. Check the document against the rubric and the viewpoints below, and grade each viewpoint from 0 to 4. Do not infer the judgment of one viewpoint from whether another viewpoint has findings.",
+  "plan.steps.markers":
+    "   - The CLI checks whether `_TODO_`, `_UNDECIDED_` and `_ASSUMPTION_` remain. An `_UNDECIDED_` or `_ASSUMPTION_` that says who decides it and when is waiting for that decision. Do not report it or lower a level only because the marker remains or the value is not decided, and do not repeat a previous finding whose only reason is that. Report other problems, such as interim handling that contradicts the body or affected items that cannot be identified.",
   "plan.steps.language":
     "5. Write the basis for the judgment and the message of new findings in English. Keep proper nouns, identifiers, and quotations as they are.",
   "plan.steps.finding":

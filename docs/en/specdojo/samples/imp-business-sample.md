@@ -8,8 +8,8 @@ specdojo:
     - prj-0001:pjr-c4a1-barcode-checkout-and-discount
   translated_from:
     locale: ja
-    source_hash: 9d76688aa5984dc44242b97cdde4352ecdfb50bd3885b84484832bd72d976e29
-    date: "2026-12-28"
+    source_hash: 5cbc53e5041d795fe38f8f7d03958caa3570eb2e71efcb9f6f58ac3e9c7752ab
+    date: "2027-01-02"
 ---
 
 # Impact Analysis (Business) Sample
@@ -20,7 +20,7 @@ This document is for deciding the impact of the change request `PJR-C4A1` (intro
 The targets are the 4 business operations of “Over-the-counter sales”, “Inventory replenishment”, “Daily closing”, and “Credit management”, and the target period of the decision is 2026-05-01 to 2026-07-31.
 Before the response starts, this document decides in which business operations, and how far, to change the procedures of the shop representative and the family user representative, who do the shopkeeping.
 
-_ASSUMPTION_: The planned release date is 2026-06-01, and the new procedures are applied in the shop from the release date.
+_ASSUMPTION_: The planned release date is 2026-06-01, and the new procedures are applied in the shop from the release date. Decided by: `PO`; decided when: the change request is approved.
 
 ## 2. Overview of the change request
 
@@ -33,7 +33,7 @@ The success conditions are as follows, and are judged from measurements in the 4
 
 | Success condition                                                                                                         | Current value                                                                                                                                    | Measurement method                                                                                                                                                                     |
 | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The average processing time per checkout on weekdays from 16:00 to 18:00 is 90 seconds or less                            | _UNDECIDED_: Filled in through the unresolved matter “Measurement of the current checkout time”                                                  | Average the time from the start time in the checkout record to the time the checkout is finalized. Measure in the same time slot and with the same method before and after the release |
+| The average processing time per checkout on weekdays from 16:00 to 18:00 is 90 seconds or less                            | _UNDECIDED_: Filled in through the unresolved matter “Measurement of the current checkout time” (decided by: `BA`; decided when: by 2026-05-13)  | Average the time from the start time in the checkout record to the time the checkout is finalized. Measure in the same time slot and with the same method before and after the release |
 | In the daily closing of each business day on which a discount was applied, the discrepancy with the cash balance is 0 yen | Discounts are recorded by hand, and the discount amounts cannot be totaled from the sales transaction records (no current value can be obtained) | In the daily closing record, check for each business day the difference between the cash balance derived from the sales transaction records and the actual cash balance                |
 
 ## 3. Impact analysis summary

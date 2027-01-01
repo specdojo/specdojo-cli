@@ -9,8 +9,8 @@ specdojo:
   template: specdojo:nfr-maintainability-template
   translated_from:
     locale: ja
-    source_hash: b04994094f6efd380eeff819f2d47f03d8f948f9b6d7f206d0e058c7d12714ff
-    date: "2026-12-29"
+    source_hash: a10a4fa39d62bba657fb17465d087eec8f8fc0051b1786a2e18026f0c87d100d
+    date: "2027-01-02"
 ---
 
 # Non-Functional Requirements / Maintainability Rulebook
@@ -20,7 +20,7 @@ This rulebook defines the rules for creating `nfr-maintainability`, which define
 ## 1. General policy
 
 - Write maintainability as requirements in which the time and effort taken for changes and incident response can be judged with indicators and thresholds. Write the work efficiency to be achieved, not how it is implemented.
-- Do not leave the core requirements of maintainability (isolating a failure, rolling back, and applying a minor change) unresolved. Do not fill in by guessing the thresholds that the user decides; leave them as `_UNDECIDED_`.
+- Do not leave the core requirements of maintainability (isolating a failure, rolling back, and applying a minor change) unresolved. Do not fill in by guessing the thresholds that the user decides; leave them as `_UNDECIDED_`, and add who decides and when, following “Context markers” in the [[specdojo:document-metadata-standard|Document Metadata Standard]].
 - **Common operation**: Follow the member definitions of the adopting project for role assignments, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for the promotion and approval of `status`, revision and retirement, and carrying over unresolved matters to the register; do not restate them in this document or in the deliverables. Handle the formatting and lint of documents in the validation of the repository, and do not include them in “Measurement and verification methods”.
 
 ## 2. Position in the documentation and term definitions

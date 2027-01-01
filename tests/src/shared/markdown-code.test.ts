@@ -33,4 +33,11 @@ describe("stripMarkdownCode", () => {
   ])("keeps text after %s", (_label, input) => {
     expect(stripMarkdownCode(input)).toBe(input);
   });
+
+  it("keeps what keepInlineCode returns, and still removes fences", () => {
+    const actual = stripMarkdownCode("a `X` b\n```\nX\n```\n`` `Y ``", (code) =>
+      code.toLowerCase(),
+    );
+    expect(actual).toBe("a x b\n\n\n\n `y ");
+  });
 });

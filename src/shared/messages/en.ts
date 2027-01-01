@@ -193,6 +193,8 @@ export const en = {
   // plan に差し込む文。見出しは ../document-headings.ts から引く。
   "plan.none": "None",
   "plan.outsideCatalog": "A document outside the catalog (no `done_criteria`)",
+  "plan.grade.pending":
+    "Markers waiting for a decision (undecided or assumed matters that say who decides them and when; not findings):",
   "plan.grade.recheck":
     "Viewpoints to recheck (every previous finding was dropped because its basis was lost; whether the problems are fixed has not been checked):",
   "plan.grade.recheckItem":
