@@ -4,6 +4,10 @@ SpecDojo の利用者に影響する変更を記録します。
 
 ## [Unreleased]
 
+### 変更
+
+- `init` と `config scaffold --provider` で選んだ provider に、通常の executor か reporter の定義が名簿に無いとき、その provider を難しさごとの割り当て（`routing`）に入れていないことと、足りない定義・直し方を画面に示すようにしました。最初に選んだ provider が当たるときは、`init` の次の手順に agent で実行する案内が出ない理由も示します。今までどおり止まらず、書き出すファイルの中身は変わりません（PJR-9KDZ）。
+
 ### 不具合修正
 
 - 途中で止めた `exec run` の変更範囲の予約が残り、ほかの項目を待たせ続ける問題を直しました。何も残っていなければ次の run が外して進みます。止まった項目の予約は、実際に変更したファイルに絞ります。`exec slots` で予約と待っている項目を確かめられ、`exec slots --release-scope <項目>` で、schedule から無くなったタスクなどの予約を外せます（PJR-TVPM）。

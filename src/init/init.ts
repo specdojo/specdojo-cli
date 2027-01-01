@@ -1093,6 +1093,13 @@ export async function runInit(
     });
   }
   const execAgents = configuresExec ? writeExecSettings(answers.providers, execOptions) : undefined;
+  const firstProvider = answers.providers[0];
+  if (configuresExec && firstProvider && !execAgents && !answers.orchestratorOnly) {
+    const message = initTranslator(locale)("execSettings.execStepOmitted", {
+      provider: firstProvider,
+    });
+    process.stdout.write(`${message}\n`);
+  }
   if (!answers.orchestratorOnly) {
     scaffoldCatalog(repoRoot, packageRoot, config, answers, locale, dryRun);
   }
