@@ -31,7 +31,7 @@ specdojo:
 | `T-01`      | `bes-report-due`：定期的な報告時期が到来した                               | 時間の経過（報告周期の定め） | 報告周期、対象期間、到来時点                       | 対象の周期が定められ、その時刻に達している | 周期未設定・未到来なら非起動   |
 | `T-02`      | 節目・状態変化に伴う報告要求、または完了判断からの判断事項補完要求を受けた | PM、実行サイクル             | 対象プロジェクト、範囲、報告時点、不足する判断事項 | 対象と時点を指定した要求を確認できる       | 要求元へ指定を求め、開始しない |
 
-`T-01` のイベント ID は [[bes-index|業務イベント一覧]] を正本とする。`T-02` は CDFD の `P-09-01` の起動条件「生成要求で集約の段が選ばれた」と補完経路に当たる要求であり、`bes-report-due` と同じイベントとは数えない。業務イベント一覧は領域の起点イベントだけを扱うため、`T-02` に当たる行はない。報告周期を定めないプロジェクト（prj-0001 は `pm-communication-plan.md` 第 2 章で定期報告を設けず、`rtn-weekly-report.yaml` を無効にしている）では `T-01` は起きず、`T-02` だけで集計する。
+`T-01` のイベント ID は [[bes-index|業務イベント一覧]] を正本とする。`T-02` は CDFD の `P-09-01` の起動条件「生成要求で集約の段が選ばれた」と補完経路に当たる要求であり、`bes-report-due` と同じイベントとは数えない。業務イベント一覧は領域の起点イベントだけを扱うため、`T-02` に当たる行はない。報告周期を定めないプロジェクト（prj-0001 は `pm-communication-plan.md` 第 2 章で定期報告を設けず、週報の定期実行の定義を置いていない）では `T-01` は起きず、`T-02` だけで集計する。
 
 ## 3. 前提条件
 
@@ -101,5 +101,5 @@ specdojo:
 
 - 集計表示: `src/dashboard/dashboard.ts` の対象解決、人の対応事項、Schedule・登録簿・grade の集計と生成処理、`src/dashboard/dashboard-timeline.ts`。[[specdojo:command-reference-deliverables|CLIコマンドリファレンス（成果物と計画）]] の dashboard / timeline / build。表示は派生物であり、正本間の完全な整合検査ではない。
 - 停滞検知: [[specdojo:exec-watch-guide|実行の見張りガイド]] の「止まった実行を見張る」、`src/exec/watch-scan.ts`・`src/exec/watch-scan-classify.ts`。[[prj-0001:watch-scan-report-20261128|2026-11-28 の朝報告]] では対象・理由・根拠・次にすることが確認できる。検知と実際の再開は別の処理である。
-- 期間報告: [[bds-progress-report|週次進捗報告の帳票仕様]]、`docs/ja/projects/prj-0001/jobs/job-weekly-report.yaml`・`routines/rtn-weekly-report.yaml`。帳票仕様の要求と、有効化済みの運用実績を区別する。
+- 期間報告: [[bds-progress-report|週次進捗報告の帳票仕様]]、`docs/ja/projects/prj-0001/jobs/job-weekly-report.yaml`。帳票仕様の要求と、定期報告の運用実績を区別する。
 - 機能との対応: [[sf-index|システム化機能一覧]] の `SF-VIEW-01` に対応する集計。見張りの位置づけは第 9 章で扱う。
