@@ -19,6 +19,7 @@ import { registerConfigCommands } from "../../../src/commands/config.js";
 import { orchestratorScriptProviders, runDoctorChecks } from "../../../src/doctor/doctor.js";
 import { loadExecDefaultsConfig } from "../../../src/exec/agent-config.js";
 import { resolveGradingPlanActor } from "../../../src/exec/agent-plan.js";
+import { writeExecSettings } from "../../../src/init/exec-settings.js";
 import { runInit, type InitOptions } from "../../../src/init/init.js";
 import { runOrchestratorBrief, type BriefReport } from "../../../src/orchestrator/brief.js";
 import { gitEnvironment } from "../../../src/shared/git-environment.js";
@@ -165,6 +166,91 @@ describe("a new repository", () => {
     expect(defaults().auto_select_providers).toEqual(["claude"]);
     expect(defaults().routing!.hard).toMatchObject({ executor_by: "claude-expert-executor" });
     expect(scripts()).toContain("orch:opus");
+  });
+});
+
+describe("a provider without a regular executor or reporter", () => {
+  const member = (provider: string, stageRole: string, extra = {}) => ({
+    nickname: `${provider}-${stageRole}`,
+    type: "agent",
+    provider,
+    proficiency: "normal",
+    stage_role: stageRole,
+    mode: "edit",
+    ...extra,
+  });
+  // codex に通常の reporter がいない原本を持つ package を作る。
+  function writePackage(): void {
+    write(
+      "package/templates/init-exec-defaults.yaml",
+      readFileSync(join(originalCwd, "templates/init-exec-defaults.yaml"), "utf8"),
+    );
+    const members = [
+      member("claude", "executor"),
+      member("claude", "reporter"),
+      member("codex", "executor"),
+      member("codex", "reporter", { proficiency: "expert" }),
+    ];
+    write("package/templates/init-agent-members.yaml", JSON.stringify({ version: 1, members }));
+  }
+  const settle = (providers: string[], locale: "ja" | "en") => {
+    const options = { repoRoot: repo, packageRoot: join(repo, "package"), config: null };
+    return writeExecSettings(providers, { ...options, locale, dryRun: false });
+  };
+
+  it("is left out of the assignments and shown with how to fix it", () => {
+    writePackage();
+
+    expect(settle(["claude", "codex"], "en")).toMatchObject({ executor: "claude-executor" });
+
+    const output = shown.join("");
+    expect(output).toContain("codex was left out of the assignments by difficulty");
+    expect(output).toContain("no regular agent for: reporter.");
+    expect(output).toContain("To give work to codex, add the missing agents");
+    expect(output).not.toContain("claude was left out");
+    expect(defaults().auto_select_providers).toEqual(["claude", "codex"]);
+    expect(defaults().routing!.medium).toEqual({
+      executor_by: "claude-executor",
+      reporter_by: "claude-reporter",
+      on_rate_limit: "stop",
+    });
+  });
+
+  it("is shown in Japanese, and existing assignments are kept when it is added later", () => {
+    writePackage();
+    settle(["claude"], "ja");
+    expect(shown.join("")).not.toContain("通常の agent の定義");
+    const { routing } = defaults();
+
+    settle(["codex"], "ja");
+
+    const output = shown.join("");
+    expect(output).toContain("codex は、名簿 .specdojo/agent-members.yaml に通常の agent の定義");
+    expect(output).toContain("（reporter）");
+    expect(output).toContain("すでにある割り当ては変えていません");
+    expect(defaults().routing).toEqual(routing);
+  });
+
+  it("explains why init does not show the step to run an item", async () => {
+    write(ROSTER, JSON.stringify({ version: 1, members: [member("claude", "executor")] }));
+
+    await runInit({ yes: true, provider: "claude", outputLocale: "en" });
+
+    expect(process.exitCode).toBeUndefined();
+    const output = shown.join("");
+    expect(output).toContain("claude was left out of the assignments by difficulty");
+    expect(output).toContain("The next steps do not show how to run an item with an agent");
+    expect(output).not.toContain("exec run --register");
+    expect(defaults().routing).toBeUndefined();
+  });
+
+  it("is not mentioned when every definition is there", async () => {
+    await runInit({ yes: true, provider: "claude", outputLocale: "en" });
+
+    const output = shown.join("");
+    expect(output).not.toContain("left out of the assignments");
+    expect(output).not.toContain("do not show how to run an item");
+    expect(output).toContain("exec run --register");
   });
 });
 
