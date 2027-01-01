@@ -217,7 +217,7 @@ SpecDojo の実装・運用に共通する制約と受入条件の正本であ�
 - **Rationale（意図）**: 自動実行の影響範囲と人間の説明責任を維持する。
 - **Scope（適用範囲）**: agent定義、sandbox、approval policy、PR承認。
 - **Enforcement（検証）**: provider設定review、commit許可範囲、branch protection。
-- **Exception（例外）**: 緊急権限は人間の承認・期限・監査証跡を要求する。
+- **Exception（例外）**: なし。緊急のときも例外を設けない（[[prj-0001:pjr-q4kd-full-docs-open-decisions|PJR-Q4KD]]）。この禁止に当たらないが守りを弱める設定の変更は、`PO` の承認を必須とする。どちらに当たるかは [[br-agent-config-safety-boundary|agent構成の権限・安全境界]] で判定する。
 - **References（参照）**: [[sysd-critical-flows|重要フロー]]のPR承認フロー、未作成の `opd-access-management`（Q3）。
 
 ### 3.16. scp-SEC-002: 親実行設定の agent 書き込み禁止
@@ -296,7 +296,7 @@ SpecDojo の実装・運用に共通する制約と受入条件の正本であ�
 
 ### 4.1. 例外の入口
 
-現時点で本書に承認済みの例外はない。新規例外には Rule ID、理由・影響範囲、期限、判断者、復帰条件、DEC 相当の PJR decision と関連する issue / change の参照を必須とする。緊急権限は scp-SEC-001 に従い、未登録の実装差分は適合とは扱わない。
+現時点で本書に承認済みの例外はない。新規例外には Rule ID、理由・影響範囲、期限、判断者、復帰条件、DEC 相当の PJR decision と関連する issue / change の参照を必須とする。緊急を理由に scp-SEC-001 を外す例外は認めない（[[prj-0001:pjr-q4kd-full-docs-open-decisions|PJR-Q4KD]]）。未登録の実装差分は適合とは扱わない。
 
 ### 4.2. 報告と追跡
 
