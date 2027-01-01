@@ -35,7 +35,9 @@ const SKIPPED_DIRECTORIES = new Set([".git", "node_modules"]);
 
 const roots = new Map<string, Set<string>>();
 // 一度読んだ中身は、消された後の差分にも写るため、ファイルが変わっても索引から外さない。
-const windows = new Set<string>();
+// 断片から、それを含む行（空白を除いた形）を引く。公開側にある断片の周りを確かめるために使う。
+const windows = new Map<string, string[]>();
+const indexedLines = new Set<string>();
 const shortLines = new Set<string>();
 const scanned = new Map<string, string>();
 const unchecked = new Set<string>();
@@ -55,6 +57,7 @@ export function registerPrivateRepo(name: string, path: string): void {
 export function resetPrivateRepos(): void {
   roots.clear();
   windows.clear();
+  indexedLines.clear();
   shortLines.clear();
   scanned.clear();
   unchecked.clear();
@@ -111,7 +114,9 @@ function addWindows(line: string, size: number): boolean {
   const add = (start: number): void => {
     const window = line.slice(start, start + size);
     if (!isUsableWindow(window, size)) return;
-    windows.add(window);
+    const sources = windows.get(window);
+    if (!sources) windows.set(window, [line]);
+    else if (sources.at(-1) !== line) sources.push(line);
     added = true;
   };
   for (let start = 0; start + size <= line.length; start += size) add(start);
@@ -122,7 +127,8 @@ function addWindows(line: string, size: number): boolean {
 function indexText(text: string): void {
   for (const raw of text.split("\n")) {
     const line = normalizeLine(raw);
-    if (!line) continue;
+    if (!line || indexedLines.has(line)) continue;
+    indexedLines.add(line);
     const ascii = addWindows(line, ASCII_WINDOW);
     const wide = addWindows(line, WIDE_WINDOW);
     if (!ascii && !wide) shortLines.add(line);
@@ -215,6 +221,67 @@ function quotesPrivateContent(line: string): boolean {
   return false;
 }
 
+type MatchedWindow = { start: number; size: number };
+
+/** The part of `line` that agrees with `source` around a window that both have. */
+function commonRun(
+  line: string,
+  start: number,
+  source: string,
+  at: number,
+  size: number,
+): { from: number; to: number } {
+  let before = 0;
+  while (before < Math.min(start, at) && line[start - before - 1] === source[at - before - 1])
+    before++;
+  let after = size;
+  while (
+    start + after < line.length &&
+    at + after < source.length &&
+    line[start + after] === source[at + after]
+  )
+    after++;
+  return { from: start - before, to: start + after };
+}
+
+/**
+ * Every window of a normalized line that a private repository also has. The index holds only the
+ * windows at fixed intervals, so a long quote around a public name may match at the name alone.
+ * A common run of at least two windows is therefore cut at every position, which keeps the rule
+ * that such a quote always matches even after the public windows are left out.
+ */
+function matchedWindows(line: string): MatchedWindow[] {
+  const matched = new Map<string, MatchedWindow>();
+  const add = (start: number, size: number): void => {
+    matched.set(`${size}:${start}`, { start, size });
+  };
+  for (const size of [WIDE_WINDOW, ASCII_WINDOW]) {
+    if (size === WIDE_WINDOW && wideCharacters(line) < MIN_WIDE_CHARACTERS) continue;
+    // 同じ行と同じずれで一致する部分は、調べ終えた位置を覚えて 1 回だけ伸ばす。
+    const checked = new Map<string, Map<number, number>>();
+    for (let start = 0; start + size <= line.length; start++) {
+      const window = line.slice(start, start + size);
+      const sources = windows.get(window);
+      if (!sources) continue;
+      add(start, size);
+      if (line.length < size * 2) continue;
+      for (const source of sources) {
+        const ends = checked.get(source) ?? new Map<number, number>();
+        checked.set(source, ends);
+        for (let at = source.indexOf(window); at >= 0; at = source.indexOf(window, at + 1)) {
+          if (start < (ends.get(at - start) ?? 0)) continue;
+          const { from, to } = commonRun(line, start, source, at, size);
+          ends.set(at - start, to);
+          if (to - from < size * 2) continue;
+          for (let next = from; next + size <= to; next++)
+            if (isUsableWindow(line.slice(next, next + size), size)) add(next, size);
+        }
+      }
+    }
+  }
+  return [...matched.values()].sort((left, right) => left.start - right.start);
+}
+
 // 差分の記号・行番号・`<path>:<line>:` を除いた形でも、短い行を比べる。
 function isShortPrivateLine(line: string): boolean {
   const candidates = [
@@ -225,9 +292,12 @@ function isShortPrivateLine(line: string): boolean {
   return candidates.some((candidate) => shortLines.has(normalizeLine(candidate)));
 }
 
-function privateLines(lines: readonly string[]): boolean[] {
+function privateLines(
+  lines: readonly string[],
+  isQuote: (line: string, index: number) => boolean = quotesPrivateContent,
+): boolean[] {
   ensureIndex();
-  const hits = lines.map(quotesPrivateContent);
+  const hits = lines.map((line, index) => isQuote(line, index));
   // 短い行はどこにでもあるため、一致した行に続くときだけ、同じ引用の一部とみなす。
   const spread = (from: number, step: 1 | -1): void => {
     for (let index = from + step; index >= 0 && index < lines.length; index += step) {
@@ -250,6 +320,79 @@ function privateLines(lines: readonly string[]): boolean[] {
 export function privateContentLines(text: string): number[] {
   if (!hasPrivateRepos() || !text) return [];
   return privateLines(text.split("\n")).flatMap((hit, index) => (hit ? [index + 1] : []));
+}
+
+/** Windows of `text` that a private repository also has, to look up in the public files. */
+export function privateContentFragments(text: string): Set<string> {
+  const fragments = new Set<string>();
+  if (!hasPrivateRepos() || !text) return fragments;
+  ensureIndex();
+  for (const raw of text.split("\n")) {
+    if (!quotesPrivateContent(raw)) continue;
+    const line = normalizeLine(raw);
+    for (const { start, size } of matchedWindows(line))
+      fragments.add(line.slice(start, start + size));
+  }
+  return fragments;
+}
+
+/**
+ * Lines of `text` (1-based) that quote a private repository with at least one window that is not in
+ * `publicFragments`, and the quoted parts without white space. The parts must not be recorded.
+ */
+export function privateContentQuotes(
+  text: string,
+  publicFragments: ReadonlySet<string>,
+): { line: number; fragments: string[] }[] {
+  if (!hasPrivateRepos() || !text) return [];
+  const lines = text.split("\n");
+  const quoted = new Map<number, string[]>();
+  const hits = privateLines(lines, (raw, index) => {
+    if (!quotesPrivateContent(raw)) return false;
+    const line = normalizeLine(raw);
+    const spans: { start: number; end: number }[] = [];
+    for (const { start, size } of matchedWindows(line)) {
+      if (publicFragments.has(line.slice(start, start + size))) continue;
+      const last = spans.at(-1);
+      if (last && start <= last.end) last.end = Math.max(last.end, start + size);
+      else spans.push({ start, end: start + size });
+    }
+    if (spans.length === 0) return false;
+    quoted.set(
+      index,
+      spans.map(({ start, end }) => line.slice(start, end)),
+    );
+    return true;
+  });
+  return hits.flatMap((hit, index) =>
+    hit ? [{ line: index + 1, fragments: quoted.get(index) ?? [normalizeLine(lines[index])] }] : [],
+  );
+}
+
+/**
+ * The members of `fragments` that `text` has, compared like the private content is. `text` may be
+ * the whole content of a repository, so it is read once however many fragments there are.
+ */
+export function fragmentsInText(text: string, fragments: ReadonlySet<string>): Set<string> {
+  const found = new Set<string>();
+  if (!text || fragments.size === 0) return found;
+  const sizes = [...new Set([...fragments].map((fragment) => fragment.length))];
+  const first = new Uint8Array(0x10000);
+  const second = new Uint8Array(0x10000);
+  for (const fragment of fragments) {
+    first[fragment.charCodeAt(0)] = 1;
+    second[fragment.charCodeAt(1)] = 1;
+  }
+  // 改行は残し、行をまたぐ一致を作らない。
+  const normalized = text.replace(/\\[nrt]|\\|[^\S\n]+/gu, "");
+  for (let start = 0; start + 1 < normalized.length; start++) {
+    if (!first[normalized.charCodeAt(start)] || !second[normalized.charCodeAt(start + 1)]) continue;
+    for (const size of sizes) {
+      const window = normalized.slice(start, start + size);
+      if (fragments.has(window)) found.add(window);
+    }
+  }
+  return found;
 }
 
 // Markdown の構造（見出しの番号・箇条書き・表の列数）を保ち、記録の検査と表示を壊さない。
@@ -312,13 +455,11 @@ export function maskPrivateRepoReason(reason: string): string {
 const IDENTIFIER_KEYS = new Set(["path", "target", "command", "value", "file"]);
 const ASCII_TOKEN = /^[\x21-\x7e]*$/u;
 
-/** Apply {@link maskPrivateRepoText} to the free-text values of a JSON-compatible record. */
-export function maskPrivateRepoValue<T>(value: T): T {
-  if (!hasPrivateRepos()) return value;
+function mapRecordTexts<T>(value: T, replace: (text: string) => string): T {
   const visit = (item: unknown, key?: string): unknown => {
     if (typeof item === "string") {
       if ((key && IDENTIFIER_KEYS.has(key)) || ASCII_TOKEN.test(item)) return item;
-      return maskPrivateRepoText(item);
+      return replace(item);
     }
     if (Array.isArray(item)) return item.map((entry) => visit(entry, key));
     if (item && typeof item === "object" && Object.getPrototypeOf(item) === Object.prototype) {
@@ -329,4 +470,21 @@ export function maskPrivateRepoValue<T>(value: T): T {
     return item;
   };
   return visit(value) as T;
+}
+
+/** Apply {@link maskPrivateRepoText} to the free-text values of a JSON-compatible record. */
+export function maskPrivateRepoValue<T>(value: T): T {
+  if (!hasPrivateRepos()) return value;
+  return mapRecordTexts(value, (text) => maskPrivateRepoText(text));
+}
+
+/** The free-text values that {@link maskPrivateRepoValue} would change. */
+export function privateRecordTexts(value: unknown): string[] {
+  const texts: string[] = [];
+  if (!hasPrivateRepos()) return texts;
+  mapRecordTexts(value, (text) => {
+    if (maskPrivateRepoText(text) !== text) texts.push(text);
+    return text;
+  });
+  return texts;
 }

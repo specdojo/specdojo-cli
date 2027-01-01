@@ -294,9 +294,10 @@ describe("run records with a private repository", () => {
 });
 
 describe("assertNoPrivateRepoContent", () => {
-  const check = (): void =>
+  const check = (integrationRoot = project): void =>
     assertNoPrivateRepoContent({
       worktreePath: project,
+      integrationRoot,
       executionRel: EXECUTION,
       logPath: join(project, "tmp/integrate.log"),
     });
@@ -319,7 +320,7 @@ describe("assertNoPrivateRepoContent", () => {
   it("only warns about a deliverable, and always tells what is not detected", () => {
     declare(true);
     write(project, "docs/poster.md", `${DRAFT_EN}\n`);
-    expect(check).not.toThrow();
+    expect(() => check()).not.toThrow();
     const log = readFileSync(join(project, "tmp/integrate.log"), "utf8");
     expect(log).toContain("docs/poster.md:1");
     expect(log).toContain("images, summaries and rewordings are not detected");
@@ -330,8 +331,99 @@ describe("assertNoPrivateRepoContent", () => {
     declare(undefined);
     write(project, TICKET, `${DRAFT_JA}\n`);
     const output = vi.spyOn(process.stdout, "write").mockReturnValue(true);
-    expect(check).not.toThrow();
+    expect(() => check()).not.toThrow();
     expect(output).not.toHaveBeenCalled();
+  });
+
+  describe("with words that the public files already have", () => {
+    // 架空の製品の名前（空白を除いて 14 字）。
+    const NAME = "ほしぞら温度計 自動記録モード";
+    const PLAN = `${NAME}を冬の展示の目玉にする`;
+    // 索引に入る 12 字ごとの断片のうち、2 つ目が名前の中に収まる。
+    const LONG = `来年の冬の催しでは、${NAME}を入口の高い壁に映して客を迎える`;
+
+    beforeEach(() => {
+      write(studio, "prompts/plan.md", `${PLAN}\n\n${LONG}\n`);
+      write(project, "docs/product.md", `この製品には ${NAME} がある。\n`);
+      commitAll(project);
+      declare(true);
+    });
+
+    const stop = (line: string, integrationRoot?: string): string => {
+      write(project, TICKET, `# PJR-AAAA\n\n${line}\n`);
+      try {
+        check(integrationRoot);
+      } catch (error) {
+        return (error as Error).message;
+      }
+      return "";
+    };
+
+    it("does not stop for a name in the public files, in a ticket or a record", () => {
+      write(project, `${EXECUTION}/runs/a/evidence.json`, JSON.stringify({ note: `${NAME}の件` }));
+      expect(privateContentLines(NAME)).toEqual([1]);
+      expect(stop(`調べたもの: ${NAME}を試した`)).toBe("");
+      expect(readFileSync(join(project, "tmp/integrate.log"), "utf8")).not.toContain("blocked");
+    });
+
+    it("stops for the name when only the run added it to the public files", () => {
+      write(project, "docs/product.md", "この製品の名前は未定。\n");
+      commitAll(project);
+      write(project, "docs/new.md", `${NAME}\n`);
+      expect(stop(NAME)).toContain(`${TICKET}:3`);
+    });
+
+    it("does not read the commits of the run as public files", () => {
+      const main = join(parent, "main");
+      git(project, "worktree", "add", "-q", "-b", "target", main);
+      write(project, "docs/deliverable.md", `${DRAFT_JA}\n`);
+      commitAll(project);
+      expect(stop(`引用: ${DRAFT_JA}`, main)).toContain(`${TICKET}:3`);
+      expect(stop(`調べたもの: ${NAME}`, main)).toBe("");
+    });
+
+    it.each([
+      ["a name and a separate quote", `${NAME}と、${DRAFT_JA}`],
+      ["a whole private line that holds the name", PLAN],
+      ["a quote of two windows that matches the index at the name only", LONG.slice(10, 35)],
+    ])("stops for %s", (_name, line) => {
+      expect(stop(line)).toContain(`${TICKET}:3`);
+    });
+
+    it("stops when the public files cannot be read", () => {
+      expect(stop(NAME, join(parent, "missing"))).toContain(`${TICKET}:3`);
+    });
+  });
+
+  it("shows the matched words only in an interactive terminal, and never records them", () => {
+    declare(true);
+    write(project, TICKET, `# PJR-AAAA\n\nUsed: ${DRAFT_EN}\n`);
+    const words = DRAFT_EN.replaceAll(" ", "");
+    const run = (isTTY: boolean): { output: string; message: string } => {
+      const output = vi.spyOn(process.stdout, "write").mockReturnValue(true);
+      output.mockClear();
+      const original = Object.getOwnPropertyDescriptor(process.stdout, "isTTY");
+      Object.defineProperty(process.stdout, "isTTY", { value: isTTY, configurable: true });
+      let message = "";
+      try {
+        check();
+      } catch (error) {
+        message = (error as Error).message;
+      } finally {
+        if (original) Object.defineProperty(process.stdout, "isTTY", original);
+        else Reflect.deleteProperty(process.stdout, "isTTY");
+      }
+      return { output: output.mock.calls.map(([text]) => String(text)).join(""), message };
+    };
+    const terminal = run(true);
+    expect(terminal.output).toContain(`${TICKET}:3: "${words}"`);
+    const piped = run(false);
+    const log = readFileSync(join(project, "tmp/integrate.log"), "utf8");
+    for (const text of [terminal.message, piped.message, piped.output, log]) {
+      expect(text).toContain(`${TICKET}:3`);
+      expect(text).not.toContain(words);
+      expectNoSecrets(text);
+    }
   });
 });
 
