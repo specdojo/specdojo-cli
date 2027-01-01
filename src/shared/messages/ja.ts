@@ -46,6 +46,13 @@ export const ja = {
     "{found}。{missing} は見つかりません（package.json のオーケストレーターの script が使います）",
   "doctor.agentCli.unusedHint":
     "{install} その provider を使わないなら、package.json からその orch: の script を消してください。",
+  "doctor.d2.missing":
+    "見つかりません（文書サイトの build が止まり、dev は D2 の図の代わりに案内を表示します）",
+  "doctor.d2.mismatch":
+    "{actual} が入っています（文書サイトには {expected} が必要です。build も dev も止まります）",
+  "doctor.d2.hint": "d2 v{version} を {url} から入手して PATH に置いてください。",
+  "doctor.d2.containerHint":
+    "bash .devcontainer/install-d2.sh を実行してください（手で入れるなら、d2 v{version} を {url} から入手して PATH に置きます）。",
   "doctor.envFile.detail": "リポジトリ直下の .env は読み込まなくなりました: {names}",
   "doctor.envFile.hint":
     "これらの変数が要るなら、specdojo を起動する側の環境変数へ移してください。",

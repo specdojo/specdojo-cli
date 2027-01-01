@@ -118,6 +118,7 @@ describe("runUpdate", () => {
         "prepare-agent-dirs.sh",
         "post-start.sh",
         "kill-stale-vscode.sh",
+        "install-d2.sh",
         "remote-host/specdojo-tmux.sh.sample",
       ]) {
         templates[`node_modules/specdojo/templates/devcontainer/${file}`] = await readFile(

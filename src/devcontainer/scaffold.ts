@@ -732,6 +732,7 @@ fi`);
     "prepare-agent-dirs.sh",
     "post-start.sh",
     "kill-stale-vscode.sh",
+    "install-d2.sh",
     ...(effectiveCron ? ["ensure-cron.sh"] : []),
   ]) {
     lifecycleScripts[name] = await readFile(path.join(templateDir, name), "utf8");

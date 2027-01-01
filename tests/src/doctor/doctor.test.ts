@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { hashContent } from "../../../src/shared/distributed-files.js";
@@ -7,6 +7,7 @@ import type { SpecDojoConfig } from "../../../src/shared/specdojo-config.js";
 import { distributedFilesStatus } from "../../../src/update/distributed-status.js";
 import { writeFiles, writePackage } from "../update/update-fixture.js";
 import {
+  d2DoctorChecks,
   distributedFilesDoctorChecks,
   doctorInvocation,
   envFileDoctorChecks,
@@ -334,6 +335,61 @@ describe("envFileDoctorChecks", () => {
     expect(envFileDoctorChecks(root)).toEqual([]);
     await writeFile(path.join(root, ".env"), "DATABASE_URL=a\nMY_SPECDOJO_NAME=b\nPATH=c\n");
     expect(envFileDoctorChecks(root)).toEqual([]);
+  });
+});
+
+describe("d2DoctorChecks", () => {
+  const DOCS_SITE = "node_modules/@specdojo/docs-site/src/d2.mjs";
+  const URL = "https://github.com/d2lang/d2/releases/tag/v0.9.0";
+  let root: string;
+
+  beforeEach(async () => {
+    root = await mkdtemp(path.join(tmpdir(), "specdojo-doctor-d2-"));
+  });
+
+  afterEach(async () => {
+    await rm(root, { recursive: true, force: true });
+  });
+
+  it.each([
+    ["en", undefined, "not found"],
+    ["ja", undefined, "見つかりません"],
+    ["en", "v0.8.1", "0.8.1 is installed"],
+    ["ja", "0.8.1", "0.8.1 が入っています"],
+  ] as const)("warns without failing (%s, d2 %s)", async (locale, version, detail) => {
+    await writeFiles(root, { [DOCS_SITE]: 'export const D2_VERSION = "0.9.0";\n' });
+    const installed: Record<string, string> = version ? { d2: version } : {};
+
+    const checks = d2DoctorChecks(root, context(installed, { locale }));
+
+    expect(checks).toMatchObject([{ name: "D2 CLI", status: "warn" }]);
+    expect(checks[0]?.detail).toContain(detail);
+    expect(checks[0]?.hint).toContain(URL);
+    expect(checks[0]?.hint).not.toContain("install-d2.sh");
+    expect(formatDoctorReport(checks, locale)).toContain(
+      "All required prerequisites are in place.",
+    );
+  });
+
+  it("suggests the installer of the Dev Container only inside the container", async () => {
+    await writeFiles(root, {
+      [DOCS_SITE]: 'export const D2_VERSION = "0.9.0";\n',
+      ".devcontainer/install-d2.sh": "",
+    });
+
+    const hint = (insideContainer: boolean) =>
+      d2DoctorChecks(root, context({}, { insideContainer }))[0]?.hint;
+
+    expect(hint(true)).toContain("bash .devcontainer/install-d2.sh");
+    expect(hint(false)).not.toContain("install-d2.sh");
+  });
+
+  it("shows nothing with the matching version or without docs-site", async () => {
+    expect(d2DoctorChecks(root, context({}))).toEqual([]);
+    const source = await readFile("packages/docs-site/src/d2.mjs", "utf8");
+    await writeFiles(root, { [DOCS_SITE]: source });
+    expect(d2DoctorChecks(root, context({}))).toHaveLength(1);
+    expect(d2DoctorChecks(root, context({ d2: "v0.9.0" }))).toEqual([]);
   });
 });
 

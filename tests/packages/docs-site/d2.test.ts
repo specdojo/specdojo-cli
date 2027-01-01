@@ -1,18 +1,29 @@
 import { execFileSync } from "node:child_process";
 import type * as ChildProcess from "node:child_process";
-import { mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import type { IncomingMessage, ServerResponse } from "node:http";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   assertD2Version,
+  D2_MISSING_SVG,
   d2SvgId,
   extractD2Blocks,
   renderD2,
 } from "../../../packages/docs-site/src/d2.mjs";
 import { generateD2Svgs } from "../../../packages/docs-site/src/gen-d2-svg.js";
 import { d2SvgAutoGenerate } from "../../../packages/docs-site/.vitepress/d2-auto-generate.js";
+import { mermaidAssets } from "../../../packages/docs-site/.vitepress/mermaid-assets.js";
 
 vi.mock("node:child_process", async (importOriginal) => ({
   ...(await importOriginal<typeof ChildProcess>()),
@@ -170,6 +181,129 @@ describe("D2 SVG generation", () => {
       build.call({} as ThisParameterType<typeof build>, {} as Parameters<typeof build>[0]),
     ).toThrow();
   });
+});
+
+describe("D2 without the CLI", () => {
+  type Middleware = (req: IncomingMessage, res: ServerResponse, next: () => void) => void;
+
+  function missingCli() {
+    cli.mockImplementation(() => {
+      throw Object.assign(new Error("missing"), { code: "ENOENT" });
+    });
+  }
+
+  /** vitepress の `command` で plugin を動かし、文書の変更と図の配信を呼べるようにする。 */
+  async function site(command: "serve" | "build") {
+    const cliState = { missing: false };
+    const plugin = d2SvgAutoGenerate({
+      rootDir,
+      outDir,
+      contentRoot: rootDir,
+      syncFile: vi.fn(),
+      cliState,
+    });
+    const assets = mermaidAssets(outDir, "/", "d2", () =>
+      cliState.missing ? D2_MISSING_SVG : undefined,
+    );
+    const { configResolved, buildStart, configureServer } = plugin;
+    const serveAssets = assets.configureServer;
+    if (
+      typeof configResolved !== "function" ||
+      typeof buildStart !== "function" ||
+      typeof configureServer !== "function" ||
+      typeof serveAssets !== "function"
+    )
+      throw new Error("plugin hooks missing");
+    const logger = { warn: vi.fn(), error: vi.fn() };
+    await configResolved.call(undefined, { command, build: {}, logger } as unknown as Parameters<
+      typeof configResolved
+    >[0]);
+    const watcher: Record<string, (file: string) => void> = {};
+    let middleware: Middleware = () => undefined;
+    const server = {
+      config: { logger },
+      watcher: {
+        add: vi.fn(),
+        on: (event: string, handler: (file: string) => void) => (watcher[event] = handler),
+      },
+      ws: { send: vi.fn() },
+      middlewares: { use: (handler: Middleware) => (middleware = handler) },
+    } as unknown as Parameters<typeof configureServer>[0];
+    await configureServer.call(undefined, server);
+    await serveAssets.call(undefined, server);
+    return {
+      logger,
+      start: () =>
+        buildStart.call(
+          {} as ThisParameterType<typeof buildStart>,
+          {} as Parameters<typeof buildStart>[0],
+        ),
+      change: (file: string) => watcher.change(file),
+      fetch: (code: string) => {
+        const headers: Record<string, string> = {};
+        const end = vi.fn();
+        const next = vi.fn();
+        const res = { setHeader: (name: string, value: string) => (headers[name] = value), end };
+        middleware(
+          { url: `/d2/${d2SvgId(code)}.svg` } as IncomingMessage,
+          res as unknown as ServerResponse,
+          next,
+        );
+        return { headers, body: end.mock.calls[0]?.[0]?.toString(), passed: next.mock.calls };
+      },
+    };
+  }
+
+  it("starts dev with an uncached placeholder and warns once, then draws after a restart", async () => {
+    const file = document(valid);
+    missingCli();
+    const dev = await site("serve");
+
+    await dev.start();
+    dev.change(file);
+
+    expect(dev.logger.warn).toHaveBeenCalledOnce();
+    expect(dev.logger.warn.mock.calls[0][0]).toMatch(/D2 CLI not found[\s\S]*d2 v0\.9\.0/);
+    expect(dev.logger.warn.mock.calls[0][0]).toContain("bash .devcontainer/install-d2.sh");
+    expect(dev.logger.error).not.toHaveBeenCalled();
+    expect(existsSync(outDir)).toBe(false);
+    const placeholder = dev.fetch(valid);
+    expect(placeholder.body).toContain("D2 CLI が無いため、この図を表示できません");
+    expect(placeholder.headers).toEqual({
+      "Content-Type": "image/svg+xml",
+      "Cache-Control": "no-store",
+    });
+
+    cli.mockImplementation((_file, args) =>
+      args?.[0] === "version" ? "0.9.0" : "<svg>drawn</svg>",
+    );
+    const restarted = await site("serve");
+    await restarted.start();
+    expect(restarted.logger.warn).not.toHaveBeenCalled();
+    expect(restarted.fetch(valid).body).toBe("<svg>drawn</svg>");
+    expect(restarted.fetch("x -> y").passed).toHaveLength(1);
+  });
+
+  it("still fails build without the CLI", async () => {
+    document(valid);
+    missingCli();
+    const build = await site("build");
+    expect(build.start).toThrow(/D2 CLI not found/);
+    expect(build.fetch(valid).passed).toHaveLength(1);
+  });
+
+  it.each(["serve", "build"] as const)(
+    "keeps failing %s for another version or invalid syntax",
+    async (command) => {
+      document(invalid);
+      const broken = await site(command);
+      expect(broken.start).toThrow(/diagram\.md:3 \[d2\].*unclosed map/);
+      cli.mockReturnValue("0.8.0");
+      const mismatched = await site(command);
+      expect(mismatched.start).toThrow(/version mismatch/);
+      expect(mismatched.fetch(invalid).passed).toHaveLength(1);
+    },
+  );
 });
 
 describe("D2 lint command", () => {

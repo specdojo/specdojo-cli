@@ -71,9 +71,13 @@ beforeEach(async () => {
   for (const relPath of [
     "devcontainer/devcontainer.json",
     "devcontainer/post-create.sh",
-    ...["prepare-agent-dirs.sh", "post-start.sh", "kill-stale-vscode.sh", "ensure-cron.sh"].map(
-      (name) => `devcontainer/${name}`,
-    ),
+    ...[
+      "prepare-agent-dirs.sh",
+      "post-start.sh",
+      "kill-stale-vscode.sh",
+      "install-d2.sh",
+      "ensure-cron.sh",
+    ].map((name) => `devcontainer/${name}`),
     "devcontainer/remote-host/specdojo-tmux.sh.sample",
     ...LEFTHOOK_TOOL_FILES.map((filename) => `lefthook/tools/${filename}`),
   ]) {

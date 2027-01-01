@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: d66a5ec473c34fa49da619b9ce0a8e4670055e032999f417de8f9e16f32a3dc1
-    date: "2026-12-31"
+    source_hash: 5868b68b3be6386e6d0ed61dc31dd0603584069a6cf40cc667c2bf1e2da05951
+    date: "2027-01-01"
 ---
 
 # Always-On Host Operation Guide
@@ -115,6 +115,17 @@ Port 5173 is published with `appPort` for the documentation site. Before accepti
 The Vite 5 line that VitePress uses has no fixed version for [a vulnerability that lets an exposed development server run arbitrary code without authentication](https://github.com/advisories/GHSA-p4f5-76q4-ffq7). The `overrides` inside `@specdojo/docs-site` have no effect for users, so write the replacement in the adopting repository. With pnpm or Yarn, use their own way of replacing a dependency. If you specify that connections from outside are accepted while the version is still vulnerable, or cannot be determined, `specdojo-docs-site dev` stops without starting.
 
 After the replacement, you can start `npx specdojo-docs-site dev . --host 0.0.0.0 --port 5173` and view the site on the work terminal by using `LocalForward 5173 127.0.0.1:5173` in the SSH sample. `runArgs` also includes the setting that resolves `host.docker.internal` to the gateway of the host. See `devcontainer scaffold` in the [[specdojo:command-reference-setup|CLI Command Reference (Setup and Settings)]] for details of the behavior.
+
+The documentation site also needs the D2 CLI v0.9.0. The kata bundled with the package contain D2 diagrams, so it is needed even when the adopting repository has no D2 diagrams. In the generated `.devcontainer/`, `post-create.sh` calls `install-d2.sh`, which checks the version and the SHA-256 and installs it into `~/.local/bin` (Linux amd64 and arm64). If the download fails, the creation of the container continues, and a warning shows how to install it by hand.
+
+- Without the D2 CLI, `dev` starts, shows a placeholder where each diagram would be, and warns once in the terminal. Install it and restart `dev` to see the diagrams. `build` fails, so that a site with missing diagrams is not published.
+- When the version differs or the syntax of a diagram is invalid, both `dev` and `build` fail.
+
+Add it to an existing `.devcontainer/` without `install-d2.sh` as follows.
+
+1. Run `npx specdojo update --files-only`, and review and apply the addition of `install-d2.sh` and the difference in `post-create.sh`. If you have modified `post-create.sh` and do not apply the difference, add `bash "${SCRIPT_DIR}/install-d2.sh" || true` after the line `git config --global core.autocrlf input`.
+2. Run `bash .devcontainer/install-d2.sh` inside the current container. It is installed automatically the next time the container is recreated.
+3. Check that `npx specdojo doctor` shows no warning for `D2 CLI`.
 
 The generated `devcontainer.json` adds `/home/node/.local/bin` (`/home/<remoteUser>/.local/bin` for a different user) to the beginning of `PATH` with `remoteEnv`, so CLIs in `~/.local/bin`, such as Claude Code, can be used as is in the terminals you open after the container is created and in the terminals of VS Code. In addition, `shutdownAction: "none"` is set, so the container does not stop even when you disconnect a client such as VS Code or close its window, and tmux sessions and background processing can be kept.
 
