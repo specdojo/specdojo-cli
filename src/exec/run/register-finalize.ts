@@ -488,6 +488,7 @@ async function integrateRegisterWorktreeRun(
         // 個票の対応結果はこの後で退避するため、個票が残っているうちに確かめる。
         assertNoPrivateRepoContent({
           worktreePath: worktree.path,
+          integrationRoot: repoRoot,
           executionRel: repoRelativePath(repoRoot, executionPath),
           logPath: scopeLogPath,
         });

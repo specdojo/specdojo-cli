@@ -1387,6 +1387,7 @@ function prepareWorktreeCommit(params: CommitWorktreeChangesParams): PreparedWor
   assertNoAgentReadyPromotion(context, worktree, taskId, paths, params.dryRun);
   assertNoPrivateRepoContent({
     worktreePath: worktree.path,
+    integrationRoot: context.repoRoot,
     executionRel: repoRelative(context.repoRoot, context.executionPath),
     logPath: params.dryRun ? undefined : params.scopeLogPath,
   });

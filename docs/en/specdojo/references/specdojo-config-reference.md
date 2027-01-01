@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: c98745fb87127180a65d16edde95360eaf33b49ab2f0a364742dd37c761e0289
+    source_hash: 1d8771f1fab44be544e6ffa9f7a00c1d67253153eb8880e34cdd3ecbea487683
     date: "2027-01-01"
 ---
 
@@ -718,6 +718,14 @@ In the runs of a project that declares it, the following is omitted. Where somet
 
 Before the commit for integration, the records in `<execution_path>` and the register item file are matched once more. If a quote remains, the integration stops, and the file and the line are shown. A deliverable may be made for publication, so a quote in it does not stop the integration, and a warning goes to the standard output and `integrate.log`.
 
+In this matching, a matched part is not a quote if the public files of the integration target already have it.
+
+- The public files are the text that Git tracks in the project repository, in the version before the changes of the run. Text that the run added is not included.
+- If even one matched part is not in the public files, it is a quote. A line that mixes a public product name and a quote of private text still stops the integration.
+- If the public files cannot be read, every match is a quote.
+
+When the integration stops, the matched words are shown only if the standard output is an interactive terminal. They are not left in output that is not a terminal, `integrate.log`, the register, or the execution records.
+
 The following cannot be omitted. A warning is shown every time before integration, so a person must check the changed files before sending them.
 
 - Content that is not text, such as images; summaries, rewordings, and translations; short quotes; and text that is only in past committed versions.
@@ -725,7 +733,7 @@ The following cannot be omitted. A warning is shown every time before integratio
 - The content of files that could not be read for matching, for example because they exceed 5 MB (the number of files is shown in the warning).
 - Records made before the declaration.
 
-The output needed for investigation does not remain either, so check the cause of a failure by running the same validation in the retained worktree. When both repositories have the same text, even text that is already public may be omitted. In a project that omits the declaration, the content of the records does not change.
+The output needed for investigation does not remain either, so check the cause of a failure by running the same validation in the retained worktree. When both repositories have the same text, even text that is already public may be omitted from the records. In a project that omits the declaration, the content of the records does not change.
 
 ## 7. Local settings
 
