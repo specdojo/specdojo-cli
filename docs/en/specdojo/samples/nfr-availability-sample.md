@@ -11,8 +11,8 @@ specdojo:
     - specdojo:prj-assumptions-constraints-dependencies-sample
   translated_from:
     locale: ja
-    source_hash: f81538d51638459ca89b72989dbaba63fe5ff835eaafcebe97e3952875307706
-    date: "2026-12-28"
+    source_hash: 39b9bb8d440a6691f46df3f1776180597492180f0b51cf9db5d72b93b718e51e
+    date: "2027-01-02"
 ---
 
 # Kinuya Candy Shop Sales Management System Availability Requirements
@@ -29,11 +29,11 @@ If the system stops during business hours, the following business impact occurs.
 
 The strictness of the criterion values is decided from this business impact and from the initial target of the project ([[specdojo:prj-overview-sample|Project Overview]]) to keep recording on 90% or more of business days.
 
-_ASSUMPTION_: The shopkeeper on duty writes all sales on the paper shop copy of the sale from immediately after noticing that recording is impossible, and the copying and reconciliation after recovery cover all of those shop copies. For the conditions of the switch in which paper becomes the official record and recording in the system is stopped, and for its decision maker, follow “Decisions on stopping, switching, and rollback” in the [[specdojo:opr-incident-sample|Operations Procedure (Incident Response)]]. `OPS` judges the severity of the failure and confirms the recovery. `PO` decides whether to restore the data.
+_ASSUMPTION_: The shopkeeper on duty writes all sales on the paper shop copy of the sale from immediately after noticing that recording is impossible, and the copying and reconciliation after recovery cover all of those shop copies. For the conditions of the switch in which paper becomes the official record and recording in the system is stopped, and for its decision maker, follow “Decisions on stopping, switching, and rollback” in the [[specdojo:opr-incident-sample|Operations Procedure (Incident Response)]]. `OPS` judges the severity of the failure and confirms the recovery. `PO` decides whether to restore the data. This premise is confirmed as follows. Decided by: `PO`; decided when: before the acceptance test.
 
 ## 2. Scope of application and exclusion conditions
 
-The following table defines under which conditions a stop is covered by the requirements.
+The following table defines under which conditions a stop is covered by the requirements. For every `_ASSUMPTION_` and `_UNDECIDED_` in this section, decided by: `PO`; decided when: at the end of the trial period.
 
 | Category                              | Condition                                                                                                                                                                                                                                                                                                                   | Handling in the calculation of the operating rate                                                    |
 | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
@@ -88,6 +88,8 @@ Follow the [[specdojo:nfr-index-rulebook|verification links common to the NFRs]]
 | Decision record             | `decision` item in the project register                                                                  | The decision on the recording method while offline and on switching to the paper shop copy of the sale (awaiting a decision). Premise of `nfr-avl-004`                                                                                                                                                                                               |
 
 ## 6. Unresolved matters
+
+For every `_UNDECIDED_` in the following table, decided by: `PO`; decided when: at the end of the trial period.
 
 | Open question                                                                              | Interim handling                                                                                                                                                                                      | Requirement IDs to correct when it is decided |
 | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |

@@ -482,6 +482,19 @@ describe("renderReviewGradeSummary", () => {
     expect(render(gradeResult())).not.toContain("要再確認");
   });
 
+  it("判断待ちの印を finding と分けて提示する", () => {
+    const render = (result: GradeResult) =>
+      renderReviewGradeSummary({ state: "fresh", sidecarPath: SIDECAR_PATH, result });
+    const actual = render(
+      gradeResult({
+        pending_decisions: [{ marker: "_ASSUMPTION_", line: 12, anchor: "_ASSUMPTION_: 上限" }],
+      }),
+    );
+    expect(actual).toContain("判断待ちの印");
+    expect(actual).toContain("- `_ASSUMPTION_` [line=12]");
+    expect(render(gradeResult())).not.toContain("判断待ちの印");
+  });
+
   it("evaluation 区分で絞らず、grade が判定した全観点を ID 順に提示する", () => {
     const actual = renderReviewGradeSummary({
       state: "fresh",

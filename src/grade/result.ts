@@ -29,6 +29,7 @@ import {
   readGradeResult,
   readGradeResultForDocument,
   gradeFindingCount,
+  gradePendingSummary,
   gradeRecheckCommand,
   gradeRecheckSummary,
 } from "../shared/grade-result.js";
@@ -59,6 +60,7 @@ export {
   readGradeResult,
   readGradeResultForDocument,
   gradeFindingCount,
+  gradePendingSummary,
   gradeRecheckCommand,
   gradeRecheckSummary,
 };

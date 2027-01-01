@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 37dcf678774df23ca55fdc62ef46732caf8d02e79130167b4e471536ff848563
-    date: "2026-12-28"
+    source_hash: aac9dc9ff1dfe2f3c90a9db6c7359898c5aab3f6f0d1f4b3b0cd34b3e4d09bea
+    date: "2027-01-02"
 ---
 
 # Sample Authoring Standard
@@ -78,7 +78,7 @@ The numbers are initial hypotheses used across the set of samples. Make the meas
 - How the shop is operated is not greatly changed, and operations close to the current sales procedure are given priority.
 - The initial release covers over-the-counter sales, inventory, and the management of sales on credit; e-commerce, full-scale accounting, and system integration with suppliers are out of scope.
 - The shop owner makes the final business decisions, and the system supports recording and checking.
-- State undecided matters, such as the release schedule, the cost limit, and operation while offline, explicitly in the target deliverable as `_UNDECIDED_:` or `_ASSUMPTION_:`.
+- State undecided matters, such as the release schedule, the cost limit, and operation while offline, explicitly in the target deliverable as `_UNDECIDED_:` or `_ASSUMPTION_:`. For how to add who decides and when, follow “Context markers” in the [[specdojo:document-metadata-standard|Document Metadata Standard]].
 
 ### 3.6. Shared characters
 

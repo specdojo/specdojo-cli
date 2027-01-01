@@ -7,8 +7,8 @@ specdojo:
   sample: specdojo:bac-sample
   translated_from:
     locale: ja
-    source_hash: e06d2bde7d905102dcbb4af0e5b54744f1ead3ed55ce0854271b76d09ea088fe
-    date: "2026-12-24"
+    source_hash: 8f481903c61891075139df26d6029d27ea967d3e54c45690ec686c00f8d372d4
+    date: "2027-01-02"
 ---
 
 # Business Acceptance Criteria Recipe
@@ -70,13 +70,14 @@ Tips:
 
 Questions:
 
-- For which scenario is the expected value not finalized, and whose decision would allow you to resume?
+- For which scenario is the expected value not finalized, and who needs to decide, by when, for you to resume?
 - Does the open question stop the current acceptance, or is it a future extension?
 
 Tips:
 
 - When you feel like filling an expected result with a default value, leave it as an open question.
 - For open questions that stop acceptance, ask which path is put on hold for the time being, and write it.
+- An acceptance trial that has not been carried out yet is not an unresolved matter. Do not add a marker; write which acceptance test checks it.
 
 ## 5. Going deeper
 
@@ -109,5 +110,5 @@ When the content is shallow, look for claims without a counterpart in the follow
 ## 8. Final checks
 
 - Each value in the overview is confirmed by a scenario ID, and each scenario can be traced to a basis.
-- Undecided values are not mixed into finalized expected results.
+- Undecided values are not mixed into finalized expected results, and who decides and when are added to undecided and provisional matters.
 - The state in which the criteria can be agreed on is distinguished from a track record of having tried and passed acceptance.

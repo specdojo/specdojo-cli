@@ -9,8 +9,8 @@ specdojo:
   template: specdojo:nfr-availability-template
   translated_from:
     locale: ja
-    source_hash: d15315850583394ca28baafc27140f13ac40f2b97780c27bca429870f924baed
-    date: "2026-12-29"
+    source_hash: a65410f3e4c785408691e2432d19af57d36fcf792be49905bbee012121278b19
+    date: "2027-01-02"
 ---
 
 # Non-Functional Requirements / Availability Rulebook
@@ -103,7 +103,7 @@ Decision criterion: Under which conditions a stop is covered by a requirement ca
 
 - Describe them in a table (`Requirement ID` / `Scope` / `Indicator` / `Criterion` / `Basis and business impact` / `Technical premises`).
 - In `Scope`, state explicitly which of the system, a function, or a component it is. Indicators are, for example, the monthly operating rate, RTO, and RPO.
-- Add a unit and a direction of comparison (or more / within) to `Criterion`. Add `_ASSUMPTION_` to the values of initial hypotheses, to distinguish them from determined values.
+- Add a unit and a direction of comparison (or more / within) to `Criterion`. Add `_ASSUMPTION_` to the values of initial hypotheses, to distinguish them from determined values. For how to add who decides and when, follow “Context markers” in the [[specdojo:document-metadata-standard|Document Metadata Standard]].
 - In `Technical premises`, write the premises of redundancy, backup, and monitoring that support the criterion value, and the corresponding design document or `decision` item in the project register.
 
 Decision criterion: Each requirement has a target, a criterion, a basis, and a mechanism that supports it, and it is clear whether it is determined or a hypothesis.
@@ -135,7 +135,7 @@ Decision criterion: It is possible to trace to the verification destination and 
 
 ### 6.6. Unresolved matters
 
-- Do not settle undetermined criterion values, external SLAs, or technical premises by guessing; add `_UNDECIDED_`, and write the open question and its impact (the interim handling, and the requirement IDs to correct when it is decided).
+- Do not settle undetermined criterion values, external SLAs, or technical premises by guessing; add `_UNDECIDED_`, and write the open question and its impact (the interim handling, and the requirement IDs to correct when it is decided). Write who decides and when in “Interim handling” or in the sentence before the table, without adding columns. A marker in the list of requirements does not need them again when the same requirement ID is listed here.
 
 ## 7. Prohibited content
 

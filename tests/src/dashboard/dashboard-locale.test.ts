@@ -240,6 +240,44 @@ describe("dashboard sources that are outdated or cannot be read", () => {
     expect(readFileSync(file, "utf8")).toBe(saved);
   });
 
+  it.each([
+    [
+      "ja",
+      "- `pass` のうち、判断待ちの印が残るもの（要修正ではない）: 1 件",
+      "（判断待ち 2 件）",
+      "（判断待ち 1 件）",
+    ],
+    [
+      "en",
+      "waiting for a decision (nothing to rework): 1",
+      " (2 pending decisions)",
+      " (1 pending decision)",
+    ],
+  ] as const)(
+    "shows pending decisions apart from documents to correct (%s)",
+    (output_locale, count, passMark, needsWorkMark) => {
+      writeDashboardFixture(root, { config: { output_locale } });
+      const entry = { marker: "_UNDECIDED_", line: 5, anchor: "_UNDECIDED_: x" };
+      const save = (name: string, verdict: string, pending: unknown[]): void => {
+        const file = writeGrade({ name, path: `docs/${name}.md`, target: "deliverable" });
+        const saved = load(readFileSync(file, "utf8")) as Record<string, unknown>;
+        writeFileSync(file, dump({ ...saved, verdict, pending_decisions: pending }), "utf8");
+      };
+      save("waiting", "pass", [entry, { ...entry, line: 7 }]);
+      save("omission", "needs-work", [entry]);
+
+      const markdown = buildSection(6);
+
+      const row = (name: string): string =>
+        markdown
+          .split("\n")
+          .find((line) => line.startsWith(`| \`specdojo:${name}\` | \`deliverable\``)) ?? "";
+      expect(markdown).toContain(count);
+      expect(row("waiting")).toContain(passMark);
+      expect(row("omission")).toContain(needsWorkMark);
+    },
+  );
+
   it("leaves out deprecated kata graded as deliverables", () => {
     writeDashboardFixture(root);
     for (const kind of ["rulebook", "recipe", "sample", "template"]) {

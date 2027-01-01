@@ -13,8 +13,8 @@ specdojo:
     - specdojo:sysd-cross-cutting-policy-sample
   translated_from:
     locale: ja
-    source_hash: d0b913e85f6d35197252030cae8102386a43137ec1b62afe802a27c9cd45bc8a
-    date: "2026-12-28"
+    source_hash: 27a979385578ef047f441085228e2ad29fc297a7f71998cc2ac99c2439d105b6
+    date: "2027-01-02"
 ---
 
 # Kinuya Candy Shop Sales Management System: Security and Safety Requirements
@@ -42,11 +42,11 @@ An operation without permission in â€œList of security and safety requirementsâ€
 | Maintenance (`DEV`)                                           | Viewing the records needed to investigate an incident, and checking backups                                       | Changing records (except during emergency access), and deleting audit logs                                                            |
 | Integration with headquarters (external system)               | Sending sales summaries with the credentials                                                                      | Passing customer names and outstanding credit balances                                                                                |
 
-_ASSUMPTION_: The sales management system has a login for each user, restrictions on operations for each permission category, and automatic logout after inactivity.
+_ASSUMPTION_: The sales management system has a login for each user, restrictions on operations for each permission category, and automatic logout after inactivity. Decided by: `PO`; decided when: before the acceptance test.
 
 ## 3. List of security and safety requirements
 
-For a requirement whose criterion is `_UNDECIDED_`, write the provisional assessment used until it is decided in `Notes`.
+For a requirement whose criterion is `_UNDECIDED_`, write the provisional assessment used until it is decided in `Notes`. For every `_UNDECIDED_` and `_ASSUMPTION_` in this section, decided by: `PO`; decided when: before the acceptance test.
 
 | Requirement ID | Description                                                                                                                                                                          | Indicator                                                                         | Criterion                   | Notes                                                                                                                                                                                                                               |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -82,7 +82,7 @@ The following table shows, for each requirement, the measurement method, the ass
 | `nfr-sec-011`  | Compare the times of granting and reverting (audit log) with the time at which recovery was confirmed (incident record)                                                                                                                                                            | On each use of emergency access                          | Permission change record                           |
 | `nfr-sec-012`  | Check the disclosed vulnerabilities of the dependency libraries and the hosting environment, and record the disclosure date and the fix date for each applicable vulnerability                                                                                                     | Monthly inspection                                       | Record of the monthly inspection                   |
 
-The sources to reconcile against for `nfr-sec-009` are as follows. _ASSUMPTION_: The app keeps the login history.
+The sources to reconcile against for `nfr-sec-009` are as follows. _ASSUMPTION_: The app keeps the login history. Decided by: `PO`; decided when: before the acceptance test.
 
 | Operation type                                           | Source to reconcile against                                                  |
 | -------------------------------------------------------- | ---------------------------------------------------------------------------- |

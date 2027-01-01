@@ -11,10 +11,14 @@ const TABLE_ROW_RE = /^[ \t>]*\|/;
 /**
  * Markdown からインラインコードとフェンスコードを除く。記法の説明として書かれた目印を
  * 本文の目印と区別するために使う。改行は残すので、行番号は元の本文と一致する。
+ * `keepInlineCode` を渡すと、インラインコードを除く代わりに、その戻り値を残す（改行は変えないこと）。
  */
-export function stripMarkdownCode(markdown: string): string {
+export function stripMarkdownCode(
+  markdown: string,
+  keepInlineCode: (code: string) => string = (code) => code.replace(/[^\n]/g, ""),
+): string {
   return inlineBlocks(blankFencedCode(markdown.split("\n")))
-    .map(stripInlineCode)
+    .map((block) => stripInlineCode(block, keepInlineCode))
     .join("");
 }
 
@@ -66,7 +70,7 @@ function inlineBlocks(lines: readonly string[]): string[] {
   return blocks;
 }
 
-function stripInlineCode(block: string): string {
+function stripInlineCode(block: string, keepInlineCode: (code: string) => string): string {
   let result = "";
   for (let cursor = 0; cursor < block.length;) {
     if (block[cursor] !== "`" || isEscaped(block, cursor)) {
@@ -82,7 +86,7 @@ function stripInlineCode(block: string): string {
       result += block.slice(runStart, cursor);
       continue;
     }
-    result += block.slice(cursor, closing).replace(/[^\n]/g, "");
+    result += keepInlineCode(block.slice(cursor, closing));
     cursor = closing + length;
   }
   return result;

@@ -9,8 +9,8 @@ specdojo:
   based_on: []
   translated_from:
     locale: ja
-    source_hash: bbba430071e257c64f0c6687c2f1245387ace292ab10500d0d9dd4120637a8d1
-    date: "2026-12-28"
+    source_hash: ca9e7fc9fb5bcfd8ff5330623cd36ddaac264c1b535dda2b07d3eedb604a2945
+    date: "2027-01-02"
 ---
 
 # Kinuya Candy Shop Sales Management System Non-Functional Requirements / Integrity
@@ -55,9 +55,9 @@ The exclusion conditions are as follows.
 
 For every change to the sales records, inventory adjustments, and payments and corrections of sales on credit, the audit trail keeps the nickname of the operator, the date and time of the operation, the target record, the value before the change, the value after the change, and the reason for the change. The retention period is 7 years from the date on which the record was created.
 
-_ASSUMPTION_: The basis of the retention period is the period for which a sole proprietor keeps books and documents (7 years for a blue-form tax return). The regulation document to be used as the basis has not been created, so `based_on` is left empty, and the decision on the basis is recorded in a `decision` item in the project register. When the regulation document is created, it is set in `based_on`.
+_ASSUMPTION_: The basis of the retention period is the period for which a sole proprietor keeps books and documents (7 years for a blue-form tax return). The regulation document to be used as the basis has not been created, so `based_on` is left empty, and the decision on the basis is recorded in a `decision` item in the project register. When the regulation document is created, it is set in `based_on`. Decided by: `PO`; decided when: before the acceptance test.
 
-_UNDECIDED_: How to enter, after recovery, the sales recorded on the paper shop copy of the sale while the shop tablet could not be used because of a communication or device failure, and from which point in time they are covered by the consistency boundaries, is undecided. It is decided together with the policy for offline operation (dependency ACD-D03, the `decision` item in the project register on the recording method while offline). Copying omissions of the paper shop copies are handled by `nfr-avl-004`, and this document decides only the point in time at which the copied records are included in the consistency boundaries.
+_UNDECIDED_: How to enter, after recovery, the sales recorded on the paper shop copy of the sale while the shop tablet could not be used because of a communication or device failure, and from which point in time they are covered by the consistency boundaries, is undecided. It is decided together with the policy for offline operation (dependency ACD-D03, the `decision` item in the project register on the recording method while offline). Copying omissions of the paper shop copies are handled by `nfr-avl-004`, and this document decides only the point in time at which the copied records are included in the consistency boundaries. Decided by: `PO`; decided when: before the acceptance test.
 
 ## 3. List of integrity requirements
 
@@ -93,7 +93,7 @@ When a criterion is not met or tampering is suspected, it is handled as follows.
 - When a rewrite that does not go through the audit trail is detected, it is recorded in a register ticket, not as an ordinary issue, and the cause is investigated together with the access audit of `nfr-security-safety`.
 - When violations at the same boundary occur 2 or more times in one month, or when an important record or consistency boundary is added or changed (for example, when purchase records are handled after the initial release), the requirements and criteria are revised.
 
-_UNDECIDED_: Whether the consistency check runs automatically after the close of business, or the shopkeeper on duty operates it, is undecided. It is decided in the operations policy `opd-integrity-check`, taking into account the operating burden on the shopkeeper on duty and the variation in closing times.
+_UNDECIDED_: Whether the consistency check runs automatically after the close of business, or the shopkeeper on duty operates it, is undecided. It is decided taking into account the operating burden on the shopkeeper on duty and the variation in closing times. Decided by: `PO`; decided when: the operations policy `opd-integrity-check` is finalized.
 
 ## 5. Links to related documents
 

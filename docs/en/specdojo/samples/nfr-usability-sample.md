@@ -10,8 +10,8 @@ specdojo:
     - specdojo:prj-overview-sample
   translated_from:
     locale: ja
-    source_hash: 83cfed007e43815df978130ff2d6409f7af48a8d32e190a3a20b06f8ddb00d9e
-    date: "2026-12-28"
+    source_hash: 840ab68f8bbd783adb1ce448fbbd3d0a453a6c37d9b9274f1b3e03764ec6b840
+    date: "2027-01-02"
 ---
 
 # Kinuya Candy Shop Sales Management System: Usability Requirements
@@ -40,7 +40,7 @@ Select participants by the following user attributes.
 | Experienced user | Shop representative              | Knows the products, the prices, and the customers who buy on credit | Trained on this system         | Almost every business day |
 | New user         | Family user representative       | Roughly understands the checkout procedure and the products         | No experience with this system | 1 to 2 times a week       |
 
-The usage environment is one tablet placed beside the cash register in the shop, operated with the fingers while standing, with input made face to face with visitors.
+The usage environment is one tablet placed beside the cash register in the shop, operated with the fingers while standing, with input made face to face with visitors. For every `_ASSUMPTION_` in this section, decided by: `PO`; decided when: before the acceptance test.
 
 - _ASSUMPTION_: The screen is a tablet of around 10 inches used in landscape orientation, and is displayed in a browser. The device model is not decided; if it changes, measure the completion time in “List of usability requirements” again.
 - _ASSUMPTION_: In the busy period after school, one shopkeeper on duty handles checkouts one after another. The criteria are not separated between busy and quiet periods.
@@ -48,7 +48,7 @@ The usage environment is one tablet placed beside the cash register in the shop,
 
 ## 3. List of usability requirements
 
-For each row of the following table, assess pass or fail by whether the measured value of the indicator meets the criterion. How to count participants and the target operations are written in `Notes`.
+For each row of the following table, assess pass or fail by whether the measured value of the indicator meets the criterion. How to count participants and the target operations are written in `Notes`. For every `_ASSUMPTION_` in this section, decided by: `PO`; decided when: before the acceptance test.
 
 | Requirement ID | Description                                                                                                 | Indicator                                                                                                                                                                  | Criterion         | Notes                                                                                                                                                                                                                                                                      |
 | -------------- | ----------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -63,7 +63,7 @@ In `nfr-usb-002`, cancellations for reasons other than operation errors, such as
 
 ## 4. Measurement and verification methods
 
-The following table shows the measurement method, the assessment timing, and the assessor for each requirement ID. See “List of usability requirements” for the criterion values. The assessor is written as a Role code, and the user representatives attend the usability tests. Select participants from people who are not involved in the development of this system.
+The following table shows the measurement method, the assessment timing, and the assessor for each requirement ID. See “List of usability requirements” for the criterion values. The assessor is written as a Role code, and the user representatives attend the usability tests. Select participants from people who are not involved in the development of this system. For every `_ASSUMPTION_` in this section, decided by: `PO`; decided when: before the acceptance test.
 
 | Requirement ID | Measurement method                                                                                                                                                                                                                                                                                                                                                                                                                              | Assessment timing                                                         | Assessor  |
 | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | --------- |

@@ -11,8 +11,8 @@ specdojo:
     - specdojo:prj-assumptions-constraints-dependencies-sample
   translated_from:
     locale: ja
-    source_hash: 6b2c736fccdba4fb80a3d72480fdf943d34e88ebc98e0b451c6d6b6f45ec6fb5
-    date: "2026-12-25"
+    source_hash: 92a533c4acccc7bbece049b40769521762caf5b3f33a05072d082ad2a1e581ed
+    date: "2027-01-02"
 ---
 
 # Kinuya Candy Shop Sales Management System Operations Requirements
@@ -30,7 +30,7 @@ If the operations requirements cannot be met, the following business impact occu
 
 ## 2. Scope of application and team structure premises
 
-The following table shows the scope covered by the requirements in this document, and the hours, team structure, and technology that the requirements are premised on.
+The following table shows the scope covered by the requirements in this document, and the hours, team structure, and technology that the requirements are premised on. For every `_ASSUMPTION_` and `_UNDECIDED_` in this section, decided by: `PO`; decided when: before the acceptance test.
 
 | Category                     | Content                                                                                                                                                                                                                                                                                                                                        |
 | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -53,7 +53,7 @@ The shopkeeper on duty raises stage 1 to stage 2. Because the liveness email doe
 
 ## 3. List of operations requirements
 
-The following table shows the requirements of the 4 areas and the criteria for judging pass / fail. Until the value is decided, a requirement whose criterion is `_UNDECIDED_` is judged with the provisional criterion written with it in the criterion column.
+The following table shows the requirements of the 4 areas and the criteria for judging pass / fail. Until the value is decided, a requirement whose criterion is `_UNDECIDED_` is judged with the provisional criterion written with it in the criterion column. For every `_ASSUMPTION_` and `_UNDECIDED_` in this section, decided by: `PO`; decided when: at the end of the trial period.
 
 | Requirement ID | Area           | Content                                                                                                       | Indicator                                                                                                                               | Criterion                                                                                                                                  | Notes                                                                                                                                                                                                 |
 | -------------- | -------------- | ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -147,9 +147,9 @@ viewpoints:
   - id: vp-qe-config-validity
     title: Validity of settings
     check: >-
-      Do the settings, required keys, and references agree with the schema, and are they defined with valid values, with nothing missing and nothing extra?
+      Do the settings, required keys, and references agree with the schema, and are they defined with valid values, with nothing missing and nothing extra? Of the markers that remain in the body, treat as defects only the omissions that the author should fill in (`_TODO_`, and `_UNDECIDED_` or `_ASSUMPTION_` for which who decides or when is not written). Do not treat as defects the matters waiting for a decision for which who decides and when are written, or trials and measurements not carried out yet that are described in ordinary sentences.
     evidence: >-
-      schema, required keys, set values, default values, validation results.
+      schema, required keys, set values, default values, validation results, the markers that remain in the body, and who decides and when.
   - id: vp-qe-kata-conformance
     title: Conformance as kata
     check: >-

@@ -11,8 +11,8 @@ specdojo:
     - specdojo:prj-assumptions-constraints-dependencies-sample
   translated_from:
     locale: ja
-    source_hash: bf3ba4f20b74f6c045e00cfc27787afdf771fe37d30bb80e9353516e099806a2
-    date: "2026-12-28"
+    source_hash: de00c772eef0780fbca7766e4390cf0bcb8ea7f544a80dc9759122ae6dc0801b
+    date: "2027-01-02"
 ---
 
 # Kinuya Candy Shop Sales Management System Performance Requirements
@@ -32,7 +32,7 @@ The strictness of the criterion values is decided from this business impact and 
 
 ## 2. Scope of application and load conditions
 
-The following table defines the load conditions and their basis. The tests that check the “Quality of service” rows (`SAC-PERF-01` and `SAC-PERF-02`) of the [[specdojo:cbt-contracts-sample|Contract List]] also use the same values for the peak time.
+The following table defines the load conditions and their basis. The tests that check the “Quality of service” rows (`SAC-PERF-01` and `SAC-PERF-02`) of the [[specdojo:cbt-contracts-sample|Contract List]] also use the same values for the peak time. For every `_ASSUMPTION_` and `_UNDECIDED_` in this section, decided by: `PO`; decided when: at the end of the trial period.
 
 | Category                    | Hours                                                     | Number of concurrent operations    | Number processed                                         | Amount of data                                                               | Basis                                                                                                                                                                  |
 | --------------------------- | --------------------------------------------------------- | ---------------------------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -88,6 +88,8 @@ Follow the [[specdojo:cbt-test-code-sample|Test Implementation Rules]] for the t
 | Operations monitoring                          | [[specdojo:opd-monitoring-sample\|Operations Policy and Design (Monitoring)]]                            | The targets of monitoring after operation starts. This is what to change when the response time is added to monitoring                                                                                        |
 
 ## 6. Unresolved matters
+
+For every `_UNDECIDED_` in the following table, decided by: `PO`; decided when: at the end of the trial period.
 
 | Open question                                                                                                           | Interim handling                                                                                                           | Requirement IDs to correct when it is decided |
 | ----------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |

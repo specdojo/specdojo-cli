@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: ebf7cdb1142d582e79351f64917f5b922f99b871247c14f8d61a0073305dfbac
-    date: "2026-12-29"
+    source_hash: 4f9fa39dfae14bb75b44caa3b444220f6905eba5ee0b17a935014f3ef800cfdf
+    date: "2027-01-02"
 ---
 
 # Document Metadata Standard
@@ -151,7 +151,15 @@ Divide placeholders into two kinds by when they are replaced.
   - `_UNDECIDED_`: A matter that is undecided because the decision has not been made, not because information is lacking
   - `_ASSUMPTION_`: A premise or hypothesis tentatively placed at this point
   - `_CONTEXT_`: An instruction for drafting
-- Write `_TODO_` / `_UNDECIDED_` / `_ASSUMPTION_` alone or with a description after a colon. Write `_CONTEXT_` as described in the next item.
+- Write `_TODO_` / `_UNDECIDED_` / `_ASSUMPTION_` alone or with a description after a colon. Write `_CONTEXT_` as described in the `_CONTEXT_` items of this subsection.
+- Add who decides and when to `_UNDECIDED_` / `_ASSUMPTION_`, in the form “Decided by: `PO`; decided when: before the acceptance test”. Add them in one of the following places.
+  - The same paragraph, list item, or table row as the marker. When the table has columns for who decides (such as `Decision maker` and `Owner`) and when (such as `Decision deadline` and `Decision timing`), write them in those columns.
+  - One paragraph in the section, when they are common to the markers in the section. Write the target marker in inline code, as in “For every `_ASSUMPTION_` in this section, decided by: `PO`; decided when: before the acceptance test”.
+  - The row of another marker that covers the same open question, such as the same requirement ID. A marker in a list follows the row of “Unresolved matters” that lists its ID.
+- Handle the markers that remain in the body separately as matters waiting for a decision and omissions.
+  - Waiting for a decision: `_UNDECIDED_` / `_ASSUMPTION_` for which who decides and when are written. Grading does not make it a finding, and leaves it in the result as waiting for a decision.
+  - Omission: `_TODO_`, and `_UNDECIDED_` / `_ASSUMPTION_` for which who decides or when is not written (including an empty cell and “undecided”). The author fills it in. Grading makes it a serious finding (major).
+- Trials, measurements, and operations that have not been carried out yet are neither an omission of the document nor waiting for a decision. Do not add a marker; write in an ordinary sentence when and with what they are checked, as in “The acceptance trial is carried out in the acceptance test”.
 - `_CONTEXT_` shows premises, or instructions for investigation and selection, that a human writes in order to have the deliverable drafted. Write `_CONTEXT_:` at the beginning of a paragraph in the place where it applies. Place an instruction that applies to the whole document in the first section, and do not add a section dedicated to context.
 - Put one instruction in one paragraph. When explaining the notation or quoting the original instruction, use inline code or a code block to distinguish it from an instruction not yet incorporated.
 - In a task whose approach is `draft`, after incorporating an instruction into the body, delete the marker and the original instruction from the paragraph, and record the original instruction and where it was incorporated in the result. Leave an instruction that cannot be incorporated, and record the reason and the next action. In the executor / reporter pipeline, write the original instruction and where it was incorporated in `handoff` of the executor's report; the reporter and the runner copy them into the result.

@@ -9,8 +9,8 @@ specdojo:
   template: specdojo:sac-template
   translated_from:
     locale: ja
-    source_hash: affe4dad9069a2a7666785ec465287d7dbe9804f8ed06d116e42ef717d0625d6
-    date: "2026-12-28"
+    source_hash: 349b307391d684f72070a6c4e22374439af23d7935fc7d143b481aaea82da28e
+    date: "2027-01-02"
 ---
 
 # System Acceptance Criteria (SAC) Rulebook
@@ -103,8 +103,10 @@ When the same operation is repeated with only the conditions / inputs changed, t
 
 ### 6.3. Notes / future issues
 
-- Decision criterion: Open questions that stop the current acceptance can be distinguished from future extensions, and the affected acceptance criteria and the interim handling are clear. Add `_TODO_` to matters waiting for confirmation and `_UNDECIDED_` to matters waiting for a decision, and once they are decided, reflect them in the body and remove the label.
-- Good example: “`_UNDECIDED_`: Definition of the peak time (bulk purchases of candy at the end of the year). It affects the load conditions of SAC-PERF-02, and the pass-or-fail judgment under those conditions is on hold until it is decided”.
+- Decision criterion: Open questions that stop the current acceptance can be distinguished from future extensions, and the affected acceptance criteria and the interim handling are clear. Add `_TODO_` to what the author has not finished confirming or writing, `_UNDECIDED_` to matters waiting for a decision, and `_ASSUMPTION_` to provisional premises and values, and once they are decided, reflect them in the body and remove the label.
+- Add who decides and when to `_UNDECIDED_` and `_ASSUMPTION_`, following “Context markers” in the [[specdojo:document-metadata-standard|Document Metadata Standard]]. Write them in “Interim handling” or in the sentence before the table, without adding columns.
+- A test that has not been carried out yet is neither an unresolved matter nor an omission. Do not add a marker; write in an ordinary sentence in `Assessment method` which test assesses it.
+- Good example: “`_UNDECIDED_`: Definition of the peak time (bulk purchases of candy at the end of the year). It affects the load conditions of SAC-PERF-02, and the pass-or-fail judgment under those conditions is on hold until it is decided. Decided by: `PO`; decided when: before the acceptance test”.
 - Bad example: “Performance will be considered in the future”. The affected range and the interim handling are unclear.
 
 ## 7. Prohibited content
