@@ -1,0 +1,158 @@
+# yaml-language-server: $schema=../../../../specdojo/schemas/v1/bdd.schema.yaml
+id: bdd-derived-view
+type: data
+title: 業務データ辞書（派生ビュー・索引）
+status: draft
+rulebook: specdojo:bdd-rulebook
+supersedes: []
+
+# 対象は登録簿ビュー、成果物カタログの表示ビュー、文書索引。実装が現在作る内容を書く。
+entities:
+  - logical_name: 文書索引
+    physical_name: document_index
+    related_terms: [tm-derived-view]
+    description: >-
+      文書の ID から配置先を引くための索引。人、AI Agent、CLI、文書サイト、VS Code 拡張が ID による参照を解決するために使う。
+      1 回の生成につき 1 件で、`.specdojo/doc-index.json` に置く。Git では共有せず、`specdojo build --only index` で作り直す。
+      直接編集しない。文書の追加・移動の後は作り直すまで古い配置先が残る。
+
+      収集の対象は、指定した走査先（既定は `docs`）の Markdown の `specdojo.id`、YAML の `id`（無ければ `x-spec-meta.id`）、
+      `.specdojo/index-config.yaml` で指定した YAML 内の ID と、SpecDojo の型（同梱分と、宣言した本体リポジトリの分）とする。
+      `generated` ディレクトリは `controls` 配下を除いて対象外。読み取り・解析に失敗したファイルは、エラーにせず索引から抜ける。
+
+      検証の正本は `schema_ref`。ほかに生成時の次の条件がある。同じ ID が同じ言語（言語の区別がないものを含む）に複数あるとき、
+      同じ ID に言語の区別があるものと無いものが混ざるとき、設定にある project の登録簿の一覧
+      （`controls/project-register/generated/pjr-index.md`）が無いか不正なときは、索引を書かない。
+      利用側の文書と同梱の型が同じ ID を持つ場合は、利用側、本体リポジトリ、同梱の順で 1 つを採る。
+
+      注釈する項目は、索引の中の ID 1 件分の対応とする。`id` は `entries` と `localized` のキー、`location` は `entries` の値、
+      `localized_location` は `localized` の言語ごとの値を指す。ほかに索引全体で 1 つ、形を読み分ける番号 `version` を持つ
+      （文書の版や生成の回数ではない）。
+    schema_ref: docs/specdojo/schemas/v1/doc-index.schema.yaml
+    key_fields: [id]
+    fields:
+      - logical_name: 文書識別子
+        physical_name: id
+        description: 配置先を引くための文書の ID。ファイルを移動・改名しても、同じ文書なら同じ値で引く。
+      - logical_name: 既定の配置先
+        physical_name: location
+        description: >-
+          言語を指定しないときの配置先。値はリポジトリ相対のパス、YAML の内部で拾った ID は行番号つきのパス、
+          本体リポジトリの型は `<repo>:<path>`。言語別の文書がある ID では、`locales` の設定順で最初にある言語の配置先を持つ。
+      - logical_name: 言語別の配置先
+        physical_name: localized_location
+        description: >-
+          同じ ID の文書を言語ごとに引き分ける配置先。言語の設定があり、言語別の文書があるときだけ現れる。
+          参照元と同じ言語の配置先を優先し、無ければ既定の配置先を使う。
+
+  - logical_name: 登録簿ビュー
+    physical_name: register_view
+    related_terms: [tm-derived-view, tm-register]
+    description: >-
+      登録項目個票から作る閲覧用の一覧 1 ファイル。登録簿の横断監視と報告の材料に使う。
+      個票が正本で、直接編集しない。項目の意味と許容値は [[bdd-register-entry|業務データ辞書（登録項目個票）]] に従う。
+      `specdojo build --only register` と個票を書く登録簿の操作で作り直し、project ごとの `generated/` に置く。
+
+      行に出すのは当該登録簿の項目。派生関係、実行依存、epic の子項目の一覧は、この登録簿の項目を起票元・先行項目に指す
+      ほかの project の項目も行に含む。該当がない一覧も作り、「該当なし」または見出し行だけの表にする。
+
+      種類ごとの対象と並びは次のとおり。「新しい順」は起票日時の降順で、日時を解決できない項目は末尾に置く。
+      `pjr-index` は全件で ID 昇順。状態別・優先度別・担当者別は全件を新しい順。引き継ぎは `handoff` の `open` と `done` を新しい順。
+      受信箱は、よそから来た `open` の未仕分けの項目を起票の古い順。派生関係と実行依存は、元の項目と後の項目の対を 1 行にする。
+      epic の子項目は epic ごと。課題・リスク・変更要求・決定のログは該当する分類だけを ID 昇順で出す。
+    type_ref: src/register/views.ts#ViewFile
+    key_fields: [path]
+    fields:
+      - logical_name: 出力先
+        physical_name: path
+        description: ビュー 1 ファイルを識別する配置先。project の登録簿の配置で決まる。
+      - logical_name: 表示内容
+        physical_name: content
+        description: >-
+          テンプレートの見出し・説明に表を差し込んだ Markdown。列見出しは一覧のテンプレートが決め、文の言語は出力の言語設定に従う。
+
+  - logical_name: 登録簿一覧行
+    physical_name: register_view_row
+    related_terms: [tm-register]
+    description: >-
+      `pjr-index`、状態別・優先度別・担当者別、引き継ぎ、分類別ログの表の 1 行で、登録項目 1 件を表す。
+      受信箱、派生関係、実行依存、epic の子項目の表は列が異なり、この定義の対象外とする。
+      値は個票から導出し、行から個票へ書き戻さない。個票へ移行していない項目は、従来の一覧の行から読む。
+      セルの改行は空白にし、表の区切り文字などは表示が崩れないように書き換えるため、個票の文字列と完全には一致しない。
+    type_ref: src/register/item.ts#PjrDisplayItem
+    key_fields: [id]
+    fields:
+      - logical_name: 登録項目識別子
+        physical_name: id
+        description: 行が表す個票の表示 ID。ランダムな文字列の ID では、大小に起票の順序の意味はない。
+      - logical_name: 処理状態
+        physical_name: status
+        description: >-
+          個票の処理状態（`item_status`）。文書成熟度の `status` とは別の判断軸。値の意味は
+          [[stsd-register-entry|登録項目個票のステータス定義]] を正本とする。
+      - logical_name: タイトル
+        physical_name: title
+        description: 個票の見出しから表示 ID を除いた件名。無ければ `_TODO_`。
+      - logical_name: 説明
+        physical_name: description
+        description: 個票の本文の先頭の章から取る要約。未記入なら `_TODO_`。項目の全内容は個票で確かめる。
+      - logical_name: 分類
+        physical_name: type
+        description: 個票の `item_type`。分類別のログへの振り分けに使う。値の意味は [[cdt-register-type|登録項目の分類の区分定義]] を参照する。
+      - logical_name: 対応優先度
+        physical_name: priority
+        description: 個票の対応優先度。優先度別ビューのまとまりに使う。
+      - logical_name: 主担当
+        physical_name: owner
+        description: 個票の主担当。担当者別ビューのまとまりに使う。
+      - logical_name: 登録日
+        physical_name: registered
+        description: 個票の起票日時を project の登録簿の日付のタイムゾーンで日付にした値。保存された日時そのものではない。
+      - logical_name: 期限
+        physical_name: due
+        description: 個票の期限。
+      - logical_name: 完了日
+        physical_name: completed
+        description: 個票の完了日時を登録日と同じ方法で日付にした値。
+      - logical_name: 結論
+        physical_name: conclusion
+        description: 個票の結論。
+      - logical_name: 個票参照
+        physical_name: ticket
+        description: 個票へのリンク。値の正本を確かめる入口。
+      - logical_name: 先行項目
+        physical_name: depends_on
+        description: この項目の実行より先に済ませる項目。カンマ区切りで並べ、無ければ `-`。
+
+  - logical_name: 成果物カタログ表示ビュー
+    physical_name: catalog_view
+    related_terms: [tm-derived-view, tm-deliverable-catalog, tm-deliverable]
+    description: >-
+      成果物カタログの YAML を、人が成果物の一覧・配置先・完了条件を確かめるための Markdown にしたもの。
+      ドメインごとに 1 ファイル（`generated/dct-<domain>.md`）とし、同じドメインの複数の YAML は 1 つにまとめる。
+      正本は `dct-<domain>*.yaml` で、直接編集しない。成果物の定義の項目と意味は成果物カタログとその schema に従い、ここでは再定義しない。
+      `specdojo build --only catalog` で作り直す。検査に失敗した YAML を含むドメインは書き出さないため、以前の表示が残ることがある。
+      同じドメインの YAML は project の ID と `base_path` が一致し、`local_id` が重複しないときだけまとめる。
+
+      カタログの索引 `dct-index.yaml` がある場合は、ドメインの一覧（`generated/dct-index.md`）も作る。
+      索引の検査に通らないとき（宣言したドメインと YAML のドメインが一致しないなど）は作り直さない。
+      この索引ページは、本エンティティの対象外とする。
+    type_ref: src/catalog/types.ts#DctDoc
+    key_fields: [domain]
+    fields:
+      - logical_name: 対象ドメイン
+        physical_name: domain
+        description: まとめる単位。1 つの project のカタログの中で表示ファイルを識別し、ファイル名になる。
+      - logical_name: 文書識別子
+        physical_name: id
+        description: 表示文書の ID。まとめた YAML のうちファイル名順で最初のものの値を使う。
+      - logical_name: プロジェクト識別子
+        physical_name: project_id
+        description: どの project の成果物を示すか。
+      - logical_name: 文書成熟度
+        physical_name: status
+        description: >-
+          元のカタログ YAML の値を写す（複数あるときはファイル名順で最初のもの）。生成の成否や各成果物の成熟度を表さない。
+      - logical_name: 成果物区分一覧
+        physical_name: groups
+        description: 章と成果物の表の元になる区分。表示の順と見出しの階層はこの構成に従う。
