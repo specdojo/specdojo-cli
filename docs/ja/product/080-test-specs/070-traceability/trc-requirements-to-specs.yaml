@@ -5,6 +5,7 @@ requirements:
   - path: docs/ja/product/050-business-acceptance-criteria/bac-catalog-planning.md
   - path: docs/ja/product/050-business-acceptance-criteria/bac-task-execution.md
   - path: docs/ja/product/050-business-acceptance-criteria/bac-task-completion.md
+  - path: docs/ja/product/050-business-acceptance-criteria/bac-reporting.md
   - path: docs/ja/product/050-business-acceptance-criteria/bac-derived-content.md
   - path: docs/ja/product/050-business-acceptance-criteria/bac-routine.md
   - path: docs/ja/product/050-business-acceptance-criteria/bac-multi-project.md
@@ -21,8 +22,6 @@ purpose: |
 
   全要求が `未着手` なのは、どの仕様にも型付き参照（`relations.satisfies` と `@req:`）が書かれていないためであり、仕様がないことを意味しない。本文から読める対応の候補は「トレース対象の前提」に示す。
 out_of_scope:
-  - target: "`bac-reporting`"
-    reason: 未作成で項目 ID がないため。作成後に母集団へ加える
   - target: 非機能要件（`nfr-*`）とシステム受入条件（`sac-*`）
     reason: 業務の機能要求ではなく、数値基準と受入判定は各文書で扱うため
   - target: 上流の業務・データ定義（`bps-*`・`cdfd-*` など）
@@ -32,10 +31,21 @@ out_of_scope:
   - target: 要求→テストの対応
     reason: "[[cbt-contracts|SpecDojo 契約一覧]] とテストの tag で扱うため"
 context:
-  生成元の版: "`cli` の `871bf312`"
-  対応の候補（根拠とする業務仕様が共通）: "[[sf-index|システム化機能一覧]] の機能と対応する。`bac-init`: `SF-SETUP-01`、`bac-register-lifecycle`: `SF-REG-01`、`bac-catalog-planning`: `SF-PLAN-01`・`SF-PLAN-02`、`bac-task-execution`・`bac-multi-project`: `SF-EXEC-01`（個別仕様は [[sf-task-execution|タスク実行]]）、`bac-task-completion`: `SF-EXEC-01`・`SF-EXEC-02`、`bac-derived-content`: `SF-VIEW-02`、`bac-routine`: `SF-ROUT-01`・`SF-ROUT-03`、`bac-agent-config-operation`: `SF-SETUP-02`、`bac-deprecation`: `SF-DEPR-01`"
-  母集団に対応先がない仕様: "`sf-execution-guard` は [[nfr-security-safety|機密性・安全性要件]]、`bds-progress-report` は未作成の `bac-reporting` の領域に属する。`uis-open-document-by-id` は索引を使う側の機能で、`bac-derived-content` の範囲外"
+  生成元の版: "`cli` の `3791ba7c`"
+  対応の候補の根拠: "[[sf-index|システム化機能一覧]] の機能のうち、根拠とする業務仕様が共通するものと、要求文書か機能の概要が関係を示すもの。項目ごとの充足は確かめていない"
+  "候補: `bac-init`": "`SF-SETUP-01`"
+  "候補: `bac-register-lifecycle`": "`SF-REG-01`"
+  "候補: `bac-catalog-planning`": "`SF-PLAN-01`・`SF-PLAN-02`、必要時の plan 生成は `SF-EXEC-01`"
+  "候補: `bac-task-execution`": "`SF-EXEC-01`（[[sf-task-execution|タスク実行]]）"
+  "候補: `bac-task-completion`": "`SF-EXEC-01`・`SF-EXEC-02`"
+  "候補: `bac-reporting`": "`SF-VIEW-01`、`bds-progress-report`"
+  "候補: `bac-derived-content`": "`SF-VIEW-02`"
+  "候補: `bac-routine`": "`SF-ROUT-01`・`SF-ROUT-03`、job run の記録は `SF-ROUT-02`"
+  "候補: `bac-multi-project`": "`SF-EXEC-01`"
+  "候補: `bac-agent-config-operation`": "`SF-SETUP-02`"
+  "候補: `bac-deprecation`": "`SF-DEPR-01`"
+  母集団に対応先がない仕様: "`sf-execution-guard` は [[nfr-security-safety|機密性・安全性要件]] に属し、`uis-open-document-by-id` は索引を使う側の機能で `bac-derived-content` の範囲外"
   充足宣言の置き場: "_UNDECIDED_: 個別の `sf-*` を作らない機能（[[prj-0001:pjr-2gd6-business-specs-reps|PJR-2GD6]]）の型付き参照を、`sf-index` の一覧行に置くか、`bps-*`・`clis-*` にも書くか。前者は抽出範囲が今のままで済むが、判定が `sf-index` の `status` と未決事項にまとめて左右される。後者は仕様ごとに判定できるが、`bps-*` を抽出範囲に加える必要がある。`BA`・`ARC` が、型付き参照を書き始める前に決める"
-  カタログとの整合: "_UNDECIDED_: [[prj-0001:dct-test-specs|成果物カタログ（テスト）]] の `kind` を `generated` に変えるか、`depends_on` に母集団の `bac-*` を足すか。`QE`・`PM` が、次に生成し直す前に決める。それまでは `catalog validate` を通すため、生成後に frontmatter の `based_on` だけを空に戻す"
+  カタログとの整合: "_UNDECIDED_: [[prj-0001:dct-test-specs|成果物カタログ（テスト）]] の `kind` を `generated` に変えるか、`depends_on` に母集団の `bac-*` を足すか。`QE`・`PM` が決める。それまでは `catalog validate` を通すため、例外として生成後に `based_on` だけを空に戻す"
   ギャップの管理: 型付き参照の追記、充足宣言の置き場、カタログとの整合を追う登録簿の項目は未起票（2027-01-01 時点）
-  生成の確認: 「生成の手段」に `--check --fail-on none` を付け、終了コード 0 なら生成元との差がない（`based_on` を空に戻している間は、その差で 1 になる）。`--fail-on none` を付けないと、`未着手` が残る間は差がなくても終了コード 1 になる
+  生成の確認: "「生成の手段」に `--check --fail-on none` を付け、終了コード 0 なら合格（付けないと `未着手` が残る間は 1 になる）。`based_on` を空に戻している間は必ず 1 になるため、commit 済みの状態から `--fail-on none` で生成し直し、`git diff` の差が `based_on` だけなら合格とし、確認後に空へ戻す"
