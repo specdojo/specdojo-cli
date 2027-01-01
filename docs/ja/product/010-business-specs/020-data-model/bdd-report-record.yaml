@@ -18,7 +18,7 @@ entities:
       登録簿の個票と食い違う場合は個票を正とする。データストアの位置づけと更新責務は [[cdsd-sharing|概念データストア定義（活用と共有）]]、
       章の構成は [[specdojo:pr-rulebook|進捗報告 作成ルール]]、週次の帳票の集計と作成契機は [[bds-progress-report|帳票仕様（週次進捗報告）]] に従う。
       ダッシュボードなどの生成ビュー、登録項目の現在値（[[bdd-register-entry|業務データ辞書（登録項目個票）]]）、監視結果、費用・作業記録は含めない。
-      _UNDECIDED_: 公開範囲は未定であり、決まるまで公開できない情報を書かない（進捗報告と議事録に共通。PO が決める案）。
+      _UNDECIDED_: 公開範囲は未定であり、決まるまで公開できない情報を書かない（進捗報告と議事録に共通。PO が決める案。未起票で、報告か議事録を公開する前に起票する案）。
     key_fields: [id]
     fields:
       - logical_name: 文書識別子
@@ -49,7 +49,9 @@ entities:
       - logical_name: 期間開始日
         physical_name: period_start
         type: date
-        description: 前回の報告の終了日の翌日。報告期間の抜けと重なりを作らない。
+        description: >-
+          前回の報告の終了日の翌日。報告期間の抜けと重なりを作らない。前回の報告が無い初回の週次の帳票は、帳票仕様の対象期間の開始日（前週土曜）とする。
+          _UNDECIDED_: 週次以外の初回の開始日の決め方（未起票。週次以外の初回の報告を作る前に起票する案）。
         constraints:
           required: true
         example: "2026-04-13"
@@ -164,7 +166,7 @@ entities:
     physical_name: risk_issue_item
     description: >-
       報告に要約した未解決のリスク・課題・変更要求 1 件。正本は登録簿の個票（登録簿を使わない場合は各ログ）であり、本行は報告時点の写しである。
-      _ASSUMPTION_: 1 件の報告に同じ個票は 1 行だけとし、進捗報告 ID と個票 ID で識別する。BA が確認する。
+      _ASSUMPTION_: 1 件の報告に同じ個票は 1 行だけとし、進捗報告 ID と個票 ID で識別する。BA が確認する（未起票。本辞書を ready にする前に起票する案）。
     related_terms: [tm-register-entry]
     key_fields: [report_id, ticket_id]
     fields:
@@ -272,7 +274,7 @@ entities:
     description: >-
       決定またはアクションが生じた会議 1 回を 1 件とする記録。情報共有だけの会議は対象外とする。決定事項・アクション項目・保留事項の行を持つ。
       対応が要る課題・リスク・変更要求は登録簿で追い、決定の訂正は元の記録を書き換えず後の議事録に残す。章の構成は [[specdojo:mm-rulebook|議事録 作成ルール]] に従う。
-      _UNDECIDED_: 日時の時間帯（タイムゾーン）の持ち方。作成ルールに定めが無い。保存する設計の前に ARC が決める案。
+      _UNDECIDED_: 日時の時間帯（タイムゾーン）の持ち方。作成ルールに定めが無い。保存する設計の前に ARC が決める案（未起票。保存の設計に着手するときに起票する案）。
     key_fields: [id]
     fields:
       - logical_name: 文書識別子
@@ -315,7 +317,7 @@ entities:
       - logical_name: 終了日時
         physical_name: ended_at
         type: datetime
-        description: 会議を終えた日時。
+        description: 会議を終えた日時。開始日時より前の値は誤りとする。
         constraints:
           required: true
         example: "2026-04-19T10:45:00+09:00"
