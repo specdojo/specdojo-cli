@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 7445283d5947b20b83414f20d1e4065a39c3cf83cfe3a3154ad8b857b8daa330
+    source_hash: d85b0835e14431d15b62cdaf660f7269ce69310bd24579c7f367c3ed9dc8238e
     date: "2027-01-01"
 ---
 
@@ -386,6 +386,7 @@ This processing does not query npm; it compares the originals of the installed v
 - `update` and `doctor` regard a file as “a copy that has not been modified since distribution” if its current content has the same hash as in the record, and as “a modified copy” if it differs. The record takes priority over the comparison with the original of the previous version. For this reason, the two can be distinguished even within the same version (`--files-only`).
 - The record of the copies before an upgrade is handled by the update tool, and the final `update --files-only` records the copies that have the same content as the new version. When comparing with `--files-only` alone, a difference without a record is treated as a copy of unknown origin (`unknown`).
 - A file that does not exist is regarded as a newly distributed file if it is not in the record either, and as a file removed by the user if it is in the record. In an old repository that has no record at all, the two cannot be distinguished, so every file that does not exist is treated as a newly distributed file. This is because adding a file does not overwrite existing files, and the same run creates the record, after which the files are treated the same way. Record the files you do not want with `k` in the dialogue.
+- Distributed files that are generated from the settings, such as `lefthook.yml`, the workflow, and `.devcontainer/`, are treated differently only when no file of the same group is in the record. A file that does not exist is not added without asking; it is shown in the list of differences as `not in this repository`. To add it, choose `y` in the dialogue. Once the group has a record, such a file is treated as a newly distributed file, as above.
 - Even when a file is rewritten with the same content, the version in the record stays the version that first distributed it.
 
 #### 2.2.1. Differences kept on purpose

@@ -69,6 +69,8 @@ const WORKFLOW_PATH = ".github/workflows/specdojo-checks.yml";
 const DEVCONTAINER_JSON_PATH = ".devcontainer/devcontainer.json";
 /** `config scaffold --github-actions` が workflow と一緒に配る、`tools/` のファイル。 */
 const WORKFLOW_TOOL_FILES = ["specdojo-evidence-scan.mjs"] as const;
+const isWorkflowTool = (relPath: string): boolean =>
+  WORKFLOW_TOOL_FILES.some((filename) => relPath === `tools/${filename}`);
 /** 作業フォルダに依らない描画に使う、実在しない固定の置き場と名前。 */
 const STABLE_WORKSPACE_NAME = "specdojo-stable-workspace";
 const STABLE_REPO_ROOT = path.resolve("/", STABLE_WORKSPACE_NAME, "specdojo-stable-repository");
@@ -371,7 +373,8 @@ function errorText(error: unknown): string {
  * 設定から生成して配るファイルのうち、利用リポジトリが使っているものを新しい版の描画と比べる。
  * previousRoot は今の版。渡すと、今の版の描画と比べて手で直したかを分け、今の版にもあったのに
  * 無いファイルは利用者が消したものとみなして候補にしない。record（配った写しの記録）があれば、
- * 由来はそれを正とする。distributed を渡すと、比べたファイルの新しい版の中身を入れる。
+ * 由来はそれを正とする。版を上げた後の確かめのように previousRoot が無くても、同じ組の記録が
+ * あれば、記録に無いファイルを新しく配るファイルとして候補にする（PJR-Q4K0）。distributed を渡すと、比べたファイルの新しい版の中身を入れる。
  */
 export async function collectGeneratedDriftCandidates(opts: {
   repoRoot: string;
@@ -427,6 +430,11 @@ export async function collectGeneratedDriftCandidates(opts: {
         previous = undefined;
       }
     }
+    // hook と workflow の両方が配るファイルの記録は、自作の lefthook.yml でも残るため数えない。
+    const groupRecorded = [...next.keys()].some(
+      (relPath) =>
+        opts.record?.files[relPath] && !(group === "lefthook" && isWorkflowTool(relPath)),
+    );
     for (const [relPath, nextContent] of [...next].sort(([a], [b]) => a.localeCompare(b))) {
       if (compared.has(relPath)) continue;
       compared.add(relPath);
@@ -476,12 +484,13 @@ export async function collectGeneratedDriftCandidates(opts: {
         continue;
       }
       if (retainedCurrent === undefined) {
-        // 今の版の描画にもあるのに無いファイルは、利用者が消したものとして扱う。
-        if (!previous || previous.has(relPath) || opts.record?.files[relPath]) continue;
+        // 今の版の描画か配った記録にあるのに無いファイルは、利用者が消したものとして扱う。
+        if (previous?.has(relPath) || opts.record?.files[relPath]) continue;
         candidates.push({
           provider: group,
           kind: "missing",
-          origin: "new-file",
+          // 同じ組の記録も無ければ、消したものと見分けられない。聞かずに足さず、無いことだけを示す。
+          origin: previous || groupRecorded ? "new-file" : "unknown",
           entry,
           currentContent: undefined,
           nextContent,
