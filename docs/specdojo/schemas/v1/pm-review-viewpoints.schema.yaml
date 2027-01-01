@@ -425,7 +425,10 @@ $defs:
         properties:
           sample_ratio:
             $ref: "#/$defs/SizeThreshold"
-            description: "Body characters divided by the declared sample's (deliverables only)."
+            description: >
+              Body characters divided by the declared sample's (deliverables only). For a document
+              with more items (table rows, sections with an item ID, diagram edges) than the
+              sample, the sample's characters are raised for the extra items first.
           growth_ratio:
             $ref: "#/$defs/SizeThreshold"
             description: "Body characters divided by those recorded by the previous grade."
@@ -437,7 +440,8 @@ $defs:
             uniqueItems: true
             description: >
               Heading words that mark a chapter about operating or verifying the document. Each
-              line belongs to its innermost heading.
+              line belongs to its innermost heading. Headings that name another subject, and
+              sections under a heading with an item ID, are not counted.
             items:
               type: string
               minLength: 1

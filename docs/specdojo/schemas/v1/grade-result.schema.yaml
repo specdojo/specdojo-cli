@@ -257,6 +257,27 @@ properties:
         pattern: "^[a-z0-9][a-z0-9-:]*$"
       sample_characters: { type: integer, minimum: 0 }
       sample_ratio: { type: number, minimum: 0 }
+      item_rows: { type: integer, minimum: 0, description: Distinct table data rows. }
+      item_blocks:
+        type: integer
+        minimum: 0
+        description: Sections whose heading has an item ID such as SAC-SEC-01.
+      item_edges: { type: integer, minimum: 0, description: Distinct Mermaid or D2 edge lines. }
+      sample_item_rows: { type: integer, minimum: 0 }
+      sample_item_blocks: { type: integer, minimum: 0 }
+      sample_item_edges: { type: integer, minimum: 0 }
+      adjusted_sample_characters:
+        type: integer
+        minimum: 0
+        description: >
+          Sample characters raised for the items the document has beyond the sample. Equal to
+          sample_characters when the document has no more items than the sample.
+      adjusted_sample_ratio:
+        type: number
+        minimum: 0
+        description: characters divided by adjusted_sample_characters; compared with the limits.
+      sample_limit_minor_characters: { type: integer, minimum: 0 }
+      sample_limit_major_characters: { type: integer, minimum: 0 }
       previous_characters: { type: integer, minimum: 0 }
       growth_ratio: { type: number, minimum: 0 }
       operations_characters: { type: integer, minimum: 0 }

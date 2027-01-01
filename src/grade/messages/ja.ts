@@ -10,6 +10,8 @@ export const ja = {
   "size.messagePrefix": "大きさの指標:",
   "size.sampleRatio":
     "本文が宣言された sample（{sample}）の {ratio} 倍（{characters} 字、sample は {sampleCharacters} 字）で、上限（minor {minor} 倍・major {major} 倍）を超えています。正本の再掲や同じ判断の言い直しを削る・まとめる・参照に置き換えてください。",
+  "size.sampleRatioAdjusted":
+    "本文（{characters} 字）が、項目の数に合わせて補正した基準（{adjustedCharacters} 字）の {adjustedRatio} 倍で、上限（minor {minor} 倍・major {major} 倍）を超えています。項目は本文 {items} 件・sample（{sample}、{sampleCharacters} 字）{sampleItems} 件で、補正しない比は {ratio} 倍です。正本の再掲や同じ判断の言い直しを削る・まとめる・参照に置き換えてください。",
   "size.growthRatio":
     "本文が前回の grade の時点（{previousCharacters} 字）から {ratio} 倍（{characters} 字）に増え、上限（minor {minor} 倍・major {major} 倍）を超えています。手直しで足した記述が既存の判断の言い直しや正本の再掲になっていないか確かめ、削る・まとめる・参照に置き換えてください。",
   "size.operationsRatio":
@@ -38,6 +40,11 @@ export const ja = {
   "plan.size.characters": "- 本文の文字数（空白・表の区切り行を除く）: {characters} 字",
   "plan.size.sample":
     "- 宣言された sample（{sample}）との比: {ratio} 倍（sample は {characters} 字）",
+  "plan.size.items":
+    "- 項目の数: 本文は表の行 {rows}・ID を持つ節 {blocks}・図の関係線 {edges}、sample は {sampleRows}・{sampleBlocks}・{sampleEdges}",
+  "plan.size.adjusted":
+    "- 項目の数に合わせて補正した基準: {characters} 字（補正後の比 {ratio} 倍。補正は sample より多い項目の分だけ）",
+  "plan.size.sampleLimits": "- この文書の上限: minor {minor} 字・major {major} 字",
   "plan.size.growth": "- 前回の grade の時点からの増え方: {ratio} 倍（前回は {characters} 字）",
   "plan.size.operations": "- 文書の運用・検証の章の割合: {percent}%（{characters} 字）",
   "plan.size.intro":
