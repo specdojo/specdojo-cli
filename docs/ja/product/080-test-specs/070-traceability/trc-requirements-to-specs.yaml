@@ -31,7 +31,7 @@ out_of_scope:
   - target: 要求→テストの対応
     reason: "[[cbt-contracts|SpecDojo 契約一覧]] とテストの tag で扱うため"
 context:
-  生成元の版: "`cli` の `85933270`"
+  生成元の版: "`cli` の `df222625`"
   対応の候補の根拠: "[[sf-index|システム化機能一覧]] の機能のうち、根拠とする業務仕様が共通するものと、要求文書か機能の概要が関係を示すもの。項目ごとの充足は確かめていない"
   "候補: `bac-init`": "`SF-SETUP-01`"
   "候補: `bac-register-lifecycle`": "`SF-REG-01`"
@@ -41,7 +41,7 @@ context:
   "候補: `bac-reporting`": "`SF-VIEW-01`、`bds-progress-report`"
   "候補: `bac-derived-content`": "`SF-VIEW-02`"
   "候補: `bac-routine`": "`SF-ROUT-01`・`SF-ROUT-03`、job run の記録は `SF-ROUT-02`、登録項目への反映（BAC-04）は `SF-REG-01`、タスクへの反映（BAC-05）は `SF-EXEC-01`"
-  "候補: `bac-multi-project`": "`SF-EXEC-01`"
+  "候補: `bac-multi-project`": "`SF-EXEC-01`、プロジェクトの追加（BAC-06）は `SF-SETUP-01`・`SF-SETUP-02`"
   "候補: `bac-agent-config-operation`": "`SF-SETUP-02`"
   "候補: `bac-deprecation`": "`SF-DEPR-01`"
   母集団に対応先がない仕様: "`sf-execution-guard` は [[nfr-security-safety|機密性・安全性要件]] に属し、`uis-open-document-by-id` は索引を使う側の機能で `bac-derived-content` の範囲外"
