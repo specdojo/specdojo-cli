@@ -103,6 +103,8 @@ export function snapshotJobOutput(repoRoot: string, executionPath: string, recor
   const headResult = gitResult(repoRoot, ["rev-parse", "--verify", "HEAD"]);
   const head = headResult.status === 0 ? String(headResult.stdout).trim() : undefined;
   return {
+    /** Uncommitted output was already there when the snapshot was taken. */
+    startedWithChanges: changes.size > 0,
     hasChanges(): boolean {
       const after = new Map(
         worktreeStatusPaths(repoRoot)
