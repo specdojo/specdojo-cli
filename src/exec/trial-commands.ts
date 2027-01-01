@@ -216,7 +216,7 @@ async function runOneTrial(params: {
             ? "success"
             : isRateLimitError(
                   reporterOutcome.exitCode,
-                  `${reporterOutcome.stdout}\n${reporterOutcome.stderr}`,
+                  [reporterOutcome.stdout, reporterOutcome.stderr],
                   params.reporterRateLimitDetection,
                 )
               ? "rate_limit"

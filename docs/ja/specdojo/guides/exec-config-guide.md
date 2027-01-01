@@ -604,6 +604,14 @@ providers:
 
 Claude Code と OpenCode は、member の identity と `--agent` で選ぶ役割定義を分けます。実体 member の `model` は `{model}` へ、`command_params` の `agent` は `{agent}` へ展開し、同じ役割ファイルを複数モデルで共有します。edit / review / report は `by_mode`、expert や grade のように mode だけで一意に決まらない役割は `by_proficiency` または `by_nickname` で `agent` を上書きします。
 
+`stderr_patterns` の文言は、stdout と stderr それぞれの末尾の 10 行（空行を除く）のうち、CLI 自身の通知の形をした行だけで探します。作業の対象の文章・コード・検索結果に引用された文言は数えません。通知の形とみなすのは次の行です。
+
+- `Error:`・`API Error:` などのエラーの見出しで始まる行
+- `You've hit …` のように利用者へ知らせる行
+- 文言で始まり、そこで終わるか記号・数字が続く行
+- 文言に `reached`・`exceeded` などが続く短い知らせの行
+- JSON 出力のエラーの項目
+
 `connection_error_detection` は、provider API やローカル LLM へ接続できない失敗を `rate_limit_detection` と同じ終了コード・出力パターンの仕組みで検出します。`--fallback-executor-by` / `--fallback-reporter-by` または `rate_limit_policy.pinned` の対応する fallback があれば、`--on-rate-limit` の値とは独立して代替 agent へ1回だけ切り替えます。fallback が無い場合は通常の agent 失敗として停止します。接続エラーでは同じ agent の `wait` は行いません。切替原因は pipeline state・executor evidence・result に記録されます。文言は provider ごとに異なるため、`providers.<provider>.connection_error_detection` へ置くことを推奨します。
 
 `max_concurrency` は、同一ホストの単一モデルを共有する provider（例: ローカル Ollama の `opencode`）が複数同時起動でメモリ競合・モデルロード待ちにより不安定になるのを防ぐために使います。グローバルな `--parallel` を下げずに、その provider だけを直列化できます。適用範囲と数え方は次のとおりです。

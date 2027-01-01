@@ -693,15 +693,14 @@ export async function executeAgent(
     return { result: "failure", exitCode, stdout, stderr, timedOut: true };
   }
 
-  const combinedOutput = `${stdout}\n${stderr}`;
-  if (isRateLimitError(exitCode, combinedOutput, detection)) {
+  if (isRateLimitError(exitCode, [stdout, stderr], detection)) {
     return {
       result: "rate_limit",
       exitCode,
       stdout,
       stderr,
       limit: normalizeAgentLimit({
-        output: combinedOutput,
+        output: `${stdout}\n${stderr}`,
         provider,
         cooldownSeconds,
       }),
@@ -938,7 +937,7 @@ export async function runWithRetry(
         !attempt.timedOut &&
         isConnectionError(
           attempt.exitCode,
-          `${attempt.stdout}\n${attempt.stderr}`,
+          [attempt.stdout, attempt.stderr],
           resolveConnectionErrorDetection(execDefaults, candidate.provider),
         );
       if (connectionError) {
