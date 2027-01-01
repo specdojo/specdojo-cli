@@ -509,6 +509,8 @@ specdojo exec release \
 
 `--take-over` は roster の `type: human` の actor だけが使えます。`--take-over` の `unblock` イベントは `take_over=true` を持ち、pipeline の再開情報（`pipeline_stage` など）を引き継ぎません。claim の持ち主を確かめるには `exec status --state doing` を使います。`by` 列と `--by` の絞り込みは claim の持ち主を表します。
 
+agent の実行中に claim の持ち主が変わると、runner は統合の前に止まり、今の持ち主の名前で `block` を記録します。pipeline のタスクは `exec resume --task <id>` で、agent を動かし直さずに、今の持ち主として統合と完了まで進められます。
+
 ### 2.3. 完了済みタスクをtodoに戻す
 
 完了条件を満たしていないのに `complete` した場合など、完了判定そのものを訂正するときは `exec reopen` を使います。単に追加作業が発生した場合は、完了履歴を訂正せず新しい schedule task として計画します。
@@ -567,6 +569,8 @@ AI モデルの rate limit に達した場合、`exec run` は `.specdojo/exec-d
 | `quota_exhausted`                | 自動再開せず、別 provider が無ければ人に委ねる                           |
 
 再開時刻（due）が記録されたタスクは、一括で再開する `exec resume --due` と、指定したタスクを即時再開する `exec resume --task <task-id>` の両方を利用できます。定時実行による自動復旧には `--due` を使い、個別の動作確認や手動での早期再開には `--task` を選ぶことができます。
+
+agent を起動する前の準備で再開が止まった場合は、利用制限と止まった段の記録を残したまま `blocked` に戻ります。`block` の理由を見て原因を直し、同じコマンドをもう一度実行してください。
 
 定時起動する場合は routine から `job-exec-resume` を参照します。due 判定と `blocked -> doing` の確保は scheduler lock 内で行われるため、多重起動でも同じ task を重複実行しません。詳細は [[specdojo:routine-operation-guide|routine運用ガイド]] を参照してください。
 

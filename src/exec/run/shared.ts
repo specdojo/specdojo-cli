@@ -128,6 +128,8 @@ export type RunOpts = {
   /** Internal provenance: difficulty routing supplies defaults, not explicit CLI choices. */
   fallbackExecutorByFromRouting?: boolean;
   fallbackReporterByFromRouting?: boolean;
+  /** Internal: one `exec resume` covers tasks of several agents, so a CLI fallback may match one. */
+  ignoreFallbackToSameAgent?: boolean;
   loop?: boolean;
   maxRounds?: string;
   parallel?: string;
@@ -227,7 +229,8 @@ export function isPinnedRateLimitAction(value: string): value is PinnedRateLimit
  * Resolve CLI-over-config recovery for one pinned pipeline stage. A fallback nickname is resolved
  * independently of --on-rate-limit because the same candidate also handles configured connection
  * failures. A configured fallback resolving to the primary is ignored; an explicit CLI choice
- * still errors. A rate-limit fallback action without a usable fallback degrades to stop.
+ * still errors, except on `exec resume` (ignoreFallbackToSameAgent). A rate-limit fallback action
+ * without a usable fallback degrades to stop.
  */
 export function resolvePinnedRateLimitRunOptions(
   opts: Pick<
@@ -237,6 +240,7 @@ export function resolvePinnedRateLimitRunOptions(
     | "fallbackReporterBy"
     | "fallbackExecutorByFromRouting"
     | "fallbackReporterByFromRouting"
+    | "ignoreFallbackToSameAgent"
   >,
   execDefaults: ExecDefaultsConfig,
   roster: MemberRoster | null,
@@ -270,9 +274,10 @@ export function resolvePinnedRateLimitRunOptions(
     throw new Error(`${flag}: ${detail.replace(/^--by/, flag)}`);
   }
   if (resolution.actor === primary.actor) {
-    if (override === undefined || fromRouting) {
+    const configuredFallback = override === undefined || fromRouting;
+    if (configuredFallback || opts.ignoreFallbackToSameAgent) {
       process.stdout.write(
-        `  [fallback] Ignoring configured ${stageRole} fallback ${nickname}: ` +
+        `  [fallback] Ignoring ${configuredFallback ? "configured" : "requested"} ${stageRole} fallback ${nickname}: ` +
           `same as pinned agent ${primary.actor}; continuing without a fallback\n`,
       );
       return withoutFallback;

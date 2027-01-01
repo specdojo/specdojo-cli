@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 9c017ae5a5d0cbdd82d7d987f64e3068ad1968fcded6411abdd60f23c06cafb0
+    source_hash: aa51ff28862538165209aa6c5ea41d14be5e107902e53683b7ca811d7352c8b0
     date: "2027-01-01"
 ---
 
@@ -511,6 +511,8 @@ Even when a human runs `exec unblock`, the holder of the claim does not change. 
 
 Only an actor with `type: human` in the roster may use `--take-over`. The `unblock` event of `--take-over` has `take_over=true`, and does not take over the resumption information of the pipeline (such as `pipeline_stage`). To check the holder of the claim, use `exec status --state doing`. The `by` column and the filter by `--by` represent the holder of the claim.
 
+When the holder of the claim changes while an agent is running, the runner stops before integration and records a `block` in the name of the current holder. For a pipeline task, `exec resume --task <id>` proceeds through integration and completion as the current holder, without running the agents again.
+
 ### 2.3. Returning a completed task to todo
 
 When correcting the judgment of completion itself, such as when you ran `complete` although the done criteria were not met, use `exec reopen`. When additional work has merely arisen, do not correct the completion history; plan it as a new schedule task.
@@ -569,6 +571,8 @@ When the rate limit of an AI model is reached, `exec run` follows `rate_limit_po
 | `quota_exhausted`                                     | Does not resume automatically, and leaves it to a human if there is no other provider |
 
 For a task whose resume time (due) is recorded, you can use both `exec resume --due`, which resumes all together, and `exec resume --task <task-id>`, which resumes the specified task immediately. You can choose `--due` for automatic recovery by scheduled execution, and `--task` for checking individual behavior or resuming early by hand.
+
+When a resumption stops in the preparation before an agent starts, the task returns to `blocked` with the records of the usage limit and of the stage where it stopped. Check the reason in the `block`, fix the cause, and execute the same command again.
 
 To start it on a schedule, refer to `job-exec-resume` from a routine. The due judgment and securing `blocked -> doing` are performed within the scheduler lock, so the same task is not executed twice even with multiple starts. See the [[specdojo:routine-operation-guide|routine Operation Guide]] for details.
 

@@ -125,6 +125,12 @@ export function withExecLifecycleMutex(
   };
 }
 
+function claimMismatchNextStep(taskId: string, owner: string, pipeline: boolean): string {
+  return pipeline
+    ? `finish the integration as ${owner} with exec resume --task ${taskId} (no agent runs again)`
+    : `return the task with exec unblock --task ${taskId}, then run exec resume --task ${taskId}`;
+}
+
 export async function runPreparedTask(
   prepared: PreparedTask,
   projectId: string | undefined,
@@ -748,6 +754,34 @@ export async function runPreparedTask(
     const effectiveResult: RunResult = downgraded.result;
     const unfilledBlock = downgraded.unfilledBlock;
 
+    // 統合の段で止まったことを、再開に要る段の記録と一緒に block として記帳する。
+    const recordIntegrationBlock = async (reason: string, claimActor: string): Promise<void> => {
+      const integrateFailedAt = new Date().toISOString();
+      recordIntegrateStage(pipelineStatePath, integrateFailedAt, () => ({
+        status: "failed",
+        completed_at: integrateFailedAt,
+      }));
+      // PJR-WNF1: commit・統合の直前の比べ直しが止めたときは、見つけた欄を申し送りへ残す。
+      recordGitConfigRecheckBlock({
+        resultPath: worktreeResultPath,
+        worktree: prepared.worktree,
+        reason,
+      });
+      if (worktreeResultPath)
+        await updateResultStatus(worktreeResultPath, "blocked", completedAt, reason);
+      spawnBlock(projectId, prepared.task.id, claimActor, reason, {
+        ...(pipelineStateRef
+          ? pipelineRecoveryMeta({
+              stage: "integrate",
+              evidenceRef: executorEvidenceRef,
+              stateRef: pipelineStateRef,
+              runId: pipelineState?.run_id ?? prepared.pipelineRunId,
+            })
+          : { limit_deferred: "false" }),
+        ...stageActorMeta(claimActor, prepared.actor),
+      });
+    };
+
     if (effectiveResult === "success") {
       // Validate the same state/actor constraints as `exec complete` before touching Git. In
       // particular, resume --by may run a different agent from the one that owns the claim; if we
@@ -759,7 +793,16 @@ export async function runPreparedTask(
         prepared.claimActor,
       );
       if (!completionPreflight.ok) {
-        const reason = `completion preflight failed: ${completionPreflight.reason ?? "unknown reason"}`;
+        const owner = completionPreflight.otherClaimOwner;
+        const reason =
+          `completion preflight failed: ${completionPreflight.reason ?? "unknown reason"}` +
+          (owner
+            ? `; worktree kept: ${prepared.worktree.path}; next: ` +
+              claimMismatchNextStep(prepared.task.id, owner, !!pipelineStateRef)
+            : "");
+        // The claim moved while the agents ran. Block it as its current holder so the finished
+        // stages stay resumable instead of leaving the task in doing with no run behind it.
+        if (owner) await recordIntegrationBlock(reason, owner);
         process.stderr.write(`${reason}\n`);
         process.stdout.write(
           `  Blocked before integration: ${prepared.task.id} (worktree kept: ${prepared.worktree.path})\n`,
@@ -774,30 +817,7 @@ export async function runPreparedTask(
           error instanceof Error ? error.message : String(error),
           prepared.worktree.path,
         );
-        const integrateFailedAt = new Date().toISOString();
-        recordIntegrateStage(pipelineStatePath, integrateFailedAt, () => ({
-          status: "failed",
-          completed_at: integrateFailedAt,
-        }));
-        // PJR-WNF1: commit・統合の直前の比べ直しが止めたときは、見つけた欄を申し送りへ残す。
-        recordGitConfigRecheckBlock({
-          resultPath: worktreeResultPath,
-          worktree: prepared.worktree,
-          reason,
-        });
-        if (worktreeResultPath)
-          await updateResultStatus(worktreeResultPath, "blocked", completedAt, reason);
-        spawnBlock(projectId, prepared.task.id, prepared.claimActor, reason, {
-          ...(pipelineStateRef
-            ? pipelineRecoveryMeta({
-                stage: "integrate",
-                evidenceRef: executorEvidenceRef,
-                stateRef: pipelineStateRef,
-                runId: pipelineState?.run_id ?? prepared.pipelineRunId,
-              })
-            : { limit_deferred: "false" }),
-          ...stageActorMeta(prepared.claimActor, prepared.actor),
-        });
+        await recordIntegrationBlock(reason, prepared.claimActor);
         process.stderr.write(`${reason}\n`);
         process.stdout.write(
           `  Blocked: ${prepared.task.id} (worktree kept: ${prepared.worktree.path})\n`,
