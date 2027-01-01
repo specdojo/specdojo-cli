@@ -75,6 +75,7 @@ async function withRepo(
       ].join("\n"),
       "utf8",
     );
+    writeFileSync(join(root, ".specdojo/exec-defaults.yaml"), "version: 1\n", "utf8");
     const registerDir = join(root, REGISTER_REL);
     mkdirSync(registerDir, { recursive: true });
     cpSync(

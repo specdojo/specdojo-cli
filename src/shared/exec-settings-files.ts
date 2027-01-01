@@ -30,6 +30,21 @@ export function execSettingsPaths(
   return { roster, defaults };
 }
 
+/** agent で実行するのに要る 2 つのファイルのうち、無いもの（ルートからの相対パス）。 */
+export function missingExecSettings(
+  repoRoot: string,
+  config: SpecDojoConfig | null,
+  projectId?: string,
+): string[] {
+  const { roster, defaults } = execSettingsPaths(repoRoot, config, projectId);
+  return [defaults, roster].filter((path) => !existsSync(resolve(repoRoot, path)));
+}
+
+/** 足りない実行の設定を用意するコマンド。provider は利用者が選ぶ。 */
+export function prepareExecSettingsCommand(projectId: string): string {
+  return `npx specdojo init --exec --provider <name> --project ${projectId}`;
+}
+
 /** 自動で選ぶ provider の一覧。設定に無い、または一覧でなければ undefined（すべての provider が対象）。 */
 export function autoSelectProviders(defaults: unknown): string[] | undefined {
   const value = (defaults as { auto_select_providers?: unknown } | null | undefined)
