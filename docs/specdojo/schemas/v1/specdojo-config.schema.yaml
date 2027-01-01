@@ -39,6 +39,13 @@ properties:
     type: string
     enum: [ja, en]
     default: ja
+  repository_name:
+    description: >-
+      Name recorded as origin_repository when an item is filed to a project in another repository.
+      The directory name of the main working tree is used when omitted. Set it in a private
+      repository so that the directory name does not reach a public register.
+    type: string
+    pattern: "^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$"
   projects:
     type: object
     additionalProperties:

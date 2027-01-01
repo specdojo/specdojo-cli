@@ -27,11 +27,6 @@ function firstContent(lines: string[], start: number, end: number): number | und
   return undefined;
 }
 
-function lastContent(lines: string[], start: number, end: number): number | undefined {
-  for (let index = end - 1; index >= start; index -= 1) if (isContent(lines[index]!)) return index;
-  return undefined;
-}
-
 function findBlock(lines: string[], path: string[]): Block | undefined {
   let start = 0;
   let end = lines.length;
@@ -72,6 +67,18 @@ function findBlock(lines: string[], path: string[]): Block | undefined {
   return block;
 }
 
+/**
+ * 差し込む行。最後の項目の後に続く、親より深く字下げしたコメントは最後の項目のものとみて、その後にする。
+ * 親と同じ深さのコメントは、次のキーの説明とみて前に差し込む。
+ */
+function insertionLine(lines: string[], start: number, end: number, parentIndent: number): number {
+  for (let index = end - 1; index >= start; index -= 1) {
+    const line = lines[index]!;
+    if (isContent(line) || (line.trim() !== "" && indentOf(line) > parentIndent)) return index + 1;
+  }
+  return start;
+}
+
 function indented(value: unknown, indent: number): string[] {
   return dump(value, { lineWidth: 120, noRefs: true })
     .trimEnd()
@@ -90,7 +97,7 @@ function insert(lines: string[], addition: YamlAddition): void {
   if (block && block.inline !== "") {
     const flow = /^\[(.*)\]$/u.exec(block.inline);
     if (flow?.[1]?.trim() && "items" in addition) {
-      // 1 行の一覧（`[claude]`）は、その書き方のまま足す。
+      // 1 行の一覧（`[a]`）は、その書き方のまま足す。
       const items = addition.items.map((item) => JSON.stringify(item));
       const next = `[${[flow[1].trim().replace(/,$/u, ""), ...items].join(", ")}]`;
       lines[block.keyLine] = lines[block.keyLine]!.replace(block.inline, () => next);
@@ -105,7 +112,7 @@ function insert(lines: string[], addition: YamlAddition): void {
   const end = block?.end ?? lines.length;
   const first = firstContent(lines, start, end);
   const indent = !block ? 0 : first === undefined ? block.indent + 2 : indentOf(lines[first]!);
-  const at = (lastContent(lines, start, end) ?? start - 1) + 1;
+  const at = insertionLine(lines, start, end, block?.indent ?? -1);
   lines.splice(at, 0, ...indented(value, indent));
 }
 

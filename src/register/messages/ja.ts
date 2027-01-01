@@ -27,6 +27,10 @@ export const ja = {
   "triage.createdItem": "{id}（{type}）",
   "triage.only": "仕分けのみ",
 
+  "origin.repository": "起票元のリポジトリの名前として {name} を記録します。",
+  "origin.repositoryFromDirectory":
+    "起票元のリポジトリの名前として {name}（フォルダの名前）を記録します。別の名前にするには .specdojo/specdojo.config.json の repository_name に書きます。",
+
   "owner.mismatch":
     "{id} の担当のロールは {owner} ですが、--by の {actor} が持つロールは {roles} です。記帳は止めません。意図した記帳なら {flag} を付けると、警告を出さず、event の理由に残します。",
   "owner.noRoles": "なし",

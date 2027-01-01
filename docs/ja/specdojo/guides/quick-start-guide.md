@@ -732,7 +732,7 @@ npx specdojo exec run \
   --worktree
 
 # プロダクトリポジトリの統合コミットを確認
-git -C ../landing-page log -1 --stat
+git -C ../landing-page log -1 --stat --first-parent
 
 # 個票の完了クローズ
 npx specdojo register close \
@@ -970,7 +970,7 @@ npx specdojo exec refresh --project prj-0001
 
 - `exec refresh` 後に実際の Ready タスクがあること。task ID と成果物の配置先は生成結果で確認します。
 - agent の名簿（`.specdojo/agent-members.yaml`）に executor と reporter の agent が居ること。居ないと `exec run --auto` は「No agents found」で実行に進みません。名簿は `init` が作ります。自動で選ばれるのは、`.specdojo/exec-defaults.yaml` の `auto_select_providers` に並ぶ provider の agent だけです。以前の版で始めて名簿が無ければ「発展: worktreeで1タスクを隔離実行する」の前提にある `init --exec` で作り、commit します。
-- `init` を後から流し直すと、既にあるファイル（`.specdojo/specdojo.config.json` など）は「変更していません（すでにあります）」と示して書き換えません。`.gitignore`・`.gitattributes` と `package.json` には、足りない行と起動スクリプトだけを足します。雛形は設定にすでにある project と配置で作り、設定に無い project を `--project` に渡すと何も書かずに止まります。先に `npx specdojo init --yes --exec --provider claude --dry-run` で書かれるファイルを確かめます。オプションは `npx specdojo init --help` で確かめます。
+- `init` を後から流し直すと、既にあるファイル（`.specdojo/specdojo.config.json` など）は「変更していません（すでにあります）」と示して書き換えません。`.gitignore`・`.gitattributes` と `package.json` には、足りない行と起動スクリプトだけを足します。`--exec` を付けると、agent の名簿と `exec-defaults.yaml` にも、選んだ provider の足りない分だけを足します。雛形は設定にすでにある project と配置で作り、設定に無い project を `--project` に渡すと何も書かずに止まります。先に `npx specdojo init --yes --exec --provider claude --dry-run` で書かれるファイルを確かめます。オプションは `npx specdojo init --help` で確かめます。
 
 #### 具体的対話
 

@@ -78,7 +78,7 @@ You need Node.js 22.17 or later, npm, Git, and the CLI of your AI agent. This ex
 6. **Check and close.** Review the commit and the page yourself, then close the item. Closing stops when the item's work items table has a row where `_TODO_` remains, or a row that is not `done` and has no reason in the notes column, so fill those in and commit before you close. A `_TODO_` left in any other section only gives a warning, and the close goes ahead. File anything you noticed as the next item.
 
    ```sh
-   git -C ../landing-page log -1 --stat
+   git -C ../landing-page log -1 --stat --first-parent
    npx specdojo register close --project prj-0001 --id PJR-XXXX \
      --conclusion "Added the FAQ section and checked it locally" --commit
    ```

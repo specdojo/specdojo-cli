@@ -238,6 +238,24 @@ describe("adding a provider later", () => {
     expect(shown.join("")).toContain("by hand");
   });
 
+  it.each([
+    ["broken YAML", ROSTER, "members: [\n"],
+    ["an empty file", ROSTER, ""],
+    ["a style that cannot be extended", DEFAULTS, "providers: { claude: {} }\n"],
+  ])("stops init --exec before writing any file on %s", async (_name, path, text) => {
+    await runInit({ yes: true, provider: "claude" });
+    write(path, text);
+    rmSync(join(repo, ".codex"), { recursive: true, force: true });
+    const other = path === ROSTER ? DEFAULTS : ROSTER;
+    const before = [read(other), read("package.json")];
+
+    await expect(runInit({ yes: true, exec: true, provider: "codex" })).rejects.toThrow(path);
+
+    expect(read(path)).toBe(text);
+    expect([read(other), read("package.json")]).toEqual(before);
+    expect(existsSync(join(repo, ".codex"))).toBe(false);
+  });
+
   it("extends the older form, where the roster holds only the providers in use", async () => {
     const config = { version: 1, projects: {} };
     write(".specdojo/specdojo.config.json", `${JSON.stringify(config)}\n`);

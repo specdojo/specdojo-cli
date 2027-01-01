@@ -14,6 +14,7 @@ import {
   toDisplayItem,
   VALID_STATUSES,
 } from "./item.js";
+import { isRepositoryName } from "../shared/repository-name.js";
 import { isUtcIsoSeconds, nowUtcIsoSeconds } from "../shared/time.js";
 
 export const REGISTER_EVENTS_DIRNAME = "events";
@@ -137,7 +138,6 @@ const warnedUnknownFields = new Set<string>();
 
 export const REGISTER_EVENT_ID_RE = /^reg_[a-f0-9]{32}$/;
 export const REGISTER_ORIGIN_PROJECT_RE = /^[a-z0-9][a-z0-9-]{0,62}$/;
-export const REGISTER_ORIGIN_REPOSITORY_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/;
 export const REGISTER_APPROVAL_REF_RE =
   /^[a-z0-9][a-z0-9-]{0,99}:PJR-[0-9ABCDEFGHJKMNPQRSTVWXYZ]{4}$/;
 
@@ -286,7 +286,7 @@ export function buildRegisterEvent(opts: {
   const originRepository = opts.originRepository?.trim();
   if (originRepository) {
     if (!originProject) throw new Error("origin_repository is recorded only with origin_project");
-    if (!REGISTER_ORIGIN_REPOSITORY_RE.test(originRepository)) {
+    if (!isRepositoryName(originRepository)) {
       throw new Error(`Invalid origin repository: "${originRepository}"`);
     }
     event.origin_repository = originRepository;
@@ -387,10 +387,7 @@ function validateEventShape(value: unknown, source: string, allowUnknownFields: 
     }
   }
   if (value.origin_repository !== undefined) {
-    if (
-      typeof value.origin_repository !== "string" ||
-      !REGISTER_ORIGIN_REPOSITORY_RE.test(value.origin_repository)
-    ) {
+    if (!isRepositoryName(value.origin_repository)) {
       error("origin_repository must be a repository name");
     } else if (value.origin_project === undefined) {
       error("origin_repository is allowed only with origin_project");

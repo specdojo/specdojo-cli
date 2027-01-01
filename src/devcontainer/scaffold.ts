@@ -7,6 +7,7 @@ import {
   packageVersionAt,
   recordMatchingDistributedFiles,
 } from "../shared/distributed-files.js";
+import { reportProvidersMissingFromContainer } from "../shared/container-providers.js";
 import { DEFAULT_SCAFFOLD_LOCALE, sharedTranslator } from "../shared/messages/index.js";
 import type { OutputLocale } from "../shared/output-locale.js";
 import {
@@ -630,7 +631,6 @@ fi`);
   }
 
   // providers の処理
-  // copilot は拡張だけを持ち、mount も post-create の手順も無い。
   const knownProviders = new Set(["claude", "codex", "opencode", "copilot", "antigravity"]);
   for (const provider of providers) {
     if (!knownProviders.has(provider)) {
@@ -678,6 +678,15 @@ fi`);
       devcontainer.containerEnv["OPENCODE_DISABLE_AUTO_UPDATE"] = "1";
       // 本リポジトリで設定を確かめている opencode の npm パッケージ（opencode-ai）を使う。
       extraScripts.push("sudo npm install -g opencode-ai@latest");
+    } else if (provider === "copilot") {
+      devcontainer.mounts.push(
+        `source=${volumeName("copilot")},target=/home/node/.copilot,type=volume`,
+      );
+      // キーチェーンの無いコンテナでは、サインインの情報もここに保存される。
+      devcontainer.containerEnv["COPILOT_HOME"] = "/home/node/.copilot";
+      extraScripts.push(
+        'if ! sudo npm install -g @github/copilot@latest; then\n  echo "Warning: Copilot CLI installer failed. Install it later with: sudo npm install -g @github/copilot"\nfi',
+      );
     }
   }
 
@@ -723,6 +732,7 @@ fi`);
     "prepare-agent-dirs.sh",
     "post-start.sh",
     "kill-stale-vscode.sh",
+    "install-d2.sh",
     ...(effectiveCron ? ["ensure-cron.sh"] : []),
   ]) {
     lifecycleScripts[name] = await readFile(path.join(templateDir, name), "utf8");
@@ -777,6 +787,7 @@ export async function runDevcontainerScaffold(opts: RunDevcontainerScaffoldOptio
   ): boolean => process.stdout.write(`${t(key, { path: relPath })}\n`);
   if (existsSync(devcontainerDir) && !force) {
     report(dryRun ? "scaffold.wouldSkip" : "scaffold.skipped", ".devcontainer/");
+    await reportProvidersMissingFromContainer(repoRoot, opts.providers, opts.locale);
     return;
   }
   const timeZoneDecision =

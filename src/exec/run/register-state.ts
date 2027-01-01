@@ -8,14 +8,8 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, dirname, join, resolve } from "node:path";
-import {
-  applyRegisterItemFields,
-  CELL_NONE,
-  readRegisterItemContent,
-  registerItemFieldsFromItem,
-  REMOVE_REGISTER_ITEM_FIELD,
-} from "../../register/item.js";
+import { dirname, join, resolve } from "node:path";
+import { overlayRegisterItemFields } from "../../register/item.js";
 import { registerEventMessage } from "../../register/commit-message.js";
 import { type PjrItem, type RegisterPaths } from "../../register/register.js";
 import { gradeCheckpointPaths } from "../grade-checkpoint.js";
@@ -272,21 +266,22 @@ export type PreservedRegisterTicket = {
 };
 
 // 個票の本文（executor が書いた対応結果など）は bodyContent を保ち、frontmatter の状態の欄
-// （登録簿の項目の欄と block_reason）だけを lifecycleContent の値へ揃える。lifecycleContent を
+// （登録簿の項目の欄）だけを lifecycleContent の値へ揃える。lifecycleContent に無い欄は消す。
 // 解析できない場合は例外を投げる。
 export function overlayRegisterTicketLifecycle(
   bodyContent: string,
   lifecycleContent: string,
   ticketRelPath: string,
 ): string {
-  const parsed = readRegisterItemContent(lifecycleContent, basename(ticketRelPath));
-  if (!parsed) throw new Error(`could not parse register item: ${ticketRelPath}`);
-  return applyRegisterItemFields(bodyContent, {
-    ...registerItemFieldsFromItem(parsed.item),
-    // 宣言を外すと欄そのものが無くなるため、古い個票に残る宣言も消す（PJR-65DF）。
-    ...(parsed.item.readOnly ? {} : { read_only: REMOVE_REGISTER_ITEM_FIELD }),
-    block_reason: parsed.blockReason === CELL_NONE ? null : parsed.blockReason,
-  });
+  try {
+    return overlayRegisterItemFields(bodyContent, lifecycleContent);
+  } catch (error) {
+    throw new Error(
+      `could not parse register item: ${ticketRelPath}: ` +
+        `${error instanceof Error ? error.message : String(error)}`,
+      { cause: error },
+    );
+  }
 }
 
 // PJR-XQHG: 再開の前の同期で、worktree に未 commit で残る個票（executor の対応結果など）を、

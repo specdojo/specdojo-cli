@@ -2,6 +2,7 @@
 import { type Command, Option } from "commander";
 import { tmpdir } from "node:os";
 import { isSamePlace } from "./comparable-path.js";
+import { reportProvidersMissingFromContainer } from "./container-providers.js";
 import {
   decidedTimeZone,
   detectHostTimeZone,
@@ -24,6 +25,7 @@ import {
   defaultWorktreeBase,
   getOutputLocale,
   loadConfig,
+  readConfigUnvalidated,
   SPECDOJO_CONFIG_REFERENCE_URL,
   specdojoRootDir,
   writeConfig,
@@ -396,6 +398,11 @@ export function registerConfigCommands(
             const t = sharedTranslator(DEFAULT_SCAFFOLD_LOCALE);
             if (!dryRun) process.stdout.write(`${t(key, { provider })}\n`);
           }
+          await reportProvidersMissingFromContainer(
+            specdojoRootDir(),
+            [String(opts.provider)],
+            getOutputLocale(readConfigUnvalidated()),
+          );
         }
         if (opts.parentValidations) {
           if (!execSettings) throw new Error("Parent validations require CLI command wiring");

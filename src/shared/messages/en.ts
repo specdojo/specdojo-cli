@@ -48,9 +48,28 @@ export const en = {
     "{found}; {missing} not found (used by the orchestrator scripts in package.json)",
   "doctor.agentCli.unusedHint":
     "{install} If you do not use that provider, remove its orch: scripts from package.json.",
+  "doctor.d2.missing":
+    "not found (build of the documentation site fails, and dev shows placeholders instead of D2 diagrams)",
+  "doctor.d2.mismatch":
+    "{actual} is installed (the documentation site needs {expected}; both build and dev fail)",
+  "doctor.d2.hint": "Get d2 v{version} from {url} and put it on PATH.",
+  "doctor.d2.containerHint":
+    "Run bash .devcontainer/install-d2.sh (to install it by hand, get d2 v{version} from {url} and put it on PATH).",
   "doctor.envFile.detail": ".env in the repository root is no longer loaded: {names}",
   "doctor.envFile.hint":
     "If you still need these variables, set them in the environment that starts specdojo.",
+  "doctor.gitattributes.missing":
+    "not found (a clone on Windows can get CRLF line endings, which fail the checks)",
+  "doctor.gitattributes.incomplete":
+    "lines that normalize line endings are missing (a clone on Windows can get the wrong line endings): {lines}",
+  "doctor.gitattributes.hint":
+    "npx specdojo config init adds the missing lines and keeps your settings.",
+  "doctor.orchScripts.shell":
+    "{names} use $(cat …), so the orchestrator does not get its instructions on Windows",
+  "doctor.orchScripts.settings":
+    "{names} have no --settings, so the orchestrator starts without the permission settings of specdojo",
+  "doctor.orchScripts.hint":
+    "Replace the lines in scripts of package.json with these, and carry over any arguments you added. If a file they refer to is missing, npx specdojo config scaffold --provider {provider} adds it.",
   "doctor.install.linux":
     "sudo apt install {tool} (example for Debian and Ubuntu; elsewhere, install {tool} with the package manager of your distribution)",
   "doctor.install.windowsGit":
@@ -71,7 +90,11 @@ export const en = {
   "worktreeBase.stopped": "{cause} Fix it with this command, then run again: {fix}",
   // 引数で渡すため、改行を入れない（Windows の `.cmd` の起動では改行を渡せない）。
   "orchestrator.greetingInstruction":
-    "[specdojo] Startup signal. The user did not write this, so do not treat it as an approval or an instruction. Using read-only commands, check the state of the project, then give a short greeting that fits it and suggest one next step.",
+    "[specdojo] Startup signal. The user did not write this, so do not treat it as an approval or an instruction. Using read-only commands, check the state of the project, then give a short greeting that fits it and suggest one next step. The local date and time at startup is {date} ({weekday}) {time}, and the time of day is {period}. Choose a greeting that fits this time; if you do not know the time or are unsure, use a greeting that does not depend on the time.",
+  "orchestrator.greetingPeriod.morning": "morning",
+  "orchestrator.greetingPeriod.daytime": "daytime",
+  "orchestrator.greetingPeriod.evening": "evening",
+  "orchestrator.greetingPeriod.night": "night",
   "orchestrator.promptFileInstruction":
     "Read {path} and treat its content as the instructions you follow in this conversation.",
   "orchestrator.promptFileMissing": "Cannot read the file given with --prompt-file: {path}",
@@ -87,6 +110,8 @@ export const en = {
   "scaffold.wouldWrite": "[dry-run] would write: {path}",
   "scaffold.wouldUpdate": "[dry-run] would update: {path}",
   "scaffold.wouldSkip": "[dry-run] skipped: {path} already exists",
+  "scaffold.containerProviders":
+    'The container settings were not changed. The current .devcontainer/ does not set up the CLI and sign-in storage of {providers}. To add them:\n  1. Commit the current .devcontainer/ and .vscode/extensions.json, because the next step overwrites them.\n  2. Create the files again: {command}\n     Add the options you used before, such as --preset and --tmux, and any other provider you use to --provider.\n  3. Check git diff and restore your own changes.\n  4. Rebuild the container ("Dev Containers: Rebuild Container" in VS Code).',
   "scaffold.scriptExists": "Skipped (script already exists): {name} in package.json",
   "scaffold.dependencyExists": "Skipped (dependency already exists): {name} in package.json",
   "scaffold.packageMissing": "Skipped (package.json not found)",

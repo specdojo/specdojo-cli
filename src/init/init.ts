@@ -25,6 +25,7 @@ import {
   type SpecdojoResolutionRoots,
 } from "../shared/template-resolution.js";
 import { runDevcontainerScaffold, type DevcontainerPreset } from "../devcontainer/scaffold.js";
+import { reportProvidersMissingFromContainer } from "../shared/container-providers.js";
 import { ORCHESTRATOR_NPM_SCRIPTS, runProviderScaffold } from "../shared/provider-scaffold.js";
 import { runGithubActionsScaffold } from "../shared/github-actions-scaffold.js";
 import { REQUIRED_DEV_DEPENDENCIES, runLefthookScaffold } from "../shared/lefthook-scaffold.js";
@@ -68,7 +69,13 @@ import {
   type OutputLocale,
 } from "../shared/output-locale.js";
 import { artifactNameFromCatalogTitle } from "../schedule/strategy-generate-scope.js";
-import { execSettingsState, writeExecSettings, type ExecAgentNames } from "./exec-settings.js";
+import {
+  assertExecSettingsEditable,
+  execSettingsState,
+  writeExecSettings,
+  type ExecAgentNames,
+  type ExecSettingsOptions,
+} from "./exec-settings.js";
 import { syncLockfile, type LockfileNpmRunner, type LockfileSyncOutcome } from "./lockfile-sync.js";
 import { initTranslator, type InitTranslator } from "./messages/index.js";
 import {
@@ -1026,6 +1033,15 @@ export async function runInit(
   const timeZone =
     projectTimeZone ?? (createsDevcontainer ? devcontainerTimeZone(config) : undefined);
   const locale = getOutputLocale(config);
+  const execOptions: ExecSettingsOptions = {
+    repoRoot,
+    packageRoot,
+    config,
+    projectId: answers.projectId,
+    locale,
+    dryRun,
+  };
+  if (configuresExec) assertExecSettingsEditable(answers.providers, execOptions);
   const content = `${JSON.stringify(config, null, 2)}\n`;
   if (completesFirstConfig) {
     process.stdout.write(
@@ -1076,16 +1092,7 @@ export async function runInit(
       locale,
     });
   }
-  const execAgents = configuresExec
-    ? writeExecSettings(answers.providers, {
-        repoRoot,
-        packageRoot,
-        config,
-        projectId: answers.projectId,
-        locale,
-        dryRun,
-      })
-    : undefined;
+  const execAgents = configuresExec ? writeExecSettings(answers.providers, execOptions) : undefined;
   if (!answers.orchestratorOnly) {
     scaffoldCatalog(repoRoot, packageRoot, config, answers, locale, dryRun);
   }
@@ -1121,8 +1128,9 @@ export async function runInit(
         locale,
       });
     }
-  } else if (answers.tmux) {
-    await writeLocalTmuxScript({ packageRoot, repoRoot, dryRun, locale });
+  } else {
+    await reportProvidersMissingFromContainer(repoRoot, answers.providers, locale);
+    if (answers.tmux) await writeLocalTmuxScript({ packageRoot, repoRoot, dryRun, locale });
   }
   if (answers.lefthook) {
     await runLefthookScaffold({
