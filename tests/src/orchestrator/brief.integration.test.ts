@@ -222,6 +222,76 @@ describe("orchestrator brief from an empty repository", () => {
     await expectNextForSync(repo, enabled, "npx specdojo register add");
   });
 
+  // PJR-Q29S: 起票した項目が、まだ取り込んでいない専用ブランチにだけある。
+  it("counts the items on the register sync branch before they are merged", async () => {
+    delete process.env.SPECDOJO_PROJECT;
+    parent = mkdtempSync(join(tmpdir(), "specdojo-brief-unmerged-"));
+    const repo = join(parent, "repo");
+    const registerDir = "docs/sample/controls/project-register";
+    const syncBranch = `project/${PROJECT}/sync/register`;
+    mkdirSync(repo);
+    git(repo, "init", "-b", DEVELOP);
+    write(join(repo, registerDir, ".gitkeep"), "");
+    const writeConfig = (enabled: boolean): void =>
+      write(
+        join(repo, ".specdojo/specdojo.config.json"),
+        `${JSON.stringify({
+          version: 1,
+          projects: {
+            [PROJECT]: {
+              base_path: "docs/sample",
+              project_register_path: "controls/project-register",
+              sync: { enabled },
+            },
+          },
+        })}\n`,
+      );
+    writeConfig(true);
+    git(repo, "add", ".");
+    git(repo, "commit", "-m", "test: initial repository");
+    git(repo, "remote", "add", "origin", join(parent, "missing.git"));
+    git(repo, "branch", syncBranch);
+    process.chdir(repo);
+
+    // 専用ブランチはあるが、項目は無い。
+    expect((await briefJson(repo)).stage.number).toBe(2);
+
+    git(repo, "switch", syncBranch);
+    write(
+      join(repo, registerDir, "pjr-ab12-first.md"),
+      "---\nspecdojo:\n  id: sample:pjr-ab12-first\n  type: project\n  status: draft\n" +
+        "  item_type: todo\n  item_status: open\n  priority: medium\n---\n\n# PJR-AB12 first\n",
+    );
+    git(repo, "add", ".");
+    git(repo, "commit", "-m", "test: first item");
+    git(repo, "switch", DEVELOP);
+    const unmerged = await briefJson(repo);
+    expect(unmerged.stage).toMatchObject({ number: 3, key: "operating" });
+    expect(unmerged.next.source).toBe("caution");
+    expect(unmerged.cautions.map(({ kind }) => kind)).toContain("missing-exec-settings");
+
+    // リモート追跡だけにある項目も数える。
+    git(repo, "update-ref", `refs/remotes/origin/${syncBranch}`, syncBranch);
+    git(repo, "branch", "-D", syncBranch);
+    expect((await briefJson(repo)).stage.number).toBe(3);
+
+    // `sync` が無効なら、残っている専用ブランチを見ない。
+    writeConfig(false);
+    expect((await briefJson(repo)).stage.number).toBe(2);
+
+    // tree を読めない ref は無いものとして続ける。
+    writeConfig(true);
+    const missingTree = "1".repeat(40);
+    const broken = spawnSync("git", ["hash-object", "-t", "commit", "-w", "--stdin"], {
+      cwd: repo,
+      encoding: "utf8",
+      env: gitEnvironment(),
+      input: `tree ${missingTree}\nauthor a <a@example.com> 0 +0000\ncommitter a <a@example.com> 0 +0000\n\nbroken\n`,
+    }).stdout.trim();
+    git(repo, "update-ref", `refs/remotes/origin/${syncBranch}`, broken);
+    expect((await briefJson(repo)).stage.number).toBe(2);
+  });
+
   // PJR-TNS0: 0.21.0 の `develop` で `init` した環境（`integration_branch` の設定が無い）。
   it("branches from the current commit when the config is not in main", async () => {
     delete process.env.SPECDOJO_PROJECT;

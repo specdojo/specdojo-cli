@@ -11,8 +11,9 @@ import { evaluateRepositoryNoticesWithConfig, defaultNoticeSource } from "../not
 import { pendingNotices } from "../notice/notice.js";
 import { resolveProjectIntegrationBranch } from "../register/cross-project.js";
 import { collectRegisterInboxEntries } from "../register/inbox.js";
+import { openRegisterRefs, refExists } from "../register/ref-snapshot.js";
 import { loadRegisterItems, resolveRegisterPaths } from "../register/register.js";
-import { DEFAULT_EXEC_DEFAULTS_PATH } from "../shared/exec-settings-files.js";
+import { missingExecSettings, prepareExecSettingsCommand } from "../shared/exec-settings-files.js";
 import { gitProbe, gitResult } from "../shared/git.js";
 import { readLocalUserNickname } from "../shared/local-config.js";
 import { specdojoPackageRootDir } from "../shared/package-paths.js";
@@ -20,7 +21,6 @@ import { registerSyncBranchName } from "../shared/register-branch.js";
 import {
   configHasMemberRoster,
   configRosterNicknames,
-  DEFAULT_AGENT_MEMBERS_PATH,
   getProjectRegisterPath,
   loadConfig,
   readConfigUnvalidated,
@@ -139,6 +139,10 @@ export type BriefFacts = {
   registerIndexPath?: string;
   /** 登録簿のディレクトリがあるか（`register scaffold` 済みか）。 */
   registerScaffolded?: boolean;
+  /**
+   * 手元の項目の数。手元に 1 件も無く `sync` が有効なときは、まだ取り込んでいない専用ブランチの
+   * 項目の数（PJR-Q29S）。
+   */
   registerItemCount?: number;
   registerError?: string;
   /**
@@ -317,7 +321,7 @@ export function briefCautions(facts: BriefFacts): BriefCaution[] {
     cautions.push({
       kind: "missing-exec-settings",
       message: `agent execution settings are missing: ${facts.missingExecSettings.join(", ")}`,
-      command: `npx specdojo init --exec --provider <name> --project ${project}`,
+      command: prepareExecSettingsCommand(project),
       count: facts.missingExecSettings.length,
     });
   }
@@ -552,6 +556,33 @@ function collectSyncFacts(
   return { hasRemote: remoteNames(rootDir).length > 0 };
 }
 
+/**
+ * 登録簿の専用ブランチ（ローカルとリモート追跡）にある項目の数。`sync` が無効なら 0。通信はせず、
+ * 個票の中身も読まない。無い・読めない ref は数えない。
+ */
+function syncBranchItemCount(
+  rootDir: string,
+  projectId: string,
+  project: SpecDojoProjectConfig,
+  registerPath: string,
+): number {
+  const target = registerSyncBranchName(projectId, project);
+  if (!target) return 0;
+  const ids = new Set<string>();
+  for (const ref of [
+    `refs/heads/${target.branch}`,
+    `refs/remotes/${target.remote}/${target.branch}`,
+  ]) {
+    try {
+      if (!refExists(rootDir, ref)) continue;
+      for (const id of openRegisterRefs(rootDir, [ref], registerPath).ids) ids.add(id);
+    } catch {
+      // 読めない ref は無いものとして、手元ともう一方の ref の項目で判定する。
+    }
+  }
+  return ids.size;
+}
+
 function hasNoCommit(rootDir: string): boolean {
   // Git のリポジトリでない場所（128）は区別し、HEAD が commit を指さないとき（1）だけを当てる。
   return gitProbe(rootDir, ["rev-parse", "--verify", "--quiet", "HEAD"]).status === 1;
@@ -649,10 +680,7 @@ export async function collectBriefFacts(
       facts.missingRepos.push({ name: repo.name, path: repo.path });
     }
   }
-  const execDefaults = project.run?.exec_defaults?.trim() || DEFAULT_EXEC_DEFAULTS_PATH;
-  if (!existsSync(resolve(rootDir, execDefaults))) facts.missingExecSettings.push(execDefaults);
-  const agentMembers = config.agent_members_path?.trim() || DEFAULT_AGENT_MEMBERS_PATH;
-  if (!existsSync(resolve(rootDir, agentMembers))) facts.missingExecSettings.push(agentMembers);
+  facts.missingExecSettings = missingExecSettings(rootDir, config, projectId);
 
   const registerPath = getProjectRegisterPath(project);
   facts.registerConfigured = registerPath !== undefined;
@@ -672,6 +700,9 @@ export async function collectBriefFacts(
   } catch (error) {
     facts.registerError = errorMessage(error);
     facts.registerItemCount = 0;
+  }
+  if (facts.registerItemCount === 0) {
+    facts.registerItemCount = syncBranchItemCount(rootDir, projectId, project, registerPath);
   }
   if (facts.registerItemCount === 0) {
     Object.assign(facts, collectSyncFacts(rootDir, projectId, project));

@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 665e52996ecc05b80943dd913fc121639a7b81078c9eb9ba7d3f53acfdf377c1
+    source_hash: 0b6059d1e4d241472d62cbf54c6afcf339e25c7dfe1eb277e261262022c51e84
     date: "2027-01-01"
 ---
 
@@ -132,6 +132,8 @@ To have an agent execute a register item, use `exec run --register` (see “exec
 ### 1.1. register add
 
 When the ID is omitted, `register add` assigns it automatically, and for the current project it creates a ticket for the type in the current working tree. When another project is specified with `--project` and `--commit` is added, the filing, regeneration, and commit are completed in the worktree that has the integration branch of the target project checked out, or in a temporary worktree that the CLI creates. The ID has a random part of 4 characters from a 32-character set of uppercase letters and digits excluding ambiguous characters (`I` / `L` / `O` / `U`) (e.g. `PJR-4B7K`). The ticket frontmatter is the authoritative source for the type, item status, priority, owner, dates, and conclusion, and `register build` generates the list and derived views from the tickets. All `register` commands write normal output on success to standard output, and error messages to standard error.
+
+When a `todo` is filed and the agent member list (`agent_members_path`, default `.specdojo/agent-members.yaml`) or the settings for running agents (`run.exec_defaults`, default `.specdojo/exec-defaults.yaml`) does not exist, one line on standard error shows the missing files and the command that creates them (`init --exec`). The result of the filing and the exit code do not change. With `--batch`, it is one line however many items there are. Nothing is shown for `--dry-run`, a failed filing, or a filing from another repository.
 
 `--start-on` records the planned start date in `start_on` of an epic. Specifying it for anything other than an epic, and an invalid date, are refused before recording. In `update`, the value is kept when it is not specified, and `-` deletes it. Even when `start_on` is after `due_on`, the record is kept, but `register build` warns, and the period in the overall plan is treated as undecided. See the [[specdojo:register-operation-guide|Register Operation Guide]] for the order of priority of the start date.
 

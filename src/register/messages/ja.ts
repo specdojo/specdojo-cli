@@ -31,6 +31,9 @@ export const ja = {
   "origin.repositoryFromDirectory":
     "起票元のリポジトリの名前として {name}（フォルダの名前）を記録します。別の名前にするには .specdojo/specdojo.config.json の repository_name に書きます。",
 
+  "execSettings.missing":
+    "agent で実行するための設定がありません: {files}。agent に任せる前に `{command}` で用意してください。",
+
   "owner.mismatch":
     "{id} の担当のロールは {owner} ですが、--by の {actor} が持つロールは {roles} です。記帳は止めません。意図した記帳なら {flag} を付けると、警告を出さず、event の理由に残します。",
   "owner.noRoles": "なし",
