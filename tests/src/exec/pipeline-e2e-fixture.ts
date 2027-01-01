@@ -96,7 +96,7 @@ if (behavior.hold) {
 if (behavior.role === "executor") {
   mkdirSync("docs/test", { recursive: true });
   if (behavior.kind === "rate_limit") {
-    writeFileSync("docs/test/doc.md", "# partial executor work\\n", "utf8");
+    writeFileSync(behavior.artifactPath ?? "docs/test/doc.md", "# partial executor work\\n", "utf8");
     process.stderr.write("rate limit reached while editing the first target\\n");
     process.exit(1);
   }
@@ -111,7 +111,11 @@ if (behavior.role === "executor") {
   if (resumed) {
     mkdirSync("docs/test", { recursive: true });
     const priorWork = behavior.artifactPath ? readFileSync(behavior.artifactPath, "utf8") : "";
-    writeFileSync("docs/test/doc.md", priorWork + "# completed after resume\\n", "utf8");
+    writeFileSync(
+      behavior.artifactPath ?? "docs/test/doc.md",
+      priorWork + "# completed after resume\\n",
+      "utf8",
+    );
   } else {
     const artifactPath = behavior.artifactPath ?? "docs/test/doc.md";
     mkdirSync(dirname(artifactPath), { recursive: true });
@@ -137,7 +141,7 @@ if (behavior.role === "executor") {
                 {
                   target,
                   status: "changed",
-                  path: "docs/test/doc.md",
+                  path: behavior.artifactPath ?? "docs/test/doc.md",
                   reason: "",
                 },
               ],
