@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 6d9aa72b6f47d417eff5a5eb6d49f0faf8f6a5e0d19384931fda940f0e44ce65
-    date: "2026-12-30"
+    source_hash: 0e06593f754041094d71988b29d69a60924e2b04731920032242dfd376d675e7
+    date: "2027-01-01"
 ---
 
 # SpecDojo Configuration Reference
@@ -69,6 +69,7 @@ The minimal configuration does not include `repos`. When you make a product repo
 | `kata_authority`     | Optional | The directory name of the repository | The authority, per repository, of the kata that users newly create. Specify it with lowercase letters, digits, and hyphens.             |
 | `kata_locale`        | Optional | `ja`                                 | The language of the SpecDojo kata (rulebook, standard, recipe, sample, and template). Specify `ja` or `en`.                             |
 | `output_locale`      | Optional | `ja`                                 | The language of the text and documents that the CLI creates. Specify `ja` or `en`. The range that becomes English is described later.   |
+| `repository_name`    | Optional | The directory name of the repository | The name recorded as the origin when an item is filed to a project in another repository. Set it in a private repository.               |
 | `projects`           | Required | None                                 | An object whose keys are project IDs and whose values are project settings. One file can handle several projects.                       |
 | `external_projects`  | Optional | None                                 | Declares projects in other repositories under local aliases. Used by `register add`, `orchestrator launch`, and the documentation site. |
 | `references`         | Optional | None                                 | Declares read-only directories under aliases. Used by `orchestrator launch`.                                                            |
@@ -131,7 +132,9 @@ An alias must match `[a-z0-9-]+`, and must not be the same as an ID in the local
 In `project_id`, you can also declare the same ID as in the local `projects` (a project with the same ID in another repository). Use this alias to distinguish the two projects in filing origins and references.
 
 - Filing: If the other side is another repository, the add event keeps the project of origin and the name of its repository (`origin_repository`). `--from <project-id>:PJR-XXXX`, which refers to an item of the calling side, is replaced with the alias that points to the calling side in `external_projects` of the other side. See “Criteria for registering” in the [[specdojo:register-operation-guide|Register Operation Guide]] for the steps.
-- Inbox: The receiver displays the origin with an alias for which `origin_repository` matches the directory name in `path` and the `project_id` also matches.
+- Name of the origin: `origin_repository` keeps the first of these that exists: an explicit `--origin-repository`, the top-level `repository_name` in the settings of the filing side, and the directory name of the main working tree. The name to be recorded is shown in one line on standard error when filing (including with `--dry-run`).
+- Private repositories: If the register of the other side is public, the name of the origin is also published. Before filing from a private repository, we recommend setting `repository_name` to a name that may be published (e.g. `"repository_name": "partner-a"`). The name starts with a letter or digit, and contains only letters, digits, `.`, `_`, and `-`, up to 100 characters. Any other value causes an error when the settings are loaded. It cannot be overridden in the local settings. Names recorded before it was set do not change.
+- Inbox: The receiver displays the origin with an alias whose `project_id` matches, and for which the directory name in `path` or `repository_name` in the settings of the other side matches `origin_repository`.
 - `derived_from`: `<alias>:PJR-XXXX` points to an item in the other repository of that alias. `<project-id>:PJR-XXXX` with the same ID is an item of the project at hand.
 - wikilink: Refer to the document in the alias form described in “Wikilinks across repositories” later.
 
