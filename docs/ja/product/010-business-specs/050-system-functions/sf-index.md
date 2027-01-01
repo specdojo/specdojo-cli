@@ -72,7 +72,7 @@ CLI 列はトップレベルのコマンド名を示す。サブコマンド・�
 - 複数プロジェクトの統括（`coordinator`）と移行のお知らせ（`notice`）は、運転を支える処理として `SF-ORCH-01` とする。
 - `SF-EXEC-03` は独自のコマンドを持たず、`SF-EXEC-01`・`SF-ROUT-02` が agent を起動する実行の中で働く。段の進行と再開の仕組みは `SF-EXEC-01`、止める条件と止めたときに残す内容は `SF-EXEC-03` が定める。上位の要求は [[nfr-security-safety|機密性・安全性要件]] である。
 - `exec` はタスク実行と、`P-07` に属するジョブ実行（`SF-ROUT-02`）にまたがる。`deliverable` は成果物の用意と保管にまたがる。各行の機能 ID で責務を区別する。
-- 構成変更の反映は `update` と `exec handoff apply`、Kata の確認は `kata` が担う。`where` は配置先の解決、`playbook` は運用メモの雛形配置、`doctor` は導入環境の前提検査を支援する。開発環境配置の BPS／CDFD 境界は [[bps-init-optional|初期セットアップ・条件付きプロセス]] の `U-04` の制限を受ける。
+- 構成変更の反映は `update` と `exec handoff apply`、Kata の確認は `kata` が担う。`where` は配置先の解決、`playbook` は運用メモの雛形配置、`doctor` は導入環境の前提検査を支援する。開発環境の配置は BPS／CDFD の対象外で、書き込む前に止まる条件だけを [[bps-init-required|初期セットアップ・必須プロセス]] の `S-02`・`E-01` が定める。
 - `test-docs` はテスト報告から文書と追跡表を、`trace` は成果物の型付き関係から追跡ビューを生成する。どちらも `SF-VIEW-02` とする。登録簿ビューの生成は `P-09-01`（`SF-VIEW-01`）、カタログビュー・閲覧ページ・索引は `P-10-02`（`SF-VIEW-02`）に分ける。
 - 非推奨化の反映（状態・移行案内・`supersedes`・カタログ対応）は [[bps-deprecation-process|非推奨化]] の editor が行う。`SF-DEPR-01` の検査は移動時の警告に限る。
 - 個別仕様は [[prj-0001:pjr-2gd6-business-specs-reps|PJR-2GD6]] の代表 1 件（`SF-EXEC-01`）と、機密性・安全性要件を受ける `SF-EXEC-03` だけとし、他の機能の詳細は BPS と CLI 仕様を正本とする。機能の追加・境界変更時は [[specdojo:sf-index-rulebook|作成ルール]] の再照合手順に従う。
