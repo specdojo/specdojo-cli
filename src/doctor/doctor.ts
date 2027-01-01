@@ -41,7 +41,10 @@ import {
 } from "../update/distributed-status.js";
 import { collectRegisterInboxEntries, REGISTER_INBOX_VIEW } from "../register/inbox.js";
 import { loadRegisterItems, resolveRegisterPaths } from "../register/register.js";
+import { ORCHESTRATOR_NPM_SCRIPTS } from "../shared/provider-scaffold.js";
+import { ensureGitattributes } from "../shared/specdojo-gitattributes.js";
 import {
+  defaultConfigPath,
   getOutputLocale,
   getProjectExecutionPath,
   getProjectRepos,
@@ -485,6 +488,83 @@ export function d2DoctorChecks(
   ];
 }
 
+/**
+ * `.gitattributes` に `config init` の求める行が無いことを示す（PJR-0JC2）。前に導入したリポジトリが
+ * 対象で、`init` の前（設定のファイルが無い）は、これから作られるため行を出さない。
+ */
+export function gitattributesDoctorChecks(repoRoot: string, locale?: OutputLocale): DoctorCheck[] {
+  if (!existsSync(defaultConfigPath(repoRoot))) return [];
+  const { added, created } = ensureGitattributes(repoRoot, { dryRun: true });
+  if (added.length === 0) return [];
+  const t = sharedTranslator(locale);
+  return [
+    {
+      name: ".gitattributes",
+      status: "warn",
+      detail: t(created ? "doctor.gitattributes.missing" : "doctor.gitattributes.incomplete", {
+        lines: added.join(", "),
+      }),
+      hint: t("doctor.gitattributes.hint"),
+    },
+  ];
+}
+
+function packageScripts(repoRoot: string): Record<string, unknown> {
+  try {
+    const manifest = JSON.parse(readFileSync(join(repoRoot, "package.json"), "utf8")) as {
+      scripts?: Record<string, unknown> | null;
+    } | null;
+    return manifest?.scripts ?? {};
+  } catch {
+    return {};
+  }
+}
+
+const SETTINGS_OPTION = /(?:^|\s)--settings(?=[\s=]|$)/u;
+
+function staleScriptReason(current: string, template: string): "shell" | "settings" | undefined {
+  if (/\$\(\s*cat\s/u.test(current)) return "shell";
+  if (SETTINGS_OPTION.test(template) && !SETTINGS_OPTION.test(current)) return "settings";
+  return undefined;
+}
+
+/**
+ * `config scaffold` が上書きしない `orch:*` の script のうち、古い形のものを、今の雛形の行とともに示す
+ * （PJR-0JC2）。利用者が足した引数と、雛形に無い名前の script は見ない。
+ */
+export function orchestratorScriptDoctorChecks(
+  repoRoot: string,
+  locale?: OutputLocale,
+): DoctorCheck[] {
+  const scripts = packageScripts(repoRoot);
+  const lastName = Object.keys(scripts).at(-1);
+  const t = sharedTranslator(locale);
+  return Object.entries(ORCHESTRATOR_NPM_SCRIPTS).flatMap(([provider, templates]) =>
+    (["shell", "settings"] as const).flatMap((reason): DoctorCheck[] => {
+      const stale = Object.entries(templates).filter(([name, template]) => {
+        const current = Object.hasOwn(scripts, name) ? scripts[name] : undefined;
+        return typeof current === "string" && staleScriptReason(current, template) === reason;
+      });
+      if (stale.length === 0) return [];
+      // 元の行と置き換えるだけで JSON が壊れないよう、最後の script のほかは行末にコンマを付ける。
+      const lines = stale.map(
+        ([name, template]) =>
+          `${JSON.stringify(name)}: ${JSON.stringify(template)}${name === lastName ? "" : ","}`,
+      );
+      return [
+        {
+          name: "orch scripts",
+          status: "warn",
+          detail: t(`doctor.orchScripts.${reason}`, {
+            names: stale.map(([name]) => name).join(", "),
+          }),
+          hint: [t("doctor.orchScripts.hint", { provider }), ...lines].join("\n         "),
+        },
+      ];
+    }),
+  );
+}
+
 function collectConfigChecks(run: CommandRunner): DoctorCheck[] {
   const repoRoot = specdojoRootDir();
   try {
@@ -645,6 +725,8 @@ export async function runDoctorCommand(options: DoctorOptions): Promise<void> {
     ...d2DoctorChecks(specdojoRootDir(), context),
     ...collectConfigChecks(context.run),
     ...envFileDoctorChecks(specdojoRootDir(), context.locale),
+    ...gitattributesDoctorChecks(specdojoRootDir(), context.locale),
+    ...orchestratorScriptDoctorChecks(specdojoRootDir(), context.locale),
     ...collectNoticeChecks(),
     ...(await collectDistributedFilesChecks()),
     ...collectInboxChecks(),

@@ -58,6 +58,18 @@ export const en = {
   "doctor.envFile.detail": ".env in the repository root is no longer loaded: {names}",
   "doctor.envFile.hint":
     "If you still need these variables, set them in the environment that starts specdojo.",
+  "doctor.gitattributes.missing":
+    "not found (a clone on Windows can get CRLF line endings, which fail the checks)",
+  "doctor.gitattributes.incomplete":
+    "lines that normalize line endings are missing (a clone on Windows can get the wrong line endings): {lines}",
+  "doctor.gitattributes.hint":
+    "npx specdojo config init adds the missing lines and keeps your settings.",
+  "doctor.orchScripts.shell":
+    "{names} use $(cat …), so the orchestrator does not get its instructions on Windows",
+  "doctor.orchScripts.settings":
+    "{names} have no --settings, so the orchestrator starts without the permission settings of specdojo",
+  "doctor.orchScripts.hint":
+    "Replace the lines in scripts of package.json with these, and carry over any arguments you added. If a file they refer to is missing, npx specdojo config scaffold --provider {provider} adds it.",
   "doctor.install.linux":
     "sudo apt install {tool} (example for Debian and Ubuntu; elsewhere, install {tool} with the package manager of your distribution)",
   "doctor.install.windowsGit":
