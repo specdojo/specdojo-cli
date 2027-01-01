@@ -5,6 +5,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  renameSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -249,6 +250,58 @@ describe("same project ID in two repositories (PJR-ERGC)", () => {
     expect(inbox).not.toContain("PJR-0D12");
     expect(inbox).not.toContain("PJR-SRC1");
     expect(stderr.mock.calls.flat().join("")).not.toContain("WARN: external project dojo");
+  }, 120_000);
+
+  it("keeps the directory name out of the target when repository_name is set", async () => {
+    fixture = createFixture();
+    const { parent, dojo } = fixture;
+    // 起票元のフォルダの名前は、別名にも project ID にも現れない名前にする。
+    const origin = join(parent, "hidden-folder");
+    renameSync(fixture.lessons, origin);
+    const changeConfig = (repo: string, values: Record<string, unknown>): void => {
+      const path = join(repo, ".specdojo/specdojo.config.json");
+      const config = JSON.parse(readFileSync(path, "utf8")) as Record<string, unknown>;
+      writeFileSync(path, `${JSON.stringify({ ...config, ...values }, null, 2)}\n`);
+    };
+    changeConfig(origin, { repository_name: "partner-a" });
+    vi.spyOn(process.stdout, "write").mockReturnValue(true);
+    const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
+
+    process.chdir(origin);
+    await runRegister([
+      "add",
+      "--project",
+      "dojo",
+      "--type",
+      "todo",
+      "--title",
+      "公開してよい名前で起票する",
+      "--topic",
+      "from-partner",
+      "--id",
+      "PJR-NEW1",
+      "--commit",
+    ]);
+    expect(process.exitCode, stderr.mock.calls.flat().join("")).toBeUndefined();
+
+    const commit = git(dojo, "show", "--format=fuller", TARGET_BRANCH);
+    expect(commit).toContain("origin_repository: partner-a");
+    expect(commit).not.toContain("hidden-folder");
+
+    const inboxRow = async (): Promise<string | undefined> => {
+      await runRegister(["build"]);
+      const inbox = readFileSync(join(dojo, REGISTER, "generated/pjr-inbox.md"), "utf8");
+      expect(inbox).not.toContain("hidden-folder");
+      return inbox.split("\n").find((line) => line.includes("PJR-NEW1"));
+    };
+    process.chdir(dojo);
+    expect(await inboxRow()).toContain(`| ${PROJECT}@partner-a |`);
+
+    // 受け手が別名を宣言していれば、相手の repository_name で別名に引ける。
+    changeConfig(dojo, {
+      external_projects: { partner: { path: "../hidden-folder", project_id: PROJECT } },
+    });
+    expect(await inboxRow()).toContain("| partner |");
   }, 120_000);
 
   it("stops before writing when the target has no alias for the origin repository", async () => {

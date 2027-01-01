@@ -10,9 +10,11 @@ import { dump } from "../shared/yaml.js";
 import { isCoordinatorAutopilotUpdate } from "./autopilot-update.js";
 import { loadRegisterBatch } from "./batch.js";
 import { registerOriginRepositoryName } from "./events.js";
+import { registerTranslator } from "./messages/index.js";
 import { ALLOW_OWNER_MISMATCH_FLAG } from "./owner-mismatch.js";
 import { pairSectionOptions, validateSectionFile } from "./section.js";
 import {
+  getOutputLocale,
   isProjectSyncEnabled,
   loadConfig,
   requireExternalProjectRoot,
@@ -288,7 +290,7 @@ export function sameRepository(left: string, right: string): boolean {
   return realRepositoryRoot(left) === realRepositoryRoot(right);
 }
 
-/** add event の `origin_repository` に残すリポジトリの名前（主の作業ツリーのディレクトリ名）。 */
+/** 主の作業ツリーのディレクトリ名から作るリポジトリの名前。設定の `repository_name` は見ない。 */
 export function repositoryName(rootDir: string): string {
   return registerOriginRepositoryName(basename(realRepositoryRoot(rootDir)));
 }
@@ -611,7 +613,9 @@ export function delegateExternalRegisterAdd(
   };
   delete originForwarded.originRepository;
   if (opts.originProject && (otherRepository || explicitOriginRepository)) {
-    originForwarded.originRepository = opts.originRepository?.trim() || repositoryName(rootDir);
+    // 公開しないリポジトリのフォルダの名前を相手に残さないよう、設定の repository_name を先に使う。
+    originForwarded.originRepository =
+      opts.originRepository?.trim() || config.repository_name || repositoryName(rootDir);
   } else if (opts.originProject === externalProject.project_id) {
     delete originForwarded.originProject;
   }
@@ -649,6 +653,16 @@ export function delegateExternalRegisterAdd(
         `${ALLOW_OWNER_MISMATCH_FLAG}; it is not noted in the event reason.\n`,
     );
     delete originForwarded.allowOwnerMismatch;
+  }
+
+  if (originForwarded.originRepository) {
+    // 相手の登録簿が公開のこともあるため、記録する名前を起票する人に示す。
+    const fromDirectory = !opts.originRepository?.trim() && !config.repository_name;
+    const t = registerTranslator(getOutputLocale(config));
+    const message = t(fromDirectory ? "origin.repositoryFromDirectory" : "origin.repository", {
+      name: originForwarded.originRepository,
+    });
+    process.stderr.write(`${message}\n`);
   }
 
   let tempDir: string | undefined;

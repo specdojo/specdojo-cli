@@ -7,8 +7,10 @@
 //   `derived_from` が別の project の項目（`<project>:PJR-XXXX`）を指す項目も含める。
 // - 仕分け済み: event に `triage` が 1 件でもある項目。`register triage` だけが書く。
 import { basename } from "node:path";
+import { isRepositoryName } from "../shared/repository-name.js";
 import {
   loadConfig,
+  readConfigUnvalidated,
   resolveExternalProjectRoot,
   specdojoRootDir,
   type SpecDojoConfig,
@@ -56,18 +58,32 @@ export type RegisterOriginLabel = (projectId: string, repository: string) => str
 export const defaultRegisterOriginLabel: RegisterOriginLabel = (projectId, repository) =>
   `${projectId}@${repository}`;
 
-/** 受け手の `external_projects` から、起票元のリポジトリと project を別名へ引く表示名を作る。 */
+/**
+ * 受け手の `external_projects` から、起票元のリポジトリと project を別名へ引く表示名を作る。
+ * フォルダの名前に加えて、相手の設定の `repository_name` でも引く。同じ名前が両方にあるときは、
+ * 今までの記録の表示を変えないよう、フォルダの名前を優先する。
+ */
 export function registerOriginLabelFromConfig(
   rootDir: string,
   config: Pick<SpecDojoConfig, "external_projects"> | null,
 ): RegisterOriginLabel {
   const aliases = new Map<string, string>();
-  for (const [alias, project] of Object.entries(config?.external_projects ?? {})) {
-    const repository = registerOriginRepositoryName(
-      basename(resolveExternalProjectRoot(rootDir, project)),
-    );
-    const key = `${project.project_id}\n${repository}`;
+  const addAlias = (projectId: string, repository: string, alias: string): void => {
+    const key = `${projectId}\n${repository}`;
     if (!aliases.has(key)) aliases.set(key, alias);
+  };
+  const externals = Object.entries(config?.external_projects ?? {}).map(([alias, project]) => ({
+    alias,
+    projectId: project.project_id,
+    root: resolveExternalProjectRoot(rootDir, project),
+  }));
+  for (const { alias, projectId, root } of externals) {
+    addAlias(projectId, registerOriginRepositoryName(basename(root)), alias);
+  }
+  for (const { alias, projectId, root } of externals) {
+    // 相手の設定が無い・読めないときも、フォルダの名前だけで引いて続ける。
+    const declared = readConfigUnvalidated(root)?.repository_name;
+    if (isRepositoryName(declared)) addAlias(projectId, declared, alias);
   }
   return (projectId, repository) =>
     aliases.get(`${projectId}\n${repository}`) ?? defaultRegisterOriginLabel(projectId, repository);
