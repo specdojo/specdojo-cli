@@ -1,0 +1,153 @@
+# yaml-language-server: $schema=../../../../specdojo/schemas/v1/bdd.schema.yaml
+id: bdd-deliverables-catalog
+type: data
+title: 業務データ辞書（成果物カタログ）
+status: draft
+rulebook: specdojo:bdd-rulebook
+
+entities:
+  - logical_name: 成果物カタログ
+    physical_name: deliverable_catalog
+    glossary_term_id: tm-deliverable-catalog
+    description: >-
+      プロジェクトで管理する成果物の定義をまとめる台帳。ドメイン別カタログ `dct-<domain>.yaml` のファイル 1 つを 1 件とする。
+      仕様を書く人と読む人が、何を作り、どこに置き、何をもって完了とするかを確かめ、作業計画とレビューの入力にする。
+
+      値の構造と形式は `schema_ref`、書き方の運用は [[specdojo:dct-rulebook|成果物カタログ作成ルール]] を正本とする。
+      対象はプロジェクトのカタログ（`type` が `project`）とする。型の雛形（`template`）、索引 `dct-index.yaml`、
+      判定計画 `dct-plan-<domain>.yaml`、生成した表示ページ、成果物の本文と実行記録は含めない。
+      プロジェクトや登録項目との関連は [[ccd-project-planning|概念クラス図（プロジェクトの立上と計画）]]、
+      成果物本体のメタ情報は [[bdd-deliverable|業務データ辞書（成果物本体）]] を参照する。
+
+      1 つのドメインは複数ファイルに分割できる。生成ではファイル名の昇順でまとめ、表題などのメタ情報は先頭のファイルの値を使う。
+      分割したファイルの `project_id` と `base_path` の不一致、`local_id` の重複はエラーになる。
+
+      検証は二段で行い、片方の通過でもう片方を代替しない。schema の検査は必須キー・型・列挙値・定義外のキーを確かめる。
+      `specdojo catalog validate` はファイルをまたぐ整合を確かめ、schema の検査は行わない。
+      索引とドメインの宣言の食い違いや、成果物の `based_on` が `depends_on` をたどった範囲を外れる場合はエラーとする。
+      廃止した文書や `trash` 配下を指す定義は警告とする。
+    schema_ref: docs/specdojo/schemas/v1/dct.schema.yaml
+    related_terms: [tm-deliverable, tm-catalog-domain, tm-catalog-group]
+    key_fields: [id]
+    fields:
+      - logical_name: 文書識別子
+        physical_name: id
+        description: >-
+          カタログのファイルを識別する、project で修飾した ID。分割したファイルには分割を区別する末尾を付ける。
+          成果物定義の `local_id` とは別の値とする。
+      - logical_name: 文書成熟度
+        physical_name: status
+        glossary_term_id: tm-document-maturity
+        description: >-
+          カタログの内容にどこまで頼ってよいかを表す。掲載した各成果物の成熟度や作業の進み具合は表さない。
+        allowed_values_detailed:
+          - value: draft
+            label: 未確定。内容を確かめてから使う
+          - value: ready
+            label: 利用可能。現行の管理対象として使う
+          - value: deprecated
+            label: 廃止。新しい計画の根拠にしない
+      - logical_name: プロジェクト識別子
+        physical_name: project_id
+        description: カタログを管理する project。成果物定義の依存先は同じ project の中で解決する。
+      - logical_name: 成果物ドメイン
+        physical_name: domain
+        glossary_term_id: tm-catalog-domain
+        description: 成果物を責務で分ける論理的な区分。配置先ではなく、分割したファイルをまとめる単位になる。
+      - logical_name: 基準ディレクトリ
+        physical_name: base_path
+        description: >-
+          配下の配置先を解決する起点。プロジェクトのリポジトリのルート、または `<repo>:` で示す宣言済みのリポジトリのルートから書く。
+          宣言していないリポジトリ名はエラーになる。
+      - logical_name: 成果物グループ
+        physical_name: groups
+        glossary_term_id: tm-catalog-group
+        description: >-
+          成果物定義を章としてまとめる階層。固有の識別子を持たないため、独立したエンティティにしない。
+          分割したファイルの同じ階層の同名グループは 1 つにまとめ、名前の無いグループはまとめない。
+          1 つのグループは子グループか成果物定義の一方だけを持つ。この排他は schema では検出できないため、レビューで確かめる。
+
+  - logical_name: 成果物定義
+    physical_name: deliverable_definition
+    description: >-
+      カタログに載せる成果物 1 件分の管理上の定義。成果物の本文や、その文書のメタ情報とは区別する。
+      project と `local_id` の組で識別し、所属するカタログの一部として管理する。
+
+      `local_id` は、同じファイル内の重複と同じドメインの分割ファイル間の重複がエラーになる。
+      別のドメインとの重複は [[specdojo:dct-rulebook|成果物カタログ作成ルール]] で禁止するが、`catalog validate` は警告にとどめるため、
+      警告も解消してから使う。
+
+      `depends_on` の参照先が project のカタログに無い場合も警告にとどまる。
+      `catalog validate` は依存の自己参照・循環を検査しない。
+
+      _UNDECIDED_: 依存の自己参照・循環を検査で拒否するかは決まっていない。ARC が決める。
+    schema_ref: docs/specdojo/schemas/v1/dct.schema.yaml#/$defs/DeliverableItem
+    related_terms: [tm-deliverable, tm-deliverable-local-id, tm-deliverable-kind]
+    key_fields: [project_id, local_id]
+    fields:
+      - logical_name: プロジェクト識別子
+        physical_name: project_id
+        description: 定義ごとには書かず、所属するカタログの `project_id` を引き継ぐ。
+      - logical_name: 成果物論理名
+        physical_name: local_id
+        glossary_term_id: tm-deliverable-local-id
+        description: >-
+          依存関係と計画の対象指定を結び付ける固定の名前。表示名や配置先を変えても、同じ成果物なら変えない。
+      - logical_name: 実体識別子の型
+        physical_name: instance_id_pattern
+        description: >-
+          繰り返し作る成果物の、個々の実体の ID の付け方。実体ごとの定義は増やさず、依存先には `local_id` を使う。
+      - logical_name: 成果物名
+        physical_name: name
+        description: 利用者が成果物を見分ける表示名。識別には使わない。
+      - logical_name: 成果物種別
+        physical_name: kind
+        glossary_term_id: tm-deliverable-kind
+        description: >-
+          作業計画へ展開する対象かを区別する。成果物本体の `type`（内容の分類）とは別の判断軸とする。
+        allowed_values_detailed:
+          - value: work
+            label: 作成・更新する作業対象。配置先と完了条件を必要とする
+          - value: control
+            label: 運営と統制に使う管理文書。作業計画へ展開しない
+          - value: generated
+            label: 入力から生成する成果物。作業計画へ展開せず、型も適用しない
+      - logical_name: 先行成果物
+        physical_name: depends_on
+        description: >-
+          この成果物が論理的に依存する成果物の `local_id`。カタログやドメインをまたいで参照できる。
+          作成時に実際に根拠にした文書を表す `based_on` とは区別する。
+      - logical_name: 概要
+        physical_name: overview
+        description: 成果物の目的。完了条件や前提は混ぜない。1 文で書く運用は機械では検査しない。
+      - logical_name: 継続前提
+        physical_name: brief
+        description: 成果物の外から継続して渡す前提。作業の plan に展開する。
+      - logical_name: 配置先
+        physical_name: path
+        description: >-
+          成果物の本文を置くファイル。相対パスは最も近いグループまたはカタログの `base_path` から解決する。
+          先頭の `/` と `<repo>:` は起点を指定し直す。作成前の `work` は、ファイルが無くても定義できる。
+      - logical_name: 準拠ルール
+        physical_name: rulebook
+        description: >-
+          作成に使う rulebook の宣言。完全な ID は実在する rulebook を指し、宣言された ID と一致しなければエラーになる。
+          `undecided` は要否が未判断、`not-needed` は不要、省略は必要だが未整備を表し、相互に読み替えない。
+          成果物本体の `rulebook` で使う `none` は、ここでは使わない。
+      - logical_name: 完了条件
+        physical_name: done_criteria
+        description: >-
+          成果物が満たす状態と、確かめるロール、主たるレビュー観点の組。`work` にだけ書く。ほかの区分に書いても計画やレビューで使わない。
+          ロールは標準の Role code か project で追加したものに限る。
+          観点は [[specdojo:pm-review-viewpoints|共通レビュー観点一覧]] などの観点定義にあり、成果物の評価に使えるものに限る。
+          個々の条件は固有の識別子を持たない。
+      - logical_name: 実装エビデンス参照
+        physical_name: evidence_refs
+        glossary_term_id: tm-implementation-evidence-ref
+        description: >-
+          現在の動作を調べる読み取り専用の参照。編集対象・依存関係・意図した仕様の正本にはしない。
+          参照先が存在しない、範囲が広すぎる、`symbol` の宣言が無い、同じ定義内で `path` と `symbol` の組が重複する場合はエラーとする。
+          転送（re-export）だけのファイルは警告とする。
+      - logical_name: 補足
+        physical_name: note
+        description: ほかの項目で表せない制約や説明。判定に使う値は該当する項目へ書く。
