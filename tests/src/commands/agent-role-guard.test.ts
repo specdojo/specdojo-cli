@@ -159,6 +159,13 @@ describe("agent role guard (PJR-0ETK)", () => {
     );
   });
 
+  it("lets an agent list change scope reservations but not release them", () => {
+    expect(agentRoleRefusal("exec slots", {}, agent)).toBeUndefined();
+    expect(agentRoleRefusal("exec slots", { releaseScope: "T-ONE" }, agent)).toContain(
+      "specdojo exec slots --release-scope is refused",
+    );
+  });
+
   it("refuses the committing variant of a validation command", () => {
     expect(agentRoleRefusal("exec validate", { commit: true }, agent)).toContain(
       "specdojo exec validate --commit is refused",

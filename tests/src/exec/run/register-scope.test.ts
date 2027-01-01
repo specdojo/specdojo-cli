@@ -122,7 +122,7 @@ describe("register scope reservation lifecycle", () => {
     { readOnly: true, runs: 1 },
     { readOnly: false, runs: 0 },
   ])("reads the ticket paths as a change scope unless read-only: %j", async (testCase) => {
-    ticket("PJR-HELD", "waiting");
+    ticket("PJR-HE1D", "waiting");
     const path = join(repo, "register/pjr-next-test.md");
     if (testCase.readOnly)
       writeFileSync(
@@ -134,8 +134,8 @@ describe("register scope reservation lifecycle", () => {
       );
     mkdirSync(join(repo, "execution/exec/.locks/change-scopes"), { recursive: true });
     writeFileSync(
-      recordPath("PJR-HELD"),
-      JSON.stringify({ item: "PJR-HELD", scope, state: "blocked" }),
+      recordPath("PJR-HE1D"),
+      JSON.stringify({ item: "PJR-HE1D", scope, state: "blocked" }),
     );
     vi.mocked(runSingleRegisterItemWorktree).mockResolvedValue({
       id: "PJR-NEXT",
@@ -148,7 +148,7 @@ describe("register scope reservation lifecycle", () => {
     await runRegisterMode({ project: "test", register: ["PJR-NEXT"], worktree: true });
 
     expect(runSingleRegisterItemWorktree).toHaveBeenCalledTimes(testCase.runs);
-    expect(existsSync(recordPath("PJR-HELD"))).toBe(true);
+    expect(existsSync(recordPath("PJR-HE1D"))).toBe(true);
   });
 
   it("recovers a schedule preparation's orphan before a register run", async () => {

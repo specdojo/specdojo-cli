@@ -7,8 +7,8 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 60d85e2011677a2370ff02edaddf88402200f00d8f9fbab7a4c030336e899641
-    date: "2026-12-31"
+    source_hash: 3cacd4c73536cc8330200d78c7d3efd04ce376a8f64f55d3531799b4af70b44a
+    date: "2027-01-01"
 ---
 
 # CLI Command Reference (exec)
@@ -73,11 +73,11 @@ The title, table columns, and progress summary of the Gantt chart that `exec ref
 
 The following are internal commands that the runner, jobs, and the orchestrator call as components. They are not shown in the help list, but calling them works as before.
 
-| Command          | Use                                                                                                                                               | Example                                                                            |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `exec scheduler` | Selects the next task automatically and claims it (`--dry-run` only selects)                                                                      | `specdojo exec scheduler --project prj-0001 --by agent-1`                          |
-| `exec slots`     | Shows the limits and the number in use of the slots that exec runs of the same project share (such as `--join`, providers, and parent validation) | `specdojo exec slots --project prj-0001`                                           |
-| `exec trial`     | Tries the same plan in isolation with multiple agents, and manages comparison, evaluation, and adoption                                           | `specdojo exec trial run --project prj-0001 --plan <path> --agent agent-a agent-b` |
+| Command          | Use                                                                                                                                                                                                                                                                                          | Example                                                                            |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `exec scheduler` | Selects the next task automatically and claims it (`--dry-run` only selects)                                                                                                                                                                                                                 | `specdojo exec scheduler --project prj-0001 --by agent-1`                          |
+| `exec slots`     | Shows the limits and the number in use of the slots that exec runs of the same project share (such as `--join`, providers, and parent validation), and the reserved ranges of changes with the items waiting for them. `--release-scope <item>` releases a reservation left by a stopped run | `specdojo exec slots --project prj-0001`                                           |
+| `exec trial`     | Tries the same plan in isolation with multiple agents, and manages comparison, evaluation, and adoption                                                                                                                                                                                      | `specdojo exec trial run --project prj-0001 --plan <path> --agent agent-a agent-b` |
 
 Whether `--msg` of a state event is required or may be omitted depends on the event type.
 
@@ -236,7 +236,7 @@ specdojo exec run --project prj-0001 --job job-weekly-report --input period=2026
 
 #### 1.2.4. Detailed behavior
 
-When reserving the range of changes, words in the body that are too broad, such as `docs/`, `src/`, and `./`, are excluded with a warning. If the range is empty, `--unknown-scope` is followed. Explicit `targets` / `target_path` and globs that reserve a whole area are kept, and a warning that the range is broad is given before the reservation. When the preparation fails, the newly obtained reservation is released, and an unintegrated reservation that existed before the re-execution is kept. The automatic selection of schedule keeps the waiting between tasks in the same run, and releases the reservations when the run ends. The next reservation check reclaims old reservations of items that have not been started (`todo` in schedule, `open` in register) and that have neither an exec worktree nor a reservation lock. See “Waiting in order for items whose ranges of changes overlap” in the [[specdojo:exec-operation-guide|exec Operation Guide]] for the detailed rules on estimating ranges and reclaiming reservations.
+When reserving the range of changes, words in the body that are too broad, such as `docs/`, `src/`, and `./`, are excluded with a warning. If the range is empty, `--unknown-scope` is followed. Explicit `targets` / `target_path` and globs that reserve a whole area are kept, and a warning that the range is broad is given before the reservation. When the preparation fails, the newly obtained reservation is released, and an unintegrated reservation that existed before the re-execution is kept. The automatic selection of schedule keeps the waiting between tasks in the same run, and releases the reservations when the run ends. The next reservation check releases the reservation of a stopped run when nothing of it is left, and narrows it to the files actually changed when a worktree or a branch remains. See “Waiting in order for items whose ranges of changes overlap” in the [[specdojo:exec-operation-guide|exec Operation Guide]] for the detailed rules on estimating ranges and reclaiming reservations.
 
 `--plan` and `--deliverable` do not have the pipeline declaration of Schedule either, so they are executed in the two stages of executor/reporter only when at least one of `--executor-by` / `--reporter-by` is specified. The stage that was not specified is decided by automatic selection by `stage_role`. With `--plan`, the reporter fills in the scaffolded result, so a plan that has `task_id` in its frontmatter is required. Using them together with `--by` is an error. When an agent for pipelines that has `stage_role` is specified in `--by`, the run does not become blocked with an unfilled result; it is refused before execution with an error that directs you to use `--executor-by` / `--reporter-by`.
 

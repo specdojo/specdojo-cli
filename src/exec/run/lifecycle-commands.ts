@@ -62,6 +62,9 @@ import {
 import { findExecWorktree, resolveWorktreeBase, type ExecWorktree } from "../worktree.js";
 import { currentBranch } from "../worktree-ops.js";
 import { loadRosterForExecutionPath, pathInsideWorktree } from "./agent.js";
+import { formatChangeScopeReport } from "./change-scope-report.js";
+import { inspectScopeOwner } from "./change-scope-state.js";
+import { ChangeScopeGate } from "./change-scope.js";
 import { executorResumeWorktreeBlocker, stoppedInIntegration } from "./integration-resume.js";
 import { collectExecLockUsage, execLocksDir, formatExecLockUsage } from "./lock.js";
 import {
@@ -142,21 +145,38 @@ export function registerSlotsCommand(exec: Command): void {
   const cmd = exec
     .command("slots", { hidden: true })
     .description(
-      "Show the limits and current usage of the slots shared by concurrent exec runs of a project",
+      "Show the limits and current usage of the slots shared by concurrent exec runs of a project, and the reserved change scopes",
     );
   cmd.option("--project <projectId>", "Project id in .specdojo/specdojo.config.json");
   cmd.option(
     "--exec-defaults <path>",
     "Path to exec-defaults.yaml global config (default: .specdojo/exec-defaults.yaml)",
   );
-  cmd.action((opts: RunOpts) => {
+  cmd.option(
+    "--release-scope <item>",
+    "Release the change scope reservation left by a stopped run of this task or register item",
+  );
+  cmd.action(async (opts: RunOpts & { releaseScope?: string }) => {
     try {
-      const { schedulePath, executionPath } = resolveProjectPaths({ project: opts.project });
+      const resolvedPaths = resolveProjectPaths({ project: opts.project });
+      activateResolvedProjectPaths(resolvedPaths);
+      const { schedulePath, executionPath } = resolvedPaths;
+      const projectId = resolvedPaths.projectId ?? opts.project;
+      const inspect = (item: string) =>
+        inspectScopeOwner({ item, projectId, repoRoot: specdojoRootDir(), schedulePath });
+      if (opts.releaseScope !== undefined) {
+        const gate = new ChangeScopeGate(executionPath, undefined, {}, undefined, inspect);
+        const { released, message } = await gate.release(opts.releaseScope);
+        process.stdout.write(`[scope] ${message}\n`);
+        if (!released) process.exitCode = 1;
+        return;
+      }
       const execDefaults = loadExecDefaultsConfig(
         resolveExecDefaultsPath(opts, schedulePath),
         executionPath,
       );
       process.stdout.write(formatExecSlotsReport(executionPath, execDefaults));
+      process.stdout.write(formatChangeScopeReport(executionPath, inspect));
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       process.stdout.write(message + "\n");
@@ -599,6 +619,8 @@ export async function runResumeMode(opts: RunOpts): Promise<void> {
   let executorResume: Extract<RegisterResumeTarget, { stage: "executor" }> | undefined;
   let executorWorktree: ReturnType<typeof withProductWorktrees> | undefined;
   let pendingExecutorUnblock: ReturnType<typeof buildEvent> | undefined;
+  // Tasks whose block this resume has already lifted in the event log.
+  const unblockedIds = new Set<string>();
 
   // Validate before changing lifecycle state or generating a plan. Interrupted doing tasks may
   // have no block metadata, so discover their latest run in the existing worktree as register does.
@@ -689,6 +711,7 @@ export async function runResumeMode(opts: RunOpts): Promise<void> {
             meta,
           });
           writeEventFile(schedulePath, event);
+          unblockedIds.add(task.taskId);
         }
       }
       // Use the post-unblock state for actor/command resolution below. In dry-run mode this is
@@ -743,7 +766,10 @@ export async function runResumeMode(opts: RunOpts): Promise<void> {
           });
           if (executorResume || (opts.executorBy && blockedPipelineStage === "executor"))
             pendingExecutorUnblock = event;
-          else writeEventFile(schedulePath, event);
+          else {
+            writeEventFile(schedulePath, event);
+            unblockedIds.add(taskId);
+          }
         }
         snapshot.tasks[taskId] = {
           ...taskState,
@@ -775,6 +801,26 @@ export async function runResumeMode(opts: RunOpts): Promise<void> {
       ? `[resume] ${doingIds.length} due deferred-limit task(s): ${doingIds.join(", ")}\n`
       : `[resume] ${doingIds.length} resumable task(s): ${doingIds.join(", ")}\n`,
   );
+
+  // A setup failure runs no agent. Put back the block that this resume lifted, with its limit and
+  // stage records, so the next `exec resume --due` or `--task` picks the task up again.
+  const restoreBlock = (taskId: string, cause: string): void => {
+    if (!unblockedIds.has(taskId)) return;
+    const taskState = snapshot.tasks[taskId];
+    const meta = Object.fromEntries(
+      Object.entries(taskState?.meta ?? {})
+        .filter(([key]) => key !== "limit_resume_claimed" && key !== "pipeline_resume_claimed")
+        .map(([key, value]) => [key, String(value)]),
+    );
+    spawnBlock(
+      projectId,
+      taskId,
+      claimOwnerOf(taskState) ?? (opts.due ? "exec-limit-resume" : "exec-pipeline-resume"),
+      `resume setup error: ${cause}; next: fix the cause and run exec resume --task ${taskId}` +
+        `${opts.due ? " (or --due)" : ""} again`,
+      meta,
+    );
+  };
 
   for (let offset = 0; offset < doingIds.length; offset += parallel) {
     const batch = doingIds.slice(offset, offset + parallel);
@@ -832,7 +878,7 @@ export async function runResumeMode(opts: RunOpts): Promise<void> {
                     ? { executorTarget: executorResume, worktree: executorWorktree }
                     : {}),
                 },
-                opts,
+                { ...opts, ignoreFallbackToSameAgent: true },
               );
         if (typeof prepared !== "string") {
           const priorTaskState = initialTaskStates.get(taskId);
@@ -895,7 +941,8 @@ export async function runResumeMode(opts: RunOpts): Promise<void> {
               pendingExecutorUnblock = undefined;
             }
             // The claim stays with its holder when --by or a stage override runs another agent.
-            prepared.claimActor = snapshot.tasks[taskId]?.last_by ?? prepared.claimActor;
+            // last_by may be whoever unblocked or noted the task, so it does not name the holder.
+            prepared.claimActor = claimOwnerOf(snapshot.tasks[taskId]) ?? prepared.claimActor;
           }
           const attempts = snapshot.tasks[taskId]?.meta?.limit_attempts;
           prepared.priorLimitAttempts =
@@ -903,18 +950,14 @@ export async function runResumeMode(opts: RunOpts): Promise<void> {
               ? Number.parseInt(attempts, 10)
               : 0;
           preparedTasks.push(prepared);
-        } else if (prepared === "failure") process.exitCode = 1;
+        } else if (prepared === "failure") {
+          restoreBlock(taskId, "could not prepare the task (see the run output)");
+          process.exitCode = 1;
+        }
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         process.stderr.write(`[resume] setup error for ${taskId}: ${message}\n`);
-        if (opts.due && !dryRun) {
-          spawnBlock(
-            projectId,
-            taskId,
-            claimOwnerOf(snapshot.tasks[taskId]) ?? "exec-limit-resume",
-            `resume setup error: ${message}`,
-          );
-        }
+        restoreBlock(taskId, message);
         process.exitCode = 1;
       }
     }

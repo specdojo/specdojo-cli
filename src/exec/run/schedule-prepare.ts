@@ -31,6 +31,7 @@ import { autoSelectHint, resolveMemberCommand, type ExecDefaultsConfig } from ".
 import {
   canCompleteTask,
   checkpointEventPaths,
+  claimOwnerOf,
   eventsPublishedToSyncBranch,
   foldEventsToState,
   readAllEventFiles,
@@ -407,6 +408,7 @@ export async function prepareSingleTask(
     | "onRateLimit"
     | "fallbackExecutorBy"
     | "fallbackReporterBy"
+    | "ignoreFallbackToSameAgent"
     | "execDefaults"
     | "agentConfig"
     | "changeScopeWaits"
@@ -944,17 +946,21 @@ export function checkCompletionBeforeIntegration(
   return canCompleteTask(schedule, snapshot, taskId, actor);
 }
 
+// `otherClaimOwner` is set when the task is still doing but another actor holds its claim.
 export function readCompletionPreflight(
   schedulePath: string,
   taskId: string,
   actor: string,
-): { ok: boolean; reason?: string } {
+): { ok: boolean; reason?: string; otherClaimOwner?: string } {
   try {
     const schedule = buildScheduleIndex(schedulePath);
     const events = readAllEventFiles(schedulePath);
     const initialTasks = buildInitialStateFromStrategy(schedulePath, schedule);
     const snapshot = foldEventsToState(events, schedule, schedulePath, initialTasks);
-    return checkCompletionBeforeIntegration(schedule, snapshot, taskId, actor);
+    const check = checkCompletionBeforeIntegration(schedule, snapshot, taskId, actor);
+    const taskState = snapshot.tasks[taskId];
+    const owner = taskState?.state === "doing" ? claimOwnerOf(taskState) : undefined;
+    return !check.ok && owner && owner !== actor ? { ...check, otherClaimOwner: owner } : check;
   } catch (error) {
     return {
       ok: false,

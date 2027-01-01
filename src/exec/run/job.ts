@@ -303,6 +303,17 @@ function describeJobReviewAgent(
   return `${actor ?? "(unknown)"} (${source})`;
 }
 
+/**
+ * Whether any attempt of the run started its work. An attempt that deferred before its first step
+ * (the project lock wait timed out) has steps without `started_at`. An attempt without steps ran a
+ * single command or an agent, which starts as soon as the record exists.
+ */
+function jobRunStarted(record: JobRunRecord): boolean {
+  return record.attempts.some(
+    (attempt) => !attempt.steps || attempt.steps.some((step) => step.started_at !== undefined),
+  );
+}
+
 async function runJobWorktreeMode(opts: RunOpts): Promise<void> {
   const resolvedPaths = resolveProjectPaths({ project: opts.project });
   activateResolvedProjectPaths(resolvedPaths);
@@ -418,6 +429,19 @@ async function runJobWorktreeMode(opts: RunOpts): Promise<void> {
     );
   }
   if (child.status === ROUTINE_BUSY_SKIP_EXIT_CODE) {
+    const deferredRunPath = resolve(worktree.path, relative(repoRoot, preview.runPath));
+    if (existsSync(deferredRunPath)) {
+      // An unreadable record throws here, which also keeps the worktree.
+      const deferred = loadJobRunRecord(deferredRunPath);
+      if (jobRunStarted(deferred)) {
+        const reason = deferred.attempts.at(-1)?.reason ?? "job run was deferred";
+        process.stdout.write(
+          `[routine-job] deferred run_id=${deferred.run_id} state=${deferred.state} worktree=${worktree.path} reason=${reason}\n`,
+        );
+        process.exitCode = ROUTINE_BUSY_SKIP_EXIT_CODE;
+        return;
+      }
+    }
     removeWorktree({
       context: { repoRoot, schedulePath, executionPath },
       worktree,
@@ -974,7 +998,11 @@ export async function runJobMode(
   );
   if (!existsSync(preview.runPath)) return;
   const record = loadJobRunRecord(preview.runPath);
-  if (record.state === "succeeded" && !snapshot.hasChanges()) {
+  // A retry in the kept worktree may reproduce the output of an earlier attempt byte for byte.
+  // That output is not integrated yet, so the run must go on to commit and review, not to no-op.
+  const continuesKeptOutput =
+    isWorktreeChild && preview.record.attempts.length > 1 && snapshot.startedWithChanges;
+  if (record.state === "succeeded" && !continuesKeptOutput && !snapshot.hasChanges()) {
     snapshot.discard(completeJobRun({ projectId, runPath: preview.runPath, status: "noop" }));
     process.stdout.write(`[routine-job] noop state=noop\n`);
   }

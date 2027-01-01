@@ -580,6 +580,9 @@ $defs:
       stderr_patterns:
         type: array
         uniqueItems: true
+        description: >
+          Phrases looked up, ignoring case, in the agent CLI's own notices near the end of stdout
+          or stderr. A phrase that the output only quotes does not count.
         items:
           type: string
           minLength: 1

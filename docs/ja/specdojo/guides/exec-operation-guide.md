@@ -191,7 +191,7 @@ specdojo exec run --project <project-id> --register PJR-00QV --worktree --join
 
 取得できない負荷項目は省略し、計測先への書き込み失敗も検証の合否には影響させません。計測は待ちの要求・取得と検証の開始・終了・時間切れ時だけ行い、継続的なプロセス走査や I/O ベンチマークは行いません。記録は原因の切り分けに使い、同時数や時間上限を自動変更しません。
 
-上限と現在の使用枠は `exec slots` で確認できます。ロックは取得しないため、実行中にいつでも実行できます。
+上限と現在の使用枠、変更範囲の予約は `exec slots` で確認できます。ロックは取得しないため、実行中にいつでも実行できます。
 
 ```bash
 specdojo exec slots --project <project-id>
@@ -207,6 +207,10 @@ register lifecycle: 0/1
 provider opencode: 1/1
   slot-1: provider:opencode PJR-00QV executor (pid 5678, since 2026-09-28T10:05:10Z)
 parent validations: 0/1
+change scope reservations: 1
+  PJR-00QV: running (pid 5678)
+    reserved: project:docs/design.md
+    waiting: PJR-00QW — project:docs/design.md <> project:docs/design.md (since 2026-09-28T10:06:00.000Z)
 ```
 
 #### 1.4.2. 変更範囲が重なる項目の順番待ち
@@ -236,15 +240,30 @@ register の worktree 実行（同じ run の `--parallel` と別 run の `--joi
 
 待機時は `[scope] waiting: <項目> — <先行項目>: <重複範囲>` を出力し、`execution_path/exec/.locks/change-scopes/waits.jsonl` に日時・両項目・理由を追記します。起動できた項目は生成 plan の「変更範囲による実行待ち」にも記録し、統合して残します。schedule の非 loop 実行は従来どおり最大 `--parallel` 件を実行し、重複する項目の準備を前の統合後へ遅らせます。
 
-plan 生成などの準備中に失敗した場合は、その run が取得した予約と lock を解放します。schedule の自動選択では、同じ run 内の重なる後続タスクを待たせるため、run が実行中のタスクを処理し終えて終了するときに解放します。再実行の準備が失敗した場合、以前の run の未統合予約は残します。準備完了後の実行・統合に失敗した予約と heartbeat が止まった予約は、未統合の障害として後続をエラーにし、無期限に待ち続けません。表示された先行項目を再開・再実行し、統合してから後続を流します。保持した worktree の衝突解消は既存の再開手順に従います。統合後の撤去・post-review の失敗は予約の解放を妨げません。
+plan 生成などの準備中に失敗した場合は、その run が取得した予約と lock を解放します。schedule の自動選択では、同じ run 内の重なる後続タスクを待たせるため、run が実行中のタスクを処理し終えて終了するときに解放します。再実行の準備が失敗した場合、以前の run の未統合予約は残します。準備完了後の実行・統合に失敗した予約と heartbeat が止まった予約は、次の「止まった run の予約」の扱いのあとも範囲が重なる場合だけ、未統合の障害として後続をエラーにし、無期限に待ち続けません。表示された先行項目を再開・再実行し、統合してから後続を流します。保持した worktree の衝突解消は既存の再開手順に従います。統合後の撤去・post-review の失敗は予約の解放を妨げません。
 
-register の `exec run --register` は、予約を調べるときに先行項目の個票の状態を読み、終端（`done`・`decided`・`rejected`・`deferred`）の項目の blocked の予約を後続の妨げにせず、そのファイルを削除します。さらに register の `open`、schedule の `todo` の項目で、exec worktree も予約の lock もない場合は、準備時に残った古い予約を次の予約判定で削除します。schedule の状態は event と初期状態から再構成します。状態や worktree の有無を確認できない場合、lock が残る場合（heartbeat 停止を含む）、`waiting`・`doing`・`blocked` などの場合は、この回収の対象にしません。
+止まった run の予約（heartbeat が止まった予約と、失敗して残った予約）は、次の run が予約を調べるときに、残っているものに応じて扱います。
 
-残った予約の確かめ方は次のとおりです。
+| 残っているもの                                                                                                                                                                                   | 予約の扱い                                                                                                                           |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| 何も無い。持ち主のプロセスが終わり、worktree も作業のブランチ（product repo を含む）も無く、実行中・停止中の状態（schedule の `doing`・`blocked`、register の `in-progress`・`waiting`）でもない | 予約を外し、`[scope] released: <項目>` を表示して進む                                                                                |
+| register の終端（`done`・`decided`・`rejected`・`deferred`）の項目の、失敗して残った予約                                                                                                         | `exec run --register` が予約を外して進む                                                                                             |
+| worktree か作業のブランチ                                                                                                                                                                        | 予約の範囲を、統合していない変更のファイル（commit 済み・未 commit・新規）に絞る。個票に名前が出るだけのファイルでは後続を待たせない |
+| 停止中の状態だけで、worktree もブランチも無い。または、状態や変更を調べられない                                                                                                                  | 予約した範囲の全体を保つ                                                                                                             |
 
-1. `execution_path/exec/.locks/change-scopes/` の `<sha256>.json` を開き、`item` と `state: blocked` を確かめる。
-2. register は個票の `item_status`、schedule は event からの状態を確かめる。register の終端、または上記の未着手・worktree 不在・lock 不在を満たす予約は、次の予約判定で自動で解くので、手で消さない。
-3. 自動回収の条件を満たさなければ、表示された先行項目を再開・再実行して統合する。手で消すのは、実行中の項目と範囲が重ならないと確かめ、利用者の承認を得たときだけにする。
+絞った範囲と重なる後続は着手せず、再開する先行項目と、残っているものを表示します。止まった項目を再開すると、推定した範囲の全体を改めて予約します。
+
+残った予約は次の手順で確かめます。
+
+1. `specdojo exec slots --project <project-id>` の `change scope reservations` で、予約ごとに、残っているもの、待っている項目（`waiting:`）、次の操作（`next:`）を見る。
+2. `next:` が再開を示す項目は、再開・再実行して統合する。
+3. schedule から無くなったタスクは再開できない。worktree とブランチに要る変更が無いことを確かめ、表示された次のコマンドで予約を外す。
+
+```bash
+specdojo exec slots --project <project-id> --release-scope <項目>
+```
+
+このコマンドは、予約だけを外し、worktree とブランチは消しません。実行中の項目と、再開できる停止中の項目の予約は外しません。プロセス番号が別のプロセスに再利用されて自動で外れない予約も、残っているものが無ければこのコマンドで外せます。予約のファイルは手で消さないでください。
 
 #### 1.4.3. 並列実行する項目ごとの executor の指定
 
@@ -490,6 +509,8 @@ specdojo exec release \
 
 `--take-over` は roster の `type: human` の actor だけが使えます。`--take-over` の `unblock` イベントは `take_over=true` を持ち、pipeline の再開情報（`pipeline_stage` など）を引き継ぎません。claim の持ち主を確かめるには `exec status --state doing` を使います。`by` 列と `--by` の絞り込みは claim の持ち主を表します。
 
+agent の実行中に claim の持ち主が変わると、runner は統合の前に止まり、今の持ち主の名前で `block` を記録します。pipeline のタスクは `exec resume --task <id>` で、agent を動かし直さずに、今の持ち主として統合と完了まで進められます。
+
 ### 2.3. 完了済みタスクをtodoに戻す
 
 完了条件を満たしていないのに `complete` した場合など、完了判定そのものを訂正するときは `exec reopen` を使います。単に追加作業が発生した場合は、完了履歴を訂正せず新しい schedule task として計画します。
@@ -548,6 +569,8 @@ AI モデルの rate limit に達した場合、`exec run` は `.specdojo/exec-d
 | `quota_exhausted`                | provider が再開時刻を示したときだけ、reset / retry-after の行と同じく時刻の後に自動で再開する。示さないときは自動再開せず、別 provider が無ければ人に委ねる |
 
 再開時刻（due）が記録されたタスクは、一括で再開する `exec resume --due` と、指定したタスクを即時再開する `exec resume --task <task-id>` の両方を利用できます。定時実行による自動復旧には `--due` を使い、個別の動作確認や手動での早期再開には `--task` を選ぶことができます。
+
+agent を起動する前の準備で再開が止まった場合は、利用制限と止まった段の記録を残したまま `blocked` に戻ります。`block` の理由を見て原因を直し、同じコマンドをもう一度実行してください。
 
 定時起動する場合は routine から `job-exec-resume` を参照します。due 判定と `blocked -> doing` の確保は scheduler lock 内で行われるため、多重起動でも同じ task を重複実行しません。詳細は [[specdojo:routine-operation-guide|routine運用ガイド]] を参照してください。
 

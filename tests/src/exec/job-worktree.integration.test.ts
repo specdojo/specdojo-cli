@@ -15,6 +15,7 @@ import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import { gitEnvironment } from "../../../src/exec/worktree.js";
+import type { JobRunRecord } from "../../../src/job/job.js";
 import { jobRunStatePath } from "../../../src/job/run-state.js";
 
 const REAL_REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
@@ -434,6 +435,96 @@ describe("job run worktree integration", () => {
     const worktree = jobWorktreePath(fixture.repo);
     expect(git(worktree, "rev-parse", "HEAD")).toBe(head);
     expect(existsSync(join(worktree, "output/run.txt"))).toBe(true);
+  }, 120_000);
+
+  // Replaces the single command of the fixture Job with a sequence and commits it.
+  function useSteps(repo: string, steps: string[], taskLines: string[] = []): void {
+    const job = join(repo, "jobs/job-sample.yaml");
+    const content = readFileSync(job, "utf8").replace(
+      / {2}command: \|\n(?: {4}.*\n)+/,
+      [...taskLines, "  steps:", ...steps, ""].join("\n"),
+    );
+    expect(content).toContain("  steps:");
+    write(job, content);
+    git(repo, "add", "jobs");
+    git(repo, "commit", "-m", "test: use steps");
+  }
+
+  function runRecord(worktree: string): JobRunRecord {
+    const path = readdirSync(join(worktree, "execution"), { recursive: true })
+      .map(String)
+      .find((file) => file.endsWith("job-run.json"));
+    expect(path).toBeDefined();
+    return JSON.parse(readFileSync(join(worktree, "execution", path!), "utf8")) as JobRunRecord;
+  }
+
+  it("keeps the worktree when a step ran before the deferral, and continues the same Run in it", () => {
+    const fixture = setupFixture("complete", { declareReview: true });
+    const allow = join(fixture.worktrees, "allow");
+    // The retry reproduces the output of the first step and adds nothing new.
+    useSteps(fixture.repo, [
+      "    - id: first",
+      "      command: mkdir -p output && echo first > output/run.txt",
+      "    - id: second",
+      `      command: test -f '${allow}' || exit 75`,
+    ]);
+    const head = git(fixture.repo, "rev-parse", "HEAD");
+
+    const deferred = runJob(fixture.repo, fixture.worktrees, { worktreeFlag: false });
+    expect(deferred.status, `${deferred.stdout}\n${deferred.stderr}`).toBe(75);
+    expect(String(deferred.stdout)).toMatch(
+      /\[routine-job\] deferred run_id=\S+ state=failed worktree=\S+ reason=.+/,
+    );
+    expect(git(fixture.repo, "rev-parse", "HEAD")).toBe(head);
+    const worktree = jobWorktreePath(fixture.repo);
+    expect(readFileSync(join(worktree, "output/run.txt"), "utf8")).toBe("first\n");
+    const kept = runRecord(worktree);
+    expect(kept.attempts[0].steps?.map((step) => step.status)).toEqual(["succeeded", "deferred"]);
+    expect(existsSync(join(worktree, kept.attempts[0].steps![0].evidence_ref!))).toBe(true);
+
+    write(allow, "");
+    const resumed = runJob(fixture.repo, fixture.worktrees, { worktreeFlag: false });
+    expect(resumed.status, `${resumed.stdout}\n${resumed.stderr}`).toBe(0);
+    expect(String(resumed.stdout)).toContain("[routine-job] merged");
+    expect(readFileSync(join(fixture.repo, "output/run.txt"), "utf8")).toBe("first\n");
+    expect(
+      runRecord(fixture.repo).attempts.map((attempt) => attempt.steps?.map((step) => step.status)),
+    ).toEqual([
+      ["succeeded", "deferred"],
+      ["succeeded", "succeeded"],
+    ]);
+    expect(git(fixture.repo, "worktree", "list", "--porcelain")).not.toMatch(JOB_RUN_ID);
+  }, 120_000);
+
+  it("removes the worktree and its branch when the Run deferred before any step started", () => {
+    const fixture = setupFixture("complete", { declareReview: true });
+    useSteps(
+      fixture.repo,
+      ["    - id: first", "      command: mkdir -p output && echo first > output/run.txt"],
+      ["  lock_wait_seconds: 0"],
+    );
+    // The lock is taken in the execution path of the Job worktree. A tracked live lock makes the
+    // checkout of that worktree busy from the start; the caller's own copy is removed.
+    const lockDir = join(fixture.repo, "execution/exec/.locks/exec-run.lock");
+    write(
+      join(lockDir, "owner.json"),
+      `${JSON.stringify({
+        pid: process.pid,
+        token: "other-run",
+        actor: "other",
+        acquired_at_utc: new Date().toISOString(),
+      })}\n`,
+    );
+    git(fixture.repo, "add", "-f", "execution");
+    git(fixture.repo, "commit", "-m", "test: hold the lock in the worktree");
+    rmSync(lockDir, { recursive: true });
+
+    const result = runJob(fixture.repo, fixture.worktrees, { worktreeFlag: false });
+    expect(result.status, `${result.stdout}\n${result.stderr}`).toBe(75);
+    expect(String(result.stdout)).toContain("Running job run ");
+    expect(String(result.stdout)).not.toContain("[routine-job] deferred");
+    expect(git(fixture.repo, "worktree", "list", "--porcelain")).not.toMatch(JOB_RUN_ID);
+    expect(git(fixture.repo, "branch", "--list", "exec/*")).toBe("");
   }, 120_000);
 
   it("reuses the parent run identity when a reviewed manual Job omits --scheduled-at", () => {

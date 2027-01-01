@@ -12,6 +12,7 @@ import {
   type ExecDefaultsConfig,
   type RateLimitDetection,
 } from "../agent-config.js";
+import { hasAgentErrorNotice } from "../agent-error-notice.js";
 import { resolveProjectPaths } from "../project.js";
 import type { AgentLimitSignal } from "../limit.js";
 import { buildInitialStateFromStrategy } from "../schedule/initial.js";
@@ -128,6 +129,8 @@ export type RunOpts = {
   /** Internal provenance: difficulty routing supplies defaults, not explicit CLI choices. */
   fallbackExecutorByFromRouting?: boolean;
   fallbackReporterByFromRouting?: boolean;
+  /** Internal: one `exec resume` covers tasks of several agents, so a CLI fallback may match one. */
+  ignoreFallbackToSameAgent?: boolean;
   loop?: boolean;
   maxRounds?: string;
   parallel?: string;
@@ -227,7 +230,8 @@ export function isPinnedRateLimitAction(value: string): value is PinnedRateLimit
  * Resolve CLI-over-config recovery for one pinned pipeline stage. A fallback nickname is resolved
  * independently of --on-rate-limit because the same candidate also handles configured connection
  * failures. A configured fallback resolving to the primary is ignored; an explicit CLI choice
- * still errors. A rate-limit fallback action without a usable fallback degrades to stop.
+ * still errors, except on `exec resume` (ignoreFallbackToSameAgent). A rate-limit fallback action
+ * without a usable fallback degrades to stop.
  */
 export function resolvePinnedRateLimitRunOptions(
   opts: Pick<
@@ -237,6 +241,7 @@ export function resolvePinnedRateLimitRunOptions(
     | "fallbackReporterBy"
     | "fallbackExecutorByFromRouting"
     | "fallbackReporterByFromRouting"
+    | "ignoreFallbackToSameAgent"
   >,
   execDefaults: ExecDefaultsConfig,
   roster: MemberRoster | null,
@@ -270,9 +275,10 @@ export function resolvePinnedRateLimitRunOptions(
     throw new Error(`${flag}: ${detail.replace(/^--by/, flag)}`);
   }
   if (resolution.actor === primary.actor) {
-    if (override === undefined || fromRouting) {
+    const configuredFallback = override === undefined || fromRouting;
+    if (configuredFallback || opts.ignoreFallbackToSameAgent) {
       process.stdout.write(
-        `  [fallback] Ignoring configured ${stageRole} fallback ${nickname}: ` +
+        `  [fallback] Ignoring ${configuredFallback ? "configured" : "requested"} ${stageRole} fallback ${nickname}: ` +
           `same as pinned agent ${primary.actor}; continuing without a fallback\n`,
       );
       return withoutFallback;
@@ -599,30 +605,31 @@ export function collectBusyActors(schedulePath: string): Set<string> {
 
 export function isRateLimitError(
   exitCode: number | null,
-  output: string,
+  streams: readonly string[],
   detection: RateLimitDetection | undefined,
 ): boolean {
-  // `output` is combined stdout+stderr because some CLIs print failures to stdout. Successful
-  // output is ignored by default so quoted configuration/examples do not become false positives.
+  // `streams` holds stdout and stderr because some CLIs print failures to stdout. Successful
+  // output is ignored by default, and a failed run counts only the CLI's own notice, so quoted
+  // configuration/examples do not become false positives.
   // claude's 5-hour usage limit notice is printed to stdout and is not in every provider's
   // configured patterns, so it is detected built in. A successful exit never counts.
-  if (exitCode !== 0 && BUILT_IN_SESSION_LIMIT_PATTERN.test(output)) return true;
-  return isConfiguredAgentError(exitCode, output, detection);
+  if (exitCode !== 0 && hasAgentErrorNotice(streams, [BUILT_IN_SESSION_LIMIT_PHRASE])) return true;
+  return isConfiguredAgentError(exitCode, streams, detection);
 }
 
-const BUILT_IN_SESSION_LIMIT_PATTERN = /hit your 5-hour limit/i;
+const BUILT_IN_SESSION_LIMIT_PHRASE = "hit your 5-hour limit";
 
 export function isConnectionError(
   exitCode: number | null,
-  output: string,
+  streams: readonly string[],
   detection: ConnectionErrorDetection | undefined,
 ): boolean {
-  return isConfiguredAgentError(exitCode, output, detection);
+  return isConfiguredAgentError(exitCode, streams, detection);
 }
 
 function isConfiguredAgentError(
   exitCode: number | null,
-  output: string,
+  streams: readonly string[],
   detection: RateLimitDetection | undefined,
 ): boolean {
   if (!detection) return false;
@@ -632,8 +639,7 @@ function isConfiguredAgentError(
   if (!detection.stderr_patterns) return false;
   const requireNonzeroExit = detection.stderr_requires_nonzero_exit ?? true;
   if (requireNonzeroExit && exitCode === 0) return false;
-  const lower = output.toLowerCase();
-  return detection.stderr_patterns.some((pattern) => lower.includes(pattern.toLowerCase()));
+  return hasAgentErrorNotice(streams, detection.stderr_patterns);
 }
 
 export function resolveExecDefaultsPath(opts: RunOpts, schedulePath: string): string {

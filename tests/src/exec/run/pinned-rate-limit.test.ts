@@ -89,6 +89,21 @@ describe("pinned-agent rate-limit recovery", () => {
       ).toThrow(`Fallback ${stageRole} must differ from the pinned agent: ${name}`);
     });
 
+    it.each([actor, alias])("ignores the explicit CLI fallback %s on exec resume", (name) => {
+      const stdout = vi.spyOn(process.stdout, "write").mockImplementation(() => true);
+      const opts: RunOpts = { onRateLimit: "fallback", ignoreFallbackToSameAgent: true };
+      opts[option] = name;
+
+      const actual = resolvePinnedRateLimitRunOptions(opts, defaults, roster, stageRole, primary);
+
+      expect(actual).toMatchObject({ action: "stop" });
+      expect(actual.fallbackCandidate).toBeUndefined();
+      expect(stdout.mock.calls.flat().join("")).toBe(
+        `  [fallback] Ignoring requested ${stageRole} fallback ${name}: ` +
+          `same as pinned agent ${actor}; continuing without a fallback\n`,
+      );
+    });
+
     it.each([
       ["global", "stop", actor],
       ["global", "wait", alias],

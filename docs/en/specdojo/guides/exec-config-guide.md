@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: def53d86f2926abb1eeaf3c1d7bf5039ccc871c24c9a6242b2efeacecd45558d
+    source_hash: 4913d306b1e1ffebcf662a698b69a0a281899e9d0c4985a0b20d0c69592a61bb
     date: "2027-01-01"
 ---
 
@@ -171,7 +171,7 @@ After the sort, for a provider for which `providers.<provider>.max_concurrency` 
 
 For the rate limit of an agent designated by name in the phase or with `--executor-by` / `--reporter-by`, you can choose the handling with `--on-rate-limit stop|wait|fallback`. `stop` (default) puts it in the waiting state as before. `wait` waits until reset / retry-after of the provider (`cooldown_seconds` if there is none), and resumes the same stage once with the same agent. When the waiting time exceeds `pinned.max_wait_seconds` (8 hours by default), or when the resume time cannot be obtained, it stops. `fallback` switches only once to the agent specified with `--fallback-executor-by` / `--fallback-reporter-by` (or the default described later), and stops when none is specified or when the fallback also reaches a rate limit. The same specification can be used with `exec resume`.
 
-If a configured fallback (including provider overrides and `routing`) resolves through aliases to the agent used for that stage, the CLI prints a one-line notice and proceeds without a fallback. The rate-limit action becomes `stop` when it was `fallback`; `stop` and `wait` stay unchanged. On resume, the comparison uses the recorded agent. Explicitly selecting the same agent with `--fallback-executor-by` / `--fallback-reporter-by` stops with an error.
+If a configured fallback (including provider overrides and `routing`) resolves through aliases to the agent used for that stage, the CLI prints a one-line notice and proceeds without a fallback. The rate-limit action becomes `stop` when it was `fallback`; `stop` and `wait` stay unchanged. On resume, the comparison uses the recorded agent. Explicitly selecting the same agent with `--fallback-executor-by` / `--fallback-reporter-by` stops `exec run` with an error. Because `exec resume` of schedule resumes tasks of different agents together, it prints the notice and resumes only the tasks of that same agent without a fallback, with their original agent.
 
 ## 4. Execution flow
 
@@ -605,6 +605,14 @@ providers:
 `by_nickname` is for replacing variables omitted on the member for only some members of the same provider. A variable of the same name across layers is permitted as an intentional override. On the other hand, `nickname`, `mode`, and `proficiency` are built-in variables, so they cannot be redefined in any layer of `command_params`.
 
 For Claude Code and OpenCode, separate the identity of the member from the role definition chosen with `--agent`. `model` of the entity member is expanded into `{model}` and `agent` of `command_params` into `{agent}`, so that multiple models share the same role file. For edit / review / report, override `agent` with `by_mode`; for roles that are not determined uniquely by mode alone, such as expert and grade, override it with `by_proficiency` or `by_nickname`.
+
+The phrases in `stderr_patterns` are looked up only in lines that have the form of the CLI's own notice, within the last 10 lines (not counting blank lines) of stdout and of stderr. A phrase quoted in the text, code, or search results that the agent works on does not count. The following lines are regarded as having the form of a notice.
+
+- A line that starts with an error label such as `Error:` or `API Error:`
+- A line that addresses the user, such as `You've hit …`
+- A line that starts with the phrase and either ends there or continues with a symbol or a digit
+- A short notice in which the phrase is followed by a word such as `reached` or `exceeded`
+- An error item in JSON output
 
 `connection_error_detection` detects failures to reach the provider API or a local LLM with the same mechanism of exit codes and output patterns as `rate_limit_detection`. If there is a corresponding fallback in `--fallback-executor-by` / `--fallback-reporter-by` or `rate_limit_policy.pinned`, it switches only once to the substitute agent, independently of the value of `--on-rate-limit`. When there is no fallback, it stops as a normal agent failure. For a connection error, `wait` for the same agent is not performed. The cause of the switch is recorded in the pipeline state, the executor evidence, and the result. The text differs per provider, so placing it in `providers.<provider>.connection_error_detection` is recommended.
 

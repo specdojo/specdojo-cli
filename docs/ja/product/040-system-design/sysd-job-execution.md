@@ -200,6 +200,8 @@ specdojo routine run --project <project-id> --due
 12. runner は `mode: review` の plan/result を作り、上記の解決順で決めた review executor と reporter で出力 commit を読み取り専用レビューする。review executor が出力を変更した場合は `changed-during-review` とする。
 13. Run が `succeeded` かつ verdict が `complete` / `complete-with-findings`、または Run が `partial` かつ verdict が `complete-with-findings` の場合だけ、runner が現在の統合先へ `--no-ff` で merge し、worktree と branch を撤去する。それ以外は review result と job run JSON に理由を残し、worktree を保持する。
 
+worktree の Run が終了コード 75 で延期した場合は、commit・review をせずに 75 を返す。attempt のどれかで段（`task.steps` のない Job では処理そのもの）が始まっていれば、worktree と branch を保持し、場所と理由を `[routine-job] deferred` の行で示す。始まっていなければ撤去する。同じ `--scheduled-at` と入力で再実行すると、保持した worktree で次の attempt を先頭から実行する。このとき前の attempt の未 commit の出力が残っていれば、出力が前と同じでも `noop` とせず、commit・review へ進む。
+
 Job worktree 内で `orchestrator night` が起動する register run は、子の worktree を主の作業ツリーと同じ配置規則で作る。設定の `run.worktree_base` と既定値の相対パスは `git worktree list --porcelain` の先頭にある主の作業ツリーを基準とし、CLI の明示的な `--worktree-base` は起動元を基準とする。子の成果物・plan・result・実行記録は起動元の Job ブランチへ統合され、その後 Job 全体の review・統合で上位の統合先へ入る。
 
 子の run が wait・block で止まると、wait の commit は Job ブランチにだけ入る。主の作業ツリーから `exec run --register <id> --resume` で再開すると、runner は exec ブランチ上の最新の `exec(register <id>): merge <target> after wait` の第2親（wait の記録を含む Job ブランチの commit）が HEAD に含まれないことを確かめ、その commit を `exec(register <id>): merge <target> records before resume` として主の作業ツリーの branch へ取り込んでから、通常の再開と統合を行う。記録を複製せず履歴として取り込むため、後で Job ブランチを統合しても同じ commit を共有して衝突しない。取り込むのはその commit までで、wait より後の Job の出力は含まない。取り込めない場合は再開を拒否し、Job の worktree の中での再開や `--force-restart` を次の手として示す。
