@@ -27,6 +27,7 @@ Dev Container で文書サイトが起動しない問題と、公開しないリ
 
 - `init --devcontainer` と `devcontainer scaffold` が作る Dev Container に D2 CLI が入らず、文書サイトの `dev` と `build` が失敗する問題を直しました（PJR-QMJ9）。
 - D2 CLI が無い環境でも、文書サイトの `dev` が起動するようにしました。図の場所には、入れ方の案内を表示します。`build` は今までどおり失敗します（PJR-QMJ9）。
+- 版を上げた後の `npx specdojo update --files-only` が、新しい版で増えた `.devcontainer/`・hook・workflow のファイルを足さず、足りないことも知らせない問題を直しました。配ったファイルの記録が無い組では、聞かずには足さず、手元に無いことを一覧で示します（PJR-Q4K0）。
 
 ### パッケージ
 
