@@ -37,7 +37,7 @@ export const agentAllowedCommands: Readonly<Record<string, AgentCommandRule>> = 
   "project list": {},
   "exec validate": { forbid: ["commit"] },
   "exec status": {},
-  "exec slots": {},
+  "exec slots": { forbid: ["releaseScope"] },
   "exec refresh": {},
   "exec queue status": {},
   "exec worktree status": {},

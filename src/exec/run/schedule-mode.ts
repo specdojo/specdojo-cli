@@ -17,7 +17,7 @@ import { type ReadyTaskView, type ScheduleIndex } from "../types.js";
 import { type CurrentState } from "../types.js";
 import { extractLocalId, extractPhaseSuffix } from "../../schedule/phase-sets.js";
 import { resolveWorktreeBase } from "../worktree.js";
-import { isUnstartedScopeReservation } from "./change-scope-state.js";
+import { inspectScopeOwner } from "./change-scope-state.js";
 import {
   buildPhaseModeIndex,
   resolveAgentPipeline,
@@ -170,7 +170,7 @@ export async function runBatchMode(opts: RunOpts): Promise<void> {
     parseUnknownScopePolicy(opts.unknownScope),
     {},
     undefined,
-    (item) => isUnstartedScopeReservation({ item, projectId, repoRoot, schedulePath }),
+    (item) => inspectScopeOwner({ item, projectId, repoRoot, schedulePath }),
   );
   const scopeLeases = new Map<string, ChangeScopeLease>();
   // Keep preparation failures as barriers within this run, then release them when it drains.

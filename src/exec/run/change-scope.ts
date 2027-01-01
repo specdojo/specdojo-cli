@@ -41,6 +41,7 @@ import {
   readLockOwner,
   releaseLock,
   tryAcquireLock,
+  tryRemoveStaleLock,
   type LockHandle,
   type WaitOptions,
 } from "../slot-lock.js";
@@ -60,6 +61,19 @@ export function readOnlyChangeScope(): ChangeScope {
 }
 export type UnknownScopePolicy = "parallel" | "serialize";
 export type ScopeWait = { item: string; blocker: string; overlap: string; at: string };
+
+/** What is left of the run that owns a reservation, read from the current state. */
+export type ScopeOwnerInspection = {
+  /** No worktree, no task branch, and no running or stopped state: nothing can be integrated. */
+  releasable: boolean;
+  /** The task is no longer in the schedule, so it cannot be resumed. */
+  removed: boolean;
+  /** What is left, or why it could not be determined. */
+  detail: string;
+  releaseCommand: string;
+  /** Files with changes not integrated yet (`<repo>:<path>`); undefined when undeterminable. */
+  changes: () => string[] | undefined;
+};
 
 export class ChangeScopeBlockedError extends Error {}
 
@@ -238,6 +252,13 @@ export function listGitRefNames(repoRoot: string): ReadonlySet<string> | undefin
   return names;
 }
 
+// Per-item bookkeeping is already serialized by lifecycle and same-item locks.
+export function isItemBookkeepingPath(path: string): boolean {
+  return /(?:^|\/)execution\/(?:runs|exec|conventions)\/|(?:^|\/)controls\/project-register\/pjr-[^/]+\.md$/.test(
+    path,
+  );
+}
+
 export function inferChangeScope(params: {
   targets?: readonly string[];
   targetPath?: string;
@@ -376,14 +397,9 @@ export function inferChangeScope(params: {
     );
   };
   const addTextPath = (path: string) => {
-    // Per-item bookkeeping is already serialized by lifecycle and same-item locks. Its presence
-    // in a generated plan must not make an otherwise unknown implementation scope look known.
-    if (
-      /(?:^|\/)execution\/(?:runs|exec|conventions)\/|(?:^|\/)controls\/project-register\/pjr-[^/]+\.md$/.test(
-        path,
-      )
-    )
-      return;
+    // The presence of bookkeeping paths in a generated plan must not make an otherwise unknown
+    // implementation scope look known.
+    if (isItemBookkeepingPath(path)) return;
     if (isOnlyGitRefName(path)) return;
     const normalized = normalizeScopePath(path);
     // A bare top-level directory in prose is often context, not an edit declaration. Keep
@@ -459,11 +475,78 @@ export function scopeOverlap(a: ChangeScope, b: ChangeScope): string | undefined
   return undefined;
 }
 
-type Reservation = { item: string; scope: ChangeScope; state: "running" | "blocked" };
+export type Reservation = {
+  item: string;
+  scope: ChangeScope;
+  state: "running" | "blocked";
+  /** Items that found this reservation in their way and have not started since. */
+  waiters?: ScopeWait[];
+};
+
+export function changeScopesDir(executionPath: string): string {
+  return join(execLocksDir(executionPath), "change-scopes");
+}
+
+function readReservation(path: string): Reservation {
+  return JSON.parse(readFileSync(path, "utf8")) as Reservation;
+}
+
 function writeReservation(path: string, record: Reservation): void {
   writeFileSync(`${path}.tmp`, JSON.stringify(record));
   renameSync(`${path}.tmp`, path);
 }
+
+/** Every reservation with the path of its lock. A file released while listing is skipped. */
+export function readReservations(
+  directory: string,
+): { path: string; lockPath: string; record: Reservation }[] {
+  if (!existsSync(directory)) return [];
+  return readdirSync(directory)
+    .filter((name) => /^[a-f0-9]{64}\.json$/.test(name))
+    .flatMap((name) => {
+      const path = join(directory, name);
+      try {
+        return [
+          { path, lockPath: path.replace(/\.json$/, ".lock"), record: readReservation(path) },
+        ];
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
+        throw error;
+      }
+    });
+}
+
+/** True when the process recorded in the lock has exited; an unreadable owner proves nothing. */
+export function lockOwnerExited(lockPath: string): boolean {
+  if (!existsSync(lockPath)) return true;
+  const pid = readLockOwner(lockPath)?.pid;
+  if (!pid) return false;
+  try {
+    process.kill(pid, 0);
+    return false;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === "ESRCH";
+  }
+}
+
+const INSPECTION_CACHE_MS = 5_000;
+
+function blockedMessage(
+  item: string,
+  blocker: string,
+  overlap: string,
+  owner: ScopeOwnerInspection | undefined,
+): string {
+  const prefix = `[scope] ${item} blocked by unintegrated ${blocker}: ${overlap}`;
+  const detail = owner ? ` (${owner.detail})` : "";
+  if (owner?.removed)
+    return (
+      `${prefix}; ${blocker} is no longer in the schedule${detail}. ` +
+      `If its changes are not needed, release the reservation with: ${owner.releaseCommand}`
+    );
+  return `${prefix}; resume/retry ${blocker} first${detail}`;
+}
+
 export type ChangeScopeLease = {
   waits: ScopeWait[];
   finish: (integrated: boolean) => Promise<void>;
@@ -472,20 +555,73 @@ export type ChangeScopeLease = {
 
 // The short registry mutex protects check+reserve as one operation, including across --join
 // processes. Per-item heartbeat locks cover setup, agents, validation AND integration. Failed
-// or crashed execution reservations remain barriers until that same item is retried/resumed.
+// or crashed execution reservations remain barriers until that same item is retried/resumed, but
+// only for the files the stopped run really changed, and not at all once nothing of it is left.
 export class ChangeScopeGate {
   private readonly directory: string;
   private readonly waits = new Map<string, ScopeWait[]>();
+  private readonly inspections = new Map<
+    string,
+    { at: number; owner: ScopeOwnerInspection | undefined }
+  >();
   constructor(
     executionPath: string,
     private readonly policy: UnknownScopePolicy = "parallel",
     private readonly options: WaitOptions = {},
     // Items already in a terminal register status (rejected, done, ...) will never integrate.
     private readonly isTerminal: (item: string) => boolean = () => false,
-    // Callers must confirm an unstarted status and no exec worktree from current state.
-    private readonly isUnstarted: (item: string) => boolean = () => false,
+    // Without an inspection, a stopped run keeps its whole scope until it is resumed.
+    private readonly inspectOwner: (item: string) => ScopeOwnerInspection | undefined = () =>
+      undefined,
   ) {
-    this.directory = join(execLocksDir(executionPath), "change-scopes");
+    this.directory = changeScopesDir(executionPath);
+  }
+
+  // A waiting item polls several times a second; do not run Git for every stopped owner each time.
+  private inspect(item: string): ScopeOwnerInspection | undefined {
+    const cached = this.inspections.get(item);
+    if (cached && Date.now() - cached.at < INSPECTION_CACHE_MS) return cached.owner;
+    const owner = this.inspectOwner(item);
+    this.inspections.set(item, { at: Date.now(), owner });
+    return owner;
+  }
+
+  /** Removes the reservation of a run that ended without leaving anything to integrate or resume. */
+  private releaseAbandoned(item: string, recordPath: string, lockPath: string): boolean {
+    if (isLiveLock(lockPath, this.options.staleMs) || !lockOwnerExited(lockPath)) return false;
+    if (!this.inspect(item)?.releasable) return false;
+    if (!tryRemoveStaleLock(lockPath, this.options.staleMs)) return false;
+    rmSync(recordPath, { force: true });
+    process.stdout.write(
+      `  [scope] released: ${item} — its run ended and left no worktree, task branch, or running/stopped state\n`,
+    );
+    return true;
+  }
+
+  /** The overlap with the files a stopped run still holds, or with its whole scope when unknown. */
+  private remainingOverlap(
+    scope: ChangeScope,
+    record: Reservation,
+    lockPath: string,
+  ): string | undefined {
+    const estimated = scopeOverlap(scope, record.scope);
+    // A process that only stopped its heartbeat (a suspended machine) may still change files.
+    if (!estimated || !lockOwnerExited(lockPath)) return estimated;
+    const changes = this.inspect(record.item)?.changes();
+    if (!changes) return estimated;
+    return changes.length ? scopeOverlap(scope, { paths: changes, unknown: false }) : undefined;
+  }
+
+  private updateWaiters(path: string, record: Reservation, item: string, overlap?: string): void {
+    const waiters = record.waiters ?? [];
+    const previous = waiters.find((waiter) => waiter.item === item);
+    if (previous?.overlap === overlap) return;
+    const others = waiters.filter((waiter) => waiter.item !== item);
+    const at = previous?.at ?? new Date().toISOString();
+    writeReservation(path, {
+      ...record,
+      waiters: overlap ? [...others, { item, blocker: record.item, overlap, at }] : others,
+    });
   }
 
   private async registry<T>(action: () => T): Promise<T> {
@@ -514,34 +650,29 @@ export class ChangeScopeGate {
       const lockPath = join(this.directory, `${key}.lock`);
       let prior: Reservation | undefined;
       if (existsSync(recordPath)) {
-        prior = JSON.parse(readFileSync(recordPath, "utf8")) as Reservation;
-        if (!existsSync(lockPath) && this.isUnstarted(item)) {
-          rmSync(recordPath, { force: true });
-          prior = undefined;
-        }
+        prior = readReservation(recordPath);
+        if (this.releaseAbandoned(item, recordPath, lockPath)) prior = undefined;
         // 宣言する前の run が残した範囲は、調べるだけの run には引き継がない。
         if (prior && !effective.readOnly) {
           effective.paths = [...new Set([...prior.scope.paths, ...effective.paths])];
           effective.unknown ||= prior.scope.unknown;
         }
       }
-      for (const name of readdirSync(this.directory).filter((name) =>
-        /^[a-f0-9]{64}\.json$/.test(name),
-      )) {
-        const record = JSON.parse(readFileSync(join(this.directory, name), "utf8")) as Reservation;
-        const reservationLock = join(this.directory, name.replace(/\.json$/, ".lock"));
+      for (const { path, lockPath: reservationLock, record } of readReservations(this.directory)) {
         const live = isLiveLock(reservationLock, this.options.staleMs);
-        if (record.item === item && !live) continue;
-        if (
-          record.item !== item &&
-          !live &&
-          ((record.state === "blocked" && this.isTerminal(record.item)) ||
-            (!existsSync(reservationLock) && this.isUnstarted(record.item)))
-        ) {
-          rmSync(join(this.directory, name), { force: true });
+        const own = record.item === item;
+        if (own && !live) continue;
+        if (!live && record.state === "blocked" && this.isTerminal(record.item)) {
+          rmSync(path, { force: true });
           continue;
         }
-        const overlap = record.item === item ? "same item" : scopeOverlap(effective, record.scope);
+        if (!live && this.releaseAbandoned(record.item, path, reservationLock)) continue;
+        const overlap = own
+          ? "same item"
+          : live
+            ? scopeOverlap(effective, record.scope)
+            : this.remainingOverlap(effective, record, reservationLock);
+        if (!own) this.updateWaiters(path, record, item, overlap);
         if (!overlap) continue;
         const waits = this.waits.get(item) ?? [];
         if (!waits.some((wait) => wait.blocker === record.item && wait.overlap === overlap)) {
@@ -553,14 +684,15 @@ export class ChangeScopeGate {
         }
         if (record.state === "blocked" || !live)
           throw new ChangeScopeBlockedError(
-            `[scope] ${item} blocked by unintegrated ${record.item}: ${overlap}; resume/retry ${record.item} first`,
+            blockedMessage(item, record.item, overlap, this.inspect(record.item)),
           );
         return null;
       }
       const handle = tryAcquireLock(lockPath, { actor: "change-scope", label: item }, this.options);
       if (!handle) return null;
       try {
-        writeReservation(recordPath, { item, scope: effective, state: "running" });
+        const waiters = prior?.waiters;
+        writeReservation(recordPath, { item, scope: effective, state: "running", waiters });
       } catch (error) {
         releaseLock(handle);
         throw error;
@@ -576,10 +708,13 @@ export class ChangeScopeGate {
             finished = true;
             return;
           }
+          this.inspections.delete(item);
+          // Other items may have started waiting since this reservation was written.
+          const waiters = existsSync(recordPath) ? readReservation(recordPath).waiters : undefined;
           // A failed retry must not erase an older unintegrated run's reservation.
-          if (preparationFailed && prior) writeReservation(recordPath, prior);
+          if (preparationFailed && prior) writeReservation(recordPath, { ...prior, waiters });
           else if (integrated || preparationFailed) rmSync(recordPath, { force: true });
-          else writeReservation(recordPath, { item, scope: effective, state: "blocked" });
+          else writeReservation(recordPath, { item, scope: effective, state: "blocked", waiters });
           releaseLock(handle);
           finished = true;
         });
@@ -598,6 +733,30 @@ export class ChangeScopeGate {
       if (lease) return lease;
       await delay(this.options.pollMs ?? 200);
     }
+  }
+
+  /**
+   * Releases, on request, the reservation of a task that left the schedule or left nothing behind.
+   * Worktrees and branches stay. Any other task has to be resumed and integrated instead.
+   */
+  async release(item: string): Promise<{ released: boolean; message: string }> {
+    return this.registry(() => {
+      const refuse = (message: string) => ({ released: false, message });
+      const found = readReservations(this.directory).find(({ record }) => record.item === item);
+      if (!found) return refuse(`no reservation of ${item}`);
+      if (isLiveLock(found.lockPath, this.options.staleMs))
+        return refuse(`${item} is running; wait for it or stop it first`);
+      const owner = this.inspectOwner(item);
+      if (!owner?.releasable && !owner?.removed)
+        return refuse(
+          `${item} was not released (${owner?.detail ?? "its state is unknown"}); ` +
+            `resume ${item} and integrate it`,
+        );
+      if (!tryRemoveStaleLock(found.lockPath, this.options.staleMs))
+        return refuse(`the lock of ${item} may still be in use; try again later`);
+      rmSync(found.path, { force: true });
+      return { released: true, message: `released the reservation of ${item} (${owner.detail})` };
+    });
   }
 
   async clearIntegrated(item: string): Promise<void> {

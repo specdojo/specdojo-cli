@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 39b344ddf8d52b8b4e1c67167fdde76c26cfe6ca4a6549cd0fa805e459fdbed1
-    date: "2026-12-30"
+    source_hash: 9c017ae5a5d0cbdd82d7d987f64e3068ad1968fcded6411abdd60f23c06cafb0
+    date: "2027-01-01"
 ---
 
 # exec Operation Guide
@@ -193,7 +193,7 @@ The load is the value that `/proc` of the host shows, and may not match the limi
 
 Load items that cannot be obtained are omitted, and a failure to write to the measurement destination does not affect whether the validation passes either. Measurement is performed only at the request and acquisition of waits and at the start, end, and timeout of validations; no continuous process scan or I/O benchmark is performed. Use the records for isolating the cause; the number at the same time and the time limit are not changed automatically.
 
-You can check the limits and the slots currently in use with `exec slots`. It does not obtain a lock, so you can run it at any time during execution.
+You can check the limits, the slots currently in use, and the reserved ranges of changes with `exec slots`. It does not obtain a lock, so you can run it at any time during execution.
 
 ```bash
 specdojo exec slots --project <project-id>
@@ -209,6 +209,10 @@ register lifecycle: 0/1
 provider opencode: 1/1
   slot-1: provider:opencode PJR-00QV executor (pid 5678, since 2026-09-28T10:05:10Z)
 parent validations: 0/1
+change scope reservations: 1
+  PJR-00QV: running (pid 5678)
+    reserved: project:docs/design.md
+    waiting: PJR-00QW — project:docs/design.md <> project:docs/design.md (since 2026-09-28T10:06:00.000Z)
 ```
 
 #### 1.4.2. Waiting in order for items whose ranges of changes overlap
@@ -238,15 +242,30 @@ When the range is empty or some of the target doc IDs cannot be resolved, it is 
 
 When waiting, it outputs `[scope] waiting: <item> — <preceding item>: <overlapping range>`, and appends the date and time, both items, and the reason to `execution_path/exec/.locks/change-scopes/waits.jsonl`. For an item that could be started, it is also recorded in “Waiting for execution due to the range of changes” of the generated plan, which is integrated and kept. Non-loop execution of schedule executes at most `--parallel` tasks as before, and delays the preparation of an overlapping item until after the previous integration.
 
-When it fails during preparation, such as plan generation, it releases the reservations and locks that the run obtained. In the automatic choice of schedule, it releases them when the run finishes processing the running tasks and ends, in order to make overlapping subsequent tasks in the same run wait. When the preparation of a re-execution fails, the unintegrated reservation of the previous run is kept. A reservation whose execution or integration failed after the preparation was completed, and a reservation whose heartbeat has stopped, make subsequent items an error as an unintegrated failure, and they do not keep waiting indefinitely. Resume or re-execute the preceding item shown, integrate it, and then run the subsequent items. Follow the existing resumption steps for resolving conflicts in a kept worktree. Failures of removal after integration and of post-review do not prevent the release of the reservation.
+When it fails during preparation, such as plan generation, it releases the reservations and locks that the run obtained. In the automatic choice of schedule, it releases them when the run finishes processing the running tasks and ends, in order to make overlapping subsequent tasks in the same run wait. When the preparation of a re-execution fails, the unintegrated reservation of the previous run is kept. A reservation whose execution or integration failed after the preparation was completed, and a reservation whose heartbeat has stopped, make subsequent items an error as an unintegrated failure only when the range still overlaps after the handling of the reservation of a stopped run described next, and they do not keep waiting indefinitely. Resume or re-execute the preceding item shown, integrate it, and then run the subsequent items. Follow the existing resumption steps for resolving conflicts in a kept worktree. Failures of removal after integration and of post-review do not prevent the release of the reservation.
 
-When checking reservations, `exec run --register` of register reads the status of the ticket of the preceding item, and for a blocked reservation of an item that has ended (`done`, `decided`, `rejected`, or `deferred`), it does not let it obstruct subsequent items and deletes the file. In addition, for an item that is `open` in register or `todo` in schedule and has neither an exec worktree nor a lock of the reservation, an old reservation left at preparation is deleted at the next reservation check. The state of the schedule is reconstructed from events and the initial state. When the status or the existence of the worktree cannot be confirmed, when a lock remains (including a stopped heartbeat), and for `waiting`, `doing`, `blocked`, and so on, it is out of scope of this collection.
+When the next run checks reservations, it handles the reservation of a stopped run (one whose heartbeat has stopped, or one left by a failure) according to what is left.
+
+| What is left                                                                                                                                                                                                                                      | Handling of the reservation                                                                                                                                                           |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Nothing: the process of the owner has ended, there is neither a worktree nor a task branch (including those of product repos), and the state is not running or stopped (`doing` or `blocked` in schedule, `in-progress` or `waiting` in register) | Releases the reservation, shows `[scope] released: <item>`, and proceeds                                                                                                              |
+| A reservation left by a failure, of an item that has ended in register (`done`, `decided`, `rejected`, or `deferred`)                                                                                                                             | `exec run --register` releases the reservation and proceeds                                                                                                                           |
+| A worktree or a task branch                                                                                                                                                                                                                       | Narrows the reserved range to the files with changes that are not integrated (committed, uncommitted, and new). Files that the ticket only mentions do not make subsequent items wait |
+| Only a stopped state, with neither a worktree nor a branch; or the state or the changes cannot be determined                                                                                                                                      | Keeps the whole reserved range                                                                                                                                                        |
+
+A subsequent item that overlaps the narrowed range is not started, and the preceding item to resume and what is left of it are shown. When the stopped item is resumed, it reserves the whole estimated range again.
 
 Check a remaining reservation as follows.
 
-1. Open `<sha256>.json` in `execution_path/exec/.locks/change-scopes/`, and check `item` and `state: blocked`.
-2. For register, check `item_status` of the ticket; for schedule, check the state from the events. A reservation that satisfies the end of register, or the above of not started, no worktree, and no lock, is released automatically at the next reservation check, so do not delete it by hand.
-3. If it does not meet the conditions for automatic collection, resume or re-execute the preceding item shown and integrate it. Delete it by hand only when you have confirmed that the range does not overlap a running item and have obtained the approval of the user.
+1. In `change scope reservations` of `specdojo exec slots --project <project-id>`, see what is left, the waiting items (`waiting:`), and the next operation (`next:`) for each reservation.
+2. Resume or re-execute an item for which `next:` shows resumption, and integrate it.
+3. A task that is no longer in the schedule cannot be resumed. Confirm that its worktree and branch have no changes you need, and release the reservation with the command shown.
+
+```bash
+specdojo exec slots --project <project-id> --release-scope <item>
+```
+
+This command releases only the reservation and does not delete the worktree or the branch. It does not release the reservation of a running item or of a stopped item that can be resumed. A reservation that is not released automatically because its process number has been reused by another process can also be released with this command when nothing is left. Do not delete the reservation files by hand.
 
 #### 1.4.3. Specifying the executor for each item executed in parallel
 
