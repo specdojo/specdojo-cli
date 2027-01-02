@@ -369,10 +369,22 @@ export function defaultIndexPage(repoName: string, label?: string): string {
   return `# ${productSectionText(label ?? repoName)}\n\nリポジトリ \`${repoName}\` の \`${PRODUCT_DOCS_RELATIVE_DIR}/\` から取り込んだ文書です。サイドバーから文書を選んでください。\n`;
 }
 
-function writeIfChanged(destination: string, content: string): void {
+export function writeIfChanged(destination: string, content: string): void {
   if (readTextOrUndefined(destination) === content) return;
   mkdirSync(path.dirname(destination), { recursive: true });
   writeFileSync(destination, content, "utf8");
+}
+
+// 自動で用意したページを作り直す。previous は前に書いた内容で、起動時は undefined。今のファイルが previous と
+// 違えば、同時に流した build などが閲覧用ツリーを組み直しているため、書き戻さない（統括の dev だけに出す
+// project の名前が、build の結果に混ざるのを防ぐ）。
+export function rewritePage(
+  destination: string,
+  content: string,
+  previous: string | undefined,
+): void {
+  if (previous !== undefined && readTextOrUndefined(destination) !== previous) return;
+  writeIfChanged(destination, content);
 }
 
 // 宣言したリポジトリの docs/ja/product/ を stagingRoot/docs/ja/product/<name>/ へ複製する。
@@ -449,6 +461,8 @@ export function collectProductDocIndex(
   stagedRepos: readonly StagedProductRepo[],
   reserved: ReadonlySet<string> = new Set(),
   warn: Warn = defaultWarn,
+  readId: (file: string) => string | undefined = (file) =>
+    readMarkdownDocId(readTextOrUndefined(path.join(stagingRoot, file)) ?? ""),
 ): Record<string, string> {
   const entries: Record<string, string> = {};
   const owners = new Map<string, string>();
@@ -481,7 +495,7 @@ export function collectProductDocIndex(
   for (const repo of stagedRepos) {
     const files = repo.files.map((file) => file.split(path.sep).join("/")).sort();
     for (const file of files.filter((candidate) => candidate.endsWith(".md"))) {
-      const id = readMarkdownDocId(readTextOrUndefined(path.join(stagingRoot, file)) ?? "");
+      const id = readId(file);
       if (!id) continue;
       add(id, file, repo.name);
       if (!id.includes(":")) add(`${repo.name}:${id}`, file, repo.name);

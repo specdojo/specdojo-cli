@@ -1,7 +1,9 @@
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import * as path from "node:path";
 import { envForRepository, repositoryKeyOf } from "./coordinator-docs.js";
 import type { CoordinatorDocs, SiteProduct, SiteProject } from "./coordinator-docs.js";
+import { readDisplayedDocs } from "./displayed-docs.js";
+import type { DisplayedDocs } from "./displayed-docs.js";
 import {
   DOC_INDEX_RELATIVE_PATH,
   collectExternalDocLinks,
@@ -10,8 +12,9 @@ import {
 } from "./external-links.js";
 import type { ExternalDocLink, ExternalProject } from "./external-links.js";
 import { ownValue } from "./own-value.js";
-import { PRODUCT_DOCS_RELATIVE_DIR, readMarkdownDocId } from "./product-repos.js";
+import { PRODUCT_DOCS_RELATIVE_DIR } from "./product-repos.js";
 import type { Warn } from "./product-repos.js";
+import { isTrashedSitePath } from "./trash-paths.js";
 
 // 統括の dev で、文書どうしのリンクを、リンクを書いた文書の project から見て解決する。
 // 別のリポジトリに同じ ID の project や同じ名前のプロダクトがあるため、id だけでは行き先を決めない。
@@ -77,6 +80,8 @@ export function createCoordinatorLinks(
     stagingRoot: string;
     // 利用リポジトリの索引にある id。利用リポジトリの文書から書いたリンクは、これを優先する。
     ownDocIds: ReadonlySet<string>;
+    // 閲覧用ツリーの文書の一覧。省略時はここで読む。
+    displayedDocs?: DisplayedDocs;
     projectSiteUrl?: string;
     env?: NodeJS.ProcessEnv;
     warn?: Warn;
@@ -84,6 +89,7 @@ export function createCoordinatorLinks(
 ): CoordinatorLinks {
   const { stagingRoot, ownDocIds } = options;
   const warn = options.warn ?? defaultWarn;
+  const displayedDocs = options.displayedDocs ?? readDisplayedDocs(stagingRoot);
   const coordinator = docs.projects[0]!;
   const mountedDirs = [...docs.projects, ...docs.products]
     .filter((entry) => entry.isMounted)
@@ -106,25 +112,17 @@ export function createCoordinatorLinks(
   const collectIds = (siteDir: string, treeRoot: string, sourceDir: string): DocIds => {
     const ids: DocIds = new Map();
     const nested = mountedDirs.filter((dir) => dir !== siteDir && isWithin(siteDir, dir));
-    const visit = (dir: string): void => {
-      const absolute = path.join(stagingRoot, dir);
-      if (!existsSync(absolute)) return;
-      for (const entry of readdirSync(absolute, { withFileTypes: true })) {
-        const file = `${dir}/${entry.name}`;
-        if (entry.isDirectory()) {
-          if (!nested.includes(file) && entry.name !== "trash") visit(file);
-        } else if (entry.name.endsWith(".md")) {
-          const id = readMarkdownDocId(readFileSync(path.join(stagingRoot, file), "utf8"));
-          if (id && !ids.has(id)) ids.set(id, file);
-        }
-      }
-    };
-    visit(siteDir);
+    for (const file of displayedDocs.markdownUnder(siteDir)) {
+      if (isTrashedSitePath(file) || nested.some((dir) => isWithin(dir, file))) continue;
+      const id = displayedDocs.idOf(file);
+      if (id && !ids.has(id)) ids.set(id, file);
+    }
+    // 索引は古いことがあるため、ページの今の id が索引と違うときは、YAML の中の id（行番号付き）だけを使う。
     for (const [id, entry] of Object.entries(readEntries(treeRoot))) {
       const file = typeof entry === "string" ? entry.replace(/:\d+$/, "") : "";
       if (ids.has(id) || !isWithin(sourceDir, file)) continue;
       const page = toPage(`${siteDir}/${file.slice(sourceDir.length + 1)}`);
-      if (page) ids.set(id, page);
+      if (page && (file !== entry || displayedDocs.idOf(page) === undefined)) ids.set(id, page);
     }
     return ids;
   };

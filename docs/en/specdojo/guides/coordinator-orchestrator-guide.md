@@ -10,7 +10,7 @@ specdojo:
     - specdojo:project-move-guide
   translated_from:
     locale: ja
-    source_hash: f60fb6255bbd14ccd4f52788434741eb08a0c2386f60fb4d67af18a6d0b3a5ee
+    source_hash: ad821913eaf972ab9718b34f8985d653ebd2affa331350e5b0e32799a0896550
     date: "2027-01-02"
 ---
 
@@ -344,7 +344,7 @@ npm run docs:dev
 The second line adds the `docs:dev` script after the package is installed. An existing `docs:dev` is not changed. If that script calls `specdojo-docs-site dev .`, you can use it as it is.
 
 - Move between them from the project menu and the product menu at the top, whose labels are in Japanese. When different repositories have projects with the same ID or products with the same name, they are shown separately, and the alias or a similar name is added to the heading. When several projects use the same product repository, it is shown only once.
-- Edits, additions, and deletions appear without a restart. For changes that affect the sidebar and `[[id]]` links, restart the development server (press `r` in the terminal).
+- Edits, additions, and deletions appear without a restart. The sidebar and `[[id]]` links are up to date after you reload the page. When you change settings such as `manages` or `repos`, restart the development server (press `r` in the terminal).
 - `[[id]]` is resolved from the viewpoint of the project of the document in which it is written, and leads to the page on the screen when that document is displayed. An ID whose destination cannot be narrowed down to one is not made a link, and is shown in the terminal.
 - Nothing is written to the managed side. Execution records, `trash/`, files that start with `.`, credential files, and symbolic links are not copied. Only Markdown, YAML, and images are copied.
 - YAML deliverables are displayed only when the managed side has their display pages in `generated/`. If not, run `npx specdojo build` on the managed side.

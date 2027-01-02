@@ -12,7 +12,7 @@ import {
 } from "node:fs";
 import * as path from "node:path";
 import { readProjectEntries, writeDefaultIndexPages } from "./default-index-pages.js";
-import { createDocsMountSource, stageDocsMount } from "./docs-mount.js";
+import { createDocsMountSource, refreshMountIndexPage, stageDocsMount } from "./docs-mount.js";
 import type { DocsMount } from "./docs-mount.js";
 import { writeSectionEntryPages } from "./section-entry-pages.js";
 import { isExecRecordPath } from "./exec-record-paths.js";
@@ -25,7 +25,7 @@ import {
 import type { ProductRepo, StagedProductRepo, Warn } from "./product-repos.js";
 import { isProjectsScopeStagedFile } from "./site-scope.js";
 import type { SiteScope } from "./site-scope.js";
-import { copyUnlessMissing, createRestartNotice, createStagingSource } from "./staging-sources.js";
+import { copyUnlessMissing, createStagingSource } from "./staging-sources.js";
 import type { StagingSource } from "./staging-sources.js";
 
 // package 参照中（eject していない）の kata は利用リポジトリの docs/ 配下に存在しない。
@@ -63,6 +63,8 @@ export type KataStagingResult = {
   sources: StagingSource[];
   // mounts で取り込んだ文書。siteDir ごとの、stagingRoot からの相対のファイル一覧。
   mountedFiles: ReadonlyMap<string, string[]>;
+  // dev で、自動で用意した入口のページのリンクを、今の文書に合わせて作り直す。
+  refreshEntryPages: () => void;
 };
 
 function readPackageName(packageJsonPath: string): string | undefined {
@@ -201,7 +203,6 @@ function createProductRepoSource(
   workspaceRoot: string,
   stagingRoot: string,
   repo: StagedProductRepo,
-  beforeSync: (destination: string) => void,
 ): StagingSource {
   const relativeDir = path.join(PRODUCT_DOCS_RELATIVE_DIR, repo.name);
   return createStagingSource({
@@ -213,7 +214,6 @@ function createProductRepoSource(
       !existsSync(path.join(workspaceRoot, relativeDir)),
     fallback: (relativePath) =>
       relativePath === "index.md" ? defaultIndexPage(repo.name, repo.label) : undefined,
-    beforeSync,
   });
 }
 
@@ -285,35 +285,43 @@ export function stageBundledKata(
   );
   for (const repo of productRepos) for (const file of repo.files) expected.add(file);
 
-  const restartNotice = createRestartNotice(stagingRoot);
   const mounts = options.mounts ?? [];
   const mountedFiles = new Map<string, string[]>();
   const mountSources: StagingSource[] = [];
   for (const mount of mounts) {
-    const { files, indexPage } = stageDocsMount(mount, stagingRoot, options.warn);
+    const files = stageDocsMount(mount, stagingRoot, options.warn);
     for (const file of files) expected.add(file);
     mountedFiles.set(mount.siteDir, files);
-    mountSources.push(createDocsMountSource(mount, stagingRoot, indexPage, restartNotice));
+    mountSources.push(createDocsMountSource(mount, stagingRoot));
   }
   const mountLinks = (kind: DocsMount["kind"]) =>
     mounts
       .filter((mount) => mount.kind === kind)
       .map((mount) => ({ text: mount.text, file: path.join(mount.siteDir, "index.md") }));
 
-  const defaultPages = writeDefaultIndexPages(workspaceRoot, stagingRoot, {
-    excludedProjects: options.excludedProjects,
-    projectLinks: mountLinks("project"),
-    productLinks: mountLinks("product"),
-  });
-  if (projectsOnly) {
+  const writeEntryPages = (previous?: ReadonlyMap<string, string>): Map<string, string> => {
+    const indexOptions = {
+      excludedProjects: options.excludedProjects,
+      projectLinks: mountLinks("project"),
+      productLinks: mountLinks("product"),
+    };
+    const pages = writeDefaultIndexPages(workspaceRoot, stagingRoot, indexOptions, previous);
+    if (!projectsOnly) return pages;
     // サイドバーで入口だけにまとめた区画（grade の結果・報告）の一覧のページ（PJR-KTGQ）。
     const projectDirs = readProjectEntries(workspaceRoot)
       .filter((project) => !options.excludedProjects?.has(project.id))
       .map((project) => project.projectDir)
       .filter((dir) => dir.split(path.sep)[0] === "docs");
-    for (const [file, content] of writeSectionEntryPages(workspaceRoot, stagingRoot, projectDirs))
-      defaultPages.set(file, content);
-  }
+    for (const [file, content] of writeSectionEntryPages(
+      workspaceRoot,
+      stagingRoot,
+      projectDirs,
+      previous,
+    ))
+      pages.set(file, content);
+    return pages;
+  };
+  let defaultPages = writeEntryPages();
   for (const relativePath of defaultPages.keys()) expected.add(path.normalize(relativePath));
   pruneStaging(stagingRoot, stagingRoot, expected);
 
@@ -351,11 +359,27 @@ export function stageBundledKata(
   };
   const sources: StagingSource[] = [
     { sourceDir: workspaceDocs, accepts, syncFile },
-    ...productRepos.map((repo) =>
-      createProductRepoSource(workspaceRoot, stagingRoot, repo, restartNotice),
-    ),
+    ...productRepos.map((repo) => createProductRepoSource(workspaceRoot, stagingRoot, repo)),
     ...mountSources,
   ];
+  // 管理する側に index.md が無いときに置いた入口のページの、前に書いた内容。
+  const mountIndexPages = new Map(
+    mounts
+      .filter((mount) => !existsSync(path.join(mount.sourceDir, "index.md")))
+      .map((mount) => [
+        mount.siteDir,
+        readFileSync(path.join(stagingRoot, path.normalize(mount.siteDir), "index.md"), "utf8"),
+      ]),
+  );
+  const refreshEntryPages = (): void => {
+    for (const mount of mounts) {
+      const previous = mountIndexPages.get(mount.siteDir);
+      const content = refreshMountIndexPage(mount, stagingRoot, previous);
+      if (content === undefined) mountIndexPages.delete(mount.siteDir);
+      else mountIndexPages.set(mount.siteDir, content);
+    }
+    defaultPages = writeEntryPages(defaultPages);
+  };
   return {
     stagingRoot,
     packageRoot,
@@ -365,6 +389,7 @@ export function stageBundledKata(
     syncFile,
     sources,
     mountedFiles,
+    refreshEntryPages,
   };
 }
 
