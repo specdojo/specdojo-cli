@@ -2,7 +2,7 @@
 specdojo:
   id: br-review-verdict
   type: rule
-  status: draft
+  status: ready
   rulebook: specdojo:br-rulebook
   based_on:
     - bps-task-completion

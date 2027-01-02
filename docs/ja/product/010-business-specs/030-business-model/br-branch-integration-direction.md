@@ -2,7 +2,7 @@
 specdojo:
   id: br-branch-integration-direction
   type: rule
-  status: draft
+  status: ready
   rulebook: specdojo:br-rulebook
   based_on:
     - bps-parallel-sync-integration
