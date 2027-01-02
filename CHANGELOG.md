@@ -31,6 +31,7 @@ SpecDojo の利用者に影響する変更を記録します。
 - schedule のタスクの統合だけを `exec resume` でやり直すとき、統合先の変更を取り込んだ後の内容を、親の検証で確かめずに統合する問題を直しました。登録項目の再開と同じく検証をすべて流し直し、失敗したら統合せずに、理由と次の操作を残して blocked にします。取り込むものが無ければ、今までどおり流し直しません（PJR-C4YW）。
 - ダッシュボードの「人の対応が要るもの」で、元になる記録（個票、登録簿の event、schedule、`ready.json`・`state.json`、カタログ、実行記録）があるのに読めないとき、「ありません」と表示するか生成が止まる問題を直しました。読めなかった記録のパスをその節に示し、ほかの記録の表示は続けます。記録がまだ無いときは、今までどおり「ありません」と表示します（PJR-4ZVF）。
 - schedule の review のタスクを worktree を使わずに実行し、止まる理由が重なったとき、後で調べた理由が先の理由を上書きする問題を直しました。worktree の実行と同じく、review の保留（評価の失敗・verdict）、review 中の対象の変更、result の未記入の順で、最初に当たった理由を残します。タスクが blocked になる条件は変わりません（PJR-TQSN）。
+- 設定の schema が、project ごとの親の検証（`parent_validations`・`parent_validations_exclude`）に書いた `lint-fm-changed`・`lint-md-changed`・`test-docs` を誤りとする問題を直しました。実行では今までも使えており、動きは変わりません。plan と result の schema の説明も今の置き場に直し、result の schema に `block_reason` を足しました（PJR-YFVA）。
 
 ## [0.23.5] - 2027-01-01
 

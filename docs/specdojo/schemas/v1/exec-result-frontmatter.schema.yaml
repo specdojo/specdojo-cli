@@ -4,7 +4,8 @@ title: "SpecDojo Exec Result frontmatter schema"
 description: >
   Validates the YAML frontmatter of exec result files (edit-result and review-result).
   Result files are Markdown documents with YAML frontmatter created by exec run.
-  They reside at exec/results/<task-id>-result.md under the execution path.
+  They reside at runs/<origin>/<item>/<run>/result.md under the execution path, next to the plan
+  and evidence of the same run.
   The harness scaffolds the file before execution and updates status/timestamps after.
   The actor fills in the Markdown body (done_criteria checks, notes, handoff).
 # SpecDojo が所有する frontmatter は `specdojo:` 名前空間配下に置く。
@@ -132,6 +133,13 @@ properties:
         description: >
           ISO 8601 timestamp when the attempt reached a terminal result status. For superseded,
           this is the start time of the replacing run. Set by exec run harness.
+
+      block_reason:
+        type: string
+        minLength: 1
+        description: >
+          Why the attempt ended as blocked, in the same words as the block event. Set by exec run
+          harness and removed when the result leaves blocked. Omitted when no reason was recorded.
 
       agent:
         $ref: "./exec-common.schema.yaml#/$defs/AgentNickname"

@@ -205,6 +205,9 @@ const PARENT_VALIDATION_REGISTRY: Record<ParentValidationId, ParentValidationDef
   },
 };
 
+/** Every ID the runner accepts; the config schemas must list the same ones. */
+export const PARENT_VALIDATION_IDS: readonly string[] = Object.keys(PARENT_VALIDATION_REGISTRY);
+
 function truncateHead(value: string, limit: number): string {
   if (value.length <= limit) return value;
   return `${value.slice(0, Math.max(0, limit - 1))}…`;
@@ -430,7 +433,7 @@ export function resolveParentValidationAssignments(
       : undefined;
     if (!definition) {
       throw new Error(
-        `Unknown parent validation id in exec-defaults: ${id} (allowed: ${Object.keys(PARENT_VALIDATION_REGISTRY).join(", ")})`,
+        `Unknown parent validation id in exec-defaults: ${id} (allowed: ${PARENT_VALIDATION_IDS.join(", ")})`,
       );
     }
     return {
