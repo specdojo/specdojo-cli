@@ -2,7 +2,7 @@
 id: bdd-routine-definition
 type: data
 title: 業務データ辞書（定期処理定義・実行状態）
-status: draft
+status: ready
 rulebook: specdojo:bdd-rulebook
 owners: [BA]
 

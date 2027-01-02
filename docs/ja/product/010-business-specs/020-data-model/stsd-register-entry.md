@@ -2,7 +2,7 @@
 specdojo:
   id: stsd-register-entry
   type: data
-  status: draft
+  status: ready
   rulebook: specdojo:stsd-rulebook
   based_on:
     - bdd-register-entry

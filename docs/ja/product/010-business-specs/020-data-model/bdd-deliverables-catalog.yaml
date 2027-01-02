@@ -2,7 +2,7 @@
 id: bdd-deliverables-catalog
 type: data
 title: 業務データ辞書（成果物カタログ）
-status: draft
+status: ready
 rulebook: specdojo:bdd-rulebook
 
 entities:

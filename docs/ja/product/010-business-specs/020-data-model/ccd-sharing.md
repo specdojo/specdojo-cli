@@ -2,7 +2,7 @@
 specdojo:
   id: ccd-sharing
   type: data
-  status: draft
+  status: ready
   rulebook: specdojo:ccd-mermaid-rulebook
   based_on:
     - bdd-deliverable

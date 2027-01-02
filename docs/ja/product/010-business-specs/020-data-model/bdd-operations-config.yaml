@@ -2,7 +2,7 @@
 id: bdd-operations-config
 type: data
 title: 業務データ辞書（運用・構成定義）
-status: draft
+status: ready
 rulebook: specdojo:bdd-rulebook
 owners: [BA]
 

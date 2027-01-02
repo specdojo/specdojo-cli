@@ -2,7 +2,7 @@
 id: bdd-exec-plan-result
 type: data
 title: 業務データ辞書（実行計画・実行結果）
-status: draft
+status: ready
 rulebook: specdojo:bdd-rulebook
 owners: [BA]
 
@@ -14,7 +14,7 @@ entities:
       指示を変える場合は plan を作り直して別の run とする。本文は executor が作業範囲と完了条件を確かめるための Markdown で、下記は Frontmatter の `specdojo` 配下のうち、schema だけでは業務上の意味を読み取れない項目を注釈する。
       配置は実行記録の `runs/<origin>/<item>/<run>/plan.md` で、同じ run の実行結果・実施根拠記録と同じディレクトリに置く。
       正本区分・更新責務は [[cdsd-execution|概念データストア定義（プロジェクト実行）]] に従う。
-      根拠: schema `docs/specdojo/schemas/v1/exec-plan-frontmatter.schema.yaml`、型 `src/exec/types.ts`（`ExecPlanMeta`）、配置 `src/shared/run-records.ts`、生成 `src/exec/plans-generation.ts`・`src/exec/plans-storage.ts`。
+      根拠: schema `docs/specdojo/schemas/v1/exec-plan-frontmatter.schema.yaml`、型 `src/exec/types.ts`（`ExecPlanMeta`）、配置 `src/shared/run-records.ts`、生成 `src/exec/plans-generation.ts`・`src/exec/plans-storage.ts`（job は `src/job/job.ts`）。
     schema_ref: docs/specdojo/schemas/v1/exec-plan-frontmatter.schema.yaml#/properties/specdojo
     glossary_term_id: tm-plan
     related_terms:
@@ -53,7 +53,7 @@ entities:
           - value: register
             label: 登録簿の項目の実行。個票が宣言した場合だけ対象を持つ
           - value: job
-            label: Job Definition から作った job run。対象または変更範囲を持つ
+            label: Job Definition から作った job run。対象または変更範囲を持つ（持たない場合は「変更範囲」を参照）
       - logical_name: 担当ロール
         physical_name: owner
         description: task に割り当てた Role code。executor はこのロールの視点で作業する。
@@ -62,6 +62,13 @@ entities:
         description: >-
           task が扱う文書の ID。先頭が対象成果物、以降は進め方に応じて変更・確定してよい参考資料。
           変更の許可範囲と、対象を漏れなく変更したか（target coverage）の確認の基準になる。
+      - logical_name: 変更範囲
+        physical_name: paths
+        description: >-
+          出力するファイルを前もって決められない job run が、成果を置く場所。リポジトリのルートからの相対パスで書く。
+          Job Definition の `task.paths` を写した値で、job の plan だけが持つ。
+          編集・確認の Job は対象か変更範囲の少なくとも一方を持つ。コマンドの Job はどちらも省け、job run の成果を確認するレビューの plan はどちらも持たない。
+          commit の前の範囲の確認には、この写しでなく、実行の前に読んだ Job Definition の値を使う。
       - logical_name: クリティカルパス上
         physical_name: on_critical_path
         description: task の余裕日数が 0 のときだけ付く印。遅れが全体の完了に響くことを executor と PM に伝える。

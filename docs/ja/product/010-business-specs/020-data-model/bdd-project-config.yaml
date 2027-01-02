@@ -2,7 +2,7 @@
 id: bdd-project-config
 type: data
 title: 業務データ辞書（プロジェクト構成）
-status: draft
+status: ready
 rulebook: specdojo:bdd-rulebook
 owners: [BA]
 

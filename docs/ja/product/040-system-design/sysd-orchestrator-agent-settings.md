@@ -87,12 +87,12 @@ specdojo サブコマンドと引数へマッピング（必要なら --help で
 
 - **Claude Code / GitHub Copilot**: 状態変更コマンドはハーネスの承認フローを通す。破壊的操作と `git push` は本文で禁止する。
 - **Codex**: `approval_policy = "on-request"` とし、状態変更コマンドの実行時に承認を求める。`sandbox_mode = "workspace-write"` でリポジトリ外への書き込みを避ける。対話の起動は agent の定義を選ばないため、効くのは `.codex/agents/` の値ではなく、起動時に有効な Codex の設定（本体では `.codex/config.toml`。起動時の引数での上書きが優先）である。
-- **OpenCode**: `permission.bash` を許可リスト方式とする。読み取り系の `specdojo`（`--help`・`exec status`・`where`・`* --dry-run` など）と送信しない `push-range` は `allow`、`guarded-push` とその他の `specdojo *` は `ask`、`.env` / `secrets/` の読み取りは `deny` とする。
+- **OpenCode**: `permission.bash` を許可リスト方式とする。読み取り系の `specdojo`（`--help`・`exec status`・`where`・`* --dry-run` など）と、送信しない `push-range`・読むだけの `orchestrator brief` は `allow`、`guarded-push` とその他の `specdojo *` は `ask`、`.env` / `secrets/` の読み取りは `deny` とする。
 - **Antigravity（agy）**: `agentMode: ""`・`toolPermission: "request-review"` と編集の `ask` を指定し、`git push`・主要な秘密パスを `deny` にする。
 
 OpenCode の配布の定義には、次の未充足の制約がある。規則を足して並べ替える案は、登録簿の PJR-R92J の対応結果にある。
 
-- 規則はコマンドの文字列で照合するため、SSOT が提示する `npx specdojo` の形は、`guarded-push` と `push-range` を除いて既定の `deny` で止まる。規則を足すまでは、`npm run orch:opencode` など `node_modules/.bin` が `PATH` に入る起動で `specdojo` の形を使う。
+- 規則はコマンドの文字列で照合するため、SSOT が提示する `npx specdojo` の形は、`guarded-push`・`push-range`・`orchestrator brief` を除いて既定の `deny` で止まる。規則を足すまでは、`npm run orch:opencode` など `node_modules/.bin` が `PATH` に入る起動で `specdojo` の形を使う。
 - 最後に合った規則が使われるため、`specdojo *` の `ask` が読み取り系の `allow` より後にある今の並びでは、読み取り系にも確認が出うる。
 
 ## 6. 起動方法
@@ -151,6 +151,7 @@ agy の対話用ラッパー・役割別の権限設定・npm script は `config
 | 固定 worktree     | `tests/tools/open-agent-worktree.integration.test.ts`。ブランチと配置の対応を確かめてから起動する                           |
 | 配布              | `tests/src/shared/provider-scaffold.test.ts`。ラッパーと npm script を配置し、既存の同名を上書きしない                      |
 | agy の承認        | `tests/src/exec/antigravity-session.test.ts`。`toolPermission` が `request-review` に固定される                             |
+| 起動時の読み取り  | `tests/src/orchestrator/brief-permissions.test.ts`。配る許可の設定が `orchestrator brief` だけを確認なしで許す              |
 | ほかの CLI の承認 | 自動テストはない。次の手順で人が確かめる                                                                                    |
 
 承認の設定を変えたときは、使い捨てのリポジトリで各 CLI のオーケストレーターを起動し、状態を変える操作（例: `register add`）を頼む。次を満たせば合格とする。

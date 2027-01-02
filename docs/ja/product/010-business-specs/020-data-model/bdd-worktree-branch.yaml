@@ -2,7 +2,7 @@
 id: bdd-worktree-branch
 type: data
 title: 業務データ辞書（worktree・branch）
-status: draft
+status: ready
 rulebook: specdojo:bdd-rulebook
 owners: [BA]
 

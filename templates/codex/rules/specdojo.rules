@@ -87,3 +87,21 @@ prefix_rule(
     match = ["npx specdojo push-range --project prj-0001"],
     not_match = ["npx specdojo guarded-push --project prj-0001"],
 )
+
+# The orchestrator reads `orchestrator brief` at every startup. It only reads the settings, the
+# branches and the register. The other `orchestrator` subcommands write, so they stay unlisted.
+prefix_rule(
+    pattern = [["specdojo", "./node_modules/.bin/specdojo"], "orchestrator", "brief"],
+    decision = "allow",
+    justification = "orchestrator brief only reads the project's stage, cautions and next step.",
+    match = ["specdojo orchestrator brief --project prj-0001"],
+    not_match = ["specdojo orchestrator handoff --project prj-0001"],
+)
+
+prefix_rule(
+    pattern = ["npx", "specdojo", "orchestrator", "brief"],
+    decision = "allow",
+    justification = "orchestrator brief only reads the project's stage, cautions and next step.",
+    match = ["npx specdojo orchestrator brief --project prj-0001"],
+    not_match = ["npx specdojo orchestrator handoff --project prj-0001"],
+)

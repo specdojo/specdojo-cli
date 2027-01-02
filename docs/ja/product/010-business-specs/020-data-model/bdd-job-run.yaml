@@ -2,7 +2,7 @@
 id: bdd-job-run
 type: data
 title: 業務データ辞書（job run）
-status: draft
+status: ready
 rulebook: specdojo:bdd-rulebook
 owners: [BA]
 

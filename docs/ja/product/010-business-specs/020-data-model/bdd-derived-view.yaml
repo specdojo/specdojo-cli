@@ -2,7 +2,7 @@
 id: bdd-derived-view
 type: data
 title: 業務データ辞書（派生ビュー・索引）
-status: draft
+status: ready
 rulebook: specdojo:bdd-rulebook
 supersedes: []
 

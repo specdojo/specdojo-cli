@@ -2,7 +2,7 @@
 id: bdd-report-record
 type: data
 title: 業務データ辞書（報告記録）
-status: draft
+status: ready
 rulebook: specdojo:bdd-rulebook
 owners: [BA]
 supersedes: []
@@ -51,7 +51,7 @@ entities:
         type: date
         description: >-
           前回の報告の終了日の翌日。報告期間の抜けと重なりを作らない。前回の報告が無い初回の週次の帳票は、帳票仕様の対象期間の開始日（前週土曜）とする。
-          _UNDECIDED_: 週次以外の初回の開始日の決め方（未起票。週次以外の初回の報告を作る前に起票する案）。
+          _UNDECIDED_: 週次以外の初回の開始日の決め方。PO が、週次以外の報告を初めて作る前に決める（未起票）。
         constraints:
           required: true
         example: "2026-04-13"
