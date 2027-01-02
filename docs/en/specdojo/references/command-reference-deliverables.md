@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 821f2b736eff7069dd463fd23138eb47b565d5a14161fe7158d2caf045a8f78c
+    source_hash: 0d1a6b00c8a809161e7ceb4489e9ad0ed0dc4ca5d2fe6531aed73c4dafeb0962
     date: "2027-01-02"
 ---
 
@@ -322,7 +322,7 @@ Broken references: 2 in 2 documents (checked 310 references in 48 documents)
 | Documents checked     | Markdown and YAML files of the documents of the project given by `--project` (the current project when omitted), and of the product documents (`docs/` except the kata and `projects/`) in the project repository and the repositories declared in `repos` |
 | References checked    | `[[id]]`, `[[id\|display name]]`, and the document IDs in `rulebook`, `part_of`, `based_on`, `supersedes`, `relations`, `targets`, and similar fields of the frontmatter and of the metadata in YAML                                                       |
 | Documents not checked | `trash/`, execution records (`execution_path`), `events/` of the register, and `generated/`                                                                                                                                                                |
-| Notations not counted | Text in code blocks and inline code, explanations of the notation such as `[[...]]` and `[[<id>]]`, and register item IDs (`PJR-XXXX`)                                                                                                                     |
+| Notations not counted | Text in code blocks and inline code, explanations of the notation such as `[[...]]`, `[[id]]`, and `[[<id>]]`, and register item IDs (`PJR-XXXX`)                                                                                                          |
 
 - An ID is looked for in the repository of the project, the documents bundled with SpecDojo, the repositories in `repos`, and `external_projects`, in this order. For a reference in a product document, the documents of its own repository are looked at first. For `[[id#heading]]`, only whether the document exists is checked.
 - The parentheses show where the reference is (`wikilink` or the name of the metadata field) and the reason. `not-found` means that the ID is nowhere, `ambiguous` means that it is in two or more repositories and cannot be decided, and `wrong-prefix` means that it exists without the project prefix (a project was added to the ID of a product document).

@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 5868b68b3be6386e6d0ed61dc31dd0603584069a6cf40cc667c2bf1e2da05951
-    date: "2027-01-01"
+    source_hash: e715f4d78c02c7e974834d3398bfe4c6f54d3a430fb80b06f11eed3575997484
+    date: "2027-01-02"
 ---
 
 # Always-On Host Operation Guide
