@@ -228,7 +228,7 @@ async function inferDevcontainerOptions(repoRoot: string): Promise<InferredDevco
     // 時間帯は利用者が決める値のため、書いてあればそのまま残し、無ければ足す差分を出さない。
     timeZone: typeof containerEnv.TZ === "string" ? containerEnv.TZ : null,
     keepSlidevExtension,
-    // ホスト側の番号はリポジトリごとに選ぶ値のため、今の番号で描画する。
+    // 固定したホスト側の番号は利用者が決めた値のため、今の番号で描画する。
     hostPort: publishedDocsHostPort(parsed),
   };
 }

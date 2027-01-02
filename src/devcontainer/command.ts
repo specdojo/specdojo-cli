@@ -31,7 +31,7 @@ export function registerDevcontainerCommands(program: Command): void {
     .option("--workspace-name <name>", "Override the workspace parent name used under /workspaces")
     .option(
       "--host-port <port>",
-      "Host port of the docs site (default: the current one, or the first free port from 5173)",
+      "Fixed host port of the docs site (default: the current one, or chosen when the container is created)",
     )
     .option("--force", "Overwrite existing .devcontainer/", false)
     .option("--dry-run", "Show planned files without writing", false)

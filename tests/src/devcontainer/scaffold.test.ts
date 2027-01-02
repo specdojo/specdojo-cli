@@ -5,6 +5,7 @@ import {
   generateSshConfigSample,
   runDevcontainerScaffold,
 } from "../../../src/devcontainer/scaffold.js";
+import { OPEN_DOCS_APP_PORT } from "../../../src/devcontainer/host-port.js";
 import * as fs from "node:fs";
 import * as fsPromises from "node:fs/promises";
 import { spawnSync } from "node:child_process";
@@ -54,8 +55,6 @@ describe("runDevcontainerScaffold", () => {
 
   beforeEach(() => {
     vi.resetAllMocks();
-    // ホスト側のポートを実行する機械から調べないようにする（コンテナの中の扱いにする）。
-    vi.stubEnv("DEVCONTAINER", "true");
     stdoutWrite.mockImplementation(() => true);
     existsSyncMock.mockImplementation((p) => {
       const file = String(p);
@@ -1516,6 +1515,8 @@ describe("runDevcontainerScaffold", () => {
         }),
       ).toEqual([5173, 5174, 5175, 4321]);
 
+      // 番号がコンテナを作るまで決まらない値は数えない。
+      expect(extractPublishedPorts({ appPort: [OPEN_DOCS_APP_PORT, 4321] })).toEqual([4321]);
       expect(extractPublishedPorts({ appPort: 3000 })).toEqual([3000]);
       expect(extractPublishedPorts({})).toEqual([]);
     });

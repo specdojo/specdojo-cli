@@ -51,7 +51,7 @@ export function registerInitCommand(program: Command): void {
     )
     .option(
       "--devcontainer-port <port>",
-      "Host port of the docs site in the Dev Container (default: the first free port from 5173)",
+      "Fixed host port of the docs site in the Dev Container (default: chosen when the container is created)",
     )
     .option("--tmux", "Keep agent sessions with tmux (default with the recommended or full preset)")
     .option("--no-tmux", "Do not set up tmux, including with the recommended or full preset")

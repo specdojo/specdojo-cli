@@ -70,12 +70,6 @@ async function createScaffoldFixture(
     tmux: true,
     force: false,
     dryRun: false,
-    // ホスト側のポートは、実行する機械の使用状況によらず既定の番号にする。
-    hostPortEnvironment: {
-      insideContainer: () => true,
-      reservedPorts: async () => new Set<number>(),
-      isListening: async () => false,
-    },
   });
 
   await runDevcontainerHostScript({
@@ -797,7 +791,7 @@ describe("devcontainer lifecycle", () => {
       expect(existsSync(join(fixture.repo, ".devcontainer/ensure-cron.sh"))).toBe(
         preset === "full",
       );
-      expect(json.appPort).toEqual([5173]);
+      expect(json.appPort).toEqual(["127.0.0.1:${localEnv:SPECDOJO_DOCS_PORT:5173}:5173"]);
       expect(json.portsAttributes["5173"].label).toBe("SpecDojo docs");
       expect(json.runArgs).toEqual(
         expect.arrayContaining([
@@ -807,7 +801,7 @@ describe("devcontainer lifecycle", () => {
       );
       expect(
         readFileSync(join(fixture.repo, ".devcontainer/remote-host/ssh-config.sample"), "utf8"),
-      ).toContain("LocalForward 5173 127.0.0.1:5173");
+      ).not.toMatch(/^\s*LocalForward/m);
       const prepare = readFileSync(
         join(fixture.repo, ".devcontainer/prepare-agent-dirs.sh"),
         "utf8",

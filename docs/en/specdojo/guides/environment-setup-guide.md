@@ -331,7 +331,7 @@ The container that `init` creates includes Node.js, Git, and the CLI of the prov
 
 #### 6.5.2. View the product's development server in a browser outside the container
 
-The `devcontainer.json` that `init` creates publishes only port 5173 of the container (for the number on the host, see "Startup fails because a host port is taken"). A port such as 4321, the Astro default, may not open in the host browser as is. Use one of the following. In both cases, start the server with `--host`.
+The `devcontainer.json` that `init` creates publishes only port 5173 of the container (for the number on the host, see "Host port of the docs site"). A port such as 4321, the Astro default, may not open in the host browser as is. Use one of the following. In both cases, start the server with `--host`.
 
 - Use the published port 5173 (example for Astro or Vite). The SpecDojo docs site also uses 5173, so you cannot run both at the same time.
 
@@ -342,7 +342,7 @@ The `devcontainer.json` that `init` creates publishes only port 5173 of the cont
 - Add the port to `appPort` in `.devcontainer/devcontainer.json` and recreate the container ("Dev Containers: Rebuild Container" in VS Code, or `devcontainer up --workspace-folder . --remove-existing-container` with the CLI).
 
   ```json
-  "appPort": [5173, 4321]
+  "appPort": ["127.0.0.1:${localEnv:SPECDOJO_DOCS_PORT:5173}:5173", 4321]
   ```
 
 After you add a port, `update` and `doctor` report `devcontainer.json` as a difference in a modified copy. To keep it, record the reason as described in "Differences kept on purpose" in the [[specdojo:command-reference-setup|CLI Command Reference (Setup and Settings)]].
@@ -351,28 +351,52 @@ After you add a port, `update` and `doctor` report `devcontainer.json` as a diff
 
 `package.json` is a protected file that the executor of `exec run` can neither create nor change. Scaffolding a new site therefore cannot be completed with `exec run` alone. Have the orchestrator (or yourself) prepare and commit `package.json` first, then leave the rest to `exec run`. The same applies without Dev Container. For the scope of the protection, see "Guard against changes to settings used by the parent runner and to the Git state" in the [[specdojo:exec-config-guide|exec Configuration Guide]].
 
-#### 6.5.4. Startup fails because a host port is taken
+#### 6.5.4. Host port of the docs site
 
-When something else on the host, such as the container of another repository, uses the same port, the container fails to start with this error.
+The generated `devcontainer.json` does not contain the number on the host. It is decided when the container is created, and does not change until the container is recreated. The port inside the container stays 5173, and it is published on `127.0.0.1` only.
+
+```json
+"appPort": ["127.0.0.1:${localEnv:SPECDOJO_DOCS_PORT:5173}:5173"]
+```
+
+| How the container is created                            | Port on the host                                                                                        |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| The host script (`.specdojo/host/devcontainer-tmux.sh`) | The `SPECDOJO_DOCS_PORT` environment variable. If it is not set, the first free port from 5173          |
+| Directly, with `devcontainer up` or VS Code             | The `SPECDOJO_DOCS_PORT` environment variable. If it is not set, 5173, without checking that it is free |
+
+The host script is written by `init --devcontainer` in setups that include tmux, or by `npx specdojo devcontainer host-script`. Run the following on the host. It chooses the port, creates the container, shows the URL to open, and then enters tmux in the container. You can read the message again after you leave tmux (`Ctrl-b d`).
+
+```bash
+bash .specdojo/host/devcontainer-tmux.sh .
+```
+
+To always use the same port, for example for SSH forwarding, do one of the following. Both take effect the next time the container is created.
+
+- Only on your host: write `export SPECDOJO_DOCS_PORT=5183` in the wrapper on the host (`~/bin/specdojo-tmux.sh`), or put `SPECDOJO_DOCS_PORT=5183` before the command. If you write it in the common settings of your shell, every repository gets the same port and they collide.
+- Shared in the repository: fix `appPort`, as in `["127.0.0.1:5183:5173"]`. When you create the files, you can also specify it with `--devcontainer-port` (`init`) or `--host-port` (`devcontainer scaffold`).
+
+A `devcontainer.json` created with version 0.23.5 or earlier has a fixed port, and updating SpecDojo does not change it. To switch to choosing a free port:
+
+1. Update the host script with `npx specdojo update --files-only`.
+2. In `appPort` of `.devcontainer/devcontainer.json`, replace the value that publishes port 5173 of the container with the form above. If the label in `portsAttributes` ends with `(host port <number>)`, remove it and the space before it.
+3. Check that nothing is running in the container, and remove it with `docker rm -f <container ID>` (find the ID with `docker ps -a`). Files that exist only inside the container are lost. The repository and the named volumes are kept.
+4. Create the container with the host script. If you use `LocalForward` of SSH, change it to the line that is shown.
+
+#### 6.5.5. Startup fails because a host port is taken
+
+When the port on the host is already used, the container fails to start with an error like this. It happens when the port is fixed, when you created the container directly, or when something took the port while the container was stopped.
 
 ```text
 Bind for 127.0.0.1:5173 failed: port is already allocated
 ```
 
-Change only the number on the host. The port inside the container stays 5173, and it is published on `127.0.0.1` only.
+Stop what uses the port, or recreate the container as follows.
 
-1. Set `appPort` in `.devcontainer/devcontainer.json` to a free port (5183 in this example). If you use `.devcontainer/remote-host/ssh-config.sample`, change `LocalForward` to the same number.
+1. If the port is fixed, change `appPort` to a free port, or to the form in "Host port of the docs site".
+2. If you use the host script, remove the container with the command it shows, and run the script again. The script never removes a container by itself.
+3. If you do not use the host script, pass a free port with the CLI, as in `SPECDOJO_DOCS_PORT=5183 devcontainer up --workspace-folder . --remove-existing-container`. In VS Code, use "Dev Containers: Rebuild Container".
 
-   ```json
-   "appPort": ["127.0.0.1:5183:5173"]
-   ```
-
-2. Recreate the container that failed to start: "Dev Containers: Rebuild Container" in VS Code, or `devcontainer up --workspace-folder . --remove-existing-container` with the CLI.
-3. Open `http://localhost:5183` in the browser on the host.
-
-When no port is given, `init --devcontainer` and `devcontainer scaffold` choose a free one from 5173, and show the number and the reason. For how it is chosen and how to specify it, see `devcontainer scaffold` in the [[specdojo:command-reference-setup|CLI Command Reference (Setup and Settings)]].
-
-#### 6.5.5. Add a provider later
+#### 6.5.6. Add a provider later
 
 When `.devcontainer/` already exists, adding a provider with `init` or `config scaffold` does not change the container settings. A container created for Copilot with version 0.23.3 or earlier also lacks the CLI and the storage for the login, so update it with the same steps.
 
