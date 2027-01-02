@@ -139,7 +139,7 @@ entities:
           - value: exec-events
             label: タスクの実行イベント
           - value: routine
-            label: 定期処理の記録と実行機会の印
+            label: 定期処理の実行機会の印（lease）。日次報告は、この名前に `-reports` を付けた別のブランチに入る
 
   - logical_name: プロダクトリポジトリ宣言
     physical_name: product_repository
@@ -165,7 +165,7 @@ entities:
           複数リポジトリのタスクの worktree では本項目ではなく隣の `<name>/` を使う。
       - logical_name: 統合先
         physical_name: integration_branch
-        description: タスクの成果を統合するブランチ。未指定ではリポジトリの現在のブランチとする。
+        description: タスクの成果を統合するブランチ。未指定ではリポジトリの現在のブランチとする。ただし、push の範囲の判定では未指定を `develop` とみなす。
       - logical_name: 公開用ブランチ
         physical_name: preview_branch
         description: >-
@@ -270,6 +270,7 @@ entities:
         description: >-
           実行者の終了後に親の処理が行う検証を、共有の一覧へこの project だけ追加する。ID だけの指定は project リポジトリを対象にし、`{ id, repo }` で product リポジトリを指定する。
           除外の後に追加し、同じ組の重複は agent の起動前に失敗する。
+          読込と実行は共有の一覧と同じ ID を受け付ける。ただし `lint-fm-changed`・`lint-md-changed`・`test-docs` は設定の schema の列挙に無く、書くと schema の検査には通らない。
         allowed_values:
           - validate-schema
           - typecheck
@@ -278,6 +279,9 @@ entities:
           - lint-ts
           - lint-fm
           - lint-md
+          - lint-fm-changed
+          - lint-md-changed
+          - test-docs
           - lint-mermaid
           - lint-d2
           - build

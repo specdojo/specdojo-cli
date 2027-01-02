@@ -67,7 +67,10 @@ entities:
           required: true
         allowed_values_detailed:
           - value: project-develop
-            label: 統合ブランチ（project リポジトリの既定 `project/<id>/develop`、product リポジトリの既定 `develop`）。task の成果を集約し、project リポジトリでは登録簿の直接の記録も集約する
+            label: >-
+              統合ブランチ。task の成果を集約し、project リポジトリでは登録簿の直接の記録も集約する。project リポジトリの既定は `project/<id>/develop`。
+              product リポジトリでは設定（`repos[].integration_branch`）で決める。未指定のとき、task の成果はリポジトリの現在のブランチへ統合するが、
+              push の範囲の判定と公開用のブランチの検査では `develop` とみなす
           - value: feature
             label: 機能ブランチ（`feature/<id>/<topic>`。product リポジトリでは `feature/<topic>` も使う）。まとまった変更を統合ブランチへ取り込む前に育てる
           - value: release

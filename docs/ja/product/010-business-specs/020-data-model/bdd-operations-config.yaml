@@ -7,7 +7,7 @@ rulebook: specdojo:bdd-rulebook
 owners: [BA]
 
 # 範囲: 誰がどの役割で作業し、agent をどう起動・選択・回復させるかを決める定義。
-# 対象外: プロジェクト構成（`specdojo.config.json`。引き受け先の `bdd-project-config` は未作成）、各 CLI の権限設定ファイル（`sysd-agent-settings` が扱う）、
+# 対象外: プロジェクト構成（`specdojo.config.json`。`bdd-project-config` が扱う）、各 CLI の権限設定ファイル（`sysd-agent-settings` が扱う）、
 # 実行の記録（exec の各辞書が扱う）。型・必須・パターンは各 schema を正本とし、本書は業務上の意味と schema から読めない規則を書く。
 entities:
   - logical_name: 人間メンバー
