@@ -219,7 +219,7 @@ describe("reviewTaskBlockReason", () => {
     ).toBeUndefined();
   });
 
-  it("looks up the later finalize tasks only for an incomplete verdict", async () => {
+  it("looks up the later finalize tasks only when the verdict is incomplete or unreadable", async () => {
     const resultPath = path.join(dir, "result.md");
     await writeFile(resultPath, reviewResult("complete-with-findings"), "utf8");
     let calls = 0;
@@ -235,6 +235,57 @@ describe("reviewTaskBlockReason", () => {
 
     expect(actual).toBeUndefined();
     expect(calls).toBe(0);
+  });
+
+  it.each([
+    {
+      name: "no verdict line",
+      content: "# Review\n",
+      stated: "review result has no verdict; need=",
+    },
+    {
+      name: "an empty verdict",
+      content: "# Review\n\n- verdict:\n",
+      stated: "review result has no verdict; need=",
+    },
+    {
+      name: "an unknown verdict",
+      content: reviewResult("approve"),
+      stated: "review result has an unknown verdict: approve; need=",
+    },
+    {
+      name: "a verdict followed by other text",
+      content: reviewResult("complete (see above)"),
+      stated: "review result has an unknown verdict: complete (see above); need=",
+    },
+  ])("blocks a scheduled review with $name", async ({ content, stated }) => {
+    const resultPath = path.join(dir, "result.md");
+    await writeFile(resultPath, content, "utf8");
+
+    // 後ろに人の確定のタスクがあっても止める。
+    for (const later of [[], ["T-140"]]) {
+      const actual = reviewTaskBlockReason({
+        mode: "review",
+        resultPath,
+        laterFinalizeTaskIds: () => later,
+      });
+
+      expect(actual).toContain(stated);
+      expect(actual).toContain("run the review again");
+    }
+  });
+
+  it("leaves an unreadable verdict alone outside a schedule and for edit tasks", async () => {
+    const resultPath = path.join(dir, "result.md");
+    await writeFile(resultPath, reviewResult("approve"), "utf8");
+
+    expect(reviewTaskBlockReason({ mode: "review", resultPath })).toBeUndefined();
+    expect(
+      reviewTaskBlockReason({ mode: "review", resultPath, laterFinalizeTaskIds: () => undefined }),
+    ).toBeUndefined();
+    expect(
+      reviewTaskBlockReason({ mode: "edit", resultPath, laterFinalizeTaskIds: () => [] }),
+    ).toBeUndefined();
   });
 
   it("ignores a verdict placeholder that is not a review verdict", async () => {
