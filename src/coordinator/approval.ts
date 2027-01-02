@@ -85,9 +85,8 @@ export function readCoordinatorItem(
   if (!registerPath) throw new Error(`project_register_path is not set for ${location.projectId}`);
   const found = existingRegisterRefs(location.repoRoot, location.projectId, project);
   if ("unreadable" in found) throw new Error(found.unreadable);
-  return readRegisterSnapshotFromRefs(location.repoRoot, found.refs, registerPath).items.find(
-    (entry) => entry.id === id,
-  );
+  return readRegisterSnapshotFromRefs(location.repoRoot, found.refs, registerPath, new Set([id]))
+    .items[0];
 }
 
 export type ApprovedPlan = { date: string; rows: PlanRow[]; approver: string; digest: string };

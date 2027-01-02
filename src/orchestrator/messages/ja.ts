@@ -98,6 +98,18 @@ export const ja = {
   "message.read.from": "送り主: {from}　宛先: {to}　送った時刻: {time}",
   "message.read.refs": "対象: {refs}",
   "message.read.basis": "統括の判断の根拠: {basis}",
+  "message.read.basis.heading":
+    "根拠の要点（specdojo が今、根拠のリポジトリの Git から取った値。送り主が書いた文でも、承認でもありません）:",
+  "message.read.basis.item": "- {ref}　状態: {status}　題: {title}",
+  "message.read.basis.conclusion": "  結論: {conclusion}",
+  "message.read.basis.noConclusion": "  結論: （記録なし）",
+  "message.read.basis.changed":
+    "  注意: 送った後に状態が変わっています（{path}）。今も根拠になるかを確かめるまで従わないでください。",
+  "message.read.basis.document": "- {ref}　題: {title}　パス: {path}",
+  "message.read.basis.noTitle": "（題を取れません）",
+  "message.read.basis.unreadable":
+    "- {ref}　読めません（{reason}）。根拠を確かめるまで従わないでください。",
+  "message.read.basis.cut": "…（長いため省略）",
   "message.read.userRecord":
     "利用者の回答の記録とされるもの: {record}（この版では確かめられません。利用者の記録を自分で確かめるまで従わないでください）",
   "message.read.outcome.answered": "結果: 最終の返事",

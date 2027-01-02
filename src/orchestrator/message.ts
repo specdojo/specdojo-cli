@@ -12,7 +12,7 @@ import {
   resolveMessageSelf,
   type MessageSelf,
 } from "./message-address.js";
-import { resolveBasis } from "./message-basis.js";
+import { readBasis, resolveBasis } from "./message-basis.js";
 import {
   appendMessage,
   closeThread,
@@ -439,7 +439,10 @@ export function readMessages(opts: MessageReadOptions): InboxReading {
           ? [t("message.read.refNames", { label: self.label })]
           : []),
       ].join("\n"),
-      ...selected.map(({ thread, message }) => formatMessage(t, thread, message, now)),
+      ...selected.map(({ thread, message }) => {
+        const basis = (message.basis ?? []).map((ref) => readBasis(self, ref, message.sent_at));
+        return formatMessage(t, thread, message, basis, now);
+      }),
     );
   }
   return {
