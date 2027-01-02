@@ -2,7 +2,7 @@
 specdojo:
   id: cdfd-orchestrator
   type: flow
-  status: draft
+  status: ready
   rulebook: specdojo:cdfd-rulebook
   based_on:
     - cdfd-overview

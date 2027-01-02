@@ -2,7 +2,7 @@
 specdojo:
   id: bps-reporting-monitoring-detection
   type: flow
-  status: draft
+  status: ready
   rulebook: specdojo:bps-rulebook
   based_on:
     - bes-index

@@ -2,7 +2,7 @@
 specdojo:
   id: bps-routine-required
   type: flow
-  status: draft
+  status: ready
   rulebook: specdojo:bps-rulebook
   based_on:
     - bes-index
