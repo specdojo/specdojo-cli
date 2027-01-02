@@ -49,10 +49,12 @@ entities:
     physical_name: routine_action
     description: >-
       委任処理の並びの 1 段。各段の結果は委譲先の通知から決まり、全体の結果は [[stsd-routine-run|ステータス定義（定期処理の実行結果）]] の「結果の集約規則」で集約する。
+      同じ種類の段が並ぶことがあるため、親の定期処理定義の `id`（キーの `routine_id`）と、並びの順番（`index`。1 始まり。並びにしない action は 1）で識別する。
+      どちらも段の定義の項目ではない。`index` は、実行状態の「段別結果」の番号と同じである。
     schema_ref: docs/specdojo/schemas/v1/routine.schema.yaml#/$defs/action
     glossary_term_id: tm-routine-action
     related_terms: [tm-job, tm-job-run]
-    key_fields: [kind]
+    key_fields: [routine_id, index]
     fields:
       - logical_name: 処理の種類
         physical_name: kind

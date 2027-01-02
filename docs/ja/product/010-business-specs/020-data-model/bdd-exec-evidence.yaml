@@ -65,10 +65,10 @@ entities:
 
   - logical_name: 段の実行記録
     physical_name: evidence_stage
-    description: 実施根拠記録が対象とする executor の段の、担当アクター・成否・試行回数。
+    description: 実施根拠記録が対象とする executor の段の、担当アクター・成否・試行回数。キーの `task_id` と `run_id` は親の実施根拠記録の値である。
     schema_ref: docs/specdojo/schemas/v1/exec-evidence.schema.yaml#/properties/stage
     related_terms: [tm-pipeline-stage, tm-executor]
-    key_fields: [role]
+    key_fields: [task_id, run_id, role]
     fields:
       - logical_name: 段の結果
         physical_name: status
@@ -89,10 +89,12 @@ entities:
     description: >-
       run で行った 1 つの検査の結果。executor が行ったものと、親（runner）が固定の引数で行ったものを出どころで区別し、親の結果を正とする。
       未実行の検査を合格として扱わない。
+      キーの `task_id` と `run_id` は親の実施根拠記録の値である。同じコマンドを executor と親の両方や複数のリポジトリで行うため、出どころとリポジトリも合わせて識別する。
+      `repo` が無い行は、無いことを 1 つの値とみなす。executor が同じコマンドを重ねて申告した行は、この組でも区別しない。
     schema_ref: docs/specdojo/schemas/v1/exec-evidence.schema.yaml#/properties/validations/items
     glossary_term_id: tm-validation-result
     related_terms: [tm-parent-validation]
-    key_fields: [command]
+    key_fields: [task_id, run_id, source, repo, command]
     fields:
       - logical_name: 出どころ
         physical_name: source
@@ -102,6 +104,14 @@ entities:
             label: executor が作業の中で行った
           - value: runner
             label: 親の runner が executor の終了後に行った
+      - logical_name: 対象リポジトリ
+        physical_name: repo
+        description: >-
+          親が検査を流したリポジトリ。project リポジトリは `project`、product リポジトリはリポジトリ定義の名前とする。
+          task が product リポジトリにまたがるか、検査を product リポジトリに割り当てたときだけ記録し、executor が行った検査には無い。
+      - logical_name: コマンド
+        physical_name: command
+        description: 検査として行ったコマンド。
       - logical_name: 検証の判定
         physical_name: status
         description: 検査の結果。不合格と未実行は run を先へ進めない。
@@ -158,10 +168,10 @@ entities:
   - logical_name: リポジトリ統合結果
     physical_name: repo_integration
     description: >-
-      統合の段で、対象リポジトリごとに成果を統合先へ取り込んだ結果。キーの `repo_name` は統合の段の `repos` のキー（project リポジトリは `project`、product リポジトリはリポジトリ定義の名前）であり、型の項目ではない。
+      統合の段で、対象リポジトリごとに成果を統合先へ取り込んだ結果。キーの `repo_name` は統合の段の `repos` のキー（project リポジトリは `project`、product リポジトリはリポジトリ定義の名前）であり、型の項目ではない。`task_id` と `run_id` は親の進行状態の値である。
     schema_ref: docs/specdojo/schemas/v1/pipeline-state.schema.yaml#/$defs/repoIntegration
     related_terms: [tm-integration, tm-product-repository]
-    key_fields: [repo_name]
+    key_fields: [task_id, run_id, repo_name]
     fields:
       - logical_name: 統合の結果
         physical_name: status

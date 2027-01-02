@@ -79,8 +79,9 @@ entities:
       受信箱、派生関係、実行依存、epic の子項目の表は列が異なり、この定義の対象外とする。
       値は個票から導出し、行から個票へ書き戻さない。個票へ移行していない項目は、従来の一覧の行から読む。
       セルの改行は空白にし、表の区切り文字などは表示が崩れないように書き換えるため、個票の文字列と完全には一致しない。
+      同じ項目が複数のビューに出るため、親の登録簿ビューの `path` と合わせて識別する。`path` は型の項目ではない。
     type_ref: src/register/item.ts#PjrDisplayItem
-    key_fields: [id]
+    key_fields: [path, id]
     fields:
       - logical_name: 登録項目識別子
         physical_name: id

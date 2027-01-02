@@ -39,7 +39,7 @@ Schedule task の review で記録する verdict を定める判定ルール。�
 
 ### 3.1. 判定規則
 
-`R-01` から順に適用し、最初に成立した verdict を 1 つ記録する。
+review の担当は `R-01` から順に適用し、最初に成立した verdict を 1 つ記録する。記録の後に runner が調べる順は「runner の確認と書き換え」に従う。
 
 | ID     | 条件                                                                                              | verdict                  |
 | ------ | ------------------------------------------------------------------------------------------------- | ------------------------ |
@@ -58,26 +58,40 @@ Schedule task の review で記録する verdict を定める判定ルール。�
 - `R-06` は finding の重大度を問わない。`note` の finding だけでも `complete-with-findings` とする。
 - 根拠は実際に読んだ事実に限り、作業の主体の自己申告は使わない。
 
-### 3.2. 判定例
+### 3.2. runner の確認と書き換え
 
-記載のない入力は、対象が不変、評価結果が最新で完了済み、完了条件を充足、型の整備でないとする。
+runner は記録された verdict を次の順に調べ、止まる理由があれば後は調べない。理由が重なっても最初の理由を残す（[[br-execution-result-judgment|実行結果判定]] の `R-02`・`R-03`）。
 
-| 例  | 入力・前提                                     | 適用規則       | 期待結果                 |
-| --- | ---------------------------------------------- | -------------- | ------------------------ |
-| 1   | finding 0 件                                   | `R-07`         | `complete`               |
-| 2   | 範囲内の `major` の finding があり、未充足なし | `R-06`         | `complete-with-findings` |
-| 3   | grade は `needs-work`。finding は範囲外        | `R-06`         | `complete-with-findings` |
-| 4   | grade は `pass`。完了条件が 1 件未充足         | `R-04`         | `incomplete`             |
-| 5   | 実行記録の検証結果に失敗がある                 | `R-04`         | `incomplete`             |
-| 6   | 評価結果がなく、未充足にも見える               | `R-03`         | `grade-stale`            |
-| 7   | 依存先だけが評価後に変わった                   | `R-03`         | `grade-stale`            |
-| 8   | 鮮度の確認後に成果物が変わり、未充足もある     | `R-01`         | `changed-during-review`  |
-| 9   | 評価結果サイドカーが壊れている                 | `R-02`         | `grade-unavailable`      |
-| 10  | 型の整備。sample の評価が `needs-work`         | `R-05`         | `incomplete`             |
-| 11  | 型の整備。rulebook は読めず、recipe は古い     | `R-02`、`R-03` | `grade-unavailable`      |
-| 12  | 範囲内の finding が、求めた変更の未実施を示す  | `R-04`         | `incomplete`             |
-| 13  | `note` の finding だけがあり、未充足なし       | `R-06`         | `complete-with-findings` |
-| 14  | 評価パイプラインが未完了で、評価結果もない     | `R-02`、`R-03` | `grade-unavailable`      |
+1. 型の整備では、作業場所の型の評価状態が `R-02`・`R-03`・`R-05` に当たれば、`complete` 系の verdict をその値に書き換える。
+2. grade の失敗、保留の verdict（`R-01`〜`R-03` の値）、後続の人の確定がない `incomplete`、読めない verdict のどれかなら止める。対象も変わっていても、`changed-during-review` には書き換えない。
+3. 2 で止まらず、対象が開始時から変わっていれば、`changed-during-review` に書き換えて止める。
+
+作業場所の型が review 中に変わると評価結果も古くなるため、`complete` 系の verdict は 1 で `grade-stale` になる。隔離した実行で統合先の型だけが変わったときは、作業場所の評価結果は最新のままなので、3 に当たる。
+
+### 3.3. 判定例
+
+例 15〜18 は、担当が verdict を記録した後の runner の確認を示し、適用規則の括弧内は「runner の確認と書き換え」の番号である。記載のない入力は、対象が不変、評価結果が最新で完了済み、完了条件を充足、型の整備でないとする。
+
+| 例  | 入力・前提                                                       | 適用規則       | 期待結果                 |
+| --- | ---------------------------------------------------------------- | -------------- | ------------------------ |
+| 1   | finding 0 件                                                     | `R-07`         | `complete`               |
+| 2   | 範囲内の `major` の finding があり、未充足なし                   | `R-06`         | `complete-with-findings` |
+| 3   | grade は `needs-work`。finding は範囲外                          | `R-06`         | `complete-with-findings` |
+| 4   | grade は `pass`。完了条件が 1 件未充足                           | `R-04`         | `incomplete`             |
+| 5   | 実行記録の検証結果に失敗がある                                   | `R-04`         | `incomplete`             |
+| 6   | 評価結果がなく、未充足にも見える                                 | `R-03`         | `grade-stale`            |
+| 7   | 依存先だけが評価後に変わった                                     | `R-03`         | `grade-stale`            |
+| 8   | 鮮度の確認後に成果物が変わり、未充足もある                       | `R-01`         | `changed-during-review`  |
+| 9   | 評価結果サイドカーが壊れている                                   | `R-02`         | `grade-unavailable`      |
+| 10  | 型の整備。sample の評価が `needs-work`                           | `R-05`         | `incomplete`             |
+| 11  | 型の整備。rulebook は読めず、recipe は古い                       | `R-02`、`R-03` | `grade-unavailable`      |
+| 12  | 範囲内の finding が、求めた変更の未実施を示す                    | `R-04`         | `incomplete`             |
+| 13  | `note` の finding だけがあり、未充足なし                         | `R-06`         | `complete-with-findings` |
+| 14  | 評価パイプラインが未完了で、評価結果もない                       | `R-02`、`R-03` | `grade-unavailable`      |
+| 15  | `complete` を記録した。対象は開始時から変わっていた              | `R-01`（3）    | `changed-during-review`  |
+| 16  | 後続の人の確定がない `incomplete` を記録した。対象も変わっていた | `R-04`（2）    | `incomplete` のまま      |
+| 17  | 後続の人の確定がある `incomplete` を記録した。対象も変わっていた | `R-01`（3）    | `changed-during-review`  |
+| 18  | 型の整備で `complete` を記録した。作業場所の型が変わっていた     | `R-03`（1）    | `grade-stale`            |
 
 ## 4. 出力
 
@@ -104,7 +118,7 @@ review task を done と blocked のどちらにするかは [[br-execution-resu
 | ------ | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | --------------------------- |
 | `E-01` | review 前の grade が合計 3 回の試行で失敗した                 | verdict を記録して task は blocked とし、理由に grade の失敗を示す                                   | 失敗の原因を直し、再 review |
 | `E-02` | plan、実行記録、完了条件が不足して照合できない                | 評価結果に問題がなければ `incomplete` とし、確認できなかった事項を記録する                           | PM が記録を補い、再 review  |
-| `E-03` | 記録した verdict が runner の確認と合わない                   | 対象の変更は常に `R-01`、型の整備の条件は `complete` 系だけを `R-02`・`R-03`・`R-05` に書き換える    | 書き換え後の理由に従う      |
+| `E-03` | 記録した verdict が runner の確認と合わない                   | 「runner の確認と書き換え」の順に調べ、先に当たった理由を残す                                        | 書き換え後の理由に従う      |
 | `E-04` | review result を記録できない                                  | 判定結果なしとし、6 区分で代用しない                                                                 | 実行の失敗を直し、再 review |
 | `E-05` | 記録した verdict が空か 6 区分以外、または verdict の行がない | 判定結果なしとし、task は blocked とする（[[br-execution-result-judgment\|実行結果判定]] の `R-02`） | claim を解放し、再 review   |
 
@@ -112,4 +126,4 @@ review task を done と blocked のどちらにするかは [[br-execution-resu
 
 未決事項はなし。
 
-承認の条件は、判定例 1〜14 が `R-01`〜`R-07` から導けることである。
+承認の条件は、判定例 1〜14 が `R-01`〜`R-07` から、15〜18 が「runner の確認と書き換え」から導けることである。
