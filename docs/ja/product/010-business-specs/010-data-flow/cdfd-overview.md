@@ -315,6 +315,7 @@ exec_cycle -> grade: "grade・finding" { class: flow_exec-cycle }
 schedule_sys <- exec_log: "実行記録" { class: read_flow }
 schedule_sys <- grade: "grade・finding" { class: read_flow }
 schedule_sys <- deliverables: "対象文書" { class: read_flow }
+schedule_sys -> deliverables: "成果物ファイルの雛形" { class: flow_schedule }
 schedule_sys -> report: "進捗報告" { class: flow_schedule }
 schedule_sys -> derived: "派生ビュー・索引" { class: flow_schedule }
 exec_cycle <- report: "判断事項" { class: read_flow }
