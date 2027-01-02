@@ -306,6 +306,11 @@ export function validateRegisterEventShape(value: unknown, source: string): stri
   return validateEventShape(value, source, false);
 }
 
+/** Like `validateRegisterEventShape`, but accepts fields that a newer CLI added. */
+export function validateStoredRegisterEventShape(value: unknown, source: string): string[] {
+  return validateEventShape(value, source, true);
+}
+
 function validateEventShape(value: unknown, source: string, allowUnknownFields: boolean): string[] {
   const errors: string[] = [];
   const error = (message: string): void => {

@@ -2448,6 +2448,41 @@
       "stability": "experimental"
     },
     {
+      "path": "exec records audit",
+      "aliases": [],
+      "arguments": [],
+      "options": [
+        {
+          "flags": "--base <ref>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": true,
+          "negate": false,
+          "long": "--base",
+          "valueName": "ref"
+        },
+        {
+          "flags": "--json",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--json",
+          "default": false
+        },
+        {
+          "flags": "--project <projectId>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--project",
+          "valueName": "projectId"
+        }
+      ],
+      "stability": "experimental"
+    },
+    {
       "path": "exec records prune",
       "aliases": [],
       "arguments": [],

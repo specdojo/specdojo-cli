@@ -40,6 +40,7 @@ export const agentAllowedCommands: Readonly<Record<string, AgentCommandRule>> = 
   "exec slots": { forbid: ["releaseScope"] },
   "exec refresh": {},
   "exec queue status": {},
+  "exec records audit": {},
   "exec worktree status": {},
   "exec trial status": {},
   "catalog validate": {},
