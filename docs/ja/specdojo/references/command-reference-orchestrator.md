@@ -269,6 +269,8 @@ specdojo orchestrator brief --project prj-0001 --format json
 | `--project <id>`        | 対象の project                            |
 | `--format <text\|json>` | 出力の形。既定は `text`（人が読む行の形） |
 
+オーケストレーターと統括の許可の設定の雛形は、`orchestrator` のコマンドのうち、これだけを確認なしで許します（GitHub Copilot は許可の設定のファイルが無いため、CLI の確認に従います）。導入済みのリポジトリでは、`npx specdojo update --files-only` で差分を取り込みます。
+
 段階は次の 4 つで、上から順に最初に当たるものを返します。
 
 | 番号 | `key`            | 当たる条件                                                                                                         | 次の一手                                                                                                                                                                               |

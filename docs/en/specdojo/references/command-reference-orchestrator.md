@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: bc0c7f405ceb058268005f420548e19b52a23db3b2fb4eeb3d0a524a3aa69056
+    source_hash: a560d1ab2c4b4f9b031a42678c2ea806e678e5e952bfec779d6d7f7ff148f9ab
     date: "2027-01-02"
 ---
 
@@ -270,6 +270,8 @@ specdojo orchestrator brief --project prj-0001 --format json
 | ----------------------- | ------------------------------------------------------------------- |
 | `--project <id>`        | The target project                                                  |
 | `--format <text\|json>` | The output format. The default is `text` (lines for people to read) |
+
+Of the `orchestrator` commands, the permission templates for the orchestrator and the coordinator allow only this one without confirmation (GitHub Copilot has no permission settings file, so it follows the confirmation of its CLI). In a repository that already has the settings, take in the difference with `npx specdojo update --files-only`.
 
 There are the following four stages, and the first one that applies, from the top, is returned.
 
