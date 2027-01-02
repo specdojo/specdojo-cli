@@ -24,7 +24,7 @@ specdojo:
 
 ### 1.1. 復元の根拠
 
-[[specdojo:register-operation-guide|登録簿運用ガイド]] の再開・履歴・ID 復旧と [[specdojo:exec-operation-guide|exec運用ガイド]] の実行再開を、`src/register/transition-commands.ts`、`src/register/history.ts`、`src/register/renumber.ts`、`src/register/events.ts`、`src/exec/register-resume.ts`、`src/exec/run/register-resume.ts` と照合した。[[prj-0001:pjr-ewzg-register-resume-ticket-edits-lost|PJR-EWZG]] と [[prj-0001:xer-pjr-ewzg-20261116t112739z-1829802f|実行記録]] は、再開時に対応結果を保持する必要と、個票本文・状態・履歴を分けて照合する根拠である。
+[[specdojo:register-operation-guide|登録簿運用ガイド]] の再開・履歴・ID 復旧と [[specdojo:exec-operation-guide|exec運用ガイド]] の実行再開を、`src/register/transition-commands.ts`、`src/register/history.ts`、`src/register/renumber.ts`、`src/register/events.ts`、`src/exec/register-resume.ts`、`src/exec/run/register-resume.ts` と照合した。[[prj-0001:pjr-ewzg-register-resume-ticket-edits-lost|PJR-EWZG]] と 実行記録（`xer-pjr-ewzg-20261116t112739z-1829802f`。記録は片付け済み） は、再開時に対応結果を保持する必要と、個票本文・状態・履歴を分けて照合する根拠である。
 
 ## 2. トリガー
 

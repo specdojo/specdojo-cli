@@ -93,5 +93,5 @@ specdojo:
 
 - 領域・入出力・イベント: [[cdfd-overview|CDFD 全体概要]]、[[cdfd-schedule|schedule 系の CDFD]]、[[cdfd-uc-schedule|schedule 系の横断フロー]]、[[bes-index|業務イベント一覧]]。
 - 定義と検証: [[specdojo:dct-rulebook|成果物カタログ作成ルール]]、[[specdojo:command-reference-deliverables|CLIコマンドリファレンス（成果物と計画）]] の catalog / deliverable、`src/catalog/catalog.ts`・`src/catalog/plan.ts`・`src/catalog/plan-generate.ts`・`src/catalog/build.ts`・`src/catalog/build-references.ts`。検証のエラーと警告を区別し、コマンド成功だけで内容の妥当性を確定しない。
-- 実績: [[prj-0001:pjr-6mcw-catalog-uis-ifx-overview-align|PJR-6MCW]] と [[prj-0001:xer-pjr-6mcw-20261108t065107z-208afecb|その実行結果]] は、完了条件を型と責務に合わせて既存カタログへ直接補正した例。
+- 実績: [[prj-0001:pjr-6mcw-catalog-uis-ifx-overview-align|PJR-6MCW]] と その実行結果（`xer-pjr-6mcw-20261108t065107z-208afecb`。記録は片付け済み） は、完了条件を型と責務に合わせて既存カタログへ直接補正した例。
 - 機能との対応: [[sf-index|システム化機能一覧]] の `SF-PLAN-01` のうちカタログ定義・検証を扱う。同機能が含む成果物ファイルの雛形作成は、[[cdfd-schedule|schedule 系の CDFD]] の `P-03-02` の出力に当たる。
