@@ -89,11 +89,7 @@ specdojo:
 | 不整合（`E-02`）       | ID の重複、解決できない依存・根拠参照等がある                    | 修正と再確認が済むまで検証済みとして渡さない                       | 検証結果、修正差分、再検証結果         |
 | 既存との競合（`E-03`） | 既存カタログと異なる生成案がある                                 | 未確認の置換を行わず、判断後の定義だけが引き渡される               | 基準線、差分、維持・置換の判断         |
 
-## 9. 未決事項
-
-未決事項はない。
-
-## 10. 復元の根拠
+## 9. 復元の根拠
 
 - 領域・入出力・イベント: [[cdfd-overview|CDFD 全体概要]]、[[cdfd-schedule|schedule 系の CDFD]]、[[cdfd-uc-schedule|schedule 系の横断フロー]]、[[bes-index|業務イベント一覧]]。
 - 定義と検証: [[specdojo:dct-rulebook|成果物カタログ作成ルール]]、[[specdojo:command-reference-deliverables|CLIコマンドリファレンス（成果物と計画）]] の catalog / deliverable、`src/catalog/catalog.ts`・`src/catalog/plan.ts`・`src/catalog/plan-generate.ts`・`src/catalog/build.ts`・`src/catalog/build-references.ts`。検証のエラーと警告を区別し、コマンド成功だけで内容の妥当性を確定しない。
