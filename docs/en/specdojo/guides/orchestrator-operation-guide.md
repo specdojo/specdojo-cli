@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 9e19ece9bf6d7fb5d6d652b0cc1b2a044f040bba7465a7c96b9f24d263e0a298
-    date: "2026-12-31"
+    source_hash: 8f88c54af2e06028461ec76477f5074161c46d3ca7ef1d9fe2360cd24a3c4a7f
+    date: "2027-01-02"
 ---
 
 # Orchestrator Operation Guide
@@ -180,6 +180,8 @@ The orchestrator works on the basis of “propose → approve → execute”.
 Commands that only read or check the status (`--help` / `list` / `status` / `where` / `validate` / `--dry-run`) are executed as they are after an explanation.
 
 When you leave the policy to the orchestrator, as in “go with your recommendation” or “go ahead”, it continues within the entrusted range (such as filing, `exec run`, and closing items whose done criteria it has confirmed) without asking for approval each time, and reports all together. Even when entrusted, it asks for approval for pushes, releases, external settings, protected settings, exceptions to procedures, rewriting history, and decisions in which the recommendation depends on preference.
+
+Even when the orchestrator itself does work that changes files or settings, it files an item in the register before starting, and records the background and the results in the ticket when it finishes. It asks for approval for the filing and for the work together, once. It does not file an item when it only answers a question or checks the status. If it proceeds without filing, tell it to “file an item before you continue”.
 
 The language of the conversation and of the records (commit messages, and the titles, descriptions, and bodies of the items that are filed) follows `output_locale` in the settings (`ja` when it is not set). When you speak to the orchestrator in another language, only the conversation switches to that language; the language of the records does not change. The language of the kata is decided by a separate setting, `kata_locale`. See the [[specdojo:specdojo-config-reference|SpecDojo Configuration Reference]] for the details of the settings.
 

@@ -6,6 +6,7 @@ SpecDojo の利用者に影響する変更を記録します。
 
 ### 変更
 
+- オーケストレーターの指示文に「作業の前の起票」を足しました。ファイルや設定を変える作業は、オーケストレーターが自分で行うときも先に登録簿へ起票し、経緯と結果を個票に残します。導入と会話の中での実装の skill からも案内します。既存のプロジェクトには `specdojo update --files-only` で取り込みます（PJR-KRAB）。
 - `register add` で `todo` を起票したとき、agent の名簿か `exec-defaults.yaml` が無ければ、足りないファイルと用意するコマンド（`init --exec`）を標準エラー出力に 1 行で案内するようにしました。起票の結果と終了コードは変わりません（PJR-Q29S）。
 - `init` と `config scaffold --provider` で選んだ provider に、通常の executor か reporter の定義が名簿に無いとき、その provider を難しさごとの割り当て（`routing`）に入れていないことと、足りない定義・直し方を画面に示すようにしました。最初に選んだ provider が当たるときは、`init` の次の手順に agent で実行する案内が出ない理由も示します。今までどおり止まらず、書き出すファイルの中身は変わりません（PJR-9KDZ）。
 - 採点が、決める人と決める時機を書いた `_UNDECIDED_`・`_ASSUMPTION_` を「判断待ち」とし、重い指摘（major）にしないようにしました。判断待ちは grade result の `pending_decisions` に残り、`grade run`・`grade list` の出力、dashboard、review plan で、直す指摘が残る文書と見分けられます。`_TODO_` は今までどおり major です。今まで機械の検査の対象外だった `_UNDECIDED_` も、決める人か決める時機が無ければ、次に採点したときから major になります。この扱いは、文書の `status` が `draft` でも `ready` でも同じです（PJR-CW9C）。
