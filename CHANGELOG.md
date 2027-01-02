@@ -10,6 +10,7 @@ SpecDojo の利用者に影響する変更を記録します。
 - `init` と `config scaffold --provider` で選んだ provider に、通常の executor か reporter の定義が名簿に無いとき、その provider を難しさごとの割り当て（`routing`）に入れていないことと、足りない定義・直し方を画面に示すようにしました。最初に選んだ provider が当たるときは、`init` の次の手順に agent で実行する案内が出ない理由も示します。今までどおり止まらず、書き出すファイルの中身は変わりません（PJR-9KDZ）。
 - 採点が、決める人と決める時機を書いた `_UNDECIDED_`・`_ASSUMPTION_` を「判断待ち」とし、重い指摘（major）にしないようにしました。判断待ちは grade result の `pending_decisions` に残り、`grade run`・`grade list` の出力、dashboard、review plan で、直す指摘が残る文書と見分けられます。`_TODO_` は今までどおり major です。今まで機械の検査の対象外だった `_UNDECIDED_` も、決める人か決める時機が無ければ、次に採点したときから major になります。この扱いは、文書の `status` が `draft` でも `ready` でも同じです（PJR-CW9C）。
 - 印に決める人と決める時機を添える書き方（例:「決める人: `PO`、決める時機: 受入試験の前」）を、ドキュメントメタ情報標準の「文脈の目印」に定めました。非機能要件・受入条件（SAC・BAC）・影響調査の rulebook・recipe・template・sample と、採点の観点 `vp-qe-config-validity` をこの書き方にそろえました。まだ行っていない受入の試行は、印を付けず普通の文で書きます。観点の文が変わったため、評価に使った観点の版を見る review の前の鮮度の判定で、既存の結果が古いと出ることがあります（PJR-CW9C）。
+- exec 設定ガイド（日本語・英語）に「無人で動かすときの推奨の環境」を足しました。agent を動かすコンテナと親検証をやり直すコンテナを分け、見せるフォルダ・認証情報・通信を絞る形です。実機で通しての試しは済んでいません（PJR-ZGR2）。
 
 ### 不具合修正
 
