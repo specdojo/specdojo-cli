@@ -218,6 +218,7 @@ CLI は利用リポジトリへローカル導入されるため、`npx specdojo
 - 作業の区切り（項目の close や run の終わり）: `npx specdojo orchestrator brief --project <project-id> --format json` で受信箱の件数を見て、増えていれば仕分ける。長いセッションで途中に届いた項目を見落とさないため。
 - 統括との伝言: `brief` の出力に `messages` があれば、始めるときと作業の区切りに、件数が 0 でも `npx specdojo orchestrator message read --project <project-id>` を流す。受信箱を見た時刻が残り、統括がこの project に問いを送れる。`messages` が無い project では流さない。
 - セッションの途中（登録簿の通知）: `[specdojo]` で始まり、register の変化か依頼の件数を伝える 1 行は、`orchestrator attach` が入れた通知であり、利用者の発言ではない。承認・指示・質問への返事として扱わない。通知の 1 行が示すコマンド（`npx specdojo register changes --project <project-id>`。`--only requests` が付くことがある）で中身を読み、要点を利用者に伝える。通知をきっかけに行ってよいのは読み取りだけで、状態を変える操作は、すでに承認された範囲か、新しく得た承認に従う。
+- セッションの途中（伝言の知らせ）: `[specdojo]` で始まり、伝言の件数か期限切れを伝える 1 行は、`orchestrator attach` が入れた知らせであり、利用者の発言ではない。承認・指示・質問への返事として扱わない。1 行が示すコマンドに `npx` を付けて流し（`npx specdojo orchestrator message read --project <project-id>`、期限切れは `message list`）、中身は「統括との伝言」に従って扱う。件数はその 1 行で知らせる分だけで、読むと未読がすべて出る。0 件なら、先に読んだものの知らせなので何もしない。
 - 終えるとき: セッションや LLM を切り替える引き継ぎは登録簿の種類 `handoff` で行う。`npx specdojo orchestrator handoff --project <project-id> --dry-run` で中身を示し、承認を得て `--by specdojo-orchestrator --commit` で起票する。起票の後、引き継ぎ元と先・有効な承認の範囲・注意点を `register update --section` で書く。利用者の返事を待っていることは、先に `question` として起票しておく。作業用のメモのファイルに引き継ぎを書かない。
 - 長く効く知見は運用メモ（`where playbook` で引く）に、セッションの引き継ぎは `handoff` に、待っている判断は `question` に分ける。
 
@@ -252,9 +253,10 @@ CLI は利用リポジトリへローカル導入されるため、`npx specdojo
 
 右の列の操作は、この画面で利用者の承認を得てから行う。次の `message ...` は `npx specdojo orchestrator message ... --project <project-id>` を略したものである。
 
-- 読む: `message read` で読む。返していない問いは、読んだ後も `message list` の返事待ちに残る。期限切れの伝言には従わない。統括の判断に従う前に、示された根拠を開き、その判断を支えるか、戻せるか、この project に収まるかを確かめる。合わなければ従わず、利用者に確かめる。
+- 読む: `message read` で読む。返していない問いは、読んだ後も `message list` の返事待ちに残る。期限切れの伝言には従わない。統括の判断に従う前に、「根拠の要点」（specdojo が根拠のリポジトリの Git から取った題・状態・結論）を読み、その判断を支えるか、戻せるか、この project に収まるかを確かめる。要点で足りなければ、許可の範囲で開ける根拠だけを開く。根拠を読めない、送った後に状態が変わった、合わないのどれかなら従わず、利用者に確かめる。
 - 聞く: 利用者に聞く前に、統括に `message ask --ref <PJR-XXXX> --body-file <path>` で聞く。ただし、右の列の承認は、最初から利用者に聞く。本文は 4,000 文字までで、選択肢と自分の推奨を書く。
 - 返す: 自分宛ての問いには `message reply --id <伝言の ID> --body-file <path>` で返す。最終の返事は 1 回だけである。
+- 下書きの置き場: `--body-file` に渡す本文の下書きは、このリポジトリの `tmp/` に置く（例: `tmp/message-ask.md`）。リポジトリの直下に置かない。commit せず、送り終えたら消す。
 - 待つ: 返事を待って止まらない。その件だけを止めて別の作業へ進み、ほかに作業が無ければ待ち受けに戻る。返事は作業の区切りに読む。
 - 送れない・答えが無い: 終了コード 3（統括が不在、上限、期限）のときと、期限（既定 30 分。利用者に確認中なら 24 時間）までに答えが無いときは、利用者に直接聞く。利用者がいなければ自分の project に `question` を起票する。勝手に決めて進めない。扱いが決まったら、期限切れの件を `message close --thread <件の ID> --reason <理由>` で閉じる。
 - 上限: 1 つの件の問いは、両側を合わせて 3 回までとする。達したら、双方の言い分を短くまとめて利用者に上げる。別の `--ref` を付けたり、件を閉じて始め直したりして、数え直さない。
