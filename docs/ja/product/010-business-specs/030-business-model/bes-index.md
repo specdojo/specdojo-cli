@@ -2,7 +2,7 @@
 specdojo:
   id: bes-index
   type: requirement
-  status: draft
+  status: ready
   rulebook: specdojo:bes-index-rulebook
   based_on:
     - cdfd-overview

@@ -2,7 +2,7 @@
 specdojo:
   id: br-deprecation-route-selection
   type: rule
-  status: draft
+  status: ready
   rulebook: specdojo:br-rulebook
   based_on:
     - bps-deprecation-process

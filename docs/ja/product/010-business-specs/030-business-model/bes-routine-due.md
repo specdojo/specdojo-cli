@@ -2,7 +2,7 @@
 specdojo:
   id: bes-routine-due
   type: requirement
-  status: draft
+  status: ready
   rulebook: specdojo:bes-rulebook
   based_on:
     - bes-index

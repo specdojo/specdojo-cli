@@ -2,7 +2,7 @@
 specdojo:
   id: br-actor-assignment
   type: rule
-  status: draft
+  status: ready
   rulebook: specdojo:br-rulebook
   based_on:
     - bps-task-selection-preparation
