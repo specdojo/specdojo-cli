@@ -12,6 +12,7 @@ SpecDojo の利用者に影響する変更を記録します。
 - 新しいリポジトリの `init` が、全 provider の agent の定義・権限の設定・名簿・起動の設定を置くようにしました。仕事の割り当てと起動 script は選んだ provider だけで、設定の `auto_select_providers` が自動で選ぶ対象を絞ります。後から足すときは `config scaffold --provider <name>` を使います（PJR-CFMZ）。
 - `index broken-refs` を足しました。プロダクト文書とプロジェクト文書の全件で、指す先のない文書の参照（`[[id]]` と Frontmatter の文書 ID）を探し、文書・行・ID と総件数を示します。読み取りだけで、1 件以上あれば終了コード 1 を返すため、リリースの前の確認に使えます。`--json` でも出せます（PJR-N7JH）。
 - `exec records audit --base <ref>` を足しました。前回のリリースなどの基準の commit と今の内容を Git で比べ、CLI を通さずに書き換え・削除された個票とイベント、イベントの無い個票の変更、run の記録があるのに着手・停止・完了のイベントが無いタスクを、ID・ファイル・違いとともに示します。変更の件数と記録の欠けた件数も出します。読み取りだけで、違反があれば終了コード 1 を返します。run を伴わないタスクの変更の記録し忘れは見つけられません。`--json` でも出せます（PJR-BT1W）。
+- 統括の project で文書サイトの `dev` を流すと、管理するすべての project の文書と、それぞれの `repos` のプロダクト文書をまとめて表示し、編集をその場で反映するようにしました。同じリポジトリの project は統合ブランチの作業ツリーから読みます。公開用の `build` には、管理する project の文書・名前・パスを載せません。`config scaffold --coordinator` は、文書サイトの package が入っていて `docs:dev` が無いときに、npm script `docs:dev` を足します。統括の文書だけを見るときは `--without-managed-projects` を付けます。今まで `build` に載っていた、統括と同じリポジトリの管理する project の文書も載らなくなります。統括の宣言が無い project では変わりません（PJR-SQC0）。
 
 ### 変更
 
@@ -23,6 +24,8 @@ SpecDojo の利用者に影響する変更を記録します。
 - 印に決める人と決める時機を添える書き方（例:「決める人: `PO`、決める時機: 受入試験の前」）を、ドキュメントメタ情報標準の「文脈の目印」に定めました。非機能要件・受入条件（SAC・BAC）・影響調査の rulebook・recipe・template・sample と、採点の観点 `vp-qe-config-validity` をこの書き方にそろえました。まだ行っていない受入の試行は、印を付けず普通の文で書きます。観点の文が変わったため、評価に使った観点の版を見る review の前の鮮度の判定で、既存の結果が古いと出ることがあります（PJR-CW9C）。
 - 配るオーケストレーターの許可の設定（claude・codex・antigravity・opencode）と、統括の許可の設定（claude・codex）で、起動時に読む `orchestrator brief` を確認なしで実行できるようにしました。画面の無い起動で断られるのを防ぐためです。許すのは読むだけの `orchestrator brief` だけで、`orchestrator handoff` などの扱いは変わりません。既存のリポジトリの設定は自動では変わりません。`npx specdojo update --files-only` で差分を確かめて取り込んでください（PJR-1E0P）。
 - exec 設定ガイド（日本語・英語）に「無人で動かすときの推奨の環境」を足しました。agent を動かすコンテナと親検証をやり直すコンテナを分け、見せるフォルダ・認証情報・通信を絞る形です。実機で通しての試しは済んでいません（PJR-ZGR2）。
+- 文書サイトの `dev` で、`repos` と `SPECDOJO_DOCS_PRODUCT_REPOS` で取り込んだリポジトリの文書の編集・追加・削除が、起動し直さずに表示へ反映されるようにしました。Mermaid と D2 の図も作り直します。`build` の結果は変わりません（PJR-YJH8）。
+- 文書サイトの `dev` で、文書の追加・削除や表示名・文書 ID の変更の後、画面をリロードするだけで、サイドバー・上のメニュー・`[[id]]` のリンクが最新になるようにしました。自分のリポジトリ、`repos` のプロダクト文書、統括が管理する project の文書のどれでも同じです。表示している文書への `[[id]]`（`[[specdojo:<id>]]` を含む）は、`.specdojo/doc-index.json` が無いときや古いときもつながります。起動し直しが要るのは、設定を変えたときと、増えた文書を画面の検索に出すときです。`build` の結果は変わりません（PJR-3124）。
 
 - `init --devcontainer` と `devcontainer scaffold` が、文書サイトのホスト側の番号を `devcontainer.json` に書かないようにしました。生成したときに空いていた番号が Git で共有され、後から埋まるとコンテナが起動しないためです。番号は、コンテナを作るときに起動スクリプト（`.specdojo/host/devcontainer-tmux.sh`）が 5173 から空いているものを選び、tmux に入る前に URL を（SSH 越しなら `LocalForward` の行も）示します。環境変数 `SPECDOJO_DOCS_PORT` で指定もできます。停止中のコンテナの番号が埋まっていて起動できないときは、理由と作り直しのコマンドを示します。`--devcontainer-port`・`--host-port` で指定した番号と、既存の `devcontainer.json` の固定の番号は変わりません。切り替え方は環境の準備ガイドの「文書サイトのホスト側の番号」にあります。起動スクリプトは `specdojo update --files-only` で取り込みます（PJR-9TQJ）。
 

@@ -47,6 +47,10 @@ export const en = {
   "scaffold.externalUndeclared":
     "external_projects.{alias} ({path}) does not point to this coordinator. The config of another repository is not rewritten. First add this to its .specdojo/specdojo.config.json:\n{snippet}",
   "scaffold.configUnchanged": "Not changed (the declarations are already complete): {path}",
+  "scaffold.docsSiteMissing":
+    "{script} was not added, because the documentation site package {name} is not installed. To use it, run npm install --save-dev {name}, and then run this command again",
+  "scaffold.nextDocs":
+    "Run npm run {script} in the working tree of the coordinator to see the documents of the managed projects and their products in one site (if the script already existed, check that it calls specdojo-docs-site dev).",
   "scaffold.next": "Next steps:",
   "scaffold.nextShared":
     'Review the changes outside {base} (config, package.json, skill, permission settings) and get them into main. In the first setup, the user commits them on main together with the foundation (git add . ":(exclude){base}"). Later, commit them on a branch cut from main, and the user merges it into main.',

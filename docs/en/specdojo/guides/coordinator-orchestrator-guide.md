@@ -10,8 +10,8 @@ specdojo:
     - specdojo:project-move-guide
   translated_from:
     locale: ja
-    source_hash: 658cb16cfa51cfa445f3c8d962eb0606cbb1e8b3038155a94d11fc022bc48806
-    date: "2026-12-31"
+    source_hash: ad821913eaf972ab9718b34f8985d653ebd2affa331350e5b0e32799a0896550
+    date: "2027-01-02"
 ---
 
 # Coordinator Orchestrator Design Guide
@@ -330,6 +330,35 @@ The coordinator's records exist only in `prj-0000`, and only the filings and the
 | Limit and approval         | Items beyond the daily limit, and plans that have no approval, are past their period, have a digest mismatch, or were closed by a non-human, are refused |
 
 The test creates three Git repositories in a temporary directory, and starts `dist/specdojo.js` as the CLI of the receiving side, like the test of delegating `register add` to another repository (`tests/src/coordinator/move.integration.test.ts`, PJR-555V). Checks for which two repositories are enough are left to the integration tests of collect (PJR-QYGZ), the plan (PJR-QP49), and the grant (PJR-4H83).
+
+### 6.5. Viewing the documents of the managed projects together
+
+When you run `dev` of the documentation site in the working tree of the coordinator, it shows, on one screen, the documents of the coordinator, the documents of all projects in `coordinator.manages`, and the product documents of the `repos` of each project.
+
+```bash
+npm install --save-dev @specdojo/docs-site
+npx specdojo config scaffold --coordinator --project prj-0000 --provider claude
+npm run docs:dev
+```
+
+The second line adds the `docs:dev` script after the package is installed. An existing `docs:dev` is not changed. If that script calls `specdojo-docs-site dev .`, you can use it as it is.
+
+- Move between them from the project menu and the product menu at the top, whose labels are in Japanese. When different repositories have projects with the same ID or products with the same name, they are shown separately, and the alias or a similar name is added to the heading. When several projects use the same product repository, it is shown only once.
+- Edits, additions, and deletions appear without a restart. The sidebar and `[[id]]` links are up to date after you reload the page. When you change settings such as `manages` or `repos`, restart the development server (press `r` in the terminal).
+- `[[id]]` is resolved from the viewpoint of the project of the document in which it is written, and leads to the page on the screen when that document is displayed. An ID whose destination cannot be narrowed down to one is not made a link, and is shown in the terminal.
+- Nothing is written to the managed side. Execution records, `trash/`, files that start with `.`, credential files, and symbolic links are not copied. Only Markdown, YAML, and images are copied.
+- YAML deliverables are displayed only when the managed side has their display pages in `generated/`. If not, run `npx specdojo build` on the managed side.
+
+The documents are read from the following places.
+
+| Location of the project | Where it is read from                                                                                                                                                                                      |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The same repository     | The working tree that has the integration branch (default `project/<project-id>/develop`) checked out. If `integration_branch` is not declared and there is no such working tree, the current working tree |
+| Another repository      | The working tree that has the integration branch checked out. If there is none, the location of `path` in `external_projects`                                                                              |
+
+When a project is not found, only that project is left out, and the reason is shown in the terminal. In a Dev Container, the managed repositories and working trees, and the repositories of `repos`, must be visible from inside the container at the declared relative locations. A Dev Container that opens only one repository cannot see the folders next to it. Mount the parent folder as a whole.
+
+`build` for publication does not include the documents, names, or paths of the managed projects. Names and links that you wrote yourself in the text of the coordinator's documents are included as they are. To see only the documents of the coordinator in `dev` too, use `npm run docs:dev -- --without-managed-projects`. When the environment variable `SPECDOJO_DOCS_SCOPE` is `projects`, `dev` does not show the managed projects either, and shows the reason in the terminal. The documentation site does not stop HTML or scripts in documents, so manage only projects that you trust.
 
 ## 7. How it is executed and the settings of each project
 

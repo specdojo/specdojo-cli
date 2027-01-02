@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: ff9fc53add561270fa8cd3a2848b1a02e885e7139a4316522819c5882387e195
-    date: "2027-01-01"
+    source_hash: 5cd9394066c8bc89fa9d31d74b6f92bfe1fadb727f4ffbdf33710a37253ec545
+    date: "2027-01-02"
 ---
 
 # Documentation Editing Guide
@@ -363,7 +363,7 @@ To limit the amount of information on the site, navigation and search use the fo
 When a project declares product repositories in `repos`, `build` and `dev` copy `docs/ja/product/` of each declared repository to `docs/ja/product/<repository name>/` in the tree for viewing, and serve it at `/ja/product/<repository name>/`. See “Including documents in the documentation site” in the [[specdojo:specdojo-config-reference|SpecDojo Configuration Reference]] for how the declaration is read, how paths and document IDs are resolved, and what happens when a repository is not found.
 
 - `docs/ja/product/` of the project repository itself stays at `/ja/product/` as before, with URLs separate from those of the included documents. The sidebar is also divided into a section for each repository (`/ja/product/<repository name>/`).
-- Edits on the product side while `dev` is running are not synchronized. They are reflected when you restart the development server.
+- Edits, additions, and deletions while `dev` is running are reflected without a restart, both in your own repository and on the product side. The sidebar and `[[id]]` links that change because a page was added or deleted, or because its display name or document ID changed, are up to date after you reload the page. Restart the development server (press `r` in the terminal) when you change the settings, or when you want added documents to appear in the search on the site.
 
 To build a public site in CI, check out the project repository, and also the product repositories at the locations that `repos[].path` points to. The following example is for a case in which the shared settings declare `"repos": [{ "name": "app1", "path": "../app1" }]`.
 

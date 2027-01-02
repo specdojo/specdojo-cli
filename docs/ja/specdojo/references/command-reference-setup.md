@@ -312,6 +312,8 @@ specdojo config scaffold --coordinator --project prj-0000 \
 | 運用メモ   | 統括の `playbook_path`（既定は `<base_path>/030-project-management/pm-orchestrator-playbook.md`） | 左と同じ                                                                 |
 | 起動       | npm script `orch:coordinator:claude`                                                              | npm script `orch:coordinator:codex`                                      |
 
+provider によらず、文書サイトの package（`@specdojo/docs-site`）が入っていれば、管理する project の文書をまとめて見る npm script `docs:dev`（`specdojo-docs-site dev .`）も足します。入っていないときは足さず、入れ方を案内します。`docs:dev` がすでにあるときは、`--force` を付けても変えません。
+
 次のときは、理由を示して何も書かずに終了コード 1 で止まります。
 
 - provider が `claude` と `codex` のどちらでもない。統括の権限を絞る設定の雛形が無いためです。

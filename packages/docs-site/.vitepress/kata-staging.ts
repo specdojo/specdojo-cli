@@ -12,12 +12,21 @@ import {
 } from "node:fs";
 import * as path from "node:path";
 import { readProjectEntries, writeDefaultIndexPages } from "./default-index-pages.js";
+import { createDocsMountSource, refreshMountIndexPage, stageDocsMount } from "./docs-mount.js";
+import type { DocsMount } from "./docs-mount.js";
 import { writeSectionEntryPages } from "./section-entry-pages.js";
 import { isExecRecordPath } from "./exec-record-paths.js";
-import { stageProductRepoDocs } from "./product-repos.js";
+import {
+  PRODUCT_DOCS_RELATIVE_DIR,
+  defaultIndexPage,
+  isSkippedProductEntry,
+  stageProductRepoDocs,
+} from "./product-repos.js";
 import type { ProductRepo, StagedProductRepo, Warn } from "./product-repos.js";
 import { isProjectsScopeStagedFile } from "./site-scope.js";
 import type { SiteScope } from "./site-scope.js";
+import { copyUnlessMissing, createStagingSource } from "./staging-sources.js";
+import type { StagingSource } from "./staging-sources.js";
 
 // package 参照中（eject していない）の kata は利用リポジトリの docs/ 配下に存在しない。
 // VitePress の srcDir は 1 つしか指定できないため、ビルド前に利用側 docs と package 側文書を
@@ -50,6 +59,12 @@ export type KataStagingResult = {
   productRepos: StagedProductRepo[];
   // dev で利用側 docs の変更・追加・削除を反映する。削除時は同梱文書へ戻す。
   syncFile: (file: string) => void;
+  // dev で監視する元のフォルダと、その変更の写し方。利用側の docs と、取り込んだリポジトリごとの組。
+  sources: StagingSource[];
+  // mounts で取り込んだ文書。siteDir ごとの、stagingRoot からの相対のファイル一覧。
+  mountedFiles: ReadonlyMap<string, string[]>;
+  // dev で、自動で用意した入口のページのリンクを、今の文書に合わせて作り直す。
+  refreshEntryPages: () => void;
 };
 
 function readPackageName(packageJsonPath: string): string | undefined {
@@ -166,22 +181,6 @@ function copyIfChanged(source: string, destination: string): void {
   utimesSync(destination, sourceStat.atime, sourceStat.mtime);
 }
 
-function isMissingFileError(error: unknown): boolean {
-  return error instanceof Error && "code" in error && error.code === "ENOENT";
-}
-
-// 写せたら true、元のファイルが無ければ false を返す。ENOENT 以外のエラーはそのまま投げる。
-function copyUnlessMissing(source: string, destination: string): boolean {
-  try {
-    mkdirSync(path.dirname(destination), { recursive: true });
-    copyFileSync(source, destination);
-    return true;
-  } catch (error) {
-    if (isMissingFileError(error)) return false;
-    throw error;
-  }
-}
-
 // 期待する一覧に無いファイルと空ディレクトリを消す。
 function pruneStaging(directory: string, root: string, expected: Set<string>): boolean {
   let isEmpty = true;
@@ -199,6 +198,25 @@ function pruneStaging(directory: string, root: string, expected: Set<string>): b
   return isEmpty;
 }
 
+// 取り込んだリポジトリの docs/ja/product/ の変更を、起動時の stageProductRepoDocs と同じ規則で写す。
+function createProductRepoSource(
+  workspaceRoot: string,
+  stagingRoot: string,
+  repo: StagedProductRepo,
+): StagingSource {
+  const relativeDir = path.join(PRODUCT_DOCS_RELATIVE_DIR, repo.name);
+  return createStagingSource({
+    sourceDir: path.join(repo.root, PRODUCT_DOCS_RELATIVE_DIR),
+    destinationDir: path.join(stagingRoot, relativeDir),
+    accepts: (relativePath) =>
+      !relativePath.split(path.sep).some(isSkippedProductEntry) &&
+      // dev の途中で利用リポジトリに同じ場所ができたら、利用リポジトリ側を優先する。
+      !existsSync(path.join(workspaceRoot, relativeDir)),
+    fallback: (relativePath) =>
+      relativePath === "index.md" ? defaultIndexPage(repo.name, repo.label) : undefined,
+  });
+}
+
 // package 側の kata をステージングへ複製する。前回のステージングは差分だけ更新し、
 // package の更新や eject で消えた kata は期待一覧との差で削除して古いまま残らないようにする。
 // eject 済み（利用リポジトリ側に同じ相対パスがある）ファイルは複製せず、利用リポジトリ側を採用する。
@@ -208,6 +226,11 @@ export type KataStagingOptions = {
   // projects では project の文書（docs/<locale>/projects/）とサイトの入口だけを写し、
   // package の SpecDojo の文書とプロダクトの文書を写さない（PJR-56GF）。省略時は all。
   scope?: SiteScope;
+  // 統括の dev で取り込む、管理する project とプロダクトの文書（coordinator-docs.ts）。
+  mounts?: readonly DocsMount[];
+  // 写さない利用側の文書（workspace からの相対のフォルダ）と、入口のページを用意しない project。
+  excludedDirs?: readonly string[];
+  excludedProjects?: ReadonlySet<string>;
   warn?: Warn;
 };
 
@@ -219,8 +242,10 @@ export function stageBundledKata(
   mkdirSync(path.join(stagingRoot, "docs"), { recursive: true });
   const workspaceDocs = path.join(workspaceRoot, "docs");
   const projectsOnly = options.scope === "projects";
+  const excludedDirs = (options.excludedDirs ?? []).map((dir) => path.join(dir, path.sep));
   const isScopedOut = (relativePath: string): boolean =>
-    projectsOnly && !isProjectsScopeStagedFile(relativePath);
+    (projectsOnly && !isProjectsScopeStagedFile(relativePath)) ||
+    excludedDirs.some((dir) => relativePath.startsWith(dir));
   const expected = new Set<string>([".gitignore"]);
   const workspaceFiles = new Map<string, string>();
   collectDocs(workspaceDocs, "docs", workspaceFiles);
@@ -260,15 +285,43 @@ export function stageBundledKata(
   );
   for (const repo of productRepos) for (const file of repo.files) expected.add(file);
 
-  const defaultPages = writeDefaultIndexPages(workspaceRoot, stagingRoot);
-  if (projectsOnly) {
+  const mounts = options.mounts ?? [];
+  const mountedFiles = new Map<string, string[]>();
+  const mountSources: StagingSource[] = [];
+  for (const mount of mounts) {
+    const files = stageDocsMount(mount, stagingRoot, options.warn);
+    for (const file of files) expected.add(file);
+    mountedFiles.set(mount.siteDir, files);
+    mountSources.push(createDocsMountSource(mount, stagingRoot));
+  }
+  const mountLinks = (kind: DocsMount["kind"]) =>
+    mounts
+      .filter((mount) => mount.kind === kind)
+      .map((mount) => ({ text: mount.text, file: path.join(mount.siteDir, "index.md") }));
+
+  const writeEntryPages = (previous?: ReadonlyMap<string, string>): Map<string, string> => {
+    const indexOptions = {
+      excludedProjects: options.excludedProjects,
+      projectLinks: mountLinks("project"),
+      productLinks: mountLinks("product"),
+    };
+    const pages = writeDefaultIndexPages(workspaceRoot, stagingRoot, indexOptions, previous);
+    if (!projectsOnly) return pages;
     // サイドバーで入口だけにまとめた区画（grade の結果・報告）の一覧のページ（PJR-KTGQ）。
     const projectDirs = readProjectEntries(workspaceRoot)
+      .filter((project) => !options.excludedProjects?.has(project.id))
       .map((project) => project.projectDir)
       .filter((dir) => dir.split(path.sep)[0] === "docs");
-    for (const [file, content] of writeSectionEntryPages(workspaceRoot, stagingRoot, projectDirs))
-      defaultPages.set(file, content);
-  }
+    for (const [file, content] of writeSectionEntryPages(
+      workspaceRoot,
+      stagingRoot,
+      projectDirs,
+      previous,
+    ))
+      pages.set(file, content);
+    return pages;
+  };
+  let defaultPages = writeEntryPages();
   for (const relativePath of defaultPages.keys()) expected.add(path.normalize(relativePath));
   pruneStaging(stagingRoot, stagingRoot, expected);
 
@@ -278,12 +331,17 @@ export function stageBundledKata(
     "# @specdojo/docs-site が生成するステージング。Git 管理しない。\n*\n",
     "utf8",
   );
-  const syncFile = (file: string): void => {
+  const accepts = (file: string): boolean => {
     const relativePath = path.relative(workspaceRoot, file);
     const withinDocs = path.relative(workspaceDocs, file);
-    if (withinDocs === "" || withinDocs.startsWith("..") || path.isAbsolute(withinDocs)) return;
+    if (withinDocs === "" || withinDocs.startsWith("..") || path.isAbsolute(withinDocs))
+      return false;
     // 起動時の一括の複製と同じく、実行の記録やロックのファイルは閲覧用ツリーへ写さない。
-    if (isStagingSkippedFile(relativePath) || isScopedOut(relativePath)) return;
+    return !isStagingSkippedFile(relativePath) && !isScopedOut(relativePath);
+  };
+  const syncFile = (file: string): void => {
+    if (!accepts(file)) return;
+    const relativePath = path.relative(workspaceRoot, file);
     const destination = path.join(stagingRoot, relativePath);
     // 存在を確かめてから写す間にも消えうる（実行中の run の一時ファイルなど）ため、
     // 写してみて ENOENT なら消えたものとして扱う。
@@ -299,7 +357,40 @@ export function stageBundledKata(
       rmSync(destination, { force: true });
     }
   };
-  return { stagingRoot, packageRoot, staged, ejected, productRepos, syncFile };
+  const sources: StagingSource[] = [
+    { sourceDir: workspaceDocs, accepts, syncFile },
+    ...productRepos.map((repo) => createProductRepoSource(workspaceRoot, stagingRoot, repo)),
+    ...mountSources,
+  ];
+  // 管理する側に index.md が無いときに置いた入口のページの、前に書いた内容。
+  const mountIndexPages = new Map(
+    mounts
+      .filter((mount) => !existsSync(path.join(mount.sourceDir, "index.md")))
+      .map((mount) => [
+        mount.siteDir,
+        readFileSync(path.join(stagingRoot, path.normalize(mount.siteDir), "index.md"), "utf8"),
+      ]),
+  );
+  const refreshEntryPages = (): void => {
+    for (const mount of mounts) {
+      const previous = mountIndexPages.get(mount.siteDir);
+      const content = refreshMountIndexPage(mount, stagingRoot, previous);
+      if (content === undefined) mountIndexPages.delete(mount.siteDir);
+      else mountIndexPages.set(mount.siteDir, content);
+    }
+    defaultPages = writeEntryPages(defaultPages);
+  };
+  return {
+    stagingRoot,
+    packageRoot,
+    staged,
+    ejected,
+    productRepos,
+    syncFile,
+    sources,
+    mountedFiles,
+    refreshEntryPages,
+  };
 }
 
 // doc-index の package 側 kata エントリ（例: "node_modules/specdojo/docs/ja/specdojo/..."）を
