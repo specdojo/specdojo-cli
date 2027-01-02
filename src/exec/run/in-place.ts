@@ -109,7 +109,7 @@ import {
   reviewSubjectPaths,
 } from "./schedule-prepare.js";
 import { readLaterHumanFinalizeTaskIds } from "../finalize-gate.js";
-import { reviewTaskBlockReason } from "../review-completion.js";
+import { reviewResultVerdict, reviewTaskBlockReason } from "../review-completion.js";
 import {
   captureReviewSubjects,
   changedReviewSubjectReason,
@@ -866,6 +866,9 @@ export async function runInPlaceMode(opts: RunOpts): Promise<void> {
           laterFinalizeTaskIds: () => readLaterHumanFinalizeTaskIds(schedulePath, task.id),
         })
       : undefined;
+  // verdict を読めずに止めたときは、読めなかった値と次の操作を、後の未記入の理由で上書きしない。
+  const stoppedByUnreadableVerdict =
+    !!reviewBlockReason && !!resultPath && reviewResultVerdict(resultPath) === undefined;
   if (reviewBlockReason) {
     effectiveExit = 1;
     blockReason = reviewBlockReason;
@@ -893,6 +896,7 @@ export async function runInPlaceMode(opts: RunOpts): Promise<void> {
   }
   if (
     exitCode === 0 &&
+    !stoppedByUnreadableVerdict &&
     resultPath &&
     task &&
     isResultUnfilled(resultPath, task.mode ?? "edit", resultScaffold)

@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import type { ReviewGradeOutcome } from "../review/grade.js";
-import { isReviewVerdict, type ReviewVerdict } from "../review/types.js";
+import { isReviewVerdict, REVIEW_VERDICTS, type ReviewVerdict } from "../review/types.js";
 import { reviewImprovementsText } from "./review-result-decision.js";
 
 // review の verdict のうち、タスクの完了可否を判断していない（保留を表す）値。review result を
@@ -52,6 +52,30 @@ export function reviewResultVerdict(resultPath: string): ReviewVerdict | undefin
   return isReviewVerdict(value) ? value : undefined;
 }
 
+/** Text on the verdict line of a review result; empty when the line or its value is missing. */
+function recordedVerdictText(resultPath: string): string {
+  if (!existsSync(resultPath)) return "";
+  return (
+    readFileSync(resultPath, "utf8")
+      .match(/^- verdict:(.*)$/m)?.[1]
+      ?.trim() ?? ""
+  );
+}
+
+const RECORDED_VERDICT_LIMIT = 100;
+
+/** Block reason of a review that recorded no verdict, or a value that is not a review verdict. */
+function unreadableVerdictReason(recorded: string): string {
+  const text = recorded.replace(/\s+/gu, " ").trim();
+  const shown =
+    text.length > RECORDED_VERDICT_LIMIT ? `${text.slice(0, RECORDED_VERDICT_LIMIT)}...` : text;
+  return (
+    (shown ? `review result has an unknown verdict: ${shown}` : "review result has no verdict") +
+    `; need=release the claim of the review task and run the review again so that the result has ` +
+    `a line \`- verdict: <value>\` with one of ${REVIEW_VERDICTS.join(", ")} and nothing after it`
+  );
+}
+
 const UNMET_ITEMS_LIMIT = 400;
 
 /**
@@ -74,7 +98,8 @@ function unconfirmedIncompleteReason(unmetItems: string | undefined): string {
  * Decide whether a review task must be blocked instead of completed. A grade that still failed
  * after its retries, or a pending verdict, leaves the subject without a usable grade. An
  * `incomplete` verdict is left to the person who confirms the subject afterwards; when no such
- * task follows, the review is blocked so that the unmet subject is not recorded as done.
+ * task follows, the review is blocked so that the unmet subject is not recorded as done. A
+ * scheduled review without a readable verdict made no decision, so it is blocked as well.
  * Returns the block reason with the next action, or undefined when completion may proceed.
  */
 export function reviewCompletionBlockReason(params: {
@@ -88,6 +113,11 @@ export function reviewCompletionBlockReason(params: {
   laterFinalizeTaskIds?: readonly string[];
   /** Unmet items recorded in the review result, for the block reason. */
   unmetItems?: string;
+  /**
+   * Text on the verdict line (empty when there is none) of a scheduled review whose `verdict` is
+   * undefined. Omit it for a review outside a schedule, which then completes as before.
+   */
+  unreadableVerdict?: string;
 }): string | undefined {
   const { verdict, gradeOutcome } = params;
   if (gradeOutcome?.action === "failed") {
@@ -97,6 +127,9 @@ export function reviewCompletionBlockReason(params: {
       `; ref=grade run ${gradeOutcome.runId}` +
       reviewHoldScopeAndOwner(params.hold)
     );
+  }
+  if (verdict === undefined && params.unreadableVerdict !== undefined) {
+    return unreadableVerdictReason(params.unreadableVerdict);
   }
   if (verdict && PENDING_REVIEW_VERDICTS.has(verdict)) {
     // 鮮度不足と review 中の変更は評価し直せば進むため、停止範囲と補完担当は評価不能にだけ残す。
@@ -117,20 +150,24 @@ export function reviewTaskBlockReason(params: {
   hold?: ReviewHoldContext;
   /**
    * Looks up the human finalize tasks that follow this review for the same subject. It is
-   * called only for an `incomplete` verdict. Omit it, or return undefined, for a task outside a
-   * schedule: no finalize task can follow it, so its absence is no reason to block (PJR-4C46).
+   * called only for an `incomplete` or unreadable verdict. Omit it, or return undefined, for a
+   * task outside a schedule: no finalize task can follow it, so its absence is no reason to block
+   * (PJR-4C46), and an unreadable verdict is left to the person who ran the review (PJR-R9C2).
    */
   laterFinalizeTaskIds?: () => readonly string[] | undefined;
 }): string | undefined {
   if (params.mode !== "review") return undefined;
   const verdict = reviewResultVerdict(params.resultPath);
   const laterFinalizeTaskIds =
-    verdict === "incomplete" ? params.laterFinalizeTaskIds?.() : undefined;
+    verdict === undefined || verdict === "incomplete" ? params.laterFinalizeTaskIds?.() : undefined;
   return reviewCompletionBlockReason({
     verdict,
     ...(params.gradeOutcome ? { gradeOutcome: params.gradeOutcome } : {}),
     ...(params.hold ? { hold: params.hold } : {}),
-    ...(laterFinalizeTaskIds
+    ...(laterFinalizeTaskIds && verdict === undefined
+      ? { unreadableVerdict: recordedVerdictText(params.resultPath) }
+      : {}),
+    ...(laterFinalizeTaskIds && verdict === "incomplete"
       ? {
           laterFinalizeTaskIds,
           unmetItems: reviewImprovementsText(readFileSync(params.resultPath, "utf8")),

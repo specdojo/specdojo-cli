@@ -420,7 +420,7 @@ specdojo:
 | approach に応じた確認 | `approach` に応じて確認した内容                                                                                                                               |
 | decision              | `verdict`（タスク完了可否の 6 値。値の一覧は次のとおり）                                                                                                      |
 
-`verdict` は `complete` / `complete-with-findings` / `incomplete` / `grade-stale` / `grade-unavailable` / `changed-during-review` のいずれかです。`pm-review-viewpoints.yaml` の `verdict_definitions` も同じ 6 値を定義します。各値を選ぶ条件は、`review plan の構成` に示した共通規約の表に従います。verdict が `complete` 以外でも、review result を記録できた場合は正常終了します。runner は verdict に応じて再評価または再計画へ進みます。schedule のタスクでは、`grade-stale` / `grade-unavailable` / `changed-during-review` の review を done にせず blocked にします。
+`verdict` は `complete` / `complete-with-findings` / `incomplete` / `grade-stale` / `grade-unavailable` / `changed-during-review` のいずれかです。`pm-review-viewpoints.yaml` の `verdict_definitions` も同じ 6 値を定義します。各値を選ぶ条件は、`review plan の構成` に示した共通規約の表に従います。verdict が `complete` 以外でも、review result を記録できた場合は正常終了します。runner は verdict に応じて再評価または再計画へ進みます。schedule のタスクでは、`grade-stale` / `grade-unavailable` / `changed-during-review` の review を done にせず blocked にします。verdict の行が無いか、値が 6 値のどれでもない review も blocked にし、読めなかった値と次の操作を block の理由に残します。
 
 `incomplete` の review は、同じ成果物の後ろに人の確定のタスクがあるかで扱いが分かれます。人の確定のタスクは、その review に直接または間接に依存し、`execution: human` で `approach` が `finalize` か `bootstrap-finalize` のタスクです。中止または完了済みのものは数えません。
 
@@ -431,7 +431,7 @@ specdojo:
 
 止まった review は、未充足を直してから claim を解放し、review を実行し直します。直す作業がそのタスクに収まらないときは、`specdojo register add` で起票します。runner は登録簿の項目を自動では作りません。`complete` と `complete-with-findings` の扱いは、後ろの確定のタスクの有無で変わりません。
 
-schedule に無い review（`exec run --plan` に渡した plan など）は、後ろに確定のタスクが付かないため、`incomplete` でも blocked にしません。未充足の扱いは、review を流した人が review result を読んで判断します。schedule を読めないときは、schedule に無いと確かめられないため blocked にします。
+schedule に無い review（`exec run --plan` に渡した plan など）は、後ろに確定のタスクが付かないため、`incomplete` でも blocked にしません。未充足の扱いは、review を流した人が review result を読んで判断します。verdict を読めないときも同じです。schedule を読めないときは、schedule に無いと確かめられないため blocked にします。
 
 ### 3.9. grade の結果を review の入力にする規則
 

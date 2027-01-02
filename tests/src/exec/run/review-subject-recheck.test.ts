@@ -82,10 +82,10 @@ function run(prepared: PreparedTask): ReturnType<typeof runPreparedTask> {
   );
 }
 
-/** The review agent records `complete`; `during` is what happens while it runs. */
-function reviewAgent(during: () => void): void {
+/** The review agent records `content`; `during` is what happens while it runs. */
+function reviewAgent(during: () => void, content = RESULT): void {
   vi.mocked(runWithRetry).mockImplementation(async () => {
-    write(join(worktree, RUN, "result.md"), RESULT);
+    write(join(worktree, RUN, "result.md"), content);
     during();
     return {
       result: "success",
@@ -186,5 +186,30 @@ describe("runPreparedTask review subject check", () => {
     expect(result).toBe("failure");
     expect(runWithRetry).not.toHaveBeenCalled();
     expectChangedDuringReview("integration checkout");
+  });
+});
+
+describe("runPreparedTask review verdict check", () => {
+  it.each([
+    ["no verdict", "", "review result has no verdict; need="],
+    [
+      "an unknown verdict",
+      "- verdict: approve\n",
+      "review result has an unknown verdict: approve; need=",
+    ],
+  ])("blocks instead of completing a review with %s", async (_name, line, stated) => {
+    reviewAgent(() => undefined, RESULT.replace("- verdict: complete\n", line));
+
+    const result = await run(preparedReview());
+
+    expect(result).toBe("failure");
+    expect(spawnComplete).not.toHaveBeenCalled();
+    expect(spawnBlock).toHaveBeenCalledOnce();
+    const [, taskId, by, reason] = vi.mocked(spawnBlock).mock.calls[0]!;
+    expect([taskId, by]).toEqual([TASK_ID, "reviewer"]);
+    expect(reason).toContain(stated);
+    const recorded = readFileSync(join(worktree, RUN, "result.md"), "utf8");
+    expect(recorded).toContain("status: blocked");
+    expect(recorded).toContain("block_reason:");
   });
 });
