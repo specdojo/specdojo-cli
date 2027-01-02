@@ -100,7 +100,7 @@ tmux を含める構成（`--tmux`、または `recommended` 以上）では、�
 
 毎回の起動時には `post-start.sh` が Git・agent の設定 volume の作成・所有者・権限と、ホスト Git 設定の include を整えます。接続時には、接続中のプロセスを残して VS Code Server の残骸を整理し、cron を含む構成なら未起動のサービスを開始します。既定では ptyHost とその子孫、agent CLI（`claude`・`codex`・`agy`・`copilot`・`opencode`。Node.js での起動も含む）とその子孫を保護対象として表示します。ptyHost 配下のシェルに実行中の子があれば旧 server も残し、子が無い場合や tmux クライアントだけの場合は停止します。親を失った言語サーバーなど、agent 以外の拡張プロセスは停止対象です。停止候補と保護対象は `bash .devcontainer/kill-stale-vscode.sh --dry-run`、全体の一覧は `--list` で確認できます。ターミナル・CLI を含めて停止する場合だけ `--include-terminals` を付けます（`--dry-run` と併用可）。接続状態の確認ができない環境では停止を見送ります。
 
-文書サイトは `appPort` で 5173 を公開します。外からの接続を受け付ける前に、利用リポジトリの `package.json`（最上位）で Vite を差し替えて `npm install` を実行し、`npm ls vite` で確かめます。
+文書サイトは `appPort` でコンテナの 5173 を公開します。ホスト側の番号は、コンテナを作るときに起動スクリプトが選びます（「ホストを経由してコンテナへ接続する」を参照）。外からの接続を受け付ける前に、利用リポジトリの `package.json`（最上位）で Vite を差し替えて `npm install` を実行し、`npm ls vite` で確かめます。
 
 ```json
 "overrides": {
@@ -112,7 +112,7 @@ tmux を含める構成（`--tmux`、または `recommended` 以上）では、�
 
 VitePress が使う Vite 5 系には、[外へ公開した開発用サーバーで認証なしに任意のコードが動く脆弱性](https://github.com/advisories/GHSA-p4f5-76q4-ffq7)の修正版がありません。`@specdojo/docs-site` の中の `overrides` は利用者に効かないため、差し替えは利用リポジトリに書きます。pnpm や Yarn では、それぞれの差し替えの指定を使います。脆弱な版のまま、または版が分からないまま外からの接続を受け付ける指定をすると、`specdojo-docs-site dev` は起動せずに止まります。
 
-差し替えた後に `npx specdojo-docs-site dev . --host 0.0.0.0 --port 5173` を起動し、作業端末では SSH サンプルの `LocalForward 5173 127.0.0.1:5173` を使って閲覧できます。`runArgs` には `host.docker.internal` をホストの gateway へ解決する設定も入ります。動作の詳細は [[specdojo:command-reference-setup|CLIコマンドリファレンス（導入と設定）]] の `devcontainer scaffold` を参照してください。
+差し替えた後に `npx specdojo-docs-site dev . --host 0.0.0.0 --port 5173` をコンテナの中で起動し、作業端末では、本体スクリプトが示す `LocalForward` の行を SSH の設定に足して閲覧できます。`runArgs` には `host.docker.internal` をホストの gateway へ解決する設定も入ります。動作の詳細は [[specdojo:command-reference-setup|CLIコマンドリファレンス（導入と設定）]] の `devcontainer scaffold` を参照してください。
 
 文書サイトには D2 CLI v0.9.0 も必要です。package 同梱の型に D2 の図があるため、利用リポジトリに D2 の図が無くても要ります。生成した `.devcontainer/` では、`post-create.sh` が `install-d2.sh` を呼び、版と SHA-256 を確かめて `~/.local/bin` に入れます（Linux の amd64 と arm64）。取得に失敗してもコンテナの作成は続き、手で入れる方法を警告に示します。
 
@@ -153,6 +153,14 @@ VitePress が使う Vite 5 系には、[外へ公開した開発用サーバー�
    ```
 
 本体スクリプトは、稼働中のコンテナにはそのまま入り、停止中なら `docker start` で起こします。どちらの場合もホスト側に Node.js は要りません。コンテナが無いときだけ、Dev Container CLI の `devcontainer up` を利用者のログインシェル（`"$SHELL" -lic`）経由で動かします。CLI が見つからない場合は、CLI と Node.js があるディレクトリをホスト側の環境変数 `SPECDOJO_NODE_BIN` に設定します。mise では shims のディレクトリ（例: `~/.local/share/mise/shims`）です。
+
+文書サイトのホスト側の番号は、本体スクリプトが次のように扱います。
+
+- コンテナを作るとき、`SPECDOJO_DOCS_PORT` があればその番号を、無ければ 5173 から 5199 までで、待ち受けもほかのコンテナ（停止中を含む）の割り当ても無い最初の番号を使います。番号を固定した `devcontainer.json` では選びません。`ss` も `netstat` も使えず空きを調べられないときは、その旨を示して 5173 で続けます。
+- tmux に入る前に、Docker が実際に公開している番号で、開く URL を示します。SSH で接続しているときは、作業端末の `~/.ssh/config` に足す `LocalForward` の行も示します。表示は、tmux を抜ける（`Ctrl-b d`）と読み返せます。
+- 停止中のコンテナの番号が埋まっていて起動できないときは、理由と作り直しのコマンドを示して終わります。コンテナの削除と作り直しは自分で行います。
+
+`LocalForward` を書き直さずに済むよう同じ番号を使い続けるときは、コンテナを作る前に、ラッパー（`~/bin/specdojo-tmux.sh`）の `export SPECDOJO_DOCS_PORT=5183` の行の `#` を外し、空いている番号にします。既存の project の切り替え方は、[[specdojo:environment-setup-guide|環境の準備ガイド]] の「文書サイトのホスト側の番号」を参照してください。
 
 コンテナ内の作業ディレクトリはマウント情報から、実行ユーザーは `devcontainer.json` の `remoteUser` から自動で求めます。開発サーバなどのポートの転送は「入れ子のリモート接続でポート転送が届かない」を参照してください。
 
@@ -305,7 +313,7 @@ tail -n 100 logs/specdojo-routine.log
 
 「作業端末 → SSH → ホスト → コンテナ」という入れ子構成では、エディタが動的に張るポート転送が作業端末まで届かないことがあります。エディタ側の転送機能は、エディタを起動している接続にのみ有効なためです。
 
-対処として、コンテナ側で固定ポートを公開し、SSH の local forwarding で転送します。
+対処として、コンテナのポートを `appPort` で公開し、SSH の local forwarding で転送します。次は、ホスト側の番号が 5173 のときの例です。
 
 ```text
 # ~/.ssh/config
@@ -313,7 +321,7 @@ Host <host>-tmux
   LocalForward 5173 127.0.0.1:5173
 ```
 
-`LocalForward` は 1 行につき 1 ポートを転送し、その設定を持つ SSH 接続にだけ有効です。`devcontainer.json` に `appPort` や `forwardPorts` の設定がある場合、`ssh-config.sample` の `<host>-tmux` にはその行が入ります。後からポートを増やしたときは、公開したポートごとに 1 行ずつ手で追加します。この方式は SSH 接続が張られている間有効で、エディタの起動有無に依存しません。
+`LocalForward` は 1 行につき 1 ポートを転送し、その設定を持つ SSH 接続にだけ有効です。`appPort` や `forwardPorts` に固定した番号がある場合、`ssh-config.sample` の `<host>-tmux` にはその行が入ります。文書サイトの番号を固定していない場合は行が入らないため、本体スクリプトが示す行を足し、接続し直します。後からポートを増やしたときは、公開したポートごとに 1 行ずつ手で追加します。この方式は SSH 接続が張られている間有効で、エディタの起動有無に依存しません。
 
 ### 6.2. 実行環境の起動に失敗する
 

@@ -14,6 +14,8 @@
       "Bash(npx specdojo register update:*)",
       "Bash(npx specdojo register list:*)",
       "Bash(npx specdojo where:*)",
+      "Bash(specdojo orchestrator brief:*)",
+      "Bash(npx specdojo orchestrator brief:*)",
       "Bash(specdojo orchestrator message:*)",
       "Bash(npx specdojo orchestrator message:*)"
     ],

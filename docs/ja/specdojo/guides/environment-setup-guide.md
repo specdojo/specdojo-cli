@@ -329,7 +329,7 @@ SpecDojo を入れた後は、`npx specdojo doctor --devcontainer` でまとめ�
 
 #### 6.5.2. プロダクトの開発サーバーをコンテナの外のブラウザで見る
 
-`init` が作る `devcontainer.json` が公開するコンテナのポートは 5173 だけです（ホスト側の番号は「ホストのポートが重なって起動しない」を参照）。Astro の既定の 4321 などは、そのままではホストのブラウザで開けないことがあります。次のどちらかを使います。どちらも、サーバーは `--host` で起動します。
+`init` が作る `devcontainer.json` が公開するコンテナのポートは 5173 だけです（ホスト側の番号は「文書サイトのホスト側の番号」を参照）。Astro の既定の 4321 などは、そのままではホストのブラウザで開けないことがあります。次のどちらかを使います。どちらも、サーバーは `--host` で起動します。
 
 - 公開済みの 5173 を使う（Astro や Vite の例）。SpecDojo の文書サイトも 5173 を使うため、同時には起動できません。
 
@@ -340,7 +340,7 @@ SpecDojo を入れた後は、`npx specdojo doctor --devcontainer` でまとめ�
 - `.devcontainer/devcontainer.json` の `appPort` にポートを足し、コンテナを作り直します（VS Code は「Dev Containers: Rebuild Container」、CLI は `devcontainer up --workspace-folder . --remove-existing-container`）。
 
   ```json
-  "appPort": [5173, 4321]
+  "appPort": ["127.0.0.1:${localEnv:SPECDOJO_DOCS_PORT:5173}:5173", 4321]
   ```
 
 ポートを足した `devcontainer.json` は、`update` と `doctor` が「手を加えた写し」の差分として示します。残す場合は、[[specdojo:command-reference-setup|CLIコマンドリファレンス（導入と設定）]] の「意図して残す差分」の手順で理由を記録します。
@@ -349,28 +349,52 @@ SpecDojo を入れた後は、`npx specdojo doctor --devcontainer` でまとめ�
 
 `package.json` は、`exec run` の executor が作成も変更もできない保護されたファイルです。そのため、新しいサイトの土台作りは `exec run` だけでは終わりません。先にオーケストレーター（または自分）が `package.json` を用意して commit し、残りを `exec run` に任せます。Dev Container を使わない場合も同じです。保護の範囲は、[[specdojo:exec-config-guide|exec設定ガイド]] の「親 runner が実行する設定と Git 状態の変更ガード」を参照してください。
 
-#### 6.5.4. ホストのポートが重なって起動しない
+#### 6.5.4. 文書サイトのホスト側の番号
 
-別のリポジトリのコンテナなどがホストの同じ番号を使っていると、コンテナの起動が次のエラーで失敗します。
+生成する `devcontainer.json` には、ホスト側の番号を書きません。番号はコンテナを作るときに決まり、作り直すまで変わりません。コンテナの中は 5173 のままで、公開先は `127.0.0.1` だけです。
+
+```json
+"appPort": ["127.0.0.1:${localEnv:SPECDOJO_DOCS_PORT:5173}:5173"]
+```
+
+| コンテナの作り方                                        | ホスト側の番号                                                     |
+| ------------------------------------------------------- | ------------------------------------------------------------------ |
+| 起動スクリプト（`.specdojo/host/devcontainer-tmux.sh`） | 環境変数 `SPECDOJO_DOCS_PORT`。無ければ、5173 から空いている番号   |
+| `devcontainer up` や VS Code で直接作る                 | 環境変数 `SPECDOJO_DOCS_PORT`。無ければ 5173（空きは確かめません） |
+
+起動スクリプトは、tmux を含む構成の `init --devcontainer` か、`npx specdojo devcontainer host-script` が書き出します。ホストで次を流すと、番号を選んでコンテナを作り、開く URL を示してからコンテナの tmux に入ります。表示は、tmux を抜ける（`Ctrl-b d`）と読み返せます。
+
+```bash
+bash .specdojo/host/devcontainer-tmux.sh .
+```
+
+いつも同じ番号にしたいとき（SSH の転送など）は、次のどちらかにします。どちらも、次にコンテナを作るときから効きます。
+
+- 自分のホストだけで決める: ホスト側のラッパー（`~/bin/specdojo-tmux.sh`）に `export SPECDOJO_DOCS_PORT=5183` を書くか、コマンドの前に `SPECDOJO_DOCS_PORT=5183` を付けます。シェルの共通の設定に書くと、すべてのリポジトリが同じ番号になって重なります。
+- リポジトリで共有する: `appPort` を `["127.0.0.1:5183:5173"]` のように固定します。新しく作るときは `--devcontainer-port`（`init`）か `--host-port`（`devcontainer scaffold`）でも指定できます。
+
+0.23.5 以前に作った `devcontainer.json` は番号が固定されていて、版を上げても変わりません。空いている番号を選ぶ形に切り替える手順は次のとおりです。
+
+1. `npx specdojo update --files-only` で、起動スクリプトを新しい版にします。
+2. `.devcontainer/devcontainer.json` の `appPort` のうち、コンテナの 5173 を公開する値を上の形に書き換えます。`portsAttributes` の表示名の終わりに `(host port <番号>)` があれば、その前の空白とともに消します。
+3. 中の作業が終わっていることを確かめ、`docker rm -f <コンテナの ID>` でコンテナを消します（ID は `docker ps -a` で調べます）。コンテナの中だけにあるファイルは消えます。リポジトリと名前付き volume は残ります。
+4. 起動スクリプトでコンテナを作ります。SSH の `LocalForward` を使っている場合は、表示された行に合わせます。
+
+#### 6.5.5. ホストのポートが重なって起動しない
+
+ホストの番号がほかで使われていると、コンテナの起動が次のようなエラーで失敗します。番号を固定している場合、直接作った場合、停止している間に番号が埋まった場合に起きます。
 
 ```text
 Bind for 127.0.0.1:5173 failed: port is already allocated
 ```
 
-ホスト側の番号だけを変えます。コンテナの中は 5173 のままで、公開先は `127.0.0.1` だけです。
+番号を使っているものを止めるか、次の手順で作り直します。
 
-1. `.devcontainer/devcontainer.json` の `appPort` を、空いている番号（例は 5183）にします。`.devcontainer/remote-host/ssh-config.sample` を使う場合は、`LocalForward` も同じ番号にします。
+1. 番号を固定している場合は、`appPort` を空いている番号か、「文書サイトのホスト側の番号」の形に書き換えます。
+2. 起動スクリプトを使う場合は、表示されたコマンドでコンテナを消してから、もう一度流します。スクリプトは、自分ではコンテナを消しません。
+3. 起動スクリプトを使わない場合は、CLI では `SPECDOJO_DOCS_PORT=5183 devcontainer up --workspace-folder . --remove-existing-container` のように空いている番号を渡します。VS Code では「Dev Containers: Rebuild Container」です。
 
-   ```json
-   "appPort": ["127.0.0.1:5183:5173"]
-   ```
-
-2. 起動に失敗したコンテナを作り直します。VS Code は「Dev Containers: Rebuild Container」、CLI は `devcontainer up --workspace-folder . --remove-existing-container` です。
-3. ホストのブラウザでは `http://localhost:5183` を開きます。
-
-`init --devcontainer` と `devcontainer scaffold` は、番号の指定が無ければ 5173 から空いている番号を選び、番号と理由を表示します。選び方と指定方法は [[specdojo:command-reference-setup|CLIコマンドリファレンス（導入と設定）]] の `devcontainer scaffold` を参照してください。
-
-#### 6.5.5. provider を後から足す
+#### 6.5.6. provider を後から足す
 
 `.devcontainer/` がすでにあると、`init` や `config scaffold` で provider を足しても、コンテナの設定は変わりません。0.23.3 以前に Copilot を選んで作ったコンテナも、CLI とログインの保存先が入っていないため、同じ手順で反映します。
 

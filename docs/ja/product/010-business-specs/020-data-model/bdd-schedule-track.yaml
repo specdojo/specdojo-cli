@@ -2,7 +2,7 @@
 id: bdd-schedule-track
 type: data
 title: 業務データ辞書（スケジュールトラック）
-status: draft
+status: ready
 rulebook: specdojo:bdd-rulebook
 owners: [BA]
 
@@ -79,6 +79,7 @@ entities:
     description: >-
       期間を持つ計画要素。通常は一つの成果物の一つの段を扱い、成果物横断作業では複数の成果物をまとめて扱う。
       タスクは状態を持たず、状態は実行 event から求める。`id` はマイルストーンを含めて project 内で一意とする。
+      キーの `project_id` は親の計画の値で、`id` だけで project 内の一つに決まるため track は含めない。
       同じ作業（成果物、段の組、段、周回、反復が同じ）は、作り直しても保存済みの `id` を引き継ぐ。
       `id` のない既存トラックは、`local_id`・`phase_suffix`・track から `T-<TRACK>-<local_id>-<phase_suffix>`（反復があれば番号を付加）を導いて読む。
       導けないタスクは、エラーにせず読み飛ばす（`src/shared/schedule-index.ts`）。
@@ -86,7 +87,7 @@ entities:
     schema_ref: docs/specdojo/schemas/v1/sch-common.schema.yaml#/$defs/Task
     glossary_term_id: tm-task
     related_terms: [tm-planning-dependency, tm-phase, tm-owner-rule, tm-cross-deliverable-pass]
-    key_fields: [id]
+    key_fields: [project_id, id]
     fields:
       - logical_name: タスクID
         physical_name: id
@@ -136,10 +137,11 @@ entities:
       人の承認や文書の確定そのものは表さない。`id` はタスクを含めて project 内で一意とする
       （読込はマイルストーンどうしの重複を検出せず後の定義で上書きする。戦略からの生成では重複をエラーにする）。
       トラックに置いた節目は、戦略からトラックを作り直すと残らない。
+      キーの `project_id` は親の計画の値である。
     schema_ref: docs/specdojo/schemas/v1/sch-common.schema.yaml#/$defs/Milestone
     glossary_term_id: tm-milestone
     related_terms: [tm-phase-gate, tm-planning-dependency]
-    key_fields: [id]
+    key_fields: [project_id, id]
     fields:
       - logical_name: マイルストーンID
         physical_name: id

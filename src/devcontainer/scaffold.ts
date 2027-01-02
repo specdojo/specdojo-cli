@@ -21,7 +21,7 @@ import {
   chooseHostPort,
   CONTAINER_DOCS_PORT,
   docsAppPort,
-  LAST_HOST_PORT_CANDIDATE,
+  OPEN_DOCS_APP_PORT,
   type HostPortDecision,
   type HostPortEnvironment,
 } from "./host-port.js";
@@ -50,11 +50,11 @@ export interface RunDevcontainerScaffoldOptions {
    */
   timeZone?: string | null;
   /**
-   * Host port of the docs site. When omitted, `runDevcontainerScaffold` chooses a free one and
-   * `renderDevcontainerFiles` uses the port of the container (5173).
+   * Fixed host port of the docs site. When omitted, `runDevcontainerScaffold` keeps the fixed port of
+   * the current file, and otherwise the port is left open until the container is created.
    */
   hostPort?: number;
-  /** What the choice of the host port asks the machine (replaced by tests). */
+  /** What the check of the host port asks the machine (replaced by tests). */
   hostPortEnvironment?: HostPortEnvironment;
   /** Language of the screen text and the comments in ssh-config.sample (`output_locale`). */
   locale?: OutputLocale;
@@ -311,7 +311,8 @@ function extractPortNumber(value: unknown): number | undefined {
   if (typeof value === "number") {
     return Number.isInteger(value) && value > 0 && value <= 65535 ? value : undefined;
   }
-  if (typeof value === "string") {
+  // 変数を含む番号は、コンテナを作るまで決まらない。
+  if (typeof value === "string" && !value.includes("${")) {
     const trimmed = value.trim();
     const withoutProto = trimmed.replace(/\/(tcp|udp)$/, "");
     const parts = withoutProto.split(":");
@@ -349,7 +350,12 @@ export function extractPublishedPorts(devcontainer: Record<string, unknown>): nu
   return ports;
 }
 
-export function generateSshConfigSample(ports: number[], locale?: OutputLocale): string {
+/** `docsPortOpen` は、文書サイトのホスト側の番号がコンテナを作るまで決まらないことを表す。 */
+export function generateSshConfigSample(
+  ports: number[],
+  locale?: OutputLocale,
+  docsPortOpen = false,
+): string {
   const t = devcontainerTranslator(locale);
   const lines: string[] = [
     `# ${t("sshConfig.title")}`,
@@ -373,11 +379,12 @@ export function generateSshConfigSample(ports: number[], locale?: OutputLocale):
     "  RemoteCommand ~/bin/specdojo-tmux.sh",
   ];
 
-  if (ports.length > 0) {
-    for (const port of ports) {
-      lines.push(`  LocalForward ${port} 127.0.0.1:${port}`);
-    }
-  } else {
+  for (const port of ports) {
+    lines.push(`  LocalForward ${port} 127.0.0.1:${port}`);
+  }
+  if (docsPortOpen) {
+    lines.push(`  # ${t("sshConfig.docsPortOpen")}`, `  # ${t("sshConfig.forwardExample")}`);
+  } else if (ports.length === 0) {
     lines.push(`  # ${t("sshConfig.addForward")}`, `  # ${t("sshConfig.forwardExample")}`);
   }
 
@@ -449,9 +456,10 @@ export async function renderDevcontainerFiles(
     devcontainer.containerEnv.SPECDOJO_DEVCONTAINER_DIR = `${devcontainer.workspaceFolder}/.devcontainer`;
   }
   if (opts.timeZone) setContainerTimeZone(devcontainer, opts.timeZone);
-  const hostPort = opts.hostPort ?? CONTAINER_DOCS_PORT;
-  if (hostPort !== CONTAINER_DOCS_PORT) {
-    devcontainer.appPort = [docsAppPort(hostPort)];
+  const { hostPort } = opts;
+  // 雛形の appPort は番号を決めない形。固定する番号があるときだけ置き換える。
+  if (hostPort !== undefined) devcontainer.appPort = [docsAppPort(hostPort)];
+  if (hostPort !== undefined && hostPort !== CONTAINER_DOCS_PORT) {
     // portsAttributes のキーはコンテナの中の番号のため、ホスト側の番号は表示名に書く。
     devcontainer.portsAttributes[String(CONTAINER_DOCS_PORT)].label += ` (host port ${hostPort})`;
   }
@@ -748,7 +756,11 @@ fi`);
   );
 
   const publishedPorts = extractPublishedPorts(devcontainer);
-  const sshConfigScript = generateSshConfigSample(publishedPorts, opts.locale);
+  const sshConfigScript = generateSshConfigSample(
+    publishedPorts,
+    opts.locale,
+    [devcontainer.appPort].flat().includes(OPEN_DOCS_APP_PORT),
+  );
 
   return {
     devcontainer,
@@ -763,18 +775,15 @@ fi`);
   };
 }
 
-/** 選んだホスト側の番号と理由の文。 */
+/** ホスト側の番号の決まり方の文。 */
 function hostPortReport(decision: HostPortDecision, locale: OutputLocale | undefined): string {
   const t = screenTranslator(locale);
-  const values = { port: String(decision.port), last: String(LAST_HOST_PORT_CANDIDATE) };
-  switch (decision.reason) {
-    case "specified":
-      return t(decision.inUse ? "hostPort.specifiedInUse" : "hostPort.specified", values);
-    case "busy":
-      return t("hostPort.busy", { ...values, busy: decision.busy.join(", ") });
-    default:
-      return t(`hostPort.${decision.reason}`, values);
+  if (decision.reason === "open") return t("hostPort.open");
+  const port = String(decision.port);
+  if (decision.reason === "existing") {
+    return t("hostPort.existing", { port, entry: OPEN_DOCS_APP_PORT });
   }
+  return t(decision.inUse ? "hostPort.specifiedInUse" : "hostPort.specified", { port });
 }
 
 export async function runDevcontainerScaffold(opts: RunDevcontainerScaffoldOptions): Promise<void> {

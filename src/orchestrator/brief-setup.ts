@@ -132,7 +132,14 @@ export function collectSetupFacts(
   const hasMain = known.has(`refs/heads/${STABLE_BRANCH}`);
   const base = hasMain ? STABLE_BRANCH : "HEAD";
   const committed = configAt(rootDir, hasMain ? `refs/heads/${STABLE_BRANCH}` : "HEAD", prefix);
-  const status = gitProbe(rootDir, ["status", "--porcelain", "--", CONFIG_RELATIVE_PATH]);
+  // 素の `git status` は index の控えを書き直すため、読むだけに保つ指定を付ける。
+  const status = gitProbe(rootDir, [
+    "--no-optional-locks",
+    "status",
+    "--porcelain",
+    "--",
+    CONFIG_RELATIVE_PATH,
+  ]);
   const configEdited = status.stdout !== "";
   const configPending = (id: string): boolean => {
     const entry = committed?.projects[id];

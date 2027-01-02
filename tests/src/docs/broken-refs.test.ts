@@ -40,7 +40,7 @@ describe("extractDocReferences", () => {
 
   it("ignores examples in code and placeholders of the notation", () => {
     const content = [
-      "`[[inline]]` `` [[double\\|x]] `y` `` [[...]] [[specdojo:...]] [[specdojo:]] [[<project-id>:<id>]]",
+      "`[[inline]]` `` [[double\\|x]] `y` `` [[...]] [[specdojo:...]] [[specdojo:]] [[id]] [[<project-id>:<id>]]",
       "",
       "- item",
       "",

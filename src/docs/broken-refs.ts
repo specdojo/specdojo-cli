@@ -138,8 +138,8 @@ function wikilinkReferences(content: string, isYaml: boolean): DocReference[] {
         // `[[id\|title]]` in a table cell leaves the escape on the id.
         // `[[id#heading]]` is judged by its document only.
         const id = parseWikiRef(match[1]!).id.replace(/\\$/, "").split("#")[0]!.trim();
-        // `[[...]]`, `[[specdojo:]]` and `[[<id>]]` describe the notation, not a document.
-        if (!/\p{L}/u.test(id) || /[<>{}]|\.\.\.|:$/.test(id)) continue;
+        // `[[...]]`, `[[specdojo:]]`, `[[id]]` and `[[<id>]]` describe the notation, not a document.
+        if (!/\p{L}/u.test(id) || id === "id" || /[<>{}]|\.\.\.|:$/.test(id)) continue;
         // In YAML, `[[a, b]]` is a nested sequence.
         if (isYaml && !DOC_ID_RE.test(id)) continue;
         references.push({ line: index + 1, id, source: "wikilink" });

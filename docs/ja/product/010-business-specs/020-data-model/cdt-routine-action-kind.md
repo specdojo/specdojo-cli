@@ -2,7 +2,7 @@
 specdojo:
   id: cdt-routine-action-kind
   type: data
-  status: draft
+  status: ready
   rulebook: specdojo:cdt-rulebook
   based_on:
     - bdd-routine-definition

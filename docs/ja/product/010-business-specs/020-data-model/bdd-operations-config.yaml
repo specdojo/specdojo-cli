@@ -2,7 +2,7 @@
 id: bdd-operations-config
 type: data
 title: 業務データ辞書（運用・構成定義）
-status: draft
+status: ready
 rulebook: specdojo:bdd-rulebook
 owners: [BA]
 
@@ -13,13 +13,13 @@ entities:
   - logical_name: 人間メンバー
     physical_name: human_member
     description: >-
-      project の名簿（`members_path` が指す `pm-members.yaml`）に登録し、作業と人間としての判断を担う参加者。project ごとに管理する。
+      project の名簿（`members_path` が指す `pm-members.yaml`）に登録し、作業と人間としての判断を担う参加者。project ごとに管理し、キーの `project_id` は名簿の文書の項目である。
       `type: agent` のメンバーはこの名簿に置けず、置くと読込が失敗する。名簿の文書項目（`version`・`rules` など）は作成規則 [[specdojo:pm-members-rulebook|プロジェクトメンバー定義作成ルール]] と schema に従う。
       読込は schema で検査する。根拠: `src/shared/specdojo-members.ts`（`loadMemberRoster`）。
     schema_ref: docs/specdojo/schemas/v1/pm-members.schema.yaml#/$defs/HumanMember
     glossary_term_id: tm-human-member
     related_terms: [tm-human-roster, tm-member-nickname, tm-role]
-    key_fields: [nickname]
+    key_fields: [project_id, nickname]
     fields:
       - logical_name: 識別名
         physical_name: nickname
@@ -235,8 +235,9 @@ entities:
     description: >-
       親の検証の前の走査で指摘されたテスト側のファイルを、人が確認して実行を許した記録（`pipeline.test_code_scan.approvals`）。
       承認は確認した内容だけに有効で、ファイルが変われば再承認が要る。承認が無い指摘があると、親の検証を実行せずに止まる。
+      キーの `file_path` は親の共通実行設定の置き場である。
     schema_ref: docs/specdojo/schemas/v1/exec-defaults.schema.yaml#/$defs/PipelineDefaults/properties/test_code_scan/properties/approvals/items
-    key_fields: [path, sha256]
+    key_fields: [file_path, path, sha256]
     fields:
       - logical_name: 対象ファイル
         physical_name: path
@@ -256,10 +257,11 @@ entities:
     description: >-
       `providers.<name>` に置く、実行基盤ごとの起動方法と障害対応。指定した項目は共通値の全体を置き換え、省略した項目は共通値を使う。
       起動コマンドの雛形と変数には共通値が無い。雛形には認証情報と端末固有のパスを書かない。
+      キーの `file_path` は親の共通実行設定の置き場である。
     schema_ref: docs/specdojo/schemas/v1/exec-defaults.schema.yaml#/$defs/ProviderOverride
     glossary_term_id: tm-provider-override
     related_terms: [tm-agent-command-template, tm-agent-command-parameters, tm-provider-concurrency]
-    key_fields: [provider]
+    key_fields: [file_path, provider]
     fields:
       - logical_name: 実行基盤
         physical_name: provider
@@ -312,9 +314,10 @@ entities:
     physical_name: difficulty_route
     description: >-
       `routing` に置く、登録項目の難易度ごとの実行者と利用枠制限時の動作。CLI の指定が優先し、経路の無い難易度は優先度による自動選択になる。
+      キーの `file_path` は親の共通実行設定の置き場である。
     schema_ref: docs/specdojo/schemas/v1/exec-defaults.schema.yaml#/$defs/DifficultyRoute
     glossary_term_id: tm-difficulty-routing
-    key_fields: [difficulty]
+    key_fields: [file_path, difficulty]
     fields:
       - logical_name: 難易度
         physical_name: difficulty

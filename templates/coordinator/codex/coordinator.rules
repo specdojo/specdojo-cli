@@ -41,6 +41,24 @@ prefix_rule(
     not_match = ["npx specdojo coordinator plan draft --project _PROJECT_ID_"],
 )
 
+# 起動時に必ず読む `orchestrator brief` は読むだけのため、確認なしで許す。`orchestrator` のほかの
+# サブコマンドは、下の `message` を除き、書き込むためここに足さない。
+prefix_rule(
+    pattern = [["specdojo", "./node_modules/.bin/specdojo"], "orchestrator", "brief"],
+    decision = "allow",
+    justification = "orchestrator brief only reads the project's stage, cautions and next step.",
+    match = ["specdojo orchestrator brief --project _PROJECT_ID_"],
+    not_match = ["specdojo orchestrator handoff --project _PROJECT_ID_"],
+)
+
+prefix_rule(
+    pattern = ["npx", "specdojo", "orchestrator", "brief"],
+    decision = "allow",
+    justification = "orchestrator brief only reads the project's stage, cautions and next step.",
+    match = ["npx specdojo orchestrator brief --project _PROJECT_ID_"],
+    not_match = ["npx specdojo orchestrator handoff --project _PROJECT_ID_"],
+)
+
 # orchestrator message only reads and writes the local message inbox. It never writes to the
 # register, commits or runs anything, and it refuses itself when SPECDOJO_AGENT_ROLE is set.
 prefix_rule(

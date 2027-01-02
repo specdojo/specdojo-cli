@@ -2,7 +2,7 @@
 id: bdd-exec-event
 type: data
 title: 業務データ辞書（実行イベント）
-status: draft
+status: ready
 rulebook: specdojo:bdd-rulebook
 owners: [BA]
 

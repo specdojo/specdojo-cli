@@ -6,17 +6,25 @@ SpecDojo の利用者に影響する変更を記録します。
 
 ### 追加
 
+- **試験的**: 統括と、管理する project のオーケストレーターが、CLI の種類を問わずに指示・問い・返事を送り合う `orchestrator message` を足しました。既定では使えません。統括の設定の `coordinator.messages.enabled` を `true` にすると、`orchestrator brief` が未読・返事待ち・期限切れの件数を返し、`orchestrator attach` が届いた件数を画面に 1 行で知らせます。伝言は手元の受信箱だけに置き、承認の代わりにはなりません。名前と動きは次の版で変わることがあります。配る許可の設定では、このコマンドを確認なしで実行できます。確かめた範囲はコマンドリファレンスを参照してください（PJR-V63J）。
+- 複数の project をまとめて見る統括を、`config scaffold --coordinator` でまとめて置けるようにしました。宣言・skill・権限の設定・運用メモ・起動 script を足し、今あるファイルは `--force` のときだけ上書きします（PJR-7JPW）。
+- 2 つ目以降の project を足す `project add` と、統合ブランチ・作業ツリー・名簿・登録簿のうち無いものだけを作る `project prepare` を足しました。`--dry-run` で予定を確かめられ、commit と push はしません（PJR-H908）。
+- 新しいリポジトリの `init` が、全 provider の agent の定義・権限の設定・名簿・起動の設定を置くようにしました。仕事の割り当てと起動 script は選んだ provider だけで、設定の `auto_select_providers` が自動で選ぶ対象を絞ります。後から足すときは `config scaffold --provider <name>` を使います（PJR-CFMZ）。
 - `index broken-refs` を足しました。プロダクト文書とプロジェクト文書の全件で、指す先のない文書の参照（`[[id]]` と Frontmatter の文書 ID）を探し、文書・行・ID と総件数を示します。読み取りだけで、1 件以上あれば終了コード 1 を返すため、リリースの前の確認に使えます。`--json` でも出せます（PJR-N7JH）。
 - `exec records audit --base <ref>` を足しました。前回のリリースなどの基準の commit と今の内容を Git で比べ、CLI を通さずに書き換え・削除された個票とイベント、イベントの無い個票の変更、run の記録があるのに着手・停止・完了のイベントが無いタスクを、ID・ファイル・違いとともに示します。変更の件数と記録の欠けた件数も出します。読み取りだけで、違反があれば終了コード 1 を返します。run を伴わないタスクの変更の記録し忘れは見つけられません。`--json` でも出せます（PJR-BT1W）。
 
 ### 変更
 
+- `--project` を省いたとき、`SPECDOJO_PROJECT` の次に、今のブランチの名前から project を選ぶようにしました。決まらなければ、今までどおり `current_project` を使います（PJR-4QFT）。
 - オーケストレーターの指示文に「作業の前の起票」を足しました。ファイルや設定を変える作業は、オーケストレーターが自分で行うときも先に登録簿へ起票し、経緯と結果を個票に残します。導入と会話の中での実装の skill からも案内します。既存のプロジェクトには `specdojo update --files-only` で取り込みます（PJR-KRAB）。
 - `register add` で `todo` を起票したとき、agent の名簿か `exec-defaults.yaml` が無ければ、足りないファイルと用意するコマンド（`init --exec`）を標準エラー出力に 1 行で案内するようにしました。起票の結果と終了コードは変わりません（PJR-Q29S）。
 - `init` と `config scaffold --provider` で選んだ provider に、通常の executor か reporter の定義が名簿に無いとき、その provider を難しさごとの割り当て（`routing`）に入れていないことと、足りない定義・直し方を画面に示すようにしました。最初に選んだ provider が当たるときは、`init` の次の手順に agent で実行する案内が出ない理由も示します。今までどおり止まらず、書き出すファイルの中身は変わりません（PJR-9KDZ）。
 - 採点が、決める人と決める時機を書いた `_UNDECIDED_`・`_ASSUMPTION_` を「判断待ち」とし、重い指摘（major）にしないようにしました。判断待ちは grade result の `pending_decisions` に残り、`grade run`・`grade list` の出力、dashboard、review plan で、直す指摘が残る文書と見分けられます。`_TODO_` は今までどおり major です。今まで機械の検査の対象外だった `_UNDECIDED_` も、決める人か決める時機が無ければ、次に採点したときから major になります。この扱いは、文書の `status` が `draft` でも `ready` でも同じです（PJR-CW9C）。
 - 印に決める人と決める時機を添える書き方（例:「決める人: `PO`、決める時機: 受入試験の前」）を、ドキュメントメタ情報標準の「文脈の目印」に定めました。非機能要件・受入条件（SAC・BAC）・影響調査の rulebook・recipe・template・sample と、採点の観点 `vp-qe-config-validity` をこの書き方にそろえました。まだ行っていない受入の試行は、印を付けず普通の文で書きます。観点の文が変わったため、評価に使った観点の版を見る review の前の鮮度の判定で、既存の結果が古いと出ることがあります（PJR-CW9C）。
+- 配るオーケストレーターの許可の設定（claude・codex・antigravity・opencode）と、統括の許可の設定（claude・codex）で、起動時に読む `orchestrator brief` を確認なしで実行できるようにしました。画面の無い起動で断られるのを防ぐためです。許すのは読むだけの `orchestrator brief` だけで、`orchestrator handoff` などの扱いは変わりません。既存のリポジトリの設定は自動では変わりません。`npx specdojo update --files-only` で差分を確かめて取り込んでください（PJR-1E0P）。
 - exec 設定ガイド（日本語・英語）に「無人で動かすときの推奨の環境」を足しました。agent を動かすコンテナと親検証をやり直すコンテナを分け、見せるフォルダ・認証情報・通信を絞る形です。実機で通しての試しは済んでいません（PJR-ZGR2）。
+
+- `init --devcontainer` と `devcontainer scaffold` が、文書サイトのホスト側の番号を `devcontainer.json` に書かないようにしました。生成したときに空いていた番号が Git で共有され、後から埋まるとコンテナが起動しないためです。番号は、コンテナを作るときに起動スクリプト（`.specdojo/host/devcontainer-tmux.sh`）が 5173 から空いているものを選び、tmux に入る前に URL を（SSH 越しなら `LocalForward` の行も）示します。環境変数 `SPECDOJO_DOCS_PORT` で指定もできます。停止中のコンテナの番号が埋まっていて起動できないときは、理由と作り直しのコマンドを示します。`--devcontainer-port`・`--host-port` で指定した番号と、既存の `devcontainer.json` の固定の番号は変わりません。切り替え方は環境の準備ガイドの「文書サイトのホスト側の番号」にあります。起動スクリプトは `specdojo update --files-only` で取り込みます（PJR-9TQJ）。
 
 ### 不具合修正
 
@@ -31,6 +39,9 @@ SpecDojo の利用者に影響する変更を記録します。
 - schedule のタスクの統合だけを `exec resume` でやり直すとき、統合先の変更を取り込んだ後の内容を、親の検証で確かめずに統合する問題を直しました。登録項目の再開と同じく検証をすべて流し直し、失敗したら統合せずに、理由と次の操作を残して blocked にします。取り込むものが無ければ、今までどおり流し直しません（PJR-C4YW）。
 - ダッシュボードの「人の対応が要るもの」で、元になる記録（個票、登録簿の event、schedule、`ready.json`・`state.json`、カタログ、実行記録）があるのに読めないとき、「ありません」と表示するか生成が止まる問題を直しました。読めなかった記録のパスをその節に示し、ほかの記録の表示は続けます。記録がまだ無いときは、今までどおり「ありません」と表示します（PJR-4ZVF）。
 - schedule の review のタスクを worktree を使わずに実行し、止まる理由が重なったとき、後で調べた理由が先の理由を上書きする問題を直しました。worktree の実行と同じく、review の保留（評価の失敗・verdict）、review 中の対象の変更、result の未記入の順で、最初に当たった理由を残します。タスクが blocked になる条件は変わりません（PJR-TQSN）。
+- 設定の schema が、project ごとの親の検証（`parent_validations`・`parent_validations_exclude`）に書いた `lint-fm-changed`・`lint-md-changed`・`test-docs` を誤りとする問題を直しました。実行では今までも使えており、動きは変わりません。plan と result の schema の説明も今の置き場に直し、result の schema に `block_reason` を足しました（PJR-YFVA）。
+- 登録簿の項目の対象（`--target`）に、YAML の成果物をファイルの `id` で指定すると、成果物カタログに無いと拒まれることがある問題を直しました。Markdown の成果物と同じく、文書に書いた ID で指定できます。
+- `index broken-refs` が、記法の説明に使う `[[id]]` を参照切れに数える問題を直しました。
 
 ## [0.23.5] - 2027-01-01
 

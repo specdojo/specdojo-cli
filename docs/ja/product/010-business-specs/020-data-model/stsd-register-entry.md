@@ -2,7 +2,7 @@
 specdojo:
   id: stsd-register-entry
   type: data
-  status: draft
+  status: ready
   rulebook: specdojo:stsd-rulebook
   based_on:
     - bdd-register-entry
@@ -26,7 +26,7 @@ specdojo:
 ## 3. 状態の判定
 
 - 状態の正本: 個票 Frontmatter の `item_status`（`status` とは別の軸）。一覧や状態別ビューは派生物である
-- 個票の `status` との関係: `register close` と `register reject` は、`item_status` と合わせて個票の `status` も変え、`register reopen` は戻さない。変わる値と条件は [[stsd-deliverable|ステータス定義（成果物）]] の「適用範囲」を参照する。今の実装の動きを当面の扱いとしたもので、位置づけは「未決事項」に残す
+- 個票の `status` との関係: `register close` と `register reject` は、`item_status` と合わせて個票の `status` も変え、`register reopen` で再開しても戻さない。これは正規の動きで、基準は [[specdojo:pjr-rulebook|プロジェクト登録簿 作成ルール]] の「個票 status の遷移基準」とする（[[prj-0001:pjr-69mn-data-model-and-follow-up-decisions|PJR-69MN]]）。コマンドごとの動きは [[stsd-deliverable|ステータス定義（成果物）]] の「適用範囲」を参照する
 - 一意判定: `item_status` の単一の値を「状態一覧」と照合し、完了日時・結論・子項目から導出しない。起票済み・対応中・待機中・審査待ちを活動中、完了・決定済み・却下・延期を終端とする
 - 履歴との関係: 監査履歴の正本は追記型の event ファイルで、現在状態の再計算には使わない。状態変更では遷移元・遷移先・実行者・理由を記録し、履歴の最終到達状態と個票を一致させる
 - 互換の扱い: `item_status` が非空の文字列として読めない場合（未設定・空欄など）は、起票済みとして読む。読み取りだけの既定で、起票・遷移は八状態以外を認めない。状態値の別名は読み替えない
@@ -227,7 +227,7 @@ stateDiagram-v2
 | `T-10`、`T-14`、`T-22`、`T-24`                 | `register defer`  | `note`・`handoff` を拒否し、`completed_at` を付けない                                                                                                 |
 | `T-25`〜`T-40`、`T-42`                         | `register reopen` | 既定の再開先は起票済み。`conclusion` を保持し、待機中への再開で新しい理由を設定しない。`handoff` は起票済み以外への再開を拒否する                     |
 
-業務図にないが CLI が受け付ける次の操作は、採否を `M-01` の判断待ちとする。
+業務図にないが CLI が受け付ける次の操作は、採否を `M-01`（[[prj-0001:pjr-0cjz-register-transitions-outside-diagram|PJR-0CJZ]]）の判断待ちとする。
 
 - 起票済み以外を初期状態にする起票
 - `note` の着手・待機・審査と、完了した `note` の起票済み以外への再開
@@ -244,12 +244,9 @@ CLI の動作は、`npm run test:unit`（`tests/src/register/` を含む）の�
 
 ## 6. 未決事項
 
-- _UNDECIDED_: `M-01`（本書内の追跡番号。登録簿への起票と日程は未設定）「現行制約との対応」の業務図にない操作の採否。type 別の終了先は決定済みのため含めない。
+- _UNDECIDED_: `M-01`（[[prj-0001:pjr-0cjz-register-transitions-outside-diagram|PJR-0CJZ]]）「現行制約との対応」の業務図にない操作の採否。図を業務の規則として CLI は制限しないか、CLI を制限するかを決める。type 別の終了先は決定済みのため含めない。
   - 影響: 全状態、`T-01`、図表にない直接変更・再開先。
-  - 判断時点: これらを前提とする設計・テストを確定する前。決まるまで確定を留保し、Schedule の影響を評価する。
-  - 次のアクション: 方針判断を PJR に接続する。操作を制限するなら change-request で実装・運用規則を変え、認めるなら図表と共通条件へ加える。
-- _UNDECIDED_: 登録操作が個票の `status` を変える動きの位置づけと、再開した個票の `status` を戻すか。選ぶ範囲は [[stsd-deliverable|ステータス定義（成果物）]] の「未決事項」に示す。
-  - 影響: 完了・決定済み・却下への遷移と、その再開。`item_status` の遷移は変わらない。
-  - 決める人と時機: PO が、本書と [[stsd-deliverable|ステータス定義（成果物）]] を `ready` にする前。決まるまで「状態の判定」に示した動きのままとする。
+  - 決める人と時機: PO が、これらの操作を前提とする設計・テストを確定する前。決まるまで遷移表を業務の基準とする。
+  - 決まった後: CLI を制限するなら、change-request で実装・運用規則を変える。
 
 方針の影響先は `src/register/`、上記の schema とテスト、`pjr-rulebook.md`、`register-operation-guide.md`。状態や遷移 ID を使う仕様は [[cdfd-register|register 系の CDFD]]、[[bac-task-completion|業務受入条件（タスクの評価と完了）]]、[[bac-register-lifecycle|登録簿の業務受入条件]]、[[bps-register-resume-audit|登録簿・再開・監査・ID復旧]]、[[gl-register|用語集（登録簿）]]。

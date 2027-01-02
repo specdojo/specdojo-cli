@@ -5,6 +5,7 @@ import { resolveBasePath } from "../catalog/paths.js";
 import { collectDocIndexEntries } from "../docs/doc-index.js";
 import { readSpecdojoNamespace } from "../docs/frontmatter-namespace.js";
 import { isRepoQualifiedPath } from "../shared/catalog-paths.js";
+import { isYamlDocument, parseYamlMetadata } from "../shared/document-metadata.js";
 import { isBundledPackagePath } from "../shared/package-paths.js";
 import { repoResolverContextForProject, resolveCatalogFilePath } from "../shared/repo-resolver.js";
 import {
@@ -75,7 +76,10 @@ function catalogDeliverableDocIds(
       }
       if (path && existsSync(path)) {
         try {
-          const id = readSpecdojoNamespace(readFileSync(path, "utf8")).id;
+          const content = readFileSync(path, "utf8");
+          const id = isYamlDocument(path)
+            ? parseYamlMetadata(content)?.id
+            : readSpecdojoNamespace(content).id;
           if (typeof id === "string" && id.trim()) {
             ids.add(id.trim());
             continue;

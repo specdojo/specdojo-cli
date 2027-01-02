@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   chooseHostPort,
   hostPortEnvironment,
+  OPEN_DOCS_APP_PORT,
   parseHostPort,
   publishedDocsHostPort,
   reservedPortsFromInspect,
@@ -70,64 +71,71 @@ afterEach(() => {
 });
 
 describe("host port of the Dev Container", () => {
-  it("keeps 5173 when it is free", async () => {
-    await scaffold(machine());
-
-    expect(json().appPort).toEqual([5173]);
-    expect(stdout.join("")).toContain("5173 (it is not in use)");
-  });
-
-  it("chooses the next free port and keeps 5173 inside the container", async () => {
+  it("writes no number of this machine when none is given", async () => {
     await scaffold(machine([5173], { reserved: [5174] }));
 
-    expect(json().appPort).toEqual(["127.0.0.1:5175:5173"]);
-    expect(json().portsAttributes).toEqual({
-      "5173": { label: "SpecDojo docs (host port 5175)" },
-    });
-    expect(read("remote-host/ssh-config.sample")).toContain("LocalForward 5175 127.0.0.1:5175");
-    expect(stdout.join("")).toContain("5175 (in use: 5173, 5174)");
+    expect(json().appPort).toEqual(["127.0.0.1:${localEnv:SPECDOJO_DOCS_PORT:5173}:5173"]);
+    expect(json().portsAttributes).toEqual({ "5173": { label: "SpecDojo docs" } });
+    expect(read("remote-host/ssh-config.sample")).not.toMatch(/^\s*LocalForward/m);
+    expect(read("remote-host/ssh-config.sample")).toContain("# 例: LocalForward");
+    expect(stdout.join("")).toContain("decided when the container is created");
   });
 
-  it("uses the specified port and warns when it is in use", async () => {
-    await scaffold(machine([6000]), { hostPort: 6000 });
+  it("fixes the specified port in every generated file", async () => {
+    await scaffold(machine(), { hostPort: 5183 });
+
+    expect(json().appPort).toEqual(["127.0.0.1:5183:5173"]);
+    expect(json().portsAttributes).toEqual({
+      "5173": { label: "SpecDojo docs (host port 5183)" },
+    });
+    expect(read("remote-host/ssh-config.sample")).toContain("LocalForward 5183 127.0.0.1:5183");
+    expect(stdout.join("")).not.toContain("Warning: the specified host port");
+  });
+
+  it.each([
+    ["listened on", machine([6000])],
+    ["assigned to another container", machine([], { reserved: [6000] })],
+  ])("warns when the specified port is %s", async (_, environment) => {
+    await scaffold(environment, { hostPort: 6000 });
 
     expect(json().appPort).toEqual(["127.0.0.1:6000:5173"]);
     expect(stdout.join("")).toContain("Warning: the specified host port 6000");
   });
 
-  it("keeps the port of the existing file on --force", async () => {
-    await scaffold(machine(), { hostPort: 5183 });
-    await scaffold(machine([5183]), { force: true });
+  it.each([
+    [5173, [5173]],
+    [5183, ["127.0.0.1:5183:5173"]],
+  ])("keeps the fixed port %i of the existing file on --force", async (hostPort, appPort) => {
+    await scaffold(machine(), { hostPort });
+    await scaffold(machine([hostPort]), { force: true });
 
-    expect(json().appPort).toEqual(["127.0.0.1:5183:5173"]);
-    expect(stdout.join("")).toContain("kept from the current devcontainer.json");
+    expect(json().appPort).toEqual(appPort);
+    expect(stdout.join("")).toContain("the fixed port of the current devcontainer.json is kept");
   });
 
-  it("does not probe the ports inside a container", async () => {
-    await scaffold(machine([5173], { insideContainer: true }));
+  it("leaves an open port open on --force", async () => {
+    await scaffold(machine());
+    const before = read("devcontainer.json");
+    await scaffold(machine([5173]), { force: true });
 
-    expect(json().appPort).toEqual([5173]);
-    expect(stdout.join("")).toContain("cannot be checked from inside a container");
+    expect(read("devcontainer.json")).toBe(before);
   });
 
-  it("reports the port on --dry-run without writing", async () => {
+  it("does not check the specified port inside a container", async () => {
+    await expect(
+      chooseHostPort(repo, 6000, machine([6000], { insideContainer: true })),
+    ).resolves.toEqual({ port: 6000, reason: "specified", inUse: false });
+  });
+
+  it("reports how the port is decided on --dry-run without writing", async () => {
     await scaffold(machine([5173]), { dryRun: true });
 
-    expect(stdout.join("")).toContain("5174 (in use: 5173)");
+    expect(stdout.join("")).toContain("decided when the container is created");
     expect(() => json()).toThrow();
   });
 
-  it("guides to --host-port when no port is free", async () => {
-    const all = Array.from({ length: 27 }, (_, index) => 5173 + index);
-
-    await expect(chooseHostPort(repo, undefined, machine(all))).resolves.toEqual({
-      port: 5173,
-      reason: "noneFree",
-    });
-  });
-
-  it("lets update see no difference in the port", async () => {
-    await scaffold(machine([5173]));
+  it.each([undefined, 5173, 5183])("lets update see no difference for port %s", async (port) => {
+    await scaffold(machine(), { hostPort: port });
 
     const drift = await collectGeneratedDriftCandidates({
       repoRoot: repo,
@@ -153,6 +161,7 @@ describe("host port helpers", () => {
     expect(publishedDocsHostPort({ appPort: "5180:5173" })).toBe(5180);
     expect(publishedDocsHostPort({ appPort: [5173] })).toBe(5173);
     expect(publishedDocsHostPort({ appPort: [4321] })).toBeUndefined();
+    expect(publishedDocsHostPort({ appPort: [OPEN_DOCS_APP_PORT] })).toBeUndefined();
   });
 
   it("collects the ports of containers of other folders", () => {

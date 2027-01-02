@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 5868b68b3be6386e6d0ed61dc31dd0603584069a6cf40cc667c2bf1e2da05951
-    date: "2027-01-01"
+    source_hash: e715f4d78c02c7e974834d3398bfe4c6f54d3a430fb80b06f11eed3575997484
+    date: "2027-01-02"
 ---
 
 # Always-On Host Operation Guide
@@ -102,7 +102,7 @@ In setups that include tmux (`--tmux`, or `recommended` and above), a `.devconta
 
 At every start, `post-start.sh` takes care of creating the settings volumes of Git and the agents, of their owner and permissions, and of the include of the host's Git settings. On attaching, leftovers of VS Code Server are cleaned up while processes that are still connected are left running, and in setups that include cron, the service is started if it has not been started. By default, ptyHost and its descendants, and the agent CLIs (`claude`, `codex`, `agy`, `copilot`, and `opencode`, including when started with Node.js) and their descendants, are shown as protected. If a shell under ptyHost has a running child, the old server is also kept; if there is no child, or only a tmux client, it is stopped. Extension processes other than agents, such as language servers that have lost their parent, are to be stopped. Check the candidates to stop and what is protected with `bash .devcontainer/kill-stale-vscode.sh --dry-run`, and the whole list with `--list`. Add `--include-terminals` only when you stop terminals and CLIs as well (it can be used together with `--dry-run`). In an environment where the state of connections cannot be checked, nothing is stopped.
 
-Port 5173 is published with `appPort` for the documentation site. Before accepting connections from outside, replace Vite in the `package.json` of the adopting repository (the root one), run `npm install`, and check the result with `npm ls vite`.
+Port 5173 of the container is published with `appPort` for the documentation site. The port on the host is chosen by the main script when it creates the container (see “Connecting to the container through the host”). Before accepting connections from outside, replace Vite in the `package.json` of the adopting repository (the root one), run `npm install`, and check the result with `npm ls vite`.
 
 ```json
 "overrides": {
@@ -114,7 +114,7 @@ Port 5173 is published with `appPort` for the documentation site. Before accepti
 
 The Vite 5 line that VitePress uses has no fixed version for [a vulnerability that lets an exposed development server run arbitrary code without authentication](https://github.com/advisories/GHSA-p4f5-76q4-ffq7). The `overrides` inside `@specdojo/docs-site` have no effect for users, so write the replacement in the adopting repository. With pnpm or Yarn, use their own way of replacing a dependency. If you specify that connections from outside are accepted while the version is still vulnerable, or cannot be determined, `specdojo-docs-site dev` stops without starting.
 
-After the replacement, you can start `npx specdojo-docs-site dev . --host 0.0.0.0 --port 5173` and view the site on the work terminal by using `LocalForward 5173 127.0.0.1:5173` in the SSH sample. `runArgs` also includes the setting that resolves `host.docker.internal` to the gateway of the host. See `devcontainer scaffold` in the [[specdojo:command-reference-setup|CLI Command Reference (Setup and Settings)]] for details of the behavior.
+After the replacement, you can start `npx specdojo-docs-site dev . --host 0.0.0.0 --port 5173` in the container and view the site on the work terminal by adding the `LocalForward` line that the main script shows to the SSH settings. `runArgs` also includes the setting that resolves `host.docker.internal` to the gateway of the host. See `devcontainer scaffold` in the [[specdojo:command-reference-setup|CLI Command Reference (Setup and Settings)]] for details of the behavior.
 
 The documentation site also needs the D2 CLI v0.9.0. The kata bundled with the package contain D2 diagrams, so it is needed even when the adopting repository has no D2 diagrams. In the generated `.devcontainer/`, `post-create.sh` calls `install-d2.sh`, which checks the version and the SHA-256 and installs it into `~/.local/bin` (Linux amd64 and arm64). If the download fails, the creation of the container continues, and a warning shows how to install it by hand.
 
@@ -155,6 +155,14 @@ These steps make it possible to enter tmux in the container directly from the wo
    ```
 
 The main script enters a running container as is, and starts a stopped one with `docker start`. In either case, Node.js is not needed on the host. Only when there is no container does it run `devcontainer up` of the Dev Container CLI, through the user's login shell (`"$SHELL" -lic`). If the CLI is not found, set the environment variable `SPECDOJO_NODE_BIN` on the host to the directory that contains the CLI and Node.js. With mise, this is the directory of the shims (e.g. `~/.local/share/mise/shims`).
+
+The main script handles the host port of the documentation site as follows.
+
+- When it creates the container, it uses `SPECDOJO_DOCS_PORT` if it is set. Otherwise it uses the first port from 5173 to 5199 that nothing listens on and that no other container (stopped ones included) is assigned to. It does not choose a port when `devcontainer.json` has a fixed one. When neither `ss` nor `netstat` works and the ports cannot be checked, it says so and continues with 5173.
+- Before entering tmux, it shows the URL to open, with the port that Docker really publishes. Over SSH, it also shows the `LocalForward` line to add to `~/.ssh/config` on the work terminal. You can read the message again after you leave tmux (`Ctrl-b d`).
+- When a stopped container cannot start because its port is taken, it shows the reason and the commands for recreating the container, and ends. You remove and recreate the container yourself.
+
+To keep the same port so that you do not have to rewrite `LocalForward`, remove the `#` from the `export SPECDOJO_DOCS_PORT=5183` line in the wrapper (`~/bin/specdojo-tmux.sh`) and set a free port before the container is created. For how to switch an existing project, see “Host port of the docs site” in the [[specdojo:environment-setup-guide|Environment Setup Guide]].
 
 The working directory in the container is determined automatically from the mount information, and the user that runs the commands from `remoteUser` in `devcontainer.json`. See “Port forwarding does not reach through nested remote connections” for forwarding ports such as that of a development server.
 
@@ -307,7 +315,7 @@ The generated setup starts cron when VS Code or the like attaches to the contain
 
 In a nested setup of “work terminal → SSH → host → container”, the port forwarding that an editor sets up dynamically may not reach the work terminal. This is because the forwarding function of the editor is effective only for the connection on which the editor is started.
 
-To deal with this, publish a fixed port on the container side, and forward it with SSH local forwarding.
+To deal with this, publish the port of the container with `appPort`, and forward it with SSH local forwarding. The following is an example for port 5173 on the host.
 
 ```text
 # ~/.ssh/config
@@ -315,7 +323,7 @@ Host <host>-tmux
   LocalForward 5173 127.0.0.1:5173
 ```
 
-`LocalForward` forwards one port per line, and is effective only for SSH connections that have that setting. When `devcontainer.json` has settings for `appPort` or `forwardPorts`, the `LocalForward` lines for them are included in `<host>-tmux` of `ssh-config.sample`. When you add ports later, add one line by hand for each published port. This method is effective while the SSH connection is up, and does not depend on whether an editor is running.
+`LocalForward` forwards one port per line, and is effective only for SSH connections that have that setting. When `appPort` or `forwardPorts` has fixed ports, the `LocalForward` lines for them are included in `<host>-tmux` of `ssh-config.sample`. When the port of the documentation site is not fixed, there is no line for it, so add the line that the main script shows and connect again. When you add ports later, add one line by hand for each published port. This method is effective while the SSH connection is up, and does not depend on whether an editor is running.
 
 ### 6.2. Starting the execution environment fails
 

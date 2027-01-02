@@ -7,8 +7,8 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 4addfc412117640be2ce623a33e3880f7cd697a4c3d8402c650b4c9106718141
-    date: "2027-01-01"
+    source_hash: 1d297ee1510f1c7c26c2d367da9a7324dd46dd90cdb4740f6b7eac86414807a7
+    date: "2027-01-02"
 ---
 
 # CLI Command Reference (Setup and Settings)
@@ -90,7 +90,7 @@ In a non-interactive environment, no questions are asked, and the following main
 | `--slidev`                     | Deprecated. Adds Slidev itself and the formatting and check settings for kata                                                       | Not added                                                   |
 | `--no-slidev`                  | Does not add Slidev (same as the default)                                                                                           | -                                                           |
 | `--devcontainer-preset <name>` | Selects the preset of the Dev Container (`minimal` / `recommended` / `full`)                                                        | `recommended`                                               |
-| `--devcontainer-port <port>`   | The host port of the docs site in the Dev Container (needs `--devcontainer`)                                                        | The first free port from 5173                               |
+| `--devcontainer-port <port>`   | Fixes the host port of the docs site in the Dev Container (needs `--devcontainer`)                                                  | Not fixed (decided when the container is created)           |
 | `--tmux` / `--no-tmux`         | Keeps the session with tmux (for a Dev Container, also creates the main script on the host)                                         | Used only for Dev Containers with `recommended` and `full`  |
 | `--workspace-name <name>`      | The name of the parent directory used inside the Dev Container                                                                      | The name of the parent directory on the host                |
 | `--dry-run`                    | Only displays what would be created or changed                                                                                      | Writes                                                      |
@@ -585,7 +585,7 @@ Main options:
 | `--cron`                  | Installs cron, and checks when attaching that the service is running.       |
 | `--tmux`                  | Installs tmux.                                                              |
 | `--workspace-name <name>` | Overrides the name of the parent directory used inside the Dev Container.   |
-| `--host-port <port>`      | Specifies the host port on which the docs site is published.                |
+| `--host-port <port>`      | Fixes the host port on which the docs site is published.                    |
 | `--force`                 | Overwrites `.devcontainer/` when it already exists.                         |
 | `--dry-run`               | Displays the files that would be created without actually creating them.    |
 
@@ -659,15 +659,21 @@ When attaching, `postAttachCommand` uses `kill-stale-vscode.sh` to clean up old 
 
 `post-create.sh` installs the D2 CLI that the documentation site uses into `~/.local/bin` with `install-d2.sh`. It is not reinstalled when the correct version is present. For what happens when it fails, and for how to add it to an existing `.devcontainer/`, see “Default settings of the editor, tmux, and the container” in the [[specdojo:remote-host-development-guide|Always-On Host Operation Guide]].
 
-For the documentation site, `appPort` and the label in `portsAttributes` are set. The port inside the container is fixed at 5173, the default of `npm run docs:dev`. The port on the host is decided in the following order, and the number and the reason are shown. `--dry-run` shows the same result.
+For the documentation site, `appPort` and the label in `portsAttributes` are set. The port inside the container is fixed at 5173, the default of `npm run docs:dev`. The port on the host is decided in the following order, and how it was decided is shown. `--dry-run` shows the same result.
 
-1. The value of `--host-port` (`--devcontainer-port` for `init`). If it is in use, a warning is shown and it is used as is.
-2. The port that the current `.devcontainer/devcontainer.json` assigns to 5173, so that recreating with `--force` does not change it.
-3. A port from 5173 to 5199 that nothing listens on and that no container of another folder is assigned to (stopped ones included, when `docker` is available). If there is none, 5173 is written and you are asked to specify one.
+1. The value of `--host-port` (`--devcontainer-port` for `init`). It is written as a fixed port. If it is in use, a warning is shown (inside a container, the ports of the host cannot be checked).
+2. The fixed port that the current `.devcontainer/devcontainer.json` assigns to 5173, so that recreating with `--force` does not change it.
+3. If there is neither, no number is written. The host script (`devcontainer host-script`) chooses a free port when it creates the container.
 
-Inside a container, the ports of the host cannot be checked, so without a specified value it is 2 or 5173.
+| Port on the host | Value of `appPort`                                                           |
+| ---------------- | ---------------------------------------------------------------------------- |
+| Not fixed        | `["127.0.0.1:${localEnv:SPECDOJO_DOCS_PORT:5173}:5173"]`                     |
+| Fixed to 5173    | `[5173]`                                                                     |
+| Fixed to another | `["127.0.0.1:<port>:5173"]` (also written in the label in `portsAttributes`) |
 
-`appPort` is `[5173]` for 5173, and `["127.0.0.1:<port>:5173"]` for another number, published on `127.0.0.1` only. The key of `portsAttributes` stays the port inside the container (5173), and the host port is written in the label. `LocalForward` in the sample SSH settings follows the host port. For connecting from the container to the host, `--add-host=host.docker.internal:host-gateway` is included in `runArgs` of every configuration. The additional scripts are also covered by the record of distribution and by the comparison of `update --files-only`.
+All of them are published on `127.0.0.1` only. `LocalForward` in the sample SSH settings is written only for fixed ports. For how to keep the same port, and how to switch an existing project with a fixed port, see “Host port of the docs site” in the [[specdojo:environment-setup-guide|Environment Setup Guide]].
+
+For connecting from the container to the host, `--add-host=host.docker.internal:host-gateway` is included in `runArgs` of every configuration. The additional scripts are also covered by the record of distribution and by the comparison of `update --files-only`.
 
 By default, personal settings of editors and shells are not embedded in the output of scaffold. If you set `dotfiles.repository`, and `dotfiles.targetPath` and `dotfiles.installCommand` as necessary, in the User Settings on the side that runs Dev Containers of VS Code, the dotfiles are installed automatically when the container is created. The URL of your personal repository is not recorded in the generated `devcontainer.json`.
 
@@ -691,7 +697,7 @@ Main options:
 | ----------- | ------------------------------------------------------------------------ |
 | `--dry-run` | Displays the files that would be created without actually creating them. |
 
-The script is written with execute permission (`0o755`), and its content does not change even when the command is run multiple times with the same version. An existing script is overwritten, so your changes to it are not kept. To keep them, review the difference with `update --files-only` instead. When run, the script looks for a container whose `devcontainer.local_folder` label matches and enters tmux, and runs `devcontainer up` only when there is no container. When the working directory or the user to run as cannot be determined, it outputs the cause to stderr and ends. See “Generating a Dev Container (optional)” in the [[specdojo:remote-host-development-guide|Always-On Host Operation Guide]] for the supported OSs, the wrapper on the host side, and specifying `SPECDOJO_NODE_BIN`.
+The script is written with execute permission (`0o755`), and its content does not change even when the command is run multiple times with the same version. An existing script is overwritten, so your changes to it are not kept. To keep them, review the difference with `update --files-only` instead. When run, the script looks for a container whose `devcontainer.local_folder` label matches and enters tmux, and runs `devcontainer up` only when there is no container. If the host port of the documentation site is not fixed, it then passes the port in `SPECDOJO_DOCS_PORT`, or a free one from 5173 to 5199. Before entering tmux, it shows the URL of the documentation site and, over SSH, the `LocalForward` line. When a stopped container cannot start because its port is taken, it shows the reason and the commands for recreating the container, and ends. When the working directory or the user to run as cannot be determined, it outputs the cause to stderr and ends. See “Generating a Dev Container (optional)” in the [[specdojo:remote-host-development-guide|Always-On Host Operation Guide]] for the supported OSs, the wrapper on the host side, and specifying `SPECDOJO_NODE_BIN`.
 
 ## 4. Related guides
 

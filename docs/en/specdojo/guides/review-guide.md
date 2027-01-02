@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 10f5b301d546e08eec38249fa2fbaca612ea5c3daaa4bd6a0ebf492b70d199f8
+    source_hash: ab351499fd993df0b4fe54a469dff2da6092731fc5a356f1a1aff5b5638056e6
     date: "2027-01-02"
 ---
 
@@ -300,7 +300,17 @@ For a review of the schedule, and for a review plan executed in place (`exec run
 - It compares both the working tree of the integration destination and, in an isolated run, the task worktree. The same applies to documents in a product repository (`<repo>:<path>`). Uncommitted edits also count as a change.
 - Because it compares only the files of the subjects, the result and the execution records that the review writes do not stop it. When a subject is a directory, the files that Git ignores and those under `execution_path` are excluded.
 
-If even one of them changed, the runner does not record completion. It rewrites the verdict of the result to `changed-during-review` and makes the task blocked. The changed documents, where they changed, and the next operation remain in the block reason and in `block_reason` of the result. The exec branch still holds the content before the change, so you cannot continue with `exec resume`. Release the claim with `exec release`, and run the review from the start. When the review rewrote a subject in the task worktree, that change is not integrated, and it is saved before the next run.
+The runner checks in the following order, and once it finds a reason to stop, it does not check the rest. Even when several reasons apply, only the first one remains.
+
+1. The review is on hold. This applies when grade failed, when the verdict is `grade-stale` / `grade-unavailable` / `changed-during-review`, when the verdict is `incomplete` and no human finalize task follows, and when the verdict cannot be read. The last two stop only tasks of the schedule.
+2. A subject changed.
+3. The result is not filled in, or its frontmatter was altered.
+
+When a review stops at 1, the verdict is not rewritten to `changed-during-review`, even if a subject also changed.
+
+In a schedule that maintains kata, before 1, the runner rewrites a verdict of `complete` or `complete-with-findings` according to the grade status of the kata. When a kata in the working tree where the review ran changes during the review, its grade also becomes out of date, so the verdict becomes `grade-stale` and that reason remains. When only the kata in the integration destination changed in an isolated run, the grade in the task worktree is still current, so 2 applies.
+
+When 2 applies, the runner does not record completion. It rewrites the verdict of the result to `changed-during-review` and makes the task blocked. The changed documents, where they changed, and the next operation remain in the block reason and in `block_reason` of the result. The exec branch still holds the content before the change, so you cannot continue with `exec resume`. Release the claim with `exec release`, and run the review from the start. When the review rewrote a subject in the task worktree, that change is not integrated, and it is saved before the next run.
 
 ### 3.4. Generating the review plan
 

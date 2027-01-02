@@ -2,7 +2,7 @@
 id: bdd-exec-state
 type: data
 title: 業務データ辞書（実行状態・計画情報）
-status: draft
+status: ready
 rulebook: specdojo:bdd-rulebook
 owners: [BA]
 
@@ -15,11 +15,12 @@ entities:
       状態の意味・遷移条件・導出状態の着手可能（Ready）は [[stsd-task-execution|ステータス定義（タスク実行）]] を正本とする。
       生成して保存した state・Ready・CPM・timeline の一式は再生成の時点を持つ別の派生情報であり、[[cdsd-sharing|概念データストア定義（活用と共有）]] で扱う。本書のエンティティは判定に使う構造の意味を定める。
       キーの `task_id` は実行状態の一覧（`StateSnapshot.tasks`）のキーであり、型の項目ではない。
+      キーの `project_id` は型にも event にも無い。一覧は一つの project の Schedule と event から作るため、読み込んだ Schedule（`StateSnapshot.schedule_path`）の文書の `project_id` で決まる。
       JSON Schema はなく、TypeScript 型を正本とする。根拠: 型 `src/exec/types.ts`（`CurrentState`・`ExecState`・`StateSnapshot`）、再構成と依存の充足・Ready の判定 `src/exec/events.ts`（`foldEventsToState`・`isDependencySatisfied`・`computeReadyIds`）。
     type_ref: src/exec/types.ts#CurrentState
     glossary_term_id: tm-task-state
     related_terms: [tm-task, tm-event, tm-claim, tm-derived-view]
-    key_fields: [task_id]
+    key_fields: [project_id, task_id]
     fields:
       - logical_name: 基本状態
         physical_name: state
@@ -60,10 +61,11 @@ entities:
       スケジュールの task・マイルストーン・ゲートごとに、依存と所要日数から求めた最早・最遅の開始と終了、余裕日数。
       クリティカルパス（余裕日数が 0 の連なり）の判定と、Ready の task の並べ替え（[[br-task-selection-strategy|タスク選択戦略]]）に使う。実行状態と同じくスケジュールと event からの派生情報であり、直接編集しない。
       日付ではなく、プロジェクト開始日を 0 とする稼働日の数で表す。計算結果の一式（`CpmResult`）と着手候補の表示（`ReadyTaskView`）はこのノードから導くため、別のエンティティにしない。
+      キーの `project_id` は型の項目ではなく、タスク実行状態と同じく、計算に使った Schedule（`CpmResult.schedule_path`）の文書の値で決まる。
       JSON Schema はなく、TypeScript 型を正本とする。根拠: 型 `src/exec/types.ts`（`CpmNode`・`CpmResult`・`ReadyTaskView`）、算出 `src/exec/schedule/cpm.ts`。
     type_ref: src/exec/types.ts#CpmNode
     related_terms: [tm-schedule, tm-milestone, tm-phase-gate, tm-planning-dependency]
-    key_fields: [id]
+    key_fields: [project_id, id]
     fields:
       - logical_name: ノード種別
         physical_name: kind

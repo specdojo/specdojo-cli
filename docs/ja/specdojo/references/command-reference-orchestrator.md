@@ -284,6 +284,8 @@ specdojo orchestrator brief --project prj-0001 --format json
 | `--project <id>`        | 対象の project                            |
 | `--format <text\|json>` | 出力の形。既定は `text`（人が読む行の形） |
 
+オーケストレーターと統括の許可の設定の雛形は、`orchestrator` のコマンドのうち、これだけを確認なしで許します（GitHub Copilot は許可の設定のファイルが無いため、CLI の確認に従います）。導入済みのリポジトリでは、`npx specdojo update --files-only` で差分を取り込みます。
+
 段階は次の 4 つで、上から順に最初に当たるものを返します。
 
 | 番号 | `key`            | 当たる条件                                                                                                         | 次の一手                                                                                                                                                                               |
@@ -424,6 +426,11 @@ specdojo orchestrator inbox-triage --project prj-0001 --by <review-agent> --max-
 `orchestrator message` は、統括と、統括が管理する project（以下「個別」）のオーケストレーターが、CLI の種類を問わずに指示・問い・返事を送り合うコマンドです。試験的な機能で、統括の設定の `coordinator.messages.enabled` が `true` のときだけ使えます（[[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]]）。受けた側は、始めるときと作業の区切りに `orchestrator brief` で件数を見て、`message read` で読みます。相手が `orchestrator attach` の中で待ち受けているときは、届いた件数が画面に 1 行で入ります。
 
 伝言は承認ではありません。受けた側が動いてよいのは、すでに承認された範囲の中だけです。コマンドが書くのは手元の受信箱だけで、登録簿・Git の commit・実行には何も書かず、どの承認の検査も伝言を見ません。
+
+実際の画面で確かめた範囲は限られます。統括と個別の 1 対 1 の往復は、Claude と Codex の組み合わせで確かめました。次の 2 つはまだ確かめていません。
+
+- `orchestrator attach` の画面の知らせを、Claude と OpenCode の実際の画面で受け取ること（Codex の画面では確かめました）。
+- 1 つの統括に、2 つ以上の個別をつないで使うこと。
 
 ```bash
 # 個別: 統括に聞く（宛先は統括に決まる）

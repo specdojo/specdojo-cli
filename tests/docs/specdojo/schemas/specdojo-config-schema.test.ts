@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { load } from "js-yaml";
 import Ajv2020Module from "ajv/dist/2020.js";
 import type { ValidateFunction } from "ajv";
+import { PARENT_VALIDATION_IDS } from "../../../../src/exec/parent-validation.js";
 
 // ajv は CJS のため、NodeNext 解決では default import がモジュール名前空間になる。
 const Ajv2020 = Ajv2020Module.default;
@@ -321,6 +322,24 @@ describe("specdojo-config.schema.yaml", () => {
 
     expect(validate.errors ?? []).toEqual([]);
     expect(valid).toBe(true);
+  });
+
+  // PJR-YFVA
+  it("lists the same parent validation IDs as the shared list and the runner", () => {
+    const listedIds = (path: string): string[] => {
+      const schema = load(readFileSync(path, "utf8")) as {
+        $defs: { ParentValidationId: { enum: string[] } };
+      };
+      return schema.$defs.ParentValidationId.enum;
+    };
+    const ids = listedIds(schemaPath);
+
+    expect(ids).toEqual(listedIds(join(dirname(schemaPath), "exec-defaults.schema.yaml")));
+    expect([...ids].sort()).toEqual([...PARENT_VALIDATION_IDS].sort());
+    for (const key of ["parent_validations", "parent_validations_exclude"]) {
+      validate({ version: 1, projects: { "prj-0001": { run: { [key]: ids } } } });
+      expect(validate.errors ?? []).toEqual([]);
+    }
   });
 
   it("rejects unknown project-specific parent validation IDs and command injection keys", () => {

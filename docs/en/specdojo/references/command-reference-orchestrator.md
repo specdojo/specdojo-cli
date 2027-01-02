@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 7012a41dba38acb4068da7a04efe10a1a9ae665d3b4dd3d399690677cb3f5142
+    source_hash: 9ed23dc3e806c8a3120c8cdba3d744bba4cbe73e89c284c1a79f0842abe879ff
     date: "2027-01-02"
 ---
 
@@ -286,6 +286,8 @@ specdojo orchestrator brief --project prj-0001 --format json
 | `--project <id>`        | The target project                                                  |
 | `--format <text\|json>` | The output format. The default is `text` (lines for people to read) |
 
+Of the `orchestrator` commands, the permission templates for the orchestrator and the coordinator allow only this one without confirmation (GitHub Copilot has no permission settings file, so it follows the confirmation of its CLI). In a repository that already has the settings, take in the difference with `npx specdojo update --files-only`.
+
 There are the following four stages, and the first one that applies, from the top, is returned.
 
 | Number | `key`            | Condition                                                                                                                                                  | Next step                                                                                                                                                                                                                            |
@@ -426,6 +428,11 @@ It returns exit code 0 when all items were triaged, 2 when there are items that 
 `orchestrator message` lets a coordinator and the orchestrators of the projects it manages (below, “managed projects”) exchange instructions, questions, and replies, whichever CLI they use. It is an experimental feature, and works only when `coordinator.messages.enabled` in the coordinator's settings is `true` (see the [[specdojo:specdojo-config-reference|SpecDojo Configuration Reference]]). The recipient checks the counts with `orchestrator brief` at startup and between pieces of work, and reads with `message read`. When the recipient is waiting for input inside `orchestrator attach`, one line with the count of messages that arrived is injected into its screen.
 
 A message is not an approval. The recipient may act only within what is already approved. The commands write only to the local message inbox; they write nothing to the register, Git commits, or runs, and no approval check looks at messages.
+
+Testing on real screens is limited so far. A round trip between one coordinator and one managed project has been confirmed with Claude and Codex paired. The following two have not been confirmed yet:
+
+- Receiving the on-screen notice of `orchestrator attach` on the real screens of Claude and OpenCode (confirmed on the Codex screen).
+- Connecting two or more managed projects to one coordinator.
 
 ```bash
 # Managed project: ask the coordinator (the recipient is always the coordinator)

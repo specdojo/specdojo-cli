@@ -2,7 +2,7 @@
 id: bdd-deliverable
 type: data
 title: 業務データ辞書（成果物本体）
-status: draft
+status: ready
 rulebook: specdojo:bdd-rulebook
 
 entities:

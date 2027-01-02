@@ -2,7 +2,7 @@
 specdojo:
   id: stsd-routine-run
   type: data
-  status: draft
+  status: ready
   rulebook: specdojo:stsd-rulebook
   based_on:
     - bdd-routine-definition

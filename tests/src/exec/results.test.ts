@@ -21,6 +21,7 @@ import { buildExecutorEvidence, type ExecEvidence } from "../../../src/exec/evid
 import { evidenceForReporter } from "../../../src/exec/reporter.js";
 import { specdojoRootDir } from "../../../src/shared/specdojo-config.js";
 import { load as loadCompatibleYaml } from "../../../src/shared/yaml.js";
+import { buildValidator } from "../../helpers/schema.js";
 
 function reporterEvidence(changes: ExecEvidence["changes"]): ExecEvidence {
   return {
@@ -180,6 +181,30 @@ describe("scaffoldResult + updateResultStatus round-trip", () => {
       expect(parsed.specdojo.agent).toBe(agent);
       expect(parsed.specdojo.block_reason).toBe(reason);
       expect(parsed.specdojo.plan_ref).toBe(planRef);
+    }
+  });
+
+  // PJR-YFVA
+  it("writes a block_reason the result schema accepts, and the schema rejects other values", async () => {
+    const { resultPath } = await scaffoldResult({
+      executionPath,
+      taskId: "PJR-0001",
+      mode: "edit",
+      projectId: "prj-0001",
+      origin: "register",
+      planRef: "runs/register/PJR-0001/run-1/plan.md",
+      agent: "opencode-edit-agent",
+      startedAt: "2026-06-20T00:00:00.000Z",
+    });
+    await updateResultStatus(resultPath, "blocked", "2026-06-20T00:01:00.000Z", "needs: input");
+
+    const yaml = readFileSync(resultPath, "utf8").match(/^---\n([\s\S]*?)\n---/)?.[1] ?? "";
+    const parsed = loadCompatibleYaml(yaml) as { specdojo: Record<string, unknown> };
+    const validate = buildValidator("docs/specdojo/schemas/v1/exec-result-frontmatter.schema.yaml");
+    validate(parsed);
+    expect(validate.errors ?? []).toEqual([]);
+    for (const invalid of ["", 1, ["needs input"]]) {
+      expect(validate({ specdojo: { ...parsed.specdojo, block_reason: invalid } })).toBe(false);
     }
   });
 

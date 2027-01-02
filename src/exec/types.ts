@@ -231,6 +231,8 @@ export type ExecPlanMeta = {
   targets?: string[];
   // `exec plan` だけの run の印。実行を始めると外す（planned-run.ts）。
   run_state?: "not_started";
+  // 動的な出力を持つ job run の変更範囲（リポジトリ相対）。job の plan だけが持つ（job.ts）。
+  paths?: string[];
 };
 
 export type ExecResultMeta = {
