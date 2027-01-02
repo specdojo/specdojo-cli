@@ -23,7 +23,9 @@
       "Bash(gh workflow list:*)",
       "Bash(gh workflow view:*)",
       "Bash(specdojo push-range:*)",
-      "Bash(npx specdojo push-range:*)"
+      "Bash(npx specdojo push-range:*)",
+      "Bash(specdojo orchestrator brief:*)",
+      "Bash(npx specdojo orchestrator brief:*)"
     ],
     "ask": ["Bash(specdojo guarded-push:*)", "Bash(npx specdojo guarded-push:*)"],
     "deny": [

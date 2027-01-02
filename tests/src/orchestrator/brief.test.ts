@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -511,6 +511,52 @@ describe("collectBriefFacts before the first commit", () => {
 
       const { next } = decideBrief(await collectBriefFacts({ rootDir: root }));
       expect(next.command.startsWith(row.command), next.command).toBe(true);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("collectBriefFacts for a coordinator", () => {
+  it("does not rewrite the Git index while it checks the config", async () => {
+    const root = mkdtempSync(join(tmpdir(), "specdojo-brief-index-"));
+    const git = (...args: string[]): void => {
+      const result = spawnSync("git", args, {
+        cwd: root,
+        encoding: "utf8",
+        env: gitEnvironment(),
+      });
+      expect(result.status, result.stderr).toBe(0);
+    };
+    try {
+      git("init", "-b", "main");
+      mkdirSync(join(root, ".specdojo"));
+      const config = join(root, ".specdojo/specdojo.config.json");
+      writeFileSync(
+        config,
+        JSON.stringify({
+          version: 1,
+          current_project: "prj-0000",
+          projects: {
+            "prj-0000": { base_path: "docs/prj-0000", coordinator: { manages: ["prj-0001"] } },
+            "prj-0001": {
+              base_path: "docs/prj-0001",
+              coordinated_by: { project: "prj-0000" },
+            },
+          },
+        }),
+      );
+      git("add", ".");
+      git("-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-m", "init");
+      // 中身が同じで時刻だけ違うと、素の `git status` は index を書き直す。
+      utimesSync(config, new Date(0), new Date(0));
+      const index = join(root, ".git/index");
+      const before = readFileSync(index);
+
+      const facts = await collectBriefFacts({ rootDir: root });
+
+      expect(facts.setup?.total).toBe(2);
+      expect(readFileSync(index).equals(before)).toBe(true);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

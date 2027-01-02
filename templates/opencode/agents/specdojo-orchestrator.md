@@ -97,6 +97,9 @@ permission:
     "specdojo push-range*": allow
     "npx specdojo push-range*": allow
     "./node_modules/.bin/specdojo push-range*": allow
+    "specdojo orchestrator brief*": allow
+    "npx specdojo orchestrator brief*": allow
+    "./node_modules/.bin/specdojo orchestrator brief*": allow
   edit: allow
   task: deny
   webfetch: allow
