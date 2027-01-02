@@ -31,7 +31,7 @@ entities:
         physical_name: status
         description: >-
           個票の記述がどこまで固まっているかを表す。対応が終わったかを表す `item_status` とは別の判断軸。
-          ただし今の実装では、完了と却下の登録操作がこの値も変える。条件と当面の扱いは [[stsd-register-entry|ステータス定義（登録項目個票）]] の「状態の判定」に従う。
+          値は登録簿のコマンドが完了と却下のときに変え、再開しても戻さない。条件は [[stsd-register-entry|ステータス定義（登録項目個票）]] の「状態の判定」に従う。
         allowed_values_detailed:
           - value: draft
             label: 記述を作成・整理している

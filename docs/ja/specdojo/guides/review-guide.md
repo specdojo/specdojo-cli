@@ -298,7 +298,17 @@ schedule の review と、その場で実行する review plan（`exec run --tas
 - 統合先の作業ツリーと、隔離実行では task worktree の両方を比べます。プロダクトのリポジトリの文書（`<repo>:<path>`）も同じです。未 commit の編集も変化に数えます。
 - 対象のファイルだけを比べるため、review が書く result と実行の記録では止まりません。対象がディレクトリの場合は、Git が無視するファイルと `execution_path` の下を除きます。
 
-1 つでも変わっていれば完了を記録せず、result の verdict を `changed-during-review` に書き換えてタスクを blocked にします。変わった文書・場所と次の操作は、block の理由と result の `block_reason` に残ります。exec branch には変更前の内容が残るため、`exec resume` では続けられません。`exec release` で着手を解放し、review を最初から実行してください。review が task worktree の対象を書き換えていた場合、その変更は統合されず、次の実行の前に退避されます。
+runner は次の順に調べ、止まる理由が見つかったら後は調べません。理由が重なっても、残るのは最初の理由だけです。
+
+1. review の保留。grade の失敗、`grade-stale` / `grade-unavailable` / `changed-during-review` の verdict、後ろに人の確定のタスクがない `incomplete`、読めない verdict が当たります。後の 2 つで止まるのは schedule のタスクだけです。
+2. 対象の変更。
+3. result の未記入と、frontmatter の改変。
+
+1 で止まった review では、対象も変わっていても、verdict を `changed-during-review` に書き換えません。
+
+型の整備の schedule では、1 の前に、型の grade の状態に合わせて `complete` と `complete-with-findings` の verdict を書き換えます。review を実行した作業ツリーの型が review 中に変わると、grade も古くなるため、verdict は `grade-stale` になり、その理由が残ります。隔離実行で統合先の型だけが変わったときは、task worktree の grade は最新のままなので、2 に当たります。
+
+2 に当たると完了を記録せず、result の verdict を `changed-during-review` に書き換えてタスクを blocked にします。変わった文書・場所と次の操作は、block の理由と result の `block_reason` に残ります。exec branch には変更前の内容が残るため、`exec resume` では続けられません。`exec release` で着手を解放し、review を最初から実行してください。review が task worktree の対象を書き換えていた場合、その変更は統合されず、次の実行の前に退避されます。
 
 ### 3.4. review plan の生成
 
