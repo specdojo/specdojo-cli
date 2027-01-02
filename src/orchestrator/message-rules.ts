@@ -2,6 +2,7 @@
 // 別に持たない。設計は PJR-EYM2 の「上限・期限・答えが無いとき」。
 import {
   COORDINATOR_PARTICIPANT,
+  isReadEntry,
   managedParticipant,
   type MessageThread,
   type OrchestratorMessage,
@@ -95,6 +96,37 @@ export function findLimitedThread(
       isAtRoundLimit(thread) &&
       readableMessages(thread).some((message) => message.refs?.some((ref) => refs.includes(ref))),
   );
+}
+
+/** この側が手を付ける伝言の件数。 */
+export type MessageCounts = {
+  unread: number;
+  /** 期限の前で、自分がまだ最終の返事をしていない問い。読んだ後も残る。 */
+  awaitingReply: number;
+  /** 自分が送り、最終の返事が無いまま期限を過ぎた問い。受けた側はもう返せないため数えない。 */
+  expired: number;
+};
+
+export function countMessages(
+  threads: readonly MessageThread[],
+  label: string,
+  now: Date,
+): MessageCounts {
+  const counts: MessageCounts = { unread: 0, awaitingReply: 0, expired: 0 };
+  for (const thread of threads) {
+    counts.unread += thread.entries.filter(
+      (entry) =>
+        entry.message.state === "ok" && entry.message.value.to === label && !isReadEntry(entry),
+    ).length;
+    if (isClosedThread(thread)) continue;
+    for (const { ask, deadline, final } of threadQuestions(thread)) {
+      if (final) continue;
+      const isExpired = now.getTime() >= deadline;
+      if (!isExpired && ask.to === label) counts.awaitingReply += 1;
+      if (isExpired && ask.from === label) counts.expired += 1;
+    }
+  }
+  return counts;
 }
 
 const DURATION_UNITS: Readonly<Record<string, number>> = {

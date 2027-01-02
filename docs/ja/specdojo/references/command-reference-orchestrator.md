@@ -257,7 +257,7 @@ specdojo orchestrator watch-status --project prj-0001
 
 ### 1.7. orchestrator brief
 
-`orchestrator brief` は、オーケストレーターが起動時に読む、プロジェクトの段階と注意と勧める次の一手を返します。設定・統合ブランチ・登録簿・handoff・受信箱・移行のお知らせ・配った写し・手元の設定を読むだけで、ファイル・ブランチ・`register changes` のカーソルを変えません。設定が読めないとき（外した `register_sync` が残るなど）も止まらず、段階 0 と誤りの注意を返して終了コード 0 で終わります。対象の project は `--project`・`SPECDOJO_PROJECT`・今のブランチの名前・設定の `current_project`・設定の先頭の順に決めます。
+`orchestrator brief` は、オーケストレーターが起動時に読む、プロジェクトの段階と注意と勧める次の一手を返します。設定・統合ブランチ・登録簿・handoff・受信箱・移行のお知らせ・配った写し・手元の設定・統括との伝言を読むだけで、ファイル・ブランチ・`register changes` のカーソルを変えません。設定が読めないとき（外した `register_sync` が残るなど）も止まらず、段階 0 と誤りの注意を返して終了コード 0 で終わります。対象の project は `--project`・`SPECDOJO_PROJECT`・今のブランチの名前・設定の `current_project`・設定の先頭の順に決めます。
 
 ```bash
 specdojo orchestrator brief --project prj-0001
@@ -313,6 +313,7 @@ specdojo orchestrator brief --project prj-0001 --format json
 | `missing-nickname`      | 手元の設定に `user.nickname` が無い                                                                                                                                          | `config set-user --nickname <nickname>`                                                        |
 | `project-setup`         | 統括を宣言した設定で、用意の終わっていない project がある（`items` の `title` は足りないもの）                                                                               | 上の表で先に当たる一手                                                                         |
 | `open-handoff`          | `open` の handoff がある                                                                                                                                                     | 先頭の handoff の `register close`（読んだ後に受け取った主体で閉じる）                         |
+| `messages`              | 統括との伝言に、未読・返事待ち・期限切れのどれかがある。または伝言の受信箱を読めない                                                                                         | 未読があれば `orchestrator message read`、無ければ `orchestrator message list`                 |
 | `inbox`                 | 受信箱（`generated/pjr-inbox.md` と同じ判定）に未仕分けの項目がある                                                                                                          | `register build`                                                                               |
 | `notice`                | 対象 project に当てはまる移行のお知らせがある（お知らせごとに 1 件）                                                                                                         | `notice apply --dry-run`                                                                       |
 | `review`                | `review` の項目がある                                                                                                                                                        | 一覧のファイル（`<project_register_path>/generated/pjr-index.md`）                             |
@@ -323,7 +324,17 @@ specdojo orchestrator brief --project prj-0001 --format json
 
 `user.nickname` は、人の名簿（`members_path`）がまだ無い間は保存済みの値を使い、`missing-nickname` にしません。名簿が存在する場合は、人の nickname・別名と照合します。
 
-`--format json` の形は `docs/specdojo/schemas/v1/orchestrator-brief.schema.yaml` が正本です。`version`（`1`）、`project`（対象の project、決まらなければ `null`）、`stage`（`number`・`key`・`label`）、`cautions`（`kind`・`message`・`command`、件数のある注意は `count`、項目を指す注意は `items` の `id`・`title`）、`next`（`source` が `stage` か `caution`、注意から選んだときは `kind`、`message`・`command`）を持ちます。
+統括との伝言（`orchestrator message`）を使う project では、注意とは別に、次の件数を `messages` として 0 件でも返します。統括に関わらない project と、統括の `coordinator.messages.enabled` が `true` でないとき、統括のリポジトリが見えないときは、`messages` も注意も出しません。`brief` を読んでも既読にはならず、`orchestrator message` の「相手の状態」の `recent` にも数えません。
+
+| `messages` のキー | 数えるもの                                                   |
+| ----------------- | ------------------------------------------------------------ |
+| `unread`          | 自分宛ての、まだ読んでいない伝言                             |
+| `awaiting_reply`  | 自分宛ての問いのうち、期限の前で、最終の返事をしていないもの |
+| `expired`         | 自分が送った問いのうち、最終の返事が無いまま期限を過ぎたもの |
+
+返事待ちと期限切れは、件を `orchestrator message close` で閉じると数えません。`orchestrator message list` の期限切れには、自分宛ての問いも並びます。
+
+`--format json` の形は `docs/specdojo/schemas/v1/orchestrator-brief.schema.yaml` が正本です。`version`（`1`）、`project`（対象の project、決まらなければ `null`）、`stage`（`number`・`key`・`label`）、`messages`（伝言を使う project だけ。上の表の 3 つの件数）、`cautions`（`kind`・`message`・`command`、件数のある注意は `count`、項目を指す注意は `items` の `id`・`title`）、`next`（`source` が `stage` か `caution`、注意から選んだときは `kind`、`message`・`command`）を持ちます。
 
 ```json
 {
@@ -395,7 +406,7 @@ specdojo orchestrator inbox-triage --project prj-0001 --by <review-agent> --max-
 
 ### 1.10. orchestrator message
 
-`orchestrator message` は、統括と、統括が管理する project（以下「個別」）のオーケストレーターが、CLI の種類を問わずに指示・問い・返事を送り合うコマンドです。試験的な機能で、統括の設定の `coordinator.messages.enabled` が `true` のときだけ使えます（[[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]]）。相手の画面には何も出ないため、受けた側が `message read` で読みます。
+`orchestrator message` は、統括と、統括が管理する project（以下「個別」）のオーケストレーターが、CLI の種類を問わずに指示・問い・返事を送り合うコマンドです。試験的な機能で、統括の設定の `coordinator.messages.enabled` が `true` のときだけ使えます（[[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]]）。相手の画面には何も出ないため、受けた側が、始めるときと作業の区切りに `orchestrator brief` で件数を見て、`message read` で読みます。
 
 伝言は承認ではありません。受けた側が動いてよいのは、すでに承認された範囲の中だけです。コマンドが書くのは手元の受信箱だけで、登録簿・Git の commit・実行には何も書かず、どの承認の検査も伝言を見ません。
 

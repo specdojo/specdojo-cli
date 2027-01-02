@@ -259,7 +259,7 @@ specdojo orchestrator watch-status --project prj-0001
 
 ### 1.7. orchestrator brief
 
-`orchestrator brief` returns the stage of the project, the cautions, and the recommended next step, which the orchestrator reads at startup. It only reads the settings, the integration branch, the register, handoffs, the register inbox, migration notices, the distributed copies, and the local settings; it does not change files, branches, or the cursor of `register changes`. Even when the settings cannot be read (for example, because the removed `register_sync` remains), it does not stop; it returns stage 0 and a caution about the error, and ends with exit code 0. The target project is determined in the order of `--project`, `SPECDOJO_PROJECT`, the name of the current branch, `current_project` in the settings, and the first project in the settings.
+`orchestrator brief` returns the stage of the project, the cautions, and the recommended next step, which the orchestrator reads at startup. It only reads the settings, the integration branch, the register, handoffs, the register inbox, migration notices, the distributed copies, the local settings, and the messages with the coordinator; it does not change files, branches, or the cursor of `register changes`. Even when the settings cannot be read (for example, because the removed `register_sync` remains), it does not stop; it returns stage 0 and a caution about the error, and ends with exit code 0. The target project is determined in the order of `--project`, `SPECDOJO_PROJECT`, the name of the current branch, `current_project` in the settings, and the first project in the settings.
 
 ```bash
 specdojo orchestrator brief --project prj-0001
@@ -315,6 +315,7 @@ Separately from the stage, the cautions are listed in the following order, each 
 | `missing-nickname`      | There is no `user.nickname` in the local settings                                                                                                                                                                                              | `config set-user --nickname <nickname>`                                                                                 |
 | `project-setup`         | In settings that declare a coordinator, there are projects that are not ready yet (`title` in `items` is what is missing)                                                                                                                      | The first step that applies in the table above                                                                          |
 | `open-handoff`          | There is an `open` handoff                                                                                                                                                                                                                     | `register close` of the first handoff (after reading it, close it as the actor that received it)                        |
+| `messages`              | Among the messages with the coordinator, there are unread ones, ones awaiting your reply, or expired ones; or the message inbox cannot be read                                                                                                 | `orchestrator message read` if there are unread messages, otherwise `orchestrator message list`                         |
 | `inbox`                 | There are untriaged items in the register inbox (judged in the same way as `generated/pjr-inbox.md`)                                                                                                                                           | `register build`                                                                                                        |
 | `notice`                | There are migration notices that apply to the target project (one caution per notice)                                                                                                                                                          | `notice apply --dry-run`                                                                                                |
 | `review`                | There are `review` items                                                                                                                                                                                                                       | The list file (`<project_register_path>/generated/pjr-index.md`)                                                        |
@@ -325,7 +326,17 @@ Separately from the stage, the cautions are listed in the following order, each 
 
 While the human member roster (`members_path`) does not exist yet, the saved value of `user.nickname` is used and `missing-nickname` is not raised. When the roster exists, the value is checked against the nicknames and aliases of the people.
 
-`docs/specdojo/schemas/v1/orchestrator-brief.schema.yaml` is the authoritative source for the form of `--format json`. It has `version` (`1`), `project` (the target project; `null` if it is not determined), `stage` (`number`, `key`, and `label`), `cautions` (`kind`, `message`, and `command`; `count` for a caution with a number of items; `id` and `title` in `items` for a caution that points to items), and `next` (`source` is `stage` or `caution`; `kind` when it was selected from a caution; `message` and `command`).
+For a project that uses messages with the coordinator (`orchestrator message`), the following counts are returned as `messages`, separately from the cautions and even when they are 0. For a project that has no relation to a coordinator, when `coordinator.messages.enabled` of the coordinator is not `true`, and when the repository of the coordinator is not visible, neither `messages` nor the caution is shown. Reading `brief` does not mark messages as read, and does not count toward the recipient state `recent` of `orchestrator message`.
+
+| Key in `messages` | What it counts                                                                    |
+| ----------------- | --------------------------------------------------------------------------------- |
+| `unread`          | Messages to you that you have not read                                            |
+| `awaiting_reply`  | Questions to you, before their deadline, to which you have not sent a final reply |
+| `expired`         | Questions you sent that passed their deadline without a final reply               |
+
+Once a thread is closed with `orchestrator message close`, its questions are not counted in `awaiting_reply` or `expired`. The expired questions in `orchestrator message list` also include questions to you.
+
+`docs/specdojo/schemas/v1/orchestrator-brief.schema.yaml` is the authoritative source for the form of `--format json`. It has `version` (`1`), `project` (the target project; `null` if it is not determined), `stage` (`number`, `key`, and `label`), `messages` (only for a project that uses messages; the three counts in the table above), `cautions` (`kind`, `message`, and `command`; `count` for a caution with a number of items; `id` and `title` in `items` for a caution that points to items), and `next` (`source` is `stage` or `caution`; `kind` when it was selected from a caution; `message` and `command`).
 
 ```json
 {
@@ -397,7 +408,7 @@ It returns exit code 0 when all items were triaged, 2 when there are items that 
 
 ### 1.10. orchestrator message
 
-`orchestrator message` lets a coordinator and the orchestrators of the projects it manages (below, “managed projects”) exchange instructions, questions, and replies, whichever CLI they use. It is an experimental feature, and works only when `coordinator.messages.enabled` in the coordinator's settings is `true` (see the [[specdojo:specdojo-config-reference|SpecDojo Configuration Reference]]). Nothing appears on the recipient's screen, so the recipient reads with `message read`.
+`orchestrator message` lets a coordinator and the orchestrators of the projects it manages (below, “managed projects”) exchange instructions, questions, and replies, whichever CLI they use. It is an experimental feature, and works only when `coordinator.messages.enabled` in the coordinator's settings is `true` (see the [[specdojo:specdojo-config-reference|SpecDojo Configuration Reference]]). Nothing appears on the recipient's screen, so the recipient checks the counts with `orchestrator brief` at startup and between pieces of work, and reads with `message read`.
 
 A message is not an approval. The recipient may act only within what is already approved. The commands write only to the local message inbox; they write nothing to the register, Git commits, or runs, and no approval check looks at messages.
 
