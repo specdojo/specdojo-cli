@@ -270,7 +270,7 @@ entities:
         description: >-
           実行者の終了後に親の処理が行う検証を、共有の一覧へこの project だけ追加する。ID だけの指定は project リポジトリを対象にし、`{ id, repo }` で product リポジトリを指定する。
           除外の後に追加し、同じ組の重複は agent の起動前に失敗する。
-          読込と実行は共有の一覧と同じ ID を受け付ける。ただし `lint-fm-changed`・`lint-md-changed`・`test-docs` は設定の schema の列挙に無く、書くと schema の検査には通らない。
+          指定できる ID は共有の一覧と同じである。
         allowed_values:
           - validate-schema
           - typecheck

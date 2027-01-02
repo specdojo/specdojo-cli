@@ -15,8 +15,6 @@ entities:
       配置は実行記録の `runs/<origin>/<item>/<run>/plan.md` で、同じ run の実行結果・実施根拠記録と同じディレクトリに置く。
       正本区分・更新責務は [[cdsd-execution|概念データストア定義（プロジェクト実行）]] に従う。
       根拠: schema `docs/specdojo/schemas/v1/exec-plan-frontmatter.schema.yaml`、型 `src/exec/types.ts`（`ExecPlanMeta`）、配置 `src/shared/run-records.ts`、生成 `src/exec/plans-generation.ts`・`src/exec/plans-storage.ts`。
-      _UNDECIDED_: schema の説明は配置を `exec/plans/<task-id>-plan.md` と書くが、実装は上記の run ごとのディレクトリへ置く。schema の説明を直すかは、この schema を次に変えるときに ARC が決める。
-      _UNDECIDED_: schema と Job の plan 生成（`src/job/job.ts`）は Frontmatter の `paths`（動的な出力を持つ job run の変更範囲）を持つが、型 `ExecPlanMeta` には `paths` がない。型へ足すかは、この型を次に変えるときに ARC が決める。
     schema_ref: docs/specdojo/schemas/v1/exec-plan-frontmatter.schema.yaml#/properties/specdojo
     glossary_term_id: tm-plan
     related_terms:
@@ -81,7 +79,6 @@ entities:
       人の作業（`execution: human`）は plan を作らず、result だけで記録する。完了の判断は人が行い、記入内容から成果物の文書成熟度を変えない。
       本文は実施内容・変更ファイル・申し送り・検証結果を持ち、下記は実行計画と同じ基準で選んだ、result に固有の項目を注釈する。配置は同じ run のディレクトリの `result.md`。正本区分・更新責務も実行計画と同じ文書に従う。
       根拠: schema `docs/specdojo/schemas/v1/exec-result-frontmatter.schema.yaml`、型 `src/exec/types.ts`（`ExecResultMeta`）、雛形と記入の検証 `src/exec/results.ts`、配置 `src/shared/run-records.ts`。
-      _UNDECIDED_: 実行計画と同じく、schema の説明の配置（`exec/results/<task-id>-result.md`）と実装の配置が食い違う。直すかは、実行計画の schema の説明と合わせて ARC が決める。
     schema_ref: docs/specdojo/schemas/v1/exec-result-frontmatter.schema.yaml#/properties/specdojo
     glossary_term_id: tm-result
     related_terms:
@@ -125,4 +122,3 @@ entities:
         physical_name: block_reason
         description: >-
           試行が中断で終わったときの理由。中断の実行イベントと同じ文言を残し、再開の判断に使う。
-          _UNDECIDED_: 型 `ExecResultMeta` と記入処理（`src/exec/results.ts`）は持つが、schema には項目の定義がない（追加の項目として検証は通り、値の型は検査されない）。schema へ足すかは、この schema を次に変えるときに ARC が決める。
