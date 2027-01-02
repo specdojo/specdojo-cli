@@ -134,6 +134,7 @@ describe("agent role guard (PJR-0ETK)", () => {
     "exec status",
     "index build",
     "index lookup",
+    "index broken-refs",
     "kata show",
     "trace stale",
     "trace touched",

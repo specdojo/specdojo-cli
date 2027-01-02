@@ -52,6 +52,7 @@ export const agentAllowedCommands: Readonly<Record<string, AgentCommandRule>> = 
   "schedule build": { forbid: ["commit"] },
   "index build": {},
   "index kata-column": {},
+  "index broken-refs": {},
   "index lookup": {},
   "index replace": {},
   "index history": {},

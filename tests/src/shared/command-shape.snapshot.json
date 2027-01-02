@@ -6403,6 +6403,32 @@
     },
     { "path": "index", "aliases": [], "arguments": [], "options": [], "stability": "experimental" },
     {
+      "path": "index broken-refs",
+      "aliases": [],
+      "arguments": [],
+      "options": [
+        {
+          "flags": "--json",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--json",
+          "default": false
+        },
+        {
+          "flags": "--project <id>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--project",
+          "valueName": "id"
+        }
+      ],
+      "stability": "experimental"
+    },
+    {
       "path": "index build",
       "aliases": [],
       "arguments": [],

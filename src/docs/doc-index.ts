@@ -621,7 +621,7 @@ function replacementForResolvedRef(
   return `[${title ?? id}](${href})`;
 }
 
-function parseWikiRef(rawRef: string): { id: string; title?: string } {
+export function parseWikiRef(rawRef: string): { id: string; title?: string } {
   const separatorIndex = rawRef.indexOf("|");
   if (separatorIndex === -1) return { id: rawRef.trim() };
 
