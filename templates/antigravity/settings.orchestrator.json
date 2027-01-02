@@ -8,7 +8,9 @@
       "command(git log)",
       "command(git show)",
       "command(specdojo push-range)",
-      "command(npx specdojo push-range)"
+      "command(npx specdojo push-range)",
+      "command(specdojo orchestrator message)",
+      "command(npx specdojo orchestrator message)"
     ],
     "ask": [
       "write_file(*)",

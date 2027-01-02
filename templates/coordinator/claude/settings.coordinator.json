@@ -13,7 +13,9 @@
       "Bash(npx specdojo register add:*)",
       "Bash(npx specdojo register update:*)",
       "Bash(npx specdojo register list:*)",
-      "Bash(npx specdojo where:*)"
+      "Bash(npx specdojo where:*)",
+      "Bash(specdojo orchestrator message:*)",
+      "Bash(npx specdojo orchestrator message:*)"
     ],
     "deny": [
       "Bash(git push:*)",
