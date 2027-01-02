@@ -80,7 +80,7 @@ entities:
       `depends_on` の参照先が project のカタログに無い場合も警告にとどまる。
       `catalog validate` は依存の自己参照・循環を検査しない。
 
-      _UNDECIDED_: 依存の自己参照・循環を検査で拒否するかは決まっていない。ARC が決める。
+      _UNDECIDED_: 依存の自己参照・循環を検査で拒否するかは決まっていない。循環したカタログが初めて見つかったときに ARC が決める。
     schema_ref: docs/specdojo/schemas/v1/dct.schema.yaml#/$defs/DeliverableItem
     related_terms: [tm-deliverable, tm-deliverable-local-id, tm-deliverable-kind]
     key_fields: [project_id, local_id]
