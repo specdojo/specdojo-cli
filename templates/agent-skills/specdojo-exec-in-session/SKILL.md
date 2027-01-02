@@ -27,9 +27,10 @@ description: SpecDojo の登録簿の項目を、runner（exec run）に渡さ�
 
 ### 1. 項目を読み、実装者を確かめる
 
-1. 個票（`pjr-<id>-<topic>.md`）の `完了条件`・`作業内容`・`入力` を読む。完了条件が検証できる形でなければ、着手せずに利用者と直す。
-2. 実装者の指定が会話で確かめられることを確認する。確かめられなければ利用者に聞く。
-3. 現在のブランチを確かめる。作業ツリーは、対象 project の統合ブランチ（`specdojo.config.json` の project の `integration_branch`。既定は `project/<project-id>/develop`）を出したまま、runner の統合と記帳に使う。切り替えない。
+1. 項目がまだ無ければ、本文の「作業の前の起票」に従って先に起票する。
+2. 個票（`pjr-<id>-<topic>.md`）の `完了条件`・`作業内容`・`入力` を読む。完了条件が検証できる形でなければ、着手せずに利用者と直す。
+3. 実装者の指定が会話で確かめられることを確認する。確かめられなければ利用者に聞く。
+4. 現在のブランチを確かめる。作業ツリーは、対象 project の統合ブランチ（`specdojo.config.json` の project の `integration_branch`。既定は `project/<project-id>/develop`）を出したまま、runner の統合と記帳に使う。切り替えない。
 
 ### 2. worktree と feature ブランチを作る
 
