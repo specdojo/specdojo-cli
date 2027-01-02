@@ -684,7 +684,7 @@ runner は exec と trial の executor・reporter を起動するときに `SPEC
 - `register`: `build`・`history`・`log`・`show`・`branch-guard`・`branch-check`
 - `catalog`: `validate`・`build`・`plan validate`・`plan prompt`・`plan scaffold`・`scaffold`
 - `schedule`: `strategy generate`・`build`
-- `index`: `build`・`kata-column`・`lookup`・`replace`・`history`・`stale-translations`
+- `index`: `build`・`kata-column`・`lookup`・`replace`・`history`・`stale-translations`・`broken-refs`
 - `trace`: `specs`・`stale`・`touched`
 - `test-docs`: `generate`（`--commit` を除く）・`collect`・`stamp`
 - `grade`: `list`・`validate`・`result`・`prune`（`--yes` を除く）

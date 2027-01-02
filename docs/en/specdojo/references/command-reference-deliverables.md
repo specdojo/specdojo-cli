@@ -7,8 +7,8 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: afdc52b4f5526b7868c25f826c852e94381d9b667a22129d739b371bbba135c2
-    date: "2026-12-31"
+    source_hash: 821f2b736eff7069dd463fd23138eb47b565d5a14161fe7158d2caf045a8f78c
+    date: "2027-01-02"
 ---
 
 # CLI Command Reference (Deliverables and Planning)
@@ -265,6 +265,7 @@ Before writing, it validates the coverage and duplicates of intents, the additio
 | `index replace`             | Expands `[[id]]` into a Markdown link or path                                                                                                        | `specdojo index replace --format path <plan-path>`      |
 | `index stale-translations`  | Lists the translations that have become older than the authoritative source                                                                          | `specdojo index stale-translations`                     |
 | `index history`             | Outputs the change history of a document from its doc id                                                                                             | `specdojo index history specdojo:prj-overview-rulebook` |
+| `index broken-refs`         | Counts all references that point to no document, in the product documents and the project documents                                                  | `specdojo index broken-refs --project prj-0001`         |
 
 ### 4.1. build --only index
 
@@ -305,6 +306,30 @@ By default, the command only outputs the list as a warning, with exit code 0. Wi
 ### 4.5. index replace
 
 Immediately before passing a plan to the agent, `exec run` performs processing equivalent to `index replace --format path --missing keep`.
+
+### 4.6. index broken-refs
+
+`index broken-refs` looks for references that point to no document in all product documents and project documents, and outputs the document, line, and ID of each one and the total. It only reads files, and does not use `.specdojo/doc-index.json` either. You can use it for the check before a release.
+
+```text
+docs/ja/projects/prj-0001/020-project-definition/prj-scope.md:42: prj-0001:prj-goals (wikilink, not-found)
+app1:docs/ja/product/020-sales/bps-order.md:8: bds-cart (based_on, ambiguous)
+Broken references: 2 in 2 documents (checked 310 references in 48 documents)
+```
+
+| Target                | Content                                                                                                                                                                                                                                                    |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Documents checked     | Markdown and YAML files of the documents of the project given by `--project` (the current project when omitted), and of the product documents (`docs/` except the kata and `projects/`) in the project repository and the repositories declared in `repos` |
+| References checked    | `[[id]]`, `[[id\|display name]]`, and the document IDs in `rulebook`, `part_of`, `based_on`, `supersedes`, `relations`, `targets`, and similar fields of the frontmatter and of the metadata in YAML                                                       |
+| Documents not checked | `trash/`, execution records (`execution_path`), `events/` of the register, and `generated/`                                                                                                                                                                |
+| Notations not counted | Text in code blocks and inline code, explanations of the notation such as `[[...]]` and `[[<id>]]`, and register item IDs (`PJR-XXXX`)                                                                                                                     |
+
+- An ID is looked for in the repository of the project, the documents bundled with SpecDojo, the repositories in `repos`, and `external_projects`, in this order. For a reference in a product document, the documents of its own repository are looked at first. For `[[id#heading]]`, only whether the document exists is checked.
+- The parentheses show where the reference is (`wikilink` or the name of the metadata field) and the reason. `not-found` means that the ID is nowhere, `ambiguous` means that it is in two or more repositories and cannot be decided, and `wrong-prefix` means that it exists without the project prefix (a project was added to the ID of a product document).
+- A reference to another project whose documents are not available locally cannot be checked, so it is shown separately under `Unverified references` and is not included in the count.
+- If a repository in `repos` is not available locally, the command stops with exit code 1 so that nothing is left uncounted. Documents whose metadata cannot be read are shown under `Unreadable documents`, and the exit code is 1.
+- The exit code is 0 if there are no broken references, and 1 if there is at least one. `--json` outputs JSON with `total`, `broken`, `unverified`, `unreadable`, and other fields.
+- Without the list of the register, `part_of` of each item looks broken. The command stops if there is no list, so run `specdojo build --only register` first.
 
 ## 5. watch / build
 

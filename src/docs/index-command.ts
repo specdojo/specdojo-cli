@@ -12,6 +12,7 @@ import {
   type DocIndexMissingMode,
   type DocIndexReplaceFormat,
 } from "./doc-index.js";
+import { brokenRefsFailed, findBrokenRefs, formatBrokenRefs } from "./broken-refs.js";
 import { resolveDocIdPath } from "./repo-doc-ids.js";
 import { repoResolverContextForProject } from "../shared/repo-resolver.js";
 import { collectDocHistory, formatDocHistory } from "./doc-history.js";
@@ -217,6 +218,25 @@ export function registerIndexCommands(program: Command): void {
             ? JSON.stringify({ id, path: docPath, history: entries }, null, 2) + "\n"
             : formatDocHistory(id, docPath, entries),
         );
+      } catch (error) {
+        printCommandError(error);
+      }
+    });
+
+  idx
+    .command("broken-refs")
+    .description(
+      "List references to documents that do not exist, in the product and project documents (exit code 1 when any)",
+    )
+    .option("--project <id>", "Project whose documents and declared repositories are checked")
+    .option("--json", "Print JSON instead of text", false)
+    .action((opts: { project?: string; json: boolean }) => {
+      try {
+        const report = findBrokenRefs(specdojoRootDir(), opts.project);
+        process.stdout.write(
+          opts.json ? JSON.stringify(report, null, 2) + "\n" : formatBrokenRefs(report),
+        );
+        if (brokenRefsFailed(report)) process.exitCode = 1;
       } catch (error) {
         printCommandError(error);
       }
