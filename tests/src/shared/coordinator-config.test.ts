@@ -2,7 +2,10 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { validateCoordinatorDeclarations } from "../../../src/shared/coordinator-config.js";
+import {
+  areCoordinatorMessagesEnabled,
+  validateCoordinatorDeclarations,
+} from "../../../src/shared/coordinator-config.js";
 import { loadConfig } from "../../../src/shared/specdojo-config.js";
 
 const scope = { projectIds: ["prj-0000", "prj-0001"], externalAliases: ["other"] };
@@ -56,6 +59,28 @@ describe("validateCoordinatorDeclarations (PJR-QYGZ)", () => {
     expect(
       validateCoordinatorDeclarations("prj-0001", { coordinated_by: "prj-0000" }, scope),
     ).toEqual(["projects.prj-0001.coordinated_by must be an object with project"]);
+  });
+
+  it("reads coordinator.messages.enabled, off by default (PJR-8WQ9)", () => {
+    const validate = (messages: unknown): string[] =>
+      validateCoordinatorDeclarations(
+        "prj-0000",
+        { coordinator: { manages: ["prj-0001"], messages } },
+        scope,
+      );
+    expect(validate({})).toEqual([]);
+    expect(validate({ enabled: true })).toEqual([]);
+    expect(validate(true)).toEqual(["projects.prj-0000.coordinator.messages must be an object"]);
+    expect(validate({ enabled: "yes", poll: 5 })).toEqual([
+      'projects.prj-0000.coordinator.messages: unknown key "poll"',
+      "projects.prj-0000.coordinator.messages.enabled must be true or false",
+    ]);
+
+    const manages = ["prj-0001"];
+    expect(areCoordinatorMessagesEnabled(undefined)).toBe(false);
+    expect(areCoordinatorMessagesEnabled({ manages })).toBe(false);
+    expect(areCoordinatorMessagesEnabled({ manages, messages: {} })).toBe(false);
+    expect(areCoordinatorMessagesEnabled({ manages, messages: { enabled: true } })).toBe(true);
   });
 });
 

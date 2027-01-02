@@ -59,6 +59,20 @@ describe("specdojo-config.schema.yaml", () => {
     expect(validate({ ...configWithRepos([]), references })).toBe(false);
   });
 
+  it.each([
+    [undefined, true],
+    [{}, true],
+    [{ enabled: true }, true],
+    [{ enabled: "yes" }, false],
+    [{ enabled: true, poll: 5 }, false],
+    [true, false],
+  ])("checks coordinator.messages %j (PJR-8WQ9)", (messages, valid) => {
+    const coordinator = { manages: ["prj-0001"], ...(messages === undefined ? {} : { messages }) };
+    expect(
+      validate({ version: 1, projects: { "prj-0000": { coordinator }, "prj-0001": {} } }),
+    ).toBe(valid);
+  });
+
   // PJR-WW5X: the project config moves to the project repository (PJR-DK3Q), so check the
   // proposed configs of both repositories instead of this repository's own one.
   it.each(["specdojo-specdojo.config.json", "specdojo-cli.config.json"])(

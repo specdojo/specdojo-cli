@@ -272,6 +272,17 @@ $defs:
               daily_autopilot:
                 type: integer
                 minimum: 1
+          messages:
+            description: >-
+              Experimental. Messages between the coordinator and the projects it manages, kept in
+              a local inbox in the Git common directory of the coordinator's repository.
+            type: object
+            additionalProperties: false
+            properties:
+              enabled:
+                description: Whether the messages are used. Defaults to false.
+                type: boolean
+                default: false
       coordinated_by:
         description: >-
           The coordinator project that manages this project: a project id in projects or an alias

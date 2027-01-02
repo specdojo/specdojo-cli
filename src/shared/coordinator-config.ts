@@ -8,7 +8,22 @@ export type SpecDojoCoordinatorConfig = {
   manages: string[];
   /** 統括の上限（PJR-4H83）。無ければ既定の値を使う。 */
   limits?: SpecDojoCoordinatorLimitsConfig;
+  /** 管理する project との伝言（PJR-8WQ9）。試験的な機能で、無ければ使わない。 */
+  messages?: SpecDojoCoordinatorMessagesConfig;
 };
+
+/** `projects.<id>.coordinator.messages`。 */
+export type SpecDojoCoordinatorMessagesConfig = {
+  /** 伝言を使うか。既定は false。 */
+  enabled?: boolean;
+};
+
+/** 統括と個別の伝言を使うか。`coordinator.messages.enabled` が true のときだけ使う。 */
+export function areCoordinatorMessagesEnabled(
+  coordinator: SpecDojoCoordinatorConfig | undefined,
+): boolean {
+  return coordinator?.messages?.enabled === true;
+}
 
 /** `projects.<id>.coordinator.limits`。 */
 export type SpecDojoCoordinatorLimitsConfig = {
@@ -34,8 +49,9 @@ export type SpecDojoCoordinatedByConfig = {
   project: string;
 };
 
-const COORDINATOR_KEYS = new Set(["manages", "limits"]);
+const COORDINATOR_KEYS = new Set(["manages", "limits", "messages"]);
 const COORDINATOR_LIMIT_KEYS = new Set(["daily_autopilot"]);
+const COORDINATOR_MESSAGE_KEYS = new Set(["enabled"]);
 const COORDINATED_BY_KEYS = new Set(["project"]);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -111,6 +127,21 @@ export function validateCoordinatorDeclarations(
           const daily = limits.daily_autopilot;
           if (daily !== undefined && (!Number.isInteger(daily) || (daily as number) < 1)) {
             errors.push(`${at}.limits.daily_autopilot must be a positive integer`);
+          }
+        }
+      }
+      const messages = coordinator.messages;
+      if (messages !== undefined) {
+        if (!isRecord(messages)) {
+          errors.push(`${at}.messages must be an object`);
+        } else {
+          for (const key of Object.keys(messages).sort()) {
+            if (!COORDINATOR_MESSAGE_KEYS.has(key)) {
+              errors.push(`${at}.messages: unknown key "${key}"`);
+            }
+          }
+          if (messages.enabled !== undefined && typeof messages.enabled !== "boolean") {
+            errors.push(`${at}.messages.enabled must be true or false`);
           }
         }
       }

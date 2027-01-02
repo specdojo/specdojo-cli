@@ -309,6 +309,7 @@ describe("briefCautions", () => {
       nickname: undefined,
       setup: { total: 2, remaining: [{ projectId: "prj-0002", step: "prepare", missing: "x" }] },
       openHandoffs: [{ id: "PJR-HAND", title: "引き継ぎ" }],
+      messages: { unread: 1, awaitingReply: 2, expired: 3 },
       inboxCount: 2,
       notices: [{ id: "sync-branches", title: "同期ブランチへ移る" }],
       review: [{ id: "PJR-REVW", title: "見る" }],
@@ -329,6 +330,7 @@ describe("briefCautions", () => {
       "npx specdojo config set-user --nickname <nickname>",
       "npx specdojo project prepare --project prj-0002",
       "npx specdojo register close --project prj-0001 --id PJR-HAND --by <nickname>",
+      "npx specdojo orchestrator message read --project prj-0001",
       "npx specdojo register build --project prj-0001",
       "npx specdojo notice apply --project prj-0001 --dry-run",
       "docs/ja/projects/prj-0001/controls/project-register/generated/pjr-index.md",
@@ -346,6 +348,33 @@ describe("briefCautions", () => {
       "product repository cli is missing at ../cli",
     );
     expectValid(decideBrief(facts));
+  });
+
+  it("shows the message counts even at zero, and a caution only when something is left", () => {
+    const counts = { unread: 0, awaitingReply: 0, expired: 0 };
+    const quiet = decideBrief(operating({ messages: counts }));
+    expect(quiet.messages).toEqual({ unread: 0, awaiting_reply: 0, expired: 0 });
+    expect(quiet.cautions).toEqual([]);
+    expectValid(quiet);
+
+    const report = decideBrief(operating({ messages: { ...counts, awaitingReply: 1 } }));
+    expect(report.next).toMatchObject({
+      kind: "messages",
+      command: "npx specdojo orchestrator message list --project prj-0001",
+    });
+    expect(formatBriefText(report)).toContain(
+      "\nmessages: 0 unread, 1 awaiting your reply, 0 expired without an answer\n",
+    );
+    expectValid(report);
+  });
+
+  it("keeps going with a caution when the message inbox cannot be read", () => {
+    const report = decideBrief(operating({ messagesError: "EACCES" }));
+    expect(report.messages).toBeUndefined();
+    expect(report.cautions).toEqual([
+      expect.objectContaining({ kind: "messages", message: expect.stringContaining("EACCES") }),
+    ]);
+    expectValid(report);
   });
 
   it("asks for the nickname when the local config has none", () => {

@@ -2,7 +2,8 @@
 // だけを PTY（`node-pty`）へ替える。間隔ごとに監視の部品（`register/changes.ts`）を中継とは別のプロセス
 // （`attach-watch.ts`）で動かして register の変化を数え、待ち受けのときだけ決まった 1 行の通知を
 // bracketed paste で注入する。利用上限のリセットの後も止まったままのときは、再開の合図を注入する
-// （`attach-limit.ts`）。`node-pty` が読めないときと、標準入出力が端末でないときは `launch` と同じ起動に
+// （`attach-limit.ts`）。統括との伝言を使う project では、受信箱の未読も別のプロセスで確かめて知らせる
+// （`attach-messages.ts`）。`node-pty` が読めないときと、標準入出力が端末でないときは `launch` と同じ起動に
 // 切り替える。設計は specdojo:coordinator-orchestrator-guide の「register の変化の通知」。
 import { spawn } from "node:child_process";
 import { checkRegisterChanges } from "../register/changes.js";
@@ -41,10 +42,21 @@ import {
   LimitResumer,
   type LimitResumeOptions,
 } from "./attach-limit.js";
+import {
+  createMessageWatchProcess,
+  MESSAGE_CHECK_INTERVAL_MS,
+  MessageNoticeScheduler,
+  type AttachMessageMonitor,
+} from "./attach-messages.js";
 import { NOTICE_MARKER, NoticeScheduler, noticePaste } from "./attach-notify.js";
-import { AttachStatusRecorder, attachStatusPathFromCursor } from "./attach-status.js";
+import {
+  AttachStatusRecorder,
+  attachStatusPathFromCursor,
+  type AttachWaitingKind,
+} from "./attach-status.js";
 import type { AttachVersionUpdate } from "./attach-version.js";
 import { createWatchProcess, type AttachWatchResult } from "./attach-watch.js";
+import { MessageAddressError, resolveMessageSelf } from "./message-address.js";
 import { orchestratorTranslator } from "./messages/index.js";
 import {
   parseOrchestratorProvider,
@@ -153,6 +165,8 @@ export type AttachOptions = {
   coalesceMs: number;
   /** 監視を作る。投げたら通知だけを止める。 */
   createMonitor?: () => AttachMonitor;
+  /** 伝言の受信箱の確認を作る。伝言を使わない project では undefined を返す。 */
+  createMessageMonitor?: () => AttachMessageMonitor | undefined;
   /** リモートから取る間隔（ミリ秒）。0 か省略なら取らない。 */
   fetchIntervalMs?: number;
   /** register の専用ブランチを取る部品を作る。取るものが無ければ undefined を返す。 */
@@ -232,6 +246,16 @@ export async function runOrchestratorAttach(
       );
     }
   }
+  let messageMonitor: AttachMessageMonitor | undefined;
+  if (options.notify && pattern) {
+    try {
+      messageMonitor = options.createMessageMonitor?.();
+    } catch (error) {
+      terminal.stderr.write(
+        `${LABEL} message notices are disabled: ${errorMessage(error)}; run orchestrator message read instead\n`,
+      );
+    }
+  }
   let fetcher: AttachFetcher | undefined;
   if (monitor && options.fetchIntervalMs && options.createFetcher) {
     try {
@@ -265,6 +289,8 @@ export async function runOrchestratorAttach(
         )
       : undefined;
     const scheduler = new NoticeScheduler(options.coalesceMs, options.locale);
+    const messages =
+      messageMonitor && new MessageNoticeScheduler(messageMonitor.projectId, options.locale);
     const timers: Array<ReturnType<typeof setInterval>> = [];
     const signalHandlers: Array<[NodeJS.Signals, () => void]> = [];
     let exited = false;
@@ -352,6 +378,7 @@ export async function runOrchestratorAttach(
         stopTimers();
         fetcher?.close();
         monitor?.close?.();
+        messageMonitor?.close?.();
         status?.close();
         for (const [name, handler] of signalHandlers) signalProcess.off(name, handler);
         terminal.stdout.off?.("resize", applyResize);
@@ -372,10 +399,11 @@ export async function runOrchestratorAttach(
           options.locale,
         )
       : undefined;
-    if (!monitor && !limits) return;
-    if (monitor?.statusPath) {
+    if (!monitor && !limits && !messages) return;
+    const statusPath = monitor?.statusPath ?? messageMonitor?.statusPath;
+    if (statusPath) {
       status = new AttachStatusRecorder(
-        monitor.statusPath,
+        statusPath,
         {
           pid: process.pid,
           provider: options.provider,
@@ -386,6 +414,7 @@ export async function runOrchestratorAttach(
           terminal.stderr.write(`${LABEL} could not write the attach status: ${message}\n`),
       );
     }
+    if (!monitor) status?.watchStopped(now(), "register watch is disabled");
     let activeMonitor = monitor;
     let checking = false;
     const watch = async (): Promise<void> => {
@@ -402,6 +431,7 @@ export async function runOrchestratorAttach(
             pendingUpdate = { ...update, before: pendingUpdate?.before ?? update.before };
             lastUpdateFingerprint = update.fingerprint;
             restartPending ||= options.restartOnUpdate === true;
+            messageMonitor?.reload?.();
           }
           scheduler.observe(result, now());
           status?.checked(now());
@@ -418,6 +448,30 @@ export async function runOrchestratorAttach(
         );
       } finally {
         checking = false;
+      }
+    };
+    let checkingMessages = false;
+    let messagesFailed = false;
+    const watchMessages = async (): Promise<void> => {
+      if (!messageMonitor || checkingMessages) return;
+      checkingMessages = true;
+      try {
+        const snapshot = await messageMonitor.check();
+        if (exited) return;
+        messages?.observe(snapshot, now());
+        messagesFailed = false;
+        status?.messagesChecked(now());
+      } catch (error) {
+        if (exited) return;
+        status?.messagesChecked(now(), errorMessage(error));
+        // 次の間隔でも確かめ直す。案内は、続けて失敗する間に 1 回だけ出す。
+        if (messagesFailed) return;
+        messagesFailed = true;
+        terminal.stderr.write(
+          `${LABEL} could not check the message inbox: ${errorMessage(error)}; retrying\n`,
+        );
+      } finally {
+        checkingMessages = false;
       }
     };
     let fetching = false;
@@ -439,9 +493,11 @@ export async function runOrchestratorAttach(
     // agent を終えると裏の shell や agent も止まるため、再起動を伴う更新だけは、裏の処理が終わるまで待つ。
     const restartHeld = (): boolean =>
       pendingUpdate !== undefined && restartPending && detector?.background() === true;
-    const nextInjection = (): { text: string; resume: boolean; update?: boolean } | undefined => {
+    type Injection = { text: string; kind: AttachWaitingKind; markSent?: (at: number) => void };
+    /** 同時にたまっても 1 つずつ入れる。順番は、再開の合図、版の更新、伝言、register の通知。 */
+    const nextInjection = (): Injection | undefined => {
       const resume = limits?.due(now());
-      if (resume) return { text: resume, resume: true };
+      if (resume) return { text: resume, kind: "resume" };
       if (limits?.holding()) return undefined;
       if (pendingUpdate && !restartHeld()) {
         const safe = (value: string): string => value.replace(/[^\w.+-]/gu, "");
@@ -450,13 +506,21 @@ export async function runOrchestratorAttach(
             before: safe(pendingUpdate.before),
             after: safe(pendingUpdate.after),
           })}`,
-          resume: false,
-          update: true,
+          kind: "update",
         };
       }
-      if (!activeMonitor || limits?.holding()) return undefined;
+      const message = messages?.due(now());
+      if (message) return { ...message, kind: "message" };
+      if (!activeMonitor) return undefined;
       const notice = scheduler.due(now());
-      return notice ? { text: notice, resume: false } : undefined;
+      return notice ? { text: notice, kind: "notice" } : undefined;
+    };
+    /** 利用上限の間に止めている知らせ。 */
+    const heldByLimit = (): AttachWaitingKind | undefined => {
+      if (!limits?.holding()) return undefined;
+      if (pendingUpdate) return "update";
+      if (messages?.due(now())) return "message";
+      return activeMonitor && scheduler.due(now()) !== undefined ? "notice" : undefined;
     };
     const poll = (): void => {
       const currentDetector = detector;
@@ -467,24 +531,22 @@ export async function runOrchestratorAttach(
       if (!injection) {
         confirmedOnce = false;
         // 利用上限の間に止めている通知も、待っている理由として残す。
-        const held =
-          limits?.holding() &&
-          (pendingUpdate !== undefined || (activeMonitor && scheduler.due(now()) !== undefined));
+        const held = heldByLimit();
         status?.observe(
           now(),
           held
-            ? { kind: pendingUpdate !== undefined ? "update" : "notice", reason: "limit" }
+            ? { kind: held, reason: "limit" }
             : restartHeld()
               ? { kind: "update", reason: "background" }
               : undefined,
         );
         return;
       }
-      const kind = injection.resume ? "resume" : injection.update ? "update" : "notice";
+      const { kind } = injection;
       const verdict = currentDetector.check(now());
       if (!verdict.idle) {
         confirmedOnce = false;
-        if (limits && injection.resume) {
+        if (limits && kind === "resume") {
           limits.markBlocked(verdict.reason, now());
           status?.setLimits(limits.record());
         }
@@ -501,19 +563,20 @@ export async function runOrchestratorAttach(
         return;
       }
       confirmedOnce = false;
-      if (restartPending && injection.update) {
+      if (restartPending && kind === "update") {
         restartPending = false;
         restarting = true;
         pty.kill("SIGTERM");
         return;
       }
       pty.write(noticePaste(injection.text));
-      if (injection.update) {
+      if (kind === "update") {
         pendingUpdate = undefined;
-      } else if (injection.resume) {
+      } else if (kind === "resume") {
         limits?.markResumed(now());
       } else {
-        scheduler.markNotified();
+        if (kind === "message") injection.markSent?.(now());
+        else scheduler.markNotified();
         limits?.markSent();
       }
       if (limits) status?.setLimits(limits.record());
@@ -529,6 +592,11 @@ export async function runOrchestratorAttach(
       timers.push(setInterval(() => void fetchRemote(), options.fetchIntervalMs));
     } else if (monitor) {
       startWatch();
+    }
+    if (messageMonitor) {
+      status?.messagesStarted(now());
+      void watchMessages();
+      timers.push(setInterval(() => void watchMessages(), MESSAGE_CHECK_INTERVAL_MS));
     }
     timers.push(setInterval(poll, options.pollMs ?? 500));
   });
@@ -590,6 +658,36 @@ export function createRegisterChangesWatch(
     check: () => watch.check(),
     close: () => watch.close(),
   };
+}
+
+/**
+ * 統括との伝言の受信箱の確認。伝言を使わない project（宣言が無い、設定が切れている、統括のリポジトリが
+ * 見えないなど）では、`orchestrator brief` と同じく何も出さずに undefined を返す。宛先は起動のときに 1 回だけ
+ * 決めるため、設定を変えたら `attach` を起動し直す。
+ */
+export function createMessageWatch(
+  projectOption: string | undefined,
+  execArgv?: string[],
+): AttachMessageMonitor | undefined {
+  let project: AttachProject;
+  try {
+    project = resolveAttachProject(projectOption);
+  } catch {
+    // 設定の誤りは、register の監視の側が示す。
+    return undefined;
+  }
+  const { rootDir, config, projectId } = project;
+  try {
+    const { inbox, label } = resolveMessageSelf(rootDir, config, projectId);
+    return {
+      projectId,
+      statusPath: attachStatusPathFromCursor(registerChangesCursorPath(rootDir, projectId)),
+      ...createMessageWatchProcess(inbox, label, execArgv),
+    };
+  } catch (error) {
+    if (error instanceof MessageAddressError) return undefined;
+    throw error;
+  }
 }
 
 /** `attach` が監視する project の register の専用ブランチを取る部品。`sync` が無効なら undefined。 */
@@ -700,6 +798,7 @@ export async function runOrchestratorAttachCommand(
       coalesceMs: parseAttachDuration("--coalesce", opts.coalesce),
       limitResume: { resume: opts.resumeAfterLimit !== false },
       createMonitor: () => createRegisterChangesWatch(opts.project, undefined, mode),
+      createMessageMonitor: () => createMessageWatch(opts.project),
       fetchIntervalMs: parseFetchInterval(opts.fetchInterval),
       createFetcher: () => createAttachFetcher(opts.project),
     };

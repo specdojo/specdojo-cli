@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: a560d1ab2c4b4f9b031a42678c2ea806e678e5e952bfec779d6d7f7ff148f9ab
+    source_hash: 9ed23dc3e806c8a3120c8cdba3d744bba4cbe73e89c284c1a79f0842abe879ff
     date: "2027-01-02"
 ---
 
@@ -133,19 +133,34 @@ Claude Code has a standard automatic continuation that continues by itself after
 
 To stop only the signal, add `--no-resume-after-limit`. Stopping the notifications during the limit remains in effect.
 
+For a project that uses messages with the coordinator (`orchestrator message`), the message inbox is checked every 5 seconds, separately from the register. When there are unread messages, the following line is injected while the TUI is waiting for input. The text contains only the counts and the command for reading; the body, the sender, and the target items of the messages are not included.
+
+```text
+[specdojo] 2 messages (1 to answer). To read: specdojo orchestrator message read --project prj-0001
+```
+
+- The count covers only the messages that this line notifies. Messages that arrive one after another are gathered for 5 seconds.
+- Each message is notified once, and once more if it is still unread after 30 minutes. When attach is started again, the unread messages are notified again.
+- When a question that you sent passes its deadline without an answer, the line `[specdojo] 1 message expired without an answer. …` is injected once. Questions that expired before attach started are not notified; they appear in the counts of `orchestrator brief`.
+- The conditions for injecting are the same as for the notifications of the register. When several are waiting, they are injected one at a time, in this order: the resume signal, the version update, messages, and the register. Messages are notified even when the check of the register is slow or has failed.
+- When the message inbox cannot be read, this is reported on stderr once, and the check is repeated every 5 seconds.
+- Whether messages are used is decided at startup. After you change `coordinator.messages.enabled`, start attach again.
+- Nothing is injected with `--no-notify` or for a provider without a screen pattern. Check with `orchestrator brief`.
+
 While notifications are enabled, the state of the watch and the reason for waiting to inject are written to `specdojo/orchestrator-attach/<project-id>.json` in the Git common directory (`git rev-parse --git-common-dir`). The file is rewritten at the end of each check by the watch, when the reason changes, when something is injected, and every 30 seconds, and it is deleted when attach ends. When notifications do not arrive, read this file to check the reason.
 
-| Field                      | Content                                                                                                                                                                                                             |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pid`, `provider`          | The process of attach and the provider                                                                                                                                                                              |
-| `pattern_verified_version` | The version of the provider in which the patterns for recognizing the wait for input were confirmed. If it differs from the version of the running provider, the wait for input may not be recognized               |
-| `updated_at`               | The time of the last write. If it is more than 30 seconds old, attach has stopped                                                                                                                                   |
-| `watch`                    | The state of the watch (`running` or `stopped`), the time of the last check (`last_check_at`), and the reason it stopped (`error`)                                                                                  |
-| `waiting`                  | What is waiting to be injected (`kind`: `notice`, `update`, or `resume`), the time the wait started (`since`), and the current reason (`reason`) and when it started (`reason_since`). `null` if nothing is waiting |
-| `waiting.screen`           | The last lines of the screen used for the recognition when the reason is `output`, `busy`, `confirm`, or `unknown`. `null` for other reasons                                                                        |
-| `last_injected_at`         | The time of the last injection                                                                                                                                                                                      |
-| `usage_limit`              | The record of the usage limit last found with `claude`. It is kept until the next limit even after the limit is lifted. `null` if there is none yet                                                                 |
-| `unread_limit_screens`     | With `claude`, the screens that had wording like a limit but could not be read as a limit. Up to the latest 10                                                                                                      |
+| Field                      | Content                                                                                                                                                                                                                        |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `pid`, `provider`          | The process of attach and the provider                                                                                                                                                                                         |
+| `pattern_verified_version` | The version of the provider in which the patterns for recognizing the wait for input were confirmed. If it differs from the version of the running provider, the wait for input may not be recognized                          |
+| `updated_at`               | The time of the last write. If it is more than 30 seconds old, attach has stopped                                                                                                                                              |
+| `watch`                    | The state of the watch (`running` or `stopped`), the time of the last check (`last_check_at`), and the reason it stopped (`error`)                                                                                             |
+| `messages`                 | The check of the message inbox, with the same content as `watch`. It becomes `stopped` on a failure and returns to `running` when the inbox can be read again. Absent for a project that does not use messages                 |
+| `waiting`                  | What is waiting to be injected (`kind`: `notice`, `update`, `message`, or `resume`), the time the wait started (`since`), and the current reason (`reason`) and when it started (`reason_since`). `null` if nothing is waiting |
+| `waiting.screen`           | The last lines of the screen used for the recognition when the reason is `output`, `busy`, `confirm`, or `unknown`. `null` for other reasons                                                                                   |
+| `last_injected_at`         | The time of the last injection                                                                                                                                                                                                 |
+| `usage_limit`              | The record of the usage limit last found with `claude`. It is kept until the next limit even after the limit is lifted. `null` if there is none yet                                                                            |
+| `unread_limit_screens`     | With `claude`, the screens that had wording like a limit but could not be read as a limit. Up to the latest 10                                                                                                                 |
 
 `waiting.reason` is one of the following.
 
@@ -259,7 +274,7 @@ specdojo orchestrator watch-status --project prj-0001
 
 ### 1.7. orchestrator brief
 
-`orchestrator brief` returns the stage of the project, the cautions, and the recommended next step, which the orchestrator reads at startup. It only reads the settings, the integration branch, the register, handoffs, the register inbox, migration notices, the distributed copies, and the local settings; it does not change files, branches, or the cursor of `register changes`. Even when the settings cannot be read (for example, because the removed `register_sync` remains), it does not stop; it returns stage 0 and a caution about the error, and ends with exit code 0. The target project is determined in the order of `--project`, `SPECDOJO_PROJECT`, the name of the current branch, `current_project` in the settings, and the first project in the settings.
+`orchestrator brief` returns the stage of the project, the cautions, and the recommended next step, which the orchestrator reads at startup. It only reads the settings, the integration branch, the register, handoffs, the register inbox, migration notices, the distributed copies, the local settings, and the messages with the coordinator; it does not change files, branches, or the cursor of `register changes`. Even when the settings cannot be read (for example, because the removed `register_sync` remains), it does not stop; it returns stage 0 and a caution about the error, and ends with exit code 0. The target project is determined in the order of `--project`, `SPECDOJO_PROJECT`, the name of the current branch, `current_project` in the settings, and the first project in the settings.
 
 ```bash
 specdojo orchestrator brief --project prj-0001
@@ -317,6 +332,7 @@ Separately from the stage, the cautions are listed in the following order, each 
 | `missing-nickname`      | There is no `user.nickname` in the local settings                                                                                                                                                                                              | `config set-user --nickname <nickname>`                                                                                 |
 | `project-setup`         | In settings that declare a coordinator, there are projects that are not ready yet (`title` in `items` is what is missing)                                                                                                                      | The first step that applies in the table above                                                                          |
 | `open-handoff`          | There is an `open` handoff                                                                                                                                                                                                                     | `register close` of the first handoff (after reading it, close it as the actor that received it)                        |
+| `messages`              | Among the messages with the coordinator, there are unread ones, ones awaiting your reply, or expired ones; or the message inbox cannot be read                                                                                                 | `orchestrator message read` if there are unread messages, otherwise `orchestrator message list`                         |
 | `inbox`                 | There are untriaged items in the register inbox (judged in the same way as `generated/pjr-inbox.md`)                                                                                                                                           | `register build`                                                                                                        |
 | `notice`                | There are migration notices that apply to the target project (one caution per notice)                                                                                                                                                          | `notice apply --dry-run`                                                                                                |
 | `review`                | There are `review` items                                                                                                                                                                                                                       | The list file (`<project_register_path>/generated/pjr-index.md`)                                                        |
@@ -327,7 +343,17 @@ Separately from the stage, the cautions are listed in the following order, each 
 
 While the human member roster (`members_path`) does not exist yet, the saved value of `user.nickname` is used and `missing-nickname` is not raised. When the roster exists, the value is checked against the nicknames and aliases of the people.
 
-`docs/specdojo/schemas/v1/orchestrator-brief.schema.yaml` is the authoritative source for the form of `--format json`. It has `version` (`1`), `project` (the target project; `null` if it is not determined), `stage` (`number`, `key`, and `label`), `cautions` (`kind`, `message`, and `command`; `count` for a caution with a number of items; `id` and `title` in `items` for a caution that points to items), and `next` (`source` is `stage` or `caution`; `kind` when it was selected from a caution; `message` and `command`).
+For a project that uses messages with the coordinator (`orchestrator message`), the following counts are returned as `messages`, separately from the cautions and even when they are 0. For a project that has no relation to a coordinator, when `coordinator.messages.enabled` of the coordinator is not `true`, and when the repository of the coordinator is not visible, neither `messages` nor the caution is shown. Reading `brief` does not mark messages as read, and does not count toward the recipient state `recent` of `orchestrator message`.
+
+| Key in `messages` | What it counts                                                                    |
+| ----------------- | --------------------------------------------------------------------------------- |
+| `unread`          | Messages to you that you have not read                                            |
+| `awaiting_reply`  | Questions to you, before their deadline, to which you have not sent a final reply |
+| `expired`         | Questions you sent that passed their deadline without a final reply               |
+
+Once a thread is closed with `orchestrator message close`, its questions are not counted in `awaiting_reply` or `expired`. The expired questions in `orchestrator message list` also include questions to you.
+
+`docs/specdojo/schemas/v1/orchestrator-brief.schema.yaml` is the authoritative source for the form of `--format json`. It has `version` (`1`), `project` (the target project; `null` if it is not determined), `stage` (`number`, `key`, and `label`), `messages` (only for a project that uses messages; the three counts in the table above), `cautions` (`kind`, `message`, and `command`; `count` for a caution with a number of items; `id` and `title` in `items` for a caution that points to items), and `next` (`source` is `stage` or `caution`; `kind` when it was selected from a caution; `message` and `command`).
 
 ```json
 {
@@ -396,6 +422,83 @@ specdojo orchestrator inbox-triage --project prj-0001 --by <review-agent> --max-
 | `--dry-run`              | Only displays the items to triage this time, without starting the agent. With `--by`, the roster and the start of the agent are also checked |
 
 It returns exit code 0 when all items were triaged, 2 when there are items that were refused or failed, and 1 when the command itself fails. Items that were refused or failed remain in the inbox. While another triage is running, it ends without doing anything. An example of the routine is `templates/routines/rtn-orchestrator-inbox-triage.yaml` in the distribution (`action.kind: specdojo`, default `enabled: false`).
+
+### 1.10. orchestrator message
+
+`orchestrator message` lets a coordinator and the orchestrators of the projects it manages (below, “managed projects”) exchange instructions, questions, and replies, whichever CLI they use. It is an experimental feature, and works only when `coordinator.messages.enabled` in the coordinator's settings is `true` (see the [[specdojo:specdojo-config-reference|SpecDojo Configuration Reference]]). The recipient checks the counts with `orchestrator brief` at startup and between pieces of work, and reads with `message read`. When the recipient is waiting for input inside `orchestrator attach`, one line with the count of messages that arrived is injected into its screen.
+
+A message is not an approval. The recipient may act only within what is already approved. The commands write only to the local message inbox; they write nothing to the register, Git commits, or runs, and no approval check looks at messages.
+
+Testing on real screens is limited so far. A round trip between one coordinator and one managed project has been confirmed with Claude and Codex paired. The following two have not been confirmed yet:
+
+- Receiving the on-screen notice of `orchestrator attach` on the real screens of Claude and OpenCode (confirmed on the Codex screen).
+- Connecting two or more managed projects to one coordinator.
+
+```bash
+# Managed project: ask the coordinator (the recipient is always the coordinator)
+specdojo orchestrator message ask --project prj-0001 --ref PJR-AAAA --body-file tmp/ask.md
+# Coordinator: read, and reply on the basis of a decided item
+specdojo orchestrator message read --project prj-0000
+specdojo orchestrator message reply --project prj-0000 --id msg-7k2m9x4p-0001 \
+  --basis prj-0001:PJR-BBBB --body-file tmp/reply.md
+# Coordinator: say that the user has to decide
+specdojo orchestrator message reply --project prj-0000 --id msg-7k2m9x4p-0001 --needs-user
+# Coordinator: instruct a managed project
+specdojo orchestrator message tell --project prj-0000 --to prj-0001 --body-file tmp/tell.md
+```
+
+| Command | What it does                                                                                                        | Options (besides `--project`)                                                                                                                       |
+| ------- | ------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tell`  | Sends an instruction or a notice that needs no reply                                                                | `--to <label>`, `--ref <id>`, `--body <text>` or `--body-file <path>`, `--expires <duration>` (default `24h`)                                       |
+| `ask`   | Sends a question that needs a reply                                                                                 | Same as `tell` (the default of `--expires` is `30m`), plus `--thread <id>` (continue a thread) and `--leave` (send even if the recipient is absent) |
+| `reply` | Replies to a question addressed to you                                                                              | `--id <messageId>` (required), `--basis <ref>`, `--needs-user`, `--body <text>` or `--body-file <path>` (optional with `--needs-user`)              |
+| `read`  | Shows the unread messages addressed to you in the order they were sent, and marks them as read after the output     | `--id <messageId>` (show one message again)                                                                                                         |
+| `list`  | Lists, without bodies, what is unread, waiting for your reply, not answered yet, expired, and at the question limit | None                                                                                                                                                |
+| `close` | Closes a thread. Nothing can be added to a closed thread                                                            | `--thread <id>` and `--reason <text>` (both required)                                                                                               |
+| `prune` | Removes threads that closed or expired more than 30 days ago. `read` also does this                                 | `--dry-run` (show them without removing)                                                                                                            |
+
+**Recipients and items**
+
+- Messages go only between the coordinator and a managed project. The coordinator must give a value of `coordinator.manages` in `--to`. The recipient of a managed project is always the coordinator in `coordinated_by.project`. Managed projects cannot send to each other.
+- The sender is determined from the target project, and there is no option to name it. Both `manages` and `coordinated_by` must be declared.
+- `--ref` is an item the message is about (`PJR-XXXX` or `<project>:PJR-XXXX`; repeatable). The message inbox keeps it under the coordinator's name for the project.
+- A body can have up to 4,000 characters. Put the draft you pass to `--body-file` in `tmp/` of the sender's repository, do not commit it, and delete it after sending. `--expires` is `<positive integer><s|m|h|d>`, up to 30 days.
+
+**Replies and limits**
+
+- A `reply` from the coordinator needs exactly one of `--basis` and `--needs-user`. A managed project cannot use `--basis`.
+- `--basis` (repeatable) is an item that is `decided` or `done`, or the path of a committed document (from the repository root; `<project>:<path>` for a document of a managed project). The status of the item and the existence of the document are checked in Git. Whether the basis supports the decision is not checked.
+- A question accepts only one final reply. `--needs-user` is not a final reply; it can be used once per question, and extends the deadline to 24 hours from that point.
+- A thread can hold up to 3 questions, counting both sides. The fourth is refused, and until the thread is closed, starting a new thread with a question about the same `--ref` is refused as well. Ask the user instead.
+- A question cannot be replied to after its deadline. Expired messages can still be read, but are shown as not to be followed.
+
+**State of the recipient**
+
+The sending commands show the state of the recipient. `ask` does not send to an `absent` recipient unless `--leave` is given. `tell` and `reply` leave the message even when the recipient is `absent`.
+
+| State      | Condition                                                                                                                                                |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `attached` | The status file of `orchestrator attach` was updated within 90 seconds, its check of the message inbox is running, and the provider has a screen pattern |
+| `recent`   | `message read` or `message list` was used within 60 minutes                                                                                              |
+| `absent`   | Neither                                                                                                                                                  |
+
+**Reading**
+
+- Each line of the body gets a quotation mark (`>` and a space), control characters and characters that change the text direction are removed, and the output says that a message is not an approval. The marks reduce misreading; they are not a boundary that prevents an agent from following the body.
+- If a reply has a basis, a “Summary of the basis” appears before the body: the title, status, and conclusion of a register item, or the title (the H1 of a Markdown file) and path of a document. `specdojo` takes these values from Git in the repository of the basis at the time of reading; the sender did not write them. The same characters are removed as in the body, each value is put on one line, and the total per message is limited to 4,000 characters.
+- When a basis cannot be read, or the status of an item has changed since the message was sent, this is shown for that basis. The body is shown in both cases. Whether a document was edited after the message was sent is not shown.
+- Messages that are incomplete or broken, and messages written by a newer `specdojo`, stay unread with a warning.
+- Where the message inbox cannot be written, the body is shown, followed by a warning that the messages could not be marked as read.
+
+The message inbox is in `specdojo/messages/v1/<coordinator project-id>/` under the Git common directory of the coordinator's repository, shared by all its working trees. Only its owner can read and write it, but it is not protected from processes that run as the same user, and it does not authenticate the sender. It disappears when the repository is cloned again, so record decisions you will need later in the register. Do not write secrets in a body.
+
+| Exit code | Meaning                                                                                                                                                              |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0         | Success. In a project that does not use messages (no declaration, or `coordinator.messages.enabled` is not `true`), `read`, `list`, and `prune` end with no messages |
+| 1         | An error in the arguments, settings, recipient, or basis. This includes a reply to a question that already has a final reply, and an addition to a closed thread     |
+| 3         | Not sent because of the question limit, an expired deadline, or an absent recipient                                                                                  |
+
+There is no option yet to attach a record of the user's answer to a reply. In the executor and reporter environments, every one of these commands is refused.
 
 ## 2. coordinator
 
