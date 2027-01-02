@@ -440,7 +440,7 @@ specdojo orchestrator message tell --project prj-0000 --to prj-0001 --body-file 
 - Messages go only between the coordinator and a managed project. The coordinator must give a value of `coordinator.manages` in `--to`. The recipient of a managed project is always the coordinator in `coordinated_by.project`. Managed projects cannot send to each other.
 - The sender is determined from the target project, and there is no option to name it. Both `manages` and `coordinated_by` must be declared.
 - `--ref` is an item the message is about (`PJR-XXXX` or `<project>:PJR-XXXX`; repeatable). The message inbox keeps it under the coordinator's name for the project.
-- A body can have up to 4,000 characters. `--expires` is `<positive integer><s|m|h|d>`, up to 30 days.
+- A body can have up to 4,000 characters. Put the draft you pass to `--body-file` in `tmp/` of the sender's repository, do not commit it, and delete it after sending. `--expires` is `<positive integer><s|m|h|d>`, up to 30 days.
 
 **Replies and limits**
 
@@ -463,6 +463,8 @@ The sending commands show the state of the recipient. `ask` does not send to an 
 **Reading**
 
 - Each line of the body gets a quotation mark (`>` and a space), control characters and characters that change the text direction are removed, and the output says that a message is not an approval. The marks reduce misreading; they are not a boundary that prevents an agent from following the body.
+- If a reply has a basis, a “Summary of the basis” appears before the body: the title, status, and conclusion of a register item, or the title (the H1 of a Markdown file) and path of a document. `specdojo` takes these values from Git in the repository of the basis at the time of reading; the sender did not write them. The same characters are removed as in the body, each value is put on one line, and the total per message is limited to 4,000 characters.
+- When a basis cannot be read, or the status of an item has changed since the message was sent, this is shown for that basis. The body is shown in both cases. Whether a document was edited after the message was sent is not shown.
 - Messages that are incomplete or broken, and messages written by a newer `specdojo`, stay unread with a warning.
 - Where the message inbox cannot be written, the body is shown, followed by a warning that the messages could not be marked as read.
 

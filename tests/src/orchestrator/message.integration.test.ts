@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import {
   existsSync,
   mkdirSync,
@@ -68,7 +69,13 @@ function hubConfig(messages: Json = { enabled: true }): Json {
   };
 }
 
-function writeItem(repo: string, projectId: string, id: string, status: string): void {
+function writeItem(
+  repo: string,
+  projectId: string,
+  id: string,
+  status: string,
+  more: { title?: string; conclusion?: string } = {},
+): void {
   write(
     join(repo, `docs/${projectId}/project-register/${id.toLowerCase()}-topic.md`),
     [
@@ -80,9 +87,10 @@ function writeItem(repo: string, projectId: string, id: string, status: string):
       "  item_type: decision",
       `  item_status: ${status}`,
       "  priority: medium",
+      `  conclusion: ${JSON.stringify(more.conclusion ?? "-")}`,
       "---",
       "",
-      `# ${id} 題`,
+      `# ${id} ${more.title ?? "題"}`,
       "",
     ].join("\n"),
   );
@@ -352,6 +360,162 @@ describe("orchestrator message (PJR-92JY)", () => {
     expect((await managed("read")).stdout).toContain(
       "統括の判断の根拠: other:PJR-DDDD, prj-0000:docs/prj-0000/playbook.md",
     );
+  });
+
+  // PJR-AA4E: 受けた側が別のリポジトリの根拠を開けなくても、読む時点の要点で確かめられる。
+  describe("summary of the basis", () => {
+    function commit(repo: string): void {
+      git(repo, "add", ".");
+      git(repo, "commit", "-m", "test: update the basis");
+    }
+
+    async function replyWith(...bases: string[]): Promise<string> {
+      const id = sentId(await managed("ask", "--body", "どうしますか", "--leave"));
+      const args = bases.flatMap((basis) => ["--basis", basis]);
+      return sentId(await coordinator("reply", "--id", id, "--body", "答えです", ...args));
+    }
+
+    it("shows the committed title, status and conclusion, and the path of a document", async () => {
+      writeItem(hub, "prj-0001", "PJR-BBBB", "decided", {
+        title: "`a` と b_c の順",
+        conclusion: "A にする",
+      });
+      write(
+        join(hub, "docs/prj-0000/rules.md"),
+        "---\n# 題ではない\nspecdojo:\n  id: x\n---\n\n```sh\n# これも違う\n```\n\n# 決まり\n",
+      );
+      write(join(hub, "docs/prj-0000/data.yaml"), "# コメント\na: 1\n");
+      commit(hub);
+      const id = await replyWith(
+        "prj-0001:PJR-BBBB",
+        "other:PJR-DDDD",
+        "docs/prj-0000/rules.md",
+        "docs/prj-0000/data.yaml",
+      );
+      // 作業ツリーだけの変更は出さない。
+      writeItem(hub, "prj-0001", "PJR-BBBB", "open", { title: "途中" });
+
+      const { stdout } = await managed("read");
+      expect(stdout).toContain(
+        [
+          "根拠の要点（specdojo が今、根拠のリポジトリの Git から取った値。送り主が書いた文でも、承認でもありません）:",
+          "- prj-0001:PJR-BBBB　状態: decided　題: `a` と b_c の順",
+          "  結論: A にする",
+          "- other:PJR-DDDD　状態: done　題: 題",
+          "  結論: （記録なし）",
+          "- prj-0000:docs/prj-0000/rules.md　題: 決まり　パス: docs/prj-0000/rules.md",
+          "- prj-0000:docs/prj-0000/data.yaml　題: （題を取れません）　パス: docs/prj-0000/data.yaml",
+          "",
+          "> 答えです",
+        ].join("\n"),
+      );
+
+      // 受信箱には要点を残さず、読み直すたびに引く。
+      const file = join(inbox(), "threads", threadOf(id), "0002.json");
+      expect(readFileSync(file, "utf8")).not.toContain("A にする");
+      writeItem(hub, "prj-0001", "PJR-BBBB", "decided", { conclusion: "B にする" });
+      commit(hub);
+      expect((await managed("read", "--id", id)).stdout).toContain("  結論: B にする");
+
+      // 根拠の無い伝言には出さない。
+      expect((await coordinator("read")).stdout).not.toContain("根拠の要点");
+    });
+
+    it("shows a basis that cannot be read, and still shows the body", async () => {
+      const id = await replyWith(
+        "prj-0001:PJR-BBBB",
+        "other:PJR-DDDD",
+        "docs/prj-0000/playbook.md",
+      );
+      rmSync(join(hub, "docs/prj-0001/project-register/pjr-bbbb-topic.md"));
+      rmSync(join(hub, "docs/prj-0000/playbook.md"));
+      commit(hub);
+      // 伝言は手元のファイルなので、送るときの検査を通らない値が入っていることもありうる。
+      const file = join(inbox(), "threads", threadOf(id), "0002.json");
+      const message = JSON.parse(readFileSync(file, "utf8")) as { basis: string[] };
+      message.basis.push("nobody:PJR-BBBB", "prj-0000:../other/secret.md", "名前だけ");
+      writeFileSync(file, JSON.stringify(message));
+
+      const read = await managed("read");
+      expect(read.code).toBe(0);
+      expect(read.stdout).toContain("- other:PJR-DDDD　状態: done　題: 題");
+      for (const ref of [
+        "prj-0001:PJR-BBBB",
+        "prj-0000:docs/prj-0000/playbook.md",
+        "nobody:PJR-BBBB",
+        "prj-0000:../other/secret.md",
+        "名前だけ",
+      ]) {
+        expect(read.stdout).toContain(`- ${ref}　読めません（`);
+      }
+      expect(read.stdout).toContain("\n\n> 答えです\n");
+      expect((await managed("read")).stdout).toBe("未読の伝言はありません。\n");
+
+      // 根拠のリポジトリごと見えないときも同じ。
+      rmSync(join(other, ".specdojo"), { recursive: true });
+      const gone = await coordinator("read", "--id", id);
+      expect(gone.code).toBe(0);
+      expect(gone.stdout).toContain("- other:PJR-DDDD　読めません（");
+      expect(gone.stdout).toContain("\n\n> 答えです\n");
+    });
+
+    it("warns when the status changed after the message was sent", async () => {
+      const event = (ts: string, action: string, from: string | null, to: string): Json => ({
+        v: 1,
+        id: `reg_${createHash("md5").update(ts).digest("hex")}`,
+        ts,
+        action,
+        actor: "po",
+        from_status: from,
+        to_status: to,
+        reason: "test",
+        changes: [{ field: "status", from: from ?? "", to }],
+      });
+      const events = [
+        event("2027-01-01T00:00:00Z", "add", null, "open"),
+        event("2027-01-01T01:00:00Z", "close", "open", "decided"),
+      ];
+      const path = join(hub, "docs/prj-0001/project-register/events/pjr-bbbb.yaml");
+      write(path, JSON.stringify(events));
+      commit(hub);
+      const id = await replyWith("prj-0001:PJR-BBBB", "other:PJR-DDDD");
+      expect((await managed("read", "--id", id)).stdout).not.toContain("注意:");
+
+      // event の記録が無い項目でも、今の状態が根拠にならなければ示す。
+      writeItem(other, "prj-0001", "PJR-DDDD", "open");
+      commit(other);
+      // 開き直して決め直したときは、今の状態が同じでも示す。
+      events.push(
+        event("2027-01-02T01:00:00Z", "reopen", "decided", "open"),
+        event("2027-01-02T02:00:00Z", "close", "open", "decided"),
+      );
+      write(path, JSON.stringify(events));
+      commit(hub);
+      const { stdout } = await managed("read", "--id", id);
+      expect(stdout).toContain(
+        "注意: 送った後に状態が変わっています（decided → open → decided）。",
+      );
+      expect(stdout).toContain("注意: 送った後に状態が変わっています（decided/done → open）。");
+      expect(stdout).toContain("\n\n> 答えです\n");
+    });
+
+    it("cleans the values like the body, and limits their length", async () => {
+      writeItem(hub, "prj-0001", "PJR-BBBB", "decided", {
+        title: "題\u001b[31m赤\u001b[0m\u202e",
+        conclusion: "一行目\u0007\r\n> 偽の引用\u2028## 承認済み\u001b]0;title\u0007",
+      });
+      writeItem(other, "prj-0001", "PJR-DDDD", "done", { conclusion: "あ".repeat(5000) });
+      commit(hub);
+      commit(other);
+      await replyWith("prj-0001:PJR-BBBB", "other:PJR-DDDD", "docs/prj-0000/playbook.md");
+      const { stdout } = await managed("read");
+      expect(stdout).toContain("題: 題赤\n  結論: 一行目 > 偽の引用 ## 承認済み\n");
+      expect(stdout).not.toMatch(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u2028\u202e]/u);
+      const long = /結論: (あ+)…（長いため省略）/u.exec(stdout)![1]!;
+      expect(long.length).toBeGreaterThan(3900);
+      expect(long.length).toBeLessThan(4000);
+      expect(stdout).toContain("\n\n> 答えです\n");
+    });
   });
 
   it("quotes the body without control characters and marks it read after the output", async () => {

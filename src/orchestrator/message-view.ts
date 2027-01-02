@@ -1,11 +1,13 @@
 // 伝言の表示（PJR-92JY）。本文は引用の印を付けて見出しと分け、制御文字を除く。表示の工夫は読み違いを
 // 減らすためのもので、本文の指示に従わせない境界ではない。設計は PJR-EYM2 の「なりすましと差し込みへの
-// 守り、残る弱さ」。
+// 守り、残る弱さ」。根拠の要点は、送り主の文と混ざらないよう別の見出しの下に出す（PJR-AA4E）。
 import { stripTerminalControlSequences } from "../shared/text.js";
+import type { BasisRecord } from "./message-basis.js";
 import { isReadEntry, type MessageThread, type OrchestratorMessage } from "./message-inbox.js";
 import {
   isAtRoundLimit,
   isClosedThread,
+  MAX_BODY_LENGTH,
   MAX_ROUNDS,
   readableMessages,
   threadQuestions,
@@ -41,11 +43,49 @@ function kindLabel(t: OrchestratorTranslator, message: OrchestratorMessage): str
   return t(message.kind === "ask" ? "message.kind.ask" : "message.kind.tell");
 }
 
-/** 1 通の見出しと本文。 */
+/**
+ * 読む時点の根拠の要点。値は根拠の側の人や agent が書いた文なので、本文と同じ無害化を通し、1 通の合計を
+ * 本文と同じ長さまでにする。
+ */
+function basisLines(t: OrchestratorTranslator, records: readonly BasisRecord[]): string[] {
+  let remaining = MAX_BODY_LENGTH;
+  const clip = (text: string): string => {
+    const characters = [...inline(text)];
+    const shown = characters.slice(0, remaining);
+    remaining -= shown.length;
+    return shown.length < characters.length
+      ? `${shown.join("")}${t("message.read.basis.cut")}`
+      : shown.join("");
+  };
+  return records.flatMap((record) => {
+    const ref = inline(record.ref);
+    if (record.kind === "unreadable") {
+      return [t("message.read.basis.unreadable", { ref, reason: clip(record.reason) })];
+    }
+    const title = record.title === undefined ? t("message.read.basis.noTitle") : clip(record.title);
+    if (record.kind === "document") {
+      return [t("message.read.basis.document", { ref, title, path: clip(record.path) })];
+    }
+    const lines = [t("message.read.basis.item", { ref, title, status: clip(record.status) })];
+    if (record.statusPath) {
+      const path = clip(record.statusPath.join(" → "));
+      lines.push(t("message.read.basis.changed", { path }));
+    }
+    lines.push(
+      record.conclusion === undefined
+        ? t("message.read.basis.noConclusion")
+        : t("message.read.basis.conclusion", { conclusion: clip(record.conclusion) }),
+    );
+    return lines;
+  });
+}
+
+/** 1 通の見出しと本文。`basis` は、伝言の根拠を読む時点で引き直したもの。 */
 export function formatMessage(
   t: OrchestratorTranslator,
   thread: MessageThread,
   message: OrchestratorMessage,
+  basis: readonly BasisRecord[],
   now: Date,
 ): string {
   const lines = [
@@ -86,6 +126,9 @@ export function formatMessage(
   }
   if (thread.closed.state === "ok") {
     lines.push(t("message.read.closed", { reason: inline(thread.closed.value.reason) }));
+  }
+  if (basis.length > 0) {
+    lines.push("", t("message.read.basis.heading"), ...basisLines(t, basis));
   }
 
   const body = plainLines(message.body.replace(/\s+$/u, ""));
