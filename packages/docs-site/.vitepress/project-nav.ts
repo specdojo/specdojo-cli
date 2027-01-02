@@ -107,3 +107,22 @@ export function buildProjectNavItem(
   if (items.length === 1) return { text: PROJECT_NAV_TEXT, link: items[0]!.link };
   return { text: PROJECT_NAV_TEXT, items };
 }
+
+// 入口にリンクを足す。1 件だけのときは名前が出ないリンクになっているため、一覧に直してから足す。
+export function addNavLinks(
+  text: string,
+  item: ProjectNavItem | undefined,
+  links: readonly ProjectNavLink[],
+): ProjectNavItem | undefined {
+  if (links.length === 0) return item;
+  const own = !item
+    ? []
+    : "items" in item
+      ? item.items
+      : [{ text: projectIdOfLink(item.link) ?? item.text, link: item.link }];
+  return { text, items: [...own, ...links] };
+}
+
+function projectIdOfLink(link: string): string | undefined {
+  return /\/projects\/([^/]+)\//.exec(link)?.[1];
+}

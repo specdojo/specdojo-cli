@@ -121,7 +121,7 @@ function renderPage(title: string, intro: string, sections: [string, string[]][]
   return `${lines.join("\n").trimEnd()}\n`;
 }
 
-function renderProjectPage(stagingRoot: string, project: ProjectEntry): string {
+export function renderProjectPage(stagingRoot: string, project: ProjectEntry): string {
   const registerFiles = (names: readonly string[], dir: string | undefined): string[] =>
     dir === undefined ? [] : names.map((name) => path.join(dir, name));
   const generatedDir =
@@ -160,7 +160,24 @@ function renderProjectPage(stagingRoot: string, project: ProjectEntry): string {
   return renderPage(`プロジェクト ${project.id}`, intro, sections);
 }
 
-function renderSiteTopPage(stagingRoot: string, projects: ProjectEntry[]): string {
+// 利用リポジトリの外から取り込んだ文書の入口（統括の dev）。file は stagingRoot からの相対パス。
+export type DefaultIndexLink = { text: string; file: string };
+
+export type DefaultIndexPageOptions = {
+  // 入口のページを用意しない project の ID。
+  excludedProjects?: ReadonlySet<string>;
+  // サイトのトップに足すリンク。
+  projectLinks?: readonly DefaultIndexLink[];
+  productLinks?: readonly DefaultIndexLink[];
+};
+
+function renderSiteTopPage(
+  stagingRoot: string,
+  projects: ProjectEntry[],
+  options: DefaultIndexPageOptions,
+): string {
+  const linkTo = ({ text, file }: DefaultIndexLink): string =>
+    `- [${text}](${toMarkdownHref("docs", file)})`;
   const specdojoEntry = SPECDOJO_ENTRY_CANDIDATES.find((file) =>
     existsSync(path.join(stagingRoot, file)),
   );
@@ -176,7 +193,8 @@ function renderSiteTopPage(stagingRoot: string, projects: ProjectEntry[]): strin
     "この文書サイトの入口です。@specdojo/docs-site が用意したページです。",
     [
       ["SpecDojo の文書", specdojoItems],
-      ["プロジェクト", projectItems],
+      ["プロジェクト", [...projectItems, ...(options.projectLinks ?? []).map(linkTo)]],
+      ["プロダクト", (options.productLinks ?? []).map(linkTo)],
     ],
   );
 }
@@ -187,6 +205,7 @@ function renderSiteTopPage(stagingRoot: string, projects: ProjectEntry[]): strin
 export function writeDefaultIndexPages(
   workspaceRoot: string,
   stagingRoot: string,
+  options: DefaultIndexPageOptions = {},
 ): Map<string, string> {
   const generated = new Map<string, string>();
   const write = (relativePath: string, content: string): void => {
@@ -198,12 +217,12 @@ export function writeDefaultIndexPages(
   };
 
   // project のトップを先に用意し、サイトのトップから存在するページとしてリンクできるようにする。
-  const projects = readProjectEntries(workspaceRoot).filter((project) =>
-    isWithinDocs(project.projectDir),
+  const projects = readProjectEntries(workspaceRoot).filter(
+    (project) => isWithinDocs(project.projectDir) && !options.excludedProjects?.has(project.id),
   );
   for (const project of projects) {
     write(path.join(project.projectDir, "index.md"), renderProjectPage(stagingRoot, project));
   }
-  write(path.join("docs", "index.md"), renderSiteTopPage(stagingRoot, projects));
+  write(path.join("docs", "index.md"), renderSiteTopPage(stagingRoot, projects, options));
   return generated;
 }

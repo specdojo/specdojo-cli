@@ -137,6 +137,47 @@ describe("config scaffold --coordinator", () => {
     );
   });
 
+  describe("docs:dev", () => {
+    const scripts = (): Record<string, string> =>
+      (JSON.parse(read("package.json")) as { scripts: Record<string, string> }).scripts;
+    const withDocsSite = (own: Record<string, string> = {}): void =>
+      write(
+        "package.json",
+        JSON.stringify({ scripts: own, devDependencies: { "@specdojo/docs-site": "^0.14.0" } }),
+      );
+
+    it("is added when the documentation site package is declared or installed", async () => {
+      withDocsSite();
+      await scaffold();
+      expect(scripts()["docs:dev"]).toBe("specdojo-docs-site dev .");
+      expect(output).toContain("npm run docs:dev");
+
+      write("package.json", "{}\n");
+      write("node_modules/@specdojo/docs-site/package.json", "{}\n");
+      await scaffold();
+      expect(scripts()["docs:dev"]).toBe("specdojo-docs-site dev .");
+    });
+
+    it("is not added without the package, and the output shows how to add it", async () => {
+      await scaffold();
+      expect(scripts()["docs:dev"]).toBeUndefined();
+      expect(output).toContain("npm install --save-dev @specdojo/docs-site");
+    });
+
+    it("keeps the existing script even with force", async () => {
+      withDocsSite({ "docs:dev": "vitepress dev docs" });
+      await scaffold({ force: true });
+      expect(scripts()["docs:dev"]).toBe("vitepress dev docs");
+    });
+
+    it("writes nothing with dryRun", async () => {
+      withDocsSite();
+      await scaffold({ dryRun: true });
+      expect(scripts()["docs:dev"]).toBeUndefined();
+      expect(output).toContain("docs:dev");
+    });
+  });
+
   it("limits writing to the base_path and refuses the same commands as the template", async () => {
     writeConfig({ projects: projects({ "prj-0000": { base_path: "./docs/hub/" } }) });
 

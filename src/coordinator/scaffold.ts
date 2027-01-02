@@ -253,6 +253,18 @@ export function planCoordinatorScaffold(
   return { configPath, config: next, original, content, provider, target: { projectId, basePath } };
 }
 
+const DOCS_SITE_PACKAGE = "@specdojo/docs-site";
+const DOCS_SITE_SCRIPT = { name: "docs:dev", command: "specdojo-docs-site dev ." } as const;
+
+/** 文書サイトの package を使えるか。package.json の宣言か、`node_modules` の実物で見分ける。 */
+function hasDocsSitePackage(rootDir: string, packageJson: Record<string, unknown>): boolean {
+  const isDeclared = ["dependencies", "devDependencies", "optionalDependencies"].some((key) => {
+    const entries = packageJson[key];
+    return typeof entries === "object" && entries !== null && DOCS_SITE_PACKAGE in entries;
+  });
+  return isDeclared || existsSync(join(rootDir, "node_modules", DOCS_SITE_PACKAGE, "package.json"));
+}
+
 type FileAction = "write" | "same" | "keep";
 
 function fileAction(rootDir: string, relPath: string, content: string, force: boolean): FileAction {
@@ -285,9 +297,12 @@ export async function runCoordinatorScaffold(
   };
 
   const packageJsonPath = join(rootDir, "package.json");
+  // package.json が無いときは undefined。起動 script を足せないことは、足すときに示す。
+  let hasDocsSite: boolean | undefined;
   if (existsSync(packageJsonPath)) {
     try {
-      readPackageJsonScripts(readFileSync(packageJsonPath, "utf8"));
+      const { parsed } = readPackageJsonScripts(readFileSync(packageJsonPath, "utf8"));
+      hasDocsSite = hasDocsSitePackage(rootDir, parsed);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       throw new Error(shared("scaffold.packageFailed", { path: packageJsonPath, error: message }), {
@@ -321,9 +336,16 @@ export async function runCoordinatorScaffold(
   const script = coordinatorLaunchScript(provider, target);
   await addOrchestratorNpmScripts(
     packageJsonPath,
-    { [script.name]: script.command },
+    {
+      [script.name]: script.command,
+      // 入っていない package の script は動かないため足さない。今ある `docs:dev` は上書きしない。
+      ...(hasDocsSite ? { [DOCS_SITE_SCRIPT.name]: DOCS_SITE_SCRIPT.command } : {}),
+    },
     { dryRun, t: shared },
   );
+  if (hasDocsSite === false) {
+    out(t("scaffold.docsSiteMissing", { script: DOCS_SITE_SCRIPT.name, name: DOCS_SITE_PACKAGE }));
+  }
 
   // 2 つの向きの宣言は 1 度の書き込みでそろえる。ファイルの後に書き、途中で止まっても片方を残さない。
   if (plan.content === plan.original) {
@@ -356,6 +378,7 @@ export async function runCoordinatorScaffold(
     t(provider === "codex" ? "scaffold.nextLaunchCodex" : "scaffold.nextLaunch", {
       script: script.name,
     }),
+    ...(hasDocsSite ? [t("scaffold.nextDocs", { script: DOCS_SITE_SCRIPT.name })] : []),
   ];
   out(t("scaffold.next"));
   steps.forEach((step, index) => out(`  ${index + 1}. ${step}`));

@@ -77,6 +77,12 @@ kata からリンクされる guide / reference）のうち、利用リポジト
   自動では起動し直しません。
 - `repos` などの設定の変更と、起動時に見つからなかったリポジトリ。
 
+今の作業ツリーの project が設定で `coordinator.manages` を宣言しているとき（統括の project）は、`dev` だけが、
+管理する project の文書を `/ja/projects/<manages の値>/` に、それぞれの `repos` の文書を `/ja/product/<リポジトリ名>/` に
+取り込み、同じように編集を反映します。同じリポジトリの project は統合ブランチの作業ツリーから読みます。見つからない
+project は理由を示して除きます。`dev --without-managed-projects` と `build` には、管理する project の文書・名前・パスを
+載せません。詳細は SpecDojo の統括オーケストレーター設計ガイドの「管理する project の文書をまとめて見る」を参照してください。
+
 project を持たないリポジトリ（specdojo-cli など）のサイトでは、次の環境変数で組み立てを足せます。
 どれも設定しないときは今までどおりです。
 

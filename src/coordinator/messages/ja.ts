@@ -41,6 +41,10 @@ export const ja = {
   "scaffold.externalUndeclared":
     "external_projects の {alias} の先（{path}）が、この統括を指していません。別のリポジトリの設定は書き換えません。先に相手の .specdojo/specdojo.config.json へ次を足してください:\n{snippet}",
   "scaffold.configUnchanged": "変更していません（宣言はすでにそろっています）: {path}",
+  "scaffold.docsSiteMissing":
+    "{script} は足していません。文書サイトの {name} が入っていないためです。使うときは npm install --save-dev {name} を実行し、このコマンドをもう一度実行してください",
+  "scaffold.nextDocs":
+    "統括の作業ツリーで npm run {script} を実行し、管理する project とプロダクトの文書を 1 つのサイトで見る（この script が前からあるときは、中身が specdojo-docs-site dev を呼んでいることを確かめる）。",
   "scaffold.next": "次の手順:",
   "scaffold.nextShared":
     '{base} の外の変更（設定・package.json・skill・権限設定）を確かめて main に入れる。最初の導入では、利用者が土台と一緒に main へ commit する（git add . ":(exclude){base}"）。運用中は、main から切ったブランチで commit し、利用者が main へ取り込む。',

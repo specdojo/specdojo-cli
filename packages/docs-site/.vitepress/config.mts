@@ -24,6 +24,9 @@ import {
   toSiteDocIndexEntry,
 } from "./kata-staging";
 import { scanLocaleSidebar } from "./locale-sidebar";
+import { resolveCoordinatorDocs, toStagedProducts, toStagedProjects } from "./coordinator-docs";
+import { createCoordinatorLinks } from "./coordinator-links";
+import { createMountWatchIgnore } from "./docs-mount";
 import { mermaidAssets } from "./mermaid-assets";
 import { mermaidSvgAutoGenerate } from "./mermaid-auto-generate";
 import { stagingSourcesSync } from "./staging-sources";
@@ -51,10 +54,12 @@ import { collapseSectionItems } from "./section-entry-pages";
 import { channelHeadTags, resolveSiteChannel } from "./site-channel";
 import {
   buildProductRepoSidebarSection,
+  buildScannedSidebarSection,
   collectProductDocIndex,
   labelOwnProductSection,
   loadProductRepos,
   loadProjectRepoNames,
+  PRODUCT_REPO_SECTION_PREFIX,
   resolveOwnProductLabel,
 } from "./product-repos";
 import {
@@ -77,7 +82,12 @@ import {
   type DocStatus,
 } from "./theme/doc-status-view";
 import { ownValue } from "./own-value";
-import { buildProjectNavItem, listLocalProjects } from "./project-nav";
+import {
+  PROJECT_NAV_TEXT,
+  addNavLinks,
+  buildProjectNavItem,
+  listLocalProjects,
+} from "./project-nav";
 import { isYamlViewerPage } from "./yaml-viewer-page";
 import * as path from "path";
 import { existsSync, readFileSync } from "node:fs";
@@ -96,7 +106,21 @@ const GITHUB_SOURCE = resolveGitHubSource();
 // SpecDojo の文書とプロダクトの文書への wikilink・リンクを外の URL へ向ける（PJR-56GF）。
 const siteScope = resolveSiteScope();
 const projectsOnly = siteScope.scope === "projects";
-const productRepos = loadProductRepos(WORKSPACE_ROOT);
+// 統括の project では、dev で管理する project とプロダクトの文書も載せ、build では載せない
+// （coordinator-docs.ts）。統括でなければ undefined で、下の処理は今までどおりになる。
+const coordinatorDocs = resolveCoordinatorDocs(WORKSPACE_ROOT);
+const isExcludedByCoordinator = (docsPath: string): boolean =>
+  coordinatorDocs?.excludedDirs.some((dir) => `${docsPath}/`.startsWith(`${dir}/`)) ?? false;
+// 統括の dev では、プロダクトを mounts として取り込むため、ここでは空にする。
+const productRepos = coordinatorDocs?.isIncluded
+  ? []
+  : loadProductRepos(WORKSPACE_ROOT, process.env, undefined, {
+      projectIds:
+        coordinatorDocs &&
+        Object.keys(loadProjectRepoNames(WORKSPACE_ROOT, process.env, () => {})).filter(
+          (id) => !coordinatorDocs.excludedProjects.has(id),
+        ),
+    });
 
 // package 参照中の kata をページ走査より前にステージングへ複製する。
 // VitePress は設定の読み込み後にページを走査するため、build / dev の両方でここが先に動く。
@@ -105,7 +129,13 @@ const productRepos = loadProductRepos(WORKSPACE_ROOT);
 const kataStaging = stageBundledKata(WORKSPACE_ROOT, {
   productRepos,
   scope: siteScope.scope,
+  mounts: coordinatorDocs?.mounts,
+  excludedDirs: coordinatorDocs?.excludedDirs,
+  excludedProjects: coordinatorDocs?.excludedProjects,
 });
+const stagedProducts = coordinatorDocs?.isIncluded
+  ? toStagedProducts(coordinatorDocs, kataStaging.mountedFiles)
+  : kataStaging.productRepos;
 if (projectsOnly) {
   console.log(
     `[site-scope] projects only: SpecDojo and product documents link to ${siteScope.productSiteUrl}`,
@@ -120,6 +150,12 @@ const SITE_CONTENT_ROOT = path.join(kataStaging.stagingRoot, "docs");
 for (const repo of kataStaging.productRepos) {
   console.log(
     `[product-repos] staged ${repo.files.length} file(s) from ${repo.root} to /${repo.docsRelativeDir}/`,
+  );
+}
+for (const mount of coordinatorDocs?.mounts ?? []) {
+  const count = kataStaging.mountedFiles.get(mount.siteDir)?.length ?? 0;
+  console.log(
+    `[coordinator] staged ${count} file(s) from ${mount.sourceDir} to /${mount.siteDir.slice("docs/".length)}/`,
   );
 }
 
@@ -143,7 +179,11 @@ function loadDocIndex(workspaceRoot: string): Record<string, string> {
 }
 // 取り込んだ product の文書の id は doc-index.json に無いため、ステージングの frontmatter から
 // 補う。同じ id が project の索引にある場合は project 側を優先する。
-const loadedDocIndex = loadDocIndex(WORKSPACE_ROOT);
+const loadedDocIndex = Object.fromEntries(
+  Object.entries(loadDocIndex(WORKSPACE_ROOT)).filter(
+    ([, entry]) => !isExcludedByCoordinator(entry),
+  ),
+);
 const projectDocIndex = projectsOnly ? selectProjectsScopeDocIndex(loadedDocIndex) : loadedDocIndex;
 const docIndex: Record<string, string> = {
   ...collectProductDocIndex(
@@ -181,6 +221,14 @@ const externalDocLinks = selectExternalDocLinks(
   },
   localDocIds,
 );
+// 統括の dev では、画面の中にある文書への wikilink を、書いた文書の project から見て引く。
+const coordinatorLinks = coordinatorDocs?.isIncluded
+  ? createCoordinatorLinks(coordinatorDocs, {
+      stagingRoot: kataStaging.stagingRoot,
+      ownDocIds: localDocIds,
+      projectSiteUrl,
+    })
+  : undefined;
 // 別のリポジトリに手元と同じ ID の project があり、同じ id の文書が両方にある wikilink は、
 // 手元へ引いたうえで曖昧として警告する。外部の文書は [[<別名>:<id>]] で引く（PJR-ERGC）。
 const reportAmbiguousWikilink = createAmbiguousWikilinkReporter(
@@ -236,6 +284,14 @@ function collectFrontmatterDocLinks(
 
   const addCandidate = (candidate: string): void => {
     if (ownValue(links, candidate)) return;
+    const managed = coordinatorLinks?.resolve(candidate, currentRelPath, { warn: false });
+    if (managed) {
+      if (managed.kind === "external") links[candidate] = managed.href;
+      if (managed.kind === "page" && managed.path !== `docs/${currentRelPath}`) {
+        links[candidate] = managed.path.replace(/^docs/, "").replace(/\.md$/, ".html");
+      }
+      return;
+    }
     const external = ownValue(externalDocLinks, candidate);
     if (external) {
       links[candidate] = external.href;
@@ -313,9 +369,17 @@ const gradeSummaries = createGradeSummaryReader({
   resolveSource: createSiteDocumentSourceResolver({
     workspaceRoot: WORKSPACE_ROOT,
     packageRoot: kataStaging.packageRoot,
-    productRepos: kataStaging.productRepos,
+    productRepos: coordinatorDocs?.isIncluded
+      ? [...stagedProducts, ...toStagedProjects(coordinatorDocs)]
+      : kataStaging.productRepos,
   }),
-  externalProjects: loadExternalProjects(WORKSPACE_ROOT, undefined, () => {}),
+  externalProjects: [
+    ...loadExternalProjects(WORKSPACE_ROOT, undefined, () => {}),
+    // 統括の dev では、管理する project の記録を、文書を読む作業ツリーから引く。
+    ...(coordinatorDocs?.projects ?? [])
+      .filter((project) => project.isMounted)
+      .map(({ label, projectId, treeRoot }) => ({ alias: label, projectId, root: treeRoot })),
+  ],
 });
 
 function escapeHtml(value: string): string {
@@ -534,8 +598,9 @@ const docsPathFromLink = (link: string): string | undefined => {
   if (!clean) return undefined;
 
   const workspacePath = path.join(WORKSPACE_ROOT, "docs", `${clean}.md`);
-  // 取り込んだ product の文書は workspace に無く、ステージングにだけある。
-  if (existsSync(workspacePath)) return workspacePath;
+  // 取り込んだ product の文書は workspace に無く、ステージングにだけある。統括の dev では、
+  // workspace に残った管理する project の古い写しを読まないよう、ステージングを先に見る。
+  if (!coordinatorDocs?.isIncluded && existsSync(workspacePath)) return workspacePath;
   const stagedPath = path.join(SITE_CONTENT_ROOT, `${clean}.md`);
   return existsSync(stagedPath) ? stagedPath : workspacePath;
 };
@@ -613,7 +678,11 @@ const catalogIndexPathFromLink = (link: string): string | undefined => {
   const segments = clean.split("/");
   const index = segments.indexOf(DELIVERABLES_CATALOG_SEGMENT);
   if (index < 0) return undefined;
-  return path.join(WORKSPACE_ROOT, "docs", ...segments.slice(0, index + 1), "dct-index.yaml");
+  const relativePath = path.join(...segments.slice(0, index + 1), "dct-index.yaml");
+  const workspacePath = path.join(WORKSPACE_ROOT, "docs", relativePath);
+  // 統括の dev で取り込んだ project のカタログは、ステージングにだけある。
+  const stagedPath = path.join(SITE_CONTENT_ROOT, relativePath);
+  return coordinatorDocs?.isIncluded && existsSync(stagedPath) ? stagedPath : workspacePath;
 };
 
 // domain -> 表示名。プロジェクトごとに1回だけ読む。
@@ -880,20 +949,36 @@ const transformSidebar = (
 // generateSidebar は走査先を process.cwd() から解決するため、存在判定も同じ基準で行う。
 // docs/<locale> が無い workspace（config init 直後は docs/ja だけ）では走査せず空にする。
 const SIDEBAR_DOCUMENT_ROOT = "docs";
+// 利用リポジトリの中にあっても、統括のサイトに載せない文書を一覧から外す。
+const dropExcludedSidebarItems = (items: SidebarItem[], locale: Locale): SidebarItem[] =>
+  coordinatorDocs
+    ? items.flatMap((item) => {
+        if (item.link) {
+          const link = normalizeAndPrefixLink(item.link, locale);
+          if (isExcludedByCoordinator(`docs${link}`)) return [];
+        }
+        if (!item.items) return [item];
+        const children = dropExcludedSidebarItems(item.items, locale);
+        return children.length > 0 || item.link ? [{ ...item, items: children }] : [];
+      })
+    : items;
 const makeSidebar = (locale: Locale): SidebarItem[] =>
   transformSidebar(
-    scanLocaleSidebar(
-      process.cwd(),
-      SIDEBAR_DOCUMENT_ROOT,
+    dropExcludedSidebarItems(
+      scanLocaleSidebar(
+        process.cwd(),
+        SIDEBAR_DOCUMENT_ROOT,
+        locale,
+        () =>
+          generateSidebar({
+            documentRootPath: SIDEBAR_DOCUMENT_ROOT,
+            scanStartPath: locale, // locale の中をスキャン
+            useTitleFromFileHeading: false,
+            collapseDepth: 2,
+            collapsed: true,
+          }) as SidebarItem[],
+      ),
       locale,
-      () =>
-        generateSidebar({
-          documentRootPath: SIDEBAR_DOCUMENT_ROOT,
-          scanStartPath: locale, // locale の中をスキャン
-          useTitleFromFileHeading: false,
-          collapseDepth: 2,
-          collapsed: true,
-        }) as SidebarItem[],
     ),
     locale,
   );
@@ -904,20 +989,36 @@ const sidebarJaAuto = labelOwnProductSection(makeSidebar("ja"), "ja", resolveOwn
 
 // 取り込んだ product の文書は workspace の docs/ に無いため、ステージング側を走査する。
 // 走査先は generateSidebar と同じく process.cwd() からの相対で渡す。
+const scanStagedSidebar = (docsRelativeDir: string): SidebarItem[] =>
+  generateSidebar({
+    documentRootPath: path.relative(process.cwd(), SITE_CONTENT_ROOT),
+    scanStartPath: docsRelativeDir,
+    useTitleFromFileHeading: false,
+    collapseDepth: 2,
+    collapsed: true,
+  }) as SidebarItem[];
 const makeProductRepoSidebarItems = (): SidebarItem[] =>
-  kataStaging.productRepos.map((repo) => {
-    const scanned = generateSidebar({
-      documentRootPath: path.relative(process.cwd(), SITE_CONTENT_ROOT),
-      scanStartPath: repo.docsRelativeDir,
-      useTitleFromFileHeading: false,
-      collapseDepth: 2,
-      collapsed: true,
-    }) as SidebarItem[];
-    const section = buildProductRepoSidebarSection(repo, scanned);
+  stagedProducts.map((repo) => {
+    const section = buildProductRepoSidebarSection(repo, scanStagedSidebar(repo.docsRelativeDir));
     return { ...section, items: transformSidebar(section.items ?? [], "ja", "product", false) };
   });
 const productRepoSidebarJa = makeProductRepoSidebarItems();
 const sidebarEnAuto = makeSidebar("en");
+
+// 統括の dev で取り込んだ project の節。利用リポジトリの project と同じ規則で表示名と並びを決める。
+const managedProjects = (coordinatorDocs?.projects ?? [])
+  .filter((project) => project.isMounted)
+  .map((project) => ({ ...project, docsRelativeDir: project.siteDir.slice("docs/".length) }));
+const managedProjectSidebarJa: SidebarItem[] = managedProjects.map((project) => {
+  const { docsRelativeDir } = project;
+  const section = buildScannedSidebarSection(
+    `${PROJECTS_SEGMENT_TEXT.projects}: ${project.text}`,
+    docsRelativeDir,
+    scanStagedSidebar(docsRelativeDir),
+  );
+  const [group] = transformSidebar([{ items: section.items }], "ja", "projects", false);
+  return { ...section, items: group?.items ?? [] };
+});
 
 type SidebarMulti = Record<string, SidebarItem[]>;
 
@@ -1008,7 +1109,7 @@ const sidebarJa = makeSidebarMulti(
   "ja",
   sidebarJaAuto,
   projectsOnly ? undefined : specdojoItems.ja,
-  productRepoSidebarJa,
+  [...managedProjectSidebarJa, ...productRepoSidebarJa],
 );
 const sidebarEn = makeSidebarMulti("en", sidebarEnAuto, englishSpecdojoItem);
 
@@ -1020,13 +1121,32 @@ function projectNavItem(): ReturnType<typeof buildProjectNavItem> {
     localProjects: listLocalProjects(
       WORKSPACE_ROOT,
       (directory) => !projectsOnly || isProjectsScopePath(`${directory}/index.md`),
-    ),
+    ).filter(({ directory }) => !isExcludedByCoordinator(directory)),
     localDocIndex: projectDocIndex,
-    externalProjectIds: externalLinkSources.map((source) => source.projectId),
+    externalProjectIds: externalLinkSources
+      .filter((source) => !coordinatorDocs?.managedAliases.has(source.alias))
+      .map((source) => source.projectId),
     externalDocLinks,
   });
 }
-const projectNav = projectNavItem();
+// 統括の dev では、取り込んだ project とプロダクトも上のメニューから開けるようにする。
+const managedNav = [
+  addNavLinks(
+    PROJECT_NAV_TEXT,
+    projectNavItem(),
+    managedProjects.map(({ text, docsRelativeDir }) => ({ text, link: `/${docsRelativeDir}/` })),
+  ),
+  addNavLinks(
+    PRODUCT_REPO_SECTION_PREFIX,
+    undefined,
+    coordinatorDocs?.isIncluded
+      ? stagedProducts.map((product) => ({
+          text: product.label ?? product.name,
+          link: `/${product.docsRelativeDir}/`,
+        }))
+      : [],
+  ),
+].filter((item) => item !== undefined);
 
 /** SpecDojo が themeConfig に足す項目（開発中の版の帯とリリースの版へのリンク、theme/NextChannelBanner.vue）。 */
 interface SpecDojoThemeConfig extends DefaultTheme.Config {
@@ -1148,7 +1268,7 @@ export default defineConfigWithTheme<SpecDojoThemeConfig>({
         nav: [
           { text: "ホーム", link: jaHomeLink },
           { text: "SpecDojo", link: specdojoNavLink },
-          ...(projectNav ? [projectNav] : []),
+          ...managedNav,
           ...(siteChannel.channel === "next"
             ? [{ text: "リリースの版", link: siteChannel.stableUrl }]
             : []),
@@ -1250,7 +1370,10 @@ export default defineConfigWithTheme<SpecDojoThemeConfig>({
         const token = tokens[idx];
         const href = token.attrGet("href");
         const currentRelPath = (env as { relativePath?: string } | undefined)?.relativePath;
-        if (href && currentRelPath) {
+        if (href && currentRelPath && coordinatorLinks?.isMountedPage(currentRelPath)) {
+          // 取り込んだ文書の実行の記録の正本は別のリポジトリにあるため、GitHub へは付け替えない。
+          token.attrSet("href", coordinatorLinks.rewriteHref(href, currentRelPath));
+        } else if (href && currentRelPath) {
           const sourceHref = rewriteExecRecordMarkdownHref(href, currentRelPath, GITHUB_SOURCE);
           token.attrSet(
             "href",
@@ -1321,18 +1444,32 @@ export default defineConfigWithTheme<SpecDojoThemeConfig>({
         if (!/^[a-z][a-z0-9:_-]+$/.test(id)) return false;
 
         if (!silent) {
-          const classified = classifyDocLink(id, localDocIds, externalDocLinks);
+          const managed = coordinatorLinks?.resolve(
+            id,
+            state.env?.relativePath as string | undefined,
+          );
+          const classified =
+            managed && managed.kind !== "page"
+              ? managed
+              : classifyDocLink(id, localDocIds, externalDocLinks);
           // projects では、表で引けない id をリンクを書いた文書の project から引き直す。
           const scoped =
             classified.kind === "unresolved"
               ? productScopeLinks?.resolve(id, state.env?.relativePath as string | undefined)
               : undefined;
           const target = scoped ? { kind: "external" as const, href: scoped.href } : classified;
-          if (target.kind === "local") {
+          if (!managed && target.kind === "local") {
             reportAmbiguousWikilink(id, state.env?.relativePath as string | undefined);
           }
-          const entry = target.kind === "local" ? docIndex[id] : undefined;
-          const sourceLink = resolveExecRecordWikilink(inner, docIndex, GITHUB_SOURCE);
+          const entry =
+            managed?.kind === "page"
+              ? managed.path
+              : target.kind === "local"
+                ? docIndex[id]
+                : undefined;
+          const sourceLink = managed
+            ? undefined
+            : resolveExecRecordWikilink(inner, docIndex, GITHUB_SOURCE);
           if (sourceLink) {
             let token = state.push("link_open", "a", 1);
             token.attrSet("href", sourceLink.href);
@@ -1391,6 +1528,9 @@ export default defineConfigWithTheme<SpecDojoThemeConfig>({
 
   vite: {
     publicDir: path.join(WORKSPACE_ROOT, "public"),
+    ...(coordinatorDocs?.isIncluded
+      ? { server: { watch: { ignored: [createMountWatchIgnore(coordinatorDocs.mounts)] } } }
+      : {}),
     plugins: [
       stagingSourcesSync(kataStaging.sources),
       mermaidSvgAutoGenerate({ rootDir: SITE_CONTENT_ROOT, outDir: MERMAID_OUT_DIR }),

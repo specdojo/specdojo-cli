@@ -50,6 +50,8 @@ export type StagedProductRepo = ProductRepo & {
   docsRelativeDir: string;
   // stagingRoot 相対のファイル一覧（例: "docs/ja/product/shop/010-x/a.md"）。
   files: string[];
+  // root から見た取り込み元のフォルダ。無ければ docs/ja/product。
+  sourceRelativeDir?: string;
 };
 
 export type Warn = (message: string) => void;
@@ -143,7 +145,14 @@ export function resolveMainWorkingTreeRoot(workspaceRoot: string): string {
 
 // CLI の resolveRepoRoot と同じ規則。複数リポジトリの exec の project 側 worktree
 // （<task>/project/ が exec/<task> を checkout）では、隣の <task>/<name>/ を使う。
-function resolveRepoRoot(workspaceRoot: string, name: string, repoPath: string): string {
+// fromMainWorkingTree では、CLI と同じく主の作業ツリーの位置からの相対とする。文書サイトの通常の
+// 取り込みは、組み立てる作業ツリーの隣に取り出したリポジトリを使うため、その作業ツリーから引く。
+function resolveRepoRoot(
+  workspaceRoot: string,
+  name: string,
+  repoPath: string,
+  fromMainWorkingTree: boolean,
+): string {
   const root = path.resolve(workspaceRoot);
   if (path.basename(root) === PROJECT_REPO_WORKTREE_DIRNAME) {
     const gitdir = gitdirOf(root);
@@ -152,8 +161,15 @@ function resolveRepoRoot(workspaceRoot: string, name: string, repoPath: string):
       return path.join(path.dirname(root), name);
     }
   }
-  return path.resolve(root, repoPath);
+  return path.resolve(fromMainWorkingTree ? resolveMainWorkingTreeRoot(root) : root, repoPath);
 }
+
+export type LoadProductReposOptions = {
+  // 読む project の ID。省くと、設定にあるすべての project を読む。
+  projectIds?: readonly string[];
+  // repos の path を、主の作業ツリーの位置からの相対として引く。
+  fromMainWorkingTree?: boolean;
+};
 
 type RepoEntry = { name: string; path: string };
 
@@ -251,10 +267,13 @@ export function loadProductRepos(
   workspaceRoot: string,
   env: NodeJS.ProcessEnv = process.env,
   warn: Warn = defaultWarn,
+  options: LoadProductReposOptions = {},
 ): ProductRepo[] {
+  const { projectIds, fromMainWorkingTree = false } = options;
   const envEntries = parseProductReposEnv(env[PRODUCT_REPOS_ENV]);
   const repos = new Map<string, ProductRepo>();
   for (const { projectId, entries: merged } of readProjectRepoEntries(workspaceRoot, env, warn)) {
+    if (projectIds && !projectIds.includes(projectId)) continue;
     for (const entry of merged) {
       if (!REPO_NAME_PATTERN.test(entry.name)) {
         warn(
@@ -262,7 +281,7 @@ export function loadProductRepos(
         );
         continue;
       }
-      const root = resolveRepoRoot(workspaceRoot, entry.name, entry.path);
+      const root = resolveRepoRoot(workspaceRoot, entry.name, entry.path, fromMainWorkingTree);
       const existing = repos.get(entry.name);
       if (existing) {
         if (existing.root !== root) {
@@ -328,7 +347,7 @@ function listFiles(root: string): string[] {
 }
 
 // 複製元と同じ大きさ・更新時刻のファイルは複製し直さない（kata-staging と同じ判定）。
-function copyIfChanged(source: string, destination: string): void {
+export function copyIfChanged(source: string, destination: string): void {
   const sourceStat = statSync(source);
   try {
     const destinationStat = statSync(destination);
@@ -518,7 +537,17 @@ export function buildProductRepoSidebarSection(
   repo: Pick<StagedProductRepo, "name" | "docsRelativeDir" | "label">,
   scanned: readonly ProductSidebarItem[],
 ): ProductSidebarItem {
-  const base = `/${repo.docsRelativeDir}/`;
+  const text = productSectionText(repo.label ?? repo.name);
+  return buildScannedSidebarSection(text, repo.docsRelativeDir, scanned);
+}
+
+// 走査の結果を、docsRelativeDir（"ja/product/shop" など）の節 1 つにまとめる。
+export function buildScannedSidebarSection(
+  text: string,
+  docsRelativeDir: string,
+  scanned: readonly ProductSidebarItem[],
+): ProductSidebarItem {
+  const base = `/${docsRelativeDir}/`;
   const rewrite = (items: readonly ProductSidebarItem[]): ProductSidebarItem[] =>
     items.flatMap((item) => {
       const relativeLink = item.link?.replace(/^\.?\/+/, "");
@@ -531,7 +560,7 @@ export function buildProductRepoSidebarSection(
       return [next];
     });
   return {
-    text: productSectionText(repo.label ?? repo.name),
+    text,
     link: base,
     collapsed: false,
     items: rewrite(scanned),
