@@ -6,11 +6,16 @@ SpecDojo の利用者に影響する変更を記録します。
 
 ### 追加
 
+- **試験的**: 統括と、管理する project のオーケストレーターが、CLI の種類を問わずに指示・問い・返事を送り合う `orchestrator message` を足しました。既定では使えません。統括の設定の `coordinator.messages.enabled` を `true` にすると、`orchestrator brief` が未読・返事待ち・期限切れの件数を返し、`orchestrator attach` が届いた件数を画面に 1 行で知らせます。伝言は手元の受信箱だけに置き、承認の代わりにはなりません。名前と動きは次の版で変わることがあります。配る許可の設定では、このコマンドを確認なしで実行できます。確かめた範囲はコマンドリファレンスを参照してください（PJR-V63J）。
+- 複数の project をまとめて見る統括を、`config scaffold --coordinator` でまとめて置けるようにしました。宣言・skill・権限の設定・運用メモ・起動 script を足し、今あるファイルは `--force` のときだけ上書きします（PJR-7JPW）。
+- 2 つ目以降の project を足す `project add` と、統合ブランチ・作業ツリー・名簿・登録簿のうち無いものだけを作る `project prepare` を足しました。`--dry-run` で予定を確かめられ、commit と push はしません（PJR-H908）。
+- 新しいリポジトリの `init` が、全 provider の agent の定義・権限の設定・名簿・起動の設定を置くようにしました。仕事の割り当てと起動 script は選んだ provider だけで、設定の `auto_select_providers` が自動で選ぶ対象を絞ります。後から足すときは `config scaffold --provider <name>` を使います（PJR-CFMZ）。
 - `index broken-refs` を足しました。プロダクト文書とプロジェクト文書の全件で、指す先のない文書の参照（`[[id]]` と Frontmatter の文書 ID）を探し、文書・行・ID と総件数を示します。読み取りだけで、1 件以上あれば終了コード 1 を返すため、リリースの前の確認に使えます。`--json` でも出せます（PJR-N7JH）。
 - `exec records audit --base <ref>` を足しました。前回のリリースなどの基準の commit と今の内容を Git で比べ、CLI を通さずに書き換え・削除された個票とイベント、イベントの無い個票の変更、run の記録があるのに着手・停止・完了のイベントが無いタスクを、ID・ファイル・違いとともに示します。変更の件数と記録の欠けた件数も出します。読み取りだけで、違反があれば終了コード 1 を返します。run を伴わないタスクの変更の記録し忘れは見つけられません。`--json` でも出せます（PJR-BT1W）。
 
 ### 変更
 
+- `--project` を省いたとき、`SPECDOJO_PROJECT` の次に、今のブランチの名前から project を選ぶようにしました。決まらなければ、今までどおり `current_project` を使います（PJR-4QFT）。
 - オーケストレーターの指示文に「作業の前の起票」を足しました。ファイルや設定を変える作業は、オーケストレーターが自分で行うときも先に登録簿へ起票し、経緯と結果を個票に残します。導入と会話の中での実装の skill からも案内します。既存のプロジェクトには `specdojo update --files-only` で取り込みます（PJR-KRAB）。
 - `register add` で `todo` を起票したとき、agent の名簿か `exec-defaults.yaml` が無ければ、足りないファイルと用意するコマンド（`init --exec`）を標準エラー出力に 1 行で案内するようにしました。起票の結果と終了コードは変わりません（PJR-Q29S）。
 - `init` と `config scaffold --provider` で選んだ provider に、通常の executor か reporter の定義が名簿に無いとき、その provider を難しさごとの割り当て（`routing`）に入れていないことと、足りない定義・直し方を画面に示すようにしました。最初に選んだ provider が当たるときは、`init` の次の手順に agent で実行する案内が出ない理由も示します。今までどおり止まらず、書き出すファイルの中身は変わりません（PJR-9KDZ）。

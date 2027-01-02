@@ -106,6 +106,7 @@ entities:
         description: >-
           この project がほかの project を管理することの宣言。`manages` は同じ設定の project 識別子か外部参照の別名を 1 つ以上持ち、自分自身と重複は指定できない。
           `limits.daily_autopilot` は 1 日に autopilot を付けられる件数の上限で、未指定では 10 とする。
+          `messages.enabled` は管理する project との伝言を使うか。試験的な機能で、既定では使わない。
       - logical_name: 統括元
         physical_name: coordinated_by
         description: この project を管理する統括の project。`coordinator.manages` と同じ指し方で、自分自身は指定できない。

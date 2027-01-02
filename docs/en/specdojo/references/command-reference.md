@@ -7,7 +7,7 @@ specdojo:
     - command-reference-guide
   translated_from:
     locale: ja
-    source_hash: cd71ac1270c311f459be48055609804023b962a10002c1992b4f08af79aa6fc5
+    source_hash: 0125ba9e605caf2a41de8ef8a5ba8014de57a5e0e18bfb5b5d832fd35f66d055
     date: "2027-01-02"
 ---
 
@@ -103,49 +103,50 @@ A key or field whose category is not stated individually follows the category of
 
 Tests confirm that this table matches `commandStability` in `src/shared/command-stability.ts`.
 
-| Command               | Category     |
-| --------------------- | ------------ |
-| `build`               | stable       |
-| `catalog validate`    | stable       |
-| `config`              | stable       |
-| `doctor`              | stable       |
-| `exec plan`           | stable       |
-| `exec run`            | stable       |
-| `exec status`         | stable       |
-| `exec validate`       | stable       |
-| `init`                | stable       |
-| `kata`                | stable       |
-| `register`            | stable       |
-| `update`              | stable       |
-| `where`               | stable       |
-| `agent`               | experimental |
-| `catalog`             | experimental |
-| `coordinator`         | experimental |
-| `dashboard`           | experimental |
-| `deliverable`         | experimental |
-| `devcontainer`        | experimental |
-| `exec`                | experimental |
-| `git`                 | experimental |
-| `grade`               | experimental |
-| `guarded-push`        | experimental |
-| `index`               | experimental |
-| `job`                 | experimental |
-| `notice`              | experimental |
-| `orchestrator`        | experimental |
-| `orchestrator attach` | experimental |
-| `playbook`            | experimental |
-| `project`             | experimental |
-| `push-range`          | experimental |
-| `wait-checks`         | experimental |
-| `register changes`    | experimental |
-| `register log`        | experimental |
-| `register show`       | experimental |
-| `routine`             | experimental |
-| `schedule`            | experimental |
-| `test-docs`           | experimental |
-| `trace`               | experimental |
-| `watch`               | experimental |
-| `yaml-pages`          | experimental |
+| Command                | Category     |
+| ---------------------- | ------------ |
+| `build`                | stable       |
+| `catalog validate`     | stable       |
+| `config`               | stable       |
+| `doctor`               | stable       |
+| `exec plan`            | stable       |
+| `exec run`             | stable       |
+| `exec status`          | stable       |
+| `exec validate`        | stable       |
+| `init`                 | stable       |
+| `kata`                 | stable       |
+| `register`             | stable       |
+| `update`               | stable       |
+| `where`                | stable       |
+| `agent`                | experimental |
+| `catalog`              | experimental |
+| `coordinator`          | experimental |
+| `dashboard`            | experimental |
+| `deliverable`          | experimental |
+| `devcontainer`         | experimental |
+| `exec`                 | experimental |
+| `git`                  | experimental |
+| `grade`                | experimental |
+| `guarded-push`         | experimental |
+| `index`                | experimental |
+| `job`                  | experimental |
+| `notice`               | experimental |
+| `orchestrator`         | experimental |
+| `orchestrator attach`  | experimental |
+| `orchestrator message` | experimental |
+| `playbook`             | experimental |
+| `project`              | experimental |
+| `push-range`           | experimental |
+| `wait-checks`          | experimental |
+| `register changes`     | experimental |
+| `register log`         | experimental |
+| `register show`        | experimental |
+| `routine`              | experimental |
+| `schedule`             | experimental |
+| `test-docs`            | experimental |
+| `trace`                | experimental |
+| `watch`                | experimental |
+| `yaml-pages`           | experimental |
 
 ## 2. List of commands
 

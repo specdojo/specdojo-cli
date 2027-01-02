@@ -10,6 +10,7 @@ import { registerNightlyIntegrationTestsCommand } from "./nightly-integration-te
 import { registerWatchScanCommand } from "./watch-scan.js";
 import { registerInboxTriageCommand } from "./orchestrator-inbox-triage.js";
 import { registerOrchestratorBriefCommand } from "./orchestrator-brief.js";
+import { registerOrchestratorMessageCommands } from "./orchestrator-message.js";
 
 const GREETING_OPTION_HELP =
   "Do not pass the opening instruction that asks the agent for a short greeting and one next step";
@@ -25,6 +26,7 @@ export function registerOrchestratorCommands(program: Command): void {
   registerWatchScanCommand(orchestrator);
   registerInboxTriageCommand(orchestrator);
   registerOrchestratorBriefCommand(orchestrator);
+  registerOrchestratorMessageCommands(orchestrator);
 
   orchestrator
     .command("launch")

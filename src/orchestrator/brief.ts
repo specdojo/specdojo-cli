@@ -3,6 +3,7 @@
 // 設定・ブランチ・登録簿・handoff・受信箱・移行のお知らせ・配った写し・手元の設定を読み、
 // プロジェクトの段階（0〜3）と注意、勧める次の一手を返す。読むだけで、ファイル・ブランチ・
 // `register changes` のカーソルを変えない。設定が読めないときも止まらず、段階 0 と誤りの注意を返す。
+// 伝言（PJR-9X1J）は、統括が `coordinator.messages.enabled` を true にした project だけで件数を出す。
 // 判定（decideBrief）は集めた事実（BriefFacts）だけから決め、単体テストで確かめる。
 
 import { existsSync } from "node:fs";
@@ -38,6 +39,9 @@ import {
   setupStepLabel,
   type BriefSetupFacts,
 } from "./brief-setup.js";
+import { MessageAddressError, resolveMessageSelf } from "./message-address.js";
+import { readInbox } from "./message-inbox.js";
+import { countMessages, type MessageCounts } from "./message-rules.js";
 
 export const BRIEF_FORMAT_VERSION = 1;
 
@@ -61,6 +65,7 @@ export const BRIEF_CAUTION_KINDS = [
   "missing-nickname",
   "project-setup",
   "open-handoff",
+  "messages",
   "inbox",
   "notice",
   "review",
@@ -94,6 +99,8 @@ export type BriefReport = {
   version: typeof BRIEF_FORMAT_VERSION;
   project: string | null;
   stage: { number: BriefStage["number"]; key: BriefStageKey; label: string };
+  /** 統括との伝言の件数。伝言を使う project だけが持ち、0 件でも出す。 */
+  messages?: { unread: number; awaiting_reply: number; expired: number };
   cautions: BriefCaution[];
   next: BriefNext;
 };
@@ -155,6 +162,10 @@ export type BriefFacts = {
   /** 統括を宣言した設定で、用意の終わっていない project。統括に関わらない project では undefined。 */
   setup?: BriefSetupFacts;
   openHandoffs: BriefItemRef[];
+  /** 伝言を使わない project では undefined。 */
+  messages?: MessageCounts;
+  /** 伝言の受信箱を読めなかった理由。 */
+  messagesError?: string;
   inboxCount: number;
   notices: Array<{ id: string; title: string }>;
   distributedFiles?: {
@@ -201,6 +212,10 @@ function actorArg(facts: BriefFacts): string {
 
 function itemList(items: readonly BriefItemRef[]): string {
   return items.map((item) => item.id).join(", ");
+}
+
+function messageCountsText(counts: MessageCounts): string {
+  return `${counts.unread} unread, ${counts.awaitingReply} awaiting your reply, ${counts.expired} expired without an answer`;
 }
 
 /** 段階を上から順に判定し、最初に当たるものを返す。 */
@@ -262,6 +277,19 @@ export function briefCautions(facts: BriefFacts): BriefCaution[] {
       command: `npx specdojo register close --project ${project} --id ${first.id} --by ${actorArg(facts)}`,
       count: facts.openHandoffs.length,
       items: facts.openHandoffs,
+    });
+  }
+  if (facts.messagesError !== undefined) {
+    cautions.push({
+      kind: "messages",
+      message: `cannot read the orchestrator message inbox: ${facts.messagesError}`,
+      command: `npx specdojo orchestrator message list --project ${project}`,
+    });
+  } else if (facts.messages && Object.values(facts.messages).some((count) => count > 0)) {
+    cautions.push({
+      kind: "messages",
+      message: `orchestrator messages: ${messageCountsText(facts.messages)}; a message is not an approval`,
+      command: `npx specdojo orchestrator message ${facts.messages.unread > 0 ? "read" : "list"} --project ${project}`,
     });
   }
   if (facts.inboxCount > 0) {
@@ -474,6 +502,15 @@ export function decideBrief(facts: BriefFacts): BriefReport {
     version: BRIEF_FORMAT_VERSION,
     project: facts.projectId ?? null,
     stage: stageOf(stage),
+    ...(facts.messages
+      ? {
+          messages: {
+            unread: facts.messages.unread,
+            awaiting_reply: facts.messages.awaitingReply,
+            expired: facts.messages.expired,
+          },
+        }
+      : {}),
     cautions,
     next,
   };
@@ -484,6 +521,10 @@ export function formatBriefText(report: BriefReport): string {
     `project: ${report.project ?? "-"}`,
     `stage: ${report.stage.number} ${report.stage.key} (${report.stage.label})`,
   ];
+  if (report.messages) {
+    const { unread, awaiting_reply: awaitingReply, expired } = report.messages;
+    lines.push(`messages: ${messageCountsText({ unread, awaitingReply, expired })}`);
+  }
   if (report.cautions.length === 0) {
     lines.push("cautions: none");
   } else {
@@ -600,6 +641,23 @@ function headIsInLocalBranch(rootDir: string, branch: string): boolean {
   );
 }
 
+/**
+ * 伝言の件数。受信箱を見た時刻は残さない。宛先の宣言から伝言を使えないと分かる project（宣言が無い、
+ * 設定が切れている、統括のリポジトリが見えないなど）には伝言が届かないため、何も出さない。
+ */
+function collectMessageFacts(
+  rootDir: string,
+  config: SpecDojoConfig,
+  projectId: string,
+): Pick<BriefFacts, "messages" | "messagesError"> {
+  try {
+    const { inbox, label } = resolveMessageSelf(rootDir, config, projectId);
+    return { messages: countMessages(readInbox(inbox), label, new Date()) };
+  } catch (error) {
+    return error instanceof MessageAddressError ? {} : { messagesError: errorMessage(error) };
+  }
+}
+
 function toItemRef(view: { id: string; item: { title: string } }): BriefItemRef {
   return { id: view.id, title: view.item.title };
 }
@@ -674,6 +732,7 @@ export async function collectBriefFacts(
     }
   }
   facts.setup = collectSetupFacts(rootDir, config, projectId);
+  Object.assign(facts, collectMessageFacts(rootDir, config, projectId));
 
   for (const repo of project.repos ?? []) {
     if (!existsSync(resolve(rootDir, repo.path))) {

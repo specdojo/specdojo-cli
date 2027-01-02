@@ -12,8 +12,17 @@ export const ATTACH_STATUS_VERSION = 1;
 /** 中身が変わらないときに書き直す間隔（ミリ秒）。`updated_at` で attach が生きているかを見分ける。 */
 export const ATTACH_STATUS_HEARTBEAT_MS = 30_000;
 
-/** 注入を待っているもの。`notice` は register の通知、`update` は版の更新の通知、`resume` は再開の合図。 */
-export type AttachWaitingKind = "notice" | "update" | "resume";
+/**
+ * 注入を待っているもの。`notice` は register の通知、`update` は版の更新の通知、`message` は伝言の知らせ、
+ * `resume` は再開の合図。
+ */
+export type AttachWaitingKind = "notice" | "update" | "message" | "resume";
+
+type WatchState = {
+  state: "running" | "stopped";
+  last_check_at: string | null;
+  error: string | null;
+};
 
 /**
  * 注入できない理由。`typing`・`input-pending`・`output`・`busy`・`confirm`・`unknown` は待ち受けの
@@ -39,7 +48,9 @@ export type AttachStatusFile = {
   pattern_verified_version: string | null;
   started_at: string;
   updated_at: string;
-  watch: { state: "running" | "stopped"; last_check_at: string | null; error: string | null };
+  watch: WatchState;
+  /** 伝言の受信箱の確認。伝言を使う project だけが持つ。失敗で `stopped`、次に読めれば `running` に戻る。 */
+  messages?: WatchState;
   /** 注入を待っているものと理由。待っていなければ null。 */
   waiting: {
     kind: AttachWaitingKind;
@@ -85,7 +96,8 @@ function iso(ms: number): string {
  */
 export class AttachStatusRecorder {
   private readonly startedAt: number;
-  private watch: AttachStatusFile["watch"] = { state: "running", last_check_at: null, error: null };
+  private watch: WatchState = { state: "running", last_check_at: null, error: null };
+  private messages: WatchState | undefined;
   private waiting:
     | { kind: AttachWaitingKind; since: number; reason: AttachWaitingReason; reasonSince: number }
     | undefined;
@@ -121,6 +133,21 @@ export class AttachStatusRecorder {
   /** 監視が失敗して通知を止めた。 */
   watchStopped(now: number, error: string): void {
     this.watch = { ...this.watch, state: "stopped", error };
+    this.flush(now);
+  }
+
+  /** 伝言の受信箱の確認を始める。 */
+  messagesStarted(now: number): void {
+    this.messages = { state: "running", last_check_at: null, error: null };
+    this.flush(now);
+  }
+
+  /** 伝言の受信箱の確認が 1 回終わった。失敗したら `error` を渡す。 */
+  messagesChecked(now: number, error?: string): void {
+    this.messages =
+      error === undefined
+        ? { state: "running", last_check_at: iso(now), error: null }
+        : { state: "stopped", last_check_at: this.messages?.last_check_at ?? null, error };
     this.flush(now);
   }
 
@@ -183,6 +210,7 @@ export class AttachStatusRecorder {
       started_at: iso(this.startedAt),
       updated_at: iso(now),
       watch: { ...this.watch },
+      ...(this.messages ? { messages: { ...this.messages } } : {}),
       waiting: waiting
         ? {
             kind: waiting.kind,
@@ -198,13 +226,14 @@ export class AttachStatusRecorder {
   }
 
   /**
-   * 画面・`updated_at`・上限の記録の最後の時刻を除いた中身が変わったとき（監視の確認の終わりを含む）と、
+   * 画面・`updated_at`・上限の記録の最後の時刻・伝言の確認の時刻を除いた中身が変わったとき（監視の確認の終わりを含む）と、
    * 前に書いてから `heartbeatMs` たったときに書く。
    */
   private flush(now: number): void {
     const { usage_limit: limit, unread_limit_screens: unread } = this.limits;
     const key = JSON.stringify([
       this.watch,
+      this.messages && [this.messages.state, this.messages.error],
       this.waiting?.kind,
       this.waiting?.reason,
       this.lastInjectedAt,

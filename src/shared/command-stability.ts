@@ -45,6 +45,8 @@ export const commandStability: Readonly<Record<string, CommandStability>> = {
   orchestrator: "experimental",
   // PTY で包む起動と通知の注入。端末ごとの確かめが残るため（PJR-QSYP）。
   "orchestrator attach": "experimental",
+  // 統括と個別の伝言。実地の試しで上限・期限・出力の形を直すため（PJR-92JY）。
+  "orchestrator message": "experimental",
   coordinator: "experimental",
   agent: "experimental",
   git: "experimental",

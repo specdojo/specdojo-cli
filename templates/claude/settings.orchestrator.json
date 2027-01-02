@@ -25,7 +25,9 @@
       "Bash(specdojo push-range:*)",
       "Bash(npx specdojo push-range:*)",
       "Bash(specdojo orchestrator brief:*)",
-      "Bash(npx specdojo orchestrator brief:*)"
+      "Bash(npx specdojo orchestrator brief:*)",
+      "Bash(specdojo orchestrator message:*)",
+      "Bash(npx specdojo orchestrator message:*)"
     ],
     "ask": ["Bash(specdojo guarded-push:*)", "Bash(npx specdojo guarded-push:*)"],
     "deny": [

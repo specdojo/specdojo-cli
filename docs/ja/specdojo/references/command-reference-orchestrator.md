@@ -131,19 +131,34 @@ Claude Code には、リセットの後に自分で続ける標準の自動継�
 
 合図だけを止めるには `--no-resume-after-limit` を付けます。上限の間に通知を止める動きは残ります。
 
+統括との伝言（`orchestrator message`）を使う project では、register とは別に 5 秒ごとに受信箱を確かめ、未読があれば、待ち受けのときに次の 1 行を入れます。文面は件数と読むコマンドだけで、伝言の本文・送り主・対象の項目は入れません。
+
+```text
+[specdojo] 伝言 2 件（返事の要るもの 1）。読む: specdojo orchestrator message read --project prj-0001
+```
+
+- 件数は、その 1 行で知らせる伝言だけを数えます。続けて届いた伝言は 5 秒まとめます。
+- 同じ伝言は 1 回だけ知らせ、読まれないまま 30 分たったら、もう 1 回だけ知らせます。attach を起動し直すと、未読を知らせ直します。
+- 自分が送った問いが返事の無いまま期限を過ぎたときは、`[specdojo] 返事が無いまま期限の切れた伝言 1 件。…` の 1 行を 1 回入れます。attach の起動より前に切れたものは入れず、`orchestrator brief` の件数に出ます。
+- 入れる条件は register の通知と同じです。重なったときは、再開の合図、版の更新、伝言、register の通知の順に 1 つずつ入れます。register の確認が遅いときや失敗したときも、伝言は知らせます。
+- 受信箱を読めないときは、stderr へ 1 回だけ示し、5 秒ごとに確かめ直します。
+- 伝言を使うかは起動のときに決めます。`coordinator.messages.enabled` を変えたら、attach を起動し直してください。
+- `--no-notify` と、画面の型が無い provider では入れません。`orchestrator brief` で確かめてください。
+
 通知を入れる間は、監視の状態と、注入を待っている理由を、Git の共通ディレクトリ（`git rev-parse --git-common-dir`）の `specdojo/orchestrator-attach/<project-id>.json` に書きます。監視の確認の終わり・理由の変化・注入のときと、30 秒ごとに書き直し、attach が終わったら消します。通知が届かないときは、このファイルを読んで理由を確かめます。
 
-| 項目                       | 中身                                                                                                                                                                 |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pid`・`provider`          | attach のプロセスと provider                                                                                                                                         |
-| `pattern_verified_version` | 待ち受けの見分けの型を確かめた provider の版。動いている provider の版と違うと、待ち受けを見分けられないことがある                                                   |
-| `updated_at`               | 最後に書いた時刻。30 秒より古ければ attach は止まっている                                                                                                            |
-| `watch`                    | 監視の状態（`running`・`stopped`）、最後の確認の時刻（`last_check_at`）、止まった理由（`error`）                                                                     |
-| `waiting`                  | 注入を待っているもの（`kind`: `notice`・`update`・`resume`）、待ち始めた時刻（`since`）、今の理由（`reason`）とその始まり（`reason_since`）。待っていなければ `null` |
-| `waiting.screen`           | 理由が `output`・`busy`・`confirm`・`unknown` のときの、見分けに使った画面の末尾の行。ほかの理由では `null`                                                          |
-| `last_injected_at`         | 最後に注入した時刻                                                                                                                                                   |
-| `usage_limit`              | `claude` で最後に見つけた利用上限の記録。解けた後も次の上限まで残す。まだ無ければ `null`                                                                             |
-| `unread_limit_screens`     | `claude` で、上限らしい文言があるのに上限と読めなかった画面。新しい 10 件まで                                                                                        |
+| 項目                       | 中身                                                                                                                                                                            |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pid`・`provider`          | attach のプロセスと provider                                                                                                                                                    |
+| `pattern_verified_version` | 待ち受けの見分けの型を確かめた provider の版。動いている provider の版と違うと、待ち受けを見分けられないことがある                                                              |
+| `updated_at`               | 最後に書いた時刻。30 秒より古ければ attach は止まっている                                                                                                                       |
+| `watch`                    | 監視の状態（`running`・`stopped`）、最後の確認の時刻（`last_check_at`）、止まった理由（`error`）                                                                                |
+| `messages`                 | 伝言の受信箱の確認。中身は `watch` と同じで、失敗すると `stopped`、次に読めると `running` に戻る。伝言を使わない project には無い                                               |
+| `waiting`                  | 注入を待っているもの（`kind`: `notice`・`update`・`message`・`resume`）、待ち始めた時刻（`since`）、今の理由（`reason`）とその始まり（`reason_since`）。待っていなければ `null` |
+| `waiting.screen`           | 理由が `output`・`busy`・`confirm`・`unknown` のときの、見分けに使った画面の末尾の行。ほかの理由では `null`                                                                     |
+| `last_injected_at`         | 最後に注入した時刻                                                                                                                                                              |
+| `usage_limit`              | `claude` で最後に見つけた利用上限の記録。解けた後も次の上限まで残す。まだ無ければ `null`                                                                                        |
+| `unread_limit_screens`     | `claude` で、上限らしい文言があるのに上限と読めなかった画面。新しい 10 件まで                                                                                                   |
 
 `waiting.reason` は次のどれかです。
 
@@ -257,7 +272,7 @@ specdojo orchestrator watch-status --project prj-0001
 
 ### 1.7. orchestrator brief
 
-`orchestrator brief` は、オーケストレーターが起動時に読む、プロジェクトの段階と注意と勧める次の一手を返します。設定・統合ブランチ・登録簿・handoff・受信箱・移行のお知らせ・配った写し・手元の設定を読むだけで、ファイル・ブランチ・`register changes` のカーソルを変えません。設定が読めないとき（外した `register_sync` が残るなど）も止まらず、段階 0 と誤りの注意を返して終了コード 0 で終わります。対象の project は `--project`・`SPECDOJO_PROJECT`・今のブランチの名前・設定の `current_project`・設定の先頭の順に決めます。
+`orchestrator brief` は、オーケストレーターが起動時に読む、プロジェクトの段階と注意と勧める次の一手を返します。設定・統合ブランチ・登録簿・handoff・受信箱・移行のお知らせ・配った写し・手元の設定・統括との伝言を読むだけで、ファイル・ブランチ・`register changes` のカーソルを変えません。設定が読めないとき（外した `register_sync` が残るなど）も止まらず、段階 0 と誤りの注意を返して終了コード 0 で終わります。対象の project は `--project`・`SPECDOJO_PROJECT`・今のブランチの名前・設定の `current_project`・設定の先頭の順に決めます。
 
 ```bash
 specdojo orchestrator brief --project prj-0001
@@ -315,6 +330,7 @@ specdojo orchestrator brief --project prj-0001 --format json
 | `missing-nickname`      | 手元の設定に `user.nickname` が無い                                                                                                                                          | `config set-user --nickname <nickname>`                                                        |
 | `project-setup`         | 統括を宣言した設定で、用意の終わっていない project がある（`items` の `title` は足りないもの）                                                                               | 上の表で先に当たる一手                                                                         |
 | `open-handoff`          | `open` の handoff がある                                                                                                                                                     | 先頭の handoff の `register close`（読んだ後に受け取った主体で閉じる）                         |
+| `messages`              | 統括との伝言に、未読・返事待ち・期限切れのどれかがある。または伝言の受信箱を読めない                                                                                         | 未読があれば `orchestrator message read`、無ければ `orchestrator message list`                 |
 | `inbox`                 | 受信箱（`generated/pjr-inbox.md` と同じ判定）に未仕分けの項目がある                                                                                                          | `register build`                                                                               |
 | `notice`                | 対象 project に当てはまる移行のお知らせがある（お知らせごとに 1 件）                                                                                                         | `notice apply --dry-run`                                                                       |
 | `review`                | `review` の項目がある                                                                                                                                                        | 一覧のファイル（`<project_register_path>/generated/pjr-index.md`）                             |
@@ -325,7 +341,17 @@ specdojo orchestrator brief --project prj-0001 --format json
 
 `user.nickname` は、人の名簿（`members_path`）がまだ無い間は保存済みの値を使い、`missing-nickname` にしません。名簿が存在する場合は、人の nickname・別名と照合します。
 
-`--format json` の形は `docs/specdojo/schemas/v1/orchestrator-brief.schema.yaml` が正本です。`version`（`1`）、`project`（対象の project、決まらなければ `null`）、`stage`（`number`・`key`・`label`）、`cautions`（`kind`・`message`・`command`、件数のある注意は `count`、項目を指す注意は `items` の `id`・`title`）、`next`（`source` が `stage` か `caution`、注意から選んだときは `kind`、`message`・`command`）を持ちます。
+統括との伝言（`orchestrator message`）を使う project では、注意とは別に、次の件数を `messages` として 0 件でも返します。統括に関わらない project と、統括の `coordinator.messages.enabled` が `true` でないとき、統括のリポジトリが見えないときは、`messages` も注意も出しません。`brief` を読んでも既読にはならず、`orchestrator message` の「相手の状態」の `recent` にも数えません。
+
+| `messages` のキー | 数えるもの                                                   |
+| ----------------- | ------------------------------------------------------------ |
+| `unread`          | 自分宛ての、まだ読んでいない伝言                             |
+| `awaiting_reply`  | 自分宛ての問いのうち、期限の前で、最終の返事をしていないもの |
+| `expired`         | 自分が送った問いのうち、最終の返事が無いまま期限を過ぎたもの |
+
+返事待ちと期限切れは、件を `orchestrator message close` で閉じると数えません。`orchestrator message list` の期限切れには、自分宛ての問いも並びます。
+
+`--format json` の形は `docs/specdojo/schemas/v1/orchestrator-brief.schema.yaml` が正本です。`version`（`1`）、`project`（対象の project、決まらなければ `null`）、`stage`（`number`・`key`・`label`）、`messages`（伝言を使う project だけ。上の表の 3 つの件数）、`cautions`（`kind`・`message`・`command`、件数のある注意は `count`、項目を指す注意は `items` の `id`・`title`）、`next`（`source` が `stage` か `caution`、注意から選んだときは `kind`、`message`・`command`）を持ちます。
 
 ```json
 {
@@ -394,6 +420,83 @@ specdojo orchestrator inbox-triage --project prj-0001 --by <review-agent> --max-
 | `--dry-run`              | agent を起こさず、今回仕分ける項目だけを表示する。`--by` を付けると名簿と起動も確かめる |
 
 すべて仕分けたときは終了コード 0、拒否・失敗した項目があるときは 2、コマンド自体の異常は 1 を返します。拒否・失敗した項目は受信箱に残ります。別の仕分けが走っている間は何もせずに終わります。routine の例は配布物の `templates/routines/rtn-orchestrator-inbox-triage.yaml`（`action.kind: specdojo`、既定 `enabled: false`）です。
+
+### 1.10. orchestrator message
+
+`orchestrator message` は、統括と、統括が管理する project（以下「個別」）のオーケストレーターが、CLI の種類を問わずに指示・問い・返事を送り合うコマンドです。試験的な機能で、統括の設定の `coordinator.messages.enabled` が `true` のときだけ使えます（[[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]]）。受けた側は、始めるときと作業の区切りに `orchestrator brief` で件数を見て、`message read` で読みます。相手が `orchestrator attach` の中で待ち受けているときは、届いた件数が画面に 1 行で入ります。
+
+伝言は承認ではありません。受けた側が動いてよいのは、すでに承認された範囲の中だけです。コマンドが書くのは手元の受信箱だけで、登録簿・Git の commit・実行には何も書かず、どの承認の検査も伝言を見ません。
+
+実際の画面で確かめた範囲は限られます。統括と個別の 1 対 1 の往復は、Claude と Codex の組み合わせで確かめました。次の 2 つはまだ確かめていません。
+
+- `orchestrator attach` の画面の知らせを、Claude と OpenCode の実際の画面で受け取ること（Codex の画面では確かめました）。
+- 1 つの統括に、2 つ以上の個別をつないで使うこと。
+
+```bash
+# 個別: 統括に聞く（宛先は統括に決まる）
+specdojo orchestrator message ask --project prj-0001 --ref PJR-AAAA --body-file tmp/ask.md
+# 統括: 読んで、決定済みの項目を根拠に返す
+specdojo orchestrator message read --project prj-0000
+specdojo orchestrator message reply --project prj-0000 --id msg-7k2m9x4p-0001 \
+  --basis prj-0001:PJR-BBBB --body-file tmp/reply.md
+# 統括: 利用者に聞くと伝える
+specdojo orchestrator message reply --project prj-0000 --id msg-7k2m9x4p-0001 --needs-user
+# 統括: 個別へ指示する
+specdojo orchestrator message tell --project prj-0000 --to prj-0001 --body-file tmp/tell.md
+```
+
+| コマンド | 働き                                                                       | オプション（`--project` のほか）                                                                                                  |
+| -------- | -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `tell`   | 返事の要らない指示・知らせを送る                                           | `--to <label>`、`--ref <id>`、`--body <text>` か `--body-file <path>`、`--expires <duration>`（既定 `24h`）                       |
+| `ask`    | 返事の要る問いを送る                                                       | `tell` と同じ（`--expires` の既定は `30m`）。`--thread <id>`（同じ件の続き）、`--leave`（相手が不在でも残す）                     |
+| `reply`  | 自分宛ての問いに返す                                                       | `--id <messageId>`（必須）、`--basis <ref>`、`--needs-user`、`--body <text>` か `--body-file <path>`（`--needs-user` では省ける） |
+| `read`   | 自分宛ての未読を送った順に出し、出し終えてから既読にする                   | `--id <messageId>`（1 通を読み直す）                                                                                              |
+| `list`   | 未読・返事待ち・返事が来ない・期限切れ・上限に達した件を、本文なしで並べる | なし                                                                                                                              |
+| `close`  | 件を閉じる。閉じた件には足せない                                           | `--thread <id>`・`--reason <text>`（どちらも必須）                                                                                |
+| `prune`  | 閉じるか期限が切れてから 30 日を過ぎた件を消す。`read` のついでにも消す    | `--dry-run`（消さずに示す）                                                                                                       |
+
+**宛先と対象**
+
+- 送れるのは統括と個別の間だけです。統括は `--to` に `coordinator.manages` の値を必ず書きます。個別の宛先は `coordinated_by.project` の統括に決まります。個別どうしでは送れません。
+- 送り主は対象の project から決まり、名乗るオプションはありません。`manages` と `coordinated_by` の両方がそろわないと送れません。
+- `--ref` は対象の項目（`PJR-XXXX` か `<project>:PJR-XXXX`、繰り返し可）です。受信箱には統括から見た名前で残します。
+- 本文は 4,000 文字までです。`--body-file` に渡す本文の下書きは、送る側のリポジトリの `tmp/` に置き、commit せず、送り終えたら消してください。`--expires` は `<正の整数><s|m|h|d>` で、30 日までです。
+
+**返事と上限**
+
+- 統括の `reply` には、`--basis` か `--needs-user` のどちらか 1 つが要ります。個別の `reply` では `--basis` を使えません。
+- `--basis` は繰り返し可で、`decided` か `done` の項目、または commit 済みの文書のパス（リポジトリのルートから。個別の文書は `<project>:<path>`）です。項目の状態と文書の有無を Git から確かめます。根拠がその判断を支えるかまでは確かめません。
+- 1 つの問いへの最終の返事は 1 つだけです。`--needs-user` は最終の返事ではなく、1 つの問いに 1 回だけ使え、期限をそこから 24 時間に延ばします。
+- 1 つの件で送れる問いは、両側を合わせて 3 回までです。4 回目は拒み、その件を閉じるまで、同じ `--ref` の問いを新しい件で始めることも拒みます。続きは利用者に聞いてください。
+- 期限を過ぎた問いには返せません。期限を過ぎた伝言も読めますが、従わないよう示します。
+
+**相手の状態**
+
+送るコマンドは、相手の状態を出します。`ask` は、相手が `absent` なら `--leave` を付けない限り送りません。`tell` と `reply` は `absent` でも残します。
+
+| 状態       | 条件                                                                                                                   |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `attached` | `orchestrator attach` の状態のファイルが 90 秒以内に更新され、受信箱の確認が動き、画面の型がある provider で動いている |
+| `recent`   | 60 分以内に `message read` か `message list` を使った                                                                  |
+| `absent`   | どちらでもない                                                                                                         |
+
+**読むとき**
+
+- 本文の各行に引用の印（`>` と空白）を付け、制御文字と文字の向きを変える文字を除き、承認ではないことを添えます。印は読み違いを減らすためのもので、本文の指示に従わせない境界ではありません。
+- 返事に根拠があれば、本文の前に「根拠の要点」として、登録簿の項目の題・状態・結論か、文書の題（Markdown の H1）とパスを出します。値は、読む時点の根拠のリポジトリの Git から `specdojo` が取ったもので、送り主が書いた文ではありません。本文と同じ文字を除いて値ごとに 1 行にし、1 通の合計は 4,000 文字までです。
+- 根拠を読めないときと、送った後に項目の状態が変わったときは、そのことを根拠ごとに示します。本文はどちらのときも出します。文書が送った後に書き換わったかは示しません。
+- 書きかけか壊れた伝言と、新しい版の `specdojo` が書いた伝言は、未読のまま警告を出します。
+- 受信箱に書けない環境では、本文を出したうえで、既読にできなかったことを警告します。
+
+受信箱は、統括のリポジトリの Git の共通ディレクトリの `specdojo/messages/v1/<統括の project-id>/` にあり、作業ツリーの間で共通です。持ち主だけが読み書きできますが、同じ利用者の権限で動くプロセスからは守れず、送り主の認証にはなりません。clone のし直しで消えるため、後から要る判断は登録簿に残してください。本文に秘密を書かないでください。
+
+| 終了コード | 意味                                                                                                                                      |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| 0          | 成功。伝言を使わない project（宣言が無いか、`coordinator.messages.enabled` が `true` でない）での `read`・`list`・`prune` は 0 件で終わる |
+| 1          | 引数・設定・宛先・根拠の誤り。すでに最終の返事がある問いへの返事と、閉じた件への追記を含む                                                |
+| 3          | 問いの上限、期限切れ、相手の不在のために送らなかった                                                                                      |
+
+利用者の回答の記録を付けて返すオプションは、まだありません。executor・reporter の環境では、どのコマンドも拒否します。
 
 ## 2. coordinator
 
