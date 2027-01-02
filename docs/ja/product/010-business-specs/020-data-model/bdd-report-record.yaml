@@ -166,7 +166,7 @@ entities:
     physical_name: risk_issue_item
     description: >-
       報告に要約した未解決のリスク・課題・変更要求 1 件。正本は登録簿の個票（登録簿を使わない場合は各ログ）であり、本行は報告時点の写しである。
-      _ASSUMPTION_: 1 件の報告に同じ個票は 1 行だけとし、進捗報告 ID と個票 ID で識別する。BA が確認する（未起票。本辞書を ready にする前に起票する案）。
+      _ASSUMPTION_: 1 件の報告に同じ個票は 1 行だけとし、進捗報告 ID と個票 ID で識別する。[[prj-0001:pjr-5xvr-derived-and-report-identity|PJR-5XVR]] で、報告の作り方を変えるときか、初めて公開の報告を作る前に PO が決める。それまでこの仮定のまま使う。
     related_terms: [tm-register-entry]
     key_fields: [report_id, ticket_id]
     fields:

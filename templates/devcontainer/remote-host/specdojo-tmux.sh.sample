@@ -17,4 +17,8 @@ set -euo pipefail
 # The workspace path on the host (change it to the actual location)
 workspace_dir="${1:-$HOME/<path-to-workspace>/<repo-name>}"
 
+# The host port of the docs site is chosen when the container is created. To always use the same port,
+# for example for LocalForward of SSH, set it here before the container is created.
+# export SPECDOJO_DOCS_PORT=5183
+
 exec bash "$workspace_dir/.specdojo/host/devcontainer-tmux.sh" "$workspace_dir"

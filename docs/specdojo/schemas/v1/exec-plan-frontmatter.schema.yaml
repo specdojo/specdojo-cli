@@ -4,7 +4,8 @@ title: "SpecDojo Exec Plan frontmatter schema"
 description: >
   Validates the YAML frontmatter of exec plan files (edit-plan and review-plan).
   Plan files are Markdown documents with YAML frontmatter generated on demand by exec plan or exec run.
-  They reside at exec/plans/<task-id>-plan.md under the execution path.
+  They reside at runs/<origin>/<item>/<run>/plan.md under the execution path, next to the result
+  and evidence of the same run.
 # SpecDojo が所有する frontmatter は `specdojo:` 名前空間配下に置く。
 type: object
 required:

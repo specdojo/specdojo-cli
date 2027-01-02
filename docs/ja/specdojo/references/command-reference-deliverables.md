@@ -320,7 +320,7 @@ Broken references: 2 in 2 documents (checked 310 references in 48 documents)
 | 調べる文書     | `--project` の project（省略時は現在の project）の文書と、プロジェクトのリポジトリと `repos` で宣言したリポジトリのプロダクト文書（`docs/` のうち型と `projects/` を除いたもの）の Markdown・YAML |
 | 調べる参照     | `[[id]]`・`[[id\|表示名]]` と、Frontmatter・YAML のメタ情報の `rulebook`・`part_of`・`based_on`・`supersedes`・`relations`・`targets` などの文書 ID                                               |
 | 調べない文書   | `trash/`、実行の記録（`execution_path`）、登録簿の `events/`、`generated/`                                                                                                                        |
-| 数えない書き方 | コードの囲みとインラインコードの中、`[[...]]` や `[[<id>]]` のような表記の説明、登録簿の項目 ID（`PJR-XXXX`）                                                                                     |
+| 数えない書き方 | コードの囲みとインラインコードの中、`[[...]]`・`[[id]]`・`[[<id>]]` のような表記の説明、登録簿の項目 ID（`PJR-XXXX`）                                                                             |
 
 - ID は、project のリポジトリ、SpecDojo に同梱の文書、`repos` のリポジトリ、`external_projects` の順に探します。プロダクト文書の中の参照は、そのリポジトリの文書を先に探します。`[[id#見出し]]` は文書があるかだけを見ます。
 - 括弧の中は、参照の場所（`wikilink` かメタ情報の項目名）と理由です。`not-found` はどこにも無い、`ambiguous` は 2 つ以上のリポジトリにあって決まらない、`wrong-prefix` は project の修飾を外せばある（プロダクト文書に project を付けている）ことを示します。
