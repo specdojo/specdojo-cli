@@ -2448,6 +2448,41 @@
       "stability": "experimental"
     },
     {
+      "path": "exec records audit",
+      "aliases": [],
+      "arguments": [],
+      "options": [
+        {
+          "flags": "--base <ref>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": true,
+          "negate": false,
+          "long": "--base",
+          "valueName": "ref"
+        },
+        {
+          "flags": "--json",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--json",
+          "default": false
+        },
+        {
+          "flags": "--project <projectId>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--project",
+          "valueName": "projectId"
+        }
+      ],
+      "stability": "experimental"
+    },
+    {
       "path": "exec records prune",
       "aliases": [],
       "arguments": [],
@@ -6402,6 +6437,32 @@
       "stability": "experimental"
     },
     { "path": "index", "aliases": [], "arguments": [], "options": [], "stability": "experimental" },
+    {
+      "path": "index broken-refs",
+      "aliases": [],
+      "arguments": [],
+      "options": [
+        {
+          "flags": "--json",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--json",
+          "default": false
+        },
+        {
+          "flags": "--project <id>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--project",
+          "valueName": "id"
+        }
+      ],
+      "stability": "experimental"
+    },
     {
       "path": "index build",
       "aliases": [],

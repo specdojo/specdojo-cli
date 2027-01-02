@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 4913d306b1e1ffebcf662a698b69a0a281899e9d0c4985a0b20d0c69592a61bb
-    date: "2027-01-01"
+    source_hash: 724f8debb37708a0d6a70bf5d47fc16baf584575e40da89444bebf7d876d2772
+    date: "2027-01-02"
 ---
 
 # exec Configuration Guide
@@ -998,16 +998,42 @@ Distributed permission settings are defaults that reduce mistakes and shortcuts.
 
 ### 8.2. Execution environments prepared by the user
 
-| Scenario                                                               | What to prepare and check before startup                                                                                                                                                                                                                                                                          |
-| ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Run an unattended agent locally                                        | Restrict readable and writable locations and communication with OS permissions and the provider sandbox. If the environment shares a home directory or credentials, check that permitted validations also run with those privileges                                                                               |
-| Read external documents or issues, or use a provider without a sandbox | Prepare a disposable environment with no credentials and only the necessary folders exposed. With a Dev Container, the user must also restrict mounts and communication                                                                                                                                           |
-| Use the distributed Dev Container                                      | By default, it bind-mounts the entire parent folder of the repository, exposing sibling repositories as well. Use a dedicated parent folder containing only what is needed, or narrow `workspaceMount` in `.devcontainer/devcontainer.json`. Remove credentials and unnecessary home-directory and socket sharing |
-| Include codex in the Dev Container                                     | Scaffolding adds `--security-opt=seccomp=unconfined`, removing the container's seccomp restrictions. Check that the codex sandbox works and review mounts, credentials, and communication; the container alone is not sufficient evidence of isolation                                                            |
-| Use agy in a container                                                 | If user namespaces or other requirements are unavailable, `agent launch` may remove `--sandbox`. Check standard error and logs for the reason. Set `SPECDOJO_AGY_SANDBOX_FALLBACK=fail` in the launching environment to stop instead. Permission rules alone do not replace OS isolation                          |
-| Run code or tests in parent validations                                | Run the parent runner in an environment with no credentials or unnecessary mounts and with restricted communication, or remove code-executing checks from `pipeline.parent_validations`. The agent's sandbox settings do not apply to parent validations                                                          |
+| Scenario                                                               | What to prepare and check before startup                                                                                                                                                                                                                                                                               |
+| ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Run an unattended agent locally                                        | Restrict readable and writable locations and communication with OS permissions and the provider sandbox. If the environment shares a home directory or credentials, check that permitted validations also run with those privileges. For the recommended setup, see “Recommended environment for unattended execution” |
+| Read external documents or issues, or use a provider without a sandbox | Prepare a disposable environment with no credentials and only the necessary folders exposed. With a Dev Container, the user must also restrict mounts and communication                                                                                                                                                |
+| Use the distributed Dev Container                                      | By default, it bind-mounts the entire parent folder of the repository, exposing sibling repositories as well. Use a dedicated parent folder containing only what is needed, or narrow `workspaceMount` in `.devcontainer/devcontainer.json`. Remove credentials and unnecessary home-directory and socket sharing      |
+| Include codex in the Dev Container                                     | Scaffolding adds `--security-opt=seccomp=unconfined`, removing the container's seccomp restrictions. Check that the codex sandbox works and review mounts, credentials, and communication; the container alone is not sufficient evidence of isolation                                                                 |
+| Use agy in a container                                                 | If user namespaces or other requirements are unavailable, `agent launch` may remove `--sandbox`. Check standard error and logs for the reason. Set `SPECDOJO_AGY_SANDBOX_FALLBACK=fail` in the launching environment to stop instead. Permission rules alone do not replace OS isolation                               |
+| Run code or tests in parent validations                                | Run the parent runner in an environment with no credentials or unnecessary mounts and with restricted communication, or remove code-executing checks from `pipeline.parent_validations`. The agent's sandbox settings do not apply to parent validations                                                               |
 
-Parent validations are a known exception (`nfr-sec-ex-001`): they may execute agent-written code outside the sandbox before it is checked. The mechanical scan of test code alone does not resolve this exception. See the following sections and “Parent validation settings” for configuration, and the [[specdojo:environment-setup-guide|Environment Setup Guide]] for setup.
+Parent validations are a known exception (`nfr-sec-ex-001`): they may execute agent-written code outside the sandbox before it is checked. The mechanical scan of test code alone does not resolve this exception. See the chapter on exception handling in [[nfr-security-safety|Confidentiality and Safety Requirements]] for the time limit and handling of the exception, “Permission settings per provider” and “Parent validation settings” for configuration, and the [[specdojo:environment-setup-guide|Environment Setup Guide]] for setup.
+
+#### 8.2.1. Recommended environment for unattended execution
+
+For unattended execution, use a dedicated environment separate from your everyday development container. SpecDojo neither creates this environment nor checks that it is restricted. The user prepares it and checks it first.
+
+This setup is a proposal at the design stage and has not been tested end to end on a real machine. Sample configuration files are not distributed either. Build the environment from the following table and notes, and use it unattended only after completing the checks at the end of this section.
+
+| What to restrict | Container that runs the agent                                                                                                                                                                               | Container that reruns parent validations                        |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| Folders          | Only clones made in a dedicated parent folder. Do not expose the home directory, your everyday working tree, the environment's own configuration, or the Docker socket                                      | The same clones, read-only. Work on a copy inside the container |
+| Credentials      | Only those of the provider you use, separate for unattended use and with a spending limit. Do not place GitHub, npm, or cloud credentials or SSH keys                                                       | None                                                            |
+| Communication    | Place the container on a network with no outside access, and go through a proxy that passes only permitted destinations. Once dependencies and the CLI are installed, remove the destinations used for that | None                                                            |
+
+- Parent validations within a run execute in the same container as the agent. They are for finding breakage early and do not replace isolation. Before bringing changes into your everyday repository, run the tests on the committed contents in the other container and check the diff.
+- Point `git push` at a bare repository in the dedicated parent folder. Fetch from it into your everyday repository; a person performs any push to the outside.
+- Do not run Git or npm from the host inside the dedicated parent folder, because the agent can write the settings, hooks, and scripts there.
+- Do not pass provider credentials in environment variables, because the child processes of parent validations and tests inherit them as they are.
+- Connecting with VS Code may pass the host's Git credentials or ssh-agent into the container. Open it with the Dev Container CLI.
+
+Even in this environment, code running in the agent's container can read the provider credentials and send data to permitted destinations. Tools that run on the provider's side, such as search, are also outside the communication restrictions. When an agent reads documents brought in from outside, use credentials with narrowed permissions and a spending limit, and always check the diff before bringing the changes in.
+
+Before you start using the environment, check the following.
+
+- Folders that are not exposed cannot be read from inside the containers.
+- Communication with destinations that are not permitted, and communication that does not go through the proxy, fails from inside the containers.
+- One low-impact item runs through to the end.
 
 ### 8.3. Permission settings per provider
 

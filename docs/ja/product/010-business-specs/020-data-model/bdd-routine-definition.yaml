@@ -116,7 +116,10 @@ entities:
           - value: busy
             label: 別の run が lock を持っていた。上限まで同じ実行機会を流し直す。ただし cron で `missed_run` が `skip` の定義は流し直さず、その実行機会を消化済みとする
           - value: precondition
-            label: Job の前提条件で対象がなかった。その実行機会は消化済み
+            label: >-
+              busy と lease 以外の理由で、委譲先がスキップで終わった。その実行機会は消化済みとし、流し直さない。Job の前提条件で対象がなかった回のほか、
+              command の段（`task.steps`）を持つ Job が project の lock の待ち時間を超えた回や、段が延期で終わった回も入る。前提条件の見送りは job run を作らず、
+              待ち時間の超過と段の延期は `failed` の job run と理由が残るため、job run の記録で見分ける
           - value: lease
             label: 定時の起動で選んだ実行機会が、lease の印では既に完了していた。その実行機会は消化済み。別の端末が実行中・remote に届かない場合は状態を変えず、履歴だけに残す
       - logical_name: 流し直し待ち回数
@@ -162,7 +165,7 @@ entities:
           - value: busy
             label: 別の run が lock を持っていた
           - value: precondition
-            label: Job の前提条件で対象がなかった
+            label: busy と lease 以外のスキップ。前提条件の見送りと、lock の待ち時間の超過などを含む。見分け方は状態のスキップの内訳と同じ
           - value: lease
             label: lease を取れなかった。実行機会が完了済み・別の端末が実行中・remote に届かないのいずれか
       - logical_name: 流し直し待ち

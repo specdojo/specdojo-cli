@@ -55,6 +55,7 @@ CLI Command Reference: Exec
 | `exec shorten-run-dirs` | 項目 ID を繰り返す旧い run のディレクトリ名を短い形へ移し、記録の中のパスを書き換える（`--dry-run` で件数と最長のパスを示す）                                                                                                                                                                     | `specdojo exec shorten-run-dirs --project prj-0001 --dry-run`                                           |
 | `exec move-events`      | `exec/events/` の直下にある昔の名前のイベントを `exec/events/<task_id>/` へ移し、stage する（commit はしない。`--dry-run` で移す元と先を示す）                                                                                                                                                    | `specdojo exec move-events --project prj-0001 --dry-run`                                                |
 | `exec records prune`    | 閉じて指定した日数がたった項目の実行記録を、作業ツリーと Git の追跡から外し、stage する（commit はしない。`--dry-run` で対象と残す理由を示す）                                                                                                                                                    | `specdojo exec records prune --project prj-0001 --older-than 90 --dry-run`                              |
+| `exec records audit`    | 基準の commit と今の内容を比べ、CLI を通さずに書き換え・削除された個票とイベント、記録の無い変更を示す（読み取りだけ。「exec records audit」を参照）                                                                                                                                              | `specdojo exec records audit --project prj-0001 --base v1.2.0`                                          |
 
 `exec claim`・`release`・`block`・`unblock`・`complete`・`reopen`・`cancel` などの記帳コマンドの `--by` は、名簿の人と agent に加え、`register` と同じ予約 actor（`SpecDojo`・`specdojo-orchestrator`・`night-orchestrator`）を受け付けます。`coordinator-orchestrator` は実行の主体にならないため、`exec` の `--by` では拒否します。予約 actor で記帳した event も `exec refresh`・`exec status` はそのまま読みます。名簿にも予約 actor にもない名前は、記帳の前にエラーで止まります。`reopen` と `--take-over` は人の actor に限ります。
 
@@ -981,6 +982,51 @@ specdojo exec records prune --project prj-0001 --older-than 90
 - 専用ブランチの取り込みは行いません。手元の clone が知っている範囲で、まだ取り込んでいない新しい記帳がある項目を残します。
 
 外した run は、ダッシュボードの一覧と件数から消えます。外した記録は、`git log --oneline -- <記録のパス>` で外した commit を探し、`git show <外した commit>^:<記録のパス>` で読みます。残す理由の一覧、手順、外すと変わることは [[specdojo:plan-result-lifecycle-guide|plan/resultライフサイクルガイド]] の「閉じた項目の記録をツリーから外す」を参照してください。
+
+### 4.8. exec records audit
+
+#### 4.8.1. 何をするか
+
+前回のリリースなどの基準の commit と今の作業ツリーを Git で比べ、CLI を通さない書き換え・削除と、イベントの無い変更を示します。読み取りだけで、fetch もしません。リリースの前の確認に使えます。
+
+#### 4.8.2. 書式と主なオプション
+
+`Usage: specdojo exec records audit [options]`
+
+| オプション       | 内容                                                                            |
+| ---------------- | ------------------------------------------------------------------------------- |
+| `--base <ref>`   | 必須。比べる基準の commit・タグ・ブランチ。この時点の記録を正しいものとして扱う |
+| `--json`         | 結果を JSON で出す                                                              |
+| `--project <id>` | 対象の project。省略すると現在の project                                        |
+
+#### 4.8.3. 例
+
+```sh
+specdojo exec records audit --project prj-0001 --base v1.2.0
+```
+
+#### 4.8.4. 詳しい動き
+
+違反を 1 件 1 行で、種類・対象の ID・ファイル・違いの順に示し、最後に件数を出します。違反があるとき、基準の commit が無いとき、履歴を読めないときは終了コード 1 を返します。
+
+| 種類                | 意味                                                                          |
+| ------------------- | ----------------------------------------------------------------------------- |
+| `event-rewritten`   | 登録簿か実行のイベントの中身が、記録したときと違う                            |
+| `event-deleted`     | 登録簿か実行のイベントが消えた                                                |
+| `event-invalid`     | 新しいイベントに必須の項目が欠けているか、読めない                            |
+| `event-chain`       | 登録簿のイベントの前後のつながりか、状態の続き方が合わない                    |
+| `ticket-deleted`    | 個票が消えた                                                                  |
+| `ticket-unreadable` | 個票の項目を読めない                                                          |
+| `change-unrecorded` | 登録簿のイベントが記録する項目（状態・担当など）が、イベントなしに変わった    |
+| `run-event-missing` | タスクの run の段の記録と result があるのに、着手・停止・完了のイベントが無い |
+
+- 基準の後に commit された途中の内容も調べます。後から元に戻した書き換えや、基準の後に記録して消したイベントも見つけます。
+- `Register` と `Tasks` の行は、基準の後の変更の件数（分母）と、そのうち完全なイベントが無い件数（分子）です。
+- 起票・更新・close・reopen、記録の移行、ID と topic の付け替え、同期でのイベントの並べ直し、`register branch-merge` は違反に数えません。
+- タイトル・概要・入力などの文は、空白・インラインコード・エスケープ・URL の山括弧だけの違いを変更に数えません。「概要」や「入力」を `register update` を使わずに直すと、文の変更として示します。
+- 完了条件・作業内容・対応結果など、イベントが値を記録しない章の変更は調べません。
+- run を伴わないタスクの変更（手で行う着手・戻し・再開など）の記録し忘れは、比べる相手が無いため見つけられません。commit の前に書き換えたか消したイベントも見つけられません。この 2 点は、出力の `Not covered` にも毎回書きます。
+- 専用ブランチに記帳され、まだ取り込んでいない実行のイベントは、手元の clone が知っている範囲で run との照合に使います。
 
 ## 5. 非推奨・内部
 

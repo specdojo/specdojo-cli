@@ -263,6 +263,7 @@ specdojo schedule strategy generate \
 | `index replace`             | `[[id]]` を Markdown リンクまたは path に展開する                                                                | `specdojo index replace --format path <plan-path>`      |
 | `index stale-translations`  | 正本より古くなった翻訳を一覧にする                                                                               | `specdojo index stale-translations`                     |
 | `index history`             | doc id から文書の変更の履歴を出す                                                                                | `specdojo index history specdojo:prj-overview-rulebook` |
+| `index broken-refs`         | プロダクト文書とプロジェクト文書の、指す先のない参照を全件数える                                                 | `specdojo index broken-refs --project prj-0001`         |
 
 ### 4.1. build --only index
 
@@ -303,6 +304,30 @@ files:
 ### 4.5. index replace
 
 `exec run` は agent に plan を渡す直前に `index replace --format path --missing keep` 相当の処理を行います。
+
+### 4.6. index broken-refs
+
+`index broken-refs` は、プロダクト文書とプロジェクト文書の全件で、指す先のない参照を探し、文書・行・ID と総件数を出します。読み取りだけで、`.specdojo/doc-index.json` も使いません。リリースの前の確認に使えます。
+
+```text
+docs/ja/projects/prj-0001/020-project-definition/prj-scope.md:42: prj-0001:prj-goals (wikilink, not-found)
+app1:docs/ja/product/020-sales/bps-order.md:8: bds-cart (based_on, ambiguous)
+Broken references: 2 in 2 documents (checked 310 references in 48 documents)
+```
+
+| 対象           | 内容                                                                                                                                                                                              |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 調べる文書     | `--project` の project（省略時は現在の project）の文書と、プロジェクトのリポジトリと `repos` で宣言したリポジトリのプロダクト文書（`docs/` のうち型と `projects/` を除いたもの）の Markdown・YAML |
+| 調べる参照     | `[[id]]`・`[[id\|表示名]]` と、Frontmatter・YAML のメタ情報の `rulebook`・`part_of`・`based_on`・`supersedes`・`relations`・`targets` などの文書 ID                                               |
+| 調べない文書   | `trash/`、実行の記録（`execution_path`）、登録簿の `events/`、`generated/`                                                                                                                        |
+| 数えない書き方 | コードの囲みとインラインコードの中、`[[...]]` や `[[<id>]]` のような表記の説明、登録簿の項目 ID（`PJR-XXXX`）                                                                                     |
+
+- ID は、project のリポジトリ、SpecDojo に同梱の文書、`repos` のリポジトリ、`external_projects` の順に探します。プロダクト文書の中の参照は、そのリポジトリの文書を先に探します。`[[id#見出し]]` は文書があるかだけを見ます。
+- 括弧の中は、参照の場所（`wikilink` かメタ情報の項目名）と理由です。`not-found` はどこにも無い、`ambiguous` は 2 つ以上のリポジトリにあって決まらない、`wrong-prefix` は project の修飾を外せばある（プロダクト文書に project を付けている）ことを示します。
+- 手元に文書が無い別の project への参照は確かめられないため、`Unverified references` に分けて示し、件数に入れません。
+- `repos` のリポジトリが手元に無いときは、数え漏れを防ぐため終了コード 1 で止まります。メタ情報を読めない文書は `Unreadable documents` に示し、終了コードを 1 にします。
+- 参照切れが 0 件なら終了コード 0、1 件以上なら 1 です。`--json` は `total`・`broken`・`unverified`・`unreadable` などを持つ JSON を出します。
+- 登録簿の一覧が無いと、個票の `part_of` が切れて見えます。一覧が無いときは止まるため、先に `specdojo build --only register` を流してください。
 
 ## 5. watch / build
 

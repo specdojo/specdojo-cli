@@ -132,8 +132,10 @@ describe("agent role guard (PJR-0ETK)", () => {
   it.each([
     "exec validate",
     "exec status",
+    "exec records audit",
     "index build",
     "index lookup",
+    "index broken-refs",
     "kata show",
     "trace stale",
     "trace touched",

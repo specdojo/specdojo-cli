@@ -21,6 +21,7 @@ import { addProjectOptions } from "./core.js";
 import { readEventFilesFromDirectory } from "./events.js";
 import { latestCondenseResults } from "./plans-condense-findings.js";
 import { eventsDirForProject, resolveProjectPaths } from "./project.js";
+import { registerRecordsAuditCommand } from "./records-audit.js";
 import {
   registerItemClosings,
   scheduleTaskClosings,
@@ -373,6 +374,7 @@ function parseDays(value: string): number {
 
 export function registerExecRecordsCommands(exec: Command): void {
   const records = exec.command("records").description("Maintain the execution records");
+  registerRecordsAuditCommand(records);
   const prune = records
     .command("prune")
     .description(

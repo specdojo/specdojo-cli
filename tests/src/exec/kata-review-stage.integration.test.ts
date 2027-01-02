@@ -488,7 +488,9 @@ describe("kata schedule review stage", { timeout: TEST_TIMEOUT_MS }, () => {
     else expect(output).not.toContain(reason);
   });
 
-  it("records changed-during-review when a subject changes while the review runs", () => {
+  // 隔離しない実行では、変わった型の grade も古くなる。review の保留を先に調べるため、対象の変更
+  // （changed-during-review）ではなく grade-stale の理由が残る。
+  it("keeps the grade-stale reason when a kata subject changes while the review runs", () => {
     const fixture = setupFixture("pass", false);
     const agentPath = join(fixture.repo, "fake-agent.cjs");
     // reporter が動く間に、対象の 1 つ（宣言された rulebook）が変わる。
@@ -502,9 +504,10 @@ describe("kata schedule review stage", { timeout: TEST_TIMEOUT_MS }, () => {
 
     const output = `${result.stdout}\n${result.stderr}`;
     expect(result.status, output).toBe(1);
-    expect(output).toContain(`${RULEBOOK_PATH} (integration checkout)`);
+    expect(output).toContain("review verdict is grade-stale; need=run `specdojo grade run`");
+    expect(output).not.toContain("(integration checkout)");
     const review = reviewFiles(fixture.repo, "result.md");
-    expect(review).toMatch(/^- verdict: changed-during-review$/m);
-    expect(review).toContain("block_reason:");
+    expect(review).toMatch(/^- verdict: grade-stale$/m);
+    expect(review).toMatch(/block_reason:[\s\S]*review verdict is grade-stale/);
   });
 });

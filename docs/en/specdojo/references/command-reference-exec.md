@@ -7,8 +7,8 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 3cacd4c73536cc8330200d78c7d3efd04ce376a8f64f55d3531799b4af70b44a
-    date: "2027-01-01"
+    source_hash: 8e3872391b67161129ca4de9fd6eeceb0b2393bb160a2fd581bf4f5b7d7e77ce
+    date: "2027-01-02"
 ---
 
 # CLI Command Reference (exec)
@@ -57,6 +57,7 @@ This document describes the uses, typical examples, and main options of `exec`, 
 | `exec shorten-run-dirs` | Moves old run directory names that repeat the item ID to the short form, and rewrites the paths in the records (`--dry-run` shows the count and the longest path)                                                                                                                                                                                          | `specdojo exec shorten-run-dirs --project prj-0001 --dry-run`                                           |
 | `exec move-events`      | Moves events with old names directly under `exec/events/` to `exec/events/<task_id>/` and stages them (does not commit; `--dry-run` shows the sources and destinations)                                                                                                                                                                                    | `specdojo exec move-events --project prj-0001 --dry-run`                                                |
 | `exec records prune`    | Removes the execution records of items closed a given number of days ago from the working tree and Git tracking, and stages the removals (does not commit; `--dry-run` shows the targets and the reasons for keeping)                                                                                                                                      | `specdojo exec records prune --project prj-0001 --older-than 90 --dry-run`                              |
+| `exec records audit`    | Compares the current content with a base commit, and shows the tickets and events that were rewritten or deleted without the CLI, and the changes without a record (read-only; see “exec records audit”)                                                                                                                                                   | `specdojo exec records audit --project prj-0001 --base v1.2.0`                                          |
 
 In addition to the people and agents in the rosters, `--by` of the recording commands such as `exec claim`, `release`, `block`, `unblock`, `complete`, `reopen`, and `cancel` accepts the same reserved actors as `register` (`SpecDojo`, `specdojo-orchestrator`, and `night-orchestrator`). `coordinator-orchestrator` does not execute anything itself, so it is refused in `--by` of `exec`. `exec refresh` and `exec status` read events recorded by a reserved actor as they are. A name that is neither in the rosters nor a reserved actor stops with an error before recording. `reopen` and `--take-over` are limited to human actors.
 
@@ -983,6 +984,51 @@ specdojo exec records prune --project prj-0001 --older-than 90
 - It does not take in the dedicated branches. As far as the local clone knows, it keeps items with newer bookkeeping that is not taken in yet.
 
 The removed runs disappear from the list and counts of the dashboard. To read a removed record, find the commit that removed it with `git log --oneline -- <path of the record>`, and open it with `git show <removing commit>^:<path of the record>`. See “Removing the records of closed items from the tree” in the [[specdojo:plan-result-lifecycle-guide|plan/result Life Cycle Guide]] for the list of reasons for keeping, the steps, and what changes after the removal.
+
+### 4.8. exec records audit
+
+#### 4.8.1. What it does
+
+Compares the current working tree with a base commit, such as the previous release, in Git, and shows what was rewritten or deleted without the CLI and the changes that have no event. It only reads, and does not fetch either. You can use it for the check before a release.
+
+#### 4.8.2. Syntax and main options
+
+`Usage: specdojo exec records audit [options]`
+
+| Option           | Description                                                                                          |
+| ---------------- | ---------------------------------------------------------------------------------------------------- |
+| `--base <ref>`   | Required. The commit, tag, or branch to compare with. The records at this point are taken as correct |
+| `--json`         | Outputs the result as JSON                                                                           |
+| `--project <id>` | The target project. The current project when omitted                                                 |
+
+#### 4.8.3. Examples
+
+```sh
+specdojo exec records audit --project prj-0001 --base v1.2.0
+```
+
+#### 4.8.4. Detailed behavior
+
+It shows one violation per line, in the order of the kind, the target ID, the file, and the difference, and outputs the counts at the end. It returns exit code 1 when there is a violation, when the base commit does not exist, and when the history cannot be read.
+
+| Kind                | Meaning                                                                                               |
+| ------------------- | ----------------------------------------------------------------------------------------------------- |
+| `event-rewritten`   | The content of a register or exec event differs from what was recorded                                |
+| `event-deleted`     | A register or exec event is gone                                                                      |
+| `event-invalid`     | A new event lacks a required field or cannot be read                                                  |
+| `event-chain`       | The links between the register events of an item, or the sequence of its states, do not match         |
+| `ticket-deleted`    | A ticket is gone                                                                                      |
+| `ticket-unreadable` | The fields of a ticket cannot be read                                                                 |
+| `change-unrecorded` | A field that register events record (such as the status or the owner) changed without an event        |
+| `run-event-missing` | A task has the stage records and the result of a run, but no event for its start, stop, or completion |
+
+- It also examines the content that was committed in between after the base. It finds a rewrite that was put back later, and an event that was recorded after the base and then deleted.
+- The `Register` and `Tasks` lines show the number of changes after the base (the denominator) and how many of them have no complete event (the numerator).
+- Filing, updating, closing, and reopening, the migration of records, changes of an ID or a topic, the reordering of events by the sync, and `register branch-merge` are not counted as violations.
+- In texts such as the title, the overview, and the input, differences only in spaces, inline code, escapes, and angle brackets around a URL are not counted as changes. When you edit the overview or the input without `register update`, it is shown as a change of the text.
+- It does not examine changes in the sections whose values events do not record, such as the completion criteria, the work, and the response.
+- It cannot find a missing record of a task change made without a run (such as a start, release, or reopening by hand), because there is nothing to compare with. It cannot find an event that was rewritten or deleted before it was committed either. The output states these two points every time in `Not covered`.
+- Exec events that are recorded on the dedicated branch and not taken in yet are used for the comparison with runs, as far as the local clone knows.
 
 ## 5. Deprecated and internal
 

@@ -19,7 +19,7 @@ entities:
 
       値の構造・必須・形式の検証は参照先の schema を正本とする。`specdojo` 配下に schema の定義しないキーは置けない。schema の検証を通ることは、内容の確定や承認を意味しない。
 
-      _UNDECIDED_: 成果物の種類ごとの受入条件と、`ready` にした判断の証跡の残し方は決まっていない。PO が決める。
+      _UNDECIDED_: 成果物の種類ごとの受入条件と、`ready` にした判断の証跡の残し方は決まっていない。種類ごとの受入条件を初めて使うときに PO が決める。
     schema_ref: docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml
     related_terms: [tm-deliverable-catalog, tm-document-maturity, tm-rulebook, tm-kata]
     key_fields: [id]
