@@ -2,7 +2,7 @@
 specdojo:
   id: bps-routine-register-schedule-cycle
   type: flow
-  status: draft
+  status: ready
   rulebook: specdojo:bps-rulebook
   based_on:
     - bes-index

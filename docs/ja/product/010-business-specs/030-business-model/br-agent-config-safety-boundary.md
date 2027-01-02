@@ -2,7 +2,7 @@
 specdojo:
   id: br-agent-config-safety-boundary
   type: rule
-  status: draft
+  status: ready
   rulebook: specdojo:br-rulebook
   based_on:
     - bps-config-change-proposal-approval
