@@ -679,7 +679,8 @@ executor と reporter が成功した後の commit・merge・worktree 撤去で�
 - 成果物: agent を起動せず、worktree に残っている成果物と記入済み result をそのまま統合します。
 - 前回の merge が完了している場合: exec branch を再 merge せず、残りの worktree 撤去と完了の記録だけを行います。完了の記録は、schedule では runner が残した lifecycle 差分を確認したうえでの `exec complete`、register では `register review` です。
 - 複数リポジトリの場合: 統合先へ取り込み済みのプロダクトを merge し直さず、失敗したリポジトリから統合を続けます。
-- register の統合先の取り込みと再検証: 「register実行の再開」の取り込みの順に従います。
+- 統合先の取り込みと再検証: 統合の commit の前に統合先を worktree へ取り込みます。新しい commit が入ったら、記録済みの親検証が成功していてもすべて流し直し、失敗したら統合しません。前回の停止を runner が記帳した commit だけが入った場合も同じです。取り込むものが無く、記録済みの親検証がそろって成功していれば、流し直しません。register の取り込みの順は「register実行の再開」に従います。
+- schedule で親検証に失敗した場合: タスクは `blocked` になり、失敗した検証と次の操作が block 理由と result に残ります。成果物の側の不足は `--resume-from executor` で直し、統合先の側の不具合は統合先で直してから統合だけを再開します。executor evidence が無いか run と合わない場合も、検証できないため、取り込む前に `blocked` で止まります。
 - register の項目の状態: 再開の開始時に `in-progress` へ戻り、成功なら `review`、失敗なら `waiting` へ遷移します。再試行の成否は登録簿の状態とイベントに残ります。
 - 統合段の記録: 開始と失敗を `pipeline-state.json` の `integrate` に記録します。通常実行の成功時は `integrate.status=succeeded`、失敗時は `failed` と block event の `pipeline_state_ref` が残ります。
 

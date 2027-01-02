@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: d80b4aa32adbbfc78fdaf341e000300eb9f06f748c1210033d4b090d3bff0555
-    date: "2026-12-28"
+    source_hash: 10f5b301d546e08eec38249fa2fbaca612ea5c3daaa4bd6a0ebf492b70d199f8
+    date: "2027-01-02"
 ---
 
 # Review Guide
@@ -422,7 +422,7 @@ specdojo:
 | Checks according to the approach             | What was checked according to `approach`                                                                                                                                                                                                         |
 | decision                                     | `verdict` (6 values for whether the task can be completed. The list of values is as follows)                                                                                                                                                     |
 
-`verdict` is one of `complete` / `complete-with-findings` / `incomplete` / `grade-stale` / `grade-unavailable` / `changed-during-review`. `verdict_definitions` in `pm-review-viewpoints.yaml` also defines the same 6 values. For the conditions for choosing each value, follow the table in the common conventions shown in `Composition of the review plan`. Even when the verdict is other than `complete`, end normally if the review result could be recorded. The runner proceeds to re-evaluation or replanning according to the verdict. For tasks of the schedule, a review of `grade-stale` / `grade-unavailable` / `changed-during-review` is made blocked, not done.
+`verdict` is one of `complete` / `complete-with-findings` / `incomplete` / `grade-stale` / `grade-unavailable` / `changed-during-review`. `verdict_definitions` in `pm-review-viewpoints.yaml` also defines the same 6 values. For the conditions for choosing each value, follow the table in the common conventions shown in `Composition of the review plan`. Even when the verdict is other than `complete`, end normally if the review result could be recorded. The runner proceeds to re-evaluation or replanning according to the verdict. For tasks of the schedule, a review of `grade-stale` / `grade-unavailable` / `changed-during-review` is made blocked, not done. A review whose result has no verdict line, or whose value is none of the 6 values, is also made blocked, and the reason for the block keeps the value that could not be read and the next operation.
 
 How a review of `incomplete` is handled depends on whether a human finalize task follows it for the same deliverable. A human finalize task is a task that depends on the review directly or indirectly, with `execution: human` and an `approach` of `finalize` or `bootstrap-finalize`. A cancelled or completed one does not count.
 
@@ -433,7 +433,7 @@ How a review of `incomplete` is handled depends on whether a human finalize task
 
 For a review that stopped, correct the unmet items, release the claim, and run the review again. When the correction does not fit the task, register it with `specdojo register add`. The runner does not create register items automatically. The handling of `complete` and `complete-with-findings` does not change with whether a finalize task follows.
 
-A review that is not in the schedule (such as a plan given to `exec run --plan`) can never be followed by a finalize task, so it is not made blocked even when it is `incomplete`. The person who ran the review reads the review result and decides how to handle the unmet items. When the schedule cannot be read, the review is made blocked, because it cannot be confirmed that the review is not in the schedule.
+A review that is not in the schedule (such as a plan given to `exec run --plan`) can never be followed by a finalize task, so it is not made blocked even when it is `incomplete`. The person who ran the review reads the review result and decides how to handle the unmet items. The same applies when the verdict cannot be read. When the schedule cannot be read, the review is made blocked, because it cannot be confirmed that the review is not in the schedule.
 
 ### 3.9. Rules for using grade results as input to review
 

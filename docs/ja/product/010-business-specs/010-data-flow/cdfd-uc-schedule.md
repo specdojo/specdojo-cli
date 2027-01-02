@@ -64,7 +64,7 @@ specdojo:
 | Schedule（track）    | P-04、P-09、実行サイクル | P-04 が更新し、計画の正本とする。状態は実行記録に持つ。                              |
 | 実行計画 / plan      | P-04、実行サイクル       | P-04 が生成し、計画から実行への引き渡しに使う。                                      |
 | 実行記録             | P-09、実行サイクル       | 状態・結果と、P-11 の照合・人間の判断の正本とする。                                  |
-| 成果物 / deliverable | P-10、実行サイクル       | P-07 が更新し、P-11 で人間が完成を確定する。                                         |
+| 成果物 / deliverable | P-03、P-10、実行サイクル | P-03 が成果物ファイルの雛形を置き、P-07 が更新し、P-11 で人間が完成を確定する。      |
 | 評価結果             | P-09、実行サイクル       | P-08 が更新し、完了判断と報告に使う評価の正本とする。                                |
 | 進捗報告             | P-09、P-10、実行サイクル | P-09 が更新し、P-11 の人間の判断へ判断事項を渡す。P-10 は生成済みの報告を読む。      |
 | 派生ビュー・索引     | P-10                     | P-10 が正本との整合を確認して更新・提供する。進捗報告の生成ビューは含めない。        |
@@ -144,11 +144,13 @@ config: "🧩 稼働構成" { class: store_master }
 strategy: "🧭 スケジュール戦略" { class: store_master }
 schedule: "📅 Schedule（track）" { class: store_transaction }
 plan: "📋 実行計画 / plan" { class: store_transaction }
+deliverable: "📄 成果物 / deliverable" { class: store_transaction }
 
 start -> catalog_def: "管理対象の判断" { class: event_flow }
 kata -> catalog_def: "定義の型" { class: read_flow }
 register -> catalog_def: "決定記録" { class: read_flow }
 catalog_def -> catalog: "成果物定義・完了条件・根拠参照" { class: flow_schedule }
+catalog_def -> deliverable: "成果物ファイルの雛形" { class: flow_schedule }
 catalog_def -> planning: "検証済み成果物カタログ" { class: flow_schedule }
 catalog -> planning: "定義の正本" { class: read_flow }
 kata -> planning: "Kata grade・作成要件" { class: read_flow }
@@ -160,7 +162,7 @@ planning -> schedule: "タスク・担当・依存・マイルストーン" { cl
 planning -> plan: "対象・手順・完了条件" { class: flow_schedule }
 ```
 
-P-04 の展開が読む名簿は agent のものだけで、戦略の agent の割り当てを照合する。人のメンバーとロールは、PM が戦略の担当規則を定めるときに参照し、展開では照合しない。
+成果物ファイルの雛形は、作成を求められた場合だけ P-03 が置く。実行計画は展開の時にまとめて作らず、実行の指示ごとに作る。P-04 の展開が読む名簿は agent のものだけで、戦略の agent の割り当てを照合する。人のメンバーとロールは、PM が戦略の担当規則を定めるときに参照し、展開では照合しない。
 
 ### 5.2. 計画に沿った実行と評価
 

@@ -1,4 +1,12 @@
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { dump, load } from "js-yaml";
@@ -347,7 +355,7 @@ describe("dashboard sources that are outdated or cannot be read", () => {
 
     for (const number of [1, 2, 7]) {
       expect(section(markdown, number)).toContain(expected);
-      expect(section(markdown, number)).toContain("`pjr-bad1-topic.md`");
+      expect(section(markdown, number)).toContain("`register/pjr-bad1-topic.md`");
     }
     expect(section(markdown, 1)).toContain("PJR-REV1");
     expect(section(markdown, 2)).toContain("PJR-DAY1");
@@ -372,6 +380,138 @@ describe("dashboard sources that are outdated or cannot be read", () => {
         expect(section(markdown, number)).toContain(expected);
         expect(section(markdown, number).split("\n")).not.toContain(none);
       }
+    },
+  );
+});
+
+// root は権限を外したファイルも読めるため、読めない状態は壊れた中身か、種類の違う置き場で作る。
+describe("action-required records that cannot be read", () => {
+  const LOCALES = [
+    { locale: "ja", notice: "読めない記録が 1 件あり", unread: "読めない", none: "- ありません" },
+    { locale: "en", notice: "1 record cannot be read", unread: "cannot be read", none: "- None" },
+  ] as const;
+  const RECORDS = [
+    "execution/generated/ready.json",
+    "execution/generated/state.json",
+    "schedule/sch-track-demo.yaml",
+    "catalog/dct-cart.yaml",
+  ];
+  const firstSection = (markdown: string): string =>
+    markdown.split(/^## /mu).find((part) => part.startsWith("1. ")) ?? "";
+  const buildFirst = (): string => firstSection(build()["dashboard.md"]!);
+  const breakRecord = (path: string, text = "{ broken: ["): void => {
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    writeFileSync(join(root, path), text, "utf8");
+  };
+
+  describe.each(LOCALES)("in $locale", ({ locale, notice, unread, none }) => {
+    it.each(RECORDS)("names %s instead of saying there is nothing to do", (path) => {
+      writeDashboardFixture(root, { empty: true, config: { output_locale: locale } });
+      breakRecord(path);
+
+      const markdown = buildFirst();
+
+      expect(markdown).toContain(notice);
+      expect(markdown).toContain(`  - \`${path}\`: `);
+      expect(markdown.split("\n")).not.toContain(none);
+    });
+
+    it("says there is nothing to do when the records do not exist yet", () => {
+      writeDashboardFixture(root, { empty: true, config: { output_locale: locale } });
+
+      const markdown = buildFirst();
+
+      expect(markdown.split("\n")).toContain(none);
+      expect(markdown).not.toContain(unread);
+    });
+  });
+
+  it.each([...RECORDS, "register/events/pjr-wat1.yaml"])(
+    "keeps the rows of the other records when %s is broken",
+    (path) => {
+      writeDashboardFixture(root);
+      breakRecord(path);
+
+      const markdown = buildFirst();
+
+      expect(markdown).toContain(`  - \`${path}\`: `);
+      for (const id of ["PJR-REV1", "PJR-DEC1", "PJR-QST1", "PJR-WAT1", "PJR-WAT2"]) {
+        expect(markdown).toContain(id);
+      }
+      expect(markdown.includes("T-DEMO-stock-020")).toBe(!path.endsWith("ready.json"));
+      expect(markdown.includes("T-DEMO-ship-010")).toBe(!path.endsWith("state.json"));
+    },
+  );
+
+  it.each([
+    ["a task without a state", '{"tasks":{"T-BAD":null,"T-OK":{"state":"doing"}}}', true],
+    ["no tasks", "{}", false],
+  ])("reports state.json with %s", (_label, text, hasRow) => {
+    writeDashboardFixture(root);
+    breakRecord("execution/generated/state.json", text);
+
+    const markdown = buildFirst();
+
+    expect(markdown).toContain("  - `execution/generated/state.json`: ");
+    expect(markdown.includes("| `T-OK` |")).toBe(hasRow);
+  });
+
+  it("reports an empty ticket", () => {
+    writeDashboardFixture(root, { empty: true });
+    breakRecord("register/pjr-emp1-topic.md", "");
+
+    const markdown = buildFirst();
+
+    expect(markdown).toContain("`register/pjr-emp1-topic.md`");
+    expect(markdown.split("\n")).not.toContain("- ありません");
+  });
+
+  it("keeps the tickets when the register index cannot be read", () => {
+    writeDashboardFixture(root);
+    mkdirSync(join(root, "register/pjr-index.md"));
+
+    const markdown = build()["dashboard.md"]!;
+
+    expect(firstSection(markdown)).toContain("  - `register/pjr-index.md`: ");
+    expect(firstSection(markdown)).toContain("PJR-REV1");
+    expect(markdown).toContain("PJR-DAY1");
+  });
+
+  it.each([
+    ["ja", "読めない記録があるため、検出していない"],
+    ["en", "Not checked, because a record cannot be read"],
+  ] as const)("does not propose catalogs when one cannot be read (%s)", (output_locale, notice) => {
+    writeDashboardFixture(root, { config: { output_locale } });
+    breakRecord("catalog/dct-cart.yaml");
+
+    const page = build()["catalog-scaffold.md"]!;
+
+    expect(page).toContain(notice);
+    expect(page).not.toContain("catalog scaffold --domain");
+  });
+
+  it("names run records that cannot be read and keeps generating", () => {
+    writeDashboardFixture(root);
+    rmSync(join(root, "execution/runs"), { recursive: true });
+    breakRecord("execution/runs", "not a directory\n");
+
+    const files = build();
+
+    expect(firstSection(files["dashboard.md"]!)).toContain("  - `execution/runs`: ");
+    expect(firstSection(files["dashboard.md"]!)).toContain("PJR-REV1");
+    expect(files["exec-records.md"]).toContain("  - `execution/runs`: ");
+  });
+
+  it.skipIf(process.getuid?.() === 0 || process.platform === "win32")(
+    "keeps the other tickets when one ticket file cannot be opened",
+    () => {
+      writeDashboardFixture(root);
+      chmodSync(join(root, "register/pjr-dec1-topic.md"), 0o000);
+
+      const markdown = buildFirst();
+
+      expect(markdown).toContain("`register/pjr-dec1-topic.md`");
+      expect(markdown).toContain("PJR-REV1");
     },
   );
 });

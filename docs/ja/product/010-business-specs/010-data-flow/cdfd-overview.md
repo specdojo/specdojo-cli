@@ -74,7 +74,7 @@ Spec道の道場である SpecDojo でプロジェクトを進めるときの業
 <!-- prettier-ignore -->
 | 領域 ID | PDCA | プロセス領域 | 業務目的 | 主な担当 | 起点イベント |
 | --- | --- | --- | --- | --- | --- |
-| `P-13` | Action | 非推奨化保管 | 人間の非推奨化判断に基づき、役割を終えた、または新 ID へ引き継がれた文書を非推奨化し、誤参照を防ぐ保管場所へ移す。 | PM、ARC | 文書が新 ID へ引き継がれた、または継続利用しないと判断された |
+| `P-13` | Action | 非推奨化保管 | 人間の非推奨化判断に基づき、役割を終えた、または新 ID へ引き継がれた文書を非推奨化し、誤参照を防ぐ保管場所へ移す。 | BA（影響分析）、PM（追従の管理）、ARC（保管庫への移動） | 文書が新 ID へ引き継がれた、または継続利用しないと判断された |
 
 ### 3.7. Orchestrator（P-14）
 
@@ -315,6 +315,7 @@ exec_cycle -> grade: "grade・finding" { class: flow_exec-cycle }
 schedule_sys <- exec_log: "実行記録" { class: read_flow }
 schedule_sys <- grade: "grade・finding" { class: read_flow }
 schedule_sys <- deliverables: "対象文書" { class: read_flow }
+schedule_sys -> deliverables: "成果物ファイルの雛形" { class: flow_schedule }
 schedule_sys -> report: "進捗報告" { class: flow_schedule }
 schedule_sys -> derived: "派生ビュー・索引" { class: flow_schedule }
 exec_cycle <- report: "判断事項" { class: read_flow }

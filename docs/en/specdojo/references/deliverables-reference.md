@@ -7,8 +7,8 @@ specdojo:
     - docs-contents-guide
   translated_from:
     locale: ja
-    source_hash: 0ec5febfb83067e8bc34d19773be9413f2ddcf6551e2767091cb33c35a7dd07a
-    date: "2026-12-29"
+    source_hash: 482860a218e08d35825f45b731c62e2dab86d632fa1a06dc43114fca39211887
+    date: "2027-01-02"
 ---
 
 # Deliverables Reference
@@ -184,9 +184,9 @@ The purposes and main contents of the product deliverables handled in SpecDojo (
 
 ### 2.1. Business specifications
 
-The business specifications are structured based on the [three-element analysis method](https://dbc.in.coocan.jp/methodology.html) (a methodology that analyzes and designs business and systems with three elements, the data model, the business model, and the interface model, with the data flow diagram at the top). They organize and visualize the current business or the desired business as conceptual models, and the relationship between each element and the documents is as follows.
+The business specifications are structured based on the [three-element analysis method](https://dbc.in.coocan.jp/methodology.html) (a methodology that analyzes and designs business and systems with three elements, the data model, the business model, and the function model, with the data flow diagram at the top). They organize and visualize the current business or the desired business as conceptual models, and the relationship between each element and the documents is as follows.
 
-In this framework, to distinguish it from the “external interface specifications” that handle interfaces with external systems, the interface model of the three-element analysis method is called the “user interface model”.
+The function model of the three-element analysis method shows the input and output images of functions and their call relationships. This framework takes out only the part of it that people use, the screens and business documents, as the “user interface model”, and organizes the part for interfaces between systems separately as the “external interface specifications”.
 
 ```mermaid
 flowchart

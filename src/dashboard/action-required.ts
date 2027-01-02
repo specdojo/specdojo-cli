@@ -32,7 +32,7 @@ import { specdojoRootDir } from "../shared/specdojo-config.js";
 import { load } from "../shared/yaml.js";
 import type { DashboardPaths } from "./dashboard.js";
 import { dashboardTranslator } from "./messages/index.js";
-import { sanitizeDashboardCell } from "./shared.js";
+import { isMissingRecordError, sanitizeDashboardCell, type UnreadableRecord } from "./shared.js";
 
 const EXECUTABLE_REGISTER_TYPES = new Set(["todo", "issue", "change-request", "question", "risk"]);
 const PRIORITY_RANK: Record<string, number> = { high: 0, medium: 1, low: 2 };
@@ -57,7 +57,11 @@ export type DashboardActionRequiredRow = {
   nextAction: string;
 };
 
-export function buildCatalogDocMap(catalogPath?: string | null): Map<string, string> {
+/** Catalogs that exist but cannot be read are added to `unreadable`. */
+export function buildCatalogDocMap(
+  catalogPath?: string | null,
+  unreadable: UnreadableRecord[] = [],
+): Map<string, string> {
   const map = new Map<string, string>();
   if (!catalogPath || !existsSync(catalogPath)) return map;
   try {
@@ -66,7 +70,7 @@ export function buildCatalogDocMap(catalogPath?: string | null): Map<string, str
       const filePath = join(catalogPath, f);
       try {
         const doc = load(readFileSync(filePath, "utf8")) as DctDoc;
-        if (!doc || !Array.isArray(doc.groups)) continue;
+        if (!doc || !Array.isArray(doc.groups)) throw new Error("the catalog must have groups");
         const deliverables: ResolvedDeliverable[] = [];
         collectResolvedDeliverables(doc.groups, resolveBasePath("", doc.base_path), deliverables);
         for (const { item, resolvedPath } of deliverables) {
@@ -74,12 +78,12 @@ export function buildCatalogDocMap(catalogPath?: string | null): Map<string, str
             map.set(item.local_id, resolvedPath);
           }
         }
-      } catch {
-        // ignore malformed catalog
+      } catch (error) {
+        unreadable.push({ path: filePath, error });
       }
     }
-  } catch {
-    // ignore directory read error
+  } catch (error) {
+    unreadable.push({ path: catalogPath, error });
   }
   return map;
 }
@@ -115,7 +119,8 @@ export function formatTaskLink(
         return `[${taskId}](${rel})`;
       }
     } catch {
-      // ignore run record lookup error
+      // The link falls back to the document. Unreadable run records are reported by the caller,
+      // which builds runRecordIndex.
     }
   }
   const localId = taskLocalId ?? extractLocalId(taskId);
@@ -235,10 +240,38 @@ export function latestExecBlockReasons(
   return reasons;
 }
 
-function readRegisterEvents(view: RegisterItemView, registerPath: string): RegisterEventV1[] {
+/** Reads a record. One that does not exist is undefined; one that cannot be read is reported. */
+function readRecord<T>(
+  path: string,
+  read: (path: string) => T,
+  unreadable: UnreadableRecord[],
+): T | undefined {
+  try {
+    return read(path);
+  } catch (error) {
+    if (!isMissingRecordError(error)) unreadable.push({ path, error });
+    return undefined;
+  }
+}
+
+function readRegisterEvents(
+  view: RegisterItemView,
+  registerPath: string,
+  unreadable: UnreadableRecord[],
+): RegisterEventV1[] {
   const path = registerEventFilePath(registerPath, view.id);
-  if (!existsSync(path)) return [];
-  return readRegisterEventsFromContent(readFileSync(path, "utf8"), path);
+  const read = (): RegisterEventV1[] =>
+    readRegisterEventsFromContent(readFileSync(path, "utf8"), path);
+  return readRecord(path, read, unreadable) ?? [];
+}
+
+function readTaskStates(path: string): [string, StateSnapshot["tasks"][string]][] {
+  const state = readJson(path) as StateSnapshot | null;
+  const tasks: unknown = state?.tasks;
+  if (!tasks || typeof tasks !== "object" || Array.isArray(tasks)) {
+    throw new Error("state.json must have tasks");
+  }
+  return Object.entries(tasks as StateSnapshot["tasks"]);
 }
 
 // schedule の task の内容は、対象の文書の名前を出す。task 定義の成果物名、成果物カタログの
@@ -261,18 +294,27 @@ function taskContent(
   return "-";
 }
 
-function readScheduleNodes(schedulePath: string): Map<string, ScheduleNode> {
+function readScheduleNodes(
+  schedulePath: string,
+  unreadable: UnreadableRecord[],
+): Map<string, ScheduleNode> {
+  const report = (path: string, error: unknown): void => {
+    unreadable.push({ path, error });
+  };
   try {
-    return buildScheduleIndex(schedulePath).nodes;
-  } catch {
+    return buildScheduleIndex(schedulePath, report).nodes;
+  } catch (error) {
+    report(schedulePath, error);
     return new Map();
   }
 }
 
+/** Records that exist but cannot be read are added to `unreadable`, and the rest is aggregated. */
 export function aggregateActionRequired(
   paths: DashboardPaths,
   views: RegisterItemView[],
   catalogDocMap: Map<string, string>,
+  unreadable: UnreadableRecord[] = [],
 ): DashboardActionRequiredRow[] {
   const t = dashboardTranslator(paths.locale);
   const rows: DashboardActionRequiredRow[] = [];
@@ -306,7 +348,8 @@ export function aggregateActionRequired(
 
   // 3. waiting の項目
   for (const view of views.filter((v) => v.item.status === "waiting")) {
-    const waitReason = latestRegisterWaitReason(readRegisterEvents(view, registerPath));
+    const events = readRegisterEvents(view, registerPath, unreadable);
+    const waitReason = latestRegisterWaitReason(events);
     rows.push({
       kind: "waiting",
       id: view.id,
@@ -319,81 +362,67 @@ export function aggregateActionRequired(
   }
 
   // 4. 人が行う schedule のタスク（execution が human のもの）
-  if (paths.schedulePath && existsSync(paths.executionGeneratedPath)) {
+  if (paths.schedulePath) {
     const readyPath = join(paths.executionGeneratedPath, "ready.json");
     const statePath = join(paths.executionGeneratedPath, "state.json");
     const humanTaskIds = new Set<string>();
     const taskNames = new Map<string, string>();
-    const scheduleNodes = readScheduleNodes(paths.schedulePath);
+    const scheduleNodes = readScheduleNodes(paths.schedulePath, unreadable);
 
-    if (existsSync(readyPath)) {
-      try {
-        const ready = readReadySnapshot(readyPath);
-        for (const task of ready.tasks) {
-          if (task.name) taskNames.set(task.id, task.name);
-          if (task.execution === "human") {
-            humanTaskIds.add(task.id);
-            const nextAction = task.name
-              ? t("actionRequired.performTask", { task: sanitizeDashboardCell(task.name) })
-              : t("actionRequired.performManualWork");
-            rows.push({
-              kind: "human",
-              id: task.id,
-              link: formatTaskLink(task.id, paths, catalogDocMap, task.local_id),
-              content: taskContent(
-                task.id,
-                task.name,
-                nextAction,
-                catalogDocMap,
-                scheduleNodes.get(task.id),
-                task.local_id,
-              ),
-              nextAction,
-            });
-          }
-        }
-      } catch {
-        // ignore ready.json read error
-      }
+    for (const task of readRecord(readyPath, readReadySnapshot, unreadable)?.tasks ?? []) {
+      if (task.name) taskNames.set(task.id, task.name);
+      if (task.execution !== "human") continue;
+      humanTaskIds.add(task.id);
+      const nextAction = task.name
+        ? t("actionRequired.performTask", { task: sanitizeDashboardCell(task.name) })
+        : t("actionRequired.performManualWork");
+      rows.push({
+        kind: "human",
+        id: task.id,
+        link: formatTaskLink(task.id, paths, catalogDocMap, task.local_id),
+        content: taskContent(
+          task.id,
+          task.name,
+          nextAction,
+          catalogDocMap,
+          scheduleNodes.get(task.id),
+          task.local_id,
+        ),
+        nextAction,
+      });
     }
 
-    if (existsSync(statePath)) {
-      try {
-        const state = readJson(statePath) as StateSnapshot;
-        for (const [taskId, taskState] of Object.entries(state.tasks)) {
-          if (
-            (taskState.state === "doing" || taskState.state === "blocked") &&
-            !humanTaskIds.has(taskId)
-          ) {
-            const nextAction =
-              taskState.state === "blocked"
-                ? t("actionRequired.resolveBlocker", {
-                    reason: sanitizeDashboardCell(taskState.last_msg ?? "-"),
-                  })
-                : t("actionRequired.continueWork");
-            rows.push({
-              kind: taskState.state === "blocked" ? "blocked" : "human",
-              id: taskId,
-              link: formatTaskLink(
-                taskId,
-                paths,
-                catalogDocMap,
-                scheduleNodes.get(taskId)?.local_id,
-              ),
-              content: taskContent(
-                taskId,
-                taskNames.get(taskId),
-                nextAction,
-                catalogDocMap,
-                scheduleNodes.get(taskId),
-              ),
-              nextAction,
-            });
-          }
-        }
-      } catch {
-        // ignore state.json read error
+    const invalidTaskIds: string[] = [];
+    for (const [taskId, taskState] of readRecord(statePath, readTaskStates, unreadable) ?? []) {
+      if (typeof taskState?.state !== "string") {
+        invalidTaskIds.push(taskId);
+        continue;
       }
+      if (taskState.state !== "doing" && taskState.state !== "blocked") continue;
+      if (humanTaskIds.has(taskId)) continue;
+      const nextAction =
+        taskState.state === "blocked"
+          ? t("actionRequired.resolveBlocker", {
+              reason: sanitizeDashboardCell(String(taskState.last_msg ?? "-")),
+            })
+          : t("actionRequired.continueWork");
+      rows.push({
+        kind: taskState.state === "blocked" ? "blocked" : "human",
+        id: taskId,
+        link: formatTaskLink(taskId, paths, catalogDocMap, scheduleNodes.get(taskId)?.local_id),
+        content: taskContent(
+          taskId,
+          taskNames.get(taskId),
+          nextAction,
+          catalogDocMap,
+          scheduleNodes.get(taskId),
+        ),
+        nextAction,
+      });
+    }
+    if (invalidTaskIds.length > 0) {
+      const error = new Error(`tasks without a state: ${invalidTaskIds.join(", ")}`);
+      unreadable.push({ path: statePath, error });
     }
   }
 

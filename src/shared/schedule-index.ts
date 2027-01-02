@@ -207,7 +207,14 @@ function buildArtifactNameMap(projectPath: string, baseDir: string): Map<string,
   return map;
 }
 
-export function buildScheduleIndex(projectPath: string): ScheduleIndex {
+/**
+ * `onUnreadable` receives each schedule file that cannot be read or interpreted, and the rest is
+ * still indexed. Without it, unreadable files are skipped and an unknown kind throws.
+ */
+export function buildScheduleIndex(
+  projectPath: string,
+  onUnreadable?: (path: string, error: unknown) => void,
+): ScheduleIndex {
   const all = listFilesRecursive(projectPath);
   const candidateFiles = all.filter(
     (path) => dirname(path) === projectPath && isSchYamlFilename(path),
@@ -254,10 +261,14 @@ export function buildScheduleIndex(projectPath: string): ScheduleIndex {
     let doc: unknown;
     try {
       doc = readYaml(f);
-    } catch {
+    } catch (error) {
+      onUnreadable?.(f, error);
       continue;
     }
-    if (!doc || typeof doc !== "object") continue;
+    if (!doc || typeof doc !== "object") {
+      onUnreadable?.(f, new Error("the schedule must be a mapping"));
+      continue;
+    }
     const d = doc as Record<string, unknown>;
 
     const docKind = nonEmptyString(d["kind"]);
@@ -265,7 +276,10 @@ export function buildScheduleIndex(projectPath: string): ScheduleIndex {
       continue;
     }
     if (docKind !== "milestones" && docKind !== "track") {
-      throw new Error(`${f}: kind must be 'milestones' or 'track'`);
+      const error = new Error(`${f}: kind must be 'milestones' or 'track'`);
+      if (!onUnreadable) throw error;
+      onUnreadable(f, error);
+      continue;
     }
 
     files.push(f);

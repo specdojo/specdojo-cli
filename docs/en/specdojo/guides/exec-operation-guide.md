@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 65a31680605610f55934701ff9269c9b4c51b1bb02b1ae1c4be28c6aaf7fcfe4
-    date: "2027-01-01"
+    source_hash: 6a390a94fe452738e49d1cd0371b89aeffc7aee96442c2e6a9d622a8f047bbbf
+    date: "2027-01-02"
 ---
 
 # exec Operation Guide
@@ -681,7 +681,8 @@ The behavior at the resumption is as follows.
 - Deliverables: It does not start an agent, and integrates as is the deliverables and the filled-in result remaining in the worktree.
 - When the previous merge has been completed: It does not merge the exec branch again, and only performs the remaining worktree removal and the recording of completion. The recording of completion is, for schedule, `exec complete` after checking the lifecycle diff left by the runner, and for register, `register review`.
 - With multiple repositories: It does not merge again a product already merged into the integration destination, and continues the integration from the repository that failed.
-- Merging the integration destination and validating again in register: It follows the order of the merge in “Resuming a register execution”.
+- Merging the integration destination and validating again: Before the integration commit, it merges the integration destination into the worktree. When new commits came in, it runs all the parent validations again even if the recorded ones succeeded, and does not integrate if one fails. The same applies when only the commit in which the runner recorded the previous stop came in. When there is nothing to merge and the recorded parent validations are all present and succeeded, they are not run again. In register, the order of the merge follows “Resuming a register execution”.
+- When parent validation fails in schedule: The task becomes `blocked`, and the failed validations and the next operation remain in the block reason and the result. Fix a shortage on the deliverable side with `--resume-from executor`; fix a defect on the integration destination side there, and then resume only the integration. When the executor evidence is missing or does not match the run, validation is not possible, so it also stops as `blocked` before merging.
 - Status of a register item: It returns to `in-progress` at the start of the resumption, and moves to `review` on success and to `waiting` on failure. Whether the retry succeeded remains in the status and events of the register.
 - Records of the integration stage: The start and failure are recorded in `integrate` of `pipeline-state.json`. When a normal execution succeeds, `integrate.status=succeeded` remains; when it fails, `failed` and `pipeline_state_ref` of the block event remain.
 

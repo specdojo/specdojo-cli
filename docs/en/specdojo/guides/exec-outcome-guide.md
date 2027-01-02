@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 3e0be8bd367eaf9c5d6396a263db690f74e5efdc34aeaa258b3f052c116efb6d
-    date: "2026-12-31"
+    source_hash: abfcd371f137244fa9deaa6957c5370929a06b326550e53ff3e9c0c917c57ca3
+    date: "2027-01-02"
 ---
 
 # exec Outcome Guide
@@ -174,6 +174,6 @@ A run resumed from the reporter stage uses the saved executor evidence and does 
 - Running again executes the validations of the fixed allowlist with the assignment of the current configuration, using the worktree of each repository as `cwd`.
 - In the evidence, all the results of `source: runner` are replaced with the new results. Validations derived from the executor are neither re-executed nor replaced. Replaced failures are kept as described in “Reading times and causes of failure from the evidence”, and failure logs as described in “Saving logs and masking confidential values”.
 - The results of running again are also judged by “Judging validation results”.
-- Resuming register from the `integrate` stage also validates again under the same conditions before the integration.
+- Resuming from the `integrate` stage also validates again before the integration. When new commits came in by merging the integration destination, schedule is handled in the same way as register.
 
 A configuration change or missing parent validation results does not make the run start over from the executor or refuse the resumption. See “Executing and recovering the executor / reporter pipeline” and “Resuming a register execution” in the [[specdojo:exec-operation-guide|exec Operation Guide]] for the handling when the executor evidence itself is missing or does not match the run, and for the order of merging the integration destination.

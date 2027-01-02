@@ -7,6 +7,10 @@ export const en = {
   "common.undetermined": "TBD",
   "common.regenerate": "Regenerate",
   "common.count": "Count",
+  "common.unreadableRecords": {
+    one: "{count} record cannot be read, so its content is not reflected:",
+    other: "{count} records cannot be read, so their content is not reflected:",
+  },
 
   "column.kind": "Kind",
   "column.item": "Item",
@@ -150,4 +154,5 @@ export const en = {
   "catalogScaffold.description":
     "Targets are resolved in this order: the scope of an existing strategy, the domains of an epic, and the legacy `tml-index.yaml`. The list shows the domains whose `dct-<domain>.yaml` does not exist yet.",
   "catalogScaffold.none": "There are no deliverable catalogs left to create.",
+  "catalogScaffold.unreadable": "Not checked, because a record cannot be read: {reason}",
 } as const satisfies TranslatedMessages<typeof ja>;
