@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 32d332051ba6758b8fdfb09ae694eb60065dacac1cfbb7374bc36dfdb0cf498b
+    source_hash: 5df7faf270f0ae77b2f7abb2a7851b9af2de208ea2fb1bd3ebe61b6f71ed9461
     date: "2027-01-02"
 ---
 
@@ -685,6 +685,8 @@ The form of the settings can also be validated with `docs/specdojo/schemas/v1/sp
 ### 6.1. Including documents in the documentation site
 
 `build` and `dev` of `@specdojo/docs-site` read `repos` of all projects, and include `docs/ja/product/` of the declared repositories at `/ja/product/<name>/`. The only keys used are `name` and `path`. See “Including documents of product repositories” in the [[specdojo:docs-editing-guide|Documentation Editing Guide]] for an example of checkout in CI and cautions on publication.
+
+When the project of the current working tree has `coordinator.manages`, only `dev` also includes the documents of the managed projects at `/ja/projects/<value in manages>/`, and the documents of the `repos` of each of them at `/ja/product/<name>/`. The project is selected in the order of the environment variable `SPECDOJO_PROJECT`, the name of the branch, and `current_project`. `build` and `dev --without-managed-projects` do not include the documents of the managed projects, or the documents of `repos` that only those projects use. When the environment variable `SPECDOJO_DOCS_SCOPE` is `projects`, `dev` does not include these documents either. Nothing changes in a project without the declaration of a coordinator. See “Viewing the documents of the managed projects together” in the [[specdojo:coordinator-orchestrator-guide|Coordinator Orchestrator Design Guide]] for where the documents are read from and the cautions.
 
 - `path` is resolved by the same rules as in the CLI. Replacements and additions of `repos[]` in the local settings are reflected, and in the project worktree of a multi-repository exec, the neighboring `<worktree_base>/<task-id>/<name>/` is used.
 - When several projects declare the same `name`, the declaration that comes first in the order of project IDs is used.

@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 1d297ee1510f1c7c26c2d367da9a7324dd46dd90cdb4740f6b7eac86414807a7
+    source_hash: 83a34a06a418228ec1b5fd3be35f1a2a465de8ee228e2c1bdd9cc9abb5f23a99
     date: "2027-01-02"
 ---
 
@@ -252,6 +252,8 @@ It writes the following. The ID and `base_path` of the coordinator project are a
 | Permissions        | `.specdojo/claude/settings.coordinator.json`                                                                  | `<base_path>/.codex/rules/coordinator.rules`, and the sandbox specified at startup |
 | Playbook           | `playbook_path` of the coordinator (default `<base_path>/030-project-management/pm-orchestrator-playbook.md`) | Same as on the left                                                                |
 | Start              | The npm script `orch:coordinator:claude`                                                                      | The npm script `orch:coordinator:codex`                                            |
+
+With either provider, when the package of the documentation site (`@specdojo/docs-site`) is installed, it also adds the npm script `docs:dev` (`specdojo-docs-site dev .`), which shows the documents of the managed projects together. When the package is not installed, the script is not added, and how to install the package is shown. An existing `docs:dev` is not changed, even with `--force`.
 
 In the following cases, it shows the reason, writes nothing, and stops with exit code 1.
 

@@ -12,6 +12,7 @@ SpecDojo の利用者に影響する変更を記録します。
 - 新しいリポジトリの `init` が、全 provider の agent の定義・権限の設定・名簿・起動の設定を置くようにしました。仕事の割り当てと起動 script は選んだ provider だけで、設定の `auto_select_providers` が自動で選ぶ対象を絞ります。後から足すときは `config scaffold --provider <name>` を使います（PJR-CFMZ）。
 - `index broken-refs` を足しました。プロダクト文書とプロジェクト文書の全件で、指す先のない文書の参照（`[[id]]` と Frontmatter の文書 ID）を探し、文書・行・ID と総件数を示します。読み取りだけで、1 件以上あれば終了コード 1 を返すため、リリースの前の確認に使えます。`--json` でも出せます（PJR-N7JH）。
 - `exec records audit --base <ref>` を足しました。前回のリリースなどの基準の commit と今の内容を Git で比べ、CLI を通さずに書き換え・削除された個票とイベント、イベントの無い個票の変更、run の記録があるのに着手・停止・完了のイベントが無いタスクを、ID・ファイル・違いとともに示します。変更の件数と記録の欠けた件数も出します。読み取りだけで、違反があれば終了コード 1 を返します。run を伴わないタスクの変更の記録し忘れは見つけられません。`--json` でも出せます（PJR-BT1W）。
+- 統括の project で文書サイトの `dev` を流すと、管理するすべての project の文書と、それぞれの `repos` のプロダクト文書をまとめて表示し、編集をその場で反映するようにしました。同じリポジトリの project は統合ブランチの作業ツリーから読みます。公開用の `build` には、管理する project の文書・名前・パスを載せません。`config scaffold --coordinator` は、文書サイトの package が入っていて `docs:dev` が無いときに、npm script `docs:dev` を足します。統括の文書だけを見るときは `--without-managed-projects` を付けます。今まで `build` に載っていた、統括と同じリポジトリの管理する project の文書も載らなくなります。統括の宣言が無い project では変わりません（PJR-SQC0）。
 
 ### 変更
 

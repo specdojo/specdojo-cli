@@ -18,6 +18,8 @@ Commands:
   build     Build the VitePress site
   dev       Start the VitePress development server
             --with-exec-records  include execution records (excluded by default in dev)
+            --without-managed-projects
+                                 in a coordinator project, show only its own documents
             --host [address]     refused for a non-loopback address while Vite is vulnerable
   mermaid   Generate Mermaid SVG files only
   d2        Generate D2 SVG files only (requires d2 v0.9.0)
@@ -69,12 +71,16 @@ if (!command || !COMMANDS.has(command)) {
   const workspaceRoot = path.resolve(hasRoot ? maybeRoot : process.cwd());
   const allArgs = hasRoot ? rest : [maybeRoot, ...rest].filter(Boolean);
   const withExecRecords = allArgs.includes("--with-exec-records");
-  const forwardedArgs = allArgs.filter((arg) => arg !== "--with-exec-records");
+  const withoutManagedProjects = allArgs.includes("--without-managed-projects");
+  const forwardedArgs = allArgs.filter(
+    (arg) => arg !== "--with-exec-records" && arg !== "--without-managed-projects",
+  );
   const env = {
     ...process.env,
     SPECDOJO_DOCS_ROOT: workspaceRoot,
     SPECDOJO_DOCS_COMMAND: command,
     SPECDOJO_DOCS_WITH_EXEC_RECORDS: withExecRecords ? "1" : "0",
+    SPECDOJO_DOCS_MANAGED_PROJECTS: withoutManagedProjects ? "0" : "1",
   };
 
   let executable;

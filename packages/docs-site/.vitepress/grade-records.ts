@@ -261,7 +261,10 @@ export function createSiteDocumentSourceResolver(options: {
       if (!relativePath.startsWith(prefix)) continue;
       return locate(
         repo.root,
-        path.posix.join(PRODUCT_DOCS_RELATIVE_DIR, relativePath.slice(prefix.length)),
+        path.posix.join(
+          repo.sourceRelativeDir ?? PRODUCT_DOCS_RELATIVE_DIR,
+          relativePath.slice(prefix.length),
+        ),
         [
           resolveMainWorkingTreeRoot(repo.root),
           // 組み立てる worktree の隣に取り出したリポジトリは、主の作業ツリーの隣にあるものとも比べる。

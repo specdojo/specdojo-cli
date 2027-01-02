@@ -684,6 +684,8 @@ exec worktree の中で設定を読む場合（agent が worktree で `specdojo`
 
 `@specdojo/docs-site` の `build` と `dev` は、全 project の `repos` を読み、宣言したリポジトリの `docs/ja/product/` を `/ja/product/<name>/` に取り込みます。使うキーは `name` と `path` だけです。CI での checkout の例と公開時の注意は [[specdojo:docs-editing-guide|ドキュメント編集ガイド]] の「プロダクトのリポジトリの文書を取り込む」を参照してください。
 
+今の作業ツリーの project に `coordinator.manages` があるときは、`dev` だけが、管理する project の文書を `/ja/projects/<manages の値>/` に、それぞれの `repos` の文書を `/ja/product/<name>/` に取り込みます。project は、環境変数 `SPECDOJO_PROJECT`、ブランチの名前、`current_project` の順に選びます。`build` と `dev --without-managed-projects` では、管理する project の文書と、その project だけが使う `repos` の文書を載せません。環境変数 `SPECDOJO_DOCS_SCOPE` が `projects` のときは、`dev` でもこれらの文書を載せません。統括の宣言が無い project では変わりません。読む場所と注意は [[specdojo:coordinator-orchestrator-guide|統括オーケストレーター設計ガイド]] の「管理する project の文書をまとめて見る」を参照してください。
+
 - `path` は CLI と同じ規則で解決します。ローカル設定の `repos[]` の差し替えと追加を反映し、複数リポジトリの exec の project worktree では隣の `<worktree_base>/<task-id>/<name>/` を使います。
 - 同じ `name` を複数の project が宣言した場合は、project ID の順で先に出た宣言を使います。
 - 取り込んだ文書の id は `.specdojo/doc-index.json` に入れず、サイトのビルド時に取り込んだ Markdown の frontmatter から読みます。宣言どおりの id に加え、`:` を含まない id は `<name>:<id>` でも引けます。project の索引に同じ id がある場合は project 側を優先し、警告します。修飾しない同じ id が 2 つ以上のリポジトリにある場合は曖昧として修飾しない id では引かず、警告します（`<name>:<id>` では引けます）。

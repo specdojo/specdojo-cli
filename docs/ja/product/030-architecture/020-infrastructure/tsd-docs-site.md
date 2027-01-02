@@ -90,7 +90,7 @@ VitePress の採用理由は [[prj-0001:pjr-7qx9-main-technology-selection-reaso
 | 図の描画         | Mermaid / D2 フェンスを `<base>mermaid/<id>.svg` / `<base>d2/<id>.svg` の画像へ変換                                         | SVG の生成と HTML の参照先が一致する必要がある                                             | 図の表示とアセットの HTTP 応答を確認                     |
 | リンク・除外     | doc index で wikilink を解決。plan / result は GitHub の正本へ向ける                                                        | サイドバー・検索・ページ生成の除外条件は別々。公開対象の保証を一つの除外設定から推定しない | 未解決リンクの警告と公開運用手順の確認項目を照合         |
 
-環境変数は起動前に与え、設定変更後は開発サーバーを起動し直す。scope は `site-scope.ts`、channel と `base` は `site-channel.ts`（いずれも `packages/docs-site/.vitepress/`）が環境変数から決め、許容外の値では起動を止める。`packages/docs-site/bin/specdojo-docs-site.js` は、`--with-exec-records` 以外の引数を VitePress へそのまま渡す。VitePress の `--base` はサイトの `base` だけを上書きし、図の画像 URL には反映されない。このため `base` は `SPECDOJO_DOCS_BASE` で指定する。公開設定は既存の運用手順に従い、新しい組合せは `ISSUE-02` の確認を経る。
+環境変数は起動前に与え、設定変更後は開発サーバーを起動し直す。scope は `site-scope.ts`、channel と `base` は `site-channel.ts`（いずれも `packages/docs-site/.vitepress/`）が環境変数から決め、許容外の値では起動を止める。`packages/docs-site/bin/specdojo-docs-site.js` は、`--with-exec-records` と `--without-managed-projects` 以外の引数を VitePress へそのまま渡す。VitePress の `--base` はサイトの `base` だけを上書きし、図の画像 URL には反映されない。このため `base` は `SPECDOJO_DOCS_BASE` で指定する。公開設定は既存の運用手順に従い、新しい組合せは `ISSUE-02` の確認を経る。
 
 ### 4.3. ライセンスと更新方針
 
