@@ -3,6 +3,7 @@
 // 引き、同じ ID の別のリポジトリを取り違えない。設計は PJR-EYM2 の「宛先の決め方」。
 import { resolveCoordinatorLocation, type CoordinatorLocation } from "../coordinator/approval.js";
 import { resolveManagedProjects, type ManagedProject } from "../coordinator/collect.js";
+import { parseRegisterItemRef } from "../register/derivation.js";
 import { realRepositoryRoot, sameRepository } from "../register/external-project.js";
 import { areCoordinatorMessagesEnabled } from "../shared/coordinator-config.js";
 import {
@@ -161,18 +162,69 @@ export function resolveMessageSelf(
   };
 }
 
+/** 管理する project のリポジトリと設定を引く。 */
+function managedProjectLocation(
+  coordinator: CoordinatorLocation,
+  target: ManagedProject,
+): CoordinatorLocation {
+  if (target.kind === "local") return { ...coordinator, projectId: target.projectId };
+  return reach(`project ${target.label}`, () => {
+    const external = coordinator.config.external_projects![target.label];
+    const repoRoot = requireExternalProjectRoot(coordinator.repoRoot, target.label, external);
+    const loaded = loadConfig(repoRoot);
+    if (!loaded.config) throw new Error(`${loaded.configPath} does not exist`);
+    return { repoRoot, config: loaded.config, projectId: target.projectId };
+  });
+}
+
+/**
+ * 統括から見た名前（統括の project ID か `manages` のラベル、伝言の `coordinator`）が指す project の
+ * 置き場。宣言に無い名前は undefined。
+ */
+export function participantLocation(
+  self: MessageSelf,
+  name: string,
+): CoordinatorLocation | undefined {
+  const { coordinator } = self;
+  if (name === COORDINATOR_PARTICIPANT || name === coordinator.projectId) return coordinator;
+  const target = managedProjects(coordinator).find(({ label }) => label === name);
+  return target && managedProjectLocation(coordinator, target);
+}
+
+/**
+ * 項目の ID（`PJR-XXXX` か `<project>:PJR-XXXX`）を、統括から見た `<project>:PJR-XXXX` にそろえる。
+ * 書いた側で呼び名が違っても、同じ項目を同じ値で比べられるようにする。項目の ID でなければ undefined。
+ */
+export function canonicalItemRef(self: MessageSelf, value: string): string | undefined {
+  const parsed = parseRegisterItemRef(value.trim(), "");
+  if (!parsed) return undefined;
+  const { projectId: prefix, itemId } = parsed;
+  const { coordinator } = self;
+  const managed = managedProjects(coordinator);
+  const own = managed.find(({ label }) => label === self.label);
+  let project: string | undefined;
+  if (prefix === "") project = own?.label ?? coordinator.projectId;
+  else if (own && (prefix === own.projectId || prefix === own.label)) project = own.label;
+  else if (own && prefix === self.coordinatedBy) project = coordinator.projectId;
+  // 別のリポジトリの個別が書いたほかの project の名前は、統括の側で別の project を指しうるため断る。
+  else if (!own || own.kind === "local") {
+    project = [coordinator.projectId, ...managed.map(({ label }) => label)].find(
+      (name) => name === prefix,
+    );
+  }
+  if (project === undefined) {
+    throw new MessageAddressError(
+      "not-declared",
+      `"${value}" names a project that is not part of this exchange; use PJR-XXXX for your own ` +
+        `project, or <project>:PJR-XXXX for ${own ? "the coordinator" : "a managed project"}`,
+    );
+  }
+  return `${project}:${itemId}`;
+}
+
 /** 管理する project の側も、この統括を `coordinated_by` で指しているかを確かめる。 */
 function requireCoordinatedBy(coordinator: CoordinatorLocation, target: ManagedProject): void {
-  let { repoRoot, config } = coordinator;
-  if (target.kind === "external") {
-    ({ repoRoot, config } = reach(`project ${target.label}`, () => {
-      const external = coordinator.config.external_projects![target.label];
-      const root = requireExternalProjectRoot(coordinator.repoRoot, target.label, external);
-      const loaded = loadConfig(root);
-      if (!loaded.config) throw new Error(`${loaded.configPath} does not exist`);
-      return { repoRoot: root, config: loaded.config };
-    }));
-  }
+  const { repoRoot, config } = managedProjectLocation(coordinator, target);
   const coordinatedBy = config.projects[target.projectId]?.coordinated_by?.project;
   if (!coordinatedBy) {
     throw new MessageAddressError(

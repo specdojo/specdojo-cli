@@ -120,6 +120,13 @@ describe("agent role guard (PJR-0ETK)", () => {
     "trace confirm",
     "notice apply",
     "orchestrator handoff",
+    "orchestrator message tell",
+    "orchestrator message ask",
+    "orchestrator message reply",
+    "orchestrator message read",
+    "orchestrator message list",
+    "orchestrator message close",
+    "orchestrator message prune",
     "coordinator grant",
   ])("refuses %s for an agent and says who performs it", (path) => {
     const refusal = agentRoleRefusal(path, {}, agent);

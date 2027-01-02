@@ -7737,6 +7737,321 @@
       "stability": "experimental"
     },
     {
+      "path": "orchestrator message",
+      "aliases": [],
+      "arguments": [],
+      "options": [],
+      "stability": "experimental"
+    },
+    {
+      "path": "orchestrator message ask",
+      "aliases": [],
+      "arguments": [],
+      "options": [
+        {
+          "flags": "--body <text>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--body",
+          "valueName": "text"
+        },
+        {
+          "flags": "--body-file <path>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--body-file",
+          "valueName": "path"
+        },
+        {
+          "flags": "--expires <duration>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--expires",
+          "valueName": "duration"
+        },
+        {
+          "flags": "--leave",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--leave",
+          "default": false
+        },
+        {
+          "flags": "--project <projectId>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--project",
+          "valueName": "projectId"
+        },
+        {
+          "flags": "--ref <id>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--ref",
+          "valueName": "id"
+        },
+        {
+          "flags": "--thread <id>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--thread",
+          "valueName": "id"
+        },
+        {
+          "flags": "--to <label>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--to",
+          "valueName": "label"
+        }
+      ],
+      "stability": "experimental"
+    },
+    {
+      "path": "orchestrator message close",
+      "aliases": [],
+      "arguments": [],
+      "options": [
+        {
+          "flags": "--project <projectId>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--project",
+          "valueName": "projectId"
+        },
+        {
+          "flags": "--reason <text>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": true,
+          "negate": false,
+          "long": "--reason",
+          "valueName": "text"
+        },
+        {
+          "flags": "--thread <id>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": true,
+          "negate": false,
+          "long": "--thread",
+          "valueName": "id"
+        }
+      ],
+      "stability": "experimental"
+    },
+    {
+      "path": "orchestrator message list",
+      "aliases": [],
+      "arguments": [],
+      "options": [
+        {
+          "flags": "--project <projectId>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--project",
+          "valueName": "projectId"
+        }
+      ],
+      "stability": "experimental"
+    },
+    {
+      "path": "orchestrator message prune",
+      "aliases": [],
+      "arguments": [],
+      "options": [
+        {
+          "flags": "--dry-run",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--dry-run",
+          "default": false
+        },
+        {
+          "flags": "--project <projectId>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--project",
+          "valueName": "projectId"
+        }
+      ],
+      "stability": "experimental"
+    },
+    {
+      "path": "orchestrator message read",
+      "aliases": [],
+      "arguments": [],
+      "options": [
+        {
+          "flags": "--id <messageId>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--id",
+          "valueName": "messageId"
+        },
+        {
+          "flags": "--project <projectId>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--project",
+          "valueName": "projectId"
+        }
+      ],
+      "stability": "experimental"
+    },
+    {
+      "path": "orchestrator message reply",
+      "aliases": [],
+      "arguments": [],
+      "options": [
+        {
+          "flags": "--basis <ref>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--basis",
+          "valueName": "ref"
+        },
+        {
+          "flags": "--body <text>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--body",
+          "valueName": "text"
+        },
+        {
+          "flags": "--body-file <path>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--body-file",
+          "valueName": "path"
+        },
+        {
+          "flags": "--id <messageId>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": true,
+          "negate": false,
+          "long": "--id",
+          "valueName": "messageId"
+        },
+        {
+          "flags": "--needs-user",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--needs-user",
+          "default": false
+        },
+        {
+          "flags": "--project <projectId>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--project",
+          "valueName": "projectId"
+        }
+      ],
+      "stability": "experimental"
+    },
+    {
+      "path": "orchestrator message tell",
+      "aliases": [],
+      "arguments": [],
+      "options": [
+        {
+          "flags": "--body <text>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--body",
+          "valueName": "text"
+        },
+        {
+          "flags": "--body-file <path>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--body-file",
+          "valueName": "path"
+        },
+        {
+          "flags": "--expires <duration>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--expires",
+          "valueName": "duration"
+        },
+        {
+          "flags": "--project <projectId>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--project",
+          "valueName": "projectId"
+        },
+        {
+          "flags": "--ref <id>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--ref",
+          "valueName": "id"
+        },
+        {
+          "flags": "--to <label>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--to",
+          "valueName": "label"
+        }
+      ],
+      "stability": "experimental"
+    },
+    {
       "path": "orchestrator night",
       "aliases": [],
       "arguments": [],

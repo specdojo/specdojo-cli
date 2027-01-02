@@ -101,49 +101,50 @@ stable のコマンドが互換を約束する範囲は、コマンドの経路�
 
 この表は `src/shared/command-stability.ts` の `commandStability` と一致することをテストで確かめます。
 
-| コマンド              | 区分         |
-| --------------------- | ------------ |
-| `build`               | stable       |
-| `catalog validate`    | stable       |
-| `config`              | stable       |
-| `doctor`              | stable       |
-| `exec plan`           | stable       |
-| `exec run`            | stable       |
-| `exec status`         | stable       |
-| `exec validate`       | stable       |
-| `init`                | stable       |
-| `kata`                | stable       |
-| `register`            | stable       |
-| `update`              | stable       |
-| `where`               | stable       |
-| `agent`               | experimental |
-| `catalog`             | experimental |
-| `coordinator`         | experimental |
-| `dashboard`           | experimental |
-| `deliverable`         | experimental |
-| `devcontainer`        | experimental |
-| `exec`                | experimental |
-| `git`                 | experimental |
-| `grade`               | experimental |
-| `guarded-push`        | experimental |
-| `index`               | experimental |
-| `job`                 | experimental |
-| `notice`              | experimental |
-| `orchestrator`        | experimental |
-| `orchestrator attach` | experimental |
-| `playbook`            | experimental |
-| `project`             | experimental |
-| `push-range`          | experimental |
-| `wait-checks`         | experimental |
-| `register changes`    | experimental |
-| `register log`        | experimental |
-| `register show`       | experimental |
-| `routine`             | experimental |
-| `schedule`            | experimental |
-| `test-docs`           | experimental |
-| `trace`               | experimental |
-| `watch`               | experimental |
-| `yaml-pages`          | experimental |
+| コマンド               | 区分         |
+| ---------------------- | ------------ |
+| `build`                | stable       |
+| `catalog validate`     | stable       |
+| `config`               | stable       |
+| `doctor`               | stable       |
+| `exec plan`            | stable       |
+| `exec run`             | stable       |
+| `exec status`          | stable       |
+| `exec validate`        | stable       |
+| `init`                 | stable       |
+| `kata`                 | stable       |
+| `register`             | stable       |
+| `update`               | stable       |
+| `where`                | stable       |
+| `agent`                | experimental |
+| `catalog`              | experimental |
+| `coordinator`          | experimental |
+| `dashboard`            | experimental |
+| `deliverable`          | experimental |
+| `devcontainer`         | experimental |
+| `exec`                 | experimental |
+| `git`                  | experimental |
+| `grade`                | experimental |
+| `guarded-push`         | experimental |
+| `index`                | experimental |
+| `job`                  | experimental |
+| `notice`               | experimental |
+| `orchestrator`         | experimental |
+| `orchestrator attach`  | experimental |
+| `orchestrator message` | experimental |
+| `playbook`             | experimental |
+| `project`              | experimental |
+| `push-range`           | experimental |
+| `wait-checks`          | experimental |
+| `register changes`     | experimental |
+| `register log`         | experimental |
+| `register show`        | experimental |
+| `routine`              | experimental |
+| `schedule`             | experimental |
+| `test-docs`            | experimental |
+| `trace`                | experimental |
+| `watch`                | experimental |
+| `yaml-pages`           | experimental |
 
 ## 2. コマンドの一覧
 
