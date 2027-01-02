@@ -1,4 +1,3 @@
-import * as path from "node:path";
 import type { Plugin } from "vite";
 import {
   generateMermaidSvgs,
@@ -7,12 +6,8 @@ import {
 } from "../src/gen-mermaid-svg.js";
 import type { MermaidErrorMode } from "../src/gen-mermaid-svg.js";
 
-export function mermaidSvgAutoGenerate(options: {
-  rootDir: string;
-  outDir: string;
-  contentRoot: string;
-  syncFile: (file: string) => void;
-}): Plugin {
+// rootDir（閲覧用ツリー）の変更だけを見る。元の文書からの写しは staging-sources.ts が行う。
+export function mermaidSvgAutoGenerate(options: { rootDir: string; outDir: string }): Plugin {
   let timer: NodeJS.Timeout | undefined;
   let running = false;
   let pending = false;
@@ -91,17 +86,6 @@ export function mermaidSvgAutoGenerate(options: {
 
     configureServer(server) {
       schedule("startup", 0);
-
-      // 元の docs の変更を閲覧用ツリーへ反映し、以後は VitePress の通常の HMR に任せる。
-      server.watcher.add(options.contentRoot);
-      for (const event of ["add", "change", "unlink"] as const) {
-        server.watcher.on(event, (file) => {
-          const relative = path.relative(options.contentRoot, file);
-          if (relative && !relative.startsWith("..") && !path.isAbsolute(relative)) {
-            options.syncFile(file);
-          }
-        });
-      }
 
       server.watcher.on("add", (file) => {
         if (!shouldHandle(file)) return;

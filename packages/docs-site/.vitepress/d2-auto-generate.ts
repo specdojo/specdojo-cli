@@ -1,7 +1,8 @@
-import path from "node:path";
 import type { Plugin } from "vite";
 import { D2_RELEASE_URL, D2_VERSION, D2CliMissingError } from "../src/d2.mjs";
 import { generateD2Svgs } from "../src/gen-d2-svg.js";
+import { onStagingSourceEvent } from "./staging-sources.js";
+import type { StagingSource } from "./staging-sources.js";
 
 /** dev で D2 CLI が無いことを、図を配信する側（mermaid-assets.ts）へ伝える。 */
 export type D2CliState = { missing: boolean };
@@ -13,8 +14,7 @@ const MISSING_CLI_WARNING = `[d2] D2 CLI not found: D2 diagrams are replaced wit
 export function d2SvgAutoGenerate(options: {
   rootDir: string;
   outDir: string;
-  contentRoot: string;
-  syncFile: (file: string) => void;
+  sources: readonly StagingSource[];
   cliState?: D2CliState;
 }): Plugin {
   const cliState = options.cliState ?? { missing: false };
@@ -45,28 +45,18 @@ export function d2SvgAutoGenerate(options: {
       if (!ssr) generate();
     },
     configureServer(server) {
-      server.watcher.add(options.contentRoot);
-      for (const event of ["add", "change", "unlink"] as const) {
-        server.watcher.on(event, (file) => {
-          const relative = path.relative(options.contentRoot, file);
-          if (
-            !relative ||
-            relative.startsWith("..") ||
-            path.isAbsolute(relative) ||
-            !file.endsWith(".md")
-          )
-            return;
-          options.syncFile(file);
-          try {
-            generate();
-          } catch (error) {
-            server.config.logger.error(
-              `[d2] ${error instanceof Error ? error.message : String(error)}`,
-            );
-          }
-          server.ws.send({ type: "full-reload" });
-        });
-      }
+      // 写した後の文書から図を作る（写すのは先に動く stagingSourcesSync）。
+      onStagingSourceEvent(server, options.sources, (file) => {
+        if (!file.endsWith(".md")) return;
+        try {
+          generate();
+        } catch (error) {
+          server.config.logger.error(
+            `[d2] ${error instanceof Error ? error.message : String(error)}`,
+          );
+        }
+        server.ws.send({ type: "full-reload" });
+      });
     },
   };
 }

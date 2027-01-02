@@ -247,12 +247,7 @@ describe("Mermaid SVG generation cache", () => {
     await fixture.loadModule();
     const { mermaidSvgAutoGenerate } =
       await import("../../../packages/docs-site/.vitepress/mermaid-auto-generate.js");
-    const plugin = mermaidSvgAutoGenerate({
-      rootDir,
-      outDir,
-      contentRoot: rootDir,
-      syncFile: vi.fn(),
-    });
+    const plugin = mermaidSvgAutoGenerate({ rootDir, outDir });
     const { configResolved, buildStart, configureServer, handleHotUpdate } = plugin;
     if (
       typeof configResolved !== "function" ||
