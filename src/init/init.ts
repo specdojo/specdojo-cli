@@ -137,7 +137,7 @@ export type InitOptions = {
   githubActions?: boolean;
   slidev?: boolean;
   devcontainerPreset?: string;
-  /** Host port of the docs site in the Dev Container. */
+  /** Fixed host port of the docs site in the Dev Container. */
   devcontainerPort?: string;
   tmux?: boolean;
   workspaceName?: string;

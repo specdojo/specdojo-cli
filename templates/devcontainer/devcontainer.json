@@ -28,7 +28,7 @@
   },
   "postStartCommand": "bash \"$SPECDOJO_DEVCONTAINER_DIR/post-start.sh\"",
   "postAttachCommand": "bash \"$SPECDOJO_DEVCONTAINER_DIR/kill-stale-vscode.sh\"",
-  "appPort": [5173],
+  "appPort": ["127.0.0.1:${localEnv:SPECDOJO_DOCS_PORT:5173}:5173"],
   "portsAttributes": {
     "5173": {
       "label": "SpecDojo docs"

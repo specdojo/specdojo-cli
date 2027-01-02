@@ -88,7 +88,7 @@ Antigravity（`agy`）provider を復元しました。`init`・`config scaffold
 | `--slidev`                     | 非推奨。Slidev 本体と kata 用の整形・検査設定を追加する                                            | 追加しない                                        |
 | `--no-slidev`                  | Slidev を追加しない（既定と同じ）                                                                  | -                                                 |
 | `--devcontainer-preset <name>` | Dev Container の preset（`minimal` / `recommended` / `full`）を選ぶ                                | `recommended`                                     |
-| `--devcontainer-port <port>`   | Dev Container の文書サイトのホスト側のポート（`--devcontainer` が要る）                            | 5173 から空いている番号                           |
+| `--devcontainer-port <port>`   | Dev Container の文書サイトのホスト側のポートを固定する（`--devcontainer` が要る）                  | 固定しない（コンテナを作るときに決まる）          |
 | `--tmux` / `--no-tmux`         | tmux でセッションを保つ（Dev Container ならホストの本体スクリプトも作る）                          | `recommended` と `full` の Dev Container だけ使う |
 | `--workspace-name <name>`      | Dev Container 内で使う親ディレクトリ名                                                             | ホスト側の親名                                    |
 | `--dry-run`                    | 作成・変更予定だけを表示する                                                                       | 書き込む                                          |
@@ -646,7 +646,7 @@ npx specdojo notice apply --project prj-0001 --commit
 | `--cron`                  | cron をインストールし、接続時にサービスの稼働を確かめる。     |
 | `--tmux`                  | tmux をインストールする。                                     |
 | `--workspace-name <name>` | Dev Container 内で使う親ディレクトリ名を上書きする。          |
-| `--host-port <port>`      | 文書サイトを公開するホスト側のポートを指定する。              |
+| `--host-port <port>`      | 文書サイトを公開するホスト側のポートを固定する。              |
 | `--force`                 | `.devcontainer/` が既に存在する場合に上書きする。             |
 | `--dry-run`               | 実際にファイルを作成せず、作成予定のファイルを表示する。      |
 
@@ -720,15 +720,21 @@ OpenCode の API key は `/home/node/.local/share/opencode/auth.json` に入り�
 
 `post-create.sh` は、文書サイトが使う D2 CLI を `install-d2.sh` で `~/.local/bin` に入れます。正しい版があれば入れ直しません。失敗したときの扱いと、既存の `.devcontainer/` への足し方は [[specdojo:remote-host-development-guide|常時稼働ホスト運用ガイド]] の「エディタ・tmux・コンテナの既定の設定」を参照してください。
 
-文書サイト用に `appPort` と `portsAttributes` のラベルを設定します。コンテナの中の番号は `npm run docs:dev` の既定の 5173 で固定し、ホスト側の番号は次の順で決めて、番号と理由を表示します。`--dry-run` でも同じ判定を表示します。
+文書サイト用に `appPort` と `portsAttributes` のラベルを設定します。コンテナの中の番号は `npm run docs:dev` の既定の 5173 で固定し、ホスト側の番号は次の順で決めて、決まり方を表示します。`--dry-run` でも同じ判定を表示します。
 
-1. `--host-port`（`init` では `--devcontainer-port`）の指定。使用中なら警告して、そのまま使います。
-2. 今の `.devcontainer/devcontainer.json` が 5173 に割り当てている番号（`--force` で作り直すときに変えないため）。
-3. 5173 から 5199 までで、ホストで待ち受けが無く、ほかのフォルダのコンテナ（停止中を含む。`docker` が使える場合）にも割り当てていない番号。無ければ 5173 を書き、指定するよう案内します。
+1. `--host-port`（`init` では `--devcontainer-port`）の指定。その番号を固定して書きます。使用中なら警告します（コンテナの中で実行した場合は、ホストの使用状況を確かめられません）。
+2. 今の `.devcontainer/devcontainer.json` が 5173 に割り当てている固定の番号（`--force` で作り直すときに変えないため）。
+3. どちらも無ければ、番号を書きません。コンテナを作るときに、起動スクリプト（`devcontainer host-script`）が空いている番号を選びます。
 
-コンテナの中で実行した場合はホストの使用状況を確かめられないため、指定が無ければ 2 か 5173 にします。
+| ホスト側の番号 | `appPort` の値                                                    |
+| -------------- | ----------------------------------------------------------------- |
+| 固定しない     | `["127.0.0.1:${localEnv:SPECDOJO_DOCS_PORT:5173}:5173"]`          |
+| 5173 に固定    | `[5173]`                                                          |
+| ほかの番号     | `["127.0.0.1:<port>:5173"]`（`portsAttributes` の表示名にも書く） |
 
-`appPort` は 5173 なら `[5173]`、ほかの番号なら `["127.0.0.1:<port>:5173"]` で、公開先は `127.0.0.1` だけです。`portsAttributes` のキーはコンテナの中の番号（5173）のまま、ホスト側の番号を表示名に書きます。SSH 設定サンプルの `LocalForward` はホスト側の番号に合わせます。コンテナからホストへ接続するため、全構成の `runArgs` に `--add-host=host.docker.internal:host-gateway` を含めます。追加スクリプトも配布記録と `update --files-only` の比較対象です。
+公開先はどれも `127.0.0.1` だけです。SSH 設定サンプルの `LocalForward` は、固定した番号だけを書きます。同じ番号を使い続ける方法と、番号を固定した既存の project の切り替え方は、[[specdojo:environment-setup-guide|環境の準備ガイド]] の「文書サイトのホスト側の番号」を参照してください。
+
+コンテナからホストへ接続するため、全構成の `runArgs` に `--add-host=host.docker.internal:host-gateway` を含めます。追加スクリプトも配布記録と `update --files-only` の比較対象です。
 
 エディタや shell の個人設定は既定では scaffold の出力へ埋め込みません。VS Code の Dev Containers を実行する側の User Settings に `dotfiles.repository`、必要に応じて `dotfiles.targetPath` と `dotfiles.installCommand` を設定すると、コンテナ作成時に dotfiles が自動導入されます。個人のリポジトリ URL は生成される `devcontainer.json` へ記録されません。
 
@@ -752,7 +758,7 @@ npx specdojo devcontainer host-script
 | ----------- | -------------------------------------------------------- |
 | `--dry-run` | 実際にファイルを作成せず、作成予定のファイルを表示する。 |
 
-スクリプトは実行権限（`0o755`）付きで書き出され、同じ版で複数回実行しても内容は変わりません。既にあるスクリプトは上書きするため、手を加えた内容は残りません。残したいときは `update --files-only` で差分を確かめてください。実行すると、ラベル `devcontainer.local_folder` が一致するコンテナを探して tmux へ入り、コンテナが無いときだけ `devcontainer up` を動かします。作業ディレクトリか実行ユーザーを求められないときは、原因を stderr に出力して終了します。対応 OS、ホスト側のラッパー、`SPECDOJO_NODE_BIN` の指定は [[specdojo:remote-host-development-guide|常時稼働ホスト運用ガイド]] の「Dev Container を生成する（任意）」を参照してください。
+スクリプトは実行権限（`0o755`）付きで書き出され、同じ版で複数回実行しても内容は変わりません。既にあるスクリプトは上書きするため、手を加えた内容は残りません。残したいときは `update --files-only` で差分を確かめてください。実行すると、ラベル `devcontainer.local_folder` が一致するコンテナを探して tmux へ入り、コンテナが無いときだけ `devcontainer up` を動かします。文書サイトのホスト側の番号を固定していなければ、このときに `SPECDOJO_DOCS_PORT` の番号か、5173 から 5199 までの空いている番号を渡します。tmux に入る前に、文書サイトの URL と、SSH 越しなら `LocalForward` の行を示します。番号が埋まっていて停止中のコンテナを起動できないときは、理由と作り直しのコマンドを示して終わります。作業ディレクトリか実行ユーザーを求められないときは、原因を stderr に出力して終了します。対応 OS、ホスト側のラッパー、`SPECDOJO_NODE_BIN` の指定は [[specdojo:remote-host-development-guide|常時稼働ホスト運用ガイド]] の「Dev Container を生成する（任意）」を参照してください。
 
 ## 4. 関連ガイド
 

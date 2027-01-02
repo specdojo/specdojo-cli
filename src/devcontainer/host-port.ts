@@ -1,4 +1,5 @@
-// 文書サイトの Dev Container の公開ポート。コンテナの中は 5173 のままにし、ホスト側の番号だけを選ぶ。
+// 文書サイトの Dev Container の公開ポート。コンテナの中は 5173 のままにする。ホスト側の番号は、
+// 指定が無ければ書かず、コンテナを作るときにホストのスクリプトが選ぶ。
 import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
@@ -8,16 +9,19 @@ import { parse } from "jsonc-parser";
 
 /** Port that the docs site listens on inside the container. */
 export const CONTAINER_DOCS_PORT = 5173;
-/** Last host port that is tried when none is given. */
-export const LAST_HOST_PORT_CANDIDATE = 5199;
+/**
+ * The `appPort` entry that leaves the host port open. The host script passes a free port in
+ * SPECDOJO_DOCS_PORT when it creates the container, so no number of one machine is shared in Git.
+ */
+export const OPEN_DOCS_APP_PORT = `127.0.0.1:\${localEnv:SPECDOJO_DOCS_PORT:${CONTAINER_DOCS_PORT}}:${CONTAINER_DOCS_PORT}`;
 
-/** How the host port was decided. */
+/** How the host port was decided. An open port is chosen when the container is created. */
 export type HostPortDecision =
   | { port: number; reason: "specified"; inUse: boolean }
-  | { port: number; reason: "existing" | "free" | "insideContainer" | "noneFree" }
-  | { port: number; reason: "busy"; busy: number[] };
+  | { port: number; reason: "existing" }
+  | { port?: undefined; reason: "open" };
 
-/** What the choice asks the machine. Tests replace it so that they do not depend on the host. */
+/** What the check asks the machine. Tests replace it so that they do not depend on the host. */
 export interface HostPortEnvironment {
   insideContainer(): boolean;
   /** Host ports that Docker containers of other folders publish, running or stopped. */
@@ -41,7 +45,7 @@ export function docsAppPort(hostPort: number): number | string {
     : `127.0.0.1:${hostPort}:${CONTAINER_DOCS_PORT}`;
 }
 
-/** Host port that a parsed devcontainer.json publishes for the docs site, if it publishes it. */
+/** Fixed host port of the docs site in a parsed devcontainer.json. None when it is left open. */
 export function publishedDocsHostPort(devcontainer: unknown): number | undefined {
   if (!devcontainer || typeof devcontainer !== "object") return undefined;
   const appPort = (devcontainer as { appPort?: unknown }).appPort;
@@ -68,8 +72,8 @@ async function existingHostPort(repoRoot: string): Promise<number | undefined> {
 }
 
 /**
- * The given port, else the port of the existing devcontainer.json, else the first port from 5173
- * that nothing on the host uses. Inside a container the host cannot be seen, so it stays 5173.
+ * The given port, else the fixed port of the existing devcontainer.json, else none. Inside a
+ * container the host cannot be seen, so a given port is used without a check.
  */
 export async function chooseHostPort(
   repoRoot: string,
@@ -77,29 +81,16 @@ export async function chooseHostPort(
   environment: HostPortEnvironment = hostPortEnvironment,
 ): Promise<HostPortDecision> {
   const existing = await existingHostPort(repoRoot);
-  if (specified === undefined && existing !== undefined) {
-    return { port: existing, reason: "existing" };
+  if (specified === undefined) {
+    return existing === undefined ? { reason: "open" } : { port: existing, reason: "existing" };
   }
-  if (environment.insideContainer()) {
-    return specified === undefined
-      ? { port: CONTAINER_DOCS_PORT, reason: "insideContainer" }
-      : { port: specified, reason: "specified", inUse: false };
-  }
-  const reserved = await environment.reservedPorts(repoRoot);
-  const used = async (port: number) => reserved.has(port) || (await environment.isListening(port));
-  if (specified !== undefined) {
-    // この repository のコンテナが今の番号を使っているのは、重なりではない。
-    const inUse = specified !== existing && (await used(specified));
-    return { port: specified, reason: "specified", inUse };
-  }
-  const busy: number[] = [];
-  for (let port = CONTAINER_DOCS_PORT; port <= LAST_HOST_PORT_CANDIDATE; port += 1) {
-    if (!(await used(port))) {
-      return busy.length === 0 ? { port, reason: "free" } : { port, reason: "busy", busy };
-    }
-    busy.push(port);
-  }
-  return { port: CONTAINER_DOCS_PORT, reason: "noneFree" };
+  // この repository のコンテナが今の番号を使っているのは、重なりではない。
+  const inUse =
+    !environment.insideContainer() &&
+    specified !== existing &&
+    ((await environment.reservedPorts(repoRoot)).has(specified) ||
+      (await environment.isListening(specified)));
+  return { port: specified, reason: "specified", inUse };
 }
 
 function connects(port: number): Promise<boolean> {
@@ -157,7 +148,7 @@ export const hostPortEnvironment: HostPortEnvironment = {
     !!process.env.CODESPACES ||
     !!process.env.DEVCONTAINER,
   async reservedPorts(repoRoot) {
-    // docker が無い・動いていないときは、待ち受けの確認だけで選ぶ。
+    // docker が無い・動いていないときは、待ち受けだけを確かめる。
     try {
       const ids = (await docker(["ps", "-aq"])).split(/\s+/).filter(Boolean);
       if (ids.length === 0) return new Set();
