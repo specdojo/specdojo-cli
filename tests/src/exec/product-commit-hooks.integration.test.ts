@@ -12,6 +12,7 @@ import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ExecDefaultsConfig } from "../../../src/exec/agent-config.js";
 import { productCommitHooks } from "../../../src/exec/commit-hook-skips.js";
+import { readExecutorEvidence } from "../../../src/exec/evidence.js";
 import {
   parentValidationRoots,
   runParentValidationBatch,
@@ -22,7 +23,10 @@ import {
   updatePipelineStage,
   writePipelineState,
 } from "../../../src/exec/pipeline-state.js";
-import { commitTaskWorktrees } from "../../../src/exec/run/schedule-integrate.js";
+import {
+  commitTaskWorktrees,
+  prepareIntegrationRetry,
+} from "../../../src/exec/run/schedule-integrate.js";
 import type { PreparedTask } from "../../../src/exec/run/schedule-prepare.js";
 import { taskRecordPaths } from "../../../src/exec/run-records.js";
 import type { ProductRepo } from "../../../src/exec/task-repos.js";
@@ -57,6 +61,7 @@ type Fixture = {
   products: ProductRepo[];
   worktree: ExecWorktree;
   output: string[];
+  evidencePath: string;
   commit: (options?: { resumeIntegration?: boolean }) => Promise<void>;
   validate: (failing?: readonly string[]) => Promise<void>;
 };
@@ -83,12 +88,24 @@ function write(path: string, content: string): void {
 
 function initRepository(path: string): void {
   write(join(path, "src", "code.ts"), "export const a = 1;\n");
+  write(join(path, "package.json"), packageJson("node --version"));
   git(path, "init", "-b", "develop");
   git(path, "add", "-A");
   git(path, "commit", "-m", "initial");
   const hook = join(path, ".git", "hooks", "pre-commit");
   write(hook, `#!/bin/sh\necho "exclude=$LEFTHOOK_EXCLUDE" >> '${hookLog(path)}'\n`);
   chmodSync(hook, 0o755);
+}
+
+// 親の検証を流し直すときに実際に動く script。
+function packageJson(typecheck: string): string {
+  return `${JSON.stringify({ scripts: { typecheck, "test:unit": "node --version" } })}\n`;
+}
+
+function commitOnTarget(repoRoot: string, path: string, content: string): void {
+  write(join(repoRoot, path), content);
+  git(repoRoot, "add", "-A");
+  git(repoRoot, "commit", "--no-verify", "-m", "other work");
 }
 
 function hookLog(repoRoot: string): string {
@@ -185,6 +202,7 @@ async function setup(): Promise<Fixture> {
     products,
     worktree,
     output,
+    evidencePath,
     validate: async (failing = []) => {
       const { validations } = await runParentValidationBatch(
         PIPELINE?.parent_validations,
@@ -218,19 +236,32 @@ async function setup(): Promise<Fixture> {
         }),
       );
     },
-    commit: ({ resumeIntegration = false } = {}) =>
-      commitTaskWorktrees({
-        prepared: { worktree, task: { id: TASK_ID } } as unknown as PreparedTask,
+    commit: async ({ resumeIntegration = false } = {}) => {
+      const prepared = {
+        worktree,
+        actor: "executor",
+        task: { id: TASK_ID },
+      } as unknown as PreparedTask;
+      const execDefaults = { pipeline: PIPELINE };
+      if (resumeIntegration) {
+        await prepareIntegrationRetry({
+          prepared,
+          context,
+          execDefaults,
+          pipelineState,
+          pipelineStatePath: state.path,
+          evidence: existsSync(evidencePath) ? readExecutorEvidence(evidencePath) : undefined,
+        });
+      }
+      await commitTaskWorktrees({
+        prepared,
         context,
-        repoRoot: repo,
-        executionPath,
-        execDefaults: { pipeline: PIPELINE },
-        pipelineState,
+        execDefaults,
         pipelineStatePath: state.path,
         worktreeResultPath: undefined,
-        resumeIntegration,
         mergeMessage: `exec(${TASK_ID}): edit`,
-      }),
+      });
+    },
   };
 }
 
@@ -261,22 +292,61 @@ describe("hooks of the integration commit to a product repository (PJR-C7XK)", (
     await fixture.commit({ resumeIntegration: true });
 
     expect(hookRuns(fixture.products[0]!.repoRoot)).toEqual(["exclude=typecheck,test"]);
+    // 取り込むものが無ければ、親の検証は流し直さない（PJR-C4YW）。
+    const log = fixture.output.join("");
+    expect(log).toContain("[sync] cli: up-to-date");
+    expect(log).toContain("[sync] project: up-to-date");
+    expect(log).not.toContain("Refreshing parent validations");
   });
 
-  it("runs every hook after a retry merged new commits of the integration target", async () => {
+  it("validates again after a retry merged new commits, and skips the hooks it covers", async () => {
     const fixture = await setup();
     const cli = fixture.products[0]!;
     await fixture.validate();
-    write(join(cli.repoRoot, "src", "other.ts"), "export const c = 1;\n");
-    git(cli.repoRoot, "add", "-A");
-    git(cli.repoRoot, "commit", "--no-verify", "-m", "other work");
+    const before = readExecutorEvidence(fixture.evidencePath).validations;
+    commitOnTarget(cli.repoRoot, "src/other.ts", "export const c = 1;\n");
 
     await fixture.commit({ resumeIntegration: true });
 
-    expect(hookRuns(cli.repoRoot)).toEqual(["exclude="]);
     const log = fixture.output.join("");
-    expect(log).toContain("cli: commit hooks kept (content differs from what the parent");
-    expect(log).not.toContain("commit hooks skipped");
+    expect(log).toContain("[sync] cli: merged");
+    expect(log).toContain("Refreshing parent validations before integration resume");
+    const after = readExecutorEvidence(fixture.evidencePath).validations;
+    expect(after.map((validation) => validation.status)).toEqual(["passed", "passed", "passed"]);
+    expect(after[0]!.content_fingerprint).not.toBe(before[0]!.content_fingerprint);
+    // 取り込んだ後の内容を検証したので、その検証が覆う hook は流さない。
+    expect(hookRuns(cli.repoRoot)).toEqual(["exclude=typecheck,test"]);
+  });
+
+  it("commits nothing while the validations fail on the merged content", async () => {
+    const fixture = await setup();
+    const cli = fixture.products[0]!;
+    await fixture.validate();
+    commitOnTarget(cli.repoRoot, "package.json", packageJson("node --no-such-option"));
+
+    await expect(fixture.commit({ resumeIntegration: true })).rejects.toThrow(
+      /^parent validation failed: .*typecheck/,
+    );
+    // 2 回目は取り込むものが無い。それでも、前に落ちた検証を流さずに通すことはない。
+    fixture.output.length = 0;
+    await expect(fixture.commit({ resumeIntegration: true })).rejects.toThrow(
+      /^parent validation failed: .*typecheck/,
+    );
+    expect(fixture.output.join("")).toContain("[sync] cli: up-to-date");
+    expect(hookRuns(cli.repoRoot)).toEqual([]);
+    expect(git(fixture.worktree.repos![0]!.path, "status", "--porcelain")).toContain("src/code.ts");
+  });
+
+  it("refuses a retry without evidence before it merges anything", async () => {
+    const fixture = await setup();
+    commitOnTarget(fixture.products[0]!.repoRoot, "src/other.ts", "export const c = 1;\n");
+
+    await expect(fixture.commit({ resumeIntegration: true })).rejects.toThrow(
+      "the executor evidence of this run is missing or invalid",
+    );
+
+    expect(fixture.output.join("")).not.toContain("[sync]");
+    expect(existsSync(join(fixture.worktree.repos![0]!.path, "src", "other.ts"))).toBe(false);
   });
 
   it("runs the hook whose validation did not pass", async () => {

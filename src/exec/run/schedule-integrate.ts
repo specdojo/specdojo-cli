@@ -3,6 +3,8 @@ import { type ExecDefaultsConfig } from "../agent-config.js";
 import { assertTaskGitConfigUnchanged } from "../agent-git-state.js";
 import { integrationCommitSkipHooks, productCommitHooks } from "../commit-hook-skips.js";
 import { integratedCommitRange, runPostIntegration } from "../post-integration.js";
+import { type ExecEvidence } from "../evidence.js";
+import { failedParentValidationReason } from "../parent-validation.js";
 import { integratedRepoNames, type PipelineState } from "../pipeline-state.js";
 import {
   commitProductWorktrees,
@@ -12,9 +14,10 @@ import {
   projectMergeBlockers,
   RepoIntegrationError,
 } from "../repo-integration.js";
-import { runLogPath, taskRecordPaths } from "../run-records.js";
+import { runEvidencePath, runLogPath, taskRecordPaths } from "../run-records.js";
 import { branchOwnedRunRecordPaths } from "../trailing-records.js";
 import {
+  assertCommitScope,
   commitTargetPaths,
   commitWorktreeChangesAsync,
   currentBranch,
@@ -26,6 +29,7 @@ import {
 import { gitOutput, type ProductWorktree } from "../worktree.js";
 import { repoRelative } from "../../shared/git.js";
 import { syncTaskWorktreesWithIntegrationTargets } from "../repo-integration-sync.js";
+import { refreshParentValidationsForReporterResume } from "./agent-pipeline.js";
 import {
   integrateLogPath,
   recordIntegrateStage,
@@ -103,47 +107,112 @@ export async function finishAlreadyMergedIntegration(params: {
   });
 }
 
+// 統合の段の開始（試行の回数を含む）を pipeline-state に残す。
+export function recordIntegrationStart(pipelineStatePath: string | undefined, actor: string): void {
+  const startedAt = new Date().toISOString();
+  recordIntegrateStage(pipelineStatePath, startedAt, (current) => ({
+    status: "running",
+    actor,
+    attempts: (current?.attempts ?? 0) + 1,
+    started_at: startedAt,
+    completed_at: null,
+  }));
+}
+
+/**
+ * Before an integration-only retry commits anything, merge the integration targets into the exec
+ * branches and run the parent validations on the result, as a resumed register item does. Nothing
+ * is validated again when there was nothing to merge and the recorded validations passed. Throws
+ * when the targets cannot be merged or a validation fails; the caller blocks the task. Runs outside
+ * the lifecycle lock because the validations can take minutes.
+ */
+export async function prepareIntegrationRetry(params: {
+  prepared: PreparedTask;
+  context: WorktreeOpsContext;
+  execDefaults: ExecDefaultsConfig;
+  pipelineState: PipelineState | undefined;
+  pipelineStatePath: string;
+  evidence: ExecEvidence | undefined;
+}): Promise<void> {
+  const { prepared, context, execDefaults, pipelineStatePath, evidence } = params;
+  const { worktree, task } = prepared;
+  assertCommitScope(context, worktree, task.id, {
+    scopeLogPath: integrateLogPath(pipelineStatePath),
+  });
+  recordIntegrationStart(pipelineStatePath, prepared.actor);
+  const validates = (execDefaults.pipeline?.parent_validations?.length ?? 0) > 0;
+  // 取り込んだ後に止めると、次の再試行では取り込むものが無く、検証しないまま統合してしまう。
+  if (validates && !evidence) {
+    throw new Error(
+      "the executor evidence of this run is missing or invalid, so the parent validations " +
+        "cannot be checked before the integration",
+    );
+  }
+  let merged: boolean;
+  try {
+    // PJR-WNF1: 取り込みの最初の Git より前に、全リポジトリの設定を比べ直す。
+    assertTaskGitConfigUnchanged(worktree, "commit");
+    // PJR-DF5Z: 統合だけの再試行では、commit の hook が worktree を作った時点の古い土台で走り、
+    // 統合先で直した fixture に届かず同じ失敗を繰り返す。commit の前に統合先を取り込む。
+    // 取り込みの衝突は、ファイル名を含むメッセージで統合の失敗として止める。
+    merged = syncIntegrationTargetsBeforeCommit({
+      prepared,
+      state: params.pipelineState,
+      repoRoot: context.repoRoot,
+      executionPath: context.executionPath,
+    });
+  } catch (error) {
+    throw uncommittedIntegrationError(prepared, pipelineStatePath, error);
+  }
+  if (!validates || !evidence) return;
+  // PJR-C4YW: 前の再試行で検証に落ちた場合、取り込みは済んでいて今回は何も入らない。変更の種類で
+  // 絞ると、落ちた検証を流さずに通してしまうため、このときもすべて流す。
+  const refreshed = await refreshParentValidationsForReporterResume({
+    execDefaults,
+    cwd: worktree.path,
+    productWorktrees: worktree.repos,
+    evidence,
+    evidencePath: runEvidencePath(pipelineStatePath),
+    force: merged || failedParentValidationReason(evidence.validations) !== undefined,
+    stageLabel: "integration",
+  });
+  const failure = failedParentValidationReason(refreshed.validations);
+  if (failure) throw new Error(failure);
+}
+
+// どのリポジトリも統合していない間の失敗を、失敗したリポジトリの記録とともに組み立てる。
+function uncommittedIntegrationError(
+  prepared: PreparedTask,
+  pipelineStatePath: string | undefined,
+  error: unknown,
+): RepoIntegrationError {
+  const productNames = (prepared.worktree.repos ?? []).map((product) => product.name);
+  const message = error instanceof Error ? error.message : String(error);
+  const repo = productNames.find((name) => message.startsWith(`${name}:`)) ?? PROJECT_REPO_NAME;
+  recordRepoIntegration(pipelineStatePath, repo, { status: "failed", error: message });
+  return new RepoIntegrationError({
+    repo,
+    cause: message,
+    integrated: [],
+    pending: [...productNames, PROJECT_REPO_NAME],
+  });
+}
+
 // Commit the product worktrees and the project worktree. A commit failure becomes a
 // RepoIntegrationError that names the failed repository.
 export async function commitTaskWorktrees(params: {
   prepared: PreparedTask;
   context: WorktreeOpsContext;
-  repoRoot: string;
-  executionPath: string;
   execDefaults: ExecDefaultsConfig;
-  pipelineState: PipelineState | undefined;
   pipelineStatePath: string | undefined;
   worktreeResultPath: string | undefined;
-  resumeIntegration: boolean;
   mergeMessage: string;
 }): Promise<void> {
-  const {
-    prepared,
-    context,
-    repoRoot,
-    executionPath,
-    execDefaults,
-    pipelineState,
-    pipelineStatePath,
-    worktreeResultPath,
-    resumeIntegration,
-    mergeMessage,
-  } = params;
-  const productNames = (prepared.worktree.repos ?? []).map((product) => product.name);
+  const { prepared, context, execDefaults, pipelineStatePath, worktreeResultPath, mergeMessage } =
+    params;
   try {
     // PJR-WNF1: commit の段の最初の Git より前に、全リポジトリの設定を比べ直す。
     assertTaskGitConfigUnchanged(prepared.worktree, "commit");
-    // PJR-DF5Z: 統合だけの再試行では、commit の hook が worktree を作った時点の古い土台で走り、
-    // 統合先で直した fixture に届かず同じ失敗を繰り返す。commit の前に統合先を取り込む。
-    // 取り込みの衝突は、ファイル名を含むメッセージで統合の失敗として止める。
-    if (resumeIntegration) {
-      syncIntegrationTargetsBeforeCommit({
-        prepared,
-        state: pipelineState,
-        repoRoot,
-        executionPath,
-      });
-    }
     const productOutcomes = commitProductWorktrees({
       worktree: prepared.worktree,
       message: mergeMessage,
@@ -178,18 +247,7 @@ export async function commitTaskWorktrees(params: {
       }),
     });
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    const repo = productNames.find((name) => message.startsWith(`${name}:`)) ?? PROJECT_REPO_NAME;
-    recordRepoIntegration(pipelineStatePath, repo, {
-      status: "failed",
-      error: message,
-    });
-    throw new RepoIntegrationError({
-      repo,
-      cause: message,
-      integrated: [],
-      pending: [...productNames, PROJECT_REPO_NAME],
-    });
+    throw uncommittedIntegrationError(prepared, pipelineStatePath, error);
   }
 }
 
@@ -322,12 +380,13 @@ export async function mergeTaskWorktrees(params: {
 
 // 統合の段の再試行で commit の前に、統合先（project は root の現在ブランチ）の直しを exec branch へ
 // 取り込む。未 commit の成果は取り込みの前に控えて戻す。run の記録は exec branch 側を採る。
+// 新しい commit を取り込んだかを返す。
 function syncIntegrationTargetsBeforeCommit(params: {
   prepared: PreparedTask;
   state: PipelineState | undefined;
   repoRoot: string;
   executionPath: string;
-}): void {
+}): boolean {
   const { prepared, repoRoot } = params;
   const taskId = prepared.task.id;
   const projectTarget = currentBranch(repoRoot);
@@ -357,6 +416,7 @@ function syncIntegrationTargetsBeforeCommit(params: {
         `${entry.detail ? ` — ${entry.detail}` : ""}\n`,
     );
   }
+  return synced.some((entry) => entry.status === "merged");
 }
 
 // 統合の段の失敗の理由（検査の名前・commit の対象外のパス・merge の失敗など、失敗した操作の

@@ -339,6 +339,56 @@ describe("executor / reporter pipeline resume E2E (worktree)", PIPELINE_TEST_OPT
     expect(mergedState.stages.integrate).toMatchObject({ status: "succeeded", attempts: 2 });
   });
 
+  // PJR-C4YW: 統合だけの再開でも、統合先を取り込んだ内容を親の検証で確かめてから統合する。
+  it("blocks an integration retry whose validations fail on the merged target", async () => {
+    await startReporterBlock();
+    const current = fixture!;
+    const base = worktreeBase!;
+    const taskId = "T-TEST-doc-010";
+    const worktree = onlyWorktreePath(base);
+    const resumeArgs = ["resume", "--project", "test", "--task", taskId, "--worktree-base", base];
+    // 対象外の変更で、reporter が終わった後の統合の段に止める。
+    const stray = join(worktree, "packages/docs-site/sidebar-config.ts");
+    mkdirSync(dirname(stray), { recursive: true });
+    writeFileSync(stray, "excluded change\n", "utf8");
+    setBehavior(current.behaviorPath, {});
+    await runExec(resumeArgs);
+    expect(readWorktreePipelineState(base, current, taskId).stages.integrate.status).toBe("failed");
+    rmSync(stray);
+    writeFileSync(join(current.repo, "develop-fix.md"), "# develop fix\n", "utf8");
+    git(current.repo, "add", "--", "develop-fix.md");
+    git(current.repo, "commit", "--no-verify", "-m", "change on the integration target");
+    const rootHead = lastIntegrationCommit(current.repo);
+    const invocations = readInvocations(current.logPath);
+    writeFileSync(current.parentValidationLogPath, "", "utf8");
+    writeFileSync(current.parentValidationBehaviorPath, "fail\n", "utf8");
+
+    await runExec(resumeArgs);
+
+    expect(process.exitCode).toBe(1);
+    expect(readFileSync(current.parentValidationLogPath, "utf8")).toBe("run\n");
+    expect(lastIntegrationCommit(current.repo)).toBe(rootHead);
+    expect(existsSync(join(worktree, "develop-fix.md"))).toBe(true);
+    expect(readWorktreePipelineState(base, current, taskId).stages.integrate.status).toBe("failed");
+    const reason = readSpecdojoFields(readWorktreeResult(base, current, taskId)).block_reason;
+    expect(reason).toContain("parent validation failed: ");
+    expect(reason).toContain("test-integration");
+    expect(reason).toContain(`exec resume --task ${taskId} --resume-from executor`);
+    const block = readTaskEvents(current, taskId).find(
+      (event) => event.type === "block" && event.msg?.includes("parent validation failed"),
+    );
+    expect(block?.meta).toMatchObject({ pipeline_stage: "integrate" });
+
+    writeFileSync(current.parentValidationBehaviorPath, "pass\n", "utf8");
+    await runExec(resumeArgs);
+
+    expect(process.exitCode ?? 0).toBe(0);
+    expect(readFileSync(current.parentValidationLogPath, "utf8")).toBe("run\nrun\n");
+    expect(readInvocations(current.logPath)).toEqual(invocations);
+    expect(readResult(current, taskId)).toContain("status: complete");
+    expect(existsSync(worktree)).toBe(false);
+  });
+
   // PJR-ED0K: 統合の段で止まった task を、成果と記録を保ったまま executor の段からやり直す。
   // 再開の前に統合先（root の現在ブランチ）の直しを exec branch へ取り込む。
   it("resumes the executor after a failed integration, syncing the integration target", async () => {
