@@ -334,7 +334,7 @@ routine ごとの取り合いは定義の `policy.lease`（既定 `true`）で�
 
 設定の読み込みは、どちらの値も `projects` の ID でも `external_projects` の別名でもない値、自分自身を指す値、`manages` の同じ値の重複、正の整数でない `daily_autopilot`、真偽値でない `messages.enabled`、知らないキーを理由とともにエラーにします。`coordinator collect` は、読む前に各値を `(project_id, repository)` へ解決し、2 つの値が同じ鍵になる設定（例: 同じリポジトリを `path: "."` で指す別名と、その project の ID）を拒否します。リポジトリは主の作業ツリーの実パスで比べます。同じ ID でもリポジトリが違う project は別の鍵です。
 
-`coordinator.messages` は試験的な機能の設定で、名前と動きは次の版で変わることがあります。`true` にすると `orchestrator message` で伝言を送れます（[[specdojo:command-reference-orchestrator|CLIコマンドリファレンス（オーケストレーター）]]）。ほかのコマンドの動きは変わらず、届いた伝言の知らせも出ません。この設定を知らない版の `specdojo` は知らないキーとしてエラーにするため、書く前に、統括の設定を読むすべてのリポジトリの `specdojo` を対応する版に上げてください。
+`coordinator.messages` は試験的な機能の設定で、名前と動きは次の版で変わることがあります。`true` にすると `orchestrator message` で伝言を送れます（[[specdojo:command-reference-orchestrator|CLIコマンドリファレンス（オーケストレーター）]]）。`orchestrator brief` は伝言の件数を返すようになります。ほかのコマンドの動きは変わらず、届いた伝言は画面に出ません。この設定を知らない版の `specdojo` は知らないキーとしてエラーにするため、書く前に、統括の設定を読むすべてのリポジトリの `specdojo` を対応する版に上げてください。
 
 ### 4.4. `evidence` のキー
 

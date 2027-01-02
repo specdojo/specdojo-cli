@@ -14,6 +14,7 @@ import { dirname, join } from "node:path";
 import { Command } from "commander";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { registerOrchestratorMessageCommands } from "../../../src/commands/orchestrator-message.js";
+import { runOrchestratorBrief, type BriefReport } from "../../../src/orchestrator/brief.js";
 import { gitEnvironment } from "../../../src/shared/git.js";
 
 // PJR-92JY: 一時の 2 つの Git リポジトリで、伝言のコマンドを入口から確かめる。
@@ -411,6 +412,88 @@ describe("orchestrator message (PJR-92JY)", () => {
     expect(tell.code).toBe(1);
     expect(tell.stderr).toContain("messages.enabled is not true");
     expect(existsSync(join(hub, ".git/specdojo"))).toBe(false);
+  });
+
+  // PJR-9X1J: 画面の知らせが無くても、brief の件数から読んで返せる。
+  it("counts unread, awaiting and expired messages in the brief without marking them", async () => {
+    const brief = async (repo: string, projectId: string): Promise<BriefReport> => {
+      process.chdir(repo);
+      return JSON.parse(
+        await runOrchestratorBrief({ project: projectId, format: "json" }),
+      ) as BriefReport;
+    };
+    const hubBrief = (): Promise<BriefReport> => brief(hub, "prj-0000");
+    const otherBrief = (): Promise<BriefReport> => brief(other, "prj-0001");
+    const counts = (unread: number, awaiting: number, expired: number): Json => ({
+      unread,
+      awaiting_reply: awaiting,
+      expired,
+    });
+    const messageCommand = (report: BriefReport): string | undefined =>
+      report.cautions.find(({ kind }) => kind === "messages")?.command;
+
+    expect((await hubBrief()).messages).toEqual(counts(0, 0, 0));
+    expect(existsSync(inbox())).toBe(false);
+
+    const first = sentId(await managed("ask", "--body", "どちらですか", "--leave"));
+    const late = sentId(await managed("ask", "--body", "急ぎ", "--expires", "5m", "--leave"));
+    const arrived = await hubBrief();
+    expect(arrived.messages).toEqual(counts(2, 2, 0));
+    expect(messageCommand(arrived)).toContain("orchestrator message read --project prj-0000");
+    expect((await hubBrief()).messages).toEqual(counts(2, 2, 0));
+    expect(existsSync(join(inbox(), "seen"))).toBe(false);
+    // 同じ受信箱にあっても、ほかの project の伝言は数えない。
+    expect((await brief(hub, "prj-0001")).messages).toEqual(counts(0, 0, 0));
+
+    await coordinator("read");
+    const pending = await hubBrief();
+    expect(pending.messages).toEqual(counts(0, 2, 0));
+    expect(messageCommand(pending)).toContain("orchestrator message list");
+
+    sentId(
+      await coordinator("reply", "--id", first, "--basis", "prj-0001:PJR-BBBB", "--body", "A"),
+    );
+    advance(5 * MINUTE);
+    expect((await hubBrief()).messages).toEqual(counts(0, 0, 0));
+    expect((await otherBrief()).messages).toEqual(counts(1, 0, 1));
+    await managed("read");
+    await managed("close", "--thread", threadOf(late), "--reason", "利用者に聞いた");
+    const done = await otherBrief();
+    expect(done.messages).toEqual(counts(0, 0, 0));
+    expect(messageCommand(done)).toBeUndefined();
+  });
+
+  it("leaves the brief unchanged without a coordinator or with messages off", async () => {
+    const brief = (repo: string, projectId: string, format: string): Promise<string> => {
+      process.chdir(repo);
+      return runOrchestratorBrief({ project: projectId, format });
+    };
+    const all = async (): Promise<string[]> => [
+      await brief(hub, "prj-0000", "text"),
+      await brief(hub, "prj-0000", "json"),
+      await brief(other, "prj-0001", "text"),
+      await brief(other, "prj-0001", "json"),
+    ];
+    const unrelated = await brief(hub, "prj-0002", "text");
+    sentId(await managed("ask", "--body", "a", "--leave"));
+    sentId(await coordinator("tell", "--to", "other", "--body", "b"));
+    expect(await brief(hub, "prj-0002", "text")).toBe(unrelated);
+    expect(unrelated).not.toContain("messages");
+
+    // 設定を切ると、伝言が残っていても、`messages` を書いていない設定と同じ出力になる。
+    writeConfig(hub, hubConfig({ enabled: false }));
+    const off = await all();
+    const config = hubConfig() as { projects: Record<string, { coordinator?: Json }> };
+    delete config.projects["prj-0000"]!.coordinator!.messages;
+    writeConfig(hub, config);
+    expect(off).toEqual(await all());
+    for (const output of off) expect(output).not.toContain("messages");
+
+    // 受信箱が壊れていても止まらない。
+    writeConfig(hub, hubConfig());
+    rmSync(join(inbox(), "threads"), { recursive: true });
+    write(join(inbox(), "threads"), "");
+    expect(await brief(hub, "prj-0000", "text")).toContain("[messages] cannot read");
   });
 
   it("removes threads 30 days after they closed or expired", async () => {

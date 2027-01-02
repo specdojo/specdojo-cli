@@ -38,6 +38,26 @@ properties:
         then: { properties: { key: { const: empty-register } } }
       - if: { properties: { number: { const: 3 } } }
         then: { properties: { key: { const: operating } } }
+  messages:
+    description: >-
+      Counts of the messages between the coordinator and this orchestrator. Present, even when
+      every count is 0, only for a project that uses `orchestrator message`.
+    type: object
+    additionalProperties: false
+    required: [unread, awaiting_reply, expired]
+    properties:
+      unread:
+        description: Messages to this orchestrator that it has not read.
+        type: integer
+        minimum: 0
+      awaiting_reply:
+        description: Questions to this orchestrator without a final reply, before their deadline.
+        type: integer
+        minimum: 0
+      expired:
+        description: Questions this orchestrator sent that passed their deadline without a final reply.
+        type: integer
+        minimum: 0
   cautions:
     description: Cautions listed apart from the stage, in the order of `kind` below.
     type: array
@@ -70,6 +90,7 @@ $defs:
       - missing-nickname
       - project-setup
       - open-handoff
+      - messages
       - inbox
       - notice
       - review
