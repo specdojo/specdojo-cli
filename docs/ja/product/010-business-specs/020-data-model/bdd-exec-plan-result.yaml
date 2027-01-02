@@ -2,7 +2,7 @@
 id: bdd-exec-plan-result
 type: data
 title: 業務データ辞書（実行計画・実行結果）
-status: draft
+status: ready
 rulebook: specdojo:bdd-rulebook
 owners: [BA]
 

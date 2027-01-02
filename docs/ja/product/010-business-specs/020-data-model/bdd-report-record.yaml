@@ -2,7 +2,7 @@
 id: bdd-report-record
 type: data
 title: 業務データ辞書（報告記録）
-status: draft
+status: ready
 rulebook: specdojo:bdd-rulebook
 owners: [BA]
 supersedes: []

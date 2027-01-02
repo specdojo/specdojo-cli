@@ -2,7 +2,7 @@
 id: bdd-exec-state
 type: data
 title: 業務データ辞書（実行状態・計画情報）
-status: draft
+status: ready
 rulebook: specdojo:bdd-rulebook
 owners: [BA]
 

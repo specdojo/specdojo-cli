@@ -2,7 +2,7 @@
 specdojo:
   id: cdsd-planning
   type: data
-  status: draft
+  status: ready
   rulebook: specdojo:cdsd-rulebook
   based_on:
     - bdd-register-entry

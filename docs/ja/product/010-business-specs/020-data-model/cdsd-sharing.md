@@ -2,7 +2,7 @@
 specdojo:
   id: cdsd-sharing
   type: data
-  status: draft
+  status: ready
   rulebook: specdojo:cdsd-rulebook
   based_on: []
   supersedes: []

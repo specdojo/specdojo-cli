@@ -2,7 +2,7 @@
 specdojo:
   id: cdsd-execution
   type: data
-  status: draft
+  status: ready
   rulebook: specdojo:cdsd-rulebook
   based_on:
     - bdd-exec-event

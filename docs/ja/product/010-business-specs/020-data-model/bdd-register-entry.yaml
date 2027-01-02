@@ -2,7 +2,7 @@
 id: bdd-register-entry
 type: data
 title: 業務データ辞書（登録項目個票）
-status: draft
+status: ready
 rulebook: specdojo:bdd-rulebook
 owners: [BA]
 

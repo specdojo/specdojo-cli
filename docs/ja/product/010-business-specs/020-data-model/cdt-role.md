@@ -2,7 +2,7 @@
 specdojo:
   id: cdt-role
   type: data
-  status: draft
+  status: ready
   rulebook: specdojo:cdt-rulebook
 ---
 

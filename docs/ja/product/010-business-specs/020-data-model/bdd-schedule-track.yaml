@@ -2,7 +2,7 @@
 id: bdd-schedule-track
 type: data
 title: 業務データ辞書（スケジュールトラック）
-status: draft
+status: ready
 rulebook: specdojo:bdd-rulebook
 owners: [BA]
 

@@ -2,7 +2,7 @@
 id: bdd-exec-evidence
 type: data
 title: 業務データ辞書（実施根拠記録）
-status: draft
+status: ready
 rulebook: specdojo:bdd-rulebook
 owners: [BA]
 
