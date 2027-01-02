@@ -17,15 +17,13 @@ import {
   specdojoRootDir,
 } from "../shared/specdojo-config.js";
 import type { SpecDojoProjectConfig } from "../shared/specdojo-config.js";
+import { TERMINAL_STATUSES_SET, type RegisterItemView } from "../register/register.js";
+import { withRegisterItemDocsSnapshot } from "../register/item.js";
 import {
-  resolveRegisterPaths,
-  loadRegisterItems,
-  TERMINAL_STATUSES_SET,
-  type RegisterItemView,
-  type RegisterPaths,
-} from "../register/register.js";
-import { loadRegisterItemDocs } from "../register/item.js";
-import { buildTimeline, renderCatalogScaffoldMarkdown } from "./timeline-build.js";
+  buildTimeline,
+  renderCatalogScaffoldMarkdown,
+  renderUnreadableCatalogScaffoldMarkdown,
+} from "./timeline-build.js";
 import { loadEpicSchedules, type EpicSchedule } from "./epic-plan.js";
 import { resolveRegisterDateTimeZone } from "../register/date.js";
 import { resolveDashboardCalendar } from "./dashboard-timeline.js";
@@ -37,7 +35,18 @@ import {
 } from "./routines.js";
 import { buildExecRecordsMarkdown, collectExecRecords, EXEC_RECORDS_FILE } from "./exec-records.js";
 import { dashboardTranslator, type DashboardTranslator } from "./messages/index.js";
-import { dashboardErrorText, dashboardTableRow, sanitizeDashboardCell } from "./shared.js";
+import {
+  loadDashboardRegister,
+  unreadableRegisterNotice,
+  type DashboardRegister,
+} from "./register-source.js";
+import {
+  dashboardErrorText,
+  dashboardTableRow,
+  sanitizeDashboardCell,
+  unreadableRecordLines,
+  type UnreadableRecord,
+} from "./shared.js";
 import type { OutputLocale } from "../shared/output-locale.js";
 import {
   gradeContentMatches,
@@ -291,12 +300,18 @@ function renderActionRequiredSection(
   views: RegisterItemView[],
   catalogDocMap: Map<string, string>,
   registerNotice: string | undefined,
+  sourceUnreadable: readonly UnreadableRecord[],
 ): string[] {
   const lines = [`## 1. ${t("actionRequired.heading")}`, ""];
-  const rows = aggregateActionRequired(paths, views, catalogDocMap);
-  if (registerNotice) lines.push(registerNotice, "");
+  const unreadable = [...sourceUnreadable];
+  const rows = aggregateActionRequired(paths, views, catalogDocMap, unreadable);
+  const notices = [
+    ...(registerNotice ? [registerNotice] : []),
+    ...unreadableRecordLines(t, unreadable, paths.repoRoot),
+  ];
+  if (notices.length > 0) lines.push(...notices, "");
   if (rows.length === 0) {
-    if (!registerNotice) lines.push(`- ${t("common.none")}`, "");
+    if (notices.length === 0) lines.push(`- ${t("common.none")}`, "");
     return lines;
   }
 
@@ -318,46 +333,19 @@ function renderActionRequiredSection(
   return lines;
 }
 
-function getRegisterPathsForDashboard(paths: DashboardPaths): RegisterPaths | null {
-  if (paths.registerPath) {
-    return {
-      projectId: paths.projectId,
-      projectRegisterPath: paths.registerPath,
-      pjrIndexPath: join(paths.registerPath, "pjr-index.md"),
-      generatedPath: join(paths.registerPath, "generated"),
-      controlsGeneratedPath: join(paths.registerPath, "generated"),
-      registerDateTimeZone: paths.registerDateTimeZone ?? "UTC",
-    };
-  }
-  try {
-    return resolveRegisterPaths({ project: paths.projectId });
-  } catch {
-    return null;
-  }
-}
-
-// 登録簿から作る章には、読めないものがあることを出す。「ありません」と書くと、項目がないと読める。
-function unreadableRegisterNotice(
-  t: DashboardTranslator,
-  error: unknown,
-  rootDir: string | undefined,
-): string {
-  return `- ${t("register.unreadable", { reason: dashboardErrorText(error, rootDir) })}`;
-}
-
 function renderRecommendedRegisterSection(
   t: DashboardTranslator,
   paths: DashboardPaths,
-  registerNotice: string | undefined,
+  register: DashboardRegister,
 ): string[] {
   const lines = [`## 2. ${t("recommended.heading")}`, ""];
   let rows: DashboardRegisterCandidate[] = [];
-  let notice = registerNotice;
+  let notice = register.notice;
   const today = zonedDateKey(new Date(), paths.registerDateTimeZone ?? "UTC");
   try {
-    const regPaths = getRegisterPathsForDashboard(paths);
-    if (regPaths) {
-      rows = rankRegisterCandidates(buildRegisterCandidates(regPaths), today).slice(0, 10);
+    if (register.registerPaths) {
+      const candidates = buildRegisterCandidates(register.registerPaths);
+      rows = rankRegisterCandidates(candidates, today).slice(0, 10);
     }
   } catch (error) {
     notice = unreadableRegisterNotice(t, error, paths.repoRoot);
@@ -445,7 +433,8 @@ function renderActiveEpicsSection(
     }
   }
 
-  let state: StateSnapshot | undefined;
+  // 中身は検査していないため、`tasks` の無い state.json もある。
+  let state: Partial<StateSnapshot> | undefined;
   if (existsSync(join(paths.executionGeneratedPath, "state.json"))) {
     try {
       state = readJson(join(paths.executionGeneratedPath, "state.json")) as StateSnapshot;
@@ -490,7 +479,7 @@ function renderActiveEpicsSection(
             stages.push({ name: stageName, total: 0, done: 0 });
           }
           stages[idx].total++;
-          if (state?.tasks[task.id]?.state === "done") {
+          if (state?.tasks?.[task.id]?.state === "done") {
             stages[idx].done++;
           }
         }
@@ -913,11 +902,15 @@ function execRecordsPath(paths: DashboardPaths): string {
 
 function renderExecRecordsSection(t: DashboardTranslator, paths: DashboardPaths): string[] {
   const lines = [`## 8. ${t("execRecords.heading")}`, ""];
-  const rows = collectExecRecords(execRecordsPath(paths));
+  const unreadable: UnreadableRecord[] = [];
+  const rows = collectExecRecords(execRecordsPath(paths), (path, error) =>
+    unreadable.push({ path, error }),
+  );
   const plans = rows.filter((row) => row.planFile).length;
   const results = rows.filter((row) => row.resultFile).length;
   lines.push(
     `- [${t("execRecords.title")}](./${EXEC_RECORDS_FILE})${t("execRecords.counts", { plans, results })}`,
+    ...unreadableRecordLines(t, unreadable, paths.repoRoot),
     "",
   );
   return lines;
@@ -934,11 +927,23 @@ export type DashboardBuildResult = {
   warnings: string[];
 };
 
-export function buildDashboardMarkdown(basePaths: DashboardPaths): string {
+// 読めない個票は renderDashboardMarkdown が示すので、読める個票だけで生成を続ける。
+function withReadableTickets<T>(operation: () => T): T {
+  return withRegisterItemDocsSnapshot(operation, { allowUnreadable: true });
+}
+
+export function buildDashboardMarkdown(paths: DashboardPaths): string {
+  return withReadableTickets(() => renderDashboardMarkdown(paths));
+}
+
+function renderDashboardMarkdown(basePaths: DashboardPaths): string {
+  const unreadable: UnreadableRecord[] = [];
   const execDir = join(basePaths.executionGeneratedPath, "..");
   const paths: DashboardPaths = {
     ...basePaths,
-    runRecordIndex: existsSync(execDir) ? new RunRecordIndex(execDir) : undefined,
+    runRecordIndex: existsSync(execDir)
+      ? new RunRecordIndex(execDir, (path, error) => unreadable.push({ path, error }))
+      : undefined,
   };
   const t = dashboardTranslator(paths.locale);
   const lines: string[] = [];
@@ -955,31 +960,16 @@ export function buildDashboardMarkdown(basePaths: DashboardPaths): string {
   lines.push(`> ${t("dashboard.banner", { command: "specdojo dashboard build" })}`);
   lines.push("");
 
-  let views: RegisterItemView[] = [];
-  let registerNotice: string | undefined;
-  try {
-    const regPaths = getRegisterPathsForDashboard(paths);
-    if (regPaths) {
-      views = loadRegisterItems(regPaths);
-      const unreadable = loadRegisterItemDocs(regPaths.projectRegisterPath).filter(
-        (doc) => doc.isUnreadable,
-      );
-      if (unreadable.length > 0) {
-        registerNotice = `- ${t("register.unreadableTickets", {
-          count: unreadable.length,
-          files: unreadable.map((doc) => `\`${doc.filename}\``).join(", "),
-        })}`;
-      }
-    }
-  } catch (error) {
-    registerNotice = unreadableRegisterNotice(t, error, paths.repoRoot);
-  }
-  const catalogDocMap = buildCatalogDocMap(paths.catalogPath);
+  const register = loadDashboardRegister(t, paths);
+  const { views, notice: registerNotice } = register;
+  const catalogDocMap = buildCatalogDocMap(paths.catalogPath, unreadable);
   const { schedule: epicSchedule } = dashboardEpicPlan(paths);
   const epicScheduleMap = new Map<string, EpicSchedule>(epicSchedule.map((s) => [s.id, s]));
 
-  lines.push(...renderActionRequiredSection(t, paths, views, catalogDocMap, registerNotice));
-  lines.push(...renderRecommendedRegisterSection(t, paths, registerNotice));
+  lines.push(
+    ...renderActionRequiredSection(t, paths, views, catalogDocMap, registerNotice, unreadable),
+  );
+  lines.push(...renderRecommendedRegisterSection(t, paths, register));
   lines.push(
     ...renderActiveEpicsSection(t, paths, views, catalogDocMap, epicScheduleMap, registerNotice),
   );
@@ -999,6 +989,13 @@ export function writeDashboard(paths: DashboardPaths): {
   markdown: string;
   generatedFiles: string[];
 } {
+  return withReadableTickets(() => writeDashboardFiles(paths));
+}
+
+function writeDashboardFiles(paths: DashboardPaths): {
+  markdown: string;
+  generatedFiles: string[];
+} {
   mkdirSync(paths.executionGeneratedPath, { recursive: true });
 
   const markdown = buildDashboardMarkdown(paths);
@@ -1010,10 +1007,15 @@ export function writeDashboard(paths: DashboardPaths): {
 
   // 実行記録はサイドバーに載せないため、ダッシュボードから辿る一覧ページを並置する。
   const recordsPath = join(paths.executionGeneratedPath, EXEC_RECORDS_FILE);
+  const unreadableRuns: UnreadableRecord[] = [];
+  const records = collectExecRecords(execRecordsPath(paths), (path, error) =>
+    unreadableRuns.push({ path, error }),
+  );
   const recordsMarkdown = buildExecRecordsMarkdown(
     paths.projectId,
-    collectExecRecords(execRecordsPath(paths)),
+    records,
     paths.locale,
+    unreadableRecordLines(dashboardTranslator(paths.locale), unreadableRuns, paths.repoRoot),
   );
   writeFileSync(recordsPath, recordsMarkdown + "\n", "utf8");
   generatedFiles.push(toArtifactPath(recordsPath));
@@ -1021,20 +1023,31 @@ export function writeDashboard(paths: DashboardPaths): {
   // 前の版が作った全体計画ガントチャートの図は、文書サイトに残さないよう消す。
   rmSync(join(paths.executionGeneratedPath, "dashboard-timeline-gantt.svg"), { force: true });
 
-  const catalogPlan = buildTimeline({
-    timelinePath: paths.timelinePath,
-    catalogPath: paths.catalogPath ?? null,
-    registerPath: paths.registerPath ?? join(paths.projectPath, "controls", "project-register"),
-    schedulePath: paths.schedulePath,
-    projectId: paths.projectId,
-    repoRoot: paths.repoRoot ?? specdojoRootDir(),
-  });
-  if (catalogPlan.errors.length > 0) throw new Error(catalogPlan.errors.join("; "));
   const scaffoldPath = join(paths.executionGeneratedPath, "catalog-scaffold.md");
-  writeFileSync(scaffoldPath, renderCatalogScaffoldMarkdown(catalogPlan, paths.locale), "utf8");
+  writeFileSync(scaffoldPath, buildCatalogScaffoldMarkdown(paths), "utf8");
   generatedFiles.push(toArtifactPath(scaffoldPath));
 
   return { markdown, generatedFiles };
+}
+
+function buildCatalogScaffoldMarkdown(paths: DashboardPaths): string {
+  const { locale, repoRoot, projectId } = paths;
+  let plan: ReturnType<typeof buildTimeline>;
+  try {
+    plan = buildTimeline({
+      timelinePath: paths.timelinePath,
+      catalogPath: paths.catalogPath ?? null,
+      registerPath: paths.registerPath ?? join(paths.projectPath, "controls", "project-register"),
+      schedulePath: paths.schedulePath,
+      projectId,
+      repoRoot: repoRoot ?? specdojoRootDir(),
+    });
+  } catch (error) {
+    return renderUnreadableCatalogScaffoldMarkdown(projectId, error, { locale, rootDir: repoRoot });
+  }
+  // 読めた内容の誤り（トラックの循環など）は、今までどおり生成の失敗にする。
+  if (plan.errors.length > 0) throw new Error(plan.errors.join("; "));
+  return renderCatalogScaffoldMarkdown(plan, locale);
 }
 
 export function buildDashboard(opts: { project?: string }): DashboardBuildResult {

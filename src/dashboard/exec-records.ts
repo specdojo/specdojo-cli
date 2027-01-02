@@ -43,7 +43,11 @@ function frontmatterText(value: unknown): string | undefined {
 
 // 記録を run 単位でまとめる。
 // 並びは開始日時の新しい順、開始日時が無いものは後ろに stem 順で置く。
-export function collectExecRecords(execPath: string): ExecRecordRow[] {
+// 読めない置き場は `onUnreadable` へ渡して飛ばし、ほかの記録を残す。
+export function collectExecRecords(
+  execPath: string,
+  onUnreadable?: (path: string, error: unknown) => void,
+): ExecRecordRow[] {
   const rows = new Map<string, ExecRecordRow>();
   const rowFor = (stem: string): ExecRecordRow => {
     const existing = rows.get(stem);
@@ -53,7 +57,7 @@ export function collectExecRecords(execPath: string): ExecRecordRow[] {
     return created;
   };
 
-  for (const path of listRunRecords(dirname(execPath), "plan")) {
+  for (const path of listRunRecords(dirname(execPath), "plan", onUnreadable)) {
     const row = rowFor(relative(dirname(execPath), dirname(path)).replaceAll("\\", "/"));
     const fm = readSpecdojoFrontmatter(path);
     row.planFile = relative(execPath, path).replaceAll("\\", "/");
@@ -61,7 +65,9 @@ export function collectExecRecords(execPath: string): ExecRecordRow[] {
     row.mode ??= frontmatterText(fm.mode);
   }
 
-  for (const path of listRunRecords(dirname(execPath), "result")) {
+  // 同じ置き場の 2 回目の走査なので、読めないものは重ねて知らせない。
+  const ignore = onUnreadable && (() => undefined);
+  for (const path of listRunRecords(dirname(execPath), "result", ignore)) {
     const row = rowFor(relative(dirname(execPath), dirname(path)).replaceAll("\\", "/"));
     const fm = readSpecdojoFrontmatter(path);
     row.resultFile = relative(execPath, path).replaceAll("\\", "/");
@@ -91,6 +97,7 @@ export function buildExecRecordsMarkdown(
   projectId: string,
   rows: ExecRecordRow[],
   locale?: OutputLocale,
+  noticeLines: readonly string[] = [],
 ): string {
   const t = dashboardTranslator(locale);
   const lines: string[] = [
@@ -104,11 +111,11 @@ export function buildExecRecordsMarkdown(
   ];
 
   if (rows.length === 0) {
-    lines.push(`- ${t("execRecords.none")}`);
+    lines.push(...(noticeLines.length > 0 ? noticeLines : [`- ${t("execRecords.none")}`]));
     return lines.join("\n");
   }
 
-  lines.push(`- ${t("common.count")}: ${rows.length}`, "");
+  lines.push(`- ${t("common.count")}: ${rows.length}`, ...noticeLines, "");
   lines.push(
     dashboardTableRow([t("column.startedAt"), "task", "mode", "status", "plan", "result"]),
   );

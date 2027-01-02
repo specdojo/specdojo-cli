@@ -476,19 +476,29 @@ export function toDisplayItem(item: PjrItem, timeZone: string): PjrDisplayItem {
 // 登録簿ディレクトリ直下の個票ファイルを走査し、ID 昇順で返す。走査順（readdir の列挙順）は
 // 結果に影響しない。一覧本体（pjr-index.md）と生成ビュー（generated/）は対象外。
 let itemDocsSnapshot: Map<string, RegisterItemDoc[]> | undefined;
+let allowUnreadableItemDocs = false;
 
 /**
  * Within `operation`, every loadRegisterItemDocs of the same register reads the tickets once
  * (PJR-8AT2). A rebuild validates derived_from and depends_on and writes the views, which used to
  * read all tickets each. Use it only where no ticket is written during `operation`.
+ *
+ * With `allowUnreadable`, a ticket file that cannot be read becomes an `isUnreadable` item like one
+ * with broken frontmatter, instead of an error. Use it only for a view that reports such tickets.
  */
-export function withRegisterItemDocsSnapshot<T>(operation: () => T): T {
-  if (itemDocsSnapshot) return operation();
+export function withRegisterItemDocsSnapshot<T>(
+  operation: () => T,
+  { allowUnreadable = false }: { allowUnreadable?: boolean } = {},
+): T {
+  if (itemDocsSnapshot && allowUnreadable === allowUnreadableItemDocs) return operation();
+  const previous = { snapshot: itemDocsSnapshot, allowUnreadable: allowUnreadableItemDocs };
   itemDocsSnapshot = new Map();
+  allowUnreadableItemDocs = allowUnreadable;
   try {
     return operation();
   } finally {
-    itemDocsSnapshot = undefined;
+    itemDocsSnapshot = previous.snapshot;
+    allowUnreadableItemDocs = previous.allowUnreadable;
   }
 }
 
@@ -512,7 +522,15 @@ function readRegisterItemDocs(projectRegisterPath: string): RegisterItemDoc[] {
     if (!entry.isFile()) continue;
     if (!displayIdFromTicketFilename(entry.name)) continue;
     const path = join(projectRegisterPath, entry.name);
-    const parsed = readRegisterItemContent(readFileSync(path, "utf8"), entry.name);
+    let content = "";
+    let isUnreadable = false;
+    try {
+      content = readFileSync(path, "utf8");
+    } catch (error) {
+      if (!allowUnreadableItemDocs) throw error;
+      isUnreadable = true;
+    }
+    const parsed = readRegisterItemContent(content, entry.name);
     if (!parsed) continue;
     docs.push({
       id: parsed.id,
@@ -521,7 +539,7 @@ function readRegisterItemDocs(projectRegisterPath: string): RegisterItemDoc[] {
       item: parsed.item,
       hasRegisterFields: parsed.hasRegisterFields,
       blockReason: parsed.blockReason,
-      ...(parsed.isUnreadable ? { isUnreadable: true } : {}),
+      ...(isUnreadable || parsed.isUnreadable ? { isUnreadable: true } : {}),
     });
   }
 
