@@ -397,7 +397,7 @@ export function isReadEntry(entry: ThreadEntry): boolean {
 }
 
 /** 件の個別の側のラベル。 */
-function managedParticipant(message: Pick<MessageDraft, "from" | "to">): string {
+export function managedParticipant(message: Pick<MessageDraft, "from" | "to">): string {
   return message.from === COORDINATOR_PARTICIPANT ? message.to : message.from;
 }
 
@@ -554,6 +554,42 @@ export function closeThread(
     reason: closure.reason,
   };
   return placeMark(join(directory, "closed.json"), readClosure(directory), mark);
+}
+
+/**
+ * 件が終わった時刻（ミリ秒）。閉じた時刻か、閉じていなければ最後の期限（期限の無い返事は送った時刻）。
+ * 書きかけのまま残った伝言は、ファイルの更新の時刻で数える。知らない版の件は決められず undefined。
+ */
+function threadEndedAt(directory: string, thread: MessageThread): number | undefined {
+  const states = [...thread.entries.map(({ message }) => message.state), thread.closed.state];
+  if (states.includes("unknown-version")) return undefined;
+  if (thread.closed.state === "ok") return Date.parse(thread.closed.value.closed_at);
+  return Math.max(
+    ...thread.entries.map(({ seq, message }) =>
+      message.state === "ok"
+        ? Math.max(
+            Date.parse(message.value.sent_at),
+            Date.parse(message.value.expires_at ?? message.value.sent_at),
+          )
+        : statSync(join(directory, seqFile(seq))).mtimeMs,
+    ),
+  );
+}
+
+/** `before` より前に終わった件のうち、`include` が true を返すものを消し、その ID を返す。 */
+export function pruneThreads(
+  inbox: string,
+  before: Date,
+  include: (thread: MessageThread) => boolean,
+  dryRun = false,
+): string[] {
+  return readInbox(inbox).flatMap((thread) => {
+    const directory = threadDirectory(inbox, thread.id);
+    const endedAt = threadEndedAt(directory, thread);
+    if (endedAt === undefined || endedAt >= before.getTime() || !include(thread)) return [];
+    if (!dryRun) rmSync(directory, { recursive: true, force: true });
+    return [thread.id];
+  });
 }
 
 function seenPath(inbox: string, label: string): string {

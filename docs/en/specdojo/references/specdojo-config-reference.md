@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 1d8771f1fab44be544e6ffa9f7a00c1d67253153eb8880e34cdd3ecbea487683
-    date: "2027-01-01"
+    source_hash: 1bc16ec42ce3bb58c85b3f34c712c74795650e9aa2e199c94c053bfadfcf427b
+    date: "2027-01-02"
 ---
 
 # SpecDojo Configuration Reference
@@ -336,7 +336,7 @@ An existing dedicated worktree is reused; if there is none, it is created under 
 
 Loading the settings raises an error, with the reason, for the following: in either setting, a value that is neither an ID in `projects` nor an alias in `external_projects`, or a value that points to the project itself; a duplicate of the same value in `manages`; a `daily_autopilot` that is not a positive integer; a `messages.enabled` that is not a boolean; and an unknown key. Before reading, `coordinator collect` resolves each value to `(project_id, repository)`, and refuses settings in which two values become the same key (e.g. an alias that points to the same repository with `path: "."`, and the ID of that project). Repositories are compared by the real path of the main working tree. Projects with the same ID in different repositories have different keys.
 
-`coordinator.messages` is the setting of an experimental feature, and its name and behavior may change in the next version. The current version has only the setting and internal parts, and no command to send messages yet, so setting it to `true` does not change any behavior. A version of `specdojo` that does not know this setting reports it as an unknown key, so before writing it, update `specdojo` to a supporting version in every repository that reads the coordinator's settings.
+`coordinator.messages` is the setting of an experimental feature, and its name and behavior may change in the next version. When it is `true`, messages can be sent with `orchestrator message` (see the [[specdojo:command-reference-orchestrator|CLI Command Reference (Orchestrator)]]). Other commands behave as before, and nothing announces a message that has arrived. A version of `specdojo` that does not know this setting reports it as an unknown key, so before writing it, update `specdojo` to a supporting version in every repository that reads the coordinator's settings.
 
 ### 4.4. Keys of `evidence`
 

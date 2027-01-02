@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: bc0c7f405ceb058268005f420548e19b52a23db3b2fb4eeb3d0a524a3aa69056
+    source_hash: 7012a41dba38acb4068da7a04efe10a1a9ae665d3b4dd3d399690677cb3f5142
     date: "2027-01-02"
 ---
 
@@ -394,6 +394,76 @@ specdojo orchestrator inbox-triage --project prj-0001 --by <review-agent> --max-
 | `--dry-run`              | Only displays the items to triage this time, without starting the agent. With `--by`, the roster and the start of the agent are also checked |
 
 It returns exit code 0 when all items were triaged, 2 when there are items that were refused or failed, and 1 when the command itself fails. Items that were refused or failed remain in the inbox. While another triage is running, it ends without doing anything. An example of the routine is `templates/routines/rtn-orchestrator-inbox-triage.yaml` in the distribution (`action.kind: specdojo`, default `enabled: false`).
+
+### 1.10. orchestrator message
+
+`orchestrator message` lets a coordinator and the orchestrators of the projects it manages (below, “managed projects”) exchange instructions, questions, and replies, whichever CLI they use. It is an experimental feature, and works only when `coordinator.messages.enabled` in the coordinator's settings is `true` (see the [[specdojo:specdojo-config-reference|SpecDojo Configuration Reference]]). Nothing appears on the recipient's screen, so the recipient reads with `message read`.
+
+A message is not an approval. The recipient may act only within what is already approved. The commands write only to the local message inbox; they write nothing to the register, Git commits, or runs, and no approval check looks at messages.
+
+```bash
+# Managed project: ask the coordinator (the recipient is always the coordinator)
+specdojo orchestrator message ask --project prj-0001 --ref PJR-AAAA --body-file tmp/ask.md
+# Coordinator: read, and reply on the basis of a decided item
+specdojo orchestrator message read --project prj-0000
+specdojo orchestrator message reply --project prj-0000 --id msg-7k2m9x4p-0001 \
+  --basis prj-0001:PJR-BBBB --body-file tmp/reply.md
+# Coordinator: say that the user has to decide
+specdojo orchestrator message reply --project prj-0000 --id msg-7k2m9x4p-0001 --needs-user
+# Coordinator: instruct a managed project
+specdojo orchestrator message tell --project prj-0000 --to prj-0001 --body-file tmp/tell.md
+```
+
+| Command | What it does                                                                                                        | Options (besides `--project`)                                                                                                                       |
+| ------- | ------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tell`  | Sends an instruction or a notice that needs no reply                                                                | `--to <label>`, `--ref <id>`, `--body <text>` or `--body-file <path>`, `--expires <duration>` (default `24h`)                                       |
+| `ask`   | Sends a question that needs a reply                                                                                 | Same as `tell` (the default of `--expires` is `30m`), plus `--thread <id>` (continue a thread) and `--leave` (send even if the recipient is absent) |
+| `reply` | Replies to a question addressed to you                                                                              | `--id <messageId>` (required), `--basis <ref>`, `--needs-user`, `--body <text>` or `--body-file <path>` (optional with `--needs-user`)              |
+| `read`  | Shows the unread messages addressed to you in the order they were sent, and marks them as read after the output     | `--id <messageId>` (show one message again)                                                                                                         |
+| `list`  | Lists, without bodies, what is unread, waiting for your reply, not answered yet, expired, and at the question limit | None                                                                                                                                                |
+| `close` | Closes a thread. Nothing can be added to a closed thread                                                            | `--thread <id>` and `--reason <text>` (both required)                                                                                               |
+| `prune` | Removes threads that closed or expired more than 30 days ago. `read` also does this                                 | `--dry-run` (show them without removing)                                                                                                            |
+
+**Recipients and items**
+
+- Messages go only between the coordinator and a managed project. The coordinator must give a value of `coordinator.manages` in `--to`. The recipient of a managed project is always the coordinator in `coordinated_by.project`. Managed projects cannot send to each other.
+- The sender is determined from the target project, and there is no option to name it. Both `manages` and `coordinated_by` must be declared.
+- `--ref` is an item the message is about (`PJR-XXXX` or `<project>:PJR-XXXX`; repeatable). The message inbox keeps it under the coordinator's name for the project.
+- A body can have up to 4,000 characters. `--expires` is `<positive integer><s|m|h|d>`, up to 30 days.
+
+**Replies and limits**
+
+- A `reply` from the coordinator needs exactly one of `--basis` and `--needs-user`. A managed project cannot use `--basis`.
+- `--basis` (repeatable) is an item that is `decided` or `done`, or the path of a committed document (from the repository root; `<project>:<path>` for a document of a managed project). The status of the item and the existence of the document are checked in Git. Whether the basis supports the decision is not checked.
+- A question accepts only one final reply. `--needs-user` is not a final reply; it can be used once per question, and extends the deadline to 24 hours from that point.
+- A thread can hold up to 3 questions, counting both sides. The fourth is refused, and until the thread is closed, starting a new thread with a question about the same `--ref` is refused as well. Ask the user instead.
+- A question cannot be replied to after its deadline. Expired messages can still be read, but are shown as not to be followed.
+
+**State of the recipient**
+
+The sending commands show the state of the recipient. `ask` does not send to an `absent` recipient unless `--leave` is given. `tell` and `reply` leave the message even when the recipient is `absent`.
+
+| State      | Condition                                                                                                                           |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `attached` | The status file of `orchestrator attach` was updated within 90 seconds, its watch is running, and the provider has a screen pattern |
+| `recent`   | `message read` or `message list` was used within 60 minutes                                                                         |
+| `absent`   | Neither                                                                                                                             |
+
+**Reading**
+
+- Each line of the body gets a quotation mark (`>` and a space), control characters and characters that change the text direction are removed, and the output says that a message is not an approval. The marks reduce misreading; they are not a boundary that prevents an agent from following the body.
+- Messages that are incomplete or broken, and messages written by a newer `specdojo`, stay unread with a warning.
+- Where the message inbox cannot be written, the body is shown, followed by a warning that the messages could not be marked as read.
+
+The message inbox is in `specdojo/messages/v1/<coordinator project-id>/` under the Git common directory of the coordinator's repository, shared by all its working trees. Only its owner can read and write it, but it is not protected from processes that run as the same user, and it does not authenticate the sender. It disappears when the repository is cloned again, so record decisions you will need later in the register. Do not write secrets in a body.
+
+| Exit code | Meaning                                                                                                                                                              |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0         | Success. In a project that does not use messages (no declaration, or `coordinator.messages.enabled` is not `true`), `read`, `list`, and `prune` end with no messages |
+| 1         | An error in the arguments, settings, recipient, or basis. This includes a reply to a question that already has a final reply, and an addition to a closed thread     |
+| 3         | Not sent because of the question limit, an expired deadline, or an absent recipient                                                                                  |
+
+There is no option yet to attach a record of the user's answer to a reply. In the executor and reporter environments, every one of these commands is refused.
 
 ## 2. coordinator
 
