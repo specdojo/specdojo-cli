@@ -4,6 +4,7 @@ export const ja = {
   "common.undetermined": "未定",
   "common.regenerate": "再生成",
   "common.count": "件数",
+  "common.unreadableRecords": "読めない記録が {count} 件あり、内容を反映していない:",
 
   "column.kind": "種別",
   "column.item": "項目",
@@ -124,4 +125,5 @@ export const ja = {
   "catalogScaffold.description":
     "既存 strategy の scope、epic の domains、互換用 `tml-index.yaml` の順で対象を解決し、`dct-<domain>.yaml` が未作成のものを列挙します。",
   "catalogScaffold.none": "未作成の成果物カタログはありません。",
+  "catalogScaffold.unreadable": "読めない記録があるため、検出していない: {reason}",
 } as const;

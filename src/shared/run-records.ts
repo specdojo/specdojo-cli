@@ -6,6 +6,7 @@ import {
   renameSync,
   statSync,
   writeFileSync,
+  type Dirent,
 } from "node:fs";
 import { createHash } from "node:crypto";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
@@ -298,18 +299,36 @@ export function runRecordPrefixes(executionPath: string, taskId: string, runId: 
   return [`${taskRecordPaths(executionPath, taskId, runId).directory.replaceAll("\\", "/")}/`];
 }
 
-function filesBelow(path: string): string[] {
+type OnUnreadable = (path: string, error: unknown) => void;
+
+/** With `onUnreadable`, a directory that cannot be read is reported and skipped. */
+function filesBelow(path: string, onUnreadable?: OnUnreadable): string[] {
   if (!existsSync(path)) return [];
-  return readdirSync(path, { withFileTypes: true })
+  let entries: Dirent[];
+  try {
+    entries = readdirSync(path, { withFileTypes: true });
+  } catch (error) {
+    if (!onUnreadable) throw error;
+    onUnreadable(path, error);
+    return [];
+  }
+  return entries
     .sort((a, b) => a.name.localeCompare(b.name))
     .flatMap((entry) => {
       const child = join(path, entry.name);
-      return entry.isDirectory() ? filesBelow(child) : entry.isFile() ? [child] : [];
+      if (entry.isDirectory()) return filesBelow(child, onUnreadable);
+      return entry.isFile() ? [child] : [];
     });
 }
 
-export function listRunRecords(executionPath: string, kind: RecordKind): string[] {
-  return filesBelow(join(executionPath, "runs")).filter((path) => basename(path) === `${kind}.md`);
+export function listRunRecords(
+  executionPath: string,
+  kind: RecordKind,
+  onUnreadable?: OnUnreadable,
+): string[] {
+  return filesBelow(join(executionPath, "runs"), onUnreadable).filter(
+    (path) => basename(path) === `${kind}.md`,
+  );
 }
 
 /**
@@ -321,8 +340,11 @@ export class RunRecordIndex {
   private readonly namespaces = new Map<string, Record<string, unknown> | undefined>();
   private readonly times = new Map<string, number>();
 
-  constructor(private readonly executionPath: string) {
-    this.files = filesBelow(join(executionPath, "runs"));
+  constructor(
+    private readonly executionPath: string,
+    onUnreadable?: OnUnreadable,
+  ) {
+    this.files = filesBelow(join(executionPath, "runs"), onUnreadable);
   }
 
   find(kind: RecordKind, taskOrStem: string): string | undefined {
@@ -520,9 +542,9 @@ export function taskRecordPrefixes(executionPath: string, taskId: string): strin
 }
 export function resumeStatePaths(executionPath: string, taskId: string): string[] {
   const identity = recordIdentity(taskId);
-  return [runItemDirectory(executionPath, identity.origin, identity.itemId)]
-    .flatMap(filesBelow)
-    .filter((path) => basename(path) === "pipeline-state.json");
+  return filesBelow(runItemDirectory(executionPath, identity.origin, identity.itemId)).filter(
+    (path) => basename(path) === "pipeline-state.json",
+  );
 }
 export function runEvidencePath(statePath: string): string {
   return join(dirname(statePath), "evidence.json");

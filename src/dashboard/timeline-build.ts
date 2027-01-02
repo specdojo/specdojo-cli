@@ -10,7 +10,7 @@ import {
 } from "../shared/timeline-index.js";
 import type { OutputLocale } from "../shared/output-locale.js";
 import { dashboardTranslator } from "./messages/index.js";
-import { dashboardTableRow } from "./shared.js";
+import { dashboardErrorText, dashboardTableRow } from "./shared.js";
 
 export { collectCatalogFilesByDomain, loadTimelineIndex };
 export type { CatalogStatus, TimelineIndex, TimelineTrackPlan };
@@ -194,6 +194,26 @@ export function buildTimeline(opts: {
     errors,
     warnings,
   };
+}
+
+/**
+ * The page when the epics, schedule, or catalogs cannot be read. It lists nothing, since a catalog
+ * that exists but cannot be read would look like one to create.
+ */
+export function renderUnreadableCatalogScaffoldMarkdown(
+  projectId: string,
+  error: unknown,
+  options: { locale?: OutputLocale; rootDir?: string } = {},
+): string {
+  const t = dashboardTranslator(options.locale);
+  const reason = dashboardErrorText(error, options.rootDir);
+  return [
+    `# ${t("catalogScaffold.title")}`,
+    "",
+    `- project_id: \`${projectId}\``,
+    `- ${t("catalogScaffold.unreadable", { reason })}`,
+    "",
+  ].join("\n");
 }
 
 export function renderCatalogScaffoldMarkdown(
