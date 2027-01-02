@@ -24,7 +24,7 @@ specdojo:
 
 ### 1.1. 復元の根拠
 
-[[specdojo:register-operation-guide|登録簿運用ガイド]] の完了記録・状態遷移と [[specdojo:exec-operation-guide|exec運用ガイド]] の実行経路・統合後 review を、`src/exec/register.ts`、`src/exec/run/register-core.ts`、`src/exec/run/register-sync.ts`、`src/exec/run/register-post-review.ts`、`src/register/work-table.ts` と照合した。実例は [[prj-0001:pjr-ewzg-register-resume-ticket-edits-lost|PJR-EWZG]] の対応結果・項目別イベントと、[[prj-0001:xer-pjr-ewzg-20261116t112739z-1829802f|実行記録]]。個票に原因・実施内容・判断を記録し、実行記録と対応付けた後に審査へ渡している。
+[[specdojo:register-operation-guide|登録簿運用ガイド]] の完了記録・状態遷移と [[specdojo:exec-operation-guide|exec運用ガイド]] の実行経路・統合後 review を、`src/exec/register.ts`、`src/exec/run/register-core.ts`、`src/exec/run/register-sync.ts`、`src/exec/run/register-post-review.ts`、`src/register/work-table.ts` と照合した。実例は [[prj-0001:pjr-ewzg-register-resume-ticket-edits-lost|PJR-EWZG]] の対応結果・項目別イベントと、実行記録（`xer-pjr-ewzg-20261116t112739z-1829802f`。記録は片付け済み）。個票に原因・実施内容・判断を記録し、実行記録と対応付けた後に審査へ渡している。
 
 ## 2. トリガー
 

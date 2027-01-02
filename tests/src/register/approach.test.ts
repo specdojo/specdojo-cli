@@ -141,6 +141,47 @@ describe("validateRegisterApproachTargets", () => {
     ).not.toThrow();
   });
 
+  it("YAML の成果物は、ファイルの先頭に書いた id で対象に指定できる", () => {
+    writeFileSync(
+      join(root, "docs/ja/projects/prj-test/command.yaml"),
+      "id: command\ntype: api\nstatus: ready\n",
+      "utf8",
+    );
+    writeFileSync(
+      join(catalogPath, "dct-yaml.yaml"),
+      [
+        "id: prj-test:dct-yaml",
+        "type: project",
+        "status: draft",
+        "project_id: prj-test",
+        "domain: yaml",
+        "base_path: /docs/ja/projects/prj-test",
+        "groups:",
+        "  - deliverables:",
+        "      - local_id: command",
+        "        name: Command",
+        "        kind: work",
+        "        overview: Example",
+        "        path: command.yaml",
+        "        done_criteria: []",
+        "",
+      ].join("\n"),
+      "utf8",
+    );
+
+    for (const target of ["command", "prj-test:command"]) {
+      expect(() =>
+        validateRegisterApproachTargets({
+          repoRoot: root,
+          projectId: "prj-test",
+          catalogPath,
+          approach: "fully-guided",
+          targets: [target],
+        }),
+      ).not.toThrow();
+    }
+  });
+
   it("draft は成果物を受け付け、kata 文書を拒否する", () => {
     const base = { repoRoot: root, projectId: "prj-test", catalogPath, approach: "draft" } as const;
     expect(() =>

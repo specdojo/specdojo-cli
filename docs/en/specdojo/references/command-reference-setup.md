@@ -7,8 +7,8 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 4addfc412117640be2ce623a33e3880f7cd697a4c3d8402c650b4c9106718141
-    date: "2027-01-01"
+    source_hash: 1d297ee1510f1c7c26c2d367da9a7324dd46dd90cdb4740f6b7eac86414807a7
+    date: "2027-01-02"
 ---
 
 # CLI Command Reference (Setup and Settings)
