@@ -100,7 +100,9 @@ import {
   finishAlreadyMergedIntegration,
   integrationBlockReason,
   mergeTaskWorktrees,
+  prepareIntegrationRetry,
   recomputeTaskTranslationSources,
+  recordIntegrationStart,
 } from "./schedule-integrate.js";
 import { withTranslationSourceNote } from "../translation-source-conflict.js";
 
@@ -236,6 +238,7 @@ export async function runPreparedTask(
             `integration resume requires succeeded executor and reporter stages for ${prepared.task.id}`,
           );
         }
+        executorEvidence = checkpoint.evidence;
         executorEvidenceRef = checkpoint.state.stages.executor.artifact_ref ?? undefined;
         resumeIntegration = true;
         process.stdout.write(
@@ -678,6 +681,32 @@ export async function runPreparedTask(
     }
   }
 
+  const integrationContext = {
+    repoRoot,
+    schedulePath,
+    executionPath,
+    ...(catalogPath ? { catalogPath } : {}),
+  };
+  // A branch that is already merged only needs its worktree removed, so nothing is merged into it.
+  const retriesIntegration =
+    resumeIntegration &&
+    !isExecBranchMergedIntoCurrent({ context: integrationContext, worktree: prepared.worktree });
+  let integrationRetryFailure: { error: unknown } | undefined;
+  if (retriesIntegration && pipelineStatePath) {
+    try {
+      await prepareIntegrationRetry({
+        prepared,
+        context: integrationContext,
+        execDefaults,
+        pipelineState,
+        pipelineStatePath,
+        evidence: executorEvidence,
+      });
+    } catch (error) {
+      integrationRetryFailure = { error };
+    }
+  }
+
   const failedStageActor = (): string =>
     pipelineFailureStage === "reporter" ? (reporterActor ?? prepared.actor) : prepared.actor;
 
@@ -707,12 +736,7 @@ export async function runPreparedTask(
       }
     }
     const completedAt = new Date().toISOString();
-    const context = {
-      repoRoot,
-      schedulePath,
-      executionPath,
-      ...(catalogPath ? { catalogPath } : {}),
-    };
+    const context = integrationContext;
     if (result === "success" && worktreeResultPath && reviewSubjects?.length) {
       // Once the branch is merged, its worktrees may already be partly removed.
       const alreadyIntegrated =
@@ -832,6 +856,7 @@ export async function runPreparedTask(
         resumeIntegration &&
         isExecBranchMergedIntoCurrent({ context, worktree: prepared.worktree });
       try {
+        if (integrationRetryFailure) throw integrationRetryFailure.error;
         assertCommitScope(context, prepared.worktree, prepared.task.id, {
           scopeLogPath: integrateLogPath(pipelineStatePath),
           allowEditedPlan: prepared.pipelineResumeStage === "executor",
@@ -852,14 +877,8 @@ export async function runPreparedTask(
           // durable integrate checkpoint after all worktrees are removed.
           if (worktreeResultPath)
             await updateResultStatus(worktreeResultPath, "complete", completedAt);
-          const integrateStartedAt = new Date().toISOString();
-          recordIntegrateStage(pipelineStatePath, integrateStartedAt, (current) => ({
-            status: "running",
-            actor: prepared.actor,
-            attempts: (current?.attempts ?? 0) + 1,
-            started_at: integrateStartedAt,
-            completed_at: null,
-          }));
+          // A retry recorded its start before it merged the integration targets.
+          if (!retriesIntegration) recordIntegrationStart(pipelineStatePath, prepared.actor);
           const mergeMessage = commitSubject(
             `exec(${prepared.task.id}): `,
             prepared.task.name?.trim() || "apply task changes",
@@ -867,13 +886,9 @@ export async function runPreparedTask(
           await commitTaskWorktrees({
             prepared,
             context,
-            repoRoot,
-            executionPath,
             execDefaults,
-            pipelineState,
             pipelineStatePath,
             worktreeResultPath,
-            resumeIntegration,
             mergeMessage,
           });
           const projectSubject = taskCommitSubject(

@@ -172,6 +172,6 @@ reporter の段から再開する run は、保存済みの executor evidence �
 - 流し直しは、各リポジトリの worktree を `cwd` にして、固定許可リストの検証を現在の設定の割り当てで実行します。
 - evidence では `source: runner` の結果をすべて新しい結果へ置き換えます。executor 由来の検証は再実行も置換もしません。置き換わった失敗の残し方は「証跡から時間と失敗の原因を読む」、失敗ログの残し方は「ログの保存と秘匿」のとおりです。
 - 流し直した結果も「検証結果の判定」で判定します。
-- register の `integrate` の段からの再開でも、統合の前に同じ条件で検証し直します。
+- `integrate` の段からの再開でも、統合の前に検証し直します。統合先の取り込みで新しい commit が入った場合の扱いは、schedule も register と同じです。
 
 設定の変更や親検証の結果の欠落を理由に、executor からやり直したり再開を拒否したりはしません。executor evidence そのものが欠けている、または run と合わない場合の扱いと、統合先を取り込む順は、[[specdojo:exec-operation-guide|exec運用ガイド]] の「executor / reporter pipelineの実行と復旧」と「register実行の再開」を参照してください。

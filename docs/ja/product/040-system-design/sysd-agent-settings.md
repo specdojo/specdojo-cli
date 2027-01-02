@@ -60,7 +60,7 @@ pipeline の 1 段（worktree の準備、executor、親の検証、reporter、�
 
 統合の commit で hook を外してよいのは、親の検証が同じ worktree の同じ変更に対して対応する検査を流し、その結果が evidence に `source: runner`・`passed` として残っているからである。ただし `related: true` の検証は、関係するテストだけに絞った `passed` でも hook を外す根拠になり、その run では全件のテストが流れない。全件か絞ったかは evidence の `test_selection` に残る。全件を流す時機（夜間・リリースの前）は [[specdojo:exec-operation-guide|exec運用ガイド]] の「executor / reporter pipelineの実行と復旧」に従う。親の検証の後に変わるのは、reporter・runner が書く result・個票・event と、hook（`stage_fixed`）による整形だけで、型や振る舞いは変わらない。根拠の evidence を読めない場合と、ファイルを書き換える整形の hook は外さない。
 
-プロダクトリポジトリの commit でも同じ設定を使い、`covered_by` のラベルのリポジトリと commit 先が一致する要素だけを効かせる（PJR-C7XK）。プロダクトには runner が書く記録が入らないため、内容が変わらないことを厳密に確かめる。runner は親の検証を始める前に、worktree の内容（`HEAD` の tree と未 commit のファイル）の指紋を、プロダクトの検証の `content_fingerprint` として evidence に記録し、commit の直前に計算し直して一致したときだけ hook を外す。統合の段の再試行で統合先を取り込んだ場合や、指紋の無い古い evidence では外さない。
+プロダクトリポジトリの commit でも同じ設定を使い、`covered_by` のラベルのリポジトリと commit 先が一致する要素だけを効かせる（PJR-C7XK）。プロダクトには runner が書く記録が入らないため、内容が変わらないことを厳密に確かめる。runner は親の検証を始める前に、worktree の内容（`HEAD` の tree と未 commit のファイル）の指紋を、プロダクトの検証の `content_fingerprint` として evidence に記録し、commit の直前に計算し直して一致したときだけ hook を外す。統合の段の再試行で統合先を取り込んだ場合は、取り込んだ後の内容で流し直した検証の指紋と比べる。指紋の無い古い evidence では外さない。
 
 reporter なしで作る result の項目は次のとおりで、要約や判断が要る review の verdict、block の説明は従来どおり reporter が書く。pipeline state の reporter の actor には、register の遷移と再開で実行者として使うため割り当てた reporter を記録し、runner が書いたことは result の「進め方」とログに残す。
 
