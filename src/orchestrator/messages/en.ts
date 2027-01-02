@@ -172,6 +172,16 @@ export const en = {
     other:
       "{count} register requests ({inbox} in the inbox, {other} filed by others; {labels}). To read only: specdojo register changes --project {project} --only requests",
   },
+  "notify.messages": {
+    one: "{count} message ({needsReply} to answer). To read: specdojo orchestrator message read --project {project}",
+    other:
+      "{count} messages ({needsReply} to answer). To read: specdojo orchestrator message read --project {project}",
+  },
+  "notify.messagesExpired": {
+    one: "{count} message expired without an answer. To check: specdojo orchestrator message list --project {project}",
+    other:
+      "{count} messages expired without an answer. To check: specdojo orchestrator message list --project {project}",
+  },
   "notify.resume": "The usage limit has reset. Continue the work that is already approved.",
   "notify.update":
     "specdojo {before} → {after} (a new build if the version is the same). The watch has been updated. The agent instructions stay old until you start a new conversation.",

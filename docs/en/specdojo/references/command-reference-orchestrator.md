@@ -133,19 +133,34 @@ Claude Code has a standard automatic continuation that continues by itself after
 
 To stop only the signal, add `--no-resume-after-limit`. Stopping the notifications during the limit remains in effect.
 
+For a project that uses messages with the coordinator (`orchestrator message`), the message inbox is checked every 5 seconds, separately from the register. When there are unread messages, the following line is injected while the TUI is waiting for input. The text contains only the counts and the command for reading; the body, the sender, and the target items of the messages are not included.
+
+```text
+[specdojo] 2 messages (1 to answer). To read: specdojo orchestrator message read --project prj-0001
+```
+
+- The count covers only the messages that this line notifies. Messages that arrive one after another are gathered for 5 seconds.
+- Each message is notified once, and once more if it is still unread after 30 minutes. When attach is started again, the unread messages are notified again.
+- When a question that you sent passes its deadline without an answer, the line `[specdojo] 1 message expired without an answer. …` is injected once. Questions that expired before attach started are not notified; they appear in the counts of `orchestrator brief`.
+- The conditions for injecting are the same as for the notifications of the register. When several are waiting, they are injected one at a time, in this order: the resume signal, the version update, messages, and the register. Messages are notified even when the check of the register is slow or has failed.
+- When the message inbox cannot be read, this is reported on stderr once, and the check is repeated every 5 seconds.
+- Whether messages are used is decided at startup. After you change `coordinator.messages.enabled`, start attach again.
+- Nothing is injected with `--no-notify` or for a provider without a screen pattern. Check with `orchestrator brief`.
+
 While notifications are enabled, the state of the watch and the reason for waiting to inject are written to `specdojo/orchestrator-attach/<project-id>.json` in the Git common directory (`git rev-parse --git-common-dir`). The file is rewritten at the end of each check by the watch, when the reason changes, when something is injected, and every 30 seconds, and it is deleted when attach ends. When notifications do not arrive, read this file to check the reason.
 
-| Field                      | Content                                                                                                                                                                                                             |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pid`, `provider`          | The process of attach and the provider                                                                                                                                                                              |
-| `pattern_verified_version` | The version of the provider in which the patterns for recognizing the wait for input were confirmed. If it differs from the version of the running provider, the wait for input may not be recognized               |
-| `updated_at`               | The time of the last write. If it is more than 30 seconds old, attach has stopped                                                                                                                                   |
-| `watch`                    | The state of the watch (`running` or `stopped`), the time of the last check (`last_check_at`), and the reason it stopped (`error`)                                                                                  |
-| `waiting`                  | What is waiting to be injected (`kind`: `notice`, `update`, or `resume`), the time the wait started (`since`), and the current reason (`reason`) and when it started (`reason_since`). `null` if nothing is waiting |
-| `waiting.screen`           | The last lines of the screen used for the recognition when the reason is `output`, `busy`, `confirm`, or `unknown`. `null` for other reasons                                                                        |
-| `last_injected_at`         | The time of the last injection                                                                                                                                                                                      |
-| `usage_limit`              | The record of the usage limit last found with `claude`. It is kept until the next limit even after the limit is lifted. `null` if there is none yet                                                                 |
-| `unread_limit_screens`     | With `claude`, the screens that had wording like a limit but could not be read as a limit. Up to the latest 10                                                                                                      |
+| Field                      | Content                                                                                                                                                                                                                        |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `pid`, `provider`          | The process of attach and the provider                                                                                                                                                                                         |
+| `pattern_verified_version` | The version of the provider in which the patterns for recognizing the wait for input were confirmed. If it differs from the version of the running provider, the wait for input may not be recognized                          |
+| `updated_at`               | The time of the last write. If it is more than 30 seconds old, attach has stopped                                                                                                                                              |
+| `watch`                    | The state of the watch (`running` or `stopped`), the time of the last check (`last_check_at`), and the reason it stopped (`error`)                                                                                             |
+| `messages`                 | The check of the message inbox, with the same content as `watch`. It becomes `stopped` on a failure and returns to `running` when the inbox can be read again. Absent for a project that does not use messages                 |
+| `waiting`                  | What is waiting to be injected (`kind`: `notice`, `update`, `message`, or `resume`), the time the wait started (`since`), and the current reason (`reason`) and when it started (`reason_since`). `null` if nothing is waiting |
+| `waiting.screen`           | The last lines of the screen used for the recognition when the reason is `output`, `busy`, `confirm`, or `unknown`. `null` for other reasons                                                                                   |
+| `last_injected_at`         | The time of the last injection                                                                                                                                                                                                 |
+| `usage_limit`              | The record of the usage limit last found with `claude`. It is kept until the next limit even after the limit is lifted. `null` if there is none yet                                                                            |
+| `unread_limit_screens`     | With `claude`, the screens that had wording like a limit but could not be read as a limit. Up to the latest 10                                                                                                                 |
 
 `waiting.reason` is one of the following.
 
@@ -408,7 +423,7 @@ It returns exit code 0 when all items were triaged, 2 when there are items that 
 
 ### 1.10. orchestrator message
 
-`orchestrator message` lets a coordinator and the orchestrators of the projects it manages (below, “managed projects”) exchange instructions, questions, and replies, whichever CLI they use. It is an experimental feature, and works only when `coordinator.messages.enabled` in the coordinator's settings is `true` (see the [[specdojo:specdojo-config-reference|SpecDojo Configuration Reference]]). Nothing appears on the recipient's screen, so the recipient checks the counts with `orchestrator brief` at startup and between pieces of work, and reads with `message read`.
+`orchestrator message` lets a coordinator and the orchestrators of the projects it manages (below, “managed projects”) exchange instructions, questions, and replies, whichever CLI they use. It is an experimental feature, and works only when `coordinator.messages.enabled` in the coordinator's settings is `true` (see the [[specdojo:specdojo-config-reference|SpecDojo Configuration Reference]]). The recipient checks the counts with `orchestrator brief` at startup and between pieces of work, and reads with `message read`. When the recipient is waiting for input inside `orchestrator attach`, one line with the count of messages that arrived is injected into its screen.
 
 A message is not an approval. The recipient may act only within what is already approved. The commands write only to the local message inbox; they write nothing to the register, Git commits, or runs, and no approval check looks at messages.
 
@@ -454,11 +469,11 @@ specdojo orchestrator message tell --project prj-0000 --to prj-0001 --body-file 
 
 The sending commands show the state of the recipient. `ask` does not send to an `absent` recipient unless `--leave` is given. `tell` and `reply` leave the message even when the recipient is `absent`.
 
-| State      | Condition                                                                                                                           |
-| ---------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `attached` | The status file of `orchestrator attach` was updated within 90 seconds, its watch is running, and the provider has a screen pattern |
-| `recent`   | `message read` or `message list` was used within 60 minutes                                                                         |
-| `absent`   | Neither                                                                                                                             |
+| State      | Condition                                                                                                                                                |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `attached` | The status file of `orchestrator attach` was updated within 90 seconds, its check of the message inbox is running, and the provider has a screen pattern |
+| `recent`   | `message read` or `message list` was used within 60 minutes                                                                                              |
+| `absent`   | Neither                                                                                                                                                  |
 
 **Reading**
 
