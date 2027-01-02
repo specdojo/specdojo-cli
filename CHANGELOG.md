@@ -18,6 +18,7 @@ SpecDojo の利用者に影響する変更を記録します。
 - 印に決める人と決める時機を添える書き方（例:「決める人: `PO`、決める時機: 受入試験の前」）を、ドキュメントメタ情報標準の「文脈の目印」に定めました。非機能要件・受入条件（SAC・BAC）・影響調査の rulebook・recipe・template・sample と、採点の観点 `vp-qe-config-validity` をこの書き方にそろえました。まだ行っていない受入の試行は、印を付けず普通の文で書きます。観点の文が変わったため、評価に使った観点の版を見る review の前の鮮度の判定で、既存の結果が古いと出ることがあります（PJR-CW9C）。
 - 配るオーケストレーターの許可の設定（claude・codex・antigravity・opencode）と、統括の許可の設定（claude・codex）で、起動時に読む `orchestrator brief` を確認なしで実行できるようにしました。画面の無い起動で断られるのを防ぐためです。許すのは読むだけの `orchestrator brief` だけで、`orchestrator handoff` などの扱いは変わりません。既存のリポジトリの設定は自動では変わりません。`npx specdojo update --files-only` で差分を確かめて取り込んでください（PJR-1E0P）。
 - exec 設定ガイド（日本語・英語）に「無人で動かすときの推奨の環境」を足しました。agent を動かすコンテナと親検証をやり直すコンテナを分け、見せるフォルダ・認証情報・通信を絞る形です。実機で通しての試しは済んでいません（PJR-ZGR2）。
+- 文書サイトの `dev` で、`repos` と `SPECDOJO_DOCS_PRODUCT_REPOS` で取り込んだリポジトリの文書の編集・追加・削除が、起動し直さずに表示へ反映されるようにしました。Mermaid と D2 の図も作り直します。サイドバーと `[[id]]` のリンクが変わる変更（ページの追加・削除、表示名・文書 ID の変更）では、起動し直しが要ることを端末に示します。`build` の結果は変わりません（PJR-YJH8）。
 
 - `init --devcontainer` と `devcontainer scaffold` が、文書サイトのホスト側の番号を `devcontainer.json` に書かないようにしました。生成したときに空いていた番号が Git で共有され、後から埋まるとコンテナが起動しないためです。番号は、コンテナを作るときに起動スクリプト（`.specdojo/host/devcontainer-tmux.sh`）が 5173 から空いているものを選び、tmux に入る前に URL を（SSH 越しなら `LocalForward` の行も）示します。環境変数 `SPECDOJO_DOCS_PORT` で指定もできます。停止中のコンテナの番号が埋まっていて起動できないときは、理由と作り直しのコマンドを示します。`--devcontainer-port`・`--host-port` で指定した番号と、既存の `devcontainer.json` の固定の番号は変わりません。切り替え方は環境の準備ガイドの「文書サイトのホスト側の番号」にあります。起動スクリプトは `specdojo update --files-only` で取り込みます（PJR-9TQJ）。
 

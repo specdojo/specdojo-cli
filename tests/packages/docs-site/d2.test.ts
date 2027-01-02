@@ -24,6 +24,10 @@ import {
 import { generateD2Svgs } from "../../../packages/docs-site/src/gen-d2-svg.js";
 import { d2SvgAutoGenerate } from "../../../packages/docs-site/.vitepress/d2-auto-generate.js";
 import { mermaidAssets } from "../../../packages/docs-site/.vitepress/mermaid-assets.js";
+import {
+  createStagingSource,
+  stagingSourcesSync,
+} from "../../../packages/docs-site/.vitepress/staging-sources.js";
 
 vi.mock("node:child_process", async (importOriginal) => ({
   ...(await importOriginal<typeof ChildProcess>()),
@@ -171,7 +175,7 @@ describe("D2 SVG generation", () => {
     generateD2Svgs({ rootDir, outDir });
     expect(cli).not.toHaveBeenCalled();
     document(valid);
-    const plugin = d2SvgAutoGenerate({ rootDir, outDir, contentRoot: rootDir, syncFile: vi.fn() });
+    const plugin = d2SvgAutoGenerate({ rootDir, outDir, sources: [] });
     const build = plugin.buildStart;
     if (typeof build !== "function") throw new Error("build hook missing");
     await build.call({} as ThisParameterType<typeof build>, {} as Parameters<typeof build>[0]);
@@ -180,6 +184,49 @@ describe("D2 SVG generation", () => {
     expect(() =>
       build.call({} as ThisParameterType<typeof build>, {} as Parameters<typeof build>[0]),
     ).toThrow();
+  });
+});
+
+describe("D2 in documents staged from another folder", () => {
+  it("redraws the diagram after the edited, added or deleted document is staged", async () => {
+    const sourceDir = path.join(root, "shop");
+    mkdirSync(sourceDir);
+    const sources = [
+      createStagingSource({ sourceDir, destinationDir: path.join(rootDir, "shop") }),
+    ];
+    const listeners: Record<string, ((file: string) => void)[]> = {};
+    const send = vi.fn();
+    const server = {
+      config: { logger: { error: vi.fn() } },
+      watcher: {
+        add: vi.fn(),
+        on: (event: string, listener: (file: string) => void) => {
+          (listeners[event] ??= []).push(listener);
+        },
+      },
+      ws: { send },
+    };
+    for (const plugin of [
+      stagingSourcesSync(sources),
+      d2SvgAutoGenerate({ rootDir, outDir, sources }),
+    ]) {
+      const configure = plugin.configureServer;
+      if (typeof configure !== "function") throw new Error("configureServer hook missing");
+      await configure.call(undefined, server as unknown as Parameters<typeof configure>[0]);
+    }
+    const file = path.join(sourceDir, "diagram.md");
+    const emit = (event: string): void => listeners[event].forEach((listener) => listener(file));
+
+    writeFileSync(file, "```d2\na -> b\n```\n");
+    emit("add");
+    expect(readdirSync(outDir)).toEqual([`${d2SvgId("a -> b")}.svg`]);
+    writeFileSync(file, "```d2\na -> c\n```\n");
+    emit("change");
+    expect(readdirSync(outDir)).toEqual([`${d2SvgId("a -> c")}.svg`]);
+    rmSync(file);
+    emit("unlink");
+    expect(readdirSync(outDir)).toEqual([]);
+    expect(send).toHaveBeenCalledTimes(3);
   });
 });
 
@@ -198,8 +245,7 @@ describe("D2 without the CLI", () => {
     const plugin = d2SvgAutoGenerate({
       rootDir,
       outDir,
-      contentRoot: rootDir,
-      syncFile: vi.fn(),
+      sources: [{ sourceDir: rootDir, accepts: () => true, syncFile: vi.fn() }],
       cliState,
     });
     const assets = mermaidAssets(outDir, "/", "d2", () =>

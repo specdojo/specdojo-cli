@@ -26,6 +26,7 @@ import {
 import { scanLocaleSidebar } from "./locale-sidebar";
 import { mermaidAssets } from "./mermaid-assets";
 import { mermaidSvgAutoGenerate } from "./mermaid-auto-generate";
+import { stagingSourcesSync } from "./staging-sources";
 import {
   resolveExecRecordWikilink,
   resolveGitHubSource,
@@ -82,7 +83,6 @@ import * as path from "path";
 import { existsSync, readFileSync } from "node:fs";
 
 const WORKSPACE_ROOT = path.resolve(process.env.SPECDOJO_DOCS_ROOT ?? process.cwd());
-const CONTENT_ROOT = path.join(WORKSPACE_ROOT, "docs");
 const MERMAID_OUT_DIR = path.join(WORKSPACE_ROOT, ".vitepress", "mermaid");
 const D2_OUT_DIR = path.join(WORKSPACE_ROOT, ".vitepress", "d2");
 const d2CliState: D2CliState = { missing: false };
@@ -1392,18 +1392,13 @@ export default defineConfigWithTheme<SpecDojoThemeConfig>({
   vite: {
     publicDir: path.join(WORKSPACE_ROOT, "public"),
     plugins: [
-      mermaidSvgAutoGenerate({
-        rootDir: SITE_CONTENT_ROOT,
-        outDir: MERMAID_OUT_DIR,
-        contentRoot: CONTENT_ROOT,
-        syncFile: (file) => kataStaging.syncFile(file),
-      }),
+      stagingSourcesSync(kataStaging.sources),
+      mermaidSvgAutoGenerate({ rootDir: SITE_CONTENT_ROOT, outDir: MERMAID_OUT_DIR }),
       mermaidAssets(MERMAID_OUT_DIR, base),
       d2SvgAutoGenerate({
         rootDir: SITE_CONTENT_ROOT,
         outDir: D2_OUT_DIR,
-        contentRoot: CONTENT_ROOT,
-        syncFile: (file) => kataStaging.syncFile(file),
+        sources: kataStaging.sources,
         cliState: d2CliState,
       }),
       mermaidAssets(D2_OUT_DIR, base, "d2", () =>

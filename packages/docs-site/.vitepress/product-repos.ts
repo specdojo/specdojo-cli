@@ -308,11 +308,16 @@ export function resolveOwnProductLabel(env: NodeJS.ProcessEnv = process.env): st
   return asNonEmptyString(env[OWN_PRODUCT_LABEL_ENV]);
 }
 
+// 取り込まないファイル・フォルダの名前（一時のファイルやロックなどのドットで始まるものを含む）。
+export function isSkippedProductEntry(name: string): boolean {
+  return name.startsWith(".") || name === "node_modules";
+}
+
 function listFiles(root: string): string[] {
   const files: string[] = [];
   const visit = (current: string): void => {
     for (const entry of readdirSync(current, { withFileTypes: true })) {
-      if (entry.name.startsWith(".") || entry.name === "node_modules") continue;
+      if (isSkippedProductEntry(entry.name)) continue;
       const absolutePath = path.join(current, entry.name);
       if (entry.isDirectory()) visit(absolutePath);
       else if (entry.isFile()) files.push(path.relative(root, absolutePath));
