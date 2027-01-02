@@ -39,6 +39,12 @@ export const DEV_EXEC_RECORD_SRC_EXCLUDE = [
   "docs/**/execution/grade/results/**",
 ];
 
+// 上の除外と同じ範囲の、run のたびに増える実行の記録か。dev のサイドバーと索引の作り直しのきっかけにしない。
+export const isRunRecordPath = (relativePath: string): boolean =>
+  /(^|\/)execution\/(?:runs|exec|jobs\/runs|routines\/failures|grade\/(?:results|generated\/runs))\//.test(
+    relativePath.replace(/\\/g, "/"),
+  );
+
 export interface SrcExcludeOptions {
   command: string | undefined;
   includeExecRecords: boolean;

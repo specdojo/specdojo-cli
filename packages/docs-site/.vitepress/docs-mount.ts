@@ -1,6 +1,11 @@
-import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import * as path from "node:path";
-import { copyIfChanged, isSkippedProductEntry } from "./product-repos.js";
+import {
+  copyIfChanged,
+  isSkippedProductEntry,
+  rewritePage,
+  writeIfChanged,
+} from "./product-repos.js";
 import type { Warn } from "./product-repos.js";
 import { createStagingSource } from "./staging-sources.js";
 import type { StagingSource } from "./staging-sources.js";
@@ -93,7 +98,7 @@ export function stageDocsMount(
   mount: DocsMount,
   stagingRoot: string,
   warn: Warn = console.warn,
-): { files: string[]; indexPage: string } {
+): string[] {
   const siteDir = path.normalize(mount.siteDir);
   const files: string[] = [];
   for (const file of listMountFiles(mount)) {
@@ -107,28 +112,35 @@ export function stageDocsMount(
       if (code !== "ENOENT") warn(`[coordinator] skip ${file} of ${mount.text}: ${message}`);
     }
   }
-  const indexPage = mount.renderIndexPage(stagingRoot);
   const indexPath = path.join(siteDir, "index.md");
   if (!files.includes(indexPath)) {
-    mkdirSync(path.join(stagingRoot, siteDir), { recursive: true });
-    writeFileSync(path.join(stagingRoot, indexPath), indexPage, "utf8");
+    writeIfChanged(path.join(stagingRoot, indexPath), mount.renderIndexPage(stagingRoot));
     files.push(indexPath);
   }
-  return { files, indexPage };
+  return files;
 }
 
-export function createDocsMountSource(
+// dev の途中で、取り込む側に index.md が無いときの入口のページを、今の文書から作り直し、その内容を返す。
+// previous は前に返した内容。
+export function refreshMountIndexPage(
   mount: DocsMount,
   stagingRoot: string,
-  indexPage: string,
-  beforeSync: (destination: string) => void,
-): StagingSource {
+  previous: string | undefined,
+): string | undefined {
+  if (existsSync(path.join(mount.sourceDir, "index.md"))) return undefined;
+  const content = mount.renderIndexPage(stagingRoot);
+  const indexPath = path.join(stagingRoot, path.normalize(mount.siteDir), "index.md");
+  rewritePage(indexPath, content, previous);
+  return content;
+}
+
+export function createDocsMountSource(mount: DocsMount, stagingRoot: string): StagingSource {
   return createStagingSource({
     sourceDir: mount.sourceDir,
     destinationDir: path.join(stagingRoot, path.normalize(mount.siteDir)),
     accepts: (relativePath) => isMountedFile(relativePath, mount.executionDirs),
-    fallback: (relativePath) => (relativePath === "index.md" ? indexPage : undefined),
-    beforeSync,
+    fallback: (relativePath) =>
+      relativePath === "index.md" ? mount.renderIndexPage(stagingRoot) : undefined,
   });
 }
 

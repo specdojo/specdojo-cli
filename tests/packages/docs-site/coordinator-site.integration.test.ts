@@ -1,7 +1,6 @@
-import { spawn, spawnSync, type ChildProcess } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { readFileSync, rmSync } from "node:fs";
-import { createServer } from "node:net";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   createCoordinatorDocsFixture,
@@ -11,72 +10,34 @@ import {
   writeFixtureFile,
   type CoordinatorDocsFixture,
 } from "../../helpers/coordinator-docs-fixture.js";
+import {
+  DOCS_SITE_BIN,
+  docsSiteEnv,
+  startDocsSiteDev,
+  type DocsSiteDevServer,
+} from "../../helpers/docs-site-dev-server.js";
 
-const BIN = resolve(import.meta.dirname, "../../../packages/docs-site/bin/specdojo-docs-site.js");
 const MANAGED = /prj-0001|prj-0002|prj-0009|partner|shop|common|hub-prj|Stale copy/i;
-
-function freePort(): Promise<number> {
-  return new Promise((done, fail) => {
-    const server = createServer();
-    server.once("error", fail);
-    server.listen(0, "127.0.0.1", () => {
-      const address = server.address();
-      server.close(() => done(typeof address === "object" && address ? address.port : 0));
-    });
-  });
-}
 
 describe("docs-site of a coordinator project", () => {
   let fixture: CoordinatorDocsFixture;
-  let server: ChildProcess | undefined;
-  const env = (): NodeJS.ProcessEnv => {
-    const { SPECDOJO_PROJECT: _project, SPECDOJO_LOCAL_CONFIG: _local, ...rest } = process.env;
-    // kata の複製と図の生成を起こさないよう、workspace 自身を package ルートに見せる。
-    return { ...rest, SPECDOJO_PACKAGE_ROOT: fixture.hub };
-  };
+  let server: DocsSiteDevServer | undefined;
 
   beforeEach(() => {
     fixture = createCoordinatorDocsFixture();
     linkDocsSiteDependencies(fixture.hub);
   });
   afterEach(async () => {
-    if (server && server.exitCode === null) {
-      const exited = new Promise((done) => server!.once("exit", done));
-      // bin は VitePress を子として起動するため、まとめて止める。
-      process.kill(-server.pid!, "SIGTERM");
-      await exited;
-    }
+    await server?.stop();
     server = undefined;
     rmSync(fixture.base, { recursive: true, force: true });
   });
 
   it("dev で表示して編集を反映し、その後の build には管理する project を残さない", async () => {
     const before = [fixture.worktree, fixture.other].map(snapshotTree);
-    const port = await freePort();
-    let log = "";
-    // localhost の向き先（IPv4・IPv6）は環境で変わるため、待ち受ける番地を決める。
-    const address = ["--port", String(port), "--host", "127.0.0.1"];
-    server = spawn(process.execPath, [BIN, "dev", fixture.hub, ...address], {
-      cwd: fixture.hub,
-      env: env(),
-      detached: true,
-      stdio: ["ignore", "pipe", "pipe"],
-    });
-    for (const stream of [server.stdout!, server.stderr!]) {
-      stream.on("data", (chunk) => (log += String(chunk)));
-    }
-    const fetchPage = async (page: string): Promise<string> => {
-      const response = await fetch(`http://127.0.0.1:${port}/docs/ja/${page}?import`);
-      return `${response.status} ${await response.text()}`;
-    };
-    await vi.waitFor(
-      async () => expect(await fetchPage("projects/prj-0000/prj-overview.md")).toMatch(/^200/),
-      {
-        timeout: 60_000,
-        interval: 500,
-      },
-    );
-    expect(log).toContain('skip managed project "missing"');
+    server = await startDocsSiteDev(fixture.hub, "projects/prj-0000/prj-overview.md");
+    const { fetchPage } = server;
+    expect(server.log()).toContain('skip managed project "missing"');
 
     const local = await fetchPage("projects/prj-0001/020-definition/prj-overview.md");
     expect(local).toContain("Local overview");
@@ -100,9 +61,9 @@ describe("docs-site of a coordinator project", () => {
       { timeout: 20_000, interval: 300 },
     );
 
-    const build = spawnSync(process.execPath, [BIN, "build", fixture.hub], {
+    const build = spawnSync(process.execPath, [DOCS_SITE_BIN, "build", fixture.hub], {
       cwd: fixture.hub,
-      env: env(),
+      env: docsSiteEnv(fixture.hub),
       encoding: "utf8",
     });
     expect(build.status, build.stderr + build.stdout).toBe(0);

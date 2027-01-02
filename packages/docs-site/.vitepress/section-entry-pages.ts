@@ -1,5 +1,6 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import * as path from "node:path";
+import { rewritePage } from "./product-repos.js";
 import type { SidebarItem } from "./sidebar-config.js";
 
 // grade の結果（execution/grade/）と報告（execution/reports/）をサイドバーに 1 件ずつ並べるか（PJR-KTGQ）。
@@ -117,6 +118,7 @@ export function writeSectionEntryPages(
   workspaceRoot: string,
   stagingRoot: string,
   projectDirs: string[],
+  previous?: ReadonlyMap<string, string>,
 ): Map<string, string> {
   const generated = new Map<string, string>();
   for (const projectDir of projectDirs) {
@@ -144,8 +146,7 @@ export function writeSectionEntryPages(
       ];
       const content = lines.join("\n");
       generated.set(relativeIndex, content);
-      mkdirSync(path.dirname(path.join(stagingRoot, relativeIndex)), { recursive: true });
-      writeFileSync(path.join(stagingRoot, relativeIndex), content, "utf8");
+      rewritePage(path.join(stagingRoot, relativeIndex), content, previous?.get(relativeIndex));
     }
   }
   return generated;

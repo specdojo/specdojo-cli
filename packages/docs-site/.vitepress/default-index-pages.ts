@@ -1,5 +1,6 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import * as path from "node:path";
+import { rewritePage } from "./product-repos.js";
 
 // 利用リポジトリに docs/index.md や project の index.md が無いと、サイトの土台
 // （/<base>/）と project のトップ（/ja/projects/<project-id>/）が 404 になる。
@@ -206,14 +207,13 @@ export function writeDefaultIndexPages(
   workspaceRoot: string,
   stagingRoot: string,
   options: DefaultIndexPageOptions = {},
+  previous?: ReadonlyMap<string, string>,
 ): Map<string, string> {
   const generated = new Map<string, string>();
   const write = (relativePath: string, content: string): void => {
     generated.set(relativePath, content);
     if (existsSync(path.join(workspaceRoot, relativePath))) return;
-    const destination = path.join(stagingRoot, relativePath);
-    mkdirSync(path.dirname(destination), { recursive: true });
-    writeFileSync(destination, content, "utf8");
+    rewritePage(path.join(stagingRoot, relativePath), content, previous?.get(relativePath));
   };
 
   // project のトップを先に用意し、サイトのトップから存在するページとしてリンクできるようにする。

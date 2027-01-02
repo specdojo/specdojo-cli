@@ -1,7 +1,6 @@
-import { copyFileSync, lstatSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, lstatSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import * as path from "node:path";
 import type { HmrContext, Plugin, ViteDevServer } from "vite";
-import { readMarkdownDocId } from "./product-repos.js";
 
 // dev の間、閲覧用ツリーの元になるフォルダ（利用リポジトリの docs/、repos で宣言したリポジトリの
 // docs/ja/product/ など）を監視し、変わったファイルを閲覧用ツリーへ写す。元のフォルダには書き込まない。
@@ -30,7 +29,7 @@ export function copyUnlessMissing(source: string, destination: string): boolean 
   }
 }
 
-function relativeWithin(directory: string, file: string): string | undefined {
+export function relativeWithin(directory: string, file: string): string | undefined {
   const relative = path.relative(directory, file);
   return relative === "" ||
     relative === ".." ||
@@ -65,8 +64,6 @@ export function createStagingSource(options: {
   accepts?: (relativePath: string) => boolean;
   // 元のファイルが無いときに写し先へ置く内容（自動で用意する入口のページなど）。無ければ写し先を消す。
   fallback?: (relativePath: string) => string | undefined;
-  // 写し先を変える直前に、そのパスで呼ぶ。
-  beforeSync?: (destination: string) => void;
 }): StagingSource {
   const acceptedPath = (file: string): string | undefined => {
     const relative = relativeWithin(options.sourceDir, file);
@@ -79,7 +76,6 @@ export function createStagingSource(options: {
       const relative = acceptedPath(file);
       if (relative === undefined) return;
       const destination = path.join(options.destinationDir, relative);
-      options.beforeSync?.(destination);
       // 確かめてから写す間にも消えうるため、写せなかったときも消えたものとして扱う。
       if (isPlainFile(options.sourceDir, relative) && copyUnlessMissing(file, destination)) return;
       const content = options.fallback?.(relative);
@@ -90,61 +86,6 @@ export function createStagingSource(options: {
       mkdirSync(path.dirname(destination), { recursive: true });
       writeFileSync(destination, content, "utf8");
     },
-  };
-}
-
-// サイドバーの項目・表示名と [[id]] の解決に使う部分。ページが無ければ undefined。
-function navigationKey(file: string): string | undefined {
-  let content: string;
-  try {
-    content = readFileSync(file, "utf8");
-  } catch {
-    return undefined;
-  }
-  const frontmatter = content.match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1] ?? "";
-  return JSON.stringify([
-    readMarkdownDocId(content),
-    frontmatter.match(/^(?:title|name):.*$/gm),
-    content.match(/^#\s+.+$/m)?.[0],
-  ]);
-}
-
-// サイドバーと [[id]] の索引は設定の読み込み時に作るため、ページの追加・削除と、表示名・id の変更は
-// dev を起動し直すまで反映されない。自動では起動し直さず、端末にそう示す。
-// 戻り値は、閲覧用ツリーのファイルを変える直前に呼ぶ。まとまった変更は 1 回にまとめて示す。
-export function createRestartNotice(
-  stagingRoot: string,
-  log: (message: string) => void = console.warn,
-  delayMs = 1000,
-): (destination: string) => void {
-  const pages = new Map<string, { atStart: string | undefined; noticed: string | undefined }>();
-  let timer: NodeJS.Timeout | undefined;
-  const flush = (): void => {
-    const changed: string[] = [];
-    for (const [file, page] of pages) {
-      const current = navigationKey(file);
-      if (current !== page.atStart && current !== page.noticed) {
-        changed.push(path.relative(stagingRoot, file).split(path.sep).join("/"));
-      }
-      page.noticed = current;
-    }
-    if (changed.length === 0) return;
-    const shown = changed.slice(0, 3).join(", ");
-    const rest = changed.length > 3 ? `, and ${changed.length - 3} more` : "";
-    log(
-      `[docs-sync] ${shown}${rest}: page added, removed, or its title or id changed. ` +
-        `The page itself is up to date; restart dev (press "r") to update the sidebar and [[id]] links.`,
-    );
-  };
-  return (destination) => {
-    if (!destination.endsWith(".md")) return;
-    if (!pages.has(destination)) {
-      const atStart = navigationKey(destination);
-      pages.set(destination, { atStart, noticed: atStart });
-    }
-    if (timer) clearTimeout(timer);
-    timer = setTimeout(flush, delayMs);
-    timer.unref();
   };
 }
 

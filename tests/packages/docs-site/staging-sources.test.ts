@@ -17,8 +17,6 @@ import {
   stageBundledKata,
 } from "../../../packages/docs-site/.vitepress/kata-staging.js";
 import {
-  createRestartNotice,
-  createStagingSource,
   onStagingSourceEvent,
   stagingSourcesSync,
 } from "../../../packages/docs-site/.vitepress/staging-sources.js";
@@ -58,7 +56,6 @@ describe("docs-site staging sources", () => {
   });
 
   afterEach(() => {
-    vi.useRealTimers();
     vi.restoreAllMocks();
     if (originalPackageRoot === undefined) delete process.env.SPECDOJO_PACKAGE_ROOT;
     else process.env.SPECDOJO_PACKAGE_ROOT = originalPackageRoot;
@@ -142,46 +139,17 @@ describe("docs-site staging sources", () => {
     expect(readFileSync(join(staged, "010-x/a.md"), "utf8")).toBe("# a\n");
   });
 
-  describe("restart notice", () => {
-    const page = (id: string, title: string, body = ""): string =>
-      `---\nspecdojo:\n  id: ${id}\n---\n\n# ${title}\n${body}`;
+  it("入口のページを今の文書に合わせて作り直し、同時の build が書き換えたものは書き戻さない", () => {
+    const result = stage();
+    const top = join(result.stagingRoot, "docs/index.md");
+    const initial = readFileSync(top, "utf8");
+    result.refreshEntryPages();
+    expect(readFileSync(top, "utf8")).toBe(initial);
 
-    it("追加・削除・表示名や id の変更だけを、まとめて 1 回示す", () => {
-      vi.useFakeTimers();
-      const log = vi.fn();
-      const source = createStagingSource({
-        sourceDir: product,
-        destinationDir: staged,
-        beforeSync: createRestartNotice(join(workspace, KATA_STAGING_DIR_NAME), log),
-      });
-      const put = (file: string, content: string): void => {
-        write(join(product, file), content);
-        source.syncFile(join(product, file));
-      };
-      write(join(staged, "a.md"), page("a", "A"));
-
-      // 本文だけの変更と、書き込み途中の空のファイルでは示さない。
-      put("a.md", "");
-      put("a.md", page("a", "A", "body\n"));
-      vi.runAllTimers();
-      expect(log).not.toHaveBeenCalled();
-
-      put("a.md", page("a2", "A"));
-      put("b.md", page("b", "B"));
-      put("c.yaml", "a: 1\n");
-      vi.runAllTimers();
-      expect(log).toHaveBeenCalledOnce();
-      expect(log.mock.calls[0]![0]).toMatch(
-        /docs\/ja\/product\/shop\/a\.md, docs\/ja\/product\/shop\/b\.md: .*restart dev/,
-      );
-
-      // 同じ変更を繰り返し示さず、起動時の状態へ戻ったページは示さない。
-      put("a.md", page("a2", "A", "more\n"));
-      rmSync(join(product, "b.md"));
-      source.syncFile(join(product, "b.md"));
-      vi.runAllTimers();
-      expect(log).toHaveBeenCalledOnce();
-    });
+    write(top, "# built\n");
+    result.refreshEntryPages();
+    result.refreshEntryPages();
+    expect(readFileSync(top, "utf8")).toBe("# built\n");
   });
 
   describe("with a Vite server", () => {
