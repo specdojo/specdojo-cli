@@ -109,7 +109,7 @@ import {
   reviewSubjectPaths,
 } from "./schedule-prepare.js";
 import { readLaterHumanFinalizeTaskIds } from "../finalize-gate.js";
-import { reviewResultVerdict, reviewTaskBlockReason } from "../review-completion.js";
+import { reviewTaskBlockReason } from "../review-completion.js";
 import {
   captureReviewSubjects,
   changedReviewSubjectReason,
@@ -851,6 +851,8 @@ export async function runInPlaceMode(opts: RunOpts): Promise<void> {
   // permission-denied tool call is fed back as a tool error and the model ends its turn
   // normally. The agent's core duty is to fill the result while preserving its scaffold
   // frontmatter, so treat an incomplete or modified result as a block even on exit 0.
+  // 隔離した実行（runPreparedTask）と同じく、review の保留、review の対象の変更、result の未記入の
+  // 順に調べる。止まる理由が重なっても最初の理由を残すため、止まった後は次を調べない。
   let effectiveExit = exitCode;
   if (exitCode === 0 && task && resultPath) {
     enforceScheduleKataReview({ task, catalogPath, resultPath, projectId, rootDir: repoRoot });
@@ -866,16 +868,13 @@ export async function runInPlaceMode(opts: RunOpts): Promise<void> {
           laterFinalizeTaskIds: () => readLaterHumanFinalizeTaskIds(schedulePath, task.id),
         })
       : undefined;
-  // verdict を読めずに止めたときは、読めなかった値と次の操作を、後の未記入の理由で上書きしない。
-  const stoppedByUnreadableVerdict =
-    !!reviewBlockReason && !!resultPath && reviewResultVerdict(resultPath) === undefined;
   if (reviewBlockReason) {
     effectiveExit = 1;
     blockReason = reviewBlockReason;
     process.stdout.write(`run blocked: ${label} (${reviewBlockReason})\n`);
   }
   const subjectChanges =
-    exitCode === 0
+    effectiveExit === 0
       ? changedReviewSubjects(
           reviewSubjects,
           { integration: { rootDir: repoRoot, executionPath } },
@@ -895,8 +894,7 @@ export async function runInPlaceMode(opts: RunOpts): Promise<void> {
     process.stdout.write(`run blocked: ${label} (${blockReason})\n`);
   }
   if (
-    exitCode === 0 &&
-    !stoppedByUnreadableVerdict &&
+    effectiveExit === 0 &&
     resultPath &&
     task &&
     isResultUnfilled(resultPath, task.mode ?? "edit", resultScaffold)

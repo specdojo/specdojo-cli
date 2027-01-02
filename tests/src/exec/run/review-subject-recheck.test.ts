@@ -12,6 +12,7 @@ import { runWithRetry } from "../../../../src/exec/run/agent.js";
 import { spawnBlock, spawnComplete } from "../../../../src/exec/run/mode-shared.js";
 import type { PreparedTask } from "../../../../src/exec/run/schedule-prepare.js";
 import { runPreparedTask } from "../../../../src/exec/run/schedule-task.js";
+import { REVIEW_STOP_REASON_CASES, reviewedResult } from "./review-stop-reason-cases.js";
 
 vi.mock(import("../../../../src/exec/run/agent.js"), async (importOriginal) => ({
   ...(await importOriginal()),
@@ -211,5 +212,26 @@ describe("runPreparedTask review verdict check", () => {
     const recorded = readFileSync(join(worktree, RUN, "result.md"), "utf8");
     expect(recorded).toContain("status: blocked");
     expect(recorded).toContain("block_reason:");
+  });
+});
+
+describe("runPreparedTask overlapping stop reasons", () => {
+  it.each(REVIEW_STOP_REASON_CASES)("keeps the first reason: $name", async (stop) => {
+    reviewAgent(
+      () => {
+        if (stop.changesSubject) write(join(repo, DOC), "# A changed\n");
+      },
+      reviewedResult(RESULT, stop),
+    );
+
+    const result = await run(
+      preparedReview(stop.gradeOutcome ? { reviewGradeOutcome: stop.gradeOutcome } : {}),
+    );
+
+    expect(result).toBe("failure");
+    expect(spawnBlock).toHaveBeenCalledOnce();
+    for (const text of stop.expected) {
+      expect(vi.mocked(spawnBlock).mock.calls[0]![3]).toContain(text);
+    }
   });
 });
