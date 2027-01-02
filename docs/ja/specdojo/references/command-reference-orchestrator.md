@@ -131,19 +131,34 @@ Claude Code には、リセットの後に自分で続ける標準の自動継�
 
 合図だけを止めるには `--no-resume-after-limit` を付けます。上限の間に通知を止める動きは残ります。
 
+統括との伝言（`orchestrator message`）を使う project では、register とは別に 5 秒ごとに受信箱を確かめ、未読があれば、待ち受けのときに次の 1 行を入れます。文面は件数と読むコマンドだけで、伝言の本文・送り主・対象の項目は入れません。
+
+```text
+[specdojo] 伝言 2 件（返事の要るもの 1）。読む: specdojo orchestrator message read --project prj-0001
+```
+
+- 件数は、その 1 行で知らせる伝言だけを数えます。続けて届いた伝言は 5 秒まとめます。
+- 同じ伝言は 1 回だけ知らせ、読まれないまま 30 分たったら、もう 1 回だけ知らせます。attach を起動し直すと、未読を知らせ直します。
+- 自分が送った問いが返事の無いまま期限を過ぎたときは、`[specdojo] 返事が無いまま期限の切れた伝言 1 件。…` の 1 行を 1 回入れます。attach の起動より前に切れたものは入れず、`orchestrator brief` の件数に出ます。
+- 入れる条件は register の通知と同じです。重なったときは、再開の合図、版の更新、伝言、register の通知の順に 1 つずつ入れます。register の確認が遅いときや失敗したときも、伝言は知らせます。
+- 受信箱を読めないときは、stderr へ 1 回だけ示し、5 秒ごとに確かめ直します。
+- 伝言を使うかは起動のときに決めます。`coordinator.messages.enabled` を変えたら、attach を起動し直してください。
+- `--no-notify` と、画面の型が無い provider では入れません。`orchestrator brief` で確かめてください。
+
 通知を入れる間は、監視の状態と、注入を待っている理由を、Git の共通ディレクトリ（`git rev-parse --git-common-dir`）の `specdojo/orchestrator-attach/<project-id>.json` に書きます。監視の確認の終わり・理由の変化・注入のときと、30 秒ごとに書き直し、attach が終わったら消します。通知が届かないときは、このファイルを読んで理由を確かめます。
 
-| 項目                       | 中身                                                                                                                                                                 |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pid`・`provider`          | attach のプロセスと provider                                                                                                                                         |
-| `pattern_verified_version` | 待ち受けの見分けの型を確かめた provider の版。動いている provider の版と違うと、待ち受けを見分けられないことがある                                                   |
-| `updated_at`               | 最後に書いた時刻。30 秒より古ければ attach は止まっている                                                                                                            |
-| `watch`                    | 監視の状態（`running`・`stopped`）、最後の確認の時刻（`last_check_at`）、止まった理由（`error`）                                                                     |
-| `waiting`                  | 注入を待っているもの（`kind`: `notice`・`update`・`resume`）、待ち始めた時刻（`since`）、今の理由（`reason`）とその始まり（`reason_since`）。待っていなければ `null` |
-| `waiting.screen`           | 理由が `output`・`busy`・`confirm`・`unknown` のときの、見分けに使った画面の末尾の行。ほかの理由では `null`                                                          |
-| `last_injected_at`         | 最後に注入した時刻                                                                                                                                                   |
-| `usage_limit`              | `claude` で最後に見つけた利用上限の記録。解けた後も次の上限まで残す。まだ無ければ `null`                                                                             |
-| `unread_limit_screens`     | `claude` で、上限らしい文言があるのに上限と読めなかった画面。新しい 10 件まで                                                                                        |
+| 項目                       | 中身                                                                                                                                                                            |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pid`・`provider`          | attach のプロセスと provider                                                                                                                                                    |
+| `pattern_verified_version` | 待ち受けの見分けの型を確かめた provider の版。動いている provider の版と違うと、待ち受けを見分けられないことがある                                                              |
+| `updated_at`               | 最後に書いた時刻。30 秒より古ければ attach は止まっている                                                                                                                       |
+| `watch`                    | 監視の状態（`running`・`stopped`）、最後の確認の時刻（`last_check_at`）、止まった理由（`error`）                                                                                |
+| `messages`                 | 伝言の受信箱の確認。中身は `watch` と同じで、失敗すると `stopped`、次に読めると `running` に戻る。伝言を使わない project には無い                                               |
+| `waiting`                  | 注入を待っているもの（`kind`: `notice`・`update`・`message`・`resume`）、待ち始めた時刻（`since`）、今の理由（`reason`）とその始まり（`reason_since`）。待っていなければ `null` |
+| `waiting.screen`           | 理由が `output`・`busy`・`confirm`・`unknown` のときの、見分けに使った画面の末尾の行。ほかの理由では `null`                                                                     |
+| `last_injected_at`         | 最後に注入した時刻                                                                                                                                                              |
+| `usage_limit`              | `claude` で最後に見つけた利用上限の記録。解けた後も次の上限まで残す。まだ無ければ `null`                                                                                        |
+| `unread_limit_screens`     | `claude` で、上限らしい文言があるのに上限と読めなかった画面。新しい 10 件まで                                                                                                   |
 
 `waiting.reason` は次のどれかです。
 
@@ -406,7 +421,7 @@ specdojo orchestrator inbox-triage --project prj-0001 --by <review-agent> --max-
 
 ### 1.10. orchestrator message
 
-`orchestrator message` は、統括と、統括が管理する project（以下「個別」）のオーケストレーターが、CLI の種類を問わずに指示・問い・返事を送り合うコマンドです。試験的な機能で、統括の設定の `coordinator.messages.enabled` が `true` のときだけ使えます（[[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]]）。相手の画面には何も出ないため、受けた側が、始めるときと作業の区切りに `orchestrator brief` で件数を見て、`message read` で読みます。
+`orchestrator message` は、統括と、統括が管理する project（以下「個別」）のオーケストレーターが、CLI の種類を問わずに指示・問い・返事を送り合うコマンドです。試験的な機能で、統括の設定の `coordinator.messages.enabled` が `true` のときだけ使えます（[[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]]）。受けた側は、始めるときと作業の区切りに `orchestrator brief` で件数を見て、`message read` で読みます。相手が `orchestrator attach` の中で待ち受けているときは、届いた件数が画面に 1 行で入ります。
 
 伝言は承認ではありません。受けた側が動いてよいのは、すでに承認された範囲の中だけです。コマンドが書くのは手元の受信箱だけで、登録簿・Git の commit・実行には何も書かず、どの承認の検査も伝言を見ません。
 
@@ -452,11 +467,11 @@ specdojo orchestrator message tell --project prj-0000 --to prj-0001 --body-file 
 
 送るコマンドは、相手の状態を出します。`ask` は、相手が `absent` なら `--leave` を付けない限り送りません。`tell` と `reply` は `absent` でも残します。
 
-| 状態       | 条件                                                                                                           |
-| ---------- | -------------------------------------------------------------------------------------------------------------- |
-| `attached` | `orchestrator attach` の状態のファイルが 90 秒以内に更新され、監視が動き、画面の型がある provider で動いている |
-| `recent`   | 60 分以内に `message read` か `message list` を使った                                                          |
-| `absent`   | どちらでもない                                                                                                 |
+| 状態       | 条件                                                                                                                   |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `attached` | `orchestrator attach` の状態のファイルが 90 秒以内に更新され、受信箱の確認が動き、画面の型がある provider で動いている |
+| `recent`   | 60 分以内に `message read` か `message list` を使った                                                                  |
+| `absent`   | どちらでもない                                                                                                         |
 
 **読むとき**
 

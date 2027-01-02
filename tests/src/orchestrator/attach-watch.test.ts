@@ -54,6 +54,20 @@ it("replaces the watch with the same arguments and leaves the cursor intact; rep
   expect(next.kill).toHaveBeenCalledWith("SIGKILL");
 });
 
+it("starts a new process at the next check after the process exited", async () => {
+  const dead = child();
+  const next = child();
+  fork.mockReturnValueOnce(dead).mockReturnValueOnce(next);
+  const watch = createWatchProcess<{ count: number }>({ args: [], modulePath: "/watch.js" });
+  const failed = watch.check();
+  dead.emit("exit", null, "SIGKILL");
+  await expect(failed).rejects.toThrow("exited (SIGKILL)");
+  const again = watch.check();
+  next.emit("message", { result: { count: 1 } });
+  await expect(again).resolves.toEqual({ count: 1 });
+  watch.close();
+});
+
 it("keeps the first version and latest fingerprint across consecutive watch replacements", async () => {
   const old = child();
   const middle = child();

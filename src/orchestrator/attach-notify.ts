@@ -22,7 +22,7 @@ function changeKey(change: RegisterChange): string {
 }
 
 /** ラベルは設定から取るが、念のため 1 行に収まる文字だけにする。 */
-function safeLabel(label: string): string {
+export function safeLabel(label: string): string {
   return label.replace(/[^\w.:@/-]/g, "") || "-";
 }
 

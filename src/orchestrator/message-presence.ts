@@ -27,11 +27,14 @@ function isAttached(location: CoordinatorLocation, now: Date): boolean {
       provider?: unknown;
       updated_at?: unknown;
       watch?: { state?: unknown };
+      messages?: { state?: unknown };
     } | null;
+    // 登録簿の監視が止まっても、伝言の知らせは続く。前の版の `attach` は `messages` を書かない。
+    const watch = status?.messages ?? status?.watch;
     return (
       typeof status?.provider === "string" &&
       Object.hasOwn(IDLE_SCREEN_PATTERNS, status.provider) &&
-      status.watch?.state === "running" &&
+      watch?.state === "running" &&
       isWithin(status.updated_at, now, ATTACH_FRESH_MS)
     );
   } catch {

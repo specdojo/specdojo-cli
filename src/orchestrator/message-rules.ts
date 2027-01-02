@@ -107,26 +107,46 @@ export type MessageCounts = {
   expired: number;
 };
 
+/** この側が手を付ける伝言。区分は `MessageCounts` と同じで、1 つの問いが未読と返事待ちの両方に入る。 */
+export function pendingMessages(
+  threads: readonly MessageThread[],
+  label: string,
+  now: Date,
+): Record<keyof MessageCounts, OrchestratorMessage[]> {
+  const pending: Record<keyof MessageCounts, OrchestratorMessage[]> = {
+    unread: [],
+    awaitingReply: [],
+    expired: [],
+  };
+  for (const thread of threads) {
+    for (const entry of thread.entries) {
+      const { message } = entry;
+      if (message.state === "ok" && message.value.to === label && !isReadEntry(entry)) {
+        pending.unread.push(message.value);
+      }
+    }
+    if (isClosedThread(thread)) continue;
+    for (const { ask, deadline, final } of threadQuestions(thread)) {
+      if (final) continue;
+      const isExpired = now.getTime() >= deadline;
+      if (!isExpired && ask.to === label) pending.awaitingReply.push(ask);
+      if (isExpired && ask.from === label) pending.expired.push(ask);
+    }
+  }
+  return pending;
+}
+
 export function countMessages(
   threads: readonly MessageThread[],
   label: string,
   now: Date,
 ): MessageCounts {
-  const counts: MessageCounts = { unread: 0, awaitingReply: 0, expired: 0 };
-  for (const thread of threads) {
-    counts.unread += thread.entries.filter(
-      (entry) =>
-        entry.message.state === "ok" && entry.message.value.to === label && !isReadEntry(entry),
-    ).length;
-    if (isClosedThread(thread)) continue;
-    for (const { ask, deadline, final } of threadQuestions(thread)) {
-      if (final) continue;
-      const isExpired = now.getTime() >= deadline;
-      if (!isExpired && ask.to === label) counts.awaitingReply += 1;
-      if (isExpired && ask.from === label) counts.expired += 1;
-    }
-  }
-  return counts;
+  const { unread, awaitingReply, expired } = pendingMessages(threads, label, now);
+  return {
+    unread: unread.length,
+    awaitingReply: awaitingReply.length,
+    expired: expired.length,
+  };
 }
 
 const DURATION_UNITS: Readonly<Record<string, number>> = {

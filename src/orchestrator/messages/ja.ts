@@ -143,6 +143,10 @@ export const ja = {
     "register に変化 {count} 件（新規 {new}・遷移 {transition}・受信箱 {inbox}、{labels}）。読み取りだけ: specdojo register changes --project {project}",
   "notify.requests":
     "register に依頼 {count} 件（受信箱 {inbox}・ほかの人の起票 {other}、{labels}）。読み取りだけ: specdojo register changes --project {project} --only requests",
+  "notify.messages":
+    "伝言 {count} 件（返事の要るもの {needsReply}）。読む: specdojo orchestrator message read --project {project}",
+  "notify.messagesExpired":
+    "返事が無いまま期限の切れた伝言 {count} 件。確かめる: specdojo orchestrator message list --project {project}",
   "notify.resume": "利用上限がリセットされました。承認済みの範囲の作業を続けてください。",
   "notify.update":
     "specdojo {before} → {after}（同じ版番号ならビルド更新）。監視を更新しました。本文（agent の指示）は会話を始め直すまで古いままです。",
