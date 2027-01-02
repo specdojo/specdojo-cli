@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: dd483ee0062cf3789f46ded4437dbbfe58973ff048c77d30f466f8ba40619ebd
+    source_hash: bc0c7f405ceb058268005f420548e19b52a23db3b2fb4eeb3d0a524a3aa69056
     date: "2027-01-02"
 ---
 
@@ -684,7 +684,7 @@ When the last list obtained contains a failure, the commands end with 7 even if 
 
 The runner passes `SPECDOJO_AGENT_ROLE` when it starts the executor and reporter of exec and trial. In an environment that has this variable, the CLI lets only the commands in the following list pass, and refuses the other commands with exit code 1 before starting any processing. The refusal message states that the call comes from the environment of an agent, and that the runner performs commits, state transitions, and pushes after the agent exits. The operations of a person and an orchestrator, which do not have the variable, do not change.
 
-- `exec`: `validate` (except `--commit`), `status`, `slots`, `refresh`, `queue status`, `worktree status`, `trial status`
+- `exec`: `validate` (except `--commit`), `status`, `slots`, `refresh`, `queue status`, `records audit`, `worktree status`, `trial status`
 - `register`: `build`, `history`, `log`, `show`, `branch-guard`, `branch-check`
 - `catalog`: `validate`, `build`, `plan validate`, `plan prompt`, `plan scaffold`, `scaffold`
 - `schedule`: `strategy generate`, `build`
