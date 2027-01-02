@@ -26,6 +26,7 @@ specdojo:
 ## 3. 状態の判定
 
 - 状態の正本: 個票 Frontmatter の `item_status`（`status` とは別の軸）。一覧や状態別ビューは派生物である
+- 個票の `status` との関係: `register close` と `register reject` は、`item_status` と合わせて個票の `status` も変え、`register reopen` は戻さない。変わる値と条件は [[stsd-deliverable|ステータス定義（成果物）]] の「適用範囲」を参照する。今の実装の動きを当面の扱いとしたもので、位置づけは「未決事項」に残す
 - 一意判定: `item_status` の単一の値を「状態一覧」と照合し、完了日時・結論・子項目から導出しない。起票済み・対応中・待機中・審査待ちを活動中、完了・決定済み・却下・延期を終端とする
 - 履歴との関係: 監査履歴の正本は追記型の event ファイルで、現在状態の再計算には使わない。状態変更では遷移元・遷移先・実行者・理由を記録し、履歴の最終到達状態と個票を一致させる
 - 互換の扱い: `item_status` が非空の文字列として読めない場合（未設定・空欄など）は、起票済みとして読む。読み取りだけの既定で、起票・遷移は八状態以外を認めない。状態値の別名は読み替えない
@@ -218,13 +219,13 @@ stateDiagram-v2
 | ---------------------------------------------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `T-01`                                         | `register add`    | 既定は起票済み。`handoff` は起票済み・完了だけを受け付ける                                                                                            |
 | `T-02`                                         | `register update` | 状態を変えず、終端でも更新できる                                                                                                                      |
-| `T-03`、`T-06`                                 | `register start`  | -                                                                                                                                                     |
-| `T-04`、`T-05`、`T-08`                         | `register wait`   | 待機理由を省略できる                                                                                                                                  |
-| `T-07`                                         | `register review` | -                                                                                                                                                     |
+| `T-03`、`T-06`                                 | `register start`  | `handoff` を拒否する                                                                                                                                  |
+| `T-04`、`T-05`、`T-08`                         | `register wait`   | `handoff` を拒否する。待機理由を省略できる                                                                                                            |
+| `T-07`                                         | `register review` | `handoff` を拒否する                                                                                                                                  |
 | `T-11`、`T-12`、`T-15`〜`T-20`、`T-41`、`T-43` | `register close`  | 作業内容の表の `_TODO_`・理由のない未完了行は拒否する。既定の遷移先は決定型が `decided`、ほかが `done`。遷移先の type 別制限は `note`・`handoff` だけ |
-| `T-09`、`T-13`、`T-21`、`T-23`                 | `register reject` | `note` を拒否する                                                                                                                                     |
-| `T-10`、`T-14`、`T-22`、`T-24`                 | `register defer`  | `note` を拒否し、`completed_at` を付けない                                                                                                            |
-| `T-25`〜`T-40`、`T-42`                         | `register reopen` | 既定の再開先は起票済み。`conclusion` を保持し、待機中への再開で新しい理由を設定しない                                                                 |
+| `T-09`、`T-13`、`T-21`、`T-23`                 | `register reject` | `note`・`handoff` を拒否する                                                                                                                          |
+| `T-10`、`T-14`、`T-22`、`T-24`                 | `register defer`  | `note`・`handoff` を拒否し、`completed_at` を付けない                                                                                                 |
+| `T-25`〜`T-40`、`T-42`                         | `register reopen` | 既定の再開先は起票済み。`conclusion` を保持し、待機中への再開で新しい理由を設定しない。`handoff` は起票済み以外への再開を拒否する                     |
 
 業務図にないが CLI が受け付ける次の操作は、採否を `M-01` の判断待ちとする。
 
@@ -233,13 +234,13 @@ stateDiagram-v2
 - 起票済み・待機中から審査待ち、審査待ちから対応中への直接変更
 - 完了した `handoff` の起票済みへの再開
 
-`start`・`wait`・`review` は、同じ状態の指定を含め、活動中のどの状態からも受け付ける。自己遷移として列挙するのは `register update` の `T-02` だけである。活動中から起票済みへ戻す操作はない。
+`handoff` を除き、`start`・`wait`・`review` は、同じ状態の指定を含め、活動中のどの状態からも受け付ける。自己遷移として列挙するのは `register update` の `T-02` だけである。活動中から起票済みへ戻す操作はない。
 
 ### 5.6. 後続検証へ渡す判定基準
 
 業務上の判定は遷移表と共通条件を基準とし、表にない状態変更は業務上 fail とする。CLI が拒否したときは個票・event が変わらないことを確認する。終端先・再開先の全組み合わせを type 別に検証し、「現行制約との対応」の差は、業務条件との境界として確認する。
 
-CLI の動作は、`npm run test:unit`（`tests/src/register/` を含む）の終了コード 0 を合格とする。記録の形は `register-item-frontmatter.schema.yaml` と `register-events.schema.yaml`、個票と event の整合は `register build` で確かめる。全 T-ID との対応は未照合である。
+CLI の動作は、`npm run test:unit`（`tests/src/register/` を含む）の終了コード 0 を合格とする。記録の形は `register-item-frontmatter.schema.yaml` と `register-events.schema.yaml`、個票と event の整合は `register build` で確かめる。これらのテストは遷移 ID と対応付けておらず、テストの有無を照合していない遷移がある。照合が終わるまで、テストの合格を全遷移の検証済みとはみなさない。
 
 ## 6. 未決事項
 
@@ -247,5 +248,8 @@ CLI の動作は、`npm run test:unit`（`tests/src/register/` を含む）の�
   - 影響: 全状態、`T-01`、図表にない直接変更・再開先。
   - 判断時点: これらを前提とする設計・テストを確定する前。決まるまで確定を留保し、Schedule の影響を評価する。
   - 次のアクション: 方針判断を PJR に接続する。操作を制限するなら change-request で実装・運用規則を変え、認めるなら図表と共通条件へ加える。
+- _UNDECIDED_: 登録操作が個票の `status` を変える動きの位置づけと、再開した個票の `status` を戻すか。選ぶ範囲は [[stsd-deliverable|ステータス定義（成果物）]] の「未決事項」に示す。
+  - 影響: 完了・決定済み・却下への遷移と、その再開。`item_status` の遷移は変わらない。
+  - 決める人と時機: PO が、本書と [[stsd-deliverable|ステータス定義（成果物）]] を `ready` にする前。決まるまで「状態の判定」に示した動きのままとする。
 
 方針の影響先は `src/register/`、上記の schema とテスト、`pjr-rulebook.md`、`register-operation-guide.md`。状態や遷移 ID を使う仕様は [[cdfd-register|register 系の CDFD]]、[[bac-task-completion|業務受入条件（タスクの評価と完了）]]、[[bac-register-lifecycle|登録簿の業務受入条件]]、[[bps-register-resume-audit|登録簿・再開・監査・ID復旧]]、[[gl-register|用語集（登録簿）]]。
